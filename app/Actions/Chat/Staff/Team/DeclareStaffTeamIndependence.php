@@ -49,6 +49,10 @@ class DeclareStaffTeamIndependence
             'name'               => Str::limit(trim($team->name.' '.trim($region['region'])), 64, ''),
             'region'             => trim($region['region']),
             'job_position_codes' => $team->team_job_position_codes,
+            'departments'        => $team->team_departments ?? [],
+            'everyone'           => $team->team_everyone,
+            'user_ids'           => $team->team_user_ids ?? [],
+            'is_project'         => $team->team_is_project,
             'organisation_ids'   => $region['organisation_ids'],
             'crest'              => $team->crest ?? [],
         ], $team));

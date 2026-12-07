@@ -32,6 +32,10 @@ class OkHttpMobileApi(
     private val hrApiUrl = "$mobileApiUrl/clocking"
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
     private val platformClient: OkHttpClient by lazy { client.newBuilder().readTimeout(PLATFORM_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS).build() }
+    internal val uploadClient: OkHttpClient by lazy {
+        client.newBuilder().readTimeout(UPLOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS).writeTimeout(UPLOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
+    }
+    internal val streamClient: OkHttpClient get() = client
 
     override suspend fun login(credentials: LoginCredentials): LoginResult {
         val body = AuthResponses.json.encodeToString(
@@ -606,6 +610,7 @@ class OkHttpMobileApi(
     private companion object {
         const val LOG_TAG = "AikuApi"
         const val PLATFORM_WRITE_TIMEOUT_SECONDS = 120L
+        const val UPLOAD_TIMEOUT_SECONDS = 120L
         const val HTTP_OK = 200
         const val ATTACHMENTS_FIELD = "attachments[]"
     }

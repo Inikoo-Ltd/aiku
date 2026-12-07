@@ -65,7 +65,7 @@ trait WithProductDevelopmentsQuery
                 'product_development_stats.number_required_missing_webmaster',
                 'product_development_stats.number_required_missing_approver',
                 'owners.contact_name as owner_name',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'agents.name as agent_name',
                 'trade_unit_families.code as trade_unit_family_code',
                 'trade_unit_families.name as trade_unit_family_name',

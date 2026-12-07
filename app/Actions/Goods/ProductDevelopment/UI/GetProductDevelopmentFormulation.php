@@ -11,6 +11,7 @@ namespace App\Actions\Goods\ProductDevelopment\UI;
 
 use App\Actions\Goods\ProductDevelopment\Recipe\FormulationPercentages;
 use App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentRecipes;
+use App\Actions\Goods\ProductDevelopment\Recipe\SetProductDevelopmentSampleUnits;
 use App\Actions\Goods\ProductDevelopment\UploadProductDevelopmentFiles;
 use App\Actions\Traits\Authorisations\WithProductDevelopmentAuthorisation;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentComponentStatusEnum;
@@ -48,6 +49,10 @@ class GetProductDevelopmentFormulation
 
     private bool $canOpenJobOrders = false;
 
+    private bool $isOwner = false;
+
+    private ?User $viewer = null;
+
     /**
      * @return array<string, mixed>
      */
@@ -56,6 +61,8 @@ class GetProductDevelopmentFormulation
         $access    = $this->productDevelopmentAccess();
         $canManage = $access->canManageSamples($viewer, $productDevelopment);
         $canReview = $access->canReviewSamples($viewer, $productDevelopment);
+        $this->isOwner = $productDevelopment->owner_id === $viewer->id;
+        $this->viewer  = $viewer;
         $items     = $productDevelopment->items()
             ->with(['tradeUnit', 'artefact.production.organisation', 'artefact.branchedFrom', 'samples.madeBy', 'samples.reviewedBy', 'samples.photos.media', 'samples.jobOrder.employee', 'samples.jobOrder.jobOrderItems.tasks', 'formulations.artisan', 'formulations.artefact.production.organisation', 'samples.artefact', 'samples.formulation', 'components.tradeUnit', 'components.approvedBy'])
             ->orderBy('position')->orderBy('id')
@@ -216,10 +223,12 @@ class GetProductDevelopmentFormulation
             'photos'         => $sample->photos->map(fn (ProductDevelopmentFile $photo) => UploadProductDevelopmentFiles::photoRow($photo, $canManage && $sample->status === ProductDevelopmentSampleStatusEnum::IN_PROGRESS))->all(),
             'can_edit'       => $canManage && $sample->status === ProductDevelopmentSampleStatusEnum::IN_PROGRESS,
             'can_review'     => $canReview && $sample->status === ProductDevelopmentSampleStatusEnum::READY_FOR_REVIEW,
+            'can_cancel'     => $this->isOwner && $sample->status->isOpen() && $sample->job_order_id !== null,
             'routes'         => [
                 'update'   => ['name' => 'grp.models.product_development.sample.update', 'parameters' => ['productDevelopmentSample' => $sample->id]],
                 'submit'   => ['name' => 'grp.models.product_development.sample.submit', 'parameters' => ['productDevelopmentSample' => $sample->id]],
                 'review'   => ['name' => 'grp.models.product_development.sample.review', 'parameters' => ['productDevelopmentSample' => $sample->id]],
+                'cancel'   => ['name' => 'grp.models.product_development.sample.cancel', 'parameters' => ['productDevelopmentSample' => $sample->id]],
                 'photos'   => ['name' => 'grp.models.product_development.sample.photos', 'parameters' => ['productDevelopmentSample' => $sample->id]],
                 'comments' => ['name' => 'grp.product_developments.json.sample_comments', 'parameters' => ['productDevelopment' => $productDevelopment->slug, 'sample' => $sample->id]],
             ],
@@ -259,7 +268,7 @@ class GetProductDevelopmentFormulation
             'artefact'    => $artefact ? $this->artefactRow($artefact) : null,
             'recipe'      => $artefact ? ProductDevelopmentRecipes::recipe($artefact) : null,
             'in_finished_recipe' => $formulation->type->hasOwnArtefact() && $artefact ? in_array($artefact->id, $ingredientIds, true) : null,
-            'percentages' => $this->percentages($formulation, $own, $approved, $canEdit),
+            'percentages' => $this->percentages($formulation, $own, $approved),
             'trial_runs'  => ['total' => $own->count(), 'reviewed' => $own->filter(fn (ProductDevelopmentSample $sample) => in_array($sample->status, [ProductDevelopmentSampleStatusEnum::APPROVED, ProductDevelopmentSampleStatusEnum::CHANGES_REQUIRED], true))->count()],
             'can_edit'    => $canEdit,
             'can_change_type' => $canChangeType && !$approved,
@@ -287,7 +296,7 @@ class GetProductDevelopmentFormulation
      *
      * @return array<string, mixed>|null
      */
-    private function percentages(ProductDevelopmentFormulation $formulation, $own, ?ProductDevelopmentSample $approved, bool $canEdit): ?array
+    private function percentages(ProductDevelopmentFormulation $formulation, $own, ?ProductDevelopmentSample $approved): ?array
     {
         if (!FormulationPercentages::isFor($formulation)) {
             return null;
@@ -307,7 +316,7 @@ class GetProductDevelopmentFormulation
             'approved_by'   => $isApproved ? ($sample->reviewedBy?->contact_name ?: $sample->reviewedBy?->username) : null,
             'approved_at'   => $isApproved ? $sample->reviewed_at?->toIso8601String() : null,
             'pending'       => count(FormulationPercentages::pendingLines($sample->recipe)),
-            'can_set_units' => $canEdit && (int) $sample->number === (int) $own->max('number'),
+            'can_set_units' => (int) $sample->number === (int) $own->max('number') && SetProductDevelopmentSampleUnits::canSet($this->viewer, $sample),
             'units_route'   => ['name' => 'grp.models.product_development.sample.units', 'parameters' => ['productDevelopmentSample' => $sample->id]],
         ];
     }

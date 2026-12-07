@@ -22,6 +22,7 @@ use App\Enums\Accounting\CreditTransaction\CreditTransactionTypeEnum;
 use App\Enums\Accounting\Payment\PaymentStateEnum;
 use App\Enums\Accounting\Payment\PaymentStatusEnum;
 use App\Enums\Accounting\Payment\PaymentTypeEnum;
+use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Models\Accounting\PaymentAccountShop;
 use App\Models\CRM\Customer;
 use App\Models\Ordering\Order;
@@ -63,6 +64,14 @@ class PayRetinaOrderWithBalance extends RetinaAction
                 'success' => false,
                 'reason'  => $pickupPointError,
                 'order'   => $order,
+            ];
+        }
+
+        if ($order->state == OrderStateEnum::CREATING && $submitOrder && (float) $order->total_amount > 0 && GetOrderAmountToPayNow::run($order) <= 0) {
+            return [
+                'success' => true,
+                'reason'  => 'Order already paid',
+                'order'   => SubmitOrder::run($order),
             ];
         }
 

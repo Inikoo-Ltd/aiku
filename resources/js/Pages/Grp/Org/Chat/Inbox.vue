@@ -497,6 +497,7 @@ const mapSession = (s: SessionAPI): Contact => ({
     customer_signals: (s as any).customer_signals ?? [],
     is_highlighted: (s as any).is_highlighted ?? false,
     has_attachments: s.has_attachments ?? false,
+    has_aura_draft: (s as any).has_aura_draft ?? false,
     labels: (s as any).labels ?? [],
     reply_draft: (s as any).reply_draft ?? null,
     webUser: s.web_user ?? (s as any).customer,
@@ -509,6 +510,7 @@ const mapSession = (s: SessionAPI): Contact => ({
     shop: s.shop,
     language: (s as any).customer_language?.code ?? null,
     is_unanswered: (s as any).is_unanswered ?? false,
+    aura_will_draft: (s as any).aura_will_draft ?? false,
     organisation: s.organisation,
     ai_summary: s.ai_summary ?? null,
 })
@@ -2787,6 +2789,8 @@ const openChat = (c: Contact) => {
         open_tickets_count: (c as any).open_tickets_count ?? 0,
         blocking_tickets_count: (c as any).blocking_tickets_count ?? 0,
         open_tasks: c.open_tasks ?? [],
+        is_unanswered: c.is_unanswered,
+        aura_will_draft: (c as any).aura_will_draft ?? false,
     } as SessionAPI
     messages.value = c.messages ?? []
     updateUrl(String(c.ulid))
@@ -2995,6 +2999,12 @@ const onAssignSelfSuccess = async () => {
 }
 
 /** Giving a conversation back: it waits for anybody again, still open here. */
+const onLeftForAura = async () => {
+    leaveConversation()
+    messages.value = []
+    await reloadContacts()
+}
+
 const onReleased = async () => {
     const prev = selectedSession.value
     await reloadContacts()
@@ -4263,7 +4273,7 @@ onUnmounted(() => {
                     @close-session="closeSession" @view-history="showHistoryPanel"
                     @view-user-profile="showProfilePanel" @view-session-info="openSidePanelOn('log')"
                     @transfer-agent-success="onTransferAgentSuccess"
-                    @assign-self-success="onAssignSelfSuccess" @released="onReleased" @messages-read="onMessagesRead"
+                    @assign-self-success="onAssignSelfSuccess" @released="onReleased" @left-for-aura="onLeftForAura" @messages-read="onMessagesRead"
                     @spam-success="onSpamFromThread"
                     @view-tickets="showTicketsPanel"
                     @task-created="reloadContactsSoon"

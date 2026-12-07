@@ -192,7 +192,9 @@ class MonitorEdgeRedirects
             implode("\n", array_map(fn (string $problem) => "- $problem", array_slice($problems, 0, 15)))
                 ."\n\nClear a site's edge copy now: `php artisan cloudflare:purge-host <slug>`",
             true,
-            $command
+            $command,
+            'monitor:edge_redirects',
+            180
         );
     }
 

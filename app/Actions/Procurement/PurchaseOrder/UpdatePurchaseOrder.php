@@ -65,6 +65,7 @@ class UpdatePurchaseOrder extends OrgAction
 
     public const array AGENT_FIELDS = [
         'agent_reference',
+        'description',
         'agent_notes',
         'agent_notes_for_supplier',
         'proposed_ready_at',
@@ -88,6 +89,10 @@ class UpdatePurchaseOrder extends OrgAction
 
     public function handle(PurchaseOrder $purchaseOrder, array $modelData): PurchaseOrder
     {
+        if (array_key_exists('description', $modelData)) {
+            $modelData['description'] = filled($modelData['description']) ? trim($modelData['description']) : null;
+        }
+
         if (array_key_exists('estimated_receiving_date', $modelData)) {
             $modelData['estimated_receiving_date'] = $modelData['estimated_receiving_date'] ?: null;
             $modelData['estimated_received_at']    = $modelData['estimated_receiving_date'];
@@ -203,6 +208,7 @@ class UpdatePurchaseOrder extends OrgAction
                 'required',
                 $this->strict ? 'alpha_dash:ascii' : 'string',
             ],
+            'description'          => ['sometimes', 'nullable', 'string', 'max:255'],
             'notes'                => ['sometimes', 'nullable', 'string', 'max:5000'],
             'agent_notes'          => ['sometimes', 'nullable', 'string', 'max:5000'],
             'agent_notes_for_supplier' => ['sometimes', 'nullable', 'string', 'max:5000'],

@@ -53,7 +53,7 @@ class ShowSupplierMessage extends OrgAction
         return match (true) {
             $counterpart instanceof OrgSupplier => [
                 'type'  => 'supplier',
-                'name'  => $counterpart->supplier->name,
+                'name'  => $counterpart->supplier->full_name,
                 'code'  => $counterpart->supplier->code,
                 'email' => $counterpart->supplier->email,
                 'phone' => $counterpart->supplier->phone,
@@ -62,7 +62,7 @@ class ShowSupplierMessage extends OrgAction
             ],
             $counterpart instanceof Supplier => [
                 'type'  => 'supplier',
-                'name'  => $counterpart->name,
+                'name'  => $counterpart->full_name,
                 'code'  => $counterpart->code,
                 'email' => $counterpart->email,
                 'phone' => $counterpart->phone,
@@ -110,7 +110,7 @@ class ShowSupplierMessage extends OrgAction
         $suppliers = OrgSupplier::where('org_suppliers.organisation_id', $organisation->id)
             ->join('suppliers', 'suppliers.id', 'org_suppliers.supplier_id')
             ->orderBy('suppliers.code')
-            ->get(['org_suppliers.id', 'suppliers.code', 'suppliers.name'])
+            ->get(['org_suppliers.id', 'suppliers.code', 'suppliers.full_name as name'])
             ->map(fn ($option) => ['value' => 'supplier:'.$option->id, 'label' => $option->code.' · '.$option->name]);
 
         return $agents->concat($partners)->concat($suppliers)->values()->all();

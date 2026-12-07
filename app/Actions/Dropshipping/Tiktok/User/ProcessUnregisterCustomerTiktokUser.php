@@ -9,6 +9,7 @@
 namespace App\Actions\Dropshipping\Tiktok\User;
 
 use App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel;
+use App\Actions\Dropshipping\WithSignedConnectToken;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Dropshipping\CustomerSalesChannelStateEnum;
@@ -24,17 +25,23 @@ class ProcessUnregisterCustomerTiktokUser extends RetinaAction
     use AsAction;
     use WithAttributes;
     use WithActionUpdate;
+    use WithSignedConnectToken;
 
+    /**
+     * Gives a seller who authorised from TikTok before having an account to the customer who signs
+     * in or registers with the code that authorisation ended on. Only a code we signed counts, and
+     * only a seller that has no customer yet: one that already belongs to a customer never moves.
+     */
     public function handle(Customer $customer, array $modelData): void
     {
-        $decodedData = json_decode(base64_decode(Arr::get($modelData, 'tiktok_code')), true);
+        $decodedData = $this->readConnectToken(AuthenticateTiktokAccount::ONBOARDING_CODE_PURPOSE, Arr::get($modelData, 'tiktok_code'));
         $tiktokUserId = Arr::get($decodedData, 'tiktok_user_id');
 
         if (! $tiktokUserId) {
             return;
         }
 
-        $tiktokUser = TiktokUser::find($tiktokUserId);
+        $tiktokUser = TiktokUser::whereNull('customer_id')->find($tiktokUserId);
 
         if (! $tiktokUser) {
             return;
@@ -59,17 +66,15 @@ class ProcessUnregisterCustomerTiktokUser extends RetinaAction
         CheckTiktokChannel::run($tiktokUser);
     }
 
-    public $commandSignature = 'tiktok:unregister_customer {customer} {tiktok_code}';
+    public $commandSignature = 'tiktok:unregister_customer {customer} {tiktokUser}';
 
     public function asCommand(Command $command): void
     {
         $customer = $command->argument('customer');
-        $tiktokCode = $command->argument('tiktok_code');
-
         $customer = Customer::where('slug', $customer)->firstOrFail();
 
         $this->handle($customer, [
-            'tiktok_code' => $tiktokCode
+            'tiktok_code' => $this->signConnectToken(AuthenticateTiktokAccount::ONBOARDING_CODE_PURPOSE, ['tiktok_user_id' => (int) $command->argument('tiktokUser')])
         ]);
     }
 }

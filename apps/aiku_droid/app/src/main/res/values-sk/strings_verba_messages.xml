@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Pripomenúť</string>
+    <string name="verba_remind_in_hour">O 1 hodinu</string>
+    <string name="verba_remind_tomorrow">Zajtra o 9:00</string>
+    <string name="verba_remind_pick">Vybrať dátum a čas</string>
+    <string name="verba_remind_set">Pripomienka nastavená na %1$s</string>
+    <string name="verba_remind_failed">Pripomienka nebola nastavená</string>
+    <string name="verba_ticket_action">Zmeniť na tiket</string>
+    <string name="verba_ticket_title">Nový tiket z tejto správy</string>
+    <string name="verba_ticket_subject">Predmet</string>
+    <string name="verba_ticket_description">Popis</string>
+    <string name="verba_ticket_private_note">Táto správa je súkromná. Jej text sa skopíruje do tiketu.</string>
+    <string name="verba_ticket_create">Vytvoriť tiket</string>
+    <string name="verba_ticket_created">Tiket vytvorený</string>
+    <string name="verba_ticket_failed">Tiket nebol vytvorený</string>
+    <string name="verba_ticket_loading">Pripravuje sa tiket…</string>
+    <string name="verba_voice_play">Prehrať hlasovú správu</string>
+    <string name="verba_voice_pause">Pozastaviť hlasovú správu</string>
+    <string name="verba_voice_failed">Hlasovú správu sa nepodarilo prehrať</string>
+    <string name="verba_voice_record">Nahrať hlasovú poznámku</string>
+    <string name="verba_voice_send">Odoslať hlasovú poznámku</string>
+    <string name="verba_voice_cancel">Zrušiť nahrávanie</string>
+    <string name="verba_voice_recording">Nahráva sa %1$s</string>
+    <string name="verba_voice_no_permission">Povoľte mikrofón na nahrávanie hlasových poznámok</string>
+    <string name="verba_voice_record_failed">Hlasovú poznámku sa nepodarilo nahrať</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Poslať GIF</string>
+    <string name="verba_gif_search">Hľadať GIFy</string>
+    <string name="verba_gif_empty">Nenašli sa žiadne GIFy</string>
+    <string name="verba_gif_failed">GIFy sa nepodarilo načítať</string>
+    <string name="verba_reaction_more">Ďalšie reakcie</string>
+    <string name="verba_reactions_smileys">Smajlíky</string>
+    <string name="verba_reactions_gestures">Gestá</string>
+    <string name="verba_reactions_work">Práca</string>
+    <string name="verba_reactions_hearts">Srdcia</string>
+    <string name="verba_video">Video</string>
+    <string name="verba_play_video">Prehrať video</string>
+    <string name="verba_attachment_too_big">%1$s je príliš veľký na odoslanie. Limit je %2$d MB.</string>
+    <string name="verba_attachment_sending">Odosiela sa… veľké súbory môžu trvať minútu</string>
+    <string name="verba_video_failed">Video sa nepodarilo prehrať</string>
+    <string name="verba_video_open_elsewhere">Otvoriť v inej aplikácii</string>
+    <string name="verba_video_close">Zavrieť video</string>
+    <string name="verba_video_pause">Pozastaviť video</string>
+</resources>

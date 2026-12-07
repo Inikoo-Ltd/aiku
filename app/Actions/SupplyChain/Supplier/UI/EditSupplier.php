@@ -52,7 +52,7 @@ class EditSupplier extends OrgAction
         return Inertia::render(
             'EditModel',
             [
-                'title'       => __('Edit supplier').': '.$supplier->name,
+                'title'       => __('Edit supplier').': '.$supplier->full_name,
                 'breadcrumbs' => $this->getBreadcrumbs(
                     $supplier,
                     $request->route()->getName(),
@@ -144,7 +144,7 @@ class EditSupplier extends OrgAction
 
         return match ($routeName) {
             'grp.supply-chain.suppliers.edit' => [
-                'label' => $supplier->name,
+                'label' => $supplier->full_name,
                 'route' => [
                     'name'      => $routeName,
                     'parameters' => [
@@ -154,7 +154,7 @@ class EditSupplier extends OrgAction
                 ]
             ],
             'grp.supply-chain.agents.show.suppliers.edit' => [
-                'label' => $supplier->name,
+                'label' => $supplier->full_name,
                 'route' => [
                     'name'      => $routeName,
                     'parameters' => [

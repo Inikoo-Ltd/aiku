@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">Annuleren</string>
+    <string name="verba_menu_nickname">Bijnaam instellen</string>
+    <string name="verba_menu_wallpaper">Achtergrond voor deze chat</string>
+    <string name="verba_nickname_only_you">Alleen jij ziet het</string>
+    <string name="verba_nickname_explained">Staat in plaats van de echte naam in je lijsten, de kop van deze chat en vermeldingen. Alle anderen zien nog steeds \"%1$s\".</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">Bijnaam opslaan</string>
+    <string name="verba_nickname_use_own">Eigen naam gebruiken</string>
+    <string name="verba_nickname_saved">Bijnaam opgeslagen</string>
+    <string name="verba_nickname_failed">De bijnaam is niet opgeslagen</string>
+    <string name="verba_wallpaper_only_you">Alleen jij ziet het. Je andere chats houden de achtergrond uit de Verba-instellingen.</string>
+    <string name="verba_wallpaper_pattern">Patroon</string>
+    <string name="verba_wallpaper_colour">Kleur</string>
+    <string name="verba_wallpaper_none">Geen</string>
+    <string name="verba_wallpaper_save">Opslaan voor deze chat</string>
+    <string name="verba_wallpaper_default">Mijn standaardachtergrond gebruiken</string>
+    <string name="verba_wallpaper_default_short">Standaard</string>
+    <string name="verba_wallpaper_saved">Achtergrond opgeslagen</string>
+    <string name="verba_wallpaper_failed">De achtergrond is niet opgeslagen</string>
+    <string name="verba_wallpaper_dots">Stippen</string>
+    <string name="verba_wallpaper_waves">Golven</string>
+    <string name="verba_wallpaper_watercolour">Aquarel</string>
+    <string name="verba_wallpaper_snow">Winterlichtjes</string>
+    <string name="verba_wallpaper_colour_only">Kleur</string>
+    <string name="verba_wallpaper_preview_them">Kun je 2 dozen apart zetten?</string>
+    <string name="verba_wallpaper_preview_me">Klaar, ze staan op plek 4.</string>
+
+    <string name="verba_profile_title">Profiel</string>
+    <string name="verba_profile_failed">Dit profiel kon niet worden geladen</string>
+    <string name="verba_profile_message">Bericht</string>
+    <string name="verba_profile_search">Zoeken</string>
+    <string name="verba_profile_real_name">%1$s · jouw bijnaam voor deze persoon</string>
+    <string name="verba_profile_online">Nu online</string>
+    <string name="verba_profile_last_seen">Laatst gezien %1$s</string>
+    <string name="verba_profile_minutes_ago">%1$d min geleden</string>
+    <string name="verba_profile_hours_ago">%1$d u geleden</string>
+    <string name="verba_profile_days_ago">%1$d dagen geleden</string>
+    <string name="verba_profile_local_time">%1$s lokale tijd</string>
+    <string name="verba_profile_nickname_row">Bijnaam die alleen jij ziet</string>
+    <string name="verba_profile_no_nickname">Geen</string>
+
+    <string name="verba_media_title">Media, bestanden en links</string>
+    <string name="verba_media_failed">Media, bestanden en links konden niet worden geladen</string>
+    <string name="verba_media_tab_media">Media %1$d</string>
+    <string name="verba_media_tab_files">Bestanden %1$d</string>
+    <string name="verba_media_tab_links">Links %1$d</string>
+    <string name="verba_media_empty_title">Nog niets gedeeld</string>
+    <string name="verba_media_empty_body">Foto\'s, bestanden en links die in deze chat zijn gedeeld, staan hier.</string>
+    <string name="verba_media_more">Meer laden</string>
+    <string name="verba_media_save">Opslaan op de telefoon</string>
+    <string name="verba_media_copy_link">Link kopiëren</string>
+    <string name="verba_media_link_copied">Link gekopieerd</string>
+
+    <string name="verba_desk_title">V·Desk-details</string>
+    <string name="verba_desk_failed">Deze V·Desk kon niet worden geladen</string>
+    <string name="verba_desk_public">Openbaar</string>
+    <string name="verba_desk_from_slack_note">Overgenomen uit de Slack van het bedrijf. Berichten die je hier schrijft, verschijnen ook in Slack.</string>
+    <string name="verba_desk_this_week">Deze week: %1$d berichten van %2$d personen</string>
+    <string name="verba_desk_members">Leden (%1$d)</string>
+    <string name="verba_desk_slack_member_count">%1$d leden in Slack</string>
+    <string name="verba_desk_no_member_list">Slack deelt niet wie er in kanalen zit die naar Verba zijn overgenomen, dus hier staat geen ledenlijst, alleen het aantal.</string>
+    <string name="verba_desk_search_members">Leden zoeken</string>
+    <string name="verba_desk_see_all">Alle %1$d leden bekijken</string>
+</resources>

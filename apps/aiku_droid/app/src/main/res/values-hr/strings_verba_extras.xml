@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">Odustani</string>
+    <string name="verba_menu_nickname">Postavi nadimak</string>
+    <string name="verba_menu_wallpaper">Pozadina za ovaj razgovor</string>
+    <string name="verba_nickname_only_you">Vidite ga samo vi</string>
+    <string name="verba_nickname_explained">Prikazuje se umjesto pravog imena na vašim popisima, u zaglavlju ovog razgovora i u spominjanjima. Svi ostali i dalje vide „%1$s”.</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">Spremi nadimak</string>
+    <string name="verba_nickname_use_own">Koristi pravo ime</string>
+    <string name="verba_nickname_saved">Nadimak spremljen</string>
+    <string name="verba_nickname_failed">Nadimak nije spremljen</string>
+    <string name="verba_wallpaper_only_you">Vidite je samo vi. Ostali razgovori zadržavaju pozadinu iz postavki Verbe.</string>
+    <string name="verba_wallpaper_pattern">Uzorak</string>
+    <string name="verba_wallpaper_colour">Boja</string>
+    <string name="verba_wallpaper_none">Ništa</string>
+    <string name="verba_wallpaper_save">Spremi za ovaj razgovor</string>
+    <string name="verba_wallpaper_default">Koristi moju zadanu pozadinu</string>
+    <string name="verba_wallpaper_default_short">Zadano</string>
+    <string name="verba_wallpaper_saved">Pozadina spremljena</string>
+    <string name="verba_wallpaper_failed">Pozadina nije spremljena</string>
+    <string name="verba_wallpaper_dots">Točkice</string>
+    <string name="verba_wallpaper_waves">Valovi</string>
+    <string name="verba_wallpaper_watercolour">Akvarel</string>
+    <string name="verba_wallpaper_snow">Zimska svjetla</string>
+    <string name="verba_wallpaper_colour_only">Boja</string>
+    <string name="verba_wallpaper_preview_them">Možeš li odvojiti 2 kutije?</string>
+    <string name="verba_wallpaper_preview_me">Gotovo, nalaze se na mjestu 4.</string>
+
+    <string name="verba_profile_title">Profil</string>
+    <string name="verba_profile_failed">Ovaj profil nije se mogao učitati</string>
+    <string name="verba_profile_message">Poruka</string>
+    <string name="verba_profile_search">Pretraži</string>
+    <string name="verba_profile_real_name">%1$s · vaš nadimak za ovu osobu</string>
+    <string name="verba_profile_online">Trenutačno na mreži</string>
+    <string name="verba_profile_last_seen">Posljednji put viđen %1$s</string>
+    <string name="verba_profile_minutes_ago">prije %1$d min</string>
+    <string name="verba_profile_hours_ago">prije %1$d h</string>
+    <string name="verba_profile_days_ago">prije %1$d dana</string>
+    <string name="verba_profile_local_time">%1$s lokalno vrijeme</string>
+    <string name="verba_profile_nickname_row">Nadimak koji vidite samo vi</string>
+    <string name="verba_profile_no_nickname">Ništa</string>
+
+    <string name="verba_media_title">Mediji, datoteke i poveznice</string>
+    <string name="verba_media_failed">Mediji, datoteke i poveznice nisu se mogli učitati</string>
+    <string name="verba_media_tab_media">Mediji %1$d</string>
+    <string name="verba_media_tab_files">Datoteke %1$d</string>
+    <string name="verba_media_tab_links">Poveznice %1$d</string>
+    <string name="verba_media_empty_title">Još ništa nije podijeljeno</string>
+    <string name="verba_media_empty_body">Ovdje se prikazuju fotografije, datoteke i poveznice podijeljene u ovom razgovoru.</string>
+    <string name="verba_media_more">Učitaj još</string>
+    <string name="verba_media_save">Spremi na telefon</string>
+    <string name="verba_media_copy_link">Kopiraj poveznicu</string>
+    <string name="verba_media_link_copied">Poveznica kopirana</string>
+
+    <string name="verba_desk_title">Pojedinosti V·Deska</string>
+    <string name="verba_desk_failed">Ovaj V·Desk nije se mogao učitati</string>
+    <string name="verba_desk_public">Javno</string>
+    <string name="verba_desk_from_slack_note">Preneseno iz Slacka tvrtke. Poruke napisane ovdje pojavljuju se i u Slacku.</string>
+    <string name="verba_desk_this_week">Ovaj tjedan: poruke %1$d, osobe %2$d</string>
+    <string name="verba_desk_members">Članovi (%1$d)</string>
+    <string name="verba_desk_slack_member_count">Članovi u Slacku: %1$d</string>
+    <string name="verba_desk_no_member_list">Slack ne dijeli tko je u kanalima prenesenima u Verbu, pa ovdje nema popisa članova, samo njihov broj.</string>
+    <string name="verba_desk_search_members">Pretraži članove</string>
+    <string name="verba_desk_see_all">Prikaži sve članove (%1$d)</string>
+</resources>

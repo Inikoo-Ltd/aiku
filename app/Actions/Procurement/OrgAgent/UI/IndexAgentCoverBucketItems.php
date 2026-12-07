@@ -473,9 +473,9 @@ class IndexAgentCoverBucketItems extends OrgAction
             ])->all(),
             'supplier' => $buckets->scopedQuery($this->orgAgent)
                 ->join('suppliers as sup', 'sup.id', 'sp.supplier_id')
-                ->groupBy('sup.id', 'sup.code', 'sup.name')
+                ->groupBy('sup.id', 'sup.code', 'sup.full_name')
                 ->orderByRaw('sup.code collate "C"')
-                ->selectRaw('sup.id, sup.code, sup.name, count(*) as products')
+                ->selectRaw('sup.id, sup.code, sup.full_name as name, count(*) as products')
                 ->get()
                 ->map(fn ($supplier) => ['value' => (int) $supplier->id, 'label' => $supplier->code.' · '.$supplier->name.' ('.$supplier->products.')'])
                 ->all(),

@@ -83,7 +83,7 @@ const deploy = computed(() => {
 </script>
 
 <template>
-    <Link v-if="hasReadings || deploy" :href="route('grp.devops.dashboard')" class="flex items-center gap-x-3 text-xs tabular-nums whitespace-nowrap hover:text-white">
+    <Link v-if="hasReadings || deploy" :href="route('grp.devops.servers.index')" class="flex items-center gap-x-3 text-xs tabular-nums whitespace-nowrap hover:text-white">
         <span v-if="hasReadings" class="flex items-center gap-x-1">
             <FontAwesomeIcon icon="fal fa-server" fixed-width aria-hidden="true" />
             <span v-for="server in servers" :key="server.slug" v-tooltip="server.tooltip" class="relative h-3 w-1.5 overflow-hidden rounded-sm bg-slate-700">

@@ -58,32 +58,39 @@ const isUserMac = navigator.platform.includes('Mac')  // To check the user's Ope
             id="tableinput"
             :placeholder="ctrans('Start typing...')"
             :value="querySearch"
-            :xxxdisabled="isVisiting"
             type="text"
             name="global"
             @input="(e) => (onStartTyping?.(), querySearch = e?.target?.value, onChange(e?.target?.value))"
             @keydown.enter="() => onEnter?.(querySearch ?? '')"
-            class="border border-gray-300 rounded appearance-none inline pl-[75px] lg:pl-[103px] w-0 text-sm leading-none transition-[width] placeholder:text-gray-400 placeholder:italic ring-0 ring-transparent focus:ring-0 focus:ring-transparent cursor-text"
-            :class="[querySearch ? 'bg-gray-500 focus:border-gray-500 text-gray-500 w-full pr-8' : 'pr-4 group-focus-within:w-full group-focus-within:pr-4 focus:border-gray-300']"
+            class="border border-gray-300 rounded appearance-none inline pl-8 lg:pl-[90px] w-0 text-sm leading-none transition-[width] placeholder:text-gray-400 placeholder:italic ring-0 ring-transparent focus:ring-0 focus:ring-transparent focus:border-[var(--app-accent)] cursor-text"
+            :class="[querySearch ? 'w-full pr-8' : 'pr-1 group-focus-within:w-full']"
             :style="{
                 backgroundColor: querySearch ? layout?.app?.theme[4] + '33' : '#fff',
                 color: querySearch ? `color-mix(in srgb, ${layout?.app?.theme[4]} 50%, black)` : '#000'
             }"
         >
-        
-        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none space-x-1.5">
-            <FontAwesomeIcon icon="far fa-search-minus" class="h-4 w-4" fixed-width aria-hidden="true"
-                :class="[querySearch ? 'text-gray-500' : 'text-gray-400']" 
-            />
-            <span v-if="isUserMac" class="ring-1 ring-gray-400 bg-gray-100 px-2 leading-none py-0 text-base rounded">⌥</span>
-            <span v-else class="ring-1 ring-gray-400 bg-gray-100 px-2 py-0.5 text-xs rounded leading-none">Alt</span>
-            <span class="ring-1 ring-gray-400 bg-gray-100 px-2 py-0 text-xs rounded">/</span>
+
+        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center gap-x-1.5 pointer-events-none">
+            <span class="flex h-4 w-4 items-center justify-center">
+                <LoadingIcon v-if="isVisiting" class="h-3.5 w-3.5 text-[var(--app-accent)]" />
+                <FontAwesomeIcon v-else icon="far fa-search-minus" class="h-3.5 w-3.5" fixed-width aria-hidden="true"
+                    :class="[querySearch ? 'text-gray-500' : 'text-gray-400']"
+                />
+            </span>
+            <span class="hidden lg:flex items-center gap-x-1">
+                <kbd class="flex h-4 min-w-6 items-center justify-center rounded ring-1 ring-gray-300 bg-gray-50 px-1.5 font-sans text-[11px] leading-none text-gray-500">{{ isUserMac ? '⌥' : 'Alt' }}</kbd>
+                <kbd class="flex h-4 min-w-5 items-center justify-center rounded ring-1 ring-gray-300 bg-gray-50 px-1.5 font-sans text-[11px] leading-none text-gray-500">/</kbd>
+            </span>
         </div>
 
-        <!-- Button: Reset -->
-        <div v-if="isVisiting || querySearch" tabindex="0" class="flex absolute inset-y-0 right-2  items-center pointer-events-auto cursor-pointer" @click="() => (querySearch = '', emits('resetSearch', true))">
-            <LoadingIcon v-if="isVisiting" class="h-4 w-4 text-gray-400" />
-            <FontAwesomeIcon v-else-if="querySearch" icon="fal fa-times-circle" class="h-4 w-4 text-gray-400" fixed-width aria-hidden="true" />
-        </div>
+        <button
+            v-if="querySearch"
+            type="button"
+            :aria-label="ctrans('Clear search')"
+            class="absolute inset-y-0 right-1 my-auto flex h-5 w-5 items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-black/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--app-accent)]"
+            @click="() => (querySearch = '', emits('resetSearch', true))"
+        >
+            <FontAwesomeIcon icon="fal fa-times-circle" class="h-3.5 w-3.5" fixed-width aria-hidden="true" />
+        </button>
     </div>
 </template>

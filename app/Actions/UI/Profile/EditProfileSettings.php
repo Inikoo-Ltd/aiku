@@ -112,7 +112,7 @@ class EditProfileSettings
                                 "information" => __("The background behind your messages in the staff chat. Only you see it. You can also set a different one for a single chat from its header"),
                                 "full"        => true,
                                 "options"     => StaffChatWallpaper::catalogue($user, withUsage: true),
-                                "value"       => Arr::only(StaffChatWallpaper::stored($user), ['pattern', 'colour', 'style', 'own_side']),
+                                "value"       => Arr::only(StaffChatWallpaper::stored($user), ['bubble_colour', 'pattern', 'colour', 'style', 'own_side']),
                             ],
                             "verba_more_room" => [
                                 "type"        => "toggle",
@@ -125,12 +125,22 @@ class EditProfileSettings
                             ],
                             "verba_send_on_drop" => [
                                 "type"            => "toggle",
-                                "label"           => __("Send pictures on drop"),
+                                "label"           => __("Send pictures and files on drop"),
                                 "submitOnConfirm" => true,
                                 "noSaveButton"    => true,
-                                "information"     => __("When off, a picture you drag into a chat waits above the message box so you can add a caption or remove it before you send. When on, it is sent straight away"),
+                                "information"     => __("When off, a picture or file you drag into a chat waits above the message box so you can add a caption or remove it before you send. When on, it is sent straight away"),
                                 "noIcon"          => true,
                                 "value"           => (bool) Arr::get($user->settings, 'verba_send_on_drop', false),
+                            ],
+                            "verba_polish_button" => [
+                                "type"        => "select",
+                                "label"       => __("Polish button"),
+                                "information" => __("Which polish button shows under the message box. Polish & send corrects your message and sends it in one go. Polish with AI corrects it so you can read it before you send"),
+                                "value"       => Arr::get($user->settings, 'verba_polish_button') ?? 'polish_and_send',
+                                "options"     => [
+                                    ['value' => 'polish_and_send', 'label' => __('Polish & send')],
+                                    ['value' => 'polish', 'label' => __('Polish with AI')],
+                                ],
                             ],
                         ],
                     ],
@@ -170,6 +180,15 @@ class EditProfileSettings
                         "label"  => __("Alerts"),
                         "icon"   => "fal fa-volume-up",
                         "fields" => [
+                            "update_popup" => [
+                                "type"            => "toggle",
+                                "label"           => __("New version pop-up"),
+                                "submitOnConfirm" => true,
+                                "noSaveButton"    => true,
+                                "information"     => __("When on, a window tells you about each new version of aiku. When off, a bar at the top says a new version is ready and you refresh when it suits you"),
+                                "noIcon"          => true,
+                                "value"           => (bool) Arr::get($user->settings, 'update_popup', false),
+                            ],
                             "alert_preview_seconds" => [
                                 "type"        => "select",
                                 "label"       => __("Pop-up time"),

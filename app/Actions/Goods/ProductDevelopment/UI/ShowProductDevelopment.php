@@ -116,7 +116,7 @@ class ShowProductDevelopment extends OrgAction
                         'route' => ['name' => 'grp.trade_units.families.show', 'parameters' => ['tradeUnitFamily' => $productDevelopment->tradeUnitFamily->slug]],
                     ] : null,
                     'supplier'           => $productDevelopment->supplier ? [
-                        'label' => $productDevelopment->supplier->name,
+                        'label' => $productDevelopment->supplier->full_name,
                         'color' => 'orange',
                         'route' => ['name' => 'grp.supply-chain.suppliers.show', 'parameters' => ['supplier' => $productDevelopment->supplier->getRouteKey()]],
                     ] : null,

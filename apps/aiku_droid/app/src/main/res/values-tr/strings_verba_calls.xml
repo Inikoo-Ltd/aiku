@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Verba mesajları</string>
+    <string name="verba_push_channel_messages_description">Verba\'daki doğrudan mesajlar, grup mesajları ve bahsetmeler. Kimin yazdığını söyler, ne yazdığını asla.</string>
+    <string name="verba_push_channel_calls">Verba aramaları</string>
+    <string name="verba_push_channel_calls_description">Bir iş arkadaşınız sizi Verba\'da aradığında çalar.</string>
+    <string name="verba_call_answer">Yanıtla</string>
+    <string name="verba_call_decline">Reddet</string>
+    <string name="verba_call_voice">Sesli arama</string>
+    <string name="verba_call_video">Görüntülü arama</string>
+    <string name="verba_call_incoming_voice">Gelen sesli arama</string>
+    <string name="verba_call_incoming_video">Gelen görüntülü arama</string>
+    <string name="verba_call_ringing">Çalıyor…</string>
+    <string name="verba_call_connecting">Bağlanıyor…</string>
+    <string name="verba_call_in_call">Aramada · %1$s</string>
+    <string name="verba_call_ended">Arama sona erdi</string>
+    <string name="verba_call_failed">Arama başlatılamadı</string>
+    <string name="verba_call_join_failed">Aramaya katılamadınız</string>
+    <string name="verba_call_no_answer">Yanıt yok</string>
+    <string name="verba_call_mute">Sesi kapat</string>
+    <string name="verba_call_unmute">Sesi aç</string>
+    <string name="verba_call_camera_on">Kamerayı aç</string>
+    <string name="verba_call_camera_off">Kamerayı kapat</string>
+    <string name="verba_call_speaker_on">Hoparlör açık</string>
+    <string name="verba_call_speaker_off">Hoparlör kapalı</string>
+    <string name="verba_call_hang_up">Kapat</string>
+    <string name="verba_call_you">Siz</string>
+    <string name="verba_call_waiting_for_others">Diğerlerinin katılması bekleniyor</string>
+</resources>

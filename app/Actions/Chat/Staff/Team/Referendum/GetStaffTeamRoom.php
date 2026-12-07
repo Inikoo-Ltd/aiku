@@ -38,12 +38,12 @@ class GetStaffTeamRoom
         $openIndependence = StaffTeamReferendum::open()->where('staff_conversation_id', $team->id)->where('kind', StaffTeamReferendum::INDEPENDENCE)->pluck('organisation_id')->all();
         $independentIds   = StaffConversation::where('team_parent_id', $team->id)->whereNull('team_archived_at')->pluck('team_organisation_ids')->flatten()->map(fn ($id) => (int) $id)->all();
 
-        $organisations = Organisation::whereIn('id', SyncStaffTeamMembers::shopOrganisationIds($team->group_id))
+        $organisations = Organisation::whereIn('id', SyncStaffTeamMembers::teamOrganisationIds($team->group_id))
             ->when(!$isGroupWide, fn ($query) => $query->whereIn('id', $team->team_organisation_ids))
             ->orderBy('name')
             ->get(['id', 'name'])
             ->map(function (Organisation $organisation) use ($team, $memberIds, $viewer, $isGroupWide, $openIndependence, $independentIds) {
-                $ids = array_values(array_intersect($memberIds, SyncStaffTeamMembers::holderIdsFor($team->group_id, $team->team_job_position_codes ?? [], [$organisation->id])));
+                $ids = array_values(array_intersect($memberIds, SyncStaffTeamMembers::holderIds($team, [$organisation->id])));
 
                 return [
                     'id'                     => $organisation->id,
@@ -60,7 +60,7 @@ class GetStaffTeamRoom
         $openKinds = StaffTeamReferendum::open()->where('staff_conversation_id', $team->id)->pluck('kind')->all();
 
         return [
-            'positions'     => DB::table('job_positions')->where('group_id', $team->group_id)->whereIn('code', $team->team_job_position_codes ?? [])->orderBy('name')->pluck('name')->unique()->values()->all(),
+            'positions'     => DB::table('job_positions')->where('group_id', $team->group_id)->whereIn('code', $team->team_job_position_codes ?? [])->orderBy('name')->pluck('name')->unique()->merge(array_map('__', $team->team_departments ?? []))->values()->all(),
             'is_group_wide' => $isGroupWide,
             'week'          => (array) DB::table('staff_messages')->where('staff_conversation_id', $team->id)->whereNull('deleted_at')->where('created_at', '>=', now()->subWeek())
                 ->selectRaw('count(*)::int as messages, count(distinct user_id)::int as people')->first(),

@@ -100,6 +100,7 @@ class EditEmployeeContract extends OrgAction
                 'inputType' => 'number',
                 'label'     => __('Annual leave days'),
                 'value'     => $contract->annual_leave_days,
+                'information' => $contract->employee->organisation->annualLeaveRuleHint($contract->employee),
             ],
             'notes' => [
                 'type'  => 'textarea',

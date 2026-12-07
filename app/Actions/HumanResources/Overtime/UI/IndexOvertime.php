@@ -2,6 +2,7 @@
 
 namespace App\Actions\HumanResources\Overtime\UI;
 
+use App\Actions\HumanResources\WithHrRequestStatusCounts;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesAuthorisation;
 use App\Actions\UI\HumanResources\ShowHumanResourcesDashboard;
@@ -23,6 +24,7 @@ use Spatie\QueryBuilder\AllowedFilter;
 class IndexOvertime extends OrgAction
 {
     use WithHumanResourcesAuthorisation;
+    use WithHrRequestStatusCounts;
     use WithOvertimeSubNavigation;
 
     /**
@@ -30,13 +32,32 @@ class IndexOvertime extends OrgAction
      */
     public function handle(Organisation $organisation, ?string $prefix = null, array $modelData = []): LengthAwarePaginator
     {
-        $status = $modelData['status'] ?? null;
-        $from   = $modelData['from'] ?? null;
-        $to     = $modelData['to'] ?? null;
-
         if ($prefix) {
             InertiaTable::updateQueryBuilderParameters($prefix);
         }
+
+        return $this->requestsQuery($organisation, $modelData)
+            ->defaultSort('-requested_date')
+            ->allowedSorts([
+                'requested_date',
+                'requested_start_at',
+                'requested_end_at',
+                'requested_duration_minutes',
+                'lieu_requested_minutes',
+                'status',
+            ])
+            ->withPaginator($prefix, tableName: 'grp.org.hr.overtime.index')
+            ->withQueryString();
+    }
+
+    /**
+     * @param  array{status?: string|null, from?: string|null, to?: string|null}  $modelData
+     */
+    private function requestsQuery(Organisation $organisation, array $modelData): QueryBuilder
+    {
+        $status = $modelData['status'] ?? null;
+        $from   = $modelData['from'] ?? null;
+        $to     = $modelData['to'] ?? null;
 
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(function ($query) use ($value) {
@@ -47,7 +68,7 @@ class IndexOvertime extends OrgAction
             });
         });
 
-        $queryBuilder = QueryBuilder::for(OvertimeRequest::class)
+        return QueryBuilder::for(OvertimeRequest::class)
             ->where('overtime_requests.organisation_id', $organisation->id)
             ->join('employees as staff', 'staff.id', '=', 'overtime_requests.employee_id')
             ->leftJoin('employees as approver', 'approver.id', '=', 'overtime_requests.approved_by_employee_id')
@@ -62,6 +83,7 @@ class IndexOvertime extends OrgAction
                 'overtime_requests.approved_by_employee_id',
                 'overtime_requests.overtime_type_id',
                 'staff.contact_name as employee_name',
+                'staff.slug as employee_slug',
                 'approver.contact_name as approver_name',
                 'overtime_types.name as overtime_type_name',
                 'overtime_requests.requested_date',
@@ -80,31 +102,18 @@ class IndexOvertime extends OrgAction
                 'overtime_requests.rejected_at',
                 'overtime_requests.source',
                 'overtime_requests.id as options',
-            ]);
-
-        return $queryBuilder
-            ->defaultSort('-requested_date')
-            ->allowedSorts([
-                'requested_date',
-                'requested_start_at',
-                'requested_end_at',
-                'requested_duration_minutes',
-                'lieu_requested_minutes',
-                'status',
             ])
             ->allowedFilters([
                 $globalSearch,
                 'requested_date',
                 'status',
-            ])
-            ->withPaginator($prefix, tableName: 'grp.org.hr.overtime.index')
-            ->withQueryString();
+            ]);
     }
 
     public function rules(): array
     {
         return [
-            'status' => ['sometimes', 'nullable', Rule::enum(OvertimeRequestStatusEnum::class)],
+            'status' => ['sometimes', 'nullable', Rule::in([...array_column(OvertimeRequestStatusEnum::cases(), 'value'), 'all'])],
             'from'   => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'to'     => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ];
@@ -125,7 +134,8 @@ class IndexOvertime extends OrgAction
                     key: 'requested_date',
                     label: __('Requested'),
                     canBeHidden: false,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'employee_name',
@@ -136,7 +146,7 @@ class IndexOvertime extends OrgAction
                 )
                 ->column(
                     key: 'approver_name',
-                    label: __('Approver'),
+                    label: __('Approved by'),
                     canBeHidden: true,
                     sortable: true,
                     searchable: true
@@ -145,31 +155,36 @@ class IndexOvertime extends OrgAction
                     key: 'requested_start_at',
                     label: __('Request From'),
                     canBeHidden: true,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'requested_duration_minutes',
                     label: __('Request duration'),
                     canBeHidden: true,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'recorded_start_at',
                     label: __('Recorded from'),
                     canBeHidden: true,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'recorded_end_at',
                     label: __('Recorded to'),
                     canBeHidden: true,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 ->column(
                     key: 'recorded_duration_minutes',
                     label: __('Recorded duration'),
                     canBeHidden: true,
-                    sortable: true
+                    sortable: true,
+                    align: 'right'
                 )
                 // ->column(
                 //     key: 'recorder_name',
@@ -261,9 +276,9 @@ class IndexOvertime extends OrgAction
                 'data'               => $overtimeRequests,
                 'filters'            => [
                     'search' => (string) $request->input('filter.global', ''),
-                    'status' => $this->validatedData['status'] ?? null,
-                    'from'   => $this->validatedData['from'] ?? null,
-                    'to'     => $this->validatedData['to'] ?? null,
+                    'status' => $this->statusFilter() ?? 'all',
+                    'from'   => $this->periodFilter()['from'],
+                    'to'     => $this->periodFilter()['to'],
                 ],
                 'can_edit'           => $this->canEdit,
                 'employeeOptions'    => $this->organisation->employees()
@@ -285,6 +300,12 @@ class IndexOvertime extends OrgAction
                         'label' => $overtimeType->name,
                     ])
                     ->values(),
+                'statusCounts'       => $this->statusCounts(
+                    fn (array $period) => $this->requestsQuery($this->organisation, ['status' => null, 'from' => null, 'to' => null, ...$period]),
+                    'overtime_requests.status',
+                    $this->periodFilter()['from'],
+                    $this->periodFilter()['to'],
+                ),
                 'statusOptions'      => collect(OvertimeRequestStatusEnum::labels())
                     ->map(fn ($label, $value) => [
                         'value' => $value,
@@ -299,7 +320,34 @@ class IndexOvertime extends OrgAction
     {
         $this->initialisation($organisation, $request);
 
-        return $this->handle($organisation, null, $this->validatedData);
+        return $this->handle($organisation, null, [...$this->validatedData, 'status' => $this->statusFilter(), ...$this->periodFilter()]);
+    }
+
+    /**
+     * Pending is the work queue and the default view; "all" lifts the status filter.
+     */
+    private function statusFilter(): ?string
+    {
+        $status = $this->validatedData['status'] ?? null ?: 'pending';
+
+        return $status === 'all' ? null : $status;
+    }
+
+    /**
+     * Outside Pending the list is history, shown for the current month unless a period was chosen.
+     *
+     * @return array{from: string|null, to: string|null}
+     */
+    private function periodFilter(): array
+    {
+        $from = $this->validatedData['from'] ?? null;
+        $to   = $this->validatedData['to'] ?? null;
+
+        if ($this->statusFilter() !== 'pending' && !$from && !$to) {
+            return ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()];
+        }
+
+        return ['from' => $from, 'to' => $to];
     }
 
     public function getBreadcrumbs(string $routeName, array $routeParameters): array

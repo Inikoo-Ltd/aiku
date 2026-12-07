@@ -16,7 +16,7 @@ import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { compactCount } from "@/Composables/useCompactCount"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStar as faStarRegular, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faLightbulbOn, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt } from "@fal"
+import { faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStar as faStarRegular, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faLightbulbOn, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faSirenOn } from "@fal"
 import { faStar as faStarSolid, faEye as faEyeSolid, faMoon as faMoonSolid } from "@fas"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { router, usePage } from "@inertiajs/vue3"
@@ -40,7 +40,7 @@ import { useTruncate } from "@/Composables/useTruncate"
 import { useSlackLive, useSlackLiveMany, isInSlackStream, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import type { SlackDesk } from "@/Stores/staff-messaging"
 
-library.add(faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStarRegular, faStarSolid, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faEyeSolid, faLightbulbOn, faMoonSolid)
+library.add(faSirenOn, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStarRegular, faStarSolid, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faEyeSolid, faLightbulbOn, faMoonSolid)
 
 const openFullMessaging = () => router.visit(route("grp.chat.staff.index"))
 
@@ -165,6 +165,7 @@ const searchInput = ref<HTMLInputElement | null>(null)
 const search = ref("")
 const coworkers = ref<StaffCoworker[]>([])
 const searchResults = ref<StaffCoworker[]>([])
+const searchResultsFor = ref("")
 const plusOpened = ref(false)
 const nowTick = ref(0)
 let searchTimeout: ReturnType<typeof setTimeout> | null = null
@@ -232,14 +233,15 @@ const fetchSearchResults = async (q: string) => {
         return
     }
     const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params: { q } })
+    if (q !== query.value) return
     searchResults.value = data.data ?? []
+    searchResultsFor.value = q
 }
 
-// ponytail: "+" search hits the server (needs offline matches too); the auto filter (>10 online) just narrows the already-fetched list client side
 const onSearchInput = () => {
-    if (!plusOpened.value) return
+    if (!showInput.value) return
     if (searchTimeout) clearTimeout(searchTimeout)
-    searchTimeout = setTimeout(() => fetchSearchResults(search.value), 300)
+    searchTimeout = setTimeout(() => fetchSearchResults(query.value), 300)
 }
 
 const openPlusSearch = () => {
@@ -321,17 +323,15 @@ const onlineTooltip = computed(() => {
 const orgOnlineCount = computed(() => (nowTick.value, coworkers.value.filter((c) => inSelectedOrg(c) && presence(c) === 'online' && c.id !== myId.value).length))
 const teamOnlineCount = computed(() => (nowTick.value, teamOnlineCoworkers.value.filter((c) => c.id !== myId.value).length))
 
-const showInput = computed(() => plusOpened.value)
+const isPeopleTab = computed(() => activeTab.value !== "messages")
+const showInput = computed(() => plusOpened.value || isPeopleTab.value)
 const searchPlaceholder = computed(() => ctrans('Find a coworker…'))
 const query = computed(() => search.value.trim().toLowerCase())
-const clientFilterActive = computed(() => !plusOpened.value && query.value.length > 0)
-const filteredTeamCoworkers = computed(() =>
-    clientFilterActive.value ? teamCoworkers.value.filter((c) => c.name.toLowerCase().includes(query.value)) : teamCoworkers.value
-)
-const showSearchResults = computed(() => plusOpened.value && query.value.length > 0)
+const showSearchResults = computed(() => showInput.value && query.value.length > 0)
 const sortedSearchResults = computed(() => {
     const presenceOrder = { 'online': 0, 'idle': 1, 'offline': 2 }
-    return [...searchResults.value].sort((a, b) => {
+    const answered = searchResultsFor.value === query.value
+    return searchResults.value.filter((c) => answered || c.name.toLowerCase().includes(query.value)).sort((a, b) => {
         const presA = presence(a)
         const presB = presence(b)
         if (presenceOrder[presA as keyof typeof presenceOrder] !== presenceOrder[presB as keyof typeof presenceOrder]) {
@@ -376,6 +376,7 @@ const selectTab = (tab: SideBarTab) => {
         return
     }
     orgPickerOpen.value = false
+    if (tab !== activeTab.value) closeSearch()
     activeTab.value = tab
 }
 const pickOrg = (orgId: number) => {
@@ -400,7 +401,7 @@ const filteredPeopleList = computed(() => {
         return coworkers.value.filter((c) => inSelectedOrg(c) && presence(c) === 'online' && c.id !== myId.value).sort(byName)
     }
     if (activeTab.value === "team") {
-        return filteredTeamCoworkers.value
+        return teamCoworkers.value
     }
     return []
 })
@@ -457,7 +458,8 @@ const GROUP_ROWS = 6
 const ASK_ROWS = 4
 const isAskChat = (conversation: any) => ASK_CONTEXTS.includes(conversation.context_type)
 const aikuUlid = computed(() => (usePage().props.aiku_dock as { ulid: string } | null)?.ulid)
-const directChats = computed(() => newestConversationsAll.value.filter((conversation) => !conversation.context_type && conversation.ulid !== aikuUlid.value))
+const alertsFeed = computed(() => store.conversations.find((conversation) => conversation.is_alerts_feed))
+const directChats = computed(() => newestConversationsAll.value.filter((conversation) => !conversation.context_type && !conversation.is_alerts_feed && conversation.ulid !== aikuUlid.value))
 const askChats = computed(() => newestConversationsAll.value.filter(isAskChat))
 const taskChats = computed(() => newestConversationsAll.value.filter((conversation) => conversation.context_type && !isAskChat(conversation)))
 const opsChats = computed(() => [...askChats.value, ...taskChats.value].sort((a, b) => Number(store.unreadOf(b) > 0) - Number(store.unreadOf(a) > 0) || Date.parse(b.last_message_at ?? "") - Date.parse(a.last_message_at ?? "") || 0))
@@ -466,6 +468,7 @@ const unreadIn = (conversations: any[]) => conversations.reduce((sum, conversati
 
 const railGroups = computed(() => [
                         { key: 'ask', icon: 'fal fa-shopping-cart', label: ctrans('V·Ops'), count: needingAttention(opsChats.value), badge: 'bg-[var(--chat-red)] text-white', show: opsChats.value.length > 0 },
+                        { key: 'alerts', icon: 'fal fa-siren-on', label: ctrans('Alerts'), count: alertsFeed.value ? needingAttention([alertsFeed.value]) : 0, badge: 'bg-[var(--chat-red)] text-white', show: !!alertsFeed.value && !outsideVerba.value },
                         { key: 'dms', icon: 'fal fa-comment', label: ctrans('Verbs'), count: needingAttention(directChats.value), badge: 'bg-[var(--chat-red)] text-white', show: !outsideVerba.value },
                         { key: 'channels', icon: 'fal fa-hashtag', label: ctrans('V·Desks'), count: store.slackDesks.filter((desk) => desk.mentions > 0).length, dot: deskUnread.value > 0, badge: 'bg-[var(--chat-red)] text-white', show: store.slackDesks.length > 0 && !outsideVerba.value },
 ].filter((group) => group.show))
@@ -511,7 +514,7 @@ useSlackLive(() => (hasPrivateDesks.value && myId.value ? "grp.slack-direct." + 
 })
 
 const groupsEl = ref<HTMLElement | null>(null)
-const openGroup = async (group: "channels" | "dms" | "ask") => {
+const openGroup = async (group: "channels" | "dms" | "ask" | "alerts") => {
     activeTab.value = "messages"
     if (!layout.messagingSidebar.show) expandSidebar()
     await nextTick()
@@ -719,7 +722,7 @@ onUnmounted(() => {
                     v-tooltip="{ content: group.label, placement: 'left' }"
                     :aria-label="group.count ? ctrans(':group, :count need attention', { group: group.label, count: group.count }) : group.label"
                     class="relative flex h-7 w-7 items-center justify-center rounded-md text-[var(--chat-text)] hover:bg-[var(--chat-line)]"
-                    @click="openGroup(group.key as 'channels' | 'dms' | 'ask')">
+                    @click="openGroup(group.key as 'channels' | 'dms' | 'ask' | 'alerts')">
                     <VOpsIcon v-if="group.key === 'ask'" />
                     <FontAwesomeIcon v-else :icon="group.icon" fixed-width aria-hidden="true" />
                     <span v-if="group.count" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--chat-red)] ring-2 ring-[var(--chat-bg)]" aria-hidden="true" />
@@ -753,9 +756,8 @@ onUnmounted(() => {
                     :key="'search-' + coworker.id"
                     role="button" tabindex="0"
                     class="group w-full flex items-center gap-x-2 px-3 py-1.5 hover:bg-[var(--chat-line)] text-left cursor-pointer"
-                    :class="presence(coworker) !== 'offline' ? '' : 'opacity-40'"
                     @click="openSearchResult(coworker)">
-                    <div class="relative">
+                    <div class="relative" :class="presence(coworker) === 'offline' && 'opacity-70 group-hover:opacity-100 group-focus-within:opacity-100'">
                         <div class="relative h-6 w-6 rounded-full overflow-hidden bg-[var(--chat-line)] shrink-0">
                             <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                             <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
@@ -765,7 +767,7 @@ onUnmounted(() => {
                     </div>
                     <div class="flex-1 flex flex-col min-w-0">
                         <span class="text-xs text-[var(--chat-text)] flex items-center gap-x-1">
-                            <span class="truncate">{{ coworker.name }}</span>
+                            <span class="truncate" :class="presence(coworker) === 'offline' && 'opacity-70 group-hover:opacity-100 group-focus-within:opacity-100'">{{ coworker.name }}</span>
                             <StaffStatusEmoji :user-id="coworker.id" />
                             <span v-if="lastActiveAgo(coworker)" class="ml-auto shrink-0 text-xxs tabular-nums text-[var(--chat-muted)]" v-tooltip="ctrans('Last activity')">{{ lastActiveAgo(coworker) }}</span>
                         </span>
@@ -829,6 +831,20 @@ onUnmounted(() => {
                     </span>
                 </button>
                     <a v-if="opsChats.length > ASK_ROWS && !outsideVerba" data-rail="more_vops" :href="route('grp.chat.staff.ops.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.ops.index'))">{{ ctrans(':count more in Verba', { count: opsChats.length - ASK_ROWS }) }}<span v-if="hiddenAskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenAskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
+                </template>
+
+                <template v-if="alertsFeed && !outsideVerba">
+                <div data-group="alerts" class="flex scroll-mt-2 items-center gap-x-2 px-3 pb-1 pt-3 text-xxs font-semibold uppercase tracking-wide text-[var(--chat-label)]">
+                    <span class="whitespace-nowrap normal-case">{{ ctrans('Alerts') }}</span>
+                </div>
+                <button
+                    data-rail="row_alerts"
+                    class="flex h-6 w-full items-center gap-x-2 px-3 text-left hover:bg-[var(--chat-line)]"
+                    @click="store.openConversation(alertsFeed.ulid)">
+                    <FontAwesomeIcon icon="fal fa-siren-on" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
+                    <span class="min-w-0 flex-1 truncate text-xs" :class="store.unreadOf(alertsFeed) > 0 ? 'font-semibold text-white' : 'text-[var(--chat-text)]'">{{ conversationTitle(alertsFeed) }}</span>
+                    <span v-if="store.unreadOf(alertsFeed) > 0" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
+                </button>
                 </template>
 
                 <template v-if="!outsideVerba">
@@ -922,9 +938,8 @@ onUnmounted(() => {
                 :key="'people-' + coworker.id"
                 role="button" tabindex="0"
                 class="group w-full flex items-center gap-x-2 px-3 py-1.5 hover:bg-[var(--chat-line)] text-left cursor-pointer"
-                :class="presence(coworker) !== 'offline' ? '' : 'opacity-40'"
                 @click="openUser(coworker.id)">
-                <div class="relative">
+                <div class="relative" :class="presence(coworker) === 'offline' && 'opacity-70 group-hover:opacity-100 group-focus-within:opacity-100'">
                     <div class="relative h-6 w-6 rounded-full overflow-hidden bg-[var(--chat-line)] shrink-0">
                         <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                         <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
@@ -934,7 +949,7 @@ onUnmounted(() => {
                 </div>
                 <div class="flex-1 flex flex-col min-w-0">
                     <span class="text-xs text-[var(--chat-text)] flex items-center gap-x-1">
-                        <span class="truncate">{{ coworker.name }}</span>
+                        <span class="truncate" :class="presence(coworker) === 'offline' && 'opacity-70 group-hover:opacity-100 group-focus-within:opacity-100'">{{ coworker.name }}</span>
                             <StaffStatusEmoji :user-id="coworker.id" />
                         <FontAwesomeIcon v-if="coworker.on_call" icon="fas fa-phone"
                             class="text-[9px] text-[var(--chat-green)] shrink-0"

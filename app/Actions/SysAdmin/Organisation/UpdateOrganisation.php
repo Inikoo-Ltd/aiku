@@ -306,6 +306,12 @@ class UpdateOrganisation extends OrgAction
             data_set($modelData, "settings.hr.leave_quota.annual_leave_days", Arr::pull($modelData, 'hr_annual_leave_days'));
         }
 
+        foreach (['hr_leave_from_age' => 'from_age', 'hr_leave_days_from_age' => 'days_from_age', 'hr_leave_child_carer_days' => 'child_carer_days'] as $field => $key) {
+            if (Arr::has($modelData, $field)) {
+                data_set($modelData, "settings.hr.leave_quota.$key", Arr::pull($modelData, $field));
+            }
+        }
+
         if (Arr::has($modelData, 'hr_probation_period_days')) {
             data_set($modelData, "settings.hr.probation_period_days", Arr::pull($modelData, 'hr_probation_period_days'));
         }
@@ -462,6 +468,9 @@ class UpdateOrganisation extends OrgAction
             'colour'                                => ['sometimes', 'string'],
             'working_hours'                         => ['sometimes', 'array'],
             'hr_annual_leave_days'                  => ['sometimes', 'required', 'integer', 'min:0', 'max:365'],
+            'hr_leave_from_age'                     => ['sometimes', 'nullable', 'integer', 'min:15', 'max:100'],
+            'hr_leave_days_from_age'                => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'],
+            'hr_leave_child_carer_days'             => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'],
             'hr_probation_period_days'              => ['sometimes', 'required', 'integer', 'min:0', 'max:365'],
             'allow_waiting'                         => ['sometimes', 'boolean'],
             'margin_break_even_pct'                 => ['sometimes', 'numeric', 'min:0', 'max:100'],

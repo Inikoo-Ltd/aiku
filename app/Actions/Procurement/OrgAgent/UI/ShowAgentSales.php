@@ -396,17 +396,17 @@ class ShowAgentSales extends OrgAction
         return Inertia::render(
             'Org/Procurement/AgentSales',
             [
-                'title'       => $this->supplier?->name ?? __('Sales'),
+                'title'       => $this->supplier?->full_name ?? __('Sales'),
                 'breadcrumbs' => $this->getBreadcrumbs($parameters, $trail),
                 'pageHead'    => [
                     'icon'  => [
                         'title' => __('Sales'),
                         'icon'  => $this->supplier ? 'fal fa-person-dolly' : 'fal fa-chart-line',
                     ],
-                    'title' => $this->supplier?->name ?? __('Sales'),
+                    'title' => $this->supplier?->full_name ?? __('Sales'),
                     'model' => $this->supplier ? __('Sales') : null,
                 ],
-                'supplier'    => $this->supplier ? ['code' => $this->supplier->code, 'name' => $this->supplier->name] : null,
+                'supplier'    => $this->supplier ? ['code' => $this->supplier->code, 'name' => $this->supplier->full_name] : null,
                 'links'       => $this->productLinks(),
                 'valuation'   => $this->valuation->valuation($agent),
                 'sales'       => Inertia::defer(fn () => $this->handle($agent, $this->supplier, $this->valuation)),

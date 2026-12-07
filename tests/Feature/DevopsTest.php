@@ -1,10 +1,8 @@
 <?php
 
 use App\Enums\Web\Webpage\WebpageStateEnum;
-use App\Actions\Chat\Staff\StoreStaffConversation;
 use App\Actions\DevOps\AnnounceMaintenance;
 use App\Actions\DevOps\SendDeveloperAlert;
-use App\Actions\SysAdmin\Group\UpdateGroupSettings;
 use App\Actions\Tasks\GetAikuAssistant;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Facades\Bus;
@@ -24,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 
 beforeAll(function () {
     loadDB();
@@ -598,9 +597,9 @@ it('records server usage samples, rolls them into hours and shows them on the de
         ->and(App\Models\DevOps\ServerMetric::where('server_id', $server->id)->count())->toBe(2);
 
     $this->actingAs(createAdminGuest(createGroup())->getUser())
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.servers.index'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Devops/Dashboard', false)
+            ->component('Devops/Servers', false)
             ->missing('claudeUsage')
             ->missing('claudeRoutines')
             ->where('servers', fn ($servers) => collect($servers)->contains(fn ($row) => $row['slug'] === 'metrics-box' && (float) $row['cpu_percent'] === 90.0 && (float) $row['cpu_24h_max'] === 90.0))
@@ -612,6 +611,9 @@ it('records server usage samples, rolls them into hours and shows them on the de
 
     $this->get(route('grp.docs'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->component('Docs/Dashboard', false)->has('publicSiteVisits.daily')->has('modules'));
+
+    $this->get(route('grp.what_aiku_records'))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->component('Docs/WhatAikuRecords', false)->where('title', 'What Aiku records'));
 
     $this->get(route('grp.devops.servers.show', ['server' => 'metrics-box']))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->component('Devops/Server', false)->where('range', '24h')->has('series', 2));
@@ -679,9 +681,9 @@ it('records github workflow runs, jobs and deploy task progress and shows them o
     ]);
 
     $this->actingAs(createAdminGuest(createGroup())->getUser())
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.delivery'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Devops/Dashboard', false)
+            ->component('Devops/Delivery', false)
             ->where('ciRuns.deploy.github_run_id', 9001)
             ->where('ciRuns.deploy.head_message', '📈 Server metrics')
             ->where('ciRuns.deploy.jobs.0.steps.1.name', 'Launch 🚀')
@@ -693,7 +695,7 @@ it('records github workflow runs, jobs and deploy task progress and shows them o
 
     $sendWebhook('workflow_run', ['workflow_run' => [...$run, 'status' => 'completed', 'conclusion' => 'failure']])->assertOk();
 
-    $this->get(route('grp.devops.dashboard'))
+    $this->get(route('grp.devops.delivery'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->where('ciRuns.deploy.conclusion', 'failure')
             ->where('ciRuns.deploy.deploy_tasks.1.state', 'failed'));
@@ -737,9 +739,9 @@ it('records backend test results and shows counts, failures and daily stats on t
     Event::assertDispatched(App\Events\BroadcastCiRunUpdated::class);
 
     $this->actingAs(createAdminGuest(createGroup())->getUser())
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.delivery'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Devops/Dashboard', false)
+            ->component('Devops/Delivery', false)
             ->where('ciRuns.tests.github_run_id', 9201)
             ->where('ciRuns.tests.test_counts', ['tests' => 5003, 'failed' => 3, 'skipped' => 4])
             ->where('ciRuns.tests.failed_tests.0.test', 'Tests\Feature\OrderingTest › it submits')
@@ -758,18 +760,18 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
     $nightowl->beginTransaction();
 
     $histogram = collect(NightOwl\Support\QueryHistogram::columns())->map(fn (string $column) => "$column bigint default 0")->implode(', ');
-    $counters  = collect(['call_count', 'success_count', 'client_error_count', 'server_error_count', 'processed_count', 'failed_count', 'released_count', 'unsuccessful_count', 'skipped_count', 'handled_count', 'unhandled_count', 'authenticated_count', 'hits', 'misses', 'writes', 'fails', 'total_duration', 'min_duration', 'max_duration'])
+    $counters  = collect(['call_count', 'success_count', 'client_error_count', 'server_error_count', 'processed_count', 'failed_count', 'released_count', 'unsuccessful_count', 'successful_count', 'queued_count', 'attempts_count', 'skipped_count', 'handled_count', 'unhandled_count', 'authenticated_count', 'hits', 'misses', 'writes', 'fails', 'total_duration', 'min_duration', 'max_duration'])
         ->map(fn (string $column) => "$column bigint default 0")->implode(', ');
-    foreach (['request', 'job', 'command', 'scheduled_task', 'query', 'outgoing_request', 'exception', 'cache'] as $type) {
-        $nightowl->statement("create temporary table nightowl_{$type}_hourly_rollups (group_hash varchar, fingerprint varchar, bucket_start timestamp, environment varchar, route_methods text, route_path text, job_class text, queue text, command text, expression text, sql_query text, connection varchar, host text, $counters, $histogram)");
+    foreach (['request', 'job', 'command', 'scheduled_task', 'query', 'outgoing_request', 'exception', 'cache', 'notification', 'mail'] as $type) {
+        $nightowl->statement("create temporary table nightowl_{$type}_hourly_rollups (group_hash varchar, fingerprint varchar, bucket_start timestamp, environment varchar, route_methods text, route_path text, job_class text, queue text, command text, expression text, sql_query text, connection varchar, host text, notification text, mailable text, channel varchar, key text, store varchar, $counters, $histogram)");
     }
     $nightowl->statement('create temporary table nightowl_issues (id bigint, group_hash varchar, assigned_to varchar, type varchar, status varchar, priority varchar, exception_class varchar, exception_message text, first_seen_at timestamp, last_seen_at timestamp, occurrences_count int, users_count int, updated_at timestamp)');
     $nightowl->statement('create temporary table nightowl_issue_activity (id bigserial, issue_id bigint, user_id varchar, user_name varchar, action varchar, old_value varchar, new_value varchar, created_at timestamp, actor_type varchar)');
     $nightowl->statement('create temporary table nightowl_dict_route (id bigint, method varchar, path varchar, name varchar)');
     $nightowl->statement('create temporary table nightowl_dict_sql (id bigint, sql text, file varchar, line int)');
     $nightowl->statement('create temporary table nightowl_dict_string (id int, kind varchar, value varchar)');
-    $nightowl->statement('create temporary table nightowl_requests_v2 (id bigint, created_at timestamp, ts_us bigint, trace_id uuid, url text, status_code int, duration bigint, user_id varchar, route_id bigint, queries int, cache_events int, outgoing_requests int, bootstrap bigint, before_middleware bigint, action bigint, render bigint, after_middleware bigint, sending bigint, terminating bigint, peak_memory_usage bigint, exception_preview text)');
-    $nightowl->statement('create temporary table nightowl_jobs_v2 (id bigint, created_at timestamp, ts_us bigint, trace_id uuid, attempt_id uuid, attempt int, job_class_id int, queue_id int, status_id int, duration bigint, user_id varchar, queries int, cache_events int, outgoing_requests int, peak_memory_usage bigint, exception_preview text)');
+    $nightowl->statement('create temporary table nightowl_requests_v2 (id bigint, created_at timestamp, ts_us bigint, trace_id uuid, url text, status_code int, duration bigint, user_id varchar, route_id bigint, queries int, cache_events int, outgoing_requests int, bootstrap bigint, before_middleware bigint, action bigint, render bigint, after_middleware bigint, sending bigint, terminating bigint, peak_memory_usage bigint, exception_preview text, group_hash bytea, method_id int, server_id int, environment_id int, ip varchar, request_size bigint, response_size bigint, headers_z bytea)');
+    $nightowl->statement('create temporary table nightowl_jobs_v2 (id bigint, created_at timestamp, ts_us bigint, trace_id uuid, attempt_id uuid, attempt int, job_class_id int, queue_id int, status_id int, duration bigint, user_id varchar, queries int, cache_events int, outgoing_requests int, peak_memory_usage bigint, exception_preview text, execution_id uuid)');
     $nightowl->statement('create temporary table nightowl_commands_v2 (id bigint, created_at timestamp, ts_us bigint, trace_id uuid, name varchar, command text, exit_code int, duration bigint, user_id varchar, bootstrap bigint, action bigint, terminating bigint, queries int, cache_events int, outgoing_requests int, peak_memory_usage bigint, exception_preview text)');
     $spanColumns = 'created_at timestamp, ts_us bigint, trace_id uuid, execution_id uuid, duration bigint';
     $nightowl->statement("create temporary table nightowl_queries_v2 ($spanColumns, sql_id bigint)");
@@ -780,17 +782,30 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
     $nightowl->statement('create temporary table nightowl_dict_trace (id bigint, trace_z bytea)');
     $nightowl->statement('create temporary table nightowl_exception_server_hourly_rollups (fingerprint varchar, server varchar, bucket_start timestamp, environment varchar, call_count bigint)');
 
-    $hour = now()->startOfHour()->subHour()->toDateTimeString();
+    foreach (['nightowl_user_hourly_rollups', 'nightowl_user_exception_hourly_rollups', 'nightowl_user_job_hourly_rollups'] as $table) {
+        $nightowl->statement("create temporary table $table (user_id varchar, bucket_start timestamp, environment varchar, call_count bigint default 0, client_error_count bigint default 0, server_error_count bigint default 0)");
+    }
+    $nightowl->statement('create temporary table nightowl_users (user_id varchar, name varchar, email varchar)');
+
+    $hour      = now()->startOfHour()->subHour()->toDateTimeString();
+    $routeHash = md5('GET /products');
     $nightowl->table('nightowl_request_hourly_rollups')->insert([
-        ['group_hash' => 'a', 'bucket_start' => $hour, 'route_methods' => '["GET","HEAD"]', 'route_path' => '/products', 'call_count' => 100, 'success_count' => 95, 'client_error_count' => 4, 'server_error_count' => 1, 'total_duration' => 20_000_000, 'max_duration' => 900_000, 'hist_20' => 95, 'hist_26' => 5],
+        ['group_hash' => $routeHash, 'bucket_start' => $hour, 'route_methods' => '["GET","HEAD"]', 'route_path' => '/products', 'call_count' => 100, 'success_count' => 95, 'client_error_count' => 4, 'server_error_count' => 1, 'total_duration' => 20_000_000, 'max_duration' => 900_000, 'hist_20' => 95, 'hist_26' => 5],
         ['group_hash' => 'b', 'bucket_start' => $hour, 'route_methods' => '["POST"]', 'route_path' => '/basket', 'call_count' => 10, 'success_count' => 10, 'client_error_count' => 0, 'server_error_count' => 0, 'total_duration' => 1_000_000, 'max_duration' => 200_000, 'hist_20' => 10, 'hist_26' => 0],
     ]);
-    $nightowl->table('nightowl_job_hourly_rollups')->insert(['group_hash' => 'j', 'bucket_start' => $hour, 'job_class' => 'App\\Jobs\\Hydrate', 'queue' => 'default', 'call_count' => 7, 'processed_count' => 6, 'failed_count' => 1, 'total_duration' => 7_000_000, 'max_duration' => 2_000_000, 'hist_28' => 7]);
+    $nightowl->table('nightowl_job_hourly_rollups')->insert(['group_hash' => 'j', 'bucket_start' => $hour, 'job_class' => 'App\\Jobs\\Hydrate', 'queue' => 'default', 'call_count' => 14, 'queued_count' => 7, 'attempts_count' => 7, 'processed_count' => 6, 'failed_count' => 1, 'total_duration' => 7_000_000, 'max_duration' => 2_000_000, 'hist_28' => 7]);
     $nightowl->table('nightowl_query_hourly_rollups')->insert(['group_hash' => 'q', 'bucket_start' => $hour, 'sql_query' => 'select * from "products" where "id" = ?', 'connection' => 'pgsql', 'call_count' => 500, 'total_duration' => 5_000_000, 'max_duration' => 80_000, 'hist_10' => 500]);
     $fingerprint = 'fd7619e4eb885b9de0d7e97b4afaebd0';
     $nightowl->table('nightowl_exception_hourly_rollups')->insert(['fingerprint' => $fingerprint, 'bucket_start' => $hour, 'handled_count' => 2, 'unhandled_count' => 3]);
     $nightowl->table('nightowl_exception_server_hourly_rollups')->insert(['fingerprint' => $fingerprint, 'server' => 'litio', 'bucket_start' => $hour, 'call_count' => 5]);
-    $nightowl->table('nightowl_cache_hourly_rollups')->insert(['group_hash' => 'c', 'bucket_start' => $hour, 'hits' => 90, 'misses' => 10]);
+    $nightowl->table('nightowl_cache_hourly_rollups')->insert(['group_hash' => 'c', 'bucket_start' => $hour, 'key' => 'website-{int}', 'store' => 'redis', 'call_count' => 100, 'hits' => 90, 'misses' => 10, 'total_duration' => 7_000]);
+    $nightowl->table('nightowl_notification_hourly_rollups')->insert(['group_hash' => 'n', 'bucket_start' => $hour, 'notification' => 'App\\Notifications\\TicketNotification', 'channel' => 'mail', 'call_count' => 4, 'failed_count' => 1, 'total_duration' => 400_000, 'max_duration' => 200_000, 'hist_20' => 4]);
+    $nightowl->table('nightowl_user_hourly_rollups')->insert([
+        ['user_id' => '42', 'bucket_start' => $hour, 'call_count' => 30, 'client_error_count' => 2, 'server_error_count' => 0],
+        ['user_id' => '', 'bucket_start' => $hour, 'call_count' => 80, 'client_error_count' => 0, 'server_error_count' => 0],
+    ]);
+    $nightowl->table('nightowl_user_exception_hourly_rollups')->insert(['user_id' => '42', 'bucket_start' => $hour, 'call_count' => 3]);
+    $nightowl->table('nightowl_users')->insert(['user_id' => '42', 'name' => 'Ana Picker', 'email' => 'ana@example.test']);
     $nightowl->table('nightowl_issues')->insert(['id' => 1, 'group_hash' => $fingerprint, 'type' => 'exception', 'status' => 'open', 'exception_class' => 'RuntimeException', 'exception_message' => 'Boom', 'first_seen_at' => $hour, 'last_seen_at' => $hour, 'occurrences_count' => 3, 'users_count' => 1]);
 
     $traceId   = '210d444d-72fa-466d-a601-1421cd1e2c6c';
@@ -831,14 +846,18 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
     $nightowl->table('nightowl_queries_v2')->insert(['created_at' => $createdAt, 'ts_us' => $startUs + 20_000, 'trace_id' => null, 'execution_id' => $traceId, 'duration' => 1_500, 'sql_id' => 9]);
     $nightowl->table('nightowl_cache_events_v2')->insert(['created_at' => $createdAt, 'ts_us' => $startUs + 5_000, 'trace_id' => null, 'execution_id' => $traceId, 'duration' => 70, 'event_type_id' => 101, 'key' => 'website-1']);
 
+    $nightowl->update("update nightowl_requests_v2 set group_hash = decode(?, 'hex'), server_id = 2, ip = '203.0.113.9', user_id = '42', headers_z = decode(?, 'hex') where id = 555", [$routeHash, bin2hex(gzdeflate(json_encode(['user-agent' => ['Pest'], 'cookie' => ['aiku_session=[40 bytes redacted]']]), 6))]);
+    $nightowl->table('nightowl_jobs_v2')->insert(['id' => 778, 'created_at' => $createdAt, 'ts_us' => $startUs + 260_000, 'execution_id' => $traceId, 'job_class_id' => 805, 'duration' => 0]);
+    $sectionCaches = collect(['requests', 'jobs', 'exceptions', 'cache', 'notifications', 'users', 'queries', 'commands'])->map(fn (string $section) => "devops-telemetry-$section-24h");
+    $sectionCaches->each(fn (string $key) => Cache::forget($key));
     Cache::forget('devops-telemetry-24h');
     Config::set('inertia.testing.ensure_pages_exist', false);
 
     try {
         $this->actingAs(createAdminGuest(createGroup())->getUser())
-            ->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'range' => '24h', 'trace' => 'request', 'id' => 555, 'at' => $createdAt->toDateTimeString()]))
+            ->get(route('grp.devops.telemetry', ['range' => '24h', 'trace' => 'request', 'id' => 555, 'at' => $createdAt->toDateTimeString()]))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-                ->component('Devops/Dashboard', false)
+                ->component('Devops/Telemetry', false)
                 ->missing('telemetry')
                 ->missing('telemetryTrace')
                 ->reloadOnly('telemetry', fn (Inertia\Testing\AssertableInertia $reload) => $reload
@@ -846,24 +865,22 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                     ->where('telemetry.requests.0.calls', 110)
                     ->where('telemetry.requests.0.server_errors', fn ($value) => (int) $value === 1)
                     ->where('telemetry.requests.0.p95', fn ($value) => $value > 92_682 && $value <= 131_072)
-                    ->where('telemetry.routes.0.label', '["GET","HEAD"] /products')
-                    ->where('telemetry.routes.0.avg', 200_000)
                     ->where('telemetry.jobs.0.failed', fn ($value) => (int) $value === 1)
-                    ->where('telemetry.jobClasses.0.label', 'App\\Jobs\\Hydrate')
-                    ->where('telemetry.queries.0.label', 'select * from "products" where "id" = ?')
-                    ->where('telemetry.queries.0.calls', 500)
                     ->where('telemetry.exceptions.0.unhandled', fn ($value) => (int) $value === 3)
                     ->where('telemetry.cache.hits', fn ($value) => (int) $value === 90)
-                    ->where('telemetry.exceptionGroups.0.exception_class', 'RuntimeException')
-                    ->where('telemetry.exceptionGroups.0.unhandled', fn ($value) => (int) $value === 3)
-                    ->where('telemetry.slowRequests.0.route_name', 'products.index')
-                    ->where('telemetry.slowJobs.0.job_class', 'App\\Jobs\\Hydrate')
-                    ->where('telemetry.slowCommands.0.name', 'data_feeds:save'))
+                    ->missing('telemetry.routes')
+                    ->missing('telemetry.slowRequests'))
                 ->reloadOnly('telemetryTrace', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->where('telemetryTrace.summary.kind', 'request')
                     ->where('telemetryTrace.summary.subtitle', 'products.index')
                     ->where('telemetryTrace.stages.1.label', 'Controller')
-                    ->has('telemetryTrace.spans', 4)
+                    ->has('telemetryTrace.spans', 5)
+                    ->where('telemetryTrace.spans.4.type', 'job')
+                    ->where('telemetryTrace.spans.4.label', 'App\\Jobs\\Hydrate')
+                    ->where('telemetryTrace.summary.panels.info.server', 'litio')
+                    ->where('telemetryTrace.summary.panels.user.name', 'Ana Picker')
+                    ->where('telemetryTrace.summary.panels.user.ip', '203.0.113.9')
+                    ->where('telemetryTrace.summary.panels.headers.user-agent', 'Pest')
                     ->where('telemetryTrace.spans.2.type', 'log')
                     ->where('telemetryTrace.spans.2.label', 'WARNING: Unverified Shopify webhook allowed')
                     ->where('telemetryTrace.spans.3.type', 'exception')
@@ -873,7 +890,7 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                     ->where('telemetryTrace.spans.1.offset', 20_000)
                     ->where('telemetryTrace.spans.1.file', 'app/Actions/ShowProducts.php')));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'trace' => 'job', 'id' => 777, 'at' => $createdAt->toDateTimeString()]))
+        $this->get(route('grp.devops.telemetry', ['trace' => 'job', 'id' => 777, 'at' => $createdAt->toDateTimeString()]))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryTrace', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->where('telemetryTrace.summary.title', 'App\\Jobs\\Hydrate')
@@ -883,7 +900,7 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                     ->where('telemetryTrace.spans.0.label', ' https://api.shopify.test/products 429')
                     ->where('telemetryTrace.spans.1.offset', 1_500_000)));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'trace' => 'command', 'id' => 888, 'at' => $createdAt->toDateTimeString()]))
+        $this->get(route('grp.devops.telemetry', ['trace' => 'command', 'id' => 888, 'at' => $createdAt->toDateTimeString()]))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryTrace', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->where('telemetryTrace.summary.title', 'data_feeds:save --all')
@@ -892,7 +909,7 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                     ->has('telemetryTrace.spans', 1)
                     ->where('telemetryTrace.spans.0.offset', 5_000_000)));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'exception' => $fingerprint]))
+        $this->get(route('grp.devops.telemetry', ['exception' => $fingerprint]))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryException', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->where('telemetryException.issue.status', 'open')
@@ -906,7 +923,7 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                     ->where('telemetryException.servers.0.server', 'litio')
                     ->where('telemetryException.hourly.0.unhandled', fn ($value) => (int) $value === 3)));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'range' => '24h']))
+        $this->get(route('grp.devops.telemetry', ['range' => '24h']))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryLogs', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->has('telemetryLogs.entries', 2)
@@ -915,14 +932,14 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                     ->where('telemetryLogs.entries.1.context', "{\n    \"reason\": \"signature\"\n}")
                     ->where('telemetryLogs.series', fn ($series) => collect($series)->sum('entries') === 2)));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'range' => '24h', 'level' => 'warning', 'search' => 'shopify']))
+        $this->get(route('grp.devops.telemetry', ['range' => '24h', 'level' => 'warning', 'search' => 'shopify']))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryLogs', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->where('telemetryLogs.level', 'warning')
                     ->has('telemetryLogs.entries', 1)
                     ->where('telemetryLogs.entries.0.message', 'Unverified Shopify webhook allowed')));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'trace' => 'request', 'execution' => $traceId, 'at' => $createdAt->toDateTimeString()]))
+        $this->get(route('grp.devops.telemetry', ['trace' => 'request', 'execution' => $traceId, 'at' => $createdAt->toDateTimeString()]))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryTrace', fn (Inertia\Testing\AssertableInertia $reload) => $reload->where('telemetryTrace.summary.subtitle', 'products.index')));
 
@@ -937,17 +954,75 @@ it('shows nightowl telemetry graphs, top tables, request, job and command waterf
                 ['action' => 'status_changed', 'old_value' => 'open', 'new_value' => 'resolved', 'actor_type' => 'user'],
             ]);
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'exception' => $fingerprint]))
+        $this->get(route('grp.devops.telemetry', ['exception' => $fingerprint]))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryException', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                     ->where('telemetryException.issue.status', 'resolved')
                     ->has('telemetryException.activity', 2)));
 
-        $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'exception' => 'not-a-fingerprint']))
+        $this->get(route('grp.devops.telemetry', ['exception' => 'not-a-fingerprint']))
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
                 ->reloadOnly('telemetryException', fn (Inertia\Testing\AssertableInertia $reload) => $reload->where('telemetryException', null)));
+
+        $this->get(route('grp.devops.telemetry', ['range' => '24h', 'section' => 'requests', 'group' => $routeHash]))
+            ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+                ->missing('telemetrySection')
+                ->missing('telemetryGroup')
+                ->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+                    ->where('telemetrySection.section', 'requests')
+                    ->where('telemetrySection.series.0.calls', 110)
+                    ->where('telemetrySection.rows.0.group_hash', $routeHash)
+                    ->where('telemetrySection.rows.0.label', '["GET","HEAD"] /products')
+                    ->where('telemetrySection.rows.0.avg', 200_000)
+                    ->where('telemetrySection.limit', 1000)
+                    ->where('telemetrySection.rows.0.client_errors', fn ($value) => (int) $value === 4)
+                    ->where('telemetrySection.slow.0.route_name', 'products.index'))
+                ->reloadOnly('telemetryGroup', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+                    ->where('telemetryGroup.label', '["GET","HEAD"] /products')
+                    ->where('telemetryGroup.order', 'latest')
+                    ->where('telemetryGroup.series.0.calls', 100)
+                    ->has('telemetryGroup.runs', 1)
+                    ->where('telemetryGroup.runs.0.id', 555)
+                    ->where('telemetryGroup.runs.0.status_code', 200)));
+
+        $section = fn (string $name) => $this->get(route('grp.devops.telemetry', ['range' => '24h', 'section' => $name]));
+        $section('jobs')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->where('telemetrySection.rows.0.label', 'App\\Jobs\\Hydrate')
+            ->where('telemetrySection.rows.0.calls', 7)
+            ->where('telemetrySection.rows.0.avg', 1_000_000)
+            ->where('telemetrySection.rows.0.queued', fn ($value) => (int) $value === 7)
+            ->where('telemetrySection.slow.0.job_class', 'App\\Jobs\\Hydrate')));
+        $section('exceptions')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->where('telemetrySection.series.0.unhandled', fn ($value) => (int) $value === 3)
+            ->where('telemetrySection.limit', 50)
+            ->where('telemetrySection.rows.0.exception_class', 'RuntimeException')
+            ->where('telemetrySection.rows.0.unhandled', fn ($value) => (int) $value === 3)));
+        $section('queries')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->where('telemetrySection.rows.0.label', 'select * from "products" where "id" = ?')
+            ->where('telemetrySection.rows.0.calls', 500)));
+        $section('commands')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->where('telemetrySection.slow.0.name', 'data_feeds:save')));
+        $section('cache')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->where('telemetrySection.rows.0.label', 'website-{int}')
+            ->where('telemetrySection.rows.0.avg', 70)
+            ->where('telemetrySection.series.0.hits', fn ($value) => (int) $value === 90)));
+        $section('notifications')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->where('telemetrySection.rows.0.label', 'App\\Notifications\\TicketNotification')
+            ->where('telemetrySection.rows.0.channel', 'mail')
+            ->where('telemetrySection.rows.0.sent', fn ($value) => (int) $value === 3)));
+        $section('users')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+            ->has('telemetrySection.rows', 1)
+            ->where('telemetrySection.rows.0.label', 'Ana Picker')
+            ->missing('telemetrySection.rows.0.email')
+            ->where('telemetrySection.rows.0.exceptions', fn ($value) => (int) $value === 3)
+            ->where('telemetrySection.limit', 200)
+            ->where('telemetrySection.guests', 80)));
+        $section('nonsense')->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetrySection', fn (Inertia\Testing\AssertableInertia $reload) => $reload->where('telemetrySection', null)));
+        $this->get(route('grp.devops.telemetry', ['section' => 'requests', 'group' => 'not-a-hash']))
+            ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->reloadOnly('telemetryGroup', fn (Inertia\Testing\AssertableInertia $reload) => $reload->where('telemetryGroup', null)));
     } finally {
         $nightowl->rollBack();
+        $sectionCaches->each(fn (string $key) => Cache::forget($key));
         Cache::forget('devops-telemetry-24h');
     }
 });
@@ -988,9 +1063,9 @@ it('keeps the pgBackRest report litio pushes and shows the backups and problems 
     $isEngineer = App\Models\Helpers\Ticket::canBeManagedBy($user) && $user->hasGroupAccess();
 
     $this->actingAs($user)
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.servers.index'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Devops/Dashboard', false)
+            ->component('Devops/Servers', false)
             ->where('databaseBackups.backups.0.label', '20261017-120933F_20261018-020002I')
             ->where('databaseBackups.backups.0.repo_delta', 2100000000)
             ->where('databaseBackups.backups.1.repo_name', 'AWS S3 Frankfurt')
@@ -1016,7 +1091,7 @@ it('records nightly coverage by module and bundle sizes, separates codecov histo
     ]]);
 
     $this->actingAs(createAdminGuest(createGroup())->getUser())
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.delivery'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->reloadOnly('codeHealth', fn (Inertia\Testing\AssertableInertia $reload) => $reload
                 ->where('codeHealth.coverage.coverage', 60)
@@ -1041,9 +1116,9 @@ it('records nightly coverage by module and bundle sizes, separates codecov histo
     $this->postJson(route('devops.bundle-sizes.store'), ['run_id' => 9302, 'head_sha' => str_repeat('c', 40), 'bundles' => ['grp' => $bundle, 'iris' => [...$bundle, 'largest' => []]]], ['X-DEVOPS-TOKEN' => 'test-devops-token'])->assertOk();
 
     $this->actingAs(createAdminGuest(createGroup())->getUser())
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.delivery'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Devops/Dashboard', false)
+            ->component('Devops/Delivery', false)
             ->missing('codeHealth')
             ->reloadOnly('codeHealth', fn (Inertia\Testing\AssertableInertia $reload) => $reload
             ->where('codeHealth.coverage.coverage', 63.33)
@@ -1107,9 +1182,9 @@ it('warns engineers everywhere when the disaster recovery rehearsal is overdue a
     Cache::forget(App\Actions\DevOps\MonitorDatabaseReplicas::PROBLEMS_CACHE_KEY);
 
     $this->actingAs($user)
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.servers.index'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Devops/Dashboard', false)
+            ->component('Devops/Servers', false)
             ->where('disasterRecovery.days_until_due', -3)
             ->where('disasterRecovery.issue', fn (string $issue) => str_contains($issue, 'was due on'))
             ->where('auth.user.devops_problems', fn ($problems) => collect($problems)->contains(fn (string $problem) => str_contains($problem, 'disaster recovery')) === $isEngineer));
@@ -1123,7 +1198,7 @@ it('warns engineers everywhere when the disaster recovery rehearsal is overdue a
         ->assertRedirect();
 
     $this->actingAs($user)
-        ->get(route('grp.devops.dashboard'))
+        ->get(route('grp.devops.servers.index'))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->where('disasterRecovery.issue', null)
             ->where('disasterRecovery.last.notes', 'Second rehearsal from the PDF')
@@ -1566,54 +1641,67 @@ it('adds up what the Claude runs used per day, job and account, and never takes 
     App\Models\Chat\ChatAiRun::query()->delete();
 });
 
-describe('developer alerts in Verba, INI-623', function () {
+describe('Alerts feed in Verba, INI-665', function () {
     beforeEach(function () {
         Event::fake([App\Events\StaffMessageSent::class]);
         Bus::fake([
             fn ($job) => $job instanceof Lorisleiva\Actions\Decorators\JobDecorator && $job->decorates(App\Actions\Chat\Staff\TranslateStaffMessage::class),
             fn ($job) => $job instanceof Lorisleiva\Actions\Decorators\JobDecorator && $job->decorates(App\Actions\Chat\Staff\PushStaffMessage::class),
         ]);
-        $this->group       = createGroup();
-        $this->engineer    = createAdminGuest($this->group)->getUser();
-        $this->colleague   = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
-        $this->alertsGroup = StoreStaffConversation::run($this->engineer, ['user_ids' => [$this->colleague->id], 'name' => 'Developer alerts']);
-        $this->chooseAlertsGroup = fn (?int $conversationId) => UpdateGroupSettings::make()->action($this->group, ['staff_chat_developer_alerts_conversation_id' => $conversationId]);
-        ($this->chooseAlertsGroup)($this->alertsGroup->id);
-        $this->latestAlert = fn () => $this->alertsGroup->messages()->with('user')->latest('id')->first();
+        $this->group     = createGroup();
+        $this->engineer  = createAdminGuest($this->group)->getUser();
+        $this->colleague = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+        $engineerPosition = DB::table('job_positions')->where('group_id', $this->group->id)->whereNull('organisation_id')->where('code', 'gp-hd')->value('id');
+        DB::table('user_has_pseudo_job_positions')->insertOrIgnore(['user_id' => $this->colleague->id, 'job_position_id' => $engineerPosition, 'group_id' => $this->group->id, 'scopes' => '{}']);
+        $this->outsider = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+        $this->feed     = App\Actions\Chat\Staff\Alert\GetStaffAlertsFeed::run($this->group->id);
+        App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers::run($this->feed);
+        $this->latestAlert = fn () => $this->feed->messages()->with('user')->latest('id')->first();
     });
 
-    afterEach(function () {
-        ($this->chooseAlertsGroup)(null);
+    test('the Alerts feed holds engineers and group admins by their positions, never bots or anyone else; admins join muted', function () {
+        $members = $this->feed->activeParticipants()->pluck('users.id');
+
+        expect($members)->toContain($this->engineer->id)
+            ->toContain($this->colleague->id)
+            ->not->toContain($this->outsider->id)
+            ->not->toContain(GetAikuAssistant::run($this->group->id)->id)
+            ->and(App\Actions\Chat\Staff\Alert\GetStaffAlertsFeed::run($this->group->id)->id)->toBe($this->feed->id);
+
+        $admin         = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+        $adminPosition = DB::table('job_positions')->where('group_id', $this->group->id)->whereNull('organisation_id')->where('code', 'group-admin')->value('id');
+        DB::table('user_has_pseudo_job_positions')->insert(['user_id' => $admin->id, 'job_position_id' => $adminPosition, 'group_id' => $this->group->id, 'scopes' => '{}']);
+        App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers::run($this->feed);
+        $mutedAt = fn (User $user) => DB::table('staff_conversation_participants')->where('staff_conversation_id', $this->feed->id)->where('user_id', $user->id)->value('muted_at');
+
+        $qa         = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+        $qaPosition = DB::table('job_positions')->where('group_id', $this->group->id)->whereNull('organisation_id')->where('code', 'gp-qa')->value('id');
+        DB::table('user_has_pseudo_job_positions')->insert(['user_id' => $qa->id, 'job_position_id' => $qaPosition, 'group_id' => $this->group->id, 'scopes' => '{}']);
+        App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers::run($this->feed);
+
+        expect($mutedAt($admin))->not->toBeNull()
+            ->and($mutedAt($this->colleague))->toBeNull()
+            ->and($this->feed->activeParticipants()->pluck('users.id'))->toContain($qa->id)
+            ->and($mutedAt($qa))->toBeNull();
+
+        $promoted = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+        DB::table('user_has_pseudo_job_positions')->insert(['user_id' => $promoted->id, 'job_position_id' => $adminPosition, 'group_id' => $this->group->id, 'scopes' => '{}']);
+        App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers::run($this->feed);
+        $engineerPosition = DB::table('job_positions')->where('group_id', $this->group->id)->whereNull('organisation_id')->where('code', 'gp-hd')->value('id');
+        DB::table('user_has_pseudo_job_positions')->insert(['user_id' => $promoted->id, 'job_position_id' => $engineerPosition, 'group_id' => $this->group->id, 'scopes' => '{}']);
+        App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers::run($this->feed);
+        expect($mutedAt($promoted))->toBeNull();
+
+        DB::table('staff_conversation_participants')->where('staff_conversation_id', $this->feed->id)->where('user_id', $admin->id)->update(['muted_at' => null]);
+        App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers::run($this->feed);
+        expect($mutedAt($admin))->toBeNull();
+
+        $page   = $this->actingAs($this->engineer)->get(route('grp.sysadmin.settings.edit'))->assertOk()->viewData('page');
+        $fields = collect($page['props']['formData']['blueprint'])->firstWhere('label', 'Verba')['fields'];
+        expect($fields)->not->toHaveKey('staff_chat_developer_alerts_conversation_id');
     });
 
-    test('Sysadmin settings offer the named Verba groups for developer alerts and save the choice', function () {
-        $directMessage = StoreStaffConversation::run($this->engineer, ['user_ids' => [$this->colleague->id]]);
-        $taskThread    = StoreStaffConversation::run($this->engineer, ['user_ids' => [$this->colleague->id], 'name' => 'A task thread']);
-        $taskThread->update(['context_type' => 'StaffTask', 'context_id' => 0]);
-
-        $offered = SendDeveloperAlert::conversationsFor($this->group)->pluck('id');
-        expect($offered)->toContain($this->alertsGroup->id)
-            ->not->toContain($directMessage->id)
-            ->not->toContain($taskThread->id)
-            ->and(Arr::get($this->group->fresh()->settings, 'staff_chat.developer_alerts_conversation_id'))->toBe($this->alertsGroup->id);
-
-        $page  = $this->actingAs($this->engineer)->get(route('grp.sysadmin.settings.edit'))->assertOk()->viewData('page');
-        $field = collect($page['props']['formData']['blueprint'])->firstWhere('label', 'Verba')['fields']['staff_chat_developer_alerts_conversation_id'];
-        expect($field['type'])->toBe('select')
-            ->and($field['value'])->toBe($this->alertsGroup->id)
-            ->and(collect($field['options'])->pluck('value'))->toContain($this->alertsGroup->id)->not->toContain($directMessage->id);
-
-        expect(fn () => ($this->chooseAlertsGroup)($directMessage->id))->toThrow(Illuminate\Validation\ValidationException::class)
-            ->and(fn () => ($this->chooseAlertsGroup)($taskThread->id))->toThrow(Illuminate\Validation\ValidationException::class);
-
-        ($this->chooseAlertsGroup)(null);
-        expect(Arr::get($this->group->fresh()->settings, 'staff_chat.developer_alerts_conversation_id'))->toBeNull();
-
-        $taskThread->delete();
-        $directMessage->delete();
-    });
-
-    test('an alert goes to the Discord channel pinging the engineers and to Developer alerts in Verba as Aiku', function () {
+    test('an alert goes to the Discord channel pinging the engineers and to the Alerts feed as Aiku, as an open alert', function () {
         Http::fake();
 
         $sent = SendDeveloperAlert::run('🧨 **Queue Backlog Alert** 🧨', "Backlog: `queues:default` holds 9 jobs\nClear it: php artisan purge <slug>", true);
@@ -1624,34 +1712,117 @@ describe('developer alerts in Verba, INI-623', function () {
 
         $alert = ($this->latestAlert)();
         expect($alert->user->username)->toBe(GetAikuAssistant::USERNAME)
-            ->and($alert->body)->toBe("🧨 Queue Backlog Alert 🧨\n\nBacklog: `queues:default` holds 9 jobs\nClear it: php artisan purge < slug>");
+            ->and($alert->body)->toBe("🧨 Queue Backlog Alert 🧨\n\nBacklog: `queues:default` holds 9 jobs\nClear it: php artisan purge < slug>")
+            ->and($alert->alert->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
     });
 
     test('Discord and Verba each fail on their own', function () {
-        $discordIsDown = true;
-        Http::fake(['discord.com/*' => function () use (&$discordIsDown) {
-            return $discordIsDown ? Http::response('down', 500) : Http::response('OK');
-        }]);
+        Http::fake(['discord.com/*' => Http::response('down', 500)]);
         expect(SendDeveloperAlert::run('Discord is down', 'still in Verba'))->toBe(['discord' => false, 'verba' => true])
             ->and(($this->latestAlert)()->body)->toBe("Discord is down\n\nstill in Verba");
 
-        $discordIsDown = false;
         Config::set('services.discord.webhook_url');
         expect(SendDeveloperAlert::run('No Discord', 'only Verba'))->toBe(['discord' => false, 'verba' => true]);
-
         Config::set('services.discord.webhook_url', 'https://discord.com/api/webhooks/1/A');
-        $messages = $this->alertsGroup->messages()->count();
-        ($this->chooseAlertsGroup)(null);
-        expect(SendDeveloperAlert::run('No Verba', 'only Discord'))->toBe(['discord' => true, 'verba' => false]);
-
-        $goneGroup = StoreStaffConversation::run($this->engineer, ['user_ids' => [$this->colleague->id], 'name' => 'Deleted later']);
-        ($this->chooseAlertsGroup)($goneGroup->id);
-        $goneGroup->delete();
-        expect(SendDeveloperAlert::run('Deleted group', 'only Discord'))->toBe(['discord' => true, 'verba' => false])
-            ->and($this->alertsGroup->messages()->count())->toBe($messages);
     });
 
-    test('Aiku alerts in a named group push to its members, while Aiku notices in a direct message still do not', function () {
+    test('one open alert per key: the same words only count up, new words are Aiku\'s reply, and after resolving it starts again', function () {
+        $key   = 'test:'.Str::uuid();
+        $first = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk filling', 'Used: 86%', $key);
+        $same  = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk filling', 'Used: 86%', $key);
+        $replies = fn () => App\Models\Chat\StaffMessage::where('parent_id', $first->staff_message_id)->count();
+
+        expect($same->id)->toBe($first->id)
+            ->and($same->occurrences)->toBe(2)
+            ->and($replies())->toBe(0);
+
+        $worse = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk critical', 'Used: 96%', $key);
+        expect($worse->id)->toBe($first->id)
+            ->and($worse->occurrences)->toBe(3)
+            ->and($replies())->toBe(1);
+
+        App\Actions\Chat\Staff\Alert\ResolveStaffAlert::byKey($this->group->id, $key, 'Disk recovered');
+        expect($first->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($first->resolved_by_user_id)->toBeNull()
+            ->and($first->summary()['resolved_by'])->toBe('Aiku')
+            ->and($replies())->toBe(2)
+            ->and(App\Actions\Chat\Staff\Alert\ResolveStaffAlert::byKey($this->group->id, $key, 'again'))->toBeNull()
+            ->and(App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk filling', 'Used: 86%', $key)->id)->not->toBe($first->id);
+    });
+
+    test('an open alert nobody resolved and that stopped firing does not swallow the next incident', function () {
+        $key       = 'test:'.Str::uuid();
+        $forgotten = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Website Down Alert', 'URL: https://down.example.test', $key);
+        $forgotten->update(['last_seen_at' => now()->subHours(App\Actions\Chat\Staff\Alert\RaiseStaffAlert::STALE_HOURS + 1)]);
+
+        $again = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Website Down Alert', 'URL: https://down.example.test', $key);
+
+        expect($again->id)->not->toBe($forgotten->id)
+            ->and($again->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN)
+            ->and($forgotten->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and(($this->latestAlert)()->id)->toBe($again->staff_message_id);
+    });
+
+    test('a monitor that runs often gets a short window, so a recovery between two runs starts a new alert', function () {
+        $key   = 'test:'.Str::uuid();
+        $first = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Website Down Alert', 'URL: https://down.example.test', $key, 10);
+        $first->update(['last_seen_at' => now()->subMinutes(11)]);
+
+        $again = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Website Down Alert', 'URL: https://down.example.test', $key, 10);
+        $still = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Website Down Alert', 'URL: https://down.example.test', $key, 10);
+
+        expect($again->id)->not->toBe($first->id)
+            ->and($still->id)->toBe($again->id)
+            ->and($still->occurrences)->toBe(2);
+    });
+
+    test('people cannot start a message in the Alerts feed, but members reply to an alert, own it and resolve it', function () {
+        $alert = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Orders nobody can see', '3 orders', 'test:'.Str::uuid());
+
+        $this->actingAs($this->colleague)->postJson(route('grp.chat.staff.conversations.messages.store', $this->feed->ulid), ['body' => 'chatting here'])->assertUnprocessable();
+        $this->actingAs($this->colleague)->postJson(route('grp.chat.staff.conversations.messages.store', $this->feed->ulid), ['body' => 'looking', 'parent_id' => $alert->staff_message_id])->assertSuccessful();
+        expect(fn () => App\Actions\Chat\Staff\Scheduled\ScheduleStaffMessage::ensureSendable($this->colleague, null, $this->feed, 'later', false))
+            ->toThrow(Illuminate\Validation\ValidationException::class);
+        $elsewhere = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->colleague, 'A notice', 'elsewhere');
+        expect(fn () => App\Actions\Chat\Staff\SendStaffMessage::run($this->feed, $this->colleague, ['body' => 'sneaky', 'parent_id' => $elsewhere->id]))
+            ->toThrow(Illuminate\Validation\ValidationException::class);
+
+        $this->actingAs($this->outsider)->postJson(route('grp.chat.staff.alerts.acknowledge', $alert->id))->assertForbidden();
+
+        $this->actingAs($this->colleague)->postJson(route('grp.chat.staff.alerts.acknowledge', $alert->id))->assertSuccessful()
+            ->assertJsonPath('status', 'acknowledged')
+            ->assertJsonPath('acknowledged_by', $this->colleague->chatName());
+        $this->actingAs($this->engineer)->postJson(route('grp.chat.staff.alerts.acknowledge', $alert->id))->assertSuccessful()
+            ->assertJsonPath('acknowledged_by', $this->colleague->chatName());
+
+        $this->actingAs($this->engineer)->postJson(route('grp.chat.staff.alerts.resolve', $alert->id))->assertSuccessful()
+            ->assertJsonPath('status', 'resolved')
+            ->assertJsonPath('resolved_by', $this->engineer->chatName());
+
+        $listed = $this->actingAs($this->colleague)->getJson(route('grp.chat.staff.conversations.messages.index', $this->feed->ulid))->json('data');
+        expect(collect($listed)->firstWhere('id', $alert->staff_message_id)['alert']['status'])->toBe('resolved');
+    });
+
+    test('servers raise and resolve alerts through the webhook with the shared token only', function () {
+        Config::set('services.server_alerts.token', 'server-secret');
+        $key = 'disk:helio:/'.Str::uuid();
+
+        $this->postJson(route('webhooks.server_alerts'), ['key' => $key, 'state' => 'firing', 'title' => 'Disk filling — helio', 'body' => 'Used: 90%'])->assertForbidden();
+        $this->postJson(route('webhooks.server_alerts'), ['key' => $key, 'state' => 'firing', 'title' => 'x'], ['Authorization' => 'Bearer wrong'])->assertForbidden();
+
+        $this->postJson(route('webhooks.server_alerts'), ['key' => $key, 'state' => 'firing', 'title' => '⚠️ **Disk filling — helio**', 'body' => '**Used:** 90%'], ['Authorization' => 'Bearer server-secret'])->assertSuccessful();
+        $alert = App\Models\Chat\StaffAlert::where('key', App\Actions\Chat\Staff\Alert\ReceiveServerAlert::KEY_PREFIX.$key)->sole();
+        expect($alert->message->body)->toBe("⚠️ Disk filling — helio\n\nUsed: 90%")
+            ->and($alert->status)->toBe('open');
+
+        $this->postJson(route('webhooks.server_alerts'), ['key' => $key, 'state' => 'resolved', 'title' => '✅ Disk recovered — helio'], ['Authorization' => 'Bearer server-secret'])->assertSuccessful();
+        expect($alert->refresh()->status)->toBe('resolved');
+
+        Config::set('services.server_alerts.token');
+        $this->postJson(route('webhooks.server_alerts'), ['key' => $key, 'state' => 'firing', 'title' => 'x'], ['Authorization' => 'Bearer '])->assertForbidden();
+    });
+
+    test('Aiku alerts in the Alerts feed push to its members, while Aiku notices in a direct message still do not', function () {
         Http::fake();
         Config::set('services.webpush.public_key', 'public');
         Config::set('services.webpush.private_key', 'private');
@@ -1683,7 +1854,7 @@ describe('developer alerts in Verba, INI-623', function () {
         expect($pushed)->toBe([]);
     });
 
-    test('a website down alert from the uptime monitor also lands in Developer alerts', function () {
+    test('a website down alert from the uptime monitor also lands in the Alerts feed', function () {
         WebsiteHealthLog::create(['url' => 'https://down.example.test', 'is_up' => false, 'error_message' => 'Earlier failed check']);
         Http::fake(['https://down.example.test' => Http::response('Error', 503), 'discord.com/*' => Http::response('OK')]);
 
@@ -1692,4 +1863,242 @@ describe('developer alerts in Verba, INI-623', function () {
         expect(($this->latestAlert)()->body)->toBe("🚨 Website Down Alert 🚨\n\nURL: https://down.example.test\nStatus Code: 503\nError: Received status code: 503");
         Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], '<@&1164019425154969600>'));
     });
+
+    test('Devops Servers lists open alerts first and those resolved in the last day, only to members of the Alerts feed', function () {
+        $open     = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk 91% on boro', 'Used: 91%', 'devops-page:open');
+        $resolved = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Queue backlog', '', 'devops-page:resolved');
+        App\Actions\Chat\Staff\Alert\ResolveStaffAlert::byKey($this->group->id, 'devops-page:resolved', 'Back to normal');
+        $old = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Old problem', '', 'devops-page:old');
+        $old->update(['status' => App\Models\Chat\StaffAlert::STATUS_RESOLVED, 'resolved_at' => now()->subDays(2)]);
+
+        $this->actingAs($this->engineer)->get(route('grp.devops.servers.index'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->where('alerts.feed_ulid', $this->feed->ulid)
+            ->where('alerts.alerts', function ($alerts) use ($open, $resolved, $old) {
+                $ids = collect($alerts)->pluck('id');
+
+                return $ids->search($open->id) < $ids->search($resolved->id)
+                    && !$ids->contains($old->id)
+                    && collect($alerts)->firstWhere('id', $open->id)['title'] === 'Disk 91% on boro';
+            }));
+
+        DB::table('staff_conversation_participants')->where('staff_conversation_id', $this->feed->id)->where('user_id', $this->engineer->id)->update(['left_at' => now()]);
+        $this->actingAs($this->engineer)->get(route('grp.devops.servers.index'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('alerts', null));
+    });
+});
+
+test('ui usage adds page time, views and element clicks per day, user and route', function () {
+    $user  = createAdminGuest(createGroup())->getUser();
+    $route = 'grp.test.ui_usage_'.Str::lower(Str::random(8));
+    Route::get('/'.$route, fn () => '')->name($route);
+    Route::getRoutes()->refreshNameLookups();
+    $row   = fn (string $element) => DB::table('ui_usage')->whereRaw('date = CURRENT_DATE')
+        ->where(['user_id' => $user->id, 'route' => $route, 'element' => $element])->first(['views', 'seconds', 'clicks']);
+    $hourTotals = fn () => array_map('intval', (array) DB::table('ui_usage_hours')->where('user_id', $user->id)
+        ->selectRaw('coalesce(sum(seconds), 0) as seconds, coalesce(sum(views), 0) as views, coalesce(sum(clicks), 0) as clicks')->first());
+    $hoursBefore = $hourTotals();
+
+    $this->postJson(route('grp.models.profile.ui-usage'), ['pages' => [['route' => $route, 'views' => 1, 'seconds' => 5]]])->assertUnauthorized();
+
+    $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), [
+        'pages'  => [['route' => $route, 'views' => 1, 'seconds' => 30], ['route' => $route, 'views' => 1, 'seconds' => 10]],
+        'clicks' => [['route' => $route, 'element' => 'tab:showcase', 'clicks' => 2], ['route' => $route, 'element' => 'rail:footer_v', 'clicks' => 1]],
+    ])->assertNoContent();
+    $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), [
+        'pages'  => [['route' => $route, 'views' => 0, 'seconds' => 20]],
+        'clicks' => [['route' => $route, 'element' => 'tab:showcase', 'clicks' => 3]],
+    ])->assertNoContent();
+    $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), [])->assertNoContent();
+
+    expect((array) $row(''))->toBe(['views' => 2, 'seconds' => 60, 'clicks' => 0])
+        ->and($row('tab:showcase')->clicks)->toBe(5)
+        ->and($row('rail:footer_v')->clicks)->toBe(1)
+        ->and(DB::table('ui_usage_hours')->where('user_id', $user->id)->whereRaw("hour = date_trunc('hour', now() at time zone 'UTC')")->exists())->toBeTrue();
+
+    $page  = ['route' => $route, 'views' => 1, 'seconds' => 1];
+    $click = ['route' => $route, 'element' => 'tab:showcase', 'clicks' => 1];
+    foreach ([
+        ['clicks' => [[...$click, 'element' => 'Customer Jane']]],
+        ['clicks' => [[...$click, 'element' => '']]],
+        ['clicks' => [[...$click, 'element' => 'tab:x/1']]],
+        ['clicks' => [[...$click, 'clicks' => 0]]],
+        ['clicks' => [[...$click, 'element' => str_repeat('a', 161)]]],
+        ['pages' => [[...$page, 'route' => '/org/aw/customers/123']]],
+        ['pages' => [[...$page, 'seconds' => 7201]]],
+        ['pages' => array_fill(0, 51, $page)],
+        ['clicks' => array_fill(0, 201, $click)],
+    ] as $payload) {
+        $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), $payload)->assertUnprocessable();
+    }
+
+    expect($row('tab:showcase')->clicks)->toBe(5)
+        ->and(array_map(fn (int $total, int $before) => $total - $before, $hourTotals(), $hoursBefore))->toBe([60, 2, 6]);
+});
+
+it('reports ui usage by module, page and person against the previous period, with server time from telemetry and a two user comparison', function () {
+    $usage = app(App\Actions\DevOps\UI\GetUiUsage::class);
+    $admin = createAdminGuest(createGroup())->getUser();
+    $userA = $admin->id;
+    $userB = User::factory()->create(['group_id' => $admin->group_id, 'status' => true])->id;
+    $shopsRoute      = 'grp.org.uttshops.orders.index';
+    $ticketsRoute    = 'grp.utttickets.index';
+    $day             = fn (int $daysAgo) => today()->subDays($daysAgo)->toDateString();
+
+    Config::set('database.connections.nightowl', array_merge(config('database.connections.nightowl'), Arr::only(config('database.connections.'.config('database.default')), ['host', 'port', 'database', 'username', 'password'])));
+    DB::purge('nightowl');
+    Cache::forget('devops-ui-usage-7');
+
+    $before = $usage->build(7);
+    $compareBefore = $usage->details(7, [$userA, $userB])['compare'];
+    $calendarBefore = $usage->calendar();
+    $hoursBefore    = $usage->hourly(7, 'Asia/Kuala_Lumpur');
+    $utcHour        = fn (int $daysAgo, int $hour) => today('UTC')->subDays($daysAgo)->setHour($hour)->toDateTimeString();
+    DB::table('ui_usage_hours')->insert([
+        ['hour' => $utcHour(3, 1), 'user_id' => $userA, 'seconds' => 1800, 'views' => 2, 'clicks' => 7],
+        ['hour' => $utcHour(4, 23), 'user_id' => $userB, 'seconds' => 900, 'views' => 1, 'clicks' => 3],
+    ]);
+
+    DB::table('ui_usage')->insert([
+        ['date' => $day(0), 'user_id' => $userA, 'route' => $shopsRoute, 'element' => '', 'views' => 3, 'seconds' => 600, 'clicks' => 0],
+        ['date' => $day(0), 'user_id' => $userA, 'route' => $shopsRoute, 'element' => 'tab:orders', 'views' => 0, 'seconds' => 0, 'clicks' => 4],
+        ['date' => $day(6), 'user_id' => $userA, 'route' => $ticketsRoute, 'element' => '', 'views' => 1, 'seconds' => 120, 'clicks' => 0],
+        ['date' => $day(1), 'user_id' => $userB, 'route' => $shopsRoute, 'element' => '', 'views' => 1, 'seconds' => 60, 'clicks' => 0],
+        ['date' => $day(7), 'user_id' => $userB, 'route' => $shopsRoute, 'element' => '', 'views' => 2, 'seconds' => 300, 'clicks' => 0],
+        ['date' => $day(7), 'user_id' => $userB, 'route' => $shopsRoute, 'element' => 'btn:fa-plus', 'views' => 0, 'seconds' => 0, 'clicks' => 2],
+        ['date' => $day(14), 'user_id' => $userB, 'route' => $shopsRoute, 'element' => '', 'views' => 9, 'seconds' => 9000, 'clicks' => 0],
+    ]);
+
+    $withoutTelemetry = $usage->build(7);
+    expect(collect($withoutTelemetry['pages'])->firstWhere('route', $shopsRoute)['p95'])->toBeNull();
+
+    $nightowl = DB::connection('nightowl');
+    $nightowl->beginTransaction();
+    try {
+        $histogram = collect(NightOwl\Support\QueryHistogram::columns())->map(fn (string $column) => "$column bigint default 0")->implode(', ');
+        $nightowl->statement("create temporary table nightowl_request_daily_rollups (group_hash varchar, bucket_start timestamp, route_methods text, route_path text, call_count bigint, total_duration bigint, max_duration bigint, $histogram)");
+        $nightowl->statement('create temporary table nightowl_dict_route (id bigint, method varchar, methods varchar, path varchar, name varchar)');
+        $nightowl->table('nightowl_dict_route')->insert(['id' => 1, 'method' => 'GET', 'methods' => '["GET","HEAD"]', 'path' => '/org/{organisation}/uttshops', 'name' => $shopsRoute]);
+        $nightowl->table('nightowl_request_daily_rollups')->insert([
+            ['group_hash' => 'a', 'bucket_start' => $day(2), 'route_methods' => '["GET","HEAD"]', 'route_path' => '/org/{organisation}/uttshops', 'call_count' => 10, 'total_duration' => 2_000_000, 'max_duration' => 400_000, 'hist_20' => 10],
+            ['group_hash' => 'b', 'bucket_start' => $day(2), 'route_methods' => '["POST"]', 'route_path' => '/org/{organisation}/uttshops', 'call_count' => 5, 'total_duration' => 50_000_000, 'max_duration' => 10_000_000, 'hist_30' => 5],
+            ['group_hash' => 'a', 'bucket_start' => $day(30), 'route_methods' => '["GET","HEAD"]', 'route_path' => '/org/{organisation}/uttshops', 'call_count' => 90, 'total_duration' => 900_000_000, 'max_duration' => 10_000_000, 'hist_30' => 90],
+        ]);
+
+        $after   = $usage->build(7);
+        $details = $usage->details(7, [$userA, $userB]);
+    } finally {
+        $nightowl->rollBack();
+    }
+
+    $newUsers = fn (array $report, array $userIds) => count(array_diff($userIds, array_column($report['people'], 'user_id')));
+    expect($after['totals']['seconds'] - $before['totals']['seconds'])->toBe(780)
+        ->and($after['totals']['views'] - $before['totals']['views'])->toBe(5)
+        ->and($after['totals']['clicks'] - $before['totals']['clicks'])->toBe(4)
+        ->and($after['totals']['users'])->toBe($before['totals']['users'] + $newUsers($before, [$userA, $userB]))
+        ->and($after['previous']['seconds'] - $before['previous']['seconds'])->toBe(300)
+        ->and($after['previous']['clicks'] - $before['previous']['clicks'])->toBe(2)
+        ->and(collect($after['daily'])->firstWhere('date', $day(0))['seconds'] - collect($before['daily'])->firstWhere('date', $day(0))['seconds'])->toBe(600)
+        ->and($after['daily'])->toHaveCount(7);
+
+    expect(collect($after['modules'])->firstWhere('module', 'uttshops'))->toBe(['module' => 'uttshops', 'users' => 2, 'seconds' => 660, 'views' => 4, 'clicks' => 4, 'previous_seconds' => 300])
+        ->and(collect($after['modules'])->firstWhere('module', 'utttickets')['previous_seconds'])->toBeNull();
+
+    $shopsPage = collect($after['pages'])->firstWhere('route', $shopsRoute);
+    expect($shopsPage)->toMatchArray(['module' => 'uttshops', 'users' => 2, 'views' => 4, 'seconds' => 660, 'clicks' => 4, 'avg' => 200_000])
+        ->and($shopsPage['p95'])->toBeGreaterThan(0)->toBeLessThanOrEqual(400_000)
+        ->and(collect($after['pages'])->firstWhere('route', $ticketsRoute)['p95'])->toBeNull();
+
+    $pageDetail   = $usage->detail('page', $shopsRoute, 7);
+    $moduleDetail = $usage->detail('module', 'uttshops', 7);
+    $personDetail = $usage->detail('person', (string) $userA, 7, 'Asia/Kuala_Lumpur');
+    $clickDetail  = $usage->detail('element', 'tab:orders', 7);
+    expect($pageDetail['elements'])->toBe([['element' => 'tab:orders', 'clicks' => 4, 'users' => 1, 'pages' => 1]])
+        ->and(array_column($pageDetail['people'], 'user_id'))->toBe([$userA, $userB])
+        ->and($pageDetail['totals'])->toMatchArray(['users' => 2, 'seconds' => 660, 'views' => 4, 'clicks' => 4])
+        ->and($pageDetail)->not->toHaveKey('pages')
+        ->and(collect($pageDetail['daily'])->firstWhere('date', $day(0)))->toMatchArray(['seconds' => 600, 'clicks' => 4, 'users' => 1])
+        ->and(array_column($moduleDetail['pages'], 'route'))->toBe([$shopsRoute])
+        ->and($moduleDetail['people'][0])->toMatchArray(['user_id' => $userA, 'seconds' => 600, 'clicks' => 4, 'days' => 1])
+        ->and(collect($personDetail['modules'])->firstWhere('module', 'uttshops')['seconds'])->toBe(600)
+        ->and(array_column($personDetail['pages'], 'route'))->toContain($shopsRoute, $ticketsRoute)
+        ->and($personDetail['hours']['timezone'])->toBe('Asia/Kuala_Lumpur')
+        ->and($personDetail)->not->toHaveKey('people')
+        ->and($clickDetail['totals']['clicks'])->toBe(4)
+        ->and($clickDetail['pages'][0])->toMatchArray(['route' => $shopsRoute, 'clicks' => 4])
+        ->and($clickDetail['people'][0]['user_id'])->toBe($userA)
+        ->and($usage->detail('page', 'not a route', 7))->toBeNull()
+        ->and($usage->detail('nonsense', 'x', 7))->toBeNull()
+        ->and(collect($after['elements'])->firstWhere('element', 'tab:orders'))->toMatchArray(['users' => 1, 'pages' => 1])
+        ->and($details['compare'][0]['seconds'] - $compareBefore[0]['seconds'])->toBe(720)
+        ->and($details['compare'][1]['seconds'] - $compareBefore[1]['seconds'])->toBe(60)
+        ->and(collect($details['compare'][0]['modules'])->firstWhere('module', 'uttshops')['seconds'])->toBe(600)
+        ->and(collect($details['compare'][1]['modules'])->firstWhere('module', 'utttickets'))->toBeNull()
+        ->and($usage->details(7, [$userA])['compare'])->toBeNull();
+
+    $calendar   = $usage->calendar();
+    $calendarOf = fn (array $report, string $date, string $metric) => collect($report['days'])->firstWhere('date', $date)[$metric] ?? 0;
+    expect(Carbon\Carbon::parse($calendar['from'])->isMonday())->toBeTrue()
+        ->and($calendar['to'])->toBe($day(0))
+        ->and($calendar['since'])->not->toBeNull()
+        ->and($calendarOf($calendar, $day(0), 'seconds') - $calendarOf($calendarBefore, $day(0), 'seconds'))->toBe(600)
+        ->and($calendarOf($calendar, $day(0), 'clicks') - $calendarOf($calendarBefore, $day(0), 'clicks'))->toBe(4)
+        ->and($calendarOf($calendar, $day(14), 'seconds') - $calendarOf($calendarBefore, $day(14), 'seconds'))->toBe(9000);
+
+    $hoursAfter = $usage->hourly(7, 'Asia/Kuala_Lumpur');
+    $cellOf     = fn (array $report, int $weekday, int $hour, string $metric) => collect($report['cells'])->first(fn (array $cell) => $cell['day'] === $weekday && $cell['hour'] === $hour)[$metric] ?? 0;
+    $localDay   = today('UTC')->subDays(3)->isoWeekday();
+    $utcDay     = today('UTC')->subDays(4)->isoWeekday();
+    expect($hoursAfter['timezone'])->toBe('Asia/Kuala_Lumpur')
+        ->and($hoursAfter['since'])->not->toBeNull()
+        ->and($cellOf($hoursAfter, $localDay, 9, 'seconds') - $cellOf($hoursBefore, $localDay, 9, 'seconds'))->toEqual(1800)
+        ->and($cellOf($hoursAfter, $localDay, 9, 'users') - $cellOf($hoursBefore, $localDay, 9, 'users'))->toEqual(1)
+        ->and($cellOf($hoursAfter, $localDay, 9, 'clicks') - $cellOf($hoursBefore, $localDay, 9, 'clicks'))->toEqual(7)
+        ->and($cellOf($hoursAfter, $localDay, 7, 'seconds') - $cellOf($hoursBefore, $localDay, 7, 'seconds'))->toEqual(900)
+        ->and($cellOf($hoursAfter, $utcDay, 23, 'seconds') - $cellOf($hoursBefore, $utcDay, 23, 'seconds'))->toEqual(0);
+
+    Cache::forget('devops-ui-usage-calendar');
+    Config::set('inertia.testing.ensure_pages_exist', false);
+    $this->actingAs($admin)
+        ->get(route('grp.devops.usage', ['usage_range' => 7, 'usage_kind' => 'page', 'usage_key' => $shopsRoute, 'usage_users' => "$userA,$userB"]))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->missing('usage')
+            ->missing('usageDetail')
+            ->reloadOnly('usageDetail', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+                ->where('usageDetail.kind', 'page')
+                ->where('usageDetail.key', $shopsRoute)
+                ->where('usageDetail.elements.0.element', 'tab:orders'))
+            ->reloadOnly('usage', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+                ->where('usage.days', 7)
+                ->has('usage.elements')
+                ->has('usage.compare', 2)
+                ->where('usage.hours.timezone', $admin->timezone_name)
+                ->where('usage.calendar.to', $day(0))));
+
+    Cache::forget('devops-ui-usage-7');
+    Cache::forget('devops-ui-usage-calendar');
+    Cache::forget('devops-ui-usage-hours-7-'.$admin->timezone_name);
+});
+
+it('splits devops into servers, delivery, telemetry and usage pages and sends old dashboard links to them', function () {
+    $user = createAdminGuest(createGroup())->getUser();
+    $this->actingAs($user);
+
+    $this->get(route('grp.devops.dashboard'))->assertRedirect(route('grp.devops.servers.index'));
+    $this->get(route('grp.devops.dashboard', ['tab' => 'tests']))->assertRedirect(route('grp.devops.delivery', ['tab' => 'tests']));
+    $this->get(route('grp.devops.dashboard', ['tab' => 'telemetry', 'exception' => 'abc', 'range' => '7d']))
+        ->assertRedirect(route('grp.devops.telemetry', ['exception' => 'abc', 'range' => '7d']));
+    $this->get(route('grp.devops.dashboard', ['tab' => 'usage', 'usage_range' => 7]))->assertRedirect(route('grp.devops.usage', ['usage_range' => 7]));
+
+    $this->get(route('grp.devops.servers.index'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->component('Devops/Servers', false)->has('servers')->has('disasterRecovery')->missing('ciRuns')
+        ->where('breadcrumbs', fn ($breadcrumbs) => collect($breadcrumbs)->last()['simple']['route']['name'] === 'grp.devops.servers.index'));
+    $this->get(route('grp.devops.delivery'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->component('Devops/Delivery', false)->has('ciRuns.test_stats')->missing('servers')->missing('codeHealth'));
+    $this->get(route('grp.devops.telemetry'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->component('Devops/Telemetry', false)->missing('telemetry')->missing('servers'));
+    $this->get(route('grp.devops.usage'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->component('Devops/Usage', false)->missing('usage')->missing('ciRuns'));
+
+    $navigation = App\Actions\UI\Grp\Layout\GetGroupNavigation::make()->handle($user)['devops'];
+    expect(array_column(array_column($navigation['topMenu']['subSections'], 'route'), 'name'))
+        ->toBe(['grp.devops.servers.index', 'grp.devops.delivery', 'grp.devops.telemetry', 'grp.devops.usage']);
 });

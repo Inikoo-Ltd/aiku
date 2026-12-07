@@ -75,6 +75,12 @@ const isAssignedToMe = (item: { assignee_id: number | null }) => myUserId.value 
 
 const canEditRow = (item: { assignee_id: number | null }) => props.can_assign || isAssignedToMe(item) || (props.can_manage === true && item.assignee_id === null)
 
+const canTakeOverRow = (item: { assignee_id: number | null }) => !canEditRow(item) && props.can_manage === true && item.assignee_id !== null
+
+const canPickAssignee = (item: { assignee_id: number | null }) => canEditRow(item) || canTakeOverRow(item)
+
+const assigneeChoices = computed(() => (activeItem.value && canTakeOverRow(activeItem.value) ? props.options.assignees.filter((engineer) => engineer.value === myUserId.value) : props.options.assignees))
+
 const statusActionsFor = (item: { status: string; assignee_id: number | null }): TicketStatusAction[] => {
     if (props.can_assign) return actionsFor(statusActions, item)
     return isAssignedToMe(item) ? actionsFor(assigneeStatusActions, item) : []
@@ -375,13 +381,13 @@ watch(
             </template>
             <template #cell(assignee)="{ item }">
                 <component
-                    :is="canEditRow(item) ? 'button' : 'div'"
-                    :type="canEditRow(item) ? 'button' : undefined"
+                    :is="canPickAssignee(item) ? 'button' : 'div'"
+                    :type="canPickAssignee(item) ? 'button' : undefined"
                     class="mx-auto flex w-20 flex-col items-center gap-0.5 rounded p-2 text-center"
-                    :class="canEditRow(item) && ['relative transition duration-200 hover:bg-gray-100 active:!bg-gray-200 disabled:cursor-wait disabled:opacity-60', isEditing('assignee_id', item) && '!bg-gray-200']"
-                    :disabled="canEditRow(item) ? isRowSaving(item) : undefined"
-                    :title="canEditRow(item) ? ctrans('Change assignee') : item.assignee"
-                    @click="canEditRow(item) && openEditor('assignee_id', item, $event)">
+                    :class="canPickAssignee(item) && ['relative transition duration-200 hover:bg-gray-100 active:!bg-gray-200 disabled:cursor-wait disabled:opacity-60', isEditing('assignee_id', item) && '!bg-gray-200']"
+                    :disabled="canPickAssignee(item) ? isRowSaving(item) : undefined"
+                    :title="canTakeOverRow(item) ? ctrans('Take over') : canPickAssignee(item) ? ctrans('Change assignee') : item.assignee"
+                    @click="canPickAssignee(item) && openEditor('assignee_id', item, $event)">
                     <TicketUserAvatar v-if="item.assignee" :name="item.assignee" :avatar="item.assignee_avatar" />
                     <span v-else class="flex h-7 w-7 items-center justify-center rounded-full border border-dashed border-gray-300 text-gray-400"><FontAwesomeIcon icon="fal fa-user" fixed-width /></span>
                     <span class="w-full truncate text-[10px] leading-tight" :class="item.assignee ? 'text-gray-600' : 'text-gray-400'">{{ item.assignee_short || ctrans("Unassigned") }}</span>
@@ -423,7 +429,7 @@ watch(
     <Popover ref="assigneePopover" @show="onEditorShown('assignee_id')" @hide="onEditorHidden('assignee_id')">
         <div class="flex max-h-72 min-w-52 flex-col overflow-y-auto text-sm">
             <button
-                v-for="engineer in options.assignees"
+                v-for="engineer in assigneeChoices"
                 :key="engineer.value"
                 type="button"
                 class="flex items-center gap-2 rounded p-2 text-left transition duration-200 hover:bg-gray-100 active:!bg-gray-200"

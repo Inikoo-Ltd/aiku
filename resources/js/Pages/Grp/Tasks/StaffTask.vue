@@ -23,6 +23,7 @@ import axios from "axios"
 import type { StaffTaskDueAccess, StaffTaskEtaProposal } from "@/types/StaffTaskEta"
 import StaffTaskControls from "@/Components/Tasks/StaffTaskControls.vue"
 import StaffTaskSubtasks from "@/Components/Tasks/StaffTaskSubtasks.vue"
+import StaffTaskRowActions from "@/Components/Tasks/StaffTaskRowActions.vue"
 import StaffTaskChatMembers from "@/Components/Tasks/StaffTaskChatMembers.vue"
 import VerticalScrollFade from "@/Components/Utils/VerticalScrollFade.vue"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
@@ -32,6 +33,7 @@ import { useLiveStaffTasks } from "@/Composables/useLiveStaffTasks"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import RecordCameFrom from "@/Components/Messaging/Records/RecordCameFrom.vue"
+import StaffTaskTickets from "@/Components/Tasks/StaffTaskTickets.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faLink, faComments, faChevronDown, faPlusCircle, faUserCheck, faFlag, faPencil, faExchange, faCalendar, faCircle, faSpinner, faCheckCircle, faBan } from "@fal"
 library.add(faLink, faComments, faChevronDown, faPlusCircle, faUserCheck, faFlag, faPencil, faExchange, faCalendar, faCircle, faSpinner, faCheckCircle, faBan)
@@ -64,6 +66,7 @@ const props = defineProps<{
         model_label: string | null
         is_subscribed: boolean | null
         subtasks: Subtask[]
+        row_actions?: InstanceType<typeof StaffTaskRowActions>["$props"]["rows"]
         eta_proposal: StaffTaskEtaProposal | null
         ticket_project_id: number | null
         ticket_project_milestone_id: number | null
@@ -92,6 +95,7 @@ const props = defineProps<{
     milestone_options?: { label: string; value: number }[]
     can_change_project?: boolean
     project_route?: { name: string; parameters: Record<string, unknown> }
+    tickets?: { id: number; reference: string; subject: string; status_label: string; status_icon: any }[]
 }>()
 
 const store = useStaffMessaging()
@@ -115,7 +119,7 @@ const daysAgo = (date: string) => {
 const controls = ref<InstanceType<typeof StaffTaskControls> | null>(null)
 const subtasksBox = ref<InstanceType<typeof StaffTaskSubtasks> | null>(null)
 
-const reloadTask = () => router.reload({ only: ["task", "conversation", "can_edit", "can_claim", "due_access", "can_remove_collaborators", "can_reassign", "can_ask_for_help", "can_edit_content", "can_add_department", "can_remove_department", "department_options", "timeline", "project_options", "milestone_options", "can_change_project", "project_route"], preserveScroll: true })
+const reloadTask = () => router.reload({ only: ["task", "conversation", "can_edit", "can_claim", "due_access", "can_remove_collaborators", "can_reassign", "can_ask_for_help", "can_edit_content", "can_add_department", "can_remove_department", "department_options", "timeline", "project_options", "milestone_options", "can_change_project", "project_route", "tickets"], preserveScroll: true })
 
 const historyChangeEvent = ref<any | null>(null)
 
@@ -258,7 +262,7 @@ onUnmounted(() => {
 
     <div class="flex flex-col lg:flex-row lg:items-start">
         <div class="min-w-0 flex-1 space-y-4 p-4 lg:border-r lg:border-gray-200">
-                <section class="rounded-lg border-2 border-[--app-accent-muted] bg-white p-5 shadow-sm">
+                <section class="rounded-lg border-2 border-[var(--app-accent-muted)] bg-white p-5 shadow-sm">
                     <div class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-gray-200 pb-2 text-xs text-gray-500 max-lg:-mx-5 max-lg:px-5">
                         <span class="w-full text-[10px] font-medium uppercase tracking-wide text-gray-400 lg:hidden">{{ ctrans("Requester") }}</span>
                         <TicketUserAvatar :name="task.requester?.name ?? null" :avatar="task.requester?.avatar" size="sm" />
@@ -272,7 +276,7 @@ onUnmounted(() => {
                     <form v-if="isEditingContent" class="mb-3 space-y-3" :aria-busy="isSavingContent" @submit.prevent="saveContent">
                         <div>
                             <label for="task-content-subject" class="mb-1 block text-xs text-gray-500">{{ ctrans("Subject") }}</label>
-                            <input id="task-content-subject" v-model="contentSubject" type="text" maxlength="255" class="w-full rounded-md border-gray-300 text-sm font-semibold focus:border-[--app-accent] focus:ring-[--app-accent]" />
+                            <input id="task-content-subject" v-model="contentSubject" type="text" maxlength="255" class="w-full rounded-md border-gray-300 text-sm font-semibold focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
                             <p v-if="contentErrors.subject" class="mt-1 text-xs text-red-600">{{ contentErrors.subject }}</p>
                         </div>
                         <div>
@@ -298,9 +302,12 @@ onUnmounted(() => {
                     <RecordCameFrom :came-from="came_from" class="mb-3" />
                     <div v-if="task.model_label" class="mb-3 flex items-center gap-1.5 text-sm">
                         <FontAwesomeIcon icon="fal fa-link" class="text-gray-400" fixed-width />
-                        <Link v-if="linked_url" :href="linked_url" class="truncate text-[--app-accent-strong] hover:underline">{{ task.model_label }}</Link>
+                        <Link v-if="linked_url" :href="linked_url" class="truncate text-[var(--app-accent-strong)] hover:underline">{{ task.model_label }}</Link>
                         <span v-else class="text-gray-700">{{ task.model_label }}</span>
                         <span class="text-xs text-gray-400">{{ task.model_type }}</span>
+                    </div>
+                    <div v-if="tickets?.length" class="mb-3 text-sm text-gray-700">
+                        <StaffTaskTickets :tickets="tickets" />
                     </div>
                     <template v-if="!isEditingContent">
                         <TicketBody v-if="task.description" :text="task.description" />
@@ -308,6 +315,7 @@ onUnmounted(() => {
                         <TicketAttachmentList v-if="task.attachments?.length" :files="task.attachments" compact class="mt-3" />
                     </template>
 
+                    <StaffTaskRowActions :reference="task.reference" :rows="task.row_actions ?? []" />
                     <StaffTaskSubtasks ref="subtasksBox" :reference="task.reference" :subtasks="task.subtasks" :can-edit="can_edit" />
                 </section>
 
@@ -319,7 +327,7 @@ onUnmounted(() => {
                     role="tab"
                     :aria-selected="mobileTab === tab.key"
                     class="-mb-px flex flex-1 items-center justify-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition duration-200"
-                    :class="mobileTab === tab.key ? 'border-[--app-accent] text-[--app-accent-strong]' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                    :class="mobileTab === tab.key ? 'border-[var(--app-accent)] text-[var(--app-accent-strong)]' : 'border-transparent text-gray-500 hover:text-gray-700'"
                     @click="mobileTab = tab.key">
                     {{ tab.label }}
                     <span v-if="tab.count !== null" class="rounded bg-gray-100 px-1.5 text-[11px] tabular-nums text-gray-600">{{ tab.count }}</span>
@@ -399,7 +407,7 @@ onUnmounted(() => {
                         <span class="absolute -left-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-gray-500 ring-1 ring-gray-200">
                             <FontAwesomeIcon :icon="event.icon" fixed-width class="text-[10px]" />
                         </span>
-                        <button v-if="event.change" v-tooltip="ctrans('See what changed')" type="button" class="text-left text-gray-800 underline decoration-gray-300 decoration-dotted underline-offset-2 transition duration-200 hover:text-[--app-accent-strong] hover:decoration-current" @click="historyChangeEvent = event">{{ event.text }}</button>
+                        <button v-if="event.change" v-tooltip="ctrans('See what changed')" type="button" class="text-left text-gray-800 underline decoration-gray-300 decoration-dotted underline-offset-2 transition duration-200 hover:text-[var(--app-accent-strong)] hover:decoration-current" @click="historyChangeEvent = event">{{ event.text }}</button>
                         <p v-else class="text-gray-800">{{ event.text }}</p>
                         <p class="text-xs text-gray-400">
                             {{ useFormatTime(event.at, { formatTime: "hm" }) }}<template v-if="event.by"> · {{ event.by }}</template>

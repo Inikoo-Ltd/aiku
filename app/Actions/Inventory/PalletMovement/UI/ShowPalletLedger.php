@@ -95,12 +95,20 @@ class ShowPalletLedger extends OrgAction
             ->selectRaw("org_stock_id, to_char(date, 'YYYY-MM') as month, sum(quantity) as quantity")
             ->get();
 
+        $openingCountIds = PalletMovement::where('organisation_id', $organisation->id)
+            ->whereIn('org_stock_id', $ids)
+            ->where('type', PalletMovementTypeEnum::COUNT)
+            ->whereNull('reversed_by_id')
+            ->groupBy('org_stock_id')
+            ->selectRaw('min(id) as id')
+            ->pluck('id');
+
         $moved = PalletMovement::where('organisation_id', $organisation->id)
             ->whereIn('org_stock_id', $ids)
             ->whereNull('reversed_by_id')
             ->where('date', '>=', $from)
             ->groupByRaw("org_stock_id, type, to_char(date, 'YYYY-MM')")
-            ->selectRaw("org_stock_id, type, to_char(date, 'YYYY-MM') as month, sum(quantity) as quantity, sum(amount) as amount")
+            ->selectRaw("org_stock_id, type, to_char(date, 'YYYY-MM') as month, sum(case when id = any(?::int[]) then floating_delta else quantity end) as quantity, sum(amount) as amount", ['{'.$openingCountIds->implode(',').'}'])
             ->toBase()
             ->get();
 

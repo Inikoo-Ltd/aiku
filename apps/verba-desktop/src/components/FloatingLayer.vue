@@ -1,0 +1,86 @@
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref } from "vue"
+
+const props = defineProps<{ anchor?: HTMLElement | null, point?: { x: number, y: number } | null }>()
+const emit = defineEmits<{ close: [] }>()
+
+const EDGE = 8
+const GAP = 4
+
+const panel = ref<HTMLElement | null>(null)
+const position = ref({ left: -9999, top: -9999 })
+
+function place() {
+    const element = panel.value
+    if (!element) {
+        return
+    }
+    const width = element.offsetWidth
+    const height = element.offsetHeight
+    let left: number
+    let top: number
+    if (props.point) {
+        left = props.point.x
+        top = props.point.y
+        if (left + width > window.innerWidth - EDGE) {
+            left = props.point.x - width
+        }
+        if (top + height > window.innerHeight - EDGE) {
+            top = props.point.y - height
+        }
+    } else if (props.anchor) {
+        const rect = props.anchor.getBoundingClientRect()
+        left = rect.right - width
+        top = rect.bottom + GAP
+        if (top + height > window.innerHeight - EDGE) {
+            top = rect.top - height - GAP
+        }
+    } else {
+        left = (window.innerWidth - width) / 2
+        top = (window.innerHeight - height) / 2
+    }
+    position.value = {
+        left: Math.max(EDGE, Math.min(left, window.innerWidth - width - EDGE)),
+        top: Math.max(EDGE, Math.min(top, window.innerHeight - height - EDGE)),
+    }
+}
+
+const onKeydown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+        event.stopPropagation()
+        emit("close")
+    }
+}
+
+onMounted(async () => {
+    await nextTick()
+    place()
+    window.addEventListener("resize", place)
+    window.addEventListener("keydown", onKeydown, true)
+})
+
+onBeforeUnmount(() => {
+    window.removeEventListener("resize", place)
+    window.removeEventListener("keydown", onKeydown, true)
+})
+</script>
+
+<template>
+    <Teleport to="body">
+        <div class="click-catcher" @mousedown.self="emit('close')" @contextmenu.prevent="emit('close')" />
+        <div ref="panel" class="floating-panel" :style="{ left: `${position.left}px`, top: `${position.top}px` }" @click.stop>
+            <slot />
+        </div>
+    </Teleport>
+</template>
+
+<style scoped>
+.floating-panel {
+    position: fixed;
+    z-index: 70;
+}
+
+.floating-panel :deep(.menu) {
+    position: static;
+}
+</style>

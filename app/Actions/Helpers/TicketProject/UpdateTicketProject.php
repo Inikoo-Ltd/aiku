@@ -37,6 +37,10 @@ class UpdateTicketProject extends OrgAction
             $this->syncMilestones($project, Arr::pull($modelData, 'milestones') ?? []);
         }
 
+        if (Arr::exists($modelData, 'milestone')) {
+            $this->updateMilestone($project, Arr::pull($modelData, 'milestone'));
+        }
+
         if (Arr::get($modelData, 'is_pinned')) {
             $modelData['target_date'] = null;
         }
@@ -79,6 +83,26 @@ class UpdateTicketProject extends OrgAction
         });
     }
 
+    /**
+     * One milestone edited on its own page: the other milestones are left as they are,
+     * and an empty summary clears it.
+     *
+     * @param array{id: int, name: string, description?: string|null, start_date?: string|null, due_date?: string|null, done?: bool} $data
+     */
+    private function updateMilestone(TicketProject $project, array $data): void
+    {
+        $milestone = $project->milestones()->findOrFail($data['id']);
+        $isDone    = (bool) ($data['done'] ?? false);
+
+        $milestone->update([
+            'name'        => trim($data['name']),
+            'description' => Arr::exists($data, 'description') ? (trim((string) $data['description']) ?: null) : $milestone->description,
+            'start_date'  => $data['start_date'] ?? null,
+            'due_date'    => $data['due_date'] ?? null,
+            'done_at'     => $isDone ? ($milestone->done_at ?? now()) : null,
+        ]);
+    }
+
     public function authorize(ActionRequest $request): bool
     {
         $project = $request->route('ticketProject');
@@ -116,6 +140,13 @@ class UpdateTicketProject extends OrgAction
             'milestones.*.start_date'  => ['nullable', 'date'],
             'milestones.*.due_date'    => ['nullable', 'date'],
             'milestones.*.done'        => ['sometimes', 'boolean'],
+            'milestone'               => ['sometimes', 'array'],
+            'milestone.id'            => ['required_with:milestone', 'integer'],
+            'milestone.name'          => ['required_with:milestone', 'string', 'max:255'],
+            'milestone.description'   => ['nullable', 'string', 'max:5000'],
+            'milestone.start_date'    => ['nullable', 'date'],
+            'milestone.due_date'      => ['nullable', 'date'],
+            'milestone.done'          => ['sometimes', 'boolean'],
         ];
     }
 

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">提醒我</string>
+    <string name="verba_remind_in_hour">1 小时后</string>
+    <string name="verba_remind_tomorrow">明天 9:00</string>
+    <string name="verba_remind_pick">选择日期和时间</string>
+    <string name="verba_remind_set">已设置提醒：%1$s</string>
+    <string name="verba_remind_failed">未能设置提醒</string>
+    <string name="verba_ticket_action">转为工单</string>
+    <string name="verba_ticket_title">根据此消息新建工单</string>
+    <string name="verba_ticket_subject">主题</string>
+    <string name="verba_ticket_description">描述</string>
+    <string name="verba_ticket_private_note">此消息为私密消息。其内容将复制到工单中。</string>
+    <string name="verba_ticket_create">创建工单</string>
+    <string name="verba_ticket_created">工单已创建</string>
+    <string name="verba_ticket_failed">工单未创建</string>
+    <string name="verba_ticket_loading">正在准备工单…</string>
+    <string name="verba_voice_play">播放语音消息</string>
+    <string name="verba_voice_pause">暂停语音消息</string>
+    <string name="verba_voice_failed">无法播放语音消息</string>
+    <string name="verba_voice_record">录制语音备注</string>
+    <string name="verba_voice_send">发送语音备注</string>
+    <string name="verba_voice_cancel">取消录制</string>
+    <string name="verba_voice_recording">正在录制 %1$s</string>
+    <string name="verba_voice_no_permission">请允许使用麦克风以录制语音备注</string>
+    <string name="verba_voice_record_failed">无法录制语音备注</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">发送 GIF</string>
+    <string name="verba_gif_search">搜索 GIF</string>
+    <string name="verba_gif_empty">未找到 GIF</string>
+    <string name="verba_gif_failed">无法加载 GIF</string>
+    <string name="verba_reaction_more">更多表情回应</string>
+    <string name="verba_reactions_smileys">表情</string>
+    <string name="verba_reactions_gestures">手势</string>
+    <string name="verba_reactions_work">工作</string>
+    <string name="verba_reactions_hearts">爱心</string>
+    <string name="verba_video">视频</string>
+    <string name="verba_play_video">播放视频</string>
+    <string name="verba_attachment_too_big">%1$s 太大，无法发送。上限为 %2$d MB。</string>
+    <string name="verba_attachment_sending">正在发送… 大文件可能需要一分钟</string>
+    <string name="verba_video_failed">无法播放此视频</string>
+    <string name="verba_video_open_elsewhere">在其他应用中打开</string>
+    <string name="verba_video_close">关闭视频</string>
+    <string name="verba_video_pause">暂停视频</string>
+</resources>

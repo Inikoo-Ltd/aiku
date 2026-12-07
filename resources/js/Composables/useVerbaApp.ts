@@ -16,6 +16,28 @@ type BadgeNavigator = Navigator & { setAppBadge?: (count?: number) => Promise<vo
 const VERBA_MANIFEST = "/verba.webmanifest"
 const VERBA_TOUCH_ICON = "/verba-180.png"
 
+const VERBA_APP_MARK = "verba-app"
+
+const VERBA_PATH = "/vx"
+
+const readVerbaAppWindow = (): boolean => {
+    if (typeof window === "undefined" || !isStandaloneApp) {
+        return false
+    }
+    const startedAsVerba = new URLSearchParams(window.location.search).get("app") === "verba"
+    const onVerbaPage = window.location.pathname === VERBA_PATH || window.location.pathname.startsWith(VERBA_PATH + "/")
+    try {
+        if (startedAsVerba || sessionStorage.getItem(VERBA_APP_MARK) === null) {
+            sessionStorage.setItem(VERBA_APP_MARK, startedAsVerba || onVerbaPage ? "1" : "0")
+        }
+        return sessionStorage.getItem(VERBA_APP_MARK) === "1"
+    } catch {
+        return startedAsVerba || onVerbaPage
+    }
+}
+
+export const isVerbaAppWindow = readVerbaAppWindow()
+
 const installPrompt = ref<InstallPromptEvent | null>(null)
 const installed = ref(isStandaloneApp)
 

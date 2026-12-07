@@ -281,10 +281,9 @@ describe('staff messaging', function () {
         $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
         \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $this->user, ['body' => 'list me']);
 
+        actingAs($this->user);
         \Illuminate\Support\Facades\DB::enableQueryLog();
-        $rows = \App\Http\Resources\Chat\StaffConversationResource::collection(
-            \App\Actions\Chat\Staff\Json\GetStaffConversations::run($this->user)
-        )->resolve();
+        $rows    = $this->getJson(route('grp.chat.staff.conversations.index'))->assertOk()->json('data');
         $queries = collect(\Illuminate\Support\Facades\DB::getQueryLog())->pluck('query');
         \Illuminate\Support\Facades\DB::disableQueryLog();
 
@@ -319,6 +318,76 @@ describe('staff messaging', function () {
         expect($message->reactions()->count())->toBe(1);
         \App\Actions\Chat\Staff\ToggleStaffMessageReaction::run($message, $this->otherUser, '👍');
         expect($message->reactions()->count())->toBe(0);
+    });
+
+    test('a nickname for a colleague is kept for its owner only, and can be cleared', function () {
+        $this->user->update(['settings' => [...($this->user->settings ?? []), 'chat_nicknames' => null]]);
+        $nicknamesOf = fn (User $user) => (array) \App\Actions\SysAdmin\User\UI\GetLoggedUser::run($user->fresh())['settings']['chat_nicknames'];
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.people.nickname', $this->otherUser->id), ['nickname' => '  SD  '])->assertOk()->assertJsonPath('nicknames.'.$this->otherUser->id, 'SD');
+        expect($nicknamesOf($this->user))->toBe([$this->otherUser->id => 'SD'])
+            ->and($nicknamesOf($this->otherUser))->not->toHaveKey($this->user->id)
+            ->and(json_encode(\App\Actions\SysAdmin\User\UI\GetLoggedUser::run($this->otherUser->fresh())))->not->toContain('"SD"');
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.people.nickname', $this->otherUser->id), ['nickname' => str_repeat('x', 41)])->assertJsonValidationErrors('nickname');
+        actingAs($this->user)->postJson(route('grp.chat.staff.people.nickname', $this->user->id), ['nickname' => 'Me'])->assertForbidden();
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.people.nickname', $this->otherUser->id), ['nickname' => null])->assertOk();
+        expect($nicknamesOf($this->user))->toBe([]);
+    });
+
+    test('a reply says who it answers with a short excerpt, and only a message of the same chat can be answered', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $elsewhere    = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id])->id]]);
+        $original     = \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $this->otherUser, ['body' => 'Can you check the Trnava pallet?']);
+        $other        = \App\Actions\Chat\Staff\SendStaffMessage::run($elsewhere, $this->user, ['body' => 'Somewhere else']);
+
+        $reply = actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), ['body' => 'On it', 'parent_id' => $original->id])->assertSuccessful();
+        expect($reply->json('data.reply_to'))->toBe(['id' => $original->id, 'user_id' => $this->otherUser->id, 'user_name' => $this->otherUser->chatName(), 'text' => 'Can you check the Trnava pallet?']);
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), ['body' => 'Nope', 'parent_id' => $other->id])->assertJsonValidationErrors('parent_id');
+    });
+
+    test('a forwarded message is a copy marked Forwarded, with its own files, that never says where it came from', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $third   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+        $writer    = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+        $forwarder = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+        $source  = \App\Actions\Chat\Staff\StoreStaffConversation::run($forwarder, ['user_ids' => [$writer->id]]);
+        $target  = \App\Actions\Chat\Staff\StoreStaffConversation::run($forwarder, ['user_ids' => [$third->id]]);
+        $outside = \App\Actions\Chat\Staff\StoreStaffConversation::run($writer, ['user_ids' => [$third->id]]);
+
+        $sent = actingAs($writer)->post(route('grp.chat.staff.conversations.messages.store', $source), [
+            'body'        => 'Supplier quote for the Trnava pallets',
+            'attachments' => [\Illuminate\Http\UploadedFile::fake()->createWithContent('Supplier quote.pdf', "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n")],
+        ])->assertSuccessful();
+        $original = \App\Models\Chat\StaffMessage::find($sent->json('data.id'));
+
+        $forwarded = actingAs($forwarder)->postJson(route('grp.chat.staff.messages.forward', $original->id), ['conversation' => $target->ulid])->assertSuccessful();
+        $copy      = \App\Models\Chat\StaffMessage::find($forwarded->json('data.id'));
+
+        expect($forwarded->json('data.is_forwarded'))->toBeTrue()
+            ->and($copy->staff_conversation_id)->toBe($target->id)
+            ->and($copy->user_id)->toBe($forwarder->id)
+            ->and($copy->body)->toBe('Supplier quote for the Trnava pallets')
+            ->and($copy->parent_id)->toBeNull()
+            ->and($copy->attachments)->toHaveCount(1)
+            ->and($copy->attachments[0]['name'])->toBe('Supplier quote.pdf')
+            ->and($copy->attachments[0]['media_id'])->not->toBe($original->attachments[0]['media_id'])
+            ->and($original->fresh()->is_forwarded)->toBeFalse()
+            ->and(json_encode($forwarded->json('data')))->not->toContain($source->ulid)
+            ->and($forwarded->json('data.reply_to'))->toBeNull();
+
+        actingAs($third)->get(route('grp.chat.staff.messages.attachments.show', ['staffMessage' => $copy->id, 'index' => 0]))->assertOk();
+        actingAs($third)->get(route('grp.chat.staff.messages.attachments.show', ['staffMessage' => $original->id, 'index' => 0]))->assertNotFound();
+
+        actingAs($third)->postJson(route('grp.chat.staff.messages.forward', $original->id), ['conversation' => $target->ulid])->assertForbidden();
+        actingAs($forwarder)->postJson(route('grp.chat.staff.messages.forward', $original->id), ['conversation' => $outside->ulid])->assertForbidden();
+        actingAs($forwarder)->postJson(route('grp.chat.staff.messages.forward', $original->id), ['conversation' => 'not-a-chat'])->assertForbidden();
     });
 
     test('image only message stores media', function () {
@@ -364,9 +433,50 @@ describe('staff messaging', function () {
         actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), [
             'file' => \Illuminate\Http\UploadedFile::fake()->create('tool.exe', 10, 'application/x-msdownload'),
         ])->assertJsonValidationErrors('file');
+
+        $together = actingAs($this->user)->post(route('grp.chat.staff.conversations.messages.store', $conversation), [
+            'body'        => 'Quote and photo',
+            'attachments' => [
+                \Illuminate\Http\UploadedFile::fake()->createWithContent('Second quote.pdf', "%PDF-1.4\n%%EOF\n"),
+                \Illuminate\Http\UploadedFile::fake()->image('Sample.png', 40, 40),
+            ],
+        ])->assertSuccessful();
+        $togetherId = $together->json('data.id');
+        expect(collect($together->json('data.attachments'))->map(fn ($attachment) => [$attachment['name'], $attachment['is_image']])->all())->toBe([['Second quote.pdf', false], ['Sample.png', true]])
+            ->and($together->json('data.attachments.1.thumbnail_url'))->toBe(route('grp.chat.staff.messages.attachments.show', [$togetherId, 1]));
+        actingAs($outsider)->get(route('grp.chat.staff.messages.attachments.show', [$togetherId, 0]))->assertNotFound();
+        actingAs($this->otherUser)->get(route('grp.chat.staff.messages.attachments.show', [$togetherId, 1]))->assertOk()->assertHeader('Content-Type', 'image/png');
+        actingAs($this->otherUser)->get(route('grp.chat.staff.messages.attachments.show', [$togetherId, 5]))->assertNotFound();
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), [
+            'attachments' => array_map(fn (int $number) => \Illuminate\Http\UploadedFile::fake()->image('photo-'.$number.'.png', 10, 10), range(1, 6)),
+        ])->assertJsonValidationErrors('attachments');
         actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), [
             'file' => \Illuminate\Http\UploadedFile::fake()->create('huge.xlsx', 26000, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
         ])->assertJsonValidationErrors('file');
+    });
+
+    test('a video over the media library limit but within the Verba video limit is kept, and served in byte ranges so the staff app can show its first frame and play it while it downloads', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $videoBytes   = "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom".str_repeat('v', 200);
+        $path         = tempnam(sys_get_temp_dir(), 'verba');
+        file_put_contents($path, $videoBytes);
+        config(['media-library.max_file_size' => 64]);
+
+        $sent = actingAs($this->user)->post(route('grp.chat.staff.conversations.messages.store', $conversation), [
+            'attachments' => [new \Illuminate\Http\UploadedFile($path, 'bay 4.mp4', null, null, true)],
+        ])->assertSuccessful();
+        expect(config('media-library.max_file_size'))->toBe(64)
+            ->and($sent->json('data.attachments.0.is_video'))->toBeTrue();
+        $url = route('grp.chat.staff.messages.attachments.show', [$sent->json('data.id'), 0]);
+
+        $whole = actingAs($this->otherUser)->get($url)->assertOk()->assertHeader('Accept-Ranges', 'bytes');
+        expect($whole->headers->get('Content-Disposition'))->toStartWith('attachment');
+
+        $part = actingAs($this->otherUser)->get($url, ['Range' => 'bytes=4-11'])->assertStatus(206)->assertHeader('Content-Range', 'bytes 4-11/'.strlen($videoBytes));
+        expect($part->streamedContent())->toBe('ftypmp42');
     });
 
     test('a voice message is stored, transcribed into its body without the silence, heard only by members and ticked once when someone else plays it, INI-605', function () {
@@ -2737,7 +2847,7 @@ describe('let a colleague help me', function () {
     });
 
     test('only the DM colleague can be granted, in a direct conversation, and grants are refused beyond an hour', function () use ($grant) {
-        $group = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->granter, ['user_ids' => [$this->helper->id, $this->stranger->id], 'name' => 'Help group']);
+        $group = tap(\App\Actions\Chat\Staff\StoreStaffConversation::run($this->granter, ['user_ids' => [$this->helper->id, $this->stranger->id]]))->update(['name' => 'Help group']);
 
         actingAs($this->granter)->postJson(route('grp.chat.staff.conversations.help.store', $group->ulid))->assertForbidden();
         actingAs($this->granter)->postJson(route('grp.chat.staff.conversations.help.store', $this->dm->ulid), ['minutes' => 120])->assertUnprocessable();
@@ -3438,6 +3548,78 @@ test('chat stats show members counts, streaks and the most active people, never 
     actingAs($outsider)->getJson(route('grp.chat.staff.conversations.stats', $desk->ulid))->assertForbidden();
 });
 
+test('a V·Team fills from HR departments, everyone or people picked by hand; a project V·Team is archived after 8 weeks with no messages; only Verba admins make V·Desks, HELP-4934', function () {
+    $newUser  = fn () => User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $employ   = function (User $user, ?string $department) {
+        $employee = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($this->organisation, \App\Models\HumanResources\Employee::factory()->definition());
+        $employee->update(['department' => $department]);
+        \Illuminate\Support\Facades\DB::table('user_has_models')->insert(['group_id' => $user->group_id, 'organisation_id' => $this->organisation->id, 'user_id' => $user->id, 'model_type' => 'Employee', 'model_id' => $employee->id, 'status' => true, 'created_at' => now(), 'updated_at' => now()]);
+
+        return $employee;
+    };
+    $advisor    = $newUser();
+    $advisorJob = $employ($advisor, 'Customer services');
+    $picker     = $newUser();
+    $employ($picker, 'Warehouse');
+    $leaver     = $newUser();
+    $employ($leaver, 'Customer services')->update(['state' => \App\Enums\HumanResources\Employee\EmployeeStateEnum::LEFT]);
+    $boss       = $newUser();
+    \Illuminate\Support\Facades\DB::table('user_has_authorised_models')->insert(['user_id' => $boss->id, 'org_id' => $this->organisation->id, 'model_type' => 'Organisation', 'model_id' => $this->organisation->id, 'created_at' => now(), 'updated_at' => now()]);
+    $gone       = $newUser();
+
+    $store = fn (array $data) => actingAs($this->user)->post(route('grp.chat.staff.settings.teams.store'), ['name' => 'T '.Str::random(6), ...$data]);
+    $store(['departments' => ['Front desk']])->assertSessionHasErrors('departments.0');
+    $store(['organisation_ids' => [$this->organisation->id]])->assertSessionHasErrors('job_position_codes');
+    $store(['departments' => ['Customer services'], 'organisation_ids' => [$this->organisation->id]])->assertSessionHasNoErrors();
+    $cs = \App\Models\Chat\StaffConversation::teams()->latest('id')->firstOrFail();
+    $store(['everyone' => true, 'organisation_ids' => [$this->organisation->id]])->assertSessionHasNoErrors();
+    $general = \App\Models\Chat\StaffConversation::teams()->latest('id')->firstOrFail();
+    $store(['user_ids' => [$boss->id, $gone->id], 'is_project' => true])->assertSessionHasNoErrors();
+    $project = \App\Models\Chat\StaffConversation::teams()->latest('id')->firstOrFail();
+
+    expect($cs->isTeam())->toBeTrue()
+        ->and($cs->team_job_position_codes)->toBe([])
+        ->and($cs->activeParticipants()->pluck('users.id')->all())->toContain($advisor->id)->not->toContain($picker->id, $leaver->id, $boss->id)
+        ->and($general->activeParticipants()->pluck('users.id')->all())->toContain($advisor->id, $picker->id)->not->toContain($leaver->id, $boss->id)
+        ->and($project->activeParticipants()->pluck('users.id')->all())->toContain($boss->id, $gone->id)->not->toContain($advisor->id);
+    expect(actingAs($advisor)->getJson(route('grp.chat.staff.conversations.team-room', $cs->ulid))->assertOk()->json('positions'))->toBe(['Customer services']);
+    actingAs($this->user)->post(route('grp.chat.staff.settings.teams.update', $cs->ulid), ['job_position_codes' => '', 'departments' => ['Customer services'], 'user_ids' => '', 'everyone' => 0, 'is_project' => 0, 'organisation_ids' => [$this->organisation->id]])->assertSessionHasNoErrors();
+    expect($cs->refresh()->team_departments)->toBe(['Customer services'])
+        ->and($cs->activeParticipants()->pluck('users.id')->all())->toContain($advisor->id);
+    $this->withoutVite();
+    actingAs($this->user)->get(route('grp.chat.staff.settings.index'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('departments', fn ($options) => collect($options)->pluck('value')->contains('Customer services'))
+        ->where('staff', fn ($staff) => collect($staff)->pluck('id')->contains($advisor->id))
+        ->where('teamOrganisations', fn ($organisations) => collect($organisations)->pluck('id')->contains($this->organisation->id))
+        ->etc());
+
+    expect(fn () => \App\Actions\HumanResources\Employee\UpdateEmployee::make()->action($advisorJob, ['department' => 'Front desk']))->toThrow(\Illuminate\Validation\ValidationException::class);
+    \App\Actions\HumanResources\Employee\UpdateEmployee::make()->action($advisorJob, ['department' => 'Warehouse']);
+    $gone->update(['status' => false]);
+    $this->artisan('verba:sync-teams')->assertSuccessful();
+    expect($cs->activeParticipants()->pluck('users.id')->all())->not->toContain($advisor->id)
+        ->and($project->activeParticipants()->pluck('users.id')->all())->toContain($boss->id)->not->toContain($gone->id);
+
+    $busy = \App\Actions\Chat\Staff\Team\StoreStaffTeam::make()->handle($this->user, ['name' => 'Busy '.Str::random(4), 'user_ids' => [$boss->id], 'is_project' => true]);
+    \App\Models\Chat\StaffConversation::whereIn('id', [$project->id, $busy->id])->update(['created_at' => now()->subWeeks(9), 'updated_at' => now()->subWeeks(9)]);
+    \App\Models\Chat\StaffMessage::create(['staff_conversation_id' => $busy->id, 'user_id' => $boss->id, 'body' => 'still going', 'created_at' => now()->subWeeks(7)]);
+    $this->artisan('verba:archive-idle-projects')->assertSuccessful();
+    expect($project->refresh()->team_archived_at)->not->toBeNull()
+        ->and($project->activeParticipants()->count())->toBe(0)
+        ->and($busy->refresh()->team_archived_at)->toBeNull()
+        ->and($cs->refresh()->team_archived_at)->toBeNull();
+    actingAs($this->user)->post(route('grp.chat.staff.settings.teams.update', $project->ulid), ['is_archived' => false])->assertSessionHasNoErrors();
+    $this->artisan('verba:archive-idle-projects')->assertSuccessful();
+    expect($project->refresh()->team_archived_at)->toBeNull()
+        ->and($project->activeParticipants()->pluck('users.id')->all())->toContain($boss->id);
+
+    actingAs($picker)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [], 'name' => 'My own desk', 'is_open' => true])->assertUnprocessable()->assertJsonValidationErrors('is_open');
+    actingAs($picker)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [$advisor->id, $boss->id], 'name' => 'Our desk'])->assertUnprocessable()->assertJsonValidationErrors('name');
+    actingAs($picker)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [$advisor->id, $boss->id]])->assertSuccessful();
+    actingAs($picker)->postJson(route('grp.chat.staff.groups.slack.store'), ['name' => 'Our desk', 'user_ids' => [$advisor->id]])->assertForbidden();
+    expect(fn () => \App\Actions\Chat\Staff\Slack\Write\StoreSlackPrivateChannel::make()->handle($picker, 'Our desk', [$advisor->id]))->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
 describe('@Aiku in Verba, INI-460', function () {
     beforeEach(function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
@@ -3450,7 +3632,7 @@ describe('@Aiku in Verba, INI-460', function () {
         $this->apiPerson  = $person(['can_use_verba_ai' => true]);
         $this->nobody     = $person();
         \App\Models\SysAdmin\McpRequest::create(['group_id' => $this->user->group_id, 'user_id' => $this->connected->id, 'tool' => 'my-access-tool', 'arguments' => [], 'is_error' => false]);
-        $this->desk = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->connected, ['name' => 'Aiku '.Str::random(8), 'user_ids' => [$this->apiPerson->id, $this->nobody->id]]);
+        $this->desk = tap(\App\Actions\Chat\Staff\StoreStaffConversation::run($this->connected, ['user_ids' => [$this->apiPerson->id, $this->nobody->id]]))->update(['name' => 'Aiku '.Str::random(8)]);
 
         $this->ask = function (User $from, string $body = 'Is it late, @Aiku?', ?\App\Models\Chat\StaffConversation $in = null): ?\App\Models\Chat\VerbaQuestion {
             $id = actingAs($from)->postJson(route('grp.chat.staff.conversations.messages.store', ($in ?? $this->desk)->ulid), ['body' => $body])->assertSuccessful()->json('data.id');
@@ -3840,6 +4022,8 @@ describe('@Aiku in Verba, INI-460', function () {
         $elsewhere = \App\Actions\Chat\Staff\SendStaffMessage::run(($this->directOf)($outsider), $outsider, ['body' => 'other chat']);
         $manage([...$react, 'message' => (string) $elsewhere->id])->assertHasErrors(['not in this conversation'])->assertDontSee('other chat');
 
+        $manage(['action' => 'create_private_v_desk', 'name' => 'Made by assistant', 'people' => [$this->nobody->username]])->assertHasErrors(['Only Verba admins']);
+        $this->connected->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::VERBA_ADMIN->value, $this->connected->group));
         $confirm(['action' => 'create_private_v_desk', 'name' => 'Made by assistant', 'people' => [$this->nobody->username]])->assertOk();
         $made = \App\Models\Chat\StaffConversation::where('name', 'Made by assistant')->latest('id')->first();
         expect($made->participants()->pluck('users.id')->sort()->values()->all())->toBe(collect([$this->connected->id, $this->nobody->id])->sort()->values()->all());
@@ -3913,4 +4097,11 @@ test('the login page takes the device off whoever was logged in on it last', fun
     expect($this->user->pushSubscriptions()->where('endpoint', $endpoint)->exists())->toBeFalse()
         ->and($kept->fresh())->not->toBeNull();
     $kept->delete();
+});
+
+test('the installed Verba app claims only Verba pages, so links to tickets and the rest of Aiku open in the browser', function () {
+    $manifest = json_decode(file_get_contents(public_path('verba.webmanifest')), true);
+
+    expect($manifest['scope'])->toBe('/vx')
+        ->and(str_starts_with($manifest['start_url'], $manifest['scope']))->toBeTrue();
 });

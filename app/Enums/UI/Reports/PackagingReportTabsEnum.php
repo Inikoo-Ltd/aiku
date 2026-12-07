@@ -20,6 +20,7 @@ enum PackagingReportTabsEnum: string
     case EXPOSURE     = 'exposure';
     case UK_RETURN    = 'uk_return';
     case EU_RETURN    = 'eu_return';
+    case COMPLIANCE   = 'compliance';
     case SHIPMENT     = 'shipment';
     case INBOUND      = 'inbound';
     case SNAPSHOTS    = 'snapshots';
@@ -43,6 +44,10 @@ enum PackagingReportTabsEnum: string
             self::EU_RETURN => [
                 'title' => __('Scheme return'),
                 'icon'  => 'fal fa-file-certificate',
+            ],
+            self::COMPLIANCE => [
+                'title' => __('Monthly compliance'),
+                'icon'  => 'fal fa-calendar-alt',
             ],
             self::SHIPMENT => [
                 'title' => __('Shipment packaging'),

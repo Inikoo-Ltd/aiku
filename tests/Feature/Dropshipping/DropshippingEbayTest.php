@@ -2640,6 +2640,16 @@ test('the upload as draft setting tells the customer drafts stay out of eBay Sel
     expect($fields['upload_as_draft']['information'])->toEndWith('Publish them from your product list when you are ready. Drafts do not show in eBay Seller Hub until they are published.');
 });
 
+test('the eBay Pricing Policy hint says Save and reprice catches up with RRP, and saving is allowed with the rule unchanged', function () {
+    $ebayUser = ebayChannel($this);
+
+    $fields = collect(\App\Actions\Dropshipping\CustomerSalesChannel\UI\ShowCustomerSalesChannel::make()->getCustomerSalesChannelSettingsBlueprint($ebayUser->customerSalesChannel))
+        ->flatMap(fn ($section) => $section['fields']);
+
+    expect($fields['pricing_type']['information'])->toEndWith('We never change your eBay prices on our own: Save and reprice updates every product to today\'s RRP.')
+        ->and($fields['pricing_type']['savableWhenUnchanged'])->toBeTrue();
+});
+
 test('the Shipping and Returns tabs let the customer link one of their own eBay policies, and a dead eBay connection leaves the pickers empty', function () {
     $ebayUser = ebayChannel($this, ['fulfillment_policy_id' => '326041702021', 'return_policy_id' => 'rp-list']);
 

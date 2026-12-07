@@ -8,6 +8,7 @@
 
 namespace App\Http\Resources\Tasks;
 
+use App\Actions\Tasks\RunStaffTaskRowAction;
 use App\Enums\Tasks\StaffTaskStatusEnum;
 use App\Enums\CRM\Livechat\ChatPriorityEnum;
 use App\Models\Tasks\StaffTask;
@@ -51,8 +52,10 @@ class StaffTaskResource extends JsonResource
             'project'           => $this->whenLoaded('project', fn () => $this->project ? ['name' => $this->project->name, 'slug' => $this->project->slug] : null),
             'milestone'         => $this->whenLoaded('milestone', fn () => $this->milestone?->name),
             'subtasks'          => $this->data['subtasks'] ?? [],
+            'row_actions'       => $request->routeIs('grp.tasks.list', 'grp.tasks.board') ? [] : RunStaffTaskRowAction::rowsFor($this->resource, $request->user()),
             'due_at'            => $this->due_at?->toDateString(),
             'eta_proposal'      => $this->data['eta_proposal'] ?? null,
+            'done_note_label'   => $this->doneNoteLabel(),
             'is_overdue'        => $this->due_at && $this->status->isOpen() && $this->due_at->isPast(),
             'model_type'        => $this->model_type,
             'model_id'          => $this->model_id,

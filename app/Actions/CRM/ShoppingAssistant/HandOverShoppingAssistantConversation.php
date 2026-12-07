@@ -170,19 +170,16 @@ class HandOverShoppingAssistantConversation
      * A customer whose question is already with our team, in a chat still waiting or open, is not
      * offered a person again ("Please make sure they do" got the same offer back): what they add goes
      * into that chat, unless it repeats the question word for word, and they are told so, with when
-     * the team replies. Null when they have no such chat.
+     * the team replies. When the reply just before already said when the team replies, in the same
+     * words, only "I have added this" is said. Null when they have no such chat.
      */
     public function addToOpenChat(ShoppingAssistantConversation $conversation, Customer $customer, ShoppingAssistantMessage $customerMessage): ?string
     {
-        $website  = $conversation->website;
-        $handOver = $website ? $this->handOversOf($customer, $website)->whereNotNull('chat_session_id')->orderByDesc('id')->first() : null;
-        $session  = $handOver ? ChatSession::whereKey($handOver->chat_session_id)
-            ->whereIn('status', [ChatSessionStatusEnum::WAITING->value, ChatSessionStatusEnum::ACTIVE->value])
-            ->first() : null;
-
-        if (!$session) {
+        $open = $this->openChat($conversation, $customer);
+        if (!$open) {
             return null;
         }
+        [$handOver, $session] = $open;
 
         $text   = trim((string) $customerMessage->body);
         $images = $customerMessage->imagesAsUploads();
@@ -190,7 +187,33 @@ class HandOverShoppingAssistantConversation
             $this->sendQuestion($session, $text, $images);
         }
 
-        return $this->addedSentence($conversation, $handOver->route, GetShoppingAssistantHandOverRoute::run($website, $customer)['in_hours']);
+        $sentence = $this->addedSentence($conversation, $handOver->route, GetShoppingAssistantHandOverRoute::run($conversation->website, $customer)['in_hours']);
+        $previous = (string) $conversation->messages()
+            ->where('id', '<', $customerMessage->id)
+            ->where('role', ShoppingAssistantMessageRoleEnum::ASSISTANT)
+            ->orderByDesc('id')
+            ->value('body');
+
+        return str_contains($previous, $sentence) ? __('I have added this to your question for our team.', [], $conversation->language_code) : $sentence;
+    }
+
+    public function hasOpenChat(ShoppingAssistantConversation $conversation, Customer $customer): bool
+    {
+        return $this->openChat($conversation, $customer) !== null;
+    }
+
+    /**
+     * @return array{0: ShoppingAssistantHandOver, 1: ChatSession}|null
+     */
+    private function openChat(ShoppingAssistantConversation $conversation, Customer $customer): ?array
+    {
+        $website  = $conversation->website;
+        $handOver = $website ? $this->handOversOf($customer, $website)->whereNotNull('chat_session_id')->orderByDesc('id')->first() : null;
+        $session  = $handOver ? ChatSession::whereKey($handOver->chat_session_id)
+            ->whereIn('status', [ChatSessionStatusEnum::WAITING->value, ChatSessionStatusEnum::ACTIVE->value])
+            ->first() : null;
+
+        return $session ? [$handOver, $session] : null;
     }
 
     private function addedSentence(ShoppingAssistantConversation $conversation, ShoppingAssistantHandOverRouteEnum $route, bool $inHours): string

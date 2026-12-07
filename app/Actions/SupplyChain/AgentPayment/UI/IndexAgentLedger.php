@@ -237,7 +237,7 @@ class IndexAgentLedger extends OrgAction
         return $this->clientSuppliersQuery($agent)
             ->when($onlyWithOwnFee, fn (Builder $query) => $query->whereNotNull('suppliers.agent_fee_percentage'))
             ->orderBy('suppliers.code')
-            ->get(['org_suppliers.organisation_id', 'suppliers.id', 'suppliers.code', 'suppliers.name', 'suppliers.agent_fee_percentage'])
+            ->get(['org_suppliers.organisation_id', 'suppliers.id', 'suppliers.code', 'suppliers.full_name as name', 'suppliers.agent_fee_percentage'])
             ->groupBy('organisation_id')
             ->map(fn (Collection $rows) => $rows->unique('id')->map(fn ($row) => [
                 'id'                   => $row->id,

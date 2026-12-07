@@ -36,8 +36,8 @@ class PutAwayFinishedJobOrder extends OrgAction
      */
     public function handle(Warehouse $warehouse, array $jobOrderIds, string|array $locations, bool $allowNewLocations = false, array $quantities = []): array
     {
-        $this->requestedSkos      = $quantities;
-        $this->unitsLeft          = [];
+        $this->skosLeft           = [];
+        $this->poolOfItem         = [];
         $this->allocator          = null;
         $this->partnerLocationIds = null;
 
@@ -46,7 +46,9 @@ class PutAwayFinishedJobOrder extends OrgAction
             : collect($locations)->map(fn ($code, $itemId) => ['code' => mb_strtolower(trim($code)), 'item_id' => (int) $itemId])
                 ->groupBy('code')->map(fn ($rows) => $rows->pluck('item_id')->all())->all();
 
-        $jobOrders = JobOrder::whereIn('id', $jobOrderIds)->get();
+        $this->poolRequestedQuantities($itemIdsByCode, $quantities);
+
+        $jobOrders = JobOrder::whereIn('id', $jobOrderIds)->orderBy('id')->get();
 
         foreach ($jobOrders as $jobOrder) {
             if ($jobOrder->organisation_id !== $warehouse->organisation_id) {
@@ -99,11 +101,40 @@ class PutAwayFinishedJobOrder extends OrgAction
     /** @var Collection<int, int>|null */
     private ?Collection $partnerLocationIds = null;
 
-    /** @var array<int, float> */
-    private array $requestedSkos = [];
+    /** @var array<string, float> */
+    private array $skosLeft = [];
 
-    /** @var array<int, float> */
-    private array $unitsLeft = [];
+    /** @var array<int, string> */
+    private array $poolOfItem = [];
+
+    /**
+     * A quantity typed on a row covers every line of that row (the parts of a carried job, HELP-5123):
+     * lines sent to the same location share it, so no line of the row is put away in full on the side.
+     *
+     * @param  array<string, array<int, int>|null>  $itemIdsByCode
+     * @param  array<int, float>  $quantities
+     */
+    private function poolRequestedQuantities(array $itemIdsByCode, array $quantities): void
+    {
+        foreach ($itemIdsByCode as $code => $itemIds) {
+            $requested = array_intersect_key($quantities, array_flip($itemIds ?? []));
+            if (!$requested) {
+                continue;
+            }
+
+            $this->skosLeft['code:'.$code] = (float) array_sum($requested);
+            foreach ($itemIds as $itemId) {
+                $this->poolOfItem[$itemId] = 'code:'.$code;
+            }
+        }
+
+        foreach ($quantities as $itemId => $skos) {
+            if (!isset($this->poolOfItem[$itemId])) {
+                $this->skosLeft['item:'.$itemId] = (float) $skos;
+                $this->poolOfItem[$itemId]       = 'item:'.$itemId;
+            }
+        }
+    }
 
     /**
      * What this job order owes this location, minus whatever earlier walks already put away.
@@ -126,10 +157,11 @@ class PutAwayFinishedJobOrder extends OrgAction
             $goesHere = ($allocation['location_id'] === ($isPartnerBay ? $location->id : null))
                 && ($itemIds === null || in_array($item->id, $itemIds, true));
 
-            if ($goesHere && isset($this->requestedSkos[$item->id])) {
-                $this->unitsLeft[$item->id] ??= round((float) $this->requestedSkos[$item->id] * max(1, (int) $item->artefact->orgStock?->packed_in));
-                $quantity                    = min($quantity, $this->unitsLeft[$item->id]);
-                $this->unitsLeft[$item->id] -= $quantity;
+            $pool = $this->poolOfItem[$item->id] ?? null;
+            if ($goesHere && $pool !== null) {
+                $packedIn                = max(1, (int) $item->artefact->orgStock?->packed_in);
+                $quantity                = min($quantity, round($this->skosLeft[$pool] * $packedIn, 3));
+                $this->skosLeft[$pool]  -= $quantity / $packedIn;
             }
 
             if ($quantity <= 0 || !$goesHere) {

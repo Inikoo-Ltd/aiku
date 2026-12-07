@@ -42,6 +42,9 @@ const props = defineProps<{
     sendRoute: routeType
     scheduleRoute: routeType
     cancelScheduleRoute: routeType
+    stopRoute: routeType
+    resumeRoute: routeType
+    canResume: boolean
     deleteRoute: routeType
     isDeletable: boolean
     isConfigured: boolean
@@ -93,6 +96,9 @@ const showcaseProps = computed(() => ({
     sendRoute: props.sendRoute,
     scheduleRoute: props.scheduleRoute,
     cancelScheduleRoute: props.cancelScheduleRoute,
+    stopRoute: props.stopRoute,
+    resumeRoute: props.resumeRoute,
+    canResume: props.canResume,
     isConfigured: props.isConfigured,
     timeZoneOptions: props.timeZoneOptions,
     defaultShopTimezone: props.defaultShopTimezone,

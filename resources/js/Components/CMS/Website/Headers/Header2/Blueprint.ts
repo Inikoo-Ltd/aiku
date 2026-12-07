@@ -1,4 +1,5 @@
 import { ctrans } from "@/Composables/useTrans"
+import { imageUploadRecommendations } from "@/Composables/imageUploadRecommendations"
 
 export default {
 	blueprint: [
@@ -15,6 +16,7 @@ export default {
 					label: "Upload image",
 					type: "image-cropped",
 					props_data: {
+						recommendation: imageUploadRecommendations.logo,
 						stencilProps: {
 							aspectRatio: 4 / 2,
 							movable: true,
@@ -68,6 +70,37 @@ export default {
 				tooltip: "Action",
 			},
 			replaceForm: [
+				{
+					key: ["logo"],
+					name: "Logo",
+					replaceForm: [
+						{
+							key: ["image", "source"],
+							label: "Mobile logo",
+							information: "Shown on phones instead of the desktop logo. Leave empty to use the desktop logo.",
+							type: "image-cropped",
+							props_data: {
+								recommendation: imageUploadRecommendations.logo,
+								stencilProps: {
+									aspectRatio: [4 / 2, 1, 4 / 1],
+									movable: true,
+									scalable: true,
+									resizable: true,
+								},
+							},
+						},
+						{
+							key: ["height"],
+							label: "Logo height",
+							information: "Height of the logo on phones, from 30px to 120px, 50px by default.",
+							type: "number",
+							props_data: {
+								suffix: "px",
+								maxValue: 120,
+							},
+						},
+					],
+				},
 				{
 					key: ["profile"],
 					name: "Profile Icon",

@@ -101,7 +101,7 @@ class GetSupplierChangeRequestPreview extends OrgAction
     {
         return [
             'code'                 => $supplier->code,
-            'name'                 => $supplier->name,
+            'name'                 => $supplier->full_name,
             'products'             => $supplier->supplierProducts()->count(),
             'active_products'      => $supplier->supplierProducts()->where('state', SupplierProductStateEnum::ACTIVE)->count(),
             'purchase_orders'      => $supplier->purchaseOrders()->count(),

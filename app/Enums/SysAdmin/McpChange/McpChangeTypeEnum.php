@@ -41,6 +41,7 @@ enum McpChangeTypeEnum: string
     case PRODUCT_FAMILY = 'product_family';
     case WEBPAGE_CONTENT = 'webpage_content';
     case MAILSHOT_CONTENT = 'mailshot_content';
+    case STARTER_PACK = 'starter_pack';
 
     public static function labels(): array
     {
@@ -72,6 +73,7 @@ enum McpChangeTypeEnum: string
             'product_family'        => __('Product moved to another family or made golden'),
             'webpage_content'       => __('Webpage texts (draft)'),
             'mailshot_content'      => __('Newsletter or marketing email texts (draft)'),
+            'starter_pack'          => __('Starter pack created'),
         ];
     }
 
@@ -87,7 +89,7 @@ enum McpChangeTypeEnum: string
             McpChangeTypeEnum::PARTNER_SHOPPING_LIST, McpChangeTypeEnum::SUPPLIER_PRODUCT_LINKS, McpChangeTypeEnum::ORG_STOCK_AUTO_ORDERING, McpChangeTypeEnum::CUSTOMS_INVOICE => 'can_use_mcp_procurement',
             McpChangeTypeEnum::PRODUCTION_RECORD, McpChangeTypeEnum::PRODUCTION_RECIPE, McpChangeTypeEnum::PRODUCTION_SETUP => 'can_use_mcp_production',
             McpChangeTypeEnum::PLACED_ORDER => 'can_use_mcp_place_orders',
-            McpChangeTypeEnum::MASTER_PRICES, McpChangeTypeEnum::MASTER_PRE_ORDER => 'can_use_mcp_prices',
+            McpChangeTypeEnum::MASTER_PRICES, McpChangeTypeEnum::MASTER_PRE_ORDER, McpChangeTypeEnum::STARTER_PACK => 'can_use_mcp_prices',
             McpChangeTypeEnum::STOCK_DELIVERY_COSTS => 'can_use_mcp_costing',
             McpChangeTypeEnum::CUSTOMER_SERVICE, McpChangeTypeEnum::CHAT_SPAM, McpChangeTypeEnum::CHAT_CLOSED => 'can_use_mcp_customer_service',
             McpChangeTypeEnum::TRADE_UNIT_PROPERTIES, McpChangeTypeEnum::PRODUCT_PACKAGING => 'can_use_mcp_goods',
@@ -106,6 +108,6 @@ enum McpChangeTypeEnum: string
      */
     public function canBeReverted(): bool
     {
-        return !in_array($this, [McpChangeTypeEnum::PLACED_ORDER, McpChangeTypeEnum::CUSTOMER_SERVICE, McpChangeTypeEnum::CUSTOMS_INVOICE]);
+        return !in_array($this, [McpChangeTypeEnum::PLACED_ORDER, McpChangeTypeEnum::CUSTOMER_SERVICE, McpChangeTypeEnum::CUSTOMS_INVOICE, McpChangeTypeEnum::STARTER_PACK]);
     }
 }

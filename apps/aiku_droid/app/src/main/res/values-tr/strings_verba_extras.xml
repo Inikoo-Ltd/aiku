@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">İptal</string>
+    <string name="verba_menu_nickname">Takma ad belirle</string>
+    <string name="verba_menu_wallpaper">Bu sohbet için duvar kağıdı</string>
+    <string name="verba_nickname_only_you">Yalnızca siz görürsünüz</string>
+    <string name="verba_nickname_explained">Listelerinizde, bu sohbetin başlığında ve bahsetmelerde gerçek adın yerine görünür. Diğer herkes hâlâ \"%1$s\" görür.</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">Takma adı kaydet</string>
+    <string name="verba_nickname_use_own">Kendi adını kullan</string>
+    <string name="verba_nickname_saved">Takma ad kaydedildi</string>
+    <string name="verba_nickname_failed">Takma ad kaydedilmedi</string>
+    <string name="verba_wallpaper_only_you">Yalnızca siz görürsünüz. Diğer sohbetleriniz Verba ayarlarındaki duvar kağıdını korur.</string>
+    <string name="verba_wallpaper_pattern">Desen</string>
+    <string name="verba_wallpaper_colour">Renk</string>
+    <string name="verba_wallpaper_none">Yok</string>
+    <string name="verba_wallpaper_save">Bu sohbet için kaydet</string>
+    <string name="verba_wallpaper_default">Varsayılan duvar kağıdımı kullan</string>
+    <string name="verba_wallpaper_default_short">Varsayılan</string>
+    <string name="verba_wallpaper_saved">Duvar kağıdı kaydedildi</string>
+    <string name="verba_wallpaper_failed">Duvar kağıdı kaydedilmedi</string>
+    <string name="verba_wallpaper_dots">Noktalar</string>
+    <string name="verba_wallpaper_waves">Dalgalar</string>
+    <string name="verba_wallpaper_watercolour">Suluboya</string>
+    <string name="verba_wallpaper_snow">Kış ışıkları</string>
+    <string name="verba_wallpaper_colour_only">Renk</string>
+    <string name="verba_wallpaper_preview_them">2 koliyi kenara ayırabilir misin?</string>
+    <string name="verba_wallpaper_preview_me">Tamam, 4 numaralı yerdeler.</string>
+
+    <string name="verba_profile_title">Profil</string>
+    <string name="verba_profile_failed">Bu profil yüklenemedi</string>
+    <string name="verba_profile_message">Mesaj</string>
+    <string name="verba_profile_search">Ara</string>
+    <string name="verba_profile_real_name">%1$s · bu kişi için takma adınız</string>
+    <string name="verba_profile_online">Şu an çevrimiçi</string>
+    <string name="verba_profile_last_seen">Son görülme %1$s</string>
+    <string name="verba_profile_minutes_ago">%1$d dk önce</string>
+    <string name="verba_profile_hours_ago">%1$d sa önce</string>
+    <string name="verba_profile_days_ago">%1$d gün önce</string>
+    <string name="verba_profile_local_time">Yerel saat %1$s</string>
+    <string name="verba_profile_nickname_row">Yalnızca sizin gördüğünüz takma ad</string>
+    <string name="verba_profile_no_nickname">Yok</string>
+
+    <string name="verba_media_title">Medya, dosyalar ve bağlantılar</string>
+    <string name="verba_media_failed">Medya, dosyalar ve bağlantılar yüklenemedi</string>
+    <string name="verba_media_tab_media">Medya %1$d</string>
+    <string name="verba_media_tab_files">Dosyalar %1$d</string>
+    <string name="verba_media_tab_links">Bağlantılar %1$d</string>
+    <string name="verba_media_empty_title">Henüz bir şey paylaşılmadı</string>
+    <string name="verba_media_empty_body">Bu sohbette paylaşılan fotoğraflar, dosyalar ve bağlantılar burada görünür.</string>
+    <string name="verba_media_more">Daha fazla yükle</string>
+    <string name="verba_media_save">Telefona kaydet</string>
+    <string name="verba_media_copy_link">Bağlantıyı kopyala</string>
+    <string name="verba_media_link_copied">Bağlantı kopyalandı</string>
+
+    <string name="verba_desk_title">V·Desk ayrıntıları</string>
+    <string name="verba_desk_failed">Bu V·Desk yüklenemedi</string>
+    <string name="verba_desk_public">Herkese açık</string>
+    <string name="verba_desk_from_slack_note">Şirketin Slack\'inden aktarıldı. Burada yazılan mesajlar Slack\'te de görünür.</string>
+    <string name="verba_desk_this_week">Bu hafta: %2$d kişiden %1$d mesaj</string>
+    <string name="verba_desk_members">Üyeler (%1$d)</string>
+    <string name="verba_desk_slack_member_count">Slack\'te %1$d üye</string>
+    <string name="verba_desk_no_member_list">Slack, Verba\'ya aktarılan kanallarda kimlerin olduğunu paylaşmaz; bu yüzden burada üye listesi yok, yalnızca sayı var.</string>
+    <string name="verba_desk_search_members">Üyelerde ara</string>
+    <string name="verba_desk_see_all">%1$d üyenin tümünü gör</string>
+</resources>

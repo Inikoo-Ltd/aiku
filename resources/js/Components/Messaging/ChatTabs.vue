@@ -8,15 +8,16 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCommentAlt, faComments, faLifeRing, faShoppingBasket, faShoppingCart, faTasks, faThumbtack, faTimes, faTruck, faPlusCircle } from "@fal"
+import { faCommentAlt, faComments, faLifeRing, faShoppingBasket, faShoppingCart, faTasks, faThumbtack, faTimes, faTruck, faPlusCircle, faChevronDoubleDown } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import ContextMenu from "primevue/contextmenu"
 import { ctrans } from "@/Composables/useTrans"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import { useStaffMessaging, type StaffConversation } from "@/Stores/staff-messaging"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 
-library.add(faCommentAlt, faComments, faLifeRing, faShoppingBasket, faShoppingCart, faTasks, faThumbtack, faTimes, faTruck, faPlusCircle)
+library.add(faCommentAlt, faComments, faLifeRing, faShoppingBasket, faShoppingCart, faTasks, faThumbtack, faTimes, faTruck, faPlusCircle, faChevronDoubleDown)
 
 const HIDDEN_KEY = "staff-chat-tabs-hidden"
 
@@ -35,7 +36,9 @@ const readHidden = () => {
 const isHidden = ref(readHidden())
 
 const titleOf = (conversation: StaffConversation) =>
-    conversation.name || conversation.participants.filter((participant) => participant.id !== myId.value).map((participant) => participant.name).join(", ")
+    conversation.name || conversation.participants.filter((participant) => participant.id !== myId.value).map((participant) => nameFor(participant.id, participant.name)).join(", ")
+
+const collapseAll = () => store.openWindowsVisible.forEach((tab) => store.minimiseConversation(tab.ulid, true))
 
 const CONTEXT_ICONS: Record<string, string> = {
     StaffTask: "fal fa-tasks",
@@ -275,7 +278,7 @@ onBeforeUnmount(() => {
                     @pointerdown="startDrag($event, tab)">
                     <button data-rail="footer_tab"
                         type="button"
-                        class="flex h-full min-w-0 items-center pl-2"
+                        class="flex h-full min-w-0 flex-1 items-center pl-2 text-left"
                         :aria-pressed="tab.isUp"
                         @mouseenter="showCutName($event, tab.title)"
                         @click="clickTab($event, tab)">
@@ -304,6 +307,15 @@ onBeforeUnmount(() => {
                     </button>
                 </div>
             </div>
+            <button data-rail="footer_tabs_collapse"
+                v-if="store.openWindowsVisible.length"
+                type="button"
+                class="flex h-full shrink-0 items-center px-2 text-slate-300 hover:text-white"
+                :aria-label="ctrans('Collapse all open chats')"
+                v-tooltip="ctrans('Collapse all open chats')"
+                @click="collapseAll">
+                <FontAwesomeIcon icon="fal fa-chevron-double-down" fixed-width aria-hidden="true" />
+            </button>
             <span class="flex h-full shrink-0 items-center bg-[var(--vx-sidebar,#3f0e40)] px-1.5" aria-hidden="true">
                 <DeskIcon class="h-3.5 w-3.5" />
             </span>

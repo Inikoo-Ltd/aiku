@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">キャンセル</string>
+    <string name="verba_menu_nickname">ニックネームを設定</string>
+    <string name="verba_menu_wallpaper">このチャットの壁紙</string>
+    <string name="verba_nickname_only_you">あなただけに表示されます</string>
+    <string name="verba_nickname_explained">あなたのリスト、このチャットのヘッダー、メンションで本名の代わりに表示されます。他の人には引き続き「%1$s」と表示されます。</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">ニックネームを保存</string>
+    <string name="verba_nickname_use_own">本人の名前を使う</string>
+    <string name="verba_nickname_saved">ニックネームを保存しました</string>
+    <string name="verba_nickname_failed">ニックネームを保存できませんでした</string>
+    <string name="verba_wallpaper_only_you">あなただけに表示されます。他のチャットはVerbaの設定の壁紙のままです。</string>
+    <string name="verba_wallpaper_pattern">パターン</string>
+    <string name="verba_wallpaper_colour">カラー</string>
+    <string name="verba_wallpaper_none">なし</string>
+    <string name="verba_wallpaper_save">このチャットに保存</string>
+    <string name="verba_wallpaper_default">既定の壁紙を使う</string>
+    <string name="verba_wallpaper_default_short">既定</string>
+    <string name="verba_wallpaper_saved">壁紙を保存しました</string>
+    <string name="verba_wallpaper_failed">壁紙を保存できませんでした</string>
+    <string name="verba_wallpaper_dots">ドット</string>
+    <string name="verba_wallpaper_waves">ウェーブ</string>
+    <string name="verba_wallpaper_watercolour">水彩</string>
+    <string name="verba_wallpaper_snow">冬のイルミネーション</string>
+    <string name="verba_wallpaper_colour_only">カラー</string>
+    <string name="verba_wallpaper_preview_them">2箱取り置きしてもらえますか？</string>
+    <string name="verba_wallpaper_preview_me">完了です。4番ベイにあります。</string>
+
+    <string name="verba_profile_title">プロフィール</string>
+    <string name="verba_profile_failed">このプロフィールを読み込めませんでした</string>
+    <string name="verba_profile_message">メッセージ</string>
+    <string name="verba_profile_search">検索</string>
+    <string name="verba_profile_real_name">%1$s · あなたが付けたニックネーム</string>
+    <string name="verba_profile_online">オンライン</string>
+    <string name="verba_profile_last_seen">最終ログイン %1$s</string>
+    <string name="verba_profile_minutes_ago">%1$d分前</string>
+    <string name="verba_profile_hours_ago">%1$d時間前</string>
+    <string name="verba_profile_days_ago">%1$d日前</string>
+    <string name="verba_profile_local_time">現地時間 %1$s</string>
+    <string name="verba_profile_nickname_row">あなただけに見えるニックネーム</string>
+    <string name="verba_profile_no_nickname">なし</string>
+
+    <string name="verba_media_title">メディア、ファイル、リンク</string>
+    <string name="verba_media_failed">メディア、ファイル、リンクを読み込めませんでした</string>
+    <string name="verba_media_tab_media">メディア %1$d</string>
+    <string name="verba_media_tab_files">ファイル %1$d</string>
+    <string name="verba_media_tab_links">リンク %1$d</string>
+    <string name="verba_media_empty_title">まだ何も共有されていません</string>
+    <string name="verba_media_empty_body">このチャットで共有された写真、ファイル、リンクがここに表示されます。</string>
+    <string name="verba_media_more">さらに読み込む</string>
+    <string name="verba_media_save">端末に保存</string>
+    <string name="verba_media_copy_link">リンクをコピー</string>
+    <string name="verba_media_link_copied">リンクをコピーしました</string>
+
+    <string name="verba_desk_title">V·Deskの詳細</string>
+    <string name="verba_desk_failed">このV·Deskを読み込めませんでした</string>
+    <string name="verba_desk_public">公開</string>
+    <string name="verba_desk_from_slack_note">社内のSlackから取り込まれました。ここで書いたメッセージはSlackにも表示されます。</string>
+    <string name="verba_desk_this_week">今週: %2$d人から%1$d件のメッセージ</string>
+    <string name="verba_desk_members">メンバー (%1$d)</string>
+    <string name="verba_desk_slack_member_count">Slackのメンバー %1$d人</string>
+    <string name="verba_desk_no_member_list">Verbaに取り込まれたチャンネルのメンバーはSlackから共有されないため、ここにはメンバー一覧はなく人数だけが表示されます。</string>
+    <string name="verba_desk_search_members">メンバーを検索</string>
+    <string name="verba_desk_see_all">メンバー%1$d人をすべて表示</string>
+</resources>

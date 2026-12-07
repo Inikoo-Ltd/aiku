@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Pesan Verba</string>
+    <string name="verba_push_channel_messages_description">Pesan langsung, pesan grup, dan sebutan di Verba. Hanya menyebut siapa yang menulis, tidak pernah isinya.</string>
+    <string name="verba_push_channel_calls">Panggilan Verba</string>
+    <string name="verba_push_channel_calls_description">Berdering saat rekan kerja menelepon Anda di Verba.</string>
+    <string name="verba_call_answer">Jawab</string>
+    <string name="verba_call_decline">Tolak</string>
+    <string name="verba_call_voice">Panggilan suara</string>
+    <string name="verba_call_video">Panggilan video</string>
+    <string name="verba_call_incoming_voice">Panggilan suara masuk</string>
+    <string name="verba_call_incoming_video">Panggilan video masuk</string>
+    <string name="verba_call_ringing">Berdering…</string>
+    <string name="verba_call_connecting">Menghubungkan…</string>
+    <string name="verba_call_in_call">Dalam panggilan · %1$s</string>
+    <string name="verba_call_ended">Panggilan telah berakhir</string>
+    <string name="verba_call_failed">Panggilan tidak dapat dimulai</string>
+    <string name="verba_call_join_failed">Anda tidak dapat bergabung ke panggilan</string>
+    <string name="verba_call_no_answer">Tidak dijawab</string>
+    <string name="verba_call_mute">Bisukan</string>
+    <string name="verba_call_unmute">Bunyikan</string>
+    <string name="verba_call_camera_on">Nyalakan kamera</string>
+    <string name="verba_call_camera_off">Matikan kamera</string>
+    <string name="verba_call_speaker_on">Speaker aktif</string>
+    <string name="verba_call_speaker_off">Speaker nonaktif</string>
+    <string name="verba_call_hang_up">Tutup</string>
+    <string name="verba_call_you">Anda</string>
+    <string name="verba_call_waiting_for_others">Menunggu yang lain bergabung</string>
+</resources>

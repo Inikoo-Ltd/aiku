@@ -75,7 +75,7 @@
     "pgvector/pgvector": "^0.2.0",
     "phlak/semver": "^6.0",
     "php-http/guzzle7-adapter": "^1.1",
-    "phpmailer/phpmailer": "^6.9",
+    "phpmailer/phpmailer": "^7.4",
     "picqer/php-barcode-generator": "^3.2",
     "pragmarx/google2fa-laravel": "*",
     "predis/predis": "^3",

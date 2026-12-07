@@ -19,6 +19,7 @@ interface SupplierRow {
 	id: number
 	supplier_code: string
 	supplier_name: string
+	is_supplier_archived: boolean
 	code: string
 	name: string
 	cost: number | string | null
@@ -90,6 +91,7 @@ const makePreferred = async (row: SupplierRow) => {
 		<Table :resource="data" :name="tab">
 			<template #cell(supplier_code)="{ item }">
 				<Link :href="route(item.supplier_route.name, item.supplier_route.parameters)" class="secondaryLink whitespace-nowrap">{{ item.supplier_code }}</Link>
+				<span v-if="item.is_supplier_archived" class="ml-1.5 rounded-full bg-gray-100 px-1.5 py-px text-xxs font-medium text-gray-500" v-tooltip="ctrans('This supplier is archived')">{{ ctrans("Archived") }}</span>
 				<div class="text-xs text-gray-500">{{ item.supplier_name }}</div>
 			</template>
 			<template #cell(code)="{ item }">
@@ -112,7 +114,7 @@ const makePreferred = async (row: SupplierRow) => {
 			</template>
 			<template #cell(actions)="{ item }">
 				<Button
-					v-if="setPreferred && !item.is_preferred"
+					v-if="setPreferred && !item.is_preferred && !item.is_supplier_archived"
 					type="tertiary"
 					size="xs"
 					:label="setPreferred.scope ? ctrans('Set as preferred in :organisation', { organisation: setPreferred.scope }) : ctrans('Set as preferred')"

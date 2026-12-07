@@ -8,9 +8,10 @@
 
 namespace App\Actions\Chat\Staff\UI;
 
-use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
+use App\Enums\HumanResources\Employee\EmployeeDepartmentEnum;
 use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Actions\Chat\Staff\Team\StoreStaffTeam;
+use App\Actions\Chat\Staff\Team\SyncStaffTeamMembers;
 use App\Models\Chat\StaffConversation;
 use App\Actions\OrgAction;
 use App\Actions\UI\WithInertia;
@@ -119,10 +120,12 @@ class IndexVerbaChannelSettings extends OrgAction
                     'icon'  => ['icon' => ['fal', 'fa-cog'], 'title' => $title],
                 ],
                 'organisations' => Organisation::where('group_id', $this->group->id)->orderBy('name')->get(['id', 'name'])->map(fn (Organisation $organisation) => ['id' => $organisation->id, 'name' => $organisation->name]),
-                'teamOrganisations' => Organisation::where('group_id', $this->group->id)->where('type', OrganisationTypeEnum::SHOP->value)->orderBy('name')->get(['id', 'name'])->map(fn (Organisation $organisation) => ['id' => $organisation->id, 'name' => $organisation->name]),
+                'teamOrganisations' => Organisation::whereIn('id', SyncStaffTeamMembers::teamOrganisationIds($this->group->id))->orderBy('name')->get(['id', 'name'])->map(fn (Organisation $organisation) => ['id' => $organisation->id, 'name' => $organisation->name]),
                 'channels'      => JsonResource::collection($channels),
                 'teams'         => JsonResource::collection($this->teams($this->group)),
                 'jobPositions'  => StoreStaffTeam::jobPositionOptions($this->group->id),
+                'departments'   => EmployeeDepartmentEnum::options(),
+                'staff'         => StoreStaffTeam::staffOptions($this->group->id),
                 'crestIcons'    => StaffConversation::TEAM_CREST_ICONS,
                 'canOpenMessageAccess' => StaffMessageAccessRequest::isOwnGroupAdmin($request->user()),
             ]
@@ -149,6 +152,10 @@ class IndexVerbaChannelSettings extends OrgAction
                 'ulid'               => $team->ulid,
                 'name'               => $team->name,
                 'job_position_codes' => $team->team_job_position_codes,
+                'departments'        => $team->team_departments ?? [],
+                'everyone'           => $team->team_everyone,
+                'user_ids'           => $team->team_user_ids ?? [],
+                'is_project'         => $team->team_is_project,
                 'organisation_ids'   => $team->team_organisation_ids,
                 'region'             => $team->team_region,
                 'parent_id'          => $team->team_parent_id,
@@ -166,7 +173,7 @@ class IndexVerbaChannelSettings extends OrgAction
                 ->withGlobalSearch()
                 ->column(key: 'name', label: __('V·Team'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'members', label: __('Members'), canBeHidden: false)
-                ->column(key: 'job_position_codes', label: __('Job positions'), canBeHidden: false)
+                ->column(key: 'job_position_codes', label: __('Who'), canBeHidden: false)
                 ->column(key: 'organisation_ids', label: __('Organisations'), canBeHidden: false)
                 ->column(key: 'actions', label: '', canBeHidden: false)
                 ->defaultSort('name');

@@ -834,6 +834,21 @@ test('staff record a bank payment from the review queue on the order they name, 
         ->assertSessionHasNoErrors();
     expect((float)$partOrder->refresh()->payment_amount)->toBe(100.0);
 
+    $typedTwice = bankMatchingOrder(createCustomer($this->shop), 100);
+    $typed      = fn (float $amount, string $reference) => post(route('grp.models.order.payment.store', [$typedTwice->id, $bankAccount->id]), ['amount' => $amount, 'reference' => $reference, 'status' => 'success', 'state' => 'completed']);
+    $typed(40, 'pay_typed_twice')->assertSessionHasNoErrors();
+    $typed(40, 'pay_typed_twice')->assertSessionHasErrors('amount');
+    $typed(30, 'pay_typed_twice')->assertSessionHasNoErrors();
+    $typed(30, 'pay_typed_again')->assertSessionHasNoErrors();
+    expect((float)$typedTwice->refresh()->payment_amount)->toBe(100.0);
+
+    $invoiceTypedTwice = bankMatchingFulfilmentInvoice(createCustomer($this->shop), 100);
+    $typedOnInvoice    = fn (float $amount, string $reference) => post(route('grp.models.invoice.payment.store', [$invoiceTypedTwice->id, $bankAccount->id]), ['amount' => $amount, 'reference' => $reference, 'status' => 'success', 'state' => 'completed']);
+    $typedOnInvoice(40, 'pay_invoice_typed_twice')->assertSessionHasNoErrors();
+    $typedOnInvoice(40, 'pay_invoice_typed_twice')->assertSessionHasErrors('amount');
+    $typedOnInvoice(60, 'pay_invoice_typed_twice')->assertSessionHasNoErrors();
+    expect((float)$invoiceTypedTwice->refresh()->payment_amount)->toBe(100.0);
+
     $basket = bankMatchingOrder(createCustomer($this->shop), 30);
     $basket->updateQuietly(['state' => OrderStateEnum::CREATING]);
     expect(fn () => PayBankTransactionToOrder::make()->handle($line('q5', 30), ['order_reference' => $basket->reference]))

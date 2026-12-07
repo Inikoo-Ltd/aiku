@@ -45,7 +45,7 @@ class GetOrgSupplierProducts extends OrgAction
             $query->where(function ($query) use ($value) {
                 $query->whereStartWith('supplier_products.code', $value)
                     ->orWhereAnyWordStartWith('supplier_products.name', $value)
-                    ->orWhereAnyWordStartWith('suppliers.name', $value);
+                    ->orWhereAnyWordStartWith('suppliers.full_name', $value);
             });
         });
 
@@ -58,7 +58,7 @@ class GetOrgSupplierProducts extends OrgAction
                 'org_supplier_products.id',
                 'supplier_products.code',
                 'supplier_products.name',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
             ])
             ->defaultSort('supplier_products.code')
             ->allowedFilters([$globalSearch])

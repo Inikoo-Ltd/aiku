@@ -145,6 +145,10 @@ class AppContainer(context: Context) {
     val myWorkApi: MyWorkApi = OkHttpMyWorkApi(mobileApi)
 
     val inboxApi: InboxApi = OkHttpInboxApi(mobileApi)
+
+    val verbaApi: io.aiku.droid.data.api.VerbaApi = io.aiku.droid.data.api.OkHttpVerbaApi(mobileApi)
+
+    val verbaClient: io.aiku.droid.data.api.VerbaClient by lazy { io.aiku.droid.data.api.VerbaClient(verbaApi, sessions) }
     val searchApi: SearchApi = OkHttpSearchApi(mobileApi, httpClient)
 
     val warehouseDashboardApi: WarehouseDashboardApi = OkHttpWarehouseDashboardApi(mobileApi)

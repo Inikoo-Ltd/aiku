@@ -313,7 +313,7 @@ describe('discontinue confirm', function () {
         expect(OrgStockDiscontinueSuggestion::where('stock_id', $stock->id)->count())->toBe(0);
 
         $this->post($url, ['source' => 'buying', 'reasons' => ['high_complaints', 'slow_seller'], 'note' => 'Customers keep sending it back'])->assertRedirect()->assertSessionHasNoErrors();
-        SuggestOrgStockDiscontinue::make()->action($otherOrgStock, auth()->user(), ['source' => 'goods_in', 'reasons' => ['slow_seller', 'arrived_broken'], 'note' => 'Half the carton arrived in pieces']);
+        SuggestOrgStockDiscontinue::make()->action($otherOrgStock, auth()->user(), ['source' => 'goods_in', 'reasons' => ['slow_seller', 'arrived_broken', 'badly_packed'], 'note' => 'Half the carton arrived in pieces']);
 
         expect(OrgStockDiscontinueSuggestion::tallyForOrgStocks([$orgStock->id, $otherOrgStock->id])->all())->toBe([
             $orgStock->id      => ['times' => 2, 'people' => 1],

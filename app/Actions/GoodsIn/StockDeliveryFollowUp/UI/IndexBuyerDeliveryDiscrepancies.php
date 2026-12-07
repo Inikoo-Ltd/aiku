@@ -189,7 +189,7 @@ class IndexBuyerDeliveryDiscrepancies extends OrgAction
                 'stock_deliveries.reference as stock_delivery_reference',
                 'stock_deliveries.slug as stock_delivery_slug',
                 'suppliers.code as supplier_code',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'agents.code as agent_code',
                 'org_stocks.code as org_stock_code',
                 'org_stocks.name as org_stock_name',

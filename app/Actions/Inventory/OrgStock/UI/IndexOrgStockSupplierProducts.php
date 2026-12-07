@@ -35,7 +35,7 @@ class IndexOrgStockSupplierProducts extends OrgAction
             $query->where(function ($query) use ($value) {
                 $query->whereStartWith('supplier_products.code', $value)
                     ->orWhereAnyWordStartWith('supplier_products.name', $value)
-                    ->orWhereAnyWordStartWith('suppliers.name', $value);
+                    ->orWhereAnyWordStartWith('suppliers.full_name', $value);
             });
         });
 
@@ -62,7 +62,7 @@ class IndexOrgStockSupplierProducts extends OrgAction
                 'supplier_products.description',
                 'supplier_products.units_per_pack',
                 'supplier_products.units_per_carton',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'suppliers.slug as supplier_slug',
                 'org_suppliers.slug as org_supplier_slug',
                 'currencies.code as currency_code',
@@ -75,7 +75,7 @@ class IndexOrgStockSupplierProducts extends OrgAction
             ->allowedSorts([
                 'code',
                 'local_priority',
-                AllowedSort::field('supplier_name', 'suppliers.name'),
+                AllowedSort::field('supplier_name', 'suppliers.full_name'),
                 AllowedSort::field('unit_cost', 'supplier_products.cost'),
                 AllowedSort::field('units_per_carton', 'supplier_products.units_per_carton'),
             ])

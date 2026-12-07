@@ -14,7 +14,6 @@ import Select from "primevue/select"
 import DatePicker from "primevue/datepicker"
 import Button from "primevue/button"
 import { ctrans } from "@/Composables/useTrans"
-import { notify } from "@kyvg/vue3-notification"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import TicketComposer from "@/Components/Tickets/TicketComposer.vue"
 import StaffTaskPeoplePicker from "@/Components/Tasks/StaffTaskPeoplePicker.vue"
@@ -40,6 +39,7 @@ const props = defineProps<{
     storeUrl?: string
     ticketProjectId?: number | null
     ticketProjectMilestoneId?: number | null
+    ticketId?: number | null
 }>()
 
 const emit = defineEmits<{
@@ -154,15 +154,15 @@ const submit = async () => {
             ...(props.confirmCopy ? { confirm_copy: 1 } : {}),
             ...(props.ticketProjectId ? { ticket_project_id: props.ticketProjectId } : {}),
             ...(props.ticketProjectMilestoneId ? { ticket_project_milestone_id: props.ticketProjectMilestoneId } : {}),
+            ...(props.ticketId ? { ticket_ids: [props.ticketId] } : {}),
             images: form.value.images,
         })
         emit("close")
         emit("created", data.data)
-        notify({ title: ctrans("Task raised"), text: data.data.reference, type: "success" })
     } catch (error: any) {
         errors.value = error.response?.data?.errors ?? {}
         if (!Object.keys(errors.value).length) {
-            notify({ title: ctrans("Something went wrong"), type: "error" })
+            errors.value = { general: [ctrans("Something went wrong")] }
         }
     } finally {
         saving.value = false
@@ -239,7 +239,7 @@ const labelClass = "block text-sm font-semibold text-gray-700 mb-1"
                             <button
                                 v-if="newSubtaskTitle.trim()"
                                 type="button"
-                                class="shrink-0 rounded px-2 py-1 text-xs font-medium text-[--app-accent-strong] transition duration-200 hover:bg-gray-100 active:!bg-gray-200"
+                                class="shrink-0 rounded px-2 py-1 text-xs font-medium text-[var(--app-accent-strong)] transition duration-200 hover:bg-gray-100 active:!bg-gray-200"
                                 @click="addSubtask">
                                 {{ ctrans("Add") }}
                             </button>
@@ -334,6 +334,7 @@ const labelClass = "block text-sm font-semibold text-gray-700 mb-1"
                 </div>
             </div>
 
+            <small v-if="errors.general || errors['ticket_ids.0']" class="block text-red-600">{{ (errors.general ?? errors['ticket_ids.0'])[0] }}</small>
             <div class="flex justify-end gap-x-2 pt-2">
                 <Button type="button" text severity="secondary" :label="ctrans('Cancel')" @click="emit('close')" />
                 <Button type="submit" :label="ctrans('Raise task')" :loading="saving" :disabled="saving || !form.subject.trim()" />

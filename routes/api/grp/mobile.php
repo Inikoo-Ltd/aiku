@@ -19,6 +19,16 @@ use App\Actions\Api\Group\Chat\IndexMobileStaffMessages;
 use App\Actions\Api\Group\Chat\OpenMobileDeliveryNoteChat;
 use App\Actions\Api\Group\Chat\OpenMobilePickingSessionChat;
 use App\Actions\Api\Group\Chat\SendMobileStaffMessage;
+use App\Actions\Api\Group\Verba\GetMobileVerbaSettings;
+use App\Actions\Api\Group\Verba\IndexMobileVerbaSlackChannels;
+use App\Actions\Api\Group\Verba\IndexMobileVerbaSlackMessages;
+use App\Actions\Api\Group\Verba\UpdateMobileVerbaPresence;
+use App\Actions\Api\Group\Verba\UpdateMobileVerbaSettings;
+use App\Actions\Chat\Staff\Meeting\JoinStaffMeeting;
+use App\Actions\Helpers\Ticket\Json\SearchTicketsToLink;
+use App\Actions\Helpers\WritingQuality\PolishWriting;
+use App\Actions\Tasks\Json\GetStaffTaskOptions;
+use App\Actions\Tasks\StoreStaffTask;
 use App\Actions\Api\Group\Auth\GetMobileAppVersion;
 use App\Actions\Api\Group\Auth\LoginMobileApp;
 use App\Actions\Api\Group\Auth\LogoutMobileApp;
@@ -316,6 +326,20 @@ Route::middleware([VerifyMobileAppKey::class, SetMobileApiLocale::class])->group
             Route::post('/scan-pick', PickMobilePickingSessionItemByScan::class)->name('scan_pick');
             Route::post('/scan-pack', PackMobilePickingSessionItemByScan::class)->name('scan_pack');
             Route::post('/chat', OpenMobilePickingSessionChat::class)->name('chat');
+        });
+
+        Route::prefix('verba')->name('verba.')->group(function () {
+            Route::get('/settings', GetMobileVerbaSettings::class)->name('settings.show');
+            Route::patch('/settings', UpdateMobileVerbaSettings::class)->name('settings.update');
+            Route::patch('/presence', UpdateMobileVerbaPresence::class)->name('presence.update');
+            Route::post('/meetings/{staffMeeting}/join', JoinStaffMeeting::class)->where('staffMeeting', '[A-Za-z0-9]{24}')->middleware('throttle:staff-meeting')->name('meetings.join');
+            Route::get('/slack-desks', IndexMobileVerbaSlackChannels::class)->name('slack_desks.index');
+            Route::get('/slack/{slackChannel}/messages', IndexMobileVerbaSlackMessages::class)->name('slack.messages.index');
+            Route::post('/polish', PolishWriting::class)->name('polish');
+            Route::get('/tasks/options', GetStaffTaskOptions::class)->name('tasks.options');
+            Route::post('/tasks', StoreStaffTask::class)->name('tasks.store');
+            Route::get('/tickets/search', [SearchTicketsToLink::class, 'inGroup'])->name('tickets.search');
+            require base_path('routes/grp/web/verba_json.php');
         });
 
         Route::get('/chat/{staffConversation:ulid}/messages', IndexMobileStaffMessages::class)->name('chat.messages.index');

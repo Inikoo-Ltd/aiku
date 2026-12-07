@@ -143,7 +143,7 @@ class ShowSupplierDraftsToSend extends OrgAction
                 'title'       => $title,
                 'pageHead'    => [
                     'icon'          => ['icon' => ['fal', 'fa-paper-plane'], 'title' => $title],
-                    'model'         => $this->orgSupplier->supplier->name,
+                    'model'         => $this->orgSupplier->supplier->full_name,
                     'title'         => $title,
                     'subNavigation' => $this->getOrgSupplierNavigation($this->orgSupplier),
                 ],

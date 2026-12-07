@@ -267,7 +267,7 @@ class PayMatchedBankTransactions
     private function acceptMarketplacePayout(BankTransaction $bankTransaction, Order $order, string $paidBy): void
     {
         $received = round((float)$bankTransaction->amount, 2);
-        $owed     = round((float)$order->total_amount - (float)$order->commission_amount, 2);
+        $owed     = MatchBankTransactions::make()->getMarketplacePayoutOwed($order);
 
         $bankTransaction->update([
             'match_state' => BankTransactionMatchStateEnum::PAID_BY_MARKETPLACE,

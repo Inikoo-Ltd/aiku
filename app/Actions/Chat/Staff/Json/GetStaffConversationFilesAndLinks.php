@@ -71,6 +71,9 @@ class GetStaffConversationFilesAndLinks
                 if ($wantsFiles) {
                     $query->orWhereNotNull('file');
                 }
+                if ($wantsFiles || $wantsMedia) {
+                    $query->orWhereNotNull('attachments');
+                }
                 if ($wantsLinks) {
                     $query->orWhere('body', '~*', 'https?://');
                 }
@@ -105,6 +108,13 @@ class GetStaffConversationFilesAndLinks
                 $file = StaffMessageResource::fileOf($message);
                 if ($matches($file['name']) || $matches($body)) {
                     $items[] = $shared + ['key' => 'file-'.$message->id, 'kind' => 'file', 'file' => $file];
+                }
+            }
+
+            foreach (StaffMessageResource::attachmentsOf($message) as $index => $attachment) {
+                $isImage = $attachment['is_image'];
+                if ((($isImage && $wantsMedia) || (!$isImage && $wantsFiles)) && ($matches($attachment['name']) || $matches($body))) {
+                    $items[] = $shared + ['key' => 'attachment-'.$message->id.'-'.$index, 'kind' => 'file', 'file' => $attachment];
                 }
             }
 

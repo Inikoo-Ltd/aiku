@@ -18,7 +18,7 @@ library.add(faPlay, faPause, faCheck, faTimes, faUndo, faSpinner)
 type StatusAction = { status: string; label: string; icon: string; class: string }
 
 const props = defineProps<{
-    task: { reference: string; status: string }
+    task: { reference: string; status: string; done_note_label?: string | null }
     canEdit: boolean
     canClaim?: boolean
 }>()
@@ -65,7 +65,15 @@ const patch = async (payload: Record<string, unknown>) => {
 const cancelNoteOpen = ref(false)
 const cancelNote = ref("")
 
+const doneNoteOpen = ref(false)
+const doneNote = ref("")
+
 const run = (action: StatusAction) => {
+    if (action.status === "done" && props.task.done_note_label) {
+        doneNote.value = ""
+        doneNoteOpen.value = true
+        return
+    }
     if (action.status === "cancelled") {
         cancelNote.value = ""
         cancelNoteOpen.value = true
@@ -78,6 +86,12 @@ const confirmCancel = () => {
     if (!cancelNote.value.trim()) return
     cancelNoteOpen.value = false
     patch({ status: "cancelled", note: cancelNote.value.trim() })
+}
+
+const confirmDone = () => {
+    if (!doneNote.value.trim()) return
+    doneNoteOpen.value = false
+    patch({ status: "done", note: doneNote.value.trim() })
 }
 </script>
 
@@ -95,6 +109,23 @@ const confirmCancel = () => {
             @click.stop="run(action)">
             <FontAwesomeIcon :icon="pendingStatus === action.status ? 'fal fa-spinner' : action.icon" :spin="pendingStatus === action.status" fixed-width />
         </button>
+
+        <Dialog
+            v-model:visible="doneNoteOpen"
+            modal
+            dismissableMask
+            :header="ctrans('Mark :reference done', { reference: task.reference })"
+            :style="{ width: '28rem' }"
+            :breakpoints="{ '640px': '95vw' }">
+            <form class="space-y-3" @submit.prevent="confirmDone">
+                <label class="block text-sm text-gray-600">{{ task.done_note_label }} <span class="text-red-500">*</span></label>
+                <Textarea v-model="doneNote" rows="4" maxlength="1000" autofocus autoResize fluid />
+                <div class="flex justify-end gap-x-2">
+                    <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="doneNoteOpen = false" />
+                    <Button type="submit" severity="success" :label="ctrans('Done')" :disabled="!doneNote.trim()" />
+                </div>
+            </form>
+        </Dialog>
 
         <Dialog
             v-model:visible="cancelNoteOpen"

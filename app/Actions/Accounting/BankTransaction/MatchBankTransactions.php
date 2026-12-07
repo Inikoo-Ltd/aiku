@@ -1171,9 +1171,23 @@ class MatchBankTransactions
     }
 
     /**
+     * Faire keeps the shipping it charged the retailer on its own label, as it paid for the label, so
+     * that shipping is not in its payout, while the VAT on it is (HELP-5093). Its label shipments are
+     * the '-faire' shippers.
+     */
+    public function getMarketplacePayoutOwed(Order $order): float
+    {
+        $isOnFaireLabel = $order->deliveryNotes()
+            ->whereHas('shipments', fn ($query) => $query->whereHas('shipper', fn ($shipperQuery) => $shipperQuery->where('code', 'like', '%-faire')))
+            ->exists();
+
+        return round((float)$order->total_amount - (float)$order->commission_amount - ($isOnFaireLabel ? (float)$order->shipping_amount : 0), 2);
+    }
+
+    /**
      * A marketplace payout pays its order whatever the amount: the marketplace decides what it pays. No customer
-     * payment is recorded, as the retailer paid the marketplace. The difference from the order total less the
-     * commission Aiku stores is kept on the line, to report payouts that came in short.
+     * payment is recorded, as the retailer paid the marketplace. The difference from what the marketplace owes is
+     * kept on the line, to report payouts that came in short.
      *
      * @return array{0: BankTransactionMatchStateEnum, 1: Order|null, 2: array<string, mixed>}
      */
@@ -1189,7 +1203,7 @@ class MatchBankTransactions
         }
 
         $received  = round((float)$bankTransaction->amount, 2);
-        $owed      = round((float)$order->total_amount - (float)$order->commission_amount, 2);
+        $owed      = $this->getMarketplacePayoutOwed($order);
         $matchData = ['owed' => $owed, 'received' => $received, 'difference' => round($received - $owed, 2), 'commission' => round((float)$order->commission_amount, 2)];
 
         $otherPayout = BankTransaction::where('order_id', $order->id)

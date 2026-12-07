@@ -26,6 +26,8 @@ use App\Http\Resources\Helpers\TicketResource;
 use App\Models\Helpers\Media;
 use App\Models\Helpers\Ticket;
 use App\Models\Helpers\TicketLink;
+use App\Models\Tasks\StaffTask;
+use App\Enums\Tasks\StaffTaskStatusEnum;
 use App\Models\Helpers\TicketProject;
 use App\Enums\Helpers\Ticket\TicketProjectStatusEnum;
 use App\Models\SysAdmin\User;
@@ -285,6 +287,7 @@ class ShowTicket extends OrgAction
             ],
             'can_manage'             => Ticket::canBeManagedBy($user),
             'can_assign'             => $ticket->canChangeAssigneeBy($user),
+            'can_take_over'          => $ticket->canBeTakenOverBy($user),
             'can_flag_confidential'  => Ticket::canBeAssignedBy($user),
             'can_qa'                 => Ticket::canGiveQaVerdict($user) && $ticket->isReadyForQa(),
             'can_claim_qa'           => $ticket->canBeClaimedForQaBy($user),
@@ -306,6 +309,7 @@ class ShowTicket extends OrgAction
             'came_from'              => GetStaffMessageLinks::make()->cameFrom($user, $ticket),
             'can_link'               => $ticket->canLinkBy($user),
             'links'                  => $this->linksFor($ticket, $user),
+            'staff_tasks'            => $this->staffTasksFor($ticket, $user),
             'link_types'             => TicketLinkTypeEnum::choices(),
             'linked_ticket_types'    => collect([TicketTypeEnum::ENGINEER, TicketTypeEnum::HELP])
                 ->map(fn (TicketTypeEnum $type) => ['label' => TicketTypeEnum::labels()[$type->value], 'value' => $type->value])
@@ -313,6 +317,7 @@ class ShowTicket extends OrgAction
             'routes'                 => [
                 'link_store'  => ['name' => 'grp.models.ticket.link.store', 'parameters' => ['ticket' => $ticket->id]],
                 'link_search' => ['name' => 'grp.json.ticket.link_search', 'parameters' => ['ticket' => $ticket->id]],
+                'staff_task_store' => ['name' => 'grp.models.ticket.staff_task.store', 'parameters' => ['ticket' => $ticket->id]],
                 'update'   => ['name' => 'grp.models.ticket.update', 'parameters' => ['ticket' => $ticket->id]],
                 'content'  => ['name' => 'grp.models.ticket.content.update', 'parameters' => ['ticket' => $ticket->id]],
                 'project'  => ['name' => 'grp.models.ticket.project.update', 'parameters' => ['ticket' => $ticket->id]],
@@ -354,6 +359,31 @@ class ShowTicket extends OrgAction
             ])
             ->sortBy([['label', 'asc'], ['reference', 'asc']])
             ->values()
+            ->all();
+    }
+
+    /**
+     * Staff tasks linked to the ticket that the viewer can see, open ones first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function staffTasksFor(Ticket $ticket, User $viewer): array
+    {
+        return $ticket->staffTasks()->visibleTo($viewer)->with('assignee')
+            ->orderByRaw("staff_tasks.status in ('done', 'cancelled')")
+            ->orderBy('staff_tasks.id')
+            ->get()
+            ->map(fn (StaffTask $task) => [
+                'id'               => $task->id,
+                'reference'        => $task->reference,
+                'subject'          => $task->subject,
+                'status'           => $task->status->value,
+                'status_label'     => StaffTaskStatusEnum::labels()[$task->status->value],
+                'status_icon'      => StaffTaskStatusEnum::stateIcon()[$task->status->value],
+                'assignee'         => $task->assignee?->chatName(),
+                'department_label' => $task->department ? StaffTask::departmentLabel($task->department) : null,
+                'delete_route'     => ['name' => 'grp.models.ticket.staff_task.delete', 'parameters' => ['ticket' => $ticket->id, 'staffTask' => $task->id]],
+            ])
             ->all();
     }
 

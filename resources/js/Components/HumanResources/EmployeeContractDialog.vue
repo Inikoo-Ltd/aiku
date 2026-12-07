@@ -3,7 +3,7 @@ import { computed, reactive, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import DatePicker from "primevue/datepicker"
-import InputNumber from "primevue/inputnumber"
+import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -36,6 +36,7 @@ const props = defineProps<{
 	employeeId: number
 	contract?: ContractRow | null
 	defaultAnnualLeaveDays?: number
+	annualLeaveRule?: string | null
 	unlinkedBalances?: UnlinkedBalance[]
 }>()
 
@@ -228,8 +229,10 @@ watch(
 					showButtons
 					fluid
 					:invalid="!!errors.annual_leave_days"
-					:class="fieldFocusClass" />
+					:class="fieldFocusClass"
+					@input="(event: InputNumberInputEvent) => (form.annual_leave_days = typeof event.value === 'number' ? event.value : null)" />
 				<p v-if="errors.annual_leave_days" class="mt-1 text-sm text-red-500">{{ errors.annual_leave_days }}</p>
+				<p v-else-if="annualLeaveRule" class="mt-1 text-xs text-gray-500">{{ annualLeaveRule }}</p>
 			</div>
 
 			<div v-if="linkOptions.length">

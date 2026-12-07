@@ -11,8 +11,10 @@ import { focusUntil, isFocusOn } from '@/Composables/useFocusMode'
 import { useChatAgentPresence } from '@/Composables/useChatAgentPresence'
 import { resetStuckOverlays } from '@/Composables/resetStuckOverlays'
 import { applyChatTheme } from '@/Composables/useChatThemes'
+import { applyOwnBubbleColour, storedBubbleColour } from '@/Components/Messaging/chatWallpaper'
 import { setComponentDebugInfo } from '@/Composables/useComponentDebugInfo'
 import { buildNavigationTheme } from '@/Composables/useNavigationTheme'
+import { startUiUsage } from '@/Composables/useUiUsage'
 
 export const initialiseApp = () => {
     const layout = useLayoutStore()
@@ -39,6 +41,7 @@ export const initialiseApp = () => {
 
     if (usePage().props?.auth?.user) {
         echoPersonal.subscribe(usePage().props.auth.user.id)
+        startUiUsage()
 
         if (usePage().props.auth.user.agent_id) {
             useChatAgentPresence().start()  // Chat agent liveness: heartbeat + idle detection
@@ -243,6 +246,7 @@ export const initialiseApp = () => {
         if (usePage().props.layout?.chat_theme) {
             applyChatTheme(usePage().props.layout.chat_theme as string)
         }
+        applyOwnBubbleColour(storedBubbleColour())
 
         // Set App Environment
         if (usePage().props?.environment) {

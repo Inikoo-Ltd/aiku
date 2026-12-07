@@ -27,6 +27,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property int|null $parent_id
  * @property string $body
  * @property array{name: string, size: int, mime: string}|null $file
+ * @property array<int, array{media_id: int, name: string, size: int, mime: string, is_image: bool}>|null $attachments
  */
 class StaffMessage extends Model implements HasMedia
 {
@@ -44,7 +45,9 @@ class StaffMessage extends Model implements HasMedia
             'mentions' => 'array',
             'voice'    => 'array',
             'file'     => 'array',
+            'attachments' => 'array',
             'is_important' => 'boolean',
+            'is_forwarded' => 'boolean',
         ];
     }
 
@@ -55,6 +58,25 @@ class StaffMessage extends Model implements HasMedia
     public const array FILE_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf', 'txt', 'zip'];
 
     public const int FILE_MAX_KILOBYTES = 25600;
+
+    public const array VIDEO_EXTENSIONS = ['mp4', 'm4v', 'mov', 'qt', 'webm', 'mkv', 'avi', '3gp', '3g2', 'mpeg', 'mpg', 'ogv', 'wmv', 'flv', 'ts', 'mts', 'm2ts'];
+
+    public const int VIDEO_MAX_KILOBYTES = 102400;
+
+    /**
+     * A video is told by both its extension and the type the server reads in its first bytes, so a renamed file is not one.
+     */
+    public static function isVideo(?string $extension, ?string $mimeType): bool
+    {
+        return in_array(strtolower((string) $extension), self::VIDEO_EXTENSIONS, true)
+            && (str_starts_with((string) $mimeType, 'video/') || $mimeType === 'application/mp4');
+    }
+
+    public const string ATTACHMENTS_COLLECTION = 'staff_chat_attachments';
+
+    public const int MAX_ATTACHMENTS = 5;
+
+    public const array IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'heic'];
 
     public const string VOICE_TRANSCRIBING = 'transcribing';
 
@@ -163,6 +185,11 @@ class StaffMessage extends Model implements HasMedia
     public function approval(): HasOne
     {
         return $this->hasOne(VerbaApproval::class);
+    }
+
+    public function alert(): HasOne
+    {
+        return $this->hasOne(StaffAlert::class);
     }
 
     public function attachment(): BelongsTo

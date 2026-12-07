@@ -18,6 +18,7 @@ library.add(faPlus, faSave, faUpload, faDownload, falPlus, faArrowLeft, faPencil
 
 <!-- Script: Setup -->
 <script setup lang="ts">
+import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import type { IconDefinition } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -174,6 +175,27 @@ const getActionIcon = (icon: any) => {
     }
 }
 
+const iconName = (icon: any): string | undefined => {
+    if (typeof icon === "string") {
+        return icon.trim().split(/\s+/).pop()
+    }
+    if (Array.isArray(icon)) {
+        return icon.at(-1)
+    }
+    return icon?.iconName ?? (icon?.icon ? iconName(icon.icon) : undefined)
+}
+
+const trackKey = computed(() => {
+    const name = iconName(getActionIcon(props.icon))
+    return typeof name === "string" && name ? `button:${name.replace(/^fa-/, "")}` : undefined
+})
+
+const visibleTooltip = computed(() => {
+    const hasVisibleLabel = !!getActionLabel(props.label) && !props.hide_label
+    const isDisabled = props.disabled || props.style == "disabled" || props.type == "disabled"
+    return hasVisibleLabel && !isDisabled ? undefined : (props.tooltip ?? undefined)
+})
+
 // import { onRenderTriggered } from 'vue'
 
 // onRenderTriggered((event) => {
@@ -186,6 +208,7 @@ const getActionIcon = (icon: any) => {
     <button
         :style="injectStyle ?? {}"
         :type="nativeType"
+        :data-track="trackKey"
         class="leading-4 inline-flex items-center gap-x-2 font-medium focus:outline-none disabled:cursor-not-allowed"
         :class="[
 	            full ? 'w-full justify-center' : 'xmin-w-max',
@@ -195,7 +218,7 @@ const getActionIcon = (icon: any) => {
 
         :disabled="loading || disabled || style == 'disabled' || type == 'disabled'"
         :aria-label="!getActionLabel(label) || hide_label ? (tooltip || getActionLabel(label) || label || undefined) : undefined"
-        v-tooltip="tooltip ?? undefined"
+        v-tooltip="visibleTooltip"
     >
         <slot :loading>
             <slot name="loading">

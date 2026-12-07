@@ -69,7 +69,7 @@ class OvertimeRequestsExport implements FromQuery, WithMapping, ShouldAutoSize, 
 
         return [
             $employee?->contact_name ?? '-',
-            $employee?->department ?? '-',
+            $employee?->department ?? $employee?->getCurrentDepartment() ?? '-',
             $row->overtimeType?->name ?? '-',
             $row->requested_date?->timezone($tz)->format('Y-m-d'),
             $row->requested_start_at ? $row->requested_start_at->timezone($tz)->format('Y-m-d H:i') : '-',

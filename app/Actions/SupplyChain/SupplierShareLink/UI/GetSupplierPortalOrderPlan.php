@@ -293,7 +293,7 @@ class GetSupplierPortalOrderPlan
                 'state'               => $submission->state->value,
                 'state_label'         => SupplierSubmissionStateEnum::labels()[$submission->state->value],
                 'editable'            => $submission->state->isEditableBySupplier($submission->type),
-                'data'                => Arr::only($submission->data ?? [], ['supplier_product_id', 'material', 'reserve_by', 'note']),
+                'data'                => [...Arr::only($submission->data ?? [], ['material', 'reserve_by', 'note']), 'supplier_product_id' => $submission->supplier_product_id],
                 'feedback'            => $submission->feedback,
                 'sent_at'             => $submission->submitted_at?->toDateString(),
                 'files'               => $submission->attachments_count,

@@ -56,7 +56,7 @@ class IndexStockDeliveries extends OrgAction
     use WithSupplierSubNavigation;
     use WithAgentOrganisation;
 
-    private const string SUPPLIER_COMPANY_NAME_SQL = "(select nullif(trim(suppliers.company_name), '') from org_suppliers join suppliers on suppliers.id = org_suppliers.supplier_id where stock_deliveries.parent_type = 'OrgSupplier' and org_suppliers.id = stock_deliveries.parent_id)";
+    private const string SUPPLIER_COMPANY_NAME_SQL = "(select suppliers.full_name from org_suppliers join suppliers on suppliers.id = org_suppliers.supplier_id where stock_deliveries.parent_type = 'OrgSupplier' and org_suppliers.id = stock_deliveries.parent_id)";
 
     private Warehouse|Organisation|OrgAgent|OrgPartner|OrgSupplier|OrgSupplierProduct|Agent|Supplier $parent;
 
@@ -658,7 +658,7 @@ class IndexStockDeliveries extends OrgAction
             $iconRight     = ['icon' => 'fal fa-truck-container'];
             $subNavigation = $this->getOrgPartnerNavigation($this->parent);
         } elseif ($this->parent instanceof OrgSupplier) {
-            $title         = $this->parent->supplier->name;
+            $title         = $this->parent->supplier->full_name;
             $model         = __('Supplier');
             $icon          = [
                 'icon'  => ['fal', 'fa-person-dolly'],
@@ -677,7 +677,7 @@ class IndexStockDeliveries extends OrgAction
             $iconRight     = ['icon' => 'fal fa-truck-container'];
             $subNavigation = $this->getAgentNavigation($this->parent);
         } elseif ($this->parent instanceof Supplier) {
-            $title         = $this->parent->name;
+            $title         = $this->parent->full_name;
             $model         = __('Supplier');
             $icon          = [
                 'icon'  => ['fal', 'fa-person-dolly'],

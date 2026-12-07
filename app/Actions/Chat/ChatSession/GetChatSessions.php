@@ -231,6 +231,7 @@ class GetChatSessions
                 ->whereHas('media', fn ($m) => $m->where(fn ($file) => $file->where('collection_name', 'chat_attachments')
                     ->orWhere(fn ($picture) => $picture->where('collection_name', 'chat_images')
                         ->where(fn ($big) => $big->whereNull('custom_properties->content_id')->orWhere('size', '>=', 30_000)))))])
+            ->withExists(['aiDrafts as has_aura_draft' => ChatSession::assistantDraftWaiting(...)])
             ->withLastMessageTime();
 
         if (self::oldestFirst($filters)) {

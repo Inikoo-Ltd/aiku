@@ -18,8 +18,10 @@ use App\Actions\Production\Artefact\SetArtefactAsMix;
 use App\Models\Goods\ProductDevelopmentSample;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -54,12 +56,19 @@ class ReviewProductDevelopmentSample extends OrgAction
         $approved = $modelData['operation'] === self::APPROVE;
         $comment  = trim((string) ($modelData['comment'] ?? '')) ?: null;
 
-        $sample->update([
-            'status'         => $approved ? ProductDevelopmentSampleStatusEnum::APPROVED : ProductDevelopmentSampleStatusEnum::CHANGES_REQUIRED,
-            'review_comment' => $comment,
-            'reviewed_by_id' => $user->id,
-            'reviewed_at'    => now(),
-        ]);
+        DB::transaction(function () use ($sample, $user, $approved, $comment) {
+            ProductDevelopmentSample::whereKey($sample->id)->lockForUpdate()->first();
+            if ($sample->refresh()->status !== ProductDevelopmentSampleStatusEnum::READY_FOR_REVIEW) {
+                throw ValidationException::withMessages(['operation' => __('This trial run is not ready for review')]);
+            }
+
+            $sample->update([
+                'status'         => $approved ? ProductDevelopmentSampleStatusEnum::APPROVED : ProductDevelopmentSampleStatusEnum::CHANGES_REQUIRED,
+                'review_comment' => $comment,
+                'reviewed_by_id' => $user->id,
+                'reviewed_at'    => now(),
+            ]);
+        });
 
         if ($comment) {
             $sample->productDevelopment->comments()->create([

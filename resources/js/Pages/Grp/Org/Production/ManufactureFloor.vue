@@ -17,14 +17,17 @@ import DevelopmentFeedback from '@/Components/Production/DevelopmentFeedback.vue
 import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
 import Checkbox from 'primevue/checkbox'
+import Dialog from 'primevue/dialog'
+import Button from '@/Components/Elements/Buttons/Button.vue'
+import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
 import TappableArtefactImage from '@/Components/Production/TappableArtefactImage.vue'
 import { capitalize } from '@/Composables/capitalize'
 import { mixBatchesLabel } from '@/Composables/mixBatches'
 import { packCount, pieceWord, progressLabel, unitWord } from '@/Composables/packs'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faIndustry, faLink, faPrint } from "@fal"
-library.add(faIndustry, faLink, faPrint)
+import { faCheck, faFlask, faIndustry, faLink, faPrint, faTasks, faTimes } from "@fal"
+library.add(faIndustry, faLink, faPrint, faTimes)
 
 interface NonProductiveActivity {
     value: string
@@ -70,6 +73,20 @@ interface MixPool {
     keeps_extra_pieces: boolean
 }
 
+interface TrialRun {
+    id: number
+    job_order_id: number
+    reference: string
+    sku: string
+    step: string | null
+    step_name: string | null
+    status: string
+    status_label: string
+    is_approved: boolean
+    can_amend: boolean
+    brief_route: { name: string, parameters: object }
+}
+
 interface FloorTask {
     id: number
     state: string
@@ -77,6 +94,7 @@ interface FloorTask {
     manufacture_task_id: number
     task_code: string
     task_name: string
+    step: string
     is_piece_rate: boolean
     artefact_code: string
     artefact_name: string
@@ -113,6 +131,7 @@ interface FloorTask {
     is_quantity_only: boolean
     in_development?: { id: number, code: string }[]
     trial_run: null | {
+        job_order_id: number
         needs_formulation: boolean
         brief_route: { name: string, parameters: object }
     }
@@ -167,6 +186,7 @@ const props = defineProps<{
     can_pick_open_jobs: boolean
     combine_route: null | { name: string, parameters: object }
     tasks: FloorTask[]
+    trial_runs: TrialRun[]
     development_feedback: { route: { name: string, parameters: object, method: string }, reasons: { value: string, label: string }[] }
     finished_today: {
         id: number
@@ -275,17 +295,50 @@ function endBreak() {
     )
 }
 
-const selectedTaskId = ref<number | null>(props.open_session?.task.id ?? props.tasks.find(task => task.is_mine)?.id ?? props.tasks[0]?.id ?? null)
+const UNASSIGNED = '__unassigned__'
+const floorFiltersKey = `floor-filters:${props.production_id}:${(page.props.auth as { user: { id: number } }).user.id}`
+const savedFloorFilters = JSON.parse(localStorage.getItem(floorFiltersKey) || '{}')
+const stepFilter = ref<string | null>(savedFloorFilters.step ?? null)
+const artisanFilter = ref<string | null>(savedFloorFilters.artisan ?? null)
+watch([stepFilter, artisanFilter], ([step, artisan]) => localStorage.setItem(floorFiltersKey, JSON.stringify({ step, artisan })))
+
+function artisansFor(task: FloorTask): string[] {
+    return task.artisan ? [task.artisan] : task.only_for
+}
+
+function filterOptions(values: string[], saved: string | null) {
+    return [...new Set([...values, ...(saved ? [saved] : [])])].sort().map(value => ({ value, label: value }))
+}
+
+const stepOptions = computed(() => filterOptions(props.tasks.map(task => task.step), stepFilter.value))
+const artisanOptions = computed(() => [
+    { value: UNASSIGNED, label: ctrans('Unassigned') },
+    ...filterOptions(props.tasks.flatMap(artisansFor), artisanFilter.value === UNASSIGNED ? null : artisanFilter.value),
+])
+
+const isFiltered = computed(() => !!stepFilter.value || !!artisanFilter.value)
+const filteredTasks = computed(() => props.tasks.filter(task =>
+    (!stepFilter.value || task.step === stepFilter.value)
+    && (!artisanFilter.value || (artisanFilter.value === UNASSIGNED ? !artisansFor(task).length : artisansFor(task).includes(artisanFilter.value)))
+))
+
+const selectedTaskId = ref<number | null>(props.open_session?.task.id ?? null)
 const selectedTask = computed(() => props.tasks.find(task => task.id == selectedTaskId.value) ?? null)
-watch(() => props.tasks, tasks => {
+watch(filteredTasks, tasks => {
+    if (selectedTaskId.value && selectedTaskId.value == props.open_session?.task.id) return
     if (!tasks.some(task => task.id == selectedTaskId.value)) {
         selectedTaskId.value = tasks.find(task => task.is_mine)?.id ?? tasks[0]?.id ?? null
     }
-})
+}, { immediate: true })
+
+function resetFloorFilters() {
+    stepFilter.value = null
+    artisanFilter.value = null
+}
 
 const sections = computed(() => {
-    const mine = props.tasks.filter(task => task.is_mine)
-    const open = props.tasks.filter(task => !task.is_mine)
+    const mine = filteredTasks.value.filter(task => task.is_mine)
+    const open = filteredTasks.value.filter(task => !task.is_mine)
     if (!props.can_pick_open_jobs) {
         return [{ key: 'mine', title: ctrans('Your jobs'), tasks: mine, empty: ctrans('No jobs addressed to you yet') }]
     }
@@ -297,7 +350,7 @@ const sections = computed(() => {
 })
 
 const floorChannel = `grp.production.${props.production_id}.floor`
-const floorChangedProps = ["server_time", "tasks", "open_session", "open_break", "non_productive", "finished_today", "today", "materials_check_route"]
+const floorChangedProps = ["server_time", "tasks", "trial_runs", "open_session", "open_break", "non_productive", "finished_today", "today", "materials_check_route"]
 let reloadTimer: ReturnType<typeof setTimeout> | null = null
 onMounted(() => {
     window.Echo.private(floorChannel).listen('.floor-changed', () => {
@@ -392,6 +445,25 @@ function isPieceRateWarning(task: FloorTask): boolean {
     return props.is_hourly && task.is_piece_rate
 }
 
+const listView = ref<'tasks' | 'trial_runs'>('tasks')
+const listViews = computed(() => [
+    { value: 'tasks' as const, label: ctrans('My tasks'), icon: faTasks },
+    { value: 'trial_runs' as const, label: ctrans('Trial runs'), icon: faFlask, count: props.trial_runs.length },
+])
+const selectedTrialRunId = ref<number | null>(null)
+const selectedTrialRun = computed(() => props.trial_runs.find(run => run.id == selectedTrialRunId.value) ?? props.trial_runs[0] ?? null)
+
+function trialRunName(run: TrialRun) {
+    return [run.sku, run.step, run.step_name].filter(Boolean).join(' – ')
+}
+
+const sampleToBring = ref<TrialRun | null>(null)
+watch(() => props.open_session, (current, previous) => {
+    const jobOrderId = previous?.task?.trial_run?.job_order_id
+    if (!jobOrderId || current?.id === previous?.id) return
+    sampleToBring.value = props.trial_runs.find(run => run.job_order_id === jobOrderId) ?? null
+})
+
 const trialBrief = ref<TrialRunBriefData | null>(null)
 const formulatingFor = ref<number | null>(null)
 const briefRefresh = ref(0)
@@ -451,9 +523,41 @@ function startTask(task: FloorTask) {
                 </div>
             </div>
 
+            <div v-if="artisan" class="border-b border-gray-200 bg-white px-3 py-2">
+                <SegmentedToggle v-model="listView" :options="listViews" :ariaLabel="ctrans('List')" />
+            </div>
+
+            <template v-if="listView === 'trial_runs'">
+                <div v-if="!trial_runs.length" class="px-3 py-3 text-sm text-gray-400">{{ ctrans('No finished trial runs. They show here once every step is done, until the product is complete.') }}</div>
+                <button v-for="run in trial_runs" :key="run.id" type="button"
+                    class="w-full text-left px-3 py-2.5 border-b border-l-4"
+                    :class="[
+                        run.is_approved ? 'border-l-green-500 border-b-green-100 bg-green-50 hover:bg-green-100' : 'border-l-pink-400 border-b-pink-100 bg-pink-50 hover:bg-pink-100',
+                        selectedTrialRun?.id == run.id ? 'ring-1 ring-inset ring-[var(--app-accent-muted)]' : ''
+                    ]"
+                    @click="selectedTrialRunId = run.id">
+                    <div class="font-semibold whitespace-nowrap truncate">{{ trialRunName(run) }}</div>
+                    <div class="text-xs mt-0.5 flex justify-between gap-2">
+                        <span :class="run.is_approved ? 'text-green-700' : 'text-pink-700'">{{ run.status_label }}<template v-if="run.is_approved"> · {{ ctrans('Locked') }}</template></span>
+                        <span class="text-gray-500 whitespace-nowrap">{{ run.reference }}</span>
+                    </div>
+                </button>
+            </template>
+
+            <template v-else>
+            <div v-if="tasks.length" class="border-b border-gray-200 bg-white px-3 py-2 space-y-2">
+                <div class="grid grid-cols-2 gap-2">
+                    <Select v-model="stepFilter" :options="stepOptions" optionLabel="label" optionValue="value" :placeholder="ctrans('All steps')" showClear filter size="small" class="w-full" data-track="filter:floor-step" />
+                    <Select v-model="artisanFilter" :options="artisanOptions" optionLabel="label" optionValue="value" :placeholder="ctrans('All artisans')" showClear filter size="small" class="w-full" data-track="filter:floor-artisan" />
+                </div>
+                <div v-if="isFiltered" class="flex items-center justify-between text-xs text-gray-500">
+                    <span class="tabular-nums">{{ ctrans(':shown of :total jobs', { shown: filteredTasks.length, total: tasks.length }) }}</span>
+                    <Button type="tertiary" size="xs" icon="fal fa-times" :label="ctrans('Reset filters')" data-track="action:floor-reset-filters" @click="resetFloorFilters" />
+                </div>
+            </div>
             <div v-for="section in sections" :key="section.key">
                 <h2 class="px-3 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ section.title }}</h2>
-                <div v-if="!section.tasks.length" class="px-3 py-3 text-sm text-gray-400">{{ section.empty }}</div>
+                <div v-if="!section.tasks.length" class="px-3 py-3 text-sm text-gray-400">{{ isFiltered && tasks.length ? ctrans('No jobs match the filters') : section.empty }}</div>
                 <button v-for="task in section.tasks" :key="task.id" type="button"
                     class="w-full text-left px-3 py-2.5 border-b border-gray-200 hover:bg-white"
                     :class="[
@@ -506,6 +610,7 @@ function startTask(task: FloorTask) {
                 </div>
                 <div v-if="!session.is_non_productive" class="font-semibold tabular-nums text-green-700 shrink-0">{{ session.quantity_made }}</div>
             </div>
+            </template>
         </aside>
 
         <main class="flex-1 min-w-0 overflow-y-auto p-6 flex flex-col items-center gap-6">
@@ -598,6 +703,24 @@ function startTask(task: FloorTask) {
             </template>
 
             <div v-if="open_break" class="flex-1 flex items-center text-gray-400 text-lg">{{ isKioskBreak ? ctrans('Clock back in to continue working') : ctrans('Finish your break to continue working') }}</div>
+
+            <div v-else-if="listView === 'trial_runs'" class="w-full max-w-5xl">
+                <template v-if="selectedTrialRun">
+                    <div class="rounded-xl border-2 p-4" :class="selectedTrialRun.is_approved ? 'border-green-300 bg-green-50' : 'border-pink-300 bg-pink-50'">
+                        <div class="text-3xl font-bold whitespace-nowrap">{{ trialRunName(selectedTrialRun) }}</div>
+                        <div class="mt-1 text-lg" :class="selectedTrialRun.is_approved ? 'text-green-800' : 'text-pink-800'">
+                            {{ selectedTrialRun.status_label }} · {{ ctrans('Job order') }} {{ selectedTrialRun.reference }}
+                        </div>
+                        <div class="mt-1 text-sm text-gray-600">
+                            {{ selectedTrialRun.is_approved
+                                ? ctrans('Approved: it is locked and stays here until the product is complete')
+                                : selectedTrialRun.can_amend ? ctrans('Not approved yet: you can correct its formulation below') : ctrans('The office sent it back with changes to make: it can no longer change') }}
+                        </div>
+                    </div>
+                    <TrialRunBrief :key="'trial-run-' + selectedTrialRun.id" :briefRoute="selectedTrialRun.brief_route" recordsMissing class="mt-4" />
+                </template>
+                <div v-else class="mt-10 text-center text-gray-400 text-lg">{{ ctrans('No finished trial runs') }}</div>
+            </div>
 
             <template v-else-if="open_session">
                 <ManufactureWorkingCard :key="open_session.id" :session="open_session" :server-time="server_time" class="w-full max-w-5xl" />
@@ -771,4 +894,21 @@ function startTask(task: FloorTask) {
             </div>
         </main>
     </div>
+
+    <Dialog :visible="!!sampleToBring" modal :header="ctrans('Trial run finished')" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false" @update:visible="(visible) => { if (!visible) sampleToBring = null }">
+        <div v-if="sampleToBring" class="text-center">
+            <div class="text-2xl font-semibold text-pink-700">{{ ctrans('Please bring the sample to the office.') }}</div>
+            <div class="mt-2 text-gray-600 whitespace-nowrap">{{ trialRunName(sampleToBring) }}</div>
+            <div class="mt-1 text-sm text-gray-500">{{ ctrans('You can find and correct it in Trial runs until it is approved.') }}</div>
+        </div>
+        <template #footer>
+            <div class="flex w-full gap-2">
+                <Button type="primary" full :label="ctrans('OK')" @click="sampleToBring = null">
+                    <template #icon>
+                        <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
+                    </template>
+                </Button>
+            </div>
+        </template>
+    </Dialog>
 </template>

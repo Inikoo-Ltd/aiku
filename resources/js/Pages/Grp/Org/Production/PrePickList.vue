@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { computed, reactive, ref } from "vue"
+import ToggleSwitch from "primevue/toggleswitch"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import CantBeDoneButton from "@/Components/Production/CantBeDoneButton.vue"
 import Table from "@/Components/Table/Table.vue"
@@ -22,7 +23,7 @@ type PrePickItem = {
 	stock_available: number
 	can_pick: number
 	shortfall: number
-	automation_status: "releasing" | "held_buffer" | "awaiting_full_stock" | "to_produce"
+	automation_status: "releasing" | "held_buffer" | "awaiting_full_stock" | "shortfall_to_produce" | "to_produce"
 	stock_code: string
 	stock_name: string
 	is_cosmetic: boolean
@@ -37,6 +38,7 @@ const props = defineProps<{
 	title: string
 	data: { data: PrePickItem[] }
 	canDismiss: boolean
+	shortfallsToProduce: { enabled: boolean; route: { name: string; parameters: Record<string, number> } | null }
 	filters: Record<
 		string,
 		{ label: string; options: { value: string; label: string; count: number }[] }
@@ -56,6 +58,7 @@ const automationStatuses = {
 	releasing: { label: ctrans("Going to the warehouse"), class: "text-emerald-600" },
 	held_buffer: { label: ctrans("Held, one more needed on the shelf"), class: "text-amber-600" },
 	awaiting_full_stock: { label: ctrans("Awaiting full stock, production manager to decide"), class: "text-amber-600" },
+	shortfall_to_produce: { label: ctrans("Awaiting full stock, shortfall in To produce"), class: "text-gray-500" },
 	to_produce: { label: ctrans("In To produce"), class: "text-gray-500" },
 }
 
@@ -126,6 +129,24 @@ function clearFilters() {
 	applyFilters(Object.fromEntries(Object.keys(props.filters).map((key) => [key, []])))
 }
 
+const savingShortfallsSwitch = ref(false)
+const shortfallsSwitchError = ref<string | null>(null)
+
+function setShortfallsToProduce(enabled: boolean) {
+	if (!props.shortfallsToProduce.route) return
+	shortfallsSwitchError.value = null
+	router.patch(
+		route(props.shortfallsToProduce.route.name, props.shortfallsToProduce.route.parameters),
+		{ enabled },
+		{
+			preserveScroll: true,
+			onStart: () => (savingShortfallsSwitch.value = true),
+			onFinish: () => (savingShortfallsSwitch.value = false),
+			onError: (errors) => (shortfallsSwitchError.value = Object.values(errors)[0] ?? null),
+		}
+	)
+}
+
 function prePickAll() {
 	router.post(
 		`${route("grp.org.productions.show.pre_pick.all", [route().params["organisation"], route().params["production"]])}${window.location.search}`,
@@ -175,6 +196,18 @@ function prePick(lines: { id: number; quantity?: number; cancel_shortfall?: bool
 	<Head :title="capitalize(title)" />
 	<PageHeading :data="pageHead">
 		<template #otherBefore>
+			<div class="mr-2 flex flex-col items-end">
+				<label
+					class="flex items-center gap-2 whitespace-nowrap text-sm text-gray-700"
+					:title="ctrans('When on, what a partly covered line misses (plus one) goes to To produce by itself. When off, those lines wait here for the production manager to decide.')">
+					<ToggleSwitch
+						:modelValue="shortfallsToProduce.enabled"
+						:disabled="!shortfallsToProduce.route || savingShortfallsSwitch"
+						@update:modelValue="setShortfallsToProduce" />
+					{{ ctrans("Send shortfalls to To produce") }}
+				</label>
+				<span v-if="shortfallsSwitchError" class="text-xs text-red-600">{{ shortfallsSwitchError }}</span>
+			</div>
 			<button
 				type="button"
 				class="rounded bg-[var(--app-accent)] px-3 py-1.5 text-sm font-medium text-[var(--app-accent-text)] hover:bg-[var(--app-accent-strong)]"

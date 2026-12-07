@@ -35,6 +35,7 @@ import StockDeliveryAddItems from "@/Components/Procurement/StockDeliveryAddItem
 import StockDeliveryAddItemNotOnPurchaseOrder from "@/Components/Procurement/StockDeliveryAddItemNotOnPurchaseOrder.vue"
 import StockDeliveryImportItems from "@/Components/Procurement/StockDeliveryImportItems.vue"
 import ModalAcceptResponsibility from "@/Components/Procurement/ModalAcceptResponsibility.vue"
+import { takeAgentJobWarning } from "@/Composables/useAgentJobWarning"
 import TableStockDeliveryItems from "@/Components/Tables/Grp/Org/Procurement/TableStockDeliveryItems.vue"
 import TableStockDeliveryDiscrepancies from "@/Components/Tables/Grp/Org/Procurement/TableStockDeliveryDiscrepancies.vue"
 import StockDeliveryCustoms from "@/Components/Procurement/StockDeliveryCustoms.vue"
@@ -51,7 +52,6 @@ import TableProcurementNotes from '@/Components/Tables/Grp/Org/Procurement/Table
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
 import UploadAttachment from "@/Components/Upload/UploadAttachment.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import Action from "@/Components/Forms/Fields/Action.vue"
 import BoxStatPallet from "@/Components/Pallet/BoxStatPallet.vue"
 import ReceiveWithPalletsDialog from "@/Components/Pallet/ReceiveWithPalletsDialog.vue"
 
@@ -66,10 +66,11 @@ import { Timeline as TSTimeline } from "@/types/Timeline"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSpinnerThird } from "@fad"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faInventory, faWarehouse, faPersonDolly, faBoxUsd, faTruck, faTerminal, faCameraRetro, faPaperclip, faInfoCircle, faHandHoldingBox, faPeopleArrows, faExclamationTriangle, faBoxOpen, faClipboardList, faBalanceScale, faPassport, faCheckCircle, faTimes, faCheck, faSquare, faChevronRight, faChevronDown, faShip, faHashtag, faTrashAlt, faPlus, faContainerStorage, faUpload, faTasks, faTruckContainer, faFileCsv, faWeight, faShippingFast, faFileExcel, faFolderOpen, faStar, faUndoAlt, faSpellCheck, faBoxCheck as falBoxCheck } from "@fal"
+import { faInventory, faWarehouse, faPersonDolly, faBoxUsd, faTruck, faTerminal, faCameraRetro, faPaperclip, faInfoCircle, faHandHoldingBox, faPeopleArrows, faExclamationTriangle, faBoxOpen, faClipboardList, faBalanceScale, faPassport, faCheckCircle, faTimes, faCheck, faSquare, faChevronRight, faChevronDown, faShip, faHashtag, faTrashAlt, faPlus, faContainerStorage, faUpload, faTasks, faTruckContainer, faFileCsv, faWeight, faShippingFast, faFileExcel, faFolderOpen, faStar, faUndoAlt, faSpellCheck, faSlidersH, faBoxCheck as falBoxCheck } from "@fal"
 import { faBars, faBoxCheck, faInventory as fasInventory, faShare, faArrowCircleRight, faArrowCircleLeft, faExclamationCircle, faBoxFull, faCheckSquare } from "@fas"
 
 library.add(
+	faSlidersH,
 	faUndoAlt,
 	faSpellCheck,
 	falBoxCheck,
@@ -206,6 +207,7 @@ const props = defineProps<{
 			remove_unbacked_costs_route: routeType | null
 		}
 		invoice_entry: { route: routeType; is_agent: boolean } | null
+		payments_without_invoice?: InstanceType<typeof StockDeliveryImportFile>["$props"]["paymentsWithoutInvoice"]
 		invoice: {
 			kind: "agent" | "supplier"
 			source: "agent" | "actual" | "estimated"
@@ -242,6 +244,7 @@ const props = defineProps<{
 		updateRoute: routeType
 	}
 	missing_evidence?: string[]
+	agent_job_warning?: string | null
 	costing: {
 		is_costed: boolean
 		is_partner: boolean
@@ -289,7 +292,8 @@ const isModalUploadOpen = ref(false)
 const costingSection = ref<"invoice" | "landed" | null>(null)
 const isCostingVisible = computed(() => !["in_process", "cancelled", "not_received"].includes(props.stock_delivery.state))
 const settingsAction = computed(() => props.pageHead.actions?.find((action: any) => action?.key === "settings"))
-const pageHeadWithoutSettings = computed(() => ({ ...props.pageHead, actions: props.pageHead.actions?.filter((action: any) => action?.key !== "settings") }))
+const deliveryDateAction = computed(() => props.pageHead.actions?.find((action: any) => action?.key === "edit_estimated_delivery_date"))
+const pageHeadWithoutSettings = computed(() => ({ ...props.pageHead, actions: props.pageHead.actions?.filter((action: any) => !["settings", "edit_estimated_delivery_date", ...(settingsAction.value ? ["delete_stock_delivery"] : [])].includes(action?.key)) }))
 const isInvoiceVisible = computed(() => isCostingVisible.value || (props.stock_delivery.state === "in_process" && !!props.box_stats.invoice_entry?.is_agent))
 
 const component = computed(() => {
@@ -318,7 +322,15 @@ const fileToRemove = ref<{ name: string; removeRoute: routeType } | null>(null)
 
 const addItemsOpen = ref(false)
 
+const addDialogWarning = ref<string | undefined>(undefined)
+
+const openImportItems = () => {
+	addDialogWarning.value = takeAgentJobWarning(props.agent_job_warning)
+	importItemsOpen.value = true
+}
+
 const openAddItems = () => {
+	addDialogWarning.value = takeAgentJobWarning(props.agent_job_warning)
 	addItemsOpen.value = true
 	router.reload({ only: ["add_purchase_order_items"] })
 }
@@ -655,6 +667,8 @@ const openAttachmentsTab = () => {
 	handleTabUpdate("attachments")
 }
 
+const agentJobWarning = () => takeAgentJobWarning(props.agent_job_warning)
+
 const confirmDispatchStockDelivery = (action: any) =>
 	router.reload({ only: ["missing_evidence", "tabs"], onSuccess: () => askToConfirmDispatch(action) })
 
@@ -672,6 +686,7 @@ const askToConfirmDispatch = (action: any) => {
 			? (props.is_container ? ctrans("The agent invoice has not been received yet. Are you sure you want to mark this container as dispatched?") : ctrans("The agent invoice has not been received yet. Are you sure you want to mark this stock delivery as dispatched?"))
 			: (props.is_container ? ctrans("Are you sure you want to mark this container as dispatched?") : ctrans("Are you sure you want to mark this stock delivery as dispatched?")),
 		header: props.is_container ? ctrans("Dispatch Container") : ctrans("Dispatch Stock Delivery"),
+		warning: agentJobWarning(),
 		rejectProps: { label: ctrans("Cancel"), severity: "secondary", outlined: true },
 		acceptProps: { label: ctrans("Mark as Dispatched"), severity: "primary" },
 		accept: () => dispatchStockDelivery(action),
@@ -683,6 +698,7 @@ const confirmUndispatchStockDelivery = (action: any) => {
 		group: "stock-delivery",
 		message: props.is_container ? ctrans("Are you sure you want to unmark this container as dispatched? It will be reverted to its previous state.") : ctrans("Are you sure you want to unmark this stock delivery as dispatched? It will be reverted to its previous state."),
 		header: ctrans("Unmark as Dispatched"),
+		warning: agentJobWarning(),
 		rejectProps: { label: ctrans("Cancel"), severity: "secondary", outlined: true },
 		acceptProps: { label: ctrans("Unmark as Dispatched"), severity: "primary" },
 		accept: () => {
@@ -704,12 +720,13 @@ const confirmSetShippingState = (action: any) => {
 
 	confirm.require({
 		group: "stock-delivery",
-		header: isStepBack ? ctrans("Undo") : action.target_state,
+		header: isStepBack ? ctrans("Undo") : action.label,
+		warning: agentJobWarning(),
 		message: isStepBack
-			? (props.is_container ? ctrans("Move this container back to :state? Its items keep their states.", { state: action.target_state }) : ctrans("Move this stock delivery back to :state? Its items keep their states.", { state: action.target_state }))
-			: (props.is_container ? ctrans("Set this container as :state? Its items keep their states.", { state: action.target_state }) : ctrans("Set this stock delivery as :state? Its items keep their states.", { state: action.target_state })),
+			? (props.is_container ? ctrans("Move this container back to :state?", { state: action.target_state }) : ctrans("Move this stock delivery back to :state?", { state: action.target_state }))
+			: (props.is_container ? ctrans("Set this container as :state?", { state: action.target_state }) : ctrans("Set this stock delivery as :state?", { state: action.target_state })),
 		rejectProps: { label: ctrans("Cancel"), severity: "secondary", outlined: true },
-		acceptProps: { label: isStepBack ? ctrans("Undo") : action.target_state, severity: "primary" },
+		acceptProps: { label: isStepBack ? ctrans("Undo") : action.label, severity: "primary" },
 		accept: () => {
 			router.patch(route(action.route.name, action.route.parameters), { direction: action.direction }, {
 				onStart: () => { shippingStateLoading.value = action.key },
@@ -948,7 +965,9 @@ const confirmDeleteStockDelivery = (action: any) => {
 	<Head :title="capitalize(title)" />
 	<PageHeading :data="pageHeadWithoutSettings">
 		<template #otherBefore>
-			<Action v-if="settingsAction" :action="settingsAction" />
+			<Link v-if="settingsAction" :href="route(settingsAction.route.name, settingsAction.route.parameters)">
+				<Button type="tertiary" icon="fal fa-sliders-h" :tooltip="settingsAction.label" :aria-label="settingsAction.label" />
+			</Link>
 			<span v-if="add_item_not_on_purchase_order" v-tooltip="ctrans('A product arrived that is on none of the purchase orders')">
 				<Button type="tertiary" :label="ctrans('Add item not ordered')" @click="openAddItemNotOnPurchaseOrder">
 					<template #icon>
@@ -956,34 +975,6 @@ const confirmDeleteStockDelivery = (action: any) => {
 					</template>
 				</Button>
 			</span>
-			<div v-if="add_purchase_orders" class="inline-flex divide-x divide-gray-300 overflow-hidden rounded-md border border-gray-300">
-				<span v-tooltip="add_purchase_orders.purchase_orders.length === 0 ? ctrans('No confirmed purchase orders are waiting for a container') : ctrans('Add whole purchase orders, or pick single items of them and how many of each')">
-					<Button
-						type="tertiary"
-						:label="ctrans('Add to container')"
-						:disabled="add_purchase_orders.purchase_orders.length === 0"
-						class="rounded-none border-none"
-						@click="openAddItems"
-					>
-						<template #icon>
-							<FontAwesomeIcon icon="fal fa-plus" class="text-green-600" fixed-width aria-hidden="true" />
-						</template>
-					</Button>
-				</span>
-				<span v-tooltip="add_purchase_orders.purchase_orders.length === 0 ? ctrans('No confirmed purchase orders are waiting for a container') : ctrans('Upload the container list or proforma: choose its tab, check the preview and the purchase order of each item, then add')">
-					<Button
-						type="tertiary"
-						:label="ctrans('Import from Excel')"
-						:disabled="add_purchase_orders.purchase_orders.length === 0"
-						class="rounded-none border-none"
-						@click="importItemsOpen = true"
-					>
-						<template #icon>
-							<FontAwesomeIcon icon="fal fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
-						</template>
-					</Button>
-				</span>
-			</div>
 		</template>
 		<template #other>
 			<Button
@@ -1008,9 +999,9 @@ const confirmDeleteStockDelivery = (action: any) => {
 				>
 					<Button
 						type="tertiary"
-						:label="button.label"
 						:icon="button.icon"
-						:tooltip="button.tooltip"
+						:tooltip="button.tooltip ?? button.label"
+						:aria-label="button.label"
 						class="rounded-none border-none"
 					/>
 				</a>
@@ -1193,9 +1184,33 @@ const confirmDeleteStockDelivery = (action: any) => {
 		<Timeline
 			:options="timelines"
 			:state="stock_delivery.state"
-			:slidesPerView="6"
-			:format-time="'MMMM d yyyy, HH:mm'"
-		/>
+			:slidesPerView="Object.keys(timelines).length"
+			:format-time="'d MMM yy, HH:mm'"
+		>
+			<template #noTimestamp="{ step }">
+				<button
+					v-if="deliveryDateAction && step.key === 'received'"
+					type="button"
+					class="text-gray-400 underline decoration-dotted underline-offset-2 hover:text-gray-700"
+					@click="openEstimatedDeliveryDateModal(deliveryDateAction)"
+				>
+					<FontAwesomeIcon icon="fal fa-calendar-alt" aria-hidden="true" />
+					{{ ctrans("Set delivery date") }}
+				</button>
+				<span v-else>-</span>
+			</template>
+			<template #afterTimestamp="{ step }">
+				<button
+					v-if="deliveryDateAction && step.key === 'received' && step.timestamp_icon"
+					type="button"
+					class="ml-1 text-gray-400 hover:text-gray-700"
+					:aria-label="deliveryDateAction.tooltip"
+					@click="openEstimatedDeliveryDateModal(deliveryDateAction)"
+				>
+					<FontAwesomeIcon icon="fal fa-pencil" aria-hidden="true" />
+				</button>
+			</template>
+		</Timeline>
 	</div>
 
 	<AgreedTermDifferences v-if="agreed_term_differences" :differences="agreed_term_differences" class="m-4" />
@@ -1206,8 +1221,9 @@ const confirmDeleteStockDelivery = (action: any) => {
 
 	<div class="grid grid-cols-2 text-gray-500 divide-x divide-gray-300 border-b border-gray-300" :class="{ 'xl:grid-cols-4': costing }">
 		<!-- First Block -->
-		<BoxStatPallet class="p-4">
-			<div class="flex flex-col gap-4">
+		<BoxStatPallet class="px-4 py-3">
+			<div class="grid grid-cols-[auto_1fr] items-start gap-x-6 text-sm">
+				<div class="flex flex-col gap-1.5 whitespace-nowrap">
 				<!-- Orderer -->
 				<div v-if="box_stats.first_block.orderer.name" class="flex items-center gap-2">
 					<dt>
@@ -1238,7 +1254,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 							/>
 						</dt>
 						<dd v-if="box_stats.first_block.delivery.incoterm">{{ box_stats.first_block.delivery.incoterm }}</dd>
-						<dd v-else class="flex items-center gap-1 text-red-500 text-sm italic">
+						<dd v-else class="flex items-center gap-1 text-red-500 text-xs italic">
 							<FontAwesomeIcon icon="fas fa-exclamation-circle" aria-hidden="true" fixed-width />
 							<span>{{ ctrans("Incoterm not set") }}</span>
 						</dd>
@@ -1254,7 +1270,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 							/>
 						</dt>
 						<dd v-if="box_stats.first_block.delivery.port_of_export">{{ box_stats.first_block.delivery.port_of_export }}</dd>
-						<dd v-else class="flex items-center gap-1 text-red-500 text-sm italic">
+						<dd v-else class="flex items-center gap-1 text-red-500 text-xs italic">
 							<FontAwesomeIcon icon="fas fa-exclamation-circle" aria-hidden="true" fixed-width />
 							<span>{{ ctrans("Port of export not set") }}</span>
 						</dd>
@@ -1270,7 +1286,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 							/>
 						</dt>
 						<dd v-if="box_stats.first_block.delivery.port_of_import">{{ box_stats.first_block.delivery.port_of_import }}</dd>
-						<dd v-else class="flex items-center gap-1 text-red-500 text-sm italic">
+						<dd v-else class="flex items-center gap-1 text-red-500 text-xs italic">
 							<FontAwesomeIcon icon="fas fa-exclamation-circle" aria-hidden="true" fixed-width />
 							<span>{{ ctrans("Port of import not set") }}</span>
 						</dd>
@@ -1318,8 +1334,10 @@ const confirmDeleteStockDelivery = (action: any) => {
 					<dd>{{ box_stats.first_block.delivery.shipping_agent }}</dd>
 				</div>
 
+				</div>
+
 				<!-- Deliver to -->
-				<div class="pt-2 text-sm">
+				<div class="text-sm">
 					<div class="text-gray-400">{{ ctrans("Deliver to") }}:</div>
 					<div v-if="box_stats.first_block.delivery.delivery_address" class="text-xs whitespace-pre-line">{{ box_stats.first_block.delivery.delivery_address }}</div>
 					<div v-else class="flex items-center gap-1 text-red-500 text-xs italic">
@@ -1680,8 +1698,8 @@ const confirmDeleteStockDelivery = (action: any) => {
 		:addRoute="add_item_not_on_purchase_order"
 		:products="products_not_on_purchase_order"
 	/>
-	<StockDeliveryAddItems v-if="add_purchase_orders" v-model:visible="addItemsOpen" :data="add_purchase_order_items" :purchaseOrders="add_purchase_orders.purchase_orders" />
-	<StockDeliveryImportItems v-if="add_purchase_orders" v-model:visible="importItemsOpen" :previewRoute="add_purchase_orders.import.preview_route" :addRoute="add_purchase_orders.import.add_route" />
+	<StockDeliveryAddItems v-if="add_purchase_orders" v-model:visible="addItemsOpen" :warning="addDialogWarning" :data="add_purchase_order_items" :purchaseOrders="add_purchase_orders.purchase_orders" />
+	<StockDeliveryImportItems v-if="add_purchase_orders" v-model:visible="importItemsOpen" :warning="addDialogWarning" :previewRoute="add_purchase_orders.import.preview_route" :addRoute="add_purchase_orders.import.add_route" />
 	<component
 		:is="component"
 		:key="currentTab"
@@ -1695,16 +1713,51 @@ const confirmDeleteStockDelivery = (action: any) => {
 		:removeWithReason="currentTab === 'attachments' ? true : undefined"
 		:options="currentTab === 'feedback' ? give_feedback : undefined"
 		:feedbackOptions="['items', 'pending_items', 'done_items'].includes(currentTab) ? give_feedback : undefined"
+		:agentJobWarning="currentTab === 'items' ? agent_job_warning : undefined"
 		:storeRoute="currentTab === 'notes' && note_form?.can_write !== false ? note_store_route : undefined"
 			:agreement="currentTab === 'notes' ? note_form : undefined"
 		:costingAvailable="currentTab === 'import_file' && costing && !costing.viewed_by_agent ? { invoice: isInvoiceVisible && !costing.is_partner, landed: isCostingVisible } : undefined"
 		:invoice="currentTab === 'import_file' ? box_stats.invoice : undefined"
+		:paymentsWithoutInvoice="currentTab === 'import_file' ? box_stats.payments_without_invoice : undefined"
 		@openCosting="(section: 'invoice' | 'landed') => (costingSection = section)"
 		:removablePurchaseOrderIds="currentTab === 'purchase_orders' ? removablePurchaseOrderIds : undefined"
 		@removePurchaseOrder="(purchaseOrderId: number) => (purchaseOrderToRemoveId = purchaseOrderId)"
 		@giveFeedback="giveFeedbackOpen = true"
 		@removeFile="(file: { name: string; removeRoute: routeType }) => (fileToRemove = file)"
-	/>
+	>
+		<template v-if="currentTab === 'items' && add_purchase_orders" #tableActions>
+		<div class="my-1 inline-flex divide-x divide-gray-300 overflow-hidden rounded-md border border-gray-300">
+			<span v-tooltip="add_purchase_orders.purchase_orders.length === 0 ? ctrans('No confirmed purchase orders are waiting for a container') : ctrans('Add whole purchase orders, or pick single items of them and how many of each')">
+				<Button
+					type="tertiary"
+					size="xs"
+					:label="ctrans('Add item')"
+					:disabled="add_purchase_orders.purchase_orders.length === 0"
+					class="rounded-none border-none"
+					@click="openAddItems"
+				>
+					<template #icon>
+						<FontAwesomeIcon icon="fal fa-plus" class="text-green-600" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
+			</span>
+			<span v-tooltip="add_purchase_orders.purchase_orders.length === 0 ? ctrans('No confirmed purchase orders are waiting for a container') : ctrans('Upload the container list or proforma: choose its tab, check the preview and the purchase order of each item, then add')">
+				<Button
+					type="tertiary"
+					size="xs"
+					:label="ctrans('Import')"
+					:disabled="add_purchase_orders.purchase_orders.length === 0"
+					class="rounded-none border-none"
+					@click="openImportItems"
+				>
+					<template #icon>
+						<FontAwesomeIcon icon="fal fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
+			</span>
+		</div>
+		</template>
+	</component>
 
 	<div v-if="currentTab === 'attachments' && attachmentRoutes.canChange" class="flex justify-center px-4 py-6">
 		<Button type="secondary" :label="ctrans('Upload files')" @click="() => (isModalUploadOpen = true)" icon="fal fa-upload">
@@ -1874,6 +1927,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 					<FontAwesomeIcon :icon="faExclamationTriangle" class="text-orange-500" fixed-width aria-hidden="true" />
 					{{ message.header }}
 				</div>
+				<p v-if="message.warning" class="mt-3 rounded border border-red-200 bg-red-50 p-2 text-sm font-medium text-red-700">{{ message.warning }}</p>
 				<p class="mt-3 text-sm text-gray-600">{{ message.message }}</p>
 				<div class="mt-5 flex justify-end gap-2">
 					<Button type="tertiary" :label="message.rejectProps?.label ?? message.rejectLabel ?? ctrans('Cancel')" @click="rejectCallback">

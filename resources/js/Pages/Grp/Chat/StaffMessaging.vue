@@ -12,7 +12,7 @@ import { Head, Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks } from "@fal"
+import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight } from "@fal"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
 import { faChevronLeft } from "@far"
@@ -25,12 +25,16 @@ import VerbaCallsList, { type CallRow } from "@/Components/Messaging/VerbaCallsL
 import { chatOpenedFromCalls } from "@/Composables/useCallPhone"
 import { readCachedList, readCachedSlackChannel, writeCachedList, writeCachedSlackChannel } from "@/Composables/useStaffChatCache"
 import { verbaSlackOpener } from "@/Composables/useVerbaApp"
-import { isVerbaActivityOpen, verbaActivityUnread, verbaCallSummariesUnread } from "@/Composables/useVerbaActivity"
+import { dismissNewCallSummary, isVerbaActivityOpen, newCallSummary, verbaActivityUnread, verbaCallsBadge } from "@/Composables/useVerbaActivity"
 import { useStaffCalls } from "@/Stores/staff-calls"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
 import StaffTeamRoom from "@/Components/Messaging/Team/StaffTeamRoom.vue"
 import StaffDeskRoom from "@/Components/Messaging/StaffDeskRoom.vue"
 import StaffProfileCard from "@/Components/Messaging/StaffProfileCard.vue"
+import { isStatusDialogOpen } from "@/Composables/useStaffStatus"
+import { nameFor } from "@/Composables/useStaffNicknames"
+import { useIdle, useOnline } from "@vueuse/core"
+import { isFocusOn, isQuietAt, myStatus } from "@/Composables/useFocusMode"
 import DeskSidebarRow from "@/Components/Messaging/DeskSidebarRow.vue"
 import { draftChannelIds } from "@/Components/Messaging/deskDrafts"
 import { listSwatch } from "@/Components/Messaging/chatWallpaper"
@@ -51,7 +55,7 @@ import SlackChannelStream, { type SlackChannelHeader, type SlackStreamMessage } 
 import SlackMessageSearch from "@/Components/Messaging/Slack/SlackMessageSearch.vue"
 import { FETCHED_SLACK_LIVE, fetchSlackLive, isInSlackStream, reloadSlack, useSlackLive, useSlackLiveMany, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 
-library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faChevronLeft, faStarSolid)
+library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid)
 
 interface SlackChannelListItem {
     other_user_id?: number | null
@@ -93,6 +97,7 @@ const props = defineProps<{
     slack_reply_ts?: string | null
     desk_starred?: string[]
     aiku_user_id?: number | null
+    is_verba_admin?: boolean
     slack_private_opt_in?: { workspace: string | null; consent_version: string; terms_version: string; start_route: { name: string; parameters?: Record<string, string> }; unavailable_reason: string | null } | null
 }>()
 
@@ -272,6 +277,13 @@ const onSlackChannelRead = (channelId: number, ts: string | null) => {
     store.setSlackDeskUnread(channelId, state.count)
 }
 
+const onSlackReadElsewhere = (event: Event) => {
+    const { channel_ids: channelIds, ts } = (event as CustomEvent<{ channel_ids: number[] | null; ts: string | null }>).detail
+    ;(channelIds ?? Object.keys(slackUnread.value).map(Number)).forEach((channelId) => onSlackChannelRead(channelId, ts))
+}
+onMounted(() => window.addEventListener("verba:slack-read", onSlackReadElsewhere))
+onUnmounted(() => window.removeEventListener("verba:slack-read", onSlackReadElsewhere))
+
 const markSlackChannelRead = async (channelId: number) => {
     slackReadError.value = null
     try {
@@ -323,14 +335,16 @@ const handleResize = () => {
 }
 
 const conversationTitle = (conversation: any) =>
-    conversation.name || conversation.participants.filter((p: any) => p.id !== myId.value).map((p: any) => p.name).join(", ")
+    conversation.name || conversation.participants.filter((p: any) => p.id !== myId.value).map((p: any) => nameFor(p.id, p.name)).join(", ")
+const channelLabel = (channel: { name?: string | null; other_user_id?: number | null }) => (channel.other_user_id ? nameFor(channel.other_user_id, channel.name) : channel.name ?? "")
 const conversationAvatar = (conversation: any) =>
     conversation.participants.find((p: any) => p.id !== myId.value)?.avatar ?? null
 
 const isTaskThread = (conversation: { context_type?: string | null }) => conversation.context_type === "StaffTask"
 
 const isRecordChat = (conversation: { context_type?: string | null }) => !!conversation.context_type && !isTaskThread(conversation)
-const messagingConversations = computed(() => store.conversations.filter((c) => !isTaskThread(c) && !isRecordChat(c)))
+const messagingConversations = computed(() => store.conversations.filter((c) => !isTaskThread(c) && !isRecordChat(c) && !c.is_alerts_feed))
+const alertsFeed = computed(() => store.conversations.find((c) => c.is_alerts_feed && !c.my_left_at) ?? null)
 const OPS_ICONS: Record<string, string> = { Order: "fal fa-shopping-cart", DeliveryNote: "fal fa-truck", PickingSession: "fal fa-cube", ChatSession: "fal fa-comment-alt", StaffTask: "fal fa-tasks" }
 const opsConversations = computed(() => store.conversations.filter((conversation) => !!conversation.context_type).sort((a, b) => Number((b.unread_count ?? 0) > 0) - Number((a.unread_count ?? 0) > 0) || (Date.parse(b.last_message_at ?? "") || 0) - (Date.parse(a.last_message_at ?? "") || 0)))
 const shownOpsConversations = computed(() => (isOpsTab.value ? opsConversations.value.filter((conversation) => !filterText.value || matchesFilter(conversationTitle(conversation))) : []))
@@ -553,7 +567,7 @@ const jumpTargets = computed<DeskJumpTarget[]>(() => [
     ...[...activeSlackChannels.value, ...archivedSlackChannels.value].map((channel) => ({
         key: "slack-" + channel.id,
         kind: "channel" as const,
-        label: channel.name ?? "",
+        label: channelLabel(channel),
         unread: unreadOf(channel.id),
         archived: channel.is_archived,
         channelId: channel.id,
@@ -657,12 +671,13 @@ const goToVerbaPage = (name: string, replace = false) => {
 }
 const goToActivity = () => goToVerbaPage("grp.chat.staff.activity")
 const isFeed = computed(() => currentRouteName.value === "grp.chat.staff.feed")
+const HOME_LANDING_ROUTES = ["grp.chat.staff.index", "grp.chat.staff.slack.index"]
 const isCallsPage = computed(() => currentRouteName.value === "grp.chat.staff.calls.index")
 const callStore = useStaffCalls()
 const verbaPages = computed(() => [
-    { key: "home", label: ctrans("Home"), icon: "fal fa-home", route: "grp.chat.staff.feed", isActive: isFeed.value, unread: 0 },
+    { key: "home", label: ctrans("Home"), icon: "fal fa-home", route: "grp.chat.staff.feed", isActive: isFeed.value || (HOME_LANDING_ROUTES.includes(currentRouteName.value ?? "") && isNothingSelected.value), unread: 0 },
     { key: "activity", label: ctrans("Activity"), icon: "fal fa-bell", route: "grp.chat.staff.activity", isActive: currentRouteName.value === "grp.chat.staff.activity", unread: verbaActivityUnread() },
-    ...(props.calls_enabled || callStore.enabled ? [{ key: "calls", label: ctrans("Calls"), icon: "fal fa-phone", route: "grp.chat.staff.calls.index", isActive: isCallsPage.value, unread: verbaCallSummariesUnread() }] : []),
+    ...(props.calls_enabled || callStore.enabled ? [{ key: "calls", label: ctrans("Calls"), icon: "fal fa-phone", route: "grp.chat.staff.calls.index", isActive: isCallsPage.value, unread: verbaCallsBadge() }] : []),
 ])
 const openCall = async (row: CallRow) => {
     const ulid = row.conversation_ulid
@@ -716,9 +731,10 @@ const hasStarred = computed(() =>
 )
 
 const isPrivateFolded = computed(() => isGroups.value && isCollapsed("private"))
+const isDirectsFolded = computed(() => isDirectsTab.value && isCollapsed("directs"))
 const shownActiveChannels = computed(() => activeSlackChannels.value.filter(isInSidebarList).filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isCollapsed("general") || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)))
 const shownArchivedChannels = computed(() => listedArchivedChannels.value.filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : showArchived.value)))
-const shownConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid) && (filterText.value ? matchesFilter(conversationTitle(conversation)) : !isPrivateFolded.value || selectedUlid.value === conversation.ulid || conversation.unread_count > 0)))
+const shownConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid) && (filterText.value ? matchesFilter(conversationTitle(conversation)) : !(isPrivateFolded.value || isDirectsFolded.value) || selectedUlid.value === conversation.ulid || conversation.unread_count > 0)))
 const shownPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isPrivateFolded.value || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)) : []))
 const hasNoFilterMatch = computed(() => !!filterText.value && !hasStarred.value && !(isDesks.value && (shownActiveChannels.value.length || shownArchivedChannels.value.length)) && !shownConversations.value.length && !shownPrivateChannels.value.length && !shownDirectChannels.value.length && !shownOpsConversations.value.length)
 
@@ -727,7 +743,7 @@ const compactChannels = computed(() => isDesks.value
     : [])
 const compactStarredChannels = computed(() => [...(isDesks.value ? starredChannels.value : []), ...starredPrivateChannels.value])
 const isDirectsTab = computed(() => !isChannelsTab.value && !isOpsTab.value)
-const shownDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value.filter((channel) => !filterText.value || matchesFilter(channel.name)) : []))
+const shownDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value.filter((channel) => (filterText.value ? matchesFilter(channel.name) : !isDirectsFolded.value || isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) || directChannelUnread(channel) > 0)) : []))
 const compactDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value : []))
 const compactPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => !isStarred("slack-" + channel.id)) : []))
 const compactStarredConversations = computed(() => starredConversations.value)
@@ -759,8 +775,30 @@ const markCurrentRead = () => {
     } else if (showSlackChannel.value && props.slack_channel && unreadOf(props.slack_channel.id)) markSlackChannelRead(props.slack_channel.id)
 }
 
+const statusNow = ref(Date.now())
+let statusTicker: ReturnType<typeof setInterval> | undefined
+const isBrowserOnline = useOnline()
+const { idle: isIdle } = useIdle(5 * 60 * 1000)
+const isLiveConnected = ref(true)
+const checkLiveConnection = () => {
+    const state = (window as any).Echo?.connector?.pusher?.connection?.state
+    isLiveConnected.value = !state || ["connected", "connecting", "initialized"].includes(state)
+}
+const myReach = computed<"online" | "idle" | "offline">(() => (!isBrowserOnline.value || !isLiveConnected.value ? "offline" : isIdle.value ? "idle" : "online"))
+const myReachLabel = computed(() => (myReach.value === "offline" ? ctrans("Offline, no connection") : myReach.value === "idle" ? ctrans("Idle") : ctrans("Online")))
+onMounted(() => {
+    isFocusOn()
+    checkLiveConnection()
+    statusTicker = setInterval(() => {
+        statusNow.value = Date.now()
+        checkLiveConnection()
+    }, 10_000)
+})
+onUnmounted(() => clearInterval(statusTicker))
+
 const markEverythingRead = () => {
     messagingConversations.value.filter((conversation) => conversation.unread_count > 0).forEach((conversation) => store.markRead(conversation.ulid))
+    if (alertsFeed.value?.unread_count) store.markRead(alertsFeed.value.ulid)
     knownDirectChannels.value.filter((channel) => unreadOf(channel.id) > 0).forEach((channel) => markSlackChannelRead(channel.id))
     if (hasSlackUnread.value) markAllSlackChannelsRead()
 }
@@ -846,8 +884,22 @@ onUnmounted(() => {
                         </button>
                     </label>
 
-                    <div v-if="!sidebarFilter" class="max-md:hidden">
-                        <DeskSidebarRow v-for="page in verbaPages" :key="page.key" :label="page.label" :icon="page.icon" :unread="page.unread" :is-active="page.isActive" no-star @select="goToVerbaPage(page.route)" />
+                    <div v-if="!sidebarFilter" class="flex flex-col max-md:hidden">
+                        <DeskSidebarRow v-for="page in verbaPages" :key="page.key" :label="page.label" :icon="page.icon" :unread="page.unread" :is-active="page.isActive" no-star show-count @select="goToVerbaPage(page.route)" />
+                        <div v-if="newCallSummary" class="relative mx-2 mt-1.5 rounded-lg border border-[var(--desk-border)] bg-[var(--desk-chip)] p-2.5 pr-8 text-[13px] text-[var(--desk-strong)] shadow-sm" role="status" aria-live="polite">
+                            <span class="absolute -top-1.5 left-6 h-3 w-3 rotate-45 border-l border-t border-[var(--desk-border)] bg-[var(--desk-chip)]" aria-hidden="true" />
+                            <p class="flex items-center gap-x-1.5 font-semibold">
+                                <FontAwesomeIcon icon="fal fa-file-alt" fixed-width aria-hidden="true" />
+                                {{ newCallSummary.failed ? ctrans("No summary for your call") : ctrans("New call summary is ready") }}
+                            </p>
+                            <p class="mt-0.5 truncate text-xs text-[var(--desk-text)]" :title="newCallSummary.title">{{ newCallSummary.title }}</p>
+                            <button type="button" class="mt-2 flex h-7 items-center gap-x-1.5 rounded-md bg-[var(--app-accent)] px-2.5 text-xs font-semibold text-[var(--app-accent-text)] hover:bg-[var(--app-accent-strong)]" @click="router.visit(route('grp.chat.staff.calls.index', { summary: newCallSummary.call_ulid }), { preserveState: true })">
+                                <FontAwesomeIcon icon="fal fa-arrow-right" fixed-width aria-hidden="true" />{{ ctrans("Open summary") }}
+                            </button>
+                            <button type="button" class="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded text-[var(--desk-text)] hover:bg-[var(--desk-hover)]" :aria-label="ctrans('Close')" v-tooltip="ctrans('Close')" @click="dismissNewCallSummary()">
+                                <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
+                            </button>
+                        </div>
                     </div>
 
                     <SegmentedToggle v-if="isChannelsTab" v-model="deskKind" :options="deskKindOptions" soft class="desk-kind-toggle mx-2" :aria-label="ctrans('Show channels')" />
@@ -857,15 +909,15 @@ onUnmounted(() => {
                     <VerbaInstallPrompt v-if="!filterText" />
 
                     <div v-if="((isDesks && hasSlack) || isGroups) && !filterText" class="mb-2 max-md:mb-0">
-                        <button v-if="isDesks && hasSlack" type="button" class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="directoryMode = 'create'">
+                        <button v-if="isDesks && hasSlack && is_verba_admin" type="button" class="mx-2 my-[4px] flex h-[28px] w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="directoryMode = 'create'">
                             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-sm">+</span>
                             <span class="truncate">{{ ctrans("New public V·Desk") }}</span>
                         </button>
-                        <button v-if="isGroups" type="button" class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="isNewVerbrationOpen = true">
+                        <button v-if="isGroups && is_verba_admin" type="button" class="mx-2 my-[4px] flex h-[28px] w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="isNewVerbrationOpen = true">
                             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-sm">+</span>
                             <span class="truncate">{{ ctrans("New private V·Desk") }}</span>
                         </button>
-                        <button v-if="isDesks && hasSlack" type="button" class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="directoryMode = 'browse'">
+                        <button v-if="isDesks && hasSlack" type="button" class="mx-2 my-[4px] flex h-[28px] w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]" @click="directoryMode = 'browse'">
                             <FontAwesomeIcon icon="fal fa-search" class="w-5 shrink-0 text-[13px]" fixed-width aria-hidden="true" />
                             <span class="truncate">{{ ctrans("Browse V·Desks") }}</span>
                         </button>
@@ -886,6 +938,17 @@ onUnmounted(() => {
                         <p>{{ ctrans("Public Slack channels show here once your aiku account is linked to your Slack account by the same email address.") }}</p>
                     </div>
     
+                    <section v-if="!isOpsTab && alertsFeed && !filterText" class="mt-1 mb-3">
+                        <DeskSidebarRow
+                            :label="ctrans('Alerts')"
+                            icon="fal fa-bell"
+                            :unread="alertsFeed.is_muted ? 0 : alertsFeed.unread_count"
+                            :is-active="selectedUlid === alertsFeed.ulid"
+                            :is-muted="alertsFeed.is_muted"
+                            no-star
+                            @select="selectConversation(alertsFeed.ulid)" />
+                    </section>
+
                     <section v-if="teamConversations.length" class="mt-1 mb-3">
                         <div class="flex h-7 items-center pr-2">
                             <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('teams')" @click="toggleSection('teams')">
@@ -916,7 +979,7 @@ onUnmounted(() => {
                             v-if="isDesks"
                             v-for="channel in shownStarredChannels"
                             :key="'starred-slack-' + channel.id"
-                            :label="channel.name ?? ''"
+                            :label="channelLabel(channel)"
                             :workspace="channel.workspace"
                             :href="route('grp.chat.staff.slack.show', channel.id)"
                             :visit="slackVisitFor(channel.id)"
@@ -931,7 +994,7 @@ onUnmounted(() => {
                         <DeskSidebarRow
                             v-for="channel in shownStarredPrivateChannels"
                             :key="'starred-private-' + channel.id"
-                            :label="channel.name ?? ''"
+                            :label="channelLabel(channel)"
                             :workspace="channel.workspace"
                             :href="route('grp.chat.staff.groups.slack.show', channel.id)"
                             :visit="slackVisitFor(channel.id)"
@@ -963,10 +1026,16 @@ onUnmounted(() => {
                                 <span>{{ ctrans("Private") }}</span>
                             </button>
                         </div>
+                        <div v-else-if="isDirectsTab" class="flex h-7 items-center pr-2">
+                            <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('directs')" @click="toggleSection('directs')">
+                                <FontAwesomeIcon icon="fal fa-caret-down" class="text-xs transition-transform" :class="isCollapsed('directs') && '-rotate-90'" fixed-width aria-hidden="true" />
+                                <span>{{ ctrans("Direct messages") }}</span>
+                            </button>
+                        </div>
                         <DeskSidebarRow
                             v-for="channel in shownDirectChannels"
                             :key="'direct-' + channel.id"
-                            :label="channel.name ?? ''"
+                            :label="channelLabel(channel)"
                             :workspace="channel.workspace"
                             :href="channel.other_user_id ? undefined : route('grp.chat.staff.direct.slack.show', channel.id)"
                             :visit="slackVisitFor(channel.id)"
@@ -980,7 +1049,7 @@ onUnmounted(() => {
                         <DeskSidebarRow
                             v-for="channel in shownPrivateChannels"
                             :key="'private-' + channel.id"
-                            :label="channel.name ?? ''"
+                            :label="channelLabel(channel)"
                             :workspace="channel.workspace"
                             :href="route('grp.chat.staff.groups.slack.show', channel.id)"
                             :visit="slackVisitFor(channel.id)"
@@ -1029,7 +1098,7 @@ onUnmounted(() => {
                         <button
                             v-if="!filterText && !isGroups && knownAikuUserId"
                             type="button"
-                            class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]"
+                            class="mx-2 my-[4px] flex h-[28px] w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]"
                             @click="startChatWith({ id: knownAikuUserId })">
                             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-xs">@</span>
                             <span class="truncate">{{ ctrans("Ask Aiku") }}</span>
@@ -1037,7 +1106,7 @@ onUnmounted(() => {
                         <button
                             v-if="!filterText && !isGroups"
                             type="button"
-                            class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]"
+                            class="mx-2 my-[4px] flex h-[28px] w-[calc(100%-1rem)] items-center gap-x-2 rounded-md px-4 text-left hover:bg-[var(--desk-hover)]"
                             @click="isJumpOpen = true">
                             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip)] text-sm">+</span>
                             <span class="truncate">{{ ctrans("Add coworkers") }}</span>
@@ -1054,7 +1123,7 @@ onUnmounted(() => {
                         <DeskSidebarRow
                             v-for="channel in shownActiveChannels"
                             :key="'slack-' + channel.id"
-                            :label="channel.name ?? ''"
+                            :label="channelLabel(channel)"
                             :workspace="channel.workspace"
                             :href="route('grp.chat.staff.slack.show', channel.id)"
                             :visit="slackVisitFor(channel.id)"
@@ -1076,7 +1145,7 @@ onUnmounted(() => {
                             <DeskSidebarRow
                                 v-for="channel in shownArchivedChannels"
                                 :key="'slack-' + channel.id"
-                                :label="channel.name ?? ''"
+                                :label="channelLabel(channel)"
                                 :workspace="channel.workspace"
                                 :href="route('grp.chat.staff.slack.show', channel.id)"
                                 :visit="slackVisitFor(channel.id)"
@@ -1107,6 +1176,20 @@ onUnmounted(() => {
                 <button
                     type="button"
                     class="flex max-md:hidden h-9 shrink-0 items-center gap-x-2 border-t border-[var(--desk-border)] px-4 text-[13px] hover:bg-[var(--desk-hover)]"
+                    :aria-label="ctrans('Your status: :state. Change it', { state: myReachLabel })"
+                    @click="isStatusDialogOpen = true">
+                    <span class="flex w-[1.25em] shrink-0 justify-center" aria-hidden="true">
+                        <span class="h-2.5 w-2.5 rounded-full" :class="myReach === 'online' ? 'bg-green-500' : myReach === 'idle' ? 'bg-amber-400' : 'bg-gray-400'" />
+                    </span>
+                    <span class="min-w-0 flex-1 truncate text-left">
+                        {{ myReachLabel }}<template v-if="myStatus?.emoji || myStatus?.text"><span class="opacity-60"> · </span>{{ [myStatus?.emoji, myStatus?.text].filter(Boolean).join(" ") }}</template>
+                    </span>
+                    <FontAwesomeIcon v-if="isQuietAt(statusNow)" icon="fal fa-moon" class="shrink-0 opacity-70" fixed-width v-tooltip="ctrans('Do not disturb is on')" :aria-label="ctrans('Do not disturb is on')" />
+                    <FontAwesomeIcon icon="fal fa-chevron-right" class="shrink-0 text-xs opacity-70" fixed-width aria-hidden="true" />
+                </button>
+                <button
+                    type="button"
+                    class="flex max-md:hidden h-9 shrink-0 items-center gap-x-2 border-t border-[var(--desk-border)] px-4 text-[13px] hover:bg-[var(--desk-hover)]"
                     @click="isShortcutsOpen = true">
                     <FontAwesomeIcon icon="fal fa-keyboard" fixed-width aria-hidden="true" />
                     <span class="flex-1 truncate text-left">{{ ctrans("Keyboard shortcuts") }}</span>
@@ -1133,7 +1216,7 @@ onUnmounted(() => {
                             v-for="channel in compactStarredChannels"
                             :key="'compact-starred-slack-' + channel.id"
                             compact
-                            :label="channel.name ?? ''"
+                            :label="channelLabel(channel)"
                             :href="channelShowRoute(channel.id)"
                             :visit="slackVisitFor(channel.id)"
                             :icon="isPrivateChannel(channel.id) ? 'fal fa-lock' : 'fal fa-hashtag'"
@@ -1169,7 +1252,7 @@ onUnmounted(() => {
                         v-for="channel in compactChannels"
                         :key="'compact-slack-' + channel.id"
                         compact
-                        :label="channel.name ?? ''"
+                        :label="channelLabel(channel)"
                         :href="route('grp.chat.staff.slack.show', channel.id)"
                         :visit="slackVisitFor(channel.id)"
                         icon="fal fa-hashtag"
@@ -1181,7 +1264,7 @@ onUnmounted(() => {
                         v-for="channel in compactDirectChannels"
                         :key="'compact-direct-' + channel.id"
                         compact
-                        :label="channel.name ?? ''"
+                        :label="channelLabel(channel)"
                         :href="channel.other_user_id ? undefined : route('grp.chat.staff.direct.slack.show', channel.id)"
                         :visit="slackVisitFor(channel.id)"
                         @select="openDirect(channel)"
@@ -1193,7 +1276,7 @@ onUnmounted(() => {
                         v-for="channel in compactPrivateChannels"
                         :key="'compact-private-' + channel.id"
                         compact
-                        :label="channel.name ?? ''"
+                        :label="channelLabel(channel)"
                         :href="route('grp.chat.staff.groups.slack.show', channel.id)"
                         :visit="slackVisitFor(channel.id)"
                         icon="fal fa-lock"
@@ -1245,7 +1328,7 @@ onUnmounted(() => {
                 <div v-if="isSelectedChatLoading" class="flex w-full items-center justify-center text-gray-400"><LoadingIcon /></div>
                 <VerbaJoinCard v-else :join="slackJoin" />
             </template>
-            <VerbaHome v-else-if="isFeed" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" />
+            <VerbaHome v-else-if="isFeed" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack && !!is_verba_admin" :can-create-desks="!!is_verba_admin" @new-public-desk="directoryMode = 'create'" />
             <div v-else-if="isActivity && isNothingSelected && !isPhoneSearchOpen" class="verba-pane flex w-full">
                 <VerbaActivityList />
             </div>
@@ -1306,9 +1389,9 @@ onUnmounted(() => {
                     :live-channel="shownSlack.channel.live_channel ?? knownSlackLiveChannel"
                     @read="onSlackChannelRead(shownSlack.channel.id, $event)"
                     @back="isActivity ? goToActivity() : goToVerbaPage(shownSlack.channel.is_direct ? 'grp.chat.staff.index' : 'grp.chat.staff.slack.index')" />
-                <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" @private-opt-in="isPrivateConsentOpen = true" />
+                <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack && !!is_verba_admin" :can-create-desks="!!is_verba_admin" @new-public-desk="directoryMode = 'create'" @private-opt-in="isPrivateConsentOpen = true" />
             </SlackMessageSearch>
-            <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" @private-opt-in="isPrivateConsentOpen = true" />
+            <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack && !!is_verba_admin" :can-create-desks="!!is_verba_admin" @new-public-desk="directoryMode = 'create'" @private-opt-in="isPrivateConsentOpen = true" />
             <StaffTeamRoom v-if="!mustJoin && !isFeed && selectedConversation?.team" :conversation="selectedConversation" />
             <StaffDeskRoom v-else-if="!mustJoin && !isFeed && selectedConversation && isVerbration(selectedConversation)" :conversation="selectedConversation" />
         </div>
@@ -1322,8 +1405,8 @@ onUnmounted(() => {
             :start-route="slack_private_opt_in.start_route"
             :workspace="slack_private_opt_in.workspace"
             :unavailable-reason="slack_private_opt_in.unavailable_reason" />
-        <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" :slack="hasSlack" @created="(url) => router.visit(url)" @conversation="openNewConversation" />
-        <SlackChannelDirectoryDialog :visible="directoryMode !== null" :start-creating="directoryMode === 'create'" @update:visible="(open) => !open && (directoryMode = null)" @created="(url) => router.visit(url)" @joined="router.reload({ only: ['slack_channel'] })" />
+        <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" :slack="hasSlack" :can-open="!!is_verba_admin" @created="(url) => router.visit(url)" @conversation="openNewConversation" />
+        <SlackChannelDirectoryDialog :can-create="!!is_verba_admin" :visible="directoryMode !== null" :start-creating="directoryMode === 'create'" @update:visible="(open) => !open && (directoryMode = null)" @created="(url) => router.visit(url)" @joined="router.reload({ only: ['slack_channel'] })" />
         <StaffProfileCard />
 
         <Dialog v-model:visible="isShortcutsOpen" modal dismissable-mask :header="ctrans('Keyboard shortcuts')" :style="{ width: '28rem' }" :breakpoints="{ '640px': '92vw' }">

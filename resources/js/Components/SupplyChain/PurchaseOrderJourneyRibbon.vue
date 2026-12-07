@@ -35,6 +35,7 @@ export interface JourneyRibbon {
     id: number
     slug: string | null
     reference: string
+    description?: string | null
     supplier_code: string | null
     supplier_name: string | null
     mark_route: routeType | null
@@ -341,7 +342,7 @@ function isMarkable(segment: JourneySegment): boolean {
                                 <span class="whitespace-nowrap text-sm font-semibold text-gray-700" :title="ribbon.amount !== null ? amount(ribbon.amount, ribbon.currency_code, 2) : ''">
                                     {{ ribbon.amount_grp !== null ? amount(ribbon.amount_grp, groupCurrency) : amount(ribbon.amount, ribbon.currency_code) }}
                                 </span>
-                                <span class="whitespace-nowrap rounded border border-gray-200 px-1.5 text-gray-600" :title="ctrans('Calendar days since the order was submitted (Day Zero). Stays at Z+0 until it is submitted')">
+                                <span class="whitespace-nowrap rounded border border-gray-200 px-1.5 text-gray-600">
                                     {{ ctrans("Age") }} {{ zDay(new Date().toISOString()) }}
                                 </span>
                             </span>
@@ -355,12 +356,12 @@ function isMarkable(segment: JourneySegment): boolean {
                             <span :title="ribbon.organisation_code">{{ ctrans("for :organisation", { organisation: ribbon.organisation_name }) }}</span>
                         </div>
                         <div v-if="ribbon.agent_name" class="flex items-center gap-1">
-                            <FontAwesomeIcon v-tooltip="ctrans('Agent')" icon="fal fa-people-arrows" class="shrink-0 text-gray-400" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-people-arrows" class="shrink-0 text-gray-400" fixed-width aria-hidden="true" />
                             <Link v-if="ribbon.agent_slug" :href="route('grp.supply-chain.agents.show', { agent: ribbon.agent_slug })" class="text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline">{{ ribbon.agent_name }}</Link>
                             <span v-else>{{ ribbon.agent_name }}</span>
                         </div>
                         <div class="flex items-center gap-1">
-                            <FontAwesomeIcon v-tooltip="ctrans('Purchase order')" icon="fal fa-clipboard-list" class="shrink-0 text-gray-400" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-clipboard-list" class="shrink-0 text-gray-400" fixed-width aria-hidden="true" />
                             <Link v-if="ribbon.route" :href="route(ribbon.route.name, ribbon.route.parameters)" class="min-w-0 truncate whitespace-nowrap text-gray-600 hover:underline" :title="ribbon.reference">
                                 {{ ribbon.reference }}
                             </Link>
@@ -373,6 +374,7 @@ function isMarkable(segment: JourneySegment): boolean {
                                 fixed-width
                                 aria-hidden="true" />
                         </div>
+                        <div v-if="ribbon.description" class="pl-5"><span class="block w-fit max-w-full truncate rounded bg-violet-50 px-1.5 text-violet-800">{{ ribbon.description }}</span></div>
                         <component
                             :is="ribbon.route ? Link : 'span'"
                             v-if="ribbon.pending_price_changes"

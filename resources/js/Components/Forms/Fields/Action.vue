@@ -6,6 +6,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPencil, faTrashAlt, faFileInvoice, faPlus, faEnvelope } from "@fal"
 import { ref } from "vue"
 import { ctrans } from "@/Composables/useTrans"
+import { actionTrack } from "@/Composables/useUiUsage"
 import { faGoogle } from "@fortawesome/free-brands-svg-icons"
 
 library.add( faPencil, faTrashAlt, faFileInvoice, faPlus, faEnvelope, faGoogle )
@@ -75,6 +76,7 @@ const handleClick = (action: Action|any) => {
                 :target="button.target"
             >
                 <Button
+                    v-bind="actionTrack(button.route?.name ? button : action)"
                     :style="button.style"
                     :label="button.label"
                     :size="button.size"
@@ -97,6 +99,7 @@ const handleClick = (action: Action|any) => {
             @click="handleLinkClick($event, action)"
         >
             <Button
+                v-bind="actionTrack(action)"
                 :style="action.style"
                 :type="action.type"
                 :label="action.label"
@@ -118,7 +121,7 @@ const handleClick = (action: Action|any) => {
     </span>
 
     <Button v-else
-        v-bind="action"
+        v-bind="{ ...action, ...actionTrack(action) }"
         :key="`ActionButton${action?.key}${action.style}`"
         :loading="isLoading"
     />

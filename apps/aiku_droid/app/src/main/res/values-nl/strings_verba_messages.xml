@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Herinner me</string>
+    <string name="verba_remind_in_hour">Over 1 uur</string>
+    <string name="verba_remind_tomorrow">Morgen om 9:00</string>
+    <string name="verba_remind_pick">Kies een datum en tijd</string>
+    <string name="verba_remind_set">Herinnering ingesteld voor %1$s</string>
+    <string name="verba_remind_failed">De herinnering is niet ingesteld</string>
+    <string name="verba_ticket_action">Omzetten in ticket</string>
+    <string name="verba_ticket_title">Nieuw ticket van dit bericht</string>
+    <string name="verba_ticket_subject">Onderwerp</string>
+    <string name="verba_ticket_description">Beschrijving</string>
+    <string name="verba_ticket_private_note">Dit bericht is privé. De tekst wordt naar het ticket gekopieerd.</string>
+    <string name="verba_ticket_create">Ticket aanmaken</string>
+    <string name="verba_ticket_created">Ticket aangemaakt</string>
+    <string name="verba_ticket_failed">Het ticket is niet aangemaakt</string>
+    <string name="verba_ticket_loading">Ticket wordt voorbereid…</string>
+    <string name="verba_voice_play">Spraakbericht afspelen</string>
+    <string name="verba_voice_pause">Spraakbericht pauzeren</string>
+    <string name="verba_voice_failed">Het spraakbericht kon niet worden afgespeeld</string>
+    <string name="verba_voice_record">Spraaknotitie opnemen</string>
+    <string name="verba_voice_send">Spraaknotitie versturen</string>
+    <string name="verba_voice_cancel">Opname annuleren</string>
+    <string name="verba_voice_recording">Opname %1$s</string>
+    <string name="verba_voice_no_permission">Sta de microfoon toe om spraaknotities op te nemen</string>
+    <string name="verba_voice_record_failed">De spraaknotitie kon niet worden opgenomen</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Stuur een GIF</string>
+    <string name="verba_gif_search">GIF\'s zoeken</string>
+    <string name="verba_gif_empty">Geen GIF\'s gevonden</string>
+    <string name="verba_gif_failed">GIF\'s konden niet worden geladen</string>
+    <string name="verba_reaction_more">Meer reacties</string>
+    <string name="verba_reactions_smileys">Smileys</string>
+    <string name="verba_reactions_gestures">Gebaren</string>
+    <string name="verba_reactions_work">Werk</string>
+    <string name="verba_reactions_hearts">Hartjes</string>
+    <string name="verba_video">Video</string>
+    <string name="verba_play_video">Video afspelen</string>
+    <string name="verba_attachment_too_big">%1$s is te groot om te versturen. De limiet is %2$d MB.</string>
+    <string name="verba_attachment_sending">Versturen… grote bestanden kunnen een minuut duren</string>
+    <string name="verba_video_failed">Deze video kon niet worden afgespeeld</string>
+    <string name="verba_video_open_elsewhere">Openen in een andere app</string>
+    <string name="verba_video_close">Video sluiten</string>
+    <string name="verba_video_pause">Video pauzeren</string>
+</resources>

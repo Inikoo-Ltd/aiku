@@ -98,7 +98,7 @@ class ShowOrgSupplier extends OrgAction
                 ],
                 'title'       => '(' . $orgSupplier->supplier->code . ') ' . __('Supplier'),
                 'pageHead'    => [
-                    'title'         => $orgSupplier->supplier->name,
+                    'title'         => $orgSupplier->supplier->full_name,
                     'icon'          => [
                         'icon'  => 'fal fa-person-dolly',
                         'title' => __('Supplier')
@@ -313,7 +313,7 @@ class ShowOrgSupplier extends OrgAction
         }
 
         return [
-            'label' => $orgSupplier->supplier->name,
+            'label' => $orgSupplier->supplier->full_name,
             'route' => [
                 'name'       => $request->route()->getName(),
                 'parameters' => array_merge(
@@ -426,7 +426,7 @@ class ShowOrgSupplier extends OrgAction
 
         return [
             'is_archived'   => !$supplier->status,
-            'supplier_name' => $supplier->name,
+            'supplier_name' => $supplier->full_name,
             'archived_at'   => $supplier->archived_at,
             'open_purchase_orders' => $supplier->status ? DeactivateSupplier::make()->openPurchaseOrders($supplier) : [],
             'can_archive'   => !ReactivateSupplier::wasMerged($supplier),

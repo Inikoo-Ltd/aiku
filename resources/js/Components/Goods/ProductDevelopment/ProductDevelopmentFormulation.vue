@@ -115,7 +115,8 @@ interface Sample {
     photos: ProductDevelopmentPhoto[]
     can_edit: boolean
     can_review: boolean
-    routes: Record<"update" | "submit" | "review" | "comments" | "photos", routeType>
+    can_cancel: boolean
+    routes: Record<"update" | "submit" | "review" | "cancel" | "comments" | "photos", routeType>
 }
 
 interface Component {
@@ -208,6 +209,7 @@ const isExpanded = (formulation: Formulation) => expanded.value[formulation.id] 
 const toggleStage = (formulation: Formulation) => expanded.value[formulation.id] = !isExpanded(formulation)
 
 const samplesOf = (sku: Sku, formulation: Formulation) => sku.samples.filter((sample) => sample.formulation_id === formulation.id || (sku.formulations.length < 2 && sample.formulation_id === null))
+const recordedRun = (sku: Sku, formulation: Formulation) => samplesOf(sku, formulation).find((sample) => sample.recipe?.ingredients?.length) ?? null
 const openSample = (sku: Sku) => sku.samples.find((sample) => ["in_progress", "ready_for_review"].includes(sample.status.value)) ?? null
 const stageOf = (sku: Sku, sample: Sample) => sku.formulations.find((formulation) => formulation.id === sample.formulation_id) ?? null
 const canRaiseIn = (sku: Sku, formulation: Formulation) => formulation.is_current && !openSample(sku) && !!sku.artefact
@@ -361,6 +363,25 @@ function review(sample: Sample, operation: "approve" | "request_changes") {
         onFinish: () => working.value = null,
         onSuccess: () => { reviewComments.value[sample.id] = ""; delete actionErrors.value[sample.id] },
         onError: (errors) => actionErrors.value[sample.id] = firstError(errors),
+    })
+}
+
+/* Cancel */
+
+const cancelling = ref<Sample | null>(null)
+
+function cancelRun() {
+    const sample = cancelling.value
+    if (!sample) {
+        return
+    }
+    router.delete(route(sample.routes.cancel.name, sample.routes.cancel.parameters), {
+        preserveScroll: true,
+        only,
+        onStart: () => working.value = `cancel-${sample.id}`,
+        onFinish: () => working.value = null,
+        onSuccess: () => cancelling.value = null,
+        onError: (errors) => { actionErrors.value[sample.id] = firstError(errors); cancelling.value = null },
     })
 }
 
@@ -657,6 +678,10 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                                 <RecipeIngredients :ingredients="formulation.approved_recipe.ingredients" />
                                             </div>
                                             <RecipeIngredients v-else-if="formulation.recipe?.ingredients?.length" :ingredients="formulation.recipe.ingredients" />
+                                            <div v-else-if="recordedRun(selected, formulation)">
+                                                <p class="mb-1 text-xs text-gray-600">{{ ctrans("Recorded in trial run :number", { number: recordedRun(selected, formulation)?.number ?? "" }) }}</p>
+                                                <RecipeIngredients :ingredients="recordedRun(selected, formulation)!.recipe!.ingredients" />
+                                            </div>
                                             <div v-else class="flex flex-col items-center gap-1.5 rounded-md border border-dashed border-gray-300 px-3 py-5 text-center">
                                                 <span class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-gray-500"><FontAwesomeIcon icon="fal fa-flask" fixed-width aria-hidden="true" /></span>
                                                 <span class="text-sm font-medium text-gray-800">{{ ctrans("No ingredients added yet") }}</span>
@@ -800,6 +825,11 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                                         </Button>
                                                     </div>
                                                 </div>
+                                                <div v-if="sample.can_cancel" class="flex justify-end">
+                                                    <Button type="tertiary" size="xs" :label="ctrans('Cancel trial run')" @click="cancelling = sample">
+                                                        <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                                                    </Button>
+                                                </div>
                                                 <p v-if="actionErrors[sample.id]" class="text-xs text-red-600">{{ actionErrors[sample.id] }}</p>
 
                                                 <div class="flex flex-wrap gap-3 border-t border-gray-100 pt-2">
@@ -918,6 +948,16 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                     <Button type="primary" full :label="ctrans('Save')" :loading="saving" @click="saveEdit">
                         <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
                     </Button>
+                </div>
+            </template>
+        </Dialog>
+
+        <Dialog :visible="!!cancelling" modal :header="cancelling ? ctrans('Cancel trial run :number?', { number: cancelling.number }) : ''" :style="{ width: '26rem' }" :breakpoints="{ '640px': '94vw' }" @update:visible="(visible) => !visible && (cancelling = null)">
+            <p class="text-sm text-gray-700">{{ ctrans("Its job order is cancelled and the trial run is removed from Product Development and from the artisan's Trial runs, as if it had never been asked for. This cannot be undone.") }}</p>
+            <template #footer>
+                <div class="flex w-full gap-2">
+                    <Button type="tertiary" :label="ctrans('Keep it')" class="shrink-0" @click="cancelling = null" />
+                    <Button type="delete" full :label="ctrans('Cancel trial run')" :loading="!!cancelling && working === `cancel-${cancelling.id}`" @click="cancelRun" />
                 </div>
             </template>
         </Dialog>

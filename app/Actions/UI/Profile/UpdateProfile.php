@@ -41,6 +41,8 @@ class UpdateProfile extends OrgAction
 
     private const array ALERT_SOUND_KINDS = ['chat', 'whatsapp', 'email', 'colleague', 'waiting', 'ticket', 'ticket_new', 'ticket_answered', 'ticket_qa'];
 
+    public const array ALERT_SOUNDS = ['chime', 'bells', 'dingdong', 'pop', 'marimba', 'submarine', 'voice', 'bird', 'boing', 'fart', 'triumph', 'gong', 'sparkle', 'knock', 'genie', 'tap', 'silent'];
+
     /**
      * Each event that alerts, and the ways it can: an event left out, or a way left out, alerts
      * as it always did, so switching nothing on here takes nothing away.
@@ -65,8 +67,14 @@ class UpdateProfile extends OrgAction
         if (Arr::exists($modelData, 'verba_more_room')) {
             $modelData['settings']['verba_more_room'] = (bool) Arr::pull($modelData, 'verba_more_room');
         }
+        if (Arr::exists($modelData, 'update_popup')) {
+            $modelData['settings']['update_popup'] = (bool) Arr::pull($modelData, 'update_popup');
+        }
         if (Arr::exists($modelData, 'verba_send_on_drop')) {
             $modelData['settings']['verba_send_on_drop'] = (bool) Arr::pull($modelData, 'verba_send_on_drop');
+        }
+        if (Arr::exists($modelData, 'verba_polish_button')) {
+            $modelData['settings']['verba_polish_button'] = Arr::pull($modelData, 'verba_polish_button');
         }
         if (Arr::exists($modelData, 'hide_logo')) {
             $hideLogo                           = Arr::pull($modelData, 'hide_logo');
@@ -159,6 +167,10 @@ class UpdateProfile extends OrgAction
 
         if (Arr::exists($modelData, 'projects_view')) {
             $modelData['settings']['projects_view'] = (string) Arr::pull($modelData, 'projects_view');
+        }
+
+        if (Arr::exists($modelData, 'po_stages_view')) {
+            $modelData['settings']['po_stages_view'] = (string) Arr::pull($modelData, 'po_stages_view');
         }
 
         if (Arr::exists($modelData, 'sales_quarters')) {
@@ -395,12 +407,15 @@ class UpdateProfile extends OrgAction
             'hide_logo'         => ['sometimes', 'boolean'],
             'verba_more_room'   => ['sometimes', 'boolean'],
             'verba_send_on_drop' => ['sometimes', 'boolean'],
+            'update_popup' => ['sometimes', 'boolean'],
+            'verba_polish_button' => ['sometimes', Rule::in(['polish_and_send', 'polish'])],
             'chat_auto_translate' => ['sometimes', 'boolean'],
             'chat_wallpaper'         => ['sometimes', 'array'],
             'chat_wallpaper.pattern' => ['sometimes', 'string', Rule::in([StaffChatWallpaper::NONE, ...array_filter(array_keys(StaffChatWallpaper::PATTERNS), fn (string $pattern) => StaffChatWallpaper::isOffered($pattern))])],
             'chat_wallpaper.colour'  => ['sometimes', 'string', Rule::in([StaffChatWallpaper::NONE, ...array_keys(StaffChatWallpaper::COLOURS)])],
             'chat_wallpaper.style'   => ['sometimes', 'string', Rule::in(StaffChatWallpaper::STYLES)],
             'chat_wallpaper.own_side' => ['sometimes', 'string', Rule::in(StaffChatWallpaper::OWN_SIDES)],
+            'chat_wallpaper.bubble_colour' => ['sometimes', 'string', 'regex:'.StaffChatWallpaper::BUBBLE_COLOUR_PATTERN],
             'chat_languages'    => ['sometimes', 'nullable', 'array', 'max:20'],
             'chat_languages.*'  => ['string', 'exists:languages,code'],
             'focus_minutes'     => ['sometimes', 'integer', Rule::in([-1, 0, 30, 60, 240, 480])],
@@ -435,7 +450,7 @@ class UpdateProfile extends OrgAction
             'order_alerts.types.*.muted'  => ['sometimes', 'boolean'],
             'order_alerts.popup.show'     => ['sometimes', 'boolean'],
             'order_alerts_popup'          => ['sometimes', 'boolean'],
-            'alert_sounds.*'    => [Rule::in(['chime', 'bells', 'dingdong', 'pop', 'marimba', 'submarine', 'voice', 'bird', 'boing', 'fart', 'triumph', 'gong', 'sparkle', 'knock', 'genie', 'tap', 'silent'])],
+            'alert_sounds.*'    => [Rule::in(self::ALERT_SOUNDS)],
             'notifications'     => ['sometimes', 'array'],
             'notifications.*'   => ['array'],
             'notifications.*.*' => [Rule::in(UserNotificationEnum::CHANNELS)],
@@ -459,6 +474,7 @@ class UpdateProfile extends OrgAction
             'tickets_list_mine'                   => ['sometimes', 'nullable', 'string', 'max:100'],
             'sales_quarters'                      => ['sometimes', 'integer', 'between:4,8'],
             'projects_view'                       => ['sometimes', 'string', Rule::in(['table', 'cards'])],
+            'po_stages_view'                      => ['sometimes', 'string', Rule::in(['compact', 'full'])],
             'desk_starred'                        => ['sometimes', 'nullable', 'array', 'max:200'],
             'desk_starred.*'                      => ['string', 'regex:/^(slack-\d+|dm-[0-9A-Za-z]{26})$/'],
             'rail_hidden_badges'                  => ['sometimes', 'nullable', 'array'],
@@ -537,6 +553,7 @@ class UpdateProfile extends OrgAction
             'colour'           => $submitted['colour'] ?? $stored['colour'],
             'style'            => $submitted['style'] ?? $stored['style'],
             'own_side'         => $submitted['own_side'] ?? $stored['own_side'],
+            'bubble_colour'    => strtolower($submitted['bubble_colour'] ?? $stored['bubble_colour']),
             'previous_pattern' => $previousPattern,
             'seen'             => $stored['seen'],
         ];

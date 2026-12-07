@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">Hem</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">Aktivitet</string>
+    <string name="verba_section_calls">Samtal</string>
+    <string name="verba_search">Sök i Verba</string>
+    <string name="verba_new_verb">Ny Verb</string>
+    <string name="verba_settings">Verba-inställningar</string>
+    <string name="verba_failed">Verba kunde inte läsas in</string>
+    <string name="verba_star">Stjärnmärk</string>
+    <string name="verba_unstar">Ta bort stjärna</string>
+    <string name="verba_starred_toast">Stjärnmärkt</string>
+    <string name="verba_unstarred_toast">Stjärnan borttagen</string>
+    <string name="verba_undo">Ångra</string>
+    <string name="verba_you_prefix">Du: %1$s</string>
+    <string name="verba_voice_message">Röstmeddelande</string>
+    <string name="verba_photo">Foto</string>
+    <string name="verba_attachment">Bilaga</string>
+    <string name="verba_yesterday">I går</string>
+    <string name="verba_today">I dag</string>
+
+    <string name="verba_ops_filter_all">Alla</string>
+    <string name="verba_ops_filter_unread">Olästa</string>
+    <string name="verba_ops_filter_delivery_notes">Följesedlar</string>
+    <string name="verba_ops_filter_picking">Plockning</string>
+    <string name="verba_ops_filter_orders">Ordrar</string>
+    <string name="verba_ops_filter_tasks">Uppgifter</string>
+    <string name="verba_ops_filter_tickets">Ärenden</string>
+    <string name="verba_ops_empty_title">Inga arbetschattar</string>
+    <string name="verba_ops_empty_body">Chattar om följesedlar, plocksessioner, ordrar, uppgifter och ärenden visas här.</string>
+    <string name="verba_context_delivery_note">Följesedel</string>
+    <string name="verba_context_picking_session">Plocksession</string>
+    <string name="verba_context_order">Order</string>
+    <string name="verba_context_task">Uppgift</string>
+    <string name="verba_context_ticket">Ärende</string>
+    <string name="verba_context_customer_chat">Kundchatt</string>
+    <string name="verba_context_record">Post</string>
+
+    <string name="verba_find_coworker">Hitta en kollega</string>
+    <string name="verba_online_now">Online nu · %1$d</string>
+    <string name="verba_teams">Team</string>
+    <string name="verba_direct_messages">Direktmeddelanden</string>
+    <string name="verba_verbs_empty_title">Inga direktmeddelanden än</string>
+    <string name="verba_verbs_empty_body">Starta en Ny Verb för att skriva till en kollega.</string>
+
+    <string name="verba_desks_filter_all">Alla</string>
+    <string name="verba_desks_filter_public">Offentliga</string>
+    <string name="verba_desks_filter_private">Privata</string>
+    <string name="verba_desks_search">Sök i alla kanaler</string>
+    <string name="verba_desks_private_tag">Privat</string>
+    <string name="verba_desks_slack_tag">Från Slack</string>
+    <string name="verba_desks_empty_title">Inga V·Desks</string>
+    <string name="verba_desks_empty_body">Slack-kanaler visas när du kopplar Slack.</string>
+
+    <string name="verba_new_verb_title">Ny Verb</string>
+    <string name="verba_new_verb_search">Sök personer</string>
+    <string name="verba_new_verb_failed">Chatten kunde inte startas</string>
+
+    <string name="verba_chat_failed">Den här chatten kunde inte läsas in</string>
+    <string name="verba_chat_placeholder">Meddelande till %1$s</string>
+    <string name="verba_chat_send">Skicka</string>
+    <string name="verba_chat_send_failed">Meddelandet skickades inte</string>
+    <string name="verba_chat_closed">Du kan inte skriva i den här chatten</string>
+    <string name="verba_chat_typing">%1$s skriver…</string>
+    <string name="verba_chat_online">Online</string>
+    <string name="verba_chat_members">%1$d medlemmar</string>
+    <string name="verba_chat_open_record">Öppna</string>
+    <string name="verba_chat_replying_to">Svarar %1$s</string>
+    <string name="verba_chat_cancel_reply">Avbryt svar</string>
+    <string name="verba_chat_forwarded">Vidarebefordrat</string>
+    <string name="verba_chat_important">Viktigt</string>
+    <string name="verba_chat_translated">Översatt · Visa original</string>
+    <string name="verba_chat_show_translation">Visa översättning</string>
+    <string name="verba_chat_sent">Skickat</string>
+    <string name="verba_chat_delivered">Levererat</string>
+    <string name="verba_chat_read">Läst</string>
+    <string name="verba_chat_menu">Chattmeny</string>
+    <string name="verba_chat_voice_call">Röstsamtal</string>
+    <string name="verba_chat_video_call">Videosamtal</string>
+    <string name="verba_chat_add">Lägg till foton eller filer</string>
+    <string name="verba_chat_empty">Inga meddelanden än. Säg hej.</string>
+    <string name="verba_chat_replies">%1$d svar</string>
+    <string name="verba_slack_deleted">Det här meddelandet har raderats</string>
+
+    <string name="verba_message_actions">Meddelandeåtgärder</string>
+    <string name="verba_action_reply">Svara</string>
+    <string name="verba_action_forward">Vidarebefordra</string>
+    <string name="verba_action_translate">Översätt</string>
+    <string name="verba_action_copy">Kopiera text</string>
+    <string name="verba_copied">Kopierat</string>
+    <string name="verba_remove_attachment">Ta bort bilaga</string>
+    <string name="verba_forward_title">Vidarebefordra till</string>
+    <string name="verba_forward_search">Sök chattar</string>
+    <string name="verba_forwarded_toast">Vidarebefordrat</string>
+    <string name="verba_forward_failed">Meddelandet vidarebefordrades inte</string>
+    <string name="verba_search_in_chat">Sök i chatten</string>
+    <string name="verba_search_close">Stäng sökning</string>
+    <string name="verba_search_position">%1$d av %2$d</string>
+    <string name="verba_search_older">Äldre träff</string>
+    <string name="verba_search_newer">Nyare träff</string>
+
+    <string name="verba_join_title">Gå med i Verba</string>
+    <string name="verba_join_body">Koppla ditt Slack till Verba för att skriva i direktmeddelanden och arbetschattar.</string>
+    <string name="verba_join_deadline">Från %1$s måste du gå med i Verba för att skriva i V·Ops-chattar.</string>
+    <string name="verba_join_open">Gå med på webben</string>
+
+    <string name="verba_coming_title">Kommer snart i appen</string>
+    <string name="verba_coming_body">Använd Verba på webben för det här så länge.</string>
+</resources>

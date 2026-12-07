@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Events\BroadcastSlackChannelRead;
 use App\Models\Chat\SlackChannel;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Facades\DB;
@@ -80,6 +81,7 @@ class MarkSlackChannelRead
     public function asController(SlackChannel $slackChannel, ActionRequest $request): array
     {
         $this->handle($request->user(), $slackChannel, $request->validated('ts'));
+        BroadcastSlackChannelRead::dispatch($request->user()->id, [$slackChannel->id], $request->validated('ts'));
 
         return ['ok' => true];
     }
@@ -87,6 +89,7 @@ class MarkSlackChannelRead
     public function inAllChannels(ActionRequest $request): array
     {
         $this->upToNow($request->user(), SlackChannel::visibleTo($request->user())->pluck('id')->all());
+        BroadcastSlackChannelRead::dispatch($request->user()->id, null);
 
         return ['ok' => true];
     }

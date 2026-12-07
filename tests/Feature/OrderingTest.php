@@ -5603,6 +5603,25 @@ test('retina basket lines resolve their webpage and image without a query per li
     }
 });
 
+test('a basket change that commits with the order already placed does not reload the checkout', function () {
+    $basket     = StoreOrder::make()->action($this->customer, Order::factory()->definition());
+    $broadcasts = \Illuminate\Support\Facades\Broadcast::spy();
+
+    event(new RetinaBasketChangedEvent($basket->customer_id, $basket->id));
+    $broadcasts->shouldHaveReceived('queue')->once();
+
+    DB::transaction(fn () => event(new RetinaBasketChangedEvent($basket->customer_id, $basket->id)));
+    $broadcasts->shouldHaveReceived('queue')->twice();
+
+    DB::transaction(function () use ($basket) {
+        event(new RetinaBasketChangedEvent($basket->customer_id, $basket->id));
+        $basket->updateQuietly(['state' => OrderStateEnum::SUBMITTED]);
+    });
+    $broadcasts->shouldHaveReceived('queue')->twice();
+
+    $basket->updateQuietly(['state' => OrderStateEnum::CREATING]);
+});
+
 test('a basket line may exceed stock, is zeroed while out of stock and restored when back, never blocking the order', function () {
     Event::fake([RetinaBasketChangedEvent::class]);
     $basket = StoreOrder::make()->action($this->customer, Order::factory()->definition());
@@ -7191,6 +7210,26 @@ describe('pre-orders (HELP-3432)', function () {
             ->and(\App\Models\Ordering\PreOrder::where('customer_id', $customer->id)->exists())->toBeFalse();
     });
 
+    test('a basket already holding a part payment is charged only what it still owes', function () {
+        $madeToOrder = ($this->preOrderProduct)(['is_made_to_order' => true]);
+        $customer    = ($this->fundedCustomer)(0);
+        $basket      = StoreOrder::make()->action($customer, Order::factory()->definition());
+        StoreTransaction::make()->action($basket, $madeToOrder->currentHistoricProduct, array_merge(Transaction::factory()->definition(), ['quantity_ordered' => 1]));
+        $basket->refresh();
+        $basket->updateQuietly(['payment_amount' => 10]);
+
+        expect(\App\Actions\Ordering\PreOrder\GetOrderAmountToPayNow::run($basket->fresh()))->toBe(round((float) $basket->total_amount - 10, 2));
+
+        $this->shop->update(['settings' => Arr::except($this->shop->settings ?? [], 'pre_orders')]);
+        $basket->updateQuietly(['payment_amount' => (float) $basket->total_amount + 5]);
+        $paymentsBefore = \App\Models\Accounting\Payment::where('customer_id', $customer->id)->count();
+        $result         = \App\Actions\Retina\Dropshipping\Orders\PayRetinaOrderWithBalance::make()->handle($basket->fresh());
+
+        expect($result['reason'])->toBe('Order already paid')
+            ->and($basket->fresh()->state)->not->toBe(OrderStateEnum::CREATING)
+            ->and(\App\Models\Accounting\Payment::where('customer_id', $customer->id)->count())->toBe($paymentsBefore);
+    });
+
     test('a cancelled pre-order stays cancelled, and a release needs the balance paid and happens once', function () {
         $madeToOrder = ($this->preOrderProduct)(['is_made_to_order' => true]);
 
@@ -7940,10 +7979,10 @@ test('adding and removing basket lines keeps totals, discounts, shipping and cha
         ])->map(fn (ChargeTypeEnum $type) => $this->shop->charges()->where('type', $type)->where('state', ChargeStateEnum::ACTIVE)->first()?->id)->all())
         ->and(collect($this->actingAs($webUser->fresh(), 'retina')->get('http://'.$website->domain.'/app/checkout')->assertOk()->viewData('page')['props'])->only(['stock_issues', 'pre_orders'])->all())
         ->toBe(['stock_issues' => $page['stock_issues'], 'pre_orders' => $page['pre_orders']])
-        ->and($storeQueries[0])->toBeLessThan(170)
-        ->and($storeQueries[1])->toBeLessThan(119)
-        ->and($storeQueries[2])->toBeLessThan(126)
-        ->and($deleteQueries)->toBeLessThan(131)
+        ->and($storeQueries[0])->toBeLessThan(171)
+        ->and($storeQueries[1])->toBeLessThan(120)
+        ->and($storeQueries[2])->toBeLessThan(127)
+        ->and($deleteQueries)->toBeLessThan(132)
         ->and($showQueries)->toBeLessThan(71);
 
     $rowVersions = fn () => DB::table('transactions')->where('order_id', $basket->id)->orderBy('id')->selectRaw('id, xmin::text as row_version')->pluck('row_version', 'id')->all();

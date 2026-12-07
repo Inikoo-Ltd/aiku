@@ -2264,6 +2264,29 @@ test('the assistant gives a half-month window for a reliable restock date, and p
     Illuminate\Support\Facades\Notification::assertSentTo($buyer, App\Notifications\ShoppingAssistantRestockQuestionNotification::class);
 });
 
+test('a discontinued product the customer names by code is answered as discontinued and never passed to purchasing, even when it is no longer for sale', function () {
+    Illuminate\Support\Facades\Notification::fake();
+    $buyer = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    $this->organisation->update(['settings' => [...($this->organisation->settings ?? []), 'restock_questions' => ['enabled' => true, 'user_ids' => [$buyer->id]]]]);
+    $ended = shoppingAssistantProductOn($this, [shoppingAssistantOrgStock($this)->id]);
+    $ended->update(['state' => ProductStateEnum::DISCONTINUING, 'is_for_sale' => false, 'status' => 'not-for-sale']);
+
+    $conversation = StartShoppingAssistantConversation::run(shoppingAssistantCustomer($this->shop), ShoppingAssistantEntryPointEnum::COMMAND);
+    $tools        = GetShoppingAssistantTools::make();
+    $information  = $tools->execute($conversation, 'restock_information', ['query' => 'is '.$ended->code.' discontinued?']);
+    $asked        = $tools->execute($conversation, 'ask_purchasing_team', ['query' => $ended->code, 'question' => 'Is it discontinued?', 'customer_agreed' => true]);
+    $ended->update(['state' => ProductStateEnum::ACTIVE]);
+    $hidden       = $tools->execute($conversation, 'restock_information', ['query' => $ended->code]);
+
+    expect($hidden['content']['out_of_stock_products'])->toBe([])
+        ->and($hidden['content']['discontinued_products'])->toBe([])
+        ->and($information['content']['out_of_stock_products'])->toBe([])
+        ->and($information['content']['discontinued_products'])->toBe([['name' => $ended->name, 'code' => $ended->code, 'last_stock_left' => false]])
+        ->and($information['content']['note'])->toContain('will not be restocked')
+        ->and($asked['error'])->toContain('discontinued')
+        ->and(App\Models\Tasks\StaffTask::where('data->kind', App\Actions\CRM\ShoppingAssistant\StoreShoppingAssistantRestockQuestion::TASK_KIND)->where('data->customer_id', $conversation->customer_id)->exists())->toBeFalse();
+});
+
 test('the answer purchasing writes when marking a restock question done reaches the customer by email where the shop can send it, else through a customer services task, and nothing is sent without an answer', function () {
     createWebsite($this->shop);
     Illuminate\Support\Facades\Notification::fake();
@@ -2296,7 +2319,10 @@ test('the answer purchasing writes when marking a restock question done reaches 
     $channel = App\Actions\CRM\ShoppingAssistant\FollowUpShoppingAssistantRestockQuestion::run($emailedTask->fresh(), $buyer, 'Back next week.');
 
     $answer = fn ($conversation) => $conversation->messages()->where('role', 'assistant')->latest('id')->value('body');
-    expect($relayedTask->fresh()->data['answer_channel'])->toBe('customer_services')
+    expect((new App\Http\Resources\Tasks\StaffTaskResource($emailedTask))->resolve()['done_note_label'])->toContain('Answer for the customer')
+        ->and((new App\Http\Resources\Tasks\StaffTasksResource($emailedTask))->resolve()['done_note_label'])->toContain('Answer for the customer')
+        ->and(App\Models\Tasks\StaffTask::make(['data' => ['kind' => 'other']])->doneNoteLabel())->toBeNull()
+        ->and($relayedTask->fresh()->data['answer_channel'])->toBe('customer_services')
         ->and($answer($relayed))->toContain('It is back in the first week of December.')
         ->and(App\Models\Tasks\StaffTask::where('data->kind', 'shopping_assistant_restock_answer_relay')->where('data->restock_task_id', $relayedTask->id)->value('department'))->toBe('customer-services')
         ->and($unansweredTask->fresh()->data)->not->toHaveKey('answer_sent_at')
@@ -4022,6 +4048,16 @@ test('Merlin finds the order a customer asks about without a number, says it wai
         ->and($waiting['content']['payment'])->toContain('does not pay this order')
         ->and($unpaid->refresh()->is_premium_dispatch)->toBeFalse();
 
+    $digits    = (string) random_int(100000, 999999);
+    $cancelled = $newOrder(['reference' => 'AWD'.$digits, 'state' => \App\Enums\Ordering\Order\OrderStateEnum::CANCELLED, 'cancelled_at' => now()->subDay(), 'submitted_at' => now()->subDays(3)]);
+    $nearMatch = $tools->execute($conversation, 'order_status', ['reference' => 'WD'.$digits]);
+    $tooShort  = $tools->execute($conversation, 'order_status', ['reference' => substr($digits, 2)]);
+
+    expect($nearMatch['fact'])->toStartWith($cancelled->reference)
+        ->and($nearMatch['content']['closest_number'])->toContain('ends with it')
+        ->and($tooShort['content']['found'])->toBeFalse()
+        ->and($guessed['content']['other_open_orders'])->toContain($queued->reference)->toContain($recent->reference);
+
     \App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange::shouldRun()->andReturn(1);
     $declined = \App\Actions\Accounting\Payment\StorePayment::make()->action($customer, $this->shop->paymentAccountShops()->first()->paymentAccount, array_merge(\App\Models\Accounting\Payment::factory()->definition(), ['state' => \App\Enums\Accounting\Payment\PaymentStateEnum::DECLINED]));
     $unpaid->payments()->attach($declined->id);
@@ -4815,11 +4851,15 @@ test('an order waiting in the warehouse gets an estimated dispatch day range wit
     $jev->shouldReceive('choice')->andReturn(null);
     Http::fake(['*chat/completions' => Http::sequence()
         ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('order_status', ['reference' => $order->reference]), shoppingAssistantToolCall('dispatch_times', [], 'call_2')]], 'tool_calls'))
-        ->push(shoppingAssistantPresent(['reply' => 'Here is where your order is.', 'answer_kind' => 'offer_person', 'offer_reason' => 'order_question', 'language' => 'en']))]);
+        ->push(shoppingAssistantPresent(['reply' => 'Here is where your order is.', 'answer_kind' => 'offer_person', 'offer_reason' => 'order_question', 'language' => 'en']))
+        ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('order_status', ['reference' => $order->reference])]], 'tool_calls'))
+        ->push(shoppingAssistantPresent(['reply' => 'Your order is on hold.', 'answer_kind' => 'offer_person', 'offer_reason' => 'order_question', 'language' => 'en']))]);
     $bothLines = AskShoppingAssistant::run($conversation, 'When will my order go out, and a new one?');
 
     expect(substr_count($bothLines['reply'], $busySentence))->toBe(1)
-        ->and($bothLines['reply'])->toContain(__('Based on how our warehouse is running this week, an order placed today should go out between', [], 'en'));
+        ->and($bothLines['reply'])->toContain(__('Based on how our warehouse is running this week, we estimate your order will go out between', [], 'en'))
+        ->and($bothLines['reply'])->not->toContain(__('Based on how our warehouse is running this week, an order placed today should go out between', [], 'en'))
+        ->and(collect($bothLines['message']->tool_calls)->firstWhere('name', 'dispatch_times'))->not->toBeNull();
 
     foreach (\App\Actions\Dispatching\Capacity\GetWarehouseCapacity::STREAMS as $stream) {
         \Illuminate\Support\Facades\Cache::put('dispatch-outlook-capacity:'.$warehouse->id.':'.$stream, ['out_per_day' => 0.01, 'median_hours' => 40], 900);
@@ -4841,6 +4881,13 @@ test('an order waiting in the warehouse gets an estimated dispatch day range wit
         ->and($held['content']['dispatch'])->toContain('offer_reason order_question')
         ->and($again['fact'])->toBe($held['fact'])
         ->and($tasks)->toBe($hasDepartment ? 1 : 0);
+
+    $heldReply = AskShoppingAssistant::run($conversation, 'Where is my order?');
+
+    expect($heldReply['reply'])->toContain(__('Your order is on hold in our warehouse while we sort something out. Our team has been told and will look into it.', [], 'en'))
+        ->and($heldReply['reply'])->not->toContain('Would you like to ask them')
+        ->and($heldReply['reply'])->not->toContain('Please contact our customer service team')
+        ->and($heldReply['message']->hand_over_offer)->toBe(\App\Enums\CRM\ShoppingAssistant\ShoppingAssistantHandOverReasonEnum::ORDER_QUESTION);
 
     $note->update(['state' => \App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::UNASSIGNED, 'date' => now()->subDays(10)]);
     $late = $tools->execute($conversation, 'order_status', ['reference' => $order->reference]);
@@ -5210,4 +5257,69 @@ test('polling the conversation does not use up the Talk to our team button', fun
     $this->actingAs($webUser, 'retina')->postJson($base.'hand-over', ['conversation' => $conversation->ulid, 'offer_message_id' => $offer->id])
         ->assertOk()
         ->assertJsonPath('conversation', $conversation->ulid);
+});
+
+test('on a fulfilment shop Merlin answers only fulfilment customers, with their own stock, orders and bill and never our range (INI-660)', function () {
+    $fulfilment = createFulfilment($this->organisation);
+    $customerOf = function (string $name) use ($fulfilment) {
+        $fulfilmentCustomer = App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer::make()->action($fulfilment, [
+            'state'           => App\Enums\CRM\Customer\CustomerStateEnum::ACTIVE,
+            'status'          => App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED,
+            'contact_name'    => $name.' '.Illuminate\Support\Str::random(6),
+            'company_name'    => $name.' '.Illuminate\Support\Str::random(6),
+            'interest'        => ['items_storage'],
+            'contact_address' => App\Models\Helpers\Address::factory()->definition(),
+        ]);
+        App\Actions\Fulfilment\FulfilmentCustomer\UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['items_storage' => true]);
+
+        return $fulfilmentCustomer->refresh();
+    };
+    $mine   = $customerOf('INI660A');
+    $theirs = $customerOf('INI660B');
+    $code   = 'TG-'.Illuminate\Support\Str::upper(Illuminate\Support\Str::random(5));
+    App\Actions\Fulfilment\StoredItem\StoreStoredItem::make()->action($mine, ['reference' => $code])->update(['name' => 'Work gloves L', 'total_quantity' => 1250, 'state' => App\Enums\Fulfilment\StoredItem\StoredItemStateEnum::ACTIVE]);
+    App\Actions\Fulfilment\StoredItem\StoreStoredItem::make()->action($theirs, ['reference' => $code.'B'])->update(['name' => 'Rival gloves', 'total_quantity' => 777, 'state' => App\Enums\Fulfilment\StoredItem\StoredItemStateEnum::ACTIVE]);
+
+    $website = createWebsite($fulfilment->shop);
+    UpdateWebsite::make()->action($website, ['shopping_assistant_enabled' => true, 'shopping_assistant_name' => 'Ava']);
+    $website->refresh();
+
+    $tools          = GetShoppingAssistantTools::make();
+    $fulfilmentList = array_map(fn (array $tool) => $tool['function']['name'], $tools->definitions(fulfilment: true));
+    $wholesaleList  = array_map(fn (array $tool) => $tool['function']['name'], $tools->definitions());
+
+    expect(GetShoppingAssistantSettings::run($website, $mine->customer))->not->toBeNull()
+        ->and($fulfilmentList)->toEqualCanonicalizing(GetShoppingAssistantTools::ON_FULFILMENT)
+        ->and($wholesaleList)->not->toContain('fulfilment_stock')->toContain('search_products')
+        ->and(array_map(fn (array $tool) => $tool['function']['name'], $tools->definitions(dropshipping: true)))->not->toContain('fulfilment_orders');
+
+    Http::fake(['*chat/completions' => Http::sequence()
+        ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('fulfilment_stock', ['query' => mb_strtolower($code)])]], 'tool_calls'))
+        ->push(shoppingAssistantPresent(['reply' => 'Here is your stock of that item.', 'answer_kind' => 'products', 'language' => 'en', 'follow_ups' => ['Where is my latest order?']]))]);
+
+    $conversation = StartShoppingAssistantConversation::run($mine->customer, ShoppingAssistantEntryPointEnum::COMMAND);
+    $result       = AskShoppingAssistant::run($conversation, 'How many '.$code.' do you have?');
+
+    expect($result['reply'])->toContain('Here is your stock of that item.')
+        ->toContain($code.' · Work gloves L')
+        ->toContain('1,250')
+        ->not->toContain('Rival gloves')
+        ->and($tools->execute($conversation, 'search_products', ['query' => 'gloves'])['error'])->toContain('not available on a fulfilment shop')
+        ->and($tools->execute($conversation, 'fulfilment_stock', ['query' => $code.'B'])['content']['found'])->toBeFalse();
+
+    $palletReturn = App\Actions\Fulfilment\PalletReturn\StorePalletReturn::make()->action($mine, ['warehouse_id' => createWarehouse()->id]);
+    $palletReturn->update(['customer_reference' => 'PO 77-A']);
+    $orders  = $tools->execute($conversation, 'fulfilment_orders', ['reference' => 'po77a']);
+    $account = $tools->execute($conversation, 'fulfilment_account', []);
+
+    expect($orders['error'])->toBeNull()
+        ->and($orders['fact'])->toContain($palletReturn->reference)->toContain('still open in your portal')
+        ->and($tools->execute($conversation, 'fulfilment_orders', ['reference' => 'nothing-like-it'])['content']['found'])->toBeFalse()
+        ->and($account['error'])->toBeNull()
+        ->and($account['fact'])->toContain('Items stored');
+
+    Http::assertSent(fn (Request $request) => str_contains($request['messages'][0]['content'], 'fulfilment warehouse') && !str_contains($request['messages'][0]['content'], 'range advisor'));
+
+    $wholesaleConversation = StartShoppingAssistantConversation::run(shoppingAssistantCustomer($this->shop), ShoppingAssistantEntryPointEnum::COMMAND);
+    expect($tools->execute($wholesaleConversation, 'fulfilment_stock', [])['error'])->toContain('only available on a fulfilment shop');
 });

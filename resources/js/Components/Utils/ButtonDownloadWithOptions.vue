@@ -82,7 +82,7 @@ const selectedLabels = computed(() =>
 			:style="action.style"
 			icon="far fa-chevron-down"
 			:tooltip="ctrans('Choose what to include')"
-			class="-ml-px h-full rounded-l-none !px-2"
+			class="-ml-px h-full rounded-l-none !px-1"
 			:class="selectedLabels.length ? 'text-[--app-accent]' : ''"
 			@click="(event: Event) => optionsPopover?.toggle(event)"
 		/>

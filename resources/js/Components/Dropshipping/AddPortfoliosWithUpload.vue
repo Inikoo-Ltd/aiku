@@ -39,6 +39,7 @@ const props = defineProps<{
         
     }
     onClickReconnect: Function
+    productTextsLanguage?: string
 }>()
 
 const emits = defineEmits<(e: "onDone") => void>()
@@ -252,6 +253,9 @@ onMounted(() => {
             </div>
             <div class="col-span-2 mx-auto text-center text-2xl font-semibold pb-4">
                 {{ ctrans('Select products to be added to shop') }}
+                <div v-if="productTextsLanguage" class="mt-1 text-sm font-normal text-gray-500">
+                    {{ ctrans("Names and descriptions are added in :language", { language: productTextsLanguage }) }}
+                </div>
             </div>
 <!--            <div class="relative text-right">-->
 <!--                <Button-->

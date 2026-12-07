@@ -15,6 +15,7 @@ use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteException;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackConnection;
+use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Models\Chat\StaffConversation;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -23,6 +24,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -39,6 +41,9 @@ class StoreStaffConversation
      */
     public function handle(User $creator, array $modelData): StaffConversation
     {
+        if (!empty($modelData['name']) && empty($modelData['context_type']) && !$creator->authTo(GroupPermissionsEnum::VERBA_ADMIN->value)) {
+            throw ValidationException::withMessages(['name' => __('Only Verba admins create V·Desks. Start a group chat instead.')]);
+        }
         $userIds = array_values(array_unique(array_merge([$creator->id], $modelData['user_ids'])));
         $isDm    = count($userIds) === 2 && empty($modelData['context_type']) && empty($modelData['name']);
 
@@ -166,7 +171,7 @@ class StoreStaffConversation
             'name'         => ['required_if_accepted:is_open', 'nullable', 'string', 'max:255'],
             'purpose'      => ['sometimes', 'nullable', 'string', 'max:500'],
             'is_open'      => ['sometimes', 'boolean', function (string $attribute, mixed $value, \Closure $fail): void {
-                if ($value && !StaffConversation::mayJoinOpenChannels(request()->user())) {
+                if ($value && !request()->user()->authTo(GroupPermissionsEnum::VERBA_ADMIN->value)) {
                     $fail(__('You cannot create an open channel.'));
                 }
             }],

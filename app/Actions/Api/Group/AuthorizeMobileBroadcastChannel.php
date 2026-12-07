@@ -16,13 +16,14 @@ use Lorisleiva\Actions\Concerns\AsController;
 
 /**
  * Signs a private channel subscription for the staff app's token, through the same channel rules as the web.
- * Only the channels the app listens to: the user's own, an open record's and the goods out backlog.
+ * Only the channels the app listens to: the user's own, an open record's, the goods out backlog, and Verba's Slack
+ * V·Desks and Slack direct messages.
  */
 class AuthorizeMobileBroadcastChannel
 {
     use AsController;
 
-    public const string CHANNELS = '/^private-grp\.(personal\.\d+|mobile\.[a-z_]+\.\d+|org\.\d+\.dispatching-backlog)$/';
+    public const string CHANNELS = '/^private-grp\.(personal\.\d+|mobile\.[a-z_]+\.\d+|org\.\d+\.dispatching-backlog|slack-direct\.\d+|slack\.\d+(\.team\.[A-Za-z0-9]+)?)$/';
 
     public function asController(ActionRequest $request): mixed
     {

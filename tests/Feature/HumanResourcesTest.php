@@ -31,6 +31,7 @@ use App\Actions\HumanResources\EmployeeContract\StoreEmployeeContract;
 use App\Actions\HumanResources\EmployeeContract\UpdateEmployeeContract;
 use App\Actions\HumanResources\EmployeeContract\DeleteEmployeeContract;
 use App\Actions\HumanResources\Clocking\RepairMisattributedClockings;
+use App\Actions\HumanResources\Clocking\RecalculateLateClockings;
 use App\Actions\SysAdmin\User\GetUserCurrentEmployee;
 use App\Actions\HumanResources\Clocking\StoreClocking;
 use App\Actions\HumanResources\ClockingMachine\StoreClockingMachine;
@@ -391,6 +392,60 @@ test('can delete employee contract', function (EmployeeContract $contract) {
     expect($result)->toBeInstanceOf(EmployeeContract::class);
     expect(EmployeeContract::find($contract->id))->toBeNull();
 })->depends('can store employee contract');
+
+test('annual leave rules in organisation settings set the minimum days of a contract', function () {
+    $settingsBefore = $this->organisation->settings;
+
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation, [
+        'hr_annual_leave_days'      => 20,
+        'hr_leave_from_age'         => 33,
+        'hr_leave_days_from_age'    => 25,
+        'hr_leave_child_carer_days' => 25,
+    ]);
+    $organisation = $this->organisation->refresh();
+
+    $young = Employee::factory()->create([
+        'organisation_id' => $organisation->id,
+        'group_id'        => $this->group->id,
+        'date_of_birth'   => now()->subYears(30)->toDateString(),
+    ]);
+    $turns33ThisYear = Employee::factory()->create([
+        'organisation_id' => $organisation->id,
+        'group_id'        => $this->group->id,
+        'date_of_birth'   => now()->endOfYear()->subYears(33)->toDateString(),
+    ]);
+    $noBirthDate = Employee::factory()->create([
+        'organisation_id' => $organisation->id,
+        'group_id'        => $this->group->id,
+        'date_of_birth'   => null,
+    ]);
+
+    expect($organisation->hasAnnualLeaveRules())->toBeTrue()
+        ->and($organisation->annualLeaveDaysFor($young)['days'])->toBe(20)
+        ->and($organisation->annualLeaveDaysFor($turns33ThisYear)['days'])->toBe(25)
+        ->and($organisation->annualLeaveDaysFor($noBirthDate)['days'])->toBe(20);
+
+    UpdateEmployee::make()->action($young, ['cares_for_child' => true]);
+    expect($organisation->annualLeaveDaysFor($young->refresh())['days'])->toBe(25);
+
+    expect(fn () => StoreEmployeeContract::make()->action($turns33ThisYear, ['start_date' => now()->toDateString(), 'annual_leave_days' => 20]))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    $contract = StoreEmployeeContract::make()->action($turns33ThisYear, ['start_date' => now()->toDateString(), 'annual_leave_days' => 26]);
+    expect($contract->annual_leave_days)->toBe(26.0);
+
+    expect(fn () => UpdateEmployeeContract::make()->action($contract, ['annual_leave_days' => 24]))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($organisation, [
+        'hr_leave_from_age'         => null,
+        'hr_leave_days_from_age'    => null,
+        'hr_leave_child_carer_days' => null,
+    ]);
+    expect($organisation->refresh()->hasAnnualLeaveRules())->toBeFalse();
+
+    $organisation->updateQuietly(['settings' => $settingsBefore]);
+});
 
 test('can store overtime type', function () {
     $modelData = [
@@ -3349,6 +3404,83 @@ test('attendance is judged against the employee week, not the organisation one',
     expect($lateClocking->check($employee->refresh(), $twoHoursLate))->toBeTrue();
 });
 
+test('with a one minute grace period a clock-in after 08:01 is late, and old clock-ins are recalculated', function () {
+    $organisation = $this->organisation;
+    $formerGracePeriod = $organisation->late_grace_period_minutes;
+
+    $everyDayEightToFive = collect(range(1, 7))
+        ->mapWithKeys(fn (int $day) => [$day => ['s' => '08:00', 'e' => '17:00']])
+        ->all();
+
+    $makeEmployee = function (string $prefix) use ($organisation, $everyDayEightToFive) {
+        $employee = Employee::factory()->create([
+            'organisation_id' => $organisation->id,
+            'group_id'        => $this->group->id,
+            'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
+            'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
+            'email'           => $prefix.'-'.uniqid().'@example.com',
+            'worker_number'   => strtoupper($prefix).uniqid(),
+        ]);
+
+        UpdateEmployee::make()->action($employee, ['working_hours' => ['data' => $everyDayEightToFive]]);
+
+        return $employee->refresh();
+    };
+
+    $lateClocking = new class () {
+        use \App\Actions\HumanResources\Clocking\Traits\DeterminesClockingResult;
+
+        public function check(Employee $employee, \Illuminate\Support\Carbon $at): bool
+        {
+            return $this->calculateLateClocking($employee, $at);
+        }
+    };
+
+    $employee = $makeEmployee('grace');
+    $timezone = $employee->getEffectiveWorkSchedule()->timezone?->name ?? $organisation->timezone?->name ?? config('app.timezone');
+    $withinTheMinute = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('08:00:40')->utc();
+    $justOverTheMinute = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('08:01:20')->utc();
+    $tenMinutesLate = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('08:10')->utc();
+    $onTime = \Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString('07:55')->utc();
+
+    $organisation->update(['late_grace_period_minutes' => 15]);
+    expect($lateClocking->check($employee->refresh(), $tenMinutesLate))->toBeFalse();
+
+    $workplace = StoreWorkplace::make()->action($organisation, [
+        'name' => 'Grace Workplace '.uniqid(),
+        'type' => \App\Enums\HumanResources\Workplace\WorkplaceTypeEnum::HQ,
+    ]);
+
+    $lateUnderOldRule = StoreClocking::make()->handle($organisation, $workplace, $employee, ['clocked_at' => $tenMinutesLate]);
+    $punctualEmployee = $makeEmployee('punctual');
+    $punctual = StoreClocking::make()->handle($organisation, $workplace, $punctualEmployee, ['clocked_at' => $onTime]);
+
+    expect($lateUnderOldRule->refresh()->is_late)->toBeFalse();
+
+    $withinTheMinuteClocking = StoreClocking::make()->handle($organisation, $workplace, $makeEmployee('minute'), ['clocked_at' => $withinTheMinute]);
+
+    $organisation->update(['late_grace_period_minutes' => 1]);
+
+    expect($lateClocking->check($employee->refresh(), $justOverTheMinute))->toBeTrue()
+        ->and($lateClocking->check($employee->refresh(), $withinTheMinute))->toBeFalse()
+        ->and($lateClocking->check($employee->refresh(), $onTime))->toBeFalse();
+
+    $preview = RecalculateLateClockings::make()->handle($organisation, 15);
+
+    expect($preview)->toContain($lateUnderOldRule->id)
+        ->not->toContain($punctual->id)
+        ->not->toContain($withinTheMinuteClocking->id)
+        ->and($lateUnderOldRule->refresh()->is_late)->toBeFalse();
+
+    RecalculateLateClockings::make()->handle($organisation, 15, true);
+
+    expect($lateUnderOldRule->refresh()->is_late)->toBeTrue()
+        ->and($punctual->refresh()->is_late)->toBeFalse()
+        ->and($withinTheMinuteClocking->refresh()->is_late)->toBeFalse();
+
+    $organisation->update(['late_grace_period_minutes' => $formerGracePeriod]);
+});
+
 test('the clocking screen counts attendance against each employee own week', function () {
     $organisation = $this->organisation;
 
@@ -4768,6 +4900,7 @@ test('leave requests index filters by status, type, overlapping leave period and
     get(route('grp.org.hr.leaves.index', [
         'organisation'  => $this->organisation->slug,
         'leaves_filter' => ['type' => $type, 'status' => 'approved'],
+        ...$inMarch,
     ]))
         ->assertOk()
         ->assertInertia(
@@ -6511,4 +6644,91 @@ test('the leave balance on edit employee is read only and links to the contract 
             ->where('formData.blueprint.Leave Balance.fields.annual_days.link.route.name', 'grp.org.hr.employees.show.contracts.edit')
             ->where('formData.blueprint.Leave Balance.fields.annual_days.link.route.parameters', [$this->organisation->slug, $employee->slug, $contract->id])
     );
+});
+
+test('the leave dashboard filters by the department set on the employee, shows one column per day and exports a PDF', function () {
+    $this->withoutVite();
+    \Illuminate\Support\Facades\Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $hrUser = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    $hrUser->assignRole(RolesEnum::getRoleName(RolesEnum::HUMAN_RESOURCES_SUPERVISOR->value, $this->organisation));
+    $hrUser->forgetWildcardPermissionIndex();
+    actingAs($hrUser);
+
+    $token     = 'Dept'.uniqid();
+    $warehouse = "Warehouse {$token}";
+    $newEmployee = fn (string $name): Employee => Employee::factory()->create([
+        'organisation_id' => $this->organisation->id,
+        'group_id'        => $this->organisation->group_id,
+        'state'               => EmployeeStateEnum::WORKING,
+        'contact_name'        => "{$token} {$name}",
+        'employment_start_at' => now()->subYear(),
+        'employment_end_at'   => null,
+    ]);
+
+    $picker = tap($newEmployee('Picker'))->update(['department' => $warehouse]);
+    $newEmployee('Clerk')->update(['department' => "Office {$token}"]);
+    $leftThisMonth = $newEmployee('Leaver');
+    $leftThisMonth->update(['department' => $warehouse, 'state' => EmployeeStateEnum::LEFT, 'employment_end_at' => now()->startOfMonth()->addDays(5)]);
+    $leftLastMonth = $newEmployee('Gone');
+    $leftLastMonth->update(['department' => $warehouse, 'state' => EmployeeStateEnum::LEFT, 'employment_end_at' => now()->startOfMonth()->subDays(5)]);
+    $startsNextMonth = $newEmployee('Newcomer');
+    $startsNextMonth->update(['department' => $warehouse, 'state' => EmployeeStateEnum::HIRED, 'employment_start_at' => now()->startOfMonth()->addMonth()->addDays(2)]);
+
+    $picker->stats()->create();
+
+    expect($picker->fresh()->department)->toBe($warehouse);
+
+    $leaveType = StoreLeaveType::make()->action($this->organisation, [
+        'code'     => 'DP'.rand(10000, 99999),
+        'name'     => 'Dept Holiday '.rand(10000, 99999),
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::MEDICAL,
+    ]);
+    $monthStart = now()->startOfMonth();
+    Leave::create([
+        'group_id'        => $picker->group_id,
+        'organisation_id' => $picker->organisation_id,
+        'employee_id'     => $picker->id,
+        'employee_name'   => $picker->contact_name,
+        'type'            => $leaveType->code,
+        'leave_type_id'   => $leaveType->id,
+        'start_date'      => $monthStart->copy()->addDays(1)->toDateString(),
+        'end_date'        => $monthStart->copy()->addDays(3)->toDateString(),
+        'duration_days'   => 3,
+        'is_half_day'     => false,
+        'session'         => 'Full',
+        'status'          => LeaveStatusEnum::APPROVED,
+    ]);
+
+    $query = ['year' => $monthStart->year, 'month' => $monthStart->month, 'department' => $warehouse];
+
+    get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$query]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('departmentOptions', fn ($options) => collect($options)->pluck('value')->contains($warehouse))
+            ->where('monthGrid.days', fn ($days) => count($days) === $monthStart->daysInMonth)
+            ->where('monthGrid.rows', function ($rows) use ($picker, $leftThisMonth, $warehouse, $monthStart) {
+                $rows = collect($rows)->keyBy('id');
+                $leaveCell = collect($rows->get($picker->id)['cells'])->firstWhere('kind', 'leave');
+
+                return $rows->keys()->sort()->values()->all() === collect([$picker->id, $leftThisMonth->id])->sort()->values()->all()
+                    && $rows->get($picker->id)['department'] === $warehouse
+                    && collect($rows->get($picker->id)['cells'])->sum('span') === $monthStart->daysInMonth
+                    && $leaveCell['span'] === 3
+                    && $leaveCell['date'] === $monthStart->copy()->addDays(1)->toDateString();
+            })
+            ->etc());
+
+    get(route('grp.org.hr.leaves.dashboard.pdf', [$this->organisation->slug, ...$query]))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    get(route('grp.org.hr.employees.edit', [$this->organisation->slug, $picker->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formData.blueprint.properties.fields.department.value', $warehouse)
+            ->where('formData.blueprint.properties.fields.department.type', 'select')
+            ->where('formData.blueprint.properties.fields.department.options', fn ($options) => collect($options)->pluck('value')->all() === collect(\App\Enums\HumanResources\Employee\EmployeeDepartmentEnum::cases())->pluck('value')->all())
+            ->etc());
 });

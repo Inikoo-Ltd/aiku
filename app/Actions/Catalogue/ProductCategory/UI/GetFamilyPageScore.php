@@ -129,7 +129,7 @@ class GetFamilyPageScore
             ];
         })->values();
 
-        $suggestionStates = SeoContentSuggestion::where('webpage_id', $webpage->id)->distinct()->pluck('state');
+        $suggestionStates = SeoContentSuggestion::where('webpage_id', $webpage->id)->where('reason', SeoContentSuggestion::REASON_SEO_REVIEW)->distinct()->pluck('state');
         $isReviewed       = $suggestionStates->isNotEmpty();
         $shop             = $family->shop;
         $user             = request()->user();

@@ -49,7 +49,7 @@ class PurchaseOrderTransactionResource extends JsonResource
             'org_supplier_product_slug' => $transaction->orgSupplierProduct?->slug,
             'code'                 => $supplierProduct?->code ?? $orgStock?->code,
             'name'                 => $supplierProduct?->name ?? $orgStock?->name,
-            'supplier_name'        => $supplierProduct?->supplier?->name,
+            'supplier_name'        => $supplierProduct?->supplier?->full_name,
             'supplier_slug'        => $transaction->orgSupplierProduct?->orgSupplier?->slug,
             'org_stock_id'         => $transaction->org_stock_id,
             'org_stock_code'       => $orgStock?->code,

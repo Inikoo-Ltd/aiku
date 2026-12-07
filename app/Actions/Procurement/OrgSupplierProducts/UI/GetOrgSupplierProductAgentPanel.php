@@ -67,7 +67,7 @@ class GetOrgSupplierProductAgentPanel
             'internal_code' => $stock?->code ?? $supplierProduct->code,
             'supplier_code' => $supplierProduct->code,
             'breadcrumb'    => [
-                'supplier' => ['code' => $supplier->code, 'name' => $supplier->name],
+                'supplier' => ['code' => $supplier->code, 'name' => $supplier->full_name],
                 'family'   => $family ? ['code' => $family->code, 'name' => $family->name] : null,
             ],
             'currency'      => $supplierProduct->currency->code,

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
-import { notify } from "@kyvg/vue3-notification"
 import Dialog from "primevue/dialog"
 import Checkbox from "primevue/checkbox"
 import Textarea from "primevue/textarea"
@@ -28,7 +27,17 @@ const reasonOptions = [
 	{ value: "import_issues", label: ctrans("Import issues") },
 	{ value: "arrived_broken", label: ctrans("Arrived broken") },
 	{ value: "arrived_spoiled", label: ctrans("Arrived rotten or out of date") },
+	{ value: "poor_quality", label: ctrans("Poor quality") },
+	{ value: "not_as_ordered", label: ctrans("Not what we ordered") },
+	{ value: "badly_packed", label: ctrans("Badly packed") },
+	{ value: "wrong_labels", label: ctrans("Wrong or missing labels") },
 ]
+
+const goodsInReasons = ["arrived_broken", "arrived_spoiled", "poor_quality", "not_as_ordered", "badly_packed", "wrong_labels"]
+const isGoodsIn = computed(() => props.source === "goods_in")
+const deskReasons = ["high_complaints", "slow_seller", "high_competition", "import_issues", "arrived_broken", "arrived_spoiled"]
+const shownReasonOptions = computed(() => reasonOptions.filter((option) => (isGoodsIn.value ? goodsInReasons : deskReasons).includes(option.value)))
+const sendError = ref<string | null>(null)
 
 const isOpen = ref(false)
 const isSaving = ref(false)
@@ -41,6 +50,7 @@ const send = () => {
 	const sentFor = props.tally
 	const timesBefore = sentFor?.times
 	isSaving.value = true
+	sendError.value = null
 	router.post(
 		route("grp.models.org_stock.discontinue_suggestion.store", [props.orgStockId]),
 		{ source: props.source, reasons: reasons.value, note: note.value },
@@ -55,9 +65,8 @@ const send = () => {
 				isOpen.value = false
 				reasons.value = []
 				note.value = ""
-				notify({ title: ctrans("Suggestion recorded"), type: "success" })
 			},
-			onError: (errors) => notify({ title: ctrans("Something went wrong"), text: Object.values(errors)[0], type: "error" }),
+			onError: (errors) => (sendError.value = Object.values(errors ?? {})[0] ?? ctrans("Something went wrong")),
 			onFinish: () => (isSaving.value = false),
 		}
 	)
@@ -85,28 +94,31 @@ const send = () => {
 			:style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }"
 			:pt="{ header: { class: '!px-4 !py-2.5 border-b border-gray-200' }, content: { class: '!p-4' } }">
 			<template #header>
-				<span class="text-sm font-semibold text-gray-900">{{ ctrans("Suggest discontinuing :code", { code: code ?? "" }) }}</span>
+				<span class="text-sm font-semibold text-gray-900">{{ isGoodsIn ? ctrans("Report a problem with :code", { code: code ?? "" }) : ctrans("Suggest discontinuing :code", { code: code ?? "" }) }}</span>
 			</template>
 			<div class="space-y-3 text-sm text-gray-700">
 				<p class="text-xs text-gray-500">
-					{{ ctrans("Nothing changes yet. Your report is added to the count the Supply Chain Managers see, and they act when enough people point at the same product.") }}
+					{{ isGoodsIn
+						? ctrans("Tell the Supply Chain Managers what was wrong with this product when it arrived. Nothing changes on the delivery.")
+						: ctrans("Nothing changes yet. Your report is added to the count the Supply Chain Managers see, and they act when enough people point at the same product.") }}
 				</p>
 				<div class="space-y-1.5">
-					<div class="text-xs font-semibold text-gray-600">{{ ctrans("Why? Tick at least one") }}</div>
-					<label v-for="option in reasonOptions" :key="option.value" class="flex cursor-pointer items-center gap-2">
+					<div class="text-xs font-semibold text-gray-600">{{ isGoodsIn ? ctrans("What happened? Tick at least one") : ctrans("Why? Tick at least one") }} <span class="text-red-500">*</span></div>
+					<label v-for="option in shownReasonOptions" :key="option.value" class="flex cursor-pointer items-center gap-2">
 						<Checkbox v-model="reasons" :value="option.value" size="small" />
 						{{ option.label }}
 					</label>
 				</div>
 				<div>
-					<div class="mb-1 text-xs font-semibold text-gray-600">{{ ctrans("Explain, in your own words") }}</div>
-					<Textarea v-model="note" rows="3" class="w-full text-sm" :maxlength="2000" :placeholder="ctrans('What have you seen with this product?')" />
+					<div class="mb-1 text-xs font-semibold text-gray-600">{{ ctrans("What is wrong with it?") }} <span class="text-red-500">*</span></div>
+					<Textarea v-model="note" rows="3" class="w-full !text-sm placeholder:!text-sm placeholder:!text-gray-400" :maxlength="2000" :placeholder="ctrans('For example: half the box arrived broken')" />
 				</div>
+				<p v-if="sendError" class="text-xs text-red-600">{{ sendError }}</p>
 				<div class="flex justify-end gap-2">
 					<Button type="tertiary" size="xs" :label="ctrans('Cancel')" @click="isOpen = false">
 						<template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
 					</Button>
-					<Button type="tertiary" size="xs" :label="ctrans('Send suggestion')" :disabled="!canSend" :loading="isSaving" @click="send">
+					<Button type="tertiary" size="xs" :label="isGoodsIn ? ctrans('Send report') : ctrans('Send suggestion')" :disabled="!canSend" :loading="isSaving" @click="send">
 						<template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
 					</Button>
 				</div>

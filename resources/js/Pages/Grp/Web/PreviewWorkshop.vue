@@ -119,6 +119,12 @@ onBeforeUnmount(() => {
 const isBoxedLayout = computed(() => props.layout?.layout === 'blog' || !props.layout?.layout)
 const isFooterReadOnly = computed(() => isPreviewMode.value || ['grp.websites.preview', 'grp.org.shops.show.web.webpages.snapshot.preview'].includes(route().current() ?? ''))
 
+const stopLinkNavigation = (event: MouseEvent) => {
+    if ((event.target as HTMLElement | null)?.closest('a[href]')) {
+        event.preventDefault()
+    }
+}
+
 provide('isPreviewLoggedIn', isPreviewLoggedIn)
 provide('isPreviewMode', isPreviewMode)
 const compSidebar = computed(() => {
@@ -135,7 +141,7 @@ watch(isPreviewLoggedIn, (value) => {
 
 
 <template>
-    <div class="editor-class" :class="route().params?.mode !== 'iris' ? 'is-not-mode-iris' : ''">
+    <div class="editor-class" :class="route().params?.mode !== 'iris' ? 'is-not-mode-iris' : ''" @click.capture="stopLinkNavigation">
         <div v-if="isInWorkshop" class="bg-gray-200 shadow-xl px-8 py-4 flex justify-center items-center gap-x-2">
             <ButtonPreviewLogin v-model="isPreviewLoggedIn" />
         </div>

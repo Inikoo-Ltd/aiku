@@ -20,6 +20,7 @@ use App\Models\Chat\SlackMessage;
 use App\Models\Chat\StaffMessage;
 use App\Models\Chat\StaffMessageLink;
 use App\Actions\Chat\Staff\Records\StaffMessageSource;
+use App\Models\Helpers\Ticket;
 use App\Models\Tasks\StaffTask;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
@@ -98,6 +99,9 @@ class StoreStaffTask
                 SendStaffMessage::run($sourceMessage->conversation, $requester, ['body' => __('Raised :reference: :subject', ['reference' => $task->reference, 'subject' => $task->subject]), 'parent_id' => $sourceMessage->id]);
             }
 
+            Ticket::whereIn('id', $modelData['ticket_ids'] ?? [])->get()
+                ->each(fn (Ticket $ticket) => StoreStaffTaskTicketLink::make()->handle($ticket, $task, $requester));
+
             if (!empty($modelData['collaborator_ids'])) {
                 SyncStaffTaskCollaborators::run($task, $modelData['collaborator_ids'], $requester);
             }
@@ -142,6 +146,8 @@ class StoreStaffTask
             'images.*'          => StaffTask::ticketFileRules(),
             'ticket_project_id' => ['sometimes', 'nullable', Rule::exists('ticket_projects', 'id')->where('group_id', $groupId)->whereNull('deleted_at')->whereNotIn('status', TicketProjectStatusEnum::closedValues())],
             'ticket_project_milestone_id' => ['sometimes', 'nullable', 'integer'],
+            'ticket_ids'        => ['sometimes', 'array', 'max:10'],
+            'ticket_ids.*'      => ['integer', fn ($attribute, $value, $fail) => Ticket::where('group_id', $groupId)->whereKey($value)->visibleTo($this->requester ?? request()->user())->exists() ? null : $fail(__('This ticket can not be linked'))],
         ];
     }
 

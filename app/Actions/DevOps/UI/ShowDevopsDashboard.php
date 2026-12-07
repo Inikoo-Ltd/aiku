@@ -17,10 +17,13 @@ use App\Models\DevOps\CiRun;
 use App\Actions\DevOps\CiMetricSnapshot\StoreCoverageSnapshot;
 use App\Actions\UI\Dashboards\ShowGroupDashboard;
 use App\Actions\UI\WithInertia;
+use App\Models\Chat\StaffAlert;
+use App\Models\Chat\StaffConversation;
 use App\Models\SysAdmin\Group;
+use App\Models\SysAdmin\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use App\Models\Helpers\Ticket;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -54,50 +57,128 @@ class ShowDevopsDashboard extends OrgAction
         return $this->handle($this->group);
     }
 
-    public function htmlResponse(Group $group, ActionRequest $request): Response
+    /** @return array<string, array{label: string, icon: string, route: string}> */
+    public static function sections(): array
     {
-        $title         = __('Devops Dashboard');
+        return [
+            'servers'   => ['label' => __('Servers'), 'icon' => 'fa-server', 'route' => 'grp.devops.servers.index'],
+            'delivery'  => ['label' => __('Delivery'), 'icon' => 'fa-rocket', 'route' => 'grp.devops.delivery'],
+            'telemetry' => ['label' => __('Telemetry'), 'icon' => 'fa-chart-line', 'route' => 'grp.devops.telemetry'],
+            'usage'     => ['label' => __('Usage'), 'icon' => 'fa-mouse-pointer', 'route' => 'grp.devops.usage'],
+        ];
+    }
 
+    public function htmlResponse(Group $group, ActionRequest $request): Response|RedirectResponse
+    {
+        $section = $request->route('section');
+        if (!$section) {
+            return $this->redirectFromOldDashboard($request);
+        }
+        $title = self::sections()[$section]['label'];
 
         return Inertia::render(
-            'Devops/Dashboard',
+            'Devops/'.ucfirst($section),
             [
-                'breadcrumbs'     => $this->getBreadcrumbs($request->route()->originalParameters()),
-                'title'           => $title,
-                'pageHead'        => [
+                'breadcrumbs' => $this->getBreadcrumbs($section),
+                'title'       => $title,
+                'pageHead'    => [
                     'title' => $title,
                     'icon'  => [
-                        'icon'  => ['fal', 'fa-tools'],
+                        'icon'  => ['fal', self::sections()[$section]['icon']],
                         'title' => $title,
                     ],
-                    'actions' => Ticket::canBeManagedBy($request->user()) ? [
-                        [
-                            'type'  => 'button',
-                            'style' => 'tertiary',
-                            'icon'  => 'fal fa-chart-line',
-                            'label' => __('Slack sync'),
-                            'route' => ['name' => 'grp.devops.slack_sync'],
-                        ],
-                    ] : [],
                 ],
-                'servers'          => $servers = $this->getServerSummaries(),
-                'databaseReplicas' => rescue(fn () => MonitorDatabaseReplicas::make()->report(), []),
-                'databaseBackups'  => rescue(fn () => MonitorDatabaseReplicas::make()->backupReport(), null),
-                'disasterRecovery' => $this->getDisasterRecovery(),
-                'ciRuns'           => $this->getCiRuns(),
-                'codeHealth'       => Inertia::optional(fn () => $this->getCodeHealth()),
-                'liveReadings'     => $servers->mapWithKeys(fn (object $server) => [$server->slug => StoreServerLiveMetric::recentReadings($server->slug)]),
-                'telemetry'        => Inertia::optional(fn () => app(GetNightOwlTelemetry::class)->overview(GetNightOwlTelemetry::range($request->query('range')))),
-                'telemetryException' => Inertia::optional(fn () => $request->filled('exception') ? app(GetNightOwlTelemetry::class)->exception((string) $request->query('exception'), $request->integer('occurrence') ?: null, $request->query('occurrence_at')) : null),
-                'telemetryTrace'   => Inertia::optional(fn () => match (true) {
-                    $request->filled(['trace', 'id', 'at'])        => app(GetNightOwlTelemetry::class)->trace((string) $request->query('trace'), (int) $request->query('id'), (string) $request->query('at')),
-                    $request->filled(['trace', 'execution', 'at']) => app(GetNightOwlTelemetry::class)->traceOfExecution((string) $request->query('trace'), (string) $request->query('execution'), (string) $request->query('at')),
-                    default                                        => null,
-                }),
-                'telemetryLogs'    => Inertia::optional(fn () => app(GetNightOwlTelemetry::class)->logs(GetNightOwlTelemetry::range($request->query('range')), $request->query('level'), $request->query('search'))),
-
+                ...match ($section) {
+                    'servers'   => $this->getServersProps($request->user()),
+                    'delivery'  => [
+                        'ciRuns'     => $this->getCiRuns(),
+                        'codeHealth' => Inertia::optional(fn () => $this->getCodeHealth()),
+                    ],
+                    'telemetry' => $this->getTelemetryProps($request),
+                    'usage'     => [
+                        'usage'       => Inertia::optional(fn () => app(GetUiUsage::class)->report(
+                            GetUiUsage::range($request->query('usage_range')),
+                            collect(is_array($request->query('usage_users')) ? $request->query('usage_users') : explode(',', (string) $request->query('usage_users')))
+                                ->map(fn (mixed $userId) => (int) $userId)->filter()->unique()->take(2)->values()->all(),
+                            $request->user()->timezone_name ?: 'UTC'
+                        )),
+                        'usageDetail' => Inertia::optional(fn () => app(GetUiUsage::class)->detail(
+                            (string) $request->query('usage_kind'),
+                            is_string($request->query('usage_key')) ? $request->query('usage_key') : '',
+                            GetUiUsage::range($request->query('usage_range')),
+                            $request->user()->timezone_name ?: 'UTC'
+                        )),
+                    ],
+                },
             ]
         );
+    }
+
+    public function redirectFromOldDashboard(ActionRequest $request): RedirectResponse
+    {
+        $tab = $request->query('tab');
+
+        return match (true) {
+            in_array($tab, ['deployments', 'tests', 'code'], true) => redirect()->route('grp.devops.delivery', $request->query()),
+            in_array($tab, ['telemetry', 'usage'], true)           => redirect()->route("grp.devops.$tab", $request->except('tab')),
+            default                                                => redirect()->route('grp.devops.servers.index', $request->except('tab')),
+        };
+    }
+
+    /** @return array<string, mixed> */
+    public function getServersProps(?User $user = null): array
+    {
+        return [
+            'alerts'           => $user ? $this->getAlerts($user) : null,
+            'servers'          => $servers = $this->getServerSummaries(),
+            'databaseReplicas' => rescue(fn () => MonitorDatabaseReplicas::make()->report(), []),
+            'databaseBackups'  => rescue(fn () => MonitorDatabaseReplicas::make()->backupReport(), null),
+            'disasterRecovery' => $this->getDisasterRecovery(),
+            'liveReadings'     => $servers->mapWithKeys(fn (object $server) => [$server->slug => StoreServerLiveMetric::recentReadings($server->slug)]),
+        ];
+    }
+
+    /**
+     * Open alerts and those resolved in the last day. Alert text is message text, so only members of the Alerts feed see it.
+     *
+     * @return array{feed_ulid: string, alerts: array<int, array<string, mixed>>}|null
+     */
+    public function getAlerts(User $user): ?array
+    {
+        $feed = StaffConversation::where('group_id', $this->group->id)->where('is_alerts_feed', true)->first();
+        if (!$feed || !$feed->isActiveParticipant($user)) {
+            return null;
+        }
+
+        $alerts = StaffAlert::where('group_id', $this->group->id)
+            ->where(fn ($query) => $query->where('status', '<>', StaffAlert::STATUS_RESOLVED)->orWhere('resolved_at', '>', now()->subDay()))
+            ->with(['message:id,body', 'acknowledgedBy', 'resolvedBy'])
+            ->orderByRaw('status = ? ', [StaffAlert::STATUS_RESOLVED])
+            ->orderByDesc('last_seen_at')
+            ->limit(50)
+            ->get();
+
+        return [
+            'feed_ulid' => $feed->ulid,
+            'alerts'    => $alerts->map(fn (StaffAlert $alert) => [...$alert->summary(), 'title' => mb_strimwidth(strtok((string) $alert->message?->body, "\n") ?: '', 0, 160, '…')])->all(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function getTelemetryProps(ActionRequest $request): array
+    {
+        return [
+            'telemetry'          => Inertia::optional(fn () => app(GetNightOwlTelemetry::class)->overview(GetNightOwlTelemetry::range($request->query('range')))),
+            'telemetryException' => Inertia::optional(fn () => $request->filled('exception') ? app(GetNightOwlTelemetry::class)->exception((string) $request->query('exception'), $request->integer('occurrence') ?: null, $request->query('occurrence_at')) : null),
+            'telemetryTrace'     => Inertia::optional(fn () => match (true) {
+                $request->filled(['trace', 'id', 'at'])        => app(GetNightOwlTelemetry::class)->trace((string) $request->query('trace'), (int) $request->query('id'), (string) $request->query('at')),
+                $request->filled(['trace', 'execution', 'at']) => app(GetNightOwlTelemetry::class)->traceOfExecution((string) $request->query('trace'), (string) $request->query('execution'), (string) $request->query('at')),
+                default                                        => null,
+            }),
+            'telemetrySection'   => Inertia::optional(fn () => app(GetNightOwlTelemetry::class)->section((string) $request->query('section'), GetNightOwlTelemetry::range($request->query('range')))),
+            'telemetryGroup'     => Inertia::optional(fn () => app(GetNightOwlTelemetry::class)->group((string) $request->query('section'), (string) $request->query('group'), GetNightOwlTelemetry::range($request->query('range')), $request->query('order'))),
+            'telemetryLogs'      => Inertia::optional(fn () => app(GetNightOwlTelemetry::class)->logs(GetNightOwlTelemetry::range($request->query('range')), $request->query('level'), $request->query('search'))),
+        ];
     }
 
     /** @return Collection<int, object{slug: string, name: string, recorded_at: string|null, cpu_percent: float|null, memory_percent: float|null, swap_percent: float|null, disk_percent: float|null, load_1: float|null, iowait_percent: float|null, inode_percent: float|null, net_rx_mbps: float|null, net_tx_mbps: float|null, disk_read_mbps: float|null, disk_write_mbps: float|null, processes: int|null, tcp_connections: int|null, cpu_cores: int|null, memory_total_mb: int|null, swap_total_mb: int|null, disks: string|null, top_processes: string|null, cpu_24h_max: float|null, memory_24h_max: float|null, group: string, role: string|null}> */
@@ -356,22 +437,15 @@ class ShowDevopsDashboard extends OrgAction
         ];
     }
 
-    public function getBreadcrumbs(array $routeParameters): array
+    public function getBreadcrumbs(string $section = 'servers'): array
     {
+        $crumb = fn (string $route, string $label) => ['type' => 'simple', 'simple' => ['route' => ['name' => $route, 'parameters' => []], 'label' => $label]];
+
         return array_merge(
             ShowGroupDashboard::make()->getBreadcrumbs(),
             [
-                [
-                    'type'   => 'simple',
-                    'simple' => [
-                        'icon'  => 'fal fa-comment-alt',
-                        'route' => [
-                            'name'       => 'grp.devops.dashboard',
-                            'parameters' => $routeParameters,
-                        ],
-                        'label' => __('Devops Dashboard'),
-                    ],
-                ],
+                $crumb('grp.devops.servers.index', __('Devops')),
+                $crumb(self::sections()[$section]['route'], self::sections()[$section]['label']),
             ]
         );
     }

@@ -3648,7 +3648,7 @@ test('UI show stock delivery lists its purchase orders in a tab', function () {
     $this->get(route('grp.org.procurement.stock_deliveries.show', [$this->organisation->slug, $stockDelivery->slug]).'?tab='.StockDeliveryTabsEnum::PURCHASE_ORDERS->value)
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Procurement/StockDelivery')
-            ->has('tabs.navigation.'.StockDeliveryTabsEnum::PURCHASE_ORDERS->value)
+            ->where('tabs.navigation.'.StockDeliveryTabsEnum::PURCHASE_ORDERS->value.'.number', 1)
             ->has(StockDeliveryTabsEnum::PURCHASE_ORDERS->value.'.data', 1)
             ->where(StockDeliveryTabsEnum::PURCHASE_ORDERS->value.'.data.0.reference', $this->purchaseOrder->reference));
 });
@@ -3752,6 +3752,58 @@ test('supplier payments are recorded on the stock delivery against its invoice, 
 
     $stockDelivery->updateQuietly(['agent_id' => \App\Models\SupplyChain\Agent::query()->value('id')]);
     $this->post($storeRoute, ['date' => date('Y-m-d'), 'amount' => 10, 'method' => 'cash'])->assertNotFound();
+});
+
+test('the balance is paid to the supplier before their invoice is entered, against the purchase orders total (HELP-5130)', function () {
+    $stockDelivery = createStockDeliveryWithItems($this, 'PAY-NOINV-'.Str::random(6), [10]);
+    $stockDelivery->updateQuietly(['agent_id' => null]);
+
+    $purchaseOrder = StorePurchaseOrder::make()->action(
+        $stockDelivery->parent,
+        array_merge(PurchaseOrder::factory()->definition(), ['reference' => 'PAY-NOINV-PO-'.uniqid()]),
+        strict: false
+    );
+    $purchaseOrder->updateQuietly(['currency_id' => $stockDelivery->currency_id, 'cost_items' => 1000, 'deposit_amount' => 300, 'deposit_paid_at' => now()]);
+    $purchaseOrder->depositPayments()->create([
+        'group_id'        => $purchaseOrder->group_id,
+        'organisation_id' => $purchaseOrder->organisation_id,
+        'currency_id'     => $purchaseOrder->currency_id,
+        'amount'          => 300,
+        'date'            => date('Y-m-d'),
+        'method'          => \App\Enums\Procurement\PurchaseOrder\PurchaseOrderPaymentMethodEnum::BANK_TRANSFER,
+    ]);
+    $stockDelivery->purchaseOrders()->syncWithoutDetaching([$purchaseOrder->id]);
+
+    $withoutInvoice = ShowStockDelivery::make()->getPaymentsWithoutInvoice($stockDelivery->refresh());
+    expect($withoutInvoice['total'])->toBe(1000.0)
+        ->and($withoutInvoice['currency'])->toBe($stockDelivery->currency->code)
+        ->and($withoutInvoice['supplier']['balance_due'])->toBe(700.0);
+
+    $this->post(route('grp.models.stock-delivery.supplier_payment.store', $stockDelivery->id), [
+        'date'           => date('Y-m-d'),
+        'amount'         => 700,
+        'method'         => 'bank_transfer',
+        'bank_statement' => \Illuminate\Http\UploadedFile::fake()->createWithContent('wise.pdf', '%PDF-1.4 wise '.Str::random(12)),
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $balance = collect(\App\Actions\GoodsIn\StockDelivery\UI\GetStockDeliveryImportFile::run($stockDelivery->refresh())['steps'])->firstWhere('key', 'balance_payment');
+    expect(ShowStockDelivery::make()->getPaymentsWithoutInvoice($stockDelivery)['supplier']['balance_due'])->toBe(0.0)
+        ->and($balance['money']['total_source'])->toBe('orders')
+        ->and($balance['money']['left'])->toBe(0.0)
+        ->and($balance['status'])->toBe('done');
+
+    $otherCurrency = \App\Models\Helpers\Currency::where('id', '!=', $stockDelivery->currency_id)->value('id');
+    $purchaseOrder->updateQuietly(['currency_id' => $otherCurrency]);
+    expect(ShowStockDelivery::make()->getPaymentsWithoutInvoice($stockDelivery->refresh()))->toBeNull();
+    $purchaseOrder->updateQuietly(['currency_id' => $stockDelivery->currency_id]);
+
+    $this->post(route('grp.models.stock-delivery.invoice.store', $stockDelivery->id), [
+        'reference'    => 'PAY-NOINV-INV',
+        'date'         => date('Y-m-d'),
+        'goods_amount' => 1000,
+        'charges'      => [],
+    ])->assertSessionHasNoErrors();
+    expect(ShowStockDelivery::make()->getPaymentsWithoutInvoice($stockDelivery->refresh()))->toBeNull();
 });
 
 test('staff enter the real invoice of a delivery in place of its estimate, keeping the estimate, but never over the agent own invoice', function () {
@@ -4537,6 +4589,7 @@ test('a container on the way shows and is found by its shipper reference and tra
             ->component('EditModel')
             ->where('formData.args.updateRoute.name', 'grp.models.stock-delivery.update')
             ->where('formData.blueprint', fn ($blueprint) => array_keys(collect($blueprint)->firstWhere('title', 'Tracking')['fields']) === ['shipper_reference', 'tracking_number', 'container_number', 'shipping_agent'])
+            ->where('formData.blueprint', fn ($blueprint) => collect($blueprint)->firstWhere('title', 'Delete')['fields']['delete_stock_delivery']['action']['route']['name'] === 'grp.models.stock-delivery.delete')
             ->etc());
 
     $stageUrl = route('grp.org.procurement.org_agents.show.shopping.stage', [$this->organisation->slug, $this->orgAgent->slug, $stages::ON_THE_WAY]);

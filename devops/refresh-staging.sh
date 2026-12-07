@@ -52,7 +52,7 @@ EXCLUDES=(
   slack_messages slack_message_reactions slack_message_versions slack_files
   slack_connections
   staff_call_recordings staff_call_recording_tracks staff_call_recording_reads
-  verba_questions verba_approvals
+  verba_questions verba_approvals staff_alerts
 )
 EXCLUDE_ARGS=""; for t in "${EXCLUDES[@]}"; do EXCLUDE_ARGS+=" --exclude-table-data=$t"; done
 

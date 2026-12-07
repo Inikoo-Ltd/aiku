@@ -1,0 +1,354 @@
+<script setup lang="ts">
+import { openUrl } from "@tauri-apps/plugin-opener"
+import { computed, ref, watch } from "vue"
+import { downloadFile } from "../api/media"
+import type { FilesLinksItem } from "../api/types"
+import { chatPathOf, firstProblemOf, loadFilesAndLinks, type ChatPlace } from "../api/verba"
+import { faFile, faFileExcel, faFilePdf, faFileWord, faFileArchive, faFileVideo, faLink, faSearch } from "../icons"
+import { dayOf } from "../state/messageText"
+import { jumpToMessage, jumpToSlackMessage } from "../state/verba"
+import Icon from "./Icon.vue"
+import SignedMedia from "./SignedMedia.vue"
+
+const props = defineProps<{ place: ChatPlace }>()
+const emit = defineEmits<{ openMessages: [] }>()
+
+const KINDS = [
+    { id: "all", label: "All" },
+    { id: "media", label: "Media" },
+    { id: "files", label: "Files" },
+    { id: "links", label: "Links" },
+]
+
+const kind = ref("all")
+const sort = ref("newest")
+const query = ref("")
+const items = ref<FilesLinksItem[]>([])
+const nextCursor = ref<number | null>(null)
+const isLoading = ref(false)
+const problem = ref<string | null>(null)
+
+const media = computed(() => items.value.filter((item) => item.kind === "media"))
+const files = computed(() => items.value.filter((item) => item.kind === "file"))
+const links = computed(() => items.value.filter((item) => item.kind === "link"))
+
+async function load(more = false) {
+    isLoading.value = true
+    problem.value = null
+    try {
+        const page = await loadFilesAndLinks(props.place, kind.value, sort.value, query.value.trim(), more ? nextCursor.value : null)
+        items.value = more ? [...items.value, ...page.items] : page.items
+        nextCursor.value = page.next_cursor
+    } catch (error) {
+        problem.value = firstProblemOf(error)
+    } finally {
+        isLoading.value = false
+    }
+}
+
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+watch(query, () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => void load(), 300)
+})
+watch(() => [chatPathOf(props.place), kind.value, sort.value], () => void load(), { immediate: true })
+
+function fileIcon(name: string) {
+    const extension = name.split(".").pop()?.toLowerCase() ?? ""
+    if (["xls", "xlsx", "csv", "ods"].includes(extension)) return faFileExcel
+    if (extension === "pdf") return faFilePdf
+    if (["doc", "docx", "odt", "rtf"].includes(extension)) return faFileWord
+    if (["zip", "rar", "7z"].includes(extension)) return faFileArchive
+    if (["mp4", "mov", "webm", "mkv", "avi", "m4v"].includes(extension)) return faFileVideo
+    return faFile
+}
+
+const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`) : "")
+const domainOf = (url: string) => {
+    try {
+        return new URL(url).hostname.replace(/^www\./, "")
+    } catch {
+        return url
+    }
+}
+
+async function showInChat(item: FilesLinksItem) {
+    emit("openMessages")
+    if (props.place.kind === "slack") {
+        if (item.ts) {
+            await jumpToSlackMessage(props.place.id, item.ts)
+        }
+        return
+    }
+    await jumpToMessage(item.message_id)
+}
+</script>
+
+<template>
+    <section class="files-view">
+        <div class="toolbar">
+            <div class="segments" role="tablist">
+                <button v-for="option in KINDS" :key="option.id" type="button" role="tab" :aria-selected="kind === option.id" :class="{ active: kind === option.id }" @click="kind = option.id">{{ option.label }}</button>
+            </div>
+            <label class="search"><Icon :icon="faSearch" /><input v-model="query" placeholder="Search files and links" aria-label="Search files and links"></label>
+            <select v-model="sort" aria-label="Order">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+            </select>
+        </div>
+
+        <p v-if="problem" class="problem">{{ problem }}</p>
+
+        <div class="results">
+            <template v-if="media.length">
+                <h3 v-if="kind === 'all'">Media</h3>
+                <div class="media-grid">
+                    <button v-for="item in media" :key="item.key" type="button" class="media-tile" :title="`${item.shared_by} · ${dayOf(item.sent_at)}`" @click="showInChat(item)">
+                        <SignedMedia v-if="item.media?.thumbnail || item.media?.image || item.media?.gif_url" :url="(item.media.thumbnail || item.media.image || item.media.gif_url)!" kind="image" />
+                        <span v-else class="media-name">{{ item.media?.name }}</span>
+                    </button>
+                </div>
+            </template>
+
+            <template v-if="files.length">
+                <h3 v-if="kind === 'all'">Files</h3>
+                <div class="list">
+                    <div v-for="item in files" :key="item.key" class="row">
+                        <span class="file-icon"><Icon :icon="fileIcon(item.file?.name ?? '')" /></span>
+                        <button type="button" class="row-main" @click="item.file && downloadFile(item.file.url, item.file.name)">
+                            <strong>{{ item.file?.name }}</strong>
+                            <span class="meta">{{ item.shared_by }} · {{ dayOf(item.sent_at) }}{{ item.file?.size ? ` · ${fileSize(item.file.size)}` : "" }}</span>
+                        </button>
+                        <button type="button" class="link-button" @click="showInChat(item)">Show in chat</button>
+                    </div>
+                </div>
+            </template>
+
+            <template v-if="links.length">
+                <h3 v-if="kind === 'all'">Links</h3>
+                <div class="list">
+                    <div v-for="item in links" :key="item.key" class="row">
+                        <span class="file-icon link"><Icon :icon="faLink" /></span>
+                        <button type="button" class="row-main" @click="item.link && openUrl(item.link.url)">
+                            <strong>{{ item.link?.text || item.link?.url }}</strong>
+                            <span class="meta">{{ domainOf(item.link?.url ?? "") }} · {{ item.shared_by }} · {{ dayOf(item.sent_at) }}</span>
+                        </button>
+                        <button type="button" class="link-button" @click="showInChat(item)">Show in chat</button>
+                    </div>
+                </div>
+            </template>
+
+            <p v-if="!isLoading && !items.length" class="empty">{{ query ? "Nothing matches." : "Nothing has been shared in this chat yet." }}</p>
+            <button v-if="nextCursor" type="button" class="button more" :disabled="isLoading" @click="load(true)">Show more</button>
+        </div>
+    </section>
+</template>
+
+<style scoped>
+.files-view {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--chat-line);
+}
+
+.segments {
+    display: inline-flex;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.segments button {
+    border: 0;
+    background: var(--surface);
+    padding: 6px 14px;
+    font-size: 13px;
+}
+
+.segments button + button {
+    border-left: 1px solid var(--chat-line-strong);
+}
+
+.segments button.active {
+    background: var(--desk-accent);
+    color: var(--desk-accent-text);
+    font-weight: 700;
+}
+
+.search {
+    flex: 1 1 220px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 8px;
+    padding: 0 10px;
+    color: var(--chat-muted);
+}
+
+.search input {
+    flex: 1;
+    border: 0;
+    outline: none;
+    padding: 7px 0;
+    font-size: 14px;
+    color: var(--chat-text);
+}
+
+select {
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    background: var(--surface);
+}
+
+.results {
+    flex: 1;
+    overflow: auto;
+    padding: 8px 24px 24px;
+}
+
+h3 {
+    margin: 16px 0 8px;
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--chat-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+}
+
+.media-tile {
+    aspect-ratio: 1;
+    border: 0;
+    padding: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--surface-soft);
+    display: grid;
+    place-items: center;
+}
+
+.media-tile :deep(img),
+.media-tile :deep(.loading) {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    object-fit: cover;
+    border-radius: 0;
+}
+
+.media-name {
+    font-size: 12px;
+    padding: 8px;
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--chat-line);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface);
+}
+
+.row + .row {
+    border-top: 1px solid var(--chat-line);
+}
+
+.row:hover {
+    background: var(--surface-soft);
+}
+
+.file-icon {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 8px;
+    background: #eef1f6;
+    color: #4a5a78;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+}
+
+.file-icon.link {
+    background: #eaf3fb;
+    color: var(--link);
+}
+
+.row-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    text-align: left;
+}
+
+.row-main strong {
+    font-size: 14px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.meta {
+    font-size: 12px;
+    color: var(--chat-muted);
+}
+
+.link-button {
+    border: 0;
+    background: transparent;
+    color: var(--link);
+    font-size: 13px;
+    white-space: nowrap;
+    opacity: 0;
+}
+
+.row:hover .link-button,
+.link-button:focus-visible {
+    opacity: 1;
+}
+
+.empty {
+    margin: 40px 0;
+    text-align: center;
+    color: var(--chat-muted);
+}
+
+.more {
+    margin-top: 12px;
+}
+</style>

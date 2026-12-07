@@ -22,6 +22,15 @@ class StoreToProduceItemsFromOrder
     use AsAction;
 
     /**
+     * A decant whose oil is bought, not made (an FOKG oil split from its 1 kg bottle, HELP-5023), raises no line for
+     * the oil. What the order's decants need of it beyond what is available is kept here, worked out before the
+     * order's own lines take it off the available stock, for NotifyProductionShortfall to tell the supervisors.
+     *
+     * @var array<int, array{production_id: int, org_stock_id: int, quantity: float}>
+     */
+    public array $boughtBulkShortfalls = [];
+
+    /**
      * Intercompany orders are left out, since a hub's partner orders are cut from lines already on its
      * To Produce list. The exception is a purchase order to a partner that is not the hub, which
      * arrives as a plain order. That order leaves out bottles filled to order: a fill line holds the
@@ -69,7 +78,7 @@ class StoreToProduceItemsFromOrder
                     'quantity'        => (float) $transaction->quantity_ordered,
                     'transaction_id'  => $transaction->id,
                 ]);
-                $bulks[$bulk->id] ??= ['org_stock' => $bulk, 'needed' => 0.0];
+                $bulks[$bulk->id] ??= ['org_stock' => $bulk, 'needed' => 0.0, 'production_id' => $fillArtefact->production_id];
                 $bulks[$bulk->id]['needed'] += (float) $transaction->quantity_ordered * (float) ($bulk->pivot->quantity ?: 1);
                 continue;
             }
@@ -85,7 +94,11 @@ class StoreToProduceItemsFromOrder
         }
 
         foreach ($bulks as $bulk) {
-            $items[] = $this->shortfallLine($order, $bulk['org_stock'], $bulk['needed']);
+            if ($this->isMadeInHouse($order, $bulk['org_stock'])) {
+                $items[] = $this->shortfallLine($order, $bulk['org_stock'], $bulk['needed']);
+            } elseif ($bulk['production_id'] && ($shortfall = $this->shortfall($bulk['org_stock'], $bulk['needed'])) > 0) {
+                $this->boughtBulkShortfalls[] = ['production_id' => $bulk['production_id'], 'org_stock_id' => $bulk['org_stock']->id, 'quantity' => $shortfall];
+            }
         }
 
         return array_values(array_filter($items));
@@ -93,11 +106,11 @@ class StoreToProduceItemsFromOrder
 
     private function shortfallLine(Order $order, OrgStock $orgStock, float $skosNeeded, ?Transaction $transaction = null): ?PartnerShoppingListItem
     {
-        if (!Artefact::where('organisation_id', $order->organisation_id)->where('org_stock_id', $orgStock->id)->exists()) {
+        if (!$this->isMadeInHouse($order, $orgStock)) {
             return null;
         }
 
-        $shortfall = round($skosNeeded - max((float) $orgStock->quantity_available, 0), 3);
+        $shortfall = $this->shortfall($orgStock, $skosNeeded);
         if ($shortfall <= 0) {
             return null;
         }
@@ -110,5 +123,15 @@ class StoreToProduceItemsFromOrder
             'quantity'        => $shortfall,
             'transaction_id'  => $transaction?->id,
         ]);
+    }
+
+    private function isMadeInHouse(Order $order, OrgStock $orgStock): bool
+    {
+        return Artefact::where('organisation_id', $order->organisation_id)->where('org_stock_id', $orgStock->id)->exists();
+    }
+
+    private function shortfall(OrgStock $orgStock, float $skosNeeded): float
+    {
+        return round($skosNeeded - max((float) $orgStock->quantity_available, 0), 3);
     }
 }

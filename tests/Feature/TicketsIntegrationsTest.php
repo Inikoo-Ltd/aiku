@@ -578,6 +578,24 @@ test('a project gathers tickets, tasks, milestones, commits and progress updates
         ->has('burn_up', 2)
         ->has('workload')
         ->has('activity'));
+    get(route('grp.projects.milestones.show', [$project->slug, $moved->id]))->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Tickets/TicketProjectMilestone')
+        ->where('milestone.name', 'Moulds moved')
+        ->where('stats.total', 2)
+        ->where('stats.done', 1)
+        ->where('stats.percent', 50)
+        ->where('stats.tickets', ['done' => 1, 'total' => 1])
+        ->where('stats.tasks', ['done' => 0, 'total' => 1])
+        ->has('work', 2)
+        ->where('previous', null)
+        ->where('next.id', $trained->id)
+        ->where('commits.0.hash', 'abc1234def')
+        ->has('burn_up'));
+    patch(route('grp.models.ticket_project.update', $project->id), ['milestone' => ['id' => $trained->id, 'name' => 'Packers trained', 'description' => 'Every packer signed off']])->assertRedirect()->assertSessionHasNoErrors();
+    patch(route('grp.models.ticket_project.update', $project->id), ['milestone' => ['id' => $trained->id, 'name' => 'Packers trained', 'description' => '']])->assertSessionHasNoErrors();
+    expect($trained->fresh()->description)->toBeNull()
+        ->and($moved->fresh()->done_at)->not->toBeNull()
+        ->and($project->milestones()->count())->toBe(2);
     get(route('grp.projects.index'))->assertInertia(fn (AssertableInertia $page) => $page->component('Tickets/TicketProjects')->where('data.data.0.progress.done', 1)->where('data.data.0.progress.tickets', ['done' => 1, 'total' => 2])->where('data.data.0.progress.tasks', ['done' => 0, 'total' => 1])->where('data.data.0.health', 'at_risk')->where('view', 'table'));
     UpdateTicket::make()->action($second->fresh(), ['status' => TicketStatusEnum::RESOLVED->value]);
     get(route('grp.projects.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('data.data.0.progress.percent', 95)->where('data.data.0.progress.open', 1)->where('data.data.0.health', 'at_risk'));
@@ -592,6 +610,8 @@ test('a project gathers tickets, tasks, milestones, commits and progress updates
 
     $otherProject = StoreTicketProject::make()->action($this->group, ['name' => 'Other', 'start_date' => now()->toDateString()]);
     $otherMilestone = $otherProject->milestones()->create(['name' => 'Elsewhere']);
+    get(route('grp.projects.milestones.show', [$otherProject->slug, $moved->id]))->assertNotFound();
+    patch(route('grp.models.ticket_project.update', $project->id), ['milestone' => ['id' => $otherMilestone->id, 'name' => 'Hijack']])->assertNotFound();
     patch(route('grp.models.ticket.project.update', $second->id), ['ticket_project_milestone_id' => $otherMilestone->id])->assertSessionHasErrors('ticket_project_milestone_id');
     expect($second->fresh()->ticket_project_milestone_id)->toBe($trained->id);
     patch(route('grp.models.ticket.project.update', $second->id), ['ticket_project_id' => null])->assertRedirect()->assertSessionHasNoErrors();
@@ -755,7 +775,7 @@ test('the project page warns about a stale update, overdue milestones and untrac
         ->where('indicators.1.text', 'Work done (30%) is behind time used (67%)')
         ->where('indicators.2.text', '“All jobs in Aiku” has all its work done but is not marked done')
         ->where('indicators.4.text', 'All tracked work is done but 3 milestones are still open: add the remaining work as tickets or tasks')
-        ->has('queryBuilderProps.work.columns', 8)
+        ->has('queryBuilderProps.work.columns', 7)
         ->has('queryBuilderProps.commits.columns', 5));
 
     $project->update(['status' => \App\Enums\Helpers\Ticket\TicketProjectStatusEnum::ON_HOLD]);
@@ -798,6 +818,18 @@ test('the project tools let a team member run a project through the AI assistant
     expect($ticket->fresh()->milestone->name)->toBe('Line moved')
         ->and($task->fresh()->milestone->name)->toBe('Staff ready')
         ->and($project->milestones()->where('name', 'Staff ready')->first()->done_at)->not->toBeNull();
+
+    AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectWriteTool::class, ['action' => 'milestone', 'project' => 'factory-move', 'milestone' => 'Staff ready', 'summary' => ' Every packer can run the new line. '])->assertOk();
+    $staffReady = $project->milestones()->where('name', 'Staff ready')->first();
+    expect($staffReady->description)->toBe('Every packer can run the new line.')
+        ->and($staffReady->done_at)->not->toBeNull()
+        ->and($project->milestones()->pluck('name')->all())->toBe(['Staff ready', 'Line moved']);
+    AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectsTool::class, ['project' => 'factory-move'])->assertOk()->assertSee('Every packer can run the new line.');
+    AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectWriteTool::class, ['action' => 'milestone', 'project' => 'factory-move', 'milestone' => 'Staff ready', 'summary' => str_repeat('a', 5001)])->assertHasErrors();
+    AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectWriteTool::class, ['action' => 'milestone', 'project' => 'factory-move', 'milestone' => 'Staff ready', 'position' => 2])->assertOk();
+    expect($staffReady->fresh()->description)->toBe('Every packer can run the new line.');
+    AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectWriteTool::class, ['action' => 'milestone', 'project' => 'factory-move', 'milestone' => 'Staff ready', 'summary' => '', 'position' => 1])->assertOk();
+    expect($staffReady->fresh()->description)->toBeNull();
 
     AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectsTool::class, ['project' => 'factory-move'])->assertOk()->assertSee(['Movers booked', 'on_track', $ticket->reference, 'Staff ready']);
     AikuServer::actingAs($member)->tool(\App\Mcp\Tools\ProjectsTool::class, [])->assertOk()->assertSee('factory-move');
@@ -1092,4 +1124,50 @@ test('the ticket page only reads cached similar tickets until asked', function (
     \Pest\Laravel\getJson(route('grp.json.ticket.similar', $ticket->id))->assertOk();
     expect(\Pest\Laravel\getJson(route('grp.json.ticket.similar', ['ticket' => $ticket->id, 'cached_only' => 1]))->assertOk()->json())->toBe([]);
     \Illuminate\Support\Facades\Http::assertSentCount(1);
+});
+
+test('staff tasks link to tickets from the ticket page and both sides show the link', function () {
+    $colleague = User::factory()->create(['group_id' => $this->group->id]);
+    $ticket    = StoreTicket::make()->action($this->group, ['subject' => 'Fulfilment customers need Shopify']);
+    $hidden    = StoreTicket::make()->action($this->group, ['subject' => 'Payroll question', 'is_confidential' => true]);
+    $task      = \App\Actions\Tasks\StoreStaffTask::make()->action($this->user, ['subject' => 'Ask the customer for their store URL', 'assignee_id' => $colleague->id]);
+
+    post(route('grp.models.ticket.staff_task.store', $ticket->id), ['staff_task' => strtolower($task->reference)])->assertRedirect()->assertSessionHasNoErrors();
+    post(route('grp.models.ticket.staff_task.store', $ticket->id), ['staff_task' => (string) $task->number])->assertSessionHasErrors('staff_task');
+    post(route('grp.models.ticket.staff_task.store', $ticket->id), ['staff_task' => 'TASK-999999999'])->assertSessionHasErrors('staff_task');
+    post(route('grp.models.ticket.staff_task.store', $hidden->id), ['staff_task' => $task->reference])->assertSessionHasNoErrors();
+
+    expect($task->tickets()->pluck('reference')->all())->toEqualCanonicalizing([$ticket->reference, $hidden->reference]);
+
+    get(route('grp.tickets.show', $ticket->reference))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('staff_tasks.0.reference', $task->reference)
+        ->where('staff_tasks.0.assignee', $colleague->chatName())
+        ->where('staff_tasks.0.status', 'todo'));
+
+    expect(array_column($task->ticketsVisibleTo($this->user), 'reference'))->toBe([$ticket->reference, $hidden->reference])
+        ->and(array_column($task->ticketsVisibleTo($colleague), 'reference'))->toBe([$ticket->reference]);
+
+    actingAs($colleague);
+    expect(collect(get(route('grp.tasks.quick_look', $task->reference))->assertOk()->json('tickets'))->pluck('reference')->all())->toBe([$ticket->reference]);
+    get(route('grp.tickets.show', $ticket->reference))->assertOk();
+    post(route('grp.models.ticket.staff_task.store', $ticket->id), ['staff_task' => $task->reference])->assertForbidden();
+    \Pest\Laravel\delete(route('grp.models.ticket.staff_task.delete', ['ticket' => $ticket->id, 'staffTask' => $task->id]))->assertForbidden();
+
+    actingAs($this->user);
+    \Pest\Laravel\delete(route('grp.models.ticket.staff_task.delete', ['ticket' => $ticket->id, 'staffTask' => $task->id]))->assertRedirect();
+    expect($task->tickets()->pluck('reference')->all())->toBe([$hidden->reference]);
+
+    $raised = \Pest\Laravel\postJson(route('grp.tasks.store'), ['subject' => 'Check the courier account', 'assignee_id' => $colleague->id, 'ticket_ids' => [$ticket->id]])->assertCreated();
+    expect($ticket->staffTasks()->pluck('reference')->all())->toBe([$raised->json('data.reference')]);
+
+    actingAs($colleague);
+    \Pest\Laravel\postJson(route('grp.tasks.store'), ['subject' => 'Peek', 'assignee_id' => $this->user->id, 'ticket_ids' => [$hidden->id]])->assertJsonValidationErrors('ticket_ids.0');
+});
+
+test('tickets tool lists the staff tasks linked to a ticket', function () {
+    $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Shopify for fulfilment customers']);
+    $task   = \App\Actions\Tasks\StoreStaffTask::make()->action($this->user, ['subject' => 'Get the Shopify details from James', 'assignee_id' => User::factory()->create(['group_id' => $this->group->id])->id, 'ticket_ids' => [$ticket->id]]);
+
+    AikuServer::actingAs($this->user)->tool(TicketsTool::class, ['reference' => $ticket->reference])
+        ->assertOk()->assertSee('"staff_tasks":[{"reference":"'.$task->reference.'"')->assertSee('"status":"todo"');
 });

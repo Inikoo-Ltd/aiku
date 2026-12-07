@@ -17,7 +17,7 @@ import type { StaffConversation, StaffCoworker } from "@/Stores/staff-messaging"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes, faCheck } from "@fal"
 
-const props = defineProps<{ slack?: boolean }>()
+const props = defineProps<{ slack?: boolean; canOpen?: boolean }>()
 const visible = defineModel<boolean>("visible", { default: false })
 const emit = defineEmits<{ created: [url: string]; conversation: [conversation: StaffConversation] }>()
 
@@ -79,7 +79,7 @@ const submit = async () => {
 <template>
     <Dialog v-model:visible="visible" modal :header="ctrans('New V·Desk')" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
         <div class="space-y-4 text-sm">
-            <SegmentedToggle v-model="access" :options="accessOptions" :aria-label="ctrans('Who can join')" />
+            <SegmentedToggle v-if="canOpen" v-model="access" :options="accessOptions" :aria-label="ctrans('Who can join')" />
             <p class="text-gray-500">
                 {{ access === "open"
                     ? ctrans("Anyone in aiku can find it and join. It lives only in Verba.")

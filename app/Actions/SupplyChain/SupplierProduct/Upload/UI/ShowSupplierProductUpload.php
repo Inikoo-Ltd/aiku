@@ -81,7 +81,7 @@ class ShowSupplierProductUpload extends InertiaAction
             ],
             'supplier'    => [
                 'code'     => $supplier->code,
-                'name'     => $supplier->name,
+                'name'     => $supplier->full_name,
                 'currency' => $supplier->currency?->code,
                 'products_route' => [
                     'name'       => 'grp.supply-chain.suppliers.supplier_products.index',

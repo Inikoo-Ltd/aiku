@@ -118,13 +118,17 @@ test('pulls backordered faire orders so they are shipped from aiku, not from the
 test('a backorder is accepted on faire no earlier than its ship after date', function () {
     Carbon\Carbon::setTestNow('2026-10-22 08:00:00');
 
+    $organisation = Mockery::mock(App\Models\SysAdmin\Organisation::class)->makePartial();
+    $organisation->shouldReceive('holidays->whereDate->get')->andReturn(collect());
+
     $shop           = new Shop();
     $shop->settings = ['faire' => ['order_from_days' => 6]];
+    $shop->setRelation('organisation', $organisation);
     $action         = App\Actions\Catalogue\Shop\External\Faire\AcceptFaireOrder::make();
 
-    expect($action->getExpectedShipDate($shop, null)->toDateString())->toBe('2026-10-28')
-        ->and($action->getExpectedShipDate($shop, '2026-10-30T00:00:00.000Z')->toDateString())->toBe('2026-10-30')
-        ->and($action->getExpectedShipDate($shop, '2026-10-20T00:00:00.000Z')->toDateString())->toBe('2026-10-28');
+    expect($action->getExpectedShipDate($shop, null)->toDateString())->toBe('2026-10-30')
+        ->and($action->getExpectedShipDate($shop, '2026-11-03T00:00:00.000Z')->toDateString())->toBe('2026-11-03')
+        ->and($action->getExpectedShipDate($shop, '2026-10-20T00:00:00.000Z')->toDateString())->toBe('2026-10-30');
 
     Carbon\Carbon::setTestNow();
 });

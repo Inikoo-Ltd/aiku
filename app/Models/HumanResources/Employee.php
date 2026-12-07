@@ -68,6 +68,7 @@ use App\Models\Traits\HasSearch;
  * @property \Illuminate\Support\Carbon|null $guru_since
  * @property \Illuminate\Support\Carbon|null $guru_until
  * @property bool $is_agency_worker
+ * @property bool $cares_for_child
  * @property \Illuminate\Support\Carbon|null $employment_start_at
  * @property \Illuminate\Support\Carbon|null $employment_end_at
  * @property array<array-key, mixed>|null $emergency_contact
@@ -108,7 +109,7 @@ use App\Models\Traits\HasSearch;
  * @property-read Collection<int, \App\Models\HumanResources\Clocking> $clockings
  * @property-read Collection<int, \App\Models\HumanResources\EmployeeContract> $contracts
  * @property-read \App\Models\HumanResources\EmployeeLeaveBalance|null $currentLeaveBalance
- * @property-read string|null $department
+ * @property string|null $department
  * @property-read Group|null $group
  * @property-read Collection<int, \App\Models\HumanResources\HRAnnouncement> $hrAnnouncements
  * @property-read \App\Models\Helpers\Media|null $image
@@ -178,6 +179,7 @@ class Employee extends Model implements HasMedia, Auditable
         'guru_since' => 'date',
         'guru_until' => 'date',
         'is_agency_worker' => 'boolean',
+        'cares_for_child' => 'boolean',
         'development_on_tablet' => 'boolean',
         'development_on_tablet_until' => 'date',
     ];
@@ -212,6 +214,7 @@ class Employee extends Model implements HasMedia, Auditable
         'gender',
         'worker_number',
         'job_title',
+        'department',
         'type',
         'employment_type',
         'state',
@@ -230,6 +233,7 @@ class Employee extends Model implements HasMedia, Auditable
         'guru_until',
         'development_on_tablet',
         'development_on_tablet_until',
+        'cares_for_child',
     ];
 
     protected array $attributeModifiers = [
@@ -355,7 +359,9 @@ class Employee extends Model implements HasMedia, Auditable
             })
             ->where(fn ($q) => $q->whereNull('period_start')->orWhere('period_start', '<=', now()->toDateString()))
             ->where(fn ($q) => $q->whereNull('period_end')->orWhere('period_end', '>=', now()->toDateString()))
-            ->orderByRaw('period_start DESC NULLS LAST');
+            ->orderByRaw('period_start DESC NULLS LAST')
+            ->orderByDesc('employee_contract_id')
+            ->orderByDesc('id');
     }
 
     public function latestAnalytics(): HasOne
@@ -546,11 +552,6 @@ class Employee extends Model implements HasMedia, Auditable
         }
 
         return $this->getCurrentJobTitle();
-    }
-
-    public function getDepartmentAttribute(): ?string
-    {
-        return $this->getCurrentDepartment();
     }
 
     /**

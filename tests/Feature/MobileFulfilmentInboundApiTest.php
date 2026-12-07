@@ -232,6 +232,14 @@ test('mobile receive needs the shop right, a confirmed delivery and a rental agr
     $receive(mobileFulInboundConfirmed($delivery))->assertForbidden()->assertJsonPath('message', 'You can not receive or book in the deliveries of this customer.');
 
     $user = mobileFulInboundShopClerk($this);
+
+    $organisation = $delivery->organisation;
+    $settings     = $organisation->settings;
+    $organisation->update(['settings' => array_merge($settings ?? [], ['pallet_ledger' => ['org_stock_ids' => [777], 'goods_in_required_fulfilment_deliveries' => true]])]);
+    $receive($delivery)->assertUnprocessable()->assertJsonPath('errors.state.0', 'Pallets used must be entered when receiving this delivery: receive it on the computer.');
+    expect($delivery->refresh()->state)->toBe(PalletDeliveryStateEnum::CONFIRMED);
+    $organisation->update(['settings' => $settings]);
+
     $response = $receive($delivery)->assertOk();
     expect($response->json('result'))->toBe(['status' => 'done', 'message' => 'Delivery marked as received.'])
         ->and($response->json('data.state'))->toBe('received')

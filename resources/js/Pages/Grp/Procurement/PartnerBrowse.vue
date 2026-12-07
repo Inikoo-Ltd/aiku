@@ -88,6 +88,7 @@ function goTo(params: Record<string, string | number>) {
 const browseTab = ref<"categories" | "collections">("categories")
 
 const quantities = ref<Record<number, number>>({})
+const quantityErrors = ref<Record<number, string>>({})
 const sendingQuantities: Record<number, number> = {}
 const commitTimers: Record<number, ReturnType<typeof setTimeout>> = {}
 
@@ -104,7 +105,11 @@ function quantityFor(product: ProductCard): number {
 }
 
 function setQuantity(product: ProductCard, quantity: number) {
+    if (Math.max(0, quantity) === quantityFor(product)) {
+        return
+    }
     quantities.value[product.id] = Math.max(0, quantity)
+    delete quantityErrors.value[product.id]
     if (commitTimers[product.id]) {
         clearTimeout(commitTimers[product.id])
     }
@@ -122,6 +127,10 @@ function commitQuantity(product: ProductCard) {
         preserveState: true,
         only: ["miniCart", "products"],
         onSuccess: () => { delete quantities.value[product.id] },
+        onError: (errors: Record<string, string>) => {
+            delete quantities.value[product.id]
+            quantityErrors.value[product.id] = Object.values(errors)[0] ?? ctrans("Could not save this quantity")
+        },
         onFinish: () => { if (sendingQuantities[product.id] === quantity) { delete sendingQuantities[product.id] } },
     }
     sendingQuantities[product.id] = quantity
@@ -336,6 +345,7 @@ function commitQuantity(product: ProductCard) {
                                 <span class="ml-0.5 font-normal text-gray-400">{{ ctrans("suggested") }}</span>
                             </button>
                         </div>
+                        <p v-if="quantityErrors[product.id]" role="alert" class="text-xs text-red-600">{{ quantityErrors[product.id] }}</p>
 
                         <div v-if="product.order_history_count" class="mt-2 rounded border border-gray-200 text-xs">
                             <div class="flex items-center justify-between gap-2 border-b border-gray-100 bg-gray-50 px-2 py-1 text-gray-500">

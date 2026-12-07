@@ -97,6 +97,6 @@ class MonitorWebpageUptime
         $status = $statusCode ?? 'N/A';
         $error  = $errorMessage ?? 'Unknown error';
 
-        SendDeveloperAlert::run('🚨 **Website Down Alert** 🚨', "**URL:** $url\n**Status Code:** $status\n**Error:** $error", true, $command);
+        SendDeveloperAlert::run('🚨 **Website Down Alert** 🚨', "**URL:** $url\n**Status Code:** $status\n**Error:** $error", true, $command, "website_down:$url", 10);
     }
 }

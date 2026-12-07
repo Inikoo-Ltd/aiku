@@ -96,6 +96,8 @@ class ChatSessionListResource extends JsonResource
                 ? ['name' => $draft->writerName(), 'user_id' => $draft->chatAgent?->user_id]
                 : null,
             'has_attachments' => (bool) ($this->has_attachments ?? false),
+            'has_aura_draft' => (bool) ($this->has_aura_draft ?? false),
+            'aura_will_draft' => \App\Actions\Chat\ChatSession\LeaveChatForAura::auraWillDraft($this->resource),
             'guest_identifier' => $this->guest_identifier,
             'created_at' => $this->created_at,
             'priority' => $this->priority,

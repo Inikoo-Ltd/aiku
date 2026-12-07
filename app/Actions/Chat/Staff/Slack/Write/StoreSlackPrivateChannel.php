@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Slack\Write;
 
 use App\Actions\Chat\Staff\Slack\SlackWorkspace;
+use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Models\Chat\SlackChannel;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +22,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * New Verbration (INI-564): a real Slack private channel created with the person's own token (groups:write, part of the private
- * opt-in), the chosen people invited, and stored at once as a private channel with its members. Only for a person who opted in.
+ * opt-in), the chosen people invited, and stored at once as a private channel with its members. Only for a Verba admin
+ * (HELP-4934) who opted in.
  */
 class StoreSlackPrivateChannel
 {
@@ -29,7 +31,7 @@ class StoreSlackPrivateChannel
 
     public function authorize(ActionRequest $request): bool
     {
-        return SlackWriteAccess::allows($request->user());
+        return $request->user()->authTo(GroupPermissionsEnum::VERBA_ADMIN->value) && SlackWriteAccess::allows($request->user());
     }
 
     /**
@@ -56,6 +58,9 @@ class StoreSlackPrivateChannel
      */
     public function handle(User $user, string $name, array $userIds): SlackChannel
     {
+        if (!$user->authTo(GroupPermissionsEnum::VERBA_ADMIN->value)) {
+            throw ValidationException::withMessages(['name' => __('Only Verba admins create V·Desks. Start a group chat instead.')]);
+        }
         $optedIn = SlackWorkspace::sharedWith($user, []);
         if (!$optedIn) {
             $this->refuse(__('Bring your private conversations to Verba first (your profile, Slack section): a Verbation is a Slack private channel created as you'));

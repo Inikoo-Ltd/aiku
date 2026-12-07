@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Zprávy Verba</string>
+    <string name="verba_push_channel_messages_description">Přímé zprávy, skupinové zprávy a zmínky ve Verba. Říkají, kdo psal, nikdy co.</string>
+    <string name="verba_push_channel_calls">Hovory Verba</string>
+    <string name="verba_push_channel_calls_description">Zvoní, když vám kolega volá ve Verba.</string>
+    <string name="verba_call_answer">Přijmout</string>
+    <string name="verba_call_decline">Odmítnout</string>
+    <string name="verba_call_voice">Hlasový hovor</string>
+    <string name="verba_call_video">Videohovor</string>
+    <string name="verba_call_incoming_voice">Příchozí hlasový hovor</string>
+    <string name="verba_call_incoming_video">Příchozí videohovor</string>
+    <string name="verba_call_ringing">Vyzvání…</string>
+    <string name="verba_call_connecting">Připojování…</string>
+    <string name="verba_call_in_call">V hovoru · %1$s</string>
+    <string name="verba_call_ended">Hovor skončil</string>
+    <string name="verba_call_failed">Hovor se nepodařilo zahájit</string>
+    <string name="verba_call_join_failed">K hovoru se nepodařilo připojit</string>
+    <string name="verba_call_no_answer">Bez odpovědi</string>
+    <string name="verba_call_mute">Ztlumit</string>
+    <string name="verba_call_unmute">Zrušit ztlumení</string>
+    <string name="verba_call_camera_on">Zapnout kameru</string>
+    <string name="verba_call_camera_off">Vypnout kameru</string>
+    <string name="verba_call_speaker_on">Reproduktor zapnutý</string>
+    <string name="verba_call_speaker_off">Reproduktor vypnutý</string>
+    <string name="verba_call_hang_up">Zavěsit</string>
+    <string name="verba_call_you">Vy</string>
+    <string name="verba_call_waiting_for_others">Čeká se na připojení ostatních</string>
+</resources>

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">Ana sayfa</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">Etkinlik</string>
+    <string name="verba_section_calls">Aramalar</string>
+    <string name="verba_search">Verba\'da ara</string>
+    <string name="verba_new_verb">Yeni Verb</string>
+    <string name="verba_settings">Verba ayarları</string>
+    <string name="verba_failed">Verba yüklenemedi</string>
+    <string name="verba_star">Yıldızla</string>
+    <string name="verba_unstar">Yıldızı kaldır</string>
+    <string name="verba_starred_toast">Yıldızlandı</string>
+    <string name="verba_unstarred_toast">Yıldız kaldırıldı</string>
+    <string name="verba_undo">Geri al</string>
+    <string name="verba_you_prefix">Siz: %1$s</string>
+    <string name="verba_voice_message">Sesli mesaj</string>
+    <string name="verba_photo">Fotoğraf</string>
+    <string name="verba_attachment">Ek</string>
+    <string name="verba_yesterday">Dün</string>
+    <string name="verba_today">Bugün</string>
+
+    <string name="verba_ops_filter_all">Tümü</string>
+    <string name="verba_ops_filter_unread">Okunmamış</string>
+    <string name="verba_ops_filter_delivery_notes">İrsaliyeler</string>
+    <string name="verba_ops_filter_picking">Toplama</string>
+    <string name="verba_ops_filter_orders">Siparişler</string>
+    <string name="verba_ops_filter_tasks">Görevler</string>
+    <string name="verba_ops_filter_tickets">Talepler</string>
+    <string name="verba_ops_empty_title">İş sohbeti yok</string>
+    <string name="verba_ops_empty_body">İrsaliyeler, toplama oturumları, siparişler, görevler ve taleplerle ilgili sohbetler burada görünür.</string>
+    <string name="verba_context_delivery_note">İrsaliye</string>
+    <string name="verba_context_picking_session">Toplama oturumu</string>
+    <string name="verba_context_order">Sipariş</string>
+    <string name="verba_context_task">Görev</string>
+    <string name="verba_context_ticket">Talep</string>
+    <string name="verba_context_customer_chat">Müşteri sohbeti</string>
+    <string name="verba_context_record">Kayıt</string>
+
+    <string name="verba_find_coworker">Bir iş arkadaşı bulun</string>
+    <string name="verba_online_now">Şu an çevrimiçi · %1$d</string>
+    <string name="verba_teams">Ekipler</string>
+    <string name="verba_direct_messages">Doğrudan mesajlar</string>
+    <string name="verba_verbs_empty_title">Henüz doğrudan mesaj yok</string>
+    <string name="verba_verbs_empty_body">Bir iş arkadaşınıza yazmak için Yeni Verb başlatın.</string>
+
+    <string name="verba_desks_filter_all">Tümü</string>
+    <string name="verba_desks_filter_public">Herkese açık</string>
+    <string name="verba_desks_filter_private">Özel</string>
+    <string name="verba_desks_search">Tüm kanallarda ara</string>
+    <string name="verba_desks_private_tag">Özel</string>
+    <string name="verba_desks_slack_tag">Slack\'ten</string>
+    <string name="verba_desks_empty_title">V·Desk yok</string>
+    <string name="verba_desks_empty_body">Slack kanalları, Slack\'i bağladığınızda görünür.</string>
+
+    <string name="verba_new_verb_title">Yeni Verb</string>
+    <string name="verba_new_verb_search">Kişi ara</string>
+    <string name="verba_new_verb_failed">Sohbet başlatılamadı</string>
+
+    <string name="verba_chat_failed">Bu sohbet yüklenemedi</string>
+    <string name="verba_chat_placeholder">%1$s kişisine mesaj</string>
+    <string name="verba_chat_send">Gönder</string>
+    <string name="verba_chat_send_failed">Mesaj gönderilmedi</string>
+    <string name="verba_chat_closed">Bu sohbete yazamazsınız</string>
+    <string name="verba_chat_typing">%1$s yazıyor…</string>
+    <string name="verba_chat_online">Çevrimiçi</string>
+    <string name="verba_chat_members">%1$d üye</string>
+    <string name="verba_chat_open_record">Aç</string>
+    <string name="verba_chat_replying_to">%1$s kişisine yanıt</string>
+    <string name="verba_chat_cancel_reply">Yanıtı iptal et</string>
+    <string name="verba_chat_forwarded">İletildi</string>
+    <string name="verba_chat_important">Önemli</string>
+    <string name="verba_chat_translated">Çevrildi · Orijinali göster</string>
+    <string name="verba_chat_show_translation">Çeviriyi göster</string>
+    <string name="verba_chat_sent">Gönderildi</string>
+    <string name="verba_chat_delivered">Teslim edildi</string>
+    <string name="verba_chat_read">Okundu</string>
+    <string name="verba_chat_menu">Sohbet menüsü</string>
+    <string name="verba_chat_voice_call">Sesli arama</string>
+    <string name="verba_chat_video_call">Görüntülü arama</string>
+    <string name="verba_chat_add">Fotoğraf veya dosya ekle</string>
+    <string name="verba_chat_empty">Henüz mesaj yok. Merhaba deyin.</string>
+    <string name="verba_chat_replies">%1$d yanıt</string>
+    <string name="verba_slack_deleted">Bu mesaj silindi</string>
+
+    <string name="verba_message_actions">Mesaj işlemleri</string>
+    <string name="verba_action_reply">Yanıtla</string>
+    <string name="verba_action_forward">İlet</string>
+    <string name="verba_action_translate">Çevir</string>
+    <string name="verba_action_copy">Metni kopyala</string>
+    <string name="verba_copied">Kopyalandı</string>
+    <string name="verba_remove_attachment">Eki kaldır</string>
+    <string name="verba_forward_title">Şuraya ilet</string>
+    <string name="verba_forward_search">Sohbetlerde ara</string>
+    <string name="verba_forwarded_toast">İletildi</string>
+    <string name="verba_forward_failed">Mesaj iletilmedi</string>
+    <string name="verba_search_in_chat">Sohbette ara</string>
+    <string name="verba_search_close">Aramayı kapat</string>
+    <string name="verba_search_position">%1$d / %2$d</string>
+    <string name="verba_search_older">Daha eski eşleşme</string>
+    <string name="verba_search_newer">Daha yeni eşleşme</string>
+
+    <string name="verba_join_title">Verba\'ya katılın</string>
+    <string name="verba_join_body">Doğrudan mesajlara ve iş sohbetlerine yazmak için Slack hesabınızı Verba\'ya bağlayın.</string>
+    <string name="verba_join_deadline">%1$s tarihinden itibaren V·Ops sohbetlerine yazmak için Verba\'ya katılmanız gerekir.</string>
+    <string name="verba_join_open">Web\'de katılın</string>
+
+    <string name="verba_coming_title">Yakında bu uygulamada</string>
+    <string name="verba_coming_body">Şimdilik bunun için Verba\'yı web\'de kullanın.</string>
+</resources>

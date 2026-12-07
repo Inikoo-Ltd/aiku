@@ -3163,7 +3163,7 @@ test('an order email with a PO, a send line and an items table becomes a collect
     $pallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
     $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
     $stock = [];
-    foreach (['HELP5051-SPRAY', 'HELP5051-BALM', 'HELP5051-EAN'] as $reference) {
+    foreach (['HELP5051-SPRAY', 'HELP5051-BALM', 'HELP5051-EAN', '5105051'] as $reference) {
         $stock[StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => $reference])->id] = ['quantity' => 10];
     }
     SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => $stock]);
@@ -3183,6 +3183,7 @@ test('an order email with a PO, a send line and an items table becomes a collect
     ])
         ->and(ImportPalletReturnFromOrderEmail::parse('Shopify PO 5052 - please pick', $mail('Please send 1 x shampoo', [$row('HELP5051-BALM', 1)], 1).'<p>to Bo Example – PO attached</p>', $codes))->toBeNull()
         ->and(ImportPalletReturnFromOrderEmail::parse('Shopify PO 5052 - please pick', $mail('Please send 1 x shampoo to Bo Example – PO attached', [$row('HELP5051-BALM', 1)], 1), $codes)['customer_reference'])->toBe('5052 example')
+        ->and(ImportPalletReturnFromOrderEmail::parse('Brand 455 Shopify, PO 5054, please pick / dispatch', $mail('Please can you send 1 item to Doug Example as per the attached order:', [$row('5105051', 1)], 1), $codes)['items'])->toBe([['code' => '5105051', 'quantity' => 1.0]])
         ->and(ImportPalletReturnFromOrderEmail::parse('RE: Brand Shopify, PO 5051, please pick', $html, $codes))->toBeNull()
         ->and(ImportPalletReturnFromOrderEmail::parse('Brand retailer order, please pick', $html, $codes))->toBeNull()
         ->and(ImportPalletReturnFromOrderEmail::parse('Brand Shopify, PO 5051', $mail('Please can you send 3 items to Ada Testperson as per the attached order:', [$row('HELP5051-SPRAY', 2), $row('UNKNOWN-1', 1)], 3), $codes))->toBeNull()
@@ -4379,6 +4380,29 @@ test('recurring bill keeps the agreed discount to the hundredth of a percent', f
 
     $clause->update(['percentage_off' => $agreed]);
     CalculateRecurringBillTransactionDiscountPercentage::make()->action($transaction);
+})->depends('pay invoice (exceed)');
+
+test('a current bill picks up a discount changed in the agreement before it is invoiced', function ($fulfilmentCustomer) {
+    $recurringBill = $fulfilmentCustomer->currentRecurringBill;
+    $transaction   = $recurringBill->transactions()->whereNotNull('rental_agreement_clause_id')->first();
+    $clause        = RentalAgreementClause::find($transaction->rental_agreement_clause_id);
+    $agreed        = $clause->percentage_off;
+
+    $clause->update(['percentage_off' => 50]);
+
+    \App\Actions\Fulfilment\RecurringBill\CalculateRecurringBillTemporalAggregates::make()->action($recurringBill);
+    $transaction->refresh();
+
+    expect((float) $transaction->discount_percentage)->toEqualWithDelta(0.5, .000001)
+        ->and((float) $transaction->net_amount)->toEqualWithDelta((float) $transaction->gross_amount * 0.5, .01)
+        ->and((float) $recurringBill->refresh()->net_amount)->toEqualWithDelta((float) $recurringBill->transactions()->sum('net_amount'), .01);
+
+    $transaction->update(['net_amount' => 1.23]);
+    \App\Actions\Fulfilment\RecurringBill\RecalculateRecurringBillDiscounts::run($recurringBill);
+    expect((float) $transaction->refresh()->net_amount)->toBe(1.23);
+
+    $clause->update(['percentage_off' => $agreed]);
+    \App\Actions\Fulfilment\RecurringBill\RecalculateRecurringBillDiscounts::run($recurringBill);
 })->depends('pay invoice (exceed)');
 
 test('create seventh pallet delivery (pallet with stored items import test)', function ($fulfilmentCustomer) {

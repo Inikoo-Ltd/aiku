@@ -223,7 +223,7 @@ onBeforeUnmount(stopPolling)
 
         <div ref="scroller" class="min-h-[260px] flex-1 overflow-y-auto px-4 py-3 space-y-3">
             <div v-if="!messages.length" class="text-sm text-gray-600">
-                <p>{{ ctrans("Hi, I am :name. Ask me anything: products, delivery, how things work. I answer right away.", { name: assistantName }) }}</p>
+                <p>{{ layout?.retina?.type === "fulfilment" ? ctrans("Hi, I am :name. Ask me about your stock, orders, deliveries or bill. I answer right away.", { name: assistantName }) : ctrans("Hi, I am :name. Ask me anything: products, delivery, how things work. I answer right away.", { name: assistantName }) }}</p>
             </div>
 
             <template v-for="message in messages" :key="message.id">

@@ -1,0 +1,233 @@
+package io.aiku.droid.ui.verba
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.aiku.droid.R
+import io.aiku.droid.data.api.GoodsOutResult
+import io.aiku.droid.data.api.VerbaParticipant
+import io.aiku.droid.data.api.VerbaSlackChannelHeader
+import io.aiku.droid.data.api.slackMessages
+import io.aiku.droid.ui.components.AppHeader
+import io.aiku.droid.ui.components.AppScreen
+import io.aiku.droid.ui.components.GroupLabel
+import io.aiku.droid.ui.components.HeaderIconButton
+import io.aiku.droid.ui.components.PullRefresh
+import io.aiku.droid.ui.components.RowDivider
+import io.aiku.droid.ui.components.SearchField
+import io.aiku.droid.ui.components.SkeletonListCard
+import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
+import io.aiku.droid.ui.goodsout.GoodsOutProblem
+import io.aiku.droid.ui.goodsout.problem
+import io.aiku.droid.ui.navigation.LocalAppNavigator
+import io.aiku.droid.ui.navigation.MainTab
+import io.aiku.droid.ui.navigation.VerbaChatRoute
+import io.aiku.droid.ui.navigation.VerbaProfileRoute
+import io.aiku.droid.ui.navigation.VerbaSlackChatRoute
+import io.aiku.droid.ui.theme.LocalAikuColors
+import java.time.Instant
+
+@Composable
+fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChannelId: Long?) {
+    val client = LocalVerbaClient.current
+    val navigator = LocalAppNavigator.current
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val starToggle = rememberStarToggle()
+    val colors = LocalAikuColors.current
+    var header by remember { mutableStateOf<VerbaSlackChannelHeader?>(null) }
+    var stats by remember { mutableStateOf<VerbaChatStats?>(null) }
+    var shared by remember { mutableStateOf<VerbaSharedPage?>(null) }
+    var problem by remember { mutableStateOf<GoodsOutProblem?>(null) }
+    var isLoading by remember { mutableStateOf(true) }
+    var attempt by remember { mutableIntStateOf(0) }
+    var isWallpaperOpen by remember { mutableStateOf(false) }
+    var showAllMembers by remember { mutableStateOf(false) }
+    var memberQuery by remember { mutableStateOf("") }
+    val conversation = conversationUlid?.let { ulid -> hub.conversations.firstOrNull { it.ulid == ulid } }
+    val starKey = conversation?.starKey ?: slackChannelId?.let { "slack-$it" }
+    val isStarred = starKey != null && starKey in hub.starred
+
+    LaunchedEffect(conversationUlid, slackChannelId, attempt) {
+        isLoading = true
+        if (slackChannelId != null) {
+            when (val result = client.slackMessages(slackChannelId)) {
+                is GoodsOutResult.Loaded -> {
+                    header = result.value.channel
+                    problem = null
+                }
+                else -> problem = result.problem()
+            }
+        }
+        (client.weekStats(conversationUlid, slackChannelId) as? GoodsOutResult.Loaded)?.let { stats = it.value }
+        (client.sharedInChat(conversationUlid, slackChannelId) as? GoodsOutResult.Loaded)?.let { shared = it.value }
+        isLoading = false
+    }
+
+    val name = header?.name ?: conversation?.name ?: title.removePrefix("#")
+    val isPrivate = header?.isPrivate ?: (conversation?.isOpen == false)
+    val isFromSlack = slackChannelId != null
+    val members = conversation?.participants.orEmpty()
+    val memberCount = if (isFromSlack) header?.memberCount ?: 0 else members.size
+
+    AppScreen(
+        header = {
+            AppHeader(
+                title = stringResource(R.string.verba_desk_title),
+                actions = {
+                    if (starKey != null) {
+                        HeaderIconButton(
+                            icon = if (isStarred) R.drawable.ic_verba_star_filled else R.drawable.ic_verba_star,
+                            description = stringResource(if (isStarred) R.string.verba_unstar else R.string.verba_star),
+                            onClick = { starToggle(starKey) },
+                        )
+                    }
+                    HeaderIconButton(
+                        icon = R.drawable.ic_ui_search,
+                        description = stringResource(R.string.verba_search_in_chat),
+                        onClick = {
+                            when {
+                                conversationUlid != null -> navigator.open(VerbaChatRoute(ulid = conversationUlid, title = title))
+                                slackChannelId != null -> navigator.open(VerbaSlackChatRoute(channelId = slackChannelId, title = title))
+                            }
+                        },
+                    )
+                    HeaderIconButton(icon = R.drawable.ic_verba_wallpaper, description = stringResource(R.string.verba_menu_wallpaper), onClick = { isWallpaperOpen = true })
+                },
+            )
+        },
+        activeTab = MainTab.Verba,
+        spacing = 14.dp,
+        contentPadding = PaddingValues(16.dp),
+        refresh = PullRefresh(isRefreshing = isLoading && (header != null || conversation != null), onRefresh = { attempt += 1 }),
+    ) {
+        when {
+            isFromSlack && header == null && problem != null -> GoodsOutLoadProblem(problem = problem!!, title = stringResource(R.string.verba_desk_failed), onRetry = { attempt += 1 })
+            isFromSlack && header == null -> SkeletonListCard()
+            else -> {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    VerbaChannelBadge(isPrivate = isPrivate, size = 64.dp)
+                    Text(text = if (isPrivate) name else "#$name", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.text)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        VerbaTag(text = stringResource(if (isPrivate) R.string.verba_desks_private_tag else R.string.verba_desk_public))
+                        if (isFromSlack) {
+                            VerbaTag(text = stringResource(R.string.verba_desks_slack_tag))
+                        }
+                    }
+                }
+                val topic = header?.topic
+                val purpose = header?.purpose ?: conversation?.purpose
+                if (!topic.isNullOrBlank() || !purpose.isNullOrBlank()) {
+                    DeskCard {
+                        topic?.takeIf { it.isNotBlank() }?.let { Text(text = it, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text) }
+                        purpose?.takeIf { it.isNotBlank() }?.let { Text(text = it, fontSize = 14.sp, color = colors.textSecondary) }
+                    }
+                }
+                if (isFromSlack) {
+                    Text(text = stringResource(R.string.verba_desk_from_slack_note), fontSize = 13.sp, color = colors.textSecondary)
+                }
+                stats?.let { week ->
+                    Text(text = stringResource(R.string.verba_desk_this_week, week.messages, week.people), fontSize = 14.sp, color = colors.textSecondary)
+                }
+                GroupLabel(text = stringResource(R.string.verba_desk_members, memberCount))
+                if (isFromSlack || members.isEmpty()) {
+                    DeskCard {
+                        if (isFromSlack && memberCount > 0) {
+                            Text(text = stringResource(R.string.verba_desk_slack_member_count, memberCount), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
+                        }
+                        Text(text = stringResource(R.string.verba_desk_no_member_list), fontSize = 13.sp, color = colors.textSecondary)
+                    }
+                } else {
+                    if (showAllMembers) {
+                        SearchField(value = memberQuery, onValueChange = { memberQuery = it }, placeholder = stringResource(R.string.verba_desk_search_members))
+                    }
+                    val shown = members
+                        .filter { memberQuery.isBlank() || hub.nameOf(it.id, it.name).contains(memberQuery, ignoreCase = true) }
+                        .let { if (showAllMembers) it else it.take(MEMBERS_SHOWN) }
+                    MemberList(members = shown, hub = hub, onOpen = { navigator.open(VerbaProfileRoute(userId = it.id, conversationUlid = null)) })
+                    if (!showAllMembers && members.size > MEMBERS_SHOWN) {
+                        Text(
+                            text = stringResource(R.string.verba_desk_see_all, members.size),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.link,
+                            modifier = Modifier.clickable(role = Role.Button) { showAllMembers = true }.padding(vertical = 6.dp),
+                        )
+                    }
+                }
+                VerbaSharedSummary(page = shared, onOpen = { tab -> navigator.open(verbaMediaRoute(title = title, conversationUlid = conversationUlid, slackChannelId = slackChannelId, tab = tab)) })
+            }
+        }
+    }
+
+    if (isWallpaperOpen) {
+        val wallpaper = conversation?.wallpaper ?: header?.wallpaper
+        val isSet = conversation?.isWallpaperSet ?: header?.isWallpaperSet ?: false
+        VerbaChatWallpaperSheet(conversationUlid = conversationUlid, slackChannelId = slackChannelId, current = wallpaper, isSet = isSet, onDismiss = {
+            isWallpaperOpen = false
+            attempt += 1
+        })
+    }
+}
+
+private const val MEMBERS_SHOWN = 5
+
+@Composable
+private fun DeskCard(content: @Composable () -> Unit) {
+    val colors = LocalAikuColors.current
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.border, shape).padding(14.dp),
+    ) { content() }
+}
+
+@Composable
+private fun MemberList(members: List<VerbaParticipant>, hub: VerbaHubState, onOpen: (VerbaParticipant) -> Unit) {
+    val colors = LocalAikuColors.current
+    val now = remember { Instant.now().epochSecond }
+    val shape = RoundedCornerShape(12.dp)
+    Column(modifier = Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.border, shape)) {
+        members.forEachIndexed { index, member ->
+            if (index > 0) {
+                RowDivider()
+            }
+            val name = hub.nameOf(member.id, member.name)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(member) }.heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                VerbaAvatar(name = name, url = member.avatar?.url ?: hub.coworker(member.id)?.avatar?.url, size = 36.dp, isOnline = hub.coworker(member.id)?.isOnline(now) == true)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    member.handle?.let { Text(text = "@$it", fontSize = 12.sp, color = colors.textSecondary, maxLines = 1) }
+                }
+            }
+        }
+    }
+}

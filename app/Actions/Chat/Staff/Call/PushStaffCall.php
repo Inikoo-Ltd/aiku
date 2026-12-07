@@ -12,11 +12,12 @@ use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Models\Chat\StaffCall;
 use App\Models\SysAdmin\User;
+use App\Notifications\VerbaPushNotification;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Web push of a one to one call to the devices of the person called: it rings, then says it was missed, or takes the
+ * Web push, and staff app push on Android, of a one to one call to the devices of the person called: it rings, then says it was missed, or takes the
  * ring off again once it was answered or declined somewhere else. Sent to those who get direct messages pushed.
  */
 class PushStaffCall
@@ -29,7 +30,7 @@ class PushStaffCall
 
     public const string OVER = 'call_over';
 
-    private const int MISSED_TTL_SECONDS = 86400;
+    public const int MISSED_TTL_SECONDS = 86400;
 
     private const int OVER_TTL_SECONDS = 60;
 
@@ -65,7 +66,17 @@ class PushStaffCall
         };
 
         foreach ($this->recipients($call, $kind) as $user) {
-            rescue(fn () => SendUserPushNotification::run($user, $this->payload($call, $user, $kind), ['TTL' => $ttl, 'urgency' => 'high']));
+            $payload = $this->payload($call, $user, $kind);
+            rescue(fn () => SendUserPushNotification::run($user, $payload, ['TTL' => $ttl, 'urgency' => 'high']));
+            rescue(fn () => $user->notify(new VerbaPushNotification($payload['title'], $payload['body'], $payload['tag'], [
+                'type'         => 'verba_call',
+                'kind'         => $kind,
+                'call_id'      => $call->id,
+                'call'         => $call->ulid,
+                'conversation' => $call->conversation->ulid,
+                'is_video'     => $call->kind === StaffCall::KIND_VIDEO ? '1' : '0',
+                'caller_id'    => $call->started_by_user_id,
+            ], isCall: true, ttlSeconds: $ttl)));
         }
     }
 
@@ -84,7 +95,7 @@ class PushStaffCall
         return $call->conversation->activeParticipants()
             ->where('users.status', true)
             ->where('users.id', '!=', $call->started_by_user_id)
-            ->whereHas('pushSubscriptions')
+            ->where(fn ($query) => $query->whereHas('pushSubscriptions')->orWhereHas('fcmTokens'))
             ->get()
             ->filter(fn (User $user) => StaffCall::userMayCallIn($call->conversation, $user)
                 && PushStaffMessage::choicesOf($user)[PushStaffMessage::DIRECT]

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">Cancel</string>
+    <string name="verba_menu_nickname">Set nickname</string>
+    <string name="verba_menu_wallpaper">Wallpaper for this chat</string>
+    <string name="verba_nickname_only_you">Only you see it</string>
+    <string name="verba_nickname_explained">Shows instead of the real name in your lists, this chat\'s header and mentions. Everyone else still sees \"%1$s\".</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">Save nickname</string>
+    <string name="verba_nickname_use_own">Use their own name</string>
+    <string name="verba_nickname_saved">Nickname saved</string>
+    <string name="verba_nickname_failed">The nickname was not saved</string>
+    <string name="verba_wallpaper_only_you">Only you see it. Your other chats keep the wallpaper from Verba settings.</string>
+    <string name="verba_wallpaper_pattern">Pattern</string>
+    <string name="verba_wallpaper_colour">Colour</string>
+    <string name="verba_wallpaper_none">None</string>
+    <string name="verba_wallpaper_save">Save for this chat</string>
+    <string name="verba_wallpaper_default">Use my default wallpaper</string>
+    <string name="verba_wallpaper_default_short">Default</string>
+    <string name="verba_wallpaper_saved">Wallpaper saved</string>
+    <string name="verba_wallpaper_failed">The wallpaper was not saved</string>
+    <string name="verba_wallpaper_dots">Dots</string>
+    <string name="verba_wallpaper_waves">Waves</string>
+    <string name="verba_wallpaper_watercolour">Watercolour</string>
+    <string name="verba_wallpaper_snow">Winter lights</string>
+    <string name="verba_wallpaper_colour_only">Colour</string>
+    <string name="verba_wallpaper_preview_them">Can you put 2 boxes aside?</string>
+    <string name="verba_wallpaper_preview_me">Done, they\'re on bay 4.</string>
+
+    <string name="verba_profile_title">Profile</string>
+    <string name="verba_profile_failed">This profile could not be loaded</string>
+    <string name="verba_profile_message">Message</string>
+    <string name="verba_profile_search">Search</string>
+    <string name="verba_profile_real_name">%1$s · your nickname for them</string>
+    <string name="verba_profile_online">Online now</string>
+    <string name="verba_profile_last_seen">Last seen %1$s</string>
+    <string name="verba_profile_minutes_ago">%1$d min ago</string>
+    <string name="verba_profile_hours_ago">%1$d h ago</string>
+    <string name="verba_profile_days_ago">%1$d days ago</string>
+    <string name="verba_profile_local_time">%1$s local time</string>
+    <string name="verba_profile_nickname_row">Nickname only you see</string>
+    <string name="verba_profile_no_nickname">None</string>
+
+    <string name="verba_media_title">Media, files and links</string>
+    <string name="verba_media_failed">Media, files and links could not be loaded</string>
+    <string name="verba_media_tab_media">Media %1$d</string>
+    <string name="verba_media_tab_files">Files %1$d</string>
+    <string name="verba_media_tab_links">Links %1$d</string>
+    <string name="verba_media_empty_title">Nothing shared yet</string>
+    <string name="verba_media_empty_body">Photos, files and links shared in this chat show here.</string>
+    <string name="verba_media_more">Load more</string>
+    <string name="verba_media_save">Save to the phone</string>
+    <string name="verba_media_copy_link">Copy link</string>
+    <string name="verba_media_link_copied">Link copied</string>
+
+    <string name="verba_desk_title">V·Desk details</string>
+    <string name="verba_desk_failed">This V·Desk could not be loaded</string>
+    <string name="verba_desk_public">Public</string>
+    <string name="verba_desk_from_slack_note">Brought over from the company Slack. Messages written here also appear in Slack.</string>
+    <string name="verba_desk_this_week">This week: %1$d messages from %2$d people</string>
+    <string name="verba_desk_members">Members (%1$d)</string>
+    <string name="verba_desk_slack_member_count">%1$d members in Slack</string>
+    <string name="verba_desk_no_member_list">Slack does not share who is in channels brought over to Verba, so there is no member list here, only the number.</string>
+    <string name="verba_desk_search_members">Search members</string>
+    <string name="verba_desk_see_all">See all %1$d members</string>
+</resources>

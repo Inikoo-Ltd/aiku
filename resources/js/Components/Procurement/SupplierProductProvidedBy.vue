@@ -39,6 +39,7 @@ const props = defineProps<{
         id: number
         code: string
         is_available: boolean
+        is_supplier_archived?: boolean
         can_be_preferred?: boolean
         preferred_in?: string[]
         other_agent?: { name: string | null; country_code: string | null } | null
@@ -66,6 +67,8 @@ const preferredTooltip = (productCode: string | null | undefined, organisationCo
     })
 
 const preferredBadgeClass = "mt-1 inline-flex items-center gap-1 rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--app-accent-strong)]"
+
+const archivedBadgeClass = "shrink-0 rounded-full bg-gray-100 px-1.5 py-px text-xxs font-medium text-gray-500"
 
 const preferredMenu = ref<InstanceType<typeof Menu> | null>(null)
 const preferredMenuItems = ref<MenuItem[]>([])
@@ -201,7 +204,7 @@ const gridClass = props.compact ? "grid gap-2" : "grid gap-2 sm:grid-cols-2 lg:g
             <div :class="gridClass">
                 <div v-for="other in otherSuppliers" :key="other.supplier_code + other.code"
                     class="flex items-center gap-2 rounded-md border border-dashed border-gray-200 px-2 py-1.5 transition"
-                    :class="{ 'cursor-pointer hover:border-gray-300 hover:bg-gray-50': other.route }"
+                    :class="{ 'cursor-pointer hover:border-gray-300 hover:bg-gray-50': other.route, 'opacity-60': other.is_supplier_archived }"
                     v-tooltip="other.route ? ctrans('Open supplier product') : undefined"
                     @click="openOtherProduct(other.route)">
                     <button v-if="other.image" type="button" class="h-8 w-8 shrink-0 cursor-zoom-in overflow-hidden rounded" v-tooltip="ctrans('View image')"
@@ -222,6 +225,9 @@ const gridClass = props.compact ? "grid gap-2" : "grid gap-2 sm:grid-cols-2 lg:g
                                 v-tooltip="ctrans('Open supplier')" @click.stop>
                                 {{ other.supplier_name }}
                             </Link>
+                            <span v-if="other.is_supplier_archived" :class="archivedBadgeClass" v-tooltip="ctrans('This supplier is archived')">
+                                {{ ctrans("Archived") }}
+                            </span>
                         </div>
                         <div class="whitespace-nowrap text-xxs text-gray-400">
                             <Link v-if="other.route" :href="route(other.route.name, other.route.parameters)"

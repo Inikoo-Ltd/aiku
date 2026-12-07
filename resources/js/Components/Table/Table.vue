@@ -275,6 +275,11 @@ const props = defineProps(
             default: false,
             required: false,
         },
+        primaryChipGroups: {
+            type: Array as () => string[] | null,
+            default: null,
+            required: false,
+        },
         warning: {
             type: Object,
             default: () => {
@@ -820,6 +825,14 @@ const setChipSelection = (groupKey: string, selected: string[]) => {
     onElementFilterChanged('elementFilter', elementFilter, false, true)
 }
 
+const showMoreChipGroups = ref(false)
+const isChipGroupShown = (groupKey: string): boolean => !props.primaryChipGroups
+    || props.primaryChipGroups.includes(groupKey)
+    || showMoreChipGroups.value
+    || chipSelection(groupKey).length > 0
+const hasMoreChipGroups = computed(() => !!props.primaryChipGroups
+    && Object.keys(queryBuilderProps.value.elementGroups ?? {}).some((key) => !props.primaryChipGroups?.includes(key) && !chipSelection(key).length))
+
 const toggleChip = (groupKey: string, element: string) => {
     const selected = chipSelection(groupKey)
     setChipSelection(groupKey, selected.includes(element) ? selected.filter((value) => value !== element) : [...selected, element])
@@ -1228,23 +1241,26 @@ const getSeverity = (type?: string) => {
                 <!-- Wrapper -->
 
                 <div v-if="elementsAsChips && Object.keys(queryBuilderProps?.elementGroups || {}).length" class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-gray-200 px-4 py-2.5 text-sm">
-                    <div v-for="group in queryBuilderProps.elementGroups" :key="group.key" class="flex flex-wrap items-center gap-1.5">
+                    <div v-for="group in queryBuilderProps.elementGroups" v-show="isChipGroupShown(group.key)" :key="group.key" class="flex flex-wrap items-center gap-1.5">
                         <span class="mr-1 whitespace-nowrap text-xs font-medium uppercase tracking-wide text-gray-400">{{ group.label }}</span>
                         <template v-for="(element, elementKey) in group.elements" :key="elementKey">
                             <button
-                                v-if="Number(element[1]) > 0 || chipSelection(group.key).includes(String(elementKey))"
+                                v-if="element[1] === null || element[1] === undefined || Number(element[1]) > 0 || chipSelection(group.key).includes(String(elementKey))"
                                 type="button"
                                 class="flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 transition"
                                 :class="chipSelection(group.key).includes(String(elementKey))
-                                    ? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-accent-text)] shadow-sm'
+                                    ? 'border-gray-700 bg-gray-700 text-white shadow-sm'
                                     : 'border-gray-200 bg-gray-50 text-gray-600 hover:border-gray-300 hover:bg-white'"
                                 @click="toggleChip(group.key, String(elementKey))">
                                 <span>{{ element[0] }}</span>
-                                <span class="rounded-full px-1.5 text-xs tabular-nums" :class="chipSelection(group.key).includes(String(elementKey)) ? 'bg-white/20' : 'bg-white text-gray-500'">{{ locale.number(Number(element[1])) }}</span>
+                                <span v-if="element[1] !== null && element[1] !== undefined" class="rounded-full px-1.5 text-xs tabular-nums" :class="chipSelection(group.key).includes(String(elementKey)) ? 'bg-white/20' : 'bg-white text-gray-500'">{{ locale.number(Number(element[1])) }}</span>
                             </button>
                         </template>
                         <button v-if="chipSelection(group.key).length" type="button" class="ml-2 text-xs text-gray-400 hover:text-gray-600" @click="setChipSelection(group.key, [])">× {{ ctrans('Clear') }}</button>
                     </div>
+                    <button v-if="hasMoreChipGroups" type="button" class="whitespace-nowrap text-xs text-gray-500 hover:text-gray-800 hover:underline" @click="showMoreChipGroups = !showMoreChipGroups">
+                        {{ showMoreChipGroups ? ctrans('Fewer filters') : ctrans('More filters') }}
+                    </button>
                 </div>
 
                 <!-- Filter: Checkbox element -->

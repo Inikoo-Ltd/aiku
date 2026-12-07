@@ -256,7 +256,7 @@ class ShowSupplierSubmission extends OrgAction
                 'applied_to'   => $this->appliedTo($supplierSubmission),
                 'history'      => $this->history($supplierSubmission),
                 'sent_by'      => $supplierSubmission->portalContact?->email,
-                'supplier'     => ['code' => $supplier->code, 'name' => $supplier->name, 'url' => route('grp.majordomo.redirect_supplier', [$supplier->id])],
+                'supplier'     => ['code' => $supplier->code, 'name' => $supplier->full_name, 'url' => route('grp.majordomo.redirect_supplier', [$supplier->id])],
                 'product'      => $supplierSubmission->supplierProduct ? ['code' => $supplierSubmission->supplierProduct->code, 'name' => $supplierSubmission->supplierProduct->name, 'cost' => $supplierSubmission->supplierProduct->cost, 'currency' => $supplier->currency?->code] : null,
                 'files'        => $supplierSubmission->attachments->map(fn (Media $media) => [
                     'name'  => $media->name.'.'.pathinfo($media->file_name, PATHINFO_EXTENSION),

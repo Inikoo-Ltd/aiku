@@ -49,7 +49,7 @@ class CombinedSupplierSheetExport implements FromArray, ShouldAutoSize, WithTitl
     public function array(): array
     {
         $rows = [
-            [$this->supplier->name.' ('.$this->supplier->code.')'],
+            [$this->supplier->officialName().' ('.$this->supplier->code.')'],
             ['Combined order / 合并订单', now()->toDateString()],
             [],
         ];

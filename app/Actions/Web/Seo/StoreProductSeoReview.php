@@ -101,7 +101,7 @@ class StoreProductSeoReview extends OrgAction
                 'shop'         => $product->shop->slug,
                 'product'      => $product->slug,
                 'tab'          => 'validation',
-            ]), ['model_type' => 'Product', 'model_id' => $product->id]);
+            ]), ['model_type' => 'Product', 'model_id' => $product->id], Arr::get($modelData, 'webmaster_id'));
         }
 
         return $suggestionsCount;
@@ -142,6 +142,7 @@ class StoreProductSeoReview extends OrgAction
             'suggestions.*'   => ['nullable', 'string', 'max:65500'],
             'structured_data'           => ['sometimes', 'array'],
             'structured_data.*.json_ld' => ['nullable', 'json'],
+            'webmaster_id'              => AskWebmastersToImplementSeoReview::webmasterRules($this->product->webpage, request()->user()),
         ];
     }
 

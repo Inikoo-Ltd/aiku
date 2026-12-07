@@ -9,8 +9,10 @@
 namespace App\Actions\Chat\Reports;
 
 use App\Models\Chat\ChatAiAccountUsageSample;
+use App\Models\Chat\ClaudeRoutine;
 use App\Models\SysAdmin\Group;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -18,6 +20,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * Keeps a reading of a claude.ai account's weekly usage, posted by the local pace mod every few
  * minutes from every open session. A reading older than the last one is ignored; one that only
  * repeats it moves the last one's sampled_at, so the age shown is that of the latest reading.
+ * The account reads "louis@ · Ultra": when its plan changes, its routines follow the new name, or
+ * the dashboard shows the account twice and the routines lose its usage.
  */
 class StoreChatAiAccountUsage
 {
@@ -46,6 +50,8 @@ class StoreChatAiAccountUsage
             return false;
         }
 
+        $this->renameRoutinesOnPlanChange($group, $reading['account']);
+
         ChatAiAccountUsageSample::create([
             'group_id'     => $group->id,
             'account'      => $reading['account'],
@@ -55,6 +61,21 @@ class StoreChatAiAccountUsage
         ]);
 
         return true;
+    }
+
+    private function renameRoutinesOnPlanChange(Group $group, string $account): void
+    {
+        if (! str_contains($account, ' · ')) {
+            return;
+        }
+
+        $email = Str::before($account, ' · ');
+
+        ClaudeRoutine::where('group_id', $group->id)
+            ->where('account', 'like', addcslashes($email, '%_\\').' · %')
+            ->where('account', '!=', $account)
+            ->get()
+            ->each(fn (ClaudeRoutine $routine) => $routine->update(['account' => $account]));
     }
 
     public function authorize(ActionRequest $request): bool

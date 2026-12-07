@@ -32,9 +32,9 @@
     <tr>
         <td>
             <div class="label">{{ $purchaseOrder->isAgentOrder() && !$isAgentCopy ? __('Agent') : __('Supplier') }}</div>
-            <strong>{{ $counterparty?->name ?? $purchaseOrder->parent_name }}</strong><br>
+            <strong>{{ $counterpartyName ?? $purchaseOrder->parent_name }}</strong><br>
             @if($purchaseOrder->isAgentOrder() && !$isAgentCopy){{ __('For supplier :supplier', ['supplier' => trim($purchaseOrder->parent_code.' '.$purchaseOrder->parent_name)]) }}<br>@endif
-            @if($counterparty?->contact_name && $counterparty->contact_name !== $counterparty->name){{ $counterparty->contact_name }}<br>@endif
+            @if($counterparty?->contact_name && $counterparty->contact_name !== $counterpartyName){{ $counterparty->contact_name }}<br>@endif
             @if($counterparty?->address){!! nl2br(e($counterparty->address->formatted_address)) !!}<br>@endif
             @if($counterparty?->email){{ $counterparty->email }}<br>@endif
             @if($counterparty?->phone){{ $counterparty->phone }}@endif

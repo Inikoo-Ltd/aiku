@@ -215,7 +215,7 @@ class ShowRetinaDropshippingBasket extends RetinaAction
                 'data'           => RetinaDropshippingBasketResource::make($order),
                 'is_in_basket'   => OrderStateEnum::CREATING == $order->state,
                 'balance'        => $order->customer?->balance,
-                'total_to_pay'   => max(0, $order->total_amount - $order->customer->balance),
+                'total_to_pay'   => round(max(0, $order->total_amount - $order->payment_amount - $order->customer->balance), 2),
                 'pre_orders'     => $order->shop->hasPreOrders() ? GetBasketPreOrders::run($order) : null,
                 'total_products' => $order->transactions->whereIn('model_type', ['Product', 'Service'])->count(),
 

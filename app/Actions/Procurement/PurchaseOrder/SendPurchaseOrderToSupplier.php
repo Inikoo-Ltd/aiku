@@ -226,7 +226,7 @@ class SendPurchaseOrderToSupplier
             $counterpart instanceof OrgPartner  => $counterpart->partner,
         };
 
-        return ($contact ? $model->contact_name : null) ?: $model->name;
+        return ($contact ? $model->contact_name : null) ?: ($counterpart instanceof OrgSupplier ? $model->officialName() : $model->name);
     }
 
     public static function outbox(PurchaseOrder $purchaseOrder): ?Outbox

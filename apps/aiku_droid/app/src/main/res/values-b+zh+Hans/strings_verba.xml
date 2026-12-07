@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">首页</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">动态</string>
+    <string name="verba_section_calls">通话</string>
+    <string name="verba_search">搜索 Verba</string>
+    <string name="verba_new_verb">新建 Verb</string>
+    <string name="verba_settings">Verba 设置</string>
+    <string name="verba_failed">无法加载 Verba</string>
+    <string name="verba_star">加星标</string>
+    <string name="verba_unstar">取消星标</string>
+    <string name="verba_starred_toast">已加星标</string>
+    <string name="verba_unstarred_toast">已取消星标</string>
+    <string name="verba_undo">撤销</string>
+    <string name="verba_you_prefix">您：%1$s</string>
+    <string name="verba_voice_message">语音消息</string>
+    <string name="verba_photo">照片</string>
+    <string name="verba_attachment">附件</string>
+    <string name="verba_yesterday">昨天</string>
+    <string name="verba_today">今天</string>
+
+    <string name="verba_ops_filter_all">全部</string>
+    <string name="verba_ops_filter_unread">未读</string>
+    <string name="verba_ops_filter_delivery_notes">送货单</string>
+    <string name="verba_ops_filter_picking">拣货</string>
+    <string name="verba_ops_filter_orders">订单</string>
+    <string name="verba_ops_filter_tasks">任务</string>
+    <string name="verba_ops_filter_tickets">工单</string>
+    <string name="verba_ops_empty_title">没有工作聊天</string>
+    <string name="verba_ops_empty_body">送货单、拣货任务、订单、任务和工单的聊天会显示在这里。</string>
+    <string name="verba_context_delivery_note">送货单</string>
+    <string name="verba_context_picking_session">拣货任务</string>
+    <string name="verba_context_order">订单</string>
+    <string name="verba_context_task">任务</string>
+    <string name="verba_context_ticket">工单</string>
+    <string name="verba_context_customer_chat">客户聊天</string>
+    <string name="verba_context_record">记录</string>
+
+    <string name="verba_find_coworker">查找同事</string>
+    <string name="verba_online_now">当前在线 · %1$d</string>
+    <string name="verba_teams">团队</string>
+    <string name="verba_direct_messages">私信</string>
+    <string name="verba_verbs_empty_title">还没有私信</string>
+    <string name="verba_verbs_empty_body">新建 Verb 给同事发消息。</string>
+
+    <string name="verba_desks_filter_all">全部</string>
+    <string name="verba_desks_filter_public">公开</string>
+    <string name="verba_desks_filter_private">私密</string>
+    <string name="verba_desks_search">搜索所有频道</string>
+    <string name="verba_desks_private_tag">私密</string>
+    <string name="verba_desks_slack_tag">来自 Slack</string>
+    <string name="verba_desks_empty_title">没有 V·Desk</string>
+    <string name="verba_desks_empty_body">连接 Slack 后会显示 Slack 频道。</string>
+
+    <string name="verba_new_verb_title">新建 Verb</string>
+    <string name="verba_new_verb_search">搜索人员</string>
+    <string name="verba_new_verb_failed">无法开始聊天</string>
+
+    <string name="verba_chat_failed">无法加载此聊天</string>
+    <string name="verba_chat_placeholder">发消息给 %1$s</string>
+    <string name="verba_chat_send">发送</string>
+    <string name="verba_chat_send_failed">消息未发送</string>
+    <string name="verba_chat_closed">您无法在此聊天中发言</string>
+    <string name="verba_chat_typing">%1$s 正在输入…</string>
+    <string name="verba_chat_online">在线</string>
+    <string name="verba_chat_members">%1$d 位成员</string>
+    <string name="verba_chat_open_record">打开</string>
+    <string name="verba_chat_replying_to">回复 %1$s</string>
+    <string name="verba_chat_cancel_reply">取消回复</string>
+    <string name="verba_chat_forwarded">已转发</string>
+    <string name="verba_chat_important">重要</string>
+    <string name="verba_chat_translated">已翻译 · 显示原文</string>
+    <string name="verba_chat_show_translation">显示翻译</string>
+    <string name="verba_chat_sent">已发送</string>
+    <string name="verba_chat_delivered">已送达</string>
+    <string name="verba_chat_read">已读</string>
+    <string name="verba_chat_menu">聊天菜单</string>
+    <string name="verba_chat_voice_call">语音通话</string>
+    <string name="verba_chat_video_call">视频通话</string>
+    <string name="verba_chat_add">添加照片或文件</string>
+    <string name="verba_chat_empty">还没有消息。打个招呼吧。</string>
+    <string name="verba_chat_replies">%1$d 条回复</string>
+    <string name="verba_slack_deleted">此消息已删除</string>
+
+    <string name="verba_message_actions">消息操作</string>
+    <string name="verba_action_reply">回复</string>
+    <string name="verba_action_forward">转发</string>
+    <string name="verba_action_translate">翻译</string>
+    <string name="verba_action_copy">复制文本</string>
+    <string name="verba_copied">已复制</string>
+    <string name="verba_remove_attachment">移除附件</string>
+    <string name="verba_forward_title">转发给</string>
+    <string name="verba_forward_search">搜索聊天</string>
+    <string name="verba_forwarded_toast">已转发</string>
+    <string name="verba_forward_failed">消息未转发</string>
+    <string name="verba_search_in_chat">在聊天中搜索</string>
+    <string name="verba_search_close">关闭搜索</string>
+    <string name="verba_search_position">第 %1$d 个，共 %2$d 个</string>
+    <string name="verba_search_older">上一个结果</string>
+    <string name="verba_search_newer">下一个结果</string>
+
+    <string name="verba_join_title">加入 Verba</string>
+    <string name="verba_join_body">将您的 Slack 连接到 Verba，即可在私信和工作聊天中发言。</string>
+    <string name="verba_join_deadline">从 %1$s 起，您需要加入 Verba 才能在 V·Ops 聊天中发言。</string>
+    <string name="verba_join_open">在网页上加入</string>
+
+    <string name="verba_coming_title">即将在此应用中推出</string>
+    <string name="verba_coming_body">目前请在网页版 Verba 中进行此操作。</string>
+</resources>

@@ -77,9 +77,10 @@ class GetSupplierProductShowcase
                 'supplier_products.is_available',
                 'supplier_products.supplier_id',
                 'suppliers.code as supplier_code',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'suppliers.slug as supplier_slug',
                 'suppliers.agent_id as supplier_agent_id',
+                'suppliers.status as supplier_status',
                 'addresses.country_code as supplier_country_code',
                 'agent_organisations.name as supplier_agent_name',
             ])
@@ -90,6 +91,7 @@ class GetSupplierProductShowcase
                 'image'          => $other->supplier?->imageSources(),
                 'code'           => $other->code,
                 'is_available'   => (bool) $other->is_available,
+                'is_supplier_archived' => !$other->supplier_status,
                 'other_agent'    => $other->supplier_agent_id === $agentId ? null : [
                     'name'         => $other->supplier_agent_name,
                     'country_code' => $other->supplier_country_code,

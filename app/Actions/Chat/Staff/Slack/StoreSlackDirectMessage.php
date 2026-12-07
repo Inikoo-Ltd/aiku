@@ -106,7 +106,7 @@ class StoreSlackDirectMessage
             return null;
         }
 
-        if (self::hasOptedIn($author, SlackWorkspace::forChannel($channel))) {
+        if (self::accountOptedIn($author)) {
             $message = self::withoutOthersWords($message);
             $gap = SlackMessage::where('slack_channel_id', $channel->id)->where('ts', $ts)->whereNull('data')->first();
             if ($gap) {
@@ -200,6 +200,16 @@ class StoreSlackDirectMessage
     {
         return $workspace !== null && SlackConnection::forWorkspace($workspace)->where('slack_user_id', $slackUserId)->live()->whereNotNull('private_consented_at')->get()
             ->contains(fn (SlackConnection $connection) => $connection->hasPrivateConsent());
+    }
+
+    /**
+     * The yes of the account that wrote the message, in whichever workspace that account belongs to (Raul, 3 Dec 2026, amends INI-629):
+     * a Bali account's yes in AW Advantage keeps its words in a DM hosted by the main workspace, and the other way round.
+     * A yes given with another account of the same person never counts.
+     */
+    public static function accountOptedIn(string $slackUserId): bool
+    {
+        return collect(SlackWorkspace::all())->contains(fn (SlackWorkspace $workspace) => self::hasOptedIn($slackUserId, $workspace));
     }
 
     /**

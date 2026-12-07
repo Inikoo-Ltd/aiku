@@ -139,3 +139,55 @@ p span.country {
     background-color: rgb(253 224 71 / 0.35);
     box-shadow: 0 0 0 4px rgb(253 224 71 / 0.35);
 }
+
+.verba-own-bubble {
+    color: var(--vx-own-bubble-text, #1d1c1d);
+}
+
+.verba-own-bubble :is(.text-\[\#1d1c1d\], .text-gray-900, .text-gray-800):not(.verba-keep-colours, .verba-keep-colours *) {
+    color: inherit;
+}
+
+.verba-own-bubble :is(.text-\[\#616061\], .text-gray-500, .text-gray-400):not(.verba-keep-colours, .verba-keep-colours *) {
+    color: inherit;
+    opacity: 0.75;
+}
+
+html.vx-own-bubble-custom .verba-own-bubble :is(a, .text-\[\#1264a3\]):not(.verba-keep-colours, .verba-keep-colours *) {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+    text-underline-offset: 2px;
+}
+
+html.vx-own-bubble-custom .verba-own-bubble .bg-\[\#1d9bd11a\] {
+    background-color: color-mix(in srgb, currentColor 16%, transparent);
+    font-weight: 600;
+}
+
+html.vx-own-bubble-custom .verba-own-bubble span.bg-\[\#1d9bd11a\] {
+    text-decoration: none;
+}
+
+html.vx-own-bubble-custom .verba-own-bubble .verba-reply-quote {
+    border-color: color-mix(in srgb, currentColor 60%, transparent);
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+html.vx-own-bubble-custom .verba-own-bubble .verba-reply-author {
+    color: inherit;
+}
+
+html.vx-own-bubble-custom .verba-own-bubble .verba-ticks {
+    color: inherit;
+}
+
+html.vx-own-bubble-custom .verba-own-bubble .verba-ticks :is(.text-gray-400, .text-gray-600) {
+    color: inherit;
+    opacity: 0.6;
+}
+
+html.vx-own-bubble-custom .verba-own-bubble .verba-ticks .text-sky-500 {
+    color: var(--vx-own-bubble-read, #0ea5e9);
+    opacity: 1;
+}

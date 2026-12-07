@@ -35,7 +35,7 @@ class LogUserRequestMiddleware
             return $next($request);
         }
 
-        if (!str_starts_with($request->route()->getName(), 'grp.') || $request->route()->getName() == 'grp.logout') {
+        if (!str_starts_with($request->route()->getName(), 'grp.') || in_array($request->route()->getName(), ['grp.logout', 'grp.models.profile.ui-usage'], true)) {
             return $next($request);
         }
 

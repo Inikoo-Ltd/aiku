@@ -467,16 +467,25 @@ test('agent login can propose a ready date but not set management-only clean han
         'sample_approved_at' => '2026-09-10',
         'produced_at'        => '2026-09-28',
         'notes'              => 'rewritten by the agent',
+        'description'        => '  Special order for one customer  ',
     ])->assertSessionHasNoErrors();
 
     $purchaseOrder->refresh();
-    expect($purchaseOrder->proposed_ready_at->toDateString())->toBe('2026-10-01')
+    expect($purchaseOrder->description)->toBe('Special order for one customer')
+        ->and($purchaseOrder->proposed_ready_at->toDateString())->toBe('2026-10-01')
         ->and($purchaseOrder->approved_ready_at)->toBeNull()
         ->and($purchaseOrder->notes)->toBe($notes)
         ->and($purchaseOrder->sample_approved_at)->toBeNull()
         ->and($purchaseOrder->produced_at)->toBeNull();
 
     actingAs($this->adminGuest->getUser());
+
+    $this->patch(route('grp.models.purchase-order.update', $purchaseOrder->id), ['description' => ''])->assertSessionHasNoErrors();
+    expect($purchaseOrder->refresh()->description)->toBeNull();
+
+    $this->patch(route('grp.models.profile.update'), ['po_stages_view' => 'tall'])->assertSessionHasErrors('po_stages_view');
+    $this->patch(route('grp.models.profile.update'), ['po_stages_view' => 'full'])->assertSessionHasNoErrors();
+    expect($this->adminGuest->getUser()->fresh()->settings['po_stages_view'])->toBe('full');
 })->depends('create purchase order through an agent');
 
 test('agent manager only sees their own agent organisation', function () {
@@ -2388,6 +2397,7 @@ test('staff add notes to a purchase order and read them on its stock delivery', 
     $this->get(route('grp.org.procurement.purchase_orders.show', [$purchaseOrder->organisation->slug, $purchaseOrder->slug]).'?tab=notes')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Procurement/PurchaseOrder')
+            ->missing('pageHead.model')
             ->has('notes.data')
             ->where('note_form.can_write', true)
             ->has('note_form.options.categories', 8)
@@ -5352,4 +5362,42 @@ test('the agent takes a wrong payment and a wrong proforma off an order with a r
     $detach($mediaId('Sample photo'), $reason)->assertSessionHasNoErrors();
 
     PurchaseOrder::disableAuditing();
+});
+
+test('an agent withdrawing its price or quantity request leaves what was asked, by whom and who withdrew it in the line history (INI-644)', function () {
+    PurchaseOrderTransaction::enableAuditing();
+    $orgAgent    = createFreshOrgAgent($this);
+    $order       = UpdatePurchaseOrderStateToSubmitted::make()->action(createAgentPurchaseOrders($this, $orgAgent, 1)[0]->refresh())->refresh();
+    $agentUser   = agentOrganisationAdmin($orgAgent->agent->organisation, 'agent-wd-'.Str::lower(Str::random(6)));
+    $line        = $order->purchaseOrderTransactions()->firstOrFail();
+    $oldUnitCost = (float) $line->unit_cost;
+    $oldQuantity = (float) $line->quantity_ordered;
+    $routeKeys   = [$order->id, $line->id];
+
+    actingAs($agentUser);
+    $this->post(route('grp.models.purchase-order.transaction.price_change.ask', $routeKeys), ['unit_cost' => $oldUnitCost + 5, 'note' => 'Raw material went up'])->assertSessionHasNoErrors();
+    $this->delete(route('grp.models.purchase-order.transaction.price_change.cancel', $routeKeys))->assertSessionHasNoErrors();
+    $this->post(route('grp.models.purchase-order.transaction.quantity_change.ask', $routeKeys), ['quantity_ordered' => $oldQuantity + 10, 'note' => 'Full cartons only'])->assertSessionHasNoErrors();
+    $this->delete(route('grp.models.purchase-order.transaction.quantity_change.cancel', $routeKeys))->assertSessionHasNoErrors();
+
+    $line->refresh();
+    $priceAudit    = $line->audits()->where('event', 'price_request_withdrawn')->sole();
+    $quantityAudit = $line->audits()->where('event', 'quantity_request_withdrawn')->sole();
+
+    expect($line->price_query_state)->toBeNull()
+        ->and($line->quantity_query_state)->toBeNull()
+        ->and($priceAudit->user_id)->toBe($agentUser->id)
+        ->and((float) $priceAudit->old_values['asked_unit_cost'])->toEqual($oldUnitCost + 5)
+        ->and((float) $priceAudit->old_values['previous_unit_cost'])->toEqual($oldUnitCost)
+        ->and($priceAudit->old_values['note'])->toBe('Raw material went up')
+        ->and($priceAudit->old_values['asked_by'])->toBe($agentUser->contact_name)
+        ->and($priceAudit->old_values['asked_at'])->not->toBeNull()
+        ->and($priceAudit->new_values['withdrawn_by'])->toBe($agentUser->contact_name)
+        ->and($priceAudit->new_values['withdrawn_at'])->not->toBeNull()
+        ->and((float) $quantityAudit->old_values['asked_quantity'])->toEqual($oldQuantity + 10)
+        ->and((float) $quantityAudit->old_values['previous_quantity'])->toEqual($oldQuantity)
+        ->and($quantityAudit->old_values['note'])->toBe('Full cartons only')
+        ->and($quantityAudit->new_values['withdrawn_by'])->toBe($agentUser->contact_name);
+
+    PurchaseOrderTransaction::disableAuditing();
 });

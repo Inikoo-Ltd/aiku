@@ -353,6 +353,7 @@ class GetPurchaseOrderStages
             'key'         => $stage->value,
             'number'      => $index + 1,
             'phase'       => match (true) {
+                $stage === Stage::SUBMITTED => 'procurement',
                 in_array($stage, [Stage::ARRIVED, Stage::RECEIVED]) => 'delivery',
                 $purchaseOrder->isAgentOrder() => 'agent',
                 default => 'supplier',

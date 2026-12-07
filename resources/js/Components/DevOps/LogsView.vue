@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { Bar } from "vue-chartjs"
+import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip } from "chart.js"
 import { ctrans } from "@/Composables/useTrans"
+
+ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
 export type LogEntry = {
     id: number, created_at: string, execution_id: string | null, user_id: string | null, execution_preview: string | null, message: string,
@@ -60,7 +63,7 @@ const opened = ref<number | null>(null)
         </div>
         <div v-else class="divide-y text-sm">
             <div v-for="entry in logs.entries" :key="entry.id">
-                <button class="flex w-full items-baseline gap-2 px-3 py-1.5 text-left hover:bg-indigo-50" @click="opened = opened === entry.id ? null : entry.id">
+                <button class="flex w-full items-baseline gap-2 px-3 py-1.5 text-left hover:bg-gray-50" @click="opened = opened === entry.id ? null : entry.id">
                     <span class="w-36 shrink-0 whitespace-nowrap text-xs text-gray-500">{{ entry.created_at }}</span>
                     <span class="w-16 shrink-0 rounded px-1.5 text-center text-[11px] uppercase" :class="levelClass(entry.level)">{{ entry.level }}</span>
                     <span class="min-w-0 flex-1 truncate font-mono text-xs">{{ entry.message }}</span>
@@ -72,7 +75,7 @@ const opened = ref<number | null>(null)
                         {{ entry.channel }} · {{ entry.source }}<template v-if="entry.execution_preview"> · <span class="font-mono">{{ entry.execution_preview }}</span></template>
                         <template v-if="entry.user_id"> · {{ ctrans("user") }} {{ entry.user_id }}</template>
                     </div>
-                    <button v-if="entry.execution_id && (entry.source === 'request' || entry.source === 'command')" class="text-indigo-600 hover:underline" @click="emit('openExecution', entry)">
+                    <button v-if="entry.execution_id && (entry.source === 'request' || entry.source === 'command')" class="text-gray-600 underline hover:text-gray-900" @click="emit('openExecution', entry)">
                         {{ entry.source === "request" ? ctrans("Open request waterfall") : ctrans("Open command waterfall") }}
                     </button>
                     <pre v-if="entry.context" class="max-h-80 overflow-auto rounded bg-gray-900 p-2 text-[11px] leading-4 text-gray-100">{{ entry.context }}</pre>

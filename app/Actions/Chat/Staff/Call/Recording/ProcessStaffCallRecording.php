@@ -129,20 +129,33 @@ class ProcessStaffCallRecording
      */
     private function transcribe(StaffCallRecording $recording): array
     {
-        $lines = [];
+        $heard  = [];
         $tracks = $recording->tracks()->whereIn('status', [StaffCallRecordingTrack::STATUS_ENDED, StaffCallRecordingTrack::STATUS_STOPPING, StaffCallRecordingTrack::STATUS_ACTIVE])->get();
         foreach ($tracks as $track) {
             if (!Storage::disk(StaffCallRecording::DISK)->exists($track->path)) {
                 continue;
             }
             $offset = max(0, (int) $recording->started_at->diffInSeconds($track->started_at, false));
-            foreach ($this->pieces($track) as $index => $piece) {
-                foreach (TranscribeAudio::make()->segments($piece, 'piece.ogg') as $segment) {
-                    $text = trim((string) ($segment['text'] ?? ''));
-                    if ($text !== '' && !TranscribeAudio::isSilence($segment)) {
-                        $lines[] = ['at' => $offset + $index * self::CHUNK_SECONDS + (int) ($segment['start'] ?? 0), 'speaker' => $track->speaker, 'text' => $text];
-                    }
+            $cut = $this->pieces($track);
+            foreach ($cut['pieces'] as $index => $piece) {
+                $heard[] = ['speaker' => $track->speaker, 'offset' => $offset, 'start' => $index * self::CHUNK_SECONDS, 'map' => $cut['map'], 'track' => $track, 'index' => $index] + TranscribeAudio::make()->transcription($piece, 'piece.ogg');
+            }
+        }
+
+        $callLanguage = TranscribeAudio::languageCode($this->mainLanguage($heard));
+        $lines        = [];
+        $recut        = [];
+        foreach ($heard as $piece) {
+            $segments = $piece['segments'];
+            if ($callLanguage && $piece['language'] && TranscribeAudio::languageCode($piece['language']) !== $callLanguage && $this->spoken($segments) !== []) {
+                $recut[$piece['track']->id] ??= $this->pieces($piece['track'])['pieces'];
+                $again = TranscribeAudio::make()->transcription($recut[$piece['track']->id][$piece['index']] ?? '', 'piece.ogg', 300, $callLanguage)['segments'];
+                if ($this->confidence($again) > $this->confidence($segments)) {
+                    $segments = $again;
                 }
+            }
+            foreach ($this->spoken($segments) as $segment) {
+                $lines[] = ['at' => $piece['offset'] + (int) self::originalTime($piece['start'] + (float) ($segment['start'] ?? 0), $piece['map']), 'speaker' => $piece['speaker'], 'text' => trim((string) $segment['text'])];
             }
         }
 
@@ -152,9 +165,52 @@ class ProcessStaffCallRecording
     }
 
     /**
-     * The speaker's file as mono 16 kHz Opus pieces of CHUNK_SECONDS: a 20 minute piece is about 4 MB.
+     * Whisper picks one language per piece from its first seconds, so a speaker with an accent or a quiet start can come
+     * out translated into another language. The call's language is the one most of the talking was heard in.
      *
-     * @return array<int, string> contents of each piece, in order
+     * @param array<int, array{language: string|null, segments: array<int, array<string, mixed>>}> $heard
+     */
+    private function mainLanguage(array $heard): ?string
+    {
+        $seconds = [];
+        foreach ($heard as $piece) {
+            if (!$piece['language']) {
+                continue;
+            }
+            foreach ($this->spoken($piece['segments']) as $segment) {
+                $seconds[$piece['language']] = ($seconds[$piece['language']] ?? 0) + max(0.5, (float) ($segment['end'] ?? 0) - (float) ($segment['start'] ?? 0));
+            }
+        }
+        arsort($seconds);
+
+        return array_key_first($seconds);
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $segments
+     * @return array<int, array<string, mixed>>
+     */
+    private function spoken(array $segments): array
+    {
+        return array_values(array_filter($segments, fn (array $segment) => trim((string) ($segment['text'] ?? '')) !== '' && !TranscribeAudio::isSilence($segment)));
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $segments
+     */
+    private function confidence(array $segments): float
+    {
+        $spoken = $this->spoken($segments);
+
+        return $spoken === [] ? -INF : array_sum(array_map(fn (array $segment) => (float) ($segment['avg_logprob'] ?? -5), $spoken)) / count($spoken);
+    }
+
+    /**
+     * The speaker's file as mono 16 kHz Opus pieces of CHUNK_SECONDS (a 20 minute piece is about 4 MB), with the long
+     * silences left out: Whisper invents words ("you", "thank you") for silence, and a muted guest's track is mostly that.
+     * map says where each kept stretch sat in the original file, so times are put back; null when nothing was left out.
+     *
+     * @return array{pieces: array<int, string>, map: array<int, array{0: float, 1: float, 2: float}>|null}
      */
     private function pieces(StaffCallRecordingTrack $track): array
     {
@@ -164,9 +220,15 @@ class ProcessStaffCallRecording
         try {
             file_put_contents($directory.'/source.ogg', Storage::disk(StaffCallRecording::DISK)->get($track->path));
 
+            $speech = rescue(fn () => $this->speechStretches($directory), null, false);
+            $filter = 'aresample=async=1:first_pts=0';
+            if ($speech !== null) {
+                $filter .= ",aselect='".implode('+', array_map(fn (array $stretch) => sprintf('between(t,%.2F,%.2F)', $stretch[0], $stretch[1]), $speech))."',asetpts=N/SR/TB";
+            }
+
             $result = Process::timeout(600)->path($directory)->run([
                 'ffmpeg', '-nostdin', '-loglevel', 'error', '-i', 'source.ogg',
-                '-af', 'aresample=async=1:first_pts=0', '-ac', '1', '-ar', '16000', '-c:a', 'libopus', '-b:a', '24k',
+                '-af', $filter, '-ac', '1', '-ar', '16000', '-c:a', 'libopus', '-b:a', '24k',
                 '-f', 'segment', '-segment_time', (string) self::CHUNK_SECONDS, '-reset_timestamps', '1', 'piece-%03d.ogg',
             ]);
             if ($result->failed()) {
@@ -176,10 +238,103 @@ class ProcessStaffCallRecording
             $paths = glob($directory.'/piece-*.ogg') ?: [];
             sort($paths);
 
-            return array_map(fn (string $path) => file_get_contents($path), $paths);
+            return ['pieces' => array_map(fn (string $path) => file_get_contents($path), $paths), 'map' => $speech === null ? null : self::condensedMap($speech)];
         } finally {
             File::deleteDirectory($directory);
         }
+    }
+
+    /** Quiet for at least this long counts as silence; pauses inside speech are far shorter. */
+    public const float SILENCE_SECONDS = 2.0;
+
+    /** Kept around every stretch of speech, so its first and last syllables are never clipped. */
+    public const float SPEECH_PADDING_SECONDS = 0.5;
+
+    /**
+     * Where the speaker talked, measured against their own microphone: silence is anything within 12 dB of the track's
+     * noise floor, so a quiet speaker on a quiet phone still counts as speech. null (send the whole track) when the
+     * analysis fails, finds no silence, or would keep under a second of a track.
+     *
+     * @return array<int, array{0: float, 1: float}>|null
+     */
+    private function speechStretches(string $directory): ?array
+    {
+        $levels = Process::timeout(300)->path($directory)->run(['ffmpeg', '-nostdin', '-hide_banner', '-i', 'source.ogg', '-af', 'aresample=async=1:first_pts=0,astats=metadata=0:reset=0', '-f', 'null', '-']);
+        if ($levels->failed()) {
+            return null;
+        }
+        $floors    = preg_match_all('/Noise floor dB:\s*(-?[\d.]+)/', $levels->errorOutput(), $found) ? array_map('floatval', $found[1]) : [];
+        $threshold = $floors === [] ? -50.0 : max(-60.0, min(-35.0, end($floors) + 12));
+
+        $silences = Process::timeout(300)->path($directory)->run(['ffmpeg', '-nostdin', '-hide_banner', '-i', 'source.ogg', '-af', sprintf('aresample=async=1:first_pts=0,silencedetect=noise=%.1FdB:d=%.1F', $threshold, self::SILENCE_SECONDS), '-f', 'null', '-']);
+        if ($silences->failed() || !preg_match_all('/silence_(start|end):\s*(-?[\d.]+)/', $silences->errorOutput(), $marks, PREG_SET_ORDER)) {
+            return null;
+        }
+
+        $speech = [];
+        $from   = 0.0;
+        foreach ($marks as [, $kind, $time]) {
+            if ($kind === 'start') {
+                if ($from !== null && (float) $time > $from) {
+                    $speech[] = [max(0.0, $from - self::SPEECH_PADDING_SECONDS), (float) $time + self::SPEECH_PADDING_SECONDS];
+                }
+                $from = null;
+            } else {
+                $from = (float) $time;
+            }
+        }
+        if ($from !== null) {
+            $speech[] = [max(0.0, $from - self::SPEECH_PADDING_SECONDS), 1_000_000.0];
+        }
+
+        $merged = [];
+        foreach ($speech as $stretch) {
+            $last = count($merged) - 1;
+            if ($last >= 0 && $stretch[0] <= $merged[$last][1]) {
+                $merged[$last][1] = max($merged[$last][1], $stretch[1]);
+            } else {
+                $merged[] = $stretch;
+            }
+        }
+
+        $kept = array_sum(array_map(fn (array $stretch) => min($stretch[1], 86_400.0) - $stretch[0], $merged));
+
+        return $merged === [] || $kept < 1.0 ? null : $merged;
+    }
+
+    /**
+     * @param array<int, array{0: float, 1: float}> $speech
+     * @return array<int, array{0: float, 1: float, 2: float}> original start, start in the shortened file, length
+     */
+    private static function condensedMap(array $speech): array
+    {
+        $map      = [];
+        $position = 0.0;
+        foreach ($speech as [$from, $to]) {
+            $length = $to - $from;
+            $map[]  = [$from, $position, $length];
+            $position += $length;
+        }
+
+        return $map;
+    }
+
+    /**
+     * @param array<int, array{0: float, 1: float, 2: float}>|null $map
+     */
+    public static function originalTime(float $seconds, ?array $map): float
+    {
+        if ($map === null) {
+            return $seconds;
+        }
+        foreach ($map as [$from, $position, $length]) {
+            if ($seconds < $position + $length) {
+                return $from + max(0.0, $seconds - $position);
+            }
+        }
+        $last = end($map);
+
+        return $last ? $last[0] + $last[2] : $seconds;
     }
 
     /**
@@ -220,6 +375,6 @@ class ProcessStaffCallRecording
         }
 
         $recording->markUnreadFor($userIds);
-        User::whereIn('id', $userIds)->get()->each(fn (User $user) => BroadcastCallSummariesUpdate::dispatchFor($user));
+        User::whereIn('id', $userIds)->get()->each(fn (User $user) => BroadcastCallSummariesUpdate::dispatchFor($user, $recording));
     }
 }

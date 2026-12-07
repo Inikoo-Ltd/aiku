@@ -56,6 +56,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilderForSubquery;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -119,6 +120,21 @@ class IndexPurchaseOrders extends OrgAction
 
         $organisationAgent = $this->getParentOrganisationAgent($parent);
 
+        $countScope = !$organisationAgent && !$this->viewingAgent ? match (true) {
+            $parent instanceof Group        => ['purchase_orders.group_id', $parent->id],
+            $parent instanceof Organisation => ['purchase_orders.organisation_id', $parent->id],
+            default                         => null,
+        } : null;
+        $countsBy = fn (string $column): array => $countScope
+            ? PurchaseOrder::where($countScope[0], $countScope[1])
+                ->selectRaw("$column as count_key, count(*) as count_value")
+                ->groupBy($column)
+                ->pluck('count_value', 'count_key')
+                ->all()
+            : [];
+        $stateCounts         = $countsBy('purchase_orders.state');
+        $deliveryStateCounts = $countsBy('purchase_orders.delivery_state');
+
         $elementGroups = [
             'state'          => [
                 'label'    => __('State'),
@@ -127,7 +143,7 @@ class IndexPurchaseOrders extends OrgAction
                     ->map(
                         fn ($label, $state) => [
                             $label,
-                            $supplierStats?->{'number_purchase_orders_state_'.$state},
+                            $supplierStats?->{'number_purchase_orders_state_'.$state} ?? ($countScope ? ($stateCounts[$state] ?? 0) : null),
                         ],
                     )->all(),
                 'engine'   => function ($query, $elements) {
@@ -136,10 +152,9 @@ class IndexPurchaseOrders extends OrgAction
             ],
             'delivery_state' => [
                 'label'    => __('Delivery State'),
-                'elements' => array_map(
-                    fn ($label) => [$label, null],
-                    PurchaseOrderDeliveryStateEnum::labels(),
-                ),
+                'elements' => collect(PurchaseOrderDeliveryStateEnum::labels())
+                    ->map(fn ($label, $deliveryState) => [$label, $countScope ? ($deliveryStateCounts[$deliveryState] ?? 0) : null])
+                    ->all(),
                 'engine'   => function ($query, $elements) {
                     $query->whereIn('purchase_orders.delivery_state', $elements);
                 },
@@ -182,6 +197,26 @@ class IndexPurchaseOrders extends OrgAction
                 },
             ],
         ];
+
+        if (($parent instanceof Group || $parent instanceof Organisation) && !$organisationAgent && !$this->viewingAgent) {
+            $agentCounts   = $countsBy('purchase_orders.agent_id');
+            $elementGroups = [
+                'state' => $elementGroups['state'],
+                'agent' => [
+                    'label'    => __('Agent'),
+                    'elements' => Agent::where('group_id', $parent instanceof Group ? $parent->id : $parent->group_id)
+                        ->where('status', true)
+                        ->orderBy('code')
+                        ->get(['id', 'slug', 'code'])
+                        ->mapWithKeys(fn (Agent $agent) => [$agent->slug => [Str::ucfirst($agent->code), $agentCounts[$agent->id] ?? 0]])
+                        ->all(),
+                    'engine'   => function ($query, $elements) {
+                        $query->whereIn('purchase_orders.agent_id', Agent::whereIn('slug', $elements)->select('id'));
+                    },
+                ],
+                ...Arr::except($elementGroups, ['state']),
+            ];
+        }
 
         if ($this->onlyIncoming) {
             $elementGroups = Arr::only($elementGroups, ['attention']);
@@ -328,7 +363,7 @@ class IndexPurchaseOrders extends OrgAction
         return $query
             ->defaultSort($isAgentView ? $this->submittedAtSort('-submitted_at') : '-purchase_orders.date')
             ->with([
-                'agent:id,slug,name',
+                'agent:id,slug,name,code',
                 'parent' => function ($morphTo) {
                     $morphTo->morphWith([
                         OrgSupplier::class => ['supplier', 'orgAgent:id,slug'],
@@ -670,7 +705,7 @@ class IndexPurchaseOrders extends OrgAction
                 ],
             ];
         } elseif ($this->parent instanceof OrgSupplier) {
-            $title         = $this->parent->supplier->name;
+            $title         = $this->parent->supplier->full_name;
             $model         = __('Supplier');
             $icon          = [
                 'icon'  => ['fal', 'fa-person-dolly'],
@@ -681,7 +716,7 @@ class IndexPurchaseOrders extends OrgAction
             $subNavigation = $this->getOrgSupplierNavigation($this->parent);
             $actions       = [$this->getOrgSupplierPurchaseOrderAction($this->parent)];
         } elseif ($this->parent instanceof Supplier) {
-            $title         = $this->parent->name;
+            $title         = $this->parent->full_name;
             $model         = __('Supplier');
             $icon          = [
                 'icon'  => ['fal', 'fa-person-dolly'],
@@ -797,10 +832,10 @@ class IndexPurchaseOrders extends OrgAction
             'supplier'     => $agentPurchaseOrders()
                 ->when($organisationFilter, fn ($query) => $this->whereOrganisation($query, $organisationFilter))
                 ->join('suppliers', 'suppliers.id', 'purchase_orders.supplier_id')
-                ->selectRaw('suppliers.slug, suppliers.name, count(*) as total')
-                ->groupBy('suppliers.slug', 'suppliers.name')
+                ->selectRaw('suppliers.slug, suppliers.full_name as name, count(*) as total')
+                ->groupBy('suppliers.slug', 'suppliers.full_name')
                 ->orderByDesc('total')
-                ->orderBy('suppliers.name')
+                ->orderBy('suppliers.full_name')
                 ->toBase()
                 ->get()
                 ->map(fn ($supplier) => [
@@ -817,7 +852,8 @@ class IndexPurchaseOrders extends OrgAction
         $query->where(function ($query) use ($value) {
             $query->whereAnyWordStartWith('purchase_orders.reference', $value)
                 ->orWhereAnyWordStartWith('purchase_orders.parent_name', $value)
-                ->orWhereAnyWordStartWith('purchase_orders.agent_order_reference', $value);
+                ->orWhereAnyWordStartWith('purchase_orders.agent_order_reference', $value)
+                ->orWhereAnyWordStartWith('purchase_orders.description', $value);
         });
     }
 

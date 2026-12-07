@@ -24,6 +24,7 @@ import TicketPullRequest from "@/Components/Tickets/TicketPullRequest.vue"
 import TicketSimilar from "@/Components/Tickets/TicketSimilar.vue"
 import RecordCameFrom from "@/Components/Messaging/Records/RecordCameFrom.vue"
 import TicketLinks from "@/Components/Tickets/TicketLinks.vue"
+import TicketStaffTasks from "@/Components/Tickets/TicketStaffTasks.vue"
 import TicketForm from "@/Components/Tickets/TicketForm.vue"
 import { Dialog } from "primevue"
 import TicketQuickLook from "@/Components/Tickets/TicketQuickLook.vue"
@@ -62,6 +63,7 @@ const props = defineProps<{
     can_rate: boolean
     can_manage: boolean
     can_assign: boolean
+    can_take_over?: boolean
     can_flag_confidential: boolean
     can_qa: boolean
     can_claim_qa?: boolean
@@ -106,6 +108,7 @@ const props = defineProps<{
     can_link: boolean
     came_from: { type: string; url: string | null }[]
     links: any[]
+    staff_tasks: any[]
     link_types: { value: string; label: string }[]
     linked_ticket_types: { value: string; label: string }[]
 }>()
@@ -231,7 +234,7 @@ const update = (field: string, value: unknown) => {
                             role="tab"
                             :aria-selected="mobileTab === tab.key"
                             class="-mb-px flex flex-1 items-center justify-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition duration-200"
-                            :class="mobileTab === tab.key ? 'border-[--app-accent] text-[--app-accent-strong]' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                            :class="mobileTab === tab.key ? 'border-[var(--app-accent)] text-[var(--app-accent-strong)]' : 'border-transparent text-gray-500 hover:text-gray-700'"
                             @click="mobileTab = tab.key">
                             {{ tab.label }}
                             <span class="rounded bg-gray-100 px-1.5 text-[11px] tabular-nums text-gray-600">{{ tab.count }}</span>
@@ -244,10 +247,10 @@ const update = (field: string, value: unknown) => {
         <div class="min-w-0 space-y-4 self-start max-lg:hidden lg:sticky lg:top-[60px] lg:max-h-[calc(100vh-60px-26px-2rem)] lg:overflow-y-auto lg:pb-12 [scrollbar-width:thin] [scrollbar-color:theme(colors.gray.300)_transparent]">
         <Teleport defer to="#ticket-card-controls" :disabled="isDesktop">
         <TicketControlPanel :ticket="ticket" :storage-key="isDesktop ? 'ticket_controls_open' : 'ticket_controls_open_mobile'" :default-open="isDesktop" :embedded="!isDesktop">
-            <TicketControls ref="ticketControls" :ticket="ticket" :options="options" :can_manage="can_manage" :can_assign="can_assign" :can_flag_confidential="can_flag_confidential" :can_qa="can_qa" :can_claim_qa="can_claim_qa" :qa_held_by_another="qa_held_by_another" :can_request_qa="can_request_qa" :is_reporter="is_reporter" :can_cancel_as_reporter="can_cancel_as_reporter" :can_reopen_as_reporter="can_reopen_as_reporter" :can_change_kind_module="can_change_kind_module" :can_change_project="can_change_project" :can_update="can_update" :can_contribute="can_contribute" :can_manage_collaborators="can_manage_collaborators" :routes="routes" hide-confidential />
+            <TicketControls ref="ticketControls" :ticket="ticket" :options="options" :can_manage="can_manage" :can_assign="can_assign" :can_take_over="can_take_over" :can_flag_confidential="can_flag_confidential" :can_qa="can_qa" :can_claim_qa="can_claim_qa" :qa_held_by_another="qa_held_by_another" :can_request_qa="can_request_qa" :is_reporter="is_reporter" :can_cancel_as_reporter="can_cancel_as_reporter" :can_reopen_as_reporter="can_reopen_as_reporter" :can_change_kind_module="can_change_kind_module" :can_change_project="can_change_project" :can_update="can_update" :can_contribute="can_contribute" :can_manage_collaborators="can_manage_collaborators" :routes="routes" hide-confidential />
             <dl class="space-y-1 text-gray-600">
-                <div v-if="ticket.parent" class="flex justify-between"><dt>{{ ctrans("Escalated from") }}</dt><dd><Link :href="ticketRoute(ticket.parent)" class="text-blue-600 hover:underline">{{ ticket.parent }}</Link></dd></div>
-                <div v-if="ticket.escalations.length" class="flex justify-between"><dt>{{ ctrans("Escalated to") }}</dt><dd class="space-x-1"><Link v-for="ref in ticket.escalations" :key="ref" :href="ticketRoute(ref)" class="text-blue-600 hover:underline">{{ ref }}</Link></dd></div>
+                <div v-if="ticket.parent" class="flex justify-between"><dt>{{ ctrans("Escalated from") }}</dt><dd><Link :href="ticketRoute(ticket.parent)" class="text-[var(--app-accent-strong)] hover:underline">{{ ticket.parent }}</Link></dd></div>
+                <div v-if="ticket.escalations.length" class="flex justify-between"><dt>{{ ctrans("Escalated to") }}</dt><dd class="space-x-1"><Link v-for="ref in ticket.escalations" :key="ref" :href="ticketRoute(ref)" class="text-[var(--app-accent-strong)] hover:underline">{{ ref }}</Link></dd></div>
                 <div v-if="ticket.customer" class="flex justify-between"><dt>{{ ctrans("Customer") }}</dt><dd>{{ ticket.customer }}</dd></div>
                 <div v-if="ticket.shop" class="flex justify-between"><dt>{{ ctrans("Shop") }}</dt><dd>{{ ticket.shop }}</dd></div>
             </dl>
@@ -267,6 +270,7 @@ const update = (field: string, value: unknown) => {
                     :search-route="routes.link_search"
                     @preview="(linked) => (similarQuickLook = linked)"
                     @create-linked="isCreatingLinked = true" />
+                <TicketStaffTasks :tasks="staff_tasks" :ticket-id="ticket.id" :can-link="can_link" :store-route="routes.staff_task_store" />
                 <TicketSimilar :ticket-id="ticket.id" @preview="(similar) => (similarQuickLook = similar)" />
             </div>
         </Teleport>
@@ -286,7 +290,7 @@ const update = (field: string, value: unknown) => {
                     <span class="absolute -left-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-gray-500 ring-1 ring-gray-200">
                         <FontAwesomeIcon :icon="event.icon" fixed-width class="text-[10px]" />
                     </span>
-                    <button v-if="event.change" v-tooltip="ctrans('See what changed')" type="button" class="text-left text-gray-800 underline decoration-gray-300 decoration-dotted underline-offset-2 transition duration-200 hover:text-[--app-accent-strong] hover:decoration-current" @click="historyChangeEvent = event">{{ event.text }}</button>
+                    <button v-if="event.change" v-tooltip="ctrans('See what changed')" type="button" class="text-left text-gray-800 underline decoration-gray-300 decoration-dotted underline-offset-2 transition duration-200 hover:text-[var(--app-accent-strong)] hover:decoration-current" @click="historyChangeEvent = event">{{ event.text }}</button>
                     <p v-else class="text-gray-800">{{ event.text }}</p>
                     <p class="text-xs text-gray-400">
                         {{ useFormatTime(event.at, { formatTime: "hm" }) }}<template v-if="event.by"> · {{ event.by }}</template>

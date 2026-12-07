@@ -571,6 +571,15 @@ class ShowStaffChatReports extends OrgAction
                 'pageHead'    => [
                     'title' => $title,
                     'icon'  => ['icon' => ['fal', 'fa-chart-line'], 'title' => $title],
+                    'actions' => Ticket::canBeManagedBy($request->user()) ? [
+                        [
+                            'type'  => 'button',
+                            'style' => 'tertiary',
+                            'icon'  => 'fal fa-heartbeat',
+                            'label' => __('Slack sync'),
+                            'route' => ['name' => 'grp.devops.slack_sync'],
+                        ],
+                    ] : [],
                 ],
                 'periods'     => self::PERIODS,
                 'report'      => $report,

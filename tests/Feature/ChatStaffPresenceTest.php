@@ -263,13 +263,35 @@ describe('status and presence (INI-476)', function () {
         DB::table('user_has_models')->insert(['user_id' => $this->other->id, 'model_type' => 'Employee', 'model_id' => $employee->id, 'group_id' => $this->user->group_id, 'organisation_id' => $this->organisation->id, 'status' => true]);
         $leave = \App\Models\HumanResources\Leave::create(['group_id' => $this->user->group_id, 'organisation_id' => $this->organisation->id, 'employee_id' => $employee->id, 'employee_name' => 'X', 'type' => 'annual', 'start_date' => now()->subDay(), 'end_date' => now()->addDays(2), 'duration_days' => 4, 'reason' => 'private', 'status' => 'approved']);
 
-        $row = presenceRow($this->user, $this->other);
-        expect($row['leave_until'])->toBe(now()->addDays(2)->toDateString())
+        $timezone = DB::table('timezones')->where('id', $this->organisation->timezone_id)->value('name') ?? 'UTC';
+        $row      = presenceRow($this->user, $this->other);
+        expect($row['leave_until'])->toBe(\Illuminate\Support\Carbon::parse($leave->end_date->toDateString().' 23:59:59', $timezone)->utc()->toIso8601ZuluString())
             ->and(json_encode($row))->not->toContain('private')->not->toContain('annual')
             ->and(array_keys(actingAs($this->user)->getJson(route('grp.chat.staff.people.show', $this->other->id))->json('data')))->toEqualCanonicalizing(['id', 'name', 'is_me', 'avatar', 'organisations', 'timezone', 'is_outside_hours', 'last_active_at', 'slack_active', 'status', 'quiet_until', 'leave_until']);
 
         $leave->update(['status' => 'pending']);
         expect(presenceRow($this->user, $this->other)['leave_until'])->toBeNull();
+    });
+
+    test('a half day counts only for its half, in the organisation\'s own time: a morning off ends at midday', function () {
+        $employee = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($this->organisation, \App\Models\HumanResources\Employee::factory()->definition());
+        $employee->update(['state' => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING]);
+        DB::table('user_has_models')->insert(['user_id' => $this->other->id, 'model_type' => 'Employee', 'model_id' => $employee->id, 'group_id' => $this->user->group_id, 'organisation_id' => $this->organisation->id, 'status' => true]);
+        $timezone = DB::table('timezones')->where('id', $this->organisation->timezone_id)->value('name') ?? 'UTC';
+        $day      = '2026-12-03';
+        $leave    = \App\Models\HumanResources\Leave::create(['group_id' => $this->user->group_id, 'organisation_id' => $this->organisation->id, 'employee_id' => $employee->id, 'employee_name' => 'X', 'type' => 'halfday-morning', 'is_half_day' => false, 'session' => 'Full', 'start_date' => $day, 'end_date' => $day, 'duration_days' => 1, 'status' => 'approved']);
+        $at = fn (string $time) => \Illuminate\Support\Carbon::parse($day.' '.$time, $timezone);
+
+        $this->travelTo($at('09:30'));
+        expect(presenceRow($this->user, $this->other)['leave_until'])->toBe($at('12:00')->utc()->toIso8601ZuluString());
+        $this->travelTo($at('14:00'));
+        expect(presenceRow($this->user, $this->other)['leave_until'])->toBeNull();
+
+        $leave->update(['type' => 'annual', 'is_half_day' => true, 'session' => 'Afternoon']);
+        $this->travelTo($at('09:30'));
+        expect(presenceRow($this->user, $this->other)['leave_until'])->toBeNull();
+        $this->travelTo($at('14:00'));
+        expect(presenceRow($this->user, $this->other)['leave_until'])->toBe($at('23:59:59')->utc()->toIso8601ZuluString());
     });
 
     test('someone only in Slack shows their Slack status and presence, and no history is kept', function () {

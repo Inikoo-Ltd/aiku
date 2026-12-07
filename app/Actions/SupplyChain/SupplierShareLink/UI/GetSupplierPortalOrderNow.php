@@ -43,11 +43,11 @@ class GetSupplierPortalOrderNow
     /**
      * @return array{currency: string|null, lines: list<array<string, mixed>>, proposals: list<array<string, mixed>>}
      */
-    public function handle(Supplier $supplier): array
+    public function handle(Supplier $supplier, ?string $token = null): array
     {
         return [
             'currency'  => $supplier->currency?->code,
-            'lines'     => $this->lines($supplier)->map(fn (array $line) => Arr::except($line, self::INTERNAL_KEYS))->values()->all(),
+            'lines'     => $this->lines($supplier, $token)->map(fn (array $line) => Arr::except($line, self::INTERNAL_KEYS))->values()->all(),
             'proposals' => $this->proposals($supplier),
         ];
     }
@@ -55,7 +55,7 @@ class GetSupplierPortalOrderNow
     /**
      * @return Collection<int, array<string, mixed>>
      */
-    public function lines(Supplier $supplier): Collection
+    public function lines(Supplier $supplier, ?string $token = null): Collection
     {
         $orgSuppliers = $supplier->orgSuppliers()->where('status', true)->with('organisation')->get()
             ->filter(fn (OrgSupplier $orgSupplier) => $orgSupplier->organisation->type !== OrganisationTypeEnum::AGENT);
@@ -77,7 +77,7 @@ class GetSupplierPortalOrderNow
         $orgSupplierProducts = OrgSupplierProduct::whereIn('id', $rows->pluck('org_supplier_product_id'))->pluck('supplier_product_id', 'id');
         $products            = SupplierProduct::whereIn('id', $orgSupplierProducts->values())->with(['image', 'tradeUnits.image'])->get()->keyBy('id');
 
-        return $rows->map(function (array $row) use ($orgSupplierProducts, $products) {
+        return $rows->map(function (array $row) use ($orgSupplierProducts, $products, $token) {
             $product    = $products->get($orgSupplierProducts->get($row['org_supplier_product_id']));
             $imageOwner = $product?->image_id ? $product : $product?->tradeUnits->first(fn ($tradeUnit) => $tradeUnit->image_id !== null);
             $perCarton  = (int) ($product?->units_per_carton ?? 0);
@@ -91,6 +91,7 @@ class GetSupplierPortalOrderNow
                 'code'                => $product?->code,
                 'name'                => $product?->name,
                 'image'               => $imageOwner?->imageSources(80, 80),
+                'image_full'          => $imageOwner?->image ? IndexSupplierPortalProducts::make()->fullResolutionUrls($imageOwner->image, $token) : null,
                 'organisation'        => $row['org_supplier']->organisation->name,
                 'bucket'              => $row['bucket'],
                 'quantity_units'      => $units,

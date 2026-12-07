@@ -12,6 +12,7 @@ use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateCurrentSupplierSkuCo
 use App\Enums\Inventory\OrgStock\OrgStockQuantityStatusEnum;
 use App\Enums\Production\RawMaterial\RawMaterialStockStatusEnum;
 use App\Enums\Production\RawMaterial\RawMaterialTypeEnum;
+use App\Models\Inventory\OrgStock;
 use App\Models\Production\Artefact;
 use App\Models\Production\RawMaterial;
 use App\Models\Production\RecipeStepRawMaterial;
@@ -51,7 +52,7 @@ class RawMaterialHydrateFromOrgStock implements ShouldBeUnique
 
         $unitCost = $artefactId
             ? $this->recipeMaterialsCost($artefactId, $rawMaterial->id)
-            : OrgStockHydrateCurrentSupplierSkuCost::make()->getSupplierUnitCost($orgStock);
+            : $this->boughtUnitCost($orgStock);
 
         $previousUnitCost = round((float) $rawMaterial->unit_cost, 3);
 
@@ -67,6 +68,22 @@ class RawMaterialHydrateFromOrgStock implements ShouldBeUnique
         }
 
         return $rawMaterial;
+    }
+
+    /**
+     * HELP-5112: the supplier price, or, when the SKO has no supplier or its supplier price is zero, what the SKO is valued at
+     * in stock per trade unit, so a raw material bought before its supplier price was entered still has a cost.
+     */
+    public function boughtUnitCost(OrgStock $orgStock): ?float
+    {
+        $supplierUnitCost = OrgStockHydrateCurrentSupplierSkuCost::make()->getSupplierUnitCost($orgStock);
+        if ($supplierUnitCost > 0) {
+            return (float) $supplierUnitCost;
+        }
+
+        $stockUnitCost = (float) $orgStock->sku_value / max(1, (float) $orgStock->packed_in);
+
+        return $stockUnitCost > 0 ? $stockUnitCost : $supplierUnitCost;
     }
 
     /**

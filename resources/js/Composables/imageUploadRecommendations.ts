@@ -11,6 +11,11 @@ export const generalImageUploadRecommendation: ImageUploadRecommendation = {
 }
 
 export const imageUploadRecommendations = {
+	logo: {
+		width: 600,
+		focus: "Crop close to the logo: empty space around it makes it look smaller.",
+		note: "Use PNG with a transparent background.",
+	},
 	background: {
 		width: 3600,
 		focus: "Keep the subject in the centre and avoid text inside the image.",

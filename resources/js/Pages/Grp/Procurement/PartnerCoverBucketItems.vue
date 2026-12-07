@@ -61,6 +61,7 @@ const props = defineProps<{
 }>()
 
 const quantities = ref<Record<number, number>>({})
+const quantityErrors = ref<Record<number, string>>({})
 const sendingQuantities: Record<number, number> = {}
 const commitTimers: Record<number, ReturnType<typeof setTimeout>> = {}
 
@@ -69,7 +70,11 @@ function quantityFor(item: BucketItem): number {
 }
 
 function setQuantity(item: BucketItem, quantity: number) {
+    if (Math.max(0, quantity) === quantityFor(item)) {
+        return
+    }
     quantities.value[item.id] = Math.max(0, quantity)
+    delete quantityErrors.value[item.id]
     if (commitTimers[item.id]) {
         clearTimeout(commitTimers[item.id])
     }
@@ -87,6 +92,10 @@ function commitQuantity(item: BucketItem) {
         preserveState: true,
         only: ["items"],
         onSuccess: () => { delete quantities.value[item.id] },
+        onError: (errors: Record<string, string>) => {
+            delete quantities.value[item.id]
+            quantityErrors.value[item.id] = Object.values(errors)[0] ?? ctrans("Could not save this quantity")
+        },
         onFinish: () => { if (sendingQuantities[item.id] === quantity) { delete sendingQuantities[item.id] } },
     }
     sendingQuantities[item.id] = quantity
@@ -223,6 +232,7 @@ const amountOf = (item: BucketItem) => quantityFor(item) * Number(item.price ?? 
                         <span class="ml-0.5 font-normal text-gray-400">{{ ctrans("suggested") }}</span>
                     </button>
                 </div>
+                <p v-if="quantityErrors[item.id]" role="alert" class="mt-1 text-right text-xs text-red-600">{{ quantityErrors[item.id] }}</p>
             </template>
             <template #cell(amount)="{ item }">
                 <span class="whitespace-nowrap tabular-nums">{{ item.price !== null && quantityFor(item) ? useLocaleStore().currencyFormat(orgPartner.currency, amountOf(item)) : "-" }}</span>

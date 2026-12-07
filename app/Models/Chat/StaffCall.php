@@ -222,6 +222,7 @@ class StaffCall extends Model
             : [];
 
         $ids = array_merge($ids, $this->users()->where('users.status', true)->pluck('users.id')->all());
+        $ids = array_merge($ids, $this->invites()->whereHas('user', fn ($user) => $user->where('status', true))->pluck('user_id')->all());
 
         if ($this->meeting) {
             $ids[] = $this->meeting->created_by_user_id;
@@ -238,6 +239,11 @@ class StaffCall extends Model
     public function meeting(): BelongsTo
     {
         return $this->belongsTo(StaffMeeting::class, 'staff_meeting_id');
+    }
+
+    public function invites(): HasMany
+    {
+        return $this->hasMany(StaffCallInvite::class);
     }
 
     public function recordings(): HasMany
@@ -316,6 +322,19 @@ class StaffCall extends Model
             'outcome'            => $this->outcome,
             'present_user_ids'   => $this->users->filter(fn (User $user) => $user->pivot->left_at === null)->pluck('id')->values()->all(),
             'joined_user_ids'    => $this->users->pluck('id')->values()->all(),
+            'invites'            => $this->invites()->with(['user:id,username,contact_name,nickname', 'invitedBy:id,username,contact_name,nickname'])->orderBy('id')->get()->map(fn (StaffCallInvite $invite) => [
+                'user_id'         => $invite->user_id,
+                'name'            => $invite->user?->chatName(),
+                'invited_by_name' => $invite->invitedBy?->chatName(),
+                'invited_by_id'   => $invite->invited_by_user_id,
+                'rung_at' => $invite->rung_at->toIso8601ZuluString(),
+                'state'   => match (true) {
+                    $invite->declined_at !== null => 'declined',
+                    $invite->missed_at !== null   => 'missed',
+                    $invite->isRinging()          => 'ringing',
+                    default                       => 'missed',
+                },
+            ])->values()->all(),
             'can_record'         => StaffCallRecording::isEnabled(),
             'recording_by'       => $this->liveRecording?->startedBy->chatName(),
         ];

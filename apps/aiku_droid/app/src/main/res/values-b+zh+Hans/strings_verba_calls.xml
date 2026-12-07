@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Verba 消息</string>
+    <string name="verba_push_channel_messages_description">Verba 中的私信、群组消息和提及。只显示谁发的，从不显示内容。</string>
+    <string name="verba_push_channel_calls">Verba 通话</string>
+    <string name="verba_push_channel_calls_description">同事在 Verba 中给您打电话时响铃。</string>
+    <string name="verba_call_answer">接听</string>
+    <string name="verba_call_decline">拒绝</string>
+    <string name="verba_call_voice">语音通话</string>
+    <string name="verba_call_video">视频通话</string>
+    <string name="verba_call_incoming_voice">语音来电</string>
+    <string name="verba_call_incoming_video">视频来电</string>
+    <string name="verba_call_ringing">正在响铃…</string>
+    <string name="verba_call_connecting">正在连接…</string>
+    <string name="verba_call_in_call">通话中 · %1$s</string>
+    <string name="verba_call_ended">通话已结束</string>
+    <string name="verba_call_failed">无法发起通话</string>
+    <string name="verba_call_join_failed">您未能加入通话</string>
+    <string name="verba_call_no_answer">无人接听</string>
+    <string name="verba_call_mute">静音</string>
+    <string name="verba_call_unmute">取消静音</string>
+    <string name="verba_call_camera_on">打开摄像头</string>
+    <string name="verba_call_camera_off">关闭摄像头</string>
+    <string name="verba_call_speaker_on">扬声器已开</string>
+    <string name="verba_call_speaker_off">扬声器已关</string>
+    <string name="verba_call_hang_up">挂断</string>
+    <string name="verba_call_you">您</string>
+    <string name="verba_call_waiting_for_others">正在等待其他人加入</string>
+</resources>

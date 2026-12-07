@@ -8,7 +8,6 @@
 
 namespace App\Actions\Chat\Staff\UI;
 
-use App\Actions\DevOps\UI\ShowDevopsDashboard;
 use App\Actions\OrgAction;
 use App\InertiaTable\InertiaTable;
 use App\Models\Chat\SlackChannel;
@@ -335,7 +334,7 @@ class ShowSlackSyncHealth extends OrgAction
     public function getBreadcrumbs(): array
     {
         return array_merge(
-            ShowDevopsDashboard::make()->getBreadcrumbs([]),
+            ShowStaffChatReports::make()->getBreadcrumbs(),
             [
                 [
                     'type'   => 'simple',

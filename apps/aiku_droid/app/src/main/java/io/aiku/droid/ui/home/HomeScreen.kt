@@ -65,6 +65,9 @@ import io.aiku.droid.ui.components.warehouseKicker
 import io.aiku.droid.ui.mywork.LocalWorkBadges
 import io.aiku.droid.ui.mywork.goodsOutUnassignedBadge
 import io.aiku.droid.ui.navigation.ClockingRoute
+import io.aiku.droid.ui.navigation.InboxRoute
+import io.aiku.droid.ui.components.HeaderIconButton
+import io.aiku.droid.ui.mywork.inboxBadge
 import io.aiku.droid.ui.navigation.GoodsOutBacklogRoute
 import io.aiku.droid.ui.navigation.InventoryDashboardRoute
 import io.aiku.droid.ui.navigation.LocalAppNavigator
@@ -214,6 +217,7 @@ private fun HomeHeader() {
         else -> stringResource(R.string.home_greeting_evening, firstName)
     }
     val context = listOf(warehouse.organisation.name, warehouse.name).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { staff.username }
+    val badges by LocalWorkBadges.current.badges.collectAsStateWithLifecycle()
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -233,6 +237,12 @@ private fun HomeHeader() {
             Text(text = context, fontSize = 12.sp, color = colors.onNavSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(text = greeting, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.onNav, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        HeaderIconButton(
+            icon = R.drawable.ic_ui_bell,
+            description = stringResource(R.string.tab_inbox),
+            onClick = { navigator.open(InboxRoute) },
+            badgeCount = badges.inboxBadge,
+        )
     }
 }
 

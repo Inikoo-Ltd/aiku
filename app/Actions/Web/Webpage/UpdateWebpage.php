@@ -20,6 +20,7 @@ use App\Actions\Catalogue\Product\BreakProductInWebpagesCache;
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateHasLiveWebpage;
 use App\Actions\Web\Redirect\StoreRedirect;
 use App\Actions\Web\Redirect\UpdateRedirect;
+use App\Actions\Web\Website\Cloudflare\PurgeCloudflareWebsitePages;
 use App\Enums\Web\Redirect\RedirectTypeEnum;
 use App\Enums\Web\Webpage\WebpageSubTypeEnum;
 use App\Enums\Web\Webpage\WebpageStateEnum;
@@ -122,7 +123,8 @@ class UpdateWebpage extends OrgAction
             }
 
             if (Arr::get($modelData, 'state_data.state') == 'closed' && $webpage->type != WebpageTypeEnum::SYSTEM_PAGE) {
-                if ($redirect = $webpage->redirectedTo) {
+                $redirect = $webpage->redirectedTo ?? Redirect::where('website_id', $webpage->website_id)->where('from_path', $webpage->url)->first();
+                if ($redirect) {
                     $redirect->update([
                         'from_webpage_id'   => $webpage->id
                     ]);
@@ -344,7 +346,13 @@ class UpdateWebpage extends OrgAction
         $this->webpage = $webpage;
         $this->initialisationFromShop($webpage->shop, $request);
 
-        return $this->handle($webpage, $this->validatedData);
+        $webpage = $this->handle($webpage, $this->validatedData);
+
+        if ($request->has('state_data') || $request->has('url')) {
+            PurgeCloudflareWebsitePages::purgeSoon($webpage->website);
+        }
+
+        return $webpage;
     }
 
 

@@ -15,7 +15,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Newsletters and marketing emails of a shop that are not sent or scheduled yet. With the shop only it lists them. With mailshot (id or slug) it reads its subject, preview text and every editable text of its workshop draft by module_id (headings, paragraphs and button labels as HTML, picture descriptions). With subject, preview_text or edits ({module_id, value} with the whole new text, HTML kept as in the original) it previews the change without saving anything: each text before and after, and errors. Show the user every before and after, then call mailshot-content-write-tool with the same arguments only after they said yes in their own words. Only the words change: every tag, link, picture and style must stay exactly as it is, and the unsubscribe part cannot be changed, and nothing is ever sent: a person publishes and sends from the workshop. Only for users enrolled to write newsletters through their assistant, in the shops where they can edit marketing.')]
+#[Description('Newsletters and marketing emails of a shop that are not sent or scheduled yet. With the shop only it lists them. With mailshot (id or slug) it reads its subject, preview text, the layout of its workshop draft (rows, columns and blocks with a summary of each) and every editable text of its workshop draft by module_id (headings, paragraphs and button labels as HTML, picture descriptions). With subject, preview_text, edits ({module_id, value} with the whole new text, HTML kept as in the original) or layout_changes (add_row, add_block, remove, move, duplicate, style, applied in order) it previews the change without saving anything: each text before and after, and errors. Show the user every before and after, then call mailshot-content-write-tool with the same arguments only after they said yes in their own words. Only the words change: every tag, link, picture and style must stay exactly as it is, and the unsubscribe part cannot be changed, and nothing is ever sent: a person publishes and sends from the workshop. Only for users enrolled to write newsletters through their assistant, in the shops where they can edit marketing.')]
 #[IsReadOnly]
 class MailshotContentTool extends AikuMailshotContentTool
 {
@@ -58,20 +58,30 @@ class MailshotContentTool extends AikuMailshotContentTool
             return Response::json($email);
         }
 
-        if (!$request->has('subject') && !$request->has('preview_text') && !$request->has('edits')) {
+        if (!$request->has('subject') && !$request->has('preview_text') && !$request->has('edits') && !$request->has('layout_changes')) {
+            $layout = $mailshot->email->unpublishedSnapshot->layout ?? [];
+
             return Response::json([
                 ...$email,
-                'texts' => collect(self::moduleTexts($mailshot->email->unpublishedSnapshot->layout ?? []))
+                'layout'      => self::layoutTree($layout),
+                'block_types' => self::BLOCK_TYPES,
+                'style_properties' => self::styleCatalogue(),
+                'allowed_link_domains' => [...self::websiteDomains($mailshot->group_id), ...self::SOCIAL_DOMAINS],
+                'texts'       => collect(self::moduleTexts($layout))
                     ->map(fn (array $text, string $moduleId) => ['module_id' => $moduleId, 'type' => $text['type'], 'text' => $text['text']])
                     ->values()->all(),
+                'layout_note' => 'layout is the draft as the workshop shows it, rows top to bottom. Texts listed in texts change with edits. layout_changes add rows and blocks (heading, text, paragraph, list, button, image, divider, spacer), remove, move or duplicate rows and blocks, restyle a block, a row or the email (id email) with the properties in style_properties, and change the link of a button or image (set_link) or the picture of an image (set_image). Links only over https to allowed_link_domains and their subdomains; pictures only from aiku\'s media server or already in this email. Locked blocks and rows (the unsubscribe part, custom HTML) cannot be touched and nothing goes below the unsubscribe part. Links inside texts and new uploads are done in the workshop.',
             ]);
         }
 
+        $resolved = $this->resolveEdits($mailshot, $request);
+
         return Response::json([
             ...$email,
-            'edits' => $this->resolveEdits($mailshot, $request)['rows'],
-            'saved' => false,
-            'next'  => 'Show the user each before and after. Call mailshot-content-write-tool with the same shop, mailshot and changes and this draft_version only after they said yes in their own words. It is saved as a draft; nothing is sent.',
+            'edits'        => $resolved['rows'],
+            'layout_after' => $resolved['layout_after'],
+            'saved'        => false,
+            'next'  => 'Show the user each before and after, and for layout changes the layout_after rows (new blocks get other ids once saved). Call mailshot-content-write-tool with the same shop, mailshot and changes and this draft_version only after they said yes in their own words. It is saved as a draft; nothing is sent.',
         ]);
     }
 
@@ -86,6 +96,7 @@ class MailshotContentTool extends AikuMailshotContentTool
                 'module_id' => $schema->string()->description('module_id as listed')->required(),
                 'value'     => $schema->string()->description('The whole new text of that module, HTML as in the original')->required(),
             ]))->description('Up to 50 texts to preview, nothing is saved'),
+            'layout_changes' => $this->layoutChangesSchema($schema),
         ];
     }
 }

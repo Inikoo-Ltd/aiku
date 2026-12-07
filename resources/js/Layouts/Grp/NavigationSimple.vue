@@ -63,6 +63,7 @@ onUnmounted(() => {
 	<component
 		:is="nav.route?.name ? Link : 'div'"
 		:href="nav.route?.name ? route(nav.route.name, nav.route.parameters) : '#'"
+		:data-track="nav.route?.name ? `nav:${nav.route.name}` : undefined"
 		class="w-full group flex items-center px-2 text-sm gap-x-2"
 		:class="[
 			isNavActive()

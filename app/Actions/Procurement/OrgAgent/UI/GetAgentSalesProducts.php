@@ -417,7 +417,7 @@ class GetAgentSalesProducts
             ->orderBy('os.id')
             ->orderBy('osp.id')
             ->selectRaw(
-                'distinct on (os.id) sp.id as supplier_product_id, sp.code, sp.name, sp.supplier_id, sup.code as supplier_code, sup.name as supplier_name, sup.slug as supplier_slug,
+                'distinct on (os.id) sp.id as supplier_product_id, sp.code, sp.name, sp.supplier_id, sup.code as supplier_code, sup.full_name as supplier_name, sup.slug as supplier_slug,
                 ?::text as organisation_code,
                 coalesce(sold.sold, 0) * ? as sold, coalesce(sold.last_year, 0) * ? as last_year,
                 coalesce(s.stock_value, 0) * ? as stock_value, '.$buckets->salesBucketSql($orgAgent).' as bucket,

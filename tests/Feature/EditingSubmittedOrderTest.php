@@ -8,6 +8,7 @@
 /** @noinspection PhpUnhandledExceptionInspection */
 
 use App\Actions\Catalogue\Product\StoreProduct;
+use App\Actions\Catalogue\Shop\External\Faire\UpdateFaireOrder;
 use App\Actions\Dispatching\CrossDispatch\GetCrossDispatchCoverage;
 use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
 use App\Actions\Dispatching\CrossDispatch\UpdateCrossDispatchSettings;
@@ -31,6 +32,7 @@ use App\Actions\Catalogue\Product\SyncProductOrgStocksFromTradeUnits;
 use App\Actions\Catalogue\Product\UpdateProduct;
 use App\Actions\Chat\ChatSession\GetChatCustomerProfile;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\CancelDeliveryNote;
+use App\Actions\Dispatching\DeliveryNoteItem\StoreMissingDeliveryNoteItemsOfProduct;
 use App\Actions\Goods\Stock\SyncStockTradeUnits;
 use App\Actions\Ordering\Order\SaveOrderModification;
 use App\Actions\Ordering\Order\StoreFollowUpOrder;
@@ -38,6 +40,7 @@ use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Ordering\Order\UI\GetEcomOrderActions;
 use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
 use App\Actions\Ordering\Order\UpdateState\SubmitOrder;
+use App\Actions\Ordering\Transaction\DeleteTransaction;
 use App\Actions\Ordering\Transaction\StoreTransaction;
 use App\Actions\Ordering\Transaction\UpdateTransactionProductQuantityOrdered;
 use App\Actions\Ordering\UpcomingTransaction\StoreUpcomingTransaction;
@@ -324,6 +327,61 @@ test('a product added once the note is picked walks the note and the order back 
         ->and($order->state)->toEqual(OrderStateEnum::HANDLING)
         ->and($lateItems)->not->toBeEmpty()
         ->and($lateItems->every(fn ($item) => $item->state == DeliveryNoteItemStateEnum::HANDLING && $item->is_dirty))->toBeTrue();
+});
+
+test('a marketplace swap on a blocked note waits for the warehouse instead of releasing the note to handling', function () {
+    [$order, $outOfStockTransaction] = submittedOrderWithTransaction($this->customer, $this->product);
+    $deliveryNote = SendOrderToWarehouse::make()->action($order, []);
+    $deliveryNote->updateQuietly(['state' => DeliveryNoteStateEnum::HANDLING_BLOCKED]);
+    $order->refresh()->updateQuietly(['state' => OrderStateEnum::HANDLING_BLOCKED]);
+    $deliveryNote->deliveryNoteItems()->update([
+        'state'                => DeliveryNoteItemStateEnum::HANDLING_BLOCKED,
+        'quantity_waiting_crm' => DB::raw('quantity_required'),
+    ]);
+
+    $lateProduct     = productAddedLater($this->product);
+    $lateTransaction = StoreTransaction::make()->action($order->refresh(), $lateProduct->historicAsset, ['quantity_ordered' => 2]);
+
+    StoreMissingDeliveryNoteItemsOfProduct::make()->createDeliveryNoteItem($order, $lateTransaction);
+    DeleteTransaction::run($outOfStockTransaction->refresh());
+
+    $lateItems = $deliveryNote->deliveryNoteItems()->where('transaction_id', $lateTransaction->id)->get();
+
+    expect($deliveryNote->refresh()->state)->toEqual(DeliveryNoteStateEnum::HANDLING_BLOCKED)
+        ->and($order->refresh()->state)->toEqual(OrderStateEnum::HANDLING_BLOCKED)
+        ->and($lateTransaction->refresh()->state)->toEqual(TransactionStateEnum::HANDLING_BLOCKED->value)
+        ->and($lateItems)->not->toBeEmpty()
+        ->and($lateItems->every(fn ($item) => $item->state == DeliveryNoteItemStateEnum::HANDLING_BLOCKED
+            && (float)$item->quantity_waiting_warehouse === (float)$item->quantity_required
+            && $item->waiting_warehouse_released_at !== null))->toBeTrue();
+});
+
+test('a marketplace line that gains an SKO on a blocked note waits for the warehouse instead of releasing the note to handling', function () {
+    [$order, $transaction] = submittedOrderWithTransaction($this->customer, $this->product);
+    $deliveryNote = SendOrderToWarehouse::make()->action($order, []);
+    $deliveryNote->updateQuietly(['state' => DeliveryNoteStateEnum::HANDLING_BLOCKED]);
+    $order->refresh()->updateQuietly(['state' => OrderStateEnum::HANDLING_BLOCKED]);
+    $deliveryNote->deliveryNoteItems()->update([
+        'state'                => DeliveryNoteItemStateEnum::HANDLING_BLOCKED,
+        'quantity_waiting_crm' => DB::raw('quantity_required'),
+    ]);
+
+    $extraStock    = $this->group->stocks()->whereNotIn('id', $this->product->orgStocks->pluck('stock_id'))->orderBy('id')->first();
+    $extraOrgStock = createOrgStocks($this->organisation, [$extraStock])[0];
+    $this->product->orgStocks()->attach($extraOrgStock->id, ['quantity' => 1]);
+
+    UpdateFaireOrder::make()->updateDeliveryNoteItem($order->refresh(), $transaction->refresh());
+
+    $newItem = $deliveryNote->deliveryNoteItems()->where('transaction_id', $transaction->id)->where('org_stock_id', $extraOrgStock->id)->first();
+
+    expect($deliveryNote->refresh()->state)->toEqual(DeliveryNoteStateEnum::HANDLING_BLOCKED)
+        ->and($order->refresh()->state)->toEqual(OrderStateEnum::HANDLING_BLOCKED)
+        ->and($newItem)->not->toBeNull()
+        ->and($newItem->state)->toEqual(DeliveryNoteItemStateEnum::HANDLING_BLOCKED)
+        ->and((float)$newItem->quantity_waiting_warehouse)->toBe((float)$newItem->quantity_required)
+        ->and($newItem->waiting_warehouse_released_at)->not->toBeNull();
+
+    $this->product->orgStocks()->detach($extraOrgStock->id);
 });
 
 test('a product cannot be added once the note is being packed', function () {

@@ -8,16 +8,19 @@
 
 namespace App\Models\Tasks;
 
+use App\Actions\CRM\ShoppingAssistant\StoreShoppingAssistantRestockQuestion;
 use App\Models\Traits\InGroup;
 use App\Models\Traits\InTicketProject;
 use App\Models\Chat\StaffConversation;
 use App\Enums\Tasks\StaffTaskStatusEnum;
+use App\Enums\Helpers\Ticket\TicketStatusEnum;
 use App\Enums\CRM\Livechat\ChatPriorityEnum;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use App\Actions\Helpers\Images\GetPictureSources;
 use App\Models\Helpers\Media;
+use App\Models\Helpers\Ticket;
 use App\Models\Traits\HasHistory;
 use App\Models\Traits\HasTicketImages;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -145,6 +149,27 @@ class StaffTask extends Model implements Auditable, HasMedia
         return $this->belongsToMany(User::class, 'staff_task_collaborators')->withPivot('added_by_id')->withTimestamps();
     }
 
+    public function tickets(): BelongsToMany
+    {
+        return $this->belongsToMany(Ticket::class, 'staff_task_tickets')->withPivot('created_by_id')->withTimestamps();
+    }
+
+    /**
+     * @return array<int, array{id: int, reference: string, subject: string, status_label: string, status_icon: array<string, mixed>}>
+     */
+    public function ticketsVisibleTo(User $viewer): array
+    {
+        return $this->tickets()->visibleTo($viewer)->orderBy('tickets.id')->get()
+            ->map(fn (Ticket $ticket) => [
+                'id'           => $ticket->id,
+                'reference'    => $ticket->reference,
+                'subject'      => $ticket->subject,
+                'status_label' => TicketStatusEnum::labels()[$ticket->status->value],
+                'status_icon'  => TicketStatusEnum::stateIcon()[$ticket->status->value],
+            ])
+            ->all();
+    }
+
     public function conversation(): BelongsTo
     {
         return $this->belongsTo(StaffConversation::class, 'staff_conversation_id');
@@ -226,6 +251,17 @@ class StaffTask extends Model implements Auditable, HasMedia
     }
 
     /**
+     * What the note written when marking the task done is for, on tasks whose note is sent on
+     * (a restock question's note is the customer's answer, HELP-5092); null where none is asked for.
+     */
+    public function doneNoteLabel(): ?string
+    {
+        return ($this->data['kind'] ?? null) === StoreShoppingAssistantRestockQuestion::TASK_KIND
+            ? __('Answer for the customer: it is translated into their language and sent to them')
+            : null;
+    }
+
+    /**
      * Tasks sent to one of the user's departments. A task raised for one organisation, such as the
      * daily sales tasks of a shop, only reaches the department's people in that organisation.
      */
@@ -240,7 +276,7 @@ class StaffTask extends Model implements Auditable, HasMedia
     }
 
     /**
-     * Supervisors, help desk and group admins see every task, everyone else what they raised, own, help on or was sent to their department.
+     * Supervisors, help desk and group admins see every task, everyone else what they raised, own, help on, was sent to their department or belongs to a project they are on.
      */
     public function scopeVisibleTo(Builder $query, User $viewer): Builder
     {
@@ -252,7 +288,21 @@ class StaffTask extends Model implements Auditable, HasMedia
             ->where('staff_tasks.requester_id', $viewer->id)
             ->orWhere('staff_tasks.assignee_id', $viewer->id)
             ->orWhereIn('staff_tasks.id', DB::table('staff_task_collaborators')->where('user_id', $viewer->id)->select('staff_task_id'))
-            ->orWhere(fn (Builder $department) => $department->sentToDepartmentsOf($viewer)));
+            ->orWhere(fn (Builder $department) => $department->sentToDepartmentsOf($viewer))
+            ->orWhereIn('staff_tasks.ticket_project_id', self::projectIdsOf($viewer)));
+    }
+
+    /**
+     * Projects the user owns or is on the team of.
+     */
+    public static function projectIdsOf(User $user): QueryBuilder
+    {
+        return DB::table('ticket_projects')
+            ->whereNull('deleted_at')
+            ->where(fn (QueryBuilder $project) => $project
+                ->where('owner_id', $user->id)
+                ->orWhereIn('id', DB::table('ticket_project_members')->where('user_id', $user->id)->select('ticket_project_id')))
+            ->select('id');
     }
 
     public function isVisibleTo(User $viewer): bool

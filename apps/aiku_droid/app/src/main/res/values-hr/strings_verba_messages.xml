@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Podsjeti me</string>
+    <string name="verba_remind_in_hour">Za 1 sat</string>
+    <string name="verba_remind_tomorrow">Sutra u 9:00</string>
+    <string name="verba_remind_pick">Odaberite datum i vrijeme</string>
+    <string name="verba_remind_set">Podsjetnik postavljen za %1$s</string>
+    <string name="verba_remind_failed">Podsjetnik nije postavljen</string>
+    <string name="verba_ticket_action">Pretvori u tiket</string>
+    <string name="verba_ticket_title">Novi tiket iz ove poruke</string>
+    <string name="verba_ticket_subject">Predmet</string>
+    <string name="verba_ticket_description">Opis</string>
+    <string name="verba_ticket_private_note">Ova poruka je privatna. Njezin tekst kopirat će se u tiket.</string>
+    <string name="verba_ticket_create">Stvori tiket</string>
+    <string name="verba_ticket_created">Tiket stvoren</string>
+    <string name="verba_ticket_failed">Tiket nije stvoren</string>
+    <string name="verba_ticket_loading">Priprema tiketa…</string>
+    <string name="verba_voice_play">Reproduciraj glasovnu poruku</string>
+    <string name="verba_voice_pause">Pauziraj glasovnu poruku</string>
+    <string name="verba_voice_failed">Glasovna poruka nije se mogla reproducirati</string>
+    <string name="verba_voice_record">Snimi glasovnu bilješku</string>
+    <string name="verba_voice_send">Pošalji glasovnu bilješku</string>
+    <string name="verba_voice_cancel">Odustani od snimanja</string>
+    <string name="verba_voice_recording">Snimanje %1$s</string>
+    <string name="verba_voice_no_permission">Dopustite mikrofon za snimanje glasovnih bilješki</string>
+    <string name="verba_voice_record_failed">Glasovna bilješka nije se mogla snimiti</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Pošalji GIF</string>
+    <string name="verba_gif_search">Pretraži GIF-ove</string>
+    <string name="verba_gif_empty">Nema pronađenih GIF-ova</string>
+    <string name="verba_gif_failed">GIF-ovi se nisu mogli učitati</string>
+    <string name="verba_reaction_more">Više reakcija</string>
+    <string name="verba_reactions_smileys">Smajlići</string>
+    <string name="verba_reactions_gestures">Geste</string>
+    <string name="verba_reactions_work">Posao</string>
+    <string name="verba_reactions_hearts">Srca</string>
+    <string name="verba_video">Video</string>
+    <string name="verba_play_video">Pokreni video</string>
+    <string name="verba_attachment_too_big">%1$s je prevelik za slanje. Ograničenje je %2$d MB.</string>
+    <string name="verba_attachment_sending">Slanje… velike datoteke mogu potrajati minutu</string>
+    <string name="verba_video_failed">Videozapis se ne može reproducirati</string>
+    <string name="verba_video_open_elsewhere">Otvori u drugoj aplikaciji</string>
+    <string name="verba_video_close">Zatvori videozapis</string>
+    <string name="verba_video_pause">Pauziraj videozapis</string>
+</resources>

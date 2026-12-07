@@ -2038,6 +2038,54 @@ describe('staff task tools', function () {
         AikuServer::actingAs($this->user)->tool(StaffTasksTool::class, ['reference' => strtolower($task->reference)])
             ->assertOk()->assertSee('Please recount before Friday');
     });
+
+    test('the team of a project reads the threads of its tasks', function () {
+        AikuServer::actingAs($this->user)->tool(StaffTaskWriteTool::class, [
+            'subject'     => 'Tell us the TikTok charge',
+            'description' => 'What was agreed with the customer?',
+            'department'  => $this->department,
+        ])->assertOk();
+
+        $task     = StaffTask::where('requester_id', $this->user->id)->latest('id')->first();
+        $teammate = App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+
+        AikuServer::actingAs($teammate)->tool(StaffTasksTool::class, ['reference' => $task->reference])
+            ->assertOk()->assertSee('"messages":null')->assertDontSee('What was agreed');
+
+        $project = App\Actions\Helpers\TicketProject\StoreTicketProject::make()->action($this->group, ['name' => 'Charges '.$task->id, 'start_date' => now()->toDateString(), 'member_ids' => [$teammate->id]]);
+        $task->update(['ticket_project_id' => $project->id]);
+
+        AikuServer::actingAs($teammate)->tool(StaffTasksTool::class, ['reference' => $task->reference])
+            ->assertOk()->assertSee('What was agreed with the customer?');
+
+        expect($task->isVisibleTo($teammate))->toBeTrue();
+    });
+
+    test('a task is linked to the tickets it serves when created or later', function () {
+        $ticket = App\Actions\Helpers\Ticket\StoreTicket::make()->action($this->group, ['subject' => 'Fulfilment Shopify '.\Illuminate\Support\Str::random(6)]);
+        $other  = App\Actions\Helpers\Ticket\StoreTicket::make()->action($this->group, ['subject' => 'Courier account '.\Illuminate\Support\Str::random(6)]);
+
+        AikuServer::actingAs($this->user)->tool(StaffTaskWriteTool::class, [
+            'subject'    => 'Ask the customer for the store URL',
+            'department' => $this->department,
+            'tickets'    => strtolower($ticket->reference),
+        ])->assertOk()->assertSee('"tickets":["'.$ticket->reference.'"]');
+
+        $task = StaffTask::where('requester_id', $this->user->id)->latest('id')->first();
+        expect($task->tickets()->pluck('reference')->all())->toBe([$ticket->reference]);
+
+        AikuServer::actingAs($this->user)->tool(StaffTaskWriteTool::class, ['reference' => $task->reference, 'tickets' => 'HELP-999999999'])
+            ->assertHasErrors(['No ticket HELP-999999999']);
+
+        AikuServer::actingAs($this->user)->tool(StaffTaskWriteTool::class, ['reference' => $task->reference, 'tickets' => $ticket->reference.', '.$other->reference])
+            ->assertOk()->assertSee('"status":"todo"');
+
+        expect($task->tickets()->orderBy('tickets.id')->pluck('reference')->all())->toBe([$ticket->reference, $other->reference])
+            ->and($task->fresh()->status->value)->toBe('todo');
+
+        AikuServer::actingAs($this->user)->tool(StaffTasksTool::class, ['reference' => $task->reference])
+            ->assertOk()->assertSee('"tickets":["'.$ticket->reference.'","'.$other->reference.'"]');
+    });
 });
 
 describe('family related products tool', function () {
@@ -2238,7 +2286,7 @@ describe('webpage content tools', function () {
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
             ->assertOk()
             ->assertSee('data.fieldValue.value')
-            ->assertDontSee('#fff');
+            ->assertDontSee('data.fieldValue.container');
 
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ($this->edit)('<p>Free delivery over £150</p>'))
             ->assertOk()
@@ -2247,6 +2295,275 @@ describe('webpage content tools', function () {
 
         expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>')
             ->and($this->page->refresh()->is_dirty)->toBeFalse();
+    });
+
+    test('lists the blocks in page order with who sees them and a summary', function () {
+        $buttonType = $this->group->webBlockTypes()->where('code', 'button')->first();
+        $button     = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, ['web_block_type_id' => $buttonType->id, 'position' => 0]);
+        App\Actions\Web\ModelHasWebBlocks\UpdateModelHasWebBlocks::make()->action($button, ['show_logged_out' => false]);
+
+        actingAs($this->user);
+        $blocks = collect(json_decode((string) app(App\Mcp\Tools\WebpageContentTool::class)->handle(new Laravel\Mcp\Request(['website' => $this->website->slug, 'page' => $this->page->url]))->content(), true)['blocks']);
+
+        expect($blocks->pluck('block_id')->all())->toBe([$button->id, $this->block->id])
+            ->and($blocks->pluck('position')->all())->toBe([1, 2])
+            ->and($blocks[0]['shown_to'])->toBe('logged in customers')
+            ->and($blocks[1]['shown_to'])->toBe('everyone')
+            ->and($blocks[1]['summary'])->toBe('Free delivery over £100');
+    });
+
+    test('adds, duplicates, moves, hides and removes blocks in the draft, and the log puts the page back', function () {
+        $script = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, ['web_block_type_id' => $this->group->webBlockTypes()->where('code', 'script')->first()->id]);
+        App\Actions\Web\Webpage\PublishWebpage::make()->action($this->page->refresh(), []);
+        $layoutChanges = [
+            ['action' => 'add_block', 'type' => 'button', 'position' => 1, 'ref' => 'cta', 'texts' => [['path' => 'data.fieldValue.button.text', 'value' => 'Shop the sale']]],
+            ['action' => 'duplicate', 'block_id' => $this->block->id, 'ref' => 'copy'],
+            ['action' => 'show', 'ref' => 'cta', 'shown_to' => 'logged in customers'],
+            ['action' => 'move', 'ref' => 'copy', 'position' => 1],
+            ['action' => 'remove', 'block_id' => $this->block->id],
+        ];
+        $args = ['website' => $this->website->slug, 'page' => $this->page->url, 'layout_changes' => $layoutChanges];
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, $args)
+            ->assertOk()
+            ->assertSee(['"saved":false', 'new button (cta) at position 1', 'shown to everyone → logged in customers', '"layout_after"']);
+        expect($this->page->modelHasWebBlocks()->count())->toBe(2);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...$args, 'request_text' => 'yes'])
+            ->assertOk()
+            ->assertSee('"layout_changes":5');
+
+        $blocks = App\Actions\Web\Webpage\SyncWebpageWebBlocks::state($this->page->refresh());
+        expect(array_column($blocks, 'type'))->toBe(['text', 'button', 'script'])
+            ->and($blocks[0]['layout']['data']['fieldValue']['value'])->toBe('<p>Free delivery over £100</p>')
+            ->and($blocks[0]['id'])->not->toBe($this->block->id)
+            ->and($blocks[1]['layout']['data']['fieldValue']['button']['text'])->toBe('Shop the sale')
+            ->and([$blocks[1]['show_logged_in'], $blocks[1]['show_logged_out']])->toBe([true, false])
+            ->and($blocks[2]['id'])->toBe($script->id)
+            ->and($this->page->is_dirty)->toBeTrue()
+            ->and(json_encode($this->page->published_layout))->not->toContain('Shop the sale');
+
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+        expect($mcpChange->data['before_text'])->toBe('text: Free delivery over £100 (position 1) | text: (new) | button: (new)')
+            ->and($mcpChange->data['after_text'])->toBe('text: (removed) | text: Free delivery over £100 (position 1) | button: Shop the sale (position 2, shown to logged in customers)');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+
+        $restored = App\Actions\Web\Webpage\SyncWebpageWebBlocks::state($this->page->refresh());
+        expect(array_column($restored, 'type'))->toBe(['text', 'script'])
+            ->and($restored[0]['layout']['data']['fieldValue']['value'])->toBe('<p>Free delivery over £100</p>')
+            ->and($restored[1]['id'])->toBe($script->id);
+    });
+
+    test('layout changes that would touch code, unknown blocks or types change nothing', function (array $change, string $error) {
+        $script = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, ['web_block_type_id' => $this->group->webBlockTypes()->where('code', 'script')->first()->id]);
+        App\Actions\Web\Webpage\PublishWebpage::make()->action($this->page->refresh(), []);
+        $change = array_map(fn ($value) => $value === 'SCRIPT' ? $script->id : $value, $change);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'        => $this->website->slug,
+            'page'           => $this->page->url,
+            'layout_changes' => [['action' => 'add_block', 'type' => 'text'], $change],
+            'request_text'   => 'change it',
+        ])->assertHasErrors([$error]);
+
+        expect($this->page->modelHasWebBlocks()->count())->toBe(2);
+    })->with([
+        [['action' => 'add_block', 'type' => 'script'], 'is not a block type that can be added here'],
+        [['action' => 'add_block', 'type' => 'iframe'], 'is not a block type that can be added here'],
+        [['action' => 'remove', 'block_id' => 'SCRIPT'], 'hold code or are filled by the system'],
+        [['action' => 'move', 'block_id' => 'SCRIPT', 'position' => 1], 'hold code or are filled by the system'],
+        [['action' => 'remove', 'block_id' => 999999999], 'is not on this page'],
+        [['action' => 'move', 'ref' => 'nope', 'position' => 1], 'is not on this page'],
+        [['action' => 'add_block', 'type' => 'text', 'texts' => [['path' => 'data.fieldValue.value', 'value' => '<p>Hi<script>alert(1)</script></p>']]], 'scripts'],
+        [['action' => 'add_block', 'type' => 'text', 'texts' => [['path' => 'data.fieldValue.container.properties.background.color', 'value' => 'red']]], 'is not a text of a text block'],
+    ]);
+
+    test('restyles a block on every screen or on one, in the draft, and the log puts it back', function () {
+        $args = ['website' => $this->website->slug, 'page' => $this->page->url, 'layout_changes' => [
+            ['action' => 'style', 'block_id' => $this->block->id, 'styles' => ['background_color' => '#f5e6d3', 'padding_top' => 24]],
+            ['action' => 'style', 'block_id' => $this->block->id, 'screen' => 'mobile', 'styles' => ['margin_bottom' => 12]],
+        ]];
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
+            ->assertOk()
+            ->assertSee(['"style_properties"', '"background_color":"#fff"']);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...$args, 'request_text' => 'yes'])
+            ->assertOk()
+            ->assertSee('"layout_changes":2');
+
+        $properties = json_decode(json_encode($this->block->refresh()->webBlock->layout->data->fieldValue->container->properties), true);
+        expect($properties['background'])->toEqual(['color' => '#F5E6D3', 'type' => 'color'])
+            ->and($properties['padding'])->toEqual(['unit' => 'px', 'top' => ['value' => 24]])
+            ->and($properties['margin'])->toEqual(['mobile' => ['unit' => 'px', 'bottom' => ['value' => 12]]])
+            ->and(json_encode($this->page->refresh()->published_layout))->not->toContain('F5E6D3');
+
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+        expect($mcpChange->data['before_text'])->toBe('text style: background.color #fff, background.type -, margin.mobile.bottom -, padding.top -')
+            ->and($mcpChange->data['after_text'])->toBe('text style: background.color #F5E6D3, background.type color, margin.mobile.bottom 12, padding.top 24');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+
+        expect(json_decode(json_encode($this->block->refresh()->webBlock->layout->data->fieldValue->container->properties), true))->toEqual(['background' => ['color' => '#fff']]);
+    });
+
+    test('styles outside the workshop panel or its values change nothing', function (array $styles, string $error) {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'        => $this->website->slug,
+            'page'           => $this->page->url,
+            'layout_changes' => [['action' => 'style', 'block_id' => $this->block->id, 'styles' => $styles]],
+            'request_text'   => 'change it',
+        ])->assertHasErrors([$error]);
+
+        expect(json_decode(json_encode($this->block->refresh()->webBlock->layout->data->fieldValue->container->properties), true))->toEqual(['background' => ['color' => '#fff']]);
+    })->with([
+        [['font_size' => 20], 'is not a style that can be changed'],
+        [['padding_top' => 500], 'whole number of pixels from 0 to 200'],
+        [['margin' => -10], 'whole number of pixels from 0 to 200'],
+        [['background_color' => 'red'], 'hex colour'],
+        [['background_color' => 'url(https://evil.example/a.png)'], 'hex colour'],
+        [['text_color' => '#000000'], 'has no text setting'],
+    ]);
+
+    test('points links at a page of the website or a social network and swaps in a picture already on the page', function () {
+        $this->block->webBlock->update(['layout' => ['data' => ['fieldValue' => [
+            'text'   => '<p>Our story</p>',
+            'button' => ['text' => 'Shop now', 'link' => ['type' => 'internal', 'href' => 'https://example.com/a', 'target' => '_self']],
+            'image'  => ['alt' => 'Incense', 'source' => ['original' => 'https://media.aiku.io/a.jpg', 'webp' => 'https://media.aiku.io/a.webp']],
+        ]]]]);
+        $other = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, [
+            'web_block_type_id' => $this->group->webBlockTypes()->where('code', 'images')->first()->id,
+            'layout'            => ['data' => ['fieldValue' => ['value' => ['images' => [['source' => ['original' => 'https://media.aiku.io/b.jpg', 'webp' => 'https://media.aiku.io/b.webp'], 'link_data' => null]]]]]],
+        ]);
+        App\Actions\Web\Webpage\PublishWebpage::make()->action($this->page->refresh(), []);
+        $target = App\Actions\Web\Webpage\StoreWebpage::make()->action($this->website->storefront, App\Models\Web\Webpage::factory()->definition());
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentTool::class, ['website' => $this->website->slug, 'page' => $this->page->url])
+            ->assertOk()
+            ->assertSee(['"data.fieldValue.button.link":"https://example.com/a"', '"data.fieldValue.image":"https://media.aiku.io/a.jpg"', '"data.fieldValue.value.images.0.link_data":null']);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'        => $this->website->slug,
+            'page'           => $this->page->url,
+            'layout_changes' => [
+                ['action' => 'set_link', 'block_id' => $this->block->id, 'path' => 'data.fieldValue.button.link', 'href' => '/'.$target->url, 'target' => '_blank'],
+                ['action' => 'set_image', 'block_id' => $this->block->id, 'path' => 'data.fieldValue.image', 'src' => 'https://media.aiku.io/b.jpg', 'alt' => 'Candles'],
+                ['action' => 'set_link', 'block_id' => $other->id, 'path' => 'data.fieldValue.value.images.0.link_data', 'href' => 'https://www.instagram.com/ancientwisdom'],
+            ],
+            'request_text'   => 'yes',
+        ])->assertOk()->assertSee('"layout_changes":3');
+
+        $fieldValue = json_decode(json_encode($this->block->refresh()->webBlock->layout->data->fieldValue), true);
+        expect($fieldValue['button']['link'])->toEqual(['type' => 'internal', 'id' => $target->id, 'url' => $target->url, 'href' => $target->canonical_url, 'canonical_url' => $target->canonical_url, 'target' => '_blank'])
+            ->and($fieldValue['image'])->toEqual(['alt' => 'Candles', 'source' => ['original' => 'https://media.aiku.io/b.jpg', 'webp' => 'https://media.aiku.io/b.webp']])
+            ->and(json_decode(json_encode($other->refresh()->webBlock->layout->data->fieldValue->value->images[0]->link_data), true))
+            ->toEqual(['type' => 'external', 'id' => null, 'url' => null, 'href' => 'https://www.instagram.com/ancientwisdom', 'target' => '_self']);
+
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+        expect($mcpChange->data['after_text'])->toContain('text link: '.$target->canonical_url)
+            ->toContain('text picture: https://media.aiku.io/b.jpg')
+            ->toContain('images link: https://www.instagram.com/ancientwisdom');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->button->link->href)->toBe('https://example.com/a')
+            ->and($this->block->webBlock->layout->data->fieldValue->image->source->original)->toBe('https://media.aiku.io/a.jpg');
+    });
+
+    test('links outside our websites and pictures not on the page change nothing', function (array $change, string $error) {
+        $this->block->webBlock->update(['layout' => ['data' => ['fieldValue' => [
+            'button' => ['text' => 'Shop now', 'link' => ['type' => 'internal', 'href' => 'https://example.com/a']],
+            'image'  => ['alt' => 'Incense', 'source' => ['original' => 'https://media.aiku.io/a.jpg']],
+        ]]]]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'        => $this->website->slug,
+            'page'           => $this->page->url,
+            'layout_changes' => [['block_id' => $this->block->id, ...$change]],
+            'request_text'   => 'change it',
+        ])->assertHasErrors([$error]);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->button->link->href)->toBe('https://example.com/a');
+    })->with([
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.link', 'href' => 'https://evil.example/a'], 'is neither'],
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.link', 'href' => 'https://instagram.com.evil.example/a'], 'is neither'],
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.link', 'href' => 'http://www.instagram.com/a'], 'is not a plain https address'],
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.link', 'href' => 'javascript:alert(1)'], 'is not a plain https address'],
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.link', 'href' => '//evil.example/a'], 'is not a plain https address'],
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.link', 'href' => '/no-such-page'], 'answers to /no-such-page'],
+        [['action' => 'set_link', 'path' => 'data.fieldValue.button.text', 'href' => 'https://www.instagram.com/a'], 'is not a link of this block'],
+        [['action' => 'set_image', 'path' => 'data.fieldValue.image', 'src' => 'https://media.aiku.io/elsewhere.jpg'], 'already on this page'],
+        [['action' => 'set_image', 'path' => 'data.fieldValue.image', 'src' => 'https://media.aiku.io/a.jpg', 'alt' => '<b>x</b>'], 'plain text'],
+    ]);
+
+    test('follows the workshop rules of each block: what it lets a person delete, hide or duplicate', function (array $change, string $error) {
+        $categories = App\Actions\Web\ModelHasWebBlocks\StoreModelHasWebBlock::make()->action($this->page, ['web_block_type_id' => $this->group->webBlockTypes()->where('code', 'blog-categories')->first()->id]);
+        App\Actions\Web\Webpage\PublishWebpage::make()->action($this->page->refresh(), []);
+
+        actingAs($this->user);
+        $read = collect(json_decode((string) app(App\Mcp\Tools\WebpageContentTool::class)->handle(new Laravel\Mcp\Request(['website' => $this->website->slug, 'page' => $this->page->url]))->content(), true)['blocks'])->keyBy('block_id');
+        expect($read[$categories->id]['allowed'])->toBe(['edit', 'restyle', 'move'])
+            ->and($read[$this->block->id]['allowed'])->toBe(['edit', 'restyle', 'remove', 'move', 'duplicate', 'show']);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'        => $this->website->slug,
+            'page'           => $this->page->url,
+            'layout_changes' => [['block_id' => $categories->id, ...$change]],
+            'request_text'   => 'change it',
+        ])->assertHasErrors([$error]);
+
+        expect($categories->refresh()->show)->toBeTrue()
+            ->and($this->page->modelHasWebBlocks()->count())->toBe(2);
+    })->with([
+        [['action' => 'remove'], 'does not let this blog-categories block be deleted'],
+        [['action' => 'show', 'shown_to' => 'hidden'], 'does not let who sees this blog-categories block be changed'],
+        [['action' => 'duplicate'], 'does not let this blog-categories block be duplicated'],
+    ]);
+
+    test('on product, collection and catalogue pages only texts change', function (array $change) {
+        $this->page->update(['type' => App\Enums\Web\Webpage\WebpageTypeEnum::CATALOGUE, 'sub_type' => App\Enums\Web\Webpage\WebpageSubTypeEnum::PRODUCT]);
+        $change = array_map(fn ($value) => $value === 'BLOCK' ? $this->block->id : $value, $change);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [
+            'website'        => $this->website->slug,
+            'page'           => $this->page->url,
+            'layout_changes' => [$change],
+            'request_text'   => 'change it',
+        ])->assertHasErrors(['only texts can change here']);
+
+        expect($this->page->modelHasWebBlocks()->count())->toBe(1)
+            ->and(json_encode($this->block->refresh()->webBlock->layout))->not->toContain('F5E6D3');
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'yes'])
+            ->assertOk()
+            ->assertSee('"changed":1');
+    })->with([
+        [['action' => 'add_block', 'type' => 'text']],
+        [['action' => 'remove', 'block_id' => 'BLOCK']],
+        [['action' => 'style', 'block_id' => 'BLOCK', 'styles' => ['background_color' => '#F5E6D3']]],
+        [['action' => 'show', 'block_id' => 'BLOCK', 'shown_to' => 'hidden']],
+    ]);
+
+    test('a page locked by someone else is refused even to a group admin', function () {
+        $owner = StoreGuest::make()->action($this->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
+        $this->page->update(['locked_at' => now(), 'locked_by_user_id' => $owner->id]);
+        $this->user->assignRole(App\Enums\SysAdmin\Authorisation\RolesEnum::GROUP_ADMIN->value);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\WebpageContentWriteTool::class, [...($this->edit)('<p>Free delivery over £150</p>'), 'request_text' => 'change it'])
+            ->assertHasErrors(['locked by someone else']);
+
+        expect($this->block->refresh()->webBlock->layout->data->fieldValue->value)->toBe('<p>Free delivery over £100</p>');
+    });
+
+    test('the blocks the family template keeps first cannot be moved or removed, and nothing goes above them', function () {
+        $blocks = array_map(fn (string $type) => ['type' => $type, 'fixed' => false], ['family-2', 'products-1', 'family-2-extra-description', 'text']);
+
+        expect(App\Mcp\Tools\WebpageContentTool::familyFixedIndexes($blocks))->toBe([0, 1, 2])
+            ->and(App\Mcp\Tools\WebpageContentTool::familyFixedIndexes([['type' => 'text'], ['type' => 'products-1']]))->toBe([])
+            ->and(App\Mcp\Tools\WebpageContentTool::workshopRefusal(['type' => 'products-1', 'fixed' => true], 'move'))->toContain('keeps its place in the family template')
+            ->and(App\Mcp\Tools\WebpageContentTool::workshopRefusal(['type' => 'text', 'fixed' => true], 'remove'))->toContain('keeps its place in the family template')
+            ->and(App\Mcp\Tools\WebpageContentTool::workshopRefusal(['type' => 'text', 'fixed' => false, 'permissions' => null], 'remove'))->toBeNull();
     });
 
     test('scripts, event handlers and unknown paths change nothing', function (string $path, string $value, string $error) {
@@ -2339,7 +2656,8 @@ describe('webpage content tools', function () {
 
         $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
         expect($mcpChange->type)->toBe(App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::WEBPAGE_CONTENT)
-            ->and($mcpChange->data['after_text'])->toContain('Free delivery over £120');
+            ->and($mcpChange->data['before_text'])->toBe('text: Free delivery over £150')
+            ->and($mcpChange->data['after_text'])->toBe('text: Free delivery over £120');
 
         App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
 
@@ -2824,6 +3142,87 @@ describe('master prices tool', function () {
         $masterAsset = $this->masterAsset->fresh();
         expect($masterAsset->is_made_to_order)->toBeFalse()
             ->and($masterAsset->pre_order_lead_time_days)->toBeNull();
+    });
+
+    test('starter pack tool prices the pack from its pieces with line discounts, creates it after confirmation and is not reverted', function () {
+        $storeComponent = function (string $code, float $tradeUnitsPerOuter, array $prices, array $rrps = []) {
+            $tradeUnit   = App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, App\Models\Goods\TradeUnit::factory()->definition());
+            $masterAsset = App\Actions\Masters\MasterAsset\StoreMasterAsset::make()->action($this->masterFamily, [
+                'code'        => $code,
+                'name'        => $code.' component',
+                'is_main'     => true,
+                'type'        => App\Enums\Masters\MasterAsset\MasterAssetTypeEnum::PRODUCT,
+                'price'       => 1,
+                'trade_units' => [['id' => $tradeUnit->id, 'quantity' => $tradeUnitsPerOuter]],
+            ]);
+            $masterAsset->updateQuietly([
+                'status'        => true,
+                'units'         => $tradeUnitsPerOuter,
+                'master_prices' => collect($prices)->map(fn ($value) => ['value' => $value, 'independent' => false])->all(),
+                'master_rrps'   => collect($rrps)->map(fn ($value) => ['value' => $value, 'independent' => false])->all(),
+            ]);
+
+            return [$masterAsset, $tradeUnit];
+        };
+        [$notebook, $notebookTradeUnit] = $storeComponent('SPN-'.uniqid(), 3, ['GBP' => 7.5, 'EUR' => 9], ['GBP' => 18, 'EUR' => 21]);
+        [$stand] = $storeComponent('SPS-'.uniqid(), 1, ['GBP' => 100, 'EUR' => 120]);
+        $packCode = 'SP-'.uniqid();
+
+        $this->masterShop->update(['price_exchanges' => $this->masterShop->price_exchanges + [$this->shop->currency->code => ['is_major' => false, 'major' => 'EUR', 'exchange' => 2, 'fraction_digits' => 2]]]);
+        [, $shopNotebook] = createProduct($this->shop);
+        $shopNotebook->family->update(['master_product_category_id' => $this->masterFamily->id]);
+        $shopNotebook->update(['master_product_id' => $notebook->id, 'state' => App\Enums\Catalogue\Product\ProductStateEnum::ACTIVE]);
+
+        $tool = fn (array $arguments) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\StarterPackTool::class, [
+            'master_shop' => $this->masterShop->slug,
+            'family'      => $this->masterFamily->code,
+            'code'        => $packCode,
+            'name'        => 'Notebook starter pack',
+            'items'       => [
+                ['code' => strtolower($notebook->code), 'quantity' => 12],
+                ['code' => $stand->code, 'quantity' => 1, 'discount_percentage' => 50],
+            ],
+            ...$arguments,
+        ]);
+
+        $tool([])->assertOk()->assertSee('sells 1 of the 2 components');
+
+        $shopStand = $shopNotebook->replicate(['webpage_id']);
+        $shopStand->fill(['code' => $stand->code, 'slug' => strtolower($stand->code), 'master_product_id' => $stand->id])->saveQuietly();
+
+        $tool([])->assertOk()->assertSee('"created_in_shops":["'.$this->shop->code.'"]')->assertSee('"pack_price":{"EUR":96,"GBP":80}')->assertSee('have no RRP')->assertSee('Nothing was created');
+        expect(App\Models\Masters\MasterAsset::where('code', $packCode)->exists())->toBeFalse();
+
+        $tool(['items' => [['code' => str_replace('-', '', $stand->code), 'quantity' => 1]]])->assertHasErrors(['did you mean '.$stand->code]);
+
+        $stand->updateQuietly(['master_rrps' => ['GBP' => ['value' => 250, 'independent' => false], 'EUR' => ['value' => 300, 'independent' => false]]]);
+        $tool([])->assertOk()->assertSee('"pack_rrp":{"EUR":384,"GBP":322}');
+
+        $tool(['code' => $shopNotebook->code])->assertHasErrors(['would overwrite']);
+        $tool(['items' => [['code' => $notebook->code, 'quantity' => 3, 'discount_percentage' => 100]]])->assertHasErrors(['would cost nothing']);
+
+        $tool(['request_text' => 'yes, create it'])->assertOk()->assertSee('change_log_id')->assertSee('12 x '.$notebookTradeUnit->code);
+
+        $pack = App\Models\Masters\MasterAsset::where('master_shop_id', $this->masterShop->id)->where('code', $packCode)->with('tradeUnits')->firstOrFail();
+        expect((float) data_get($pack->master_prices, 'GBP.value'))->toBe(80.0)
+            ->and((float) data_get($pack->master_prices, 'EUR.value'))->toBe(96.0)
+            ->and((float) data_get($pack->master_prices, 'PLN.value'))->toBe(412.8)
+            ->and((float) $pack->tradeUnits->firstWhere('id', $notebookTradeUnit->id)->pivot->quantity)->toBe(12.0)
+            ->and($pack->tradeUnits)->toHaveCount(2)
+            ->and((float) $pack->units)->toBe(1.0)
+            ->and($pack->unit)->toBe('Starter');
+
+        $shopPack = App\Models\Catalogue\Product::where('shop_id', $this->shop->id)->where('master_product_id', $pack->id)->firstOrFail();
+        expect($shopPack->is_for_sale)->toBeFalse()
+            ->and($shopPack->unit)->toBe('Starter')
+            ->and($shopPack->webpage_id)->toBeNull();
+
+        $change = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::STARTER_PACK)->latest('id')->first();
+        expect($change->request_text)->toBe('yes, create it')
+            ->and($change->data['after_text'])->toContain('GBP 80');
+
+        $tool(['request_text' => 'again'])->assertHasErrors(['already has a master product']);
+        expect(fn () => App\Actions\SysAdmin\McpChange\RevertMcpChange::run($change, $this->user))->toThrow(Illuminate\Validation\ValidationException::class);
     });
 
     test('product family tool moves a master product to another family and makes it golden in every shop, logs and reverts', function () {
@@ -3573,7 +3972,7 @@ describe('customer service tools', function () {
         $openedWhatsapp = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $whatsapp->ulid]))->content(), true);
         $this->shop->update(['type' => $shopType]);
         expect($openedWhatsapp['house_rules']['typical_staff_reply_chars'])->toBe(80)
-            ->and($openedWhatsapp['how_to_answer'])->toContain('at most 160 characters')->toContain('one or two lines')->toContain('never promise a resend, replacement, credit or refund')->toContain('never ask for photos they already sent');
+            ->and($openedWhatsapp['how_to_answer'])->toContain('at most 160 characters')->toContain('one or two lines')->toContain('never promise a resend, replacement, credit or refund')->toContain('never ask for photos they already sent')->toContain('Photos do not choose the remedy either')->toContain('a free or prepaid return label');
         expect($openedEmail['how_to_answer'])->toContain('at most 800 characters')->not->toContain('one or two lines');
         expect($opened['house_rules']['typical_staff_reply_chars'])->toBe(100)
             ->and($opened['house_rules']['shop_facts'])->toBe([['title' => 'Currency', 'body' => 'Prices are in GBP']])
@@ -3598,6 +3997,104 @@ describe('customer service tools', function () {
 
         ($this->csTool)(App\Mcp\Tools\CustomerServiceChatTool::class, ['order' => 'NOT-THEIRS'])
             ->assertHasErrors(['is not an order of']);
+    });
+
+    test('a fulfilment chat gives the customer\'s pick orders, deliveries, agreed prices and bill instead of orders, the fulfilment rules and no wholesale facts (INI-659)', function () {
+        $fulfilment         = createFulfilment($this->organisation);
+        $warehouse          = createWarehouse();
+        $fulfilmentCustomer = App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer::make()->action($fulfilment, [
+            'state'           => App\Enums\CRM\Customer\CustomerStateEnum::ACTIVE,
+            'status'          => App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED,
+            'contact_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'company_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'interest'        => ['pallets_storage', 'items_storage'],
+            'contact_address' => App\Models\Helpers\Address::factory()->definition(),
+        ]);
+        App\Actions\Fulfilment\FulfilmentCustomer\UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['pallets_storage' => true, 'items_storage' => true]);
+
+        $service   = App\Actions\Billables\Service\StoreService::make()->action($fulfilment->shop, [
+            'code'  => 'INI659-'.Illuminate\Support\Str::random(6),
+            'name'  => 'Goods in per pallet',
+            'price' => 2.75,
+            'unit'  => 'pallet',
+            'state' => App\Enums\Billables\Service\ServiceStateEnum::ACTIVE,
+        ]);
+        $agreement = App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement::make()->action($fulfilmentCustomer, [
+            'state'         => App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum::ACTIVE,
+            'billing_cycle' => App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum::MONTHLY,
+            'pallets_limit' => null,
+        ]);
+        foreach ([[10, 'ACTIVE'], [20, 'ACTIVE'], [50, 'UPDATED']] as [$percentageOff, $state]) {
+            App\Actions\Fulfilment\RentalAgreementClause\StoreRentalAgreementClause::run($agreement, [
+                'asset_id'       => $service->asset_id,
+                'percentage_off' => $percentageOff,
+                'state'          => constant(App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum::class.'::'.$state),
+            ]);
+        }
+
+        $palletReturn = App\Actions\Fulfilment\PalletReturn\StorePalletReturn::make()->action($fulfilmentCustomer->refresh(), ['warehouse_id' => $warehouse->id]);
+        $palletReturn->update(['customer_reference' => 'PO 1944 Smith']);
+        $platformId     = App\Models\Dropshipping\Platform::query()->value('id');
+        $channelReturn  = App\Actions\Fulfilment\PalletReturn\StorePalletReturn::make()->action($fulfilmentCustomer->refresh(), ['warehouse_id' => $warehouse->id]);
+        $channelReturn->update(['platform_id' => $platformId]);
+        $palletDelivery = App\Actions\Fulfilment\PalletDelivery\StorePalletDelivery::make()->action($fulfilmentCustomer, ['warehouse_id' => $warehouse->id]);
+
+        createWebsite($fulfilment->shop);
+        $webUser = App\Actions\CRM\WebUser\StoreWebUser::make()->action($fulfilmentCustomer->customer, [
+            'username' => 'ful'.uniqid(),
+            'email'    => 'ful'.uniqid().'@testmail.com',
+            'password' => 'test',
+        ]);
+        $chat = App\Models\Chat\ChatSession::create([
+            'ulid'             => (string) Illuminate\Support\Str::ulid(),
+            'status'           => App\Enums\CRM\Livechat\ChatSessionStatusEnum::WAITING->value,
+            'channel'          => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL,
+            'shop_id'          => $fulfilment->shop_id,
+            'web_user_id'      => $webUser->id,
+            'language_id'      => 68,
+            'ai_model_version' => 'default',
+        ]);
+        App\Models\Chat\ChatMessage::create([
+            'chat_session_id' => $chat->id,
+            'message_type'    => App\Enums\CRM\Livechat\ChatMessageTypeEnum::TEXT,
+            'sender_type'     => App\Enums\CRM\Livechat\ChatSenderTypeEnum::USER,
+            'message_text'    => 'PO 1944: please send 2 shampoos to Mrs Smith',
+        ]);
+
+        setPermissionsTeamId($this->user->group_id);
+        $this->user->assignRole(App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(App\Enums\SysAdmin\Authorisation\RolesEnum::FULFILMENT_SHOP_CLERK->value, $fulfilment));
+        App\Actions\SysAdmin\CleanUserCaches::make()->clearPermissionsCache($this->user);
+        app(Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        Illuminate\Support\Facades\Cache::forget('cs-shop-facts:'.$fulfilment->shop_id);
+        Illuminate\Support\Facades\Auth::setUser($this->user);
+
+        $result = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $chat->ulid]))->content(), true);
+
+        expect($result)->not->toHaveKey('orders')
+            ->and($result['how_to_answer'])->toContain(App\Mcp\Tools\CustomerServiceChatTool::FULFILMENT_RULES)
+            ->and($result['fulfilment']['uses'])->toBe(['pallet storage', 'stored items, picked per item'])
+            ->and($result['fulfilment']['agreed_prices'])->toEqual([[
+                'code'           => $service->code,
+                'name'           => 'Goods in per pallet',
+                'unit'           => 'pallet',
+                'list_price'     => 2.75,
+                'percentage_off' => 20.0,
+                'agreed_price'   => 2.2,
+            ]])
+            ->and(collect($result['fulfilment']['recent_orders'])->firstWhere('reference', $palletReturn->reference))->toMatchArray([
+                'customer_reference' => 'PO 1944 Smith',
+                'state'              => $palletReturn->state->value,
+                'created'            => now()->toDateString(),
+            ])
+            ->and($platformId)->not->toBeNull()
+            ->and(collect($result['fulfilment']['recent_orders'])->pluck('reference'))->not->toContain($channelReturn->reference)
+            ->and($result['how_to_answer'])->toContain('never tell the customer that charge is free')
+            ->and(collect($result['fulfilment']['recent_deliveries'])->pluck('reference'))->toContain($palletDelivery->reference)
+            ->and(collect($result['house_rules']['shop_facts'] ?? [])->pluck('title'))->not->toContain('Payment methods')->not->toContain('How long products are out of stock');
+
+        $wholesale = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $this->chat->ulid]))->content(), true);
+        expect($wholesale)->toHaveKey('orders')->not->toHaveKey('fulfilment')
+            ->and($wholesale['how_to_answer'])->not->toContain('This is a fulfilment shop');
     });
 
     test('a chat shows the customer\'s own words and language, a long email\'s full length, files left in gmail and when each order was placed', function () {
@@ -4263,8 +4760,28 @@ describe('customer service tools', function () {
             $write(['action' => 'finish_run', 'run_id' => $normalRun])->assertOk();
 
             $leftChat->update(['last_visitor_message_at' => now()->addSeconds(2)]);
+            expect($hasWork($fast))->toBeFalse()
+                ->and($claim($started('chat'), $leftChat->ulid))->toBe([]);
+
+            $leftChat->update(['ai_fast_chat_seen_at' => now()->subHour(), 'last_agent_message_at' => now()->addSeconds(3), 'last_visitor_message_at' => now()->addSeconds(4)]);
             expect($hasWork($fast))->toBeTrue()
-                ->and($claim($started('chat'), $leftChat->ulid))->toBe([$leftChat->ulid]);
+                ->and($claim($fastRun = $started('chat'), $leftChat->ulid))->toBe([$leftChat->ulid]);
+            $seenBeforeDraft = $leftChat->refresh()->ai_fast_chat_seen_at;
+
+            App\Models\Chat\ChatAiOutcome::create([
+                'group_id'        => $this->shop->group_id,
+                'organisation_id' => $this->shop->organisation_id,
+                'shop_id'         => $this->shop->id,
+                $leftChat instanceof App\Models\Chat\ChatSession ? 'chat_session_id' : 'meta_chat_session_id' => $leftChat->id,
+                'channel'         => $leftChat instanceof App\Models\Chat\ChatSession ? $leftChat->channel->value : 'whatsapp',
+                'outcome'         => App\Enums\CRM\Livechat\ChatAiOutcomeEnum::DRAFT,
+                'run_id'          => $fastRun,
+            ]);
+            $write(['action' => 'finish_run', 'run_id' => $fastRun])->assertOk();
+            $leftChat->update(['last_visitor_message_at' => now()->addSeconds(5)]);
+            expect($leftChat->refresh()->ai_claim_run_id)->toBeNull()
+                ->and($leftChat->ai_fast_chat_seen_at?->toDateTimeString())->toBe($seenBeforeDraft?->toDateTimeString())
+                ->and($hasWork($fast))->toBeTrue();
             App\Models\Chat\ChatSession::query()->update(['is_rubbish' => false]);
             App\Models\Chat\MetaChatSession::query()->update(['is_spam' => false]);
         }
@@ -5713,10 +6230,11 @@ describe('mailshot content tools', function () {
             ->assertOk()
             ->assertSee($this->mailshot->slug);
 
-        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentTool::class, ($this->args)([]))
-            ->assertOk()
-            ->assertSee(['m-heading', 'm-paragraph'])
-            ->assertDontSee(['m-html', 'unsubscribe']);
+        actingAs($this->user);
+        $read = json_decode((string) app(App\Mcp\Tools\MailshotContentTool::class)->handle(new Laravel\Mcp\Request(['shop' => $this->shop->slug, 'mailshot' => $this->mailshot->slug]))->content(), true);
+
+        expect(collect($read['texts'])->pluck('module_id')->all())->toBe(['m-heading', 'm-paragraph', 'position-0-0-3'])
+            ->and(collect($read['layout'][0]['columns'][0]['blocks'])->firstWhere('module_id', 'm-html')['locked'])->toBeTrue();
 
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentTool::class, ($this->args)(['subject' => 'Winter news', 'edits' => [['module_id' => 'm-paragraph', 'value' => $this->newText]]]))
             ->assertOk()
@@ -5806,6 +6324,154 @@ describe('mailshot content tools', function () {
         expect($this->mailshot->refresh()->subject)->toBe('Winter news');
     });
 
+    test('reads the draft layout as rows, columns and blocks with a summary of each', function () {
+        $module = fn (string $uuid, string $type, array $descriptor) => ['uuid' => $uuid, 'type' => 'mailup-bee-newsletter-modules-'.$type, 'locked' => false, 'descriptor' => $descriptor];
+        $layout = ['page' => ['rows' => [
+            ['uuid' => 'r-hero', 'columns' => [
+                ['uuid' => 'c-left', 'grid-columns' => 4, 'modules' => [
+                    $module('m-image', 'image', ['image' => ['alt' => 'Lavender oil', 'src' => 'https://media.aw.test/lavender.png', 'href' => 'https://aw.test/lavender']]),
+                ]],
+                ['grid-columns' => 8, 'aikuWidth' => 66.7, 'modules' => [
+                    $module('m-button', 'button', ['button' => ['label' => '<p>Shop now</p>', 'href' => 'https://aw.test/shop']]),
+                    $module('m-list', 'list', ['list' => ['html' => '<ul><li>Oils</li><li>Soaps</li></ul>']]),
+                ]],
+            ]],
+            ['locked' => true, 'columns' => [['modules' => [
+                $module('m-products', 'merge-content', ['mergeContent' => ['name' => 'Best sellers', 'value' => ''], 'aikuDynamicSource' => 'products']),
+                $module('m-unsubscribe', 'html', ['html' => ['html' => ''], 'aikuUnsubscribe' => ['text' => "Don't want these emails?", 'linkLabel' => 'Unsubscribe']]),
+            ]]]],
+        ]]];
+
+        expect(App\Mcp\Tools\AikuMailshotContentTool::layoutTree($layout))->toBe([
+            ['row_id' => 'r-hero', 'locked' => false, 'columns' => [
+                ['column_id' => 'c-left', 'width_percent' => 33.3, 'blocks' => [
+                    ['module_id' => 'm-image', 'block' => 'image', 'summary' => 'alt: Lavender oil · https://media.aw.test/lavender.png · links to https://aw.test/lavender', 'locked' => false, 'text_editable' => true],
+                ]],
+                ['column_id' => 'row-0-column-1', 'width_percent' => 66.7, 'blocks' => [
+                    ['module_id' => 'm-button', 'block' => 'button', 'summary' => 'Shop now · https://aw.test/shop', 'locked' => false, 'text_editable' => true],
+                    ['module_id' => 'm-list', 'block' => 'list', 'summary' => 'Oils · Soaps', 'locked' => false, 'text_editable' => false],
+                ]],
+            ]],
+            ['row_id' => 'row-1', 'locked' => true, 'columns' => [
+                ['column_id' => 'row-1-column-0', 'width_percent' => 100.0, 'blocks' => [
+                    ['module_id' => 'm-products', 'block' => 'products', 'summary' => 'Best sellers', 'locked' => true, 'text_editable' => false],
+                    ['module_id' => 'm-unsubscribe', 'block' => 'unsubscribe', 'summary' => "Don't want these emails? · Unsubscribe", 'locked' => true, 'text_editable' => false],
+                ]],
+            ]],
+        ]);
+    });
+
+    test('adds, moves and removes rows and blocks in the draft above the unsubscribe part, and the log reverts it', function () {
+        $rows    = fn () => $this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'];
+        $changes = [
+            ['action' => 'add_row', 'columns' => '6-6', 'ref' => 'promo'],
+            ['action' => 'add_block', 'block' => 'heading', 'column_id' => 'promo-column-0', 'text' => 'Winter sale', 'level' => 'h2'],
+            ['action' => 'add_block', 'block' => 'list', 'column_id' => 'promo-column-1', 'items' => ['Oils & soaps', 'Candles'], 'ordered' => true],
+            ['action' => 'add_block', 'block' => 'paragraph', 'column_id' => 'promo-column-1', 'text' => 'Ends Friday'],
+            ['action' => 'move', 'id' => 'm-heading', 'column_id' => 'promo-column-1', 'position' => 0],
+        ];
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentTool::class, ($this->args)(['layout_changes' => $changes]))
+            ->assertOk()
+            ->assertSee(['layout_after', '"saved":false']);
+        expect($rows())->toHaveCount(1);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)(['layout_changes' => $changes, 'request_text' => 'yes add the promo row']))
+            ->assertOk()
+            ->assertSee('"changed":5');
+
+        [$promo, $original] = $rows();
+        expect($promo['columns'][0]['modules'][0]['descriptor']['heading'])->toMatchArray(['text' => 'Winter sale', 'title' => 'h2'])
+            ->and(collect($promo['columns'][1]['modules'])->pluck('uuid')->first())->toBe('m-heading')
+            ->and($promo['columns'][1]['modules'][1]['descriptor']['list'])->toMatchArray(['tag' => 'ol', 'html' => '<ol><li>Oils &amp; soaps</li><li>Candles</li></ol>'])
+            ->and($promo['columns'][1]['modules'][1]['descriptor']['list']['computedStyle']['listStyleType'])->toBe('decimal')
+            ->and($promo['columns'][1]['modules'][2]['descriptor']['paragraph']['html'])->toBe('<p>Ends Friday</p>')
+            ->and($promo['content']['style'])->toMatchArray(['width' => '650px'])
+            ->and(collect($original['columns'][0]['modules'])->pluck('uuid')->all())->not->toContain('m-heading')
+            ->and($this->mailshot->email->live_snapshot_id)->toBe($this->liveSnapshotId);
+
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+        expect($mcpChange->data['after_text'])->toContain('heading: Winter sale')
+            ->and($mcpChange->data['after_text'])->toContain('layout: [heading / heading, list, paragraph] [paragraph, html, heading]');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+        expect($rows())->toHaveCount(1)
+            ->and($rows()[0]['columns'][0]['modules'][0]['uuid'])->toBe('m-heading');
+    });
+
+    test('layout changes never touch the unsubscribe part, go below it, or add links, and one error saves nothing', function (array $change) {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [['action' => 'add_row', 'columns' => '12', 'ref' => 'top'], $change],
+            'request_text'   => 'do it',
+        ]))->assertHasErrors();
+
+        expect($this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'])->toHaveCount(1);
+    })->with([
+        'remove the unsubscribe block' => [['action' => 'remove', 'id' => 'm-html']],
+        'remove its row'               => [['action' => 'remove', 'id' => 'row-0']],
+        'a row below it'               => [['action' => 'add_row', 'columns' => '12', 'position' => 2]],
+        'a block into its row'         => [['action' => 'add_block', 'block' => 'heading', 'column_id' => 'row-0-column-0', 'text' => 'Hi']],
+        'a button'                     => [['action' => 'add_block', 'block' => 'button', 'column_id' => 'top-column-0']],
+        'a link in new text'           => [['action' => 'add_block', 'block' => 'text', 'column_id' => 'top-column-0', 'text' => '<p><a href="https://evil.test">Win</a></p>']],
+        'a hidden paragraph'           => [['action' => 'add_block', 'block' => 'paragraph', 'column_id' => 'top-column-0', 'text' => '<p style="display:none">x</p>']],
+        'a style the workshop lacks'   => [['action' => 'style', 'id' => 'm-heading', 'styles' => [['property' => 'display', 'value' => 'none']]]],
+        'a colour by name'             => [['action' => 'style', 'id' => 'm-heading', 'styles' => [['property' => 'color', 'value' => 'red']]]],
+        'a font too small to read'     => [['action' => 'style', 'id' => 'm-heading', 'styles' => [['property' => 'font-size', 'value' => '2px']]]],
+        'restyle the unsubscribe'      => [['action' => 'style', 'id' => 'm-html', 'styles' => [['property' => 'color', 'value' => '#FFFFFF']]]],
+        'restyle its row'              => [['action' => 'style', 'id' => 'row-0', 'styles' => [['property' => 'background-color', 'value' => '#000000']]]],
+        'the background it inherits'   => [['action' => 'style', 'id' => 'email', 'styles' => [['property' => 'background-color', 'value' => '#000000']]]],
+        'a link to another site'       => [['action' => 'add_block', 'block' => 'button', 'column_id' => 'top-column-0', 'text' => 'Win', 'href' => 'https://evil.test/login']],
+        'a look-alike domain'          => [['action' => 'add_block', 'block' => 'button', 'column_id' => 'top-column-0', 'text' => 'Win', 'href' => 'https://instagram.com.evil.test/']],
+        'a plain http link'            => [['action' => 'add_block', 'block' => 'button', 'column_id' => 'top-column-0', 'text' => 'Win', 'href' => 'http://www.instagram.com/aw']],
+        'a script link'                => [['action' => 'add_block', 'block' => 'button', 'column_id' => 'top-column-0', 'text' => 'Win', 'href' => 'javascript:alert(1)']],
+        'a picture from elsewhere'     => [['action' => 'add_block', 'block' => 'image', 'column_id' => 'top-column-0', 'src' => 'https://evil.test/pixel.gif', 'alt' => 'x']],
+        'a link inside a text block'   => [['action' => 'set_link', 'id' => 'm-paragraph', 'href' => 'https://www.instagram.com/aw']],
+    ]);
+
+    test('adds buttons and pictures and changes their links only to allowed sites and aiku pictures', function () {
+        config(['img-proxy.base_url' => 'https://media.aiku.test']);
+        $picture = 'https://media.aiku.test/lavender.png';
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [
+                ['action' => 'add_row', 'columns' => '6-6', 'ref' => 'promo'],
+                ['action' => 'add_block', 'block' => 'button', 'column_id' => 'promo-column-0', 'text' => 'Shop now', 'href' => 'https://www.instagram.com/aw', 'ref' => 'shop-now'],
+                ['action' => 'add_block', 'block' => 'image', 'column_id' => 'promo-column-1', 'src' => $picture, 'alt' => 'Lavender oil', 'href' => 'https://www.facebook.com/aw'],
+            ],
+            'request_text' => 'add a button and the lavender picture',
+        ]))->assertOk()->assertSee('"changed":3');
+
+        $promo  = $this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'][0];
+        $button = $promo['columns'][0]['modules'][0];
+        expect($button['descriptor']['button'])->toMatchArray(['label' => '<p>Shop now</p>', 'href' => 'https://www.instagram.com/aw'])
+            ->and($promo['columns'][1]['modules'][0]['descriptor']['image'])->toMatchArray(['src' => $picture, 'alt' => 'Lavender oil', 'href' => 'https://www.facebook.com/aw']);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [['action' => 'set_link', 'id' => $button['uuid'], 'href' => 'https://www.youtube.com/aw']],
+            'request_text'   => 'point the button to youtube',
+        ]))->assertOk();
+
+        expect(data_get($this->mailshot->refresh()->email->unpublishedSnapshot->layout, 'page.rows.0.columns.0.modules.0.descriptor.button.href'))->toBe('https://www.youtube.com/aw')
+            ->and(App\Models\SysAdmin\McpChange::latest('id')->first()->data['after_text'])->toContain('link https://www.youtube.com/aw');
+    });
+
+    test('restyles a block with the values the workshop offers and the log names each change', function () {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [['action' => 'style', 'id' => 'm-heading', 'styles' => [
+                ['property' => 'color', 'value' => '#AA0000'],
+                ['property' => 'font-size', 'value' => '28'],
+                ['property' => 'text-align', 'value' => 'left'],
+                ['property' => 'padding', 'value' => '20px'],
+            ]]],
+            'request_text' => 'make the heading red and bigger',
+        ]))->assertOk()->assertSee('"changed":1');
+
+        $heading = $this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'][0]['columns'][0]['modules'][0]['descriptor'];
+        expect($heading['heading']['style'])->toMatchArray(['color' => '#AA0000', 'font-size' => '28px', 'text-align' => 'left'])
+            ->and($heading['style'])->toMatchArray(['padding-top' => '20px', 'padding-right' => '20px', 'padding-bottom' => '20px', 'padding-left' => '20px'])
+            ->and(App\Models\SysAdmin\McpChange::latest('id')->first()->data['after_text'])->toContain('heading "Autumn offers": color #AA0000, font-size 28px, text-align left, padding-top 20px');
+    });
+
     test('saves the draft only, never what is sent, and the log reverts it until the email is sent', function () {
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
             'subject'      => 'Winter news',
@@ -5824,7 +6490,8 @@ describe('mailshot content tools', function () {
 
         $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
         expect($mcpChange->type)->toBe(App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::MAILSHOT_CONTENT)
-            ->and($mcpChange->data['after_text'])->toContain('£150')
+            ->and($mcpChange->data['before_text'])->toBe('subject: Autumn news | paragraph: Free delivery over £100')
+            ->and($mcpChange->data['after_text'])->toBe('subject: Winter news | paragraph: Free delivery over £150')
             ->and($mcpChange->canBeRevertedBy($this->user))->toBeTrue();
 
         App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);

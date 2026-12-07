@@ -215,6 +215,7 @@ Route::delete('/overtime-types/{overtimeType}', DeleteOvertimeType::class)->name
 
 Route::prefix('leaves')->as('leaves.')->group(function () {
     Route::get('dashboard', \App\Actions\HumanResources\Leave\UI\DashboardLeave::class)->name('dashboard');
+    Route::get('dashboard/pdf', [\App\Actions\HumanResources\Leave\PdfLeaveDashboard::class, 'asController'])->name('dashboard.pdf');
     Route::get('', \App\Actions\HumanResources\Leave\UI\IndexLeavesAdmin::class)->name('index');
     Route::get('types', \App\Actions\HumanResources\Leave\UI\IndexLeaveTypes::class)->name('types.index');
     Route::post('types/store', \App\Actions\HumanResources\Leave\StoreLeaveType::class)->name('types.store');

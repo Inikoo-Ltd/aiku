@@ -216,7 +216,7 @@ class ShowSupplyChainPurchaseOrderJourney extends OrgAction
         $finishedSince = now()->subDays(self::FINISHED_WINDOW_DAYS);
 
         return DB::select(
-            "select po.id, po.slug, po.reference, po.parent_type, po.agent_id, po.state, po.delivery_state, po.data,
+            "select po.id, po.slug, po.reference, po.description, po.parent_type, po.agent_id, po.state, po.delivery_state, po.data,
                 po.cost_total, po.cost_items, po.grp_exchange, po.created_at, po.submitted_at, po.settled_at,
                 po.deposit_amount, po.deposit_paid_at, po.production_started_at, po.produced_at, po.qc_passed_at,
                 po.approved_ready_at, po.handed_over_at, po.balance_paid_at, po.compliance_complete_at,
@@ -513,6 +513,7 @@ class ShowSupplyChainPurchaseOrderJourney extends OrgAction
             'id'                => $row->id,
             'slug'              => $row->slug,
             'reference'         => $row->reference,
+            'description'       => $row->description,
             'supplier_code'     => $journey === 'agent' ? $row->supplier_code : null,
             'supplier_name'     => $journey === 'agent' ? $row->supplier_name : null,
             'organisation_slug' => $row->organisation_slug,
@@ -675,6 +676,7 @@ class ShowSupplyChainPurchaseOrderJourney extends OrgAction
         if ($active['search'] !== null) {
             $haystack = mb_strtolower(implode(' ', [
                 $ribbon['reference'],
+                $ribbon['description'],
                 $ribbon['parent_code'],
                 $ribbon['parent_name'],
                 $ribbon['supplier_name'],

@@ -14,7 +14,6 @@ use App\Models\SupplyChain\AgentPayment;
 use App\Enums\Procurement\ProcurementNote\ProcurementNoteIncidentTypeEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderPaymentMethodEnum;
 use App\Enums\Procurement\OrgAgent\OrgAgentOrderContainerEnum;
-use App\Models\SupplyChain\SupplierInvoice;
 use App\Models\SupplyChain\SupplierPayment;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
@@ -22,12 +21,14 @@ use App\Actions\SupplyChain\AgentInvoice\ApplyAgentInvoiceCosting;
 use App\Actions\SupplyChain\AgentInvoice\UpdateAgentInvoiceCharges;
 use App\Actions\SupplyChain\AgentInvoice\ApproveAgentInvoiceCharges;
 use App\Actions\Procurement\SupplierAgreedTerm\CheckAgainstAgreedTerms;
+use App\Actions\Procurement\PurchaseOrder\SyncPurchaseOrderDepositPaid;
 use App\Actions\Procurement\SupplierAgreedTerm\UI\GetAgreement;
 use App\Actions\GoodsIn\StockDelivery\AddItemNotOnPurchaseOrderToStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\AddPurchaseOrderItemsToStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\AddPurchaseOrdersToStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\SetStockDeliveryShippingState;
 use App\Actions\GoodsIn\StockDelivery\DispatchStockDelivery;
+use App\Actions\GoodsIn\StockDelivery\ReceiveStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\CancelStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\DeleteStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\RemovePurchaseOrderFromStockDelivery;
@@ -286,6 +287,9 @@ class ShowStockDelivery extends OrgAction
                 ],
                 'costing'          => $this->goodsIn ? null : $this->getCosting($stockDelivery),
                 'missing_evidence' => $missingEvidence,
+                'agent_job_warning' => DeleteStockDelivery::isAgentDelivery($stockDelivery) && $stockDelivery->agent_id && !$this->viewedByAgent && !DispatchStockDelivery::actsAsAgent($stockDelivery, $request->user())
+                    ? __('This is the job of the agent. Do it yourself only when the agent can not, and at your own risk.')
+                    : null,
                 'add_purchase_orders' => $this->canAddPurchaseOrders ? $this->getAddPurchaseOrders($stockDelivery) : null,
                 'add_purchase_order_items' => $this->canAddPurchaseOrders ? Inertia::optional(fn () => $this->getAddPurchaseOrderItems($stockDelivery)) : null,
                 'remove_purchase_orders' => $this->canRemovePurchaseOrders ? $this->getRemovePurchaseOrders($stockDelivery) : null,
@@ -427,7 +431,7 @@ class ShowStockDelivery extends OrgAction
                 'tooltip'     => __('Purchase Order') . ': ' . $labels[$state],
                 'key'         => $key,
                 'icon'        => 'fal fa-clipboard-list',
-                'format_time' => 'MMMM d yyyy, HH:mm',
+                'format_time' => 'd MMM yy, HH:mm',
                 'timestamp'   => $timestamp,
             ];
         }
@@ -525,6 +529,22 @@ class ShowStockDelivery extends OrgAction
                 'shops'  => null,
             ],
         ]);
+    }
+
+    /**
+     * The delete button of a delivery, as the Settings page shows it to someone who may edit the delivery.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getDeleteAction(StockDelivery $stockDelivery, bool $viewedByAgent): ?array
+    {
+        $this->viewedByAgent = $viewedByAgent;
+
+        if ($viewedByAgent && $stockDelivery->state !== StockDeliveryStateEnum::IN_PROCESS) {
+            return null;
+        }
+
+        return collect($this->getActions($stockDelivery))->firstWhere('key', 'delete_stock_delivery');
     }
 
     public function getActions(StockDelivery $stockDelivery): array
@@ -745,7 +765,9 @@ class ShowStockDelivery extends OrgAction
 
         if (DeleteStockDelivery::isAgentDelivery($stockDelivery)) {
             $actions = array_values(array_filter($actions, fn (array $action) => $action['key'] !== 'delete_stock_delivery'));
-            $deleteRefusal = DeleteStockDelivery::agentDeliveryRefusal($stockDelivery);
+            $deletesAgentInvoice = (bool) request()->user()?->authTo("procurement.$stockDelivery->organisation_id.edit");
+            $deleteRefusal       = DeleteStockDelivery::agentDeliveryRefusal($stockDelivery, $deletesAgentInvoice);
+            $agentInvoice        = $deletesAgentInvoice ? DeleteStockDelivery::agentInvoiceInProcess($stockDelivery) : null;
             if (!$deleteRefusal || $stockDelivery->state === StockDeliveryStateEnum::IN_PROCESS) {
                 $actions[] = [
                     ...$deleteButton,
@@ -753,19 +775,26 @@ class ShowStockDelivery extends OrgAction
                     'responsibility' => [
                         'phrase'            => DeleteStockDelivery::needsResponsibility($stockDelivery) ? DeleteStockDelivery::RESPONSIBILITY_PHRASE : null,
                         'min_reason_length' => DeleteStockDelivery::MIN_REASON_LENGTH,
-                        'warnings'          => [
+                        'warnings'          => array_values(array_filter([
                             __('This deletes the container :reference with all its items. Its purchase orders go back to waiting for a container.', ['reference' => $stockDelivery->reference]),
+                            $agentInvoice
+                                ? __('The agent invoice :invoice and its agent fee are deleted with it.', ['invoice' => $agentInvoice->reference])
+                                : null,
                             $this->viewedByAgent
                                 ? __('Delete it only if it was made by mistake.')
                                 : __('Containers are made by the agent now. Delete one only if it was made by mistake, and tell the agent.'),
-                        ],
+                        ])),
                     ],
                 ];
             }
         }
 
-        if ($stockDelivery->agent_id && !$this->viewedByAgent && !DispatchStockDelivery::buyersManageAgentDeliveries($stockDelivery)) {
-            $actions = array_values(array_filter($actions, fn (array $action) => $action['key'] !== 'dispatch_stock_delivery'));
+        if (ReceiveStockDelivery::waitsForDispatch($stockDelivery)) {
+            $waitsForReadyToShip = DispatchStockDelivery::waitsForReadyToShip($stockDelivery);
+            $actions             = array_values(array_filter(
+                $actions,
+                fn (array $action) => $action['key'] !== 'receive_stock_delivery' && !($waitsForReadyToShip && $action['key'] === 'dispatch_stock_delivery')
+            ));
         }
 
         if ($stockDelivery->isManagedByPartner()) {
@@ -813,7 +842,7 @@ class ShowStockDelivery extends OrgAction
         $nextState = SetStockDeliveryShippingState::nextState($stockDelivery);
         if ($nextState) {
             $actions[] = [
-                'label'        => StockDeliveryStateEnum::labels()[$nextState->value],
+                'label'        => $nextState === StockDeliveryStateEnum::CONFIRMED ? __('Confirm') : __('Mark as ready to ship'),
                 'tooltip'      => __('Set as :state, the items keep their states', ['state' => StockDeliveryStateEnum::labels()[$nextState->value]]),
                 'type'         => 'button',
                 'style'        => 'tertiary',
@@ -934,6 +963,7 @@ class ShowStockDelivery extends OrgAction
                 ] : null,
             ],
             'invoice' => $this->viewedByAgent && !$stockDelivery->agent_id ? null : $this->getInvoiceSummary($stockDelivery),
+            'payments_without_invoice' => $this->viewedByAgent ? null : $this->getPaymentsWithoutInvoice($stockDelivery),
             'invoice_entry' => $this->canEdit && $this->canEditPayments && $stockDelivery->parent_type !== 'OrgPartner' && !$stockDelivery->isManagedByPartner() && ($stockDelivery->agent_id ? $stockDelivery->agentInvoice()->first()?->source : null) !== StockDeliveryInvoiceSourceEnum::AGENT ? [
                 'route' => [
                     'name'       => 'grp.models.stock-delivery.invoice.store',
@@ -978,6 +1008,37 @@ class ShowStockDelivery extends OrgAction
     /**
      * @return array{kind: string, source: string, reference: string|null, date: string, charges_list: array<int, array<string, mixed>>, currency: string, org_currency: string, org_exchange: float|null, goods: float, charges: float, total: float, paid: float|null, balance_due: float|null}|null
      */
+    /**
+     * HELP-5130: a supplier is often paid before their invoice is entered, and StoreSupplierPayment takes the
+     * payment in the delivery's currency without one. Until the invoice arrives the payments are measured against
+     * the purchase orders' goods, as the Balance payment step does; only when every order is in the delivery's
+     * currency, so the figures are never mixed.
+     *
+     * @return array{currency: string, total: float, supplier: array<string, mixed>}|null
+     */
+    public function getPaymentsWithoutInvoice(StockDelivery $stockDelivery): ?array
+    {
+        if ($stockDelivery->agent_id || $stockDelivery->parent_type !== 'OrgSupplier' || $stockDelivery->supplierInvoice()->exists()) {
+            return null;
+        }
+
+        $purchaseOrders = $stockDelivery->purchaseOrders()->get(['purchase_orders.id', 'purchase_orders.currency_id', 'purchase_orders.cost_items']);
+        if ($purchaseOrders->isEmpty() || $purchaseOrders->contains(fn (PurchaseOrder $purchaseOrder) => $purchaseOrder->currency_id !== $stockDelivery->currency_id)) {
+            return null;
+        }
+
+        $total = round($purchaseOrders->sum(fn (PurchaseOrder $purchaseOrder) => SyncPurchaseOrderDepositPaid::totalToPay($purchaseOrder)), 2);
+        if ($total <= 0) {
+            return null;
+        }
+
+        return [
+            'currency' => $stockDelivery->currency->code,
+            'total'    => $total,
+            'supplier' => $this->getSupplierPayments($stockDelivery, $stockDelivery->currency_id, $total),
+        ];
+    }
+
     public function getInvoiceSummary(StockDelivery $stockDelivery): ?array
     {
         $invoice = $stockDelivery->agentInvoice()->with('currency')->first()
@@ -1029,7 +1090,7 @@ class ShowStockDelivery extends OrgAction
                 ])->values()->all(),
                 'payment_store_route' => ['name' => 'grp.models.stock-delivery.agent_payment.store', 'parameters' => ['stockDelivery' => $stockDelivery->id]],
             ] : null,
-            'supplier'     => !$isAgentInvoice && !$stockDelivery->agent_id && $stockDelivery->parent_type === 'OrgSupplier' ? $this->getSupplierPayments($stockDelivery, $invoice) : null,
+            'supplier'     => !$isAgentInvoice && !$stockDelivery->agent_id && $stockDelivery->parent_type === 'OrgSupplier' ? $this->getSupplierPayments($stockDelivery, $invoice->currency_id, (float) $invoice->total_amount) : null,
         ];
     }
 
@@ -1073,11 +1134,11 @@ class ShowStockDelivery extends OrgAction
      *
      * @return array<string, mixed>
      */
-    private function getSupplierPayments(StockDelivery $stockDelivery, SupplierInvoice $invoice): array
+    private function getSupplierPayments(StockDelivery $stockDelivery, int $currencyId, float $total): array
     {
         $deposits = $stockDelivery->purchaseOrders()
             ->where(fn ($query) => $query->whereHas('depositPayments')->orWhere(fn ($query) => $query->whereNotNull('deposit_paid_at')->where('deposit_amount', '>', 0)))
-            ->where('purchase_orders.currency_id', $invoice->currency_id)
+            ->where('purchase_orders.currency_id', $currencyId)
             ->with('depositPayments')
             ->get()
             ->filter(fn (PurchaseOrder $purchaseOrder) => $purchaseOrder->stockDeliveries()->min('stock_deliveries.id') === $stockDelivery->id)
@@ -1111,7 +1172,7 @@ class ShowStockDelivery extends OrgAction
                 'delete_route'   => ['name' => 'grp.models.supplier_payment.delete', 'parameters' => ['supplierPayment' => $payment->id]],
             ])->values()->all(),
             'paid'                => $paid,
-            'balance_due'         => round((float) $invoice->total_amount - $paid, 2),
+            'balance_due'         => round($total - $paid, 2),
             'payment_store_route' => ['name' => 'grp.models.stock-delivery.supplier_payment.store', 'parameters' => ['stockDelivery' => $stockDelivery->id]],
         ];
     }
@@ -1165,7 +1226,7 @@ class ShowStockDelivery extends OrgAction
                 'label'             => $label,
                 'tooltip'           => $labels[$case->value],
                 'key'               => $case->value,
-                'format_time'       => $estimatedTimestamp ? 'MMMM d yyyy' : 'MMMM d yyyy, HH:mm',
+                'format_time'       => $estimatedTimestamp ? 'd MMM yy' : 'd MMM yy, HH:mm',
                 'timestamp'         => $timestamp ?: $estimatedTimestamp,
                 'timestamp_icon'    => $estimatedTimestamp ? 'fas fa-thumbtack' : null,
                 'timestamp_tooltip' => $estimatedTimestamp ? __('Estimated') : null,
@@ -1300,7 +1361,9 @@ class ShowStockDelivery extends OrgAction
         return StockDeliveryItemResource::collection(IndexStockDeliveryItems::run($stockDelivery, StockDeliveryTabsEnum::ITEMS->value, groupByProduct: true))
             ->additional([
                 'container_lines'         => SetStockDeliveryItemPackedInside::containerLines($stockDelivery),
-                'addable_unit_quantities' => ChangeStockDeliveryItemQuantity::addableUnitQuantities($stockDelivery),
+                'addable_unit_quantities'         => ChangeStockDeliveryItemQuantity::addableUnitQuantities($stockDelivery),
+                'over_purchase_order_confirmed'   => ChangeStockDeliveryItemQuantity::overPurchaseOrderConfirmed($stockDelivery),
+                'can_confirm_over_purchase_order' => ChangeStockDeliveryItemQuantity::canConfirmOverPurchaseOrder($stockDelivery, request()->user()),
             ]);
     }
 
@@ -1744,8 +1807,12 @@ class ShowStockDelivery extends OrgAction
             }
         }
 
-        if (!$this->canAddPurchaseOrders && !$stockDelivery->purchaseOrders()->exists()) {
+        $purchaseOrdersCount = $stockDelivery->purchaseOrders()->count();
+
+        if (!$this->canAddPurchaseOrders && !$purchaseOrdersCount) {
             unset($navigation[StockDeliveryTabsEnum::PURCHASE_ORDERS->value]);
+        } elseif (isset($navigation[StockDeliveryTabsEnum::PURCHASE_ORDERS->value])) {
+            $navigation[StockDeliveryTabsEnum::PURCHASE_ORDERS->value]['number'] = $purchaseOrdersCount;
         }
 
         if (isset($navigation[StockDeliveryTabsEnum::CHECKLIST->value])) {

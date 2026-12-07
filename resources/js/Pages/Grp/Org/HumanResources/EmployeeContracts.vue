@@ -22,6 +22,7 @@ const props = defineProps<{
     can_edit?: boolean
     employee_id: number
     default_annual_leave_days?: number
+    annual_leave_rule?: string | null
 }>()
 
 const isContractDialogVisible = ref(false)
@@ -50,6 +51,7 @@ const openContractDialog = (contract: any = null) => {
         :employeeId="employee_id"
         :contract="editedContract"
         :defaultAnnualLeaveDays="default_annual_leave_days"
+        :annualLeaveRule="annual_leave_rule"
         :unlinkedBalances="unlinkedBalances"
     />
 </template>

@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class StaffMessageResource extends JsonResource
 {
-    public const array RELATIONS = ['user', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'verbaQuestion.user', 'approval'];
+    public const array RELATIONS = ['user', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'verbaQuestion.user', 'approval', 'parent.user', 'alert.acknowledgedBy', 'alert.resolvedBy'];
 
     public function toArray($request): array
     {
@@ -44,7 +44,19 @@ class StaffMessageResource extends JsonResource
             'user_id'           => $this->user_id,
             'user_name'         => $this->user->chatName(),
             'parent_id'         => $this->parent_id,
+            'reply_to'          => $this->parent_id && $this->relationLoaded('parent') && $this->parent && $this->parent->staff_conversation_id === $this->staff_conversation_id ? [
+                'id'        => $this->parent->id,
+                'user_id'   => $this->parent->user_id,
+                'user_name' => $this->parent->user?->chatName(),
+                'text'      => \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish((string) $this->parent->body), 140) ?: match (true) {
+                    $this->parent->isVoice()             => __('Voice message'),
+                    $this->parent->isFile() || !empty($this->parent->attachments) => __('Attachment'),
+                    $this->parent->hasImage()            => __('Image'),
+                    default                              => '',
+                },
+            ] : null,
             'is_important'      => (bool) $this->is_important,
+            'is_forwarded'      => (bool) $this->is_forwarded,
             'body'              => $this->staff_call_id ? \App\Models\Chat\StaffCall::entryText($this->body) : $this->body,
             'mentions'          => $this->mentions ?? [],
             'mentioned_me'      => in_array($request?->user()?->id ?? auth()->id(), $this->mentions ?? []),
@@ -53,6 +65,7 @@ class StaffMessageResource extends JsonResource
             'reactions'         => $reactions,
             'image'             => $this->hasImage() ? $this->imageSources(0, 0, 'attachment') : null,
             'file'              => self::fileOf($this->resource),
+            'attachments'       => self::attachmentsOf($this->resource),
             'voice'             => $this->isVoice() ? [
                 'url'         => route('grp.chat.staff.messages.voice.show', $this->id),
                 'duration'    => $this->voice['duration'] ?? null,
@@ -70,6 +83,7 @@ class StaffMessageResource extends JsonResource
             ] : null,
             'assistant'         => $this->assistant(),
             'approval'          => $this->approval($request?->user()?->id ?? auth()->id()),
+            'alert'             => $this->resource->alert?->summary(),
             'created_at'        => $this->created_at,
         ];
     }
@@ -120,6 +134,32 @@ class StaffMessageResource extends JsonResource
     /**
      * @return array<string, mixed>|null
      */
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function attachmentsOf(StaffMessage $message): array
+    {
+        return collect($message->attachments ?? [])->values()->map(function (array $attachment, int $index) use ($message) {
+            $url = route('grp.chat.staff.messages.attachments.show', ['staffMessage' => $message->id, 'index' => $index]);
+
+            return [
+                'id'            => $message->id.'-'.$index,
+                'name'          => $attachment['name'] ?? __('File'),
+                'type'          => strtoupper(pathinfo($attachment['name'] ?? '', PATHINFO_EXTENSION)) ?: null,
+                'size'          => $attachment['size'] ?? null,
+                'state'         => 'ready',
+                'note'          => null,
+                'is_image'      => (bool) ($attachment['is_image'] ?? false),
+                'is_video'      => StaffMessage::isVideo(pathinfo($attachment['name'] ?? '', PATHINFO_EXTENSION), $attachment['mime'] ?? null),
+                'mime'          => $attachment['mime'] ?? null,
+                'opens_in_tab'  => ($attachment['mime'] ?? null) === 'application/pdf',
+                'url'           => $url,
+                'thumbnail_url' => ($attachment['is_image'] ?? false) ? $url : null,
+                'external_url'  => null,
+            ];
+        })->all();
+    }
+
     public static function fileOf(StaffMessage $message): ?array
     {
         if (!$message->isFile()) {
@@ -134,6 +174,8 @@ class StaffMessageResource extends JsonResource
             'state'         => 'ready',
             'note'          => null,
             'is_image'      => false,
+            'is_video'      => StaffMessage::isVideo(pathinfo($message->file['name'] ?? '', PATHINFO_EXTENSION), $message->file['mime'] ?? null),
+            'mime'          => $message->file['mime'] ?? null,
             'opens_in_tab'  => ($message->file['mime'] ?? null) === 'application/pdf',
             'url'           => route('grp.chat.staff.messages.file.show', $message->id),
             'thumbnail_url' => null,

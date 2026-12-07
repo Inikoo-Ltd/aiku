@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Przypomnij mi</string>
+    <string name="verba_remind_in_hour">Za 1 godzinę</string>
+    <string name="verba_remind_tomorrow">Jutro o 9:00</string>
+    <string name="verba_remind_pick">Wybierz datę i godzinę</string>
+    <string name="verba_remind_set">Przypomnienie ustawione na %1$s</string>
+    <string name="verba_remind_failed">Przypomnienie nie zostało ustawione</string>
+    <string name="verba_ticket_action">Zamień na zgłoszenie</string>
+    <string name="verba_ticket_title">Nowe zgłoszenie z tej wiadomości</string>
+    <string name="verba_ticket_subject">Temat</string>
+    <string name="verba_ticket_description">Opis</string>
+    <string name="verba_ticket_private_note">Ta wiadomość jest prywatna. Jej tekst zostanie skopiowany do zgłoszenia.</string>
+    <string name="verba_ticket_create">Utwórz zgłoszenie</string>
+    <string name="verba_ticket_created">Zgłoszenie utworzone</string>
+    <string name="verba_ticket_failed">Zgłoszenie nie zostało utworzone</string>
+    <string name="verba_ticket_loading">Przygotowywanie zgłoszenia…</string>
+    <string name="verba_voice_play">Odtwórz wiadomość głosową</string>
+    <string name="verba_voice_pause">Wstrzymaj wiadomość głosową</string>
+    <string name="verba_voice_failed">Nie udało się odtworzyć wiadomości głosowej</string>
+    <string name="verba_voice_record">Nagraj notatkę głosową</string>
+    <string name="verba_voice_send">Wyślij notatkę głosową</string>
+    <string name="verba_voice_cancel">Anuluj nagrywanie</string>
+    <string name="verba_voice_recording">Nagrywanie %1$s</string>
+    <string name="verba_voice_no_permission">Zezwól na mikrofon, aby nagrywać notatki głosowe</string>
+    <string name="verba_voice_record_failed">Nie udało się nagrać notatki głosowej</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Wyślij GIF</string>
+    <string name="verba_gif_search">Szukaj GIF-ów</string>
+    <string name="verba_gif_empty">Nie znaleziono GIF-ów</string>
+    <string name="verba_gif_failed">Nie udało się wczytać GIF-ów</string>
+    <string name="verba_reaction_more">Więcej reakcji</string>
+    <string name="verba_reactions_smileys">Buźki</string>
+    <string name="verba_reactions_gestures">Gesty</string>
+    <string name="verba_reactions_work">Praca</string>
+    <string name="verba_reactions_hearts">Serca</string>
+    <string name="verba_video">Wideo</string>
+    <string name="verba_play_video">Odtwórz wideo</string>
+    <string name="verba_attachment_too_big">%1$s jest za duży, aby go wysłać. Limit to %2$d MB.</string>
+    <string name="verba_attachment_sending">Wysyłanie… duże pliki mogą potrwać minutę</string>
+    <string name="verba_video_failed">Nie udało się odtworzyć tego filmu</string>
+    <string name="verba_video_open_elsewhere">Otwórz w innej aplikacji</string>
+    <string name="verba_video_close">Zamknij film</string>
+    <string name="verba_video_pause">Wstrzymaj film</string>
+</resources>

@@ -29,7 +29,9 @@ use App\Actions\Dropshipping\Tiktok\Product\MatchPortfolioToCurrentTiktokProduct
 use App\Actions\Dropshipping\Tiktok\Product\StoreProductToTiktok;
 use App\Actions\Dropshipping\Tiktok\Product\UpdateInventoryTiktokProducts;
 use App\Actions\Dropshipping\Tiktok\Product\UpdateTiktokInventory;
+use App\Actions\Dropshipping\Allegro\User\AuthenticateAllegroAccount;
 use App\Actions\Dropshipping\Tiktok\User\AuthenticateTiktokAccount;
+use App\Actions\Dropshipping\Tiktok\User\ProcessUnregisterCustomerTiktokUser;
 use App\Actions\Dropshipping\Tiktok\User\CheckTiktokChannel;
 use App\Actions\Dropshipping\Tiktok\User\StoreTiktokUser;
 use App\Actions\Dropshipping\Tiktok\User\UpdateTiktokUser;
@@ -67,6 +69,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use App\Actions\Web\Website\LaunchWebsite;
 use App\Actions\Web\Website\UI\DetectWebsiteFromDomain;
 
@@ -177,6 +180,20 @@ function tiktokShopFixtures(TiktokUser $tiktokUser): array
         ]]),
         '/event/' => tiktokOk([]),
     ];
+}
+
+function tiktokSignedState(Customer $customer): string
+{
+    parse_str((string) parse_url(AuthenticateTiktokAccount::make()->redirectToTikTok($customer), PHP_URL_QUERY), $query);
+
+    return $query['state'];
+}
+
+function tiktokOnboardingCode(RedirectResponse $response): string
+{
+    parse_str((string) parse_url($response->getTargetUrl(), PHP_URL_QUERY), $query);
+
+    return $query['tiktok_code'];
 }
 
 function tiktokChannel(Customer $customer, array $overrides = []): TiktokUser
@@ -1022,7 +1039,7 @@ test('the oauth callback stores the seller with its shop and default warehouse a
 
     fakeTiktok(array_merge(['/api/v2/token/get' => $tokenResponse()], tiktokShopFixtures(new TiktokUser())));
 
-    $response = AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code', 'state' => base64_encode($this->customer->id)]);
+    $response = AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code', 'state' => tiktokSignedState($this->customer)]);
 
     $tiktokUser = TiktokUser::where('customer_id', $this->customer->id)->firstOrFail();
     $channel    = $tiktokUser->customerSalesChannel;
@@ -1038,6 +1055,13 @@ test('the oauth callback stores the seller with its shop and default warehouse a
         ->and($channel->can_connect_to_platform)->toBeTrue()
         ->and($channel->platform_status)->toBeFalse()
         ->and($channel->name)->toBe('Maomao beauty shop');
+
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/AikuPublic')]);
+    $this->withoutVite();
+    $this->get($response->getTargetUrl())->assertInertia(fn (AssertableInertia $page) => $page->component('Tiktok/TiktokOnboarding')->where('success', true)->where('name', 'Maomao beauty shop')->etc());
+    $this->get(route('aiku-public.tiktok.onboarding', ['tiktok_code' => base64_encode(json_encode(['tiktok_user_id' => $tiktokUser->id]))]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('success', false)->where('name', null)->etc());
+
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/event/202309/webhooks')
         && $request->method() === 'PUT'
         && Arr::get($request->data(), 'event_type') === 'ORDER_STATUS_CHANGE');
@@ -1046,7 +1070,7 @@ test('the oauth callback stores the seller with its shop and default warehouse a
     $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
 
     fakeTiktok(array_merge(['/api/v2/token/get' => $tokenResponse()], tiktokShopFixtures($tiktokUser)));
-    AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code-2', 'state' => base64_encode($this->customer->id)]);
+    AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code-2', 'state' => tiktokSignedState($this->customer)]);
 
     expect(TiktokUser::withTrashed()->where('customer_id', $this->customer->id)->count())->toBe(1)
         ->and($this->customer->customerSalesChannels()->count())->toBe(1);
@@ -1057,7 +1081,7 @@ test('the oauth callback stores the seller with its shop and default warehouse a
         ->and($portfolio->refresh()->status)->toBeFalse();
 
     fakeTiktok(array_merge(['/api/v2/token/get' => $tokenResponse()], tiktokShopFixtures($tiktokUser)));
-    AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code-3', 'state' => base64_encode($this->customer->id)]);
+    AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code-3', 'state' => tiktokSignedState($this->customer)]);
     $channel->refresh();
 
     expect(TiktokUser::withTrashed()->where('customer_id', $this->customer->id)->count())->toBe(1)
@@ -1381,38 +1405,115 @@ function tiktokFulfilmentOrder(object $ctx, int $ordered, int $onPallet, bool $s
     return [$tiktokUser->refresh(), $palletReturn->refresh(), $stock->refresh()];
 }
 
-test('a fulfilment order tiktok shows as sent is picked from its pallet and dispatched once, HELP-4974', function () {
+test('a fulfilment order tiktok shows as sent is dispatched once without moving stock and frees what it held, HELP-4974', function () {
     [$tiktokUser, $palletReturn, $stock] = tiktokFulfilmentOrder($this, ordered: 2, onPallet: 10);
+
+    expect($stock->getQuantityReservedInOtherReturns(null))->toEqual(2.0);
 
     fakeTiktokOrderIntake([tiktokOrder($palletReturn->platform_order_id, [['product_id' => 'TT-FUL']], ['status' => 'IN_TRANSIT', 'shipping_type' => 'TIKTOK'])]);
     HandleOrderIncomingTiktok::run(tiktokWebhookPayload($tiktokUser, $palletReturn->platform_order_id, 'IN_TRANSIT'));
 
     $palletReturn->refresh();
     expect($palletReturn->state)->toBe(PalletReturnStateEnum::DISPATCHED)
-        ->and((float) $palletReturn->items()->first()->quantity_dispatched)->toBe(2.0)
-        ->and((float) $stock->refresh()->quantity)->toBe(8.0)
-        ->and(StoredItemMovement::where('pallet_return_id', $palletReturn->id)->sum('quantity'))->toEqual(-2)
-        ->and($palletReturn->internal_notes)->toContain('Sent on TikTok, dispatched by itself')
+        ->and((float) $stock->refresh()->quantity)->toBe(10.0)
+        ->and($stock->getQuantityReservedInOtherReturns(null))->toEqual(0.0)
+        ->and(StoredItemMovement::where('pallet_return_id', $palletReturn->id)->count())->toBe(0)
+        ->and($palletReturn->internal_notes)->toContain('aiku stock is left as it is')
+        ->and($palletReturn->transactions()->where('is_auto_assign', false)->count())->toBe(0)
         ->and(Http::recorded()->filter(fn ($pair) => str_contains($pair[0]->url(), '/shipping_info/'))->count())->toBe(0);
 
     HandleOrderIncomingTiktok::run(tiktokWebhookPayload($tiktokUser, $palletReturn->platform_order_id, 'DELIVERED'));
 
-    expect((float) $stock->refresh()->quantity)->toBe(8.0)
-        ->and(StoredItemMovement::where('pallet_return_id', $palletReturn->id)->count())->toBe(1);
+    expect($palletReturn->refresh()->state)->toBe(PalletReturnStateEnum::DISPATCHED)
+        ->and(StoredItemMovement::where('pallet_return_id', $palletReturn->id)->count())->toBe(0);
 });
 
-test('a sent order with less stock in aiku than sent takes what is there and says so, HELP-4974', function () {
-    [$tiktokUser, $palletReturn, $stock] = tiktokFulfilmentOrder($this, ordered: 3, onPallet: 3);
-    $stock->update(['quantity' => 1]);
+test('a sent order is charged per parcel, item and free gift at the customer agreed prices, only when it arrived from the charge date, and one cancelled after its label pays the pick fee, HELP-4974', function () {
+    [$tiktokUser, $palletReturn] = tiktokFulfilmentOrder($this, ordered: 2, onPallet: 10);
+    $fulfilmentCustomer          = $palletReturn->fulfilmentCustomer;
+    $shop                        = $fulfilmentCustomer->fulfilment->shop;
 
-    fakeTiktokOrderIntake([tiktokOrder($palletReturn->platform_order_id, [['product_id' => 'TT-FUL']], ['status' => 'IN_TRANSIT'])]);
-    SyncTiktokFulfilmentOrderStatus::run($tiktokUser, ['id' => $palletReturn->platform_order_id, 'status' => 'IN_TRANSIT']);
+    $services = collect(['consignment' => 1.00, 'pick' => 0.10, 'gift' => 0.05])->map(fn (float $price, string $charge) => \App\Actions\Billables\Service\StoreService::make()->action($shop, [
+        'price' => $price,
+        'unit'  => 'service',
+        'code'  => 'TT-'.strtoupper($charge).'-'.$palletReturn->id,
+        'name'  => 'TikTok '.$charge,
+        'state' => \App\Enums\Billables\Service\ServiceStateEnum::ACTIVE,
+    ]));
+
+    $rentalAgreement = \App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement::make()->action($fulfilmentCustomer, [
+        'state'         => \App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum::ACTIVE,
+        'billing_cycle' => \App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum::MONTHLY,
+        'username'      => 'tt'.$palletReturn->id,
+        'email'         => 'tt'.$palletReturn->id.'@testmail.com',
+        'clauses'       => ['services' => [['asset_id' => $services['consignment']->asset_id, 'percentage_off' => 40]]],
+    ]);
+    $formerBill = \App\Actions\Fulfilment\RecurringBill\StoreRecurringBill::make()->action($rentalAgreement, ['start_date' => now()->subMonth()->startOfMonth()]);
+    $formerBill->update(['status' => \App\Enums\Fulfilment\RecurringBill\RecurringBillStatusEnum::FORMER]);
+    $palletReturn->update(['recurring_bill_id' => $formerBill->id]);
+    $currentBill = \App\Actions\Fulfilment\RecurringBill\StoreRecurringBill::make()->action($rentalAgreement->refresh(), ['start_date' => now()->startOfMonth()]);
+
+    $settings = [
+        SyncTiktokFulfilmentOrderStatus::SETTING => true,
+        SyncTiktokFulfilmentOrderStatus::CHARGES => ['from' => now()->subDay()->toDateString()] + $services->map->code->all(),
+    ];
+    $tiktokUser->customerSalesChannel->update(['settings' => $settings]);
+
+    $order                 = tiktokOrder($palletReturn->platform_order_id, [['product_id' => 'TT-FUL', 'units' => 3], ['product_id' => 'TT-GIFT']], ['status' => 'DELIVERED']);
+    $order['line_items'][2]['display_status'] = 'CANCELLED';
+    $order['line_items'][3]['is_gift']        = true;
+    SyncTiktokFulfilmentOrderStatus::run($tiktokUser->refresh(), $order);
 
     $palletReturn->refresh();
+    $charged = fn (string $charge) => $palletReturn->transactions()->where('asset_id', $services[$charge]->asset_id)->first();
     expect($palletReturn->state)->toBe(PalletReturnStateEnum::DISPATCHED)
-        ->and((float) $palletReturn->items()->first()->quantity_picked)->toBe(1.0)
-        ->and($palletReturn->internal_notes)->toContain('aiku had less stock than sent')
-        ->and($palletReturn->internal_notes)->toContain('1 of 3');
+        ->and((float) $charged('consignment')->quantity)->toBe(1.0)
+        ->and((float) $charged('consignment')->net_amount)->toBe(0.6)
+        ->and((float) $charged('pick')->quantity)->toBe(2.0)
+        ->and((float) $charged('pick')->net_amount)->toBe(0.2)
+        ->and((float) $charged('gift')->quantity)->toBe(1.0)
+        ->and($palletReturn->recurring_bill_id)->toBe($currentBill->id)
+        ->and($formerBill->transactions()->where('pallet_return_id', $palletReturn->id)->count())->toBe(0)
+        ->and($currentBill->transactions()->where('pallet_return_id', $palletReturn->id)->where('asset_id', $services['consignment']->asset_id)->value('net_amount'))->toEqual(0.6);
+
+    [$earlierUser, $earlierReturn] = tiktokFulfilmentOrder($this, ordered: 1, onPallet: 5);
+    $earlierReturn->update(['created_at' => now()->subDays(2)]);
+    $earlierUser->customerSalesChannel->update(['settings' => $settings]);
+    SyncTiktokFulfilmentOrderStatus::run($earlierUser->refresh(), tiktokOrder($earlierReturn->platform_order_id, [['product_id' => 'TT-FUL']], ['status' => 'DELIVERED']));
+
+    expect($earlierReturn->refresh()->state)->toBe(PalletReturnStateEnum::DISPATCHED)
+        ->and($earlierReturn->transactions()->where('is_auto_assign', false)->count())->toBe(0);
+
+    [$misconfiguredUser, $misconfiguredReturn] = tiktokFulfilmentOrder($this, ordered: 1, onPallet: 5);
+    $settings[SyncTiktokFulfilmentOrderStatus::CHARGES]['gift'] = 'NO-SUCH-SERVICE';
+    $misconfiguredUser->customerSalesChannel->update(['settings' => $settings]);
+    $giftOrder                            = tiktokOrder($misconfiguredReturn->platform_order_id, [['product_id' => 'TT-FUL'], ['product_id' => 'TT-GIFT']], ['status' => 'DELIVERED']);
+    $giftOrder['line_items'][1]['is_gift'] = true;
+    SyncTiktokFulfilmentOrderStatus::run($misconfiguredUser->refresh(), $giftOrder);
+
+    expect($misconfiguredReturn->refresh()->state)->toBe(PalletReturnStateEnum::CONFIRMED)
+        ->and($misconfiguredReturn->transactions()->where('is_auto_assign', false)->count())->toBe(0);
+
+    $settings[SyncTiktokFulfilmentOrderStatus::CHARGES]['gift'] = $services['gift']->code;
+    foreach (['packed' => ['rts_time' => now()->timestamp], 'not packed' => []] as $case => $labelArranged) {
+        [$cancelledUser, $cancelledReturn] = tiktokFulfilmentOrder($this, ordered: 2, onPallet: 5);
+        $cancelledUser->customerSalesChannel->update(['settings' => $settings]);
+        \App\Actions\Fulfilment\RecurringBill\StoreRecurringBill::make()->action(\App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement::make()->action($cancelledReturn->fulfilmentCustomer, [
+            'state'         => \App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum::ACTIVE,
+            'billing_cycle' => \App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum::MONTHLY,
+            'username'      => 'tt'.$cancelledReturn->id,
+            'email'         => 'tt'.$cancelledReturn->id.'@testmail.com',
+        ]), ['start_date' => now()->startOfMonth()]);
+        $cancelledOrder = tiktokOrder($cancelledReturn->platform_order_id, [['product_id' => 'TT-FUL', 'units' => 2], ['product_id' => 'TT-GIFT']], ['status' => 'CANCELLED'] + $labelArranged);
+        $cancelledOrder['line_items'] = array_map(fn (array $line) => ['display_status' => 'CANCELLED'] + $line, $cancelledOrder['line_items']);
+        $cancelledOrder['line_items'][2]['is_gift'] = true;
+        SyncTiktokFulfilmentOrderStatus::run($cancelledUser->refresh(), $cancelledOrder);
+
+        $charges = $cancelledReturn->refresh()->transactions()->where('is_auto_assign', false)->get();
+        expect($cancelledReturn->state)->toBe(PalletReturnStateEnum::CANCEL)
+            ->and($charges->pluck('quantity', 'asset_id')->map(fn ($quantity) => (float) $quantity)->all())
+            ->toBe($case === 'packed' ? [$services['pick']->asset_id => 2.0] : []);
+    }
 });
 
 test('tiktok cancelling a fulfilment order cancels it, and with the channel switch off nothing moves, HELP-4974', function () {
@@ -1440,7 +1541,7 @@ test('the daily sweep asks tiktok for the open orders of switched on channels an
     $this->artisan('tiktok:sync-fulfilment-orders')->assertExitCode(0);
 
     expect($palletReturn->refresh()->state)->toBe(PalletReturnStateEnum::DISPATCHED)
-        ->and((float) $stock->refresh()->quantity)->toBe(8.0);
+        ->and((float) $stock->refresh()->quantity)->toBe(10.0);
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/order/202309/orders')
         && str_contains(urldecode($request->url()), $palletReturn->platform_order_id));
 });
@@ -1464,4 +1565,163 @@ test('a sent order already picked in aiku is dispatched without taking stock aga
     SyncTiktokFulfilmentOrderStatus::run($ownUser, ['id' => $ownShipping->platform_order_id, 'status' => 'IN_TRANSIT']);
 
     expect($ownShipping->refresh()->state)->toBe(PalletReturnStateEnum::CONFIRMED);
+});
+
+test('a fulfilment shopify order fulfilled outside aiku is brought in, charged and dispatched once without moving stock, and one already in aiku is closed too, HELP-5057', function () {
+    require_once __DIR__.'/../../Support/MobileFulfilmentOutboundHelpers.php';
+
+    $warehouse          = createWarehouse();
+    $fulfilmentCustomer = \Tests\Feature\mfoCustomer(\Tests\Feature\mfoFulfilment($this->organisation, $warehouse));
+    $storedItem         = \Tests\Feature\mfoStoredItem($fulfilmentCustomer);
+    $stock              = \Tests\Feature\mfoStock(\Tests\Feature\mfoPallet($fulfilmentCustomer, $warehouse, \Tests\Feature\mfoLocation($warehouse)), $storedItem, 10);
+    $shopifyUser        = \App\Actions\Dropshipping\ShopifyUser\StoreShopifyUser::make()->handle($fulfilmentCustomer->customer, ['name' => 'help-5057-'.Str::lower(Str::random(6))])->refresh();
+    StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $storedItem, [])->update([
+        'platform_product_id'         => 'gid://shopify/Product/5057',
+        'platform_product_variant_id' => 'gid://shopify/ProductVariant/5057',
+    ]);
+
+    $alreadyInAiku = \Tests\Feature\mfoItemsReturn($fulfilmentCustomer, $warehouse, [[$stock, 1]]);
+    $alreadyInAiku->update([
+        'customer_sales_channel_id' => $shopifyUser->customer_sales_channel_id,
+        'platform_id'               => $shopifyUser->platform_id,
+        'platform_order_id'         => 'gid://shopify/FulfillmentOrder/9002',
+        'data'                      => ['shopify_data' => ['order' => ['id' => 'gid://shopify/Order/8002']]],
+    ]);
+
+    $shop     = $fulfilmentCustomer->fulfilment->shop;
+    $services = collect(['consignment' => 0.60, 'pick' => 0.10, 'gift' => 0.05])->map(fn (float $price, string $charge) => \App\Actions\Billables\Service\StoreService::make()->action($shop, [
+        'price' => $price,
+        'unit'  => 'service',
+        'code'  => 'SH-'.strtoupper($charge).'-'.$fulfilmentCustomer->id,
+        'name'  => 'Shopify '.$charge,
+        'state' => \App\Enums\Billables\Service\ServiceStateEnum::ACTIVE,
+    ]));
+    \App\Actions\Fulfilment\RecurringBill\StoreRecurringBill::make()->action(\App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement::make()->action($fulfilmentCustomer, [
+        'state'         => \App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum::ACTIVE,
+        'billing_cycle' => \App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum::MONTHLY,
+        'username'      => 'sh'.$fulfilmentCustomer->id,
+        'email'         => 'sh'.$fulfilmentCustomer->id.'@testmail.com',
+    ]), ['start_date' => now()->startOfMonth()]);
+
+    $shopifyUser->customerSalesChannel->update(['settings' => [
+        SyncTiktokFulfilmentOrderStatus::SETTING => true,
+        SyncTiktokFulfilmentOrderStatus::CHARGES => ['from' => now()->subDay()->toDateString()] + $services->map->code->all(),
+    ]]);
+
+    $order = fn (string $id, int $quantity, string $status = 'FULFILLED', ?string $cancelledAt = null, string $variant = '5057') => ['node' => [
+        'id'                       => "gid://shopify/Order/$id",
+        'name'                     => "#$id",
+        'createdAt'                => now()->toIso8601String(),
+        'processedAt'              => now()->toIso8601String(),
+        'cancelledAt'              => $cancelledAt,
+        'displayFulfillmentStatus' => $status,
+        'customer'                 => ['id' => 'gid://shopify/Customer/5057', 'email' => 'ada@example.test', 'firstName' => 'Ada', 'lastName' => 'Glove', 'phone' => null],
+        'shippingAddress'          => ['firstName' => 'Ada', 'lastName' => 'Glove', 'address1' => '1 Road', 'city' => 'London', 'zip' => 'N1 1AA', 'countryCodeV2' => 'GB'],
+        'lineItems'                => ['edges' => [
+            ['node' => ['sku' => 'GLOVE', 'currentQuantity' => $quantity, 'requiresShipping' => true, 'discountedTotalSet' => ['shopMoney' => ['amount' => '30.0']], 'product' => ['id' => 'gid://shopify/Product/5057'], 'variant' => ['id' => "gid://shopify/ProductVariant/$variant"]]],
+            ['node' => ['sku' => null, 'name' => 'Air freshener (FREE GIFT)', 'currentQuantity' => 1, 'requiresShipping' => true, 'discountedTotalSet' => ['shopMoney' => ['amount' => '0.0']], 'product' => ['id' => 'gid://shopify/Product/1'], 'variant' => ['id' => 'gid://shopify/ProductVariant/1']]],
+            ['node' => ['sku' => 'PROTECT', 'name' => 'Shipping protection', 'currentQuantity' => 1, 'requiresShipping' => false, 'discountedTotalSet' => ['shopMoney' => ['amount' => '1.5']], 'product' => ['id' => 'gid://shopify/Product/2'], 'variant' => ['id' => 'gid://shopify/ProductVariant/2']]],
+        ]],
+    ]];
+
+    \Tests\Support\ShopifyFake::fake([
+        'getFulfilledFulfilmentOrders' => \Tests\Support\ShopifyFake::graphql(['orders' => [
+            'edges'    => [$order('8001', 3), $order('8002', 1), $order('8003', 2, 'UNFULFILLED'), $order('8004', 2, 'FULFILLED', now()->toIso8601String()), $order('8005', 2, variant: '9999')],
+            'pageInfo' => ['hasNextPage' => false, 'endCursor' => null],
+        ]]),
+    ]);
+
+    $this->artisan('shopify:sync-fulfilment-orders')->assertExitCode(0);
+    $this->artisan('shopify:sync-fulfilment-orders')->assertExitCode(0);
+
+    $brought = PalletReturn::where('platform_order_id', 'gid://shopify/Order/8001')->get();
+    $charged = fn (PalletReturn $palletReturn, string $charge) => (float) $palletReturn->transactions()->where('asset_id', $services[$charge]->asset_id)->sum('quantity');
+
+    expect($brought)->toHaveCount(1)
+        ->and($brought->first()->state)->toBe(PalletReturnStateEnum::DISPATCHED)
+        ->and($charged($brought->first(), 'consignment'))->toBe(1.0)
+        ->and($charged($brought->first(), 'pick'))->toBe(3.0)
+        ->and($charged($brought->first(), 'gift'))->toBe(1.0)
+        ->and($brought->first()->internal_notes)->not->toContain('not submitted')
+        ->and($alreadyInAiku->refresh()->state)->toBe(PalletReturnStateEnum::DISPATCHED)
+        ->and($charged($alreadyInAiku, 'pick'))->toBe(1.0)
+        ->and(PalletReturn::whereIn('platform_order_id', ['gid://shopify/Order/8003', 'gid://shopify/Order/8004'])->exists())->toBeFalse()
+        ->and($unlinked = PalletReturn::where('platform_order_id', 'gid://shopify/Order/8005')->first())->not->toBeNull()
+        ->and($unlinked->state)->toBe(PalletReturnStateEnum::DISPATCHED)
+        ->and($charged($unlinked, 'pick'))->toBe(2.0)
+        ->and($charged($unlinked, 'gift'))->toBe(1.0)
+        ->and($unlinked->internal_notes)->not->toContain('not submitted')
+        ->and((float) $stock->refresh()->quantity)->toBe(10.0)
+        ->and($stock->getQuantityReservedInOtherReturns(null))->toEqual(0.0)
+        ->and(StoredItemMovement::whereIn('pallet_return_id', [$brought->first()->id, $alreadyInAiku->id])->count())->toBe(0)
+        ->and(\Tests\Support\ShopifyFake::calls('fulfillmentCreate'))->toBe([])
+        ->and(\Tests\Support\ShopifyFake::$stray)->toBe([]);
+});
+
+test('the tiktok and allegro oauth callbacks refuse a state we did not sign, an altered one and an expired one before asking the platform for anything, INI-657', function () {
+    fakeTiktok([]);
+    $otherCustomer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $ownState      = tiktokSignedState($this->customer);
+    $alteredBody   = rtrim(strtr(base64_encode(json_encode(['customer_id' => $otherCustomer->id, 'expires_at' => now()->addDay()->timestamp])), '+/', '-_'), '=');
+    $alteredState  = $alteredBody.'.'.Str::after($ownState, '.');
+
+    foreach ([base64_encode($otherCustomer->id), $alteredState] as $state) {
+        $response = AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code', 'state' => $state]);
+
+        expect($response)->toBeInstanceOf(RedirectResponse::class)
+            ->and($response->getTargetUrl())->toContain('tiktok/onboarding?tiktok_code=');
+    }
+
+    $this->travel(25)->hours();
+    $expired = AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code', 'state' => $ownState]);
+    $this->travelBack();
+
+    expect($expired)->toBeInstanceOf(RedirectResponse::class);
+
+    expect(TiktokUser::withTrashed()->whereIn('customer_id', [$otherCustomer->id, $this->customer->id])->count())->toBe(0);
+
+    $refused = 'This connection link is no longer valid. Go back to your account, reload the page and connect again.';
+    parse_str((string) parse_url(AuthenticateAllegroAccount::make()->redirectToAllegro($this->customer), PHP_URL_QUERY), $allegroQuery);
+
+    expect(AuthenticateAllegroAccount::make()->handle(['code' => 'auth-code', 'state' => base64_encode(json_encode(['customer_id' => $otherCustomer->id, 'code_verifier' => 'verifier']))]))->toBe($refused)
+        ->and(AuthenticateAllegroAccount::make()->handle(['code' => 'auth-code']))->toBe($refused);
+    Http::assertNothingSent();
+
+    expect(AuthenticateAllegroAccount::make()->handle(['code' => 'auth-code', 'state' => $allegroQuery['state']]))->not->toBe($refused);
+});
+
+test('a seller who authorised before having an account is claimed only with the code we signed, and a seller that has a customer is never moved, INI-657', function () {
+    $openId = 'ORPHAN-'.Str::random(8);
+    fakeTiktok(array_merge(['/api/v2/token/get' => ['code' => 0, 'message' => 'success', 'request_id' => 'r', 'data' => [
+        'access_token' => 'orphan-access',
+        'access_token_expire_in' => now()->addDay()->timestamp,
+        'refresh_token' => 'orphan-refresh',
+        'refresh_token_expire_in' => now()->addMonth()->timestamp,
+        'open_id' => $openId,
+        'seller_name' => 'Maomao beauty shop',
+    ]]], tiktokShopFixtures(new TiktokUser())));
+
+    $response = AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code']);
+    $orphan   = TiktokUser::where('tiktok_id', $openId)->firstOrFail();
+
+    expect($orphan->customer_id)->toBeNull();
+
+    ProcessUnregisterCustomerTiktokUser::run($this->customer, ['tiktok_code' => base64_encode(json_encode(['tiktok_user_id' => $orphan->id]))]);
+
+    expect($orphan->fresh()->customer_id)->toBeNull();
+
+    $owner = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $owned = tiktokChannel($owner);
+    $this->artisan('tiktok:unregister_customer', ['customer' => $this->customer->slug, 'tiktokUser' => $owned->id]);
+
+    expect($owned->fresh()->customer_id)->toBe($owner->id)
+        ->and($owned->fresh()->customer_sales_channel_id)->toBe($owned->customer_sales_channel_id)
+        ->and($this->customer->customerSalesChannels()->count())->toBe(0);
+
+    ProcessUnregisterCustomerTiktokUser::run($this->customer, ['tiktok_code' => tiktokOnboardingCode($response)]);
+    $orphan->refresh();
+
+    expect($orphan->customer_id)->toBe($this->customer->id)
+        ->and($orphan->customerSalesChannel->customer_id)->toBe($this->customer->id)
+        ->and($this->customer->customerSalesChannels()->count())->toBe(1);
 });

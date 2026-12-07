@@ -10,15 +10,19 @@ namespace App\Actions\SupplyChain\Supplier;
 
 use App\Actions\Procurement\OrgAgent\Hydrators\OrgAgentHydrateOrgSupplierProducts;
 use App\Actions\Procurement\OrgAgent\Hydrators\OrgAgentHydrateOrgSuppliers;
+use App\Actions\Procurement\OrgAgent\Hydrators\OrgAgentHydratePurchaseOrders;
 use App\Actions\Procurement\OrgAgent\StoreOrgAgent;
 use App\Actions\Procurement\OrgSupplier\StoreOrgSupplier;
 use App\Actions\Procurement\OrgSupplier\StoreOrgSupplierFromFreeSupplier;
 use App\Actions\Procurement\OrgSupplierProducts\SyncOrgSupplierProducts;
+use App\Actions\SupplyChain\Agent\Hydrators\AgentHydratePurchaseOrders;
 use App\Actions\SupplyChain\Agent\Hydrators\AgentHydrateSupplierProducts;
 use App\Actions\SupplyChain\Agent\Hydrators\AgentHydrateSuppliers;
 use App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydrateOrgSuppliers;
+use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Models\Procurement\OrgAgent;
+use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\ShoppingListItem;
 use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\Supplier;
@@ -31,6 +35,7 @@ class SetSupplierAgent
 
     /**
      * Under an agent, every organisation buying from the supplier follows it: those not trading with the agent yet get the org agent created.
+     * Its unfinished orders placed without an agent follow it, so the agent sees them; orders placed through an agent stay with that agent.
      * Without an agent, the supplier goes back to the organisations that buy independent suppliers directly.
      *
      * @throws \Throwable
@@ -97,17 +102,28 @@ class SetSupplierAgent
                 ->where('supplier_id', $supplier->id)
                 ->update(['agent_id' => $agent?->id]);
 
+            if ($agent) {
+                $supplier->purchaseOrders()
+                    ->where('parent_type', 'OrgSupplier')
+                    ->whereNull('agent_id')
+                    ->whereIn('state', PurchaseOrderStateEnum::liveValues())
+                    ->get()
+                    ->each(fn (PurchaseOrder $purchaseOrder) => $purchaseOrder->update(['agent_id' => $agent->id]));
+            }
+
             return $touchedOrgAgents;
         });
 
         foreach (array_filter([$previousAgent, $agent]) as $affectedAgent) {
             AgentHydrateSuppliers::dispatch($affectedAgent);
             AgentHydrateSupplierProducts::dispatch($affectedAgent);
+            AgentHydratePurchaseOrders::dispatch($affectedAgent);
         }
 
         foreach ($touchedOrgAgents->unique('id') as $orgAgent) {
             OrgAgentHydrateOrgSuppliers::dispatch($orgAgent);
             OrgAgentHydrateOrgSupplierProducts::dispatch($orgAgent);
+            OrgAgentHydratePurchaseOrders::dispatch($orgAgent);
         }
 
         foreach ($supplier->orgSuppliers()->with('organisation')->get() as $orgSupplier) {

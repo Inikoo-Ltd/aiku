@@ -13,6 +13,7 @@ use App\Actions\SysAdmin\User\NotifyUserOnChosenChannels;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
+use App\Models\Inventory\OrgStock;
 use App\Models\Ordering\Order;
 use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\Production\Artefact;
@@ -32,8 +33,9 @@ class NotifyProductionShortfall
 
     /**
      * @param  array<int, int>  $lineIds  the To Produce lines the order raised when it was submitted
+     * @param  array<int, array{production_id: int, org_stock_id: int, quantity: float}>  $boughtBulkShortfalls  bought oil its decants need more of than was available (StoreToProduceItemsFromOrder::$boughtBulkShortfalls)
      */
-    public function handle(Order $order, array $lineIds): int
+    public function handle(Order $order, array $lineIds, array $boughtBulkShortfalls = []): int
     {
         $lines = PartnerShoppingListItem::whereIn('id', $lineIds)
             ->where('state', ShoppingListItemStateEnum::OPEN)
@@ -41,9 +43,6 @@ class NotifyProductionShortfall
             ->with(['orgStock', 'transaction.model'])
             ->get()
             ->reject(fn (PartnerShoppingListItem $line) => FillToOrder::make()->artefactFor($line->transaction?->model) !== null);
-        if ($lines->isEmpty()) {
-            return 0;
-        }
 
         $productions = Artefact::whereIn('org_stock_id', $lines->pluck('org_stock_id')->filter()->unique())
             ->where('organisation_id', $order->organisation_id)
@@ -51,14 +50,26 @@ class NotifyProductionShortfall
             ->get()
             ->pluck('production', 'org_stock_id');
 
-        $sent = 0;
-        foreach ($lines->groupBy(fn (PartnerShoppingListItem $line) => $productions->get($line->org_stock_id)?->id) as $productionId => $productionLines) {
-            $production = $productionLines->map(fn (PartnerShoppingListItem $line) => $productions->get($line->org_stock_id))->first();
-            if (!$productionId || !$production) {
+        $byProduction = [];
+        foreach ($lines as $line) {
+            if ($production = $productions->get($line->org_stock_id)) {
+                $byProduction[$production->id] ??= ['production' => $production, 'lines' => [], 'to_buy' => []];
+                $byProduction[$production->id]['lines'][] = $this->describe($line->orgStock, (float) $line->quantity);
+            }
+        }
+        $boughtProductions = Production::with('organisation')->findMany(array_column($boughtBulkShortfalls, 'production_id'))->keyBy('id');
+        $boughtOils        = OrgStock::findMany(array_column($boughtBulkShortfalls, 'org_stock_id'))->keyBy('id');
+        foreach ($boughtBulkShortfalls as $shortfall) {
+            if (!$production = $boughtProductions->get($shortfall['production_id'])) {
                 continue;
             }
+            $byProduction[$production->id] ??= ['production' => $production, 'lines' => [], 'to_buy' => []];
+            $byProduction[$production->id]['to_buy'][] = $this->describe($boughtOils->get($shortfall['org_stock_id']), (float) $shortfall['quantity']);
+        }
 
-            $notification = new ProductionShortfallNotification($production, $order, $this->describe($productionLines));
+        $sent = 0;
+        foreach ($byProduction as ['production' => $production, 'lines' => $productionLines, 'to_buy' => $toBuy]) {
+            $notification = new ProductionShortfallNotification($production, $order, $productionLines, $toBuy);
             foreach ($this->supervisors($production) as $supervisor) {
                 NotifyUserOnChosenChannels::run($supervisor, UserNotificationEnum::PRODUCTION_SHORTFALL, clone $notification, $notification->title(), $notification->body(), $notification->url());
                 $sent++;
@@ -68,15 +79,9 @@ class NotifyProductionShortfall
         return $sent;
     }
 
-    /**
-     * @param  Collection<int, PartnerShoppingListItem>  $lines
-     * @return array<int, string>
-     */
-    private function describe(Collection $lines): array
+    private function describe(?OrgStock $orgStock, float $quantity): string
     {
-        return $lines->map(fn (PartnerShoppingListItem $line) => sprintf('%s %s: %s', $line->orgStock?->code, $line->orgStock?->name, rtrim(rtrim(number_format((float) $line->quantity, 3, '.', ''), '0'), '.')))
-            ->values()
-            ->all();
+        return sprintf('%s %s: %s', $orgStock?->code, $orgStock?->name, rtrim(rtrim(number_format($quantity, 3, '.', ''), '0'), '.'));
     }
 
     /**

@@ -9,6 +9,7 @@
 namespace App\Actions\Dropshipping\Allegro\User;
 
 use App\Actions\Dropshipping\Allegro\Traits\WithAllegroApiServices;
+use App\Actions\Dropshipping\WithSignedConnectToken;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\CRM\Customer;
@@ -19,6 +20,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -31,6 +33,9 @@ class AuthenticateAllegroAccount extends OrgAction
     use WithAttributes;
     use WithActionUpdate;
     use WithAllegroApiServices;
+    use WithSignedConnectToken;
+
+    public const string STATE_PURPOSE = 'allegro-state';
 
     /**
      * @throws ValidationException
@@ -39,11 +44,14 @@ class AuthenticateAllegroAccount extends OrgAction
     {
         try {
             return DB::transaction(function () use ($modelData) {
-                $customer = null;
-                if (Arr::get($modelData, 'state')) {
-                    $stateData = json_decode(base64_decode(Arr::get($modelData, 'state')), true);
-                    $customer = Customer::find(Arr::get($stateData, 'customer_id'));
-                    $codeVerifier = Arr::get($stateData, 'code_verifier');
+                $stateData = $this->readConnectToken(self::STATE_PURPOSE, Arr::get($modelData, 'state'));
+                $customer = Customer::find(Arr::get($stateData, 'customer_id'));
+                $codeVerifier = Arr::get($stateData, 'code_verifier');
+
+                if (!$customer) {
+                    Log::warning('Allegro authorisation refused: the state is not one we signed, or it expired', ['state_length' => strlen((string) Arr::get($modelData, 'state'))]);
+
+                    return __('This connection link is no longer valid. Go back to your account, reload the page and connect again.');
                 }
 
                 $tokenData = $this->exchangeCodeForTokens(
@@ -140,10 +148,10 @@ class AuthenticateAllegroAccount extends OrgAction
         $codeVerifier = $this->generateCodeVerifier();
         $codeChallenge = $this->generateCodeChallenge($codeVerifier);
 
-        $state = base64_encode(json_encode([
+        $state = $this->signConnectToken(self::STATE_PURPOSE, [
             'customer_id' => $customer->id,
             'code_verifier' => $codeVerifier
-        ]));
+        ]);
 
         $redirectUri = $this->getRedirectUrl();
 

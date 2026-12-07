@@ -35,6 +35,11 @@ use Spatie\MediaLibrary\HasMedia;
  * @property array{colour?: string, icon?: string, initials?: string}|null $crest
  * @property int|null $image_id
  * @property \Illuminate\Support\Carbon|null $team_archived_at
+ * @property bool $team_everyone
+ * @property array<int, string>|null $team_departments
+ * @property array<int, int>|null $team_user_ids
+ * @property bool $team_is_project
+ * @property bool $is_alerts_feed
  */
 class StaffConversation extends Model implements HasMedia
 {
@@ -56,7 +61,12 @@ class StaffConversation extends Model implements HasMedia
         'team_organisation_ids'   => 'array',
         'crest'                   => 'array',
         'team_archived_at'        => 'datetime',
+        'team_everyone'           => 'boolean',
+        'team_departments'        => 'array',
+        'team_user_ids'           => 'array',
+        'team_is_project'         => 'boolean',
         'is_open'                 => 'boolean',
+        'is_alerts_feed'          => 'boolean',
     ];
 
     protected static function booted(): void
@@ -221,6 +231,15 @@ class StaffConversation extends Model implements HasMedia
     }
 
     /**
+     * The group's Alerts feed (INI-665): engineers and group admins are in it by their positions, only Aiku starts a
+     * message there, and people answer an alert by replying to it.
+     */
+    public function isAlertsFeed(): bool
+    {
+        return (bool) $this->is_alerts_feed;
+    }
+
+    /**
      * A V·Team: members come only from job positions (SyncStaffTeamMembers), nobody joins, is invited or leaves by hand.
      */
     public function isTeam(): bool
@@ -265,7 +284,18 @@ class StaffConversation extends Model implements HasMedia
     {
         return $this->hasParticipant($user)
             || ($this->context_type === 'StaffTask' && $this->group_id === $user->group_id && StaffTask::isSupervisor($user))
-            || $this->isTaskSentToDepartmentOf($user);
+            || $this->isTaskSentToDepartmentOf($user)
+            || $this->isTaskInProjectOf($user);
+    }
+
+    /**
+     * The owner and team of a project read and write in the threads of its tasks, where the answers the project waits on are given.
+     */
+    private function isTaskInProjectOf(User $user): bool
+    {
+        return $this->context_type === 'StaffTask'
+            && $this->group_id === $user->group_id
+            && StaffTask::query()->whereKey($this->context_id)->whereIn('ticket_project_id', StaffTask::projectIdsOf($user))->exists();
     }
 
     /**

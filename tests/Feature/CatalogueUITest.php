@@ -86,14 +86,17 @@ use App\Actions\Catalogue\ProductCategory\UI\GetFamilyPageScore;
 use App\Actions\Web\Seo\AskWebmastersToImplementSeoReview;
 use App\Actions\Web\Seo\StoreProductSeoReview;
 use App\Actions\Web\Seo\ValidateProductSeoReview;
+use App\Actions\Web\Webpage\GetWebpageStructuredDataSource;
 use App\Actions\Catalogue\Product\StoreProductWebpage;
 use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Actions\Catalogue\Product\UI\GetProductSeoReview;
+use App\Actions\Catalogue\Product\UI\GetProductWorkflow;
 use App\Enums\Tasks\StaffTaskStatusEnum;
 use App\Events\BroadcastStaffTaskBadgeUpdate;
 use App\Events\BroadcastStaffTaskChanged;
 use App\Models\Tasks\StaffTask;
 use Illuminate\Support\Facades\Event;
+use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use App\Enums\UI\Catalogue\ProductTabsEnum;
 use App\Models\Analytics\AikuScopedSection;
@@ -857,6 +860,112 @@ test('sending the SEO review tasks the webmasters handling the page as assignee 
         ->department->toBe('webmaster');
 });
 
+test('the SEO team picks the webmaster the review task goes to, can leave it empty, and sending again moves the open task to the one picked, HELP-5113', function () {
+    Event::fake([BroadcastStaffTaskBadgeUpdate::class, BroadcastStaffTaskChanged::class]);
+    createWebsite($this->shop);
+    $family  = $this->family->refresh();
+    $webpage = $family->webpage ?? StoreProductCategoryWebpage::make()->action($family);
+    $webpage->update(['locked_at' => null, 'locked_by_user_id' => null, 'lock_data' => null]);
+
+    $openTasks = fn () => StaffTask::open()->where('data->kind', AskWebmastersToImplementSeoReview::TASK_KIND)->where('data->webpage_id', $webpage->id)->get();
+    StaffTask::whereIn('id', $openTasks()->pluck('id'))->update(['status' => StaffTaskStatusEnum::CANCELLED, 'closed_at' => now()]);
+
+    [$firstWebmaster, $secondWebmaster, $outsider] = collect(range(1, 3))->map(fn () => User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id, 'status' => true]))->all();
+    setPermissionsTeamId($this->group->id);
+    $firstWebmaster->givePermissionTo("web.{$this->shop->id}.edit");
+    $secondWebmaster->givePermissionTo('group-webmaster.view');
+
+    $reviewRoute = route('grp.models.product_category.seo_review.store', ['productCategory' => $family->id]);
+    $editPage    = route('grp.org.shops.show.catalogue.families.show', [$this->organisation->slug, $this->shop->slug, $family->slug, 'tab' => FamilyTabsEnum::EDIT_PAGE->value]);
+
+    get($editPage)->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('edit_page.seo_review.webmasters', fn ($webmasters) => collect($webmasters)->pluck('value')->intersect([$firstWebmaster->id, $secondWebmaster->id, $outsider->id])->sort()->values()->all() === collect([$firstWebmaster->id, $secondWebmaster->id])->sort()->values()->all())
+        ->where('edit_page.seo_review.webmaster_id', null)
+        ->etc());
+
+    post($reviewRoute, ['suggestions' => ['title' => 'Electric Aroma Diffusers'], 'webmaster_id' => $outsider->id])->assertSessionHasErrors('webmaster_id');
+
+    post($reviewRoute, ['suggestions' => ['title' => 'Electric Aroma Diffusers'], 'webmaster_id' => null])->assertSessionHasNoErrors();
+    expect($openTasks()->sole())
+        ->assignee_id->toBeNull()
+        ->department->toBe('webmaster');
+
+    post($reviewRoute, ['suggestions' => ['title' => 'Electric Aroma Diffusers'], 'webmaster_id' => $firstWebmaster->id])->assertSessionHasNoErrors();
+    expect($openTasks()->sole()->assignee_id)->toBe($firstWebmaster->id);
+
+    get($editPage)->assertInertia(fn (AssertableInertia $page) => $page->where('edit_page.seo_review.webmaster_id', $firstWebmaster->id)->etc());
+
+    StaffTask::whereIn('id', $openTasks()->pluck('id'))->update(['status' => StaffTaskStatusEnum::CANCELLED, 'closed_at' => now()]);
+    post($reviewRoute, ['suggestions' => ['title' => 'Electric Aroma Diffusers'], 'webmaster_id' => $secondWebmaster->id])->assertSessionHasNoErrors();
+    expect($openTasks()->sole())
+        ->assignee_id->toBe($secondWebmaster->id)
+        ->department->toBeNull();
+});
+
+test('the SEO team picks the webmaster a product review task goes to, and the product workflow ignores low CTR suggestions, HELP-5113', function () {
+    Event::fake([BroadcastStaffTaskBadgeUpdate::class, BroadcastStaffTaskChanged::class]);
+    createWebsite($this->shop);
+    $product = $this->product->refresh();
+    $webpage = $product->webpage ?? StoreProductWebpage::make()->action($product);
+    $webpage->update(['locked_at' => null, 'locked_by_user_id' => null, 'lock_data' => null]);
+    SeoContentSuggestion::where('webpage_id', $webpage->id)->delete();
+
+    $openTasks = fn () => StaffTask::open()->where('data->kind', AskWebmastersToImplementSeoReview::TASK_KIND)->where('data->webpage_id', $webpage->id)->get();
+    StaffTask::whereIn('id', $openTasks()->pluck('id'))->update(['status' => StaffTaskStatusEnum::CANCELLED, 'closed_at' => now()]);
+
+    [$webmaster, $outsider] = collect(range(1, 2))->map(fn () => User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id, 'status' => true]))->all();
+    setPermissionsTeamId($this->group->id);
+    $webmaster->givePermissionTo("web.{$this->shop->id}.edit");
+
+    $review = GetProductSeoReview::run($webpage, $product, $this->user);
+    expect(collect($review['webmasters'])->pluck('value')->all())->toContain($webmaster->id)->not->toContain($outsider->id)
+        ->and($review['webmaster_id'])->toBeNull();
+
+    $reviewRoute = route('grp.models.product.seo_review.store', ['product' => $product->id]);
+    post($reviewRoute, ['suggestions' => ['breadcrumb_label' => 'Diffuser'], 'webmaster_id' => $outsider->id])->assertSessionHasErrors('webmaster_id');
+    post($reviewRoute, ['suggestions' => ['breadcrumb_label' => 'Diffuser'], 'webmaster_id' => $webmaster->id])->assertSessionHasNoErrors();
+
+    expect($openTasks()->sole()->assignee_id)->toBe($webmaster->id)
+        ->and(GetProductSeoReview::run($webpage, $product->refresh(), $this->user)['webmaster_id'])->toBe($webmaster->id);
+
+    SeoContentSuggestion::where('webpage_id', $webpage->id)->update(['state' => SeoContentSuggestionStateEnum::ACCEPTED]);
+    SeoContentSuggestion::create([
+        'website_id' => $webpage->website_id,
+        'webpage_id' => $webpage->id,
+        'field'      => 'title',
+        'suggestion' => 'Electric Aroma Diffuser',
+        'reason'     => SeoContentSuggestion::REASON_LOW_CTR,
+        'state'      => SeoContentSuggestionStateEnum::PENDING,
+    ]);
+
+    expect(collect(GetProductWorkflow::run($product)['steps'])->firstWhere('key', 'suggestions_implemented')['done'])->toBeTrue();
+});
+
+test('the family workflow counts only the SEO review suggestions, so a pending low CTR suggestion does not hold back suggestions implemented, HELP-5113', function () {
+    createWebsite($this->shop);
+    $family  = $this->family->refresh();
+    $webpage = $family->webpage ?? StoreProductCategoryWebpage::make()->action($family);
+    SeoContentSuggestion::where('webpage_id', $webpage->id)->delete();
+
+    $suggestion = fn (string $reason, SeoContentSuggestionStateEnum $state) => SeoContentSuggestion::create([
+        'website_id' => $webpage->website_id,
+        'webpage_id' => $webpage->id,
+        'field'      => 'title',
+        'suggestion' => 'Electric Aroma Diffusers',
+        'reason'     => $reason,
+        'state'      => $state,
+    ]);
+    $step = fn (string $key) => collect(GetFamilyPageScore::run($family->refresh())['steps'])->firstWhere('key', $key)['is_done'];
+
+    $suggestion(SeoContentSuggestion::REASON_LOW_CTR, SeoContentSuggestionStateEnum::PENDING);
+    expect($step('seo_review'))->toBeFalse()
+        ->and($step('implemented'))->toBeFalse();
+
+    $suggestion(SeoContentSuggestion::REASON_SEO_REVIEW, SeoContentSuggestionStateEnum::ACCEPTED);
+    expect($step('seo_review'))->toBeTrue()
+        ->and($step('implemented'))->toBeTrue();
+});
+
 test('webmaster validates a product SEO review with suggestions still pending, which dismisses them', function () {
     createWebsite($this->shop);
     $product = $this->product->refresh();
@@ -928,6 +1037,31 @@ test('UI show product setting page shows the master meta description and the web
             ->etc());
 
     $product->updateQuietly(['master_product_id' => null]);
+});
+
+test('the settings of a product that is no longer for sale open without its structured data', function () {
+    createWebsite($this->shop);
+    $product = $this->product->refresh();
+    $webpage = $product->webpage ?? StoreProductWebpage::make()->action($product);
+    $wasForSale = $product->is_for_sale;
+    $wasVariantLeader = $product->is_variant_leader;
+    $publishedLayout = $webpage->published_layout;
+    $product->updateQuietly(['is_for_sale' => false, 'is_variant_leader' => false]);
+    $webpage->updateQuietly(['published_layout' => ['web_blocks' => [['type' => 'product-1', 'show' => true, 'visibility' => ['in' => true, 'out' => true], 'web_block' => ['layout' => ['data' => ['fieldValue' => []]]]]]]]);
+
+    try {
+        expect(GetWebpageStructuredDataSource::run($webpage->refresh()))->toBeNull();
+
+        get(route('grp.org.shops.show.catalogue.products.all_products.setting', [$this->organisation->slug, $this->shop->slug, $product->slug]))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Org/Catalogue/ProductSetting')
+                ->where('shop.webpage.structured_data_source', null)
+                ->etc());
+    } finally {
+        $product->updateQuietly(['is_for_sale' => $wasForSale, 'is_variant_leader' => $wasVariantLeader]);
+        $webpage->updateQuietly(['published_layout' => $publishedLayout]);
+    }
 });
 
 test('the SEO team adds structured data straight to a product page, without webmaster validation', function () {

@@ -72,7 +72,7 @@ class GetStockDeliveryGoodsInChecklist
         foreach ($suppliers as $supplier) {
             $sections[] = $this->section(
                 'supplier:'.$supplier->id,
-                $supplier->name,
+                $supplier->full_name,
                 $supplier->code,
                 $supplier,
                 $purchaseOrderOfSupplier($supplier),

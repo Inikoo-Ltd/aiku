@@ -1,0 +1,476 @@
+<script setup lang="ts">
+import { computed, reactive, ref } from "vue"
+import { liveState } from "../live/liveConnection"
+import { sidebarSections, type SidebarRow } from "../state/sidebar"
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
+import { archive, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, openTarget, reloadEverything, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
+import { faArchive, faBell, faBellSlash, faCheckDouble, faChevronRight, faComments, faEllipsisH, faEye, faHashtag, faLock, faPenToSquare, faPlus, faSearch, faShoppingCart, faStarRegular, faStarSolid } from "../icons"
+import FloatingLayer from "./FloatingLayer.vue"
+import Icon from "./Icon.vue"
+import PersonAvatar from "./PersonAvatar.vue"
+import NewChatDialog from "./NewChatDialog.vue"
+import NewDeskDialog from "./NewDeskDialog.vue"
+import { firstProblemOf } from "../api/verba"
+
+const SECTION_TITLES: Record<string, string> = { verbs: "Verbs", ops: "V·Ops", desks: "V·Desks" }
+const SECTION_ICONS: Record<string, IconDefinition> = { verbs: faComments, ops: faShoppingCart, desks: faHashtag }
+const sectionTitle = computed(() => SECTION_TITLES[verba.section] ?? "Verbs")
+const sectionIcon = computed(() => SECTION_ICONS[verba.section] ?? faComments)
+const closedSections = reactive<Record<string, boolean>>({})
+const menuFor = ref<{ row: SidebarRow, anchor: HTMLElement | null, point: { x: number, y: number } | null } | null>(null)
+
+function openRowMenu(row: SidebarRow, event: MouseEvent, point: { x: number, y: number } | null) {
+    menuFor.value = { row, anchor: event.currentTarget as HTMLElement, point }
+}
+
+const markRowRead = async (row: SidebarRow) => markTargetRead(row.target)
+const isNewChatOpen = ref(false)
+const isNewDeskOpen = ref(false)
+const problem = ref<string | null>(null)
+
+const isClosed = (title: string, startsClosed?: boolean) => closedSections[title] ?? !!startsClosed
+
+function toggleSection(title: string, startsClosed?: boolean) {
+    closedSections[title] = !isClosed(title, startsClosed)
+}
+
+async function act(row: SidebarRow, action: () => Promise<unknown>) {
+    menuFor.value = null
+    problem.value = null
+    try {
+        await action()
+    } catch (error) {
+        problem.value = `${row.title}: ${firstProblemOf(error)}`
+    }
+}
+
+const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting…", offline: "Offline, no connection" })[liveState.value])
+</script>
+
+<template>
+    <aside class="sidebar" :aria-label="sectionTitle" @click="menuFor = null">
+        <div class="sidebar-head">
+            <span class="head-icon"><Icon :icon="sectionIcon" /></span>
+            <strong>{{ sectionTitle }}</strong>
+            <button type="button" class="head-button" title="Mark all as read (Shift+Esc)" aria-label="Mark all as read" @click="markEverythingRead()"><Icon :icon="faCheckDouble" /></button>
+            <button v-if="verba.section === 'verbs'" type="button" class="head-button" title="Start a chat" aria-label="Start a chat" @click="isNewChatOpen = true"><Icon :icon="faPenToSquare" /></button>
+            <button v-if="verba.section === 'desks'" type="button" class="head-button" title="Browse or create V·Desks" aria-label="Browse or create V·Desks" @click="isNewDeskOpen = true"><Icon :icon="faPlus" /></button>
+        </div>
+        <label class="filter">
+            <Icon :icon="faSearch" />
+            <input v-model="verba.filter" :placeholder="`Filter ${sectionTitle}`" :aria-label="`Filter ${sectionTitle}`" @keydown.esc.stop="verba.filter = ''">
+        </label>
+        <div class="list themed-scroll on-dark">
+            <div v-if="!verba.hasLoadedConversations && !verba.conversations.length" class="skeleton-list" aria-label="Loading chats">
+                <div v-for="index in 12" :key="index" class="skeleton-row">
+                    <span class="skeleton" style="width: 20px; height: 20px; border-radius: 6px" />
+                    <span class="skeleton" :style="{ width: `${40 + ((index * 37) % 45)}%`, height: '11px' }" />
+                </div>
+            </div>
+            <div v-else-if="verba.loadError" class="notice error-box">
+                <strong>Could not load your chats</strong>
+                <span>{{ verba.loadError }}</span>
+                <button type="button" class="retry" @click="reloadEverything()">Try again</button>
+            </div>
+            <p v-else-if="!sidebarSections.length" class="notice">{{ verba.filter ? "No chats match." : "No chats here yet." }}</p>
+            <p v-if="problem" class="notice problem-line">{{ problem }}</p>
+            <section v-for="section in sidebarSections" :key="section.title">
+                <button type="button" class="section-title" :aria-expanded="!isClosed(section.title, section.startsClosed)" @click.stop="toggleSection(section.title, section.startsClosed)">
+                    <Icon :icon="faChevronRight" class="chevron" :class="{ open: !isClosed(section.title, section.startsClosed) }" /> {{ section.title }}
+                </button>
+                <template v-if="!isClosed(section.title, section.startsClosed)">
+                    <div v-for="row in section.rows" :key="row.key" class="row-wrap">
+                        <button
+                            type="button"
+                            class="row"
+                            :class="{ active: isSameTarget(row.target, verba.active), unread: row.unread > 0, muted: row.isMuted, 'menu-open': menuFor?.row.key === row.key }"
+                            @click="openTarget(row.target)"
+                            @contextmenu.prevent="openRowMenu(row, $event, { x: $event.clientX, y: $event.clientY })"
+                        >
+                            <span class="mark-wrap">
+                                <PersonAvatar v-if="row.markColour" :name="row.title" :url="row.avatarUrl" :colour-id="row.colourId" :size="20" :radius="5" />
+                                <span v-else-if="row.mark === '#'" class="mark glyph"><Icon :icon="faHashtag" /></span>
+                                <span v-else-if="row.mark === 'lock'" class="mark glyph"><Icon :icon="faLock" /></span>
+                                <span v-else class="mark">{{ row.mark }}</span>
+                                <span v-if="row.isOnline !== null" class="presence" :class="{ online: row.isOnline }" />
+                            </span>
+                            <span class="name">{{ row.title }}</span>
+                            <span v-if="row.hasMention" class="badge" aria-label="You were mentioned">@</span>
+                            <span v-else-if="row.unread > 0" class="badge">{{ row.unread > 99 ? "99+" : row.unread }}</span>
+                        </button>
+                        <button type="button" class="row-more" :aria-label="`More for ${row.title}`" @click.stop="openRowMenu(row, $event, null)"><Icon :icon="faEllipsisH" /></button>
+                    </div>
+                </template>
+            </section>
+        </div>
+        <FloatingLayer v-if="menuFor" :anchor="menuFor.point ? null : menuFor.anchor" :point="menuFor.point" @close="menuFor = null">
+            <div class="menu" role="menu">
+                <button type="button" @click="act(menuFor.row, () => openTarget(menuFor!.row.target))"><Icon :icon="faComments" /> Open</button>
+                <button v-if="menuFor.row.unread > 0 || menuFor.row.hasMention" type="button" @click="act(menuFor.row, () => markRowRead(menuFor!.row))"><Icon :icon="faCheckDouble" /> Mark as read</button>
+                <button type="button" @click="act(menuFor.row, () => toggleStar(menuFor!.row.target))"><Icon :icon="isStarred(menuFor.row.target) ? faStarSolid : faStarRegular" /> {{ isStarred(menuFor.row.target) ? "Remove from Starred" : "Add to Starred" }}</button>
+                <template v-if="menuFor.row.conversation">
+                    <button type="button" @click="act(menuFor.row, () => toggleMute(menuFor!.row.conversation!))"><Icon :icon="menuFor.row.conversation.is_muted ? faBell : faBellSlash" /> {{ menuFor.row.conversation.is_muted ? "Unmute" : "Mute" }}</button>
+                    <button v-if="menuFor.row.conversation.is_watching !== undefined" type="button" @click="act(menuFor.row, () => toggleWatch(menuFor!.row.conversation!))"><Icon :icon="faEye" /> {{ menuFor.row.conversation.is_watching ? "Stop watching" : "Watch: always in my list" }}</button>
+                    <hr>
+                    <button type="button" @click="act(menuFor.row, () => archive(menuFor!.row.conversation!))"><Icon :icon="faArchive" /> Archive</button>
+                </template>
+            </div>
+        </FloatingLayer>
+        <button type="button" class="status" :title="`${liveLabel}. Click to set your status.`" @click="verba.isStatusDialogOpen = true">
+            <span class="dot" :class="isDoNotDisturb && liveState === 'connected' ? 'paused' : liveState" />
+            <span v-if="verba.myPresence?.staff_status?.emoji || verba.myPresence?.staff_status?.text" class="my-status">
+                {{ verba.myPresence.staff_status.emoji }} {{ verba.myPresence.staff_status.text }}
+            </span>
+            <span v-else class="my-status muted">{{ liveState === "connected" ? (isDoNotDisturb ? "Notifications paused" : "Set a status") : liveLabel }}</span>
+        </button>
+        <NewChatDialog v-if="isNewChatOpen" @close="isNewChatOpen = false" />
+        <NewDeskDialog v-if="isNewDeskOpen" @close="isNewDeskOpen = false" />
+    </aside>
+</template>
+
+<style scoped>
+.sidebar {
+    width: 290px;
+    flex: none;
+    background: var(--desk-sidebar);
+    color: var(--desk-text);
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--desk-border);
+}
+
+.sidebar-head {
+    height: 52px;
+    flex: none;
+    padding: 0 10px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.head-icon {
+    color: var(--desk-strong);
+    font-size: 15px;
+    opacity: 0.9;
+}
+
+.sidebar-head strong {
+    flex: 1;
+    color: var(--desk-strong);
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+}
+
+.head-button {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--desk-text);
+    font-size: 14px;
+    transition: background 0.12s, color 0.12s;
+}
+
+.head-button:hover {
+    background: var(--desk-hover);
+    color: var(--desk-strong);
+}
+
+.filter {
+    margin: 0 12px 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    border-radius: var(--radius);
+    background: var(--desk-chip);
+    padding: 0 10px;
+    font-size: 13px;
+    border: 1px solid transparent;
+    transition: border-color 0.12s, background 0.12s;
+}
+
+.filter:focus-within {
+    border-color: var(--desk-chip-strong);
+}
+
+.chevron {
+    font-size: 9px;
+    transition: transform 0.15s;
+}
+
+.chevron.open {
+    transform: rotate(90deg);
+}
+
+.mark.glyph {
+    font-size: 13px;
+    opacity: 0.85;
+}
+
+.filter input {
+    border: 0;
+    background: transparent;
+    color: var(--desk-strong);
+    width: 100%;
+    font-size: 14px;
+    outline: none;
+}
+
+.filter input::placeholder {
+    color: var(--desk-text);
+    opacity: 0.8;
+}
+
+.list {
+    flex: 1;
+    overflow: auto;
+    padding: 0 8px 12px;
+}
+
+.skeleton-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 30px;
+    padding: 0 10px;
+}
+
+.notice {
+    margin: 12px 8px;
+    font-size: 13px;
+}
+
+.error-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+    border-radius: var(--radius);
+    background: var(--desk-chip);
+    color: var(--desk-strong);
+}
+
+.error-box span {
+    color: var(--desk-text);
+}
+
+.retry {
+    align-self: flex-start;
+    margin-top: 4px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--desk-chip-strong);
+    color: var(--desk-strong);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.problem-line {
+    color: #ff9db3;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin: 12px 0 2px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 6px;
+    opacity: 0.9;
+}
+
+.section-title:hover {
+    background: var(--desk-hover);
+}
+
+.row-wrap {
+    position: relative;
+}
+
+.row {
+    width: 100%;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border: 0;
+    border-radius: 7px;
+    padding: 0 30px 0 10px;
+    background: transparent;
+    color: var(--desk-text);
+    text-align: left;
+    font-size: 15px;
+    transition: background 0.1s;
+}
+
+.row:hover {
+    background: var(--desk-hover);
+}
+
+.row.unread {
+    color: var(--desk-strong);
+    font-weight: 900;
+}
+
+.row.muted {
+    opacity: 0.55;
+}
+
+.row.menu-open {
+    background: var(--desk-hover);
+}
+
+.row.active {
+    background: var(--desk-active);
+    color: var(--desk-active-text);
+    font-weight: 700;
+}
+
+.row-more {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    opacity: 0;
+    font-size: 13px;
+}
+
+.row-more:hover {
+    background: var(--desk-chip);
+}
+
+.row-wrap:hover .row-more,
+.row-more:focus-visible {
+    opacity: 1;
+}
+
+.row-wrap:has(.row.active) .row-more {
+    color: var(--desk-active-text);
+}
+
+.row-menu {
+    right: 4px;
+    top: 30px;
+}
+
+.mark-wrap {
+    position: relative;
+    flex: none;
+}
+
+.mark {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    font-weight: 900;
+    object-fit: cover;
+}
+
+.presence {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--desk-sidebar);
+    background: #8e8c99;
+}
+
+.presence.online {
+    background: #2bac76;
+}
+
+.name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.badge {
+    min-width: 20px;
+    height: 18px;
+    display: inline-grid;
+    place-items: center;
+    background: var(--desk-badge);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 900;
+    border-radius: 999px;
+    padding: 0 6px;
+}
+
+.status {
+    border: 0;
+    border-top: 1px solid var(--desk-border);
+    background: transparent;
+    color: var(--desk-text);
+    padding: 9px 14px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+}
+
+.status:hover {
+    background: var(--desk-hover);
+    color: var(--desk-strong);
+}
+
+.my-status {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.my-status.muted {
+    opacity: 0.8;
+}
+
+.dot.paused {
+    background: #f2b705;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #9a9ab8;
+}
+
+.dot.connected {
+    background: #2bac76;
+}
+
+.dot.offline {
+    background: #e01e5a;
+}
+</style>

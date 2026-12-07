@@ -8,6 +8,7 @@
 
 namespace App\Actions\Accounting\PaymentAccountShop\UI;
 
+use App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentSuccess;
 use App\Enums\Accounting\PaymentAccount\PaymentAccountTypeEnum;
 use App\Enums\Accounting\PaymentAccountShop\PaymentAccountShopStateEnum;
 use App\Enums\Catalogue\Charge\ChargeStateEnum;
@@ -36,6 +37,8 @@ class GetRetinaPaymentAccountShopData
                 $publicKey = config('app.sandbox.checkout_com.public_key');
             }
 
+            $pendingPaymentId = CheckoutComOrderPaymentSuccess::make()->pendingPaymentId($order);
+
             return
                 [
                     'label'                   => __('Online payments'),
@@ -44,7 +47,8 @@ class GetRetinaPaymentAccountShopData
                     'environment'             => app()->environment('production') ? 'production' : 'sandbox',
                     'locale'                  => $paymentAccountShop->shop->language->code,
                     'icon'                    => 'fal fa-credit-card-front',
-                    'data'                    => GetRetinaPaymentAccountShopCheckoutComData::run($order, $paymentAccountShop, $orderPaymentApiPoint),
+                    'data'                    => $pendingPaymentId ? null : GetRetinaPaymentAccountShopCheckoutComData::run($order, $paymentAccountShop, $orderPaymentApiPoint),
+                    'pending_payment_id'      => $pendingPaymentId,
                     'order_payment_api_point' => $orderPaymentApiPoint->ulid
                 ];
         } elseif ($paymentAccountShop->type == PaymentAccountTypeEnum::BANK) {

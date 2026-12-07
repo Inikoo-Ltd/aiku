@@ -22,7 +22,7 @@ class OrgSupplierResource extends JsonResource
             'slug'         => $orgSupplier->slug,
             'code'         => $orgSupplier->supplier->code,
             'type'         => 'Supplier',
-            'name'         => $orgSupplier->supplier->name,
+            'name'         => $orgSupplier->supplier->full_name,
             'email'        => $orgSupplier->supplier->email,
             'contact_name' => $orgSupplier->supplier->contact_name,
             'company_name' => $orgSupplier->supplier->company_name,

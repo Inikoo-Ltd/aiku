@@ -45,7 +45,7 @@ class ShowSupplierMailshot extends OrgAction
     public function recipients(Mailshot $mailshot, string $prefix): LengthAwarePaginator
     {
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
-            $query->where(fn ($query) => $query->whereStartWith('supplier_portal_contacts.email', $value)->orWhereStartWith('suppliers.code', $value)->orWhereAnyWordStartWith('suppliers.name', $value));
+            $query->where(fn ($query) => $query->whereStartWith('supplier_portal_contacts.email', $value)->orWhereStartWith('suppliers.code', $value)->orWhereAnyWordStartWith('suppliers.full_name', $value));
         });
 
         InertiaTable::updateQueryBuilderParameters($prefix);
@@ -60,7 +60,7 @@ class ShowSupplierMailshot extends OrgAction
                 'mailshot_recipients.id',
                 'supplier_portal_contacts.email',
                 'suppliers.code as supplier_code',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'suppliers.slug as supplier_slug',
                 'dispatched_emails.state',
                 'dispatched_emails.first_read_at',

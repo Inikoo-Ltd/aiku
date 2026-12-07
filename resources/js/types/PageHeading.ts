@@ -69,6 +69,7 @@ export interface PageHeadingTypes {
     subNavigation?: any
     subNavigation2?: any
     wrapped_actions: Action[]
+    wrapped_menu?: boolean
     parentTag?: ParentTag[]
     iconLinks?: {
         icon: string | string[]

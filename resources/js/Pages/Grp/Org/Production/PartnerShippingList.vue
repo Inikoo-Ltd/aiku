@@ -180,7 +180,7 @@ function createJobOrders(ids: number[] = Object.keys(selected).map(Number), empl
     )
 }
 
-type BoardItem = { id: number, repack_label?: string | null, unit_name?: string | null, is_fill?: boolean, order_waiting_days?: number | null, shop_name?: string | null, customer_name?: string | null, order_reference?: string | null, batch_size?: number | null, packed_in?: number | null, order_quantum?: number | null, is_hitchhiker?: boolean, stock_code: string, stock_name: string, state: string, quantity: number, quantity_to_produce: number | null, maker: string | null, maker_id: number | null, maker_is_auto?: boolean, artefact_department_id?: number | null, preparing_at: string | null, kind?: "item" | "mix", artefact_id?: number, job_order_id?: number | null, job_order_state?: string | null, job_order_reference?: string | null, job_order_artisan?: string | null, job_order_hold_reason?: string | null, loose_pieces?: number, done_not_received_days?: number | null, current_steps?: { name: string, artisans: (string | null)[] }[], job_order_sub_jobs?: { reference: string, artisan: string | null, quantity: number }[], stock_available?: number | null, stock_promised?: number | null, stock_cover?: object | null, buyer_code?: string | null, published_labels?: PublishedLabel[], batch_code?: string | null, run_batch_code?: string | null, run_expiry?: string | null, run_period_after_opening?: string | null, shelf_life?: RunShelfLife | null, label_expiry_date?: string | null, ingredient_shortfalls?: IngredientShortfall[], pipeline?: { pending_booking: number, in_production: number, job_orders: string[] } }
+type BoardItem = { id: number, notes?: string | null, repack_label?: string | null, unit_name?: string | null, is_fill?: boolean, order_waiting_days?: number | null, shop_name?: string | null, customer_name?: string | null, order_reference?: string | null, batch_size?: number | null, packed_in?: number | null, order_quantum?: number | null, is_hitchhiker?: boolean, stock_code: string, stock_name: string, state: string, quantity: number, quantity_to_produce: number | null, maker: string | null, maker_id: number | null, maker_is_auto?: boolean, artefact_department_id?: number | null, preparing_at: string | null, kind?: "item" | "mix", artefact_id?: number, job_order_id?: number | null, job_order_state?: string | null, job_order_reference?: string | null, job_order_artisan?: string | null, job_order_hold_reason?: string | null, loose_pieces?: number, done_not_received_days?: number | null, current_steps?: { name: string, artisans: (string | null)[] }[], job_order_sub_jobs?: { reference: string, artisan: string | null, quantity: number }[], stock_available?: number | null, stock_promised?: number | null, stock_cover?: object | null, buyer_code?: string | null, published_labels?: PublishedLabel[], batch_code?: string | null, run_batch_code?: string | null, run_expiry?: string | null, run_period_after_opening?: string | null, shelf_life?: RunShelfLife | null, label_expiry_date?: string | null, ingredient_shortfalls?: IngredientShortfall[], pipeline?: { pending_booking: number, in_production: number, job_orders: string[] } }
 
 function artisansOf(item: BoardItem): string[] {
     if (item.current_steps?.length) return [...new Set(item.current_steps.flatMap(step => step.artisans.map(artisan => artisan ?? "")))]
@@ -578,6 +578,18 @@ const onlyBlockingOrders = ref(new URLSearchParams(usePage().url.split("?")[1] ?
 const isBlockingOrder = (item: BoardItem) => (item.order_waiting_days ?? 0) >= STALE_ORDER_DAYS
 const blockingOrdersCount = computed(() => (props.groups ?? []).flatMap(group => group.items).filter(isBlockingOrder).length)
 
+const laneSearch = reactive<Record<number, string>>({})
+
+function matchesLaneSearch(item: BoardItem, laneIndex: number): boolean {
+    const search = (laneSearch[laneIndex] ?? "").trim().toLowerCase()
+    if (!search) return true
+    return [
+        item.stock_code, item.stock_name, item.job_order_reference, item.order_reference, item.buyer_code, item.customer_name, item.shop_name, item.maker, item.notes,
+        ...(item.job_order_sub_jobs ?? []).map(subJob => subJob.reference),
+        ...artisansOf(item),
+    ].some(value => value?.toLowerCase().includes(search))
+}
+
 const filteredGroups = computed(() =>
     (props.groups ?? []).map((lane, laneIndex) => ({
         ...lane,
@@ -588,6 +600,7 @@ const filteredGroups = computed(() =>
             && (!boardFilters.requester.length || boardFilters.requester.includes(requesterOf(item)))
             && (!boardFilters.priority.length || boardFilters.priority.includes(item.priority))
             && (laneIndex < LANE_ASSIGNED || !boardFilters.artisan.length || artisansOf(item).some(artisan => boardFilters.artisan.includes(artisan)))
+            && matchesLaneSearch(item, laneIndex)
         ).sort((a, b) => onlyBlockingOrders.value ? (b.order_waiting_days ?? 0) - (a.order_waiting_days ?? 0) : 0),
     }))
 )
@@ -639,6 +652,7 @@ type TrialRun = {
     can_pick_artisan: boolean
     proposed_artisan: { id: number, name: string | null } | null
     artefacts: { code: string | null, name: string | null, quantity: number }[]
+    stages: string[]
     steps_done: number
     steps: number
     development: { code: string, name: string | null, slug: string | null }
@@ -1074,6 +1088,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
                             <span class="whitespace-nowrap font-medium">{{ artefact.code }}</span>
                             <span class="ml-1 text-gray-500">{{ artefact.name }}</span>
                         </div>
+                        <div v-for="stage in run.stages" :key="stage" class="text-xs font-medium text-pink-700">{{ stage }}</div>
                     </td>
                     <td class="px-3 py-2 text-right tabular-nums">
                         <div v-for="(artefact, index) in run.artefacts" :key="index">{{ useLocaleStore().number(artefact.quantity) }}</div>
@@ -1123,6 +1138,9 @@ function jobOrderHref(item: { job_order_slug: string }) {
                 <span>{{ lane.label }}</span>
                 <button v-if="selectedLane === laneIndex && selectedCards.length" type="button" class="rounded-full bg-[var(--app-accent)] px-2 text-xs font-normal text-[var(--app-accent-text)]" :title="ctrans('Click to clear selection, drag any selected card to move them all')" @click="selectedCards = []">{{ selectedCards.length }} {{ ctrans("selected") }} ×</button>
                 <span class="ml-auto rounded-full bg-white px-2 text-xs text-gray-500 dark:bg-gray-900">{{ lane.items.length }}</span>
+            </div>
+            <div class="px-2 pb-2">
+                <InputText v-model="laneSearch[laneIndex]" type="search" size="small" fluid :placeholder="ctrans('Search')" data-track="filter:to-produce-lane-search" />
             </div>
             <div class="flex max-h-[70vh] flex-col gap-1.5 overflow-y-auto px-2 pb-2">
                 <div

@@ -211,7 +211,7 @@ const patch = async (task: any, from: string, to: string, extra: Record<string, 
     }
 }
 
-const cancelFor = ref<{ task: any; from: string } | null>(null)
+const cancelFor = ref<{ task: any; from: string; to: string } | null>(null)
 const cancelNote = ref("")
 
 const onMoved = (column: Column, event: { added?: { element: any } }) => {
@@ -222,8 +222,8 @@ const onMoved = (column: Column, event: { added?: { element: any } }) => {
         moveBack(task, from, column.status)
         return
     }
-    if (column.status === "cancelled") {
-        cancelFor.value = { task, from }
+    if (column.status === "cancelled" || (column.status === "done" && task.done_note_label)) {
+        cancelFor.value = { task, from, to: column.status }
         cancelNote.value = ""
         return
     }
@@ -232,13 +232,13 @@ const onMoved = (column: Column, event: { added?: { element: any } }) => {
 
 const confirmCancel = () => {
     if (!cancelFor.value || !cancelNote.value.trim()) return
-    const { task, from } = cancelFor.value
+    const { task, from, to } = cancelFor.value
     cancelFor.value = null
-    patch(task, from, "cancelled", { note: cancelNote.value.trim() })
+    patch(task, from, to, { note: cancelNote.value.trim() })
 }
 
 const abortCancel = () => {
-    if (cancelFor.value) moveBack(cancelFor.value.task, cancelFor.value.from, "cancelled")
+    if (cancelFor.value) moveBack(cancelFor.value.task, cancelFor.value.from, cancelFor.value.to)
     cancelFor.value = null
 }
 
@@ -466,15 +466,16 @@ const subtaskSummary = (task: any) => task.subtasks?.length
     <Dialog
         :visible="!!cancelFor"
         modal
-        :header="ctrans(`Why can't :reference be done?`, { reference: cancelFor?.task.reference ?? '' })"
+        :header="cancelFor?.to === 'done' ? ctrans('Mark :reference done', { reference: cancelFor.task.reference }) : ctrans(`Why can't :reference be done?`, { reference: cancelFor?.task.reference ?? '' })"
         :style="{ width: '28rem' }"
         :breakpoints="{ '640px': '95vw' }"
         @update:visible="(visible) => !visible && abortCancel()">
         <form class="space-y-3" @submit.prevent="confirmCancel">
+            <label v-if="cancelFor?.to === 'done'" class="block text-sm text-gray-600">{{ cancelFor.task.done_note_label }} <span class="text-red-500">*</span></label>
             <Textarea v-model="cancelNote" rows="3" maxlength="1000" autofocus autoResize fluid />
             <div class="flex justify-end gap-x-2">
                 <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="abortCancel" />
-                <Button type="submit" severity="danger" :label="ctrans('Confirm')" :disabled="!cancelNote.trim()" />
+                <Button type="submit" :severity="cancelFor?.to === 'done' ? 'success' : 'danger'" :label="cancelFor?.to === 'done' ? ctrans('Done') : ctrans('Confirm')" :disabled="!cancelNote.trim()" />
             </div>
         </form>
     </Dialog>

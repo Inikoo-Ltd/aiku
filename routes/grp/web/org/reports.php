@@ -26,6 +26,7 @@ use App\Actions\Dispatching\Reports\IndexPickerPerformanceReport;
 use App\Actions\Dispatching\Reports\IndexShipmentDeliveryTypeReport;
 use App\Actions\Reports\DownloadPackagingReport;
 use App\Actions\Reports\ExportCostOfGoodsSold;
+use App\Actions\Reports\ExportCostOfGoodsSoldMargin;
 use App\Actions\Reports\ExportUkManufacturingSurvey;
 use App\Actions\Reports\ExportEprSnapshot;
 use App\Actions\Reports\ExportEuPackagingReturn;
@@ -76,3 +77,4 @@ Route::get('/customer-credit/export', ExportCustomerCredit::class)->name('custom
 
 Route::get('/cogs', IndexCostOfGoodsSoldReport::class)->name('cogs');
 Route::get('/cogs/export', ExportCostOfGoodsSold::class)->name('cogs.export');
+Route::get('/cogs/margin-export', ExportCostOfGoodsSoldMargin::class)->name('cogs.margin_export');

@@ -169,7 +169,7 @@ class CreateRetinaDropshippingCustomerSalesChannel extends RetinaAction
         return [
             'options' => Language::whereIn('id', $languageIds)->orderBy('name')->get()->map(fn (Language $language) => [
                 'value' => $language->id,
-                'label' => $language->name,
+                'label' => $language->native_name ?: $language->name,
             ])->all(),
             'value'   => StoreCustomerSalesChannel::make()->customerLanguageId($customer) ?? $shop->language_id,
             'route'   => ['name' => 'retina.models.customer_sales_channel.new_language'],

@@ -16,8 +16,9 @@ use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * A Verba admin creates a V·Team (INI-604): a Verba-only conversation whose members are everyone holding its job
- * positions, group-wide or in the chosen organisations. Nothing is created in Slack.
+ * A Verba admin creates a V·Team (INI-604, HELP-4934): a Verba-only conversation whose members are everyone holding its
+ * job positions or working in its HR departments, everyone, or people put in by hand, group-wide or in the chosen
+ * organisations. Nothing is created in Slack.
  */
 class StoreStaffTeam
 {
@@ -38,6 +39,7 @@ class StoreStaffTeam
                 'team_region'        => $modelData['region'] ?? null,
             ]);
             $this->fillTeam($team, $modelData);
+            $this->refuseTeamWithoutMembers($team);
             $team->crest ??= [];
             $team->save();
 

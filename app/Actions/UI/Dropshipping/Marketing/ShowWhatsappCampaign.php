@@ -8,6 +8,7 @@
 namespace App\Actions\UI\Dropshipping\Marketing;
 
 use App\Actions\Chat\Whatsapp\Templates\GetWhatsappTemplateTags;
+use App\Actions\Comms\WhatsappCampaign\ResumeWhatsappCampaign;
 use App\Actions\Helpers\TimeZone\UI\GetTimeZoneSelectOptions;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithMarketingEditAuthorisation;
@@ -45,6 +46,7 @@ class ShowWhatsappCampaign extends OrgAction
         $hasBeenSent = in_array($campaign->state, [
             WhatsappCampaignStateEnum::SENDING,
             WhatsappCampaignStateEnum::SENT,
+            WhatsappCampaignStateEnum::STOPPED,
         ]);
 
         $recipientsPrefix = WhatsappCampaignTabsEnum::RECIPIENTS->value;
@@ -107,6 +109,15 @@ class ShowWhatsappCampaign extends OrgAction
                     'name'       => "$routeBase.cancel-schedule",
                     'parameters' => $routeParameters,
                 ],
+                'stopRoute'           => [
+                    'name'       => "$routeBase.stop",
+                    'parameters' => $routeParameters,
+                ],
+                'resumeRoute'         => [
+                    'name'       => "$routeBase.resume",
+                    'parameters' => $routeParameters,
+                ],
+                'canResume'           => ResumeWhatsappCampaign::canResume($campaign),
                 'deleteRoute'         => [
                     'name'       => "$routeBase.delete",
                     'parameters' => $routeParameters,

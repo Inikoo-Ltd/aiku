@@ -21,8 +21,10 @@ use App\Actions\OrgAction;
 use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
+use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackChannelBookmark;
+use App\Models\Chat\SlackChannelMember;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
 use App\Models\Chat\VerbaQuestion;
@@ -110,11 +112,34 @@ class ShowStaffSlackChannels extends OrgAction
      */
     public static function directName(SlackChannel $slackChannel, ?User $viewer): string
     {
-        $mine   = $viewer ? SlackChannel::linkedSlackIds($viewer) : [];
-        $people = SlackUser::whereIn('slack_id', $slackChannel->members()->select('slack_user_id'))->get(['slack_id', 'display_name', 'real_name', 'name']);
-        $others = $people->whereNotIn('slack_id', $mine);
+        return self::directNames([$slackChannel->id], $viewer)[$slackChannel->id];
+    }
 
-        return ($others->isEmpty() ? $people : $others)->map(fn (SlackUser $person) => $person->display_name ?: $person->real_name ?: $person->name ?: $person->slack_id)->sort()->implode(', ');
+    /**
+     * The names of many DMs with two queries in all, for the DM list: per DM they cost a query for the viewer's own
+     * Slack accounts and one for the members, 30 and 20 of each on a Verba page.
+     *
+     * @param int[] $channelIds
+     *
+     * @return array<int, string> channel id => name
+     */
+    public static function directNames(array $channelIds, ?User $viewer): array
+    {
+        $mine      = $viewer ? SlackChannel::linkedSlackIds($viewer) : [];
+        $memberIds = SlackChannelMember::whereIn('slack_channel_id', $channelIds)->get(['slack_channel_id', 'slack_user_id'])
+            ->groupBy('slack_channel_id')
+            ->map(fn ($members) => $members->pluck('slack_user_id')->unique()->all());
+        $peopleById = SlackUser::whereIn('slack_id', $memberIds->flatten()->unique()->values())->get(['slack_id', 'display_name', 'real_name', 'name'])->keyBy('slack_id')->toBase();
+
+        $names = [];
+        foreach ($channelIds as $channelId) {
+            $people = $peopleById->only($memberIds[$channelId] ?? [])->values();
+            $others = $people->whereNotIn('slack_id', $mine);
+
+            $names[$channelId] = ($others->isEmpty() ? $people : $others)->map(fn (SlackUser $person) => $person->display_name ?: $person->real_name ?: $person->name ?: $person->slack_id)->sort()->implode(', ');
+        }
+
+        return $names;
     }
 
     /**
@@ -149,13 +174,14 @@ class ShowStaffSlackChannels extends OrgAction
         }
 
         $otherUserIds = $direct ? array_flip(StaffConversationResource::slackDirectMap($user)) : [];
+        $directNames  = $direct ? self::directNames($channels->modelKeys(), $user) : [];
 
         return $channels
             ->sortBy([['last_message_at', 'desc'], ['name', 'asc']])
             ->map(fn (SlackChannel $channel) => [
                 'id'              => $channel->id,
                 'slack_id'        => $channel->slack_id,
-                'name'            => $direct ? self::directName($channel, $user) : $channel->name,
+                'name'            => $direct ? $directNames[$channel->id] : $channel->name,
                 'topic'           => ($channel->data['topic']['value'] ?? null) ?: ($channel->data['purpose']['value'] ?? null) ?: null,
                 'is_archived'     => $channel->is_archived,
                 'workspace'       => $channel->slack_team_id ? SlackWorkspace::forTeam($channel->slack_team_id)?->name : null,
@@ -201,7 +227,7 @@ class ShowStaffSlackChannels extends OrgAction
         $starred = Arr::get($user->settings, 'desk_starred') ?? [];
 
         if (!$user->status) {
-            return ['slack_channels' => [], 'slack_private_channels' => [], 'slack_listed_channels' => [], 'slack_direct_channels' => [], 'slack_live_channel' => null, 'slack_live_team_channels' => [], 'desk_starred' => $starred, 'slack_private_opt_in' => null];
+            return ['slack_channels' => [], 'slack_private_channels' => [], 'slack_listed_channels' => [], 'slack_direct_channels' => [], 'slack_live_channel' => null, 'slack_live_team_channels' => [], 'desk_starred' => $starred, 'slack_private_opt_in' => null, 'is_verba_admin' => false];
         }
 
         $aikuId      = fn (): ?int => VerbaQuestion::routeFor($user) ? GetAikuAssistant::run($group->id)->id : null;
@@ -215,10 +241,11 @@ class ShowStaffSlackChannels extends OrgAction
         $private     = fn (): array => $this->channels($user, private: true);
         $direct      = fn (): array => $this->channels($user, direct: true);
         $listed      = fn (): array => $this->listedChannels($user);
+        $isAdmin     = $user->authTo(GroupPermissionsEnum::VERBA_ADMIN->value);
 
         return $deferred
-            ? ['slack_private_opt_in' => Inertia::defer(fn () => $this->privateOptIn($user), 'slack'), 'slack_channels' => Inertia::defer($channels, 'slack'), 'slack_private_channels' => Inertia::defer($private, 'slack'), 'slack_listed_channels' => Inertia::defer($listed, 'slack'), 'slack_direct_channels' => Inertia::defer($direct, 'slack'), 'slack_live_channel' => Inertia::defer($liveChannel, 'slack'), 'slack_live_team_channels' => Inertia::defer($teamLive, 'slack'), 'desk_starred' => $starred, 'aiku_user_id' => Inertia::defer($aikuId, 'slack')]
-            : ['slack_private_opt_in' => $this->privateOptIn($user), 'slack_channels' => $channels, 'slack_private_channels' => $private, 'slack_listed_channels' => $listed, 'slack_direct_channels' => $direct, 'slack_live_channel' => $liveChannel, 'slack_live_team_channels' => $teamLive, 'desk_starred' => $starred, 'aiku_user_id' => $aikuId];
+            ? ['slack_private_opt_in' => Inertia::defer(fn () => $this->privateOptIn($user), 'slack'), 'slack_channels' => Inertia::defer($channels, 'slack'), 'slack_private_channels' => Inertia::defer($private, 'slack'), 'slack_listed_channels' => Inertia::defer($listed, 'slack'), 'slack_direct_channels' => Inertia::defer($direct, 'slack'), 'slack_live_channel' => Inertia::defer($liveChannel, 'slack'), 'slack_live_team_channels' => Inertia::defer($teamLive, 'slack'), 'desk_starred' => $starred, 'aiku_user_id' => Inertia::defer($aikuId, 'slack'), 'is_verba_admin' => $isAdmin]
+            : ['slack_private_opt_in' => $this->privateOptIn($user), 'slack_channels' => $channels, 'slack_private_channels' => $private, 'slack_listed_channels' => $listed, 'slack_direct_channels' => $direct, 'slack_live_channel' => $liveChannel, 'slack_live_team_channels' => $teamLive, 'desk_starred' => $starred, 'aiku_user_id' => $aikuId, 'is_verba_admin' => $isAdmin];
     }
 
     /**
@@ -330,28 +357,7 @@ class ShowStaffSlackChannels extends OrgAction
                 'selected_ulid'  => null,
                 'calls_enabled'  => StaffCall::isEnabled(),
                 ...$list,
-                'slack_channel'      => fn () => $slackChannel ? [
-                    'id'           => $slackChannel->id,
-                    'name'         => $channelName,
-                    'slack_name'   => $slackChannel->getRawOriginal('name'),
-                    'is_direct'    => (bool) $slackChannel->direct_type,
-                    'other_user_id' => $slackChannel->direct_type === 'im' ? SlackUser::whereIn('slack_id', $slackChannel->members()->select('slack_user_id'))->whereNotIn('slack_id', SlackChannel::linkedSlackIds($request->user()))->whereNotNull('user_id')->value('user_id') : null,
-                    'topic'        => ($slackChannel->data['topic']['value'] ?? null) ?: null,
-                    'purpose'      => ($slackChannel->data['purpose']['value'] ?? null) ?: null,
-                    'is_archived'  => $slackChannel->is_archived,
-                    'is_private'   => $slackChannel->is_private,
-                    'live_channel' => $slackChannel->is_public ? \App\Events\SlackChannelMessageChanged::channelName($slackChannel) : null,
-                    'is_listed'    => $slackChannel->is_private && !$slackChannel->direct_type ? $slackChannel->is_listed : null,
-                    'brought_by'   => $slackChannel->is_private && $slackChannel->brought_by_user_id ? User::whereKey($slackChannel->brought_by_user_id)->first()?->chatName() : null,
-                    'member_count' => $slackChannel->members()->count(),
-                    'is_mine'      => $slackChannel->is_public && !$slackChannel->direct_type ? $slackChannel->members()->whereIn('slack_user_id', SlackChannel::linkedSlackIds($request->user()))->exists() : null,
-                    'pinned_count' => $slackChannel->messages()->whereNotNull('pinned_at')->count(),
-                    'bookmarks'    => $this->bookmarks($slackChannel),
-                    'last_read_ts' => DB::table('slack_channel_reads')->where('user_id', $request->user()->id)->where('slack_channel_id', $slackChannel->id)->value('last_read_ts'),
-                    'write'        => $slackChannel->direct_type ? $this->directWriteState($request->user(), $slackChannel) : ($slackChannel->is_private ? $this->privateWriteState($request->user(), $slackChannel) : $this->writeState($request->user(), $slackChannel)),
-                    'wallpaper'        => StaffChatWallpaper::forSlackChannel($request->user(), $slackChannel->id),
-                    'wallpaper_is_set' => (bool) Arr::get($request->user()->settings, "chat_wallpaper_channels.$slackChannel->id"),
-                ] : null,
+                'slack_channel'      => fn () => $slackChannel ? $this->channelProps($slackChannel, $request->user()) : null,
                 'slack_thread_ts' => $slackChannel ? $this->tsParameter($request, 'thread') : null,
                 'slack_around_ts' => $slackChannel ? $this->tsParameter($request, 'around') : null,
                 'slack_reply_ts'  => $slackChannel ? $this->tsParameter($request, 'reply') : null,
@@ -469,6 +475,40 @@ class ShowStaffSlackChannels extends OrgAction
             'member_count' => $members->count(),
             'max_file_bytes' => \App\Actions\Chat\Staff\Slack\Write\UploadSlackFile::maxBytes(),
             'max_large_file_bytes' => \App\Actions\Chat\Staff\Slack\Write\UploadSlackLargeFile::maxBytes(),
+        ];
+    }
+
+    /**
+     * The header of an open Slack channel: names, topic, members, pins, bookmarks, what the person may write and their
+     * wallpaper. The web page and the staff app show the same.
+     *
+     * @return array<string, mixed>
+     */
+    public function channelProps(SlackChannel $slackChannel, User $viewer): array
+    {
+        $name = $slackChannel->direct_type ? self::directName($slackChannel, $viewer) : $slackChannel->name;
+
+        return [
+                    'id'           => $slackChannel->id,
+                    'name'         => $name,
+                    'slack_name'   => $slackChannel->getRawOriginal('name'),
+                    'is_direct'    => (bool) $slackChannel->direct_type,
+                    'other_user_id' => $slackChannel->direct_type === 'im' ? SlackUser::whereIn('slack_id', $slackChannel->members()->select('slack_user_id'))->whereNotIn('slack_id', SlackChannel::linkedSlackIds($viewer))->whereNotNull('user_id')->value('user_id') : null,
+                    'topic'        => ($slackChannel->data['topic']['value'] ?? null) ?: null,
+                    'purpose'      => ($slackChannel->data['purpose']['value'] ?? null) ?: null,
+                    'is_archived'  => $slackChannel->is_archived,
+                    'is_private'   => $slackChannel->is_private,
+                    'live_channel' => $slackChannel->is_public ? \App\Events\SlackChannelMessageChanged::channelName($slackChannel) : null,
+                    'is_listed'    => $slackChannel->is_private && !$slackChannel->direct_type ? $slackChannel->is_listed : null,
+                    'brought_by'   => $slackChannel->is_private && $slackChannel->brought_by_user_id ? User::whereKey($slackChannel->brought_by_user_id)->first()?->chatName() : null,
+                    'member_count' => $slackChannel->members()->count(),
+                    'is_mine'      => $slackChannel->is_public && !$slackChannel->direct_type ? $slackChannel->members()->whereIn('slack_user_id', SlackChannel::linkedSlackIds($viewer))->exists() : null,
+                    'pinned_count' => $slackChannel->messages()->whereNotNull('pinned_at')->count(),
+                    'bookmarks'    => $this->bookmarks($slackChannel),
+                    'last_read_ts' => DB::table('slack_channel_reads')->where('user_id', $viewer->id)->where('slack_channel_id', $slackChannel->id)->value('last_read_ts'),
+                    'write'        => $slackChannel->direct_type ? $this->directWriteState($viewer, $slackChannel) : ($slackChannel->is_private ? $this->privateWriteState($viewer, $slackChannel) : $this->writeState($viewer, $slackChannel)),
+                    'wallpaper'        => StaffChatWallpaper::forSlackChannel($viewer, $slackChannel->id),
+                    'wallpaper_is_set' => (bool) Arr::get($viewer->settings, "chat_wallpaper_channels.$slackChannel->id"),
         ];
     }
 }

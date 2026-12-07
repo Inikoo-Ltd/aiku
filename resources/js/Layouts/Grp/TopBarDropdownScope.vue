@@ -173,7 +173,7 @@ const onClickOrg = async (event: MouseEvent, slug?: string) => {
 // Section: Second popover (shops and fulfilment) on hover Organisation
 const hoveredOrgSlug = ref<string | null>(null)
 const isFlyoutVisible = ref(false)
-const flyoutStyle = ref<{ top: string; left: string }>({ top: '0px', left: '0px' })
+const flyoutStyle = ref<{ top: string; left: string; maxHeight: string }>({ top: '0px', left: '0px', maxHeight: '24rem' })
 let hideTimeout: ReturnType<typeof setTimeout> | null = null
 const hasShopsOrFulfilments = (item: { slug?: string }): boolean => {
     if (!item.slug) return false
@@ -182,7 +182,11 @@ const hasShopsOrFulfilments = (item: { slug?: string }): boolean => {
     const shops = org?.authorised_shops || agent?.authorised_shops || []
     const fulfilments = org?.authorised_fulfilments || agent?.authorised_fulfilments || []
     const warehouses = org?.authorised_warehouses || agent?.authorised_warehouses || []
-    return shops.length > 0 || fulfilments.length > 0 || warehouses.length > 0
+    return shops.length > 0 || fulfilments.length > 0 || warehouses.length > 0 || !!getMainProductionForOrg(item.slug)
+}
+const getMainProductionForOrg = (slug: string): any => {
+    const org = layout.organisations.data.find((org: any) => org.slug === slug)
+    return org?.authorised_productions?.find((production: any) => production.route)
 }
 const getShopsForOrg = (slug: string): any[] => {
     const org = layout.organisations.data.find((org: any) => org.slug === slug)
@@ -260,6 +264,7 @@ const showFlyout = (item: { slug?: string }, event: MouseEvent) => {
     flyoutStyle.value = {
         top: `${rect.top}px`,
         left: `${rect.right + 4}px`,
+        maxHeight: `calc(100vh - ${rect.top}px - 8px)`,
     }
     hoveredOrgSlug.value = item.slug ?? null
     isFlyoutVisible.value = true
@@ -447,9 +452,9 @@ const navigateToSubOrg = (sub: typeof sortedShowareList.value[number], typeSub: 
                 :leave-to-class="isMobile ? '-translate-x-full' : ''">
             <div
                 v-if="isFlyoutVisible && hoveredOrgSlug"
-                :style="isMobile ? {} : { top: flyoutStyle.top, left: flyoutStyle.left }"
+                :style="isMobile ? {} : flyoutStyle"
                 class="fixed z-[200] bg-white overflow-y-auto"
-                :class="isMobile ? 'inset-y-0 left-0 w-72 max-w-[85vw] px-2 py-3 shadow-xl' : 'w-56 rounded-lg shadow-lg ring-1 ring-black/5 p-2 max-h-96'"
+                :class="isMobile ? 'inset-y-0 left-0 w-72 max-w-[85vw] px-2 py-3 shadow-xl' : 'w-56 rounded-lg shadow-lg ring-1 ring-black/5 p-2'"
                 @mouseenter="keepFlyout"
                 @mouseleave="hideFlyout"
             >
@@ -547,6 +552,32 @@ const navigateToSubOrg = (sub: typeof sortedShowareList.value[number], typeSub: 
                         } : {}"
                     >
                         <div class="font-semibold">{{ warehouse.label }}</div>
+                    </div>
+                    <template v-for="warehouse in getWarehousesForOrg(hoveredOrgSlug)" :key="`goods-out-${warehouse.id}`">
+                        <div
+                            v-if="warehouse.goods_out_route"
+                            @click="router.visit(route(warehouse.goods_out_route.name, warehouse.goods_out_route.parameters))"
+                            class="flex gap-x-2 w-full items-center rounded pl-2 pr-2 py-1.5 text-sm cursor-pointer transition-colors text-slate-600 hover:bg-slate-200/75"
+                        >
+                            <FontAwesomeIcon icon="fal fa-arrow-from-left" class="text-gray-400" fixed-width aria-hidden="true" />
+                            <span class="font-semibold">{{ ctrans('Goods out') }}</span>
+                            <span v-if="getWarehousesForOrg(hoveredOrgSlug).length > 1" class="text-xs opacity-60">{{ warehouse.label }}</span>
+                        </div>
+                    </template>
+                </template>
+
+                <!-- Section: Production (most used) -->
+                <template v-if="getMainProductionForOrg(hoveredOrgSlug)">
+                    <div class="flex items-center gap-x-1.5 px-1 mb-1 mt-2">
+                        <FontAwesomeIcon icon="fal fa-flask-potion" class="text-gray-400 text-xxs" fixed-width aria-hidden="true" />
+                        <span class="text-[9px] leading-none text-gray-400 whitespace-nowrap">{{ ctrans('Production') }}</span>
+                        <hr class="w-full rounded-full border-slate-300">
+                    </div>
+                    <div
+                        @click="router.visit(route(getMainProductionForOrg(hoveredOrgSlug).route.name, getMainProductionForOrg(hoveredOrgSlug).route.parameters))"
+                        class="flex gap-x-2 w-full items-center rounded pl-2 pr-2 py-1.5 text-sm cursor-pointer transition-colors text-slate-600 hover:bg-slate-200/75"
+                    >
+                        <span class="font-semibold">{{ getMainProductionForOrg(hoveredOrgSlug).label }}</span>
                     </div>
                 </template>
             </div>

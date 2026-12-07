@@ -157,6 +157,7 @@ const closingWindowTooltip = () => ctrans("WhatsApp allows a free reply only for
                     :class="c.promise.overdue ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'">
                     {{ ctrans("Promised :time", { time: promiseLabel(c.promise.at) }) }}
                 </span>
+                <span v-if="c.has_aura_draft" :data-tooltip="ctrans('Aura has a draft ready')" class="shrink-0 rounded bg-pink-50 px-1 text-[11px] font-medium text-pink-700">Aura</span>
                 <button v-if="c.has_attachments" type="button" :aria-label="ctrans('Pictures and files')"
                     class="shrink-0 flex h-6 w-6 items-center justify-center rounded text-pink-500 hover:bg-pink-50 hover:text-pink-700"
                     @click.stop="ctx.openFiles(c)" @pointerdown.stop @mouseenter="ctx.filesHoverCard?.show($event, c.ulid)" @mouseleave="ctx.filesHoverCard?.hide()">
@@ -334,6 +335,7 @@ const closingWindowTooltip = () => ctrans("WhatsApp allows a free reply only for
                 </div>
                 <div class="flex items-center gap-1.5">
                     <span class="text-xs truncate flex-1 leading-snug" :class="c.unread && !ctx.onlyClosed ? 'font-medium text-gray-900' : 'text-gray-500'">{{ c.lastMessage }}</span>
+                    <span v-if="c.has_aura_draft" :data-tooltip="ctrans('Aura has a draft ready')" class="shrink-0 rounded bg-pink-50 px-1 text-[11px] font-medium text-pink-700">Aura</span>
                     <button v-if="c.has_attachments" type="button" :aria-label="ctrans('Pictures and files')"
                         class="shrink-0 flex items-center justify-center text-pink-500 hover:text-pink-700"
                         @click.stop="ctx.openFiles(c)" @pointerdown.stop @mouseenter="ctx.filesHoverCard?.show($event, c.ulid)" @mouseleave="ctx.filesHoverCard?.hide()">

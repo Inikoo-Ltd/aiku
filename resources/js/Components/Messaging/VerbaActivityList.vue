@@ -7,6 +7,8 @@ export interface ActivityRow {
     replies: number
     at: string
     is_unread: boolean
+    user_id?: number | null
+    read_key?: string
     who: string
     avatar: Record<string, string> | null
     where: string
@@ -24,17 +26,18 @@ import axios from "axios"
 import { InputText } from "primevue"
 import { isToday, isYesterday } from "date-fns"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faAt, faBell, faComments, faCommentDots, faEnvelope, faFilter, faRedo, faTimes, faUser, faChevronDown, faFileAlt } from "@fal"
+import { faAt, faBell, faComments, faCommentDots, faEnvelope, faFilter, faRedo, faTimes, faUser, faChevronDown, faFileAlt, faCheckDouble } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Image from "@/Common/Components/Image.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
-import { markVerbaActivitySeen } from "@/Composables/useVerbaActivity"
+import { markVerbaActivityRead, markVerbaActivitySeen } from "@/Composables/useVerbaActivity"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import { readCachedList, writeCachedList } from "@/Composables/useStaffChatCache"
 
-library.add(faAt, faBell, faComments, faCommentDots, faEnvelope, faFilter, faRedo, faTimes, faUser, faChevronDown, faFileAlt)
+library.add(faAt, faBell, faComments, faCommentDots, faEnvelope, faFilter, faRedo, faTimes, faUser, faChevronDown, faFileAlt, faCheckDouble)
 
 const kind = ref<ActivityKind>(kept.kind)
 const items = ref<ActivityRow[]>(kept.items)
@@ -126,7 +129,6 @@ onMounted(async () => {
     await load(false, true)
     await nextTick()
     if (scroller.value) scroller.value.scrollTop = kept.scroll
-    if (!error.value) markVerbaActivitySeen().catch(() => undefined)
 })
 const rememberScroll = () => {
     if (scroller.value?.clientHeight) kept.scroll = scroller.value.scrollTop
@@ -140,8 +142,15 @@ onUnmounted(() => {
 const open = (row: ActivityRow) => {
     rememberScroll()
     selected.value = row.key
+    if (row.is_unread && row.read_key) markVerbaActivityRead(row.read_key)
     row.is_unread = false
     router.visit(row.url, { preserveState: true, preserveScroll: true })
+}
+
+const hasUnread = computed(() => items.value.some((row) => row.is_unread))
+const markAllRead = async () => {
+    items.value.forEach((row) => (row.is_unread = false))
+    await markVerbaActivitySeen().catch(() => undefined)
 }
 
 const words = computed(() => search.value.trim().toLowerCase())
@@ -201,6 +210,11 @@ const emptyText = computed(() => (words.value || onlyUnread.value ? ctrans("Noth
                     </button>
                 </label>
                 <SegmentedToggle v-model="kindModel" :options="tabs" soft class="desk-kind-toggle mx-2" :aria-label="ctrans('Show activity')" />
+                <div v-if="hasUnread" class="mx-2 flex justify-end">
+                    <button type="button" class="flex h-6 items-center gap-x-1.5 rounded-md px-2 text-xs hover:bg-[var(--desk-hover)]" @click="markAllRead">
+                        <FontAwesomeIcon icon="fal fa-check-double" fixed-width aria-hidden="true" />{{ ctrans("Mark all as read") }}
+                    </button>
+                </div>
             </div>
 
             <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto py-2">
@@ -225,7 +239,7 @@ const emptyText = computed(() => (words.value || onlyUnread.value ? ctrans("Noth
                             </span>
                             <span class="min-w-0 flex-1">
                                 <span class="flex items-baseline gap-x-2">
-                                    <span class="min-w-0 flex-1 truncate leading-5" :class="row.is_unread && 'font-bold'" :title="row.who">{{ row.who }}</span>
+                                    <span class="min-w-0 flex-1 truncate leading-5" :class="row.is_unread && 'font-bold'" :title="row.who">{{ nameFor(row.user_id, row.who) }}</span>
                                     <span class="shrink-0 text-xs tabular-nums opacity-70">{{ useFormatTime(row.at, { formatTime: "HH:mm" }) }}</span>
                                     <span v-if="row.is_unread" class="h-2 w-2 shrink-0 self-center rounded-full bg-[var(--desk-badge)]" :aria-label="ctrans('New')" />
                                 </span>

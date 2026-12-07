@@ -4,7 +4,6 @@ import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import GalleryDialog from "@/Components/Utils/GalleryManagement/GalleryDialog.vue"
 import Image from "@common/Components/Image.vue"
-import { notify } from "@kyvg/vue3-notification"
 import axios from "axios"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faImage, faPhotoVideo, faTrashAlt } from "@fal"
@@ -50,6 +49,13 @@ const currentFileUrl = ref<string | null>(null)
 const cropperVisible = ref(false)
 const cropperRef = ref<any>(null)
 const isLoadingSubmit = ref(false)
+const uploadError = ref<string | null>(null)
+
+const uploadErrorMessage = (error: any, fallback: string): string => {
+    const errors = error?.response?.data?.errors
+    const firstFieldError = errors ? Object.values(errors).flat()[0] : null
+    return (firstFieldError as string) || error?.response?.data?.message || fallback
+}
 
 // --- Aspect Ratio Control ---
 const aspectRatios = computed(() => {
@@ -78,11 +84,12 @@ const drop = (e: DragEvent) => {
 const onFileChange = (event: Event) => {
     const target = event.target as HTMLInputElement
     if (target.files?.[0]) startCrop(target.files[0])
+    target.value = ""
 }
 
 // --- Start Crop ---
 const startCrop = (file: File) => {
-    // 🔍 Jika GIF → langsung upload, jangan crop
+    uploadError.value = null
     if (file.type === "image/gif") {
         uploadGifDirectly(file)
         return
@@ -109,9 +116,8 @@ const uploadGifDirectly = async (file: File) => {
         )
 
         emits("update:modelValue", cloneDeep(response.data.data[0].source))
-        notify({ title: "Success", text: "GIF uploaded successfully", type: "success" })
     } catch (error) {
-        notify({ title: "Failed", text: "Error while uploading GIF", type: "error" })
+        uploadError.value = uploadErrorMessage(error, ctrans("Error while uploading GIF"))
     } finally {
         isLoadingSubmit.value = false
     }
@@ -140,9 +146,8 @@ const confirmCrop = async () => {
         )
 
         emits("update:modelValue", cloneDeep(response.data.data[0].source))
-        notify({ title: "Success", text: "Image uploaded successfully", type: "success" })
     } catch (error) {
-        notify({ title: "Failed", text: "Error while uploading image", type: "error" })
+        uploadError.value = uploadErrorMessage(error, ctrans("Error while uploading image"))
     } finally {
         isLoadingSubmit.value = false
         cropperVisible.value = false
@@ -165,11 +170,15 @@ const cancelCrop = () => {
 
 const onPickImage = (selectedImages: any[]) => {
     isOpenGalleryImages.value = false
+    uploadError.value = null
     emits("update:modelValue", cloneDeep(selectedImages[0].source))
     emits("autoSave")
 }
 
-const deleteImage = () => emits("update:modelValue", null)
+const deleteImage = () => {
+    uploadError.value = null
+    emits("update:modelValue", null)
+}
 
 const knownRatios: Record<number, string> = {
   1: "1:1",
@@ -206,7 +215,7 @@ const formatRatioLabel = (ratio: number | null) => {
 
         <div v-if="!modelValue" class="text-sm py-3">
             <p>{{ ctrans("Drag Images Here.") }}</p>
-            <p class="text-xs">{{ ctrans("PNG, JPG, GIF up to 10MB") }}</p>
+            <p class="text-xs">{{ ctrans("PNG, JPG, GIF up to 50MB") }}</p>
         </div>
 
         <div v-else class="h-32 relative flex justify-center items-center">
@@ -217,6 +226,10 @@ const formatRatioLabel = (ratio: number | null) => {
             </div>
         </div>
     </div>
+
+    <p class="mt-1 text-xs text-gray-500">{{ ctrans("Animated GIF up to 300 KB") }}</p>
+    <p v-if="isLoadingSubmit && !cropperVisible" class="mt-1 text-xs text-gray-500">{{ ctrans("Uploading...") }}</p>
+    <p v-if="uploadError" class="mt-1 text-xs text-red-600">{{ uploadError }}</p>
 
     <ImageUploadRecommendationHint :recommendation="recommendation" :aspectRatio="aspectRatios[0]" />
 

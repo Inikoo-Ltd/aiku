@@ -287,6 +287,8 @@ class DeliveryNote extends Model implements Auditable
                 'phone',
                 'company_name',
                 'contact_name',
+                'tracking_number',
+                'address_id',
                 'date',
             ]);
     }

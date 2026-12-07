@@ -23,9 +23,11 @@ export type CallRow = {
     can_join: boolean
     participants: CallParticipant[]
     summary: "pending" | "unread" | "read" | null
+    other_user_id?: number | null
 }
 
 export type CallParticipant = {
+    id?: number | null
     name: string
     avatar: ImageProxy | null
     is_guest: boolean
@@ -51,7 +53,9 @@ import { faArrowDown, faArrowUp, faChevronLeft, faChevronRight, faDesktop, faFil
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import VerbaCallSummary from "@/Components/Messaging/VerbaCallSummary.vue"
-import Button from "@/Components/Elements/Buttons/Button.vue"
+import { markCallsSeen } from "@/Composables/useVerbaActivity"
+import { nameFor } from "@/Composables/useStaffNicknames"
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Image from "@/Common/Components/Image.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -66,7 +70,7 @@ const callStore = useStaffCalls()
 const missedOnly = ref(kept.missedOnly)
 const search = ref(kept.search)
 const page = ref<CallsPage | null>(kept.page)
-const selected = ref<string | null>(kept.selected)
+const selected = ref<string | null>(null)
 const isLoading = ref(!kept.page)
 const error = ref<string | null>(null)
 const scroller = ref<HTMLElement | null>(null)
@@ -134,6 +138,7 @@ const rememberScroll = () => {
 watch([missedOnly, search, page, selected], () => Object.assign(kept, { missedOnly: missedOnly.value, search: search.value, page: page.value, selected: selected.value }), { flush: "sync" })
 
 onMounted(async () => {
+    markCallsSeen()
     await nextTick()
     if (scroller.value) scroller.value.scrollTop = kept.scroll
     if (!page.value) await showCached()
@@ -143,6 +148,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(rememberScroll)
 onUnmounted(() => {
+    keepParticipants()
     requestId++
     if (searchTimeout) clearTimeout(searchTimeout)
 })
@@ -177,17 +183,27 @@ watch(
 const participantsPopover = ref<InstanceType<typeof Popover> | null>(null)
 const hoveredParticipants = ref<CallParticipant[]>([])
 const participantsSummary = (participants: CallParticipant[]) => {
-    const names = participants.map((participant) => participant.name)
+    const names = participants.map((participant) => nameFor(participant.id, participant.name))
     if (names.length === 1) return names[0]
     if (names.length === 2) return ctrans(":first & :second", { first: names[0], second: names[1] })
     if (names.length === 3) return ctrans(":first, :second & :third", { first: names[0], second: names[1], third: names[2] })
     return ctrans(":first, :second & :count others", { first: names[0], second: names[1], count: String(names.length - 2) })
 }
+let hideParticipantsTimer: ReturnType<typeof setTimeout> | null = null
+const keepParticipants = () => {
+    if (hideParticipantsTimer) clearTimeout(hideParticipantsTimer)
+    hideParticipantsTimer = null
+}
 const showParticipants = (event: MouseEvent, row: CallRow) => {
+    keepParticipants()
     hoveredParticipants.value = row.participants
     participantsPopover.value?.show(event, event.currentTarget as HTMLElement)
 }
-const hideParticipants = () => participantsPopover.value?.hide()
+const hideParticipants = () => {
+    keepParticipants()
+    hideParticipantsTimer = setTimeout(() => participantsPopover.value?.hide(), 250)
+}
+const participantsPopoverPt = { root: { onMouseenter: keepParticipants, onMouseleave: hideParticipants } }
 
 const summaryUlid = ref<string | null>(null)
 const summaryFromUrl = () => new URLSearchParams(window.location.search).get("summary")
@@ -202,6 +218,7 @@ const markSummaryRead = () => {
 }
 const closeSummary = async () => {
     summaryUlid.value = null
+    selected.value = null
     if (summaryFromUrl()) {
         const url = new URL(window.location.href)
         url.searchParams.delete("summary")
@@ -310,7 +327,7 @@ const pagerClass = "flex h-7 items-center gap-x-1 rounded-md px-2 hover:bg-[var(
 
                     <section v-for="day in days" :key="day.key" class="mt-1 mb-3">
                         <h2 class="flex h-7 items-center px-4 text-[13px] font-semibold">{{ day.label }}</h2>
-                        <div v-for="row in day.rows" :key="row.ulid" class="mx-2">
+                        <div v-for="row in day.rows" :key="row.ulid" class="mx-2 mb-1">
                             <div class="flex items-center rounded-md" :class="selected === row.ulid ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : row.status === 'missed' ? 'text-[var(--desk-strong)] hover:bg-[var(--desk-hover)]' : 'hover:bg-[var(--desk-hover)]'">
                                 <button
                                     type="button"
@@ -325,7 +342,7 @@ const pagerClass = "flex h-7 items-center gap-x-1 rounded-md px-2 hover:bg-[var(
                                     </span>
                                     <span class="min-w-0 flex-1">
                                         <span class="flex items-baseline gap-x-2">
-                                            <span class="min-w-0 truncate leading-5" :class="[row.status === 'missed' && 'font-bold', !row.participants?.length && 'flex-1']" :title="row.who">{{ row.who }}</span>
+                                            <span class="min-w-0 truncate leading-5" :class="[row.status === 'missed' && 'font-bold', !row.participants?.length && 'flex-1']" :title="row.who">{{ nameFor(row.other_user_id, row.who) }}</span>
                                             <span
                                                 v-if="row.participants?.length"
                                                 class="min-w-0 flex-1 truncate text-xs opacity-70"
@@ -348,19 +365,18 @@ const pagerClass = "flex h-7 items-center gap-x-1 rounded-md px-2 hover:bg-[var(
                                         </span>
                                     </span>
                                 </button>
-                                <Button
+                                <button
                                     v-if="isLive(row) && row.can_join"
-                                    type="tertiary"
-                                    size="xs"
-                                    :label="ctrans('Rejoin')"
-                                    class="mx-1 shrink-0 bg-white"
-                                    :loading="rejoiningRow === row.ulid"
+                                    type="button"
+                                    class="ml-2 mr-1.5 inline-flex h-7 shrink-0 items-center gap-x-1.5 rounded-full bg-green-600 pl-2.5 pr-3 text-xs font-semibold text-white shadow-sm transition hover:bg-green-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 max-md:h-9"
+                                    :aria-label="ctrans('Rejoin the call with :name', { name: row.who })"
                                     :disabled="!!callStore.active || !!callStore.joining"
+                                    v-tooltip="callStore.active ? ctrans('Leave your current call first') : undefined"
                                     @click="rejoin(row)">
-                                    <template #icon>
-                                        <FontAwesomeIcon icon="fal fa-phone" class="text-green-600" fixed-width aria-hidden="true" />
-                                    </template>
-                                </Button>
+                                    <LoadingIcon v-if="rejoiningRow === row.ulid" class="text-white" />
+                                    <FontAwesomeIcon v-else icon="fal fa-phone" fixed-width aria-hidden="true" />
+                                    {{ ctrans("Rejoin") }}
+                                </button>
                                 <button
                                     v-else-if="row.can_call_back && row.conversation_ulid"
                                     type="button"
@@ -394,14 +410,14 @@ const pagerClass = "flex h-7 items-center gap-x-1 rounded-md px-2 hover:bg-[var(
             </div>
         </div>
 
-        <Popover ref="participantsPopover">
+        <Popover ref="participantsPopover" :pt="participantsPopoverPt">
             <ul class="max-h-64 min-w-40 space-y-1 overflow-y-auto text-[13px]" :aria-label="ctrans('Who joined')">
                 <li v-for="(participant, index) in hoveredParticipants" :key="index" class="flex items-center gap-x-2">
                     <span class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded bg-gray-100 text-xs text-gray-500">
                         <Image v-if="participant.avatar" :src="participant.avatar" :alt="participant.name" image-cover />
                         <FontAwesomeIcon v-else icon="fal fa-user" fixed-width aria-hidden="true" />
                     </span>
-                    <span class="truncate">{{ participant.name }}</span>
+                    <span class="truncate">{{ nameFor(participant.id, participant.name) }}</span>
                     <span v-if="participant.is_guest" class="shrink-0 text-xs text-gray-500">{{ ctrans("Guest") }}</span>
                 </li>
             </ul>

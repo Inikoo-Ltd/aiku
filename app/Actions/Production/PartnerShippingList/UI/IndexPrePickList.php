@@ -10,6 +10,7 @@ namespace App\Actions\Production\PartnerShippingList\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Production\PartnerShippingList\DismissToProduceItems;
+use App\Actions\Production\Production\SetProductionPrePickShortfalls;
 use App\Actions\Production\Production\UI\ShowProduction;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\InertiaTable\InertiaTable;
@@ -114,6 +115,10 @@ class IndexPrePickList extends OrgAction
                 DB::raw(PartnerShoppingListItem::queuedThroughSql().' as queued_through'),
                 DB::raw(PartnerShoppingListItem::freeStockSql().' as free_stock'),
                 DB::raw(PartnerShoppingListItem::shortfallSql().' as shortfall'),
+                DB::raw("exists(select 1 from partner_shopping_list_items shortfall_line
+                    where shortfall_line.shortfall_of_id = partner_shopping_list_items.id
+                        and shortfall_line.state = '".ShoppingListItemStateEnum::OPEN->value."'
+                        and shortfall_line.deleted_at is null) as shortfall_in_production"),
             ])
             ->defaultSort('stock_code')
             ->allowedFilters([$globalSearch])
@@ -121,7 +126,7 @@ class IndexPrePickList extends OrgAction
             ->withPaginator(null, $perPage, tableName: request()->route()->getName())
             ->withQueryString()
             ->through(function ($item) {
-                $item->automation_status = self::automationStatus((float) $item->quantity, (float) $item->queued_through, (float) $item->free_stock, (float) $item->shortfall);
+                $item->automation_status = self::automationStatus((float) $item->quantity, (float) $item->queued_through, (float) $item->free_stock, (float) $item->shortfall, (bool) $item->shortfall_in_production);
 
                 return $item;
             });
@@ -129,14 +134,15 @@ class IndexPrePickList extends OrgAction
 
     /**
      * Why a line is still here: released lines leave the list, the rest wait for a full line plus
-     * one on the shelf while the production manager decides what to do with them.
+     * one on the shelf, with what they miss on To produce unless the production manager took it off.
      */
-    public static function automationStatus(float $quantity, float $queuedThrough, float $freeStock, float $shortfall): string
+    public static function automationStatus(float $quantity, float $queuedThrough, float $freeStock, float $shortfall, bool $shortfallInProduction = false): string
     {
         return match (true) {
-            $queuedThrough < $freeStock => 'releasing',
-            $shortfall <= 0             => 'held_buffer',
-            $shortfall < $quantity      => 'awaiting_full_stock',
+            $queuedThrough < $freeStock                     => 'releasing',
+            $shortfall <= 0                                 => 'held_buffer',
+            $shortfall < $quantity && $shortfallInProduction => 'shortfall_to_produce',
+            $shortfall < $quantity                          => 'awaiting_full_stock',
             default                     => 'to_produce',
         };
     }
@@ -260,6 +266,13 @@ class IndexPrePickList extends OrgAction
                     ->all(),
                 'data'         => $items,
                 'canDismiss'   => DismissToProduceItems::isAllowed($request->user(), $this->production),
+                'shortfallsToProduce' => [
+                    'enabled' => $this->production->sendsPrePickShortfallsToProduce(),
+                    'route'   => SetProductionPrePickShortfalls::canSet($request->user(), $this->production) ? [
+                        'name'       => 'grp.models.production.pre_pick_shortfalls.update',
+                        'parameters' => ['production' => $this->production->id],
+                    ] : null,
+                ],
             ]
         )->table($this->tableStructure());
     }

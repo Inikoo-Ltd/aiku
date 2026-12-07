@@ -184,6 +184,15 @@ class GetShoppingAssistantTools
         self::PRESENT_PRODUCTS,
     ];
 
+    /**
+     * A fulfilment customer stores their own goods with us (INI-660): Merlin answers about their stock,
+     * orders, deliveries and bill, and never offers our range. A list of what is allowed, like ON_WHATSAPP.
+     */
+    public const array ON_FULFILMENT = [
+        ...GetShoppingAssistantFulfilmentTools::TOOLS,
+        'shop_information', 'vat', 'clear_conversation', self::PRESENT_PRODUCTS,
+    ];
+
     private const string ON_ORDER_NOTE = 'on_order_not_listed are items we have on order with our supplier that are not on the website yet (names cleaned, never to be shown). When one is the same kind of item the customer asked for, not just the same material, colour or theme, and none of the products found is that kind of item, call on_order_not_listed with the same query and never say we do not have it. Otherwise ignore them.';
 
     private const int MAX_NOT_IN_STORE = 10;
@@ -206,6 +215,14 @@ class GetShoppingAssistantTools
         OrderStateEnum::SUBMITTED, OrderStateEnum::IN_WAREHOUSE, OrderStateEnum::HANDLING, OrderStateEnum::HANDLING_BLOCKED,
         OrderStateEnum::PICKED, OrderStateEnum::PACKING, OrderStateEnum::PACKED, OrderStateEnum::FINALISED,
     ];
+
+    private const int OTHER_OPEN_ORDERS_NAMED = 5;
+
+    private const int NEAR_REFERENCE_MISSING = 2;
+
+    private const int NEAR_REFERENCE_MIN_LENGTH = 6;
+
+    private const int NEAR_REFERENCE_MIN_DIGITS = 4;
 
     public const array ENGINEER_TICKET_KINDS = ['bug', 'support', 'data_integrity'];
 
@@ -273,9 +290,12 @@ class GetShoppingAssistantTools
     /**
      * @return array<int, array{type: string, function: array{name: string, description: string, parameters: array<string, mixed>}}>
      */
-    public function definitions(bool $dropshipping = false, bool $hasSisterShop = false, bool $claimsEnabled = false, bool $whatsapp = false): array
+    public function definitions(bool $dropshipping = false, bool $hasSisterShop = false, bool $claimsEnabled = false, bool $whatsapp = false, bool $fulfilment = false): array
     {
         $excluded = $dropshipping ? self::NOT_FOR_DROPSHIPPING : self::ONLY_FOR_DROPSHIPPING;
+        if (!$fulfilment) {
+            array_push($excluded, ...GetShoppingAssistantFulfilmentTools::TOOLS);
+        }
         if (!$hasSisterShop) {
             $excluded[] = 'sister_shop_products';
         }
@@ -286,7 +306,7 @@ class GetShoppingAssistantTools
 
         return array_values(array_map(
             fn (array $tool) => $tool['function']['name'] === self::PRESENT_PRODUCTS ? $tool : self::withReplyLanguage($tool),
-            array_filter($this->everyDefinition(), fn (array $tool) => !in_array($tool['function']['name'], $excluded, true) && (!$whatsapp || in_array($tool['function']['name'], self::ON_WHATSAPP, true)))
+            array_filter($this->everyDefinition(), fn (array $tool) => !in_array($tool['function']['name'], $excluded, true) && (!$whatsapp || in_array($tool['function']['name'], self::ON_WHATSAPP, true)) && (!$fulfilment || in_array($tool['function']['name'], self::ON_FULFILMENT, true)))
         ));
     }
 
@@ -336,6 +356,7 @@ class GetShoppingAssistantTools
         ];
 
         return [
+            ...GetShoppingAssistantFulfilmentTools::make()->definitions(),
             $this->tool(
                 'search_products',
                 'Search the catalogue for products matching what the customer is looking for. Use it whenever the customer names a product, a product code, a theme, an occasion or a kind of item. Returns products with id, name, family and why; exact_code_match marks the product whose code the customer typed and family_code_match the products of the family whose code they typed; matched_families names that family even when none of its products can be shown. It may also return out_of_stock: products we sell that match but cannot be ordered right now. With sort the matches come ordered by price; with sort and an empty query, the whole catalogue. A customer who wants products for their own label, private label or white label, or without our brand, is looking for our ranges named Unlabelled or White Label: search for those words with the kind of product ("unlabelled fragrance oil", "white label essential oil").',
@@ -441,7 +462,7 @@ class GetShoppingAssistantTools
             ),
             $this->tool(
                 'dispatch_times',
-                'How quickly this shop dispatches orders right now: when an order placed today should go out, from how our warehouse is running this week, else the last 30 days. Use it when the customer asks how fast or how long orders take to be sent, dispatched or shipped out, or whether dispatch is delayed. The sentence with the figure is added under your reply by the system; you get no figure. Returns no products.',
+                'How quickly this shop dispatches orders right now: when an order placed today should go out, from how our warehouse is running this week, else the last 30 days. Use it when the customer asks how fast or how long orders take to be sent, dispatched or shipped out, or whether dispatch is delayed. Never for an order they already placed: order_status gives that order its own estimate. The sentence with the figure is added under your reply by the system; you get no figure. Returns no products.',
                 []
             ),
             $this->tool(
@@ -504,7 +525,7 @@ class GetShoppingAssistantTools
             ),
             $this->tool(
                 'restock_information',
-                'When an out of stock product is expected back. Use it whenever the customer asks when a product will be back in stock, restocked or delivered again, or when new stock or new designs of a product arrive. A sentence with the expected period, from our orders, is added under your reply by the system when we have a reliable date; you get no dates. Returns no products.',
+                'When an out of stock product is expected back, and whether a product is discontinued. Use it whenever the customer asks when a product will be back in stock, restocked or delivered again, whether it is still available or discontinued, or when new stock or new designs of a product arrive. A sentence with the expected period, from our orders, is added under your reply by the system when we have a reliable date; you get no dates. Returns no products.',
                 [
                     'query' => ['type' => 'string', 'description' => 'The product the customer asked about, by name or code, in their words.'],
                 ],
@@ -605,6 +626,11 @@ class GetShoppingAssistantTools
             return $this->error('This conversation has no customer.');
         }
 
+        $fulfilmentCustomer = self::isFulfilment($customer) ? $customer->fulfilmentCustomer : null;
+        if ($fulfilmentCustomer ? !in_array($name, self::ON_FULFILMENT, true) : in_array($name, GetShoppingAssistantFulfilmentTools::TOOLS, true)) {
+            return $this->error($fulfilmentCustomer ? "$name is not available on a fulfilment shop." : "$name is only available on a fulfilment shop.");
+        }
+
         if (in_array($name, self::NOT_FOR_DROPSHIPPING, true) && self::isDropshipping($customer)) {
             return $this->error("$name is not available on a dropshipping shop.");
         }
@@ -618,6 +644,10 @@ class GetShoppingAssistantTools
         }
 
         try {
+            if ($fulfilmentCustomer && in_array($name, GetShoppingAssistantFulfilmentTools::TOOLS, true)) {
+                return GetShoppingAssistantFulfilmentTools::make()->execute($name, $fulfilmentCustomer, $arguments, $conversation->language_code);
+            }
+
             return match ($name) {
                 'search_products'                => $this->searchProducts($customer, $arguments, $conversation->language_code),
                 'best_sellers_for_similar_shops' => $this->bestSellers($customer, $arguments, $conversation->language_code),
@@ -1630,6 +1660,8 @@ class GetShoppingAssistantTools
         $order = $reference !== ''
             ? $orders->where(fn ($query) => $query->whereRaw("translate(upper(reference), ' -', '') = ?", [$comparable])->orWhereRaw("translate(upper(customer_reference), ' -', '') = ?", [$comparable])->orWhereRaw("translate(upper(platform_order_id), ' -', '') = ?", [$comparable])->orWhereHas('invoices', fn ($invoices) => $invoices->whereRaw("translate(upper(reference), ' -', '') = ?", [$comparable])))->latest('id')->first()
             : ($open->first() ?? $orders->where('state', '!=', OrderStateEnum::CREATING)->orderByRaw('submitted_at desc nulls last')->latest('id')->first());
+        $near  = !$order && $reference !== '' ? $this->ownOrderEndingWith($customer, $comparable) : null;
+        $order ??= $near;
 
         if (!$order) {
             return ['content' => ['found' => false, 'note' => $reference !== ''
@@ -1667,6 +1699,7 @@ class GetShoppingAssistantTools
         if ($outlook) {
             $line .= "\n".$outlook['sentence'];
         }
+        $waitsWithTeam = $busy && $conversation && HandOverShoppingAssistantConversation::make()->hasOpenChat($conversation, $customer);
 
         return [
             'content'  => array_filter([
@@ -1678,10 +1711,15 @@ class GetShoppingAssistantTools
                     : null,
                 'priority'     => $priority,
                 'payment'      => $this->unpaidOrderPayment($customer, $order),
-                'busy'         => $busy ? self::BUSY_NOTE.' After your answer, offer our team (answer_kind offer_person, offer_reason order_question) in case they need this order by a date or are worried about it.' : null,
+                'busy'         => match (true) {
+                    !$busy            => null,
+                    $waitsWithTeam    => self::BUSY_NOTE.' Their question already waits with our team and they know it: do not offer a person again, answer from what you have here.',
+                    default           => self::BUSY_NOTE.' After your answer, offer our team (answer_kind offer_person, offer_reason order_question) in case they need this order by a date or are worried about it.',
+                },
                 'other_open_orders' => $reference === '' && $open->count() > 1
-                    ? ($open->count() - 1).' more of their orders are not dispatched yet; this is the oldest. Ask for the order number if they meant another.'
+                    ? ($open->count() - 1).' more of their orders are not dispatched yet ('.$open->where('id', '!=', $order->id)->take(self::OTHER_OPEN_ORDERS_NAMED)->pluck('reference')->implode(', ').'); this is the oldest. When they ask about another one or about all of them, call order_status again with that number as reference instead of asking them for it; never write these numbers yourself, each call adds its own line.'
                     : null,
+                'closest_number' => $near ? 'No order has exactly the number they wrote; this is their only order whose number ends with it, so a few first characters were left out. Say you found it under its full number, which the line under your reply shows.' : null,
                 'has_tracking' => $tracking->isNotEmpty(),
                 'line_shows'   => match ($order->state) {
                     OrderStateEnum::DISPATCHED => 'the order number, the date it was dispatched'.($tracking->isNotEmpty() ? ', the carrier with the tracking number and the tracking link' : ''),
@@ -1690,10 +1728,34 @@ class GetShoppingAssistantTools
                 },
                 'note'         => 'A line with what line_shows says is added under your reply by the system. Be warm and honest: tell the customer in two or three sentences where the order is, from state, and that the details are below; write no number, date or tracking yourself and never promise a delivery or dispatch date. When priority is given, say sorry for the wait and that, as a thank-you for their patience, we have just moved it to premium dispatch free of charge, so it goes to the front of the picking queue. When it is waiting for payment, say that is what holds it and tell them how to pay it only from payment; never give a cause of a failed payment that payment does not state. When it is dispatched without tracking, say there is no tracking number on it. When they need more than this (a late or lost parcel, a change, a cancellation, a refund, a payment problem, an invoice), or the order is on hold, also offer our team: answer_kind offer_person, offer_reason order_question; a plain wait in the queue needs no person unless busy says otherwise.',
             ], fn ($value) => $value !== null),
-            'products' => [],
-            'error'    => null,
-            'fact'     => $line,
+            'products'   => [],
+            'error'      => null,
+            'fact'       => $line,
+            'open_order' => in_array($order->state, self::ORDER_OPEN_STATES, true),
+            'team_told'  => (bool) ($outlook['team_told'] ?? false),
         ];
+    }
+
+    /**
+     * Staff and customers drop the first letters of an order number ("WD204725" for AWD204725): the
+     * customer's own order whose number ends with what they wrote, only when exactly one does and at
+     * most NEAR_REFERENCE_MISSING characters are missing. Our reference only, never a basket.
+     */
+    private function ownOrderEndingWith(Customer $customer, string $comparable): ?Order
+    {
+        $length = mb_strlen($comparable);
+        if ($length < self::NEAR_REFERENCE_MIN_LENGTH || preg_match_all('/\d/', $comparable) < self::NEAR_REFERENCE_MIN_DIGITS) {
+            return null;
+        }
+
+        $near = Order::where('customer_id', $customer->id)
+            ->where('state', '!=', OrderStateEnum::CREATING)
+            ->whereRaw("right(translate(upper(reference), ' -', ''), ?) = ?", [$length, $comparable])
+            ->whereRaw("length(translate(upper(reference), ' -', '')) <= ?", [$length + self::NEAR_REFERENCE_MISSING])
+            ->limit(2)
+            ->get();
+
+        return $near->count() === 1 ? $near->first() : null;
     }
 
     /**
@@ -1702,7 +1764,7 @@ class GetShoppingAssistantTools
      * dispatch date; a stuck order also gets one customer services task, whatever the customer
      * does next. The queue size and the pace never leave GetOrderDispatchOutlook.
      *
-     * @return array{sentence: string, busy: bool, note: string}|null
+     * @return array{sentence: string, busy: bool, team_told: bool, note: string}|null
      */
     private function dispatchOutlook(Order $order, string $locale, ?ShoppingAssistantConversation $conversation): ?array
     {
@@ -1738,9 +1800,10 @@ class GetShoppingAssistantTools
         ]);
 
         return [
-            'sentence' => $sentence,
-            'busy'     => $busy,
-            'note'     => $stuck
+            'sentence'  => $sentence,
+            'busy'      => $busy,
+            'team_told' => $stuck && $outlook['kind'] !== 'waiting_decision',
+            'note'      => $stuck
                 ? 'The order is stuck and the line under your reply says why, written by the system. Say it plainly and kindly in one or two sentences without repeating item names, and that our team has been told; then offer our team: answer_kind offer_person, offer_reason order_question. Never give a dispatch date.'
                 : 'The line under your reply gives an estimated dispatch day range, worked out from how our warehouse is running this week. Mention that an estimate is below, never write a date or a number of days yourself, and never call it a promise or a guarantee.',
         ];
@@ -2397,12 +2460,45 @@ class GetShoppingAssistantTools
             return collect();
         }
 
-        return $this->productsByCode($customer, $query)
-            ->concat(SearchCatalogueByMeaning::run($customer->shop, $query, $customer, 6, false))
-            ->filter(fn (Product $product) => $product->available_quantity <= 0)
+        $named   = $this->namedProducts($customer, $query);
+        $matches = $named->isNotEmpty()
+            ? $named->filter(fn (Product $product) => $product->state === ProductStateEnum::ACTIVE && ($product->is_for_sale || $product->exclusiveCustomers()->where('customer_id', $customer->id)->exists()))
+            : $this->productsByCode($customer, $query)->concat(SearchCatalogueByMeaning::run($customer->shop, $query, $customer, 6, false));
+
+        return $matches
+            ->filter(fn (Product $product) => $product->available_quantity <= 0 && !$this->isDiscontinued($product))
             ->unique('id')
             ->take(self::MAX_OUT_OF_STOCK)
             ->values();
+    }
+
+    /**
+     * Products of the shop whose code the customer typed, sold or not: a discontinued code is not for
+     * sale, so the lookup by code missed it and a search by meaning put unrelated out of stock products
+     * in its place, which became restock questions to purchasing (HELP-5109).
+     *
+     * @return Collection<int, Product>
+     */
+    private function namedProducts(Customer $customer, string $query): Collection
+    {
+        $candidates = $this->codeCandidates($query)->filter(fn (string $candidate) => preg_match('/\d/', $candidate) && preg_match('/[a-z]/', $candidate))->values();
+
+        if ($candidates->isEmpty()) {
+            return collect();
+        }
+
+        return Product::where('shop_id', $customer->shop_id)
+            ->visibleToCustomer($customer->id)
+            ->whereIn('state', [ProductStateEnum::ACTIVE, ProductStateEnum::DISCONTINUING, ProductStateEnum::DISCONTINUED])
+            ->whereIn(DB::raw("lower(regexp_replace(code, '[^A-Za-z0-9]', '', 'g'))"), $candidates->all())
+            ->limit(self::MAX_OUT_OF_STOCK)
+            ->get()
+            ->toBase();
+    }
+
+    private function isDiscontinued(Product $product): bool
+    {
+        return in_array($product->state, [ProductStateEnum::DISCONTINUING, ProductStateEnum::DISCONTINUED], true);
     }
 
     /**
@@ -2415,6 +2511,9 @@ class GetShoppingAssistantTools
         $query    = is_string($arguments['query'] ?? null) ? trim($arguments['query']) : '';
         $products = (new EloquentCollection($this->outOfStockMatches($customer, $query)->all()))->loadMissing('family');
         $followUp = StoreShoppingAssistantRestockQuestion::isOn($customer->organisation) && StoreShoppingAssistantRestockQuestion::recipientsOf($customer->organisation)->isNotEmpty();
+        $ended    = $this->namedProducts($customer, $query)->filter(fn (Product $product) => $this->isDiscontinued($product))
+            ->map(fn (Product $product) => ['name' => $product->name, 'code' => $product->code, 'last_stock_left' => $product->is_for_sale && $product->available_quantity > 0])
+            ->values()->all();
         $date     = fn ($moment) => $moment->locale($locale)->isoFormat('LL') ?: $moment->locale('en')->isoFormat('LL');
         $facts    = [];
         $items    = [];
@@ -2432,9 +2531,11 @@ class GetShoppingAssistantTools
         $result = [
             'content'  => [
                 'out_of_stock_products'    => $items,
+                'discontinued_products'    => $ended,
                 'purchasing_follow_up'     => $followUp,
                 'can_email_when_back'      => $items !== [] && $this->sendsBackInStockEmails($customer),
-                'note'                     => match (true) {
+                'note'                     => ($ended === [] ? '' : 'Products in discontinued_products are discontinued and will not be restocked: say so plainly (one with last_stock_left still has a little stock left, which will not be replaced once it sells out), suggest similar products in stock, and never offer our purchasing team or a back in stock email for them. ').match (true) {
+                    $items === [] && $ended !== []                                  => 'No other product needs a restock answer.',
                     $items === []                                                   => 'No out of stock product matches. If they named a product, it may be in stock: check with search_products.',
                     $followUp                                                       => 'Sentences with the expected periods are added under your reply: never repeat their dates. For a product with no_reliable_date, say we do not have a reliable date and ask whether they would like our purchasing team to get back to them by email; call ask_purchasing_team only after they say yes. Never guess a date.',
                     default                                                         => 'Sentences with the expected periods are added under your reply: never repeat their dates. For a product with no_reliable_date, say we do not have a reliable date and suggest similar products in stock. Never guess a date.',
@@ -2675,6 +2776,11 @@ class GetShoppingAssistantTools
 
         $query   = is_string($arguments['query'] ?? null) ? trim($arguments['query']) : '';
         $product = $this->outOfStockMatches($customer, $query)->first();
+        $named = $this->namedProducts($customer, $query);
+        if (!$product && $named->isNotEmpty() && $named->every(fn (Product $match) => $this->isDiscontinued($match))) {
+            return $this->error('That product is discontinued and will not be restocked, so there is nothing to ask our purchasing team: say so and suggest similar products in stock.');
+        }
+
         $result  = StoreShoppingAssistantRestockQuestion::run($conversation, $product, $question);
 
         return ['content' => ['passed_on' => $result['status'] !== 'off', 'note' => $result['status'] === 'off'
@@ -2844,5 +2950,10 @@ class GetShoppingAssistantTools
     public static function isDropshipping(Customer $customer): bool
     {
         return $customer->shop->type === ShopTypeEnum::DROPSHIPPING;
+    }
+
+    public static function isFulfilment(Customer $customer): bool
+    {
+        return $customer->shop->type === ShopTypeEnum::FULFILMENT;
     }
 }

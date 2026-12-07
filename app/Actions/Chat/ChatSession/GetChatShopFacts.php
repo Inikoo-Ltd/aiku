@@ -92,13 +92,16 @@ class GetChatShopFacts
     public const int PREMIUM_DISPATCH_MIN_ORDERS = 20;
 
     /**
-     * What the shop's own settings say, one entry each, for the knowledge base.
+     * What the shop's own settings say, one entry each, for the knowledge base. A fulfilment shop gets no
+     * checkout payment methods or restock time: its customers store their own goods with us and are billed
+     * monthly, so neither is true for them (INI-659).
      *
      * @return array<int, array{title: string, body: string}>
      */
     public function shopFacts(Shop $shop): array
     {
-        $zones = $shop->currentShippingZoneSchema?->shippingZones()->where('status', true)->orderBy('position')->get() ?? collect();
+        $zones        = $shop->currentShippingZoneSchema?->shippingZones()->where('status', true)->orderBy('position')->get() ?? collect();
+        $isFulfilment = $shop->type === ShopTypeEnum::FULFILMENT;
 
         return array_values(array_filter([
             ...$zones->map(fn ($zone) => data_get($this->zonePrice($zone), 'type') === 'TBC'
@@ -108,11 +111,11 @@ class GetChatShopFacts
             ($banned = $this->bannedCountries($shop)) ? ['title' => __('Blocked delivery countries'), 'body' => $banned] : null,
             ($free = $this->freeShipping($shop)) ? ['title' => __('Free delivery offer'), 'body' => $free] : null,
             ($bonus = $this->firstOrderBonus($shop, null)) ? ['title' => __('First order bonus'), 'body' => $bonus] : null,
-            ($methods = $this->paymentMethods($shop)) ? ['title' => __('Payment methods'), 'body' => $methods] : null,
+            !$isFulfilment && ($methods = $this->paymentMethods($shop)) ? ['title' => __('Payment methods'), 'body' => $methods] : null,
             ($charges = $this->charges($shop)) ? ['title' => __('Charges'), 'body' => $charges] : null,
             ($faster = $this->fasterDispatch($shop)) ? ['title' => __('How to get an order dispatched faster'), 'body' => $faster] : null,
             ($bundles = $this->bundleDiscount($shop)) ? ['title' => __('Bundle discount'), 'body' => $bundles] : null,
-            ($restock = $this->restockTime($shop)) ? ['title' => __('How long products are out of stock'), 'body' => $restock] : null,
+            !$isFulfilment && ($restock = $this->restockTime($shop)) ? ['title' => __('How long products are out of stock'), 'body' => $restock] : null,
             ($currency = $this->currency($shop)) ? ['title' => __('Currency'), 'body' => $currency] : null,
             ($goldReward = $this->goldRewardMembership($shop)) ? ['title' => __('How to keep Gold Reward membership'), 'body' => $goldReward] : null,
             ($couriers = self::couriersText($this->shipmentsByCountryAndShipper($shop))) ? ['title' => __('Delivery companies (couriers) we use'), 'body' => $couriers] : null,

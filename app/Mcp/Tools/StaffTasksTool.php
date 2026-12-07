@@ -46,7 +46,7 @@ class StaffTasksTool extends Tool
                 ])->values()->all()
                 : null;
 
-            return Response::json(['task' => $this->summary($task), 'messages' => $messages]);
+            return Response::json(['task' => [...$this->summary($task), 'tickets' => array_column($task->ticketsVisibleTo($user), 'reference')], 'messages' => $messages]);
         }
 
         $tasks = GetStaffTasks::run($user, $request->get('view') ?? 'requested', $request->boolean('closed'));

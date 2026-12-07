@@ -15,6 +15,7 @@ use App\Actions\Chat\Staff\Slack\NotifySlackMentions;
 use App\Actions\Chat\Staff\Slack\RefreshSlackMessageSearch;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
+use App\Actions\Chat\Staff\UI\IndexStaffCalls;
 use App\Models\Chat\StaffCallRecording;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
@@ -47,6 +48,10 @@ class GetVerbaActivity
 
     public const string SEEN_SETTING = 'verba_activity_seen_at';
 
+    public const string READ_SETTING = 'verba_activity_read';
+
+    public const int MAX_READ_KEYS = 500;
+
     private const int EXCERPT_CHARACTERS = 180;
 
     public function rules(): array
@@ -76,7 +81,32 @@ class GetVerbaActivity
     {
         $seenAt = self::seenAt($user);
 
-        return $seenAt ? min(self::MAX_UNREAD, $this->rows($user, 'concerns', null, self::MAX_UNREAD, $seenAt)->count()) : 0;
+        if (!$seenAt) {
+            return 0;
+        }
+        $read = self::readKeys($user);
+
+        return min(self::MAX_UNREAD, $this->rows($user, 'concerns', null, self::MAX_UNREAD + count($read), $seenAt)->reject(fn (array $row) => in_array(self::readKey($row), $read, true))->count());
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function readKeys(User $user): array
+    {
+        $keys = Arr::get($user->settings, self::READ_SETTING);
+
+        return is_array($keys) ? array_values(array_filter($keys, 'is_string')) : [];
+    }
+
+    /**
+     * An item is read once opened; a new message in the same thread or chat is a new row with its own key, so it is unread again.
+     *
+     * @param array{kind: string, source: string, id: int} $row
+     */
+    public static function readKey(array $row): string
+    {
+        return $row['kind'].'-'.$row['source'].'-'.$row['id'];
     }
 
     public static function seenAt(User $user): ?Carbon
@@ -244,6 +274,8 @@ class GetVerbaActivity
     private function present(Collection $rows, User $user): array
     {
         $seenAt = self::seenAt($user);
+        $read   = self::readKeys($user);
+        $isUnread = fn (array $row) => $seenAt !== null && $row['at']->gt($seenAt) && !in_array(self::readKey($row), $read, true);
         $slack  = SlackMessage::whereIn('id', $rows->where('source', 'slack')->pluck('id'))
             ->with(['channel:id,name', 'user', 'slackUser:id,slack_id,user_id,name,real_name,display_name,is_bot', 'slackUser.user'])->get()->keyBy('id');
         $verba  = StaffMessage::whereIn('id', $rows->where('source', 'verba')->pluck('id'))
@@ -252,7 +284,7 @@ class GetVerbaActivity
         $summaries = StaffCallRecording::whereIn('id', $rows->where('source', 'summary')->pluck('id'))
             ->with(['call.conversation.participants:id,username,contact_name,nickname,image_id', 'call.meeting'])->get()->keyBy('id');
 
-        return $rows->map(function (array $row) use ($slack, $verba, $summaries, $nodes, $user, $seenAt) {
+        return $rows->map(function (array $row) use ($slack, $verba, $summaries, $nodes, $user, $isUnread) {
             if ($row['source'] === 'summary') {
                 $recording = $summaries->get($row['id']);
 
@@ -261,7 +293,8 @@ class GetVerbaActivity
                     'kind'      => 'summary',
                     'replies'   => 0,
                     'at'        => $row['at']->toIso8601String(),
-                    'is_unread' => $seenAt !== null && $row['at']->gt($seenAt),
+                    'is_unread' => $isUnread($row),
+                    'read_key'  => self::readKey($row),
                     ...$this->summaryRow($recording, $user),
                 ] : null;
             }
@@ -276,7 +309,8 @@ class GetVerbaActivity
                 'kind'      => $row['kind'],
                 'replies'   => $row['replies'],
                 'at'        => $row['at']->toIso8601String(),
-                'is_unread' => $seenAt !== null && $row['at']->gt($seenAt),
+                'is_unread' => $isUnread($row),
+                'read_key'  => self::readKey($row),
                 ...($row['source'] === 'slack' ? $this->slackRow($message, $nodes[$message->id] ?? []) : $this->staffRow($message, $user)),
             ];
         })->filter()->values()->all();
@@ -305,6 +339,7 @@ class GetVerbaActivity
         $author = $isBot ? null : ($message->user ?? $message->slackUser?->user);
 
         return [
+            'user_id' => $author?->id,
             'who'    => $author?->chatName() ?? ($message->slackUser?->display_name ?: $message->slackUser?->real_name ?: $message->slackUser?->name ?: __('Someone')),
             'avatar' => $this->avatar($author),
             'where'  => '#'.$message->channel?->name,
@@ -323,6 +358,7 @@ class GetVerbaActivity
         $isGif        = preg_match('#^https://\S+\.(gif|webp)$#i', $body) === 1;
 
         return [
+            'user_id' => $message->user_id,
             'who'    => $message->user?->chatName() ?? __('Someone'),
             'avatar' => $this->avatar($message->user),
             'where'  => $conversation->type === 'dm'
@@ -333,6 +369,7 @@ class GetVerbaActivity
                 $body !== ''       => Str::limit(Str::squish($body), self::EXCERPT_CHARACTERS),
                 $message->isVoice() => __('Voice message'),
                 $message->isFile()  => (string) ($message->file['name'] ?? __('File')),
+                !empty($message->attachments) => collect($message->attachments)->pluck('name')->join(', '),
                 default            => __('Image'),
             },
             'url'    => route($conversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', ['staffConversation' => $conversation->ulid, 'message' => $message->id]),
@@ -348,6 +385,7 @@ class GetVerbaActivity
         $other = $call->conversation?->type === 'dm' ? $call->conversation->participants->firstWhere('id', '!=', $user->id) : null;
 
         return [
+            'user_id' => $other?->id,
             'who'    => $other?->chatName() ?? $call->conversation?->name ?? $call->meeting?->title ?? __('Meeting'),
             'avatar' => $this->avatar($other),
             'where'  => __('Call summary'),
@@ -369,15 +407,18 @@ class GetVerbaActivity
     public function asController(ActionRequest $request): array
     {
         $before = $request->validated('before');
+        if (self::seenAt($request->user()) === null) {
+            MarkVerbaActivitySeen::run($request->user());
+        }
 
         return $this->handle($request->user(), $request->validated('kind', 'all'), $before ? Carbon::parse($before) : null);
     }
 
     /**
-     * @return array{unread: int, call_summaries: int}
+     * @return array{unread: int, call_summaries: int, missed_calls: int}
      */
     public function inUnread(ActionRequest $request): array
     {
-        return ['unread' => $this->unreadCount($request->user()), 'call_summaries' => StaffCallRecording::unreadCountFor($request->user())];
+        return ['unread' => $this->unreadCount($request->user()), 'call_summaries' => StaffCallRecording::unreadCountFor($request->user()), 'missed_calls' => IndexStaffCalls::unseenMissedCount($request->user())];
     }
 }

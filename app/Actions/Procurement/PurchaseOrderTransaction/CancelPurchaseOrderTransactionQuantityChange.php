@@ -16,12 +16,14 @@ use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
+use OwenIt\Auditing\Events\AuditCustom;
 
 /**
  * The agent takes back a new quantity it asked for and the organisation has not answered yet: the line is left as if
- * nothing was asked.
+ * nothing was asked. What was asked, by whom and who withdrew it stays in the line's history.
  */
 class CancelPurchaseOrderTransactionQuantityChange extends OrgAction
 {
@@ -34,6 +36,31 @@ class CancelPurchaseOrderTransactionQuantityChange extends OrgAction
         return $agentOrganisationId !== null && $user !== null && $user->authTo("procurement.$agentOrganisationId.edit");
     }
 
+    /**
+     * Writes the withdrawn request in the line's history, which the purchase order's History tab lists too.
+     *
+     * @param  array<string, mixed>  $asked
+     */
+    public static function auditWithdrawal(PurchaseOrderTransaction $purchaseOrderTransaction, string $event, array $asked, ?int $askedById, mixed $askedAt): void
+    {
+        $withdrawnBy = auth()->user();
+
+        $purchaseOrderTransaction->auditEvent     = $event;
+        $purchaseOrderTransaction->isCustomEvent  = true;
+        $purchaseOrderTransaction->auditCustomOld = [
+            ...$asked,
+            'asked_by' => $askedById ? User::find($askedById)?->contact_name : null,
+            'asked_at' => $askedAt?->toIso8601String(),
+        ];
+        $purchaseOrderTransaction->auditCustomNew = [
+            'withdrawn_by' => $withdrawnBy?->contact_name,
+            'withdrawn_at' => now()->toIso8601String(),
+        ];
+        Event::dispatch(new AuditCustom($purchaseOrderTransaction));
+        $purchaseOrderTransaction->isCustomEvent  = false;
+        $purchaseOrderTransaction->auditCustomOld = $purchaseOrderTransaction->auditCustomNew = [];
+    }
+
     public function handle(PurchaseOrderTransaction $purchaseOrderTransaction): PurchaseOrderTransaction
     {
         return DB::transaction(function () use ($purchaseOrderTransaction) {
@@ -43,6 +70,18 @@ class CancelPurchaseOrderTransactionQuantityChange extends OrgAction
             if ($purchaseOrderTransaction->quantity_query_state !== PurchaseOrderTransactionQuantityQueryStateEnum::PENDING) {
                 throw ValidationException::withMessages(['quantity_query' => __('There is no new quantity waiting for an answer on this line')]);
             }
+
+            self::auditWithdrawal(
+                $purchaseOrderTransaction,
+                'quantity_request_withdrawn',
+                [
+                    'asked_quantity'    => $purchaseOrderTransaction->quantity_query_quantity,
+                    'previous_quantity' => $purchaseOrderTransaction->quantity_query_previous_quantity,
+                    'note'              => $purchaseOrderTransaction->quantity_query_note,
+                ],
+                $purchaseOrderTransaction->quantity_queried_by_id,
+                $purchaseOrderTransaction->quantity_queried_at,
+            );
 
             $purchaseOrderTransaction->update([
                 'quantity_query_state'             => null,

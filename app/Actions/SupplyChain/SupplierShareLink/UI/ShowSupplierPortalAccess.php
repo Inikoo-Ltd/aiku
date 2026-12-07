@@ -78,7 +78,7 @@ class ShowSupplierPortalAccess extends OrgAction
                 'title'       => __('Supplier portal').' '.$supplier->code,
                 'breadcrumbs' => $this->supplierPortalBreadcrumbs($supplier, '('.__('Supplier portal').')'),
                 'pageHead'    => [
-                    'title'         => $supplier->name,
+                    'title'         => $supplier->full_name,
                     'model'         => __('Supplier portal'),
                     'icon'          => [
                         'title' => __('Supplier portal'),

@@ -8500,6 +8500,60 @@ test('distance selling scheme returns count consumer parcels, the exposure tab f
         ->assertInertia(fn (AssertableInertia $page) => $page->where('scheme', $scheme->value)->where('eu_return.trade_kg', 5));
 });
 
+test('monthly compliance report splits packaging, non-packaging, battery and electronics kg of goods sold into EU and non-EU countries', function () {
+    $china     = \App\Models\Helpers\Country::where('code', 'CN')->firstOrFail();
+    $tradeUnit = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, \App\Models\Goods\TradeUnit::factory()->definition());
+    $family    = \App\Actions\Goods\Packaging\StorePackagingFamilyFromComponents::run($this->group, 'EMC-'.Str::random(6), null, [
+        ['packaging_level' => 'primary', 'name' => 'Box '.Str::random(6), 'material' => 'Paper', 'material_id_code' => 'PAP 21', 'material_category' => 'paper_cardboard', 'weight_g' => 100, 'quantity' => 1, 'quantity_per_unit' => 1],
+    ]);
+    $tradeUnit->update([
+        'packaging_family_id' => $family->id,
+        'origin_country_id'   => $china->id,
+        'gross_weight'        => 200,
+        'compliance'          => ['non_packaging_materials' => ['paper' => 5, 'pe' => 5], 'batteries' => ['type' => 'li'], 'electronics' => ['category' => '5.12.2']],
+    ]);
+    $orgStock = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, Stock::factory()->definition()));
+    $orgStock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 1]]);
+
+    $deliveryNote = StoreDeliveryNote::make()->action($this->order, [
+        'reference'        => 'EMC'.Str::random(6),
+        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
+        'email'            => 'test@email.com',
+        'phone'            => '+62081353890000',
+        'date'             => '2001-06-05',
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'warehouse_id'     => $this->warehouse->id,
+    ]);
+    $item = StoreDeliveryNoteItem::make()->action($deliveryNote, [
+        'delivery_note_id'  => $deliveryNote->id,
+        'org_stock_id'      => $orgStock->id,
+        'transaction_id'    => $this->order->transactions()->first()->id,
+        'quantity_required' => 4,
+    ]);
+    $deliveryNote->update(['state' => DeliveryNoteStateEnum::DISPATCHED, 'dispatched_at' => '2001-06-05 12:00:00', 'delivery_country_id' => $this->organisation->country_id, 'shop_type' => 'b2b']);
+    $item->update(['quantity_dispatched' => 4]);
+
+    $from = \Illuminate\Support\Carbon::parse('2001-06-01');
+    $to   = \Illuminate\Support\Carbon::parse('2001-06-30');
+    \App\Actions\Goods\Packaging\BuildEprFlowLines::run($this->organisation, $from, $to);
+
+    $tiers = fn (string $flow, string $countryBy) => collect(\App\Actions\Reports\GetEprMonthlyCompliance::run($this->organisation, $from, $to, $flow, $countryBy)['months'][0]['tiers'] ?? [])->keyBy('tier');
+
+    $byOrigin = $tiers('sold', 'origin');
+    expect($byOrigin['packaging'])->toMatchArray(['eu' => 0.0, 'non_eu' => 0.4, 'unknown' => 0.0])
+        ->and($byOrigin['non_packaging']['non_eu'])->toEqual(0.04)
+        ->and($byOrigin['batteries']['non_eu'])->toEqual(0.8)
+        ->and($byOrigin['electronics']['non_eu'])->toEqual(0.8)
+        ->and($tiers('sold', 'supplier')['batteries']['unknown'])->toEqual(0.8)
+        ->and($tiers('received', 'origin'))->toBeEmpty();
+
+    $tradeUnit->update(['origin_country_id' => \App\Models\Helpers\Country::where('code', 'DE')->value('id')]);
+    expect($tiers('sold', 'origin')['packaging'])->toMatchArray(['eu' => 0.4, 'non_eu' => 0.0, 'unknown' => 0.0]);
+
+    $this->get(route('grp.org.reports.packaging', [$this->organisation->slug, 'tab' => 'compliance', 'from' => '2001-06-01', 'to' => '2001-06-30', 'country_by' => 'supplier']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('compliance.country_by', 'supplier')->where('compliance.months.0.month', '2001-06'));
+});
+
 test('a picking session is closed to staff without dispatching or fulfilment in its warehouse', function () {
     [$deliveryNote] = handlingDeliveryNoteWithPicking($this);
     $deliveryNote->update(['state' => DeliveryNoteStateEnum::UNASSIGNED]);
@@ -10421,39 +10475,6 @@ test('backlog forecast never dispatches more than the record day, works new Satu
         ->and(array_sum(array_slice($ownClosure, 21, 4)))->toBe(0);
 });
 
-test('group dispatching counts each warehouse and needs the group overview permission', function () {
-    $channel = \App\Models\Catalogue\Shop::whereKey($this->order->shop_id)->selectRaw(\App\Actions\UI\Dispatch\GetDispatchBacklogHistory::channelSql().' as channel')->value('channel');
-    $stages  = fn () => collect(\App\Actions\UI\Dispatch\GetGroupDispatchBacklog::make()->stages($this->group))->firstWhere('channel', $channel)['stages'];
-    $slug   = $this->warehouse->slug;
-    StoreDeliveryNote::make()->action($this->order, [
-        'reference'        => 'GRP'.Str::random(6),
-        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
-        'date'             => date('Y-m-d'),
-        'delivery_address' => new Address(Address::factory()->definition()),
-        'warehouse_id'     => $this->warehouse->id,
-    ]);
-    $before = $stages();
-
-    StoreDeliveryNote::make()->action($this->order, [
-        'reference'        => 'GRP'.Str::random(6),
-        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
-        'date'             => date('Y-m-d'),
-        'delivery_address' => new Address(Address::factory()->definition()),
-        'warehouse_id'     => $this->warehouse->id,
-    ]);
-
-    $after   = $stages();
-    $history = \App\Actions\UI\Dispatch\GetGroupDispatchBacklog::run($this->group, '1m')[$channel];
-    expect($after['data'][$slug]['todo']['value'])->toBe($before['data'][$slug]['todo']['value'] + 1)
-        ->and($after['data'][$slug]['created_today']['value'])->toBe($before['data'][$slug]['created_today']['value'] + 1)
-        ->and($after['row_totals'][$slug]['value'])->toBe($before['row_totals'][$slug]['value'] + 1)
-        ->and($after['grand_total']['value'])->toBe(array_sum(array_column($after['row_totals'], 'value')))
-        ->and(end($history['daily'])['channels'][$slug]['backlog'])->toBe($after['row_totals'][$slug]['value'])
-        ->and(array_column($history['channels'], 'value'))->toBe(array_column($after['dimension']['items'], 'key'));
-
-    get(route('grp.dispatching.show'))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Dispatching/GroupDispatchHub')->has('tables.0.stages.data')->etc());
-
 test('backlog forecast shares the warehouse record day between channels and sums them into all', function () {
     $forecast = \App\Actions\UI\Dispatch\ForecastDispatchBacklog::make();
     $days     = 497;
@@ -10487,6 +10508,39 @@ test('backlog forecast shares the warehouse record day between channels and sums
     expect($withNew['fulfilment'][0]['created'])->toBe($days % 7 < 5 ? 10 : 0)
         ->and($withNew['all'][27]['backlog'])->toBe($withNew['b2b'][27]['backlog'] + $withNew['fulfilment'][27]['backlog']);
 });
+
+test('group dispatching counts each warehouse and needs the group overview permission', function () {
+    $channel = \App\Models\Catalogue\Shop::whereKey($this->order->shop_id)->selectRaw(\App\Actions\UI\Dispatch\GetDispatchBacklogHistory::channelSql().' as channel')->value('channel');
+    $stages  = fn () => collect(\App\Actions\UI\Dispatch\GetGroupDispatchBacklog::make()->stages($this->group))->firstWhere('channel', $channel)['stages'];
+    $slug   = $this->warehouse->slug;
+    StoreDeliveryNote::make()->action($this->order, [
+        'reference'        => 'GRP'.Str::random(6),
+        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'warehouse_id'     => $this->warehouse->id,
+    ]);
+    $before = $stages();
+
+    StoreDeliveryNote::make()->action($this->order, [
+        'reference'        => 'GRP'.Str::random(6),
+        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'warehouse_id'     => $this->warehouse->id,
+    ]);
+
+    $after   = $stages();
+    $history = \App\Actions\UI\Dispatch\GetGroupDispatchBacklog::run($this->group, '1m')[$channel];
+    expect($after['data'][$slug]['todo']['value'])->toBe($before['data'][$slug]['todo']['value'] + 1)
+        ->and($after['data'][$slug]['created_today']['value'])->toBe($before['data'][$slug]['created_today']['value'] + 1)
+        ->and($after['row_totals'][$slug]['value'])->toBe($before['row_totals'][$slug]['value'] + 1)
+        ->and($after['grand_total']['value'])->toBe(array_sum(array_column($after['row_totals'], 'value')))
+        ->and(end($history['daily'])['channels'][$slug]['backlog'])->toBe($after['row_totals'][$slug]['value'])
+        ->and(array_column($history['channels'], 'value'))->toBe(array_column($after['dimension']['items'], 'key'));
+
+    get(route('grp.dispatching.show'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Dispatching/GroupDispatchHub')->has('tables.0.stages.data')->etc());
 
     $user = $this->adminGuest->getUser();
     setPermissionsTeamId($user->group_id);

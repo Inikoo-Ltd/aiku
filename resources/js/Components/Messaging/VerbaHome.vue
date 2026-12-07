@@ -31,20 +31,25 @@ import { Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { formatDistanceToNow } from "date-fns"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird } from "@fal"
+import { faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird, faChevronDown } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import Image from "@/Common/Components/Image.vue"
-import { onClickOutside, useMediaQuery } from "@vueuse/core"
+import { onClickOutside, useElementSize, useMediaQuery } from "@vueuse/core"
 import InputText from "primevue/inputtext"
+import Menu from "primevue/menu"
+import NewMeetingDialog from "@/Components/Messaging/Call/NewMeetingDialog.vue"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
+import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
+import { useScrollArrows } from "@/Composables/useScrollArrows"
 import { ctrans } from "@/Composables/useTrans"
 import { useStaffCalls, type StaffCallKind } from "@/Stores/staff-calls"
 import { readCachedHome, writeCachedHome } from "@/Composables/useStaffChatCache"
 import { useVerbaDeviceOffers } from "@/Composables/useVerbaApp"
 
-library.add(faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird)
+library.add(faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird, faChevronDown)
 
 interface Story {
     id: number
@@ -70,13 +75,26 @@ interface Person {
     avatar: object | null
 }
 
-const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean }>()
+const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean; canCreatePublic?: boolean; canCreateDesks?: boolean }>()
 
 const { offersPush, installPrompt, install, busy, failed, enable } = useVerbaDeviceOffers()
 
 const isDesksTab = computed(() => props.tab === "desks" || props.tab === "groups")
 
-const emit = defineEmits<{ newVerb: []; newVerbration: []; privateOptIn: [] }>()
+const emit = defineEmits<{ newVerb: []; newVerbration: []; newPublicDesk: []; privateOptIn: [] }>()
+
+const deskMenu = ref<InstanceType<typeof Menu> | null>(null)
+const deskMenuItems = computed(() => [
+    { label: ctrans("Private V·Desk"), icon: "fal fa-lock", command: () => emit("newVerbration") },
+    ...(props.canCreatePublic ? [{ label: ctrans("Public V·Desk"), icon: "fal fa-hashtag", command: () => emit("newPublicDesk") }] : []),
+])
+const openDeskMenu = (event: Event) => {
+    if (deskMenuItems.value.length === 1) {
+        emit("newVerbration")
+        return
+    }
+    deskMenu.value?.toggle(event)
+}
 
 const calls = useStaffCalls()
 const stories = ref<Story[]>([])
@@ -157,16 +175,18 @@ const picker = ref<HTMLElement | null>(null)
 const pickerLeft = ref(0)
 
 const isPhone = useMediaQuery("(max-width: 767px)")
+const filterStrip = ref<HTMLElement | null>(null)
+const { canScrollLeft: filterLeft, canScrollRight: filterRight, scrollBy: scrollFilters } = useScrollArrows(filterStrip)
 
 const pickPeople = computed(() => (isPhone.value && query.value.trim().length < 2 ? calls.quickPeople : coworkers.value))
 
-const meetingLabel = computed(() => {
-    if (meetingLink.value.state === "copied") {
-        return isPhone.value ? ctrans("Copied") : ctrans("Link copied")
-    }
+const actionsRow = ref<HTMLElement | null>(null)
+const { width: actionsWidth } = useElementSize(actionsRow)
+const FULL_LABELS_MIN_WIDTH = 760
+const isCompactActions = computed(() => isPhone.value || (actionsWidth.value > 0 && actionsWidth.value < FULL_LABELS_MIN_WIDTH))
 
-    return isPhone.value ? ctrans("Meeting") : ctrans("New meeting link")
-})
+const meetingLabel = computed(() => (isCompactActions.value ? ctrans("Meeting") : ctrans("New meeting")))
+const isNewMeetingOpen = ref(false)
 
 const openPicker = (kind: StaffCallKind, event: MouseEvent) => {
     const target = event.currentTarget as HTMLElement
@@ -287,18 +307,6 @@ onMounted(async () => {
     }
 })
 
-const meetingLink = ref<{ state: "idle" | "creating" | "copied"; url: string | null; error: string | null }>({ state: "idle", url: null, error: null })
-const createMeetingLink = async () => {
-    meetingLink.value = { state: "creating", url: null, error: null }
-    try {
-        const { data } = await axios.post(route("grp.chat.staff.meetings.store"))
-        meetingLink.value.url = data.url
-        await navigator.clipboard.writeText(data.url).catch(() => { })
-        meetingLink.value.state = "copied"
-    } catch (error: any) {
-        meetingLink.value = { state: "idle", url: null, error: error?.response?.data?.errors?.title?.[0] ?? ctrans("Could not make a meeting link. Try again.") }
-    }
-}
 </script>
 
 <template>
@@ -309,28 +317,32 @@ const createMeetingLink = async () => {
                 <h1 class="mt-1 text-2xl font-semibold text-gray-900 max-md:mt-0 max-md:text-lg max-md:leading-6">{{ greeting }}</h1>
             </header>
 
-            <section class="verba-home-actions relative mt-5 flex flex-wrap items-center gap-2">
-                <Button type="tertiary" :label="isPhone ? ctrans('Verb') : ctrans('New Verb')" :aria-label="ctrans('New Verb')" class="bg-white" @click="emit('newVerb')">
+            <section ref="actionsRow" class="verba-home-actions relative mt-5 flex flex-wrap items-center gap-2">
+                <Button type="tertiary" :label="isCompactActions ? ctrans('Verb') : ctrans('New Verb')" :aria-label="ctrans('New Verb')" class="bg-white" @click="emit('newVerb')">
                     <template #icon><FontAwesomeIcon icon="fal fa-edit" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="tertiary" :label="isPhone ? ctrans('V·Desk') : ctrans('New private V·Desk')" :aria-label="ctrans('New private V·Desk')" class="bg-white" @click="emit('newVerbration')">
+                <Button v-if="canCreateDesks" type="tertiary" :label="isCompactActions ? ctrans('V·Desk') : ctrans('New V·Desk')" :aria-label="ctrans('New V·Desk')" aria-haspopup="menu" class="bg-white" @click="openDeskMenu">
                     <template #icon><FontAwesomeIcon icon="fal fa-users" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                    <template v-if="canCreatePublic" #iconRight><FontAwesomeIcon icon="fal fa-chevron-down" class="verba-desk-chevron text-[10px] text-gray-500" fixed-width aria-hidden="true" /></template>
                 </Button>
+                <Menu ref="deskMenu" :model="deskMenuItems" popup>
+                    <template #item="{ item, props: itemProps }">
+                        <a v-bind="itemProps.action" class="flex items-center gap-x-2 px-3 py-2 text-sm">
+                            <FontAwesomeIcon :icon="item.icon" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />{{ item.label }}
+                        </a>
+                    </template>
+                </Menu>
                 <span class="mx-1 hidden h-6 w-px bg-gray-200 sm:block" aria-hidden="true" />
                 <Button type="tertiary" :label="ctrans('Call')" class="verba-call-button bg-white" @click="openPicker('voice', $event)">
                     <template #icon><FontAwesomeIcon icon="fal fa-phone" class="text-green-600" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="tertiary" :label="isPhone ? ctrans('Video') : ctrans('Video call')" :aria-label="ctrans('Video call')" class="verba-call-button bg-white" @click="openPicker('video', $event)">
+                <Button type="tertiary" :label="isCompactActions ? ctrans('Video') : ctrans('Video call')" :aria-label="ctrans('Video call')" class="verba-call-button bg-white" @click="openPicker('video', $event)">
                     <template #icon><FontAwesomeIcon icon="fal fa-video" class="text-green-600" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="tertiary" :label="meetingLabel" :aria-label="meetingLink.state === 'copied' ? ctrans('Link copied') : ctrans('New meeting link')" class="bg-white" :loading="meetingLink.state === 'creating'" @click="createMeetingLink">
-                    <template #icon><FontAwesomeIcon :icon="meetingLink.state === 'copied' ? 'fal fa-check' : 'fal fa-link'" class="text-green-600" fixed-width aria-hidden="true" /></template>
+                <Button type="tertiary" :label="meetingLabel" :aria-label="ctrans('New meeting')" aria-haspopup="dialog" class="bg-white" @click="isNewMeetingOpen = true">
+                    <template #icon><FontAwesomeIcon icon="fal fa-user-friends" class="text-green-600" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <p v-if="meetingLink.url" class="basis-full text-xs text-gray-500">
-                    {{ ctrans("Send this link to anyone. Colleagues go straight in; people outside the company ask to join and someone in the meeting lets them in.") }}
-                    <a :href="meetingLink.url" class="ml-1 font-medium text-gray-700 underline">{{ ctrans("Open the meeting") }}</a>
-                </p>
-                <p v-if="meetingLink.error" class="basis-full text-xs text-red-600">{{ meetingLink.error }}</p>
+                <NewMeetingDialog v-model:visible="isNewMeetingOpen" />
                 <p v-if="callError || peopleError" class="col-span-full basis-full text-xs text-red-600 md:hidden" role="alert">{{ callError ?? peopleError }}</p>
                 <div v-if="pickKind" ref="picker" class="absolute top-full z-20 mt-2 w-80 rounded-lg border border-gray-200 bg-white p-3 shadow-lg max-md:static max-md:col-span-full max-md:mt-0 max-md:w-full max-md:shadow-none" :style="{ left: pickerLeft + 'px' }">
                     <InputText v-model="query" autofocus class="w-full" :placeholder="ctrans('Type a name')" @input="onSearch" />
@@ -338,7 +350,7 @@ const createMeetingLink = async () => {
                         <li v-for="person in pickPeople" :key="person.id">
                             <button type="button" class="flex w-full items-center gap-x-3 rounded px-2 py-2 text-left text-sm hover:bg-gray-50 max-md:min-h-[44px]" @click="callCoworker(person.id)">
                                 <span class="relative shrink-0"><span class="block h-7 w-7 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span><StaffPresenceDot class="absolute bottom-0 right-0" :user-id="person.id" /></span>
-                                <span class="flex-1 truncate">{{ person.name }} <StaffStatusEmoji :user-id="person.id" /></span>
+                                <span class="flex-1 truncate">{{ nameFor(person.id, person.name) }} <StaffStatusEmoji :user-id="person.id" /></span>
                                 <FontAwesomeIcon :icon="pickKind === 'video' ? 'fal fa-video' : 'fal fa-phone'" class="text-gray-400" fixed-width aria-hidden="true" />
                             </button>
                         </li>
@@ -368,7 +380,7 @@ const createMeetingLink = async () => {
                     <div class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center text-gray-500">
                         <FontAwesomeIcon :icon="isDesksTab ? 'fal fa-hashtag' : tab === 'calls' ? 'fal fa-phone' : 'fal fa-edit'" class="mb-3 text-3xl text-gray-400" fixed-width aria-hidden="true" />
                         <p class="text-sm">{{ isDesksTab ? ctrans("Pick a V·Desk on the left, search every channel at the top, or start a private one.") : tab === "calls" ? ctrans("Pick a call on the left to open its chat, or call someone at the top.") : ctrans("Pick a chat on the left, or start a new Verb.") }}</p>
-                        <Button type="tertiary" class="mt-4 bg-white" :label="isDesksTab ? ctrans('New private V·Desk') : ctrans('New Verb')" @click="isDesksTab ? emit('newVerbration') : emit('newVerb')">
+                        <Button v-if="!isDesksTab || canCreateDesks" type="tertiary" class="mt-4 bg-white" :label="isDesksTab ? ctrans('New private V·Desk') : ctrans('New Verb')" @click="isDesksTab ? emit('newVerbration') : emit('newVerb')">
                             <template #icon><FontAwesomeIcon :icon="isDesksTab ? 'fal fa-lock' : 'fal fa-edit'" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                         </Button>
                     </div>
@@ -380,7 +392,13 @@ const createMeetingLink = async () => {
                             <h2 class="text-base font-semibold text-gray-900">{{ ctrans("Highlights") }}</h2>
                             <p class="text-sm text-gray-500">{{ ctrans("News from your chats and channels this week") }}</p>
                         </div>
-                        <SegmentedToggle v-if="filterOptions.length > 2" v-model="filter" :options="filterOptions" soft :aria-label="ctrans('Filter highlights')" />
+                        <div v-if="filterOptions.length > 2" class="relative isolate min-w-0 max-w-full">
+                            <div ref="filterStrip" class="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                                <SegmentedToggle v-model="filter" :options="filterOptions" soft class="w-max" :aria-label="ctrans('Filter highlights')" />
+                            </div>
+                            <ScrollFadeArrow direction="left" tone="gray" rounded :visible="filterLeft" @click="scrollFilters(-1)" />
+                            <ScrollFadeArrow direction="right" tone="gray" rounded :visible="filterRight" @click="scrollFilters(1)" />
+                        </div>
                     </div>
 
                     <div v-if="isLoading" class="space-y-3">
@@ -482,7 +500,7 @@ const createMeetingLink = async () => {
                             <div v-for="person in peopleFound" :key="'found-' + person.id" class="-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-gray-50">
                                 <button type="button" class="flex min-w-0 flex-1 items-center gap-3 text-left" :title="ctrans('Message :name', { name: person.name })" @click="messageCoworker(person.id)">
                                     <span class="relative shrink-0"><span class="block h-8 w-8 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span><StaffPresenceDot class="absolute bottom-0 right-0" :user-id="person.id" /></span>
-                                    <span class="truncate text-sm font-medium text-gray-800">{{ person.name }} <StaffStatusEmoji :user-id="person.id" /></span>
+                                    <span class="truncate text-sm font-medium text-gray-800">{{ nameFor(person.id, person.name) }} <StaffStatusEmoji :user-id="person.id" /></span>
                                 </button>
                                 <button type="button" class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-gray-400 hover:bg-white hover:text-[var(--app-accent)] hover:ring-1 hover:ring-gray-200" :title="ctrans('Message :name', { name: person.name })" @click="messageCoworker(person.id)">
                                     <FontAwesomeIcon icon="fal fa-comment-dots" fixed-width aria-hidden="true" />
@@ -507,7 +525,7 @@ const createMeetingLink = async () => {
                                         <div v-for="person in group.list" :key="group.key + person.conversation_ulid" class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-gray-50">
                                             <Link :href="route('grp.chat.staff.show', person.conversation_ulid)" class="flex min-w-0 flex-1 items-center gap-3">
                                                 <span class="relative shrink-0"><span class="block h-8 w-8 overflow-hidden rounded-full bg-gray-100"><Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover /></span><StaffPresenceDot class="absolute bottom-0 right-0" :user-id="person.user_id" /></span>
-                                                <span class="truncate text-sm font-medium text-gray-800">{{ person.name }} <StaffStatusEmoji :user-id="person.user_id" /></span>
+                                                <span class="truncate text-sm font-medium text-gray-800">{{ nameFor(person.user_id, person.name) }} <StaffStatusEmoji :user-id="person.user_id" /></span>
                                             </Link>
                                             <button type="button" class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-gray-400 hover:bg-white hover:text-[var(--app-accent)] hover:ring-1 hover:ring-gray-200" :title="ctrans('Call :name', { name: person.name })" @click="call(person, 'voice')">
                                                 <FontAwesomeIcon icon="fal fa-phone" fixed-width aria-hidden="true" />
@@ -526,14 +544,14 @@ const createMeetingLink = async () => {
                 </aside>
             </div>
         </div>
-        <div v-if="!tab" class="sticky bottom-0 flex flex-wrap gap-x-4 bg-gray-50/90 px-4 py-3 backdrop-blur-sm max-md:static max-md:px-3 max-md:py-0 sm:px-6">
-            <Link :href="route('grp.profile.edit', { section: 'verba' })" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] hover:text-gray-800">
+        <div v-if="!tab" class="sticky bottom-0 flex flex-wrap gap-x-4 bg-gray-50/90 px-4 py-3 backdrop-blur-sm max-md:static max-md:justify-center max-md:gap-x-5 max-md:border-t max-md:border-gray-200 max-md:bg-transparent max-md:px-3 max-md:py-1 sm:px-6">
+            <Link :href="route('grp.profile.edit', { section: 'verba' })" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] max-md:text-[13px] hover:text-gray-800">
                 <FontAwesomeIcon icon="fal fa-palette" fixed-width aria-hidden="true" />{{ ctrans("Default look and feel") }}
             </Link>
-            <button v-if="installPrompt" type="button" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] hover:text-gray-800" @click="install">
+            <button v-if="installPrompt" type="button" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] max-md:text-[13px] hover:text-gray-800" @click="install">
                 <FontAwesomeIcon icon="fal fa-download" fixed-width aria-hidden="true" />{{ ctrans("Install Verba") }}
             </button>
-            <button v-if="offersPush" type="button" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] hover:text-gray-800 disabled:opacity-60" :disabled="busy" @click="enable()">
+            <button v-if="offersPush" type="button" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] max-md:text-[13px] hover:text-gray-800 disabled:opacity-60" :disabled="busy" @click="enable()">
                 <FontAwesomeIcon :icon="busy ? 'fal fa-spinner-third' : 'fal fa-bell'" :spin="busy" fixed-width aria-hidden="true" />{{ ctrans("Turn on notifications") }}
             </button>
             <span v-if="failed" class="flex items-center px-1 text-xs text-red-600">{{ ctrans("Could not change notifications on this device") }}</span>

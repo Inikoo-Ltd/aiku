@@ -14,11 +14,12 @@ use App\Actions\Tasks\GetAikuAssistant;
 use App\Models\Chat\StaffCall;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
+use App\Notifications\VerbaPushNotification;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Web push of a chat message to the devices of the others in the conversation, for the kinds each of them wants. Neither
+ * Web push, and staff app push on Android, of a chat message to the devices of the others in the conversation, for the kinds each of them wants. Neither
  * the job nor the push carries a word of the message or the name of the group (INI-472): it says who wrote, and opening
  * it shows the rest.
  */
@@ -69,16 +70,33 @@ class PushStaffMessage
             ->where('users.id', '!=', $message->user_id)
             ->where('users.status', true)
             ->wherePivotNull('muted_at')
-            ->whereHas('pushSubscriptions')
+            ->where(fn ($query) => $query->whereHas('pushSubscriptions')->orWhereHas('fcmTokens'))
             ->when($isWorkThread, fn ($query) => $query->whereIn('users.id', $message->mentions ?? []))
             ->get()
             ->reject(fn (User $user) => $user->isFocusing()
                 || ($user->pivot->last_read_at && $message->created_at->lte($user->pivot->last_read_at)))
             ->each(function (User $user) use ($message) {
                 if ($kind = $this->kindFor($message, $user)) {
-                    rescue(fn () => SendUserPushNotification::run($user, $this->payload($message, $user, $kind)));
+                    $payload = $this->payload($message, $user, $kind);
+                    rescue(fn () => SendUserPushNotification::run($user, $payload));
+                    rescue(fn () => $user->notify($this->toApp($message, $kind, $payload)));
                 }
             });
+    }
+
+    /**
+     * @param array{title: string, body: string, url: string, tag: string, skip_in_front: bool, unread: int} $payload
+     */
+    private function toApp(StaffMessage $message, string $kind, array $payload): VerbaPushNotification
+    {
+        return new VerbaPushNotification($payload['title'], $payload['body'], $payload['tag'], [
+            'type'         => 'verba',
+            'kind'         => $kind,
+            'conversation' => $message->conversation->ulid,
+            'message_id'   => $message->id,
+            'is_ops'       => $message->conversation->context_type !== null ? '1' : '0',
+            'unread'       => $payload['unread'],
+        ]);
     }
 
     private function kindFor(StaffMessage $message, User $user): ?string

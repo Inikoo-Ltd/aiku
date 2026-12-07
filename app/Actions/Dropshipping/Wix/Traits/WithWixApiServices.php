@@ -12,6 +12,7 @@ use App\Actions\Dropshipping\Wix\Catalog\WixCatalogV3;
 use App\Enums\Dropshipping\WixCatalogVersionEnum;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
 trait WithWixApiServices
@@ -106,17 +107,23 @@ trait WithWixApiServices
     // -------------------------------------------------------------------------
 
     /**
-     * Which Wix Stores catalogue the site answers. Permanent per site once set, so it is read
-     * once and remembered rather than asked on every call.
+     * Which Wix Stores catalogue the site answers. V3 is final, so it is remembered for good. Wix
+     * migrates V1 sites to V3, and a V1 site answers V1 calls with errors from then on, which read
+     * as an empty catalogue (HELP-5111), so a remembered V1 is asked again once a day.
      *
      * @see https://dev.wix.com/docs/rest/business-solutions/stores/catalog-versioning/introduction
      */
     public function getCatalogVersion(bool $fresh = false): WixCatalogVersionEnum
     {
-        $cached = Arr::get($this->data, 'catalog_version');
+        $cached    = Arr::get($this->data, 'catalog_version');
+        $checkedAt = Arr::get($this->data, 'catalog_version_checked_at');
 
-        if (!$fresh && $cached && $cached !== WixCatalogVersionEnum::STORES_NOT_INSTALLED->value) {
-            return WixCatalogVersionEnum::from($cached);
+        if (!$fresh && $cached === WixCatalogVersionEnum::V3->value) {
+            return WixCatalogVersionEnum::V3;
+        }
+
+        if (!$fresh && $cached === WixCatalogVersionEnum::V1->value && $checkedAt && Carbon::parse($checkedAt)->gt(now()->subDay())) {
+            return WixCatalogVersionEnum::V1;
         }
 
         $response = $this->makeApiRequest('GET', '/stores/v3/provision/version');
@@ -124,11 +131,14 @@ trait WithWixApiServices
         $version = WixCatalogVersionEnum::tryFrom((string) Arr::get($response, 'catalogVersion'))
             ?? WixCatalogVersionEnum::STORES_NOT_INSTALLED;
 
-        if ($cached !== $version->value) {
-            $data = $this->data ?? [];
-            data_set($data, 'catalog_version', $version->value);
-            $this->forceFill(['data' => $data])->saveQuietly();
+        if (!$fresh && $cached === WixCatalogVersionEnum::V1->value && Arr::has($response, 'message')) {
+            $version = WixCatalogVersionEnum::V1;
         }
+
+        $data = $this->data ?? [];
+        data_set($data, 'catalog_version', $version->value);
+        data_set($data, 'catalog_version_checked_at', now()->toIso8601String());
+        $this->forceFill(['data' => $data])->saveQuietly();
 
         return $version;
     }

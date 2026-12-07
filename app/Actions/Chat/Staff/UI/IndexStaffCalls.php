@@ -15,6 +15,8 @@ use App\Models\Chat\StaffCallRecording;
 use App\Models\Chat\StaffMeetingGuest;
 use App\Models\SysAdmin\User;
 use App\Services\QueryBuilder;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -59,13 +61,15 @@ class IndexStaffCalls extends OrgAction
             ->where('staff_calls.group_id', $user->group_id)
             ->where(fn ($query) => $query
                 ->whereHas('conversation.participants', fn ($people) => $people->where('users.id', $user->id))
-                ->orWhereHas('users', fn ($people) => $people->where('users.id', $user->id)))
+                ->orWhereHas('users', fn ($people) => $people->where('users.id', $user->id))
+                ->orWhereHas('invites', fn ($invites) => $invites->where('user_id', $user->id)))
             ->with([
                 'conversation.participants:id,username,contact_name,nickname,image_id',
                 'startedBy:id,username,contact_name,nickname',
                 'meeting',
                 'users' => fn ($people) => $people->select('users.id', 'users.username', 'users.contact_name', 'users.nickname', 'users.image_id')->orderBy('staff_call_participants.joined_at'),
                 'guests' => fn ($guests) => $guests->whereNotNull('joined_at')->orderBy('joined_at'),
+                'invites' => fn ($invites) => $invites->where('user_id', $user->id),
                 'recordings' => fn ($recordings) => $recordings->select('staff_call_recordings.*')
                     ->selectRaw('exists(select 1 from staff_call_recording_reads as reads where reads.staff_call_recording_id = staff_call_recordings.id and reads.user_id = ? and reads.read_at is null) as is_unread', [$user->id]),
             ])
@@ -77,14 +81,36 @@ class IndexStaffCalls extends OrgAction
             ->through(fn (StaffCall $call) => $this->row($call, $user));
     }
 
+    public const string SEEN_SETTING = 'verba_calls_seen_at';
+
+    public const int MISSED_WITHOUT_SEEN_DAYS = 7;
+
+    /**
+     * Calls this person missed since they last opened Calls (the last week if they never did), for the Calls badge.
+     */
+    public static function unseenMissedCount(User $user): int
+    {
+        $seenAt = Arr::get($user->settings, self::SEEN_SETTING);
+        $since  = is_string($seenAt) ? rescue(fn () => Carbon::parse($seenAt), null, false) : null;
+
+        $query = StaffCall::where('staff_calls.group_id', $user->group_id)
+            ->whereNotNull('ended_at')
+            ->where('started_at', '>', $since ?? now()->subDays(self::MISSED_WITHOUT_SEEN_DAYS))
+            ->where(fn ($member) => $member->whereHas('conversation.participants', fn ($people) => $people->where('users.id', $user->id))
+                ->orWhereHas('invites', fn ($invites) => $invites->where('user_id', $user->id)));
+
+        return min(99, self::make()->missedBy($query, $user)->count());
+    }
+
     /**
      * A call rang this person and they never picked up: missed, or the caller gave up before anyone answered.
      */
     private function missedBy($query, User $user)
     {
-        return $query->where('started_by_user_id', '!=', $user->id)
-            ->whereIn('outcome', ['missed', 'cancelled'])
-            ->whereDoesntHave('users', fn ($people) => $people->where('users.id', $user->id));
+        return $query->whereDoesntHave('users', fn ($people) => $people->where('users.id', $user->id))
+            ->where(fn ($missed) => $missed
+                ->where(fn ($direct) => $direct->where('started_by_user_id', '!=', $user->id)->whereIn('outcome', ['missed', 'cancelled']))
+                ->orWhereHas('invites', fn ($invites) => $invites->where('user_id', $user->id)->whereNull('declined_at')->whereNotNull('missed_at')));
     }
 
     /**
@@ -96,8 +122,13 @@ class IndexStaffCalls extends OrgAction
         $others     = $call->conversation?->participants->where('id', '!=', $user->id) ?? collect();
         $other      = $call->conversation?->type === 'dm' ? $others->first() : null;
 
+        $myInvite = $call->relationLoaded('invites') ? $call->invites->firstWhere('user_id', $user->id) : null;
+        $joined   = $call->users->contains('id', $user->id);
+
         $status = match (true) {
             $call->ended_at === null                                     => 'live',
+            $myInvite && !$joined && $myInvite->declined_at !== null     => 'declined',
+            $myInvite && !$joined                                        => 'missed',
             $call->outcome === 'answered'                                => 'answered',
             !$isOutgoing && in_array($call->outcome, ['missed', 'cancelled']) => 'missed',
             $isOutgoing && $call->outcome === 'missed'                   => 'no_answer',
@@ -108,6 +139,7 @@ class IndexStaffCalls extends OrgAction
             'ulid'              => $call->ulid,
             'direction'         => $isOutgoing ? 'outgoing' : 'incoming',
             'who'               => $other?->chatName() ?? $call->conversation?->name ?? $call->meeting?->title ?? $others->map->chatName()->join(', ') ?: __('Meeting'),
+            'other_user_id'     => $other?->id,
             'avatar'            => $other?->image_id ? User::chatAvatarOf($other->imageSources(0, 64)) : null,
             'started_by'        => $call->startedBy?->chatName(),
             'kind'              => $call->kind,
@@ -135,19 +167,21 @@ class IndexStaffCalls extends OrgAction
     }
 
     /**
-     * @return array<int, array{name: string, avatar: mixed, is_guest: bool}>
+     * @return array<int, array{id: int|null, name: string, avatar: mixed, is_guest: bool}>
      */
     private function participants(StaffCall $call, User $user, ?User $other): array
     {
         $staff = $call->users
             ->reject(fn (User $person) => $person->id === $user->id || $person->id === $other?->id)
             ->map(fn (User $person) => [
+                'id'       => $person->id,
                 'name'     => $person->chatName(),
                 'avatar'   => $person->image_id ? User::chatAvatarOf($person->imageSources(0, 64)) : null,
                 'is_guest' => false,
             ]);
 
         $guests = $call->guests->map(fn (StaffMeetingGuest $guest) => [
+            'id'       => null,
             'name'     => $guest->name,
             'avatar'   => null,
             'is_guest' => true,

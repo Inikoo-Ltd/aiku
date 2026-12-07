@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">Inicio</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">Actividad</string>
+    <string name="verba_section_calls">Llamadas</string>
+    <string name="verba_search">Buscar en Verba</string>
+    <string name="verba_new_verb">Nuevo Verb</string>
+    <string name="verba_settings">Ajustes de Verba</string>
+    <string name="verba_failed">No se pudo cargar Verba</string>
+    <string name="verba_star">Destacar</string>
+    <string name="verba_unstar">Quitar destacado</string>
+    <string name="verba_starred_toast">Destacado</string>
+    <string name="verba_unstarred_toast">Destacado quitado</string>
+    <string name="verba_undo">Deshacer</string>
+    <string name="verba_you_prefix">Usted: %1$s</string>
+    <string name="verba_voice_message">Mensaje de voz</string>
+    <string name="verba_photo">Foto</string>
+    <string name="verba_attachment">Archivo adjunto</string>
+    <string name="verba_yesterday">Ayer</string>
+    <string name="verba_today">Hoy</string>
+
+    <string name="verba_ops_filter_all">Todos</string>
+    <string name="verba_ops_filter_unread">Sin leer</string>
+    <string name="verba_ops_filter_delivery_notes">Albaranes</string>
+    <string name="verba_ops_filter_picking">Picking</string>
+    <string name="verba_ops_filter_orders">Pedidos</string>
+    <string name="verba_ops_filter_tasks">Tareas</string>
+    <string name="verba_ops_filter_tickets">Tickets</string>
+    <string name="verba_ops_empty_title">No hay chats de trabajo</string>
+    <string name="verba_ops_empty_body">Aquí aparecen los chats de albaranes, sesiones de picking, pedidos, tareas y tickets.</string>
+    <string name="verba_context_delivery_note">Albarán</string>
+    <string name="verba_context_picking_session">Sesión de picking</string>
+    <string name="verba_context_order">Pedido</string>
+    <string name="verba_context_task">Tarea</string>
+    <string name="verba_context_ticket">Ticket</string>
+    <string name="verba_context_customer_chat">Chat con cliente</string>
+    <string name="verba_context_record">Registro</string>
+
+    <string name="verba_find_coworker">Buscar un compañero</string>
+    <string name="verba_online_now">En línea ahora · %1$d</string>
+    <string name="verba_teams">Equipos</string>
+    <string name="verba_direct_messages">Mensajes directos</string>
+    <string name="verba_verbs_empty_title">Aún no hay mensajes directos</string>
+    <string name="verba_verbs_empty_body">Inicie un Nuevo Verb para escribir a un compañero.</string>
+
+    <string name="verba_desks_filter_all">Todos</string>
+    <string name="verba_desks_filter_public">Públicos</string>
+    <string name="verba_desks_filter_private">Privados</string>
+    <string name="verba_desks_search">Buscar en todos los canales</string>
+    <string name="verba_desks_private_tag">Privado</string>
+    <string name="verba_desks_slack_tag">De Slack</string>
+    <string name="verba_desks_empty_title">No hay V·Desks</string>
+    <string name="verba_desks_empty_body">Los canales de Slack aparecen cuando conecta Slack.</string>
+
+    <string name="verba_new_verb_title">Nuevo Verb</string>
+    <string name="verba_new_verb_search">Buscar personas</string>
+    <string name="verba_new_verb_failed">No se pudo iniciar el chat</string>
+
+    <string name="verba_chat_failed">No se pudo cargar este chat</string>
+    <string name="verba_chat_placeholder">Mensaje a %1$s</string>
+    <string name="verba_chat_send">Enviar</string>
+    <string name="verba_chat_send_failed">El mensaje no se envió</string>
+    <string name="verba_chat_closed">No puede escribir en este chat</string>
+    <string name="verba_chat_typing">%1$s está escribiendo…</string>
+    <string name="verba_chat_online">En línea</string>
+    <string name="verba_chat_members">%1$d miembros</string>
+    <string name="verba_chat_open_record">Abrir</string>
+    <string name="verba_chat_replying_to">Respondiendo a %1$s</string>
+    <string name="verba_chat_cancel_reply">Cancelar respuesta</string>
+    <string name="verba_chat_forwarded">Reenviado</string>
+    <string name="verba_chat_important">Importante</string>
+    <string name="verba_chat_translated">Traducido · Ver original</string>
+    <string name="verba_chat_show_translation">Ver traducción</string>
+    <string name="verba_chat_sent">Enviado</string>
+    <string name="verba_chat_delivered">Entregado</string>
+    <string name="verba_chat_read">Leído</string>
+    <string name="verba_chat_menu">Menú del chat</string>
+    <string name="verba_chat_voice_call">Llamada de voz</string>
+    <string name="verba_chat_video_call">Videollamada</string>
+    <string name="verba_chat_add">Añadir fotos o archivos</string>
+    <string name="verba_chat_empty">Aún no hay mensajes. Salude.</string>
+    <string name="verba_chat_replies">%1$d respuestas</string>
+    <string name="verba_slack_deleted">Este mensaje se eliminó</string>
+
+    <string name="verba_message_actions">Acciones del mensaje</string>
+    <string name="verba_action_reply">Responder</string>
+    <string name="verba_action_forward">Reenviar</string>
+    <string name="verba_action_translate">Traducir</string>
+    <string name="verba_action_copy">Copiar texto</string>
+    <string name="verba_copied">Copiado</string>
+    <string name="verba_remove_attachment">Quitar archivo adjunto</string>
+    <string name="verba_forward_title">Reenviar a</string>
+    <string name="verba_forward_search">Buscar chats</string>
+    <string name="verba_forwarded_toast">Reenviado</string>
+    <string name="verba_forward_failed">El mensaje no se reenvió</string>
+    <string name="verba_search_in_chat">Buscar en el chat</string>
+    <string name="verba_search_close">Cerrar búsqueda</string>
+    <string name="verba_search_position">%1$d de %2$d</string>
+    <string name="verba_search_older">Coincidencia anterior</string>
+    <string name="verba_search_newer">Coincidencia siguiente</string>
+
+    <string name="verba_join_title">Unirse a Verba</string>
+    <string name="verba_join_body">Conecte su Slack a Verba para escribir en mensajes directos y chats de trabajo.</string>
+    <string name="verba_join_deadline">A partir del %1$s debe unirse a Verba para escribir en los chats de V·Ops.</string>
+    <string name="verba_join_open">Unirse en la web</string>
+
+    <string name="verba_coming_title">Pronto en esta aplicación</string>
+    <string name="verba_coming_body">Por ahora, use Verba en la web para esto.</string>
+</resources>

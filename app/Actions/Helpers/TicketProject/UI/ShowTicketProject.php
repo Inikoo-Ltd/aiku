@@ -117,13 +117,13 @@ class ShowTicketProject extends OrgAction
      *
      * @return array<int, array{date: string, scope: int, done: int}>
      */
-    public static function burnUp(TicketProject $project, Collection $work): array
+    public static function burnUp(Carbon $start, Collection $work): array
     {
         $counted = $work->where('state', '!=', 'cancelled');
         $end     = Carbon::today();
         $weeks   = [];
 
-        for ($week = $project->start_date->copy()->startOfWeek(); $week->lte($end); $week->addWeek()) {
+        for ($week = $start->copy()->startOfWeek(); $week->lte($end); $week->addWeek()) {
             $weekEnd = $week->copy()->endOfWeek();
             $weeks[] = [
                 'date'  => $week->toDateString(),
@@ -265,7 +265,6 @@ class ShowTicketProject extends OrgAction
                 ->column(key: 'reference', label: __('Reference'), canBeHidden: false)
                 ->column(key: 'subject', label: __('Subject'), canBeHidden: false)
                 ->column(key: 'milestone', label: __('Milestone'), canBeHidden: false)
-                ->column(key: 'status_label', label: __('Status'), canBeHidden: false)
                 ->column(key: 'assignee', label: __('Assignee'), canBeHidden: false)
                 ->column(key: 'updated_at', label: __('Updated'), canBeHidden: false)
                 ->column(key: 'actions', label: '', canBeHidden: false);
@@ -375,7 +374,7 @@ class ShowTicketProject extends OrgAction
                 'progress'    => $progress,
                 'hidden_work' => $totals['total'] - $work->count(),
                 'work'        => $work->map(fn (array $item) => collect($item)->except('commits')->all())->all(),
-                'burn_up'     => self::burnUp($project, $work),
+                'burn_up'     => self::burnUp($project->start_date, $work),
                 'commits'     => $commits,
                 'activity'    => self::activity($project, $work, $updates, $commits),
                 'workload'    => self::workload($work),

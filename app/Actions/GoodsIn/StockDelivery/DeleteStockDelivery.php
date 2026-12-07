@@ -7,12 +7,15 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\PurchaseOrder\Hydrators\PurchaseOrderHydrateDeliveryState;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
+use App\Actions\SupplyChain\AgentInvoice\DeleteAgentInvoice;
 use App\Enums\SupplyChain\StockDeliveryInvoice\StockDeliveryInvoiceSourceEnum;
 use App\Models\GoodsIn\StockDelivery;
+use App\Models\SupplyChain\AgentInvoice;
 use App\Models\SupplyChain\AgentPayment;
 use App\Models\SysAdmin\Organisation;
 use App\Models\Procurement\PurchaseOrder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
@@ -65,31 +68,48 @@ class DeleteStockDelivery extends OrgAction
 
     /**
      * Why an agent's container can not be deleted, or null when it can: only before it is received, since receiving
-     * settles its purchase orders, and never while money, costs or claims are recorded against it.
+     * settles its purchase orders, and never while money, costs or claims are recorded against it. The agent deletes
+     * its invoice first; the client organisation's procurement deletes it with the container, under the same checks
+     * as DeleteAgentInvoice.
      */
-    public static function agentDeliveryRefusal(StockDelivery $stockDelivery): ?string
+    public static function agentDeliveryRefusal(StockDelivery $stockDelivery, bool $deletesAgentInvoice = false): ?string
     {
         if (!in_array($stockDelivery->state, self::AGENT_DELIVERABLE_STATES, true) || $stockDelivery->items()->where('unit_quantity_placed', '>', 0)->exists()) {
             return __(':reference is already received, unreceive it before deleting it', ['reference' => $stockDelivery->reference]);
         }
 
-        $agentInvoice = $stockDelivery->state === StockDeliveryStateEnum::IN_PROCESS
-            ? $stockDelivery->agentInvoice()->where('source', StockDeliveryInvoiceSourceEnum::AGENT)->first()
-            : null;
-        if ($agentInvoice) {
+        $agentInvoice = self::agentInvoiceInProcess($stockDelivery);
+        if ($agentInvoice && !$deletesAgentInvoice) {
             return __(':reference has the invoice :invoice, the agent has to delete the invoice first', ['reference' => $stockDelivery->reference, 'invoice' => $agentInvoice->reference]);
         }
 
-        return self::recordsRefusal($stockDelivery);
+        if ($agentInvoice && $invoiceRefusal = DeleteAgentInvoice::refusal($agentInvoice)) {
+            return __(':reference has the invoice :invoice, which can not be deleted: :refusal', ['reference' => $stockDelivery->reference, 'invoice' => $agentInvoice->reference, 'refusal' => $invoiceRefusal]);
+        }
+
+        return self::recordsRefusal($stockDelivery, $agentInvoice);
+    }
+
+    public static function agentInvoiceInProcess(StockDelivery $stockDelivery): ?AgentInvoice
+    {
+        if ($stockDelivery->state !== StockDeliveryStateEnum::IN_PROCESS) {
+            return null;
+        }
+
+        return $stockDelivery->agentInvoice()->where('source', StockDeliveryInvoiceSourceEnum::AGENT)->first();
     }
 
     /**
-     * Money, costs and claims recorded against a delivery, whatever its state, that a delete would leave behind.
+     * Money, costs and claims recorded against a delivery, whatever its state, that a delete would leave behind. The
+     * automatic agent fee of an invoice deleted with the container goes with it, so it is not counted.
      */
-    public static function recordsRefusal(StockDelivery $stockDelivery): ?string
+    public static function recordsRefusal(StockDelivery $stockDelivery, ?AgentInvoice $deletedAgentInvoice = null): ?string
     {
+        $automaticFeeIds = $deletedAgentInvoice ? DeleteAgentInvoice::automaticFees($deletedAgentInvoice)->modelKeys() : [];
+        $hasLedgerLines  = $stockDelivery->agentLedgerEntries()->whereNotIn('id', $automaticFeeIds)->exists();
+
         return match (true) {
-            $stockDelivery->agentLedgerEntries()->exists()                                                 => __(':reference has lines in the agent ledger, remove them first: :lines', ['reference' => $stockDelivery->reference, 'lines' => self::agentLedgerLines($stockDelivery)]),
+            $hasLedgerLines                                                                                => __(':reference has lines in the agent ledger, remove them first: :lines', ['reference' => $stockDelivery->reference, 'lines' => self::agentLedgerLines($stockDelivery, $automaticFeeIds)]),
             $stockDelivery->supplierPayments()->exists()                                                   => __(':reference has payments or deposits, remove them first', ['reference' => $stockDelivery->reference]),
             $stockDelivery->claims()->exists()                                                             => __(':reference has claims, remove them first', ['reference' => $stockDelivery->reference]),
             $stockDelivery->costs()->whereNotNull('amount')->where('amount', '!=', 0)->exists(),
@@ -98,11 +118,15 @@ class DeleteStockDelivery extends OrgAction
         };
     }
 
-    private static function agentLedgerLines(StockDelivery $stockDelivery): string
+    /**
+     * @param  array<int, int>  $exceptIds
+     */
+    private static function agentLedgerLines(StockDelivery $stockDelivery, array $exceptIds = []): string
     {
         $typeLabels = AgentPaymentTypeEnum::labels();
 
         return $stockDelivery->agentLedgerEntries()
+            ->whereNotIn('id', $exceptIds)
             ->orderBy('id')
             ->get()
             ->map(fn (AgentPayment $line) => $typeLabels[$line->type->value].($line->reference ? " ($line->reference)" : ''))
@@ -160,7 +184,7 @@ class DeleteStockDelivery extends OrgAction
         }
 
         if (self::isAgentDelivery($this->stockDelivery)) {
-            if ($refusal = self::agentDeliveryRefusal($this->stockDelivery)) {
+            if ($refusal = self::agentDeliveryRefusal($this->stockDelivery, $this->deletesAgentInvoice())) {
                 $validator->errors()->add('state', $refusal);
             }
             if ($this->agentOrganisation && $this->stockDelivery->state !== StockDeliveryStateEnum::IN_PROCESS) {
@@ -181,18 +205,34 @@ class DeleteStockDelivery extends OrgAction
         }
     }
 
-    public function handle(StockDelivery $stockDelivery, ?string $reason = null): ?PurchaseOrder
+    /**
+     * Only a person with procurement edit on the client organisation; the agent's staff delete their invoice first.
+     */
+    private function deletesAgentInvoice(): bool
     {
-        if ($reason) {
-            self::recordDeletion($stockDelivery, $reason);
-        }
+        return !$this->asAction && !$this->agentOrganisation;
+    }
 
+    public function handle(StockDelivery $stockDelivery, ?string $reason = null, bool $deletesAgentInvoice = false): ?PurchaseOrder
+    {
         $purchaseOrders        = $stockDelivery->purchaseOrders()->get();
         $redirectPurchaseOrder = $purchaseOrders->first();
 
-        $stockDelivery->items()->delete();
-        $stockDelivery->purchaseOrders()->detach();
-        $stockDelivery->delete();
+        DB::transaction(function () use ($stockDelivery, $reason, $deletesAgentInvoice) {
+            $agentInvoice = $deletesAgentInvoice ? self::agentInvoiceInProcess($stockDelivery) : null;
+            if ($agentInvoice) {
+                DeleteAgentInvoice::make()->handle($agentInvoice, (string) $reason);
+                $stockDelivery->refresh();
+            }
+
+            if ($reason) {
+                self::recordDeletion($stockDelivery, $reason);
+            }
+
+            $stockDelivery->items()->delete();
+            $stockDelivery->purchaseOrders()->detach();
+            $stockDelivery->delete();
+        });
 
         foreach ($purchaseOrders as $purchaseOrder) {
             PurchaseOrderHydrateDeliveryState::run($purchaseOrder);
@@ -208,7 +248,7 @@ class DeleteStockDelivery extends OrgAction
         $this->stockDelivery = $stockDelivery;
         $this->initialisation($stockDelivery->organisation, $request);
 
-        return $this->handle($stockDelivery, trim((string) $this->get('reason')) ?: null);
+        return $this->handle($stockDelivery, trim((string) $this->get('reason')) ?: null, $this->deletesAgentInvoice());
     }
 
     public function action(StockDelivery $stockDelivery, ?string $reason = null): ?PurchaseOrder

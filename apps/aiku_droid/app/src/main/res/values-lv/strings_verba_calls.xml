@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_push_channel_messages">Verba ziņas</string>
+    <string name="verba_push_channel_messages_description">Tiešās ziņas, grupu ziņas un pieminējumi Verba. Tie parāda, kas rakstīja, nekad ko.</string>
+    <string name="verba_push_channel_calls">Verba zvani</string>
+    <string name="verba_push_channel_calls_description">Zvana, kad kolēģis jums zvana Verba.</string>
+    <string name="verba_call_answer">Atbildēt</string>
+    <string name="verba_call_decline">Noraidīt</string>
+    <string name="verba_call_voice">Balss zvans</string>
+    <string name="verba_call_video">Video zvans</string>
+    <string name="verba_call_incoming_voice">Ienākošs balss zvans</string>
+    <string name="verba_call_incoming_video">Ienākošs video zvans</string>
+    <string name="verba_call_ringing">Zvana…</string>
+    <string name="verba_call_connecting">Savienojas…</string>
+    <string name="verba_call_in_call">Zvanā · %1$s</string>
+    <string name="verba_call_ended">Zvans ir beidzies</string>
+    <string name="verba_call_failed">Zvanu nevarēja sākt</string>
+    <string name="verba_call_join_failed">Jūs nevarējāt pievienoties zvanam</string>
+    <string name="verba_call_no_answer">Nav atbildes</string>
+    <string name="verba_call_mute">Izslēgt skaņu</string>
+    <string name="verba_call_unmute">Ieslēgt skaņu</string>
+    <string name="verba_call_camera_on">Ieslēgt kameru</string>
+    <string name="verba_call_camera_off">Izslēgt kameru</string>
+    <string name="verba_call_speaker_on">Skaļrunis ieslēgts</string>
+    <string name="verba_call_speaker_off">Skaļrunis izslēgts</string>
+    <string name="verba_call_hang_up">Beigt zvanu</string>
+    <string name="verba_call_you">Jūs</string>
+    <string name="verba_call_waiting_for_others">Gaida, kad pievienosies pārējie</string>
+</resources>

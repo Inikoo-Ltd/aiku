@@ -22,6 +22,7 @@ use App\Enums\Helpers\Ticket\TicketStatusGroupEnum;
 use App\Enums\Helpers\Ticket\TicketTypeEnum;
 use App\Models\CRM\Customer;
 use App\Models\SysAdmin\User;
+use App\Models\Tasks\StaffTask;
 use App\Models\Traits\HasHistory;
 use App\Models\Traits\HasTicketImages;
 use App\Models\Traits\InShop;
@@ -351,6 +352,15 @@ class Ticket extends Model implements Auditable, HasMedia
             || !self::canBeManagedBy($this->assignee()->first());
     }
 
+    /**
+     * Any engineer takes a ticket over from whoever holds it, lead engineer or not; handing it to
+     * a third person stays with the assignee and lead engineers.
+     */
+    public function canBeTakenOverBy(?User $user): bool
+    {
+        return self::canBeManagedBy($user) && $this->assignee_id !== $user->id;
+    }
+
     public static function canBeAssignedBy(?User $user): bool
     {
         return $user !== null && $user->authTo('help-desk.assign');
@@ -566,5 +576,10 @@ class Ticket extends Model implements Auditable, HasMedia
     public function incomingLinks(): HasMany
     {
         return $this->hasMany(TicketLink::class, 'linked_ticket_id');
+    }
+
+    public function staffTasks(): BelongsToMany
+    {
+        return $this->belongsToMany(StaffTask::class, 'staff_task_tickets')->withPivot('created_by_id')->withTimestamps();
     }
 }

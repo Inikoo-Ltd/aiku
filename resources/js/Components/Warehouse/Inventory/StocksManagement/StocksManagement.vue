@@ -29,6 +29,7 @@ import EditLocations from './EditLocations.vue'
 import InternalConsumption from './InternalConsumption.vue'
 import { WINDOW } from '@sentry/vue'
 import FractionDisplay from '@/Components/DataDisplay/FractionDisplay.vue'
+import ProductDialogHeader from '@/Components/Product/ProductDialogHeader.vue'
 import StockCoverLabel from '@/Components/Procurement/StockCoverLabel.vue'
 import { useLowStockAuditBroadcast, LowStockAuditedEvent } from '@/Composables/useLowStockAuditBroadcast'
 import { debounce } from 'lodash-es'
@@ -436,6 +437,13 @@ const isMoveStockModalOpen = ref(false)
 const isInternalConsumptionModalOpen = ref(false)
 const isEditLocationModalOpen = ref(false)
 const isAddLocationModalOpen = ref(false)
+
+const lostAndFoundSide = ref<'found' | 'lost' | null>(null)
+const lostAndFoundMovements = computed(() =>
+    (props.stocks_management.lost_and_found?.movements ?? []).filter(movement =>
+        lostAndFoundSide.value === 'found' ? Number(movement.quantity) > 0 : Number(movement.quantity) < 0
+    )
+)
 const selectedLocationId = ref<number | null>(null)
 const openModal = async (type: string, payload: number | null = null) => {
     if (type === MODALS.STOCK_CHECK) {
@@ -841,6 +849,59 @@ const onAddLocationShow = () => {
             <Button v-if="showAction(MODALS.EDIT_LOCATION)" @click="openModal(MODALS.EDIT_LOCATION)" :disabled="locationCount === 0" :tooltip="locationCount === 0 ? ctrans('No location to edit') : undefined" iconRight="fal fa-edit" :label="ctrans('Remove Locations')" size="sm" type="tertiary" class="flex-auto justify-center whitespace-nowrap" />
             <Button v-if="showAction(MODALS.ADD_LOCATION)" @click="openModal(MODALS.ADD_LOCATION)" iconRight="fal fa-plus" :label="ctrans('Add Location')" size="sm" type="tertiary" class="flex-auto justify-center whitespace-nowrap" />
         </div>
+
+        <div v-if="stocks_management.lost_and_found" class="grid grid-cols-2 gap-2 border-t pt-3 mt-3">
+            <button type="button" @click="lostAndFoundSide = 'found'" class="flex items-center justify-between rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">
+                <span>{{ ctrans('Found') }}</span>
+                <span class="font-semibold text-green-600 tabular-nums">+{{ stocks_management.lost_and_found.found }}</span>
+            </button>
+            <button type="button" @click="lostAndFoundSide = 'lost'" class="flex items-center justify-between rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">
+                <span>{{ ctrans('Lost') }}</span>
+                <span class="font-semibold text-red-600 tabular-nums">-{{ stocks_management.lost_and_found.lost }}</span>
+            </button>
+        </div>
+
+        <Dialog
+            :visible="lostAndFoundSide !== null"
+            @update:visible="(visible: boolean) => { if (!visible) lostAndFoundSide = null }"
+            modal
+            dismissableMask
+            :header="lostAndFoundSide === 'found' ? ctrans('Found') : ctrans('Lost')"
+            :style="{ width: '48rem' }"
+            :breakpoints="{ '768px': '95vw' }"
+        >
+            <ProductDialogHeader :code="trade_units[0]?.code" :name="trade_units[0]?.name" :image="trade_units[0]?.images?.[0]?.thumbnail" class="mb-3" />
+            <div v-if="!lostAndFoundMovements.length" class="py-6 text-center text-sm italic text-gray-500">
+                {{ ctrans('Nothing recorded') }}
+            </div>
+            <div v-else class="max-h-[60vh] overflow-y-auto">
+                <table class="w-full text-sm">
+                    <thead class="sticky top-0 bg-white text-left text-xs text-gray-500 whitespace-nowrap">
+                        <tr>
+                            <th class="py-1.5 pr-3 font-medium">{{ ctrans('Date') }}</th>
+                            <th class="py-1.5 pr-3 font-medium">{{ ctrans('Location') }}</th>
+                            <th class="py-1.5 pr-3 font-medium">{{ ctrans('Reason') }}</th>
+                            <th class="py-1.5 pr-3 font-medium">{{ ctrans('Auditor') }}</th>
+                            <th class="py-1.5 text-right font-medium">{{ ctrans('Quantity') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        <tr v-for="movement in lostAndFoundMovements" :key="movement.id" class="align-top">
+                            <td class="py-1.5 pr-3 whitespace-nowrap text-gray-600">{{ useFormatTime(movement.date) }}</td>
+                            <td class="py-1.5 pr-3 whitespace-nowrap">{{ movement.location_code ?? '-' }}</td>
+                            <td class="py-1.5 pr-3">
+                                <div>{{ movement.reason_label ?? ctrans('No reason recorded') }}</div>
+                                <div v-if="movement.note" class="text-xs text-gray-500 whitespace-pre-line">{{ movement.note }}</div>
+                            </td>
+                            <td class="py-1.5 pr-3 whitespace-nowrap text-gray-600">{{ movement.user_name ?? '-' }}</td>
+                            <td class="py-1.5 text-right tabular-nums font-semibold" :class="Number(movement.quantity) > 0 ? 'text-green-600' : 'text-red-600'">
+                                {{ Number(movement.quantity) > 0 ? '+' : '' }}{{ movement.quantity }}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </Dialog>
 
         <!-- Popover: Notes -->
         <Popover ref="_popoverNotes" @show="onNotePopoverShow">

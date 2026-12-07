@@ -16,6 +16,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Accounting/BankTransaction/** | .ai/rules/bank-transaction.md |
 | config/blueprint/job_positions.php | .ai/rules/blueprint.md |
 | resources/js/Components/Messaging/Call/** | .ai/rules/call.md |
+| app/Actions/Chat/ChatSession/MeasureChatAiDraft.php | .ai/rules/chat-session.md |
 | app/Actions/Chat/** | .ai/rules/chat.md |
 | app/Actions/Chat/ClaudeRoutine/** | .ai/rules/claude-routine.md |
 | app/Actions/Web/Website/Cloudflare/** | .ai/rules/cloudflare.md |
@@ -23,6 +24,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/CRM/Customer/** | .ai/rules/crm.md |
 | app/Actions/Helpers/Dashboard/** | .ai/rules/dashboard.md |
 | app/Actions/SupplyChain/DepositRequest/** | .ai/rules/deposit-request.md |
+| app/Actions/DevOps/UI/GetNightOwlTelemetry.php | .ai/rules/dev-ops-u-i.md |
 | devops/** | .ai/rules/devops.md |
 | app/Actions/Dispatching/** | .ai/rules/dispatching.md |
 | app/Actions/Dropshipping/** | .ai/rules/dropshipping.md |
@@ -59,6 +61,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/SupplyChain/SupplierChangeRequest/** | .ai/rules/supplier-change-request.md |
 | app/Actions/SupplyChain/SupplierShareLink/** | .ai/rules/supplier-share-link.md |
 | app/Actions/SupplyChain/** | .ai/rules/supply-chain.md |
+| app/Actions/Tasks/** | .ai/rules/tasks.md |
 | tests/** | .ai/rules/tests.md |
 | app/Mcp/Tools/CustomerService*, app/Mcp/Tools/Verba* | .ai/rules/tools.md |
 | app/Enums/UI/** | .ai/rules/u-i.md |

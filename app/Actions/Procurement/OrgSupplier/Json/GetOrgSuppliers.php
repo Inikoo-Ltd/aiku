@@ -35,7 +35,7 @@ class GetOrgSuppliers extends OrgAction
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(function ($query) use ($value) {
                 $query->whereStartWith('suppliers.code', $value)
-                    ->orWhereAnyWordStartWith('suppliers.name', $value);
+                    ->orWhereAnyWordStartWith('suppliers.full_name', $value);
             });
         });
 
@@ -47,7 +47,7 @@ class GetOrgSuppliers extends OrgAction
             ->select([
                 'org_suppliers.id',
                 'suppliers.code',
-                'suppliers.name',
+                'suppliers.full_name as name',
                 'currencies.code as currency_code',
             ])
             ->defaultSort('suppliers.code')

@@ -12,6 +12,7 @@ use App\Http\Resources\Helpers\TicketCommentResource;
 use App\Http\Resources\Helpers\TicketResource;
 use App\Enums\Helpers\Ticket\TicketStatusEnum;
 use App\Models\Helpers\Ticket;
+use App\Models\Tasks\StaffTask;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -19,7 +20,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Aiku tickets. Pass a reference (HELP-123 or CUS-45) to get one ticket with its comments; otherwise list tickets, most urgent and most recently updated first. Types: customer (CUS, from customers), help (HELP, internal: bugs, feature requests, escalations), engineer (INI) and premonition (PRE: found wrong in aiku while serving customers). Only engineers, lead engineers and QA can use it. Confidential tickets are hidden unless the user reported them or is a lead engineer.')]
+#[Description('Aiku tickets. Pass a reference (HELP-123 or CUS-45) to get one ticket with its comments and the staff tasks (TASK-n) linked to it; otherwise list tickets, most urgent and most recently updated first. Types: customer (CUS, from customers), help (HELP, internal: bugs, feature requests, escalations), engineer (INI) and premonition (PRE: found wrong in aiku while serving customers). Only engineers, lead engineers and QA can use it. Confidential tickets are hidden unless the user reported them or is a lead engineer.')]
 #[IsReadOnly]
 class TicketsTool extends Tool
 {
@@ -58,6 +59,15 @@ class TicketsTool extends Tool
                 'ticket'        => TicketResource::make($ticket)->resolve(),
                 'comments'      => TicketCommentResource::collection($ticket->commentsVisibleTo($user)->with('author', 'ticket')->orderBy('id')->get())->resolve(),
                 'held_comment'  => $heldComment ? TicketCommentResource::make($heldComment)->resolve() : null,
+                'staff_tasks'   => $ticket->staffTasks()->visibleTo($user)->with('assignee')->orderBy('staff_tasks.id')->get()->map(fn (StaffTask $task) => [
+                    'reference'  => $task->reference,
+                    'subject'    => $task->subject,
+                    'status'     => $task->status->value,
+                    'assignee'   => $task->assignee?->username,
+                    'department' => $task->department,
+                    'due_date'   => $task->due_at?->toDateString(),
+                    'url'        => route('grp.tasks.index', ['task' => $task->reference]),
+                ])->all(),
             ], fn ($value) => $value !== null));
         }
 

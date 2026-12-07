@@ -773,7 +773,7 @@ test('a quantity only step records who made it and when with no hours and no rat
     $session = StartManufactureTaskSession::make()->action($user, $task);
     $session->update(['employee_id' => $hourly->id, 'started_at' => now()->subMinutes(40)]);
     get(route('grp.org.productions.show.floor', [$this->organisation->slug, $this->production->slug]))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('open_session.task.is_quantity_only', true)->etc());
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('open_session.task.is_quantity_only', true)->where('open_session.task.step', 'Filling to order')->etc());
 
     expect(fn () => CloseManufactureTaskSession::make()->action($session->refresh(), ['quantity_made' => 3]))
         ->toThrow(ValidationException::class, 'a manager must authorise the extra 1');

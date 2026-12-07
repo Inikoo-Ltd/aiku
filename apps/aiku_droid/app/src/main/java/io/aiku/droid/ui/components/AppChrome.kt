@@ -71,7 +71,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.ui.mywork.LocalWorkBadges
 import io.aiku.droid.ui.mywork.badgeText
-import io.aiku.droid.ui.mywork.inboxBadge
+import io.aiku.droid.ui.mywork.visibleBadgeCount
+import io.aiku.droid.ui.verba.LocalVerbaHub
+import io.aiku.droid.ui.verba.VerbaLogo
 import io.aiku.droid.ui.mywork.myWorkBadge
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.LocalWarehouse
@@ -196,6 +198,7 @@ fun AppHeader(
     isSample: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     below: (@Composable ColumnScope.() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalAikuColors.current
     val navigator = LocalAppNavigator.current
@@ -221,6 +224,9 @@ fun AppHeader(
                         onClick = onBack ?: navigator::back,
                         iconSize = 24.dp,
                     )
+                }
+                if (leading != null) {
+                    Box(modifier = Modifier.padding(end = 8.dp)) { leading() }
                 }
                 Column(
                     modifier = Modifier
@@ -458,7 +464,7 @@ fun ScanSquareButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: D
     }
 }
 
-private data class BarItem(val tab: MainTab, @StringRes val label: Int, @DrawableRes val icon: Int, val badge: Int? = null)
+private data class BarItem(val tab: MainTab, @StringRes val label: Int, @DrawableRes val icon: Int, val badge: Int? = null, val hasVerbaUnread: Boolean? = null)
 
 @Composable
 fun MainBar(active: MainTab?, modifier: Modifier = Modifier) {
@@ -466,6 +472,8 @@ fun MainBar(active: MainTab?, modifier: Modifier = Modifier) {
     val navigator = LocalAppNavigator.current
     val showScan = LocalWarehouses.current.isNotEmpty()
     val badges by LocalWorkBadges.current.badges.collectAsStateWithLifecycle()
+    val verba by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val verbaUnread = verba.unreadChats
 
     CompositionLocalProvider(LocalIndication provides rememberNavFocusIndication()) {
         Row(
@@ -483,7 +491,11 @@ fun MainBar(active: MainTab?, modifier: Modifier = Modifier) {
                     ScanTabButton(onClick = { navigator.openTab(MainTab.Scan) })
                 }
             }
-            BarTab(BarItem(MainTab.Inbox, R.string.tab_inbox, R.drawable.ic_ui_inbox, badges.inboxBadge), isActive = active == MainTab.Inbox, onClick = { navigator.openTab(MainTab.Inbox) })
+            BarTab(
+                BarItem(MainTab.Verba, R.string.tab_verba, R.drawable.ic_ui_inbox, visibleBadgeCount(verbaUnread), hasVerbaUnread = verbaUnread > 0),
+                isActive = active == MainTab.Verba,
+                onClick = { navigator.openTab(MainTab.Verba) },
+            )
             BarTab(BarItem(MainTab.Menu, R.string.tab_menu, R.drawable.ic_ui_menu), isActive = active == MainTab.Menu, onClick = { navigator.openTab(MainTab.Menu) })
         }
     }
@@ -513,7 +525,11 @@ private fun RowScope.BarTab(item: BarItem, isActive: Boolean, onClick: () -> Uni
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(painter = painterResource(item.icon), contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+            if (item.hasVerbaUnread != null) {
+                VerbaLogo(tint = tint, hasUnread = item.hasVerbaUnread)
+            } else {
+                Icon(painter = painterResource(item.icon), contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+            }
             Text(
                 text = stringResource(item.label),
                 fontSize = 11.sp,

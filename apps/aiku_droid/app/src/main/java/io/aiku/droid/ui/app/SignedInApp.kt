@@ -225,6 +225,15 @@ import io.aiku.droid.ui.navigation.GoodsInReturnsRoute
 import io.aiku.droid.ui.navigation.GoodsOutBacklogRoute
 import io.aiku.droid.ui.navigation.HomeRoute
 import io.aiku.droid.ui.navigation.InboxRoute
+import io.aiku.droid.ui.navigation.VerbaRoute
+import io.aiku.droid.ui.verba.LIVE_VERBA_LIST_EVENTS
+import io.aiku.droid.ui.verba.LocalVerbaHub
+import io.aiku.droid.ui.verba.LocalVerbaClient
+import io.aiku.droid.ui.verba.LocalVerbaPhonePush
+import io.aiku.droid.ui.verba.VerbaPhonePush
+import io.aiku.droid.ui.verba.VerbaHubViewModel
+import io.aiku.droid.ui.verba.verbaDestinations
+import io.aiku.droid.ui.verba.VerbaContextChatScreen
 import io.aiku.droid.ui.navigation.InventoryDashboardRoute
 import io.aiku.droid.ui.navigation.LanguageRoute
 import io.aiku.droid.ui.navigation.LeaveRoute
@@ -406,6 +415,10 @@ private fun WarehouseApp(
     LifecycleEventEffect(Lifecycle.Event.ON_START) { badgesViewModel.refresh() }
     LaunchedEffect(badgesViewModel) { container.pushInbox.arrivals.collect { badgesViewModel.refresh() } }
     LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_BADGE_EVENTS, live = container.liveUpdates) { badgesViewModel.refresh() }
+    val verbaHub: VerbaHubViewModel = viewModel(factory = viewModelFactory { initializer { VerbaHubViewModel(container.verbaClient) } })
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { verbaHub.refresh() }
+    LaunchedEffect(verbaHub) { container.pushInbox.arrivals.collect { verbaHub.refresh() } }
+    LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_VERBA_LIST_EVENTS, live = container.liveUpdates) { verbaHub.refresh() }
     val isClockingSessionExpired by clockingViewModel.isSessionExpired.collectAsStateWithLifecycle()
     val isLeaveSessionExpired by leaveViewModel.isSessionExpired.collectAsStateWithLifecycle()
     val isAdjustmentsSessionExpired by adjustmentsViewModel.isSessionExpired.collectAsStateWithLifecycle()
@@ -453,9 +466,12 @@ private fun WarehouseApp(
         val pushOpen = container.pushInbox.take() ?: return@LaunchedEffect
         when (val destination = pushOpen.destination(warehouses.map { it.id })) {
             is PushDestination.Record -> recordOpener.open(destination.opening)
-            PushDestination.Inbox -> navigator.openTab(MainTab.Inbox)
+            PushDestination.Inbox -> navigator.open(InboxRoute)
+            is PushDestination.Verba -> navigator.open(destination.route)
         }
-        container.pushInbox.markRead(pushOpen.notificationId, onRead = badgesViewModel::refresh)
+        if (pushOpen.verba == null) {
+            container.pushInbox.markRead(pushOpen.notificationId, onRead = badgesViewModel::refresh)
+        }
     }
     AskForNotificationsOnce(container.notificationPrompt)
     val organisationId = selected?.organisation?.id
@@ -520,6 +536,14 @@ private fun WarehouseApp(
         LocalOvertime provides overtimeViewModel,
         LocalClockingCalendar provides calendarViewModel,
         LocalWorkBadges provides badgesViewModel,
+        LocalVerbaHub provides verbaHub,
+        LocalVerbaClient provides container.verbaClient,
+        LocalVerbaPhonePush provides remember(container) {
+            object : VerbaPhonePush {
+                override val isOn = container.settings.isVerbaPushOn
+                override fun update(isOn: Boolean) = container.settings.updateVerbaPushOn(isOn)
+            }
+        },
         LocalRecordOpener provides recordOpener,
         LocalTabHandoff provides remember { TabHandoff() },
         LocalScanController provides container.scans,
@@ -613,6 +637,7 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
             InboxScreen(inbox = inbox)
         }
         composable<MenuRoute> { MenuScreen() }
+        verbaDestinations(container)
         composable<SearchRoute> {
             val search: SearchViewModel = viewModel(
                 key = "search-$currentWarehouseId",
@@ -906,12 +931,8 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
         }
         composable<AskCrmRoute> { entry ->
             val route = entry.toRoute<AskCrmRoute>()
-            val kind = ChatContextKind.ofKey(route.context) ?: ChatContextKind.DeliveryNote
-            val chat: StaffChatViewModel = viewModel(
-                key = "chat-${route.context}-${route.id}",
-                factory = viewModelFactory { initializer { StaffChatViewModel(container.staffChatApi, container.sessions, kind, route.id, isLive = { container.liveUpdates.isConnected.value }) } },
-            )
-            AskCrmScreen(chat = chat, kind = kind, reference = route.reference)
+            val contextType = if (ChatContextKind.ofKey(route.context) == ChatContextKind.PickingSession) "PickingSession" else "DeliveryNote"
+            VerbaContextChatScreen(container = container, contextType = contextType, contextId = route.id, reference = route.reference)
         }
         composable<ExternalShipmentRoute> { entry ->
             entry.toRoute<ExternalShipmentRoute>().let { route -> ExternalShipmentScreen(rememberDeliveryNote(container, route.id), route.reference) }
@@ -1071,7 +1092,7 @@ private class NavControllerNavigator(
             MainTab.Home -> HomeRoute
             MainTab.MyWork -> MyWorkRoute
             MainTab.Scan -> ScanRoute
-            MainTab.Inbox -> InboxRoute
+            MainTab.Verba -> VerbaRoute()
             MainTab.Menu -> MenuRoute
         }
         if (route == HomeRoute) {

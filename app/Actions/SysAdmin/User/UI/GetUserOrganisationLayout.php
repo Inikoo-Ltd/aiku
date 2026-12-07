@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\User\UI;
 
+use App\Actions\UI\Grp\Layout\GetProductionNavigation;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Fulfilment\Fulfilment;
@@ -54,7 +55,12 @@ class GetUserOrganisationLayout
     {
         $productions = [];
 
-        $authorisedProductions = $user->authorisedProductions()->where('organisation_id', $organisation->id)->get();
+        $authorisedProductions = $user->authorisedProductions()
+            ->where('productions.organisation_id', $organisation->id)
+            ->leftJoin('production_stats', 'production_stats.production_id', '=', 'productions.id')
+            ->orderByDesc(DB::raw('coalesce(production_stats.number_job_orders, 0)'))
+            ->select('productions.*')
+            ->get();
 
         /** @var Production $production */
         foreach ($authorisedProductions as $production) {
@@ -62,7 +68,8 @@ class GetUserOrganisationLayout
                 'id'    => $production->id,
                 'slug'  => $production->slug,
                 'code'  => $production->code,
-                'label' => $production->name
+                'label' => $production->name,
+                'route' => Arr::first(GetProductionNavigation::run($production, $user))['route'] ?? null,
             ];
         }
 
@@ -90,6 +97,13 @@ class GetUserOrganisationLayout
                         $warehouse->slug
                     ]
                 ],
+                'goods_out_route' => $user->hasAnyPermission(["dispatching.$warehouse->id.view", "fulfilment.$warehouse->id.view"]) ? [
+                    'name'       => 'grp.org.warehouses.show.dispatching.backlog',
+                    'parameters' => [
+                        $warehouse->organisation->slug,
+                        $warehouse->slug
+                    ]
+                ] : null,
             ];
         }
 

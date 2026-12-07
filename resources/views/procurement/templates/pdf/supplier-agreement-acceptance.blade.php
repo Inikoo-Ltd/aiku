@@ -28,7 +28,7 @@
         <tr><td class="key">Authorised person</td><td>{{ $acceptance->authorised_person }}</td></tr>
         <tr><td class="key">Position</td><td>{{ $acceptance->position }}</td></tr>
         <tr><td class="key">Date</td><td>{{ $acceptance->accepted_at->utc()->format('d M Y H:i:s') }} UTC (time received by our server)</td></tr>
-        <tr><td class="key">Supplier in Aiku</td><td>{{ $supplier->name }} ({{ $supplier->code }})</td></tr>
+        <tr><td class="key">Supplier in Aiku</td><td>{{ $supplier->officialName() }} ({{ $supplier->code }})</td></tr>
         <tr><td class="key">Accepted through</td><td>Supplier portal link {{ $acceptance->shareLink?->reference() ?? '-' }}{{ $acceptance->shareLink?->email ? ' · '.$acceptance->shareLink->email : '' }}</td></tr>
         <tr><td class="key">IP address</td><td>{{ $acceptance->ip ?? '-' }}{{ $acceptance->ipGeolocation?->city ? ' · '.$acceptance->ipGeolocation->city : '' }}{{ $acceptance->country_code ? ' · '.$acceptance->country_code : '' }}</td></tr>
         <tr><td class="key">Language shown</td><td>{{ $acceptance->locale ?? '-' }} (the English text above is the text accepted)</td></tr>

@@ -10,6 +10,7 @@ namespace App\Actions\Fulfilment\RecurringBill\UI;
 
 use App\Actions\Fulfilment\Fulfilment\UI\ShowFulfilment;
 use App\Actions\Fulfilment\FulfilmentCustomer\ShowFulfilmentCustomer;
+use App\Actions\Fulfilment\PalletReturn\ChargePlatformFulfilmentOrder;
 use App\Actions\Fulfilment\RecurringBill\WithRecurringBillsSubNavigation;
 use App\Actions\Fulfilment\WithFulfilmentCustomerSubNavigation;
 use App\Actions\OrgAction;
@@ -72,6 +73,16 @@ class IndexRecurringBills extends OrgAction
     }
 
     /** @noinspection PhpUnusedParameterInspection */
+    public function monthEndCheck(Organisation $organisation, Fulfilment $fulfilment, ActionRequest $request): LengthAwarePaginator
+    {
+        $this->parent = $fulfilment;
+        $this->bucket = 'month_end_check';
+        $this->initialisationFromFulfilment($fulfilment, $request);
+
+        return $this->handle(parent: $fulfilment, bucket: $this->bucket);
+    }
+
+    /** @noinspection PhpUnusedParameterInspection */
     public function inFulfilmentCustomer(Organisation $organisation, Fulfilment $fulfilment, FulfilmentCustomer $fulfilmentCustomer, ActionRequest $request): LengthAwarePaginator
     {
         $this->parent = $fulfilmentCustomer;
@@ -99,7 +110,7 @@ class IndexRecurringBills extends OrgAction
 
         if ($parent instanceof FulfilmentCustomer) {
             $queryBuilder->where('recurring_bills.fulfilment_customer_id', $parent->id);
-        } elseif ($bucket == 'current') {
+        } elseif ($bucket == 'current' || $bucket == 'month_end_check') {
             $queryBuilder->where('recurring_bills.fulfilment_id', $parent->id)
                 ->where('recurring_bills.status', RecurringBillStatusEnum::CURRENT);
         } elseif ($bucket == 'former') {
@@ -114,9 +125,7 @@ class IndexRecurringBills extends OrgAction
         $queryBuilder->join('customers', 'fulfilment_customers.customer_id', '=', 'customers.id');
         $queryBuilder->join('currencies', 'recurring_bills.currency_id', '=', 'currencies.id');
 
-        return $queryBuilder
-            ->defaultSort('reference')
-            ->select([
+        $queryBuilder->select([
                 'recurring_bills.id',
                 'recurring_bills.slug',
                 'recurring_bills.status',
@@ -129,16 +138,49 @@ class IndexRecurringBills extends OrgAction
                 'customers.name as customer_name',
                 'currencies.code as currency_code',
                 'currencies.symbol as currency_symbol',
-            ])
-            ->allowedSorts(['reference','number_transactions','net_amount', 'start_date', 'end_date'])
+            ]);
+
+        $allowedSorts = ['reference', 'number_transactions', 'net_amount', 'start_date', 'end_date'];
+
+        if ($bucket == 'month_end_check') {
+            $this->addMonthEndCheckColumns($queryBuilder);
+            $allowedSorts = [...$allowedSorts, 'customer_name', 'orders_dispatched', 'items_dispatched', 'orders_not_charged', 'labels', 'storage_amount', 'services_amount'];
+        }
+
+        return $queryBuilder
+            ->defaultSort('reference')
+            ->allowedSorts($allowedSorts)
             ->allowedFilters([$globalSearch])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
     }
 
-    public function tableStructure(Fulfilment|FulfilmentCustomer $parent, ?array $modelOperations = null, $prefix = null): Closure
+    /**
+     * What the dispatched orders and the storage on each next bill add up to, so the bill can be checked
+     * before it is invoiced. An order not charged is a dispatched order with nothing priced above zero on it.
+     * Shopify and TikTok orders packed outside aiku have no picked lines: their items are the pick charge.
+     */
+    private function addMonthEndCheckColumns(QueryBuilder $queryBuilder): void
     {
-        return function (InertiaTable $table) use ($parent, $modelOperations, $prefix) {
+        $dispatchedOrders = "from pallet_returns where pallet_returns.recurring_bill_id = recurring_bills.id and pallet_returns.state = 'dispatched' and pallet_returns.deleted_at is null";
+
+        $platformItemsPicked = "(select coalesce(sum(fulfilment_transactions.quantity), 0) from pallet_returns
+            join customer_sales_channels on customer_sales_channels.id = pallet_returns.customer_sales_channel_id
+            join fulfilment_transactions on fulfilment_transactions.parent_type = 'PalletReturn' and fulfilment_transactions.parent_id = pallet_returns.id
+            join assets on assets.id = fulfilment_transactions.asset_id and assets.code = customer_sales_channels.settings->'".ChargePlatformFulfilmentOrder::CHARGES."'->>'pick'
+            where pallet_returns.recurring_bill_id = recurring_bills.id and pallet_returns.state = 'dispatched' and pallet_returns.deleted_at is null)";
+
+        $queryBuilder->selectRaw("(select count(*) $dispatchedOrders) as orders_dispatched")
+            ->selectRaw("(select coalesce(sum(pallet_return_items.quantity_dispatched), 0) from pallet_return_items where pallet_return_items.pallet_return_id in (select pallet_returns.id $dispatchedOrders)) + $platformItemsPicked as items_dispatched")
+            ->selectRaw("(select count(*) $dispatchedOrders and not exists (select 1 from fulfilment_transactions where fulfilment_transactions.parent_type = 'PalletReturn' and fulfilment_transactions.parent_id = pallet_returns.id and fulfilment_transactions.net_amount > 0)) as orders_not_charged")
+            ->selectRaw("(select count(*) from model_has_shipments where model_has_shipments.model_type = 'PalletReturn' and model_has_shipments.model_id in (select pallet_returns.id $dispatchedOrders)) as labels")
+            ->selectRaw("(select coalesce(sum(recurring_bill_transactions.net_amount), 0) from recurring_bill_transactions where recurring_bill_transactions.recurring_bill_id = recurring_bills.id and recurring_bill_transactions.item_type in ('Pallet', 'Space')) as storage_amount")
+            ->selectRaw("(select coalesce(sum(recurring_bill_transactions.net_amount), 0) from recurring_bill_transactions where recurring_bill_transactions.recurring_bill_id = recurring_bills.id and recurring_bill_transactions.item_type not in ('Pallet', 'Space')) as services_amount");
+    }
+
+    public function tableStructure(Fulfilment|FulfilmentCustomer $parent, ?array $modelOperations = null, $prefix = null, ?string $bucket = null): Closure
+    {
+        return function (InertiaTable $table) use ($parent, $modelOperations, $prefix, $bucket) {
             if ($prefix) {
                 $table
                     ->name($prefix)
@@ -166,6 +208,19 @@ class IndexRecurringBills extends OrgAction
             $table->column(key: 'reference', label: __('Reference'), canBeHidden: false, sortable: true, searchable: true);
             if ($parent instanceof Fulfilment) {
                 $table->column(key: 'customer_name', label: __('customer'), canBeHidden: false, sortable: true, searchable: true);
+            }
+            if ($bucket == 'month_end_check') {
+                $table
+                    ->column(key: 'end_date', label: __('end date'), canBeHidden: false, sortable: true, type: 'number')
+                    ->column(key: 'orders_dispatched', label: __('orders'), canBeHidden: false, sortable: true, type: 'number')
+                    ->column(key: 'items_dispatched', label: __('items'), canBeHidden: false, sortable: true, type: 'number')
+                    ->column(key: 'orders_not_charged', label: __('not charged'), tooltip: __('Dispatched orders with nothing charged on them'), canBeHidden: false, sortable: true, type: 'number')
+                    ->column(key: 'labels', label: __('labels'), tooltip: __('Shipping labels made in Aiku'), canBeHidden: false, sortable: true, type: 'number')
+                    ->column(key: 'storage_amount', label: __('storage'), canBeHidden: false, sortable: true, type: 'currency')
+                    ->column(key: 'services_amount', label: __('services'), canBeHidden: false, sortable: true, type: 'currency')
+                    ->column(key: 'net_amount', label: __('net'), canBeHidden: false, sortable: true, type: 'currency');
+
+                return;
             }
             $table
                 ->column(key: 'number_transactions', label: __('items'), canBeHidden: false, sortable: true, searchable: true, type: 'currency')
@@ -206,6 +261,8 @@ class IndexRecurringBills extends OrgAction
                 $title = __('Next bills');
             } elseif ($this->bucket == 'former') {
                 $title = __('Former bills');
+            } elseif ($this->bucket == 'month_end_check') {
+                $title = __('Month-end check');
             }
         }
 
@@ -229,6 +286,7 @@ class IndexRecurringBills extends OrgAction
         )->table(
             $this->tableStructure(
                 parent: $this->parent,
+                bucket: $this->bucket,
             )
         );
     }
@@ -268,6 +326,17 @@ class IndexRecurringBills extends OrgAction
                 $headCrumb(
                     [
                         'name'       => 'grp.org.fulfilments.show.operations.recurring_bills.current.index',
+                        'parameters' => $routeParameters
+                    ]
+                )
+            ),
+            'grp.org.fulfilments.show.operations.recurring_bills.month_end_check.index' => array_merge(
+                ShowFulfilment::make()->getBreadcrumbs(
+                    $routeParameters
+                ),
+                $headCrumb(
+                    [
+                        'name'       => 'grp.org.fulfilments.show.operations.recurring_bills.month_end_check.index',
                         'parameters' => $routeParameters
                     ]
                 )

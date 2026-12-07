@@ -1,0 +1,461 @@
+import { AikuUnreachable, ApiError, apiRequest } from "./http"
+import type {
+    Avatar,
+    TeamRoom,
+    ChatStats,
+    Conversation,
+    ConversationList,
+    Coworker,
+    FilesLinksItem,
+    Gif,
+    Message,
+    MessageDraft,
+    Profile,
+    RealtimeServer,
+    ScheduledMessage,
+    SearchHit,
+    SignedInUser,
+    ActivityItem,
+    HomeFeed,
+    SlackBookmark,
+    SlackDesks,
+    SlackMessage,
+    SlackMessagePage,
+    SlackSearchHit,
+    TaskOptions,
+    TicketMatch,
+    VerbaSettings,
+} from "./types"
+
+export type SignInResult =
+    | { kind: "signed-in", token: string, user: SignedInUser }
+    | { kind: "code-needed" }
+    | { kind: "two-factor-setup-needed" }
+    | { kind: "app-key-rejected" }
+    | { kind: "rejected", message: string }
+
+interface LoginResponse {
+    token: string
+    user: { id: number, username: string, contact_name?: string | null }
+}
+
+export async function signIn(username: string, password: string, deviceName: string, oneTimePassword?: string): Promise<SignInResult> {
+    try {
+        const response = await apiRequest<LoginResponse>("POST", "login", {
+            username,
+            password,
+            device_name: deviceName,
+            one_time_password: oneTimePassword || undefined,
+        })
+        return {
+            kind: "signed-in",
+            token: response.token,
+            user: { id: response.user.id, username: response.user.username, name: response.user.contact_name || response.user.username },
+        }
+    } catch (error) {
+        if (!(error instanceof ApiError)) {
+            throw error
+        }
+        if (error.status === 404) {
+            return { kind: "app-key-rejected" }
+        }
+        if (error.body.code === "otp_required") {
+            return { kind: "code-needed" }
+        }
+        if (error.body.code === "two_factor_setup_required") {
+            return { kind: "two-factor-setup-needed" }
+        }
+        return { kind: "rejected", message: firstProblemOf(error) }
+    }
+}
+
+const STATUS_PROBLEMS: Record<number, string> = {
+    400: "aiku could not understand that request",
+    401: "Your session has ended. Sign in again",
+    403: "You do not have access to this",
+    404: "This no longer exists, or you cannot see it",
+    408: "aiku took too long to answer. Try again",
+    409: "Someone changed this at the same time. Reload and try again",
+    413: "This is too big to send",
+    419: "Your session expired. Try again",
+    423: "This is locked right now",
+    429: "Too many tries in a short time. Wait a moment and try again",
+    500: "aiku had a problem. Try again in a moment",
+    502: "aiku is not reachable right now. Try again in a moment",
+    503: "aiku is being updated. Try again in a minute",
+    504: "aiku took too long to answer. Try again",
+}
+
+const FIELD_NOUNS: Record<string, string> = {
+    user_ids: "at least one person",
+    member_ids: "at least one person",
+    users: "at least one person",
+    user_id: "a person",
+    participants: "at least one person",
+    body: "a message",
+    text: "a message",
+    message: "a message",
+    name: "a name",
+    title: "a name",
+    topic: "a topic",
+    description: "a description",
+    purpose: "a description",
+    attachments: "a file",
+    files: "a file",
+    file: "a file",
+    voice: "a voice note",
+    email: "an email address",
+    password: "your password",
+    username: "your username",
+    code: "the code",
+    otp: "the code",
+    send_at: "a time",
+    remind_at: "a time",
+    at: "a time",
+    until: "an end time",
+    emoji: "an emoji",
+    link: "a link",
+    url: "a link",
+    reason: "a reason",
+    q: "something to search for",
+    query: "something to search for",
+    key: "an item",
+}
+
+const PERSON_FIELDS = new Set(["user_ids", "member_ids", "users", "user_id", "participants"])
+
+function nounForField(field: string): string {
+    const base = field.split(".")[0]
+    return FIELD_NOUNS[base] ?? `the ${base.replace(/_ids?$/, "").replace(/_/g, " ")}`
+}
+
+const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+function plainFieldProblem(field: string, message: string): string {
+    const noun = nounForField(field)
+    const isPerson = PERSON_FIELDS.has(field.split(".")[0])
+    const thing = capitalised(noun.replace(/^(a|an|at least one) /, "the "))
+    let match: RegExpMatchArray | null
+    if (/field is required|must be present|must not be empty/i.test(message)) {
+        return `Please add ${noun} first.`
+    }
+    if (/selected .* is invalid|is invalid/i.test(message)) {
+        return isPerson ? "One of the people you picked cannot be added. Remove them and try again." : `${thing} cannot be used. Pick another and try again.`
+    }
+    if ((match = message.match(/must be at least (\d+) characters/i))) {
+        return `${thing} needs at least ${match[1]} characters.`
+    }
+    if ((match = message.match(/(?:not be greater than|not exceed|may not be greater than) (\d+) characters/i))) {
+        return `${thing} is too long. Keep it under ${match[1]} characters.`
+    }
+    if ((match = message.match(/(?:not have more than|at most) (\d+) items/i))) {
+        return isPerson ? `Too many people. Pick up to ${match[1]}.` : `Too many picked. Choose up to ${match[1]}.`
+    }
+    if ((match = message.match(/must have at least (\d+) items/i))) {
+        return isPerson ? `Pick at least ${match[1]} people.` : `Pick at least ${match[1]}.`
+    }
+    if (/kilobytes/i.test(message)) {
+        return "That file is too big to send."
+    }
+    if (/must be a file|must be an image|must be a file of type|mimes|mimetypes/i.test(message)) {
+        return "That kind of file cannot be sent here."
+    }
+    if (/valid email/i.test(message)) {
+        return "That email address does not look right."
+    }
+    if (/valid URL/i.test(message)) {
+        return "That link does not look right. Check it starts with https://"
+    }
+    if (/has already been taken/i.test(message)) {
+        return `${thing} is already in use. Try another.`
+    }
+    if (/must be a date after|after or equal to now|after now/i.test(message)) {
+        return "Pick a time in the future."
+    }
+    if (/must be a (valid )?date/i.test(message)) {
+        return "That date or time does not look right."
+    }
+    if (/^The .+ (field|must|may)/i.test(message)) {
+        return `${thing} is not right. Check it and try again.`
+    }
+    return message
+}
+
+export function firstProblemOf(error: unknown): string {
+    if (error instanceof AikuUnreachable) {
+        return "aiku cannot be reached. Check your connection"
+    }
+    if (error instanceof ApiError) {
+        const fieldErrors = error.body.errors as Record<string, string[]> | undefined
+        const firstField = fieldErrors ? Object.entries(fieldErrors).find(([, messages]) => messages?.length) : undefined
+        if (firstField) {
+            return plainFieldProblem(firstField[0], firstField[1][0])
+        }
+        const serverMessage = typeof error.body.message === "string" && error.body.message && !/^(Server Error|Unauthenticated\.|Forbidden|Not Found|Too Many Attempts\.)$/i.test(error.body.message) ? error.body.message : null
+        const known = STATUS_PROBLEMS[error.status] ?? (error.status >= 500 ? STATUS_PROBLEMS[500] : null)
+        return `${serverMessage ?? known ?? "Something went wrong"} (error ${error.status})`
+    }
+    return (error as Error)?.message || "Something went wrong"
+}
+
+export const signOut = () => apiRequest<unknown>("POST", "logout", {})
+
+export const loadProfile = () => apiRequest<{ data: Profile }>("GET", "profile").then((response) => response.data)
+
+export const loadRealtimeServer = () => apiRequest<{ data: RealtimeServer | null }>("GET", "realtime").then((response) => response.data)
+
+export const authorizeChannel = (socketId: string, channelName: string) =>
+    apiRequest<{ auth: string }>("POST", "broadcasting/auth", { socket_id: socketId, channel_name: channelName }).then((response) => response.auth)
+
+export const loadVerbaSettings = () => apiRequest<{ data: VerbaSettings }>("GET", "verba/settings").then((response) => response.data)
+
+export const updateVerbaSettings = (changes: Record<string, unknown>) =>
+    apiRequest<{ data: VerbaSettings }>("PATCH", "verba/settings", changes).then((response) => response.data)
+
+export const loadConversations = () => apiRequest<ConversationList>("GET", "verba/conversations")
+
+export const loadMessages = (ulid: string, beforeId?: number) =>
+    apiRequest<{ data: Message[] }>("GET", `verba/conversations/${ulid}/messages${beforeId ? `?before_id=${beforeId}` : ""}`).then((response) => response.data)
+
+export interface OutgoingMessage {
+    body?: string
+    parentId?: number | null
+    files?: File[]
+    voice?: { file: Blob, seconds: number } | null
+}
+
+export function sendMessage(ulid: string, outgoing: OutgoingMessage) {
+    const fields = new FormData()
+    if (outgoing.body?.trim()) {
+        fields.append("body", outgoing.body.trim())
+    }
+    if (outgoing.parentId) {
+        fields.append("parent_id", String(outgoing.parentId))
+    }
+    outgoing.files?.forEach((file) => fields.append("attachments[]", file, file.name))
+    if (outgoing.voice) {
+        fields.append("voice", outgoing.voice.file, "voice-note.webm")
+        fields.append("voice_duration", String(Math.round(outgoing.voice.seconds)))
+    }
+    return apiRequest<{ data: Message }>("POST", `verba/conversations/${ulid}/messages`, fields).then((response) => response.data)
+}
+
+export const startConversation = (userIds: number[], name?: string) =>
+    apiRequest<{ data: Conversation }>("POST", "verba/conversations", { user_ids: userIds, name: name || undefined }).then((response) => response.data)
+
+export const markConversationRead = (ulid: string) => apiRequest<unknown>("POST", `verba/conversations/${ulid}/read`, {})
+
+export const markMessagesDelivered = () => apiRequest<unknown>("POST", "verba/delivered", {})
+
+export const sendTyping = (ulid: string) => apiRequest<unknown>("POST", `verba/conversations/${ulid}/typing`, {})
+
+export const setWatching = (ulid: string, isWatching: boolean) => apiRequest<unknown>("POST", `verba/conversations/${ulid}/watch`, { is_watching: isWatching })
+
+export const setMuted = (ulid: string, isMuted: boolean) => apiRequest<unknown>("POST", `verba/conversations/${ulid}/mute`, { is_muted: isMuted })
+
+export const archiveConversation = (ulid: string) => apiRequest<unknown>("POST", `verba/conversations/${ulid}/archive`, {})
+
+export const toggleReaction = (messageId: number, emoji: string) =>
+    apiRequest<{ data: Message }>("POST", `verba/messages/${messageId}/reactions`, { emoji }).then((response) => response.data)
+
+export const forwardMessage = (messageId: number, conversationUlid: string) =>
+    apiRequest<{ data: Message }>("POST", `verba/messages/${messageId}/forward`, { conversation: conversationUlid }).then((response) => response.data)
+
+export const remindAbout = (messageId: number, remindAt: string) => apiRequest<{ remind_at: string }>("POST", `verba/messages/${messageId}/reminders`, { remind_at: remindAt })
+
+export function transcribeVoice(voice: Blob) {
+    const fields = new FormData()
+    fields.append("voice", voice, "voice-note.webm")
+    return apiRequest<{ text: string }>("POST", "verba/voice/transcribe", fields).then((response) => response.text)
+}
+
+export const searchConversation = (ulid: string, query: string) =>
+    apiRequest<{ items: SearchHit[], has_more: boolean }>("GET", `verba/conversations/${ulid}/search?q=${encodeURIComponent(query)}`)
+
+export type ChatPlace = { kind: "verba", ulid: string } | { kind: "slack", id: number }
+
+export const chatPathOf = (place: ChatPlace) => (place.kind === "verba" ? `conversations/${place.ulid}` : `slack/${place.id}`)
+
+export function loadFilesAndLinks(place: ChatPlace, kind: string, sort: string, query: string, cursor?: number | null) {
+    const parameters = new URLSearchParams({ kind, sort })
+    if (query) {
+        parameters.set("q", query)
+    }
+    if (cursor) {
+        parameters.set("cursor", String(cursor))
+    }
+    return apiRequest<{ items: FilesLinksItem[], next_cursor: number | null }>("GET", `verba/${chatPathOf(place)}/files-links?${parameters}`)
+}
+
+export const loadChatStats = (place: ChatPlace, range: string) => apiRequest<ChatStats>("GET", `verba/${chatPathOf(place)}/stats?range=${range}`)
+
+export const loadScheduled = () => apiRequest<{ data: ScheduledMessage[] }>("GET", "verba/scheduled").then((response) => response.data)
+
+export const scheduleMessage = (ulid: string, text: string, sendAt: string, parentId?: number | null) =>
+    apiRequest<{ data: ScheduledMessage }>("POST", `verba/conversations/${ulid}/scheduled`, { text, send_at: sendAt, parent_id: parentId || undefined }).then((response) => response.data)
+
+export const rescheduleMessage = (id: number, sendAt: string, text?: string) =>
+    apiRequest<{ data: ScheduledMessage }>("PATCH", `verba/scheduled/${id}`, { send_at: sendAt, text }).then((response) => response.data)
+
+export const cancelScheduled = (id: number) => apiRequest<unknown>("DELETE", `verba/scheduled/${id}`)
+
+export const sendScheduledNow = (id: number) => apiRequest<unknown>("POST", `verba/scheduled/${id}/send`, {})
+
+export const searchGifs = (query: string, page?: number | null) =>
+    apiRequest<{ data: Gif[], next: number | null }>("GET", `verba/gifs?q=${encodeURIComponent(query)}${page ? `&page=${page}` : ""}`)
+
+export const loadCoworkers = () => apiRequest<{ data: Coworker[] }>("GET", "verba/coworkers").then((response) => response.data)
+
+export const polishText = (text: string) => apiRequest<{ status: "polished" | "unchanged" | "kept", text: string }>("POST", "verba/polish", { text, channel: "verba" })
+
+export const loadMessageDraft = (messageId: number) => apiRequest<MessageDraft>("GET", `verba/message-records/verba/${messageId}/draft`)
+
+export const raiseTicketFromMessage = (messageId: number, fields: { subject: string, description: string, priority?: string, module?: string }) =>
+    apiRequest<{ reference: string }>("POST", `verba/message-records/verba/${messageId}/ticket`, { ...fields, confirm_copy: 1 })
+
+export const addMessageToTicket = (messageId: number, ticketReference: string) =>
+    apiRequest<{ reference: string }>("POST", `verba/message-records/verba/${messageId}/ticket-comment`, { ticket: ticketReference, confirm_copy: 1 })
+
+export const searchTickets = (query: string) => apiRequest<TicketMatch[]>("GET", `verba/tickets/search?search=${encodeURIComponent(query)}`)
+
+export const loadTaskOptions = () => apiRequest<TaskOptions>("GET", "verba/tasks/options")
+
+export const createTaskFromMessage = (messageId: number, fields: { subject: string, description: string, assignee_id?: number | null, department?: string | null, priority?: string, due_at?: string | null }) =>
+    apiRequest<{ data: { reference: string } }>("POST", "verba/tasks", { ...fields, source_message_id: messageId, confirm_copy: 1 }).then((response) => response.data)
+
+export const loadSlackDesks = () => apiRequest<{ data: SlackDesks }>("GET", "verba/slack-desks").then((response) => response.data)
+
+export const loadSlackMessages = (channelId: number, cursor?: string | null) =>
+    apiRequest<SlackMessagePage>("GET", `verba/slack/${channelId}/messages${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`)
+
+export const sendSlackMessage = (channelId: number, text: string) =>
+    apiRequest<{ ts: string, message: SlackMessage | null }>("POST", `verba/slack/${channelId}/messages`, { text, idempotency_key: crypto.randomUUID() })
+
+export interface MyPresence {
+    focus_until?: string | null
+    quiet_hours?: { from: string, to: string } | null
+    staff_status?: { emoji?: string | null, text?: string | null, until?: string | null } | null
+}
+
+export const loadMyPresence = () => apiRequest<{ me: MyPresence }>("GET", "verba/coworkers?presence=1").then((response) => response.me)
+
+export const updatePresence = (changes: { staff_status?: MyPresence["staff_status"], focus_minutes?: number, quiet_hours?: MyPresence["quiet_hours"] }) =>
+    apiRequest<{ data: MyPresence }>("PATCH", "verba/presence", changes).then((response) => response.data)
+
+export interface PersonCard {
+    id: number
+    name: string
+    is_me: boolean
+    avatar?: Avatar | null
+    organisations?: { slug: string, code: string, name: string }[]
+    last_active_at?: number | null
+    slack_active?: boolean
+    status?: { emoji?: string | null, text?: string | null } | null
+    quiet_until?: string | null
+    leave_until?: string | null
+    timezone?: string | null
+    is_outside_hours?: boolean
+}
+
+export const loadPersonCard = (userId: number) => apiRequest<{ data: PersonCard }>("GET", `verba/people/${userId}`).then((response) => response.data)
+
+export const setNickname = (userId: number, nickname: string | null) =>
+    apiRequest<{ nicknames: Record<string, string> }>("POST", `verba/people/${userId}/nickname`, { nickname }).then((response) => response.nicknames)
+
+export const setChatWallpaper = (target: { conversation_ulid?: string, slack_channel_id?: number }, pattern: string | null, colour: string | null) =>
+    apiRequest<{ wallpaper: unknown, is_set: boolean }>("POST", "verba/wallpaper", { ...target, pattern, colour })
+
+export const loadTeamRoom = (ulid: string) => apiRequest<TeamRoom>("GET", `verba/conversations/${ulid}/team-room`)
+
+export const proposeTeamVote = (ulid: string, kind: "name" | "crest" | "independence", organisationId?: number) =>
+    apiRequest<unknown>("POST", `verba/conversations/${ulid}/team-votes`, { kind, organisation_id: organisationId })
+
+export const addTeamVoteOption = (referendumId: number, fields: Record<string, unknown>) => apiRequest<unknown>("POST", `verba/team-votes/${referendumId}/options`, fields)
+
+export const castTeamVote = (referendumId: number, optionId: number) => apiRequest<unknown>("POST", `verba/team-votes/${referendumId}/vote`, { option_id: optionId })
+
+export const decideApproval = (approvalUlid: string, approve: boolean) => apiRequest<{ status: string }>("POST", `verba/approvals/${approvalUlid}`, { approve })
+
+export const shareAnswer = (questionUlid: string) => apiRequest<{ shared: boolean }>("POST", `verba/questions/${questionUlid}/share`, {})
+
+export const loadHome = () => apiRequest<HomeFeed>("GET", "verba/home")
+
+export const loadActivity = (kind: string, before?: string | null) =>
+    apiRequest<{ items: ActivityItem[], next_before: string | null }>("GET", `verba/activity/items?kind=${kind}${before ? `&before=${encodeURIComponent(before)}` : ""}`)
+
+export const loadActivityUnread = () => apiRequest<{ unread: number, call_summaries: number, missed_calls: number }>("GET", "verba/activity/unread")
+
+export const markActivitySeen = () => apiRequest<unknown>("POST", "verba/activity/seen", {})
+
+export const markActivityRead = (key: string) => apiRequest<unknown>("POST", "verba/activity/read", { key })
+
+export const loadSlackPage = (channelId: number, options: { cursor?: string | null, around?: string | null } = {}) => {
+    const parameters = new URLSearchParams()
+    if (options.cursor) {
+        parameters.set("cursor", options.cursor)
+    } else if (options.around) {
+        parameters.set("around", options.around)
+    }
+    return apiRequest<SlackMessagePage>("GET", `verba/slack/${channelId}/messages${parameters.size ? `?${parameters}` : ""}`)
+}
+
+export const loadSlackThread = (channelId: number, ts: string, cursor?: string | null) =>
+    apiRequest<{ parent?: SlackMessage | null, replies: SlackMessage[], next_cursor: string | null }>("GET", `verba/slack/${channelId}/thread?ts=${ts}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`)
+
+export const loadSlackPins = (channelId: number) => apiRequest<SlackMessage[] | { data: SlackMessage[] }>("GET", `verba/slack/${channelId}/pins`).then((response) => (Array.isArray(response) ? response : response.data))
+
+export const loadSlackVersions = (channelId: number, ts: string) => apiRequest<{ versions: { id: number, replaced_at: string, nodes: unknown[] }[] }>("GET", `verba/slack/${channelId}/versions?ts=${ts}`).then((response) => response.versions)
+
+export const loadOwnSlackText = (channelId: number, ts: string) => apiRequest<{ text: string }>("GET", `verba/slack/${channelId}/messages/own-text?ts=${ts}`).then((response) => response.text)
+
+export const postSlackMessage = (channelId: number, text: string, options: { threadTs?: string | null, alsoToChannel?: boolean, notifyEveryone?: boolean } = {}) =>
+    apiRequest<{ ts: string, message: SlackMessage | null }>("POST", `verba/slack/${channelId}/messages`, {
+        text,
+        idempotency_key: crypto.randomUUID(),
+        thread_ts: options.threadTs || undefined,
+        also_to_channel: options.alsoToChannel || undefined,
+        notify_everyone: options.notifyEveryone || undefined,
+    })
+
+export const editSlackMessage = (channelId: number, ts: string, text: string, notifyEveryone = false) =>
+    apiRequest<{ message: SlackMessage }>("PATCH", `verba/slack/${channelId}/messages`, { ts, text, notify_everyone: notifyEveryone || undefined, format: "readable" }).then((response) => response.message)
+
+export const deleteSlackMessage = (channelId: number, ts: string) => apiRequest<{ message: SlackMessage }>("DELETE", `verba/slack/${channelId}/messages`, { ts }).then((response) => response.message)
+
+export const reactOnSlack = (channelId: number, ts: string, emoji: string, add: boolean) =>
+    apiRequest<{ message: SlackMessage }>("POST", `verba/slack/${channelId}/reactions`, { ts, emoji, add }).then((response) => response.message)
+
+export const pinOnSlack = (channelId: number, ts: string, pinned: boolean) =>
+    apiRequest<{ message: SlackMessage, pinned_count: number }>("POST", `verba/slack/${channelId}/pin`, { ts, pinned })
+
+export const saveSlackBookmark = (channelId: number, bookmark: { title: string, link: string }, bookmarkId?: string | number) =>
+    apiRequest<{ bookmarks: SlackBookmark[] }>(bookmarkId ? "PATCH" : "POST", `verba/slack/${channelId}/bookmarks${bookmarkId ? `/${bookmarkId}` : ""}`, bookmark).then((response) => response.bookmarks)
+
+export const deleteSlackBookmark = (channelId: number, bookmarkId: string | number) =>
+    apiRequest<{ bookmarks: SlackBookmark[] }>("DELETE", `verba/slack/${channelId}/bookmarks/${bookmarkId}`).then((response) => response.bookmarks)
+
+export function searchSlack(filters: { q: string, channel?: number | null, person?: string | null, from?: string | null, to?: string | null, hasFile?: boolean, cursor?: string | null }) {
+    const parameters = new URLSearchParams({ q: filters.q })
+    if (filters.channel) parameters.set("channel", String(filters.channel))
+    if (filters.person) parameters.set("person", filters.person)
+    if (filters.from) parameters.set("from", filters.from)
+    if (filters.to) parameters.set("to", filters.to)
+    if (filters.hasFile) parameters.set("has_file", "1")
+    if (filters.cursor) parameters.set("cursor", filters.cursor)
+    return apiRequest<{ data: SlackSearchHit[], next_cursor: string | null, too_short?: boolean }>("GET", `verba/slack-search?${parameters}`)
+}
+
+export const searchSlackPeople = (query: string) => apiRequest<{ slack_id: string, name: string }[]>("GET", `verba/slack-search/people?q=${encodeURIComponent(query)}`)
+
+export const loadDeskDirectory = () => apiRequest<{ data: { id: number, name: string, topic?: string | null, member_count?: number | null, is_mine: boolean }[] }>("GET", "verba/slack-channels").then((response) => response.data)
+
+export const createPublicDesk = (name: string, description?: string) => apiRequest<{ id: number, warning?: string | null }>("POST", "verba/slack-channels", { name, description: description || undefined })
+
+export const createPrivateDesk = (name: string, userIds: number[]) => apiRequest<{ id: number }>("POST", "verba/groups/slack", { name, user_ids: userIds })
+
+export const changeDesk = (channelId: number, operation: "join" | "leave" | "rename" | "topic" | "purpose" | "archive", value?: string) =>
+    apiRequest<{ ok: boolean, member_count?: number }>("PATCH", `verba/slack/${channelId}/channel`, { operation, name: operation === "rename" ? value : undefined, text: operation === "topic" || operation === "purpose" ? value : undefined })
+
+export const markSlackRead = (channelId: number) => apiRequest<unknown>("POST", `verba/slack/${channelId}/read`, {})
+
+export const markAllSlackRead = () => apiRequest<unknown>("POST", "verba/slack-read-all", {})

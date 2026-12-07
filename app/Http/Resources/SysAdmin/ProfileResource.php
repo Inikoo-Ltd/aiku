@@ -8,6 +8,8 @@
 
 namespace App\Http\Resources\SysAdmin;
 
+use App\Actions\HumanResources\Employee\UI\GetEmployeeShowcase;
+use App\Models\HumanResources\Employee;
 use App\Models\SysAdmin\User;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -28,6 +30,7 @@ class ProfileResource extends JsonResource
             'nickname'      => $user->nickname,
             'avatar'        => $user->imageSources(300, 300),
             'created_at'    => $user->created_at,
+            'holiday'       => $this->holidayBalance($this->resource),
             'status'        => match ($user->status) {
                 true => [
                     'tooltip' => __('active'),
@@ -47,5 +50,16 @@ class ProfileResource extends JsonResource
             'roles'         => $user->getRoleNames()->toArray(),
             'permissions'   => $user->getAllPermissions()->pluck('name')->toArray()
         ];
+    }
+
+    /**
+     * @return array{annual_allowance: float, annual_used: float, annual_remaining: float, medical_used: float, unpaid_used: float, period_start: string|null, period_end: string|null}|null
+     */
+    private function holidayBalance(User $user): ?array
+    {
+        return $user->employees()->wherePivot('status', true)->orderBy('employees.organisation_id')->get()
+            ->map(fn (Employee $employee) => GetEmployeeShowcase::make()->leaveBalanceData($employee))
+            ->filter()
+            ->first();
     }
 }

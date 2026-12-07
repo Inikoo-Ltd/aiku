@@ -621,7 +621,7 @@ test('a partner line the factory has stock for belongs on pre-pick, not the to p
     $orgStocks[0]->update(['state' => \App\Enums\Inventory\OrgStock\OrgStockStateEnum::ACTIVE]);
 });
 
-test('pre-pick releases only whole lines the shelf more than covers, and leaves the next one in pre-pick without raising anything to produce', function () {
+test('pre-pick releases only whole lines the shelf more than covers, and sends the shortfall of the next one to to produce once', function () {
     $stocks    = [\App\Actions\Goods\Stock\StoreStock::make()->action($this->group, array_merge(\App\Models\Goods\Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]))];
     $orgStocks = createOrgStocks($this->organisation, $stocks);
     \App\Models\Production\Artefact::where('production_id', $this->production->id)->where('org_stock_id', $orgStocks[0]->id)->update(['org_stock_id' => null]);
@@ -660,41 +660,84 @@ test('pre-pick releases only whole lines the shelf more than covers, and leaves 
     $wasHub = $this->organisation->is_manufacturing_hub;
     $this->organisation->update(['is_manufacturing_hub' => true]);
     $this->artisan('production:release_pre_pick --dry-run')
-        ->expectsOutputToContain('1 lines would be released (6 SKOs)')
+        ->expectsOutputToContain('1 lines would be released (6 SKOs), 1 shortfalls would go to To produce, switched on or not (17 SKOs)')
         ->assertSuccessful();
     expect($covered->refresh()->pre_picked_at)->toBeNull()
         ->and(\App\Models\Procurement\PartnerShoppingListItem::where('stock_id', $stocks[0]->id)->count())->toBe(3);
 
+    expect(\App\Actions\Production\PartnerShippingList\ReleaseFullyStockedPrePickLines::run($this->organisation))->toBe(['released' => 1, 'queued' => 0])
+        ->and($this->production->refresh()->sendsPrePickShortfallsToProduce())->toBeFalse()
+        ->and(\App\Models\Procurement\PartnerShoppingListItem::where('shortfall_of_id', $boundary->id)->exists())->toBeFalse();
+
+    \App\Actions\Production\Production\SetProductionPrePickShortfalls::make()->action($this->production, ['enabled' => true]);
     $result = \App\Actions\Production\PartnerShippingList\ReleaseFullyStockedPrePickLines::run($this->organisation);
 
     $restock = \App\Models\Procurement\PartnerShoppingListItem::where('organisation_id', $this->organisation->id)
         ->whereNull('partner_organisation_id')
         ->where('stock_id', $stocks[0]->id)
         ->get();
-    expect($result)->toBe(1)
+    expect($result)->toBe(['released' => 0, 'queued' => 1])
         ->and($covered->refresh()->pre_picked_at)->not->toBeNull()
         ->and((float) $covered->quantity)->toEqual(6.0)
         ->and($boundary->refresh()->pre_picked_at)->toBeNull()
         ->and((float) $boundary->quantity)->toEqual(50.0)
-        ->and($restock)->toBeEmpty();
+        ->and($restock)->toHaveCount(1)
+        ->and((float) $restock->first()->quantity)->toEqual(17.0)
+        ->and($restock->first()->shortfall_of_id)->toBe($boundary->id)
+        ->and($restock->first()->created_at->equalTo($boundary->created_at))->toBeTrue();
 
     actingAs($this->guest->getUser());
     $routeParameters = [$this->organisation->slug, $this->production->slug];
     $backlogCards = collect(collect(get(route('grp.org.productions.show.to_produce.index', $routeParameters))
         ->assertOk()->viewData('page')['props']['groups'])
         ->firstWhere('label', 'Backlog')['items'])->keyBy('id');
-    expect($backlogCards->keys()->all())->toContain($behind->id)
+    expect($backlogCards->keys()->all())->toContain($restock->first()->id)
+        ->toContain($behind->id)
         ->not->toContain($boundary->id)
         ->and((float) $backlogCards[$behind->id]['stock_promised'])->toEqual(6.0);
 
     $prePick = collect(get(route('grp.org.productions.show.pre_pick.index', $routeParameters))
         ->assertOk()->viewData('page')['props']['data']['data'])->keyBy('id');
-    expect($prePick[$boundary->id]['automation_status'])->toBe('awaiting_full_stock')
+    expect(get(route('grp.org.productions.show.pre_pick.index', $routeParameters))->viewData('page')['props']['shortfallsToProduce']['enabled'])->toBeTrue();
+    expect($prePick[$boundary->id]['automation_status'])->toBe('shortfall_to_produce')
         ->and((float) $prePick[$boundary->id]['shortfall'])->toEqual(16.0)
         ->and($prePick[$behind->id]['automation_status'])->toBe('to_produce');
 
-    expect(\App\Actions\Production\PartnerShippingList\ReleaseFullyStockedPrePickLines::run($this->organisation))->toBe(0)
+    expect(\App\Actions\Production\PartnerShippingList\ReleaseFullyStockedPrePickLines::run($this->organisation))->toBe(['released' => 0, 'queued' => 0]);
+
+    $restock->first()->update(['state' => \App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum::DISMISSED, 'dismissed_by_user_id' => $this->guest->getUser()->id]);
+    $prePick = collect(get(route('grp.org.productions.show.pre_pick.index', $routeParameters))
+        ->assertOk()->viewData('page')['props']['data']['data'])->keyBy('id');
+    expect(\App\Actions\Production\PartnerShippingList\ReleaseFullyStockedPrePickLines::run($this->organisation))->toBe(['released' => 0, 'queued' => 0])
+        ->and($prePick[$boundary->id]['automation_status'])->toBe('awaiting_full_stock')
         ->and(\App\Actions\Production\PartnerShippingList\UI\IndexPrePickList::automationStatus(40, 40, 40, 0))->toBe('held_buffer');
+
+    $restock->first()->update(['state' => \App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum::OPEN]);
+    $boundary->update(['quantity' => 34, 'pre_picked_at' => now()]);
+    $remainder = $line(16, '2026-10-01 09:00:00');
+    expect(\App\Actions\Production\PartnerShippingList\ReleaseFullyStockedPrePickLines::run($this->organisation))->toBe(['released' => 0, 'queued' => 0])
+        ->and($restock->first()->refresh()->trashed())->toBeTrue()
+        ->and((float) $remainder->quantity)->toEqual(16.0);
+
+    $orgStocks[0]->update(['quantity_in_locations' => 50, 'quantity_available' => 50]);
+    \App\Models\Production\Artefact::where('org_stock_id', $orgStocks[0]->id)->update(['org_stock_id' => null]);
+    expect(\App\Actions\Production\PartnerShippingList\ReleaseFullyStockedPrePickLines::run($this->organisation))->toBe(['released' => 0, 'queued' => 0]);
+
+    \App\Models\Production\Artefact::where('production_id', $this->production->id)->where('code', 'AUTO-01')->update(['org_stock_id' => $orgStocks[0]->id]);
+    expect(\App\Actions\Production\PartnerShippingList\ReleaseFullyStockedPrePickLines::run($this->organisation))->toBe(['released' => 0, 'queued' => 1])
+        ->and((float) \App\Models\Procurement\PartnerShoppingListItem::where('shortfall_of_id', $remainder->id)->sole()->quantity)->toEqual(7.0);
+
+    $remainderRestock = \App\Models\Procurement\PartnerShoppingListItem::where('shortfall_of_id', $remainder->id)->sole();
+    $orgStocks[0]->update(['quantity_in_locations' => 56, 'quantity_available' => 56]);
+    expect(\App\Actions\Production\PartnerShippingList\ReleaseFullyStockedPrePickLines::run($this->organisation))->toBe(['released' => 0, 'queued' => 0])
+        ->and($remainderRestock->refresh()->trashed())->toBeFalse();
+
+    $orgStocks[0]->update(['quantity_in_locations' => 50, 'quantity_available' => 50]);
+    $remainderRestock->update(['state' => \App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum::DISMISSED]);
+    expect(\App\Actions\Production\PartnerShippingList\ReleaseFullyStockedPrePickLines::run($this->organisation))->toBe(['released' => 0, 'queued' => 1])
+        ->and(\App\Models\Procurement\PartnerShoppingListItem::where('shortfall_of_id', $remainder->id)->where('state', \App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum::OPEN)->sole()->quantity)->toEqual('7.000');
+
+    \App\Actions\Production\Production\SetProductionPrePickShortfalls::make()->action($this->production, ['enabled' => false]);
 
     $this->organisation->update(['is_manufacturing_hub' => $wasHub]);
     \App\Models\Procurement\PartnerShoppingListItem::whereIn('stock_id', [$stocks[0]->id, $otherStock->id])->delete();
@@ -2151,6 +2194,59 @@ test('decants whose bulk oil can not cover the whole order also raise the missin
     [, $lines] = $submit();
     expect($lines)->toHaveCount(1)
         ->and($lines->whereNull('transaction_id'))->toHaveCount(0);
+});
+
+test('decants whose bought oil can not cover the order raise no oil line but tell the supervisors at submit the oil has to be bought', function () {
+    [, , $shop] = createShop();
+    createWarehouse();
+    [, $product] = createProduct($shop);
+    $bulk        = $product->orgStocks()->first();
+    $perBottle   = (float) $bulk->pivot->quantity ?: 1.0;
+    $product->update(['code' => $bulk->code.'-5ml']);
+    $bulkArtefactIds = Artefact::where('org_stock_id', $bulk->id)->pluck('id')->all();
+    Artefact::whereIn('id', $bulkArtefactIds)->update(['org_stock_id' => null]);
+    StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'FILL-5ML-'.uniqid(), 'name' => 'Fill 5ml'])
+        ->update(['settings' => ['fills_size' => '5ml'], 'org_stock_id' => null]);
+
+    $production = $this->production;
+    $employee   = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($production->organisation, array_merge(\App\Models\HumanResources\Employee::factory()->definition(), ['contact_name' => 'Oil Supervisor', 'state' => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING->value]));
+    $employee->jobPositions()->attach($production->organisation->jobPositions()->where('code', 'prod-m')->first()->id, ['group_id' => $production->group_id, 'organisation_id' => $production->organisation_id]);
+    $supervisor = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($production->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $supervisor->employees()->attach($employee->id, ['status' => true, 'group_id' => $production->group_id, 'organisation_id' => $production->organisation_id]);
+    $supervisor->givePermissionTo("productions_operations.$production->id");
+    $supervisor->refresh();
+
+    $customer = createCustomer($shop);
+    $submit   = function () use ($customer, $product) {
+        $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+            'reference'        => 'BOUGHT-'.uniqid(),
+            'date'             => date('Y-m-d'),
+            'customer_id'      => $customer->id,
+            'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+            'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        ]);
+        \App\Actions\Ordering\Transaction\StoreTransaction::make()->action($order, $product->refresh()->historicAsset, array_merge(\App\Models\Ordering\Transaction::factory()->definition(), ['quantity_ordered' => 4]));
+        \App\Actions\Ordering\Order\UpdateState\SubmitOrder::make()->action($order->refresh());
+
+        return $order;
+    };
+
+    $short = rtrim(rtrim(number_format($perBottle, 3, '.', ''), '0'), '.');
+    $bulk->update(['quantity_in_locations' => 3 * $perBottle, 'quantity_available' => 3 * $perBottle]);
+    \Illuminate\Support\Facades\Notification::fake();
+    $order = $submit();
+    expect(\App\Models\Procurement\PartnerShoppingListItem::where('org_stock_id', $bulk->id)->whereNull('transaction_id')->where('created_at', '>=', $order->created_at)->count())->toBe(0);
+    \Illuminate\Support\Facades\Notification::assertSentTo($supervisor, \App\Notifications\ProductionShortfallNotification::class, fn (\App\Notifications\ProductionShortfallNotification $notification) => $notification->order->is($order)
+        && $notification->lines === []
+        && $notification->toBuy === [$bulk->code.' '.$bulk->name.': '.$short]
+        && str_contains($notification->title(), 'bought oil'));
+
+    $bulk->update(['quantity_in_locations' => 4 * $perBottle, 'quantity_available' => 4 * $perBottle]);
+    \Illuminate\Support\Facades\Notification::fake();
+    $submit();
+    \Illuminate\Support\Facades\Notification::assertNotSentTo($supervisor, \App\Notifications\ProductionShortfallNotification::class);
+
+    Artefact::whereIn('id', $bulkArtefactIds)->update(['org_stock_id' => $bulk->id]);
 });
 
 test('a fill product given its SKO after the order was submitted gets its fill line when the order goes to the warehouse', function () {

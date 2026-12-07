@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Emlékeztessen</string>
+    <string name="verba_remind_in_hour">1 óra múlva</string>
+    <string name="verba_remind_tomorrow">Holnap 9:00-kor</string>
+    <string name="verba_remind_pick">Dátum és idő kiválasztása</string>
+    <string name="verba_remind_set">Emlékeztető beállítva: %1$s</string>
+    <string name="verba_remind_failed">Az emlékeztető nem lett beállítva</string>
+    <string name="verba_ticket_action">Jeggyé alakítás</string>
+    <string name="verba_ticket_title">Új jegy ebből az üzenetből</string>
+    <string name="verba_ticket_subject">Tárgy</string>
+    <string name="verba_ticket_description">Leírás</string>
+    <string name="verba_ticket_private_note">Ez az üzenet privát. A szövege bemásolódik a jegybe.</string>
+    <string name="verba_ticket_create">Jegy létrehozása</string>
+    <string name="verba_ticket_created">Jegy létrehozva</string>
+    <string name="verba_ticket_failed">A jegy nem lett létrehozva</string>
+    <string name="verba_ticket_loading">A jegy előkészítése…</string>
+    <string name="verba_voice_play">Hangüzenet lejátszása</string>
+    <string name="verba_voice_pause">Hangüzenet szüneteltetése</string>
+    <string name="verba_voice_failed">A hangüzenet nem játszható le</string>
+    <string name="verba_voice_record">Hangjegyzet felvétele</string>
+    <string name="verba_voice_send">Hangjegyzet küldése</string>
+    <string name="verba_voice_cancel">Felvétel megszakítása</string>
+    <string name="verba_voice_recording">Felvétel %1$s</string>
+    <string name="verba_voice_no_permission">Engedélyezze a mikrofont a hangjegyzetek felvételéhez</string>
+    <string name="verba_voice_record_failed">A hangjegyzet nem vehető fel</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">GIF küldése</string>
+    <string name="verba_gif_search">GIF-ek keresése</string>
+    <string name="verba_gif_empty">Nincs GIF-találat</string>
+    <string name="verba_gif_failed">A GIF-ek nem tölthetők be</string>
+    <string name="verba_reaction_more">További reakciók</string>
+    <string name="verba_reactions_smileys">Hangulatjelek</string>
+    <string name="verba_reactions_gestures">Gesztusok</string>
+    <string name="verba_reactions_work">Munka</string>
+    <string name="verba_reactions_hearts">Szívek</string>
+    <string name="verba_video">Videó</string>
+    <string name="verba_play_video">Videó lejátszása</string>
+    <string name="verba_attachment_too_big">A(z) %1$s túl nagy a küldéshez. A korlát %2$d MB.</string>
+    <string name="verba_attachment_sending">Küldés… a nagy fájlok egy percig is eltarthatnak</string>
+    <string name="verba_video_failed">A videót nem sikerült lejátszani</string>
+    <string name="verba_video_open_elsewhere">Megnyitás másik alkalmazásban</string>
+    <string name="verba_video_close">Videó bezárása</string>
+    <string name="verba_video_pause">Videó szüneteltetése</string>
+</resources>

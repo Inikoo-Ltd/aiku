@@ -48,6 +48,7 @@ use App\Actions\Goods\ProductDevelopment\Design\StartProductDevelopmentArtworkIn
 use App\Actions\Goods\ProductDevelopment\Recipe\ApproveProductDevelopmentComponent;
 use App\Actions\Goods\ProductDevelopment\Recipe\ConfirmProductDevelopmentComponentPurchase;
 use App\Actions\Goods\ProductDevelopment\Recipe\CreateProductDevelopmentSampleJob;
+use App\Actions\Goods\ProductDevelopment\Recipe\CancelProductDevelopmentSample;
 use App\Actions\Goods\ProductDevelopment\Recipe\DeleteProductDevelopmentComponent;
 use App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent;
 use App\Actions\Goods\ProductDevelopment\Recipe\UpdateProductDevelopmentComponent;
@@ -712,6 +713,7 @@ use App\Actions\Production\ManufactureDayPlan\ShareManufactureDayPlanStep;
 use App\Actions\Production\ManufactureDayPlan\StoreArtisanExclusion;
 use App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlan;
 use App\Actions\Production\ManufactureDayPlan\UpdateManufactureDayPlanStep;
+use App\Actions\Production\Production\SetProductionPrePickShortfalls;
 use App\Actions\Production\Production\SetProductionRawMaterialBatches;
 use App\Actions\Production\JobOrder\StoreTrialRunJobOrder;
 use App\Actions\Production\Artefact\SetArtefactsBatchSize;
@@ -811,6 +813,7 @@ use App\Actions\SupplyChain\DepositRequest\StoreAgentMoneyRequest;
 use App\Actions\SupplyChain\DepositRequest\StoreAgentMoneyRequestExpense;
 use App\Actions\SupplyChain\DepositRequest\SkipAgentMoneyRequestLine;
 use App\Actions\Procurement\OrgAgent\UpdateOrgAgentFeePercentage;
+use App\Actions\Procurement\OrgAgent\UpdateOrgAgentChoPenaltyPercentage;
 use App\Actions\SupplyChain\DepositRequest\CancelAgentMoneyRequest;
 use App\Actions\SupplyChain\DepositRequest\RemindAgentMoneyRequest;
 use App\Actions\SupplyChain\DepositRequest\ApproveAgentMoneyRequest;
@@ -838,6 +841,7 @@ use App\Actions\UI\Notification\MarkNotificationAsRead;
 use App\Actions\UI\Notification\MarkNotificationAsUnread;
 use App\Actions\UI\Profile\GetProfileAppLoginQRCode;
 use App\Actions\UI\Profile\RecordRailClick;
+use App\Actions\UI\Profile\RecordUiUsage;
 use App\Actions\UI\Profile\UpdateProfile;
 use App\Actions\Web\Crawl\StopCrawlFromCrawler;
 use App\Actions\Web\Crawl\StoreCrawl;
@@ -980,6 +984,8 @@ use App\Actions\Helpers\Ticket\UpdateTicket;
 use App\Actions\Helpers\Ticket\SyncTicketCollaborators;
 use App\Actions\Helpers\Ticket\StoreTicketLink;
 use App\Actions\Helpers\Ticket\DeleteTicketLink;
+use App\Actions\Tasks\StoreStaffTaskTicketLink;
+use App\Actions\Tasks\DeleteStaffTaskTicketLink;
 use App\Actions\Helpers\Ticket\UpdateTicketPullRequest;
 use App\Actions\SupplyChain\PackingSpec\PdfPackingSpec;
 use App\Actions\SupplyChain\PackingSpec\ReturnPackingSpec;
@@ -992,9 +998,11 @@ use App\Actions\GoodsIn\StockDeliveryPackingCheck\CreateStockDeliveryPackingChec
 use App\Actions\GoodsIn\StockDeliveryPackingCheck\RecordStockDeliveryPackingCheck;
 use App\Actions\Chat\ChatSession\RecordAuraButtonClick;
 use Illuminate\Support\Facades\Route;
+use Laravel\Nightwatch\Http\Middleware\Sample;
 
 Route::patch('/profile', UpdateProfile::class)->name('profile.update');
 Route::post('/profile/rail-click', RecordRailClick::class)->name('profile.rail-click');
+Route::post('/profile/ui-usage', RecordUiUsage::class)->middleware([Sample::never(), 'throttle:30,1'])->name('profile.ui-usage');
 Route::post('/chat/aura-button-click', RecordAuraButtonClick::class)->name('chat.aura-button-click');
 
 Route::post('dashboard/break-cache', BreakDashboardTimeSeriesCache::class)->name('dashboard.break_cache');
@@ -1023,6 +1031,8 @@ Route::prefix('ticket')->name('ticket.')->group(function () {
     Route::post('{ticket:id}/rate', RateTicket::class)->name('rate')->whereNumber('ticket');
     Route::post('{ticket:id}/link', StoreTicketLink::class)->name('link.store')->whereNumber('ticket');
     Route::delete('link/{ticketLink:id}', DeleteTicketLink::class)->name('link.delete')->whereNumber('ticketLink');
+    Route::post('{ticket:id}/staff-task', StoreStaffTaskTicketLink::class)->name('staff_task.store')->whereNumber('ticket');
+    Route::delete('{ticket:id}/staff-task/{staffTask:id}', DeleteStaffTaskTicketLink::class)->name('staff_task.delete')->whereNumber(['ticket', 'staffTask'])->withoutScopedBindings();
     Route::delete('{ticket:id}', DeleteTicket::class)->name('delete')->whereNumber('ticket');
 });
 
@@ -2038,6 +2048,7 @@ Route::patch('/manufacture-day-plan/{manufactureDayPlan:id}/approve', ApproveMan
 Route::patch('/manufacture-day-plan-step/{manufactureDayPlanStep:id}', UpdateManufactureDayPlanStep::class)->name('manufacture_day_plan_step.update')->withoutScopedBindings();
 Route::post('/manufacture-day-plan-step/{manufactureDayPlanStep:id}/share', ShareManufactureDayPlanStep::class)->name('manufacture_day_plan_step.share')->withoutScopedBindings();
 Route::patch('/production/{production:id}/raw-material-batches', SetProductionRawMaterialBatches::class)->name('production.raw_material_batches.update')->withoutScopedBindings();
+Route::patch('/production/{production:id}/pre-pick-shortfalls', SetProductionPrePickShortfalls::class)->name('production.pre_pick_shortfalls.update')->withoutScopedBindings();
 Route::patch('/production/{production:id}/development-review-settings', SetDevelopmentReviewSettings::class)->name('production.development_review_settings.update')->withoutScopedBindings();
 Route::post('/artefact/{artefact:id}/development-review', DecideArtefactDevelopmentReview::class)->name('artefact.development_review.decide')->withoutScopedBindings();
 Route::post('/artefact/{artefact:id}/development-feedback', StoreArtefactDevelopmentFeedback::class)->name('artefact.development_feedback.store')->withoutScopedBindings();
@@ -2120,6 +2131,7 @@ Route::post('agent/{agent:id}/money-request', StoreAgentMoneyRequest::class)->na
 Route::post('agent/{agent:id}/money-request-expense', StoreAgentMoneyRequestExpense::class)->name('agent.money_request_expense.store');
 Route::patch('agent/{agent:id}/money-request-skip', SkipAgentMoneyRequestLine::class)->name('agent.money_request_line.skip');
 Route::patch('org-agent/{orgAgent:id}/agent-fee', UpdateOrgAgentFeePercentage::class)->name('org_agent.agent_fee.update');
+Route::patch('org-agent/{orgAgent:id}/cho-penalty', UpdateOrgAgentChoPenaltyPercentage::class)->name('org_agent.cho_penalty.update');
 Route::patch('deposit-request/{depositRequest:id}/cancel', CancelAgentMoneyRequest::class)->name('deposit_request.cancel');
 Route::patch('deposit-request/{depositRequest:id}/approve', ApproveAgentMoneyRequest::class)->name('deposit_request.approve');
 Route::patch('deposit-request/{depositRequest:id}/reject', RejectAgentMoneyRequest::class)->name('deposit_request.reject');
@@ -2466,6 +2478,7 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::patch('sample/{productDevelopmentSample:id}', UpdateProductDevelopmentSample::class)->name('sample.update')->withoutScopedBindings();
     Route::patch('sample/{productDevelopmentSample:id}/submit', SubmitProductDevelopmentSample::class)->name('sample.submit')->withoutScopedBindings();
     Route::patch('sample/{productDevelopmentSample:id}/review', ReviewProductDevelopmentSample::class)->name('sample.review')->withoutScopedBindings();
+    Route::delete('sample/{productDevelopmentSample:id}', CancelProductDevelopmentSample::class)->name('sample.cancel')->withoutScopedBindings();
     Route::post('sample/{productDevelopmentSample:id}/units', SetProductDevelopmentSampleUnits::class)->name('sample.units')->withoutScopedBindings();
     Route::post('sample/{productDevelopmentSample:id}/photos', UploadProductDevelopmentSamplePhotos::class)->name('sample.photos')->withoutScopedBindings();
     Route::delete('photo/{productDevelopmentFile:id}', RemoveProductDevelopmentPhoto::class)->name('photo.remove')->withoutScopedBindings();

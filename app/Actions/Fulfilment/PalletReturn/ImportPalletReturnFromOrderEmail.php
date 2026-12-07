@@ -64,6 +64,7 @@ class ImportPalletReturnFromOrderEmail
             return null;
         }
 
+        $codes    = array_map('strval', $codes);
         $lines    = ImportPalletReturnsFromPickNotice::lines($html);
         $sentence = null;
         foreach ($lines as $index => $line) {

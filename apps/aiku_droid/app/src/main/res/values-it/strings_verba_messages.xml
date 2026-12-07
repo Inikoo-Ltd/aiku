@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Ricordamelo</string>
+    <string name="verba_remind_in_hour">Tra 1 ora</string>
+    <string name="verba_remind_tomorrow">Domani alle 9:00</string>
+    <string name="verba_remind_pick">Scegli data e ora</string>
+    <string name="verba_remind_set">Promemoria impostato per %1$s</string>
+    <string name="verba_remind_failed">Il promemoria non è stato impostato</string>
+    <string name="verba_ticket_action">Trasforma in ticket</string>
+    <string name="verba_ticket_title">Nuovo ticket da questo messaggio</string>
+    <string name="verba_ticket_subject">Oggetto</string>
+    <string name="verba_ticket_description">Descrizione</string>
+    <string name="verba_ticket_private_note">Questo messaggio è privato. Il testo sarà copiato nel ticket.</string>
+    <string name="verba_ticket_create">Crea ticket</string>
+    <string name="verba_ticket_created">Ticket creato</string>
+    <string name="verba_ticket_failed">Il ticket non è stato creato</string>
+    <string name="verba_ticket_loading">Preparazione del ticket…</string>
+    <string name="verba_voice_play">Riproduci messaggio vocale</string>
+    <string name="verba_voice_pause">Metti in pausa il messaggio vocale</string>
+    <string name="verba_voice_failed">Impossibile riprodurre il messaggio vocale</string>
+    <string name="verba_voice_record">Registra una nota vocale</string>
+    <string name="verba_voice_send">Invia nota vocale</string>
+    <string name="verba_voice_cancel">Annulla registrazione</string>
+    <string name="verba_voice_recording">Registrazione %1$s</string>
+    <string name="verba_voice_no_permission">Consenta l\'uso del microfono per registrare note vocali</string>
+    <string name="verba_voice_record_failed">Impossibile registrare la nota vocale</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Invia una GIF</string>
+    <string name="verba_gif_search">Cerca GIF</string>
+    <string name="verba_gif_empty">Nessuna GIF trovata</string>
+    <string name="verba_gif_failed">Impossibile caricare le GIF</string>
+    <string name="verba_reaction_more">Altre reazioni</string>
+    <string name="verba_reactions_smileys">Faccine</string>
+    <string name="verba_reactions_gestures">Gesti</string>
+    <string name="verba_reactions_work">Lavoro</string>
+    <string name="verba_reactions_hearts">Cuori</string>
+    <string name="verba_video">Video</string>
+    <string name="verba_play_video">Riproduci video</string>
+    <string name="verba_attachment_too_big">%1$s è troppo grande per essere inviato. Il limite è %2$d MB.</string>
+    <string name="verba_attachment_sending">Invio in corso… i file grandi possono richiedere un minuto</string>
+    <string name="verba_video_failed">Impossibile riprodurre questo video</string>
+    <string name="verba_video_open_elsewhere">Apri in un\'altra app</string>
+    <string name="verba_video_close">Chiudi video</string>
+    <string name="verba_video_pause">Metti in pausa il video</string>
+</resources>

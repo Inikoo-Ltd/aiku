@@ -45,9 +45,11 @@ class StorePalletsUsed
 
     public static function rules(Organisation $organisation, bool $required): array
     {
+        $palletTypeIds = Arr::get($organisation->settings, 'pallet_ledger.org_stock_ids', []);
+
         return [
-            'pallets'                => [$required ? 'present' : 'sometimes', 'array'],
-            'pallets.*.org_stock_id' => ['required', 'integer', Rule::in(Arr::get($organisation->settings, 'pallet_ledger.org_stock_ids', []))],
+            'pallets'                => $required ? ['present', 'array', 'size:'.count($palletTypeIds)] : ['sometimes', 'array'],
+            'pallets.*.org_stock_id' => ['required', 'integer', 'distinct', Rule::in($palletTypeIds)],
             'pallets.*.quantity'     => ['required', 'integer', 'min:0', 'max:10000'],
         ];
     }

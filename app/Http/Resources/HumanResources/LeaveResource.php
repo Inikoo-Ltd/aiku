@@ -48,6 +48,7 @@ class LeaveResource extends JsonResource
             'id'                => $this->id,
             'employee_id'       => $this->employee_id,
             'employee_name'     => $this->employee_name,
+            'employee_slug'     => $this->resource->relationLoaded('employee') ? $this->employee?->slug : null,
             'employee_avatar'   => $this->employeeAvatar('employee'),
             'type'              => $typeCode,
             'type_label'        => $this->leaveType?->name ?? $typeCode,

@@ -84,6 +84,7 @@ use App\Mcp\Tools\AikuMailshotContentTool;
 use App\Models\Comms\Mailshot;
 use App\Models\Dropshipping\ModelHasWebBlocks;
 use App\Actions\Web\ModelHasWebBlocks\UpdateModelHasWebBlocks;
+use App\Actions\Web\Webpage\SyncWebpageWebBlocks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -108,6 +109,10 @@ class RevertMcpChange
 
         if ($mcpChange->type === McpChangeTypeEnum::CUSTOMS_INVOICE) {
             throw ValidationException::withMessages(['message' => __('Customs invoices keep their numbers once issued and cannot be taken back automatically.')]);
+        }
+
+        if ($mcpChange->type === McpChangeTypeEnum::STARTER_PACK) {
+            throw ValidationException::withMessages(['message' => __('A starter pack may already be on sale. Delete it from its master product page if it was made by mistake.')]);
         }
 
         if (!$mcpChange->type->canBeReverted()) {
@@ -136,7 +141,7 @@ class RevertMcpChange
                 McpChangeTypeEnum::PARTNER_SHOPPING_LIST => $this->revertPartnerShoppingList($mcpChange->before, $mcpChange->after),
                 McpChangeTypeEnum::PRODUCTION_RECORD => $this->revertProductionRecord($target, $mcpChange->before),
                 McpChangeTypeEnum::PRODUCTION_RECIPE => $this->revertProductionRecipes($mcpChange),
-                McpChangeTypeEnum::PLACED_ORDER, McpChangeTypeEnum::CUSTOMER_SERVICE, McpChangeTypeEnum::CUSTOMS_INVOICE => null,
+                McpChangeTypeEnum::PLACED_ORDER, McpChangeTypeEnum::CUSTOMER_SERVICE, McpChangeTypeEnum::CUSTOMS_INVOICE, McpChangeTypeEnum::STARTER_PACK => null,
                 McpChangeTypeEnum::CHAT_SPAM => UnmarkChatSessionAsSpam::make()->handle(ChatSession::findOrFail($target['chat_session_id']), $this->chatAgentProfileFor($user), unblockSender: false),
                 McpChangeTypeEnum::CHAT_CLOSED => ReopenChatSession::make()->handle(ChatSession::findOrFail($target['chat_session_id']), $this->chatAgentProfileFor($user)),
                 McpChangeTypeEnum::MASTER_PRICES => $this->revertMasterPrices($mcpChange->before),
@@ -338,6 +343,12 @@ class RevertMcpChange
     {
         if (Webpage::find($target['webpage_id'])?->publish_scheduled_at) {
             throw ValidationException::withMessages(['message' => __('This page is scheduled to be published, so putting the texts back would go live unreviewed. Cancel the schedule first.')]);
+        }
+
+        if (isset($before['blocks'])) {
+            SyncWebpageWebBlocks::run(Webpage::findOrFail($target['webpage_id']), $before['blocks']);
+
+            return;
         }
 
         foreach ($before['layouts'] as $blockId => $layout) {

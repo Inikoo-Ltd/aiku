@@ -52,7 +52,9 @@ use App\Models\HumanResources\Timesheet;
 use App\Models\SysAdmin\Organisation;
 use App\Enums\SysAdmin\Authorisation\RolesEnum;
 use App\Models\Accounting\Invoice;
+use App\Enums\CRM\Livechat\ClaudeRoutineJobEnum;
 use App\Models\Chat\ChatAiAccountUsageSample;
+use App\Models\Chat\ClaudeRoutine;
 use App\Models\Helpers\Language;
 use App\Models\Ordering\Order;
 use App\Models\SysAdmin\User;
@@ -275,6 +277,18 @@ test('the pace mod posts claude.ai weekly usage readings, kept only when newer a
 
     expect(ChatAiAccountUsageSample::where('account', $account)->orderBy('sampled_at')->get()->map(fn ($sample) => [$sample->percent_used, $sample->sampled_at->toIso8601String()])->all())
         ->toBe([['55.00', '2026-11-01T02:24:00+00:00'], ['56.00', '2026-11-01T02:29:00+00:00']]);
+});
+
+test('a claude.ai account whose plan changed takes its routines to the new name', function () {
+    $this->user->update(['can_use_mcp_customer_service' => true]);
+    $email   = 'plan'.uniqid().'@';
+    $routine = ClaudeRoutine::create(['group_id' => $this->user->group_id, 'job' => ClaudeRoutineJobEnum::cases()[0], 'account' => $email.' · Max 5x', 'trigger_id' => 'trig_'.uniqid(), 'api_key' => 'sk-ant-test', 'api_key_set_at' => now(), 'is_on' => true]);
+    $other   = ClaudeRoutine::create(['group_id' => $this->user->group_id, 'job' => $routine->job, 'account' => 'x'.$email.' · Team', 'trigger_id' => 'trig_'.uniqid(), 'api_key' => 'sk-ant-test', 'api_key_set_at' => now(), 'is_on' => true]);
+
+    postJson(route('grp.api.chat_ai.account_usage'), ['account' => $email.' · Ultra', 'percent_used' => 10, 'resets_at' => '2026-11-04T23:00:00Z', 'sampled_at' => '2026-11-01T02:19:00Z'])->assertOk();
+
+    expect($routine->fresh()->account)->toBe($email.' · Ultra')
+        ->and($other->fresh()->account)->toBe('x'.$email.' · Team');
 });
 
 test('mobile ping is not found without an app key', function () {

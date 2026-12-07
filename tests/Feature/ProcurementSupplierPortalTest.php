@@ -1082,3 +1082,42 @@ test('the arrows on a supplier submission follow the list it was opened from', f
     $this->get(route('grp.supply-chain.supplier_submissions.index', ['filter' => ['global' => $supplier->code]]))->assertOk()
         ->assertInertia(fn ($page) => $page->where('data.data', fn ($rows) => collect($rows)->pluck('id')->all() === [$newest->id, $tied->id, $accepted->id, $oldest->id]));
 });
+
+test('HELP-5117 staff read the official name with the nickname in brackets, orders follow a rename and the supplier never reads the nickname', function () {
+    [$supplier, , $token] = portalSupplier($this);
+    $orgSupplier          = $supplier->orgSuppliers()->where('organisation_id', $this->organisation->id)->firstOrFail();
+
+    \App\Actions\SupplyChain\Supplier\UpdateSupplier::make()->action($supplier, ['company_name' => 'Zest Tex Ltd']);
+    $purchaseOrder = StorePurchaseOrder::make()->action($orgSupplier->refresh(), PurchaseOrder::factory()->definition());
+
+    expect($supplier->refresh()->full_name)->toBe('Zest Tex Ltd')
+        ->and($purchaseOrder->parent_name)->toBe('Zest Tex Ltd');
+
+    \App\Actions\SupplyChain\Supplier\UpdateSupplier::make()->action($supplier, ['name' => 'Jute Bags Factory']);
+
+    expect($supplier->refresh()->full_name)->toBe('Zest Tex Ltd (Jute Bags Factory)')
+        ->and($supplier->officialName())->toBe('Zest Tex Ltd')
+        ->and($purchaseOrder->refresh()->parent_name)->toBe('Zest Tex Ltd (Jute Bags Factory)')
+        ->and((new \App\Models\SupplyChain\Supplier(['name' => 'Jute Bags Factory', 'company_name' => 'Zest Tex Ltd']))->full_name)->toBe('Zest Tex Ltd (Jute Bags Factory)');
+
+    $purchaseOrder->update(['state' => PurchaseOrderStateEnum::SUBMITTED, 'submitted_at' => now()]);
+    $portalPage = $this->get(route('grp.supplier_share.show', $token))->assertOk();
+    expect($portalPage->getContent())->toContain('Zest Tex Ltd')->not->toContain('Jute Bags Factory');
+    $portalPage->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(function (AssertableInertia $reload) {
+        expect(json_encode($reload->toArray()))->toContain('details')->not->toContain('Jute Bags Factory');
+    }));
+    expect($this->getJson(route('grp.supplier_share.products', $token))->assertOk()->getContent())->not->toContain('Jute Bags Factory')
+        ->and($this->getJson(route('grp.supplier_share.purchase_order', [$token, $purchaseOrder->id]))->assertOk()->getContent())
+        ->toContain($purchaseOrder->reference)
+        ->not->toContain('Jute Bags Factory');
+
+    actingAs($this->adminGuest->getUser());
+    $this->get(route('grp.org.procurement.purchase_orders.show', [$this->organisation->slug, $purchaseOrder->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('box_stats.first_block.orderer.name', 'Zest Tex Ltd (Jute Bags Factory)'));
+    $this->get(route('grp.org.procurement.org_suppliers.show.purchase_orders.index', [$this->organisation->slug, $orgSupplier->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('pageHead.title', 'Zest Tex Ltd (Jute Bags Factory)')
+            ->where('data.data.0.parent_name', 'Zest Tex Ltd (Jute Bags Factory)'));
+    $this->get(route('grp.supply-chain.suppliers.purchase_orders.index', [$supplier->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('pageHead.title', 'Zest Tex Ltd (Jute Bags Factory)'));
+});

@@ -38,7 +38,7 @@ trait WithLeaveCalendarData
                 $calendarData[$employeeId] = [
                     'id' => $leave->employee->id,
                     'name' => $leave->employee->contact_name ?? $leave->employee->alias,
-                    'department' => $primaryJobPosition?->department ?? $leave->employee->department,
+                    'department' => $leave->employee->department ?? $primaryJobPosition?->department,
                     'job_title' => $primaryJobPosition?->name ?? $leave->employee->job_title,
                     'leaves' => [],
                 ];
@@ -191,8 +191,8 @@ trait WithLeaveCalendarData
         }
 
         if (!empty($filters['departments'])) {
-            $query->whereHas('employee', function (Builder $employeeQuery) use ($filters) {
-                $employeeQuery->whereIn('department', $filters['departments']);
+            $query->whereHas('employee.jobPositions', function (Builder $jobPositionQuery) use ($filters) {
+                $jobPositionQuery->whereIn('job_positions.department', $filters['departments']);
             });
         }
 

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from "vue"
+import { ctrans } from "@/Composables/useTrans"
 
 const emit = defineEmits<{
     pick: [emoji: string]
 }>()
 
 const activeTab = ref("smileys")
+const tabLabel = (tab: string) => ctrans(tab.charAt(0).toUpperCase() + tab.slice(1))
 const recentEmojis = ref<string[]>([])
 
 const tabs = {
@@ -42,7 +44,7 @@ onMounted(loadRecent)
 </script>
 
 <template>
-    <div class="w-72 bg-white border border-gray-200 shadow-lg rounded p-2">
+    <div class="w-72 max-w-full bg-white border border-gray-200 shadow-lg rounded p-2">
         <div class="flex gap-x-1 mb-2 border-b pb-2">
             <button
                 v-for="tab in Object.keys(tabs)"
@@ -51,7 +53,7 @@ onMounted(loadRecent)
                 class="flex-1 px-2 py-1 text-xs font-medium rounded transition"
                 :class="activeTab === tab ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]' : 'text-gray-600 hover:bg-gray-100'"
             >
-                {{ tab }}
+                {{ tabLabel(tab) }}
             </button>
         </div>
 

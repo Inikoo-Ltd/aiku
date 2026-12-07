@@ -26,7 +26,7 @@ class IndexStockSupplierProducts extends OrgAction
             $query->where(function ($query) use ($value) {
                 $query->whereStartWith('supplier_products.code', $value)
                     ->orWhereAnyWordStartWith('supplier_products.name', $value)
-                    ->orWhereAnyWordStartWith('suppliers.name', $value)
+                    ->orWhereAnyWordStartWith('suppliers.full_name', $value)
                     ->orWhereAnyWordStartWith('agents.name', $value);
             });
         });
@@ -53,7 +53,7 @@ class IndexStockSupplierProducts extends OrgAction
                 'supplier_products.description',
                 'supplier_products.cost as unit_cost',
                 'supplier_products.units_per_carton',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 'suppliers.slug as supplier_slug',
                 'agents.name as agent_name',
                 'agents.slug as agent_slug',
@@ -71,7 +71,7 @@ class IndexStockSupplierProducts extends OrgAction
             ->allowedSorts([
                 'code',
                 'priority',
-                AllowedSort::field('supplier_name', 'suppliers.name'),
+                AllowedSort::field('supplier_name', 'suppliers.full_name'),
                 AllowedSort::field('agent_name', 'agents.name'),
                 AllowedSort::field('unit_cost', 'supplier_products.cost'),
             ])

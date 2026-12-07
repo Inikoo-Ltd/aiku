@@ -5,6 +5,12 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import NavigationSimple from '@/Layouts/Grp/NavigationSimple.vue'
 import { Navigation } from '@/types/Navigation'
 import { useProductionQueueCounts } from '@/Stores/productionQueueCounts'
+import { useLocalStorage } from '@vueuse/core'
+import { ctrans } from '@/Composables/useTrans'
+import { library } from '@fortawesome/fontawesome-svg-core'
+import { faChevronDown } from '@fal'
+
+library.add(faChevronDown)
 
 const props = defineProps<{
     navs: {
@@ -16,6 +22,12 @@ const props = defineProps<{
 }>()
 
 const layout = inject('layout', layoutStructure)
+
+const isExpanded = useLocalStorage<boolean>(`navigationScopeExpanded:${props.root}`, true)
+
+const toggleExpanded = () => {
+    isExpanded.value = !isExpanded.value
+}
 
 const queueCounts = useProductionQueueCounts()
 const isProduction = computed(() => props.root === 'grp.org.productions.show.')
@@ -57,23 +69,28 @@ const numberFor = (nav: Navigation): number | null => {
     <div class="flex flex-col relative isolate border border-white/20 rounded"
         :class="layout.leftSidebar.show ? 'px-1' : 'px-0'"
         xstyle="{ 'box-shadow': `0 0 0 1px ${layout.app.navigation_theme[1]}55` }">
-        <div class="w-full flex items-center pt-2 pl-2.5 pr-0.5 pb-2 gap-x-1.5"
-            :style="{ color: layout.app.navigation_theme[1] + '99' }">
+        <button type="button"
+            class="w-full flex items-center pt-2 pl-2.5 pr-1.5 pb-2 gap-x-1.5 cursor-pointer rounded hover:bg-white/5 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+            :style="{ color: layout.app.navigation_theme[1] + '99' }"
+            :aria-expanded="isExpanded"
+            :title="isExpanded ? ctrans('Collapse') : ctrans('Expand')"
+            @click="toggleExpanded">
             <FontAwesomeIcon :icon="icon" class='text-xxs' fixed-width aria-hidden='true' />
             <Transition name="slide-to-left">
-                <div v-if="layout.leftSidebar.show" class="flex items-center gap-x-1.5">
-                    <!-- <span class="text-sm leading-none uppercase">
-                        xxx
-                    </span> -->
-                    <span class="text-xs leading-none">
+                <div v-if="layout.leftSidebar.show" class="flex flex-1 items-center justify-between gap-x-1.5">
+                    <span class="text-xs leading-none text-left">
                         {{ scope }}
                     </span>
+                    <FontAwesomeIcon icon="fal fa-chevron-down" class="text-xxs transition-transform duration-200"
+                        :class="isExpanded ? 'rotate-180' : ''" fixed-width aria-hidden="true" />
                 </div>
             </Transition>
-        </div>
+        </button>
 
-        <div v-for="nav, navIndex in navs" :key="scope + navIndex" class="flex flex-col gap-y-1 mb-1">
-            <NavigationSimple :nav="nav" :navKey="scope + 's'" :number="numberFor(nav)" />
+        <div v-show="isExpanded">
+            <div v-for="nav, navIndex in navs" :key="scope + navIndex" class="flex flex-col gap-y-1 mb-1">
+                <NavigationSimple :nav="nav" :navKey="scope + 's'" :number="numberFor(nav)" />
+            </div>
         </div>
 
         <Transition name="slide-to-right">

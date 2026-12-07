@@ -22,6 +22,7 @@ use Illuminate\Support\Arr;
  * @property \Illuminate\Support\Carbon|null $submitted_at
  * @property mixed $parent_name
  * @property mixed $reference
+ * @property ?string $description
  * @property mixed $parent_type
  * @property mixed $state
  * @property mixed $org_currency_code
@@ -43,6 +44,7 @@ class PurchaseOrdersResource extends JsonResource
         return [
             'id'                => $this->id,
             'reference'         => $this->reference,
+            'description'       => $this->description,
             'agent_order_reference' => $this->agent_order_reference,
             'state'             => $this->state,
             'state_label'       => PurchaseOrderStateEnum::labels()[$this->state->value],
@@ -52,6 +54,7 @@ class PurchaseOrdersResource extends JsonResource
             'parent_slug'       => $this->parent->slug,
             'agent_name'        => $this->agent_id && $this->relationLoaded('agent') ? $this->agent?->name : null,
             'agent_slug'        => $this->agent_id && $this->relationLoaded('agent') ? $this->agent?->slug : null,
+            'agent_code'        => $this->agent_id && $this->relationLoaded('agent') ? $this->agent?->code : null,
             'org_agent_slug'    => $this->agent_id && $this->parent_type === 'OrgSupplier' && $this->parent && $this->parent->relationLoaded('orgAgent') ? $this->parent->orgAgent?->slug : null,
             'supplier_slug'     => $this->parent_type === 'OrgSupplier' && $this->parent && $this->parent->relationLoaded('supplier') ? $this->parent->supplier?->slug : null,
             'slug'              => $this->slug,

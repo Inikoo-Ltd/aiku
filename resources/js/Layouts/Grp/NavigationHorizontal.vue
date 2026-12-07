@@ -15,14 +15,15 @@ import { layoutStructure } from '@/Composables/useLayoutStructure'
 
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faChevronLeft, faChevronRight } from '@fas'
-import { faParachuteBox } from '@fal'
+import { faParachuteBox, faChevronDown } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { capitalize } from '@/Composables/capitalize'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { ctrans } from '@/Composables/useTrans'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { set } from 'lodash-es'
-library.add(faChevronLeft, faChevronRight, faParachuteBox)
+import { useLocalStorage } from '@vueuse/core'
+library.add(faChevronLeft, faChevronRight, faParachuteBox, faChevronDown)
 
 
 const props = defineProps<{
@@ -185,6 +186,12 @@ const routeLabelHorizontal = () => {
 
 
 const isLoadingNavigation = ref<string | boolean>(false)
+
+const isExpanded = useLocalStorage<boolean>('navigationScopeExpanded:grp.org.shops_fulfilments', true)
+
+const toggleExpanded = () => {
+    isExpanded.value = !isExpanded.value
+}
 </script>
 
 <template>
@@ -196,11 +203,18 @@ const isLoadingNavigation = ref<string | boolean>(false)
         </span>
 
         <!-- Label: Icon shops/warehouses and slug -->
-        <div v-if="!!currentNavigation()" class="relative w-full flex justify-between items-end pt-2 pl-2 pr-0.5 pb-2"
-            :style="{ color: layout.app.navigation_theme[1] + '99' }">
+        <div v-if="!!currentNavigation()" class="relative w-full flex justify-between items-end pt-2 pl-2 pr-0.5 pb-2 cursor-pointer rounded hover:bg-white/5"
+            :style="{ color: layout.app.navigation_theme[1] + '99' }"
+            role="button"
+            tabindex="0"
+            :aria-expanded="isExpanded"
+            :title="isExpanded ? ctrans('Collapse') : ctrans('Expand')"
+            @click="toggleExpanded"
+            @keydown.enter.prevent="toggleExpanded"
+            @keydown.space.prevent="toggleExpanded">
 
             <!-- Label: 'UK (Shop)' -->
-            <div :href="routeLabelHorizontal()" class="relative flex gap-x-1.5 items-center pt-1 select-none cursor-default">
+            <div :href="routeLabelHorizontal()" class="relative flex gap-x-1.5 items-center pt-1 select-none">
 
                 <Transition name="slide-to-left">
                     <div v-if="layout.leftSidebar.show" class="flex items-end gap-x-0.5">
@@ -225,7 +239,7 @@ const isLoadingNavigation = ref<string | boolean>(false)
                 </Transition>
 
                 <Transition name="slide-to-left">
-                    <div v-if="layout.leftSidebar.show && (numberOptions || 0) > 1" @click="() => set(layout, ['organisationsState', layout?.currentParams?.organisation, generateCurrentString(currentNavigation()?.type)], '')" class="text-red-300 hover:text-red-500 cursor-pointer hover:underline text-xxs w-fit px-0.5 py leading-[8px]">
+                    <div v-if="layout.leftSidebar.show && (numberOptions || 0) > 1" @click.stop="() => set(layout, ['organisationsState', layout?.currentParams?.organisation, generateCurrentString(currentNavigation()?.type)], '')" class="text-red-300 hover:text-red-500 cursor-pointer hover:underline text-xxs w-fit px-0.5 py leading-[8px]">
                         {{ ctrans("Unselect") }}
                     </div>
                 </Transition>
@@ -234,8 +248,9 @@ const isLoadingNavigation = ref<string | boolean>(false)
 
             <!-- Section: Arrow left-right -->
             <Transition name="slide-to-left">
-                <div v-if="layout.leftSidebar.show" class="absolute right-0.5 top-2 flex text-white text-xxs"
-                >
+                <div v-if="layout.leftSidebar.show" class="absolute right-0.5 top-2 flex items-center text-white text-xxs"
+                    @click.stop
+                    @keydown.stop>
                     <component
                         :is="previousNavigation() ? Link : 'div'"
                         :href="routeArrow(previousNavigation())"
@@ -259,32 +274,43 @@ const isLoadingNavigation = ref<string | boolean>(false)
                         <LoadingIcon v-if="isLoadingNavigation == 'nextNav'" />
                         <FontAwesomeIcon v-else icon='fas fa-chevron-right' class='' fixed-width aria-hidden='true' />
                     </component>
+
+                    <button type="button"
+                        class="ml-0.5 py-1.5 px-[3px] flex justify-center items-center rounded hover:bg-black/10"
+                        :aria-expanded="isExpanded"
+                        :title="isExpanded ? ctrans('Collapse') : ctrans('Expand')"
+                        @click="toggleExpanded">
+                        <FontAwesomeIcon icon="fal fa-chevron-down" class="transition-transform duration-200"
+                            :class="isExpanded ? 'rotate-180' : ''" fixed-width aria-hidden="true" />
+                    </button>
                 </div>
             </Transition>
         </div>
 
-        <!-- If Shops/Warehouses length is 1 (Show the subnav straighly) -->
-        <div v-if="Object.keys(orgNav || []).length === 1" class="flex flex-col gap-y-1 mb-1">
-            <!-- group only 1 -->
-            <template v-for="nav, navIndex, index in orgNav[Object.keys(orgNav)[0]]" :key="navIndex + index">
-                <NavigationSimple :nav="nav" :navKey="navIndex" :class="{ hidden: ['chat', 'tasks', 'tickets'].includes(String(navIndex)) }" />
-            </template>
-        </div>
+        <div v-show="isExpanded || !currentNavigation()">
+            <!-- If Shops/Warehouses length is 1 (Show the subnav straighly) -->
+            <div v-if="Object.keys(orgNav || []).length === 1" class="flex flex-col gap-y-1 mb-1">
+                <!-- group only 1 -->
+                <template v-for="nav, navIndex, index in orgNav[Object.keys(orgNav)[0]]" :key="navIndex + index">
+                    <NavigationSimple :nav="nav" :navKey="navIndex" :class="{ hidden: ['chat', 'tasks', 'tickets'].includes(String(navIndex)) }" />
+                </template>
+            </div>
 
-        <!-- If Shops/Warehouses length is more than 1 and current warehouse is exist -->
-        <div v-else-if="layout.organisationsState?.[layout.currentParams.organisation]?.[generateCurrentString(currentNavigation()?.type)]"
-            class="flex flex-col gap-y-1 mb-1">
-            <!-- Looping: SubNav -->
-            <template
-                v-for="nav, navKey, navIndex in currentNavigation()?.value.subNavigation"
-                :key="navKey + navIndex">
-                <!-- {{ navKey }} -->
-                <NavigationSimple :nav="nav" :navKey="navKey" :class="{ hidden: ['chat', 'tasks', 'tickets'].includes(String(navKey)) }" />
+            <!-- If Shops/Warehouses length is more than 1 and current warehouse is exist -->
+            <div v-else-if="layout.organisationsState?.[layout.currentParams.organisation]?.[generateCurrentString(currentNavigation()?.type)]"
+                class="flex flex-col gap-y-1 mb-1">
+                <!-- Looping: SubNav -->
+                <template
+                    v-for="nav, navKey, navIndex in currentNavigation()?.value.subNavigation"
+                    :key="navKey + navIndex">
+                    <!-- {{ navKey }} -->
+                    <NavigationSimple :nav="nav" :navKey="navKey" :class="{ hidden: ['chat', 'tasks', 'tickets'].includes(String(navKey)) }" />
 
-                <!-- <div v-if="(nav.route?.name ? isRouteSameAsCurrentUrl(route(nav.route.name, nav.route.parameters)) : false)"
-                        class="absolute inset-0 bg-black/20 rounded -z-10"
-                    /> -->
-            </template>
+                    <!-- <div v-if="(nav.route?.name ? isRouteSameAsCurrentUrl(route(nav.route.name, nav.route.parameters)) : false)"
+                            class="absolute inset-0 bg-black/20 rounded -z-10"
+                        /> -->
+                </template>
+            </div>
         </div>
 
         <div v-if="isSomeSubnavActive()" class="absolute inset-0 bg-black/20 rounded -z-10" />

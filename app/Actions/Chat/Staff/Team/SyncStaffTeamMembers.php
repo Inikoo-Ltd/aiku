@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Team;
 
+use App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\Chat\StaffConversation;
@@ -18,9 +19,10 @@ use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * A V·Team's members are exactly the active users holding one of its job positions (as an employee or as a
- * pseudo job position) in a shop organisation or at group level, in one of its organisations when it is regional. Run every few minutes and whenever a team
- * changes, so giving or taking a job position, or leaving the company, moves people in and out without anyone acting.
+ * A V·Team's members are exactly the active users it takes in (holderIds): holders of its job positions, people of its
+ * HR departments, everyone when it is for everyone, and people a Verba admin put in by hand, in its organisations when
+ * it is regional. Run every few minutes and whenever a team changes, so a new job position or department, or leaving
+ * the company, moves people in and out without anyone acting.
  * A regional team takes organisation job positions of its organisations, and group job positions of people
  * employed in, or authorised for, one of them. First-time members start with the history read, so joining is not a wall of
  * unread messages.
@@ -38,8 +40,18 @@ class SyncStaffTeamMembers
      */
     public function handle(StaffConversation $team): array
     {
-        $holderIds = $team->team_archived_at ? [] : self::holderIds($team);
+        return self::applyMembers($team, $team->team_archived_at ? [] : self::holderIds($team));
+    }
 
+    /**
+     * Makes exactly these people the conversation's members: newcomers start with everything before them read, and
+     * people taken out keep the history up to then.
+     *
+     * @param  array<int, int>  $holderIds
+     * @return array{added: int, removed: int}
+     */
+    public static function applyMembers(StaffConversation $team, array $holderIds): array
+    {
         $activeIds = $team->activeParticipants()->pluck('users.id')->all();
 
         $toAdd    = array_values(array_diff($holderIds, $activeIds));
@@ -62,11 +74,106 @@ class SyncStaffTeamMembers
     }
 
     /**
+     * Everyone the team takes in: job position holders, people of its HR departments, everyone when it is for
+     * everyone, and the people an admin put in by hand. Given organisations replace the team's own, so a team room
+     * and an independence vote group people exactly as a regional team would take them in; hand-picked people belong
+     * to no organisation and count only for the team itself.
+     *
+     * @param  array<int, int>|null  $organisationIds
      * @return array<int, int>
      */
-    public static function holderIds(StaffConversation $team): array
+    public static function holderIds(StaffConversation $team, ?array $organisationIds = null): array
     {
-        return self::holderIdsFor($team->group_id, $team->team_job_position_codes ?? [], $team->team_organisation_ids);
+        $organisations = $organisationIds ?? $team->team_organisation_ids;
+
+        $ids = [
+            ...self::holderIdsFor($team->group_id, $team->team_job_position_codes ?? [], $organisations),
+            ...self::departmentHolderIds($team->group_id, $team->team_departments ?? [], $organisations),
+            ...($team->team_everyone ? self::everyoneIds($team->group_id, $organisations) : []),
+            ...($organisationIds === null ? self::activeUserIds($team->group_id, $team->team_user_ids ?? []) : []),
+        ];
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Active users employed in one of the HR departments (employees.department), in the team's organisations or in any
+     * organisation a team may pick when it is group-wide. Departments come from HR, not from job positions, which are
+     * handed out for access and say little about where someone works.
+     *
+     * @param  array<int, string>  $departments
+     * @param  array<int, int>|null  $organisationIds
+     * @return array<int, int>
+     */
+    public static function departmentHolderIds(int $groupId, array $departments, ?array $organisationIds): array
+    {
+        return $departments === [] ? [] : self::employeeUserIds($groupId, $organisationIds, $departments);
+    }
+
+    /**
+     * Every active staff member employed in the organisations, or in any organisation a team may pick when there are
+     * none (HELP-4934: a site's -general holds that site's staff, not everyone allowed into it).
+     *
+     * @param  array<int, int>|null  $organisationIds
+     * @return array<int, int>
+     */
+    public static function everyoneIds(int $groupId, ?array $organisationIds): array
+    {
+        return self::employeeUserIds($groupId, $organisationIds);
+    }
+
+    /**
+     * Active users working (not left) in the team's organisations, of the given departments or of any. Being allowed
+     * into an organisation is not working there, so access alone never puts anyone in a site's team.
+     *
+     * @param  array<int, string>|null  $departments
+     * @return array<int, int>
+     */
+    private static function employeeUserIds(int $groupId, ?array $organisationIds, ?array $departments = null): array
+    {
+        $teamOrganisationIds = self::teamOrganisationIds($groupId);
+        $organisationIds     = $organisationIds === null ? $teamOrganisationIds : array_values(array_intersect($organisationIds, $teamOrganisationIds));
+
+        return DB::table('users')
+            ->where('group_id', $groupId)
+            ->where('status', true)
+            ->whereIn('id', DB::table('user_has_models')
+                ->join('employees', 'employees.id', '=', 'user_has_models.model_id')
+                ->where('user_has_models.model_type', 'Employee')
+                ->where('user_has_models.status', true)
+                ->whereIn('employees.organisation_id', $organisationIds)
+                ->where('employees.state', '!=', EmployeeStateEnum::LEFT->value)
+                ->when($departments !== null, fn ($query) => $query->whereIn('employees.department', $departments))
+                ->select('user_has_models.user_id'))
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /**
+     * @param  array<int, int>  $userIds
+     * @return array<int, int>
+     */
+    private static function activeUserIds(int $groupId, array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        return DB::table('users')->where('group_id', $groupId)->where('status', true)->whereIn('id', $userIds)->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /**
+     * @param  array<int, int>  $organisationIds
+     */
+    private static function inOrganisations(array $organisationIds): Builder
+    {
+        return DB::table('user_has_models')
+            ->join('employees', 'employees.id', '=', 'user_has_models.model_id')
+            ->where('user_has_models.model_type', 'Employee')
+            ->where('user_has_models.status', true)
+            ->whereIn('employees.organisation_id', $organisationIds)
+            ->where('employees.state', '!=', EmployeeStateEnum::LEFT->value)
+            ->select('user_has_models.user_id')
+            ->union(DB::table('user_has_authorised_models')->where('model_type', 'Organisation')->whereIn('model_id', $organisationIds)->select('user_id'));
     }
 
     /**
@@ -84,7 +191,7 @@ class SyncStaffTeamMembers
         }
         $shopIds = self::shopOrganisationIds($groupId);
         if ($organisationIds !== null) {
-            $organisationIds = array_values(array_intersect($organisationIds, $shopIds));
+            $organisationIds = array_values(array_intersect($organisationIds, self::teamOrganisationIds($groupId)));
         }
 
         $positions = fn (bool $groupLevel): Builder => DB::table('job_positions')
@@ -115,14 +222,7 @@ class SyncStaffTeamMembers
                 ->where(fn (Builder $query) => $query->whereNull('organisation_id')->orWhereIn('organisation_id', $shopIds))
                 ->select('id')));
         } else {
-            $inTheirOrganisations = DB::table('user_has_models')
-                ->join('employees', 'employees.id', '=', 'user_has_models.model_id')
-                ->where('user_has_models.model_type', 'Employee')
-                ->where('user_has_models.status', true)
-                ->whereIn('employees.organisation_id', $organisationIds)
-                ->where('employees.state', '!=', EmployeeStateEnum::LEFT->value)
-                ->select('user_has_models.user_id')
-                ->union(DB::table('user_has_authorised_models')->where('model_type', 'Organisation')->whereIn('model_id', $organisationIds)->select('user_id'));
+            $inTheirOrganisations = self::inOrganisations($organisationIds);
 
             $query->where(fn ($query) => $query
                 ->whereIn('id', $holdersOf($positions(false)))
@@ -143,6 +243,19 @@ class SyncStaffTeamMembers
         return DB::table('organisations')->where('group_id', $groupId)->where('type', OrganisationTypeEnum::SHOP->value)->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
+    /**
+     * Organisations an admin may pick for a V·Team: the shops and the digital agency (AW Advantage), whose staff are
+     * Verba staff too. Group-wide teams still take only the shops.
+     *
+     * @return array<int, int>
+     */
+    public static function teamOrganisationIds(int $groupId): array
+    {
+        return DB::table('organisations')->where('group_id', $groupId)
+            ->whereIn('type', [OrganisationTypeEnum::SHOP->value, OrganisationTypeEnum::DIGITAL_AGENCY->value])
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
     public function asCommand(Command $command): int
     {
         Nightwatch::dontSample();
@@ -153,6 +266,8 @@ class SyncStaffTeamMembers
                 $command->line("$team->name: +{$result['added']} -{$result['removed']}");
             }
         });
+
+        StaffConversation::where('is_alerts_feed', true)->each(fn (StaffConversation $feed) => SyncStaffAlertsFeedMembers::run($feed));
 
         return 0;
     }

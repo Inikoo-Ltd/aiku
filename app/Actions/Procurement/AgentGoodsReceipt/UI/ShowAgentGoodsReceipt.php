@@ -35,7 +35,7 @@ class ShowAgentGoodsReceipt extends OrgAction
     public function handle(AgentGoodsReceipt $agentGoodsReceipt): AgentGoodsReceipt
     {
         $agentGoodsReceipt->load([
-            'supplier:id,code,name',
+            'supplier:id,code,full_name',
             'user:id,contact_name,username',
             'cancelledBy:id,contact_name,username',
             'items.supplierProduct:id,code,name',
@@ -88,7 +88,7 @@ class ShowAgentGoodsReceipt extends OrgAction
                     'received_at'            => $receipt->received_at->toDateString(),
                     'received_by'            => $person($receipt->user),
                     'supplier_code'          => $receipt->supplier?->code,
-                    'supplier_name'          => $receipt->supplier?->name,
+                    'supplier_name'          => $receipt->supplier?->full_name,
                     'supplier_delivery_note' => $receipt->supplier_delivery_note,
                     'notes'                  => $receipt->notes,
                     'number_items'           => $receipt->number_items,

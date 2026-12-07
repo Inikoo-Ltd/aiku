@@ -12,7 +12,7 @@ import Checkbox from "primevue/checkbox"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import Textarea from "primevue/textarea"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import Image from "@common/Components/Image.vue"
+import ZoomableImage from "@/Components/Utils/ZoomableImage.vue"
 import { useLocaleStore } from "@/Stores/locale"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { ctrans } from "@/Composables/useTrans"
@@ -25,6 +25,7 @@ export interface OrderNowLine {
 	code: string | null
 	name: string | null
 	image: ImageProxy | null
+	image_full: { original_url: string; download_url: string } | null
 	organisation: string
 	bucket: "out" | "w1"
 	quantity_units: number
@@ -107,13 +108,26 @@ const chosenLines = computed(() => (current.value?.lines ?? []).filter((line) =>
 const chosenValue = computed(() => chosenLines.value.reduce((sum, line) => sum + lineValue(line), 0))
 const withoutQuantity = computed(() => chosenLines.value.find((line) => quantityOf(line) <= 0))
 
+const sendBlockedReason = computed(() => {
+	if (!props.submitUrl) {
+		return ctrans("This is a staff preview: only the supplier can send a proposal, from its own page.")
+	}
+	if (!chosenLines.value.length) {
+		return ctrans("Tick at least one line to send a proposal.")
+	}
+	if (withoutQuantity.value) {
+		return ctrans(":code: enter a quantity, or untick the line", { code: withoutQuantity.value.code ?? "" })
+	}
+	return null
+})
+
 const allSelected = computed({
 	get: () => !!current.value?.lines.length && selected.value.length === current.value.lines.length,
 	set: (value: boolean) => (selected.value = value ? (current.value?.lines ?? []).map((line) => line.id) : []),
 })
 
 async function send() {
-	if (!props.submitUrl || !chosenLines.value.length || withoutQuantity.value) {
+	if (sendBlockedReason.value) {
 		return
 	}
 	isSending.value = true
@@ -163,6 +177,7 @@ async function send() {
 								<th class="px-4 py-2.5">{{ ctrans("Company") }}</th>
 								<th class="px-4 py-2.5">{{ ctrans("Stock") }}</th>
 								<th class="px-4 py-2.5 text-right">{{ ctrans("Quantity (units)") }}</th>
+								<th class="px-4 py-2.5 text-right">{{ ctrans("Your unit price") }}</th>
 								<th class="px-4 py-2.5 text-right">{{ ctrans("Value at your price") }}</th>
 							</tr>
 						</thead>
@@ -171,9 +186,8 @@ async function send() {
 								<td class="px-4 py-3"><Checkbox v-model="selected" :value="line.id" :aria-label="line.code ?? ''" /></td>
 								<td class="px-4 py-3">
 									<div class="flex min-w-[14rem] items-start gap-3">
-										<div class="h-10 w-10 shrink-0 overflow-hidden rounded border border-gray-100 bg-gray-50">
-											<Image v-if="line.image" :src="line.image" class="h-full w-full object-cover" :alt="line.code ?? ''" />
-										</div>
+										<ZoomableImage v-if="line.image" :src="line.image" :full="line.image_full" :alt="line.code" class="h-10 w-10 shrink-0 bg-gray-50" />
+										<div v-else class="h-10 w-10 shrink-0 rounded border border-gray-100 bg-gray-50" />
 										<div class="min-w-0">
 											<div class="whitespace-nowrap font-medium text-gray-900">{{ line.code }}</div>
 											<div class="text-xs text-gray-500">{{ line.name }}</div>
@@ -197,6 +211,7 @@ async function send() {
 									<div v-if="cartonsOf(line) !== null" class="mt-1 whitespace-nowrap text-xs text-gray-500">{{ ctrans(":cartons cartons of :per", { cartons: locale.number(cartonsOf(line) ?? 0), per: locale.number(line.units_per_carton ?? 0) }) }}</div>
 									<div class="mt-0.5 whitespace-nowrap text-xs text-gray-400">{{ ctrans("we suggest :units", { units: locale.number(line.quantity_units) }) }}</div>
 								</td>
+								<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-700">{{ money(line.unit_cost) }}</td>
 								<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-800">{{ money(lineValue(line)) }}</td>
 							</tr>
 						</tbody>
@@ -208,13 +223,17 @@ async function send() {
 						<Textarea v-model="note" rows="2" autoResize maxlength="2000" class="w-full" />
 					</label>
 					<div class="flex flex-wrap items-center gap-3">
-						<Button type="primary" :label="ctrans('Send proposal')" :loading="isSending" :disabled="!submitUrl || !chosenLines.length || !!withoutQuantity" @click="send">
-							<template #icon><FontAwesomeIcon :icon="faPaperPlane" fixed-width aria-hidden="true" /></template>
-						</Button>
+						<span v-tooltip="sendBlockedReason ?? undefined">
+							<Button type="primary" :label="ctrans('Send proposal')" :loading="isSending" :disabled="!!sendBlockedReason" @click="send">
+								<template #icon><FontAwesomeIcon :icon="faPaperPlane" fixed-width aria-hidden="true" /></template>
+							</Button>
+						</span>
 						<span class="text-sm text-gray-600">{{ ctrans(":count lines · :amount", { count: String(chosenLines.length), amount: money(chosenValue) }) }}</span>
 					</div>
-					<p v-if="!submitUrl" class="text-xs text-gray-500">{{ ctrans("Preview: the supplier sends the proposal from its own page.") }}</p>
-					<p v-if="withoutQuantity" class="text-xs text-red-600">{{ ctrans(":code: enter a quantity, or untick the line", { code: withoutQuantity.code ?? "" }) }}</p>
+					<p v-if="sendBlockedReason" class="flex items-center gap-1.5 text-sm text-amber-700">
+						<FontAwesomeIcon :icon="faInfoCircle" fixed-width aria-hidden="true" />
+						{{ sendBlockedReason }}
+					</p>
 					<p v-if="error" class="text-xs text-red-600">{{ error }}</p>
 					<p v-if="sentMessage" class="text-xs text-green-700">{{ sentMessage }}</p>
 				</div>

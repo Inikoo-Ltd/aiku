@@ -189,7 +189,7 @@ class GetAgreement
 
             $rows = $suppliers->map(fn (Supplier $supplier) => [
                 'code' => $supplier->code,
-                'name' => $supplier->name,
+                'name' => $supplier->full_name,
                 'slug' => $forAgent ? null : $supplier->slug,
                 ...collect($byId[$supplier->id])->except($forAgent ? ['authorised_person', 'position'] : [])->all(),
             ])->sortBy(fn (array $row) => [$row['status'] === SupplierAgreementStatusEnum::ACCEPTED->value ? 1 : 0, $row['code']])->values();
@@ -217,8 +217,8 @@ class GetAgreement
             ->where('procurement_notes.subject_type', 'Supplier')
             ->join('suppliers', 'suppliers.id', 'procurement_notes.subject_id')
             ->where('suppliers.agent_id', $agent->id)
-            ->groupBy('suppliers.id', 'suppliers.code', 'suppliers.name')
-            ->selectRaw('suppliers.code, suppliers.name')
+            ->groupBy('suppliers.id', 'suppliers.code', 'suppliers.full_name')
+            ->selectRaw('suppliers.code, suppliers.full_name as name')
             ->selectRaw('count(*) filter (where procurement_notes.severity in (?, ?)) as warnings', [ProcurementNoteSeverityEnum::WARNING->value, ProcurementNoteSeverityEnum::CRITICAL->value])
             ->selectRaw('count(*) filter (where procurement_notes.category = ? and procurement_notes.incident_outcome = ?) as open_incidents', [ProcurementNoteCategoryEnum::INCIDENT->value, ProcurementNoteIncidentOutcomeEnum::OPEN->value])
             ->havingRaw('count(*) filter (where procurement_notes.severity in (?, ?)) > 0 or count(*) filter (where procurement_notes.category = ? and procurement_notes.incident_outcome = ?) > 0', [

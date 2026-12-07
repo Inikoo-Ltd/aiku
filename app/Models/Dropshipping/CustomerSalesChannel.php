@@ -250,6 +250,21 @@ class CustomerSalesChannel extends Model implements Authenticatable, Auditable
         return $this->language->code;
     }
 
+    /**
+     * What the customer sees as this channel's product language: the shop's language when the channel has none that counts.
+     *
+     * @return array{name: string, can_change: bool}
+     */
+    public function productTextsLanguageForCustomer(): array
+    {
+        $language = $this->productTextsLocale() ? $this->language : $this->shop->language;
+
+        return [
+            'name'       => $language->native_name ?: $language->name,
+            'can_change' => count($this->offeredLanguageIds()) > 1,
+        ];
+    }
+
     public function productText(Product $product, string $field): ?string
     {
         $locale = $this->productTextsLocale();

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">Remind me</string>
+    <string name="verba_remind_in_hour">In 1 hour</string>
+    <string name="verba_remind_tomorrow">Tomorrow at 9:00</string>
+    <string name="verba_remind_pick">Pick a date and time</string>
+    <string name="verba_remind_set">Reminder set for %1$s</string>
+    <string name="verba_remind_failed">The reminder was not set</string>
+    <string name="verba_ticket_action">Turn into a ticket</string>
+    <string name="verba_ticket_title">New ticket from this message</string>
+    <string name="verba_ticket_subject">Subject</string>
+    <string name="verba_ticket_description">Description</string>
+    <string name="verba_ticket_private_note">This message is private. Its text will be copied into the ticket.</string>
+    <string name="verba_ticket_create">Create ticket</string>
+    <string name="verba_ticket_created">Ticket created</string>
+    <string name="verba_ticket_failed">The ticket was not created</string>
+    <string name="verba_ticket_loading">Preparing the ticket…</string>
+    <string name="verba_voice_play">Play voice message</string>
+    <string name="verba_voice_pause">Pause voice message</string>
+    <string name="verba_voice_failed">The voice message could not be played</string>
+    <string name="verba_voice_record">Record a voice note</string>
+    <string name="verba_voice_send">Send voice note</string>
+    <string name="verba_voice_cancel">Cancel recording</string>
+    <string name="verba_voice_recording">Recording %1$s</string>
+    <string name="verba_voice_no_permission">Allow the microphone to record voice notes</string>
+    <string name="verba_voice_record_failed">The voice note could not be recorded</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">Send a GIF</string>
+    <string name="verba_gif_search">Search GIFs</string>
+    <string name="verba_gif_empty">No GIFs found</string>
+    <string name="verba_gif_failed">GIFs could not be loaded</string>
+    <string name="verba_reaction_more">More reactions</string>
+    <string name="verba_reactions_smileys">Smileys</string>
+    <string name="verba_reactions_gestures">Gestures</string>
+    <string name="verba_reactions_work">Work</string>
+    <string name="verba_reactions_hearts">Hearts</string>
+    <string name="verba_video">Video</string>
+    <string name="verba_play_video">Play video</string>
+    <string name="verba_attachment_too_big">%1$s is too big to send. The limit is %2$d MB.</string>
+    <string name="verba_attachment_sending">Sending… big files can take a minute</string>
+    <string name="verba_video_failed">This video could not be played</string>
+    <string name="verba_video_open_elsewhere">Open in another app</string>
+    <string name="verba_video_close">Close video</string>
+    <string name="verba_video_pause">Pause video</string>
+</resources>

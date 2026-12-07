@@ -176,6 +176,11 @@ test('raw material linked to org stock derives quantities from it', function () 
     \App\Actions\Production\RawMaterial\Hydrators\RawMaterialHydrateFromOrgStock::run($rawMaterial->refresh());
 
     expect((float)$rawMaterial->refresh()->quantity_on_location)->toBe(10.0);
+
+    $orgStock->update(['sku_value' => 30, 'packed_in' => 3]);
+    \App\Actions\Production\RawMaterial\Hydrators\RawMaterialHydrateFromOrgStock::run($rawMaterial->refresh());
+
+    expect((float)$rawMaterial->refresh()->unit_cost)->toBe(10.0);
 });
 
 test('artefact links to trade unit and org stock', function () {
@@ -2354,4 +2359,57 @@ test('INI-633 goods received from a job order enter stock at their recipe cost, 
 
     UpdateRawMaterial::make()->action($labour, ['unit_cost' => 0]);
     expect($receive($pouch, 10)->cost_per_sku)->toBeNull();
+});
+
+test('HELP-5123 a quantity typed on a carried job row puts away only that much across its parts', function () {
+    $user = $this->guest->getUser();
+    ManufactureTaskSession::where('user_id', $user->id)->where('state', ManufactureTaskSessionStateEnum::OPEN)->delete();
+
+    $warehouse = \App\Actions\Inventory\Warehouse\StoreWarehouse::make()->action($this->organisation, ['code' => 'WH-5123', 'name' => 'Carried row warehouse']);
+    $area      = \App\Actions\Inventory\WarehouseArea\StoreWarehouseArea::make()->action($warehouse, ['code' => 'A-5123', 'name' => 'Carried row area']);
+    $shelf     = \App\Actions\Inventory\Location\StoreLocation::make()->action($area, ['code' => 'SHELF-5123', 'name' => 'Carried row shelf'] + \App\Models\Inventory\Location::factory()->definition());
+
+    $stock    = \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, array_merge(\App\Models\Goods\Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]));
+    $orgStock = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($this->organisation, $stock);
+    $orgStock->update(['packed_in' => 4]);
+    \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action($orgStock, $shelf, []);
+    $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'C5123', 'name' => 'C5123', 'org_stock_id' => $orgStock->id]);
+    $artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
+
+    $finishedPart = function (?int $carriedFrom) use ($artefact, $user) {
+        $jobOrder = StoreJobOrder::make()->action($this->production, []);
+        if ($carriedFrom) {
+            $jobOrder->update(['data' => array_merge($jobOrder->data ?? [], ['carried_from' => $carriedFrom])]);
+        }
+        $item = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => 8]);
+        ConfirmJobOrder::make()->action($jobOrder);
+        CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $item->tasks()->first()), ['quantity_made' => 8, 'outcome' => 'complete']);
+
+        return $item;
+    };
+
+    $first  = $finishedPart(null);
+    $second = $finishedPart($first->job_order_id);
+    $third  = $finishedPart($first->job_order_id);
+
+    $row = collect(\App\Actions\Dispatching\ProductionOutput\GetFinishedProductionJobOrders::run($warehouse))
+        ->flatMap(fn (array $trip) => collect($trip['jobs'])->flatMap(fn (array $job) => $job['items']))
+        ->firstWhere('code', 'C5123');
+
+    expect($row['item_ids'])->toEqualCanonicalizing([$first->id, $second->id, $third->id])
+        ->and($row['quantity'])->toEqual(6.0);
+
+    \App\Actions\Dispatching\ProductionOutput\PutAwayFinishedJobOrder::make()->action(
+        $warehouse,
+        $row['job_order_ids'],
+        collect($row['item_ids'])->mapWithKeys(fn ($itemId) => [$itemId => 'SHELF-5123'])->all(),
+        false,
+        [$row['item_id'] => 3]
+    );
+
+    expect((float) $first->refresh()->quantity_received)->toEqual(8.0)
+        ->and((float) $second->refresh()->quantity_received)->toEqual(4.0)
+        ->and((float) $third->refresh()->quantity_received)->toEqual(0.0)
+        ->and($third->jobOrder->state)->toBe(JobOrderStateEnum::CONFIRMED)
+        ->and((float) \App\Models\Inventory\LocationOrgStock::where('location_id', $shelf->id)->where('org_stock_id', $orgStock->id)->value('quantity'))->toEqual(3.0);
 });

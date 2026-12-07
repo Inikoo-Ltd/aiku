@@ -48,11 +48,23 @@ test('the general wallpaper is saved and loaded, and the default stays plain', f
 
     $this->user->refresh();
     expect(StaffChatWallpaper::general($this->user))->toBe(['pattern' => 'dots', 'colour' => StaffChatWallpaper::COLOURS['sage']])
-        ->and(GetLoggedUser::run($this->user)['settings']['chat_wallpapers']['stored'])->toBe(['pattern' => 'dots', 'colour' => 'sage', 'style' => 'rows', 'own_side' => 'left']);
+        ->and(GetLoggedUser::run($this->user)['settings']['chat_wallpapers']['stored'])->toBe(['pattern' => 'dots', 'colour' => 'sage', 'style' => 'rows', 'own_side' => 'left', 'bubble_colour' => 'theme']);
 
     actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['chat_wallpaper' => ['style' => 'bubbles']])->assertSuccessful();
     expect(StaffChatWallpaper::stored($this->user->fresh())['style'])->toBe('bubbles')
         ->and(StaffChatWallpaper::stored($this->user->fresh())['pattern'])->toBe('dots');
+});
+
+test('own bubbles follow the theme until a colour is chosen, any #rrggbb colour is kept, and nothing else is accepted', function () {
+    expect(StaffChatWallpaper::stored($this->user)['bubble_colour'])->toBe('theme');
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['chat_wallpaper' => ['bubble_colour' => '#A1B2C3']])->assertSuccessful();
+    expect(StaffChatWallpaper::stored($this->user->fresh())['bubble_colour'])->toBe('#a1b2c3')
+        ->and(GetLoggedUser::run($this->user->fresh())['settings']['chat_wallpapers']['stored']['bubble_colour'])->toBe('#a1b2c3');
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['chat_wallpaper' => ['bubble_colour' => 'red']])->assertUnprocessable();
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['chat_wallpaper' => ['bubble_colour' => 'theme']])->assertSuccessful();
+    expect(StaffChatWallpaper::stored($this->user->fresh())['bubble_colour'])->toBe('theme');
 });
 
 test('an unknown wallpaper is rejected', function () {
@@ -136,7 +148,7 @@ test('the side of my own chat bubbles is left until I move it, and other wallpap
     actingAs($this->user)->postJson(route('grp.chat.staff.wallpaper.seen'))->assertSuccessful();
 
     expect(GetLoggedUser::run($this->user->fresh())['settings']['chat_wallpapers']['stored'])
-        ->toBe(['pattern' => 'dots', 'colour' => 'none', 'style' => 'bubbles', 'own_side' => 'right']);
+        ->toBe(['pattern' => 'dots', 'colour' => 'none', 'style' => 'bubbles', 'own_side' => 'right', 'bubble_colour' => 'theme']);
 
     $verba = collect(\App\Actions\UI\Profile\EditProfileSettings::make()->generateBlueprint($this->user->fresh())['formData']['blueprint'])->firstWhere('key', 'verba');
     expect($verba['fields']['chat_wallpaper']['value']['own_side'])->toBe('right');
@@ -153,4 +165,30 @@ test('Verba look and feel has a send pictures on drop switch, off until the user
     expect(GetLoggedUser::run($this->user->fresh())['settings']['verba_send_on_drop'])->toBeTrue();
 
     actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_send_on_drop' => 'yes please'])->assertUnprocessable();
+});
+
+test('Verba look and feel lets the user pick one polish button, Polish & send until they choose', function () {
+    $this->user->update(['settings' => [...($this->user->settings ?? []), 'verba_polish_button' => null]]);
+
+    $verba = collect(\App\Actions\UI\Profile\EditProfileSettings::make()->generateBlueprint($this->user->fresh())['formData']['blueprint'])->firstWhere('key', 'verba');
+    expect($verba['fields']['verba_polish_button']['value'])->toBe('polish_and_send')
+        ->and(GetLoggedUser::run($this->user->fresh())['settings']['verba_polish_button'])->toBe('polish_and_send');
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_polish_button' => 'polish'])->assertSuccessful();
+    expect(GetLoggedUser::run($this->user->fresh())['settings']['verba_polish_button'])->toBe('polish');
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_polish_button' => 'both'])->assertUnprocessable();
+});
+
+test('New version pop-up is off until the user turns it on', function () {
+    $this->user->update(['settings' => [...($this->user->settings ?? []), 'update_popup' => null]]);
+
+    $alerts = collect(\App\Actions\UI\Profile\EditProfileSettings::make()->generateBlueprint($this->user->fresh())['formData']['blueprint'])->firstWhere('label', __('Alerts'));
+    expect($alerts['fields']['update_popup']['value'])->toBeFalse()
+        ->and(GetLoggedUser::run($this->user->fresh())['settings']['update_popup'])->toBeFalse();
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['update_popup' => true])->assertSuccessful();
+    expect(GetLoggedUser::run($this->user->fresh())['settings']['update_popup'])->toBeTrue();
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['update_popup' => 'often'])->assertUnprocessable();
 });

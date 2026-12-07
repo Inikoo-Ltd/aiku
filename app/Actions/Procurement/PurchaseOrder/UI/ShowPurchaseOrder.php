@@ -230,7 +230,6 @@ class ShowPurchaseOrder extends OrgAction
                 ],
                 'pageHead'    => [
                     'title' => $purchaseOrder->reference,
-                    'model' => __('Purchase Order'),
                     'icon'  => [
                         'icon'  => ['fal', 'clipboard-list'],
                         'title' => __('Purchase Order'),
@@ -333,6 +332,10 @@ class ShowPurchaseOrder extends OrgAction
                 'timelines'                => $this->getTimeline($purchaseOrder),
                 'stock_delivery_timelines' => $this->getStockDeliveryTimelines($purchaseOrder),
                 'stages'                   => $this->getStages($purchaseOrder),
+                'po_description'           => [
+                    'value'    => $purchaseOrder->description,
+                    'can_edit' => ($this->canEdit && $purchaseOrder->organisation_id === $this->organisation->id) || $this->agentCanEdit,
+                ],
                 'ready_checks'             => fn () => $purchaseOrder->state === PurchaseOrderStateEnum::IN_PROCESS ? null : GetPurchaseOrderReadyChecks::run($purchaseOrder, $this->agentCanEdit),
                 'stage_containers'         => fn () => $purchaseOrder->state === PurchaseOrderStateEnum::IN_PROCESS ? null : GetPurchaseOrderContainers::run($purchaseOrder, $this->organisation, $request),
                 'baby_split'               => $this->agentCanEdit && SplitPurchaseOrderTransactionsToBabyPurchaseOrder::isSplittableOrder($purchaseOrder) ? ['purchase_order_id' => $purchaseOrder->id] : null,
@@ -1063,6 +1066,7 @@ class ShowPurchaseOrder extends OrgAction
             'sample'       => $this->getSampleChoice($purchaseOrder, $buyerCanEdit),
             'cho'          => $this->getCleanHandover($purchaseOrder),
             'close_old'    => $this->getCloseOld($purchaseOrder),
+            'view'         => 'full',
         ];
     }
 
@@ -1401,7 +1405,7 @@ class ShowPurchaseOrder extends OrgAction
         }
 
         $typeLabels = AgentPaymentTypeEnum::labels();
-        $supplier   = $purchaseOrder->supplier_id ? DB::table('suppliers')->where('id', $purchaseOrder->supplier_id)->first(['name', 'advance_percentage']) : null;
+        $supplier   = $purchaseOrder->supplier_id ? DB::table('suppliers')->where('id', $purchaseOrder->supplier_id)->first(['full_name', 'advance_percentage']) : null;
         $depositPercentage = $supplier?->advance_percentage !== null ? (float) $supplier->advance_percentage : GetAgentMoneyRequestLines::DEFAULT_ADVANCE_PERCENTAGE;
         $depositLabel      = $typeLabels[AgentPaymentTypeEnum::SUPPLIER_DEPOSIT->value].' ('.rtrim(rtrim(number_format($depositPercentage, 2, '.', ''), '0'), '.').'%)';
 
@@ -1412,7 +1416,7 @@ class ShowPurchaseOrder extends OrgAction
             ],
             'organisation_id'   => $purchaseOrder->organisation_id,
             'purchase_order_id' => $purchaseOrder->id,
-            'supplier_name'     => $supplier?->name,
+            'supplier_name'     => $supplier?->full_name,
             'types'             => collect([AgentPaymentTypeEnum::SUPPLIER_DEPOSIT, AgentPaymentTypeEnum::SUPPLIER_BALANCE, AgentPaymentTypeEnum::SUPPLIER_PAYMENT])
                 ->map(fn (AgentPaymentTypeEnum $type) => ['value' => $type->value, 'label' => $type === AgentPaymentTypeEnum::SUPPLIER_DEPOSIT ? $depositLabel : $typeLabels[$type->value]])
                 ->all(),

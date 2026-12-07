@@ -38,6 +38,7 @@ class GetStaffTaskQuickLook
         return [
             'task'          => StaffTaskResource::make($task)->resolve(),
             'linked_url'    => $show->linkedRecordUrl($task),
+            'tickets'       => $task->ticketsVisibleTo($request->user()),
             'can_edit'      => $task->isWorkedOnBy($request->user()),
             'can_claim'     => $task->canBeClaimedBy($request->user()),
             'due_access'    => $task->dueAccessFor($request->user()),

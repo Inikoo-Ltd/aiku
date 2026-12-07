@@ -1,0 +1,107 @@
+import { invoke } from "@tauri-apps/api/core"
+import { fetch as nativeFetch } from "@tauri-apps/plugin-http"
+import { appKey, mobileApiUrl } from "../config"
+
+const REQUEST_TIMEOUT_MS = 30_000
+const UPLOAD_TIMEOUT_MS = 180_000
+
+export class ApiError extends Error {
+    constructor(public readonly status: number, public readonly body: Record<string, unknown>) {
+        super(typeof body.message === "string" && body.message ? body.message : `aiku answered ${status}`)
+    }
+}
+
+export class AikuUnreachable extends Error {
+    constructor() {
+        super("aiku could not be reached")
+    }
+}
+
+const connection = {
+    bearerToken: null as string | null,
+    acceptLanguage: navigator.language || "en",
+    onSessionEnded: (() => undefined) as () => void,
+}
+
+export function useBearerToken(token: string | null) {
+    connection.bearerToken = token
+}
+
+export function currentBearerToken() {
+    return connection.bearerToken
+}
+
+export function useAcceptLanguage(code: string) {
+    connection.acceptLanguage = code
+}
+
+export function whenSessionEnds(handler: () => void) {
+    connection.onSessionEnded = handler
+}
+
+export async function apiRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const headers: Record<string, string> = {
+        "Accept": "application/json",
+        "Accept-Language": connection.acceptLanguage,
+        "X-Aiku-App-Key": appKey,
+    }
+    if (connection.bearerToken) {
+        headers.Authorization = `Bearer ${connection.bearerToken}`
+    }
+
+    let requestBody: BodyInit | undefined
+    if (body instanceof FormData) {
+        requestBody = body
+    } else if (body !== undefined) {
+        headers["Content-Type"] = "application/json"
+        requestBody = JSON.stringify(body)
+    }
+
+    const url = `${mobileApiUrl}/${path.replace(/^\/+/, "")}`
+    const timeoutMs = body instanceof FormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tooSlow = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+            controller.abort()
+            reportSlowRequest(method, path, timeoutMs)
+            reject(new ApiError(408, {}))
+        }, timeoutMs)
+    })
+
+    let response: Response
+    let text: string
+    try {
+        response = await Promise.race([nativeFetch(url, { method, headers, body: requestBody, signal: controller.signal }), tooSlow])
+        text = await Promise.race([response.text(), tooSlow])
+    } catch (error) {
+        if (error instanceof ApiError) {
+            throw error
+        }
+        throw new AikuUnreachable()
+    } finally {
+        clearTimeout(timer)
+    }
+
+    const parsed = text ? safeJson(text) : {}
+
+    if (response.status === 401 && connection.bearerToken) {
+        connection.onSessionEnded()
+    }
+    if (!response.ok) {
+        throw new ApiError(response.status, parsed)
+    }
+    return parsed as T
+}
+
+function reportSlowRequest(method: string, path: string, timeoutMs: number) {
+    void invoke("report_problem", { message: `${method} ${path} gave no answer within ${timeoutMs / 1000}s` }).catch(() => undefined)
+}
+
+function safeJson(text: string): Record<string, unknown> {
+    try {
+        return JSON.parse(text)
+    } catch {
+        return {}
+    }
+}

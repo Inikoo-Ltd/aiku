@@ -5,11 +5,13 @@
   -->
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount, inject } from "vue"
+import { ref, computed, nextTick, onMounted, onBeforeUnmount, inject } from "vue"
+import { refDebounced } from "@vueuse/core"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import InputText from "primevue/inputtext"
 import { ctrans } from "@/Composables/useTrans"
+import HighlightMatch from "@/Components/Utils/HighlightMatch.vue"
 import Action from "@/Components/Forms/Fields/Action.vue"
 import FieldForm from "@/Components/Forms/FieldForm.vue"
 import { get as getLodash } from "lodash-es"
@@ -94,7 +96,7 @@ import {
     faGem,
     faHashtag,
     faPrint,
-    faVolumeUp, faComments, faBooks, faCoins, faSignOut, faVideo, faCalendarAlt, faUser, faColumns, faBoxOpen, faStar, faSearch, faTimesCircle, faBatteryHalf, faPlug, faRoute
+    faVolumeUp, faComments, faBooks, faCoins, faSignOut, faVideo, faCalendarAlt, faUser, faColumns, faBoxOpen, faStar, faSearch, faTimesCircle, faBatteryHalf, faPlug, faRoute, faPencil
 } from "@fal"
 import { faOctopusDeploy, faMeta } from "@fortawesome/free-brands-svg-icons"
 import { faExclamationTriangle, faBrowser as faBrowserSolid } from "@fas"
@@ -189,7 +191,7 @@ library.add(
     faCameraRetro,
     faBalanceScale,
     faCamera,
-    faStamp, faComments, faBooks, faCoins, faSignOut, faVideo, faCalendarAlt, faUser, faColumns, faBoxOpen, faStar, faSearch, faTimesCircle, faBatteryHalf, faPlug, faRoute
+    faStamp, faComments, faBooks, faCoins, faSignOut, faVideo, faCalendarAlt, faUser, faColumns, faBoxOpen, faStar, faSearch, faTimesCircle, faBatteryHalf, faPlug, faRoute, faPencil
 )
 
 const props = defineProps<{
@@ -403,9 +405,30 @@ const getSeverity = (type?: string) => {
   return type ? severityMap[type.toLowerCase()] || "info" : "info"
 }
 
-const searchQuery = ref("")
+interface FieldSearchMatch {
+    fieldName: string
+    label: string
+    information?: string
+    isInformationMatch: boolean
+    matchedValue?: string
+}
+
+interface SectionSearchMatch {
+    sectionKey: string
+    label: string
+    information?: string
+    isSectionMatch: boolean
+    isInformationMatch: boolean
+    fields: FieldSearchMatch[]
+}
+
+const searchInput = ref("")
+const searchQuery = refDebounced(searchInput, 250)
 const normalizedSearchQuery = computed(() => searchQuery.value.trim().toLowerCase())
 const isSearching = computed(() => normalizedSearchQuery.value.length > 0)
+const highlightedFieldId = ref<string | null>(null)
+
+const containsQuery = (text?: string | number | null) => String(text ?? "").toLowerCase().includes(normalizedSearchQuery.value)
 
 const collectSearchableTexts = (value: unknown, depth = 0): string[] => {
     if (value === null || value === undefined || typeof value === "boolean" || depth > 4) {
@@ -452,158 +475,147 @@ const selectedOptionTexts = (fieldData: any): string[] => {
     })
 }
 
-const textsMatchSearch = (texts: string[]) =>
-    texts.some((text) => text.toLowerCase().includes(normalizedSearchQuery.value))
+const searchSnippet = (text: string) => {
+    const compactText = text.replace(/\s+/g, " ").trim()
+    const matchStart = compactText.toLowerCase().indexOf(normalizedSearchQuery.value)
+    const snippetStart = Math.max(0, matchStart - 30)
+    const snippetEnd = matchStart + normalizedSearchQuery.value.length + 50
 
-const isSectionVisible = (sectionData: any) =>
-    !Object.values(sectionData?.fields || {}).every((field: any) => field.hidden)
-
-const fieldMatchesSearch = (fieldData: any) => {
-    if (!fieldData || fieldData.hidden || !isShownByCondition(fieldData)) {
-        return false
-    }
-
-    return textsMatchSearch([
-        ...collectSearchableTexts(fieldData.label),
-        ...collectSearchableTexts(fieldData.value),
-        ...selectedOptionTexts(fieldData),
-    ])
+    return `${snippetStart > 0 ? "…" : ""}${compactText.slice(snippetStart, snippetEnd)}${snippetEnd < compactText.length ? "…" : ""}`
 }
 
-const searchResults = computed(() => {
-    const results: Record<string, { isSectionMatched: boolean, matchedFieldNames: string[] }> = {}
+const matchedFieldValue = (fieldData: any) => {
+    const matchedText = [...collectSearchableTexts(fieldData.value), ...selectedOptionTexts(fieldData)].find((text) => containsQuery(text))
 
+    return matchedText ? searchSnippet(matchedText) : undefined
+}
+
+const isFieldVisible = (sectionData: any, fieldName: string | number, fieldData: any) =>
+    Boolean(fieldData)
+    && !fieldData.hidden
+    && isShownByCondition(fieldData)
+    && !(["price", "territories"].includes(String(fieldName)) && sectionData.fields?.price?.value?.type === "TBC")
+
+const isSectionVisible = (sectionData: any) => !Object.values(sectionData?.fields || {}).every((field: any) => field.hidden)
+
+const fieldElementId = (sectionKey: string | number, fieldName: string | number) => `edit-model-field-${sectionKey}-${fieldName}`
+
+const searchResults = computed<SectionSearchMatch[]>(() => {
     if (!isSearching.value) {
-        return results
+        return []
     }
 
-    Object.entries(props.formData?.blueprint ?? {}).forEach(([sectionKey, sectionData]: [string, any]) => {
+    return Object.entries(props.formData?.blueprint ?? {}).reduce<SectionSearchMatch[]>((results, [sectionKey, sectionData]) => {
         if (!isSectionVisible(sectionData)) {
-            return
+            return results
         }
 
-        const isSectionMatched = textsMatchSearch(collectSearchableTexts([sectionData.label, sectionData.title, sectionData.subtitle]))
-        const matchedFieldNames = Object.entries(sectionData.fields || {})
-            .filter(([, fieldData]) => fieldMatchesSearch(fieldData))
-            .map(([fieldName]) => fieldName)
+        const isSectionMatch = containsQuery(sectionData.label) || containsQuery(sectionData.title) || containsQuery(sectionData.subtitle)
+        const isSectionInformationMatch = containsQuery(sectionData.information)
 
-        if (isSectionMatched || matchedFieldNames.length) {
-            results[sectionKey] = { isSectionMatched, matchedFieldNames }
+        const fields = Object.entries(sectionData.fields || {}).reduce<FieldSearchMatch[]>((matchedFields, [fieldName, fieldData]: [string, any]) => {
+            if (!isFieldVisible(sectionData, fieldName, fieldData) || fieldData.type === "action") {
+                return matchedFields
+            }
+
+            const label = fieldData.label || fieldName
+            const isLabelMatch = containsQuery(label)
+            const isInformationMatch = containsQuery(fieldData.information)
+            const matchedValue = isLabelMatch || isInformationMatch ? undefined : matchedFieldValue(fieldData)
+
+            if (isLabelMatch || isInformationMatch || matchedValue) {
+                matchedFields.push({ fieldName, label, information: fieldData.information, isInformationMatch, matchedValue })
+            }
+
+            return matchedFields
+        }, [])
+
+        if (isSectionMatch || isSectionInformationMatch || fields.length) {
+            results.push({
+                sectionKey,
+                label: sectionData.label,
+                information: sectionData.information,
+                isSectionMatch,
+                isInformationMatch: isSectionInformationMatch,
+                fields,
+            })
         }
-    })
 
-    return results
+        return results
+    }, [])
 })
 
-const matchedSectionKeys = computed(() => Object.keys(searchResults.value))
+const searchResultFieldCount = computed(() => searchResults.value.reduce((total, section) => total + section.fields.length, 0))
 
-const sectionSearchResult = (sectionKey: string | number) => searchResults.value[String(sectionKey)]
-
-const isFieldHighlighted = (sectionKey: string | number, fieldName: string | number) =>
-    sectionSearchResult(sectionKey)?.matchedFieldNames.includes(String(fieldName)) ?? false
-
-watch(matchedSectionKeys, (sectionKeys) => {
-    if (!isSearching.value || !sectionKeys.length) {
-        return
-    }
-
-    if (!sectionKeys.includes(String(currentTab.value))) {
-        currentTab.value = sectionKeys[0]
-    }
-
-    collapsedMobileSections.value = Object.keys(props.formData?.blueprint ?? {}).filter((sectionKey) => !sectionKeys.includes(sectionKey))
-})
-
-const searchHighlightName = "edit-model-search"
-const _searchableArea = ref<HTMLElement | null>(null)
-
-const supportsSearchHighlight = () => typeof CSS !== "undefined" && "highlights" in CSS
-
-const rangesMatchingSearch = (root: Node): Range[] => {
-    const ranges: Range[] = []
-    const query = normalizedSearchQuery.value
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
-
-    for (let textNode = walker.nextNode(); textNode; textNode = walker.nextNode()) {
-        const text = textNode.textContent?.toLowerCase() ?? ""
-        let matchStart = text.indexOf(query)
-
-        while (matchStart !== -1) {
-            const range = new Range()
-            range.setStart(textNode, matchStart)
-            range.setEnd(textNode, matchStart + query.length)
-            ranges.push(range)
-            matchStart = text.indexOf(query, matchStart + query.length)
-        }
-    }
-
-    return ranges
-}
-
-const rangesForLabelsMatchedByContent = (root: HTMLElement): Range[] =>
-    Array.from(root.querySelectorAll("[data-search-label], [data-search-field-matched] dt"))
-        .filter((labelElement) => !(labelElement.textContent ?? "").toLowerCase().includes(normalizedSearchQuery.value))
-        .map((labelElement) => {
-            const range = new Range()
-            range.selectNodeContents(labelElement)
-            return range
-        })
-
-const applySearchHighlight = () => {
-    if (!supportsSearchHighlight()) {
-        return
-    }
-
-    CSS.highlights.delete(searchHighlightName)
-
-    if (!isSearching.value || !_searchableArea.value) {
-        return
-    }
-
-    CSS.highlights.set(
-        searchHighlightName,
-        new Highlight(...rangesMatchingSearch(_searchableArea.value), ...rangesForLabelsMatchedByContent(_searchableArea.value))
+const matchedFieldNamesBySection = computed<Record<string, string[] | null>>(() =>
+    Object.fromEntries(
+        searchResults.value.map((section) => [
+            section.sectionKey,
+            section.isSectionMatch || section.isInformationMatch ? null : section.fields.map((field) => field.fieldName),
+        ])
     )
+)
+
+const isFieldShownOnMobileSearch = (sectionKey: string | number, fieldName: string | number) => {
+    if (!isSearching.value) {
+        return true
+    }
+
+    const matchedFieldNames = matchedFieldNamesBySection.value[String(sectionKey)]
+
+    return matchedFieldNames === null || Boolean(matchedFieldNames?.includes(String(fieldName)))
 }
 
-watch([normalizedSearchQuery, currentTab, collapsedMobileSections, isMobile], applySearchHighlight, { flush: "post" })
+const isSectionShownOnMobileSearch = (sectionKey: string | number) =>
+    !isSearching.value || String(sectionKey) in matchedFieldNamesBySection.value
 
-onBeforeUnmount(() => {
-    if (supportsSearchHighlight()) {
-        CSS.highlights.delete(searchHighlightName)
+const clearSearch = () => {
+    searchInput.value = ""
+}
+
+const flashElement = (elementId: string) => {
+    const element = document.getElementById(elementId)
+
+    if (!element) {
+        return
     }
-})
+
+    element.scrollIntoView({ behavior: "smooth", block: "center" })
+    highlightedFieldId.value = elementId
+    setTimeout(() => {
+        if (highlightedFieldId.value === elementId) {
+            highlightedFieldId.value = null
+        }
+    }, 1500)
+}
+
+const goToSearchResult = async (sectionKey: string, fieldName?: string) => {
+    if (String(currentTab.value) !== String(sectionKey)) {
+        switchTab(sectionKey)
+    }
+
+    collapsedMobileSections.value = collapsedMobileSections.value.filter((key) => String(key) !== String(sectionKey))
+
+    await nextTick()
+
+    if (fieldName) {
+        flashElement(fieldElementId(sectionKey, fieldName))
+    }
+}
+
+const goToFirstSearchResult = () => {
+    const [firstSection] = searchResults.value
+
+    if (firstSection) {
+        goToSearchResult(firstSection.sectionKey, firstSection.fields[0]?.fieldName)
+    }
+}
 </script>
 
 
 <template>
     <Head v-if="!embedded" :title="capitalize(title)" />
     <PageHeading v-if="!embedded" :data="pageHead" />
-
-    <div v-if="!embedded" class="px-2 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-200">
-        <IconField class="w-full sm:w-80">
-            <InputIcon>
-                <FontAwesomeIcon icon="fal fa-search" class="text-gray-400" fixed-width aria-hidden="true" />
-            </InputIcon>
-            <InputText
-                v-model="searchQuery"
-                size="small"
-                fluid
-                :placeholder="ctrans('Search settings or values')"
-                :aria-label="ctrans('Search settings or values')"
-                class="focus:!border-[var(--app-accent)]"
-                @keydown.esc="searchQuery = ''" />
-            <InputIcon v-if="searchQuery">
-                <button type="button" :aria-label="ctrans('Clear search')" class="text-gray-400 hover:text-gray-600"
-                    @click="searchQuery = ''">
-                    <FontAwesomeIcon icon="fal fa-times-circle" fixed-width aria-hidden="true" />
-                </button>
-            </InputIcon>
-        </IconField>
-        <span v-if="isSearching && !matchedSectionKeys.length" class="text-xs text-gray-500">
-            {{ ctrans("No matching settings") }}
-        </span>
-    </div>
 
     <div v-if="warning && showWarningMessage">
         <Message v-if="warning && showWarningMessage" :severity="getSeverity(warning.type)" xclosable="true"
@@ -635,7 +647,7 @@ onBeforeUnmount(() => {
         </Message>
     </div>
     <!-- If overflow-hidden, affect to Multiselect on Address -->
-    <div ref="_searchableArea" :class="embedded ? 'lg:h-full lg:min-h-0' : (isMobile ? '' : 'rounded-lg shadow')">
+    <div :class="embedded ? 'lg:h-full lg:min-h-0' : (isMobile ? '' : 'rounded-lg shadow')">
         <div v-if="!isMobile"
             class="divide-y divide-gray-200 lg:grid grid-flow-col lg:grid-cols-12 lg:divide-y-0 lg:divide-x"
             :class="embedded ? 'lg:h-full lg:min-h-0' : ''">
@@ -643,6 +655,68 @@ onBeforeUnmount(() => {
             <aside v-if="!formData.fullLayout" class="bg-gray-50/50 py-0 lg:col-span-3 lg:h-full"
                 :class="embedded ? 'lg:min-h-0 lg:overflow-y-auto' : ''">
                 <div :class="embedded ? '' : 'sticky top-16'">
+                    <div class="p-2">
+                        <IconField>
+                            <InputIcon>
+                                <FontAwesomeIcon icon="fal fa-search" class="text-gray-400" fixed-width aria-hidden="true" />
+                            </InputIcon>
+                            <InputText v-model="searchInput" size="small" fluid
+                                :placeholder="ctrans('Search settings or values')"
+                                :aria-label="ctrans('Search settings or values')"
+                                class="focus:!border-[var(--app-accent)]"
+                                @keydown.esc="clearSearch" @keydown.enter.prevent="goToFirstSearchResult" />
+                            <Transition name="fade-scale">
+                                <InputIcon v-if="searchInput">
+                                    <button type="button" :aria-label="ctrans('Clear search')" class="text-gray-400 hover:text-gray-600"
+                                        @click="clearSearch">
+                                        <FontAwesomeIcon icon="fal fa-times-circle" fixed-width aria-hidden="true" />
+                                    </button>
+                                </InputIcon>
+                            </Transition>
+                        </IconField>
+                    </div>
+
+                    <Transition name="search-swap" mode="out-in">
+                    <div v-if="isSearching" key="search-results" class="pb-2">
+                        <div class="px-3 pb-1 text-xs text-gray-400">
+                            {{ ctrans(':count fields in :sections tabs', { count: String(searchResultFieldCount), sections: String(searchResults.length) }) }}
+                        </div>
+                        <TransitionGroup name="search-result" tag="div" class="relative">
+                            <div v-for="section in searchResults" :key="section.sectionKey" class="py-1">
+                                <div @click="goToSearchResult(section.sectionKey)"
+                                    class="cursor-pointer px-3 py-1.5 flex items-center gap-x-1 text-sm font-medium text-gray-700 hover:bg-[var(--app-accent-soft)]"
+                                    :class="String(section.sectionKey) === String(currentTab) ? 'bg-[var(--app-accent-soft)]' : ''">
+                                    <FontAwesomeIcon v-if="formData.blueprint[section.sectionKey]?.icon" fixed-width aria-hidden="true"
+                                        class="flex-shrink-0 -ml-1 mr-1 h-4 w-4 text-gray-400" :icon="formData.blueprint[section.sectionKey].icon" />
+                                    <HighlightMatch class="truncate" :text="section.label" :query="searchQuery" />
+                                    <span v-if="section.fields.length" class="ml-auto rounded-full bg-gray-200 px-1.5 text-xs text-gray-500">
+                                        {{ section.fields.length }}
+                                    </span>
+                                </div>
+                                <div v-if="section.isInformationMatch" class="px-3 pb-1 pl-9 text-xs text-gray-400 line-clamp-2">
+                                    <FontAwesomeIcon icon="fal fa-info-circle" fixed-width aria-hidden="true" />
+                                    <HighlightMatch :text="section.information" :query="searchQuery" />
+                                </div>
+                                <div v-for="field in section.fields" :key="field.fieldName"
+                                    @click="goToSearchResult(section.sectionKey, field.fieldName)"
+                                    class="cursor-pointer py-1 pl-9 pr-3 text-sm text-gray-600 hover:bg-[var(--app-accent-soft)] hover:text-gray-800">
+                                    <HighlightMatch class="block truncate" :text="field.label" :query="searchQuery" />
+                                    <div v-if="field.isInformationMatch" class="text-xs text-gray-400 line-clamp-2">
+                                        <FontAwesomeIcon icon="fal fa-info-circle" fixed-width aria-hidden="true" />
+                                        <HighlightMatch :text="field.information" :query="searchQuery" />
+                                    </div>
+                                    <div v-if="field.matchedValue" class="text-xs text-gray-400 line-clamp-2">
+                                        <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
+                                        <HighlightMatch :text="field.matchedValue" :query="searchQuery" />
+                                    </div>
+                                </div>
+                            </div>
+                        </TransitionGroup>
+                        <div v-if="!searchResults.length" class="px-3 py-6 text-center text-sm text-gray-400">
+                            {{ ctrans('No settings match ":query"', { query: searchQuery }) }}
+                        </div>
+                    </div>
+                    <div v-else key="navigation">
                     <template v-for="(sectionData, key) in formData.blueprint">
                         <!-- If Section: all fields is not hidden -->
                         <div v-if="!(Object.values(sectionData.fields || {}).every((field: any) => field.hidden))"
@@ -664,7 +738,7 @@ onBeforeUnmount(() => {
 										? 'text-gray-400 group-hover:text-gray-500'
 										: 'text-gray-400',
 								]" :icon="sectionData.icon" />
-                            <span class="truncate" :data-search-label="sectionSearchResult(key) ? '' : undefined">{{ sectionData.label }}</span>
+                            <span class="truncate">{{ sectionData.label }}</span>
                             <FontAwesomeIcon v-if="sectionData.information" v-tooltip="sectionData.information"
                                 icon="fal fa-info-circle" class="ml-1 text-gray-400 hover:text-gray-700" fixed-width
                                 aria-hidden="true" />
@@ -673,6 +747,8 @@ onBeforeUnmount(() => {
                                 aria-hidden="true" />
                         </div>
                     </template>
+                    </div>
+                    </Transition>
                 </div>
             </aside>
 
@@ -726,10 +802,10 @@ onBeforeUnmount(() => {
                                     </div>
                                     <!-- Field: is not hidden and skip price when TBC -->
 
-                                    <div v-if="fieldData && !fieldData?.hidden && isShownByCondition(fieldData) && !( ['price','territories'].includes(fieldName) && sectionData.fields?.price?.value?.type === 'TBC')"
-                                        class="py-2 mt-1 flex text-sm text-gray-700 sm:mt-0"
-                                        :class="boxedRowClass(sectionData.fields, fieldName)"
-                                        :data-search-field-matched="isFieldHighlighted(sectionIdx, fieldName) ? '' : undefined">
+                                    <div v-if="isFieldVisible(sectionData, fieldName, fieldData)"
+                                        :id="fieldElementId(sectionIdx, fieldName)"
+                                        class="py-2 mt-1 flex text-sm text-gray-700 sm:mt-0 rounded transition-colors duration-500"
+                                        :class="[boxedRowClass(sectionData.fields, fieldName), highlightedFieldId === fieldElementId(sectionIdx, fieldName) ? 'bg-[var(--app-accent-soft)]' : '']">
 
                                         <Action v-if="fieldData.type === 'action'" :action="fieldData.action"
                                             :dataToSubmit="fieldData.action?.data" />
@@ -762,10 +838,37 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Mobile view -->
-        <ul v-else class="divide-y divide-gray-200 border-y border-gray-200 bg-gray-50/50" :class="embedded ? 'border-t-0' : 'mb-6'">
+        <div v-else>
+        <div class="p-2">
+            <IconField>
+                <InputIcon>
+                    <FontAwesomeIcon icon="fal fa-search" class="text-gray-400" fixed-width aria-hidden="true" />
+                </InputIcon>
+                <InputText v-model="searchInput" size="small" fluid
+                    :placeholder="ctrans('Search settings or values')"
+                    :aria-label="ctrans('Search settings or values')"
+                    class="focus:!border-[var(--app-accent)]"
+                    @keydown.esc="clearSearch" @keydown.enter.prevent="goToFirstSearchResult" />
+                <Transition name="fade-scale">
+                    <InputIcon v-if="searchInput">
+                        <button type="button" :aria-label="ctrans('Clear search')" class="text-gray-400 hover:text-gray-600"
+                            @click="clearSearch">
+                            <FontAwesomeIcon icon="fal fa-times-circle" fixed-width aria-hidden="true" />
+                        </button>
+                    </InputIcon>
+                </Transition>
+            </IconField>
+        </div>
+
+        <Transition name="search-swap">
+            <div v-if="isSearching && !searchResults.length" class="px-5 py-6 text-center text-sm text-gray-400">
+                {{ ctrans('No settings match ":query"', { query: searchQuery }) }}
+            </div>
+        </Transition>
+        <ul class="divide-y divide-gray-200 border-y border-gray-200 bg-gray-50/50" :class="embedded ? 'border-t-0' : 'mb-6'">
             <template v-for="(sectionData, key) in formData.blueprint">
                 <!-- If Section: all fields is not hidden -->
-                <li v-if="!(Object.values(sectionData.fields || {}).every((field: any) => field.hidden))"
+                <li v-if="isSectionVisible(sectionData) && isSectionShownOnMobileSearch(key)"
                     class="group font-medium" :aria-current="key === currentTab ? 'page' : undefined">
                     <button type="button" @click="toggleMobileSection(key)"
                         :aria-expanded="!isMobileSectionCollapsed(key)"
@@ -780,17 +883,16 @@ onBeforeUnmount(() => {
                             }">
                         <FontAwesomeIcon v-if="sectionData.icon" fixed-width aria-hidden="true" :icon="sectionData.icon"
                             class="flex-shrink-0 -ml-1 mr-2 h-4 w-4 text-gray-400" />
-                        <span class="capitalize truncate" :data-search-label="sectionSearchResult(key) ? '' : undefined">{{ sectionData.label }}</span>
+                        <HighlightMatch class="capitalize truncate" :text="sectionData.label" :query="searchQuery" />
                         <FontAwesomeIcon icon="fal fa-chevron-down" fixed-width aria-hidden="true"
                             class="ml-auto h-3 w-3 text-gray-400 transition-transform duration-200"
                             :class="isMobileSectionCollapsed(key) ? '' : 'rotate-180'" />
                     </button>
-                    <div v-show="!isMobileSectionCollapsed(key)" class="bg-white px-4">
+                    <div v-show="isSearching || !isMobileSectionCollapsed(key)" class="bg-white px-4">
                         <template v-for="(fieldData, fieldName, index) in formData.blueprint[key].fields">
                             <!-- Field: is not hidden and skip price when TBC -->
-                            <div v-if="!fieldData?.hidden && isShownByCondition(fieldData) && !(['price', 'territories'].includes(fieldName) && sectionData.fields?.price?.value?.type === 'TBC')"
-                                class="py-4"
-                                :data-search-field-matched="isFieldHighlighted(key, fieldName) ? '' : undefined">
+                            <div v-if="isFieldVisible(sectionData, fieldName, fieldData) && isFieldShownOnMobileSearch(key, fieldName)"
+                                class="py-4">
                                 <Action v-if="fieldData.type === 'action'" :action="fieldData.action"
                                     :dataToSubmit="fieldData.action?.data" />
                                 <FieldForm v-else :key="index" :field="fieldName" :fieldData="fieldData"
@@ -801,11 +903,47 @@ onBeforeUnmount(() => {
                 </li>
             </template>
         </ul>
+        </div>
     </div>
 </template>
 
-<style>
-::highlight(edit-model-search) {
-    background-color: var(--app-accent-muted);
+<style scoped>
+.search-swap-enter-active,
+.search-swap-leave-active {
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.search-swap-enter-from,
+.search-swap-leave-to {
+    opacity: 0;
+    transform: translateY(-4px);
+}
+
+.search-result-move,
+.search-result-enter-active,
+.search-result-leave-active {
+    transition: all 0.2s ease;
+}
+
+.search-result-enter-from,
+.search-result-leave-to {
+    opacity: 0;
+    transform: translateX(-8px);
+}
+
+.search-result-leave-active {
+    position: absolute;
+    width: 100%;
+}
+
+.fade-scale-enter-active,
+.fade-scale-leave-active {
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.fade-scale-enter-from,
+.fade-scale-leave-to {
+    opacity: 0;
+    transform: scale(0.8);
 }
 </style>

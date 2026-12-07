@@ -283,7 +283,7 @@ class ShowRetinaEcomBasket extends RetinaAction
                     'method'     => 'patch'
                 ] : null,
                 'is_in_basket'       => true,
-                'total_to_pay'       => $order ? max(0, $order->total_amount - $order->customer->balance) : 0,
+                'total_to_pay'       => $order ? round(max(0, $order->total_amount - $order->payment_amount - $order->customer->balance), 2) : 0,
                 'total_products'     => $order ? $order->transactions->whereIn('model_type', ['Product', 'Service'])->count() : 0,
                 'transactions'       => $order ? RetinaEcomBasketTransactionsResources::collection(IndexBasketTransactions::run($order)) : null,
                 'gr_gifts'           => $grGifts,

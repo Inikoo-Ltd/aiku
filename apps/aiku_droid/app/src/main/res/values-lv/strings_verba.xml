@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_verba">Verba</string>
+    <string name="verba_title">Verba</string>
+    <string name="verba_section_home">Sākums</string>
+    <string name="verba_section_ops">V·Ops</string>
+    <string name="verba_section_verbs">Verbs</string>
+    <string name="verba_section_desks">V·Desks</string>
+    <string name="verba_section_activity">Aktivitāte</string>
+    <string name="verba_section_calls">Zvani</string>
+    <string name="verba_search">Meklēt Verba</string>
+    <string name="verba_new_verb">Jauns Verb</string>
+    <string name="verba_settings">Verba iestatījumi</string>
+    <string name="verba_failed">Verba nevarēja ielādēt</string>
+    <string name="verba_star">Atzīmēt ar zvaigznīti</string>
+    <string name="verba_unstar">Noņemt zvaigznīti</string>
+    <string name="verba_starred_toast">Atzīmēts ar zvaigznīti</string>
+    <string name="verba_unstarred_toast">Zvaigznīte noņemta</string>
+    <string name="verba_undo">Atsaukt</string>
+    <string name="verba_you_prefix">Jūs: %1$s</string>
+    <string name="verba_voice_message">Balss ziņa</string>
+    <string name="verba_photo">Foto</string>
+    <string name="verba_attachment">Pielikums</string>
+    <string name="verba_yesterday">Vakar</string>
+    <string name="verba_today">Šodien</string>
+
+    <string name="verba_ops_filter_all">Visi</string>
+    <string name="verba_ops_filter_unread">Nelasītie</string>
+    <string name="verba_ops_filter_delivery_notes">Pavadzīmes</string>
+    <string name="verba_ops_filter_picking">Komplektēšana</string>
+    <string name="verba_ops_filter_orders">Pasūtījumi</string>
+    <string name="verba_ops_filter_tasks">Uzdevumi</string>
+    <string name="verba_ops_filter_tickets">Pieteikumi</string>
+    <string name="verba_ops_empty_title">Nav darba čatu</string>
+    <string name="verba_ops_empty_body">Šeit redzami čati par pavadzīmēm, komplektēšanas sesijām, pasūtījumiem, uzdevumiem un pieteikumiem.</string>
+    <string name="verba_context_delivery_note">Pavadzīme</string>
+    <string name="verba_context_picking_session">Komplektēšanas sesija</string>
+    <string name="verba_context_order">Pasūtījums</string>
+    <string name="verba_context_task">Uzdevums</string>
+    <string name="verba_context_ticket">Pieteikums</string>
+    <string name="verba_context_customer_chat">Klienta čats</string>
+    <string name="verba_context_record">Ieraksts</string>
+
+    <string name="verba_find_coworker">Atrast kolēģi</string>
+    <string name="verba_online_now">Tiešsaistē tagad · %1$d</string>
+    <string name="verba_teams">Komandas</string>
+    <string name="verba_direct_messages">Tiešās ziņas</string>
+    <string name="verba_verbs_empty_title">Vēl nav tiešo ziņu</string>
+    <string name="verba_verbs_empty_body">Sāciet Jaunu Verb, lai rakstītu kolēģim.</string>
+
+    <string name="verba_desks_filter_all">Visi</string>
+    <string name="verba_desks_filter_public">Publiskie</string>
+    <string name="verba_desks_filter_private">Privātie</string>
+    <string name="verba_desks_search">Meklēt visos kanālos</string>
+    <string name="verba_desks_private_tag">Privāts</string>
+    <string name="verba_desks_slack_tag">No Slack</string>
+    <string name="verba_desks_empty_title">Nav V·Desk</string>
+    <string name="verba_desks_empty_body">Slack kanāli parādās, kad pievienojat Slack.</string>
+
+    <string name="verba_new_verb_title">Jauns Verb</string>
+    <string name="verba_new_verb_search">Meklēt cilvēkus</string>
+    <string name="verba_new_verb_failed">Čatu nevarēja sākt</string>
+
+    <string name="verba_chat_failed">Šo čatu nevarēja ielādēt</string>
+    <string name="verba_chat_placeholder">Ziņa: %1$s</string>
+    <string name="verba_chat_send">Sūtīt</string>
+    <string name="verba_chat_send_failed">Ziņa netika nosūtīta</string>
+    <string name="verba_chat_closed">Šajā čatā nevarat rakstīt</string>
+    <string name="verba_chat_typing">%1$s raksta…</string>
+    <string name="verba_chat_online">Tiešsaistē</string>
+    <string name="verba_chat_members">Dalībnieki: %1$d</string>
+    <string name="verba_chat_open_record">Atvērt</string>
+    <string name="verba_chat_replying_to">Atbilde: %1$s</string>
+    <string name="verba_chat_cancel_reply">Atcelt atbildi</string>
+    <string name="verba_chat_forwarded">Pārsūtīts</string>
+    <string name="verba_chat_important">Svarīgi</string>
+    <string name="verba_chat_translated">Tulkots · Rādīt oriģinālu</string>
+    <string name="verba_chat_show_translation">Rādīt tulkojumu</string>
+    <string name="verba_chat_sent">Nosūtīts</string>
+    <string name="verba_chat_delivered">Piegādāts</string>
+    <string name="verba_chat_read">Izlasīts</string>
+    <string name="verba_chat_menu">Čata izvēlne</string>
+    <string name="verba_chat_voice_call">Balss zvans</string>
+    <string name="verba_chat_video_call">Video zvans</string>
+    <string name="verba_chat_add">Pievienot fotoattēlus vai failus</string>
+    <string name="verba_chat_empty">Vēl nav ziņu. Pasveiciniet.</string>
+    <string name="verba_chat_replies">Atbildes: %1$d</string>
+    <string name="verba_slack_deleted">Šī ziņa tika izdzēsta</string>
+
+    <string name="verba_message_actions">Ziņas darbības</string>
+    <string name="verba_action_reply">Atbildēt</string>
+    <string name="verba_action_forward">Pārsūtīt</string>
+    <string name="verba_action_translate">Tulkot</string>
+    <string name="verba_action_copy">Kopēt tekstu</string>
+    <string name="verba_copied">Nokopēts</string>
+    <string name="verba_remove_attachment">Noņemt pielikumu</string>
+    <string name="verba_forward_title">Pārsūtīt uz</string>
+    <string name="verba_forward_search">Meklēt čatus</string>
+    <string name="verba_forwarded_toast">Pārsūtīts</string>
+    <string name="verba_forward_failed">Ziņa netika pārsūtīta</string>
+    <string name="verba_search_in_chat">Meklēt čatā</string>
+    <string name="verba_search_close">Aizvērt meklēšanu</string>
+    <string name="verba_search_position">%1$d no %2$d</string>
+    <string name="verba_search_older">Vecāks rezultāts</string>
+    <string name="verba_search_newer">Jaunāks rezultāts</string>
+
+    <string name="verba_join_title">Pievienoties Verba</string>
+    <string name="verba_join_body">Savienojiet savu Slack ar Verba, lai rakstītu tiešajās ziņās un darba čatos.</string>
+    <string name="verba_join_deadline">No %1$s jums jāpievienojas Verba, lai rakstītu V·Ops čatos.</string>
+    <string name="verba_join_open">Pievienoties tīmeklī</string>
+
+    <string name="verba_coming_title">Drīzumā šajā lietotnē</string>
+    <string name="verba_coming_body">Pagaidām izmantojiet Verba tīmeklī.</string>
+</resources>

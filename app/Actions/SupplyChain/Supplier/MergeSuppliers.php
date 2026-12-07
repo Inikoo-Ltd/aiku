@@ -97,7 +97,7 @@ class MergeSuppliers
                 DB::table('supplier_messages')->where('org_supplier_id', $from->id)->update(['org_supplier_id' => $to->id]);
                 foreach (['purchase_orders', 'stock_deliveries'] as $table) {
                     DB::table($table)->where('parent_type', 'OrgSupplier')->where('parent_id', $from->id)
-                        ->update(['parent_id' => $to->id, 'parent_code' => $kept->code, 'parent_name' => $kept->name]);
+                        ->update(['parent_id' => $to->id, 'parent_code' => $kept->code, 'parent_name' => $kept->full_name]);
                 }
                 $from->update(['status' => false]);
                 $touched->push($from, $to);
@@ -324,7 +324,7 @@ class MergeSuppliers
     {
         foreach (['purchase_orders', 'stock_deliveries'] as $table) {
             DB::table($table)->where('parent_type', 'OrgSupplier')->where('parent_id', $orgSupplier->id)
-                ->update(['parent_code' => $kept->code, 'parent_name' => $kept->name]);
+                ->update(['parent_code' => $kept->code, 'parent_name' => $kept->full_name]);
         }
     }
 

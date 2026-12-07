@@ -138,7 +138,7 @@ class ShowSupplier extends OrgAction
 
                 'archive' => [
                     'is_archived'   => !$supplier->status,
-                    'supplier_name' => $supplier->name,
+                    'supplier_name' => $supplier->full_name,
                     'archived_at'   => $supplier->archived_at,
                     'merged_into'   => $this->mergedInto($supplier, $request),
                     'open_purchase_orders' => $supplier->status ? DeactivateSupplier::make()->openPurchaseOrders($supplier) : [],

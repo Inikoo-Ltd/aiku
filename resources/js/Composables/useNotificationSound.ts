@@ -198,7 +198,7 @@ export const ALERT_SOUNDS = ["chime", "bells", "dingdong", "pop", "marimba", "su
 export type AlertSound = typeof ALERT_SOUNDS[number]
 export type AlertSoundKind = "chat" | "whatsapp" | "email" | "colleague" | "waiting" | "ticket" | "ticket_new" | "ticket_answered" | "ticket_qa"
 
-const DEFAULT_ALERT_SOUNDS: Record<Exclude<AlertSoundKind, "waiting">, AlertSound> = { chat: "chime", whatsapp: "pop", email: "dingdong", colleague: "tap", ticket: "genie", ticket_new: "voice", ticket_answered: "knock", ticket_qa: "sparkle" }
+const DEFAULT_ALERT_SOUNDS: Record<Exclude<AlertSoundKind, "waiting">, AlertSound> = { chat: "chime", whatsapp: "pop", email: "dingdong", colleague: "silent", ticket: "genie", ticket_new: "voice", ticket_answered: "knock", ticket_qa: "sparkle" }
 
 export const alertSoundLabels = (): Record<AlertSound, string> => ({
 	chime: ctrans("Chime"),

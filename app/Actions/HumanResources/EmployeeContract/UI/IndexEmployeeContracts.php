@@ -161,7 +161,8 @@ class IndexEmployeeContracts extends OrgAction
                     ->additional(['meta' => ['parameters' => $request->route()->originalParameters()]]),
                 'can_edit'         => $this->canEdit,
                 'employee_id'      => $employee->id,
-                'default_annual_leave_days' => $employee->organisation->getDefaultAnnualLeaveDays(),
+                'default_annual_leave_days' => $employee->organisation->annualLeaveDaysFor($employee)['days'],
+                'annual_leave_rule' => $employee->organisation->annualLeaveRuleHint($employee),
                 'leave_balances'   => $this->getLeaveBalances($employee),
                 'unlinked_balances' => LeaveBalanceResource::collection($unlinkedBalances)->additional([
                     'meta' => [

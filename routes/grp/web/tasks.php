@@ -30,6 +30,7 @@ use App\Actions\Tasks\UI\ShowStaffTasksCovering;
 use App\Actions\Tasks\UI\ShowStaffTasksReports;
 use App\Actions\Tasks\UI\IndexStaffTasks;
 use App\Actions\Tasks\UpdateStaffTask;
+use App\Actions\Tasks\RunStaffTaskRowAction;
 use App\Actions\Tasks\UpdateStaffTaskSubtasks;
 use App\Actions\Helpers\TicketProject\AssignWorkToProject;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +57,7 @@ Route::patch('/{staffTask}/content', UpdateStaffTaskContent::class)->name('conte
 Route::post('/{staffTask}/department/removal', RemoveStaffTaskDepartment::class)->name('department.remove');
 Route::patch('/{staffTask}/project', [AssignWorkToProject::class, 'inStaffTask'])->name('project.update');
 Route::patch('/{staffTask}/subtasks', UpdateStaffTaskSubtasks::class)->name('subtasks.update');
+Route::post('/{staffTask}/row-actions/{index}', RunStaffTaskRowAction::class)->name('row_actions.run')->whereNumber('index');
 Route::post('/{staffTask}/eta-proposal', ProposeStaffTaskEta::class)->name('eta_proposal.store');
 Route::post('/{staffTask}/eta-proposal/decision', DecideStaffTaskEta::class)->name('eta_proposal.decide');
 Route::post('/{staffTask}/help', RequestStaffTaskHelp::class)->name('help.store');

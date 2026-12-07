@@ -77,6 +77,7 @@ use App\Models\Catalogue\Shop;
 use App\Models\Comms\Outbox;
 use App\Models\Comms\PostRoom;
 use App\Models\Fulfilment\FulfilmentCustomer;
+use App\Models\Fulfilment\FulfilmentTransaction;
 use App\Models\Fulfilment\Pallet;
 use App\Models\Fulfilment\PalletDelivery;
 use App\Models\Fulfilment\PalletReturn;
@@ -2098,6 +2099,31 @@ test('UI Index Recurring Bills', function () {
                     ->has('subNavigation')
                     ->etc()
             );
+    });
+});
+
+test('UI recurring bills month-end check counts the dispatched orders on each next bill', function () {
+    $bill = RecurringBill::where('fulfilment_id', $this->fulfilment->id)->where('status', RecurringBillStatusEnum::CURRENT)->firstOrFail();
+
+    $dispatched = PalletReturn::where('recurring_bill_id', $bill->id)->where('state', PalletReturnStateEnum::DISPATCHED)->pluck('id');
+    $notCharged = $dispatched->reject(
+        fn ($id) => FulfilmentTransaction::where('parent_type', 'PalletReturn')->where('parent_id', $id)->where('net_amount', '>', 0)->exists()
+    )->count();
+
+    $response = get(route('grp.org.fulfilments.show.operations.recurring_bills.month_end_check.index', [$this->organisation->slug, $this->fulfilment->slug]));
+    $response->assertInertia(function (AssertableInertia $page) use ($bill, $dispatched, $notCharged) {
+        $page
+            ->component('Org/Fulfilment/RecurringBills')
+            ->where('pageHead.title', 'Month-end check')
+            ->has('breadcrumbs', 3)
+            ->where('data.data', function ($rows) use ($bill, $dispatched, $notCharged) {
+                $row = collect($rows)->firstWhere('id', $bill->id);
+
+                return $row
+                    && $row['orders_dispatched'] === $dispatched->count()
+                    && $row['orders_not_charged'] === $notCharged
+                    && round((float) $row['storage_amount'] + (float) $row['services_amount'], 2) === round((float) $bill->transactions()->sum('net_amount'), 2);
+            });
     });
 });
 

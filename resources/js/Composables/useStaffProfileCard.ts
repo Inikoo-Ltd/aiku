@@ -17,7 +17,7 @@ const OPEN_DELAY_MS = 350
 const CLOSE_DELAY_MS = 200
 const KEEP_MS = 60_000
 
-export const staffProfileCard = reactive<{ userId: number | null; anchor: DOMRect | null }>({ userId: null, anchor: null })
+export const staffProfileCard = reactive<{ userId: number | null; anchor: DOMRect | null; pinned: boolean }>({ userId: null, anchor: null, pinned: false })
 
 const loaded = new Map<number, { at: number; request: Promise<StaffProfileCardData> }>()
 let openTimer: ReturnType<typeof setTimeout> | undefined
@@ -47,8 +47,18 @@ export const hoverStaffProfile = (userId: number, target: HTMLElement) => {
     }, OPEN_DELAY_MS)
 }
 
+export const pinStaffProfile = (userId: number, target: HTMLElement) => {
+    clearTimeout(closeTimer)
+    clearTimeout(openTimer)
+    loadStaffProfileCard(userId).catch(() => null)
+    staffProfileCard.userId = userId
+    staffProfileCard.anchor = target.getBoundingClientRect()
+    staffProfileCard.pinned = true
+}
+
 export const leaveStaffProfile = () => {
     clearTimeout(openTimer)
+    if (staffProfileCard.pinned) return
     closeTimer = setTimeout(closeStaffProfile, CLOSE_DELAY_MS)
 }
 
@@ -59,4 +69,5 @@ export const closeStaffProfile = () => {
     clearTimeout(closeTimer)
     staffProfileCard.userId = null
     staffProfileCard.anchor = null
+    staffProfileCard.pinned = false
 }

@@ -4,12 +4,15 @@ namespace App\Actions\HumanResources\Leave\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesAuthorisation;
+use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\HumanResources\Leave\LeaveStatusEnum;
 use App\Models\HumanResources\Employee;
 use App\Models\HumanResources\Leave;
+use App\Models\HumanResources\LeaveType;
 use App\Models\SysAdmin\Organisation;
 use App\Services\HumanResources\LeaveTypeResolver;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -34,7 +37,7 @@ class DashboardLeave extends OrgAction
         $type = $request->input('type');
         $department = $request->input('department');
         $search = $request->input('search');
-        $sortBy = $request->input('sort_by', 'name');
+        $sortBy = $request->input('sort_by', 'last_name');
         $view = $request->input('view') === 'week' ? 'week' : 'month';
         $weekStartInput = $request->input('week_start');
 
@@ -60,52 +63,17 @@ class DashboardLeave extends OrgAction
             $weekStart = null;
         }
 
-        $employeesQuery = $organisation->employees()
-            ->where('state', 'working');
+        $periodStart = $view === 'month' ? $startOfMonth : $visibleStart;
+        $periodEnd = $view === 'month' ? $endOfMonth : $visibleEnd;
 
-        if ($employeeId) {
-            $employeesQuery->where('id', $employeeId);
-        }
-
-        if ($department) {
-            $employeesQuery->whereHas('jobPositions', function ($query) use ($department) {
-                $query->where('department', $department);
-            });
-        }
-
-        if ($search) {
-            $employeesQuery->where(function ($query) use ($search) {
-                $query->whereWith('contact_name', $search)
-                    ->orWhereWith('work_email', $search)
-                    ->orWhereHas('jobPositions', function ($query) use ($search) {
-                        $query->whereWith('department', $search)
-                            ->orWhereWith('name', $search);
-                    });
-            });
-        }
-
-        // Apply sorting
-        switch ($sortBy) {
-            case 'last_name':
-                $employeesQuery
-                    ->orderByRaw("(string_to_array((trim(coalesce(contact_name, '')) COLLATE \"C\"), ' '))[array_length(string_to_array((trim(coalesce(contact_name, '')) COLLATE \"C\"), ' '), 1)]")
-                    ->orderBy('contact_name');
-                break;
-            case 'first_name':
-                $employeesQuery
-                    ->orderByRaw("split_part((trim(coalesce(contact_name, '')) COLLATE \"C\"), ' ', 1)")
-                    ->orderBy('contact_name');
-                break;
-            case 'department':
-                $employeesQuery->select('employees.*')
-                    ->leftJoin('employee_has_job_positions', 'employees.id', '=', 'employee_has_job_positions.employee_id')
-                    ->leftJoin('job_positions', 'employee_has_job_positions.job_position_id', '=', 'job_positions.id')
-                    ->orderBy('job_positions.department')
-                    ->orderBy('contact_name');
-                break;
-            default:
-                $employeesQuery->orderBy('contact_name');
-        }
+        $employeesQuery = $this->employeesQuery($organisation, [
+            'from' => $periodStart,
+            'to' => $periodEnd,
+            'employee_id' => $employeeId,
+            'department' => $department,
+            'search' => $search,
+            'sort_by' => $sortBy,
+        ]);
 
         $employees = $employeesQuery->get()->load(Employee::AVATAR_RELATIONS);
 
@@ -144,17 +112,12 @@ class DashboardLeave extends OrgAction
                 return $leaveStart->lte($visibleEnd) && $leaveEnd->gte($visibleStart);
             });
 
-            // Get current job position for department info
-            $currentJobPosition = $employee->jobPositions()->first();
-            $department = $currentJobPosition?->department;
-            $jobTitle = $currentJobPosition?->name;
-
             return [
                 'id' => $employee->id,
                 'name' => $employee->contact_name,
                 'avatar' => $employee->avatarUrl(),
-                'job_title' => $jobTitle,
-                'department' => $department,
+                'job_title' => $employee->job_title,
+                'department' => $employee->department,
                 'leaves' => $visibleLeaves->map(function ($leave) {
                     return [
                         'id' => $leave->id,
@@ -180,24 +143,36 @@ class DashboardLeave extends OrgAction
             $view === 'month' ? $endOfMonth : null,
         );
 
-        $employeeOptions = $organisation->employees()
-            ->where('state', 'working')
-            ->orderBy('alias')
-            ->get()
-            ->map(fn ($employee) => [
-                'value' => $employee->id,
-                'label' => $employee->contact_name,
-            ]);
-
-        $departmentOptions = $organisation->jobPositions()
+        $departmentOptions = $this->workedBetween($organisation->employees(), $periodStart, $periodEnd)
             ->whereNotNull('department')
-            ->distinct('department')
+            ->where('department', '!=', '')
+            ->distinct()
             ->orderBy('department')
             ->pluck('department')
             ->map(fn ($dept) => [
                 'value' => $dept,
                 'label' => $dept,
             ]);
+
+        $typeCapsules = Leave::query()
+            ->where('leaves.organisation_id', $organisation->id)
+            ->whereIn('leaves.status', [LeaveStatusEnum::APPROVED->value, LeaveStatusEnum::PENDING->value])
+            ->whereDate('leaves.start_date', '<=', $periodEnd->toDateString())
+            ->whereDate('leaves.end_date', '>=', $periodStart->toDateString())
+            ->join('leave_types', 'leave_types.id', '=', 'leaves.leave_type_id')
+            ->select('leave_types.code', 'leave_types.name', 'leave_types.color')
+            ->distinct()
+            ->orderBy('leave_types.name')
+            ->get()
+            ->when($type, fn ($capsules) => $capsules->contains('code', $type) ? $capsules : $capsules->push(
+                LeaveType::where('organisation_id', $organisation->id)->where('code', $type)->first(['code', 'name', 'color']) ?? (object)['code' => $type, 'name' => $type, 'color' => null]
+            ))
+            ->map(fn ($leaveType) => [
+                'value' => $leaveType->code,
+                'label' => $leaveType->name,
+                'color' => $this->leaveHexColor($leaveType->color),
+            ])
+            ->values();
 
         return Inertia::render('Org/HumanResources/DashboardLeave', [
             'breadcrumbs' => $this->getBreadcrumbs(
@@ -229,6 +204,17 @@ class DashboardLeave extends OrgAction
                 'week_start' => $weekStart?->toDateString(),
             ],
             'calendarData' => $calendarData,
+            'monthGrid' => $view === 'month'
+                ? $this->monthGrid($organisation, [
+                    'year' => $year,
+                    'month' => $month,
+                    'employee_id' => $employeeId,
+                    'type' => $type,
+                    'department' => $department,
+                    'search' => $search,
+                    'sort_by' => $sortBy,
+                ])
+                : null,
             'weeks' => $weeks,
             'visibleRange' => [
                 'start' => $visibleStart->toDateString(),
@@ -236,7 +222,6 @@ class DashboardLeave extends OrgAction
             ],
             'daysInMonth' => $startOfMonth->daysInMonth,
             'monthName' => $startOfMonth->format('F'),
-            'employeeOptions' => $employeeOptions,
             'typeOptions' => collect(LeaveTypeResolver::optionsForOrganisation($organisation->id, false))
                 ->map(function (array $data, string $value) {
                     return [
@@ -248,6 +233,7 @@ class DashboardLeave extends OrgAction
             'type_options' => LeaveTypeResolver::optionsForOrganisation($organisation->id, false),
             'status_options' => LeaveStatusEnum::labels(),
             'departmentOptions' => $departmentOptions,
+            'typeCapsules' => $typeCapsules,
             'holidays' => $holidays->map(function ($holiday) {
                 return [
                     'id' => $holiday->id,
@@ -258,6 +244,237 @@ class DashboardLeave extends OrgAction
                 ];
             }),
         ]);
+    }
+
+    /**
+     * Employees who worked at some point between from and to: started by the end (or no start date) and not gone before the start. A former employee without a leaving date cannot be placed in time, so is left out.
+     */
+    public function workedBetween(HasMany $employeesQuery, Carbon $from, Carbon $to): HasMany
+    {
+        return $employeesQuery
+            ->where(fn ($query) => $query->whereNull('employment_start_at')->orWhereDate('employment_start_at', '<=', $to->toDateString()))
+            ->where(fn ($query) => $query->whereDate('employment_end_at', '>=', $from->toDateString())
+                ->orWhere(fn ($query) => $query->whereNull('employment_end_at')->where('state', '!=', EmployeeStateEnum::LEFT->value)));
+    }
+
+    /**
+     * @param array{from: Carbon, to: Carbon, employee_id?: int|string|null, department?: string|null, search?: string|null, sort_by?: string|null} $filters
+     */
+    public function employeesQuery(Organisation $organisation, array $filters): HasMany
+    {
+        $employeesQuery = $this->workedBetween($organisation->employees(), $filters['from'], $filters['to']);
+
+        if (!empty($filters['employee_id'])) {
+            $employeesQuery->where('id', $filters['employee_id']);
+        }
+
+        if (!empty($filters['department'])) {
+            $employeesQuery->where('department', $filters['department']);
+        }
+
+        if (!empty($filters['search'])) {
+            $search = $filters['search'];
+            $employeesQuery->where(function ($query) use ($search) {
+                $query->whereWith('contact_name', $search)
+                    ->orWhereWith('work_email', $search)
+                    ->orWhereWith('department', $search)
+                    ->orWhereWith('job_title', $search)
+                    ->orWhereHas('jobPositions', fn ($query) => $query->whereWith('name', $search));
+            });
+        }
+
+        match ($filters['sort_by'] ?? 'last_name') {
+            'last_name' => $employeesQuery
+                ->orderByRaw("(string_to_array((trim(coalesce(contact_name, '')) COLLATE \"C\"), ' '))[array_length(string_to_array((trim(coalesce(contact_name, '')) COLLATE \"C\"), ' '), 1)]")
+                ->orderBy('contact_name'),
+            'first_name' => $employeesQuery
+                ->orderByRaw("split_part((trim(coalesce(contact_name, '')) COLLATE \"C\"), ' ', 1)")
+                ->orderBy('contact_name'),
+            'department' => $employeesQuery
+                ->orderByRaw('department is null')
+                ->orderBy('department')
+                ->orderByRaw("(string_to_array((trim(coalesce(contact_name, '')) COLLATE \"C\"), ' '))[array_length(string_to_array((trim(coalesce(contact_name, '')) COLLATE \"C\"), ' '), 1)]")
+                ->orderBy('contact_name'),
+            default => $employeesQuery->orderBy('contact_name'),
+        };
+
+        return $employeesQuery;
+    }
+
+    /**
+     * One row per working employee, one column per day of the month; a leave covering several days in a row is one span.
+     *
+     * @param array{year: int, month: int, employee_id?: int|string|null, type?: string|null, department?: string|null, search?: string|null, sort_by?: string|null} $filters
+     *
+     * @return array{title: string, days: array<int, array<string, mixed>>, rows: array<int, array<string, mixed>>, legend: array<int, array{label: string, code: string, color: string}>}
+     */
+    public function monthGrid(Organisation $organisation, array $filters): array
+    {
+        $monthStart = Carbon::createFromDate((int)$filters['year'], (int)$filters['month'], 1)->startOfDay();
+        $monthEnd = $monthStart->copy()->endOfMonth()->startOfDay();
+        $today = now()->setTimezone($organisation->timezone?->name ?? config('app.timezone'))->toDateString();
+
+        $employees = $this->employeesQuery($organisation, [...$filters, 'from' => $monthStart, 'to' => $monthEnd])->get()->load(Employee::AVATAR_RELATIONS);
+
+        $leaves = Leave::query()
+            ->where('organisation_id', $organisation->id)
+            ->whereIn('employee_id', $employees->pluck('id'))
+            ->whereIn('status', [LeaveStatusEnum::APPROVED->value, LeaveStatusEnum::PENDING->value])
+            ->whereDate('start_date', '<=', $monthEnd->toDateString())
+            ->whereDate('end_date', '>=', $monthStart->toDateString())
+            ->when(!empty($filters['type']), fn ($query) => $query->where('type', $filters['type']))
+            ->with('leaveType')
+            ->orderByRaw("case when status = ? then 0 else 1 end", [LeaveStatusEnum::APPROVED->value])
+            ->orderBy('start_date')
+            ->get()
+            ->groupBy('employee_id');
+
+        $holidays = $organisation->holidays()->forDateRange($monthStart, $monthEnd)->get();
+
+        $days = [];
+        for ($date = $monthStart->copy(); $date->lte($monthEnd); $date->addDay()) {
+            $dateKey = $date->toDateString();
+            $holiday = $holidays->first(fn ($holiday) => $dateKey >= $holiday->from->toDateString() && $dateKey <= $holiday->to->toDateString());
+
+            $days[] = [
+                'date' => $dateKey,
+                'day' => $date->day,
+                'weekday' => $date->isoFormat('dd'),
+                'is_weekend' => $date->isWeekend(),
+                'is_today' => $dateKey === $today,
+                'holiday' => $holiday?->label,
+            ];
+        }
+
+        $legend = [];
+        $rows = $employees->map(function (Employee $employee) use ($leaves, $days, &$legend) {
+            $employeeLeaves = $leaves->get($employee->id, collect());
+            $cells = [];
+
+            foreach ($days as $day) {
+                $leave = $employeeLeaves->first(fn (Leave $leave) => $day['date'] >= $leave->start_date->toDateString() && $day['date'] <= $leave->end_date->toDateString());
+                $previous = $cells ? $cells[count($cells) - 1] : null;
+
+                if ($leave && $previous && ($previous['leave']['id'] ?? null) === $leave->id) {
+                    $cells[count($cells) - 1]['span']++;
+                    continue;
+                }
+
+                $cells[] = [
+                    'date' => $day['date'],
+                    'span' => 1,
+                    'kind' => $leave ? 'leave' : ($day['holiday'] ? 'holiday' : ($day['is_weekend'] ? 'weekend' : 'day')),
+                    'is_today' => $day['is_today'],
+                    'leave' => $leave ? $this->monthGridLeave($leave) : null,
+                ];
+
+                if ($leave) {
+                    $legend[$leave->leaveType?->name ?? $leave->type] = [
+                        'label' => $leave->leaveType?->name ?? $leave->type,
+                        'code' => $this->leaveShortCode($leave->leaveType?->name ?? $leave->type),
+                        'color' => $this->leaveHexColor($leave->leaveType?->color),
+                        'text_color' => $this->leaveTextColor($this->leaveHexColor($leave->leaveType?->color)),
+                    ];
+                }
+            }
+
+            return [
+                'id' => $employee->id,
+                'name' => $employee->contact_name,
+                'surname_first' => $this->surnameFirst((string)$employee->contact_name),
+                'avatar' => $employee->avatarUrl(),
+                'job_title' => $employee->job_title,
+                'department' => $employee->department,
+                'cells' => $cells,
+            ];
+        })->values()->all();
+
+        ksort($legend);
+
+        return [
+            'title' => $organisation->name.' - '.$monthStart->isoFormat('MMM YYYY'),
+            'days' => $days,
+            'rows' => $rows,
+            'legend' => array_values($legend),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function monthGridLeave(Leave $leave): array
+    {
+        $color = $this->leaveHexColor($leave->leaveType?->color);
+
+        return [
+            'id' => $leave->id,
+            'employee_name' => $leave->employee_name,
+            'start_date' => $leave->start_date->format('Y-m-d'),
+            'end_date' => $leave->end_date->format('Y-m-d'),
+            'type' => $leave->type,
+            'type_label' => $leave->leaveType?->name ?? $leave->type,
+            'code' => $this->leaveShortCode($leave->leaveType?->name ?? $leave->type),
+            'color' => $color,
+            'text_color' => $this->leaveTextColor($color),
+            'duration_days' => $leave->duration_days,
+            'reason' => $leave->reason,
+            'status' => $leave->status?->value,
+        ];
+    }
+
+    private function leaveHexColor(?string $color): string
+    {
+        $color = strtolower(trim((string)$color));
+
+        if (str_starts_with($color, '#')) {
+            return $color;
+        }
+
+        return [
+            'indigo' => '#6366f1',
+            'green' => '#22c55e',
+            'blue' => '#3b82f6',
+            'gray' => '#6b7280',
+            'grey' => '#6b7280',
+            'red' => '#ef4444',
+            'purple' => '#a855f7',
+            'amber' => '#f59e0b',
+            'yellow' => '#eab308',
+            'orange' => '#f97316',
+            'teal' => '#14b8a6',
+            'cyan' => '#06b6d4',
+            'pink' => '#ec4899',
+            'lime' => '#84cc16',
+            'emerald' => '#10b981',
+            'black' => '#111827',
+            'white' => '#e5e7eb',
+        ][$color] ?? '#94a3b8';
+    }
+
+    private function surnameFirst(string $name): string
+    {
+        $parts = preg_split('/\s+/', trim($name)) ?: [];
+
+        return count($parts) > 1 ? array_pop($parts).', '.implode(' ', $parts) : $name;
+    }
+
+    private function leaveShortCode(?string $name): string
+    {
+        preg_match_all('/\p{L}+/u', (string)$name, $words);
+
+        return collect($words[0])->take(2)->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('');
+    }
+
+    private function leaveTextColor(string $hex): string
+    {
+        if (!preg_match('/^#([0-9a-f]{6})$/i', $hex, $match)) {
+            return '#ffffff';
+        }
+
+        $value = hexdec($match[1]);
+        $luminance = (0.299 * (($value >> 16) & 255) + 0.587 * (($value >> 8) & 255) + 0.114 * ($value & 255)) / 255;
+
+        return $luminance > 0.62 ? '#1f2937' : '#ffffff';
     }
 
     /**

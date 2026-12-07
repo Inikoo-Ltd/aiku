@@ -43,6 +43,7 @@ const props = defineProps<{
 	orgCurrency?: string | null
 	orgExchange?: number | null
 	isEstimate: boolean
+	isOrdersTotal?: boolean
 	supplier: {
 		can_edit: boolean
 		methods: { name: string; code: string }[]
@@ -149,7 +150,7 @@ const confirmDeletePayment = (row: Payment) =>
 
 			<div class="space-y-3 text-sm">
 				<div class="flex items-center justify-between gap-4 text-gray-700">
-					<span>{{ isEstimate ? ctrans("Invoice total (estimate)") : ctrans("Invoice total") }}</span>
+					<span>{{ isOrdersTotal ? ctrans("Orders total, no invoice yet") : isEstimate ? ctrans("Invoice total (estimate)") : ctrans("Invoice total") }}</span>
 					<span class="tabular-nums text-gray-900">{{ money(total) }}</span>
 				</div>
 

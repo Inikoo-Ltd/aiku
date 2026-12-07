@@ -24,12 +24,14 @@ use App\Models\Production\ManufactureTaskSession;
 use App\Models\Production\ManufactureTaskSessionShare;
 use App\Models\Production\RawMaterial;
 use App\Models\SysAdmin\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -70,11 +72,25 @@ class RecordTrialRunFormulation extends OrgAction
 
         $employee = GetUserCurrentEmployee::run($user, $jobOrder->organisation_id);
 
-        return $employee && JobOrderItemTask::where('job_order_item_tasks.job_order_id', $jobOrder->id)
-            ->join('job_orders', 'job_orders.id', '=', 'job_order_item_tasks.job_order_id')
-            ->join('job_order_items', 'job_order_items.id', '=', 'job_order_item_tasks.job_order_item_id')
-            ->whereRaw(JobOrderItemTask::ASSIGNEE_SQL.' = ?', [$employee->id])
-            ->exists();
+        return $employee && self::whereArtisanOfRun(
+            JobOrderItemTask::where('job_order_item_tasks.job_order_id', $jobOrder->id)
+                ->join('job_orders', 'job_orders.id', '=', 'job_order_item_tasks.job_order_id')
+                ->join('job_order_items', 'job_order_items.id', '=', 'job_order_item_tasks.job_order_item_id'),
+            $employee->id
+        )->exists();
+    }
+
+    /**
+     * The artisan a step of a trial run is for, or who worked on it: an artisan who picked an open step keeps
+     * their run (HELP-5100). Needs job_orders and job_order_items joined.
+     */
+    public static function whereArtisanOfRun(Builder $tasks, int $employeeId): Builder
+    {
+        return $tasks->where(fn (Builder $query) => $query
+            ->whereRaw(JobOrderItemTask::ASSIGNEE_SQL.' = ?', [$employeeId])
+            ->orWhereExists(ManufactureTaskSession::whereColumn('manufacture_task_sessions.job_order_item_task_id', 'job_order_item_tasks.id')
+                ->where('manufacture_task_sessions.employee_id', $employeeId)
+                ->where('manufacture_task_sessions.state', '!=', ManufactureTaskSessionStateEnum::VOIDED)));
     }
 
     public static function sampleOf(JobOrder $jobOrder): ?ProductDevelopmentSample
@@ -83,11 +99,17 @@ class RecordTrialRunFormulation extends OrgAction
     }
 
     /**
-     * Until the trial run goes for review: from then on the development reviews what it was made from.
+     * Until the trial run is reviewed: the artisan can amend it while it waits for review too (HELP-5100), and
+     * an approved run is locked. A development has one open run per SKU, so it is always its stage's latest.
      */
     public static function isChangeable(ProductDevelopmentSample $sample): bool
     {
-        return $sample->status === ProductDevelopmentSampleStatusEnum::IN_PROGRESS;
+        return $sample->status->isOpen();
+    }
+
+    public static function reviewedMessage(): string
+    {
+        return __('This trial run has been reviewed: its formulation can no longer change');
     }
 
     public static function isRecorded(JobOrder $jobOrder): bool
@@ -134,6 +156,10 @@ class RecordTrialRunFormulation extends OrgAction
         $artefact = $sample->workingArtefact();
 
         DB::transaction(function () use ($jobOrder, $user, $modelData, $sample, $artefact) {
+            if (!self::isChangeable(ProductDevelopmentSample::whereKey($sample->id)->lockForUpdate()->firstOrFail())) {
+                throw ValidationException::withMessages(['formulation' => self::reviewedMessage()]);
+            }
+
             $formulation = FormulationPercentages::isForSample($sample) ? $this->recordPercentages($jobOrder, $sample, $artefact, $modelData) : null;
             $steps       = $artefact->recipeSteps()->with('rawMaterials')->get()->keyBy('id');
 
@@ -178,6 +204,10 @@ class RecordTrialRunFormulation extends OrgAction
                 'job_order' => $jobOrder->reference,
             ]);
         });
+
+        if ($sample->status === ProductDevelopmentSampleStatusEnum::READY_FOR_REVIEW) {
+            ProductDevelopmentRecipes::notifyReviewers($sample, $user);
+        }
 
         return $jobOrder->refresh();
     }
@@ -279,14 +309,14 @@ class RecordTrialRunFormulation extends OrgAction
     public function afterValidator(Validator $validator): void
     {
         $sample = $this->sample = self::sampleOf($this->jobOrder);
-        if (!$sample || !$this->jobOrder->isRequestedByDevelopment()) {
+        if (!$sample) {
             $validator->errors()->add('formulation', __('Only a trial run a product development asked for has a formulation'));
 
             return;
         }
 
         if (!self::isChangeable($sample)) {
-            $validator->errors()->add('formulation', __('This trial run has gone for review: its formulation can no longer change'));
+            $validator->errors()->add('formulation', self::reviewedMessage());
 
             return;
         }

@@ -1,0 +1,616 @@
+<script setup lang="ts">
+import { computed, ref } from "vue"
+import { callLink, decideGuest, inviteToCall, lockCall, startRecording, stopRecording } from "../api/calls"
+import { firstProblemOf } from "../api/verba"
+import {
+    faCircle,
+    faCommentAlt,
+    faCompressAlt,
+    faDesktop,
+    faEllipsisH,
+    faExpandAlt,
+    faLink,
+    faLock,
+    faMicrophone,
+    faMicrophoneSlash,
+    faPencilPaintbrush,
+    faPhone,
+    faPhoneSlash,
+    faThLarge,
+    faUnlock,
+    faUserPlus,
+    faVideo,
+    faVideoSlash,
+} from "../icons"
+import {
+    answerIncoming,
+    applyBlur,
+    calls,
+    clearMarks,
+    declineIncoming,
+    hangUp,
+    sendMark,
+    sendMeetingChat,
+    setDataUse,
+    toggleCamera,
+    toggleMicrophone,
+    toggleScreenShare,
+    type CallPerson,
+} from "../state/calls"
+import { verba } from "../state/verba"
+import CallTile from "./CallTile.vue"
+import FloatingLayer from "./FloatingLayer.vue"
+import Icon from "./Icon.vue"
+
+const active = computed(() => calls.active)
+const panel = ref<"chat" | "people" | null>(null)
+const chatDraft = ref("")
+const inviteQuery = ref("")
+const keepAudioMonths = ref(1)
+const isMoreOpen = ref(false)
+const moreButton = ref<HTMLElement | null>(null)
+const isDrawing = ref(false)
+const problem = ref<string | null>(null)
+const notice = ref<string | null>(null)
+let strokePoints: number[] = []
+
+const call = computed(() => active.value?.call ?? null)
+const title = computed(() => call.value?.conversation_name || (call.value?.is_direct ? call.value.started_by_name : "Call"))
+const sharer = computed(() => active.value?.people.find((person) => person.screenTrack) ?? null)
+const stagePerson = computed<CallPerson | null>(() => {
+    const people = active.value?.people ?? []
+    return people.find((person) => person.identity === active.value?.pinnedIdentity) ?? sharer.value ?? people.find((person) => !person.isLocal && person.isSpeaking) ?? people.find((person) => !person.isLocal) ?? people[0] ?? null
+})
+const stripPeople = computed(() => (active.value?.people ?? []).filter((person) => person !== stagePerson.value || !!sharer.value))
+const inviteMatches = computed(() => {
+    const text = inviteQuery.value.trim().toLowerCase()
+    const present = new Set(call.value?.present_user_ids ?? [])
+    return text ? verba.coworkers.filter((coworker) => !present.has(coworker.id) && coworker.name.toLowerCase().includes(text)).slice(0, 6) : []
+})
+
+async function run(action: () => Promise<unknown>, done?: string) {
+    problem.value = null
+    try {
+        await action()
+        if (done) {
+            notice.value = done
+            setTimeout(() => (notice.value = null), 3000)
+        }
+    } catch (error) {
+        problem.value = firstProblemOf(error)
+    }
+}
+
+const updateCall = (promise: Promise<typeof call.value>) => promise.then((updated) => {
+    if (calls.active && updated) {
+        calls.active.call = updated
+    }
+})
+
+function toggleRecording() {
+    const current = call.value
+    if (!current) {
+        return
+    }
+    void run(() => updateCall(current.recording_by ? stopRecording(current.ulid) : startRecording(current.ulid, keepAudioMonths.value)))
+}
+
+async function copyLink() {
+    const current = call.value
+    if (current) {
+        await run(async () => navigator.clipboard.writeText(current.meeting_url || (await callLink(current.ulid))), "Link copied.")
+    }
+}
+
+function sendChat() {
+    const text = chatDraft.value
+    chatDraft.value = ""
+    void run(() => sendMeetingChat(text))
+}
+
+function openPanel(next: "chat" | "people") {
+    panel.value = panel.value === next ? null : next
+    if (next === "chat" && calls.active) {
+        calls.active.unreadChat = 0
+    }
+}
+
+function relativePoint(event: PointerEvent): [number, number] {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+    return [Number(((event.clientX - rect.left) / rect.width).toFixed(4)), Number(((event.clientY - rect.top) / rect.height).toFixed(4))]
+}
+
+function startStroke(event: PointerEvent) {
+    if (!isDrawing.value) {
+        return
+    }
+    strokePoints = relativePoint(event)
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+}
+
+function moveStroke(event: PointerEvent) {
+    if (isDrawing.value && strokePoints.length) {
+        strokePoints.push(...relativePoint(event))
+    }
+}
+
+function endStroke() {
+    if (strokePoints.length && sharer.value) {
+        void sendMark(sharer.value.identity, strokePoints, true)
+    }
+    strokePoints = []
+}
+
+const marksFor = (identity: string) => (active.value?.marks ?? []).filter((mark) => mark.sharer === identity)
+const polyline = (points: number[]) => points.reduce<string[]>((parts, value, index) => (index % 2 ? parts : [...parts, `${value * 100},${points[index + 1] * 100}`]), []).join(" ")
+</script>
+
+<template>
+    <div v-if="calls.incoming && !active" class="incoming" role="alertdialog" aria-label="Incoming call">
+        <strong>{{ calls.incoming.started_by_name }} is calling you</strong>
+        <span class="muted">{{ calls.incoming.kind === "video" ? "Video call" : "Voice call" }}{{ calls.incoming.conversation_name && !calls.incoming.is_direct ? ` · ${calls.incoming.conversation_name}` : "" }}</span>
+        <div class="incoming-actions">
+            <button type="button" class="accept" @click="run(() => answerIncoming(false))"><Icon :icon="faPhone" /> Accept</button>
+            <button type="button" class="secondary" @click="run(() => answerIncoming(true))"><Icon :icon="faVideo" /> Answer with camera on</button>
+            <button type="button" class="decline" @click="declineIncoming()"><Icon :icon="faPhoneSlash" /> Decline</button>
+        </div>
+        <p v-if="problem" class="problem">{{ problem }}</p>
+    </div>
+
+    <button v-if="active && active.isMinimised" type="button" class="pill" @click="active.isMinimised = false">
+        <span class="live-dot" /> {{ title }} · {{ active.people.length }} in the call · Back to the call
+    </button>
+
+    <section v-if="active && !active.isMinimised" class="call" aria-label="Call">
+        <header>
+            <strong>{{ title }}</strong>
+            <span v-if="call?.recording_by" class="recording"><Icon :icon="faCircle" /> Recording</span>
+            <span class="quality" :class="active.quality">{{ { excellent: "Excellent connection", good: "Good connection", weak: "Weak connection", lost: "Connection lost", unknown: active.isConnecting ? "Connecting…" : "" }[active.quality] }}</span>
+            <span class="spacer" />
+            <button v-if="call?.meeting_url" type="button" class="head-button" @click="copyLink"><Icon :icon="faLink" /> Copy meeting link</button>
+            <button v-if="call?.meeting_url" type="button" class="head-button" @click="run(() => updateCall(lockCall(call!.ulid, !call!.meeting_locked)))"><Icon :icon="call?.meeting_locked ? faLock : faUnlock" /> {{ call?.meeting_locked ? "Locked" : "Lock" }}</button>
+            <button type="button" class="head-button" title="Use Verba during the call" @click="active.isMinimised = true"><Icon :icon="faCompressAlt" /> Minimise</button>
+        </header>
+
+        <div v-if="call?.guests_waiting.length" class="guests">
+            <div v-for="guest in call.guests_waiting" :key="guest.ulid" class="guest">
+                <span><strong>{{ guest.name }}</strong> (guest) wants to join</span>
+                <button type="button" class="accept small" @click="run(() => updateCall(decideGuest(call!.ulid, guest.ulid, 'admit')))">Admit</button>
+                <button type="button" class="secondary small" @click="run(() => updateCall(decideGuest(call!.ulid, guest.ulid, 'deny')))">Deny</button>
+            </div>
+        </div>
+
+        <div class="body">
+            <div class="stage-area">
+                <p v-if="active.problem" class="problem stage-problem">{{ active.problem }}</p>
+                <template v-if="active.layout === 'focus' && stagePerson">
+                    <CallTile :person="stagePerson" :show-screen="!!stagePerson.screenTrack" is-large class="stage">
+                        <svg v-if="stagePerson.screenTrack" class="marks" :class="{ drawing: isDrawing }" viewBox="0 0 100 100" preserveAspectRatio="none" @pointerdown="startStroke" @pointermove="moveStroke" @pointerup="endStroke">
+                            <polyline v-for="(mark, index) in marksFor(stagePerson.identity)" :key="index" :points="polyline(mark.points)" />
+                        </svg>
+                    </CallTile>
+                    <div class="strip">
+                        <CallTile v-for="person in stripPeople" :key="person.identity" :person="person" @click="active.pinnedIdentity = active.pinnedIdentity === person.identity ? null : person.identity" />
+                    </div>
+                </template>
+                <div v-else class="grid" :style="{ gridTemplateColumns: `repeat(${Math.min(4, Math.ceil(Math.sqrt(active.people.length || 1)))}, minmax(0, 1fr))` }">
+                    <CallTile v-for="person in active.people" :key="person.identity" :person="person" :show-screen="!!person.screenTrack" />
+                </div>
+            </div>
+
+            <aside v-if="panel" class="side">
+                <template v-if="panel === 'chat'">
+                    <strong>Meeting chat</strong>
+                    <p class="muted">Not saved after the call.</p>
+                    <div class="chat-lines">
+                        <p v-for="(line, index) in active.chat" :key="index"><strong>{{ line.from }}</strong> {{ line.text }}</p>
+                    </div>
+                    <form class="chat-form" @submit.prevent="sendChat">
+                        <input v-model="chatDraft" placeholder="Message everyone" aria-label="Message everyone" maxlength="1000">
+                    </form>
+                </template>
+                <template v-else>
+                    <strong>People in the call · {{ active.people.length }}</strong>
+                    <p v-for="person in active.people" :key="person.identity" class="person">{{ person.isLocal ? "You" : person.name }} <Icon v-if="person.isMuted" :icon="faMicrophoneSlash" /></p>
+                    <label class="add">Add people<input v-model="inviteQuery" placeholder="Find someone"></label>
+                    <button v-for="coworker in inviteMatches" :key="coworker.id" type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [coworker.id])), `Ringing ${coworker.name}.`); inviteQuery = ''">Ring {{ coworker.name }}</button>
+                    <p v-for="invite in call?.invites.filter((item) => item.state !== 'declined') ?? []" :key="invite.user_id" class="muted">{{ invite.name }}: {{ invite.state === "ringing" ? "Ringing…" : "No answer" }}</p>
+                </template>
+            </aside>
+        </div>
+
+        <p v-if="problem || notice" class="status-line" :class="{ problem: !!problem }">{{ problem || notice }}</p>
+
+        <footer>
+            <button type="button" class="control" :class="{ off: !active.microphoneOn }" @click="toggleMicrophone()"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /><span>{{ active.microphoneOn ? "Mute" : "Unmute" }}</span></button>
+            <button type="button" class="control" :class="{ off: !active.cameraOn }" :disabled="active.dataUse === 'audio'" @click="toggleCamera()"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /><span>Camera</span></button>
+            <button type="button" class="control" :class="{ on: active.screenOn }" @click="toggleScreenShare()"><Icon :icon="faDesktop" /><span>{{ active.screenOn ? "Stop sharing" : "Share screen" }}</span></button>
+            <button v-if="sharer" type="button" class="control" :class="{ on: isDrawing }" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /><span>Draw and point</span></button>
+            <button v-if="call?.can_record" type="button" class="control" :class="{ on: !!call?.recording_by }" @click="toggleRecording"><Icon :icon="faCircle" /><span>{{ call?.recording_by ? "Stop recording" : "Record" }}</span></button>
+            <button type="button" class="control" :class="{ on: panel === 'people' }" @click="openPanel('people')"><Icon :icon="faUserPlus" /><span>People</span></button>
+            <button type="button" class="control" :class="{ on: panel === 'chat' }" @click="openPanel('chat')"><Icon :icon="faCommentAlt" /><span>Chat{{ active.unreadChat ? ` (${active.unreadChat})` : "" }}</span></button>
+            <button ref="moreButton" type="button" class="control" @click="isMoreOpen = true"><Icon :icon="faEllipsisH" /><span>Settings</span></button>
+            <button type="button" class="hang-up" @click="hangUp()"><Icon :icon="faPhoneSlash" /> Hang up</button>
+        </footer>
+
+        <FloatingLayer v-if="isMoreOpen" :anchor="moreButton" @close="isMoreOpen = false">
+            <div class="menu call-menu">
+                <p class="menu-label">Layout</p>
+                <button type="button" @click="active.layout = 'grid'; isMoreOpen = false"><Icon :icon="faThLarge" /> Grid view {{ active.layout === "grid" ? "✓" : "" }}</button>
+                <button type="button" @click="active.layout = 'focus'; isMoreOpen = false"><Icon :icon="faExpandAlt" /> Focus on who is talking {{ active.layout === "focus" ? "✓" : "" }}</button>
+                <hr>
+                <p class="menu-label">Data use</p>
+                <button type="button" @click="setDataUse('auto'); isMoreOpen = false">Auto {{ active.dataUse === "auto" ? "✓" : "" }}</button>
+                <button type="button" @click="setDataUse('low'); isMoreOpen = false">Low data {{ active.dataUse === "low" ? "✓" : "" }}</button>
+                <button type="button" @click="setDataUse('audio'); isMoreOpen = false">Audio only {{ active.dataUse === "audio" ? "✓" : "" }}</button>
+                <hr>
+                <button type="button" @click="run(() => applyBlur(!active!.backgroundBlur)); isMoreOpen = false">{{ active.backgroundBlur ? "No background effect" : "Blur background" }}</button>
+                <button v-if="sharer" type="button" @click="clearMarks(sharer.identity); isMoreOpen = false">Clear drawings</button>
+                <template v-if="call?.can_record && !call.recording_by">
+                    <hr>
+                    <p class="menu-label">Recording keeps the audio</p>
+                    <button v-for="months in [0, 1, 3, 6, 12]" :key="months" type="button" @click="keepAudioMonths = months; isMoreOpen = false">{{ months === 0 ? "Delete the audio once the summary is written" : `For ${months} ${months === 1 ? "month" : "months"}` }} {{ keepAudioMonths === months ? "✓" : "" }}</button>
+                </template>
+            </div>
+        </FloatingLayer>
+    </section>
+</template>
+
+<style scoped>
+.incoming {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 80;
+    width: 360px;
+    background: #2b2b2b;
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.incoming-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.incoming-actions button,
+.small {
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: 12px;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.small {
+    flex-direction: row;
+    padding: 5px 10px;
+}
+
+.accept {
+    background: #007a5a;
+}
+
+.secondary {
+    background: #3a3a3a;
+}
+
+.decline {
+    background: #e01e5a;
+}
+
+.muted {
+    color: #b9b6c4;
+    font-size: 13px;
+    margin: 0;
+}
+
+.pill {
+    position: fixed;
+    left: 50%;
+    top: 44px;
+    transform: translateX(-50%);
+    z-index: 80;
+    border: 0;
+    border-radius: 999px;
+    background: #17151c;
+    color: #ffffff;
+    padding: 8px 16px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #14c2a3;
+}
+
+.call {
+    position: fixed;
+    inset: 36px 0 0 0;
+    z-index: 75;
+    background: #17151c;
+    color: #f2f1f5;
+    display: flex;
+    flex-direction: column;
+}
+
+header {
+    height: 52px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    border-bottom: 1px solid #2a2731;
+}
+
+.recording {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    color: #ff9db3;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.quality {
+    font-size: 13px;
+    color: #a9a6b4;
+}
+
+.quality.excellent,
+.quality.good {
+    color: #7fe0b4;
+}
+
+.quality.weak,
+.quality.lost {
+    color: #ffb020;
+}
+
+.spacer {
+    flex: 1;
+}
+
+.head-button {
+    border: 1px solid #3a3645;
+    background: transparent;
+    color: #f2f1f5;
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 13px;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.guests {
+    padding: 8px 16px;
+    border-bottom: 1px solid #2a2731;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.guest {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 14px;
+}
+
+.guest span {
+    flex: 1;
+}
+
+.body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
+.stage-area {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.stage-problem {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+}
+
+.stage {
+    flex: 1;
+}
+
+.strip {
+    height: 130px;
+    flex: none;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 200px;
+    gap: 10px;
+    overflow-x: auto;
+}
+
+.grid {
+    flex: 1;
+    display: grid;
+    gap: 10px;
+    grid-auto-rows: minmax(0, 1fr);
+}
+
+.marks {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.marks.drawing {
+    pointer-events: auto;
+    cursor: crosshair;
+}
+
+.marks polyline {
+    fill: none;
+    stroke: #ff5a7a;
+    stroke-width: 0.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.side {
+    width: 300px;
+    flex: none;
+    border-left: 1px solid #2a2731;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: auto;
+}
+
+.chat-lines {
+    flex: 1;
+    overflow: auto;
+    font-size: 14px;
+}
+
+.chat-lines p {
+    margin: 0 0 6px;
+}
+
+.chat-form input,
+.add input {
+    width: 100%;
+    border: 1px solid #3a3645;
+    background: #241f2e;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 7px 10px;
+}
+
+.add {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+.person {
+    margin: 0;
+    font-size: 14px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.status-line {
+    margin: 0;
+    text-align: center;
+    font-size: 13px;
+    color: #7fe0b4;
+}
+
+.status-line.problem {
+    color: #ff9db3;
+}
+
+footer {
+    height: 80px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-top: 1px solid #2a2731;
+    flex-wrap: wrap;
+}
+
+.control {
+    width: 72px;
+    height: 58px;
+    border: 0;
+    border-radius: 12px;
+    background: #26232d;
+    color: #f2f1f5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 11px;
+}
+
+.control .svg-inline--fa {
+    font-size: 18px;
+}
+
+.control.on {
+    background: #3b3350;
+    color: #cbbcff;
+}
+
+.control.off {
+    background: #3a2430;
+    color: #ff9db3;
+}
+
+.control:disabled {
+    opacity: 0.4;
+}
+
+.hang-up {
+    height: 48px;
+    border: 0;
+    border-radius: 24px;
+    background: #e01e5a;
+    color: #ffffff;
+    padding: 0 22px;
+    font-weight: 900;
+    margin-left: 12px;
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.call-menu {
+    min-width: 280px;
+}
+
+.menu-label {
+    margin: 4px 10px 2px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--chat-muted);
+    text-transform: uppercase;
+}
+</style>

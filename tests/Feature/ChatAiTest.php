@@ -489,6 +489,22 @@ test('what staff changed in a draft is measured apart from its status: gaps they
     expect($draft->refresh()->change_class)->toBe(\App\Enums\CRM\Livechat\ChatAiDraftChangeEnum::GAPS_FILLED)
         ->and($draft->lag_seconds)->toBe(600);
 
+    $this->travel(1)->minutes();
+    $greeting = ChatMessage::create(['chat_session_id' => $session->id, 'message_type' => ChatMessageTypeEnum::TEXT, 'sender_type' => ChatSenderTypeEnum::AGENT, 'sender_id' => $agent->id, 'message_text' => 'Hello Ann!']);
+    $this->travel(1)->minutes();
+    ChatMessage::create(['chat_session_id' => $session->id, 'message_type' => ChatMessageTypeEnum::TEXT, 'sender_type' => ChatSenderTypeEnum::AGENT, 'sender_id' => $agent->id, 'message_text' => 'Your order ships on Friday with Royal Mail.']);
+    $this->travel(1)->minutes();
+    ChatMessage::create(['chat_session_id' => $session->id, 'message_type' => ChatMessageTypeEnum::TEXT, 'sender_type' => ChatSenderTypeEnum::GUEST, 'message_text' => 'Thanks']);
+    ChatMessage::create(['chat_session_id' => $session->id, 'message_type' => ChatMessageTypeEnum::TEXT, 'sender_type' => ChatSenderTypeEnum::AGENT, 'sender_id' => $agent->id, 'message_text' => 'Anything else today?']);
+    $draft->update(['text' => 'Your order ships on Friday with Royal Mail.', 'reply_message_id' => $greeting->id, 'status' => \App\Enums\CRM\Livechat\ChatAiDraftStatusEnum::EDITED, 'decided_at' => now(), 'change_class' => \App\Enums\CRM\Livechat\ChatAiDraftChangeEnum::REWRITTEN]);
+
+    expect(\App\Actions\Chat\ChatSession\MeasureChatAiDraft::withFollowOn($greeting))->toBe("Hello Ann!\nYour order ships on Friday with Royal Mail.");
+
+    $this->artisan('chat:measure-drafts', ['--days' => 1])->assertSuccessful();
+    expect($draft->refresh()->change_class)->toBe(\App\Enums\CRM\Livechat\ChatAiDraftChangeEnum::COSMETIC)
+        ->and((float) $draft->words_kept)->toBe(1.0)
+        ->and($draft->status)->toBe(\App\Enums\CRM\Livechat\ChatAiDraftStatusEnum::EDITED);
+
     \App\Models\Chat\ChatAiDraft::where('chat_session_id', $session->id)->delete();
     $session->messages()->withTrashed()->forceDelete();
     $session->forceDelete();

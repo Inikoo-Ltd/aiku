@@ -8,7 +8,7 @@
 <script lang="ts">
 import type { Image as ImageProxy } from "@/types/Image"
 
-export type CallSummaryPerson = { name: string; avatar: ImageProxy | null }
+export type CallSummaryPerson = { id?: number; name: string; avatar: ImageProxy | null }
 
 export type CallSummaryRecording = {
     ulid: string
@@ -31,10 +31,14 @@ const FILLER_LINES = ["you", "thank you", "thanks", "bye"]
 
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import { useScrollArrows } from "@/Composables/useScrollArrows"
+import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCheck, faCheckCircle, faClipboardList, faFileAlt, faGavel, faPlay, faUser } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@/Common/Components/Image.vue"
+import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import ToggleSwitch from "primevue/toggleswitch"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -46,18 +50,18 @@ const props = defineProps<{
     showTitle?: boolean
 }>()
 
-const PEOPLE_SHOWN = 4
 const showAllLines = ref(false)
 const audio = ref<HTMLAudioElement | null>(null)
 
 const isWaiting = computed(() => ["starting", "recording", "stopped", "processing"].includes(props.recording.status))
 const avatarOf = (name: string) => props.recording.people.find((person) => person.name === name)?.avatar ?? null
+const idOf = (name: string | null) => (name ? props.recording.people.find((person) => person.name === name)?.id ?? null : null)
 const isGuest = (speaker: string) => speaker.endsWith("(guest)")
 const speakerName = (speaker: string) => speaker.replace(/\s*\(guest\)$/, "")
 const initial = (name: string) => name.trim().charAt(0).toUpperCase()
 
-const shownPeople = computed(() => props.recording.people.slice(0, PEOPLE_SHOWN))
-const hiddenPeople = computed(() => props.recording.people.slice(PEOPLE_SHOWN))
+const peopleStrip = ref<HTMLElement | null>(null)
+const { canScrollLeft: peopleLeft, canScrollRight: peopleRight, scrollBy: scrollPeople } = useScrollArrows(peopleStrip)
 
 const isFiller = (text: string) => FILLER_LINES.includes(text.toLowerCase().replace(/[^\p{L}\s]/gu, "").trim())
 const fillerCount = computed(() => props.recording.transcript.filter((line) => isFiller(line.text)).length)
@@ -99,17 +103,20 @@ const playFrom = (seconds: number) => {
                 {{ useFormatTime(recording.started_at, { formatTime: "EEE, d MMM yyyy · HH:mm" }) }}
                 <template v-if="recording.duration_seconds"> · {{ ctrans(":minutes min", { minutes: String(Math.max(1, Math.round(recording.duration_seconds / 60))) }) }}</template>
             </p>
-            <div v-if="recording.people.length" class="flex flex-wrap items-center gap-1.5">
-                <span v-for="person in shownPeople" :key="person.name" class="inline-flex items-center gap-1.5 rounded-full bg-[var(--summary-chip)] py-0.5 pl-0.5 pr-2.5 text-xs text-[var(--summary-strong)]">
-                    <span class="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-[var(--summary-chip-strong)] text-[10px] font-semibold">
-                        <Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover />
-                        <template v-else>{{ initial(person.name) }}</template>
-                    </span>
-                    {{ person.name }}
-                </span>
-                <span v-if="hiddenPeople.length" class="rounded-full bg-[var(--summary-chip)] px-2.5 py-0.5 text-xs text-[var(--summary-strong)]" v-tooltip="hiddenPeople.map((person) => person.name).join(', ')">
-                    {{ ctrans("& :count others", { count: String(hiddenPeople.length) }) }}
-                </span>
+            <div v-if="recording.people.length" class="relative isolate">
+                <div ref="peopleStrip" class="flex items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" :aria-label="ctrans(':count people in the call', { count: String(recording.people.length) })">
+                    <StaffProfileTrigger v-for="person in recording.people" :key="person.name" :user-id="person.id" class="shrink-0">
+                        <span class="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[var(--summary-chip)] py-1 pl-1 pr-3 text-[13px] text-[var(--summary-strong)]">
+                            <span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-[var(--summary-chip-strong)] text-[11px] font-semibold">
+                                <Image v-if="person.avatar" :src="person.avatar" :alt="person.name" image-cover />
+                                <template v-else>{{ initial(person.name) }}</template>
+                            </span>
+                            {{ nameFor(person.id, person.name) }}
+                        </span>
+                    </StaffProfileTrigger>
+                </div>
+                <ScrollFadeArrow direction="left" tone="desk" rounded :visible="peopleLeft" @click="scrollPeople(-1)" />
+                <ScrollFadeArrow direction="right" tone="desk" rounded :visible="peopleRight" @click="scrollPeople(1)" />
             </div>
         </header>
 
@@ -140,12 +147,14 @@ const playFrom = (seconds: number) => {
                 <h3 class="mb-1.5 flex items-center gap-x-2 font-semibold text-[var(--summary-strong)]"><FontAwesomeIcon icon="fal fa-clipboard-list" fixed-width aria-hidden="true" />{{ ctrans("Action items") }}</h3>
                 <ul class="space-y-2">
                     <li v-for="(item, index) in actionItems" :key="index" class="flex items-start gap-x-2">
-                        <span class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--summary-chip-strong)] text-[10px] font-semibold text-[var(--summary-strong)]">
-                            <Image v-if="item.who && avatarOf(item.who)" :src="avatarOf(item.who)!" :alt="item.who" image-cover />
-                            <template v-else-if="item.who">{{ initial(item.who) }}</template>
-                            <FontAwesomeIcon v-else icon="fal fa-check-circle" fixed-width aria-hidden="true" />
-                        </span>
-                        <span class="pt-0.5"><span v-if="item.who" class="font-semibold text-[var(--summary-strong)]">{{ item.who }}</span><template v-if="item.who"> · </template>{{ item.what }}</span>
+                        <StaffProfileTrigger :user-id="idOf(item.who)" class="shrink-0">
+                            <span class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--summary-chip-strong)] text-[10px] font-semibold text-[var(--summary-strong)]">
+                                <Image v-if="item.who && avatarOf(item.who)" :src="avatarOf(item.who)!" :alt="item.who" image-cover />
+                                <template v-else-if="item.who">{{ initial(item.who) }}</template>
+                                <FontAwesomeIcon v-else icon="fal fa-check-circle" fixed-width aria-hidden="true" />
+                            </span>
+                        </StaffProfileTrigger>
+                        <span class="pt-0.5"><StaffProfileTrigger v-if="item.who" :user-id="idOf(item.who)"><span class="font-semibold text-[var(--summary-strong)]" :class="idOf(item.who) && 'hover:underline'">{{ item.who }}</span></StaffProfileTrigger><template v-if="item.who"> · </template>{{ item.what }}</span>
                     </li>
                 </ul>
             </section>
@@ -165,13 +174,15 @@ const playFrom = (seconds: number) => {
             </div>
             <div class="space-y-3">
                 <div v-for="(turn, index) in turns" :key="index" class="flex gap-x-2.5">
-                    <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--summary-chip-strong)] text-[11px] font-semibold text-[var(--summary-strong)]">
-                        <Image v-if="avatarOf(turn.speaker)" :src="avatarOf(turn.speaker)!" :alt="turn.speaker" image-cover />
-                        <template v-else>{{ initial(speakerName(turn.speaker)) }}</template>
-                    </span>
+                    <StaffProfileTrigger :user-id="idOf(turn.speaker)" class="mt-0.5 shrink-0 self-start">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--summary-chip-strong)] text-[11px] font-semibold text-[var(--summary-strong)]">
+                            <Image v-if="avatarOf(turn.speaker)" :src="avatarOf(turn.speaker)!" :alt="turn.speaker" image-cover />
+                            <template v-else>{{ initial(speakerName(turn.speaker)) }}</template>
+                        </span>
+                    </StaffProfileTrigger>
                     <div class="min-w-0 flex-1">
                         <p class="flex items-baseline gap-x-2">
-                            <span class="font-semibold text-[var(--summary-strong)]">{{ speakerName(turn.speaker) }}</span>
+                            <StaffProfileTrigger :user-id="idOf(turn.speaker)"><span class="font-semibold text-[var(--summary-strong)]" :class="idOf(turn.speaker) && 'hover:underline'">{{ speakerName(turn.speaker) }}</span></StaffProfileTrigger>
                             <span v-if="isGuest(turn.speaker)" class="rounded bg-[var(--summary-chip)] px-1.5 text-[10px] uppercase tracking-wide">{{ ctrans("Guest") }}</span>
                         </p>
                         <p v-for="(line, lineIndex) in turn.lines" :key="lineIndex" class="flex gap-x-2 leading-relaxed">

@@ -31,6 +31,7 @@ use App\Exports\Web\SeoWorkbookExport;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
 use App\Models\Web\SeoBacklinkSummary;
+use App\Models\Web\SeoDomainTraffic;
 use App\Models\Web\Website;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -54,23 +55,37 @@ class ExportSeoTable extends OrgAction
 
     public const int MAX_ROWS = 20000;
 
-    public const array TABLES = ['research', 'rankings', 'tracked_keywords', 'top_pages', 'conversions', 'missing_pages', 'referring_domains', 'backlinks', 'keyword_gap', 'search_queries', 'search_opportunities', 'site_audit_issue_pages'];
+    public const array TABLES = ['research', 'rankings', 'tracked_keywords', 'top_pages', 'conversions', 'missing_pages', 'referring_domains', 'backlinks', 'keyword_gap', 'search_queries', 'search_opportunities', 'site_audit_issue_pages', 'ranking_history', 'domain_traffic'];
 
     private const int PAGE_SIZE = 2000;
 
     public function handle(Shop $shop, string $table, ActionRequest $request): BinaryFileResponse
     {
-        $website = $shop->website;
-
-        abort_unless($website || in_array($table, ['research', 'rankings', 'tracked_keywords'], true), 404);
-
         $fileName = now()->format('Y-m-d').'-seo-'.str_replace('_', '-', $table).'-'.$shop->slug.'.xlsx';
 
         if ($table === 'conversions') {
-            return Excel::download(new SeoWorkbookExport($this->conversions($website, $request)), $fileName);
+            abort_unless($shop->website, 404);
+
+            return Excel::download(new SeoWorkbookExport($this->conversions($shop->website, $request)), $fileName);
         }
 
-        [$headings, $rows] = match ($table) {
+        [$headings, $rows] = $this->table($shop, $table, $request);
+
+        return Excel::download(new SeoTableExport($headings, $rows), $fileName);
+    }
+
+    /**
+     * The headings and rows of one table, for the Excel file and for the Looker Studio API.
+     *
+     * @return array{0: array<int, string>, 1: array<int, array<int, mixed>>}
+     */
+    public function table(Shop $shop, string $table, ActionRequest $request): array
+    {
+        $website = $shop->website;
+
+        abort_unless($website || in_array($table, ['research', 'rankings', 'tracked_keywords', 'ranking_history'], true), 404);
+
+        return match ($table) {
             'research'          => $this->research($shop, $request),
             'rankings'          => $this->rankings($shop),
             'tracked_keywords'  => $this->trackedKeywords($shop),
@@ -82,9 +97,27 @@ class ExportSeoTable extends OrgAction
             'search_queries'    => $this->searchQueries($website, $request, false),
             'search_opportunities' => $this->searchQueries($website, $request, true),
             'site_audit_issue_pages' => $this->siteAuditIssuePages($website, $request),
+            'ranking_history'   => $this->rankingHistory($shop, $request),
+            'domain_traffic'    => $this->domainTraffic($shop, $request),
         };
+    }
 
-        return Excel::download(new SeoTableExport($headings, $rows), $fileName);
+    /**
+     * The period of the request (`from`/`to`, sent by Looker Studio), else the one the user chose on
+     * screen.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function dates(ActionRequest $request): array
+    {
+        if ($request->filled('from')) {
+            return [$request->query('from'), $request->query('to')];
+        }
+
+        $userSettings = $request->user()->settings;
+        $interval     = DateIntervalEnum::tryFrom(Arr::get($userSettings, 'selected_interval', 'all')) ?? DateIntervalEnum::ALL;
+
+        return $this->resolvePerformanceDates($interval, $userSettings);
     }
 
     /**
@@ -209,10 +242,7 @@ class ExportSeoTable extends OrgAction
 
     private function topPages(Website $website, ActionRequest $request): array
     {
-        $userSettings = $request->user()->settings;
-        $interval     = DateIntervalEnum::tryFrom(Arr::get($userSettings, 'selected_interval', 'all')) ?? DateIntervalEnum::ALL;
-
-        [$fromDate, $toDate] = $this->resolvePerformanceDates($interval, $userSettings);
+        [$fromDate, $toDate] = $this->dates($request);
 
         $rows = $this->allRows('webpages', fn () => IndexWebpagesPerformance::make()->handle($website, $fromDate, $toDate, 'webpages'));
 
@@ -251,10 +281,7 @@ class ExportSeoTable extends OrgAction
      */
     private function conversions(Website $website, ActionRequest $request): array
     {
-        $userSettings = $request->user()->settings;
-        $interval     = DateIntervalEnum::tryFrom(Arr::get($userSettings, 'selected_interval', 'all')) ?? DateIntervalEnum::ALL;
-
-        [$fromDate, $toDate] = $this->resolvePerformanceDates($interval, $userSettings);
+        [$fromDate, $toDate] = $this->dates($request);
 
         $prefix    = SeoDashboardTabsEnum::CONVERSIONS->value;
         $index     = IndexWebsiteConversionCustomers::make();
@@ -503,10 +530,7 @@ class ExportSeoTable extends OrgAction
 
     private function searchQueries(Website $website, ActionRequest $request, bool $lowCtrOnly): array
     {
-        $userSettings = $request->user()->settings;
-        $interval     = DateIntervalEnum::tryFrom(Arr::get($userSettings, 'selected_interval', 'all')) ?? DateIntervalEnum::ALL;
-
-        [$fromDate, $toDate] = $this->resolvePerformanceDates($interval, $userSettings);
+        [$fromDate, $toDate] = $this->dates($request);
 
         $prefix = $lowCtrOnly ? SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES->value : SeoDashboardTabsEnum::SEARCH_QUERIES->value;
         $rows   = $this->allRows($prefix, fn () => IndexSearchConsoleQueries::make()->handle($website, $fromDate, $toDate, $prefix, $lowCtrOnly));
@@ -577,6 +601,79 @@ class ExportSeoTable extends OrgAction
                 ...array_map(fn ($domain) => $row['positions'][$domain], $gap['domains']),
                 implode(', ', $row['groups']),
             ])->values()->all(),
+        ];
+    }
+
+    /**
+     * Each check of each tracked keyword in the period: one row per keyword, country, device and day.
+     */
+    private function rankingHistory(Shop $shop, ActionRequest $request): array
+    {
+        [$fromDate, $toDate] = $this->dates($request);
+
+        $rows = DB::table('seo_keyword_rankings')
+            ->join('seo_tracked_keywords', 'seo_tracked_keywords.id', '=', 'seo_keyword_rankings.tracked_keyword_id')
+            ->where('seo_tracked_keywords.shop_id', $shop->id)
+            ->when($fromDate, fn ($query) => $query->where('seo_keyword_rankings.date', '>=', Carbon::parse($fromDate)->toDateString()))
+            ->when($toDate, fn ($query) => $query->where('seo_keyword_rankings.date', '<=', Carbon::parse($toDate)->toDateString()))
+            ->orderByDesc('seo_keyword_rankings.date')
+            ->orderBy('seo_tracked_keywords.keyword')
+            ->limit(self::MAX_ROWS)
+            ->get(['seo_keyword_rankings.date', 'seo_tracked_keywords.keyword', 'seo_tracked_keywords.country_code', 'seo_tracked_keywords.device', 'seo_keyword_rankings.position', 'seo_keyword_rankings.ranking_url', 'seo_keyword_rankings.in_ai_overview']);
+
+        return [
+            ['Date', 'Keyword', 'Country', 'Device', 'Position', 'Ranking page', 'In AI Overview'],
+            $rows->map(fn ($row) => [
+                self::date($row->date),
+                $row->keyword,
+                $row->country_code,
+                $row->device,
+                $row->position,
+                $row->ranking_url,
+                $row->in_ai_overview ? 'yes' : 'no',
+            ])->all(),
+        ];
+    }
+
+    /**
+     * The monthly search traffic of our domain and each competitor in the shop's market, as on the
+     * Competitors page.
+     */
+    private function domainTraffic(Shop $shop, ActionRequest $request): array
+    {
+        $headings = ['Month', 'Domain', 'Our website', 'Organic traffic', 'Organic keywords', 'Paid traffic', 'Paid keywords'];
+
+        if (!$shop->country || !$shop->language) {
+            return [$headings, []];
+        }
+
+        [$fromDate, $toDate] = $this->dates($request);
+
+        $ours    = StoreSerpResult::normaliseDomain($shop->website->domain);
+        $domains = collect([$ours, ...$shop->seoCompetitors()->pluck('domain')->all()])->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))->all();
+
+        $rows = SeoDomainTraffic::query()
+            ->whereIn('domain', $domains)
+            ->where('country_code', $shop->country->code)
+            ->where('language_code', strtolower($shop->language->code))
+            ->when($fromDate, fn ($query) => $query->where('month', '>=', Carbon::parse($fromDate)->startOfMonth()->toDateString()))
+            ->when($toDate, fn ($query) => $query->where('month', '<=', Carbon::parse($toDate)->toDateString()))
+            ->orderByDesc('month')
+            ->orderBy('domain')
+            ->limit(self::MAX_ROWS)
+            ->get();
+
+        return [
+            $headings,
+            $rows->map(fn (SeoDomainTraffic $row) => [
+                self::date($row->month),
+                $row->domain,
+                $row->domain === $ours ? 'yes' : 'no',
+                (float) $row->organic_traffic,
+                (int) $row->organic_keywords,
+                (float) $row->paid_traffic,
+                (int) $row->paid_keywords,
+            ])->all(),
         ];
     }
 

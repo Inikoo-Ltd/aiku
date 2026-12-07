@@ -10,7 +10,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faLayerGroup, faFileExcel, faFilePdf, faFileInvoice, faShippingFast, faBan } from "@fal"
 import { capitalize } from "@/Composables/capitalize"
-import { ctrans } from "@/Composables/useTrans"
+import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
 library.add(faLayerGroup, faFileExcel, faFilePdf, faFileInvoice, faShippingFast, faBan)
 
@@ -164,7 +164,7 @@ function submitVoid() {
 				</span>
 			</div>
 			<div class="mt-1 text-xs text-gray-500">
-				{{ customsInvoice.lines }} {{ ctrans("lines") }} · {{ formatNumber(customsInvoice.units) }} {{ ctrans("units") }} · {{ customsInvoice.currency }}
+				{{ customsInvoice.lines }} {{ ctrans("lines") }} · {{ ctransChoice(":count unit|:count units", customsInvoice.units) }} · {{ customsInvoice.currency }}
 				{{ formatNumber(customsInvoice.amount, 2) }} · {{ formatNumber(customsInvoice.gross_weight, 1) }} kg
 			</div>
 		</div>

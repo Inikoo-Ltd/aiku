@@ -78,6 +78,7 @@ const productCardCode = computed(() => props.web_block_family_code || "products-
 
 const layout: any = inject("layout", retinaLayoutStructure)
 const isDropshipping = computed(() => layout?.retina?.type === "dropshipping")
+const isFulfilment = computed(() => layout?.retina?.type === "fulfilment")
 const screenType = inject("screenType", ref<"mobile" | "tablet" | "desktop">("desktop"))
 
 const { assistant } = useShoppingAssistant()
@@ -89,7 +90,7 @@ const assistantName = computed(() => assistant.value?.name || props.assistant_na
 const isMounted = ref(false)
 const isLayoutReady = computed(() => isMounted.value && !layout.iris_varnish?.isFetching)
 const isLoggedOut = computed(() => isLayoutReady.value && !layout.iris?.is_logged_in)
-const showsRangePanel = computed(() => isLayoutReady.value && !!layout.iris?.is_logged_in && !isDropshipping.value)
+const showsRangePanel = computed(() => isLayoutReady.value && !!layout.iris?.is_logged_in && !isDropshipping.value && !isFulfilment.value)
 
 const conversation = ref<string | null>(null)
 const messages = ref<Message[]>([])
@@ -129,7 +130,9 @@ const isChatVisible = computed(() => !isLandingVisible.value && (!!assistant.val
 const isMerlin = computed(() => assistantName.value.trim().toLowerCase() === "merlin")
 const isLittleBird = computed(() => assistantName.value.trim().toLowerCase() === "little bird")
 
-const knowsTheRange = computed(() => isDropshipping.value
+const knowsTheRange = computed(() => isFulfilment.value
+    ? ctrans(":name sees your stock, your orders and deliveries, and your bill.", { name: assistantName.value })
+    : isDropshipping.value
     ? (props.products_in_range
         ? ctrans(":name knows all :count+ products you can sell from us and what sells best for online sellers like you.", {
             name: assistantName.value,
@@ -145,7 +148,9 @@ const knowsTheRange = computed(() => isDropshipping.value
 
 
 
-const landingIntro = computed(() => isDropshipping.value
+const landingIntro = computed(() => isFulfilment.value
+    ? ctrans(":name answers questions about your account with us in your own words and your own language: how many of an item you have and on which pallets, where an order is and its tracking, whether a delivery was booked in, and what your bill holds. When :name cannot help, our team answers.", { name: assistantName.value })
+    : isDropshipping.value
     ? ctrans(":name is your dropshipping coach. Ask in your own words and your own language: how to start, how to connect your Shopify, eBay, WooCommerce, TikTok Shop or Wix store, which products to list, how to price them, and how orders and delivery to your buyers work. When :name is not sure, one of our experts answers.", { name: assistantName.value })
     : ctrans(":name is a new way to work with us. Ask in your own words and your own language: what sells for shops like yours, a product, offers, delivery, samples or product documents. When :name is not sure, one of our experts answers.", { name: assistantName.value }))
 
@@ -170,7 +175,14 @@ const littleBirdStarterQuestions = (): StarterQuestion[] => [
     ctrans("What should I pair with bath and body products?"),
 ].map(asStarter)
 
-const starterQuestions = computed<StarterQuestion[]>(() => isLittleBird.value ? littleBirdStarterQuestions() : isDropshipping.value ? (connectedPlatforms.value.length ? [
+const fulfilmentStarterQuestions = (): StarterQuestion[] => [
+    ctrans("How much stock do I have with you?"),
+    ctrans("Where is my latest order?"),
+    ctrans("Has my last delivery been booked in?"),
+    ctrans("What is on my bill so far?"),
+].map(asStarter)
+
+const starterQuestions = computed<StarterQuestion[]>(() => isLittleBird.value ? littleBirdStarterQuestions() : isFulfilment.value ? fulfilmentStarterQuestions() : isDropshipping.value ? (connectedPlatforms.value.length ? [
     ...connectedPlatforms.value.slice(0, 2).map((slug) => ctrans("Best sellers to add to my :platform store", { platform: PLATFORM_NAMES[slug] })),
     ctrans("How do I get more sales on :platform?", { platform: PLATFORM_NAMES[connectedPlatforms.value[0]] }),
     ...(nextPlatform.value ? [ctrans("Should I start selling on :platform too?", { platform: PLATFORM_NAMES[nextPlatform.value] })] : []),
@@ -890,7 +902,9 @@ const sendOnEnter = (event: KeyboardEvent) => {
                             auto-resize
                             class="landing-textarea merlin-textarea"
                             :aria-label="ctrans('Ask :name', { name: assistantName })"
-                            :placeholder="isDropshipping && connectedPlatforms.length
+                            :placeholder="isFulfilment
+                                ? ctrans('e.g. How many of my item TG-01 do you have, and on which pallets?')
+                                : isDropshipping && connectedPlatforms.length
                                 ? ctrans('e.g. What should I add to my :platform store for Christmas, and how do I get more sales?', { platform: PLATFORM_NAMES[connectedPlatforms[0]] })
                                 : isDropshipping
                                 ? ctrans('e.g. I’m starting a Shopify store for crystals. What should I list first, and how do I connect my store?')
@@ -1101,7 +1115,7 @@ const sendOnEnter = (event: KeyboardEvent) => {
                             {{ assistantName }}
                             <span class="beta-tag" :title="ctrans(':name is new and still learning', { name: assistantName })">{{ ctrans("Beta") }}</span>
                         </p>
-                        <p class="chat-header-role">{{ isDropshipping ? ctrans("Your dropshipping coach") : ctrans("AI shopping assistant") }}</p>
+                        <p class="chat-header-role">{{ isFulfilment ? ctrans("Your account assistant") : isDropshipping ? ctrans("Your dropshipping coach") : ctrans("AI shopping assistant") }}</p>
                     </div>
                     <button
                         v-if="canTalkToAPerson"
@@ -1305,7 +1319,9 @@ const sendOnEnter = (event: KeyboardEvent) => {
                             auto-resize
                             class="landing-textarea chat-composer-input"
                             :aria-label="ctrans('Describe what your shop needs')"
-                            :placeholder="isDropshipping
+                            :placeholder="isFulfilment
+                                ? ctrans('Ask :name a follow-up', { name: assistantName })
+                                : isDropshipping
                                 ? ctrans('Ask :name a follow-up or tell it about your store', { name: assistantName })
                                 : ctrans('Ask :name a follow-up or describe what your shop needs', { name: assistantName })"
                             @keydown.enter="sendChatOnEnter"

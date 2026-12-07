@@ -23,6 +23,7 @@ use App\Models\Helpers\TicketProjectMilestone;
 use App\Models\SysAdmin\User;
 use App\Models\Tasks\StaffTask;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -31,7 +32,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Changes projects (see projects-tool), acting as the authenticated user with the same rights as the project page: the owner, the team and ticket leads can change a project; anyone can create one. Pick one action. create: a new project from name, start_date and optional goal, target_date, owner, team (aiku usernames) and parent (makes it a sub-project of that project). update: change name, goal, status, pinned (true makes it an ongoing area kept at the top, with no target date), start_date, target_date, owner, parent ("none" to make it top-level again), or add_team/remove_team usernames. add_work: put tickets and staff tasks into the project by reference (e.g. "HELP-12, TASK-4"), optionally under a milestone. move_work: move items already in the project to another milestone (milestone "none" takes them off any milestone), or take them out of the project with remove=true. milestone: create a milestone (new name), or change an existing one (by name or id) with rename, start_date, due_date, done true/false, delete=true, or position (1 = first). post_update: post a progress update with optional health (on_track, at_risk, off_track); the owner and team are notified by bell and email. add_file: put files on the project (documents of the whole project, not of one ticket) from uploads, upload_ids from ticket-upload-link-tool. Changes show in the item\'s history. Confirm with the user before deleting milestones or taking work out.')]
+#[Description('Changes projects (see projects-tool), acting as the authenticated user with the same rights as the project page: the owner, the team and ticket leads can change a project; anyone can create one. Pick one action. create: a new project from name, start_date and optional goal, target_date, owner, team (aiku usernames) and parent (makes it a sub-project of that project). update: change name, goal, status, pinned (true makes it an ongoing area kept at the top, with no target date), start_date, target_date, owner, parent ("none" to make it top-level again), or add_team/remove_team usernames. add_work: put tickets and staff tasks into the project by reference (e.g. "HELP-12, TASK-4"), optionally under a milestone. move_work: move items already in the project to another milestone (milestone "none" takes them off any milestone), or take them out of the project with remove=true. milestone: create a milestone (new name), or change an existing one (by name or id) with rename, start_date, due_date, done true/false, summary (what the milestone delivers, shown on its page; empty clears it), delete=true, or position (1 = first). post_update: post a progress update with optional health (on_track, at_risk, off_track); the owner and team are notified by bell and email. add_file: put files on the project (documents of the whole project, not of one ticket) from uploads, upload_ids from ticket-upload-link-tool. Changes show in the item\'s history. Confirm with the user before deleting milestones or taking work out.')]
 class ProjectWriteTool extends Tool
 {
     public function handle(Request $request): Response
@@ -196,7 +197,12 @@ class ProjectWriteTool extends Tool
             }
         }
 
-        return DB::transaction(function () use ($request, $project, $dates) {
+        $summary = $request->has('summary') ? (trim((string) $request->get('summary')) ?: null) : false;
+        if (is_string($summary) && mb_strlen($summary) > 5000) {
+            return Response::error('summary is at most 5000 characters.');
+        }
+
+        return DB::transaction(function () use ($request, $project, $dates, $summary) {
             TicketProject::whereKey($project->id)->lockForUpdate()->first();
 
             $target     = $this->milestoneFrom($project, $request->get('milestone'));
@@ -216,7 +222,7 @@ class ProjectWriteTool extends Tool
                 if (!$isCreatable) {
                     return $this->noSuchMilestone($project, $identifier);
                 }
-                $entry = ['name' => $identifier, 'start_date' => $dates['start_date'] ?? null, 'due_date' => $dates['due_date'] ?? null, 'done' => $request->boolean('done')];
+                $entry = ['name' => $identifier, 'description' => $summary ?: null, 'start_date' => $dates['start_date'] ?? null, 'due_date' => $dates['due_date'] ?? null, 'done' => $request->boolean('done')];
                 $list  = $list->push($entry);
                 $index = $list->count() - 1;
                 $verb  = 'created';
@@ -232,9 +238,10 @@ class ProjectWriteTool extends Tool
                     ...($request->filled('rename') ? ['name' => trim((string) $request->get('rename'))] : []),
                     ...$dates,
                     ...($request->has('done') ? ['done' => $request->boolean('done')] : []),
+                    ...($summary !== false ? ['description' => $summary] : []),
                 ];
                 if ($changes === [] && !$request->filled('position')) {
-                    return Response::error('Nothing to change on '.$target->name.': give rename, start_date, due_date, done, position or delete.');
+                    return Response::error('Nothing to change on '.$target->name.': give rename, start_date, due_date, done, summary, position or delete.');
                 }
                 $list = $list->put($index, array_merge($list[$index], $changes));
                 $verb = 'updated';
@@ -245,13 +252,19 @@ class ProjectWriteTool extends Tool
                 return Response::error('The due date '.$edited['due_date'].' is before the start date '.$edited['start_date'].'.');
             }
 
+            if ($target) {
+                UpdateTicketProject::make()->action($project, ['milestone' => $summary !== false ? $edited : Arr::except($edited, 'description')]);
+            }
+
             if ($request->filled('position')) {
                 $entry    = $list->pull($index);
                 $position = max(0, min($list->count(), (int) $request->get('position') - 1));
                 $list     = $list->values()->take($position)->push($entry)->concat($list->values()->slice($position))->values();
             }
 
-            UpdateTicketProject::make()->action($project, ['milestones' => $list->values()->all()]);
+            if (!$target || $request->filled('position')) {
+                UpdateTicketProject::make()->action($project, ['milestones' => $list->values()->all()]);
+            }
 
             return Response::json([$verb => $edited['name'], 'milestones' => $project->milestones()->pluck('name')->all()]);
         });
@@ -390,6 +403,7 @@ class ProjectWriteTool extends Tool
             'remove'      => $schema->boolean()->description('move_work: true takes the items out of the project'),
             'rename'      => $schema->string()->description('milestone: new name'),
             'done'        => $schema->boolean()->description('milestone: mark done (true) or not done (false)'),
+            'summary'     => $schema->string()->description('milestone: short summary of what the milestone delivers and what done means, up to 5000 characters; an empty string clears it'),
             'delete'      => $schema->boolean()->description('milestone: delete it; its work stays in the project'),
             'position'    => $schema->integer()->description('milestone: place in the list, 1 = first'),
             'body'        => $schema->string()->description('post_update: the update text'),

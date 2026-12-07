@@ -11,6 +11,7 @@ use App\Enums\CRM\Livechat\ChatMessageTypeEnum;
 use App\Enums\CRM\Livechat\WhatsappMediaTypeEnum;
 use App\Models\Chat\MetaMessageTemplate;
 use App\Models\Helpers\Media;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 
@@ -26,13 +27,20 @@ trait WithWhatsappTemplatePayload
 {
     use WithWhatsappCredentials;
 
+    public const MEDIA_UPLOAD_ATTEMPTS = 3;
+
+    public const MEDIA_UPLOAD_RETRY_MILLISECONDS = 500;
+
     /**
      * Meta matches the components sent against the ones the template was approved with,
      * and answers `(#132012) Parameter format does not match format in the created
      * template` when they differ. A template with a media header therefore has to carry a
      * header component on every send, not just a body.
      *
-     * @return array{ok: bool, payload?: array<string, mixed>, header_media?: Media|null, message?: string, code?: int}
+     * A sender that messages many contacts with the same template passes back the
+     * header_media_id of its first payload, so the header file is uploaded once, not per contact.
+     *
+     * @return array{ok: bool, payload?: array<string, mixed>, header_media?: Media|null, header_media_id?: string|null, message?: string, code?: int}
      */
     protected function templatePayload(
         ?int $templateId,
@@ -42,7 +50,8 @@ trait WithWhatsappTemplatePayload
         string $language,
         array $parameters,
         string $phoneNumberId,
-        string $accessToken
+        string $accessToken,
+        ?string $uploadedHeaderMediaId = null
     ): array {
         $record = $this->findTemplate($templateId, $shopId, $name, $language);
 
@@ -59,20 +68,22 @@ trait WithWhatsappTemplatePayload
             ];
         }
 
-        $components  = [];
-        $headerMedia = null;
+        $components    = [];
+        $headerMedia   = null;
+        $headerMediaId = null;
         $header      = collect(Arr::get($record?->data ?? [], 'components', []))->firstWhere('type', 'HEADER');
         $format      = Arr::get($header ?? [], 'format', 'TEXT');
 
         if ($header && in_array($format, ['IMAGE', 'VIDEO', 'DOCUMENT'], true)) {
-            $headerComponent = $this->mediaHeaderComponent($record, $format, $phoneNumberId, $accessToken);
+            $headerComponent = $this->mediaHeaderComponent($record, $format, $phoneNumberId, $accessToken, $uploadedHeaderMediaId);
 
             if (!$headerComponent['ok']) {
                 return $headerComponent;
             }
 
-            $components[] = $headerComponent['component'];
-            $headerMedia  = $headerComponent['media'];
+            $components[]  = $headerComponent['component'];
+            $headerMedia   = $headerComponent['media'];
+            $headerMediaId = $headerComponent['media_id'];
         }
 
         if ($parameters) {
@@ -92,8 +103,9 @@ trait WithWhatsappTemplatePayload
         }
 
         return [
-            'ok'           => true,
-            'header_media' => $headerMedia,
+            'ok'              => true,
+            'header_media'    => $headerMedia,
+            'header_media_id' => $headerMediaId,
             'payload'      => [
                 'messaging_product' => 'whatsapp',
                 'to'                => $to,
@@ -134,9 +146,9 @@ trait WithWhatsappTemplatePayload
      * The review sample Meta holds cannot be reused for sending, so the file kept in Aiku
      * is uploaded again and referenced by its fresh media id.
      *
-     * @return array{ok: bool, component?: array<string, mixed>, media?: Media, message?: string, code?: int}
+     * @return array{ok: bool, component?: array<string, mixed>, media?: Media, media_id?: string, message?: string, code?: int}
      */
-    protected function mediaHeaderComponent(?MetaMessageTemplate $record, string $format, string $phoneNumberId, string $accessToken): array
+    protected function mediaHeaderComponent(?MetaMessageTemplate $record, string $format, string $phoneNumberId, string $accessToken, ?string $uploadedMediaId = null): array
     {
         $media = $record?->headerMedia;
 
@@ -162,10 +174,16 @@ trait WithWhatsappTemplatePayload
             ];
         }
 
-        $upload = $this->uploadMediaFromPath($phoneNumberId, $accessToken, $media->getPath(), $media->mime_type, $media->file_name);
+        if ($uploadedMediaId) {
+            $mediaId = $uploadedMediaId;
+        } else {
+            $upload = $this->uploadMediaFromPath($phoneNumberId, $accessToken, $media->getPath(), $media->mime_type, $media->file_name);
 
-        if (!$upload['ok']) {
-            return $upload;
+            if (!$upload['ok']) {
+                return $upload;
+            }
+
+            $mediaId = $upload['media_id'];
         }
 
         $key = strtolower($format);
@@ -173,12 +191,13 @@ trait WithWhatsappTemplatePayload
         return [
             'ok'        => true,
             'media'     => $media,
+            'media_id'  => $mediaId,
             'component' => [
                 'type'       => 'header',
                 'parameters' => [[
                     'type' => $key,
                     $key   => array_filter([
-                        'id'       => $upload['media_id'],
+                        'id'       => $mediaId,
                         'filename' => $format === 'DOCUMENT' ? $media->file_name : null,
                     ]),
                 ]],
@@ -204,6 +223,10 @@ trait WithWhatsappTemplatePayload
     }
 
     /**
+     * Meta sometimes drops the connection mid upload (cURL 52, empty reply). Uploading again
+     * is harmless, so a dropped connection is retried and then answered as a failed upload,
+     * never thrown, which would stop whatever was sending halfway through its contacts.
+     *
      * @return array{ok: bool, media_id?: string, message?: string, code?: int}
      */
     protected function uploadMediaFromPath(string $phoneNumberId, string $accessToken, string $path, ?string $mimeType, string $fileName): array
@@ -216,12 +239,21 @@ trait WithWhatsappTemplatePayload
             ];
         }
 
-        $response = Http::withToken($accessToken)
-            ->attach('file', file_get_contents($path), $fileName, ['Content-Type' => $mimeType])
-            ->post(
-                $this->whatsappEndpoint($phoneNumberId.'/media'),
-                ['messaging_product' => 'whatsapp']
-            );
+        try {
+            $response = Http::withToken($accessToken)
+                ->retry(self::MEDIA_UPLOAD_ATTEMPTS, self::MEDIA_UPLOAD_RETRY_MILLISECONDS, fn (\Throwable $exception) => $exception instanceof ConnectionException, throw: false)
+                ->attach('file', file_get_contents($path), $fileName, ['Content-Type' => $mimeType])
+                ->post(
+                    $this->whatsappEndpoint($phoneNumberId.'/media'),
+                    ['messaging_product' => 'whatsapp']
+                );
+        } catch (ConnectionException $exception) {
+            return [
+                'ok'      => false,
+                'message' => __('WhatsApp could not be reached to upload the header file: :error', ['error' => $exception->getMessage()]),
+                'code'    => 503,
+            ];
+        }
 
         if ($response->failed() || !$response->json('id')) {
             return [

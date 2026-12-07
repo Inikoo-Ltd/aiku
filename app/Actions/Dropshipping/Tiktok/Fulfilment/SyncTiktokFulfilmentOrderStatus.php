@@ -9,38 +9,39 @@
 namespace App\Actions\Dropshipping\Tiktok\Fulfilment;
 
 use App\Actions\Fulfilment\PalletReturn\CancelPalletReturn;
+use App\Actions\Fulfilment\PalletReturn\ChargePlatformFulfilmentOrder;
 use App\Actions\Fulfilment\PalletReturn\DispatchPalletReturn;
-use App\Actions\Fulfilment\PalletReturn\PickingPalletReturn;
 use App\Actions\Fulfilment\PalletReturn\SetPalletReturnAsPicked;
 use App\Actions\Fulfilment\PalletReturn\UpdatePalletReturn;
-use App\Actions\Fulfilment\PalletReturnItem\PickPalletReturnItemInPalletReturnWithStoredItem;
-use App\Enums\Fulfilment\PalletReturn\PalletReturnItemStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\TiktokUser;
 use App\Models\Fulfilment\PalletReturn;
-use App\Models\Fulfilment\PalletReturnItem;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
+use RuntimeException;
 use Sentry;
 use Throwable;
 
 /**
  * A fulfilment customer's TikTok orders packed outside aiku follow TikTok: an order TikTok shows as
- * sent is picked from the pallets it was allocated to and dispatched, one TikTok cancelled is
- * cancelled. Only for channels with settings.sync_fulfilment_orders_from_platform on.
+ * sent is dispatched without moving stock and charged, one TikTok cancelled is cancelled.
+ * Only for channels with settings.sync_fulfilment_orders_from_platform on.
  */
 class SyncTiktokFulfilmentOrderStatus
 {
     use AsAction;
 
     public const string SETTING = 'sync_fulfilment_orders_from_platform';
+
+    public const string CHARGES = ChargePlatformFulfilmentOrder::CHARGES;
 
     public const array SENT_STATUSES = ['IN_TRANSIT', 'DELIVERED', 'COMPLETED'];
 
@@ -72,7 +73,7 @@ class SyncTiktokFulfilmentOrderStatus
         $lock = Cache::lock('tiktok_order_'.$tiktokUser->id.'_'.$platformOrderId, 120);
 
         try {
-            $lock->block(15, function () use ($tiktokUser, $platformOrderId, $status) {
+            $lock->block(15, function () use ($tiktokUser, $platformOrderId, $status, $order) {
                 $palletReturn = PalletReturn::where('customer_sales_channel_id', $tiktokUser->customer_sales_channel_id)
                     ->where('platform_order_id', $platformOrderId)
                     ->whereIn('state', self::OPEN_STATES)
@@ -83,9 +84,9 @@ class SyncTiktokFulfilmentOrderStatus
                 }
 
                 if ($status === 'CANCELLED') {
-                    CancelPalletReturn::make()->action($palletReturn->fulfilmentCustomer, $palletReturn);
+                    DB::transaction(fn () => $this->cancel($palletReturn, $order));
                 } elseif ($palletReturn->is_shipping_by_external) {
-                    DB::transaction(fn () => $this->dispatchSent($palletReturn));
+                    DB::transaction(fn () => $this->dispatchSent($palletReturn, $order));
                 }
             });
         } catch (LockTimeoutException) {
@@ -95,56 +96,60 @@ class SyncTiktokFulfilmentOrderStatus
         }
     }
 
-    private function dispatchSent(PalletReturn $palletReturn): void
+    /**
+     * The parcel was packed from stock already taken out of storage by the replenishment returns, so nothing more is
+     * picked here: the return goes straight to picked, which frees what it held on the pallets, and is dispatched.
+     * Picks already made in aiku stay as they are.
+     */
+    private function dispatchSent(PalletReturn $palletReturn, array $order): void
     {
-        if (!in_array($palletReturn->state, [PalletReturnStateEnum::PICKING, PalletReturnStateEnum::PICKED], true)) {
-            $palletReturn = PickingPalletReturn::make()->action($palletReturn);
-        }
+        $this->charge($palletReturn, $order);
 
-        $short = $palletReturn->items()
-            ->where('type', 'StoredItem')
-            ->whereNull('pallet_stored_item_id')
-            ->with('storedItem')
-            ->get()
-            ->map(fn (PalletReturnItem $palletReturnItem) => sprintf('%s: 0 of %s, no pallet', $palletReturnItem->storedItem?->reference, (float) $palletReturnItem->quantity_ordered + 0))
-            ->all();
-
-        if ($palletReturn->items()->doesntExist()) {
-            $short[] = __('the order had no lines in aiku');
-        }
-
-        $palletReturn->items()
-            ->where('type', 'StoredItem')
-            ->whereNotNull('pallet_stored_item_id')
-            ->whereNotIn('state', [PalletReturnItemStateEnum::PICKED, PalletReturnItemStateEnum::NOT_PICKED, PalletReturnItemStateEnum::CANCEL])
-            ->with(['storedItem', 'palletStoredItem.pallet'])
-            ->get()
-            ->each(function (PalletReturnItem $palletReturnItem) use (&$short) {
-                $picked = PickPalletReturnItemInPalletReturnWithStoredItem::make()->action($palletReturnItem, [
-                    'quantity_picked' => (float) $palletReturnItem->quantity_ordered,
-                ]);
-
-                if ((float) $picked->quantity_picked < (float) $palletReturnItem->quantity_ordered) {
-                    $short[] = sprintf(
-                        '%s: %s of %s on pallet %s',
-                        $palletReturnItem->storedItem?->reference,
-                        (float) $picked->quantity_picked + 0,
-                        (float) $palletReturnItem->quantity_ordered + 0,
-                        $palletReturnItem->palletStoredItem?->pallet?->reference
-                    );
-                }
-            });
-
-        if ($palletReturn->refresh()->state !== PalletReturnStateEnum::PICKED) {
+        if ($palletReturn->state !== PalletReturnStateEnum::PICKED) {
             SetPalletReturnAsPicked::run($palletReturn);
         }
 
-        $note = __('Sent on TikTok, dispatched by itself').($short ? '. '.__('aiku had less stock than sent').': '.implode('; ', $short) : '');
         UpdatePalletReturn::run($palletReturn, [
-            'internal_notes' => trim($palletReturn->internal_notes."\n".$note),
+            'internal_notes' => trim($palletReturn->internal_notes."\n".__('Sent on TikTok, dispatched by itself. Packed from stock already taken out of storage, so aiku stock is left as it is')),
         ]);
 
         DispatchPalletReturn::make()->action($palletReturn->refresh());
+    }
+
+    /**
+     * An order cancelled after its TikTok label was arranged (rts_time set) had already been picked and packed
+     * outside aiku, so the customer pays the pick fee for its items (James, TASK-7531), never the parcel or gifts.
+     */
+    private function cancel(PalletReturn $palletReturn, array $order): void
+    {
+        if ($palletReturn->is_shipping_by_external && (int) Arr::get($order, 'rts_time') > 0) {
+            $this->charge($palletReturn, $order, cancelled: true);
+        }
+
+        CancelPalletReturn::make()->action($palletReturn->fulfilmentCustomer, $palletReturn);
+    }
+
+    /**
+     * Each TikTok line is one unit, and free gifts have no line in aiku.
+     */
+    private function charge(PalletReturn $palletReturn, array $order, bool $cancelled = false): void
+    {
+        $from = Arr::get($palletReturn->customerSalesChannel?->settings ?? [], self::CHARGES.'.from');
+        if (!$from || $palletReturn->created_at->lt(Carbon::parse($from))) {
+            return;
+        }
+
+        $lines = collect(Arr::get($order, 'line_items', []))->reject(fn (array $line) => !$cancelled && Arr::get($line, 'display_status') === 'CANCELLED');
+        $gifts = $lines->filter(fn (array $line) => (bool) Arr::get($line, 'is_gift'))->count();
+
+        if ($lines->isEmpty()) {
+            throw new RuntimeException("TikTok fulfilment order $palletReturn->reference not closed: TikTok sent no lines to charge");
+        }
+
+        ChargePlatformFulfilmentOrder::run(
+            $palletReturn,
+            $cancelled ? ['pick' => $lines->count() - $gifts] : ['consignment' => 1, 'pick' => $lines->count() - $gifts, 'gift' => $gifts]
+        );
     }
 
     public function asCommand(Command $command): int

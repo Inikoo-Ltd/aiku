@@ -1,0 +1,57 @@
+package io.aiku.droid.data.api
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.IOException
+
+class VerbaVideoTest {
+
+    private fun upload(name: String, mimeType: String, sizeBytes: Long?) = VerbaUpload(name = name, mimeType = mimeType, sizeBytes = sizeBytes) { ByteArrayInputStream(ByteArray(0)) }
+
+    @Test
+    fun `a video may be up to 100 MB and any other file up to 25 MB, as aiku allows`() {
+        assertFalse(upload("pallet.mp4", "video/mp4", VerbaUpload.VIDEO_MAX_BYTES).isTooBig)
+        assertTrue(upload("pallet.mp4", "video/mp4", VerbaUpload.VIDEO_MAX_BYTES + 1).isTooBig)
+        assertTrue(upload("bay.mov", "application/octet-stream", 60L * 1024 * 1024).isVideo)
+        assertTrue(upload("quote.pdf", "application/pdf", 26L * 1024 * 1024).isTooBig)
+        assertFalse(upload("quote.pdf", "application/pdf", null).isTooBig)
+    }
+
+    @Test
+    fun `the total size is read from the content range aiku answers with`() {
+        assertEquals(73473235L, VerbaRange.totalOf("bytes 0-524287/73473235"))
+        assertNull(VerbaRange.totalOf("bytes 0-524287/*"))
+        assertNull(VerbaRange.totalOf(null))
+    }
+
+    @Test
+    fun `the player reads a video in blocks, asks aiku once per block and stops at the end`() {
+        val video = ByteArray(VerbaRangeReader.BLOCK_BYTES + 100) { index -> (index % 251).toByte() }
+        val asked = mutableListOf<Long>()
+        val reader = VerbaRangeReader { start, length ->
+            asked += start
+            val end = minOf(video.size.toLong(), start + length).toInt()
+            VerbaRange(bytes = video.copyOfRange(start.toInt(), end), totalBytes = video.size.toLong())
+        }
+
+        assertEquals(video.size.toLong(), reader.totalBytes())
+        val buffer = ByteArray(200)
+        val near = VerbaRangeReader.BLOCK_BYTES - 50L
+        assertEquals(50, reader.readAt(near, buffer, 0, 200))
+        assertArrayEquals(video.copyOfRange(near.toInt(), near.toInt() + 50), buffer.copyOfRange(0, 50))
+        assertEquals(100, reader.readAt(VerbaRangeReader.BLOCK_BYTES.toLong(), buffer, 0, 200))
+        assertEquals(VerbaRangeReader.END_OF_STREAM, reader.readAt(video.size.toLong(), buffer, 0, 200))
+        reader.readAt(10, buffer, 0, 10)
+        assertEquals(listOf(0L, VerbaRangeReader.BLOCK_BYTES.toLong()), asked)
+    }
+
+    @Test(expected = IOException::class)
+    fun `a block aiku cannot send fails the read instead of looking like the end of the video`() {
+        VerbaRangeReader { _, _ -> null }.readAt(0, ByteArray(10), 0, 10)
+    }
+}

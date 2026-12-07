@@ -1,4 +1,5 @@
 import { getBlogCategoryOptions, getShopType } from "@/Composables/useBlogCategories"
+import { blogListMobileLayoutOptions } from "@/Iris/Composables/useBlogListMobileLayout"
 
 const idField = {
 	label: "# Id ",
@@ -66,6 +67,18 @@ const pickedPostsField = {
 		},
 	},
 	information: "Listed in the order you pick them, capped by the number of posts.",
+}
+
+const mobileLayoutField = {
+	label: "Layout on mobile",
+	key: ["mobile_layout"],
+	type: "select",
+	props_data: {
+		mode: "single",
+		placeholder: "Swipeable carousel",
+		options: blogListMobileLayoutOptions,
+	},
+	information: "How the posts show on phones. Tablet and desktop keep the grid.",
 }
 
 const presentationFields = [
@@ -181,6 +194,7 @@ export const blueprint = (data?: any, id?: number) => {
 			sourceField,
 			...(isManual ? [pickedPostsField] : [categoriesField(getShopType(data))]),
 			numberOfPostsField,
+			mobileLayoutField,
 			...presentationFields,
 			cardGroup,
 			layoutGroup,

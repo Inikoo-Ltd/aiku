@@ -31,6 +31,7 @@ function recurringBillRoute(bill) {
 				bill.slug,
 			])
     case "grp.org.fulfilments.show.operations.recurring_bills.current.index":
+    case "grp.org.fulfilments.show.operations.recurring_bills.month_end_check.index":
       return route("grp.org.fulfilments.show.operations.recurring_bills.current.show", [
         route().params["organisation"],
         route().params["fulfilment"],
@@ -65,7 +66,7 @@ function fulfilmentCustomerRoute(bill) {
 		</template>
 
 		<template #cell(reference)="{ item: bill }">
-			<Link :href="recurringBillRoute(bill)" class="primaryLink">
+			<Link :href="recurringBillRoute(bill)" class="primaryLink whitespace-nowrap">
 				{{ bill["reference"] }}
 			</Link>
 		</template>
@@ -81,6 +82,24 @@ function fulfilmentCustomerRoute(bill) {
 			<Link :href="fulfilmentCustomerRoute(bill)" class="secondaryLink">
 				{{ bill["customer_name"] }}
 			</Link>
+		</template>
+
+		<template #cell(orders_not_charged)="{ item: bill }">
+			<div class="text-right" :class="bill.orders_not_charged > 0 ? 'font-semibold text-red-600' : 'text-gray-400'">
+				{{ bill.orders_not_charged }}
+			</div>
+		</template>
+
+		<template #cell(storage_amount)="{ item: bill }">
+			<div class="text-gray-500 text-right">
+				{{ useLocaleStore().currencyFormat(bill.currency_code, bill.storage_amount) }}
+			</div>
+		</template>
+
+		<template #cell(services_amount)="{ item: bill }">
+			<div class="text-gray-500 text-right">
+				{{ useLocaleStore().currencyFormat(bill.currency_code, bill.services_amount) }}
+			</div>
 		</template>
 
 		<!-- Column: Start date -->

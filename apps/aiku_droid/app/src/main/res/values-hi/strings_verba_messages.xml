@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">मुझे याद दिलाएँ</string>
+    <string name="verba_remind_in_hour">1 घंटे में</string>
+    <string name="verba_remind_tomorrow">कल सुबह 9:00 बजे</string>
+    <string name="verba_remind_pick">तारीख और समय चुनें</string>
+    <string name="verba_remind_set">%1$s के लिए रिमाइंडर सेट किया गया</string>
+    <string name="verba_remind_failed">रिमाइंडर सेट नहीं हुआ</string>
+    <string name="verba_ticket_action">टिकट में बदलें</string>
+    <string name="verba_ticket_title">इस संदेश से नया टिकट</string>
+    <string name="verba_ticket_subject">विषय</string>
+    <string name="verba_ticket_description">विवरण</string>
+    <string name="verba_ticket_private_note">यह संदेश निजी है। इसका टेक्स्ट टिकट में कॉपी किया जाएगा।</string>
+    <string name="verba_ticket_create">टिकट बनाएँ</string>
+    <string name="verba_ticket_created">टिकट बनाया गया</string>
+    <string name="verba_ticket_failed">टिकट नहीं बना</string>
+    <string name="verba_ticket_loading">टिकट तैयार हो रहा है…</string>
+    <string name="verba_voice_play">वॉइस संदेश चलाएँ</string>
+    <string name="verba_voice_pause">वॉइस संदेश रोकें</string>
+    <string name="verba_voice_failed">वॉइस संदेश चल नहीं सका</string>
+    <string name="verba_voice_record">वॉइस नोट रिकॉर्ड करें</string>
+    <string name="verba_voice_send">वॉइस नोट भेजें</string>
+    <string name="verba_voice_cancel">रिकॉर्डिंग रद्द करें</string>
+    <string name="verba_voice_recording">रिकॉर्डिंग %1$s</string>
+    <string name="verba_voice_no_permission">वॉइस नोट रिकॉर्ड करने के लिए माइक्रोफ़ोन की अनुमति दें</string>
+    <string name="verba_voice_record_failed">वॉइस नोट रिकॉर्ड नहीं हो सका</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">GIF भेजें</string>
+    <string name="verba_gif_search">GIF खोजें</string>
+    <string name="verba_gif_empty">कोई GIF नहीं मिला</string>
+    <string name="verba_gif_failed">GIF लोड नहीं हो सके</string>
+    <string name="verba_reaction_more">और प्रतिक्रियाएँ</string>
+    <string name="verba_reactions_smileys">स्माइली</string>
+    <string name="verba_reactions_gestures">इशारे</string>
+    <string name="verba_reactions_work">काम</string>
+    <string name="verba_reactions_hearts">दिल</string>
+    <string name="verba_video">वीडियो</string>
+    <string name="verba_play_video">वीडियो चलाएँ</string>
+    <string name="verba_attachment_too_big">%1$s भेजने के लिए बहुत बड़ा है। सीमा %2$d MB है।</string>
+    <string name="verba_attachment_sending">भेजा जा रहा है… बड़ी फ़ाइलों में एक मिनट लग सकता है</string>
+    <string name="verba_video_failed">यह वीडियो चलाया नहीं जा सका</string>
+    <string name="verba_video_open_elsewhere">किसी दूसरे ऐप में खोलें</string>
+    <string name="verba_video_close">वीडियो बंद करें</string>
+    <string name="verba_video_pause">वीडियो रोकें</string>
+</resources>

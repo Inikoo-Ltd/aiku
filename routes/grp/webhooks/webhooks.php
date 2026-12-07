@@ -47,6 +47,7 @@ Route::name('webhooks.')->group(function () {
     Route::any('checkout-com-payment', ReceiveCheckoutComPaymentWebhook::class)->name('checkout_com_payment');
     Route::post('traffic-source-costs', ReceiveTrafficSourceCostWebhook::class)->name('traffic_source_costs');
     Route::post('livekit', \App\Actions\Chat\Staff\Call\ReceiveLiveKitWebhook::class)->name('livekit');
+    Route::post('server-alerts', \App\Actions\Chat\Staff\Alert\ReceiveServerAlert::class)->middleware('throttle:60,1,server-alerts')->name('server_alerts');
 
     Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
         Route::get('/', VerifyWhatsappWebhook::class)->name('verify');

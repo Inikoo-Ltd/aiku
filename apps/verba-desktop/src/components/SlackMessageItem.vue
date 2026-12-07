@@ -1,0 +1,338 @@
+<script setup lang="ts">
+import { openUrl } from "@tauri-apps/plugin-opener"
+import { computed, ref } from "vue"
+import { downloadFile } from "../api/media"
+import type { Avatar, SlackMessage } from "../api/types"
+import { firstProblemOf, pinOnSlack, reactOnSlack } from "../api/verba"
+import { faCommentDots, faCopy, faEllipsisV, faHistory, faPencil, faSmilePlus, faThumbtack, faTrashAlt } from "../icons"
+import { timeOf } from "../state/messageText"
+import { renderMrkdwn, slackNodesText } from "../state/mrkdwn"
+import { replaceSlackMessage, verba } from "../state/verba"
+import EmojiPicker from "./EmojiPicker.vue"
+import FloatingLayer from "./FloatingLayer.vue"
+import Icon from "./Icon.vue"
+import PersonAvatar from "./PersonAvatar.vue"
+import SignedMedia from "./SignedMedia.vue"
+import { hoverPerson, leavePerson } from "../state/personHover"
+
+const props = defineProps<{ message: SlackMessage, channelId: number, inThread?: boolean }>()
+const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage] }>()
+
+const QUICK_REACTIONS = ["✅", "👀", "🙌"]
+
+const authorName = computed(() => props.message.author?.name ?? "Slack")
+const avatarUrl = computed(() => {
+    const avatar = props.message.author?.avatar
+    return typeof avatar === "string" ? avatar : (avatar as Avatar | null | undefined)?.original ?? null
+})
+const isMine = computed(() => props.message.author?.user_id === verba.myId)
+const text = computed(() => props.message.text || slackNodesText(props.message.nodes))
+const sentAt = computed(() => props.message.sent_at ?? new Date(Number(props.message.ts) * 1000).toISOString())
+const canAct = computed(() => !props.message.is_deleted && !props.message.is_system && !props.message.is_gap)
+
+const isMenuOpen = ref(false)
+const isPickerOpen = ref(false)
+const menuButton = ref<HTMLElement | null>(null)
+const pickerButton = ref<HTMLElement | null>(null)
+const menuPoint = ref<{ x: number, y: number } | null>(null)
+const problem = ref<string | null>(null)
+
+async function run(action: () => Promise<SlackMessage | null | undefined>) {
+    isMenuOpen.value = false
+    isPickerOpen.value = false
+    problem.value = null
+    try {
+        const updated = await action()
+        if (updated) {
+            replaceSlackMessage(props.channelId, updated)
+        }
+    } catch (error) {
+        problem.value = firstProblemOf(error)
+    }
+}
+
+const reactWith = (emoji: string) => run(() => reactOnSlack(props.channelId, props.message.ts, emoji, true))
+
+function toggleReaction(name: string, unicode?: string | null) {
+    const isMineAlready = props.message.my_reactions?.includes(name) ?? false
+    void run(() => reactOnSlack(props.channelId, props.message.ts, unicode ?? name, !isMineAlready))
+}
+
+const togglePin = () => run(async () => (await pinOnSlack(props.channelId, props.message.ts, !props.message.is_pinned)).message)
+
+function onContextMenu(event: MouseEvent) {
+    if (!canAct.value || window.getSelection()?.toString()) {
+        return
+    }
+    event.preventDefault()
+    menuPoint.value = { x: event.clientX, y: event.clientY }
+    isMenuOpen.value = true
+}
+
+function openMenu() {
+    menuPoint.value = null
+    isMenuOpen.value = true
+}
+
+const copyText = () => void navigator.clipboard.writeText(text.value)
+
+function choose(action: () => void) {
+    isMenuOpen.value = false
+    action()
+}
+
+function onBodyClick(event: MouseEvent) {
+    const link = (event.target as HTMLElement).closest("a[data-external]") as HTMLAnchorElement | null
+    if (link) {
+        event.preventDefault()
+        void openUrl(link.href)
+    }
+}
+</script>
+
+<template>
+    <article v-if="message.is_gap" class="gap">Some messages here could not be brought over from Slack.</article>
+    <article v-else class="message" :class="{ system: message.is_system, highlighted: verba.highlightedSlackTs === message.ts, 'menu-open': isMenuOpen || isPickerOpen }" :data-slack-ts="message.ts" @contextmenu="onContextMenu">
+        <PersonAvatar :class="{ hoverable: message.author?.user_id }" :name="authorName" :url="avatarUrl" :colour-id="message.author?.user_id ?? 0" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson" />
+        <div class="body">
+            <div class="meta">
+                <strong :class="{ hoverable: message.author?.user_id }" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson">{{ authorName }}</strong>
+                <span>{{ timeOf(sentAt) }}</span>
+                <button v-if="message.is_edited" type="button" class="edited" @click="emit('versions', message)">(edited)</button>
+                <span v-if="message.author?.is_bot" class="tag">APP</span>
+                <span v-if="message.is_pinned" class="tag pinned"><Icon :icon="faThumbtack" /> Pinned</span>
+            </div>
+            <p v-if="message.is_deleted" class="muted-text">This message was deleted.</p>
+            <div v-else-if="text" class="text" @click="onBodyClick" v-html="renderMrkdwn(text)" />
+            <template v-for="file in message.files ?? []" :key="file.url">
+                <SignedMedia v-if="file.is_image" :url="file.thumbnail_url || file.url" kind="image" :alt="file.name" />
+                <button v-else type="button" class="file" @click="downloadFile(file.url, file.name)">{{ file.name }} · Download</button>
+            </template>
+            <div v-if="message.reactions?.length" class="footer">
+                <button v-for="reaction in message.reactions" :key="reaction.name" type="button" class="reaction" :class="{ mine: message.my_reactions?.includes(reaction.name) }" @click="toggleReaction(reaction.name, reaction.unicode)">{{ reaction.unicode ?? `:${reaction.name}:` }} {{ reaction.count }}</button>
+            </div>
+            <button v-if="message.reply_count && !inThread" type="button" class="replies" @click="emit('thread', message)">{{ message.reply_count }} {{ message.reply_count === 1 ? "reply" : "replies" }}</button>
+            <p v-if="problem" class="problem">{{ problem }}</p>
+        </div>
+
+        <div v-if="canAct" class="toolbar" :class="{ open: isMenuOpen || isPickerOpen }">
+            <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="tool" :aria-label="`React with ${emoji}`" @click="reactWith(emoji)">{{ emoji }}</button>
+            <button ref="pickerButton" type="button" class="tool" aria-label="Add reaction" @click="isPickerOpen = true"><Icon :icon="faSmilePlus" /></button>
+            <button v-if="!inThread" type="button" class="tool" aria-label="Reply in thread" title="Reply in thread" @click="emit('thread', message)"><Icon :icon="faCommentDots" /></button>
+            <button ref="menuButton" type="button" class="tool" aria-label="More actions" @click="openMenu"><Icon :icon="faEllipsisV" /></button>
+        </div>
+        <FloatingLayer v-if="isPickerOpen" :anchor="pickerButton" @close="isPickerOpen = false">
+            <EmojiPicker @pick="reactWith" @close="isPickerOpen = false" />
+        </FloatingLayer>
+        <FloatingLayer v-if="isMenuOpen" :anchor="menuPoint ? null : menuButton" :point="menuPoint" @close="isMenuOpen = false">
+            <div class="menu" role="menu">
+                <div class="quick-row">
+                    <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="quick" @click="reactWith(emoji)">{{ emoji }}</button>
+                </div>
+                <hr>
+                <button v-if="!inThread" type="button" @click="choose(() => emit('thread', message))"><Icon :icon="faCommentDots" /> Reply in thread</button>
+                <button v-if="text" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> Copy text</button>
+                <button type="button" @click="togglePin"><Icon :icon="faThumbtack" /> {{ message.is_pinned ? "Unpin from channel" : "Pin to channel" }}</button>
+                <button v-if="message.is_edited" type="button" @click="choose(() => emit('versions', message))"><Icon :icon="faHistory" /> Edited versions</button>
+                <template v-if="isMine">
+                    <hr>
+                    <button type="button" @click="choose(() => emit('edit', message))"><Icon :icon="faPencil" /> Edit</button>
+                    <button type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> Delete</button>
+                </template>
+            </div>
+        </FloatingLayer>
+    </article>
+</template>
+
+<style scoped>
+.gap {
+    align-self: center;
+    font-size: 12px;
+    color: var(--chat-muted);
+}
+
+.message {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 4px 8px;
+    margin: 0 -8px;
+    border-radius: 8px;
+}
+
+.message:hover,
+.message.menu-open {
+    background: var(--chat-hover);
+}
+
+.message.highlighted {
+    background: color-mix(in srgb, #f2b705 16%, var(--surface));
+}
+
+.message.system {
+    opacity: 0.75;
+}
+
+.body {
+    flex: 1;
+    min-width: 0;
+}
+
+.meta {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+}
+
+.meta strong {
+    font-size: 14px;
+}
+
+.meta span,
+.edited {
+    font-size: 12px;
+    color: var(--chat-muted);
+}
+
+.edited {
+    border: 0;
+    background: transparent;
+    padding: 0;
+}
+
+.tag {
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 4px;
+    padding: 0 4px;
+    font-size: 10px !important;
+    font-weight: 700;
+}
+
+.tag.pinned {
+    border-color: #f3d29a;
+    background: color-mix(in srgb, #f2a705 12%, var(--surface));
+}
+
+.text {
+    margin-top: 2px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.text :deep(code) {
+    background: var(--surface-soft);
+    border-radius: 4px;
+    padding: 0 4px;
+}
+
+.text :deep(pre) {
+    background: var(--surface-soft);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin: 4px 0;
+    white-space: pre-wrap;
+}
+
+.text :deep(blockquote) {
+    margin: 2px 0;
+    padding-left: 8px;
+    border-left: 3px solid var(--chat-line-strong);
+    color: var(--chat-muted);
+}
+
+.text :deep(a) {
+    color: var(--link);
+}
+
+.file {
+    display: block;
+    margin-top: 6px;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    color: var(--link);
+}
+
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.reaction {
+    font-size: 12px;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface);
+    border-radius: 999px;
+    padding: 1px 8px;
+}
+
+.reaction.mine {
+    border-color: #9cc3ec;
+    background: color-mix(in srgb, #1d9bd1 12%, var(--surface));
+}
+
+.replies {
+    margin-top: 4px;
+    border: 0;
+    background: transparent;
+    color: var(--link);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0;
+}
+
+.toolbar {
+    position: absolute;
+    top: -14px;
+    right: 8px;
+    display: none;
+    gap: 2px;
+    background: var(--surface);
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 8px;
+    padding: 2px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    z-index: 5;
+}
+
+.message:hover .toolbar,
+.toolbar.open,
+.toolbar:focus-within {
+    display: flex;
+}
+
+.tool {
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 14px;
+}
+
+.tool:hover {
+    background: var(--surface-soft);
+}
+
+.quick-row {
+    display: flex;
+    gap: 2px;
+}
+
+.quick {
+    flex: 1;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.danger-item {
+    color: #b4233f;
+}
+</style>

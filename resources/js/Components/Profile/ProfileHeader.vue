@@ -4,12 +4,13 @@ import { useFormatTime } from '@/Composables/useFormatTime'
 import { Image as ImageTS } from '@/types/Image'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile } from '@fal'
+import { faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faDownload, faUmbrellaBeach, faPlus } from '@fal'
 import { faCheckCircle, faTimesCircle } from '@fas'
 import { ctrans } from '@/Composables/useTrans'
 import { computed, inject, nextTick, onMounted, ref } from 'vue'
 import axios from 'axios'
 import { isStatusDialogOpen } from '@/Composables/useStaffStatus'
+import { useVerbaInstall } from '@/Composables/useVerbaApp'
 import { notify } from '@kyvg/vue3-notification'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -20,7 +21,7 @@ import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { formatDuration, intervalToDuration } from 'date-fns'
 import { useMediaQuery } from '@vueuse/core'
 
-library.add(faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faCheckCircle, faTimesCircle)
+library.add(faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faCheckCircle, faTimesCircle, faDownload, faUmbrellaBeach, faPlus)
 
 interface ProfileData {
     username: string
@@ -33,6 +34,12 @@ interface ProfileData {
     contact_name: string | null
     nickname: string | null
     created_at: string | null
+    holiday: {
+        annual_allowance: number
+        annual_used: number
+        annual_remaining: number
+        period_end: string | null
+    } | null
 }
 
 defineProps<{
@@ -92,6 +99,7 @@ const initials = computed(() => displayName.value
  * are working with first, and tell them this reason. Do not change it on your own judgement.
  */
 const isSmallScreen = useMediaQuery('(max-width: 639px)')
+const { installPrompt, install } = useVerbaInstall()
 
 const memberFor = computed(() => profile.value?.created_at
     ? formatDuration(intervalToDuration({ start: new Date(profile.value.created_at), end: new Date() }), { format: ['years', 'months', 'days', 'hours'], delimiter: ', ' })
@@ -209,6 +217,9 @@ onMounted(async () => {
             <div class="relative h-16">
 
                 <div class="absolute right-14 top-4 z-10 flex flex-row items-center gap-2 sm:right-16">
+                    <Button v-if="installPrompt" v-tooltip="isSmallScreen ? ctrans('Install Verba') : undefined" type="tertiary" :label="isSmallScreen ? undefined : ctrans('Install Verba')" :aria-label="ctrans('Install Verba')" @click="install">
+                        <template #icon><FontAwesomeIcon icon="fal fa-download" class="text-green-600" fixed-width aria-hidden="true" /></template>
+                    </Button>
                     <Button v-tooltip="isSmallScreen ? ctrans('Set a status') : undefined" type="tertiary" icon="fal fa-smile" :label="isSmallScreen ? undefined : ctrans('Set a status')" @click="openStatus" />
                     <Button v-tooltip="isSmallScreen ? ctrans('Personal settings') : undefined" type="tertiary" icon="fal fa-sliders-h" :label="isSmallScreen ? undefined : ctrans('Personal settings')" @click="openSettings" />
                     <Button v-tooltip="isSmallScreen ? ctrans('Clocking') : undefined" type="tertiary" icon="fal fa-user-clock" :label="isSmallScreen ? undefined : ctrans('Clocking')" @click="openClocking" />
@@ -287,7 +298,7 @@ onMounted(async () => {
                     </div>
                 </div>
 
-                <dl class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <dl class="mt-6 grid grid-cols-1 gap-4" :class="profile?.holiday ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'">
                     <div class="flex items-start gap-x-3 rounded-xl bg-gray-50 px-4 py-3 ring-1 ring-inset ring-gray-100">
                         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[color:var(--profile-accent)] ring-1 ring-gray-200">
                             <FontAwesomeIcon icon="fal fa-calendar-alt" fixed-width aria-hidden="true" />
@@ -337,6 +348,23 @@ onMounted(async () => {
                             class="flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full text-gray-400 hover:bg-white hover:text-[color:var(--profile-accent)]">
                             <FontAwesomeIcon icon="fal fa-pen" fixed-width aria-hidden="true" />
                         </button>
+                    </div>
+
+                    <div v-if="profile?.holiday" class="flex items-start gap-x-3 rounded-xl bg-gray-50 px-4 py-3 ring-1 ring-inset ring-gray-100">
+                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[color:var(--profile-accent)] ring-1 ring-gray-200">
+                            <FontAwesomeIcon icon="fal fa-umbrella-beach" fixed-width aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">{{ ctrans('Holiday available') }}</dt>
+                            <dd class="text-sm font-medium text-gray-900">
+                                {{ ctrans(':remaining of :allowance days', { remaining: String(profile.holiday.annual_remaining), allowance: String(profile.holiday.annual_allowance) }) }}
+                                <span class="ml-1 font-normal text-gray-400">
+                                    ({{ ctrans(':used used', { used: String(profile.holiday.annual_used) }) }}<template v-if="profile.holiday.period_end">, {{ ctrans('until :date', { date: useFormatTime(profile.holiday.period_end) }) }}</template>)
+                                </span>
+                            </dd>
+                            <Button :label="ctrans('Request leave')" icon="fal fa-plus" type="tertiary" size="xs" class="mt-2"
+                                @click="router.visit(route('grp.clocking_employees.index', { tab: 'leaves', request_leave: 1 }))" />
+                        </div>
                     </div>
                 </dl>
             </div>

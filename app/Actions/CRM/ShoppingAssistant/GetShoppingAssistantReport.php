@@ -335,20 +335,26 @@ class GetShoppingAssistantReport
                 where events.type = 'shown'
                 group by events.shopping_assistant_conversation_id, customer_conversations.customer_id, customer_conversations.is_panel, events.product_id
             ),
-            all_matches as (
-                select first_shown.conversation_id, first_shown.is_panel, first_shown.product_id, first_shown.shown_at, transactions.id as transaction_id,
-                    transactions.order_id, transactions.customer_id, transactions.family_id, transactions.submitted_at, transactions.{$amountColumn} as amount
-                from first_shown
-                join transactions on transactions.customer_id = first_shown.customer_id
-                join products bought on bought.id = transactions.model_id
-                left join variants on variants.id = bought.variant_id
-                where transactions.model_type = 'Product'
-                    and transactions.submitted_at >= first_shown.shown_at
-                    and transactions.submitted_at < first_shown.shown_at + make_interval(days => ?::int)
+            bought as materialized (
+                select transactions.id, transactions.order_id, transactions.customer_id, transactions.family_id, transactions.submitted_at,
+                    transactions.{$amountColumn} as amount, coalesce(variants.leader_id, products.id) as product_id
+                from transactions
+                join products on products.id = transactions.model_id
+                left join variants on variants.id = products.variant_id
+                where transactions.customer_id in (select first_shown.customer_id from first_shown)
+                    and transactions.submitted_at >= (select min(first_shown.shown_at) from first_shown)
+                    and transactions.model_type = 'Product'
                     and transactions.state not in (?, ?)
                     and transactions.deleted_at is null
                     and transactions.is_gift = false
-                    and coalesce(variants.leader_id, bought.id) = first_shown.product_id
+            ),
+            all_matches as (
+                select first_shown.conversation_id, first_shown.is_panel, first_shown.product_id, first_shown.shown_at, bought.id as transaction_id,
+                    bought.order_id, bought.customer_id, bought.family_id, bought.submitted_at, bought.amount
+                from first_shown
+                join bought on bought.customer_id = first_shown.customer_id and bought.product_id = first_shown.product_id
+                where bought.submitted_at >= first_shown.shown_at
+                    and bought.submitted_at < first_shown.shown_at + make_interval(days => ?::int)
             ),
             matches as (
                 select * from all_matches where all_matches.conversation_id in (select convs.id from convs)
@@ -366,8 +372,8 @@ class GetShoppingAssistantReport
             ...$conversations->getBindings(),
             ShoppingAssistantEntryPointEnum::PANEL->value,
             ShoppingAssistantEntryPointEnum::COMMAND->value,
-            $this->attributionDays(),
             ...$this->notOrderedStates(),
+            $this->attributionDays(),
             ...$selectBindings,
         ]];
     }

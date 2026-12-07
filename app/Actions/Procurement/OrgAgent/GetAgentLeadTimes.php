@@ -40,8 +40,8 @@ class GetAgentLeadTimes
                     ->whereNull('sp.deleted_at');
             })
             ->where('osup.org_agent_id', $orgAgent->id)
-            ->groupBy('sup.id', 'sup.code', 'sup.name')
-            ->selectRaw('sup.id as supplier_id, sup.code, sup.name,
+            ->groupBy('sup.id', 'sup.code', 'sup.full_name')
+            ->selectRaw('sup.id as supplier_id, sup.code, sup.full_name as name,
                 coalesce(sum(sp.lead_time_samples) filter (where sp.measured_lead_time_days is not null), 0) as measured_samples,
                 coalesce(sum(sp.measured_lead_time_days * sp.lead_time_samples) filter (where sp.measured_lead_time_days is not null), 0) as measured_weighted,
                 avg(sp.estimated_lead_time_days) as estimated_days')

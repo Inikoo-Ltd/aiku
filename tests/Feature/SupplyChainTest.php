@@ -2127,9 +2127,23 @@ test('move independent supplier to an agent and free it again', function () {
     data_set($supplierProductData, 'stock_id', $this->stocks[0]->id);
     $supplierProduct = StoreSupplierProduct::make()->action($supplier, $supplierProductData);
 
+    $orgSupplier    = $supplier->orgSuppliers()->where('organisation_id', $this->organisation->id)->first();
+    $submittedOrder = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
+    $submittedOrder->updateQuietly(['state' => App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum::SUBMITTED, 'submitted_at' => now()]);
+    $settledOrder = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
+    $settledOrder->updateQuietly(['state' => App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum::SETTLED]);
+    $draftOrder = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
+    $submittedReference = $submittedOrder->reference;
+
     $supplier = UpdateSupplier::make()->action(supplier: $supplier, modelData: ['agent_id' => $agent->id]);
 
-    $orgSupplier = $supplier->orgSuppliers()->where('organisation_id', $this->organisation->id)->first();
+    $orgSupplier->refresh();
+
+    expect($draftOrder->refresh()->agent_id)->toBe($agent->id)
+        ->and($submittedOrder->refresh()->agent_id)->toBe($agent->id)
+        ->and($submittedOrder->state)->toBe(App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum::SUBMITTED)
+        ->and($submittedOrder->reference)->toBe($submittedReference)
+        ->and($settledOrder->refresh()->agent_id)->toBeNull();
 
     expect($supplier->agent_id)->toBe($agent->id)
         ->and($supplierProduct->refresh()->agent_id)->toBe($agent->id)
@@ -2140,6 +2154,8 @@ test('move independent supplier to an agent and free it again', function () {
 
     $supplier    = UpdateSupplier::make()->action(supplier: $supplier, modelData: ['agent_id' => null]);
     $orgSupplier->refresh();
+
+    expect($submittedOrder->refresh()->agent_id)->toBe($agent->id);
 
     expect($supplier->agent_id)->toBeNull()
         ->and($supplierProduct->refresh()->agent_id)->toBeNull()

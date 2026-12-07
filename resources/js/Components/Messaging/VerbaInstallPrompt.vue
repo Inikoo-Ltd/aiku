@@ -28,8 +28,8 @@ const readDismissed = () => {
 }
 
 const dismissed = ref(readDismissed())
-const { needsHomeScreen, offersPush, installPrompt, install, busy, failed, enable } = useVerbaDeviceOffers()
-const visible = computed(() => !dismissed.value && (needsHomeScreen || offersPush.value || !!installPrompt.value))
+const { needsHomeScreen, offersPush, busy, failed, enable } = useVerbaDeviceOffers()
+const visible = computed(() => !dismissed.value && (needsHomeScreen || offersPush.value))
 
 const dismiss = () => {
     dismissed.value = true
@@ -56,9 +56,6 @@ const dismiss = () => {
                 : ctrans("Messages reach you here even when Aiku is closed.") }}
         </p>
         <div v-if="!needsHomeScreen" class="mt-2 flex flex-wrap gap-2">
-            <Button v-if="installPrompt" type="tertiary" size="xs" class="!border-transparent !bg-[var(--desk-strong)] !text-[var(--desk-sidebar)]" :label="ctrans('Install Verba')" @click="install">
-                <template #icon><FontAwesomeIcon icon="fal fa-download" class="text-green-600" fixed-width aria-hidden="true" /></template>
-            </Button>
             <Button v-if="offersPush" type="tertiary" size="xs" class="!border-transparent !bg-[var(--desk-strong)] !text-[var(--desk-sidebar)]" :label="ctrans('Turn on notifications')" :loading="busy" @click="enable()">
                 <template #icon><FontAwesomeIcon icon="fal fa-bell" class="text-green-600" fixed-width aria-hidden="true" /></template>
             </Button>

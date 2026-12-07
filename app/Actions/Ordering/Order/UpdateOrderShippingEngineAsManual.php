@@ -193,8 +193,7 @@ class UpdateOrderShippingEngineAsManual extends OrgAction
             return null;
         }
 
-        $shippingTaxes = $faireTaxes->where('taxable_item_type', 'SHIPPING')->values()->all();
-        $shippingVat   = UpdateFaireOrder::make()->getFaireTaxAmount(['payout_costs' => ['taxes' => $shippingTaxes]], $this->order->shop);
+        $shippingVat = UpdateFaireOrder::make()->getFaireShippingVat($faireOrder, $this->order->shop);
 
         if ($shippingVat < 0.01 || abs($shippingAmount * $vatRate - $shippingVat) < 0.01) {
             return null;

@@ -3420,6 +3420,24 @@ describe('EU VAT re-validation (HELP-2374)', function () {
             ->assertSuccessful();
     });
 
+    test('the re-check can be limited to numbers typed with separators (PRE-167)', function () use ($storeTaxNumber) {
+        $storeTaxNumber->call($this, 'B.123.456.78')->update(['valid' => false, 'status' => TaxNumberStatusEnum::INVALID]);
+        $storeTaxNumber->call($this, 'B12345678')->update(['valid' => false, 'status' => TaxNumberStatusEnum::INVALID]);
+
+        $matching = TaxNumber::where('type', TaxNumberTypeEnum::EU_VAT)
+            ->whereIn('status', [TaxNumberStatusEnum::INVALID, TaxNumberStatusEnum::UNKNOWN])
+            ->where('country_code', 'ES')
+            ->where('number', '~', '[^A-Za-z0-9]')
+            ->count();
+
+        expect($matching)->toBeGreaterThan(0)
+            ->and(TaxNumber::where('type', TaxNumberTypeEnum::EU_VAT)->where('country_code', 'ES')->whereIn('status', [TaxNumberStatusEnum::INVALID, TaxNumberStatusEnum::UNKNOWN])->count())->toBeGreaterThan($matching);
+
+        $this->artisan('repair:eu-tax-numbers --country=ES --with-separators --dry-run')
+            ->expectsOutputToContain($matching.' invalid or unchecked EU VAT numbers match')
+            ->assertSuccessful();
+    });
+
     test('the daily re-check keeps going after a VIES fault', function () use ($storeTaxNumber) {
         $taxNumber = $storeTaxNumber->call($this, 'B12345678');
         $taxNumber->update(['valid' => false, 'status' => TaxNumberStatusEnum::UNKNOWN, 'checked_at' => null, 'external_service_failed_at' => null]);
@@ -3454,6 +3472,42 @@ describe('EU VAT re-validation (HELP-2374)', function () {
             ->assertSuccessful();
 
         app()->forgetInstance(ValidateEuropeanTaxNumber::class);
+    });
+
+    test('dots, dashes and spaces are stripped before the VIES check (PRE-166)', function () use ($storeTaxNumber) {
+        $taxNumber = $storeTaxNumber->call($this, 'ES B.123-456 78');
+
+        $viesClient = new class () extends SoapClient {
+            public array $requests = [];
+
+            public function __construct()
+            {
+            }
+
+            public function checkVat(array $request): object
+            {
+                $this->requests[] = $request;
+
+                return (object)['valid' => true, 'name' => 'Test', 'address' => 'Somewhere'];
+            }
+        };
+
+        $action = new class ($viesClient) extends ValidateEuropeanTaxNumber {
+            public function __construct(private readonly SoapClient $viesClient)
+            {
+                parent::__construct();
+            }
+
+            protected function getClient(): SoapClient
+            {
+                return $this->viesClient;
+            }
+        };
+
+        $action->handle($taxNumber, null, false);
+
+        expect($viesClient->requests)->toBe([['countryCode' => 'ES', 'vatNumber' => 'B12345678']])
+            ->and($taxNumber->refresh()->valid)->toBeTrue();
     });
 
     test('a delayed re-check does not schedule further re-checks', function () use ($storeTaxNumber) {

@@ -1110,6 +1110,9 @@ test('agent profiles are edited by their own agent or a chat supervisor, agents 
     $this->postJson($storeUrl, $newProfile)->assertForbidden();
     expect($this->postJson($taskUrl, ['title' => 'x'])->status())->not->toBe(403);
     expect($this->postJson($whatsappTaskUrl, ['title' => 'x'])->status())->not->toBe(403);
+    $planted = $this->postJson($taskUrl, ['subject' => 'Planted rows', 'department' => 'warehouse', 'data' => ['row_actions' => [['action' => 'cancel_pallet_return', 'model_id' => 1]]], 'notify' => false])->assertSuccessful();
+    expect(\App\Models\Tasks\StaffTask::where('reference', $planted->json('data.reference'))->first()->data)->not->toHaveKey('row_actions')
+        ->and($planted->json('data.row_actions'))->toBe([]);
 
     actingAsUserWithOnlyPermissions($colleague, ["chat-m.{$this->shop->id}"]);
     expect($this->patchJson($updateUrl($workerAgent), ['max_concurrent_chats' => 9])->status())->not->toBe(403)

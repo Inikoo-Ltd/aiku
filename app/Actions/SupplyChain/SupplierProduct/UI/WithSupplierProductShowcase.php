@@ -321,7 +321,7 @@ trait WithSupplierProductShowcase
             'type'  => 'supplier',
             'label' => __('Supplier'),
             'icon'  => 'fal fa-person-dolly',
-            'name'  => $supplier->name,
+            'name'  => $supplier->full_name,
             'code'  => $supplier->code,
             'image' => $supplier->imageSources(),
             'route' => $this->groupRoute([
@@ -361,7 +361,7 @@ trait WithSupplierProductShowcase
             'type'  => 'supplier',
             'label' => __('Supplier'),
             'icon'  => 'fal fa-person-dolly',
-            'name'  => $orgSupplier->supplier->name,
+            'name'  => $orgSupplier->supplier->full_name,
             'code'  => $orgSupplier->supplier->code,
             'image' => $orgSupplier->supplier->imageSources(),
             'route' => [

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_remind_me">リマインド</string>
+    <string name="verba_remind_in_hour">1時間後</string>
+    <string name="verba_remind_tomorrow">明日9:00</string>
+    <string name="verba_remind_pick">日時を選択</string>
+    <string name="verba_remind_set">%1$sにリマインダーを設定しました</string>
+    <string name="verba_remind_failed">リマインダーを設定できませんでした</string>
+    <string name="verba_ticket_action">チケットにする</string>
+    <string name="verba_ticket_title">このメッセージから新しいチケット</string>
+    <string name="verba_ticket_subject">件名</string>
+    <string name="verba_ticket_description">説明</string>
+    <string name="verba_ticket_private_note">このメッセージは非公開です。本文がチケットにコピーされます。</string>
+    <string name="verba_ticket_create">チケットを作成</string>
+    <string name="verba_ticket_created">チケットを作成しました</string>
+    <string name="verba_ticket_failed">チケットを作成できませんでした</string>
+    <string name="verba_ticket_loading">チケットを準備中…</string>
+    <string name="verba_voice_play">ボイスメッセージを再生</string>
+    <string name="verba_voice_pause">ボイスメッセージを一時停止</string>
+    <string name="verba_voice_failed">ボイスメッセージを再生できませんでした</string>
+    <string name="verba_voice_record">ボイスメモを録音</string>
+    <string name="verba_voice_send">ボイスメモを送信</string>
+    <string name="verba_voice_cancel">録音をキャンセル</string>
+    <string name="verba_voice_recording">録音中 %1$s</string>
+    <string name="verba_voice_no_permission">ボイスメモを録音するにはマイクを許可してください</string>
+    <string name="verba_voice_record_failed">ボイスメモを録音できませんでした</string>
+    <string name="verba_gif">GIF</string>
+    <string name="verba_gif_title">GIFを送信</string>
+    <string name="verba_gif_search">GIFを検索</string>
+    <string name="verba_gif_empty">GIFが見つかりません</string>
+    <string name="verba_gif_failed">GIFを読み込めませんでした</string>
+    <string name="verba_reaction_more">その他のリアクション</string>
+    <string name="verba_reactions_smileys">スマイリー</string>
+    <string name="verba_reactions_gestures">ジェスチャー</string>
+    <string name="verba_reactions_work">仕事</string>
+    <string name="verba_reactions_hearts">ハート</string>
+    <string name="verba_video">動画</string>
+    <string name="verba_play_video">動画を再生</string>
+    <string name="verba_attachment_too_big">%1$s は大きすぎて送信できません。上限は %2$d MB です。</string>
+    <string name="verba_attachment_sending">送信中… 大きなファイルは1分ほどかかることがあります</string>
+    <string name="verba_video_failed">この動画を再生できませんでした</string>
+    <string name="verba_video_open_elsewhere">別のアプリで開く</string>
+    <string name="verba_video_close">動画を閉じる</string>
+    <string name="verba_video_pause">動画を一時停止</string>
+</resources>

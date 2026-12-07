@@ -11,6 +11,7 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import OrgStockDiscontinuePreviewModal from "@/Components/Warehouse/Inventory/OrgStockDiscontinuePreviewModal.vue"
 import ProductDetailDrawer from "@/Components/Goods/ProductDetailDrawer.vue"
 import GoodsPriceRequestDialog from "@/Components/Goods/GoodsPriceRequestDialog.vue"
+import GoodsQuantityRequestDialog from "@/Components/Goods/GoodsQuantityRequestDialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import GoodsViewToggle from "@/Components/Goods/GoodsViewToggle.vue"
 import { capitalize } from "@/Composables/capitalize"
@@ -640,6 +641,15 @@ function openPriceRequestsFromDrawer(row: Row): void {
     openPriceRequests(row)
 }
 
+const quantityRequestSlug = ref<string | null>(null)
+const quantityRequestOpen = ref(false)
+
+function openQuantityRequests(row: Row): void {
+    drawerOpen.value = false
+    quantityRequestSlug.value = row.slug
+    quantityRequestOpen.value = true
+}
+
 function priceRequestLabel(count: number): string {
     return count === 1 ? ctrans("1 agent price request") : ctrans(":count agent price requests", { count })
 }
@@ -1024,14 +1034,16 @@ function supplierPriceChangeLabel(count: number): string {
                         <FontAwesomeIcon :icon="['fal', 'industry']" fixed-width aria-hidden="true" />
                         {{ supplierPriceChangeLabel(row.supplier_price_changes) }}
                     </button>
-                    <span
+                    <button
                         v-if="row.quantity_requests > 0"
-                        v-tooltip="ctrans('The agent asks to change the ordered quantity. Answer it on the purchase order')"
-                        class="flex items-center gap-1 whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700"
+                        v-tooltip="ctrans('The agent asks to change the ordered quantity. Click to accept or reject it')"
+                        type="button"
+                        class="flex items-center gap-1 whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700 hover:bg-amber-200"
+                        @click="openQuantityRequests(row)"
                     >
                         <FontAwesomeIcon :icon="['fal', 'boxes']" fixed-width aria-hidden="true" />
                         {{ quantityRequestLabel(row.quantity_requests) }}
-                    </span>
+                    </button>
                     <button
                         v-if="!row.price_requests && !row.supplier_price_changes"
                         v-tooltip="ctrans('Change the selling price and RRP')"
@@ -1176,6 +1188,7 @@ function supplierPriceChangeLabel(count: number): string {
     />
 
     <GoodsPriceRequestDialog v-model:visible="priceRequestOpen" :stockSlug="priceRequestSlug" :reloadProps="dashboardProps" />
+    <GoodsQuantityRequestDialog v-model:visible="quantityRequestOpen" :stockSlug="quantityRequestSlug" :reloadProps="dashboardProps" />
 
     <ProductDetailDrawer
         :isOpen="drawerOpen"
@@ -1194,9 +1207,15 @@ function supplierPriceChangeLabel(count: number): string {
                 <span v-if="drawerRow.supplier_price_changes > 0" class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">
                     {{ supplierPriceChangeLabel(drawerRow.supplier_price_changes) }}
                 </span>
-                <span v-if="drawerRow.quantity_requests > 0" class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700">
+                <button
+                    v-if="drawerRow.quantity_requests > 0"
+                    v-tooltip="ctrans('The agent asks to change the ordered quantity. Click to accept or reject it')"
+                    type="button"
+                    class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700 hover:bg-amber-200"
+                    @click="openQuantityRequests(drawerRow)"
+                >
                     {{ quantityRequestLabel(drawerRow.quantity_requests) }}
-                </span>
+                </button>
                 <Button type="tertiary" size="xs" class="ml-auto" :label="drawerRow.price_requests > 0 || drawerRow.supplier_price_changes > 0 ? ctrans('Answer and change prices') : ctrans('Change prices')" @click="openPriceRequestsFromDrawer(drawerRow)">
                     <template #icon>
                         <FontAwesomeIcon :icon="['fal', 'tags']" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />

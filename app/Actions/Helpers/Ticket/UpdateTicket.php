@@ -328,7 +328,8 @@ class UpdateTicket extends OrgAction
         }
 
         if ($request->has('assignee_id')) {
-            $canHandOver = $ticket->canChangeAssigneeBy($user) && ($request->filled('assignee_id') || Ticket::canBeAssignedBy($user));
+            $isTakingOver = (int) $request->input('assignee_id') === $user->id && $ticket->canBeTakenOverBy($user);
+            $canHandOver  = $isTakingOver || ($ticket->canChangeAssigneeBy($user) && ($request->filled('assignee_id') || Ticket::canBeAssignedBy($user)));
 
             if (!$canHandOver) {
                 return false;

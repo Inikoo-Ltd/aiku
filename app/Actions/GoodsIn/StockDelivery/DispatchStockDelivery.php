@@ -55,11 +55,6 @@ class DispatchStockDelivery extends OrgAction
         return self::actsAsAgent($this->stockDelivery, $request->user());
     }
 
-    public static function buyersManageAgentDeliveries(StockDelivery $stockDelivery): bool
-    {
-        return (bool) Arr::get($stockDelivery->agent?->settings, 'buyers_manage_stock_deliveries', false);
-    }
-
     /**
      * Someone who can edit the agent's procurement dispatches as the agent, even when they are also a buyer of the delivery's organisation.
      */
@@ -91,6 +86,16 @@ class DispatchStockDelivery extends OrgAction
             ->all();
     }
 
+    /**
+     * An agent container goes one step at a time: confirmed, ready to ship, then dispatched.
+     */
+    public static function waitsForReadyToShip(StockDelivery $stockDelivery): bool
+    {
+        return DeleteStockDelivery::isAgentDelivery($stockDelivery)
+            && $stockDelivery->delivery_note_id === null
+            && in_array($stockDelivery->state, [StockDeliveryStateEnum::IN_PROCESS, StockDeliveryStateEnum::CONFIRMED], true);
+    }
+
     public function rules(): array
     {
         return [
@@ -114,13 +119,14 @@ class DispatchStockDelivery extends OrgAction
                 ? [StockDeliveryInvoiceSourceEnum::AGENT, StockDeliveryInvoiceSourceEnum::ACTUAL]
                 : [StockDeliveryInvoiceSourceEnum::AGENT];
 
-            if ($byBuyer && !self::buyersManageAgentDeliveries($this->stockDelivery)) {
-                $validator->errors()->add('state', __('Only the agent can mark this container as dispatched'));
-            } elseif (!in_array($agentInvoice?->source, $validSources, true)) {
+            if (!in_array($agentInvoice?->source, $validSources, true)) {
                 $validator->errors()->add('invoice', __('Make the invoice of this container before dispatching it'));
             } elseif ($agentInvoice->source === StockDeliveryInvoiceSourceEnum::AGENT && !StoreAgentInvoice::matchesContainer($agentInvoice, $this->stockDelivery)) {
                 $validator->errors()->add('invoice', __('The container changed after its invoice was made, make the invoice again before dispatching it'));
             }
+        }
+        if (!$this->asAction && self::waitsForReadyToShip($this->stockDelivery)) {
+            $validator->errors()->add('state', __('Confirm this container and mark it as ready to ship before dispatching it'));
         }
         if (!in_array($this->stockDelivery->state, self::DISPATCHABLE_STATES, true)) {
             $validator->errors()->add('state', __('You can not dispatch this stock delivery with state :state', ['state' => $this->stockDelivery->state->value]));

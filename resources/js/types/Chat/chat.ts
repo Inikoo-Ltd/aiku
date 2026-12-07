@@ -45,6 +45,7 @@ export interface SessionAPI {
 	is_trashed?: boolean
 	is_highlighted?: boolean
 	has_attachments?: boolean
+	has_aura_draft?: boolean
 	customer: boolean
 	image?: string
 	shop?: ChatInboxShop | null
@@ -147,6 +148,7 @@ export interface Contact {
 	} | null
 	is_highlighted?: boolean
 	has_attachments?: boolean
+	has_aura_draft?: boolean
 	labels?: Array<{ id: number; name: string; colour: string }>
 	reply_draft?: { name: string; user_id: number | null } | null
 	messages?: ChatMessage[]

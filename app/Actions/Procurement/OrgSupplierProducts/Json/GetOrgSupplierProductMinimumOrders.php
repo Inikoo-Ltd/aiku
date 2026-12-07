@@ -47,7 +47,7 @@ class GetOrgSupplierProductMinimumOrders extends OrgAction
                     ->where('osp.state', 'active')
                     ->whereIn('osp.id', DB::table('org_stock_has_org_supplier_products')->whereIn('org_stock_id', $orgStockIds)->select('org_supplier_product_id'))))
             ->orderByRaw('osp.id = ? desc', [$orgSupplierProduct->id])
-            ->orderBy('sup.name')
-            ->get(['osp.id', 'sp.code', 'sp.name', 'sup.name as supplier_name', 'sp.minimum_carton_order']);
+            ->orderBy('sup.full_name')
+            ->get(['osp.id', 'sp.code', 'sp.name', 'sup.full_name as supplier_name', 'sp.minimum_carton_order']);
     }
 }

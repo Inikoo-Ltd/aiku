@@ -12,6 +12,7 @@ use App\Actions\SysAdmin\User\UI\Traits\HasPermissionsForm;
 use App\Actions\HumanResources\WithEmployeeSubNavigation;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
+use App\Enums\HumanResources\Employee\EmployeeDepartmentEnum;
 use App\Enums\HumanResources\Employee\EmployeeTypeEnum;
 use App\Enums\HumanResources\Employee\EmploymentTypeEnum;
 use App\Http\Resources\Helpers\AddressFormFieldsResource;
@@ -155,6 +156,15 @@ class EditEmployee extends OrgAction
                     'value' => $employee->job_title ?? '',
                 ],
 
+                'department' => [
+                    'type' => 'select',
+                    'label' => __('Department'),
+                    'placeholder' => __('Department'),
+                    'searchable' => true,
+                    'options' => EmployeeDepartmentEnum::options(),
+                    'value' => $employee->department ?? '',
+                ],
+
                 'type' => [
                     'type' => 'select',
                     'label' => __('Worker Type'),
@@ -242,6 +252,12 @@ class EditEmployee extends OrgAction
                     'label' => __('Date Of Birth'),
                     'placeholder' => __('Date of birth'),
                     'value' => $employee->date_of_birth
+                ],
+                'cares_for_child' => [
+                    'type' => 'toggle',
+                    'label' => __('Permanently cares for a child'),
+                    'information' => __('Used by the annual leave rules in organisation settings.'),
+                    'value' => $employee->cares_for_child,
                 ],
                 'email' => [
                     'type' => 'input',

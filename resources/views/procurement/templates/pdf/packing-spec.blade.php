@@ -31,7 +31,7 @@
 </head>
 <body>
     <div class="heading">{{ mb_strtoupper(__('Packing spec')) }} · {{ $product->code }}</div>
-    <div class="sub">{{ $product->name }}@if($product->supplier) · {{ $product->supplier->name }}@endif</div>
+    <div class="sub">{{ $product->name }}@if($product->supplier) · {{ $product->supplier->officialName() }}@endif</div>
     <div class="sub">{{ __('Version') }} {{ $spec->version }} · {{ __('Effective from') }} {{ $spec->effective_from->format('d/m/Y') }}</div>
 
     <table class="facts">

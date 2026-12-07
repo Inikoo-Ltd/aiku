@@ -12,6 +12,8 @@ import HelpTip from "@/Components/Utils/HelpTip.vue"
 import { seoFieldHelp, seoFieldLength } from "@/Composables/seoFieldHelp"
 import { ctrans } from "@/Composables/useTrans"
 import StructuredDataList from "@/Components/Seo/StructuredDataList.vue"
+import SeoWebmasterSelect from "@/Components/Seo/SeoWebmasterSelect.vue"
+import { useSeoWebmasterConfirm } from "@/Composables/useSeoWebmasterConfirm"
 import type { WebpageStructuredDataSource } from "@/Iris/Composables/useWebpageStructuredData"
 import { routeType } from "@/types/route"
 
@@ -25,6 +27,8 @@ const props = defineProps<{
         can_review: boolean
         store_route: routeType
         sent_count: number
+        webmasters: { value: number, label: string }[]
+        webmaster_id: number | null
         is_online: boolean
         keywords: string
         checks: Record<string, Check>
@@ -57,6 +61,7 @@ const form = useForm({
         new: props.data.new_faq.map((item) => ({ question: item.question, answer: item.answer })),
     },
     structured_data: props.data.structured_data_suggestions.map((item) => ({ json_ld: item.json_ld })),
+    webmaster_id: props.data.webmasters.some((webmaster) => webmaster.value === props.data.webmaster_id) ? props.data.webmaster_id : null,
 })
 
 const isFilled = (value?: string | null) => !!value?.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim()
@@ -139,7 +144,12 @@ const saveStructuredData = (index: number) => router.post(
 
 const isSent = ref(false)
 
-const send = () => {
+const confirmWebmaster = useSeoWebmasterConfirm()
+const webmasterTaskCount = computed(() => writtenCount.value - form.structured_data.filter((item) => isFilled(item.json_ld)).length)
+
+const send = () => confirmWebmaster(webmasterTaskCount.value > 0 && !form.webmaster_id, post)
+
+const post = () => {
     isSent.value = false
     form.post(route(props.data.store_route.name, props.data.store_route.parameters), {
         preserveScroll: true,
@@ -343,6 +353,7 @@ const faqParts = [
             <span v-if="isSent" class="mr-auto text-sm font-semibold text-green-700">{{ ctrans("Suggestions sent. The webmaster can now implement them.") }}</span>
             <span class="text-sm text-gray-600">{{ ctrans(":count suggestions written", { count: String(writtenCount) }) }}</span>
             <span v-if="!keywordList.length" class="text-sm text-amber-700">{{ ctrans("Add targeted keywords before sending") }}</span>
+            <SeoWebmasterSelect v-model="form.webmaster_id" :options="data.webmasters" :disabled="form.processing" :invalid="!!form.errors.webmaster_id" />
             <Button type="primary" :label="ctrans('Send suggestions to webmaster')" :loading="form.processing" :disabled="!keywordList.length" @click="send">
                 <template #icon>
                     <FontAwesomeIcon :icon="faPaperPlane" fixed-width aria-hidden="true" />

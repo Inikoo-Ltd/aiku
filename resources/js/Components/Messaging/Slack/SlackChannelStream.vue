@@ -24,6 +24,7 @@ import { faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, fa
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { isToday, isYesterday } from "date-fns"
 import { useTypeToFocus } from "@/Composables/useTypeToFocus"
+import { nameWithOriginal } from "@/Composables/useStaffNicknames"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -44,6 +45,7 @@ import SlackChannelMenu from "@/Components/Messaging/Slack/SlackChannelMenu.vue"
 import { hasWallpaper, useBubbles, wallpaperStyle, type ChatWallpaper } from "@/Components/Messaging/chatWallpaper"
 import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
 import { useScrollArrows } from "@/Composables/useScrollArrows"
+import { useStickToBottom } from "@/Composables/useStickToBottom"
 
 export type { SlackStreamMessage }
 
@@ -244,7 +246,9 @@ const isVerbaPhone = useIsVerbaPhone()
 const canBookmark = computed(() => !!write.value?.allowed && !write.value.direct)
 const isInfoOpen = ref(false)
 const infoButton = ref<HTMLElement | null>(null)
-const channelTitle = computed(() => (props.channel.is_private ? "" : "#") + (props.channel.name ?? ""))
+const channelTitle = computed(() => (props.channel.is_direct && props.channel.other_user_id
+    ? nameWithOriginal(props.channel.other_user_id, props.channel.name)
+    : (props.channel.is_private ? "" : "#") + (props.channel.name ?? "")))
 const channelInitials = computed(() => {
     const words = (props.channel.name ?? "").split(/[^\p{L}\p{N}]+/u).filter(Boolean)
     return (words.length > 1 ? words.slice(0, 3).map((word) => word[0]).join("") : (words[0] ?? "#").slice(0, 2)).toUpperCase()
@@ -337,14 +341,10 @@ const jumpToFound = async (message: FoundMessage) => {
     return true
 }
 
-const isNearBottom = () => {
-    const container = streamEl.value
-    return !container || container.scrollHeight - container.scrollTop - container.clientHeight < 120
-}
-
+const stick = useStickToBottom(streamEl, { threshold: 120, startPinned: !props.aroundTs })
+const isNearBottom = stick.isNearBottom
 const scrollToBottom = () => {
-    const container = streamEl.value
-    if (container) container.scrollTop = container.scrollHeight
+    stick.pin()
     newBelow.value = 0
 }
 
@@ -632,7 +632,8 @@ const updateListing = (isListed: boolean) => {
                 @click="scrollToBottom" />
             <p v-if="channel.brought_by && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">{{ ctrans("This channel is now in Verba, brought by :name", { name: channel.brought_by }) }}</p>
             <div v-if="channel.is_private && !channel.is_direct && channel.is_listed !== null && channel.is_listed !== undefined && activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">
-                <ToggleSwitch :model-value="!!channel.is_listed" input-id="slack-channel-listed" :disabled="isSavingListing" @update:model-value="updateListing" />
+                <ToggleSwitch :model-value="!!channel.is_listed" input-id="slack-channel-listed" class="shrink-0" :disabled="isSavingListing" @update:model-value="updateListing" />
+                <LoadingIcon v-if="isSavingListing" class="shrink-0" />
                 <label for="slack-channel-listed" class="cursor-pointer">{{ channel.is_listed ? ctrans("Shown in V·Desks: everyone can see this channel's name and ask to join. Its messages stay for members only.") : ctrans("Show this channel's name in V·Desks, so others can ask to join. Its messages stay for members only.") }}</label>
             </div>
             <p v-if="channel.is_private && !channel.is_direct && !write && !channel.is_archived && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-3 text-xs text-[#616061]">{{ ctrans("You can only read this private channel here. Reply in Slack.") }}</p>

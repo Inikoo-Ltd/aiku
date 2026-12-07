@@ -132,7 +132,7 @@ class IndexShoppingListItems extends OrgAction
                             'icon'  => ['fal', 'fa-list'],
                             'title' => __('Shopping list'),
                         ],
-                        'model'         => $this->orgSupplier->supplier->name,
+                        'model'         => $this->orgSupplier->supplier->full_name,
                         'title'         => __('Shopping list'),
                         'subNavigation' => $this->getOrgSupplierNavigation($this->orgSupplier),
                     ],

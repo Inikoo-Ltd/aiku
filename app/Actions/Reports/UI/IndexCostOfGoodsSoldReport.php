@@ -45,6 +45,10 @@ class IndexCostOfGoodsSoldReport extends OrgAction
                     'name'       => 'grp.org.reports.cogs.export',
                     'parameters' => $request->route()->originalParameters(),
                 ],
+                'marginDownloadRoute' => [
+                    'name'       => 'grp.org.reports.cogs.margin_export',
+                    'parameters' => $request->route()->originalParameters(),
+                ],
             ]
         );
     }

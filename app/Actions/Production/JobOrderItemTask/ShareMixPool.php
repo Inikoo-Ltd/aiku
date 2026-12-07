@@ -286,7 +286,8 @@ class ShareMixPool
 
     /**
      * A line raised after its mix was recorded takes back the kg recorded on its own sessions that no line
-     * was given (HELP-4937): that mix was made for this line, so it is not asked again.
+     * was given (HELP-4937): that mix was made for this line, so it is not asked again. Mix recorded on another
+     * part of its order, the job it was carried from included, was made for it too (HELP-5134).
      */
     private function reclaimOwnMix(JobOrderItemTask $task, string $poolKey): void
     {
@@ -295,7 +296,8 @@ class ShareMixPool
             return;
         }
 
-        $ownLeftovers = $this->leftovers($task->production_id, $poolKey)->where('job_order_item_task_id', $task->id)->values();
+        $orderTaskIds = $task->jobOrderItem->orderItems()->flatMap(fn ($item) => $item->tasks)->pluck('id')->push($task->id)->all();
+        $ownLeftovers = $this->leftovers($task->production_id, $poolKey)->whereIn('job_order_item_task_id', $orderTaskIds)->values();
         if ($this->giveFrom($ownLeftovers, $task, $need) > self::EPSILON) {
             CalculateJobOrderItemTaskQuantities::run($task);
         }

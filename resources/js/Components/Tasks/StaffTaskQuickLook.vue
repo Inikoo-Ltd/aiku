@@ -21,7 +21,10 @@ import type { StaffTaskDueAccess } from "@/types/StaffTaskEta"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import TicketControlPanel from "@/Components/Tickets/TicketControlPanel.vue"
 import StaffTaskControls from "@/Components/Tasks/StaffTaskControls.vue"
+import StaffTaskTickets from "@/Components/Tasks/StaffTaskTickets.vue"
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import StaffTaskSubtasks from "@/Components/Tasks/StaffTaskSubtasks.vue"
+import StaffTaskRowActions from "@/Components/Tasks/StaffTaskRowActions.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTimes, faSpinner, faLink, faCheck, faComments, faExternalLink, faImage, faBuilding, faCalendar, faPencil } from "@fal"
@@ -37,6 +40,7 @@ const task = defineModel<{ id: number; reference: string } | null>("task", { def
 type QuickLookData = {
     task: any
     linked_url: string | null
+    tickets?: { id: number; reference: string; subject: string; status_label: string; status_icon: any }[]
     can_edit: boolean
     can_claim?: boolean
     due_access: StaffTaskDueAccess
@@ -145,7 +149,7 @@ onBeforeUnmount(() => desktopQuery?.removeEventListener("change", onDesktopQuery
 
             <div v-if="!shown" class="flex h-40 items-center justify-center text-sm text-gray-400">
                 <template v-if="isUnavailable">{{ ctrans("This task is unavailable") }}</template>
-                <template v-else><FontAwesomeIcon icon="fal fa-spinner" spin class="mr-1" fixed-width />{{ ctrans("Loading") }}</template>
+                <template v-else><LoadingIcon class="mr-1" />{{ ctrans("Loading") }}</template>
             </div>
 
             <div v-else class="grid max-h-[80vh] gap-6 overflow-y-auto lg:h-[80vh] lg:grid-cols-3 lg:overflow-hidden">
@@ -191,9 +195,10 @@ onBeforeUnmount(() => desktopQuery?.removeEventListener("change", onDesktopQuery
                             <span v-if="shown.closed_at">{{ ctrans("Closed") }}: {{ shortDate(shown.closed_at) }}</span>
                             <span v-if="shown.model_label" class="flex min-w-0 items-center gap-1">
                                 {{ ctrans("Regarding") }}:
-                                <Link v-if="data?.linked_url" :href="data.linked_url" class="truncate text-[--app-accent-strong] hover:underline">{{ shown.model_label }}</Link>
+                                <Link v-if="data?.linked_url" :href="data.linked_url" class="truncate text-[var(--app-accent-strong)] hover:underline">{{ shown.model_label }}</Link>
                                 <span v-else class="truncate">{{ shown.model_label }}</span>
                             </span>
+                            <StaffTaskTickets v-if="data?.tickets?.length" :tickets="data.tickets" />
                         </div>
                         <TicketControlPanel v-if="!isDesktop && panelSummary" :ticket="panelSummary" storage-key="staff_task_quick_look_controls_open" :default-open="false">
                             <StaffTaskControls ref="controls" :task="shown" :can-edit="data!.can_edit" :can-claim="data!.can_claim" :due-access="data!.due_access" :can-remove-collaborators="data!.can_remove_collaborators" :can-reassign="data!.can_reassign" :can-ask-for-help="data!.can_ask_for_help" :can-add-department="data!.can_add_department" :can-remove-department="data!.can_remove_department" :department-options="data!.department_options" :options="data!.options" :project-options="data!.project_options" :milestone-options="data!.milestone_options" :can-change-project="data!.can_change_project" :project-route="data!.project_route" @updated="reload" />
@@ -206,6 +211,7 @@ onBeforeUnmount(() => desktopQuery?.removeEventListener("change", onDesktopQuery
                             <p v-else class="text-sm text-gray-400">{{ ctrans("No description") }}</p>
                             <TicketAttachmentList v-if="shown.attachments?.length" :files="shown.attachments" compact class="mt-3" />
 
+                            <StaffTaskRowActions :reference="shown.reference" :rows="shown.row_actions ?? []" />
                             <StaffTaskSubtasks ref="subtasksBox" :reference="shown.reference" :subtasks="shown.subtasks" :can-edit="data!.can_edit" />
 
                             <div class="mt-auto pb-2.5 pt-4">
@@ -218,7 +224,7 @@ onBeforeUnmount(() => desktopQuery?.removeEventListener("change", onDesktopQuery
                                             <button
                                                 v-if="data!.messages && shown.conversation_ulid"
                                                 type="button"
-                                                class="rounded px-2 py-1 text-xs font-medium text-[--app-accent-strong] transition duration-200 hover:bg-gray-100 active:!bg-gray-200"
+                                                class="rounded px-2 py-1 text-xs font-medium text-[var(--app-accent-strong)] transition duration-200 hover:bg-gray-100 active:!bg-gray-200"
                                                 @click="openChat">
                                                 {{ ctrans("Open chat") }}
                                             </button>

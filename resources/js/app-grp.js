@@ -25,6 +25,7 @@ import { ZiggyVue, route as ziggyRoute } from "ziggy-js";
 import { setAgentOrganisations, withAgentRoutes } from "@/Composables/useAgentRoutes";
 import { cacheCurrentRoute } from "@/Composables/cacheCurrentRoute";
 import { reloadOnNewBuild } from "@/Composables/reloadOnNewBuild";
+import { cancelPageLoadsOnLeave } from "@/Composables/cancelPageLoadsOnLeave";
 import { ctrans } from "@/Composables/useTrans";
 import { skipUnchangedTooltips } from "@/Composables/skipUnchangedTooltips";
 import { sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
@@ -88,6 +89,7 @@ router.on("before", (event) => {
   event.detail.visit.headers["X-Current-Url"] = window.location.href;
 });
 reloadOnNewBuild(router);
+cancelPageLoadsOnLeave(router);
 trackVisitStarts(router);
 prefetchInboxListOnVisit(router);
 

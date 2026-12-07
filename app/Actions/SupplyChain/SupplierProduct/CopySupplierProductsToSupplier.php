@@ -8,9 +8,11 @@ use App\Actions\Inventory\OrgStockHasOrgSupplierProduct\AttachOrgSupplierProduct
 use App\Actions\OrgAction;
 use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\SupplyChain\Supplier\GetSupplierOptionFields;
+use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use App\Enums\SupplyChain\SupplierProduct\SupplierProductStateEnum;
 use App\Models\Goods\Stock;
 use App\Models\Goods\StockHasSupplierProduct;
+use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\OrgStockHasOrgSupplierProduct;
 use App\Models\Procurement\OrgSupplierProduct;
 use App\Models\SupplyChain\Agent;
@@ -120,7 +122,7 @@ class CopySupplierProductsToSupplier extends OrgAction
                 $copy = $this->copySupplierProduct($supplier, $supplierProduct);
 
                 if ($makePreferred) {
-                    $this->makePreferred($supplierProduct, $copy);
+                    $this->makePreferred($supplierProduct, $copy, isCopy: true);
                 }
             }
 
@@ -129,7 +131,7 @@ class CopySupplierProductsToSupplier extends OrgAction
                     $existing = $existingProducts->get(mb_strtolower($supplierProduct->code));
 
                     if (!$existing->trashed()) {
-                        $this->makePreferred($supplierProduct, $existing);
+                        $this->makePreferred($supplierProduct, $existing, isCopy: false);
                     }
                 }
             }
@@ -138,19 +140,46 @@ class CopySupplierProductsToSupplier extends OrgAction
         return $toCopy->count();
     }
 
-    private function makePreferred(SupplierProduct $source, SupplierProduct $target): void
+    private function makePreferred(SupplierProduct $source, SupplierProduct $target, bool $isCopy): void
     {
         if (!$this->canBecomePreferred($target)) {
             return;
         }
 
-        $sharedStockIds = StockHasSupplierProduct::where('supplier_product_id', $target->id)
-            ->whereIn('stock_id', StockHasSupplierProduct::where('supplier_product_id', $source->id)->select('stock_id'))
-            ->pluck('stock_id');
+        $stockIds = StockHasSupplierProduct::where('supplier_product_id', $source->id)->pluck('stock_id');
 
-        Stock::whereIn('id', $sharedStockIds)
+        if (!$isCopy) {
+            $stockIds = StockHasSupplierProduct::where('supplier_product_id', $target->id)->whereIn('stock_id', $stockIds)->pluck('stock_id');
+        }
+
+        $this->attachTargetToEveryOrgStock($stockIds, $target);
+
+        Stock::whereIn('id', StockHasSupplierProduct::where('supplier_product_id', $target->id)->whereIn('stock_id', $stockIds)->select('stock_id'))
             ->get()
             ->each(fn (Stock $stock) => SetStockPreferredSupplierProduct::make()->handle($stock, $target));
+    }
+
+    /**
+     * The target is only made preferred where it supplies the org SKO, so it is linked first to the SKO of
+     * every organisation that buys it, not only where the source product happened to be linked.
+     *
+     * @param  Collection<int, int>  $stockIds
+     */
+    private function attachTargetToEveryOrgStock(Collection $stockIds, SupplierProduct $target): void
+    {
+        $targetOrgSupplierProducts = $target->orgSupplierProducts()->get()->keyBy('organisation_id');
+
+        OrgStock::whereIn('stock_id', $stockIds)
+            ->whereIn('organisation_id', $targetOrgSupplierProducts->keys())
+            ->whereNotIn('state', [OrgStockStateEnum::DISCONTINUED])
+            ->get()
+            ->each(function (OrgStock $orgStock) use ($targetOrgSupplierProducts) {
+                $link = AttachOrgSupplierProductToOrgStock::make()->action($orgStock, $targetOrgSupplierProducts->get($orgStock->organisation_id));
+
+                if (!$link->status) {
+                    $link->update(['status' => true]);
+                }
+            });
     }
 
     public static function canBecomePreferred(SupplierProduct $target): bool

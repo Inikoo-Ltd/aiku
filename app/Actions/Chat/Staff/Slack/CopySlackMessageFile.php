@@ -116,6 +116,8 @@ class CopySlackMessageFile
     {
         $token = self::privateReadingToken($message);
         if (!$token) {
+            SlackFile::where('slack_id', $file['id'])->where('is_private', true)->whereNull('slack_message_id')->update(['slack_message_id' => $message->id]);
+
             return null;
         }
 
@@ -146,7 +148,9 @@ class CopySlackMessageFile
         if (!app()->environment(SlackWriteAccess::WRITE_ENVIRONMENTS)) {
             return null;
         }
-        $connection = SyncSlackPrivateChannels::usableConnectionAmong($isDirect ? array_filter([$message->slack_user_id]) : $channel->members()->select('slack_user_id'), SlackWorkspace::forChannel($channel));
+        $connection = $isDirect
+            ? collect(SlackWorkspace::all())->map(fn (SlackWorkspace $workspace) => SyncSlackPrivateChannels::usableConnectionAmong(array_filter([$message->slack_user_id]), $workspace))->filter()->first()
+            : SyncSlackPrivateChannels::usableConnectionAmong($channel->members()->select('slack_user_id'), SlackWorkspace::forChannel($channel));
 
         return $connection ? self::connectionToken($connection) : null;
     }
@@ -417,7 +421,7 @@ class CopySlackMessageFile
         return self::hasLargeDisk() ? self::LARGE_DISK : self::PRIVATE_DISK;
     }
 
-    private function keepPrivately(SlackFile $slackFile, string $path): SlackFile
+    public function keepPrivately(SlackFile $slackFile, string $path): SlackFile
     {
         if (filesize($path) > self::maxBytes()) {
             $slackFile->update(['state' => SlackFileStateEnum::SKIPPED, 'reason' => self::tooLargeReason()]);

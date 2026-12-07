@@ -10,6 +10,7 @@
 
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Catalogue\Shop\UpdateShop;
+use App\Actions\CRM\Customer\UI\GetProductsForPortfolioSelect;
 use App\Actions\Dispatching\DeliveryNote\StoreDeliveryNote;
 use App\Actions\Dropshipping\CustomerClient\StoreCustomerClient;
 use App\Actions\Dropshipping\CustomerSalesChannel\CloseCustomerSalesChannel;
@@ -1102,6 +1103,31 @@ test('re-translate sends the translated name and description with its document l
         ->and($body['description'])->toContain('<strong>SDS</strong>: <a href="https://')
         ->and($body['description'])->toContain('/attachment/'.$sds->ulid.'/download">SDS</a>')
         ->and($body['short_description'])->toBe($body['description']);
+
+    UpdateShop::make()->action($this->shop, ['channel_languages' => false]);
+});
+
+test('the add products list shows and finds names in the channel language, English where there is no translation', function () {
+    $language   = Language::where('code', $this->shop->language->code === 'de' ? 'fr' : 'de')->firstOrFail();
+    $this->shop = UpdateShop::make()->action($this->shop, ['enabled_languages' => [$language->id], 'channel_languages' => true]);
+
+    $product = wooSecondProduct($this->shop, $this->product);
+    $product->setTranslation('name_i8n', $language->code, 'Zauberlampe Übersetzt')->save();
+    $this->product->update(['name_i8n' => null]);
+
+    $channel = wooConnect(wooCustomer($this->shop))->customerSalesChannel;
+    request()->setRouteResolver(fn () => (new \Illuminate\Routing\Route('GET', 'filtered-products', []))->name('retina.dropshipping.customer_sales_channels.filtered_products.index'));
+    $names   = fn () => GetProductsForPortfolioSelect::make()->handle($channel->refresh())->getCollection()->pluck('name', 'id');
+
+    expect($names()->get($product->id))->toBe($product->name);
+
+    $channel->update(['language_id' => $language->id]);
+    expect($names()->get($product->id))->toBe('Zauberlampe Übersetzt')
+        ->and($names()->get($this->product->id))->toBe($this->product->name);
+
+    request()->merge(['filter' => ['global' => 'Zauberlampe', 'type' => 'all']]);
+    expect($names()->keys()->all())->toBe([$product->id]);
+    request()->merge(['filter' => []]);
 
     UpdateShop::make()->action($this->shop, ['channel_languages' => false]);
 });

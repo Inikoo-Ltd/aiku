@@ -2500,7 +2500,11 @@ test('a trial run a development asks for shows the artisan the development, and 
     \App\Models\Production\RecipeStepRawMaterial::where('raw_material_id', $scent->id)->update(['quantity_per_unit' => 0.005]);
     \App\Actions\Goods\ProductDevelopment\Recipe\SubmitProductDevelopmentSample::make()->action($sample->fresh(), $this->user);
     expect(collect($sample->fresh()->recipe['ingredients'])->firstWhere('code', 'FSCN'.$item->id)['quantity'])->toEqual(0.003);
-    $record([['raw_material_id' => $oil->id, 'quantity_per_unit' => 0.09]])->assertSessionHasErrors('formulation');
+    $record([['raw_material_id' => $oil->id, 'quantity_per_unit' => 0.097], ['raw_material_id' => $scent->id, 'quantity_per_unit' => 0.004]])->assertSessionHasNoErrors();
+    expect(collect($sample->fresh()->recipe['ingredients'])->firstWhere('code', 'FSCN'.$item->id)['quantity'])->toEqual(0.004);
+    \App\Actions\Goods\ProductDevelopment\Recipe\ReviewProductDevelopmentSample::make()->action($sample->fresh(), $this->user, ['operation' => 'approve']);
+    $record([['raw_material_id' => $oil->id, 'quantity_per_unit' => 0.09]])->assertSessionHasErrors(['formulation' => \App\Actions\Goods\ProductDevelopment\Recipe\RecordTrialRunFormulation::reviewedMessage()]);
+    expect(get(route('grp.json.production.job_order.trial_run_brief', ['jobOrder' => $jobOrder->id]))->json('brief.form'))->toBeNull();
 
     $concept = StoreProductDevelopmentDesignVersion::make()->action($productDevelopment, $this->user, ['round' => 'concept']);
     \App\Actions\Goods\ProductDevelopment\Design\UploadProductDevelopmentDesignArtwork::make()->action($concept, $this->user, ['file' => UploadedFile::fake()->image('concept.jpg')]);
@@ -3248,6 +3252,7 @@ test('the To produce board lists the trial runs a development asks for, counts t
         ->and($runs[$waiting->id]['artisans'])->toBe([])
         ->and($runs[$waiting->id]['development'])->toBe(['code' => $productDevelopment->code, 'name' => $productDevelopment->name, 'slug' => $productDevelopment->slug])
         ->and($runs[$waiting->id]['artefacts'][0]['quantity'])->toEqual(3)
+        ->and($runs[$waiting->id]['stages'])->toBe(['Step 1 – '.\App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentRecipes::formulations($first)->first()->name])
         ->and($runs[$released->id]['awaiting_release'])->toBeFalse()
         ->and($runs[$released->id]['artisans'])->toBe([$artisan->contact_name])
         ->and($runs[$released->id]['can_pick_artisan'])->toBeFalse();
@@ -3311,6 +3316,17 @@ test('a blend is formulated as shares of a sample, its recipe in Production is u
 
     $units = fn (array $lines) => post(route('grp.models.product_development.sample.units', ['productDevelopmentSample' => $sample->id]), ['lines' => $lines]);
     $units([['raw_material_id' => $vanilla->id, 'units_per_kg' => 0.4]])->assertSessionHasErrors('lines.0.raw_material_id');
+
+    $owner = newGuestUser($this);
+    $productDevelopment->update(['owner_id' => $owner->id]);
+    $productionMember = newGuestUser($this);
+    $productDevelopment->members()->create(['user_id' => $productionMember->id, 'role' => 'production']);
+    expect(\App\Actions\Goods\ProductDevelopment\Recipe\SetProductDevelopmentSampleUnits::canSet($owner, $sample->fresh()))->toBeFalse()
+        ->and(\App\Actions\Goods\ProductDevelopment\Recipe\SetProductDevelopmentSampleUnits::canSet($productionMember, $sample->fresh()))->toBeTrue();
+    actingAs($owner);
+    $units([['raw_material_id' => $patchouli->id, 'units_per_kg' => 0.25]])->assertForbidden();
+    $productDevelopment->update(['owner_id' => $this->user->id]);
+    actingAs($this->user);
 
     $blend->update(['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::CANCELLED]);
     get(route('grp.product_developments.show', [$productDevelopment->slug, 'tab' => 'formulation']))
@@ -3471,4 +3487,98 @@ test('a new SKU copies the information of an existing product, and the copied co
         'type'  => 'redesign',
         'items' => [['trade_unit_id' => $tradeUnit->id, 'copy_from_trade_unit_id' => $source->id]],
     ]))->toThrow(ValidationException::class, 'Only a new SKU can copy the information of another product');
+});
+
+test('the owner cancels a trial run asked from the factory: its job order is cancelled, it leaves the board, and the run is gone, HELP-5101', function () {
+    [$productDevelopment, $production] = inHouseDevelopment($this, 1);
+    $item     = $productDevelopment->items()->firstOrFail();
+    $firstJob = \App\Actions\Goods\ProductDevelopment\Recipe\CreateProductDevelopmentSampleJob::make()->action($productDevelopment->fresh(), $this->user, ['item_ids' => [$item->id], 'quantity' => 2])[0];
+    $jobOrder = \App\Actions\Goods\ProductDevelopment\Recipe\CreateProductDevelopmentSampleJob::make()->action($productDevelopment->fresh(), $this->user, ['item_ids' => [$item->id], 'quantity' => 2])[0];
+    $sample   = $item->samples()->where('job_order_id', $jobOrder->id)->firstOrFail();
+    $jobOrder->update(['data' => array_merge($jobOrder->data, ['cancellation' => ['mode' => 'cancel']])]);
+
+    get(route('grp.product_developments.show', [$productDevelopment->slug, 'tab' => 'formulation']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('formulation.skus.0.samples.0.can_cancel', true));
+
+    $member = newGuestUser($this);
+    $productDevelopment->members()->create(['user_id' => $member->id, 'role' => 'production']);
+    actingAs($member);
+    delete(route('grp.models.product_development.sample.cancel', ['productDevelopmentSample' => $sample->id]))->assertForbidden();
+
+    actingAs($this->user);
+    delete(route('grp.models.product_development.sample.cancel', ['productDevelopmentSample' => $sample->id]))->assertSessionHasNoErrors()->assertRedirect();
+
+    $jobOrder->refresh();
+    expect(\App\Models\Goods\ProductDevelopmentSample::find($sample->id))->toBeNull()
+        ->and($jobOrder->state)->toBe(\App\Enums\Production\JobOrder\JobOrderStateEnum::NOT_RECEIVED)
+        ->and($firstJob->fresh()->state)->toBe(\App\Enums\Production\JobOrder\JobOrderStateEnum::NOT_RECEIVED)
+        ->and(collect(get(route('grp.org.productions.show.to_produce.index', [$production->organisation->slug, $production->slug]))->viewData('page')['props']['trialRuns']['runs'])->pluck('id'))->not->toContain($jobOrder->id)->not->toContain($firstJob->id)
+        ->and(collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()))->pluck('sentence'))->toContain(__('Cancelled trial run :number of :sku', ['number' => '01', 'sku' => $item->tradeUnit->code]));
+});
+
+test('an artisan finds the trial runs they finished in Trial runs: pink and open to amend until approved, green and locked once approved, gone once the product is complete, HELP-5100', function () {
+    [$productDevelopment, $production] = inHouseDevelopment($this, 1);
+    $item                              = $productDevelopment->items()->firstOrFail();
+    $artisan                           = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($production->organisation, [
+        ...\App\Models\HumanResources\Employee::factory()->make(['organisation_id' => $production->organisation_id])->toArray(),
+        'worker_number'   => 'W'.rand(1000, 9999),
+        'alias'           => 'Alias '.rand(1000, 9999),
+        'type'            => \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE,
+        'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
+        'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
+    ]);
+
+    $jobOrder = \App\Actions\Goods\ProductDevelopment\Recipe\CreateProductDevelopmentSampleJob::make()->action($productDevelopment->fresh(), $this->user, ['item_ids' => [$item->id], 'quantity' => 2])[0];
+    $tasks    = $jobOrder->jobOrderItems()->firstOrFail()->tasks();
+    $tasks->update(['employee_id' => $artisan->id]);
+    \App\Actions\Production\JobOrder\ConfirmJobOrder::make()->action($jobOrder);
+    $sample   = $item->samples()->firstOrFail();
+    $trialRuns = fn () => \App\Actions\Production\JobOrder\GetArtisanTrialRuns::run($production, $artisan);
+
+    expect($trialRuns())->toBe([]);
+
+    $picker  = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($production->organisation, [
+        ...\App\Models\HumanResources\Employee::factory()->make(['organisation_id' => $production->organisation_id])->toArray(),
+        'worker_number'   => 'W'.rand(1000, 9999),
+        'alias'           => 'Alias '.rand(1000, 9999),
+        'type'            => \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE,
+        'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
+        'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
+    ]);
+    $jobOrder->update(['data' => [...$jobOrder->fresh()->data, 'formulation' => ['recipe' => [], 'notes' => null]]]);
+    $picked = \App\Actions\Production\ManufactureTaskSession\StartManufactureTaskSession::make()->action($this->user, $jobOrder->jobOrderItems()->firstOrFail()->tasks()->firstOrFail());
+    $picked->update(['employee_id' => $picker->id, 'state' => \App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionStateEnum::CLOSED]);
+
+    $jobOrder->jobOrderItems()->firstOrFail()->tasks()->update(['state' => \App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum::DONE]);
+    expect(collect(\App\Actions\Production\JobOrder\GetArtisanTrialRuns::run($production, $picker))->pluck('id')->all())->toBe([$sample->id]);
+    $run = $trialRuns()[0];
+    expect(count($trialRuns()))->toBe(1)
+        ->and($run['job_order_id'])->toBe($jobOrder->id)
+        ->and([$run['sku'], $run['step'], $run['step_name']])->toBe([$item->tradeUnit->code, __('Step :number', ['number' => 1]), $sample->formulation->name])
+        ->and($run['is_approved'])->toBeFalse()
+        ->and($run['can_amend'])->toBeTrue()
+        ->and(\App\Actions\Production\JobOrder\GetArtisanTrialRuns::run($production, null))->toBe([]);
+
+    $jobOrder->update(['data' => \Illuminate\Support\Arr::except($jobOrder->fresh()->data, 'product_development')]);
+    $legacyStep = \App\Models\Production\ArtefactManufactureTask::where('artefact_id', $item->artefact_id)->firstOrFail();
+    $legacyOil  = \App\Actions\Production\RawMaterial\StoreRawMaterial::make()->action($production, ['type' => 'stock', 'code' => 'LOIL'.$item->id, 'description' => 'Almond oil', 'unit' => 'kilogram']);
+    post(route('grp.models.job-order.trial_run_formulation', ['jobOrder' => $jobOrder->id]), ['steps' => [['recipe_step_id' => $legacyStep->id, 'raw_materials' => [['raw_material_id' => $legacyOil->id, 'quantity_per_unit' => 0.1]]]]])->assertSessionHasNoErrors();
+    expect($jobOrder->fresh()->isRequestedByDevelopment())->toBeFalse()
+        ->and(collect($sample->fresh()->recipe['ingredients'])->pluck('code')->all())->toBe(['LOIL'.$item->id])
+        ->and($trialRuns()[0]['can_amend'])->toBeTrue();
+
+    \App\Actions\Goods\ProductDevelopment\Recipe\SubmitProductDevelopmentSample::make()->action($sample->fresh(), $this->user);
+    expect($trialRuns()[0]['can_amend'])->toBeTrue();
+
+    $sample->update(['status' => \App\Enums\Goods\ProductDevelopment\ProductDevelopmentSampleStatusEnum::APPROVED]);
+    expect(fn () => \App\Actions\Goods\ProductDevelopment\Recipe\ReviewProductDevelopmentSample::make()->handle($sample->fresh()->forceFill(['status' => \App\Enums\Goods\ProductDevelopment\ProductDevelopmentSampleStatusEnum::READY_FOR_REVIEW]), $this->user, ['operation' => 'request_changes', 'comment' => 'Too late']))
+        ->toThrow(ValidationException::class, __('This trial run is not ready for review'));
+    $sample->update(['status' => \App\Enums\Goods\ProductDevelopment\ProductDevelopmentSampleStatusEnum::READY_FOR_REVIEW]);
+
+    \App\Actions\Goods\ProductDevelopment\Recipe\ReviewProductDevelopmentSample::make()->action($sample->fresh(), $this->user, ['operation' => 'approve']);
+    expect($trialRuns()[0]['is_approved'])->toBeTrue()
+        ->and($trialRuns()[0]['can_amend'])->toBeFalse();
+
+    $sample->workingArtefact()->update(['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE]);
+    expect($trialRuns())->toBe([]);
 });

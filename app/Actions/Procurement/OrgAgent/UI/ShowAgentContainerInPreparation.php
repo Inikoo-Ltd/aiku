@@ -72,7 +72,7 @@ class ShowAgentContainerInPreparation extends OrgAction
         );
 
         $query = $this->lines($stockDelivery)
-            ->selectRaw('sdi.id, sp.code, sp.name, sup.code as supplier_code, sup.name as supplier_name, sdi.net_amount as amount,
+            ->selectRaw('sdi.id, sp.code, sp.name, sup.code as supplier_code, sup.full_name as supplier_name, sdi.net_amount as amount,
                 '.self::CARTONS_SQL.' as cartons, '.self::CBM_SQL.' as cbm');
 
         if (!request()->filled('sort')) {

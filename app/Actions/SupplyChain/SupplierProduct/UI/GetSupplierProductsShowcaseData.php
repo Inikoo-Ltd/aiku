@@ -30,7 +30,7 @@ class GetSupplierProductsShowcaseData
                 'id'              => $supplierProduct->id,
                 'code'            => $supplierProduct->code,
                 'name'            => $supplierProduct->name,
-                'supplier_name'   => $supplierProduct->supplier?->name,
+                'supplier_name'   => $supplierProduct->supplier?->full_name,
                 'is_discontinued' => $supplierProduct->state === SupplierProductStateEnum::DISCONTINUED,
                 'route'           => [
                     'name'       => 'grp.supply-chain.supplier_products.show',
@@ -57,7 +57,7 @@ class GetSupplierProductsShowcaseData
                 'id'              => $orgSupplierProduct->id,
                 'code'            => $orgSupplierProduct->supplierProduct->code,
                 'name'            => $orgSupplierProduct->supplierProduct->name,
-                'supplier_name'   => $orgSupplierProduct->orgSupplier?->supplier?->name,
+                'supplier_name'   => $orgSupplierProduct->orgSupplier?->supplier?->full_name,
                 'is_discontinued' => $orgSupplierProduct->supplierProduct->state === SupplierProductStateEnum::DISCONTINUED,
                 'route'           => [
                     'name'       => 'grp.org.procurement.org_supplier_products.show',

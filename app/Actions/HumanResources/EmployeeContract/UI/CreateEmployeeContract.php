@@ -59,7 +59,8 @@ class CreateEmployeeContract extends OrgAction
                 'type'      => 'input',
                 'inputType' => 'number',
                 'label'     => __('Annual leave days'),
-                'value'     => $employee->organisation->getDefaultAnnualLeaveDays(),
+                'value'     => $employee->organisation->annualLeaveDaysFor($employee)['days'],
+                'information' => $employee->organisation->annualLeaveRuleHint($employee),
             ],
             'notes' => [
                 'type'  => 'textarea',

@@ -98,6 +98,7 @@ type Tab = "add" | "check" | "ignored"
 const props = defineProps<{
 	previewRoute: routeType
 	addRoute: routeType
+	warning?: string
 }>()
 
 const visible = defineModel<boolean>("visible", { default: false })
@@ -630,6 +631,7 @@ const rowsText = (rows: number[]) => rows.length === 1 ? ctrans("Row :row", { ro
 		:style="{ width: '72rem', maxWidth: 'calc(100vw - 2rem)' }"
 		:draggable="false"
 	>
+		<p v-if="warning" class="mb-3 rounded border border-red-200 bg-red-50 p-2 text-sm font-medium text-red-700">{{ warning }}</p>
 		<div class="space-y-3 text-sm">
 			<div class="flex flex-wrap items-center gap-3">
 				<FileUpload

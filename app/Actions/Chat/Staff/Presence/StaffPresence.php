@@ -182,15 +182,20 @@ class StaffPresence
         ]])->all();
     }
 
+    /** Where a half-day leave splits the day, in the organisation's own time. */
+    public const string HALF_DAY_SPLIT = '12:00';
+
     /**
-     * Only that somebody is away and until when, never the kind of leave or its reason. Half days say nothing about now, so they are left out.
+     * Only that somebody is away and until when, never the kind of leave or its reason. A day counts in the
+     * organisation's timezone: a morning half day is leave until midday, an afternoon one from midday to the end of the
+     * day, so someone back from a morning off is not shown as away.
      *
      * @param  array<int, int>  $userIds
-     * @return array<int, string> user id => last day of the leave
+     * @return array<int, string> user id => the moment the leave ends, ISO 8601 in UTC
      */
     private static function leaves(array $userIds): array
     {
-        return DB::table('leaves')
+        $rows = DB::table('leaves')
             ->join('user_has_models', fn ($join) => $join->on('user_has_models.model_id', '=', 'leaves.employee_id')->where('user_has_models.model_type', 'Employee'))
             ->join('employees', 'employees.id', '=', 'leaves.employee_id')
             ->leftJoin('organisations', 'organisations.id', '=', 'leaves.organisation_id')
@@ -198,14 +203,50 @@ class StaffPresence
             ->whereIn('user_has_models.user_id', $userIds)
             ->whereIn('employees.state', [EmployeeStateEnum::WORKING->value, EmployeeStateEnum::LEAVING->value])
             ->where('leaves.status', LeaveStatusEnum::APPROVED->value)
-            ->where('leaves.is_half_day', false)
             ->whereNull('leaves.deleted_at')
-            ->whereRaw("(now() at time zone coalesce(timezones.name, 'UTC'))::date between leaves.start_date and leaves.end_date")
-            ->groupBy('user_has_models.user_id')
-            ->selectRaw('user_has_models.user_id, max(leaves.end_date) as leave_until')
-            ->pluck('leave_until', 'user_id')
-            ->map(fn (string $date) => substr($date, 0, 10))
-            ->all();
+            ->where('leaves.end_date', '>=', now()->subDay()->toDateString())
+            ->where('leaves.start_date', '<=', now()->addDay()->toDateString())
+            ->get(['user_has_models.user_id', 'leaves.start_date', 'leaves.end_date', 'leaves.is_half_day', 'leaves.session', 'leaves.type', 'timezones.name as timezone']);
+
+        $until = [];
+        foreach ($rows as $row) {
+            $ends = self::leaveEndsAt($row);
+            if ($ends && (!isset($until[$row->user_id]) || $ends->gt($until[$row->user_id]))) {
+                $until[$row->user_id] = $ends;
+            }
+        }
+
+        return array_map(fn (Carbon $ends) => $ends->utc()->toIso8601ZuluString(), $until);
+    }
+
+    /**
+     * When this leave ends if it covers the present moment, else null.
+     */
+    public static function leaveEndsAt(object $leave): ?Carbon
+    {
+        $timezone = $leave->timezone ?: 'UTC';
+        $now      = now()->setTimezone($timezone);
+        $today    = $now->toDateString();
+        $start    = substr((string) $leave->start_date, 0, 10);
+        $end      = substr((string) $leave->end_date, 0, 10);
+        if ($today < $start || $today > $end) {
+            return null;
+        }
+
+        $half = match (true) {
+            $leave->type === 'halfday-morning'                         => 'Morning',
+            $leave->type === 'halfday-afternoon'                       => 'Afternoon',
+            (bool) $leave->is_half_day && $leave->session === 'Morning'   => 'Morning',
+            (bool) $leave->is_half_day && $leave->session === 'Afternoon' => 'Afternoon',
+            default                                                    => null,
+        };
+        $split = Carbon::parse($today.' '.self::HALF_DAY_SPLIT, $timezone);
+
+        return match ($half) {
+            'Morning'   => $now->lt($split) ? $split : null,
+            'Afternoon' => $now->gte($split) ? Carbon::parse($today.' 23:59:59', $timezone) : null,
+            default     => Carbon::parse($end.' 23:59:59', $timezone),
+        };
     }
 
     /**

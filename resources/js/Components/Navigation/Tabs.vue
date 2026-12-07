@@ -251,6 +251,7 @@ const placeMobileTabOptions = () => {
 							:value="tabSlug"
 							v-slot="{ active, selected }">
 							<li
+								:data-track="`tab:${tabSlug}`"
 								:class="[
 									tabColorScheme(tab)?.soft || '',
 									active ? (tabColorScheme(tab) ? 'brightness-95' : 'bg-gray-100') : '',
@@ -293,6 +294,7 @@ const placeMobileTabOptions = () => {
 					<template v-for="(tab, tabSlug) in navigation" :key="tabSlug">
 						<button
 							v-if="tab.align !== 'right'"
+							:data-track="`tab:${tabSlug}`"
 							v-tooltip="tab.tooltip"
 							@click="onChangeTab(tabSlug)"
 							:class="tabButtonClass(tab, tabSlug === currentTab)"
@@ -376,6 +378,7 @@ const placeMobileTabOptions = () => {
 					<template v-for="(tab, tabSlug) in navigation" :key="tabSlug">
 						<button
 							v-if="tab.align === 'right'"
+							:data-track="`tab:${tabSlug}`"
 							@click="onChangeTab(tabSlug)"
 							:class="[
 								tabSlug === currentTab ? 'tabNavigationActive' : 'tabNavigation',

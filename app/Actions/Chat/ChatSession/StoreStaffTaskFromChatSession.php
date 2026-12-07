@@ -39,7 +39,7 @@ class StoreStaffTaskFromChatSession
             ? route('grp.org.chat.inbox', [$organisationSlug]).'?channel=whatsapp&session='.$session->ulid
             : route('grp.org.chat.inbox.conversation', [$organisationSlug, $session->ulid]);
 
-        return StoreStaffTask::make()->action($requester, array_merge(Arr::except($modelData, ['source_message_id', 'source_slack_message_id']), [
+        return StoreStaffTask::make()->action($requester, array_merge(Arr::except($modelData, ['source_message_id', 'source_slack_message_id', 'data', 'notify']), [
             'description' => trim(Arr::get($modelData, 'description')."\n\n".__('Chat').': '.$chatUrl),
             'model_type'  => class_basename($session),
             'model_id'    => $session->id,

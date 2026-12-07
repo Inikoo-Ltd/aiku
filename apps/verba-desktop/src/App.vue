@@ -1,0 +1,157 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import ActivityView from "./components/ActivityView.vue"
+import CallsView from "./components/CallsView.vue"
+import PersonHoverCard from "./components/PersonHoverCard.vue"
+import CallWindow from "./components/CallWindow.vue"
+import HomeView from "./components/HomeView.vue"
+import SettingsView from "./components/SettingsView.vue"
+import SlackSearchView from "./components/SlackSearchView.vue"
+import StatusDialog from "./components/StatusDialog.vue"
+import { calls } from "./state/calls"
+import ChatPane from "./components/ChatPane.vue"
+import ConversationList from "./components/ConversationList.vue"
+import JumpDialog from "./components/JumpDialog.vue"
+import ShortcutsDialog from "./components/ShortcutsDialog.vue"
+import SignIn from "./components/SignIn.vue"
+import TitleBar from "./components/TitleBar.vue"
+import VerbaRail from "./components/VerbaRail.vue"
+import { startDesktopIntegration, whenPopupIsFollowed } from "./desktop/desktop"
+import { useWindowLayout } from "./desktop/windowLayout"
+import { resumeSession, session } from "./session/session"
+import { orderedRows } from "./state/sidebar"
+import { isChatSection, isSameTarget, markActiveRead, markEverythingRead, openTarget, startVerba, stopVerba, totalUnread, verba, type ChatTarget } from "./state/verba"
+
+const hasUnread = computed(() => totalUnread.value > 0)
+const isSignedIn = computed(() => session.status === "signed-in")
+const isJumpOpen = ref(false)
+const isShortcutsOpen = ref(false)
+const chatPane = ref<InstanceType<typeof ChatPane> | null>(null)
+
+watch(
+    () => session.status,
+    (status) => {
+        if (status !== "starting") {
+            void useWindowLayout(status === "signed-in" ? "workspace" : "sign-in")
+        }
+    },
+)
+
+watch(
+    () => isSignedIn.value ? session.user?.id ?? null : null,
+    (userId, previousUserId) => {
+        if (previousUserId) {
+            stopVerba()
+        }
+        if (userId) {
+            void startVerba(userId)
+        }
+    },
+)
+
+function moveThroughChats(step: number) {
+    const rows = orderedRows.value
+    if (!rows.length) {
+        return
+    }
+    const current = rows.findIndex((row) => isSameTarget(row.target, verba.active))
+    const next = rows[(current + step + rows.length) % rows.length]
+    void openTarget(next.target)
+}
+
+function isTypingInAField(event: KeyboardEvent) {
+    const element = event.target as HTMLElement | null
+    return !!element && (element.tagName === "INPUT" || element.tagName === "TEXTAREA" || element.isContentEditable)
+}
+
+function onKeydown(event: KeyboardEvent) {
+    if (!isSignedIn.value) {
+        return
+    }
+    const control = event.ctrlKey || event.metaKey
+    if (control && event.key.toLowerCase() === "j") {
+        event.preventDefault()
+        isJumpOpen.value = true
+    } else if (control && event.key === "/") {
+        event.preventDefault()
+        isShortcutsOpen.value = !isShortcutsOpen.value
+    } else if (control && event.key.toLowerCase() === "f" && verba.active?.kind === "verba") {
+        event.preventDefault()
+        chatPane.value?.openSearch()
+    } else if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+        event.preventDefault()
+        moveThroughChats(event.key === "ArrowUp" ? -1 : 1)
+    } else if (event.key === "Escape" && event.shiftKey) {
+        event.preventDefault()
+        void markEverythingRead()
+    } else if (event.key === "Escape" && !isTypingInAField(event) && !isJumpOpen.value && !isShortcutsOpen.value) {
+        markActiveRead()
+    }
+}
+
+function onContextMenu(event: MouseEvent) {
+    const element = event.target as HTMLElement | null
+    const isEditable = !!element?.closest("input, textarea, [contenteditable='true']")
+    if (!isEditable && !window.getSelection()?.toString()) {
+        event.preventDefault()
+    }
+}
+
+onMounted(async () => {
+    window.addEventListener("keydown", onKeydown)
+    window.addEventListener("contextmenu", onContextMenu)
+    whenPopupIsFollowed((chat) => void openTarget(chat as ChatTarget))
+    await startDesktopIntegration().catch(() => undefined)
+    await resumeSession()
+})
+
+onBeforeUnmount(() => {
+    window.removeEventListener("keydown", onKeydown)
+    window.removeEventListener("contextmenu", onContextMenu)
+})
+</script>
+
+<template>
+    <div class="window" :class="{ compact: !isSignedIn }">
+        <TitleBar :has-unread="hasUnread" :compact="!isSignedIn" />
+        <div v-if="session.status === 'starting'" class="starting" />
+        <SignIn v-else-if="session.status === 'signed-out'" />
+        <div v-else class="workspace">
+            <VerbaRail />
+            <template v-if="isChatSection(verba.section)">
+                <ConversationList />
+                <ChatPane ref="chatPane" />
+            </template>
+            <HomeView v-else-if="verba.section === 'home'" />
+            <ActivityView v-else-if="verba.section === 'activity'" />
+            <SlackSearchView v-else-if="verba.section === 'search'" />
+            <CallsView v-else-if="verba.section === 'calls'" />
+            <SettingsView v-else-if="verba.section === 'settings'" />
+            <CallWindow v-if="calls.active || calls.incoming" />
+            <StatusDialog v-if="verba.isStatusDialogOpen" @close="verba.isStatusDialogOpen = false" />
+            <PersonHoverCard />
+            <JumpDialog v-if="isJumpOpen" @close="isJumpOpen = false" />
+            <ShortcutsDialog v-if="isShortcutsOpen" @close="isShortcutsOpen = false" />
+        </div>
+    </div>
+</template>
+
+<style scoped>
+.window {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.starting {
+    flex: 1;
+    background: var(--surface);
+}
+
+.workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+</style>

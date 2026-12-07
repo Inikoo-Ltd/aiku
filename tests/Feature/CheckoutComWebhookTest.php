@@ -1873,3 +1873,79 @@ test('the customer page preview of refund to card answers without a confirmed am
         ->assertJsonPath('balance', 5)
         ->assertJsonPath('to_card', 0);
 });
+
+test('a checkout reloaded while its card payment is still pending waits for it instead of offering the card form again', function () {
+    $paymentAccountShop = createCheckoutPaymentAccountShop($this->organisation, $this->shop);
+    list($order, $paidApiPoint) = createOrderWithCheckoutApiPoint($this->customer, $this->product, $paymentAccountShop);
+
+    $pendingPayment = [
+        'id'       => 'pay_test_still_pending',
+        'status'   => 'Pending',
+        'amount'   => 2500,
+        'source'   => ['type' => 'card'],
+        'metadata' => ['api_point_id' => $paidApiPoint->id],
+    ];
+
+    App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentCompleted::partialMock()
+        ->shouldReceive('getCheckOutPayment')
+        ->andReturn($pendingPayment);
+
+    $result = App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentCompleted::make()->handle(
+        $paidApiPoint,
+        ['cko-payment-id' => 'pay_test_still_pending']
+    );
+
+    $reloadedApiPoint = StoreOrderPaymentApiPoint::run($order);
+    $cardMethod = App\Actions\Accounting\PaymentAccountShop\UI\GetRetinaPaymentAccountShopData::run($order, $paymentAccountShop, $reloadedApiPoint);
+
+    expect($result['status'])->toBe('pending')
+        ->and($cardMethod['pending_payment_id'])->toBe('pay_test_still_pending')
+        ->and($cardMethod['data'])->toBeNull()
+        ->and($cardMethod['order_payment_api_point'])->toBe($reloadedApiPoint->ulid);
+
+    $pendingPaymentId = fn () => App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentSuccess::make()->pendingPaymentId($order);
+
+    $this->travel(App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentSuccess::PENDING_PAYMENT_WAIT_MINUTES + 1)->minutes();
+    expect($pendingPaymentId())->toBeNull();
+    $this->travelBack();
+    expect($pendingPaymentId())->toBe('pay_test_still_pending');
+
+    App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentFailure::make()->processFailure(
+        $paidApiPoint,
+        array_merge($pendingPayment, ['status' => 'Declined'])
+    );
+
+    expect($pendingPaymentId())->toBeNull();
+});
+
+test('a second card payment captured on an order already paid in full alerts staff to refund it', function () {
+    GetCurrencyExchange::shouldRun()->andReturn(1);
+    Illuminate\Support\Facades\Queue::fake();
+
+    $paymentAccountShop = createCheckoutPaymentAccountShop($this->organisation, $this->shop);
+    list($order, $firstApiPoint) = createOrderWithCheckoutApiPoint($this->customer, $this->product, $paymentAccountShop);
+    $secondApiPoint = StoreOrderPaymentApiPoint::run($order);
+
+    $amountInCents = (int) round($order->total_amount * 100);
+
+    $paidTwiceAlerts = fn () => Illuminate\Support\Facades\Queue::pushed(
+        Lorisleiva\Actions\Decorators\JobDecorator::class,
+        fn ($job) => $job->decorates(App\Actions\DevOps\SendDeveloperAlert::class) && $job->getParameters()[0] === '💸 **Order paid twice by card** 💸'
+    );
+
+    $capture = fn (OrderPaymentApiPoint $apiPoint, string $paymentId) => App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentSuccess::make()->processSuccessfulPayment(
+        $apiPoint,
+        $paymentAccountShop,
+        ['id' => $paymentId, 'status' => 'Captured', 'amount' => $amountInCents, 'source' => ['type' => 'card']]
+    );
+
+    $capture($firstApiPoint, 'pay_test_paid_once');
+    expect($paidTwiceAlerts())->toHaveCount(0);
+
+    $capture($secondApiPoint, 'pay_test_paid_twice');
+    $order->refresh();
+
+    expect($paidTwiceAlerts())->toHaveCount(1)
+        ->and($paidTwiceAlerts()->first()->getParameters()[1])->toContain($order->reference, 'pay_test_paid_twice')
+        ->and($order->payments()->count())->toBe(2);
+});

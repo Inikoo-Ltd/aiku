@@ -63,7 +63,7 @@ class IndexAgentGoodsReceipts extends OrgAction
                 'agent_goods_receipts.number_items',
                 'agent_goods_receipts.quantity',
                 'suppliers.code as supplier_code',
-                'suppliers.name as supplier_name',
+                'suppliers.full_name as supplier_name',
                 DB::raw("coalesce(nullif(users.contact_name, ''), users.username) as received_by"),
                 DB::raw(self::PHOTOS_SQL.' as number_photos'),
             ]);
@@ -84,7 +84,7 @@ class IndexAgentGoodsReceipts extends OrgAction
                         ->where('agent_goods_receipts.reference', 'ilike', $like)
                         ->orWhere('agent_goods_receipts.supplier_delivery_note', 'ilike', $like)
                         ->orWhere('suppliers.code', 'ilike', $like)
-                        ->orWhere('suppliers.name', 'ilike', $like));
+                        ->orWhere('suppliers.full_name', 'ilike', $like));
                 }),
                 AllowedFilter::callback('state', fn ($query, $value) => $query->where('agent_goods_receipts.state', $value)),
                 AllowedFilter::callback('photo', fn ($query, $value) => $query->whereRaw(self::PHOTOS_SQL.($value === 'missing' ? ' = 0' : ' > 0'))),

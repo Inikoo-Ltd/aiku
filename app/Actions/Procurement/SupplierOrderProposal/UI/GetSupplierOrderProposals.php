@@ -45,7 +45,7 @@ class GetSupplierOrderProposals
                     'code'                     => $product?->code,
                     'name'                     => $product?->name,
                     'image'                    => $imageOwner?->imageSources(80, 80),
-                    'supplier'                 => $proposal->supplier->name,
+                    'supplier'                 => $proposal->supplier->full_name,
                     'currency'                 => $proposal->supplier->currency?->code,
                     'bucket'                   => $proposal->bucket,
                     'bucket_label'             => $proposal->bucket ? __(GetSupplierStockCoverBuckets::BUCKETS[$proposal->bucket]['label'] ?? $proposal->bucket) : null,

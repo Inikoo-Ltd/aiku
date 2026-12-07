@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_cancel">Cancelar</string>
+    <string name="verba_menu_nickname">Poner apodo</string>
+    <string name="verba_menu_wallpaper">Fondo para este chat</string>
+    <string name="verba_nickname_only_you">Solo lo ve usted</string>
+    <string name="verba_nickname_explained">Se muestra en lugar del nombre real en sus listas, en la cabecera de este chat y en las menciones. Los demás siguen viendo «%1$s».</string>
+    <string name="verba_nickname_count">%1$d / %2$d</string>
+    <string name="verba_nickname_save">Guardar apodo</string>
+    <string name="verba_nickname_use_own">Usar su propio nombre</string>
+    <string name="verba_nickname_saved">Apodo guardado</string>
+    <string name="verba_nickname_failed">El apodo no se guardó</string>
+    <string name="verba_wallpaper_only_you">Solo lo ve usted. Sus otros chats mantienen el fondo de los ajustes de Verba.</string>
+    <string name="verba_wallpaper_pattern">Patrón</string>
+    <string name="verba_wallpaper_colour">Color</string>
+    <string name="verba_wallpaper_none">Ninguno</string>
+    <string name="verba_wallpaper_save">Guardar para este chat</string>
+    <string name="verba_wallpaper_default">Usar mi fondo predeterminado</string>
+    <string name="verba_wallpaper_default_short">Predeterminado</string>
+    <string name="verba_wallpaper_saved">Fondo guardado</string>
+    <string name="verba_wallpaper_failed">El fondo no se guardó</string>
+    <string name="verba_wallpaper_dots">Puntos</string>
+    <string name="verba_wallpaper_waves">Ondas</string>
+    <string name="verba_wallpaper_watercolour">Acuarela</string>
+    <string name="verba_wallpaper_snow">Luces de invierno</string>
+    <string name="verba_wallpaper_colour_only">Color</string>
+    <string name="verba_wallpaper_preview_them">¿Puede apartar 2 cajas?</string>
+    <string name="verba_wallpaper_preview_me">Hecho, están en el muelle 4.</string>
+
+    <string name="verba_profile_title">Perfil</string>
+    <string name="verba_profile_failed">No se pudo cargar este perfil</string>
+    <string name="verba_profile_message">Mensaje</string>
+    <string name="verba_profile_search">Buscar</string>
+    <string name="verba_profile_real_name">%1$s · su apodo para esta persona</string>
+    <string name="verba_profile_online">En línea ahora</string>
+    <string name="verba_profile_last_seen">Última conexión %1$s</string>
+    <string name="verba_profile_minutes_ago">hace %1$d min</string>
+    <string name="verba_profile_hours_ago">hace %1$d h</string>
+    <string name="verba_profile_days_ago">hace %1$d días</string>
+    <string name="verba_profile_local_time">%1$s hora local</string>
+    <string name="verba_profile_nickname_row">Apodo que solo ve usted</string>
+    <string name="verba_profile_no_nickname">Ninguno</string>
+
+    <string name="verba_media_title">Multimedia, archivos y enlaces</string>
+    <string name="verba_media_failed">No se pudieron cargar los archivos multimedia, archivos y enlaces</string>
+    <string name="verba_media_tab_media">Multimedia %1$d</string>
+    <string name="verba_media_tab_files">Archivos %1$d</string>
+    <string name="verba_media_tab_links">Enlaces %1$d</string>
+    <string name="verba_media_empty_title">Aún no se ha compartido nada</string>
+    <string name="verba_media_empty_body">Aquí aparecen las fotos, archivos y enlaces compartidos en este chat.</string>
+    <string name="verba_media_more">Cargar más</string>
+    <string name="verba_media_save">Guardar en el teléfono</string>
+    <string name="verba_media_copy_link">Copiar enlace</string>
+    <string name="verba_media_link_copied">Enlace copiado</string>
+
+    <string name="verba_desk_title">Detalles del V·Desk</string>
+    <string name="verba_desk_failed">No se pudo cargar este V·Desk</string>
+    <string name="verba_desk_public">Público</string>
+    <string name="verba_desk_from_slack_note">Traído del Slack de la empresa. Los mensajes escritos aquí también aparecen en Slack.</string>
+    <string name="verba_desk_this_week">Esta semana: %1$d mensajes de %2$d personas</string>
+    <string name="verba_desk_members">Miembros (%1$d)</string>
+    <string name="verba_desk_slack_member_count">%1$d miembros en Slack</string>
+    <string name="verba_desk_no_member_list">Slack no comparte quién está en los canales traídos a Verba, así que aquí no hay lista de miembros, solo el número.</string>
+    <string name="verba_desk_search_members">Buscar miembros</string>
+    <string name="verba_desk_see_all">Ver los %1$d miembros</string>
+</resources>
