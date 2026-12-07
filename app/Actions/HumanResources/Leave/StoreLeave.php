@@ -202,6 +202,11 @@ class StoreLeave extends OrgAction
             return;
         }
 
+        if ($this->selectedLeaveType->isHalfDay() && !$startDate->isSameDay($endDate)) {
+            $validator->errors()->add('end_date', __('A half day leave is for one date only.'));
+            return;
+        }
+
         $isHalfDay = (bool)request()->boolean('is_half_day');
         $session = request()->input('session', 'Full');
         if ($isHalfDay && !$startDate->isSameDay($endDate)) {

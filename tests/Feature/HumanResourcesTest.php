@@ -2379,6 +2379,93 @@ test('can update leave type', function () {
     expect($updated->name)->toBe('Updated Leave Type Name');
 });
 
+test('a leave type value is half a day or a whole number of days', function () {
+    $leaveType = StoreLeaveType::make()->action($this->organisation, [
+        'code'     => 'HV'.rand(10000, 99999),
+        'name'     => 'Half value type',
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::ANNUAL,
+        'value'    => 0.5,
+    ]);
+
+    expect($leaveType->deductionValue())->toBe(0.5)
+        ->and(UpdateLeaveType::make()->action($leaveType, ['value' => 2])->deductionValue())->toBe(2.0);
+
+    foreach ([0.324343, 1.5, 0.25] as $value) {
+        expect(fn () => UpdateLeaveType::make()->action($leaveType, ['value' => $value]))
+            ->toThrow(\Illuminate\Validation\ValidationException::class);
+    }
+});
+
+test('a half day leave type can only be requested for one date', function () {
+    Notification::fake();
+
+    $employee = Employee::factory()->create([
+        'organisation_id' => $this->organisation->id,
+        'group_id'        => $this->group->id,
+        'state'           => EmployeeStateEnum::WORKING,
+    ]);
+    $user = StoreUserFromEmployee::make()->handle($employee, [
+        'username' => 'leave-half-'.$employee->id,
+        'password' => 'secret123',
+    ]);
+    StoreEmployeeContract::make()->action($employee, [
+        'start_date'        => now()->subYear()->toDateString(),
+        'annual_leave_days' => 18,
+    ]);
+
+    $leaveType = StoreLeaveType::make()->action($this->organisation, [
+        'code'     => 'HD'.rand(10000, 99999),
+        'name'     => 'Half day '.rand(10000, 99999),
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::PERSONAL,
+        'value'    => 0.5,
+    ]);
+
+    $day = now()->addDays(10)->startOfDay();
+    while ($day->isWeekend() || $day->copy()->addDay()->isWeekend() || Holiday::where('organisation_id', $this->organisation->id)->whereDate('from', '<=', $day->copy()->addDay())->whereDate('to', '>=', $day)->exists()) {
+        $day->addDay();
+    }
+
+    actingAs($user);
+
+    post(route('grp.clocking_employees.leaves.store'), [
+        'organisation' => $this->organisation->slug,
+        'type'         => $leaveType->code,
+        'start_date'   => $day->toDateString(),
+        'end_date'     => $day->copy()->addDay()->toDateString(),
+        'reason'       => 'Doctor',
+    ])->assertSessionHasErrors('end_date');
+
+    post(route('grp.clocking_employees.leaves.store'), [
+        'organisation' => $this->organisation->slug,
+        'type'         => $leaveType->code,
+        'start_date'   => $day->toDateString(),
+        'end_date'     => $day->toDateString(),
+        'reason'       => 'Doctor',
+    ])->assertSessionHasNoErrors();
+
+    $leave = Leave::where('employee_id', $employee->id)->sole();
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $hrUser = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    $hrUser->assignRole(RolesEnum::getRoleName(RolesEnum::HUMAN_RESOURCES_SUPERVISOR->value, $this->organisation));
+    $hrUser->forgetWildcardPermissionIndex();
+    actingAs($hrUser);
+
+    post(route('grp.org.hr.leaves.store', [$this->organisation->slug, $employee->id]), [
+        'type'       => $leaveType->code,
+        'start_date' => $day->toDateString(),
+        'end_date'   => $day->copy()->addDay()->toDateString(),
+    ])->assertSessionHasErrors('end_date');
+
+    $this->patch(route('grp.org.hr.leaves.admin.update', [$this->organisation->slug, $leave->id]), [
+        'type'     => 'no-such-type',
+        'end_date' => $day->copy()->addDay()->toDateString(),
+    ])->assertSessionHasErrors('end_date');
+
+    expect(Leave::where('employee_id', $employee->id)->count())->toBe(1)
+        ->and($leave->refresh()->end_date->toDateString())->toBe($day->toDateString());
+});
+
 function createPendingLeaveFixture($organisation, $group): Leave
 {
     $employee = Employee::factory()->create([

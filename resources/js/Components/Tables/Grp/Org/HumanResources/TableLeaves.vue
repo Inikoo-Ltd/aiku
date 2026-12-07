@@ -58,7 +58,7 @@ const selectedLeave = ref<any>(null)
 const isSubmitting = ref(false)
 const leaveFileInput = ref<HTMLInputElement | null>(null)
 const editFileInput = ref<HTMLInputElement | null>(null)
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const toNumber = (value: unknown): number => {
 	if (typeof value === "number") {
@@ -265,6 +265,8 @@ const selectedLeaveTypeValue = computed(() => {
 	return toNumber(selectedLeaveType.value?.leave_type_value ?? 1)
 })
 
+const isSingleDateLeave = computed(() => leaveForm.is_half_day || selectedLeaveTypeValue.value < 1)
+
 const calculateBusinessDays = (startDate: string, endDate: string): number => {
 	if (!startDate || !endDate) return 0
 
@@ -460,7 +462,7 @@ const submitLeave = () => {
 	leaveForm
 		.transform((data) => ({
 			...data,
-			end_date: data.is_half_day && data.start_date ? data.start_date : data.end_date,
+			end_date: isSingleDateLeave.value && data.start_date ? data.start_date : data.end_date,
 			organisation: props.organisation ?? undefined,
 		}))
 		.post(route("grp.clocking_employees.leaves.store"), {
@@ -492,13 +494,16 @@ watch(
 	() => {
 		leaveForm.is_half_day = false
 		leaveForm.session = "Full"
+		if (isSingleDateLeave.value && leaveForm.start_date) {
+			leaveForm.end_date = leaveForm.start_date
+		}
 	}
 )
 
 watch(
 	() => leaveForm.start_date,
 	(newStartDate) => {
-		if (leaveForm.is_half_day && newStartDate) {
+		if (isSingleDateLeave.value && newStartDate) {
 			leaveForm.end_date = newStartDate
 		}
 	}
@@ -779,7 +784,7 @@ const submitEdit = () => {
 						<DatePicker
 							:modelValue="toLocalDate(leaveForm.end_date)"
 							@update:modelValue="(date: Date | null) => (leaveForm.end_date = toDateString(date))"
-							:disabled="leaveForm.is_half_day"
+							:disabled="isSingleDateLeave"
 							:disabledDays="[0, 6]"
 							:disabledDates="holidayDates"
 							:manualInput="false"
@@ -809,7 +814,7 @@ const submitEdit = () => {
 					days) exceed the maximum allowance of {{ maxDaysPerYear }} days
 				</p>
 
-				<p v-if="leaveForm.is_half_day" class="text-xs text-gray-500">
+				<p v-if="isSingleDateLeave" class="text-xs text-gray-500">
 					{{ ctrans("Half day leave is applied to one date only.") }}
 				</p>
 
@@ -824,7 +829,7 @@ const submitEdit = () => {
 						fluid
 						:invalid="!!leaveForm.errors.reason"
 						:placeholder="ctrans('Please provide a reason for your leave request')"
-						class="mt-1 focus:!border-[--app-accent]" />
+						class="mt-1 focus:!border-[var(--app-accent)]" />
 					<p v-if="leaveForm.errors.reason" class="mt-1 text-sm text-red-600">
 						{{ leaveForm.errors.reason }}
 					</p>
@@ -848,7 +853,7 @@ const submitEdit = () => {
 					<div class="mt-1 flex items-center gap-2">
 						<Button type="tertiary" :label="ctrans('Choose file')" @click="leaveFileInput?.click()">
 							<template #icon>
-								<FontAwesomeIcon icon="fal fa-paperclip" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+								<FontAwesomeIcon icon="fal fa-paperclip" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 							</template>
 						</Button>
 						<span class="truncate text-sm text-gray-600">
@@ -909,7 +914,7 @@ const submitEdit = () => {
 					<div class="mt-1 flex items-center gap-2">
 						<Button type="tertiary" :label="ctrans('Choose file')" @click="editFileInput?.click()">
 							<template #icon>
-								<FontAwesomeIcon icon="fal fa-paperclip" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+								<FontAwesomeIcon icon="fal fa-paperclip" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 							</template>
 						</Button>
 						<span class="truncate text-sm text-gray-600">
