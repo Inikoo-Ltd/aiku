@@ -9,6 +9,7 @@
                 "heading": "Fixed",
                 "tone": "green",
                 "items": [
+                    { "lead": "Calls ring even on a shaky connection.", "text": "When Verba loses its live connection to aiku, it checks for incoming calls every few seconds, so the call window still pops up when someone calls you." },
                     { "lead": "No more missing messages.", "text": "Opening a chat fetches its newest messages, and when Verba reconnects it catches up the chat you have open, so nothing sent while you were offline is left out." },
                     { "lead": "Read means read everywhere.", "text": "Messages that arrive in the chat you have open while Verba is in the background are marked read when you come back, so they no longer show as unread on Verba in aiku." }
                 ]

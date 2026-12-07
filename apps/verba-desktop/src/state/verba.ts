@@ -39,7 +39,7 @@ import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
 import { connectLive, liveState, type LiveConnection } from "../live/liveConnection"
 import { keepEncrypted, readEncrypted } from "../session/localVault"
 import { applySidebarTheme } from "../theme/themes"
-import type { StaffCall } from "../api/calls"
+import { loadLiveCalls, type StaffCall } from "../api/calls"
 import { receiveCallEvent, resetCalls } from "./calls"
 import { slackNodesText } from "./mrkdwn"
 import { session } from "../session/session"
@@ -102,6 +102,16 @@ let live: LiveConnection | null = null
 let conversationReloadTimer: ReturnType<typeof setTimeout> | undefined
 let deskReloadTimer: ReturnType<typeof setTimeout> | undefined
 let presenceTimer: ReturnType<typeof setInterval> | undefined
+let callCheckTimer: ReturnType<typeof setInterval> | undefined
+
+const CALL_CHECK_EVERY_MS = 4000
+
+function checkCallsWhileOffline() {
+    if (liveState.value === "connected" || !verba.myId) {
+        return
+    }
+    void loadLiveCalls().then((live) => live.data.forEach(receiveCallEvent)).catch(() => undefined)
+}
 let lastTypingSentAt = 0
 
 export const activeConversation = computed(() => {
@@ -486,6 +496,7 @@ export async function startVerba(myId: number) {
     void refreshActivityUnread().catch(() => undefined)
     void loadMyPresence().then(rememberMyPresence).catch(() => undefined)
     presenceTimer = setInterval(() => void refreshPeriodically().catch(() => undefined), PRESENCE_EVERY_MS)
+    callCheckTimer = setInterval(checkCallsWhileOffline, CALL_CHECK_EVERY_MS)
 }
 
 export async function reloadEverything() {
@@ -502,6 +513,7 @@ export function stopVerba() {
     live?.disconnect()
     live = null
     clearInterval(presenceTimer)
+    clearInterval(callCheckTimer)
     forgetLoadedMedia()
     Object.assign(verba, { conversations: [], messages: {}, slackMessages: {}, slackHeaders: {}, desks: null, coworkers: [], active: null, settings: null, replyTo: null })
 }
