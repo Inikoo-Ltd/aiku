@@ -17,6 +17,7 @@ use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateCrossDispatchSettings extends OrgAction
@@ -53,6 +54,13 @@ class UpdateCrossDispatchSettings extends OrgAction
                 $ownFlag             = $actingOrganisation->id === $orgPartner->organisation_id ? 'enabled_by_origin' : 'enabled_by_dispatcher';
                 $modelData[$ownFlag] = (bool) $modelData['enabled'];
                 unset($modelData['enabled']);
+            }
+
+            if (array_key_exists('invoice_automatically', $modelData)) {
+                if ($actingOrganisation->id !== $orgPartner->partner_id) {
+                    throw ValidationException::withMessages(['invoice_automatically' => __('Only the company that ships the orders chooses whether its invoices go out by themselves.')]);
+                }
+                $modelData['invoice_automatically'] = (bool) $modelData['invoice_automatically'];
             }
 
             if (array_key_exists('dispatch_fee_per_parcel', $modelData)) {
@@ -92,6 +100,7 @@ class UpdateCrossDispatchSettings extends OrgAction
             'settlement_period'       => ['sometimes', Rule::in($options['settlement_period'])],
             'allow_customs_crossing'  => $this->asAction ? ['sometimes', 'boolean'] : ['missing'],
             'tax_treatment'           => $this->asAction ? ['sometimes', Rule::in($options['tax_treatment'])] : ['missing'],
+            'invoice_automatically'   => ['sometimes', 'boolean'],
         ];
     }
 

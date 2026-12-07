@@ -13,6 +13,7 @@ use App\Actions\Traits\Authorisations\Inventory\WithReturnsAuthorisation;
 use App\Actions\Accounting\Invoice\StoreRefund;
 use App\Actions\Accounting\Invoice\UI\FinaliseRefund;
 use App\Actions\Accounting\InvoiceTransaction\StoreRefundInvoiceTransaction;
+use App\Actions\Dispatching\CrossDispatch\StoreCrossDispatchCredit;
 use App\Actions\Dispatching\DeliveryNote\StoreReplacementDeliveryNote;
 use App\Actions\GoodsIn\ReturnDeliveryNote\Traits\WithHydrateReturnDeliveryNotes;
 use App\Actions\GoodsIn\ReturnDeliveryNote\Traits\WithReturnDeliveryNoteTransition;
@@ -118,6 +119,7 @@ class SetDoneReturnDeliveryNote extends OrgAction
             $returnDeliveryNote = UpdateReturnDeliveryNote::make()->action($returnDeliveryNote, $modelData);
 
             $returnDeliveryNote->refresh();
+            StoreCrossDispatchCredit::run($returnDeliveryNote);
 
             return $returnDeliveryNote;
         });

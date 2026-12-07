@@ -19,6 +19,7 @@ use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemStateEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\Ordering\Transaction\TransactionStateEnum;
 use App\Models\Ordering\Order;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 
 class RollbackDispatchedOrder extends OrgAction
@@ -27,41 +28,44 @@ class RollbackDispatchedOrder extends OrgAction
 
     public function handle(Order $order, $fromDeliveryNote = false): void
     {
-        if ($order->deliveryNotes && !$fromDeliveryNote) {
-            foreach ($order->deliveryNotes as $deliveryNote) {
-                if ($deliveryNote->state == DeliveryNoteStateEnum::DISPATCHED) {
-                    UpdateDeliveryNote::make()->action($deliveryNote, [
-                        'state' => DeliveryNoteStateEnum::FINALISED,
-                        'dispatched_at' => null,
-                    ]);
-                    ReverseCrossDispatchCharge::run($deliveryNote);
+        DB::transaction(function () use ($order, $fromDeliveryNote) {
+            if ($order->deliveryNotes && !$fromDeliveryNote) {
+                ReverseCrossDispatchCharge::refuseIfInvoiced(...$order->deliveryNotes->where('state', DeliveryNoteStateEnum::DISPATCHED)->all());
+                foreach ($order->deliveryNotes as $deliveryNote) {
+                    if ($deliveryNote->state == DeliveryNoteStateEnum::DISPATCHED) {
+                        UpdateDeliveryNote::make()->action($deliveryNote, [
+                            'state' => DeliveryNoteStateEnum::FINALISED,
+                            'dispatched_at' => null,
+                        ]);
+                        ReverseCrossDispatchCharge::run($deliveryNote);
 
-                    foreach ($deliveryNote->deliveryNoteItems as $item) {
-                        if ($item->state == DeliveryNoteItemStateEnum::DISPATCHED) {
-                            UpdateDeliveryNoteItem::make()->action($item, [
-                                'state' => DeliveryNoteItemStateEnum::FINALISED,
-                                'dispatched_at' => null,
-                            ]);
+                        foreach ($deliveryNote->deliveryNoteItems as $item) {
+                            if ($item->state == DeliveryNoteItemStateEnum::DISPATCHED) {
+                                UpdateDeliveryNoteItem::make()->action($item, [
+                                    'state' => DeliveryNoteItemStateEnum::FINALISED,
+                                    'dispatched_at' => null,
+                                ]);
+                            }
                         }
                     }
                 }
             }
-        }
 
-        if ($order->state == OrderStateEnum::DISPATCHED) {
-            $order = UpdateOrder::make()->action($order, [
-                'state' => $order->invoices()->exists() ? OrderStateEnum::FINALISED : OrderStateEnum::PACKED,
-                'dispatched_at' => null,
-                'finalised_at' => null
-            ]);
-            foreach ($order->transactions as $transaction) {
-                if ($transaction->state == TransactionStateEnum::DISPATCHED) {
-                    UpdateTransaction::make()->action($transaction, [
-                        'state' =>  $order->invoices()->exists() ? TransactionStateEnum::FINALISED : TransactionStateEnum::PACKED,
-                    ]);
+            if ($order->state == OrderStateEnum::DISPATCHED) {
+                $order = UpdateOrder::make()->action($order, [
+                    'state' => $order->invoices()->exists() ? OrderStateEnum::FINALISED : OrderStateEnum::PACKED,
+                    'dispatched_at' => null,
+                    'finalised_at' => null
+                ]);
+                foreach ($order->transactions as $transaction) {
+                    if ($transaction->state == TransactionStateEnum::DISPATCHED) {
+                        UpdateTransaction::make()->action($transaction, [
+                            'state' =>  $order->invoices()->exists() ? TransactionStateEnum::FINALISED : TransactionStateEnum::PACKED,
+                        ]);
+                    }
                 }
             }
-        }
+        });
     }
 
     public function authorize(ActionRequest $request): bool

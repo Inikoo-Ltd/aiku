@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\DeliveryNote\UpdateState;
 
+use App\Actions\Dispatching\CrossDispatch\ReverseCrossDispatchCharge;
 use App\Actions\Dispatching\DeliveryNote\WithDeliveryNoteWorkAuthorisation;
 use App\Actions\Catalogue\Shop\Hydrators\HasDeliveryNoteHydrators;
 use App\Actions\Dispatching\DeliveryNoteItem\CalculateDeliveryNoteItemTotalPicked;
@@ -53,6 +54,9 @@ class UnpackDeliveryNote extends OrgAction
     private function unpack(DeliveryNote $deliveryNote): DeliveryNote
     {
         $oldState = $deliveryNote->state;
+        if ($oldState === DeliveryNoteStateEnum::DISPATCHED) {
+            ReverseCrossDispatchCharge::run($deliveryNote);
+        }
         data_set($modelData, 'packed_at', null);
         data_set($modelData, 'packer_user_id', null);
         data_set($modelData, 'state', DeliveryNoteStateEnum::PACKING->value);

@@ -19,6 +19,7 @@ use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemStateEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\PartnerShipment;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -26,42 +27,46 @@ class UndispatchDeliveryNote extends OrgAction
 {
     public function handle(DeliveryNote $deliveryNote): void
     {
-        $consolidation = PartnerShipment::whereNotNull('dispatched_at')
-            ->whereNull('voided_at')
-            ->whereHas('deliveryNotes', fn ($query) => $query->where('delivery_notes.id', $deliveryNote->id))
-            ->value('reference');
-        if ($consolidation) {
-            throw ValidationException::withMessages(['message' => __('This delivery note left on consolidated delivery note :reference with its customs invoices, so it cannot be undispatched. Raise a ticket to sort it out.', ['reference' => $consolidation])]);
-        }
+        DB::transaction(function () use ($deliveryNote) {
+            ReverseCrossDispatchCharge::refuseIfInvoiced($deliveryNote);
 
-        if ($deliveryNote->orders?->first()?->invoices()?->exists() && $deliveryNote->type == DeliveryNoteTypeEnum::ORDER) {
-            throw ValidationException::withMessages(['message' => __('You need to delete invoice before undispatching a delivery note.')]);
-        }
-
-        ReversePalletMovements::run($deliveryNote, request()->user()?->id);
-
-        UpdateDeliveryNote::make()->action($deliveryNote, [
-            'state' => DeliveryNoteStateEnum::PACKED,
-            'dispatched_at' => null,
-            'finalised_at' => null
-        ]);
-        ReverseCrossDispatchCharge::run($deliveryNote);
-
-        foreach ($deliveryNote->deliveryNoteItems as $item) {
-            if ($item->state == DeliveryNoteItemStateEnum::DISPATCHED) {
-                UpdateDeliveryNoteItem::make()->action($item, [
-                    'state' => DeliveryNoteItemStateEnum::PACKED,
-                    'dispatched_at' => null,
-                    'finalised_at' => null
-                ]);
+            $consolidation = PartnerShipment::whereNotNull('dispatched_at')
+                ->whereNull('voided_at')
+                ->whereHas('deliveryNotes', fn ($query) => $query->where('delivery_notes.id', $deliveryNote->id))
+                ->value('reference');
+            if ($consolidation) {
+                throw ValidationException::withMessages(['message' => __('This delivery note left on consolidated delivery note :reference with its customs invoices, so it cannot be undispatched. Raise a ticket to sort it out.', ['reference' => $consolidation])]);
             }
-        }
 
-        if ($deliveryNote->type != DeliveryNoteTypeEnum::REPLACEMENT) {
-            foreach ($deliveryNote->orders as $order) {
-                RollbackDispatchedOrder::make()->action($order, true);
+            if ($deliveryNote->orders?->first()?->invoices()?->exists() && $deliveryNote->type == DeliveryNoteTypeEnum::ORDER) {
+                throw ValidationException::withMessages(['message' => __('You need to delete invoice before undispatching a delivery note.')]);
             }
-        }
+
+            ReversePalletMovements::run($deliveryNote, request()->user()?->id);
+
+            UpdateDeliveryNote::make()->action($deliveryNote, [
+                'state' => DeliveryNoteStateEnum::PACKED,
+                'dispatched_at' => null,
+                'finalised_at' => null
+            ]);
+            ReverseCrossDispatchCharge::run($deliveryNote);
+
+            foreach ($deliveryNote->deliveryNoteItems as $item) {
+                if ($item->state == DeliveryNoteItemStateEnum::DISPATCHED) {
+                    UpdateDeliveryNoteItem::make()->action($item, [
+                        'state' => DeliveryNoteItemStateEnum::PACKED,
+                        'dispatched_at' => null,
+                        'finalised_at' => null
+                    ]);
+                }
+            }
+
+            if ($deliveryNote->type != DeliveryNoteTypeEnum::REPLACEMENT) {
+                foreach ($deliveryNote->orders as $order) {
+                    RollbackDispatchedOrder::make()->action($order, true);
+                }
+            }
+        });
 
         SendUnDispatchedOrderEmailToSubscribers::dispatch($deliveryNote);
     }
