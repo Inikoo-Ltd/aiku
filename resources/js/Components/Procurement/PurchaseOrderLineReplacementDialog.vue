@@ -10,11 +10,12 @@ import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import Checkbox from "primevue/checkbox"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import Image from "@common/Components/Image.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCheck, faTimes, faGift, faMoneyBill, faPlus, faMinus } from "@fal"
+import { faCheck, faTimes, faPlus, faMinus, faPaperPlane } from "@fal"
 import ProductDialogHeader from "@/Components/Product/ProductDialogHeader.vue"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
@@ -56,8 +57,11 @@ const locale = useLocaleStore()
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 
+const checkboxAccentClass = "[&.p-checkbox-checked_.p-checkbox-box]:!border-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[var(--app-accent-text)]"
+
 const lines = ref<Record<number, ReplacementLine>>({})
 const isSaving = ref(false)
+const isSubmitNow = ref(false)
 const errors = ref<Record<string, string>>({})
 
 const isMany = computed(() => props.items.length > 1)
@@ -65,8 +69,8 @@ const firstItem = computed(() => props.items[0] ?? null)
 const replacementReference = computed(() => firstItem.value?.replacementRoute.purchase_order ?? "")
 
 const paymentOptions = computed(() => [
-	{ label: ctrans("Paid"), value: false, icon: faMoneyBill, help: ctrans("We pay the supplier for these units at the current supplier price, like any other line") },
-	{ label: ctrans("Free"), value: true, icon: faGift, help: ctrans("Free means we do not pay the supplier: the units are made again at their cost, priced 0 on the order and the invoice") },
+	{ label: ctrans("Paid"), value: false, help: ctrans("We pay the supplier for these units at the current supplier price, like any other line") },
+	{ label: ctrans("Free"), value: true, help: ctrans("Free means we do not pay the supplier: the units are made again at their cost, priced 0 on the order and the invoice") },
 ])
 
 watch(
@@ -77,6 +81,7 @@ watch(
 		}
 		lines.value = Object.fromEntries(props.items.map((item) => [item.id, { quantity: 0, isFree: false }]))
 		errors.value = {}
+		isSubmitNow.value = false
 	},
 	{ immediate: true }
 )
@@ -115,6 +120,14 @@ const isLineValid = (item: ReplaceableItem) => {
 
 const canSubmit = computed(() => !isSaving.value && props.items.length > 0 && props.items.every(isLineValid))
 
+const submitLabel = computed(() => {
+	if (isSubmitNow.value) {
+		return isMany.value ? ctransChoice("Order and submit :count replacement|Order and submit :count replacements", props.items.length) : ctrans("Order and submit replacement")
+	}
+
+	return isMany.value ? ctransChoice("Order :count replacement|Order :count replacements", props.items.length) : ctrans("Order replacement")
+})
+
 const lineError = (index: number) => errors.value[`lines.${index}.quantity`] ?? errors.value[`lines.${index}.is_free`] ?? null
 
 const otherErrors = computed(() => Object.entries(errors.value).filter(([key]) => !/^lines\.\d+\./.test(key)).map(([, message]) => message))
@@ -132,6 +145,7 @@ function submit() {
 				quantity: lines.value[item.id].quantity,
 				is_free: lines.value[item.id].isFree,
 			})),
+			submit: isSubmitNow.value,
 		},
 		{
 			preserveScroll: true,
@@ -162,7 +176,8 @@ function submit() {
 			<ProductDialogHeader v-if="!isMany && firstItem" :code="firstItem.code" :name="firstItem.name" :image="firstItem.image_preview ?? firstItem.image_thumbnail" />
 
 			<p class="text-gray-600">
-				{{ ctrans("The supplier makes the damaged units again. They go on :reference, a draft you review before submitting.", { reference: replacementReference }) }}
+				<template v-if="isSubmitNow">{{ ctrans("The supplier makes the damaged units again. They go on :reference, submitted at once.", { reference: replacementReference }) }}</template>
+				<template v-else>{{ ctrans("The supplier makes the damaged units again. They go on :reference, a draft you review before submitting.", { reference: replacementReference }) }}</template>
 			</p>
 
 			<div :class="isMany ? 'max-h-[50vh] space-y-3 overflow-y-auto pr-1' : 'space-y-4'">
@@ -233,6 +248,17 @@ function submit() {
 				{{ ctrans("Total :total", { total: totalsByCurrency }) }}
 			</p>
 
+			<div class="space-y-1 rounded-md border border-gray-200 bg-gray-50 p-3">
+				<label class="flex w-fit cursor-pointer items-center gap-2 text-xs font-medium text-gray-700">
+					<Checkbox v-model="isSubmitNow" binary size="small" :class="checkboxAccentClass" />
+					{{ ctrans("Submit :reference now", { reference: replacementReference }) }}
+				</label>
+				<span class="block text-xs text-gray-500">
+					<template v-if="isSubmitNow">{{ ctrans("Everything on :reference is submitted, also replacements added to it before. If it cannot be submitted, nothing is replaced.", { reference: replacementReference }) }}</template>
+					<template v-else>{{ ctrans("Leave it unticked to collect more replacements on the same draft and submit it later from :reference.", { reference: replacementReference }) }}</template>
+				</span>
+			</div>
+
 			<p v-for="(message, index) in otherErrors" :key="index" class="text-xs text-red-500">{{ message }}</p>
 		</div>
 
@@ -243,9 +269,9 @@ function submit() {
 						<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
 					</template>
 				</Button>
-				<Button type="primary" full :label="isMany ? ctransChoice('Order :count replacement|Order :count replacements', items.length) : ctrans('Order replacement')" :loading="isSaving" :disabled="!canSubmit" @click="submit">
+				<Button type="primary" full :label="submitLabel" :loading="isSaving" :disabled="!canSubmit" @click="submit">
 					<template #icon>
-						<FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
+						<FontAwesomeIcon :icon="isSubmitNow ? faPaperPlane : faCheck" fixed-width aria-hidden="true" />
 					</template>
 				</Button>
 			</div>

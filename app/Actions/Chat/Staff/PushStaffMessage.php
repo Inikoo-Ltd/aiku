@@ -60,14 +60,14 @@ class PushStaffMessage
     public function handle(int $messageId): void
     {
         $message = StaffMessage::with(['user', 'conversation'])->find($messageId);
-        if (!$message || $message->staff_call_id || ($message->user->username === GetAikuAssistant::USERNAME && !$message->verba_question_id && !$message->is_important && !$message->conversation->isVerbration())) {
+        if (!$message || $message->staff_call_id || ($message->user?->username === GetAikuAssistant::USERNAME && !$message->verba_question_id && !$message->is_important && !$message->conversation->isVerbration())) {
             return;
         }
 
         $isWorkThread = $message->conversation->context_type !== null;
 
         $message->conversation->activeParticipants()
-            ->where('users.id', '!=', $message->user_id)
+            ->when($message->user_id, fn ($query, int $authorId) => $query->where('users.id', '!=', $authorId))
             ->where('users.status', true)
             ->wherePivotNull('muted_at')
             ->where(fn ($query) => $query->whereHas('pushSubscriptions')->orWhereHas('fcmTokens'))
@@ -124,7 +124,7 @@ class PushStaffMessage
     {
         $conversation = $message->conversation;
         $locale       = $user->language?->code ?: 'en';
-        $name         = ['name' => $message->user->chatName()];
+        $name         = ['name' => $message->authorName()];
 
         return [
             'title'         => match ($kind) {
@@ -152,7 +152,7 @@ class PushStaffMessage
             ->whereNull('me.left_at')
             ->whereNull('me.archived_at')
             ->whereNull('me.muted_at')
-            ->where('staff_messages.user_id', '!=', $user->id)
+            ->notWrittenBy($user->id)
             ->where(fn ($query) => $query->whereNull('staff_messages.staff_call_id')->orWhereIn('staff_messages.body', StaffCall::MISSED_ENTRY_MARKERS))
             ->whereRaw('staff_messages.created_at > coalesce(me.last_read_at, ?)', ['1970-01-01'])
             ->count();

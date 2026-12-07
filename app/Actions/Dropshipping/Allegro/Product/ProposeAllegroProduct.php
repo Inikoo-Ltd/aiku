@@ -79,20 +79,20 @@ class ProposeAllegroProduct
         return $allegroUser->proposeProduct($productData);
     }
 
-    private function buildParameters(Portfolio $portfolio, array $categoryParameters): array
+    public function buildParameters(Portfolio $portfolio, array $categoryParameters, array $knownValueIds = []): array
     {
         /** @var Product $product */
         $product = $portfolio->item;
 
         $parameters = [];
-        $matchedValueIds = [];
+        $matchedValueIds = $knownValueIds;
 
         $productAttributeMap = $this->getProductAttributeMap($portfolio);
         foreach (Arr::get($categoryParameters, 'parameters', []) as $param) {
             $paramId       = $param['id'];
             $paramName     = mb_strtolower($param['name'] ?? '');
             $paramType     = $param['type'] ?? 'STRING'; // STRING | INTEGER | FLOAT | DICTIONARY
-            $isRequired    = $param['required'] ?? false;
+            $isRequired    = ($param['required'] ?? false) || ($param['requiredForProduct'] ?? false);
             $restrictions  = $param['restrictions'] ?? [];
 
             if (!$isRequired) {
@@ -209,6 +209,7 @@ class ProposeAllegroProduct
             'ean'         => $product->barcode ?? null,
             'manufacturer_code' => $product->code ?? null,
             'tariff_code' => $product->tariff_code ?? null,
+            'units'       => $product->units ?: null,
         ];
     }
 
@@ -234,9 +235,10 @@ class ProposeAllegroProduct
             'essential_oil_type' => ['essential oil type'],
             'tariff_code' => ['tariff code', 'customs tariff code'],
             'name' => ['name', 'nazwa'],
+            'units' => ['number of pieces in the package', 'number of items', 'number of pieces', 'liczba sztuk w opakowaniu', 'liczba sztuk'],
         ];
 
-        $exactMatchOnly = ['type', 'name'];
+        $exactMatchOnly = ['type', 'name', 'units'];
 
         $paramName = trim($paramName);
 

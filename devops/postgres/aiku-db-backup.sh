@@ -5,7 +5,7 @@
 # database survives losing Hetzner altogether. Alerts on Discord through the same
 # webhook as devops/disk-alert.sh, and on Pushover when PUSHOVER_APP_TOKEN and
 # PUSHOVER_USER_KEY are in /etc/aiku-alerts.env (INI-624): a failure as an emergency
-# that repeats until someone acknowledges it, a warning as high priority.
+# that repeats until someone acknowledges it. Warnings stay off Pushover: it is for emergencies only.
 #
 # Install: see devops/cron/aiku-db-backup.
 #
@@ -106,7 +106,9 @@ notify() {
     local text=$1 priority=${2:-1} status=0
     logger -t aiku-db-backup "$text"
     discord_alert "$text" || status=1
-    push_alert "$text" "$priority" || status=1
+    if [ "$priority" != 1 ]; then
+        push_alert "$text" "$priority" || status=1
+    fi
     return $status
 }
 

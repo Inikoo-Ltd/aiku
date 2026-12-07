@@ -39,7 +39,7 @@ class GetVerbaQuestionContext
 
         $leftAt = $asked->conversation->leftAtFor($question->user);
         $before = fn () => $asked->conversation->messages()
-            ->with('user')
+            ->with(['user', 'slackAuthor'])
             ->where('id', '<=', $asked->id)
             ->when($leftAt, fn ($query) => $query->where('created_at', '<=', $leftAt));
 
@@ -53,7 +53,7 @@ class GetVerbaQuestionContext
             ->filter(fn (StaffMessage $message) => $message->staff_call_id === null && trim($message->body) !== '')
             ->map(fn (StaffMessage $message) => [
                 'id'          => $message->id,
-                'from'        => $message->user->chatName(),
+                'from'        => $message->authorName(),
                 'at'          => $message->created_at?->toIso8601String(),
                 'reply_to'    => $message->parent_id,
                 'text'        => $message->id === $asked->id ? $message->body : Str::limit($message->body, self::MESSAGE_LENGTH),

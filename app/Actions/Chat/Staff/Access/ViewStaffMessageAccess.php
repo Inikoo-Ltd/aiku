@@ -68,7 +68,7 @@ class ViewStaffMessageAccess
         return $this->recorded($accessRequest, $viewer, function () use ($accessRequest, $viewer, $source, $conversationId, $page, $ip) {
             abort_unless(in_array($source, $accessRequest->sources, true), 404);
             $query = $source === 'verba'
-                ? $accessRequest->verbaMessages()->where('staff_conversation_id', $conversationId)->with(['user', 'attachment'])->orderBy('created_at')
+                ? $accessRequest->verbaMessages()->where('staff_conversation_id', $conversationId)->with(['user', 'slackAuthor', 'attachment'])->orderBy('created_at')
                 : $accessRequest->slackMessages()->where('slack_channel_id', $conversationId)->with('slackUser')->orderBy('sent_at');
             abort_unless((clone $query)->exists(), 404);
             $messages = $query->orderBy('id')->forPage($page, self::PER_PAGE)->get();
@@ -82,7 +82,7 @@ class ViewStaffMessageAccess
             return $messages->map(fn (StaffMessage|SlackMessage $message) => $message instanceof StaffMessage ? [
                 'id'         => $message->id,
                 'at'         => $message->created_at->toIso8601String(),
-                'author'     => $message->user->contact_name,
+                'author'     => $message->user?->contact_name ?? $message->authorName(),
                 'text'       => $message->body,
                 'deleted_at' => $message->deleted_at?->toIso8601String(),
                 'files'      => $message->attachment ? [$message->attachment->file_name] : [],

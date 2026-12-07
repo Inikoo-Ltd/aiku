@@ -10,6 +10,7 @@ namespace App\Models\Chat;
 
 use App\Models\Helpers\Media;
 use App\Models\SysAdmin\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -146,6 +147,42 @@ class StaffMessage extends Model implements HasMedia
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The Slack person who wrote a message brought from a detached channel, for authors who are not aiku users (INI-479).
+     */
+    public function slackAuthor(): BelongsTo
+    {
+        return $this->belongsTo(SlackUser::class, 'slack_user_id', 'slack_id');
+    }
+
+    public function authorName(): string
+    {
+        return $this->user?->chatName()
+            ?? ($this->slackAuthor?->display_name ?: $this->slackAuthor?->real_name ?: $this->slackAuthor?->name)
+            ?? __('Slack');
+    }
+
+    public function authorAvatar(): ?string
+    {
+        return $this->user_id ? null : $this->slackAuthor?->avatar_url;
+    }
+
+    /**
+     * Tells authors apart when user_id is null: two Slack people who are not aiku users are never one run of messages.
+     */
+    public function authorKey(): string
+    {
+        return $this->user_id ? 'user:'.$this->user_id : 'slack:'.$this->slack_user_id;
+    }
+
+    /**
+     * Messages someone else wrote, Slack authors without an aiku user included (a bare != drops their null user_id).
+     */
+    public function scopeNotWrittenBy(Builder $query, int $userId): Builder
+    {
+        return $query->where(fn (Builder $query) => $query->whereNull($query->qualifyColumn('user_id'))->orWhere($query->qualifyColumn('user_id'), '<>', $userId));
     }
 
     public function parent(): BelongsTo

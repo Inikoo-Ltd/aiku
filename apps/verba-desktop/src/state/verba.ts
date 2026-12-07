@@ -407,6 +407,12 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
     }
 }
 
+async function loadSettingsIntoState() {
+    const settings = await loadVerbaSettings()
+    verba.settings = settings
+    applySidebarTheme(settings.chat_theme)
+}
+
 export async function startVerba(myId: number) {
     verba.myId = myId
     resetCalls(myId)
@@ -423,9 +429,7 @@ export async function startVerba(myId: number) {
     live?.listen(`grp.personal.${myId}`)
     live?.listen(`grp.slack-direct.${myId}`)
     try {
-        const [settings] = await Promise.all([loadVerbaSettings(), reloadConversations(), reloadCoworkers()])
-        verba.settings = settings
-        applySidebarTheme(settings.chat_theme)
+        await Promise.all([loadSettingsIntoState(), reloadConversations(), reloadCoworkers()])
         verba.loadError = null
         void markMessagesDelivered().catch(() => undefined)
     } catch (error) {
@@ -440,9 +444,7 @@ export async function startVerba(myId: number) {
 export async function reloadEverything() {
     verba.loadError = null
     try {
-        const [settings] = await Promise.all([loadVerbaSettings(), reloadConversations(), reloadCoworkers()])
-        verba.settings = settings
-        applySidebarTheme(settings.chat_theme)
+        await Promise.all([loadSettingsIntoState(), reloadConversations(), reloadCoworkers()])
         void reloadDesks().catch(() => undefined)
     } catch (error) {
         verba.loadError = firstProblemOf(error)

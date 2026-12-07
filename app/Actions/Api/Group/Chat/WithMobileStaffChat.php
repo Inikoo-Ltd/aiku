@@ -56,7 +56,7 @@ trait WithMobileStaffChat
         $myParticipation = $conversation->participants()->where('users.id', $user->id)->first()?->pivot;
 
         return $conversation->messages()
-            ->where('user_id', '!=', $user->id)
+            ->notWrittenBy($user->id)
             ->where(fn ($query) => $query->whereNull('staff_call_id')->orWhereIn('body', \App\Models\Chat\StaffCall::MISSED_ENTRY_MARKERS))
             ->where('created_at', '>', $myParticipation?->last_read_at ?? '1970-01-01')
             ->when($myParticipation?->left_at, fn ($query, $leftAt) => $query->where('created_at', '<=', $leftAt))
@@ -70,7 +70,8 @@ trait WithMobileStaffChat
     {
         return [
             'id'         => $message->id,
-            'user'       => ['id' => $message->user_id, 'name' => $message->user?->chatName()],
+            'user'       => $message->user_id ? ['id' => $message->user_id, 'name' => $message->authorName()] : null,
+            'author_name' => $message->authorName(),
             'is_mine'    => $message->user_id === $user->id,
             'body'       => \App\Models\Chat\StaffCall::entryText($message->body),
             'image_url'  => $message->hasImage() ? Arr::get($message->imageSources(0, 0, 'attachment'), 'original') : null,

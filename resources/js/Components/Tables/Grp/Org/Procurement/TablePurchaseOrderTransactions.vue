@@ -33,7 +33,7 @@ import PingIcon from '@/Components/Utils/PingIcon.vue'
 import { getOrderingLevels, unitsPerOrderingLevel, suggestionAtOrderingLevel, type OrderingLevel } from '@/Composables/useOrderingLevel'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faBox, faPallet, faStopCircle, faTrashAlt, faPeopleArrows, faBalanceScale, faExclamationTriangle, faBoxOpen, faBoxCheck, faTruckContainer, faTimes, faCheck, faExchange, faUndo, faWarehouse, faCodeBranch, faTags, faRedoAlt, faGift } from '@fal'
+import { faBox, faPallet, faStopCircle, faTrashAlt, faPeopleArrows, faBalanceScale, faExclamationTriangle, faBoxOpen, faBoxCheck, faTruckContainer, faTimes, faCheck, faExchange, faUndo, faWarehouse, faCodeBranch, faTags, faRedoAlt } from '@fal'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { faExclamationCircle, faSpinner, faMinusCircle } from '@fas'
 import ConfirmPopup from 'primevue/confirmpopup'
@@ -1038,23 +1038,7 @@ function orgStockRoute(item: { org_stock_id?: number }) {
                         <FontAwesomeIcon :icon="faRedoAlt" fixed-width aria-hidden="true" />
                         {{ ctrans('Replacement') }}<template v-if="item.replacement_of"> · {{ item.replacement_of.reference }}</template>
                     </component>
-                    <span v-if="item.is_free_replacement" class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-green-50 px-2 py-0.5 font-medium text-green-700 ring-1 ring-inset ring-green-200">
-                        <FontAwesomeIcon :icon="faGift" fixed-width aria-hidden="true" />
-                        {{ ctrans('Free') }}
-                    </span>
-                </div>
-                <div v-if="item.replacements?.length" class="space-y-0.5 text-xs">
-                    <component
-                        :is="replacement.slug ? Link : 'span'"
-                        v-for="replacement in item.replacements"
-                        :key="replacement.reference + replacement.quantity"
-                        :href="replacement.slug ? movedPurchaseOrderUrl(replacement.slug) : undefined"
-                        class="flex w-fit items-center gap-1 whitespace-nowrap text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline"
-                    >
-                        <FontAwesomeIcon :icon="faRedoAlt" fixed-width aria-hidden="true" />
-                        <template v-if="replacement.is_free">{{ ctrans(':quantity units replaced free on :reference', { quantity: locale.number(Number(replacement.quantity)), reference: replacement.reference }) }}</template>
-                        <template v-else>{{ ctrans(':quantity units replaced on :reference', { quantity: locale.number(Number(replacement.quantity)), reference: replacement.reference }) }}</template>
-                    </component>
+                    <span v-if="item.is_free_replacement" v-tooltip="ctrans('No payment to the supplier for these units')" class="whitespace-nowrap rounded bg-green-50 px-1.5 text-[10px] font-semibold uppercase leading-5 text-green-700 ring-1 ring-inset ring-green-200">{{ ctrans('Free') }}</span>
                 </div>
                 <div v-if="item.cancellation?.reason" class="flex w-fit items-start gap-1 text-xs text-red-700">
                     <FontAwesomeIcon :icon="faMinusCircle" fixed-width class="mt-0.5" aria-hidden="true" />
@@ -1239,6 +1223,22 @@ function orgStockRoute(item: { org_stock_id?: number }) {
             >
                 <FontAwesomeIcon icon="fal fa-exclamation-triangle" fixed-width aria-hidden="true" />
                 {{ ctrans('Below MOQ: :ordered / :moq', { ordered: locale.number(Math.round(orderedCartons(item) * 100) / 100), moq: cartonsLabel(item.minimum_carton_order) }) }}
+            </div>
+            <div v-if="item.replacements?.length" class="mt-1 flex flex-col items-end gap-0.5 border-t border-dashed border-gray-300 pt-1 text-xs">
+                <component
+                    :is="replacement.slug ? Link : 'span'"
+                    v-for="replacement in item.replacements"
+                    :key="replacement.reference + replacement.quantity"
+                    :href="replacement.slug ? movedPurchaseOrderUrl(replacement.slug) : undefined"
+                    v-tooltip="replacement.is_free
+                        ? ctrans(':quantity units replaced free on :reference', { quantity: locale.number(Number(replacement.quantity)), reference: replacement.reference })
+                        : ctrans(':quantity units replaced on :reference', { quantity: locale.number(Number(replacement.quantity)), reference: replacement.reference })"
+                    class="flex w-fit items-center gap-1 whitespace-nowrap tabular-nums text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline"
+                >
+                    <FontAwesomeIcon :icon="faRedoAlt" fixed-width aria-hidden="true" />
+                    {{ ctrans(':quantity replaced', { quantity: locale.number(Number(replacement.quantity)) }) }}
+                    <span class="rounded bg-green-50 px-1 text-[10px] font-semibold uppercase leading-4 text-green-700 ring-1 ring-inset ring-green-200" :class="{ invisible: !replacement.is_free }" :aria-hidden="!replacement.is_free">{{ ctrans('Free') }}</span>
+                </component>
             </div>
         </template>
 

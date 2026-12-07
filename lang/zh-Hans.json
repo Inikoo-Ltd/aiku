@@ -31728,6 +31728,8 @@
     "This change was already reverted": "此更改已被撤销",
     "This changes what each product physically is: how many SKOs the warehouse picks per outer, in every shop that follows the master. The price does not change by itself, so the price per unit does. Only use it to fix a wrong composition; a product being repacked is edited one by one on its composition page.": "这会改变每个产品的实际构成：在所有跟随主数据的店铺中，仓库每个外箱拣货多少个 SKO。价格本身不会改变，因此单价会改变。仅用于修正错误的组成；重新包装的产品请在其组成页面上逐一编辑。",
     "This channel does not follow our prices: you manage prices directly on eBay. Title and description are still updated there when you save.": "此渠道不跟随我们的价格：您直接在 eBay 上管理价格。保存时仍会更新那里的标题和描述。",
+    "This channel does not follow our prices: you manage prices directly on eBay. The title is still updated there when you save, the description is not.": "此渠道不跟随我们的价格：您直接在 eBay 上管理价格。保存时那里会更新标题，但不会更新描述。",
+    "Used only when the product is created on eBay. We never change the description of a product already on eBay: once it is published, edit it on eBay.": "仅在 eBay 上创建产品时使用。我们从不更改已在 eBay 上的产品描述：发布后请在 eBay 上编辑。",
     "This channel doesn't have any orders yet": "该渠道目前还没有任何订单",
     "This channel has already been deleted, products can not be added to it.": "此渠道已被删除，无法向其添加产品。",
     "This channel has already been deleted.": "此渠道已被删除。",

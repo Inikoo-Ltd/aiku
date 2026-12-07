@@ -249,6 +249,7 @@ const markFromCheck = (mark: Mark) => {
 
 const choStage = ref<Stage | null>(null)
 const choChecks = computed(() => props.stages.find((stage) => stage.key === "ready")?.checks ?? [])
+const expectedChoMark = computed(() => props.stages.flatMap((stage) => stage.marks).find((mark) => mark.field === "approved_ready_at" && !mark.blocked) ?? null)
 const choMark = computed(() => choStage.value?.marks.find((mark) => mark.field === "handed_over_at") ?? null)
 const startOfDay = (date: string | Date): Date => {
     const day = new Date(date)
@@ -410,6 +411,17 @@ const markDescriptions: Record<string, string> = {
     production_started_at: "Mark production started on the day the supplier began making the products of this order. It is set by itself when the first goods of this order arrive at the warehouse.",
     produced_at: "Mark production done once every product of this order is in the warehouse and nothing is left at the supplier.",
     handed_over_at: "The day the supplier handed the finished goods over to be shipped, to the forwarder or the container.",
+}
+
+const fieldPurposes: Record<string, { intro: string, uses: string[], note?: string }> = {
+    approved_ready_at: {
+        intro: "When the goods should be ready to hand over. Used for:",
+        uses: [
+            "The agent's Clean Hand Over score: handed over later counts as late",
+            "The expected Ready to Roll and hand over dates",
+        ],
+        note: "Only the buyer can change it.",
+    },
 }
 
 const markNotes: Record<string, string> = {
@@ -667,9 +679,21 @@ function save() {
             </div>
             <div v-if="stage.by && stage.key === 'submitted' && !doneDate(stage)" class="text-xs text-gray-500">{{ ctrans("Submitted by :name", { name: stage.by }) }}</div>
 
-            <div v-if="!stage.reached && stage.expected" class="mt-0.5 w-fit cursor-help text-xs tabular-nums" :class="stage.days_late ? 'text-red-600' : 'text-gray-500'" v-tooltip="stage.expected_note">
-                {{ ctrans("Expected :date", { date: formatDate(stage.expected) as string }) }}
-                <template v-if="stage.days_late"> · {{ ctrans(":days days late", { days: stage.days_late }) }}</template>
+            <div v-if="!stage.reached && stage.expected" class="mt-0.5 flex w-fit items-center gap-1 text-xs tabular-nums" :class="stage.days_late ? 'text-red-600' : 'text-gray-500'">
+                <span class="cursor-help" v-tooltip="stage.expected_note">
+                    {{ ctrans("Expected :date", { date: formatDate(stage.expected) as string }) }}
+                    <template v-if="stage.days_late"> · {{ ctrans(":days days late", { days: stage.days_late }) }}</template>
+                </span>
+                <button
+                    v-if="stage.key === 'handed_over' && expectedChoMark"
+                    type="button"
+                    class="rounded px-0.5 text-gray-400 hover:text-[var(--app-accent)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--app-accent)]"
+                    v-tooltip="ctrans('Change the expected CHO date')"
+                    :aria-label="ctrans('Change the expected CHO date')"
+                    @click="openMark(expectedChoMark)"
+                >
+                    <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
+                </button>
             </div>
 
             <div v-if="stage.deposit_request" class="mt-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-1 text-xs text-amber-800">
@@ -1111,6 +1135,14 @@ function save() {
             <p v-if="editing && isClearing" class="text-gray-600">
                 {{ ctrans(clearLabels[editing.field].description) }}
             </p>
+
+            <div v-else-if="editing && fieldPurposes[editing.field]" class="space-y-2 rounded-md border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600">
+                <p>{{ ctrans(fieldPurposes[editing.field].intro) }}</p>
+                <ul class="list-disc space-y-1 pl-4">
+                    <li v-for="use in fieldPurposes[editing.field].uses" :key="use">{{ ctrans(use) }}</li>
+                </ul>
+                <p v-if="fieldPurposes[editing.field].note" class="italic text-gray-400">{{ ctrans(fieldPurposes[editing.field].note!) }}</p>
+            </div>
 
             <template v-else-if="editing && markDescriptions[editing.field]">
                 <p class="text-gray-600">{{ ctrans(markDescriptions[editing.field]) }}</p>

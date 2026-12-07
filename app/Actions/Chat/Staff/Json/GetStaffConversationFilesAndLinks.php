@@ -86,7 +86,7 @@ class GetStaffConversationFilesAndLinks
                     ->orWhereHas('attachment', fn (Builder $media) => $media->where('name', 'ilike', $like)));
             })
             ->when($cursor, fn (Builder $query) => $query->where('id', $newest ? '<' : '>', $cursor))
-            ->with(['user', 'attachment'])
+            ->with(['user', 'slackAuthor', 'attachment'])
             ->orderBy('id', $newest ? 'desc' : 'asc')
             ->limit(self::PER_PAGE + 1)
             ->get();
@@ -103,7 +103,7 @@ class GetStaffConversationFilesAndLinks
             $shared = [
                 'message_id' => $message->id,
                 'sent_at'    => $message->created_at?->toIso8601String(),
-                'shared_by'  => $message->user?->chatName(),
+                'shared_by'  => $message->authorName(),
             ];
 
             if ($wantsFiles && $message->isFile()) {

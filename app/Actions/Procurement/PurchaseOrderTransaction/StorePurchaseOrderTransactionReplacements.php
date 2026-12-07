@@ -10,6 +10,7 @@
 namespace App\Actions\Procurement\PurchaseOrderTransaction;
 
 use App\Actions\OrgAction;
+use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderStateToSubmitted;
 use App\Actions\Traits\Authorisations\WithProcurementEditAuthorisation;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
@@ -21,7 +22,8 @@ use Lorisleiva\Actions\ActionRequest;
 
 /**
  * INI-615. Several lines of one order replaced at once, each with its own units and paid or free, all on the same
- * <reference>-replacement order. All or nothing: one refused line leaves every line unreplaced.
+ * <reference>-replacement order. All or nothing: one refused line leaves every line unreplaced. With submit, the
+ * replacement order is submitted in the same transaction, so an order that cannot be submitted keeps nothing.
  */
 class StorePurchaseOrderTransactionReplacements extends OrgAction
 {
@@ -31,9 +33,9 @@ class StorePurchaseOrderTransactionReplacements extends OrgAction
      * @param  array<int, array{purchase_order_transaction_id: int, quantity: float|int|string, is_free: bool}>  $lines
      * @return array<int, PurchaseOrderTransaction>
      */
-    public function handle(PurchaseOrder $purchaseOrder, array $lines, ?User $user = null): array
+    public function handle(PurchaseOrder $purchaseOrder, array $lines, ?User $user = null, bool $submit = false): array
     {
-        return DB::transaction(function () use ($purchaseOrder, $lines, $user) {
+        return DB::transaction(function () use ($purchaseOrder, $lines, $user, $submit) {
             PurchaseOrder::whereKey($purchaseOrder->id)->lockForUpdate()->firstOrFail();
 
             $originalLines = PurchaseOrderTransaction::query()
@@ -56,8 +58,26 @@ class StorePurchaseOrderTransactionReplacements extends OrgAction
                 }
             }
 
+            if ($submit && $replacements) {
+                $this->submitReplacementOrder($replacements[0]->purchaseOrder()->firstOrFail());
+            }
+
             return $replacements;
         });
+    }
+
+    private function submitReplacementOrder(PurchaseOrder $replacementOrder): void
+    {
+        try {
+            UpdatePurchaseOrderStateToSubmitted::make()->action($replacementOrder);
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages([
+                'submit' => __(':reference cannot be submitted, nothing was replaced: :reason', [
+                    'reference' => $replacementOrder->reference,
+                    'reason'    => collect($exception->errors())->flatten()->first(),
+                ]),
+            ]);
+        }
     }
 
     public function rules(): array
@@ -67,6 +87,7 @@ class StorePurchaseOrderTransactionReplacements extends OrgAction
             'lines.*.purchase_order_transaction_id' => ['required', 'integer', 'distinct'],
             'lines.*.quantity'                     => ['required', 'numeric', 'gt:0'],
             'lines.*.is_free'                      => ['required', 'boolean'],
+            'submit'                               => ['sometimes', 'boolean'],
         ];
     }
 
@@ -79,14 +100,14 @@ class StorePurchaseOrderTransactionReplacements extends OrgAction
         $this->asAction = true;
         $this->initialisation($purchaseOrder->organisation, $modelData);
 
-        return $this->handle($purchaseOrder, $this->validatedData['lines'], $user);
+        return $this->handle($purchaseOrder, $this->validatedData['lines'], $user, (bool) ($this->validatedData['submit'] ?? false));
     }
 
     public function asController(PurchaseOrder $purchaseOrder, ActionRequest $request): RedirectResponse
     {
         $this->initialisation($purchaseOrder->organisation, $request);
 
-        $this->handle($purchaseOrder, $this->validatedData['lines'], $request->user());
+        $this->handle($purchaseOrder, $this->validatedData['lines'], $request->user(), (bool) ($this->validatedData['submit'] ?? false));
 
         return back();
     }

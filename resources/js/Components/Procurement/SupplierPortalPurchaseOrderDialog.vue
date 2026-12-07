@@ -878,7 +878,7 @@ const stateClass = (order: PurchaseOrderDetail["order"]) => (order.open ? "text-
 									{{ line.name }}
 									<div v-if="line.is_replacement" class="mt-0.5 flex flex-wrap gap-1 text-xs">
 										<span class="whitespace-nowrap rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 font-medium text-[var(--app-accent-strong)]">{{ ctrans("Replacement") }}</span>
-										<span v-if="line.is_free" class="whitespace-nowrap rounded-full bg-green-50 px-2 py-0.5 font-medium text-green-700">{{ ctrans("Free") }}</span>
+										<span v-if="line.is_free" v-tooltip="ctrans('No payment for these units')" class="whitespace-nowrap rounded bg-green-50 px-1.5 text-[10px] font-semibold uppercase leading-5 text-green-700 ring-1 ring-inset ring-green-200">{{ ctrans("Free") }}</span>
 									</div>
 								</td>
 								<td class="whitespace-nowrap px-2 py-2 text-right tabular-nums">{{ quantity(line.units_per_carton) }}</td>
