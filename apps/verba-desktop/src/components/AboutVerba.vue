@@ -15,7 +15,7 @@ const isChecking = ref(false)
 const entries = whatsNewEntries
 const dateOf = (date: string) => new Intl.DateTimeFormat(localeTag(), { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T12:00:00`))
 
-const platform = /Mac/i.test(navigator.userAgent) ? "Mac" : "Windows"
+const platform = /Mac/i.test(navigator.userAgent) ? "Mac" : /Linux|X11/i.test(navigator.userAgent) ? "Linux" : "Windows"
 
 const statusText = computed(() => {
     if (updates.isInstalling) {

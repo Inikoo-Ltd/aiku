@@ -1,5 +1,29 @@
 [
     {
+        "version": "0.2.1",
+        "date": "2026-12-07",
+        "title": "Chats, calls and updates, fixed",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Fixed",
+                "tone": "green",
+                "items": [
+                    { "lead": "Your chats load again.", "text": "People with many chats saw Could not load your chats. Verba now saves its copy of your chats in smaller pieces, so the list always opens." },
+                    { "lead": "Calls are back.", "text": "The call button no longer says calls are turned off when the chat list had trouble loading." },
+                    { "lead": "Updates install.", "text": "Restart to update now downloads and installs the new version instead of saying it could not be installed." }
+                ]
+            },
+            {
+                "heading": "New",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Verba for Linux.", "text": "Verba now also comes for Linux. Download it from the card on V·Home." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.0",
         "date": "2026-12-07",
         "title": "Verba speaks your language",
