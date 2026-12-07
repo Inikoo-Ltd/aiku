@@ -269,7 +269,7 @@ const submitExport = () => {
         <form class="space-y-4" @submit.prevent="submitCreateTimesheet">
             <div>
                 <label class="block text-sm font-medium text-gray-700">
-                    {{ ctrans('Employee') }}
+                    {{ ctrans('Employee') }} <span class="text-red-500">*</span>
                 </label>
                 <div v-if="employeeContext" class="mt-1 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
                     {{ employeeContext.name }}
@@ -291,7 +291,7 @@ const submitExport = () => {
 
             <div>
                 <label class="block text-sm font-medium text-gray-700">
-                    {{ ctrans('Date') }}
+                    {{ ctrans('Date') }} <span class="text-red-500">*</span>
                 </label>
                 <DatePicker
                     v-model="timesheetDateModel"
