@@ -153,6 +153,37 @@ const horizon = computed(() => directChatHorizon(
 const messages = computed(() => (slack.messages.value.length
     ? loadedMessages.value.filter((message) => message.client_status || Date.parse(message.created_at) >= horizon.value)
     : loadedMessages.value))
+const memberGroups = computed(() => {
+    const list = messages.value
+    const groups: { key: string; text: string }[][] = Array.from({ length: list.length + 1 }, () => [])
+    const from = hasOlder.value && list.length ? Date.parse(list[0].created_at) : 0
+    let index = 0
+    for (const event of props.conversation.member_events ?? []) {
+        const at = Date.parse(event.at)
+        if (at < from) continue
+        while (index < list.length && Date.parse(list[index].created_at) <= at) index++
+        groups[index].push({ key: `${event.kind}-${event.user_id}-${event.at}`, text: event.kind === "joined" ? ctrans(":name joined", { name: nameFor(event.user_id, event.name) }) : ctrans(":name left", { name: nameFor(event.user_id, event.name) }) })
+    }
+    return groups
+})
+const canLeave = computed(() => !!props.conversation.is_open && props.conversation.type === "group" && !props.conversation.team && !props.conversation.context_type && !props.conversation.my_left_at)
+const isLeaveOpen = ref(false)
+const isLeaving = ref(false)
+const leaveError = ref<string | null>(null)
+const leave = async () => {
+    isLeaving.value = true
+    leaveError.value = null
+    try {
+        await axios.post(route("grp.chat.staff.conversations.leave", { staffConversation: props.conversation.ulid }))
+        isLeaveOpen.value = false
+        props.conversation.my_left_at = new Date().toISOString()
+        store.fetchConversations()
+    } catch {
+        leaveError.value = ctrans("Could not leave. Try again.")
+    } finally {
+        isLeaving.value = false
+    }
+}
 const slackGroups = computed(() => slackMessagesBetween(messages.value, slack.messages.value.filter((message) => Date.parse(message.sent_at) >= horizon.value)))
 const isMini = computed(() => showsSlack.value && !isDesk.value)
 const openSlackThreadTs = ref<string | null>(null)
@@ -1352,6 +1383,16 @@ const onReactionPick = (emoji: string) => {
                 @click="store.toggleMute(conversation.ulid)">
                 <FontAwesomeIcon :icon="conversation.is_muted ? 'fal fa-bell-slash' : 'fal fa-bell'" fixed-width aria-hidden="true" />
             </button>
+            <button
+                v-if="canLeave && !embedded"
+                type="button"
+                v-tooltip="ctrans('Leave this V·Desk')"
+                :aria-label="ctrans('Leave this V·Desk')"
+                class="p-2"
+                :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'"
+                @click="isLeaveOpen = true; leaveError = null">
+                <FontAwesomeIcon icon="fal fa-sign-out" fixed-width aria-hidden="true" />
+            </button>
             <StaffPinsButton
                 v-if="pinnedCount > 0 && !embedded"
                 :conversation-ulid="conversation.ulid"
@@ -1525,6 +1566,7 @@ const onReactionPick = (emoji: string) => {
                 <button type="button" class="font-medium underline hover:text-gray-900" @click="slack.load()">{{ ctrans("Retry") }}</button>
             </div>
             <template v-for="(message, messageIndex) in messages" :key="message.id">
+            <p v-for="line in memberGroups[messageIndex]" :key="line.key" class="py-1 text-center text-xxs text-gray-500">{{ line.text }}</p>
             <template v-for="slackMessage in slackGroups[messageIndex]" :key="'slack-' + slackMessage.id">
             <div v-if="dayStarts.has('slack-' + slackMessage.id)" class="flex items-center gap-x-2 py-2" :class="isMini ? '' : 'px-4'" role="separator">
                 <span class="h-px flex-1" :class="isWallpapered ? 'bg-black/10' : 'bg-gray-200'" />
@@ -1758,6 +1800,7 @@ const onReactionPick = (emoji: string) => {
             </div>
             </div>
             </template>
+            <p v-for="line in memberGroups[messages.length]" :key="line.key" class="py-1 text-center text-xxs text-gray-500">{{ line.text }}</p>
             <template v-for="slackMessage in slackGroups[messages.length]" :key="'slack-' + slackMessage.id">
             <div v-if="dayStarts.has('slack-' + slackMessage.id)" class="flex items-center gap-x-2 py-2" :class="isMini ? '' : 'px-4'" role="separator">
                 <span class="h-px flex-1" :class="isWallpapered ? 'bg-black/10' : 'bg-gray-200'" />
@@ -2118,6 +2161,16 @@ const onReactionPick = (emoji: string) => {
             <StaffTaskChatMembers :members="taskMembers" :my-id="myId ?? null" />
         </Drawer>
     <ForwardMessageDialog :message="forwarding" @close="forwarding = null" />
+    <Dialog :visible="isLeaveOpen" modal :header="ctrans('Leave :name?', { name: conversation.name ?? '' })" :style="{ width: '26rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false" @update:visible="(value) => (isLeaveOpen = value)">
+        <p class="text-sm text-gray-600">{{ ctrans("You keep the messages up to now. You can join again from the V·Desks tab.") }}</p>
+        <p v-if="leaveError" class="mt-2 text-xs text-red-600" role="alert">{{ leaveError }}</p>
+        <template #footer>
+            <div class="flex w-full gap-2">
+                <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="isLeaveOpen = false" />
+                <Button type="tertiary" full :label="ctrans('Leave')" :loading="isLeaving" @click="leave" />
+            </div>
+        </template>
+    </Dialog>
     <Dialog v-model:visible="isNicknameOpen" modal :header="ctrans('Set nickname')" :style="{ width: '24rem' }" :breakpoints="{ '640px': '92vw' }">
             <form class="space-y-2 text-sm" @submit.prevent="storeNickname()">
                 <label class="block text-xs text-gray-600" for="dm-nickname">{{ ctrans("What you call :name. Only you see it.", { name: nicknamePerson?.name ?? "" }) }}</label>

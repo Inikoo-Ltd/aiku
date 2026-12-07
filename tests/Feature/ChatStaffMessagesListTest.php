@@ -216,3 +216,32 @@ test('anyone in a conversation pins and unpins a message for everyone in it, see
     $second->delete();
     $pin($this->viewer, $second, true)->assertNotFound();
 });
+
+test('people join and leave an open V·Desk, everyone in it gets the new members at once and sees joined and left lines, INI-479', function () {
+    Event::fake([\App\Events\StaffConversationMembersChanged::class]);
+    $desk = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "Open {$this->s}", 'is_open' => true, 'created_by_user_id' => $this->viewer->id]);
+    $desk->addParticipants([$this->viewer->id]);
+    $desk->forceFill(['created_at' => now()->subHour()])->saveQuietly();
+    DB::table('staff_conversation_participants')->where('staff_conversation_id', $desk->id)->update(['created_at' => now()->subHour()]);
+    $desk->messages()->create(['user_id' => $this->viewer->id, 'body' => 'Welcome']);
+
+    actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.join', $desk->ulid))->assertSuccessful();
+    Event::assertDispatched(\App\Events\StaffConversationMembersChanged::class, fn ($event) => $event->conversation->is($desk) && $event->user->is($this->plain));
+    $events = fn () => collect(actingAs($this->viewer)->getJson(route('grp.chat.staff.conversations.index'))->json('data'))->firstWhere('ulid', $desk->ulid)['member_events'];
+    expect(collect($events())->map(fn (array $event) => [$event['user_id'], $event['kind']])->all())->toBe([[$this->plain->id, 'joined']]);
+
+    actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $desk->ulid))->assertOk();
+    expect($desk->isActiveParticipant($this->plain))->toBeFalse()
+        ->and(collect($events())->pluck('kind')->all())->toBe(['joined', 'left']);
+    actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $desk->ulid))->assertForbidden();
+
+    $payload = (new \App\Events\StaffConversationMembersChanged($desk, $this->plain))->broadcastWith();
+    expect(collect($payload['participants'])->pluck('id')->all())->toBe([$this->viewer->id])
+        ->and(collect((new \App\Events\StaffConversationMembersChanged($desk, $this->plain))->broadcastOn())->map->name->sort()->values()->all())
+        ->toBe(collect(['private-grp.personal.'.$this->viewer->id, 'private-grp.personal.'.$this->plain->id])->sort()->values()->all());
+
+    $inviteOnly = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "Closed {$this->s}", 'is_open' => false]);
+    $inviteOnly->addParticipants([$this->viewer->id, $this->plain->id]);
+    actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $inviteOnly->ulid))->assertForbidden();
+    actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $this->conversation->ulid))->assertForbidden();
+});
