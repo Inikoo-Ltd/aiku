@@ -7,12 +7,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import axios from "axios"
-import { router } from "@inertiajs/vue3"
+import { router, usePage } from "@inertiajs/vue3"
 import { AutoComplete, Dialog, InputText, Popover, Textarea } from "primevue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faArchive, faCheck, faEllipsisV, faPencil, faSignOut, faSignIn, faTimes, faUserPlus } from "@fal"
+import { faArchive, faArrowRight, faCheck, faEllipsisV, faPencil, faSignOut, faSignIn, faTimes, faUserPlus } from "@fal"
 import type { SlackWriteState } from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
 
 const props = defineProps<{
@@ -23,7 +23,7 @@ const props = defineProps<{
 type Operation = "join" | "leave" | "invite" | "rename" | "topic" | "purpose" | "archive"
 
 const menu = ref()
-const dialog = ref<"details" | "people" | "archive">("details")
+const dialog = ref<"details" | "people" | "archive" | "detach">("details")
 const isDialogOpen = ref(false)
 const isBusy = ref(false)
 const error = ref<string | null>(null)
@@ -60,7 +60,40 @@ const run = async (steps: [Operation, Record<string, unknown>?][]) => {
     }
 }
 
-const open = (which: "details" | "people" | "archive") => {
+const isVerbaAdmin = computed(() => !!(usePage().props as any)?.is_verba_admin)
+const detachCounts = ref<{ messages: number; files: number; members: number } | null>(null)
+const isDetachStarted = ref(false)
+const lastDetachProblem = ref<string | null>(null)
+
+const openDetach = async () => {
+    open("detach")
+    detachCounts.value = null
+    isDetachStarted.value = false
+    lastDetachProblem.value = null
+    try {
+        const { data } = await axios.get(route("grp.chat.staff.slack.detach.show", props.channel.id))
+        detachCounts.value = data.counts
+        isDetachStarted.value = data.detach?.state === "copying"
+        lastDetachProblem.value = data.detach?.state === "failed" ? data.detach?.reason ?? null : null
+    } catch {
+        error.value = ctrans("Could not read this channel. Try again later")
+    }
+}
+
+const detach = async () => {
+    isBusy.value = true
+    error.value = null
+    try {
+        await axios.post(route("grp.chat.staff.slack.detach.store", props.channel.id))
+        isDetachStarted.value = true
+    } catch (exception: any) {
+        error.value = exception?.response?.data?.errors?.slack_channel?.[0] ?? ctrans("Slack did not accept this. Try again later")
+    } finally {
+        isBusy.value = false
+    }
+}
+
+const open = (which: "details" | "people" | "archive" | "detach") => {
     error.value = null
     name.value = props.channel.slack_name ?? props.channel.name ?? ""
     topic.value = props.channel.topic ?? ""
@@ -121,6 +154,9 @@ watch(name, (typed) => {
             <button v-if="channel.is_mine" type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left hover:bg-gray-100 disabled:opacity-50" :disabled="isBusy" @click="run([['leave']])">
                 <FontAwesomeIcon :icon="faSignOut" fixed-width aria-hidden="true" />{{ ctrans("Leave in Slack") }}
             </button>
+            <button v-if="isVerbaAdmin" type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left hover:bg-gray-100" @click="openDetach">
+                <FontAwesomeIcon :icon="faArrowRight" fixed-width aria-hidden="true" />{{ ctrans("Move to Verba") }}
+            </button>
             <button type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left text-amber-700 hover:bg-gray-100" @click="open('archive')">
                 <FontAwesomeIcon :icon="faArchive" fixed-width aria-hidden="true" />{{ ctrans("Archive") }}
             </button>
@@ -128,7 +164,7 @@ watch(name, (typed) => {
         </div>
     </Popover>
 
-    <Dialog :visible="isDialogOpen" modal :header="dialog === 'details' ? ctrans('Name, topic and description') : dialog === 'people' ? ctrans('Add people to #:channel', { channel: channel.name ?? '' }) : ctrans('Archive #:channel?', { channel: channel.name ?? '' })" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false" @update:visible="(value) => (isDialogOpen = value)">
+    <Dialog :visible="isDialogOpen" modal :header="dialog === 'details' ? ctrans('Name, topic and description') : dialog === 'people' ? ctrans('Add people to #:channel', { channel: channel.name ?? '' }) : dialog === 'detach' ? ctrans('Move #:channel to Verba?', { channel: channel.name ?? '' }) : ctrans('Archive #:channel?', { channel: channel.name ?? '' })" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false" @update:visible="(value) => (isDialogOpen = value)">
         <div class="space-y-4 text-sm">
             <template v-if="dialog === 'details'">
                 <label class="block space-y-1">
@@ -150,6 +186,15 @@ watch(name, (typed) => {
                     <AutoComplete v-model="people" multiple fluid :suggestions="suggestions" optionLabel="label" dataKey="id" :placeholder="people.length ? '' : ctrans('Type a name')" @complete="search" />
                 </label>
             </template>
+            <template v-else-if="dialog === 'detach'">
+                <p v-if="isDetachStarted" class="text-gray-600">{{ ctrans("Copying now. The V·Desk opens for its people when the copy is done, and the channel is archived in Slack.") }}</p>
+                <p v-else-if="!detachCounts && !error" class="text-gray-400">{{ ctrans("Counting…") }}</p>
+                <template v-else-if="detachCounts">
+                    <p class="text-gray-600">{{ ctrans("It becomes an open V·Desk in Verba. :messages messages and :files files are copied, and the :members people in it who use aiku join it.", { messages: String(detachCounts.messages), files: String(detachCounts.files), members: String(detachCounts.members) }) }}</p>
+                    <p class="text-gray-600">{{ ctrans("Then a note pointing here is posted in Slack, as you, and the channel is archived there. This cannot be undone.") }}</p>
+                    <p v-if="lastDetachProblem" class="text-xs text-red-600">{{ ctrans("The last try stopped: :reason. Moving it again carries on from there.", { reason: lastDetachProblem }) }}</p>
+                </template>
+            </template>
             <p v-else class="text-gray-600">{{ ctrans("Nobody can write in it any more, in Slack or Verba. Its messages stay readable.") }}</p>
             <p v-if="error" class="text-xs text-red-600">{{ error }}</p>
         </div>
@@ -160,7 +205,12 @@ watch(name, (typed) => {
                         <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
                     </template>
                 </Button>
-                <Button v-if="dialog === 'archive'" type="tertiary" full :label="ctrans('Archive')" :loading="isBusy" @click="run([['archive']])">
+                <Button v-if="dialog === 'detach'" type="primary" full :label="ctrans('Move to Verba')" :loading="isBusy" :disabled="!detachCounts || isDetachStarted" @click="detach">
+                    <template #icon>
+                        <FontAwesomeIcon :icon="faArrowRight" fixed-width aria-hidden="true" />
+                    </template>
+                </Button>
+                <Button v-else-if="dialog === 'archive'" type="tertiary" full :label="ctrans('Archive')" :loading="isBusy" @click="run([['archive']])">
                     <template #icon>
                         <FontAwesomeIcon :icon="faArchive" class="text-amber-600" fixed-width aria-hidden="true" />
                     </template>

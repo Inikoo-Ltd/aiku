@@ -56,14 +56,14 @@ class SearchStaffConversationMessages
             ->when($leftAt, fn (Builder $query) => $query->where('created_at', '<=', $leftAt))
             ->where('body', '!~*', '^https://\S+\.(gif|webp)$')
             ->where(fn (Builder $query) => $query->where('body', 'ilike', $like)->orWhereHas('translations', $inTranslation))
-            ->with(['user', 'translations' => $inTranslation])
+            ->with(['user', 'slackAuthor', 'translations' => $inTranslation])
             ->latest('id')
             ->limit(self::MAX_RESULTS + 1)
             ->get();
 
         $items = $messages->take(self::MAX_RESULTS)->map(fn (StaffMessage $message) => [
             'message_id' => $message->id,
-            'author'     => $message->user?->chatName(),
+            'author'     => $message->authorName(),
             'sent_at'    => $message->created_at?->toIso8601String(),
             'text'       => $this->excerpt(
                 mb_stripos((string) $message->body, $search) === false ? (string) ($message->translations->first()?->body ?? $message->body) : (string) $message->body,

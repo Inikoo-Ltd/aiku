@@ -3887,3 +3887,35 @@ test('a video that cannot be converted leaves the category video as it was and r
         ->and($disk->exists('incoming/01KCDV0000000000000000000A.mp4'))->toBeFalse()
         ->and($disk->allFiles('v'))->toBe([]);
 });
+
+test('vimeo videos linked from the catalogue are copied to the video bucket once and mapped by vimeo id', function () {
+    config(['filesystems.disks.video-r2.url' => 'https://v.video-test.test']);
+    \Illuminate\Support\Facades\Storage::fake('video-r2');
+    \Illuminate\Support\Facades\Storage::fake('local');
+    \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) {
+        file_put_contents(last($process->command), 'converted vimeo video');
+
+        return \Illuminate\Support\Facades\Process::result();
+    });
+    \Illuminate\Support\Facades\Http::fake([
+        'api.vimeo.com/videos/111222333*' => \Illuminate\Support\Facades\Http::response(['download' => [
+            ['quality' => 'hd', 'width' => 1280, 'link' => 'https://vimeo-files.test/hd.mp4'],
+            ['quality' => 'source', 'width' => 1920, 'link' => 'https://vimeo-files.test/source.mp4'],
+        ]]),
+        'vimeo-files.test/source.mp4' => \Illuminate\Support\Facades\Http::response('source bytes'),
+    ]);
+    $originalVideoUrl = $this->product->video_url;
+    $this->product->update(['video_url' => 'https://player.vimeo.com/video/111222333']);
+
+    $result = \App\Actions\Helpers\Video\CopyVimeoVideos::run('token');
+
+    $hostedUrl = 'https://v.video-test.test/v/'.md5('converted vimeo video').'.mp4';
+    expect($result['copied'])->toContain('111222333')
+        ->and(\App\Actions\Helpers\Video\CopyVimeoVideos::map()['111222333'])->toBe($hostedUrl)
+        ->and($this->product->refresh()->video_url)->toBe('https://player.vimeo.com/video/111222333');
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->url() === 'https://vimeo-files.test/source.mp4');
+
+    expect(\App\Actions\Helpers\Video\CopyVimeoVideos::run('token')['copied'])->not->toContain('111222333');
+
+    $this->product->update(['video_url' => $originalVideoUrl]);
+});

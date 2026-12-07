@@ -73,6 +73,9 @@ class ShowStaffSlackChannels extends OrgAction
         if ($slackChannel->is_private && $slackChannel->isPrivateVisibleTo($request->user())) {
             throw new HttpResponseException(redirect()->route('grp.chat.staff.groups.slack.show', [...$request->query(), 'slackChannel' => $slackChannel->id]));
         }
+        if ($slackChannel->detached_at && $slackChannel->staffConversation) {
+            throw new HttpResponseException(redirect()->route('grp.chat.staff.show', $slackChannel->staffConversation->ulid));
+        }
         abort_unless($slackChannel->isVisibleTo($request->user()), 403);
 
         $this->slackChannel = $slackChannel;

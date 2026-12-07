@@ -34,8 +34,10 @@ export interface StaffAlert {
 export interface StaffMessage {
     id: number
     conversation_ulid: string
-    user_id: number
+    user_id: number | null
     user_name: string
+    author_key?: string
+    user_avatar?: string | null
     parent_id: number | null
     is_important?: boolean
     is_forwarded?: boolean
