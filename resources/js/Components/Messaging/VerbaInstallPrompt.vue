@@ -34,6 +34,7 @@ const visible = computed(() => !isOldVerbaWebApp && !dismissed.value && offersPu
 
 const desktopDownloadUrl = ref<string | null>(null)
 const ownPlatform = /Windows/i.test(navigator.userAgent) ? "windows" : /Mac/i.test(navigator.userAgent) ? "darwin" : /Linux|X11/i.test(navigator.userAgent) ? "linux" : null
+const firstOpenHelp = ownPlatform === "darwin" ? ctrans("On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.") : ownPlatform === "windows" ? ctrans("On Windows, if it says Windows protected your PC: click More info, then Run anyway.") : null
 
 onMounted(() => {
     if (!isOldVerbaWebApp) {
@@ -70,7 +71,10 @@ const dismiss = () => {
                     <FontAwesomeIcon icon="fal fa-desktop" fixed-width aria-hidden="true" />{{ ctrans("Download Verba Desktop") }}
                 </a>
             </li>
-            <li>{{ ctrans("Open Verba Desktop and sign in.") }}</li>
+            <li>
+                {{ ctrans("Open Verba Desktop and sign in.") }}
+                <span v-if="firstOpenHelp" class="mt-1 block opacity-80">{{ firstOpenHelp }}</span>
+            </li>
             <li>{{ ctrans("Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.") }}</li>
         </ol>
     </section>

@@ -183,6 +183,10 @@ const desktopDownload = computed(() => {
     const downloads = desktopRelease.value?.downloads ?? []
     return downloads.find((download) => ownPlatform && download.platform.startsWith(ownPlatform)) ?? (ownPlatform ? null : downloads[0] ?? null)
 })
+const firstOpenHelp = computed(() => {
+    const platform = desktopDownload.value?.platform ?? ""
+    return platform.startsWith("darwin") ? ctrans("On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.") : platform.startsWith("windows") ? ctrans("On Windows, if it says Windows protected your PC: click More info, then Run anyway.") : null
+})
 const otherDesktopDownloads = computed(() => (desktopRelease.value?.downloads ?? []).filter((download) => download !== desktopDownload.value))
 const megabytes = (size: number | null) => (size ? `${Math.round(size / 1_000_000)} MB` : "")
 const filterStrip = ref<HTMLElement | null>(null)
@@ -515,6 +519,7 @@ onMounted(async () => {
                             {{ ctrans("Version :version", { version: desktopRelease?.version ?? "" }) }}<template v-if="desktopDownload.size"> · {{ megabytes(desktopDownload.size) }}</template>
                             <template v-for="other in otherDesktopDownloads" :key="other.platform"> · <a :href="other.url" class="underline hover:text-gray-600">{{ other.label }}</a></template>
                         </p>
+                        <p v-if="firstOpenHelp" class="mt-2 text-xs leading-relaxed text-gray-500">{{ firstOpenHelp }}</p>
                     </section>
                     <section class="rounded-xl border border-gray-200 bg-white p-4 max-md:p-3">
                         <h2 class="mb-2 text-sm font-semibold text-gray-900">{{ ctrans("People") }}</h2>
