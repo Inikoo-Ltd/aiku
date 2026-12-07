@@ -77,7 +77,7 @@ function handlingDeliveryNoteWithPicking($ctx, int $pickedQuantity = 10): array
     $stock       = StoreStock::make()->action($ctx->group, Stock::factory()->definition());
     $stock       = UpdateStock::make()->action($stock, ['state' => StockStateEnum::ACTIVE]);
     $orgStock    = StoreOrgStock::make()->action($ctx->organisation, $stock);
-    $transaction = $order->transactions()->first();
+    $transaction = $order->transactions()->where('is_follow_on', false)->orderBy('id')->first();
 
     $deliveryNoteItem = StoreDeliveryNoteItem::make()->action($deliveryNote, [
         'delivery_note_id'  => $deliveryNote->id,

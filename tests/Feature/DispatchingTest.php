@@ -4993,6 +4993,8 @@ test('a claimed line is made good once, and a replacement that left the warehous
     $followOn = $addToNextOrder()->sole();
     expect($followOn->source_transaction_id)->toBe($item->transaction_id)
         ->and($addToNextOrder)->toThrow(\Illuminate\Validation\ValidationException::class, 'left to claim');
+
+    $followOn->delete();
 });
 
 test('a claimed line can go free on the customer open order instead of a priority replacement', function () {
