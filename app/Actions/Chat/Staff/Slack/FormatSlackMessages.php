@@ -34,6 +34,9 @@ class FormatSlackMessages
     /** @var array<string, true> */
     private array $userIds = [];
 
+    /** @var array<string, int|null> Slack user id => the aiku user they are linked to, so a mention can open their card */
+    private array $aikuUserIds = [];
+
     /** @var array<string, true> */
     private array $channelIds = [];
 
@@ -69,10 +72,10 @@ class FormatSlackMessages
             $formatted[$message->id] = $this->message($message->text, $message->data ?? []);
         }
 
-        $userNames = $this->userIds === [] ? [] : SlackUser::whereIn('slack_id', array_keys($this->userIds))
-            ->get(['slack_id', 'display_name', 'real_name', 'name'])
-            ->mapWithKeys(fn (SlackUser $slackUser) => [$slackUser->slack_id => $slackUser->display_name ?: $slackUser->real_name ?: $slackUser->name])
-            ->all();
+        $slackUsers = $this->userIds === [] ? collect() : SlackUser::whereIn('slack_id', array_keys($this->userIds))
+            ->get(['slack_id', 'display_name', 'real_name', 'name', 'user_id']);
+        $userNames = $slackUsers->mapWithKeys(fn (SlackUser $slackUser) => [$slackUser->slack_id => $slackUser->display_name ?: $slackUser->real_name ?: $slackUser->name])->all();
+        $this->aikuUserIds = $slackUsers->mapWithKeys(fn (SlackUser $slackUser) => [$slackUser->slack_id => $slackUser->user_id])->all();
         $channelNames = $this->channelIds === [] ? [] : SlackChannel::kept()->whereIn('slack_id', array_keys($this->channelIds))
             ->get(['slack_id', 'name', 'slack_team_id'])
             ->mapWithKeys(fn (SlackChannel $channel) => [$channel->slack_id => $channel->name])
@@ -793,7 +796,8 @@ class FormatSlackMessages
                 continue;
             }
             if (($node['type'] ?? null) === 'user' && is_string($node['id'] ?? null)) {
-                $node['name'] = $userNames[$node['id']] ?? null;
+                $node['name']    = $userNames[$node['id']] ?? null;
+                $node['user_id'] = $this->aikuUserIds[$node['id']] ?? null;
             } elseif (($node['type'] ?? null) === 'channel' && is_string($node['id'] ?? null)) {
                 $node['name'] = $channelNames[$node['id']] ?? null;
             }
