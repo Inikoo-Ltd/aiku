@@ -64,7 +64,7 @@ class EditStaffMessageStories
         $lines = $staff->map(fn (StaffMessage $message) => [
             'id'      => 's'.$message->id,
             'where'   => $message->conversation->name,
-            'author'  => $message->user->chatName(),
+            'author'  => $message->authorName(),
             'photo'   => $message->hasImage(),
             'text'    => mb_substr($message->body, 0, 600),
         ])->concat($slack->map(fn (SlackMessage $message) => [

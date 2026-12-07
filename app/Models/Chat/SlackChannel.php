@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use App\Models\SysAdmin\Organisation;
 use App\Models\Traits\HasHistory;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -40,6 +41,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property bool $is_listed
  * @property string|null $slack_team_id
  * @property bool $is_hidden_in_lists
+ * @property \Illuminate\Support\Carbon|null $detached_at
+ * @property array<string, mixed>|null $detach
  */
 class SlackChannel extends Model implements Auditable
 {
@@ -106,7 +109,17 @@ class SlackChannel extends Model implements Auditable
             'deleted_in_slack_at' => 'datetime',
             'data'              => 'array',
             'history_synced_at' => 'datetime',
+            'detached_at'       => 'datetime',
+            'detach'            => 'array',
         ];
+    }
+
+    /**
+     * The conversation this channel is detached into (INI-479), once a Verba admin started Detach.
+     */
+    public function staffConversation(): HasOne
+    {
+        return $this->hasOne(StaffConversation::class);
     }
 
     public function messages(): HasMany
@@ -135,7 +148,7 @@ class SlackChannel extends Model implements Auditable
 
     public function scopeKept(Builder $query): Builder
     {
-        return $query->where('is_public', true)->where('is_ignored', false)->whereNull('deleted_in_slack_at');
+        return $query->where('is_public', true)->where('is_ignored', false)->whereNull('deleted_in_slack_at')->whereNull('detached_at');
     }
 
     /**

@@ -290,7 +290,7 @@ class GetVerbaActivity
     {
         return StaffMessage::query()
             ->join('staff_conversation_participants as me', fn ($join) => $join->on('me.staff_conversation_id', '=', 'staff_messages.staff_conversation_id')->where('me.user_id', $user->id))
-            ->where('staff_messages.user_id', '<>', $user->id)
+            ->notWrittenBy($user->id)
             ->whereNull('staff_messages.staff_call_id')
             ->where(fn (Builder $query) => $query->whereNull('me.left_at')->orWhereColumn('staff_messages.created_at', '<=', 'me.left_at'));
     }
@@ -314,7 +314,7 @@ class GetVerbaActivity
         $slack  = SlackMessage::whereIn('id', $rows->where('source', 'slack')->pluck('id'))
             ->with(['channel:id,name', 'user', 'slackUser:id,slack_id,user_id,name,real_name,display_name,is_bot', 'slackUser.user'])->get()->keyBy('id');
         $verba  = StaffMessage::whereIn('id', $rows->where('source', 'verba')->pluck('id'))
-            ->with(['user', 'conversation.participants:id,username,contact_name,nickname,image_id'])->get()->keyBy('id');
+            ->with(['user', 'slackAuthor', 'conversation.participants:id,username,contact_name,nickname,image_id'])->get()->keyBy('id');
         $nodes  = FormatSlackMessages::make()->handle($slack->values());
         $summaries = StaffCallRecording::whereIn('id', $rows->where('source', 'summary')->pluck('id'))
             ->with(['call.conversation.participants:id,username,contact_name,nickname,image_id', 'call.meeting'])->get()->keyBy('id');
@@ -394,7 +394,7 @@ class GetVerbaActivity
 
         return [
             'user_id' => $message->user_id,
-            'who'    => $message->user?->chatName() ?? __('Someone'),
+            'who'    => $message->authorName(),
             'avatar' => $this->avatar($message->user),
             'where'  => $conversation->type === 'dm'
                 ? __('Direct message')
