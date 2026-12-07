@@ -356,6 +356,7 @@ class IndexPurchaseOrders extends OrgAction
 
         $query->selectSub($this->pendingLineAnswersQuery()->selectRaw('count(*)'), 'number_pending_line_answers');
         $query->selectSub(self::clientMoneyWithoutSupplierPaymentQuery(), 'client_money_without_supplier_payment');
+        $query->selectSub(self::moneyRequestedNotPaidQuery()->selectRaw('count(*) > 0'), 'has_money_requested_not_paid');
 
         if ($this->showsShipments($parent)) {
             $query->selectSub($this->shipmentsQuery(), 'shipments');
@@ -437,6 +438,18 @@ class IndexPurchaseOrders extends OrgAction
             ->where(fn ($query) => $query
                 ->where('purchase_order_transactions.price_query_state', PurchaseOrderTransactionPriceQueryStateEnum::PENDING->value)
                 ->orWhere('purchase_order_transactions.quantity_query_state', PurchaseOrderTransactionQuantityQueryStateEnum::PENDING->value));
+    }
+
+    /**
+     * Lines of an open money request for the row's order that the client has not paid yet.
+     */
+    public static function moneyRequestedNotPaidQuery(): QueryBuilderForSubquery
+    {
+        return DB::table('deposit_request_items')
+            ->join('deposit_requests', 'deposit_requests.id', 'deposit_request_items.deposit_request_id')
+            ->whereColumn('deposit_request_items.purchase_order_id', 'purchase_orders.id')
+            ->whereNull('deposit_request_items.paid_at')
+            ->where('deposit_requests.state', DepositRequestStateEnum::REQUESTED->value);
     }
 
     /**

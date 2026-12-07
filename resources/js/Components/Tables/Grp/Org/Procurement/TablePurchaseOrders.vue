@@ -19,9 +19,9 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import PingIcon from "@/Components/Utils/PingIcon.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faTrashAlt, faComments, faChevronRight, faLayerGroup, faHandHoldingUsd, faPeopleArrows, faMoneyCheckAlt } from "@fal"
+import { faTrashAlt, faComments, faChevronRight, faLayerGroup, faHandHoldingUsd, faPeopleArrows, faHourglassHalf, faFileInvoiceDollar } from "@fal"
 
-library.add(faTrashAlt, faComments, faChevronRight, faLayerGroup, faHandHoldingUsd, faPeopleArrows, faMoneyCheckAlt)
+library.add(faTrashAlt, faComments, faChevronRight, faLayerGroup, faHandHoldingUsd, faPeopleArrows, faHourglassHalf, faFileInvoiceDollar)
 
 const props = defineProps<{
 	data: { data?: PurchaseOrder[] }
@@ -82,11 +82,90 @@ function agentOrderShipments(purchaseOrders: PurchaseOrder[]): PurchaseOrder["sh
 	return [...shipments.values()]
 }
 
-function clientMoneyTooltip(clientMoney: NonNullable<PurchaseOrder["client_money_without_deposit"]>): string {
-	return ctrans("The client sent :amount for this order on :date. No supplier deposit is recorded yet. Open the order to record it.", {
-		amount: useLocaleStore().currencyFormat(clientMoney.currency_code, clientMoney.amount),
-		date: useFormatTime(clientMoney.paid_at),
-	})
+type DepositStep = "pay_supplier" | "awaiting_client_money" | "request_money" | "no_deposit"
+
+const depositStepBadges: Record<DepositStep, { icon: typeof faHandHoldingUsd; class: string; label: string; countLabel: string; countTooltip: string }> = {
+	pay_supplier: {
+		icon: faHandHoldingUsd,
+		class: "border-orange-300 bg-orange-50 text-orange-700",
+		label: isInAgentOrganisation ? "Pay supplier" : "Agent to pay supplier",
+		countLabel: isInAgentOrganisation ? ":count pay supplier" : ":count agent to pay supplier",
+		countTooltip: isInAgentOrganisation
+			? ":count purchase order has the client's money and the supplier is not paid yet|:count purchase orders have the client's money and the supplier is not paid yet"
+			: ":count purchase order has your money with the agent and the supplier is not paid yet|:count purchase orders have your money with the agent and the supplier is not paid yet",
+	},
+	awaiting_client_money: {
+		icon: faHourglassHalf,
+		class: "border-amber-300 bg-amber-50 text-amber-700",
+		label: isInAgentOrganisation ? "Awaiting client money" : "Send deposit",
+		countLabel: isInAgentOrganisation ? ":count awaiting client money" : ":count send deposit",
+		countTooltip: isInAgentOrganisation
+			? ":count purchase order is waiting for the client's money for the deposit|:count purchase orders are waiting for the client's money for the deposit"
+			: ":count purchase order needs you to send the agent the deposit money|:count purchase orders need you to send the agent the deposit money",
+	},
+	request_money: {
+		icon: faFileInvoiceDollar,
+		class: "border-amber-300 bg-amber-50 text-amber-700",
+		label: isInAgentOrganisation ? "Request money" : "Not requested yet",
+		countLabel: isInAgentOrganisation ? ":count request money" : ":count not requested yet",
+		countTooltip: isInAgentOrganisation
+			? ":count purchase order needs a deposit and no money is requested from the client yet|:count purchase orders need a deposit and no money is requested from the client yet"
+			: ":count purchase order needs a deposit and the agent has not requested the money yet|:count purchase orders need a deposit and the agent has not requested the money yet",
+	},
+	no_deposit: {
+		icon: faHandHoldingUsd,
+		class: "border-amber-300 bg-amber-50 text-amber-700",
+		label: "No deposit",
+		countLabel: ":count no deposit",
+		countTooltip: ":count purchase order has no deposit paid yet|:count purchase orders have no deposit paid yet",
+	},
+}
+
+function depositStep(purchaseOrder: PurchaseOrder): DepositStep | null {
+	if (purchaseOrder.client_money_without_deposit) {
+		return "pay_supplier"
+	}
+	if (!purchaseOrder.is_without_deposit) {
+		return null
+	}
+
+	if (!purchaseOrder.is_agent_order) {
+		return "no_deposit"
+	}
+
+	return purchaseOrder.has_money_requested_not_paid ? "awaiting_client_money" : "request_money"
+}
+
+function depositStepTooltip(purchaseOrder: PurchaseOrder, step: DepositStep): string {
+	const clientMoney = purchaseOrder.client_money_without_deposit
+	if (step === "pay_supplier" && clientMoney) {
+		const replacements = {
+			amount: useLocaleStore().currencyFormat(clientMoney.currency_code, clientMoney.amount),
+			date: useFormatTime(clientMoney.paid_at),
+		}
+
+		return isInAgentOrganisation
+			? ctrans("The client sent :amount on :date. Pay the supplier and record the deposit.", replacements)
+			: ctrans("You sent the agent :amount on :date. The agent has not paid the supplier yet.", replacements)
+	}
+	if (step === "awaiting_client_money") {
+		return isInAgentOrganisation
+			? ctrans("The money for the deposit is requested from the client and not received yet.")
+			: ctrans("The agent requested the money for this order's deposit. Send it to the agent.")
+	}
+	if (step === "request_money") {
+		return isInAgentOrganisation
+			? ctrans("No money is requested from the client for this order's deposit yet. Request it from the client.")
+			: ctrans("The agent has not requested the money for this order's deposit yet.")
+	}
+
+	return ctrans("No deposit paid yet")
+}
+
+function depositStepCounts(purchaseOrders: PurchaseOrder[]): { step: DepositStep; count: number }[] {
+	return (Object.keys(depositStepBadges) as DepositStep[])
+		.map((step) => ({ step, count: purchaseOrders.filter((purchaseOrder) => depositStep(purchaseOrder) === step).length }))
+		.filter(({ count }) => count > 0)
 }
 
 function agentOrderGroupRow(agentOrderReference: string, purchaseOrders: PurchaseOrder[]) {
@@ -101,8 +180,7 @@ function agentOrderGroupRow(agentOrderReference: string, purchaseOrders: Purchas
 		agent_order_purchase_orders: purchaseOrders.length,
 		agent_order_states: agentOrderStates(purchaseOrders),
 		number_pending_line_answers: sumOf(purchaseOrders, "number_pending_line_answers") ?? 0,
-		number_without_deposit: purchaseOrders.filter((purchaseOrder) => purchaseOrder.is_without_deposit && !purchaseOrder.client_money_without_deposit).length,
-		number_client_money_without_deposit: purchaseOrders.filter((purchaseOrder) => purchaseOrder.client_money_without_deposit).length,
+		deposit_step_counts: depositStepCounts(purchaseOrders),
 		number_current_purchase_order_transactions: sumOf(purchaseOrders, "number_current_purchase_order_transactions"),
 		quantity_ordered: sumOf(purchaseOrders, "quantity_ordered"),
 		org_currency_code: sameCurrency ? purchaseOrders[0].org_currency_code : null,
@@ -328,18 +406,13 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 					{{ ctrans(":count POs", { count: purchaseOrder.agent_order_purchase_orders }) }}
 				</span>
 				<span
-					v-if="purchaseOrder.number_without_deposit"
-					v-tooltip="ctransChoice(':count purchase order has no deposit paid yet|:count purchase orders have no deposit paid yet', purchaseOrder.number_without_deposit)"
-					class="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-1.5 text-xs font-medium tabular-nums text-amber-700">
-					<FontAwesomeIcon :icon="faHandHoldingUsd" fixed-width aria-hidden="true" />
-					{{ ctrans(":count no deposit", { count: purchaseOrder.number_without_deposit }) }}
-				</span>
-				<span
-					v-if="purchaseOrder.number_client_money_without_deposit"
-					v-tooltip="ctransChoice(':count purchase order was paid by the client with no supplier deposit recorded yet|:count purchase orders were paid by the client with no supplier deposit recorded yet', purchaseOrder.number_client_money_without_deposit)"
-					class="inline-flex items-center gap-1 rounded-full border border-orange-300 bg-orange-50 px-1.5 text-xs font-medium tabular-nums text-orange-700">
-					<FontAwesomeIcon :icon="faMoneyCheckAlt" fixed-width aria-hidden="true" />
-					{{ ctrans(":count deposit not recorded", { count: purchaseOrder.number_client_money_without_deposit }) }}
+					v-for="{ step, count } in purchaseOrder.deposit_step_counts"
+					:key="step"
+					v-tooltip="ctransChoice(depositStepBadges[step].countTooltip, count)"
+					class="inline-flex items-center gap-1 rounded-full border px-1.5 text-xs font-medium tabular-nums"
+					:class="depositStepBadges[step].class">
+					<FontAwesomeIcon :icon="depositStepBadges[step].icon" fixed-width aria-hidden="true" />
+					{{ ctrans(depositStepBadges[step].countLabel, { count }) }}
 				</span>
 				<span
 					v-if="purchaseOrder.number_pending_line_answers"
@@ -366,18 +439,12 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 					{{ purchaseOrder.number_pending_line_answers }}
 				</span>
 				<span
-					v-if="purchaseOrder.client_money_without_deposit"
-					v-tooltip="clientMoneyTooltip(purchaseOrder.client_money_without_deposit)"
-					class="inline-flex items-center gap-1 rounded-full border border-orange-300 bg-orange-50 px-1.5 text-xs font-medium text-orange-700">
-					<FontAwesomeIcon :icon="faMoneyCheckAlt" fixed-width aria-hidden="true" />
-					{{ ctrans("Deposit not recorded") }}
-				</span>
-				<span
-					v-else-if="purchaseOrder.is_without_deposit"
-					v-tooltip="ctrans('No deposit paid yet')"
-					class="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-1.5 text-xs font-medium text-amber-700">
-					<FontAwesomeIcon :icon="faHandHoldingUsd" fixed-width aria-hidden="true" />
-					{{ ctrans("No deposit") }}
+					v-if="depositStep(purchaseOrder)"
+					v-tooltip="depositStepTooltip(purchaseOrder, depositStep(purchaseOrder)!)"
+					class="inline-flex items-center gap-1 rounded-full border px-1.5 text-xs font-medium"
+					:class="depositStepBadges[depositStep(purchaseOrder)!].class">
+					<FontAwesomeIcon :icon="depositStepBadges[depositStep(purchaseOrder)!].icon" fixed-width aria-hidden="true" />
+					{{ ctrans(depositStepBadges[depositStep(purchaseOrder)!].label) }}
 				</span>
 			</div>
 			<div v-if="purchaseOrder.description" class="mt-0.5 w-fit max-w-xs truncate rounded bg-violet-50 px-1.5 text-sm text-violet-800" :class="{ 'pl-[18px]': purchaseOrder.is_agent_order_member }">

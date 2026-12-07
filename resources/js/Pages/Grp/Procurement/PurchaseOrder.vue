@@ -1425,18 +1425,25 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 	</PageHeading>
 	<p v-if="actionError" class="mx-4 mt-2 text-xs text-red-600">{{ actionError }}</p>
 	<div v-if="agent_money?.client_money_without_deposit" class="mx-4 mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-800" role="status">
-		<FontAwesomeIcon :icon="faMoneyCheckAlt" class="shrink-0" fixed-width aria-hidden="true" />
+		<FontAwesomeIcon :icon="faHandHoldingUsd" class="shrink-0" fixed-width aria-hidden="true" />
 		<div class="min-w-0 flex-1">
 			<div>
-				<span class="font-medium">{{ ctrans("Deposit not recorded") }}</span> ·
-				{{ agent_money.client_money_without_deposit.received_at
-					? ctrans("The client sent :amount for this order on :date. No supplier deposit is recorded yet.", { amount: locale.currencyFormat(agent_money.currency_code, agent_money.client_money_without_deposit.amount), date: useFormatTime(agent_money.client_money_without_deposit.received_at) })
-					: ctrans("The client sent :amount for this order. No supplier deposit is recorded yet.", { amount: locale.currencyFormat(agent_money.currency_code, agent_money.client_money_without_deposit.amount) }) }}
+				<span class="font-medium">{{ agent_money.client_money_without_deposit.viewed_by_agent ? ctrans("Pay supplier") : ctrans("Agent to pay supplier") }}</span> ·
+				<template v-if="agent_money.client_money_without_deposit.viewed_by_agent">
+					{{ agent_money.client_money_without_deposit.received_at
+						? ctrans("The client sent :amount for this order on :date. The supplier is not paid yet.", { amount: locale.currencyFormat(agent_money.currency_code, agent_money.client_money_without_deposit.amount), date: useFormatTime(agent_money.client_money_without_deposit.received_at) })
+						: ctrans("The client sent :amount for this order. The supplier is not paid yet.", { amount: locale.currencyFormat(agent_money.currency_code, agent_money.client_money_without_deposit.amount) }) }}
+				</template>
+				<template v-else>
+					{{ agent_money.client_money_without_deposit.received_at
+						? ctrans("You sent the agent :amount for this order on :date. The agent has not paid the supplier yet.", { amount: locale.currencyFormat(agent_money.currency_code, agent_money.client_money_without_deposit.amount), date: useFormatTime(agent_money.client_money_without_deposit.received_at) })
+						: ctrans("You sent the agent :amount for this order. The agent has not paid the supplier yet.", { amount: locale.currencyFormat(agent_money.currency_code, agent_money.client_money_without_deposit.amount) }) }}
+				</template>
 			</div>
 			<div class="text-xs text-orange-700">
-				<template v-if="agent_money.client_money_without_deposit.viewed_by_agent && agent_money.pay_form">{{ ctrans("Pay the supplier, then record the deposit here with its receipt.") }}</template>
+				<template v-if="agent_money.client_money_without_deposit.viewed_by_agent && agent_money.pay_form">{{ ctrans("After you pay the supplier, record the deposit here with its receipt.") }}</template>
 				<template v-else-if="agent_money.client_money_without_deposit.viewed_by_agent">{{ ctrans("Ask a colleague who can edit this order to record the supplier deposit with its receipt.") }}</template>
-				<template v-else>{{ ctrans("Waiting for the agent to pay the supplier and record the deposit. Check the money held by the agent, or ask the agent about it.") }}</template>
+				<template v-else>{{ ctrans("Check the money the agent holds for you, or ask the agent about it.") }}</template>
 			</div>
 		</div>
 		<Button

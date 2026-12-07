@@ -37,6 +37,7 @@ use Illuminate\Support\Arr;
  * @property int|null $number_pending_line_answers
  * @property string|null $shipments
  * @property string|null $client_money_without_supplier_payment
+ * @property bool|null $has_money_requested_not_paid
  */
 class PurchaseOrdersResource extends JsonResource
 {
@@ -72,7 +73,9 @@ class PurchaseOrdersResource extends JsonResource
             'organisation_slug' => $this->organisation_slug,
             'number_pending_line_answers' => (int) $this->number_pending_line_answers,
             'shipments'         => $this->shipmentLinks($request),
+            'is_agent_order'    => (bool) $this->agent_id,
             'is_without_deposit' => $this->isWithoutDeposit(),
+            'has_money_requested_not_paid' => (bool) $this->has_money_requested_not_paid,
             'client_money_without_deposit' => $this->clientMoneyWithoutDeposit(),
         ];
     }
