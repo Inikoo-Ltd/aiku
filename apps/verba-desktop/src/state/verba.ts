@@ -36,10 +36,10 @@ import {
 } from "../api/verba"
 import { forgetLoadedMedia } from "../api/media"
 import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
-import { connectLive, type LiveConnection } from "../live/liveConnection"
+import { connectLive, liveState, type LiveConnection } from "../live/liveConnection"
 import { keepEncrypted, readEncrypted } from "../session/localVault"
 import { applySidebarTheme } from "../theme/themes"
-import type { StaffCall } from "../api/calls"
+import { loadLiveCalls, type StaffCall } from "../api/calls"
 import { receiveCallEvent, resetCalls } from "./calls"
 import { slackNodesText } from "./mrkdwn"
 import { session } from "../session/session"
@@ -102,6 +102,16 @@ let live: LiveConnection | null = null
 let conversationReloadTimer: ReturnType<typeof setTimeout> | undefined
 let deskReloadTimer: ReturnType<typeof setTimeout> | undefined
 let presenceTimer: ReturnType<typeof setInterval> | undefined
+let callCheckTimer: ReturnType<typeof setInterval> | undefined
+
+const CALL_CHECK_EVERY_MS = 4000
+
+function checkCallsWhileOffline() {
+    if (liveState.value === "connected" || !verba.myId) {
+        return
+    }
+    void loadLiveCalls().then((live) => live.data.forEach(receiveCallEvent)).catch(() => undefined)
+}
 let lastTypingSentAt = 0
 
 export const activeConversation = computed(() => {
@@ -200,7 +210,7 @@ async function reloadDesks() {
     ;[verba.desks.slack_live_channel, ...verba.desks.slack_live_team_channels].filter((channel): channel is string => !!channel).forEach((channel) => live?.listen(channel))
 }
 
-async function reloadCoworkers() {
+export async function reloadCoworkers() {
     verba.coworkers = await loadCoworkers()
 }
 
@@ -229,8 +239,55 @@ function refreshActivityUnreadSoon() {
 }
 
 async function refreshPeriodically() {
-    await Promise.all([reloadCoworkers(), refreshActivityUnread()])
+    const isLive = liveState.value === "connected"
+    await Promise.all([reloadCoworkers(), refreshActivityUnread(), ...(isLive ? [] : [reloadConversations(), reloadDesks(), catchUpActiveChat()])])
 }
+
+async function refreshNewestVerbaPage(ulid: string) {
+    if (!verba.messages[ulid]) {
+        return
+    }
+    const page = await loadMessages(ulid)
+    page.forEach(mergeMessage)
+}
+
+async function catchUpActiveChat() {
+    const target = verba.active
+    if (target?.kind === "verba") {
+        await refreshNewestVerbaPage(target.ulid)
+    } else if (target?.kind === "slack") {
+        await refreshNewestSlackPage(target.id)
+    }
+}
+
+function forgetMessagesOutsideActiveChat() {
+    const active = verba.active
+    Object.keys(verba.messages).filter((ulid) => !(active?.kind === "verba" && active.ulid === ulid)).forEach((ulid) => delete verba.messages[ulid])
+    Object.keys(verba.slackMessages).map(Number).filter((channelId) => !(active?.kind === "slack" && active.id === channelId)).forEach((channelId) => delete verba.slackMessages[channelId])
+}
+
+watch(liveState, (state, previous) => {
+    if (state === "connected" && previous === "offline" && verba.myId) {
+        forgetMessagesOutsideActiveChat()
+        reloadConversationsSoon()
+        reloadDesksSoon()
+        void catchUpActiveChat().catch(() => undefined)
+    }
+})
+
+watch(isWindowFocused, (focused) => {
+    if (!focused || !verba.myId) {
+        return
+    }
+    const target = verba.active
+    const conversation = target?.kind === "verba" ? verba.conversations.find((candidate) => candidate.ulid === target.ulid) : null
+    if (conversation && (conversation.unread_count > 0 || conversation.has_mention)) {
+        markTargetRead(target)
+    }
+    if (liveState.value !== "connected") {
+        void catchUpActiveChat().catch(() => undefined)
+    }
+})
 
 function reloadConversationsSoon() {
     clearTimeout(conversationReloadTimer)
@@ -439,6 +496,7 @@ export async function startVerba(myId: number) {
     void refreshActivityUnread().catch(() => undefined)
     void loadMyPresence().then(rememberMyPresence).catch(() => undefined)
     presenceTimer = setInterval(() => void refreshPeriodically().catch(() => undefined), PRESENCE_EVERY_MS)
+    callCheckTimer = setInterval(checkCallsWhileOffline, CALL_CHECK_EVERY_MS)
 }
 
 export async function reloadEverything() {
@@ -455,6 +513,7 @@ export function stopVerba() {
     live?.disconnect()
     live = null
     clearInterval(presenceTimer)
+    clearInterval(callCheckTimer)
     forgetLoadedMedia()
     Object.assign(verba, { conversations: [], messages: {}, slackMessages: {}, slackHeaders: {}, desks: null, coworkers: [], active: null, settings: null, replyTo: null })
 }
@@ -494,6 +553,8 @@ async function openConversation(requestedUlid: string) {
         } finally {
             verba.isLoadingMessages = false
         }
+    } else {
+        void refreshNewestVerbaPage(ulid).catch(() => undefined)
     }
     if (conversation.unread_count > 0 || conversation.has_mention) {
         conversation.unread_count = 0
@@ -520,6 +581,8 @@ async function openDesk(channelId: number) {
         } finally {
             verba.isLoadingMessages = false
         }
+    } else {
+        void refreshNewestSlackPage(channelId).catch(() => undefined)
     }
     if (desk && (desk.unread_count > 0 || desk.unread_mentions > 0)) {
         desk.unread_count = 0

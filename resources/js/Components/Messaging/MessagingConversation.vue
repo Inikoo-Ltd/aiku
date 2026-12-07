@@ -29,6 +29,7 @@ import MessageRecordDialogs from "@/Components/Messaging/Records/MessageRecordDi
 import { linkReferences } from "@/Components/Messaging/Records/messageRecords"
 import FilesAndLinksPanel, { type SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
+import SlackAttachButton from "@/Components/Messaging/Slack/SlackAttachButton.vue"
 import { callEntryText as callEntryTextFor, deliveredAtOf, tickStateOf, useStaffMessaging, type StaffConversation, type StaffConversationTask, type StaffMessage, type StaffParticipant } from "@/Stores/staff-messaging"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { formatWhatsappMarkup } from "@/Composables/useWhatsappMarkup"
@@ -137,7 +138,7 @@ const loadedMessages = computed(() => store.messagesByUlid[props.conversation.ul
 const MESSAGES_PER_PAGE = 50
 const hasOlder = ref(true)
 const aikuHasOlder = computed(() => hasOlder.value && loadedMessages.value.length >= MESSAGES_PER_PAGE)
-const showsSlack = computed(() => !props.embedded && props.conversation.type === "dm" && !props.conversation.context_type && !props.conversation.my_left_at)
+const showsSlack = computed(() => !props.embedded && (props.conversation.type === "dm" || !!props.conversation.slack_attached) && !props.conversation.context_type && !props.conversation.my_left_at)
 const slack = useDirectSlackMessages(() => (showsSlack.value ? props.conversation.ulid : null), () => myId.value, (channelId, ts) => {
     emit("slackRead", channelId, ts)
     store.loadSlackDirects()
@@ -1335,6 +1336,10 @@ const onReactionPick = (emoji: string) => {
                 @click="store.toggleMute(conversation.ulid)">
                 <FontAwesomeIcon :icon="conversation.is_muted ? 'fal fa-bell-slash' : 'fal fa-bell'" fixed-width aria-hidden="true" />
             </button>
+            <SlackAttachButton
+                v-if="conversation.can_attach_slack && !embedded"
+                :conversation="conversation"
+                :button-class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" />
             <slot name="header-actions" />
             <button
                 v-if="taskInfo && !embedded"
@@ -1801,6 +1806,9 @@ const onReactionPick = (emoji: string) => {
             </div>
         </Popover>
 
+        <div v-if="conversation.slack_attached && slack.isLoaded.value && directRoute === 'aiku'" v-show="activeTab === 'messages'" class="flex shrink-0 items-center gap-x-2 border-t border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-600">
+            {{ slack.channel.value?.write?.reason ?? ctrans("This V·Desk continues in Slack. What you write here stays in Verba, so people in Slack do not see it.") }}
+        </div>
         <div v-if="conversation.slack_direct_url && !showsSlack" v-show="activeTab === 'messages'" class="flex shrink-0 items-center gap-x-2 border-t border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-600">
             <FontAwesomeIcon icon="fal fa-info-circle" class="text-gray-400" fixed-width aria-hidden="true" />
             <span class="flex-1">{{ ctrans("Your Slack messages with :name are in this chat in Verba.", { name: displayName }) }}</span>

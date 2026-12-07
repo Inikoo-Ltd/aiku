@@ -35,7 +35,46 @@ class GetStaffConversationSlackMessages
 
     public static function mayRead(StaffConversation $conversation, User $viewer): bool
     {
-        return $conversation->type === 'dm' && $conversation->context_type === null && $conversation->isActiveParticipant($viewer);
+        return ($conversation->type === 'dm' || self::isAttached($conversation)) && $conversation->context_type === null && $conversation->isActiveParticipant($viewer);
+    }
+
+    /**
+     * A V·Desk given a Slack channel by Attach (INI-479), and not detached from it since.
+     */
+    public static function isAttached(StaffConversation $conversation): bool
+    {
+        return $conversation->slack_channel_id !== null && $conversation->slackChannel?->detached_at === null;
+    }
+
+    /**
+     * The attached channel when this viewer may read it: anyone in the V·Desk for a public one, Slack members only for a
+     * private one, as on every private channel path.
+     */
+    public static function attachedChannelFor(StaffConversation $conversation, User $viewer): ?SlackChannel
+    {
+        $channel = self::isAttached($conversation) ? $conversation->slackChannel : null;
+        if (!$channel) {
+            return null;
+        }
+
+        return ($channel->is_public ? $channel->isVisibleTo($viewer) || $channel->isAttachedReadableBy($viewer) : $channel->isPrivateVisibleTo($viewer)) ? $channel : null;
+    }
+
+    /**
+     * Slack when this viewer can write in the attached channel, with their own token or the stand-in bot in a public one;
+     * Verba otherwise, and the message stays in aiku.
+     *
+     * @return array{0: string, 1: array<string, mixed>|null}
+     */
+    private function attachedRoute(User $viewer, ?SlackChannel $channel): array
+    {
+        if (!$channel || $channel->is_archived) {
+            return [GetStaffDirectRoute::AIKU, null];
+        }
+        $write = $channel->is_public ? ShowStaffSlackChannels::make()->writeState($viewer, $channel) : ShowStaffSlackChannels::make()->privateWriteState($viewer, $channel);
+        $mayWrite = $write && $write['allowed'] && (!$write['reason'] || ($write['stand_in'] ?? false));
+
+        return [$mayWrite ? GetStaffDirectRoute::SLACK : GetStaffDirectRoute::AIKU, $write];
     }
 
     public function rules(): array
@@ -68,8 +107,14 @@ class GetStaffConversationSlackMessages
      */
     public function handle(StaffConversation $conversation, User $viewer, ?string $beforeTs = null): array
     {
-        $channel = self::slackDirectOf($conversation, $viewer);
-        $sendsTo = GetStaffDirectRoute::run($conversation, $viewer, $channel);
+        if (self::isAttached($conversation)) {
+            $channel        = self::attachedChannelFor($conversation, $viewer);
+            [$sendsTo, $write] = $this->attachedRoute($viewer, $channel);
+        } else {
+            $channel = self::slackDirectOf($conversation, $viewer);
+            $sendsTo = GetStaffDirectRoute::run($conversation, $viewer, $channel);
+            $write   = $channel ? ShowStaffSlackChannels::make()->directWriteState($viewer, $channel) : null;
+        }
         if (!$channel) {
             return ['sends_to' => $sendsTo, 'channel' => null, 'messages' => [], 'has_more' => false];
         }
@@ -89,7 +134,8 @@ class GetStaffConversationSlackMessages
                 'id'           => $channel->id,
                 'is_archived'  => $channel->is_archived,
                 'last_read_ts' => DB::table('slack_channel_reads')->where('user_id', $viewer->id)->where('slack_channel_id', $channel->id)->value('last_read_ts'),
-                'write'        => ShowStaffSlackChannels::make()->directWriteState($viewer, $channel),
+                'write'        => $write,
+                'live'         => $channel->is_public ? \App\Events\SlackChannelMessageChanged::channelName($channel) : 'grp.slack-direct.'.$viewer->id,
             ],
             'messages' => GetSlackChannelMessages::make()->rows($channel, $page, $viewer),
             'has_more' => $messages->count() > GetSlackChannelMessages::PER_PAGE,

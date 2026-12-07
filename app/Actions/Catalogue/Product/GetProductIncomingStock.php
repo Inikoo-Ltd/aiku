@@ -247,7 +247,11 @@ class GetProductIncomingStock
             ])
             ->get()
             ->filter(fn ($row) => $row->quantity > 0)
-            ->map(fn ($row) => [
+            ->map(function ($row) {
+                $isPartnerEstimate = !$row->typed_eta && $row->parent_type === 'OrgPartner';
+                $partnerArrival    = $isPartnerEstimate ? $this->partnerDeliveryArrival($row) : null;
+
+                return [
                 'type'              => 'stock_delivery',
                 'supplier_name'     => $row->parent_name,
                 'supplier_code'     => $row->parent_code,
@@ -260,13 +264,16 @@ class GetProductIncomingStock
                 'state'             => $row->state,
                 'state_label'       => self::stockDeliveryStateLabel($row->state),
                 'quantity'          => (float) $row->quantity,
-                'eta'               => $row->typed_eta || $row->parent_type !== 'OrgPartner'
-                    ? $this->eta($row->typed_eta)
-                    : $this->partnerDeliveryEta($row),
+                'eta'               => match (true) {
+                    (bool) $partnerArrival => $this->estimate($partnerArrival, 0),
+                    $isPartnerEstimate     => $this->partnerNotDispatchedEta($row),
+                    default                => $this->eta($row->typed_eta),
+                },
                 'is_estimate'       => $row->typed_eta ? $row->is_lead_time_eta || $this->isOverdue($row->typed_eta) : $row->parent_type === 'OrgPartner',
-                'is_overdue'        => $row->typed_eta && $this->isOverdue($row->typed_eta),
+                'is_overdue'        => $partnerArrival ? $partnerArrival->isPast() : $row->typed_eta && $this->isOverdue($row->typed_eta),
                 'organisation_slug' => $row->organisation_slug,
-            ])
+                ];
+            })
             ->values()
             ->all();
     }
@@ -354,19 +361,42 @@ class GetProductIncomingStock
             ->all();
     }
 
-    private function partnerDeliveryEta(object $row): string
+    /**
+     * When goods a partner has already sent should be on the shelf: the day after they were received,
+     * or their dispatch plus the median transit, and never before the end of the day after dispatch.
+     * Once that moment has passed the line is late (PRE-175), rather than a "tomorrow" that rolls on
+     * every day. Goods not dispatched yet have no fixed point (a hub may still be making them), so
+     * they get none and keep the rolling estimate of partnerNotDispatchedEta().
+     */
+    private function partnerDeliveryArrival(object $row): ?Carbon
     {
-        $durations = GetPartnerSupplyDurations::run($this->orgPartners[$row->parent_id] ??= OrgPartner::find($row->parent_id));
-
         if ($row->received_at) {
-            return $this->estimate(now(), 0);
+            return Carbon::parse($row->received_at)->addDay();
         }
 
-        if ($row->dispatched_at) {
-            return $this->estimate(Carbon::parse($row->dispatched_at), $durations['transit']);
+        if (!$row->dispatched_at) {
+            return null;
         }
+
+        $dispatchedAt = Carbon::parse($row->dispatched_at);
+
+        return $dispatchedAt->copy()->addMinutes((int) round($this->partnerDurations($row)['transit'] * 1440))
+            ->max($dispatchedAt->copy()->addDay()->endOfDay());
+    }
+
+    private function partnerNotDispatchedEta(object $row): string
+    {
+        $durations = $this->partnerDurations($row);
 
         return $this->estimate(now(), $durations['dispatch'] + $durations['transit']);
+    }
+
+    /**
+     * @return array{pick_wait: float, production: float, dispatch: float, transit: float}
+     */
+    private function partnerDurations(object $row): array
+    {
+        return GetPartnerSupplyDurations::run($this->orgPartners[$row->parent_id] ??= OrgPartner::find($row->parent_id));
     }
 
     /**

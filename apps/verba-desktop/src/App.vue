@@ -27,6 +27,9 @@ import { startUpdateChecks } from "./desktop/updates"
 import UpdateCard from "./components/UpdateCard.vue"
 import FilePreview from "./components/FilePreview.vue"
 import WhatsNewDialog from "./components/WhatsNewDialog.vue"
+import CallBar from "./components/CallBar.vue"
+import { listenToCallWindows } from "./desktop/callWindows"
+import { answerIncoming, declineIncoming } from "./state/calls"
 import { showWhatsNewAfterUpdate } from "./state/whatsNew"
 
 const hasUnread = computed(() => totalUnread.value > 0)
@@ -127,6 +130,10 @@ onMounted(async () => {
     window.addEventListener("keydown", onKeydown)
     window.addEventListener("contextmenu", onContextMenu)
     whenPopupIsFollowed((chat) => void openTarget(chat as ChatTarget))
+    listenToCallWindows({
+        answer: (callUlid, withCamera) => calls.incoming?.ulid === callUlid && void answerIncoming(withCamera).catch(() => undefined),
+        decline: (callUlid) => calls.incoming?.ulid === callUlid && void declineIncoming(),
+    })
     await startDesktopIntegration().catch(() => undefined)
     await resumeSession()
 })
@@ -154,6 +161,7 @@ onBeforeUnmount(() => {
             <CallsView v-else-if="verba.section === 'calls'" />
             <SettingsView v-else-if="verba.section === 'settings'" />
             <CallWindow v-if="calls.active || calls.incoming" />
+            <CallBar />
             <StatusDialog v-if="verba.isStatusDialogOpen" @close="verba.isStatusDialogOpen = false" />
             <PersonHoverCard />
             <SearchPopup v-if="ui.isJumpOpen" @close="ui.isJumpOpen = false" />

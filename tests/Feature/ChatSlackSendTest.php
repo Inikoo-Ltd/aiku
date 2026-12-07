@@ -389,6 +389,22 @@ test('what the box sends comes back from the renderer with the same names it sho
 
     $stored = ($this->messages)($this->general)->first();
     expect(trim(FormatSlackMessages::plainText(FormatSlackMessages::make()->handle([$stored])[$stored->id])))->toBe("@Bob Person please check #{$this->general->name} @here");
+
+    \App\Models\Chat\SlackUser::where('slack_id', "UBOB{$this->s}")->update(['user_id' => $this->writer->id]);
+    $mentions = [];
+    $collect  = function (array $nodes) use (&$collect, &$mentions): void {
+        foreach ($nodes as $node) {
+            if (is_array($node) && ($node['type'] ?? null) === 'user') {
+                $mentions[] = $node;
+            } elseif (is_array($node)) {
+                $collect($node);
+            }
+        }
+    };
+    $collect(FormatSlackMessages::make()->handle([$stored])[$stored->id]);
+    expect($mentions)->toHaveCount(1)
+        ->and($mentions[0]['name'])->toBe('Bob Person')
+        ->and($mentions[0]['user_id'])->toBe($this->writer->id);
 });
 
 test('a person who has not connected Slack posts through the Desk bot under their own name and photo, stays the author through the echo, can edit it, cannot react, and is offered to connect, INI-548', function () {

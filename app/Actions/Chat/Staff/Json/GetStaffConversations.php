@@ -13,6 +13,7 @@ use App\Http\Resources\Chat\StaffConversationResource;
 use App\Models\Chat\ChatSession;
 use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffCall;
+use App\Models\Chat\SlackMessage;
 use App\Models\Chat\StaffMessage;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Inventory\PickingSession;
@@ -66,6 +67,15 @@ class GetStaffConversations
                     ->whereRaw('(me.left_at is null or staff_messages.created_at <= me.left_at)')
                     ->latest('id')
                     ->limit(1),
+                'slack_unread_count' => SlackMessage::selectRaw('count(*)')
+                    ->whereColumn('slack_messages.slack_channel_id', 'staff_conversations.slack_channel_id')
+                    ->whereNull('slack_messages.deleted_at')
+                    ->where(fn ($query) => $query->whereNull('slack_messages.subtype')->orWhereIn('slack_messages.subtype', ['bot_message', 'thread_broadcast', 'file_share']))
+                    ->where(fn ($query) => $query->whereNull('slack_messages.thread_ts')->orWhereColumn('slack_messages.thread_ts', 'slack_messages.ts')->orWhere('slack_messages.subtype', 'thread_broadcast'))
+                    ->where(fn ($query) => $query->whereNull('slack_messages.user_id')->orWhere('slack_messages.user_id', '<>', $user->id))
+                    ->whereRaw("slack_messages.ts > coalesce((select r.last_read_ts from slack_channel_reads r where r.user_id = ? and r.slack_channel_id = slack_messages.slack_channel_id), '0')", [$user->id])
+                    ->whereExists(fn ($query) => $query->selectRaw('1')->from('slack_channels')->whereColumn('slack_channels.id', 'staff_conversations.slack_channel_id')->whereNull('slack_channels.detached_at'))
+                    ->whereNull('me.left_at'),
                 'has_mention' => StaffMessage::selectRaw('count(*) > 0')
                     ->whereColumn('staff_conversation_id', 'staff_conversations.id')
                     ->notWrittenBy($user->id)
@@ -75,6 +85,7 @@ class GetStaffConversations
             ])
             ->with([
                 'participants',
+                'slackChannel:id,detached_at',
                 'context' => fn (MorphTo $morphTo) => $morphTo->morphWith([
                     DeliveryNote::class   => ['organisation', 'warehouse'],
                     Order::class          => ['organisation', 'shop'],

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 class GetUiUsage
 {
-    public const array RANGES = [7, 30, 90];
+    public const array RANGES = [1, 7, 30, 90];
 
     public const int CACHE_SECONDS = 120;
 
@@ -123,7 +123,8 @@ class GetUiUsage
     {
         $to = today()->subDays($days * $periodsBack);
 
-        return [$to->copy()->subDays($days - 1)->toDateString(), $to->toDateString()];
+        // ponytail: ui_usage is kept per day, so the 24 h range reads today and yesterday for modules, pages, people and clicks; totals and the chart come hour by hour from ui_usage_hours
+        return [$to->copy()->subDays(max(2, $days) - 1)->toDateString(), $to->toDateString()];
     }
 
     /** @param  array{module?: string, route?: string, user_id?: int, element?: string}  $scope */
@@ -231,7 +232,7 @@ class GetUiUsage
 
         $modules         = $this->modules($from, $to);
         $dataSince       = DB::table('ui_usage')->min('date');
-        $hasPrevious     = $dataSince && $dataSince <= $previousFrom;
+        $hasPrevious     = $days > 1 && $dataSince && $dataSince <= $previousFrom;
         $previousModules = ($hasPrevious ? $this->modules($previousFrom, $previousTo) : collect())->keyBy('module');
 
         return [
@@ -246,6 +247,36 @@ class GetUiUsage
             'pages'     => $this->pages($from, $to, $days),
             'people'    => $this->people($from, $to),
             'elements'  => $this->elements($from, $to),
+            ...($days === 1 ? $this->lastHours($modules) : []),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $modules
+     * @return array{totals: array<string, mixed>, previous: array<string, mixed>, daily: list<array{date: string, users: int, seconds: int, clicks: int}>}
+     */
+    public function lastHours(Collection $modules): array
+    {
+        $last  = now('UTC')->startOfHour();
+        $first = $last->copy()->subHours(23);
+        $hours = fn (Carbon $from, Carbon $to) => DB::table('ui_usage_hours')->whereBetween('hour', [$from->toDateTimeString(), $to->toDateTimeString()]);
+        $sums  = fn (Carbon $from, Carbon $to) => array_map('intval', (array) $hours($from, $to)
+            ->selectRaw('count(distinct user_id) as users, coalesce(sum(seconds), 0) as seconds, coalesce(sum(views), 0) as views, coalesce(sum(clicks), 0) as clicks')->first());
+
+        $rows = $hours($first, $last)->groupBy('hour')
+            ->selectRaw('hour, count(*) as users, sum(seconds) as seconds, sum(clicks) as clicks')
+            ->get()->keyBy(fn (object $row) => Carbon::parse($row->hour, 'UTC')->toDateTimeString());
+
+        $daily = [];
+        for ($hour = $first->copy(); $hour->lte($last); $hour->addHour()) {
+            $row     = $rows[$hour->toDateTimeString()] ?? null;
+            $daily[] = ['date' => $hour->toIso8601ZuluString(), 'users' => (int) ($row->users ?? 0), 'seconds' => (int) ($row->seconds ?? 0), 'clicks' => (int) ($row->clicks ?? 0)];
+        }
+
+        return [
+            'totals'   => [...$sums($first, $last), 'busiest_module' => $modules->first()['module'] ?? null],
+            'previous' => [...$sums($first->copy()->subHours(24), $first->copy()->subHour()), 'busiest_module' => null],
+            'daily'    => $daily,
         ];
     }
 

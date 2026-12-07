@@ -36,10 +36,16 @@ const media = computed(() => items.value.filter((item) => item.kind === "media")
 const files = computed(() => items.value.filter((item) => item.kind === "file"))
 const links = computed(() => items.value.filter((item) => item.kind === "link"))
 
-const mediaUrlOf = (item: FilesLinksItem) => item.media?.image || item.media?.gif_url || item.media?.thumbnail || null
+type ImageRef = string | { original?: string | null, original_2x?: string | null } | null | undefined
+
+const addressOf = (image: ImageRef) => (typeof image === "string" ? image : image?.original_2x || image?.original || null)
+const isVideo = (item: FilesLinksItem) => !!item.file?.is_video
+const mediaUrlOf = (item: FilesLinksItem) => (isVideo(item) ? null : addressOf(item.media?.image as ImageRef) || item.media?.gif_url || addressOf(item.media?.thumbnail as ImageRef) || item.file?.url || null)
+const tileUrlOf = (item: FilesLinksItem) => (isVideo(item) ? null : addressOf(item.media?.thumbnail as ImageRef) || addressOf(item.media?.image as ImageRef) || item.media?.gif_url || item.file?.thumbnail_url || item.file?.url || null)
+const mediaNameOf = (item: FilesLinksItem) => item.media?.name || item.file?.name || t("Image")
 const mediaPreviews = computed<PreviewItem[]>(() => media.value.flatMap((item) => {
     const url = mediaUrlOf(item)
-    return url ? [{ url, name: item.media?.name || t("Image"), kind: "image" as const }] : []
+    return url ? [{ url, name: mediaNameOf(item), kind: "image" as const }] : []
 }))
 const filePreviews = computed(() => previewItemsOf(files.value.flatMap((item) => (item.file ? [item.file] : []))))
 
@@ -133,8 +139,8 @@ async function showInChat(item: FilesLinksItem) {
                 <div class="media-grid">
                     <div v-for="item in media" :key="item.key" class="media-cell">
                         <button type="button" class="media-tile" :title="`${item.shared_by} · ${dayOf(item.sent_at)}`" @click="openMedia(item)">
-                            <SignedMedia v-if="item.media?.thumbnail || item.media?.image || item.media?.gif_url" :url="(item.media.thumbnail || item.media.image || item.media.gif_url)!" kind="image" />
-                            <span v-else class="media-name">{{ item.media?.name }}</span>
+                            <SignedMedia v-if="tileUrlOf(item)" :url="tileUrlOf(item)!" kind="image" :alt="mediaNameOf(item)" />
+                            <span v-else class="media-name"><Icon :icon="isVideo(item) ? faFileVideo : faFile" /> {{ mediaNameOf(item) }}</span>
                         </button>
                         <button type="button" class="media-jump" @click="showInChat(item)">{{ t("Show in chat") }}</button>
                     </div>

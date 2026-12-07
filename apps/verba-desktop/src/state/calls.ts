@@ -1,14 +1,18 @@
 import { t } from "../i18n"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { ConnectionQuality, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant } from "livekit-client"
-import { markRaw, reactive, shallowRef, type Raw } from "vue"
+import { markRaw, reactive, shallowRef, watch, type Raw } from "vue"
 import { declineCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
 import { devicePreferences, isWindowFocused, showPopup } from "../desktop/desktop"
 import { ringtone } from "./ringtone"
+import { closeRingWindow, forwardCallEvent, openCallWindow, openRingWindow, ringWindow, windowRole } from "../desktop/callWindows"
+import { emitTo } from "@tauri-apps/api/event"
+import { invoke } from "@tauri-apps/api/core"
 
 const PING_EVERY_MS = 20000
 const RING_SECONDS = 30
+const RING_WINDOW_GRACE_MS = 1500
 const CHAT_TOPIC = "meeting-chat"
 const MARKS_TOPIC = "marks"
 
@@ -29,6 +33,7 @@ export interface MeetingChatLine {
 }
 
 export interface Mark {
+    id: string
     sharer: string
     points: number[]
 }
@@ -117,7 +122,13 @@ function onData(payload: Uint8Array, participant?: RemoteParticipant, _kind?: un
         if (message.t === "c") {
             active.marks = []
         } else if (message.t === "d" && Array.isArray(message.p)) {
-            active.marks.push({ sharer: String(message.s ?? ""), points: message.p as number[] })
+            const id = String(message.i ?? `${message.s}-${message.k}`)
+            const existing = active.marks.find((mark) => mark.id === id)
+            if (existing) {
+                existing.points.push(...(message.p as number[]))
+            } else {
+                active.marks.push({ id, sharer: String(message.s ?? ""), points: [...(message.p as number[])] })
+            }
         }
     }
 }
@@ -143,7 +154,12 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         quality: "unknown",
         problem: null,
     }
-    const newRoom = new Room({ adaptiveStream: true, dynacast: true })
+    const newRoom = new Room({
+        adaptiveStream: true,
+        dynacast: true,
+        ...(devicePreferences.microphoneId ? { audioCaptureDefaults: { deviceId: devicePreferences.microphoneId } } : {}),
+        ...(devicePreferences.speakerId ? { audioOutput: { deviceId: devicePreferences.speakerId } } : {}),
+    })
     room.value = markRaw(newRoom)
     newRoom
         .on(RoomEvent.ParticipantConnected, refreshPeople)
@@ -169,6 +185,7 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
             await newRoom.localParticipant.setCameraEnabled(true)
         }
         if (kind === "screen") {
+            hideShareBarWhenShown()
             await newRoom.localParticipant.setScreenShareEnabled(true, { audio: true })
         }
     } catch (error) {
@@ -190,7 +207,7 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
     }, PING_EVERY_MS)
 }
 
-async function finishCall(tellServer: boolean) {
+async function finishCall(tellServer: boolean, keepWindow = false) {
     const active = calls.active
     clearInterval(pingTimer)
     await blurProcessor?.destroy?.().catch(() => undefined)
@@ -204,9 +221,17 @@ async function finishCall(tellServer: boolean) {
     if (tellServer && active) {
         await leaveCall(active.call.ulid).catch(() => undefined)
     }
+    if (windowRole === "call" && active && !keepWindow) {
+        await emitTo("main", "call:closed").catch(() => undefined)
+        await getCurrentWindow().destroy().catch(() => undefined)
+    }
 }
 
 export async function startCallIn(conversationUlid: string, kind: CallKind) {
+    if (windowRole === "main") {
+        await openCallWindow({ type: "start", conversationUlid, kind, name: t("Call") })
+        return
+    }
     if (calls.active) {
         throw new Error(t("Leave your current call first."))
     }
@@ -218,8 +243,15 @@ export async function answerIncoming(withCamera: boolean) {
     if (!call) {
         return
     }
+    if (windowRole === "main") {
+        calls.incoming = null
+        stopRinging()
+        void closeRingWindow()
+        await openCallWindow({ type: "join", callUlid: call.ulid, kind: call.kind, withCamera, name: call.conversation_name && !call.is_direct ? call.conversation_name : call.started_by_name })
+        return
+    }
     if (calls.active) {
-        await finishCall(true)
+        await finishCall(true, true)
     }
     try {
         await connect(await joinCall(call.ulid), call.kind, withCamera)
@@ -230,16 +262,24 @@ export async function answerIncoming(withCamera: boolean) {
     }
 }
 
-export async function rejoin(callUlid: string, kind: CallKind = "voice") {
-    if (calls.active) {
-        await finishCall(true)
+export async function rejoin(callUlid: string, kind: CallKind = "voice", withCamera = kind === "video") {
+    if (windowRole === "main") {
+        await openCallWindow({ type: "join", callUlid, kind, withCamera, name: t("Call") })
+        return
     }
-    await connect(await joinCall(callUlid), kind, kind === "video")
+    if (calls.active) {
+        await finishCall(true, true)
+    }
+    await connect(await joinCall(callUlid), kind, withCamera)
 }
 
 export async function joinMeetingByCode(code: string) {
+    if (windowRole === "main") {
+        await openCallWindow({ type: "meeting", code, name: t("Meeting") })
+        return
+    }
     if (calls.active) {
-        await finishCall(true)
+        await finishCall(true, true)
     }
     await connect(await joinMeeting(code), "video", false)
 }
@@ -248,6 +288,7 @@ export async function declineIncoming() {
     const call = calls.incoming
     calls.incoming = null
     stopRinging()
+    void closeRingWindow()
     if (call) {
         await declineCall(call.ulid).catch(() => undefined)
     }
@@ -279,7 +320,11 @@ export async function toggleCamera() {
 export async function toggleScreenShare() {
     const current = room.value
     if (current) {
-        await current.localParticipant.setScreenShareEnabled(!current.localParticipant.isScreenShareEnabled, { audio: true })
+        const isStarting = !current.localParticipant.isScreenShareEnabled
+        if (isStarting) {
+            hideShareBarWhenShown()
+        }
+        await current.localParticipant.setScreenShareEnabled(isStarting, { audio: true })
         refreshPeople()
     }
 }
@@ -335,13 +380,41 @@ export async function sendMeetingChat(text: string) {
     active.chat.push({ from: t("You"), text: text.trim(), at: Date.now() })
 }
 
-export async function sendMark(sharer: string, points: number[], isLast: boolean) {
+const MARK_SEND_EVERY_MS = 60
+const unsentPoints = new Map<string, { sharer: string, points: number[] }>()
+let markTimer: ReturnType<typeof setTimeout> | undefined
+
+function sendUnsentPoints(finishedId?: string) {
+    clearTimeout(markTimer)
+    markTimer = undefined
     const current = room.value
-    if (!current || !points.length) {
-        return
+    for (const [id, pending] of unsentPoints) {
+        if (pending.points.length && current) {
+            void current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: "d", i: id, s: pending.sharer, p: pending.points, e: id === finishedId ? 1 : undefined })), { reliable: true, topic: MARKS_TOPIC }).catch(() => undefined)
+        }
+        pending.points = []
+        if (id === finishedId) {
+            unsentPoints.delete(id)
+        }
     }
-    calls.active?.marks.push({ sharer, points })
-    await current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: "d", s: sharer, k: Date.now(), p: points.slice(0, 128), e: isLast ? 1 : undefined })), { reliable: true, topic: MARKS_TOPIC })
+}
+
+export function beginMark(sharer: string, point: number[]): string {
+    const id = `${calls.myId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    calls.active?.marks.push({ id, sharer, points: [...point] })
+    unsentPoints.set(id, { sharer, points: [...point] })
+    markTimer ??= setTimeout(() => sendUnsentPoints(), MARK_SEND_EVERY_MS)
+    return id
+}
+
+export function extendMark(id: string, point: number[]) {
+    calls.active?.marks.find((mark) => mark.id === id)?.points.push(...point)
+    unsentPoints.get(id)?.points.push(...point)
+    markTimer ??= setTimeout(() => sendUnsentPoints(), MARK_SEND_EVERY_MS)
+}
+
+export function endMark(id: string) {
+    sendUnsentPoints(id)
 }
 
 export async function clearMarks(sharer: string) {
@@ -350,6 +423,10 @@ export async function clearMarks(sharer: string) {
         calls.active.marks = []
     }
     await current?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: "c", s: sharer })), { reliable: true, topic: MARKS_TOPIC })
+}
+
+function hideShareBarWhenShown() {
+    void invoke("hide_share_bar").catch(() => undefined)
 }
 
 function stopRinging() {
@@ -369,6 +446,9 @@ function isRingingForMe(call: StaffCall): boolean {
 }
 
 export function receiveCallEvent(call: StaffCall) {
+    if (windowRole === "main") {
+        void forwardCallEvent(call)
+    }
     const active = calls.active
     if (active && active.call.ulid === call.ulid) {
         active.call = call
@@ -377,9 +457,13 @@ export function receiveCallEvent(call: StaffCall) {
         }
         return
     }
+    if (windowRole !== "main") {
+        return
+    }
     if (calls.incoming?.ulid === call.ulid && !isRingingForMe(call)) {
         calls.incoming = null
         stopRinging()
+        void closeRingWindow()
         return
     }
     if (isRingingForMe(call) && calls.incoming?.ulid !== call.ulid) {
@@ -390,14 +474,21 @@ export function receiveCallEvent(call: StaffCall) {
             if (calls.incoming?.ulid === call.ulid) {
                 calls.incoming = null
                 ringtone.stop()
+                void closeRingWindow()
             }
         }, RING_SECONDS * 1000)
-        if (devicePreferences.ringWhenHidden || isWindowFocused.value) {
-            void getCurrentWindow().show().then(() => getCurrentWindow().setFocus()).catch(() => undefined)
-        }
-        if (!isWindowFocused.value) {
-            void showPopup(t(":name is calling you", { name: call.started_by_name }), call.kind === "video" ? t("Video call") : t("Voice call"), null)
-        }
+        void openRingWindow({ callUlid: call.ulid, caller: call.started_by_name, kind: call.kind, place: call.conversation_name && !call.is_direct ? call.conversation_name : null, avatar: null })
+        setTimeout(() => {
+            if (ringWindow.isOpen || calls.incoming?.ulid !== call.ulid) {
+                return
+            }
+            if (devicePreferences.ringWhenHidden || isWindowFocused.value) {
+                void getCurrentWindow().show().then(() => getCurrentWindow().setFocus()).catch(() => undefined)
+            }
+            if (!isWindowFocused.value) {
+                void showPopup(t(":name is calling you", { name: call.started_by_name }), call.kind === "video" ? t("Video call") : t("Voice call"), null)
+            }
+        }, RING_WINDOW_GRACE_MS)
     }
 }
 
@@ -407,3 +498,16 @@ export function resetCalls(myId: number) {
     calls.myId = myId
     stopRinging()
 }
+
+watch(() => [devicePreferences.microphoneId, devicePreferences.speakerId] as const, ([microphoneId, speakerId], previous) => {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    if (microphoneId !== previous?.[0]) {
+        void current.switchActiveDevice("audioinput", microphoneId || "default").catch(() => undefined)
+    }
+    if (speakerId !== previous?.[1]) {
+        void current.switchActiveDevice("audiooutput", speakerId || "default").catch(() => undefined)
+    }
+})

@@ -1,4 +1,5 @@
-import { phrase, t } from "../i18n"
+import { t } from "../i18n"
+import { playSound, SOUNDS, soundKeyOf, useOutputDevice, type SoundKey } from "./sound"
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
@@ -14,33 +15,33 @@ export const popupsPausedUntil = ref(Number(localStorage.getItem(PAUSE_KEY) ?? 0
 
 const DEVICE_PREFERENCES_KEY = "verba.device-preferences"
 
-export const POPUP_SOUNDS = [
-    { key: "IM", label: phrase("Message") },
-    { key: "Default", label: phrase("Windows default") },
-    { key: "SMS", label: phrase("Text message") },
-    { key: "Mail", label: phrase("Mail") },
-    { key: "Reminder", label: phrase("Reminder") },
-    { key: "silent", label: phrase("Silent") },
-] as const
+export const POPUP_SOUNDS = SOUNDS
 
-export type PopupSound = (typeof POPUP_SOUNDS)[number]["key"]
+export type PopupSound = SoundKey
 
 interface DevicePreferences {
     popups: boolean
     unreadOnIcon: boolean
     ringWhenHidden: boolean
     popupSound: PopupSound
+    microphoneId: string
+    speakerId: string
 }
+
+const savedPreferences = JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "{}") as Partial<DevicePreferences>
 
 export const devicePreferences = reactive<DevicePreferences>({
     popups: true,
     unreadOnIcon: true,
     ringWhenHidden: true,
-    popupSound: "IM",
-    ...(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "{}") as Partial<DevicePreferences>),
+    microphoneId: "",
+    speakerId: "",
+    ...savedPreferences,
+    popupSound: soundKeyOf(savedPreferences.popupSound),
 })
 
 watch(devicePreferences, (preferences) => localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify(preferences)), { deep: true })
+watch(() => devicePreferences.speakerId, (speakerId) => void useOutputDevice(speakerId), { immediate: true })
 export const isWindowFocused = ref(true)
 
 let chatFromLastPopup: unknown = null
@@ -67,11 +68,8 @@ export async function showPopup(title: string, body: string, chat: unknown) {
         return
     }
     chatFromLastPopup = chat
-    sendNotification({
-        title,
-        body,
-        ...(devicePreferences.popupSound === "silent" ? {} : { sound: devicePreferences.popupSound }),
-    })
+    sendNotification({ title, body })
+    void playSound(devicePreferences.popupSound)
 }
 
 export const showUnreadCount = (count: number) => invoke<void>("set_unread_count", { count: devicePreferences.unreadOnIcon ? count : 0 }).catch(() => undefined)
@@ -97,11 +95,12 @@ export async function startDesktopIntegration() {
 }
 
 export async function playPopupSample() {
+    void playSound(devicePreferences.popupSound)
     let allowed = await isPermissionGranted()
     if (!allowed) {
         allowed = (await requestPermission()) === "granted"
     }
     if (allowed) {
-        sendNotification({ title: "Verba", body: t("This is how a new message pops up."), ...(devicePreferences.popupSound === "silent" ? {} : { sound: devicePreferences.popupSound }) })
+        sendNotification({ title: "Verba", body: t("This is how a new message pops up.") })
     }
 }
