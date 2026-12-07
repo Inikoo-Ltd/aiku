@@ -177,6 +177,7 @@ class ReceiveJobOrderIntoStock extends OrgAction
     {
         $items = $jobOrder->jobOrderItems()->with('tasks')->get();
         if (!in_array($jobOrder->state, JobOrderStateEnum::open())
+            || Arr::get($jobOrder->data, 'hold')
             || $items->sum(fn (JobOrderItem $item) => (float) $item->quantity_received) <= 0
             || $items->contains(fn (JobOrderItem $item) => !$item->isFinished() || $item->receivableQuantity() > 0)) {
             return false;

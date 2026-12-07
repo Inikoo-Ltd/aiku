@@ -8,6 +8,7 @@
 
 namespace App\Actions\Production\JobOrderItemTask;
 
+use App\Actions\Production\JobOrder\CancelJobOrder;
 use App\Actions\Production\JobOrder\ReceiveJobOrderIntoStock;
 use App\Actions\Production\ManufactureTask\GetDefaultManufactureTask;
 use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
@@ -119,10 +120,12 @@ class GenerateJobOrderItemTasks
         }
 
         if (in_array($jobOrder->state, JobOrderStateEnum::open())) {
-            $deleted = $jobOrderItem->tasks()
+            $leaving = $jobOrderItem->tasks()
                 ->when(!$isBookedIn, fn ($query) => $query->where(fn ($query) => $query->whereNull('artefact_manufacture_task_id')->orWhereNotIn('artefact_manufacture_task_id', $recipeSteps->pluck('id'))))
                 ->unworked()
-                ->delete();
+                ->pluck('id');
+            CancelJobOrder::leaveCombinedBatches($leaving->all());
+            $deleted = JobOrderItemTask::whereIn('id', $leaving)->delete();
             $jobOrderItem->unsetRelation('tasks');
 
             if ($isBookedIn && $deleted) {

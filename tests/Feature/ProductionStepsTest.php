@@ -16,6 +16,8 @@ use App\Actions\HumanResources\Employee\StoreEmployee;
 use App\Models\HumanResources\Employee;
 use App\Actions\Production\JobOrder\ConfirmJobOrder;
 use App\Actions\Production\JobOrder\StoreJobOrder;
+use App\Actions\Production\JobOrder\ReceiveJobOrderIntoStock;
+use Illuminate\Support\Arr;
 use App\Actions\Production\ManufactureTask\StoreManufactureTask;
 use App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep;
 use App\Actions\Production\Artefact\UI\GetArtefactManufactureTasks;
@@ -2851,12 +2853,17 @@ test('HELP-5151 a step added to the recipe skips lines already in stock, and sav
     }
     $allInStock->refresh();
     expect($allInStock->state)->toBe(JobOrderStateEnum::CONFIRMED);
+    $allInStock->update(['data' => array_merge($allInStock->data ?? [], ['hold' => ['reason' => 'test']])]);
 
     $recipe();
 
     expect($inStock->tasks()->pluck('manufacture_task_id')->all())->toBe([$this->manufactureTask->id])
         ->and($onlyLine->tasks()->pluck('manufacture_task_id')->all())->toBe([$this->manufactureTask->id])
         ->and($notReceived->tasks()->where('manufacture_task_id', $shrinking->id)->exists())->toBeTrue()
+        ->and($allInStock->refresh()->state)->toBe(JobOrderStateEnum::CONFIRMED);
+
+    $allInStock->update(['data' => Arr::except($allInStock->data, 'hold')]);
+    expect(ReceiveJobOrderIntoStock::closeIfAllReceived($allInStock))->toBeTrue()
         ->and($allInStock->refresh()->state)->toBe(JobOrderStateEnum::RECEIVED)
         ->and($jobOrder->refresh()->state)->toBe(JobOrderStateEnum::CONFIRMED);
 
