@@ -62,12 +62,17 @@ const dismiss = () => {
             <DeskIcon class="mt-0.5 text-lg" />
             <p class="min-w-0 flex-1 font-bold text-[var(--desk-strong)]">{{ ctrans("Verba is now Verba Desktop") }}</p>
         </div>
-        <p class="mt-1">{{ ctrans("This Verba window from Chrome is going away. Install Verba Desktop, then remove this one: ⋮ at the top right, then Uninstall.") }}</p>
-        <div v-if="desktopDownloadUrl" class="mt-2 flex flex-wrap gap-2">
-            <a :href="desktopDownloadUrl" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-md bg-[var(--desk-strong)] px-2.5 py-1 text-xs font-semibold text-[var(--desk-sidebar)]">
-                <FontAwesomeIcon icon="fal fa-desktop" fixed-width aria-hidden="true" />{{ ctrans("Download Verba Desktop") }}
-            </a>
-        </div>
+        <p class="mt-1">{{ ctrans("This Verba window from Chrome is going away.") }}</p>
+        <ol class="mt-1.5 list-decimal space-y-1 pl-4">
+            <li>
+                {{ ctrans("Download Verba Desktop and install it.") }}
+                <a v-if="desktopDownloadUrl" :href="desktopDownloadUrl" target="_blank" rel="noopener" class="mt-1.5 flex w-fit items-center gap-1.5 rounded-md bg-[var(--desk-strong)] px-2.5 py-1 text-xs font-semibold text-[var(--desk-sidebar)]">
+                    <FontAwesomeIcon icon="fal fa-desktop" fixed-width aria-hidden="true" />{{ ctrans("Download Verba Desktop") }}
+                </a>
+            </li>
+            <li>{{ ctrans("Open Verba Desktop and sign in.") }}</li>
+            <li>{{ ctrans("Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.") }}</li>
+        </ol>
     </section>
     <section v-else-if="visible" class="mx-2 my-2 rounded-lg bg-[var(--desk-chip)] px-3 py-2.5 text-[13px] text-[var(--desk-text)]" :aria-label="ctrans('Verba notifications on this device')">
         <div class="flex items-start gap-2">
