@@ -113,6 +113,16 @@ class ShowSupplierSubmission extends OrgAction
      *
      * @return array<int, array{label: string, url: string}>
      */
+    /**
+     * The supplier's own file name already carries its extension; one stored without it gets the extension added.
+     */
+    public static function fileName(Media $media): string
+    {
+        $extension = pathinfo($media->file_name, PATHINFO_EXTENSION);
+
+        return !$extension || str_ends_with(strtolower($media->name), '.'.strtolower($extension)) ? $media->name : $media->name.'.'.$extension;
+    }
+
     private function appliedTo(SupplierSubmission $submission): array
     {
         $tradeUnitIds = Arr::get($submission->applied ?? [], 'trade_unit_ids', []);
@@ -259,7 +269,7 @@ class ShowSupplierSubmission extends OrgAction
                 'supplier'     => ['code' => $supplier->code, 'name' => $supplier->full_name, 'url' => route('grp.majordomo.redirect_supplier', [$supplier->id])],
                 'product'      => $supplierSubmission->supplierProduct ? ['code' => $supplierSubmission->supplierProduct->code, 'name' => $supplierSubmission->supplierProduct->name, 'cost' => $supplierSubmission->supplierProduct->cost, 'currency' => $supplier->currency?->code] : null,
                 'files'        => $supplierSubmission->attachments->map(fn (Media $media) => [
-                    'name'  => $media->name.'.'.pathinfo($media->file_name, PATHINFO_EXTENSION),
+                    'name'  => self::fileName($media),
                     'url'   => route('grp.media.download', $media->ulid),
                     'image' => str_starts_with((string) $media->mime_type, 'image/'),
                 ])->values()->all(),

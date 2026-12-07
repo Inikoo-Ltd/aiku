@@ -70,7 +70,11 @@ class DecideSupplierSubmission extends OrgAction
                 ApplySupplierSubmission::make()->liftPriceChangeHold($supplierSubmission->supplierProduct);
             }
 
-            $data = $supplierSubmission->data ?? [];
+            $data     = $supplierSubmission->data ?? [];
+            $feedback = Arr::get($modelData, 'feedback');
+            if (filled($feedback) && $feedback !== $supplierSubmission->feedback) {
+                $data['replied_at'] = now()->toIso8601String();
+            }
             if ($previousState !== $state) {
                 $data[self::HISTORY_KEY][] = array_filter([
                     'from'     => $previousState->value,
