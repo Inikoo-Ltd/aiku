@@ -2,6 +2,7 @@
     "id": "/vx",
     "name": "Verba",
     "short_name": "Verba",
+    "description": "Staff chat for the team: direct messages, V·Desks, calls and meetings.",
     "start_url": "/vx?app=verba",
     "scope": "/vx",
     "display": "standalone",
@@ -13,5 +14,8 @@
         { "src": "/verba-192.png", "sizes": "192x192", "type": "image/png" },
         { "src": "/verba-512.png", "sizes": "512x512", "type": "image/png" },
         { "src": "/verba-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "screenshots": [
+        { "src": "/verba-screenshot-wide.png", "sizes": "1456x816", "type": "image/png", "form_factor": "wide", "label": "Verba home" }
     ]
 }
