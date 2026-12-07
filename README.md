@@ -44,12 +44,12 @@ B2B and B2C orders, baskets, pricing rules, offers and discounts, customer credi
 <p align="center"><img src="public/art/readme/draw-orders.svg" alt="Orders (sketch)" width="800"></p>
 
 ### 🏭 Warehouse & dispatch
-Locations, stock levels, stock valuation, lost & found. Delivery notes, picking routes and picking sessions, packing benches, boxes, trolleys, label printers — and a handheld app for the floor. Carrier APIs built in: **DPD** (GB, SK), **GLS** (ES, SK incl. cash on delivery), **APC**, **CTT**, **Packeta**, **ITD**.
+Locations, stock levels, stock valuation, lost & found. Delivery notes, picking routes and picking sessions, packing benches, boxes, trolleys, label printers — and a handheld app for the floor. Carrier APIs built in: **Royal Mail** (Click & Drop), **DPD** (GB, SK), **GLS** (ES, SK incl. cash on delivery), **APC**, **CTT**, **Packeta**, **ITD**.
 
 <p align="center"><img src="public/art/readme/draw-warehouse.svg" alt="Warehouse (sketch)" width="800"></p>
 
 ### 📦 Procurement & goods in
-Suppliers and agents, purchase orders, stock deliveries, supplier products, landed cost.
+Suppliers and agents, purchase orders, stock deliveries, supplier products, landed cost. Supplier agreements, change requests, deposit requests, agent invoices and payments, and a supplier portal with share links. Goods in with packing checks, delivery claims and returns.
 
 ### 🏗️ 3PL fulfilment
 Run a fulfilment business for third parties: pallet storage, pallet deliveries and returns, stored items, recurring billing and fulfilment invoicing, with a customer portal for your 3PL clients.
@@ -58,34 +58,33 @@ Run a fulfilment business for third parties: pallet storage, pallet deliveries a
 Let your customers sell your catalogue on their own channels — or sell it yourself — with two-way sync of products, orders and shipments:
 
 <p align="center">
-  <img src="public/assets/channel_logo/shopify.svg" height="36" alt="Shopify">&nbsp;&nbsp;&nbsp;
-  <img src="public/assets/channel_logo/woocommerce.svg" height="36" alt="WooCommerce">&nbsp;&nbsp;&nbsp;
-  <img src="public/assets/channel_logo/magento.svg" height="36" alt="Magento">&nbsp;&nbsp;&nbsp;
-  <img src="public/assets/channel_logo/tiktok.svg" height="36" alt="TikTok Shop">&nbsp;&nbsp;&nbsp;
-  <img src="public/assets/channel_logo/amazon.svg" height="36" alt="Amazon">&nbsp;&nbsp;&nbsp;
-  <img src="public/assets/channel_logo/ebay.svg" height="36" alt="eBay">&nbsp;&nbsp;&nbsp;
-  <img src="public/assets/channel_logo/allegro.svg" height="36" alt="Allegro">
+  <img src="public/art/readme/channel-logos.png" width="760" alt="Shopify, WooCommerce, Magento, TikTok Shop, Amazon, eBay, Allegro, Wix">
 </p>
 
-Plus **Faire** wholesale marketplace integration and a manual channel for everything else.
+Plus wholesale marketplaces whose orders arrive by themselves — **Faire**, **Ankorstore** and **Orderchamp** through their APIs, **Zentrada** from its order emails — and a manual channel for everything else.
 
 <p align="center"><img src="public/art/readme/draw-channels.svg" alt="Channels (sketch)" width="800"></p>
 
 ### 🌐 Websites & storefronts
-A built-in CMS and storefront engine: drag-and-drop web blocks, banners, announcements, menus, merchandised search, SEO, GDPR pages, unsubscribe handling — server-side rendered and cached for speed. Launch a new shop website without touching code.
+A built-in CMS and storefront engine: drag-and-drop web blocks, banners, announcements, menus, merchandised search, SEO, GDPR pages, unsubscribe handling — server-side rendered and cached for speed. Launch a new shop website without touching code. Shop videos are hosted by aiku itself, no Vimeo needed.
+
+**Merlin**, an AI shopping assistant on the storefront, answers customers about products, stock, prices and their own orders, and can fill their basket. Merlin also answers WhatsApp out of hours.
 
 ### 👥 Customer portal
 Self-service for B2B, dropshipping and fulfilment customers: orders, invoices, pallets, channel connections, saved cards, top-ups, API keys.
 
 ### 💬 CRM, marketing & comms
-Customers, prospects, web users, reviews, polls, back-in-stock reminders. Transactional and marketing email with our own visual email editor, mailshots, outboxes, SES delivery tracking. Live customer chat and internal staff chat. Marketing attribution by traffic source.
+Customers, prospects, web users, reviews, polls, back-in-stock reminders. Transactional and marketing email with our own visual email editor, mailshots, outboxes, SES delivery tracking. Customer service across live chat, email, WhatsApp and phone in one inbox, with saved replies and **Aura**, who drafts the reply for staff to send. Marketing attribution by traffic source.
 
 
 ### 💳 Accounting & payments
-Payments, payment accounts and gateways — Checkout.com, PayPal, Braintree, Hokodo, Pastpay, bank transfer, cash on delivery — invoice categories, top-ups, financial reports.
+Payments, payment accounts and gateways — Checkout.com, PayPal, Braintree, Pastpay, bank transfer, cash on delivery — invoice categories, top-ups, financial reports. Live bank feeds (Wise, Fio) with automatic matching of bank transactions to payments and payouts.
 
 ### 🧑‍💼 Human resources & production
-Employees, clocking machines, timesheets, leave, job positions and roles. A manufacture module for artefacts, raw materials and job orders.
+Employees, clocking machines, timesheets, leave, job positions and roles. A manufacture module for artefacts, raw materials, job orders and recipes, with artisan task sessions, pay bands, overtime and payroll.
+
+### 🗂️ Staff collaboration
+**Verba**, our own staff chat (replaces Slack), on the web and as a desktop app. Staff tasks to ask a colleague or a department to do something, and our own ticketing system for bugs and requests to engineers (replaces Jira), with projects and milestones.
 
 ### 📊 Analytics, search & AI
 Time-series metrics and dashboards, margins, exports. Group-wide instant search (Typesense) and semantic search (pgvector). A first-party **MCP server** with permission-scoped tools so your AI assistants can answer questions about the business — safely.
@@ -98,12 +97,13 @@ Time-series metrics and dashboards, margins, exports. Group-wide instant search 
 | **Customer portal** | B2B, dropshipping and fulfilment customers | Laravel · Inertia · Vue 3 |
 | **Storefronts / CMS** | Public shop websites | Laravel · Inertia · Vue 3 (SSR) |
 | **Shopify embedded app** | Dropshipping channel setup | Laravel · Inertia · Vue 3 |
-| **Warehouse handheld** | Picking, packing, scanning | React Native |
-| **Staff mobile** | Clocking, tasks, chat | React Native |
+| **Warehouse handheld** | Picking, packing, scanning | Android · Kotlin |
+| **Staff iOS** | Clocking, warehouse, goods in and out, staff chat | iOS · Swift |
+| **Verba desktop** | Staff chat | Tauri |
 
 ## Under the hood
 
-**PHP 8.4 · Laravel 13 · Octane · Horizon · Passport · Pennant · Scout · laravel/mcp · PostgreSQL 18 + pgvector · Redis · Typesense · Vue 3 · Inertia v2 · Tailwind · Vite · TypeScript · React Native · Pest 4**
+**PHP 8.4 · Laravel 13 · Octane · Horizon · Passport · Pennant · Scout · laravel/mcp · PostgreSQL 18 + pgvector · Redis · Typesense · Vue 3 · Inertia v3 · Tailwind · Vite · TypeScript · Kotlin · Swift · Tauri · Pest 4**
 
 ## Getting started
 
