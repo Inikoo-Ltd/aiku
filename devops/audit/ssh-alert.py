@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Discord direct message to one engineer on unexpected SSH logins (INI-600), and a Pushover
-notification when PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY are set (INI-624). Deploys and
+emergency for a key not allowed when PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY are set (INI-624). Deploys and
 DB tunnels log in all day, so only these are reported:
   - any root login
   - a key that is not allowed for that user in the config (or a login without a key)
@@ -277,11 +277,8 @@ def plain(text):
 
 
 def push_priority(lines):
-    if any(line.startswith('🚨') for line in lines):
-        return 2
-    if all(line.startswith('ℹ️') for line in lines):
-        return 0
-    return 1
+    """Pushover is for emergencies only: None keeps everything else off the phones."""
+    return 2 if any(line.startswith('🚨') for line in lines) else None
 
 
 def pushover_fields(text, priority, token, user):
@@ -312,7 +309,7 @@ def deliver(text, priority, discord_user):
     """Returns the channels that took the message, logging the ones that failed."""
     reached = []
     for channel, send in (('Discord', lambda: direct_message(discord_user, text)),
-                          ('Pushover', lambda: push_alert(text, priority))):
+                          ('Pushover', lambda: priority is None or push_alert(text, priority))):
         try:
             if send() is not False:
                 reached.append(channel)
@@ -538,8 +535,8 @@ def self_test():
     assert stamp_of(midnight) == '02 Jan 04:05:00 MYT (20:05 UTC)'
 
     assert push_priority(['🚨 t1 key not allowed', 'ℹ️ t2 team login']) == 2, 'an unknown key wakes people'
-    assert push_priority(['• t1 root login']) == 1
-    assert push_priority(['ℹ️ t1 team login', 'ℹ️ t2 team login']) == 0, 'team logins stay quiet'
+    assert push_priority(['• t1 root login']) is None, 'only emergencies reach Pushover'
+    assert push_priority(['ℹ️ t1 team login', 'ℹ️ t2 team login']) is None, 'team logins stay off Pushover'
     assert plain('🔐 **SSH alert on box**\n• key `abcdefgh`') == '🔐 SSH alert on box\n• key abcdefgh'
     fields = pushover_fields('🔐 **SSH alert on box**\n• one\n• two', 2, 'app', 'group')
     assert fields['title'] == '🔐 SSH alert on box' and fields['message'] == '• one\n• two', fields

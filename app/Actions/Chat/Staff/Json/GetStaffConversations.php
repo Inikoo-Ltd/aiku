@@ -47,7 +47,7 @@ class GetStaffConversations
             ->addSelect([
                 'unread_count' => StaffMessage::selectRaw('count(*)')
                     ->whereColumn('staff_conversation_id', 'staff_conversations.id')
-                    ->where('user_id', '!=', $user->id)
+                    ->notWrittenBy($user->id)
                     ->where(fn ($query) => $query->whereNull('staff_call_id')->orWhereIn('body', StaffCall::MISSED_ENTRY_MARKERS))
                     ->whereRaw('staff_messages.created_at > coalesce(me.last_read_at, ?)', ['1970-01-01'])
                     ->whereRaw('(me.left_at is null or staff_messages.created_at <= me.left_at)'),
@@ -68,7 +68,7 @@ class GetStaffConversations
                     ->limit(1),
                 'has_mention' => StaffMessage::selectRaw('count(*) > 0')
                     ->whereColumn('staff_conversation_id', 'staff_conversations.id')
-                    ->where('user_id', '!=', $user->id)
+                    ->notWrittenBy($user->id)
                     ->whereRaw('staff_messages.created_at > coalesce(me.last_read_at, ?)', ['1970-01-01'])
                     ->whereRaw('(me.left_at is null or staff_messages.created_at <= me.left_at)')
                     ->whereRaw('mentions @> ?', [json_encode([$user->id])]),

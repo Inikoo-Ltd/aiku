@@ -9354,6 +9354,8 @@
     "This category has children associated with it.": "Questa categoria ha sottocategorie associate.",
     "This category has products associated with it.": "Questa categoria contiene prodotti ad essa associati.",
     "This channel does not follow our prices: you manage prices directly on eBay. Title and description are still updated there when you save.": "Questo canale non segue i nostri prezzi: i prezzi si gestiscono direttamente su eBay. Il titolo e la descrizione vengono comunque aggiornati su eBay quando salva.",
+    "This channel does not follow our prices: you manage prices directly on eBay. The title is still updated there when you save, the description is not.": "Questo canale non segue i nostri prezzi: gestisci i prezzi direttamente su eBay. Al salvataggio lì viene aggiornato il titolo, non la descrizione.",
+    "Used only when the product is created on eBay. We never change the description of a product already on eBay: once it is published, edit it on eBay.": "Usata solo quando il prodotto viene creato su eBay. Non modifichiamo mai la descrizione di un prodotto già su eBay: una volta pubblicato, modificala su eBay.",
     "This channel doesn't have any orders yet": "Questo canale non ha ancora ricevuto ordini",
     "This channel has no connected platform account, reconnect it before retrying the import.": "Questo canale non ha alcun account della piattaforma collegato; lo ricolleghi prima di riprovare l'importazione.",
     "This channel is not connected to the platform, so stock cannot be updated.": "Questo canale non è collegato alla piattaforma, quindi le scorte non possono essere aggiornate.",

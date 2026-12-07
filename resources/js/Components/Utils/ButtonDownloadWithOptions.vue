@@ -3,10 +3,12 @@ import { computed, ref, watch } from "vue"
 import Popover from "primevue/popover"
 import Checkbox from "primevue/checkbox"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChevronDown } from "@far"
+import { faFilePdf, faFileExcel } from "@fas"
 
 library.add(faChevronDown)
 
@@ -62,6 +64,18 @@ const href = computed(() =>
 	})
 )
 
+const fileIcon = computed(() => {
+	const icon = props.action.icon ?? ""
+	if (icon.includes("file-pdf")) {
+		return { icon: faFilePdf, class: "text-red-500" }
+	}
+	if (/file-(excel|spreadsheet|csv)/.test(icon)) {
+		return { icon: faFileExcel, class: "text-green-600" }
+	}
+
+	return { icon, class: "" }
+})
+
 const selectedLabels = computed(() =>
 	props.action.options.filter((option) => selectedOptions.value.includes(option.value)).map((option) => option.label)
 )
@@ -76,7 +90,11 @@ const selectedLabels = computed(() =>
 				:icon="action.icon"
 				:tooltip="selectedLabels.length ? ctrans('Includes :options', { options: selectedLabels.join(', ') }) : action.tooltip"
 				class="h-full rounded-r-none text-nowrap"
-			/>
+			>
+				<template v-if="action.icon" #icon>
+					<FontAwesomeIcon :icon="fileIcon.icon" :class="fileIcon.class" fixed-width aria-hidden="true" />
+				</template>
+			</Button>
 		</a>
 		<Button
 			:style="action.style"

@@ -1,8 +1,8 @@
 #!/bin/bash
 #
 # Disk usage alert. Posts to Discord when a local filesystem crosses the threshold,
-# and once more when it recovers. Also sends it to Pushover when PUSHOVER_APP_TOKEN and
-# PUSHOVER_USER_KEY are in /etc/aiku-alerts.env (INI-624); a critical alert goes as an
+# and once more when it recovers. A critical alert also goes to Pushover when PUSHOVER_APP_TOKEN and
+# PUSHOVER_USER_KEY are in /etc/aiku-alerts.env (INI-624), as an
 # emergency that repeats until someone acknowledges it.
 #
 # Exists because on 27 Aug 2026 helio's root disk reached 99% with nobody paged:
@@ -133,7 +133,7 @@ notify() {
     discord_alert "$text" "$critical" || status=1
     if [ "$critical" = 1 ]; then
         push_alert "$text" 2 || status=1
-    else
+    elif [ "$MODE" = test ]; then
         push_alert "$text" 0 || status=1
     fi
     return $status

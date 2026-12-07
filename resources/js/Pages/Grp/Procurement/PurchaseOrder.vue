@@ -86,7 +86,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Icon from "@/Components/Icon.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faIdCardAlt, faEnvelope, faPhone, faWeight, faCube, faShoppingCart, faStickyNote, faShip, faBox, faHandHoldingBox, faPaperPlane, faExclamationTriangle, faClipboardList, faPeopleArrows, faCalendarAlt, faDownload, faSearch, faChevronDown, faChevronRight, faTimes, faBan, faThLarge, faList, faFileExcel, faCheckDouble, faBoxOpen, faClipboardCheck, faCubes, faUndo, faCheck, faExternalLink, faExchange, faFilePdf, faUpload, faPlus as falPlus, faCodeBranch, faMoneyCheckAlt, faHandHoldingUsd } from "@fal"
-import { faArrowCircleDown, faArrowCircleLeft, faArrowCircleRight, faBars, faExclamationCircle, faInventory, faPencil, faShare, faTruck } from "@fas"
+import { faArrowCircleDown, faArrowCircleLeft, faArrowCircleRight, faBars, faExclamationCircle, faInventory, faPencil, faShare, faTruck, faFilePdf as fasFilePdf, faFileExcel as fasFileExcel } from "@fas"
 import { faPlus } from "@far"
 
 library.add(
@@ -1176,7 +1176,21 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 
 		<template #wrapped-packing-instructions="{ action }">
 			<a :href="route(action.route.name, action.route.parameters)" :target="action.target">
-				<Button type="tertiary" :label="action.label" :icon="action.icon" :tooltip="action.tooltip" />
+				<Button type="tertiary" :label="action.label" :icon="action.icon" :tooltip="action.tooltip">
+					<template #icon>
+						<FontAwesomeIcon :icon="fasFilePdf" class="text-red-500" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
+			</a>
+		</template>
+
+		<template #button-excel="{ action }">
+			<a :href="route(action.route.name, action.route.parameters)" :target="action.target">
+				<Button type="tertiary" :label="action.label" :icon="faFileExcel" :tooltip="action.tooltip">
+					<template #icon>
+						<FontAwesomeIcon :icon="fasFileExcel" class="text-green-600" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
 			</a>
 		</template>
 
@@ -1199,7 +1213,11 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 					:icon="faFileExcel"
 					:tooltip="`${action.label}: ${action.tooltip}`"
 					class="h-full rounded-l-none"
-				/>
+				>
+					<template #icon>
+						<FontAwesomeIcon :icon="fasFileExcel" class="text-green-600" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
 			</a>
 		</template>
 
@@ -1698,7 +1716,7 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 				<div v-if="box_stats.first_block.clean_handover" class="flex flex-col gap-1 text-sm text-gray-500">
 					<div class="flex w-fit items-center gap-3">
 						<FontAwesomeIcon icon="fal fa-calendar-alt" class="text-gray-400" aria-hidden="true" fixed-width />
-						<span>{{ ctrans("Proposed ready date") }} <InformationIcon :information="ctrans('Expected Clean Hand Over date. Only the buyer\'s procurement team can change it, not the agent.')" />:
+						<span>{{ ctrans("Expected CHO date") }} <InformationIcon :information="ctrans('Expected Clean Hand Over date. Only the buyer\'s procurement team can change it, not the agent.')" />:
 							<template v-if="box_stats.first_block.clean_handover.approved_ready_at">{{ useFormatTime(box_stats.first_block.clean_handover.approved_ready_at) }}</template>
 							<span v-else-if="expectedProposedReadyAt" class="text-gray-400">{{ ctrans("Expected :date", { date: useFormatTime(expectedProposedReadyAt) }) }}</span>
 							<template v-else>-</template>

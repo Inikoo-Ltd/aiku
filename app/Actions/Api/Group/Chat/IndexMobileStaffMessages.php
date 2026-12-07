@@ -38,7 +38,7 @@ class IndexMobileStaffMessages
 
         $leftAt = $staffConversation->leftAtFor($user);
         $query  = $staffConversation->messages()
-            ->with('user')
+            ->with(['user', 'slackAuthor'])
             ->when($leftAt, fn ($query) => $query->where('created_at', '<=', $leftAt))
             ->when($filters['before_id'] ?? null, fn ($query, $beforeId) => $query->where('id', '<', $beforeId))
             ->when($filters['after_id'] ?? null, fn ($query, $afterId) => $query->where('id', '>', $afterId));

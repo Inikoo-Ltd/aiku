@@ -5390,6 +5390,8 @@
     "This category has children associated with it.": "З цією категорією пов'язані дочірні об'єкти.",
     "This category has products associated with it.": "З цією категорією пов'язані товари.",
     "This channel does not follow our prices: you manage prices directly on eBay. Title and description are still updated there when you save.": "Цей канал не відстежує наші ціни: Ви керуєте цінами безпосередньо на eBay. Назва й опис усе одно оновлюються там під час збереження.",
+    "This channel does not follow our prices: you manage prices directly on eBay. The title is still updated there when you save, the description is not.": "Цей канал не дотримується наших цін: ви керуєте цінами безпосередньо на eBay. Під час збереження там оновлюється назва, але не опис.",
+    "Used only when the product is created on eBay. We never change the description of a product already on eBay: once it is published, edit it on eBay.": "Використовується лише під час створення товару на eBay. Ми ніколи не змінюємо опис товару, який уже є на eBay: після публікації редагуйте його на eBay.",
     "This channel doesn't have any orders yet": "На цьому каналі ще немає замовлень",
     "This channel has already been deleted.": "Цей канал уже видалено.",
     "This column is not match, will not be processed.": "Цей стовпець не відповідає дійсності, не буде оброблено.",

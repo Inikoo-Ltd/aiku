@@ -1483,6 +1483,63 @@ test('an email reply goes to whoever wrote last and copies the colleagues the th
         ->and(Arr::get($reply->metadata, 'email_to'))->toBe([['address' => 'jane@bigaccount.test', 'name' => 'Doe, Jane']]);
 });
 
+test('another supplier the prospect wrote to beside us answering all stays a copy, the answer still goes to the prospect', function () {
+    fakeActionJobs(\App\Actions\Chat\ChatSession\ProcessChatMessageSideEffects::class, TranslateChatMessage::class, \App\Actions\Comms\Mailbox\SendChatMessageByGmail::class, \App\Actions\Comms\Mailbox\ImportPendingGmailAttachments::class);
+
+    $settings          = $this->shop->settings ?? [];
+    $settings['gmail'] = [
+        'email'         => 'care@shop.test',
+        'refresh_token' => \Illuminate\Support\Facades\Crypt::encryptString('rt'),
+        'history_id'    => '1',
+    ];
+    $this->shop->update(['settings' => $settings]);
+
+    $gmailMessage = fn (string $id, array $headers) => \Illuminate\Support\Facades\Http::response([
+        'id'       => $id,
+        'threadId' => 'rival-thread',
+        'payload'  => [
+            'mimeType' => 'text/plain',
+            'headers'  => $headers,
+            'body'     => ['data' => rtrim(strtr(base64_encode("Mail $id about dropshipping terms"), '+/', '-_'), '=')],
+        ],
+    ]);
+
+    \Illuminate\Support\Facades\Http::fake([
+        'oauth2.googleapis.com/token'                              => \Illuminate\Support\Facades\Http::response(['access_token' => 'at']),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/rival1*'  => $gmailMessage('rival1', [
+            ['name' => 'From', 'value' => 'Pat Prospect <pat.prospect@mailbox.test>'],
+            ['name' => 'To', 'value' => 'care@shop.test, service@rival.test'],
+            ['name' => 'Subject', 'value' => 'Dropshipping terms'],
+            ['name' => 'Message-ID', 'value' => '<rival1@mailbox.test>'],
+        ]),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/rival2*'  => $gmailMessage('rival2', [
+            ['name' => 'From', 'value' => 'Rival <service@rival.test>'],
+            ['name' => 'To', 'value' => 'Pat Prospect <pat.prospect@mailbox.test>, care@shop.test'],
+            ['name' => 'Subject', 'value' => 'Re: Dropshipping terms'],
+            ['name' => 'Message-ID', 'value' => '<rival2@rival.test>'],
+        ]),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/rival3*'  => $gmailMessage('rival3', [
+            ['name' => 'From', 'value' => 'Pat at home <pat@home.test>'],
+            ['name' => 'To', 'value' => 'care@shop.test'],
+            ['name' => 'Subject', 'value' => 'Re: Dropshipping terms'],
+            ['name' => 'Message-ID', 'value' => '<rival3@home.test>'],
+        ]),
+        'gmail.googleapis.com/gmail/v1/users/me/labels'            => \Illuminate\Support\Facades\Http::response(['labels' => [['id' => 'L1', 'name' => 'aiku/unmatched']]]),
+        'gmail.googleapis.com/*'                                   => \Illuminate\Support\Facades\Http::response([]),
+    ]);
+
+    \App\Actions\Comms\Mailbox\ProcessInboundEmail::run($this->shop, 'rival1');
+    $session = \App\Actions\Comms\Mailbox\ProcessInboundEmail::run($this->shop, 'rival2')->chatSession->fresh();
+
+    expect(Arr::get($session->metadata, 'email_reply_to'))->toBe('pat.prospect@mailbox.test')
+        ->and(array_keys(Arr::get($session->metadata, 'email_participants')))->toContain('service@rival.test')
+        ->and(collect(\App\Actions\Comms\Mailbox\SendChatMessageByGmail::copyRecipients($session))->pluck('address')->all())->toBe(['service@rival.test']);
+
+    $session = \App\Actions\Comms\Mailbox\ProcessInboundEmail::run($this->shop, 'rival3')->chatSession->fresh();
+
+    expect(Arr::get($session->metadata, 'email_reply_to'))->toBe('pat@home.test');
+});
+
 test('an email reply to an accented domain goes to its punycode form, and one to an address no header can carry fails saying so', function () {
     fakeActionJobs(\App\Actions\Chat\ChatSession\ProcessChatMessageSideEffects::class, TranslateChatMessage::class, \App\Actions\Comms\Mailbox\SendChatMessageByGmail::class, \App\Actions\Comms\Mailbox\ImportPendingGmailAttachments::class);
 
