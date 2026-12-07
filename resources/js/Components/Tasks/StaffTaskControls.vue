@@ -649,6 +649,7 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
             :style="{ width: '28rem' }"
             :breakpoints="{ '640px': '95vw' }">
             <form class="space-y-3" @submit.prevent="confirmCancel">
+                <label class="block text-sm text-gray-600">{{ ctrans("Reason") }} <span class="text-red-500">*</span></label>
                 <Textarea v-model="cancelNote" rows="3" maxlength="1000" autofocus autoResize fluid />
                 <div class="flex justify-end gap-x-2">
                     <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="cancelNoteOpen = false" />
