@@ -52,7 +52,8 @@ class CalculateManufactureTaskSessionPay
         if (!$band) {
             return $session;
         }
-        $calculatedBandCode = $band->code;
+        /* Paid as development by the manager (HELP-5140): keep the band its speed earned for Performance to show. */
+        $calculatedBandCode = $session->band_override_code === OverrideManufactureTaskSessionBand::DEVELOPMENT ? ($session->calculated_band_code ?? $band->code) : $band->code;
         if ($session->band_override_code !== null && $session->isPaidBySpeedBand()) {
             $band = $bands->firstWhere('code', $session->band_override_code) ?? $band;
         }

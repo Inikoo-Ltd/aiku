@@ -111,6 +111,12 @@ interface Item {
     quantity: number
     demand_skos: number | null
     loose_pieces: number
+    first_time_made: null | {
+        steps: string[]
+        whole_product: boolean
+        development_route: null | { name: string, parameters: object }
+        step_route: null | { name: string, parameters: object, payloads: object[] }
+    }
     suggested_quantity: number | null
     whole_mixes: null | { mix_kg: number, pieces_per_mix: number, suggested_quantity: number | null, shared: boolean }
     update_route: null | { name: string, parameters: object }
@@ -123,6 +129,23 @@ interface Item {
 }
 
 const selectPt = { label: { class: "!py-0.5 !text-xs" } }
+
+const switchingDevelopment = ref<number | null>(null)
+const developmentErrors = ref<Record<number, string>>({})
+function switchToDevelopment(item: Item) {
+    const developmentRoute = item.first_time_made?.development_route
+    const stepRoute = item.first_time_made?.step_route
+    if (!developmentRoute && !stepRoute) return
+    delete developmentErrors.value[item.id]
+    switchingDevelopment.value = item.id
+    const switched = developmentRoute
+        ? axios.patch(route(developmentRoute.name, developmentRoute.parameters), { is_in_development: true })
+        : Promise.all(stepRoute!.payloads.map((payload) => axios.post(route(stepRoute!.name, stepRoute!.parameters), payload)))
+    switched
+        .then(() => router.reload({ preserveScroll: true }))
+        .catch((error) => developmentErrors.value[item.id] = error.response?.data?.message ?? error.message)
+        .finally(() => switchingDevelopment.value = null)
+}
 
 function assignStep(stepId: number, employeeId: number | null) {
     router.patch(route("grp.models.job-order-item-task.assign", { jobOrderItemTask: stepId }), { employee_id: employeeId ?? null }, { preserveScroll: true })
@@ -687,6 +710,12 @@ function receiveIntoStock() {
                 </template>
             </div>
 
+            <div v-if="item.first_time_made" class="mt-2 flex flex-wrap items-center gap-2 text-sm text-amber-600">
+                <template v-if="item.first_time_made.whole_product">{{ ctrans('First time made in Aiku: switch the product to development?') }}</template>
+                <template v-else>{{ ctrans('First time made in Aiku: :steps. Switch to development?', { steps: item.first_time_made.steps.join(', ') }) }}</template>
+                <Button v-if="item.first_time_made.development_route || item.first_time_made.step_route" type="tertiary" size="xs" :label="ctrans('Switch to development')" :loading="switchingDevelopment === item.id" @click="switchToDevelopment(item)" />
+                <span v-if="developmentErrors[item.id]" class="text-xs text-red-600">{{ developmentErrors[item.id] }}</span>
+            </div>
             <div v-if="item.loose_pieces" class="mt-2 text-sm text-amber-600">
                 {{ ctrans(':count loose pieces left, not in a full pack', { count: item.loose_pieces }) }}
             </div>

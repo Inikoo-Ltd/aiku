@@ -8,6 +8,7 @@
 
 namespace App\Actions\Production\ManufactureDayPlan;
 
+use App\Actions\Production\Artefact\GetFirstTimeRecipeSteps;
 use App\Actions\Production\Artisan\GetStepArtisanSuggestions;
 use App\Actions\Production\JobOrder\UI\IndexJobOrderPlan;
 use App\Actions\Production\JobOrderItemTask\ShareMixPool;
@@ -46,7 +47,7 @@ class GetDayPlanWork
      *     waits_for: array<int, string>, blocked_by: array<int, string>, rank: array<int, mixed>, needed_by: string|null,
      *     working_employee_id: int|null, is_being_worked: bool, is_started: bool, assignee_id: int|null, allowed_ids: array<int, int>,
      *     excluded_ids: array<int, int>, profiles: array<int, array{rate: float, low: float|null, high: float|null, sessions: int}>,
-     *     is_development: bool, is_untimed: bool, speeds: array<int, float>, usual: array{minutes: float, source: ManufactureDayPlanMinutesSourceEnum}|null,
+     *     is_development: bool, is_first_time: bool, is_untimed: bool, speeds: array<int, float>, usual: array{minutes: float, source: ManufactureDayPlanMinutesSourceEnum}|null,
      *     so_far: float|null, last_worker_id: int|null,
      *     materials: array<int, array{code: string, units: float}>, has_unlisted_materials: bool
      * }>
@@ -74,10 +75,11 @@ class GetDayPlanWork
         $excluded   = ArtisanExclusion::employeeIdsByArtefact($tasks->map(fn (JobOrderItemTask $task) => $task->jobOrderItem->artefact_id));
         $demand     = $this->demand($tasks->pluck('job_order_id')->unique()->values()->all());
         $materials  = $this->materials($tasks->pluck('id')->all());
+        $firstTime  = GetFirstTimeRecipeSteps::run($tasks->map(fn (JobOrderItemTask $task) => $task->jobOrderItem->artefact_id))->flatten(1)->pluck('id')->all();
         $soFar      = $this->soFar($tasks->filter(fn (JobOrderItemTask $task) => $task->state == JobOrderItemTaskStateEnum::IN_PROGRESS && $task->isPaidAsDevelopment())->pluck('artefact_manufacture_task_id')->filter()->unique()->values()->all());
 
         return $groups
-            ->map(function (Collection $group, string $key) use ($date, $unitOfTask, $expectedDone, $speeds, $teamRates, $excluded, $demand, $materials, $soFar) {
+            ->map(function (Collection $group, string $key) use ($date, $unitOfTask, $expectedDone, $speeds, $teamRates, $excluded, $demand, $materials, $soFar, $firstTime) {
                 $lead     = $group->firstWhere('id', $group->first()->combined_task_id) ?? $group->first();
                 $sessions = $group->flatMap(fn (JobOrderItemTask $task) => $task->sessions);
                 $waits    = $group->flatMap(fn (JobOrderItemTask $task) => $this->awaited($task))->reject(fn (JobOrderItemTask $awaited) => in_array($awaited->id, $expectedDone));
@@ -100,6 +102,7 @@ class GetDayPlanWork
                     'excluded_ids'           => $group->flatMap(fn (JobOrderItemTask $task) => $excluded[$task->jobOrderItem->artefact_id] ?? [])->unique()->values()->all(),
                     'profiles'               => $this->profiles($group, $speeds),
                     'is_development'         => $group->contains(fn (JobOrderItemTask $task) => $task->isPaidAsDevelopment()),
+                    'is_first_time'          => $group->contains(fn (JobOrderItemTask $task) => in_array($task->artefact_manufacture_task_id, $firstTime)),
                     'is_untimed'             => (bool) $lead->manufactureTask->is_quantity_only,
                     'speeds'                 => $this->ownMinutes($group, $speeds),
                     'usual'                  => $this->usualMinutes($group, $teamRates),

@@ -222,6 +222,7 @@ class ShowManufactureDayPlan extends OrgAction
             'is_late'             => ($unit['needed_by'] ?? null) !== null && $unit['needed_by'] <= $date && ($row->unplaced_reason || !$isFinished),
             'short_materials'     => $short,
             'materials_unchecked' => (bool) ($unit['has_unlisted_materials'] ?? false),
+            'is_first_time'       => (bool) ($unit['is_first_time'] ?? false),
             'waits_for'           => $waitsFor,
             'not_applied'         => $row->data['not_applied'] ?? null,
         ];

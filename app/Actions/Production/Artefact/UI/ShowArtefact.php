@@ -158,6 +158,7 @@ class ShowArtefact extends OrgAction
                     // ]
                 ],
                 'artisans'                             => GetArtisanAssignmentProps::run($artefact, $this->canEdit),
+                'development_rerate'                   => GetArtefactShowcase::developmentRerate($artefact),
                 'tabs'                                 => [
                     'current'    => $this->tab,
                     'navigation' => $this->getTabsNavigation($artefact)

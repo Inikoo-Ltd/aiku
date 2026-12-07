@@ -8,6 +8,8 @@
 
 namespace App\Actions\Production\JobOrder\UI;
 
+use App\Actions\Production\Artefact\GetFirstTimeRecipeSteps;
+use App\Models\Production\ArtefactManufactureTask;
 use App\Actions\Production\Artisan\GetArtisanDepartments;
 use App\Actions\Production\Artisan\GetStepArtisanSuggestions;
 use App\Actions\Production\JobOrder\CancelJobOrder;
@@ -115,8 +117,12 @@ class ShowJobOrder extends OrgAction
         $stockPartIds   = $allItems->flatMap(fn (JobOrderItem $item) => array_keys(JobOrderItem::repackSources($item->data)))->unique()->values();
         $stockPartCodes = $stockPartIds->isEmpty() ? collect() : OrgStock::withTrashed()->whereIn('id', $stockPartIds)->pluck('code', 'id');
 
+        $firstTimeSteps       = $isOpen ? GetFirstTimeRecipeSteps::run($allItems->pluck('artefact_id')) : collect();
+        $canSwitchProduct     = request()->user()->authTo(['org-supervisor.'.$this->organisation->id, "productions_rd.{$this->production->id}.edit"]);
+        $canSwitchSteps       = request()->user()->authTo('org-supervisor.'.$this->organisation->id);
+
         $items = $allItems->whereNull('split_from_id')
-            ->map(function (JobOrderItem $item) use ($jobOrder, $subJobsByLine, $isOpen, $currencySymbol, $mixPoolKeys, $mixPoolLines, $suggestions, $stockPartCodes) {
+            ->map(function (JobOrderItem $item) use ($jobOrder, $subJobsByLine, $isOpen, $currencySymbol, $mixPoolKeys, $mixPoolLines, $suggestions, $stockPartCodes, $firstTimeSteps, $canSwitchProduct, $canSwitchSteps) {
                 $subJobs  = $subJobsByLine->get($item->id);
                 $isSplit  = $subJobs->count() > 1 || $item->employee_id;
                 $received = $subJobs->sum('quantity_received') > 0;
@@ -150,6 +156,7 @@ class ShowJobOrder extends OrgAction
                         'name'       => 'grp.models.job-order-item.delete',
                         'parameters' => ['jobOrderItem' => $item->id],
                     ] : null,
+                    'first_time_made'    => $this->firstTimeMade($item, $firstTimeSteps->get($item->artefact_id, collect()), $canSwitchProduct, $canSwitchSteps),
                     'loose_pieces'       => $subJobs->sum(fn (JobOrderItem $subJob) => $subJob->loosePieces()),
                     'produced_quantity'  => (float)$subJobs->sum(fn (JobOrderItem $subJob) => $subJob->finalTask()?->quantity_made ?? 0),
                     'waiting_for'        => GetJobOrderItemMissingMixes::run($item),
@@ -490,5 +497,41 @@ class ShowJobOrder extends OrgAction
         $employee = Employee::find($employeeId);
 
         return $employee ? ['id' => $employee->id, 'name' => $employee->contact_name] : null;
+    }
+
+    /**
+     * Steps of the line never worked in Aiku (HELP-5140): the production manager is asked to switch them, or the whole product
+     * when none of its steps was ever worked, to development before the first run is paid by speed.
+     *
+     * @param  Collection<int, ArtefactManufactureTask>  $steps
+     */
+    private function firstTimeMade(JobOrderItem $item, Collection $steps, bool $canSwitchProduct, bool $canSwitchSteps): ?array
+    {
+        $steps = $steps->filter(fn (ArtefactManufactureTask $step) => $item->runsStep($step))->values();
+        if ($steps->isEmpty()) {
+            return null;
+        }
+
+        $wholeProduct = !Arr::has($item->data ?? [], 'steps')
+            && $steps->count() == $item->artefact->recipeSteps()->whereHas('manufactureTask', fn ($query) => $query->where('is_piece_rate', true))->count();
+
+        return [
+            'steps'             => $steps->map(fn (ArtefactManufactureTask $step) => ArtefactManufactureTask::stepName($step->manufactureTask->name, $step->label))->all(),
+            'whole_product'     => $wholeProduct,
+            'development_route' => $wholeProduct && $canSwitchProduct ? [
+                'name'       => 'grp.models.production.artefacts.update',
+                'parameters' => [$item->artefact->production_id, $item->artefact_id],
+            ] : null,
+            'step_route'        => !$wholeProduct && $canSwitchSteps ? [
+                'name'       => 'grp.models.production.artefacts.set_step_development',
+                'parameters' => [$item->artefact->production_id],
+                'payloads'   => $steps->map(fn (ArtefactManufactureTask $step) => [
+                    'artefacts'           => [$item->artefact_id],
+                    'manufacture_task_id' => $step->manufacture_task_id,
+                    'label'               => $step->label,
+                    'is_in_development'   => true,
+                ])->all(),
+            ] : null,
+        ];
     }
 }

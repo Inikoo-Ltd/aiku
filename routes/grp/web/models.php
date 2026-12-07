@@ -722,6 +722,7 @@ use App\Actions\Production\JobOrder\StoreTrialRunJobOrder;
 use App\Actions\Production\Artefact\SetArtefactsBatchSize;
 use App\Actions\Production\Artefact\SetArtefactsShelfLife;
 use App\Actions\Production\Artefact\SetArtefactsMixBatch;
+use App\Actions\Production\Artefact\RerateArtefactSessionsAsDevelopment;
 use App\Actions\Production\Artefact\SetArtefactsStepDevelopment;
 use App\Actions\Production\Artefact\SetArtefactsRecipe;
 use App\Actions\Production\ArtefactFamily\DeleteArtefactFamily;
@@ -1983,6 +1984,7 @@ Route::name('production.')->prefix('production/{production:id}')->group(function
     Route::post('artefacts/step-development', SetArtefactsStepDevelopment::class)->name('artefacts.set_step_development');
     Route::post('artefacts/state', SetArtefactsState::class)->name('artefacts.set_state');
     Route::post('artefacts/{artefact:id}/launch', LaunchArtefact::class)->name('artefacts.launch')->withoutScopedBindings();
+    Route::post('artefacts/{artefact:id}/rerate-as-development', RerateArtefactSessionsAsDevelopment::class)->name('artefacts.rerate_as_development')->withoutScopedBindings();
     Route::post('artefacts/{artefact:id}/cancel-development', CancelArtefactDevelopment::class)->name('artefacts.cancel_development')->withoutScopedBindings();
     Route::post('artefacts/{artefact:id}/branch', BranchArtefact::class)->name('artefacts.branch')->withoutScopedBindings();
     Route::post('artefacts/{artefact:id}/merge-back', MergeArtefactBranch::class)->name('artefacts.merge_back')->withoutScopedBindings();

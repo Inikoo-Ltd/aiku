@@ -9,6 +9,7 @@
 namespace App\Actions\Production\ManufactureTaskSession;
 
 use App\Actions\OrgAction;
+use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionActivityTypeEnum;
 use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionBandOverrideReasonEnum;
 use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionStateEnum;
 use App\Models\Production\ManufacturePayBand;
@@ -24,6 +25,8 @@ use Lorisleiva\Actions\ActionRequest;
 class OverrideManufactureTaskSessionBand extends OrgAction
 {
     use WithManufacturePayrollLock;
+
+    public const string DEVELOPMENT = 'D';
 
     /**
      * The production manager pays a finished session at another band than its speed earned (HELP-4967), e.g. work that has
@@ -45,11 +48,12 @@ class OverrideManufactureTaskSessionBand extends OrgAction
             if ($this->payrollEditor && $this->payrollEditor->id == $session->user_id) {
                 $this->refuse('band_code', __('You cannot change the band of your own session'));
             }
-            if ($bandCode !== null && !ManufacturePayBand::effectiveAt($session->production_id, $session->ended_at)->where('code', $bandCode)->where(fn ($query) => $query->whereNotNull('target_multiplier')->orWhere('code', '0'))->exists()) {
+            if ($bandCode !== null && !ManufacturePayBand::effectiveAt($session->production_id, $session->ended_at)->where('code', $bandCode)->where(fn ($query) => $query->whereNotNull('target_multiplier')->orWhereIn('code', ['0', self::DEVELOPMENT]))->exists()) {
                 $this->refuse('band_code', __('Band :band cannot be chosen for this session', ['band' => $bandCode]));
             }
 
             return $this->changeInPayWeek($session->production, $session, $session->user_id, 'band', [$session->started_at, $session->ended_at], ['band_code', 'pay'], $modelData['lock_reason'] ?? null, function () use ($session, $bandCode, $modelData) {
+                $this->setDevelopment($session, $bandCode === self::DEVELOPMENT);
                 $session->update($bandCode === null ? [
                     'band_override_code'   => null,
                     'band_override_reason' => null,
@@ -72,8 +76,27 @@ class OverrideManufactureTaskSessionBand extends OrgAction
     public static function canBeOverridden(ManufactureTaskSession $session): bool
     {
         return $session->state == ManufactureTaskSessionStateEnum::CLOSED
-            && $session->isPaidBySpeedBand()
+            && ($session->isPaidBySpeedBand() || $session->band_override_code === self::DEVELOPMENT)
             && $session->band_code !== null;
+    }
+
+    /**
+     * Development (HELP-5140) pays the session as development work, D or DG for a Guru, as if its step had been in development
+     * when it was worked; any other band, or none, puts it back on production, measured against its target.
+     */
+    private function setDevelopment(ManufactureTaskSession $session, bool $isDevelopment): void
+    {
+        if ($isDevelopment == ($session->band_override_code === self::DEVELOPMENT)) {
+            return;
+        }
+
+        if ($isDevelopment && $session->calculated_band_code === null) {
+            CalculateManufactureTaskSessionPay::run($session);
+        }
+
+        $session->activity_type   = $isDevelopment ? ManufactureTaskSessionActivityTypeEnum::DEVELOPMENT : ManufactureTaskSessionActivityTypeEnum::PRODUCTION;
+        $session->standard_rate   = $session->recipeStandardRate();
+        $session->is_under_target = CloseManufactureTaskSession::make()->isUnderTarget($session);
     }
 
     private function refuse(string $field, string $message): never
