@@ -100,9 +100,6 @@ onMounted(() => {
 
 <template>
     <section id="basket-recommendations-internal" class="rounded-2xl border border-gray-200 bg-gradient-to-b from-gray-50 to-white p-4 md:p-6 shadow-sm">
-        <div v-if="layout.app.environment === 'local'" class="mb-3 w-full rounded bg-yellow-500 py-1 text-center text-xs">
-            Internal recommendations
-        </div>
 
         <div class="mb-4 flex items-end justify-between gap-4">
             <div class="flex items-center gap-3">

@@ -12,7 +12,7 @@ import { Head, Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight } from "@fal"
+import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faSirenOn } from "@fal"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
 import { faChevronLeft } from "@far"
@@ -55,7 +55,7 @@ import SlackChannelStream, { type SlackChannelHeader, type SlackStreamMessage } 
 import SlackMessageSearch from "@/Components/Messaging/Slack/SlackMessageSearch.vue"
 import { FETCHED_SLACK_LIVE, fetchSlackLive, isInSlackStream, reloadSlack, useSlackLive, useSlackLiveMany, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 
-library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid)
+library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn)
 
 interface SlackChannelListItem {
     other_user_id?: number | null
@@ -338,7 +338,7 @@ const conversationTitle = (conversation: any) =>
     conversation.name || conversation.participants.filter((p: any) => p.id !== myId.value).map((p: any) => nameFor(p.id, p.name)).join(", ")
 const channelLabel = (channel: { name?: string | null; other_user_id?: number | null }) => (channel.other_user_id ? nameFor(channel.other_user_id, channel.name) : channel.name ?? "")
 const conversationAvatar = (conversation: any) =>
-    conversation.participants.find((p: any) => p.id !== myId.value)?.avatar ?? null
+    conversation.type === "group" ? null : conversation.participants.find((p: any) => p.id !== myId.value)?.avatar ?? null
 
 const isTaskThread = (conversation: { context_type?: string | null }) => conversation.context_type === "StaffTask"
 
@@ -941,7 +941,7 @@ onUnmounted(() => {
                     <section v-if="!isOpsTab && alertsFeed && !filterText" class="mt-1 mb-3">
                         <DeskSidebarRow
                             :label="ctrans('Alerts')"
-                            icon="fal fa-bell"
+                            icon="fal fa-siren-on"
                             :unread="alertsFeed.is_muted ? 0 : alertsFeed.unread_count"
                             :is-active="selectedUlid === alertsFeed.ulid"
                             :is-muted="alertsFeed.is_muted"

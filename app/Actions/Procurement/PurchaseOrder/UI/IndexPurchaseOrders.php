@@ -32,6 +32,8 @@ use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionPriceQueryStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionQuantityQueryStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
+use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
+use App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum;
 use App\Http\Resources\Procurement\PurchaseOrdersResource;
 use App\InertiaTable\InertiaTable;
 use App\Models\GoodsIn\StockDelivery;
@@ -353,6 +355,8 @@ class IndexPurchaseOrders extends OrgAction
         }
 
         $query->selectSub($this->pendingLineAnswersQuery()->selectRaw('count(*)'), 'number_pending_line_answers');
+        $query->selectSub(self::clientMoneyWithoutSupplierPaymentQuery(), 'client_money_without_supplier_payment');
+        $query->selectSub(self::moneyRequestedNotPaidQuery()->selectRaw('count(*) > 0'), 'has_money_requested_not_paid');
 
         if ($this->showsShipments($parent)) {
             $query->selectSub($this->shipmentsQuery(), 'shipments');
@@ -434,6 +438,38 @@ class IndexPurchaseOrders extends OrgAction
             ->where(fn ($query) => $query
                 ->where('purchase_order_transactions.price_query_state', PurchaseOrderTransactionPriceQueryStateEnum::PENDING->value)
                 ->orWhere('purchase_order_transactions.quantity_query_state', PurchaseOrderTransactionQuantityQueryStateEnum::PENDING->value));
+    }
+
+    /**
+     * Lines of an open money request for the row's order that the client has not paid yet.
+     */
+    public static function moneyRequestedNotPaidQuery(): QueryBuilderForSubquery
+    {
+        return DB::table('deposit_request_items')
+            ->join('deposit_requests', 'deposit_requests.id', 'deposit_request_items.deposit_request_id')
+            ->whereColumn('deposit_request_items.purchase_order_id', 'purchase_orders.id')
+            ->whereNull('deposit_request_items.paid_at')
+            ->where('deposit_requests.state', DepositRequestStateEnum::REQUESTED->value);
+    }
+
+    /**
+     * Money the client already sent the agent for the row's agent order while the agent has recorded no supplier payment
+     * against it yet, as JSON {amount, paid_at, currency_code}; null when nothing was received or a payment is recorded.
+     */
+    public static function clientMoneyWithoutSupplierPaymentQuery(): QueryBuilderForSubquery
+    {
+        return DB::table('deposit_request_items')
+            ->join('deposit_requests', 'deposit_requests.id', 'deposit_request_items.deposit_request_id')
+            ->whereColumn('deposit_request_items.purchase_order_id', 'purchase_orders.id')
+            ->whereNotNull('deposit_request_items.paid_at')
+            ->whereNotIn('deposit_requests.state', [DepositRequestStateEnum::CANCELLED->value, DepositRequestStateEnum::REJECTED->value])
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')
+                ->from('agent_payments')
+                ->whereColumn('agent_payments.purchase_order_id', 'purchase_orders.id')
+                ->whereIn('agent_payments.type', AgentPaymentTypeEnum::supplierPaymentValues())
+                ->whereNull('agent_payments.deleted_at'))
+            ->havingRaw('sum(deposit_request_items.amount) > 0')
+            ->selectRaw("json_build_object('amount', round(sum(deposit_request_items.amount), 2), 'paid_at', min(deposit_request_items.paid_at), 'currency_code', (select code from currencies where currencies.id = purchase_orders.currency_id))");
     }
 
     private function showsShipments(Group|Organisation|OrgAgent|OrgSupplier|OrgPartner|OrgStock|OrgSupplierProduct|Supplier|SupplierProduct|StockDelivery $parent): bool

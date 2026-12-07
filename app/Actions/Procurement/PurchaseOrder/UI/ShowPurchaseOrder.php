@@ -1350,6 +1350,11 @@ class ShowPurchaseOrder extends OrgAction
             'paid_to_suppliers' => $paid,
             'held'              => $held,
             'to_pay'            => $toPay,
+            'client_money_without_deposit' => $received > 0 && $supplierPayments->isEmpty() ? [
+                'amount'      => $received,
+                'received_at' => $requestLines->whereNotNull('paid_at')->min('paid_at'),
+                'viewed_by_agent' => $this->isAgentViewingOwnOrder($purchaseOrder),
+            ] : null,
             'requests'          => $requestLines->map(fn (object $line) => [
                 'id'           => $line->id,
                 'number'       => '#'.$line->request_id,
