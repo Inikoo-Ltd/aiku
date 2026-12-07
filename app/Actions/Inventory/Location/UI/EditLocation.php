@@ -73,6 +73,8 @@ class EditLocation extends OrgAction
                 'is_fulfilment_picking' => [
                     'type'        => 'toggle',
                     'label'       => __('Fulfilment picking location'),
+                    'submitOnConfirm' => true,
+                    'noSaveButton'    => true,
                     'information' => __('Fulfilment orders take stock from pallets here before pallets in storage'),
                     'value'       => $location->is_fulfilment_picking,
                 ],
