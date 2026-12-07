@@ -309,6 +309,15 @@ test('set shipper api credentials from the command', function ($createdShipper) 
     expect($createdShipper->api_shipper)->toBe('dpd-gb')
         ->and($createdShipper->settings['access_token'])->toEqual(['username' => 'u', 'password' => 'p', 'account' => '1']);
 
+    $this->artisan('shipper:api_credentials', ['shipper' => $createdShipper->slug, 'api_shipper' => 'royal-mail-gb', '--service-code' => 'tpn24'])
+        ->expectsQuestion('Access token (paste the value, JSON for dpd-gb)', 'rm-key')
+        ->assertExitCode(0);
+
+    expect($createdShipper->refresh()->api_shipper)->toBe('royal-mail-gb')
+        ->and($createdShipper->settings['access_token'])->toBe('rm-key')
+        ->and($createdShipper->settings['service_code'])->toBe('TPN24')
+        ->and($createdShipper->settings)->not->toHaveKey('shipping_account_name');
+
     $createdShipper->update($originalApiSettings);
 })->depends('create shipper');
 
