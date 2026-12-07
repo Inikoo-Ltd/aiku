@@ -442,7 +442,7 @@ const setError = (e) => {
 										:as="button.target ? 'a' : 'div'"
 										:target="button.target">
 										<Button
-											v-bind="actionTrack(button)"
+											:data-track="actionTrack(button)"
 											:style="button.style"
 											:label="button.label"
 											:icon="button.icon"
@@ -562,7 +562,7 @@ const setError = (e) => {
 													:as="button.target ? 'a' : 'div'"
 													:target="button.target">
 													<Button
-														v-bind="actionTrack(button)"
+														:data-track="actionTrack(button)"
 														:style="button.style"
 														:label="button.label"
 														:icon="button.icon"
