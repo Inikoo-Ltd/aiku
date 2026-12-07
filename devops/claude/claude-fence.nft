@@ -1,6 +1,7 @@
-# Claude Code users (uids 2001-2099) may reach the internet, and on this host only DNS and the
-# two Postgres clusters their read-only role exists in (NightOwl on 5432, archive on 5434).
-# No other loopback service, no private network, no Postgres/Redis/MySQL anywhere else.
+# Claude Code users (uids 2001-2099) may reach the internet, and of our own services only the
+# three Postgres servers their read-only role exists in: NightOwl (5432) and the archive (5434)
+# on this host, and production on 10.0.0.3. No other loopback service except DNS, nothing else
+# on the private network, no Postgres/Redis/MySQL anywhere else.
 # Unix sockets are not seen by netfilter: file permissions and database roles close those.
 table inet claude_fence
 delete table inet claude_fence
@@ -13,6 +14,7 @@ table inet claude_fence {
         oifname "lo" meta l4proto { tcp, udp } th dport 53 accept
         oifname "lo" ip daddr 127.0.0.1 tcp dport { 5432, 5434 } accept
         oifname "lo" counter reject
+        ip daddr 10.0.0.3 tcp dport 5432 accept
         ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16 } counter reject
         ip6 daddr { fc00::/7, fe80::/10 } counter reject
         tcp dport { 3306, 5432, 6379 } counter reject
