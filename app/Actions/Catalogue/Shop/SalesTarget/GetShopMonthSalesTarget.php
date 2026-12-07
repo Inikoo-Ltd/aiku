@@ -145,7 +145,7 @@ class GetShopMonthSalesTarget
                     $blocks[] = [
                         ...$categoryBlock,
                         'key'          => $position === 0 ? (string) $shop->id : $shop->id.'-'.($categoryBlock['invoice_category_id'] ?? 'none'),
-                        'name'         => $position === 0 ? $shop->name : $shop->name.' · '.$categoryBlock['name'],
+                        'name'         => $shop->name.' · '.$categoryBlock['name'],
                         'link'         => $link,
                         'can_edit'     => false,
                         'update_route' => null,
