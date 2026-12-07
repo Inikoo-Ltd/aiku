@@ -40,7 +40,7 @@ class ToggleStaffMessageReaction
 
     public function rules(): array
     {
-        return ['emoji' => ['required', 'string', 'max:16']];
+        return ['emoji' => ['required', 'string', 'max:100']];
     }
 
     public function asController(StaffMessage $staffMessage, ActionRequest $request): StaffMessageResource

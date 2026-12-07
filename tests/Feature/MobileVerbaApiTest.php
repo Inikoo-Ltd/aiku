@@ -525,3 +525,31 @@ test('Verba Desktop asks for an update, gets a short link and signature for a ne
     $this->get(route('grp.api.mobile.verba.staff.desktop.download', ['platform' => 'windows-x86_64']), $this->headers)->assertRedirect('https://r2.example/verba-desktop/releases/0.2.0/Verba_0.2.0_x64-setup.exe?signed=1');
     $this->get(route('grp.api.mobile.verba.staff.desktop.download', ['platform' => 'darwin-aarch64']), $this->headers)->assertNotFound();
 });
+
+test('messages of Slack people who are not aiku users read everywhere with their Slack name, count as unread and stay apart, INI-479', function () {
+    $s = Str::upper(Str::random(6));
+    \App\Models\Chat\SlackUser::create(['slack_id' => "UANN{$s}", 'real_name' => 'Ann Slack', 'avatar_url' => 'https://avatars.slack-edge.com/ann.png']);
+    \App\Models\Chat\SlackUser::create(['slack_id' => "UBOB{$s}", 'display_name' => 'Bob Slack']);
+    $conversation = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id, $this->user->id]]);
+    SendStaffMessage::run($conversation, $this->other, ['body' => 'Morning team']);
+    $ann = $conversation->messages()->create(['slack_user_id' => "UANN{$s}", 'slack_ts' => '1700000001.000100', 'body' => "Pallets {$s} are in"]);
+    $conversation->messages()->create(['slack_user_id' => "UBOB{$s}", 'slack_ts' => '1700000002.000100', 'body' => 'Thanks Ann', 'parent_id' => $ann->id]);
+    $ann->reactions()->create(['slack_user_id' => "UBOB{$s}", 'emoji' => ':aiku-logo:']);
+    Sanctum::actingAs($this->me, ['mobile']);
+
+    $listed = collect(getJson(route('grp.api.mobile.verba.staff.conversations.index'), $this->headers)->assertOk()->json('data'))->firstWhere('ulid', $conversation->ulid);
+    expect($listed['unread_count'])->toBe(3);
+
+    $rows = collect(getJson(route('grp.api.mobile.verba.staff.conversations.messages.index', $conversation->ulid), $this->headers)->assertOk()->json('data'))->keyBy('body');
+    expect($rows["Pallets {$s} are in"])->toMatchArray(['user_id' => null, 'user_name' => 'Ann Slack', 'author_key' => "slack:UANN{$s}", 'user_avatar' => 'https://avatars.slack-edge.com/ann.png'])
+        ->and($rows["Pallets {$s} are in"]['reactions'])->toBe([':aiku-logo:' => [null]])
+        ->and($rows['Thanks Ann'])->toMatchArray(['user_name' => 'Bob Slack', 'author_key' => "slack:UBOB{$s}"])
+        ->and($rows['Thanks Ann']['reply_to']['user_name'])->toBe('Ann Slack')
+        ->and($rows['Morning team']['author_key'])->toBe('user:'.$this->other->id);
+
+    expect(getJson(route('grp.api.mobile.verba.staff.conversations.search', ['staffConversation' => $conversation->ulid, 'q' => "Pallets {$s}"]), $this->headers)->assertOk()->json('items.0.author'))->toBe('Ann Slack');
+
+    $mobile = collect(getJson(route('grp.api.mobile.chat.messages.index', $conversation->ulid), $this->headers)->assertOk()->json('data'))->keyBy('body');
+    expect($mobile['Thanks Ann'])->toMatchArray(['user' => null, 'author_name' => 'Bob Slack', 'is_mine' => false])
+        ->and($mobile['Morning team']['user']['id'])->toBe($this->other->id);
+});

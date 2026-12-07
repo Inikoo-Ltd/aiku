@@ -80,7 +80,7 @@ class SearchStaffMessages
                 ->orWhereNotNull('staff_messages.file')
                 ->orWhere(fn (Builder $picture) => $picture->whereNotNull('staff_messages.media_id')->whereNull('staff_messages.voice'))))
             ->when($filters['conversation'] ?? null, fn (Builder $query, string $ulid) => $query->whereHas('conversation', fn (Builder $conversation) => $conversation->where('ulid', $ulid)))
-            ->with(['user', 'conversation.participants:id,username,contact_name,nickname', 'conversation.context', 'translations' => $inTranslation])
+            ->with(['user', 'slackAuthor', 'conversation.participants:id,username,contact_name,nickname', 'conversation.context', 'translations' => $inTranslation])
             ->latest('staff_messages.id')
             ->limit(self::MAX_RESULTS + 1)
             ->get();
@@ -92,7 +92,7 @@ class SearchStaffMessages
             'is_ops'            => $message->conversation?->context_type !== null,
             'is_direct'         => $message->conversation?->type === 'dm' && $message->conversation?->context_type === null,
             'user_id'           => $message->user_id,
-            'author'            => $message->user?->chatName(),
+            'author'            => $message->authorName(),
             'sent_at'           => $message->created_at?->toIso8601String(),
             'text'              => $this->excerpt(
                 mb_stripos((string) $message->body, $search) === false ? (string) ($message->translations->first()?->body ?? $message->body) : (string) $message->body,

@@ -126,6 +126,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/slack-channels', \App\Actions\Chat\Staff\Json\GetSlackPublicChannelDirectory::class)->name('slack.directory');
     Route::post('/slack-channels', \App\Actions\Chat\Staff\Slack\Write\StoreSlackPublicChannel::class)->middleware('throttle:10,1,slack-channel-create')->name('slack.channels.store');
     Route::patch('/slack/{slackChannel}/channel', \App\Actions\Chat\Staff\Slack\Write\UpdateSlackPublicChannel::class)->middleware('throttle:20,1,slack-channel-update')->name('slack.channels.update');
+    Route::get('/slack/{slackChannel}/detach', [\App\Actions\Chat\Staff\Slack\DetachSlackChannel::class, 'inPreview'])->name('slack.detach.show');
+    Route::post('/slack/{slackChannel}/detach', \App\Actions\Chat\Staff\Slack\DetachSlackChannel::class)->middleware('throttle:5,1,slack-channel-detach')->name('slack.detach.store');
 });
 
 Route::name('staff.')->middleware('throttle:120,1,slack-search')->group(function () {

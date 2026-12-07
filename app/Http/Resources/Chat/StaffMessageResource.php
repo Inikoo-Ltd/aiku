@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class StaffMessageResource extends JsonResource
 {
-    public const array RELATIONS = ['user', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'verbaQuestion.user', 'approval', 'parent.user', 'alert.acknowledgedBy', 'alert.resolvedBy'];
+    public const array RELATIONS = ['user', 'slackAuthor', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'verbaQuestion.user', 'approval', 'parent.user', 'parent.slackAuthor', 'alert.acknowledgedBy', 'alert.resolvedBy'];
 
     public function toArray($request): array
     {
@@ -42,12 +42,14 @@ class StaffMessageResource extends JsonResource
             'id'                => $this->id,
             'conversation_ulid' => $this->conversation->ulid,
             'user_id'           => $this->user_id,
-            'user_name'         => $this->user->chatName(),
+            'user_name'         => $this->resource->authorName(),
+            'author_key'        => $this->resource->authorKey(),
+            'user_avatar'       => $this->resource->authorAvatar(),
             'parent_id'         => $this->parent_id,
             'reply_to'          => $this->parent_id && $this->relationLoaded('parent') && $this->parent && $this->parent->staff_conversation_id === $this->staff_conversation_id ? [
                 'id'        => $this->parent->id,
                 'user_id'   => $this->parent->user_id,
-                'user_name' => $this->parent->user?->chatName(),
+                'user_name' => $this->parent->authorName(),
                 'text'      => \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish((string) $this->parent->body), 140) ?: match (true) {
                     $this->parent->isVoice()             => __('Voice message'),
                     $this->parent->isFile() || !empty($this->parent->attachments) => __('Attachment'),
@@ -119,7 +121,7 @@ class StaffMessageResource extends JsonResource
      */
     private function assistant(): ?array
     {
-        if ($this->user->username !== GetAikuAssistant::USERNAME) {
+        if ($this->user?->username !== GetAikuAssistant::USERNAME) {
             return null;
         }
         $question = $this->verbaQuestion;
