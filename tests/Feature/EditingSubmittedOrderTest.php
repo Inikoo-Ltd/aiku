@@ -3776,6 +3776,8 @@ function costCrossDispatchCharge(\App\Models\Dispatching\DeliveryNote $deliveryN
 
 test('the dispatching company invoices the ordering company once per period for the notes it shipped, less the goods that came back, and an invoiced dispatch stays', function () {
     giveReturnStatsTheColumnProductionHas();
+    \App\Models\Dispatching\CrossDispatchCredit::query()->delete();
+    \App\Models\Dispatching\CrossDispatchCharge::query()->delete();
     [$order, $dispatcher, , , $orgPartner] = crossDispatchOrder($this, 10);
     UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['dispatch_fee_per_parcel' => 1.5]);
     $invoicingShop = crossDispatchInvoicingShop($dispatcher);
@@ -3818,6 +3820,7 @@ test('the dispatching company invoices the ordering company once per period for 
         ->and($settlement['waiting_for_cost']->pluck('delivery_note_id')->all())->toBe([$thirdNote->id])
         ->and($settlement['total'])->toBe(44.25);
 
+    $invoicesBefore = \App\Models\Accounting\Invoice::where('shop_id', $invoicingShop->id)->count();
     $invoice = \App\Actions\Dispatching\CrossDispatch\IssueCrossDispatchInvoice::make()->action($orgPartner->fresh());
     $customer = $invoice->customer;
     expect([$invoice->organisation_id, $invoice->shop_id, $invoice->currency_id, $invoice->as_organisation_id, $customer->as_organisation_id])
@@ -3843,7 +3846,7 @@ test('the dispatching company invoices the ordering company once per period for 
 
     expect(fn () => UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['invoice_automatically' => true]))->toThrow(\Illuminate\Validation\ValidationException::class);
     $this->artisan('cross-dispatch:issue-invoices')->assertSuccessful();
-    expect(\App\Models\Accounting\Invoice::where('shop_id', $invoicingShop->id)->count())->toBe(1);
+    expect(\App\Models\Accounting\Invoice::where('shop_id', $invoicingShop->id)->count())->toBe($invoicesBefore + 1);
 
     \App\Actions\Accounting\Invoice\DeleteInvoice::make()->handle($invoice->fresh(), []);
     expect(\App\Models\Dispatching\CrossDispatchCharge::whereNotNull('invoice_id')->count())->toBe(0)
@@ -3851,7 +3854,7 @@ test('the dispatching company invoices the ordering company once per period for 
 
     UpdateCrossDispatchSettings::make()->action($orgPartner, $dispatcher, ['invoice_automatically' => true]);
     $this->artisan('cross-dispatch:issue-invoices')->assertSuccessful();
-    expect(\App\Models\Accounting\Invoice::where('shop_id', $invoicingShop->id)->count())->toBe(0);
+    expect(\App\Models\Accounting\Invoice::where('shop_id', $invoicingShop->id)->count())->toBe($invoicesBefore);
     $reissued = \App\Actions\Dispatching\CrossDispatch\IssueCrossDispatchInvoice::make()->action($orgPartner->fresh());
     expect((float) $reissued->net_amount)->toBe(44.25)
         ->and($reissued->id)->not->toBe($invoice->id);

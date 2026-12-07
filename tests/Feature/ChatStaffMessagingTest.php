@@ -2216,7 +2216,7 @@ test('Slack mentions and channel references are named from slack_users and slack
     expect($queries)->toBe(2)
         ->and($plain(1))->toBe("@Annie please ask @Bob Example in #warehouse-news\n")
         ->and($plain(2))->toBe("@unknown wrote in #unknown and #unknown and #unknown\n")
-        ->and($formatted[2][0]['children'][0])->toEqual(['type' => 'user', 'id' => "UNOBODY$s", 'name' => null])
+        ->and($formatted[2][0]['children'][0])->toEqual(['type' => 'user', 'id' => "UNOBODY$s", 'name' => null, 'user_id' => null])
         ->and($plain(3))->toBe("@Annie see #warehouse-news@group@here\n");
 });
 

@@ -62,7 +62,7 @@ return [
         'payment_account_shop'     => ['data'],
         'bank_connections'         => ['credentials'],
         'mit_saved_cards'          => ['token', 'data'],
-        'fulfilment_customers'     => ['webhook_access_key'],
+        'fulfilment_customers'     => ['webhook_access_key', 'click_and_drop_api_key'],
         'competitors'              => ['feed_url', 'price_feed_url', 'username', 'password', 'cookies'],
         'allegro_users'            => ['access_token', 'refresh_token'],
         'amazon_users'             => ['settings', 'data'],
@@ -235,7 +235,7 @@ return [
         'finance' => [
             'payments', 'model_has_payments', 'payment_*', 'org_payment_service_provider*', 'credit_transactions', 'top_ups', 'top_up_*',
             'order_payment_api_points', 'adjustments', 'intrastat_*', '*_accounting_stats', 'invoice_transaction_date_repairs',
-            'invoice_e_invoice_transmissions', 'received_e_invoices', 'cost_of_goods_months', 'cross_dispatch_charges',
+            'invoice_e_invoice_transmissions', 'received_e_invoices', 'cost_of_goods_months', 'cross_dispatch_charges', 'cross_dispatch_credits',
         ],
 
         'hr' => [
