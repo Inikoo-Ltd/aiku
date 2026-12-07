@@ -188,8 +188,9 @@ else
 fi
 
 # Realtime websockets (soketi.aiku.io). Needs node 24 LTS in /opt/node-v24.22.3-linux-x64 and
-# soketi 1.6.1 in /opt/soketi-1.6.1, installed with `npm ci` from devops/soketi/package.json,
-# which overrides soketi's uWebSockets.js (Node <= 18 only) with v20.71.0;
+# soketi 1.6.1 in /opt/soketi-1.6.1, installed with `npm ci` from devops/soketi/package.json
+# with the devops/soketi/decode-uri-component folder beside it. The package.json overrides
+# soketi's uWebSockets.js (Node <= 18 only) with v20.71.0 and its query string decoder;
 # its app keys must match PUSHER_APP_KEY/SECRET in every host's .env.
 echo "soketi:"
 if [[ ${INSTALL_SOKETI:-0} == 1 ]]; then
