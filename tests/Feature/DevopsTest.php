@@ -1948,6 +1948,7 @@ it('reports ui usage by module, page and person against the previous period, wit
     Cache::forget('devops-ui-usage-7');
 
     $before = $usage->build(7);
+    $lastDayBefore = $usage->build(1);
     $compareBefore = $usage->details(7, [$userA, $userB])['compare'];
     $calendarBefore = $usage->calendar();
     $hoursBefore    = $usage->hourly(7, 'Asia/Kuala_Lumpur');
@@ -1969,6 +1970,14 @@ it('reports ui usage by module, page and person against the previous period, wit
     ]);
 
     $withoutTelemetry = $usage->build(7);
+
+    $lastDay = $usage->build(1);
+    expect($lastDay['daily'])->toHaveCount(24)
+        ->and($lastDay['daily'][23]['date'])->toBe(now('UTC')->startOfHour()->toIso8601ZuluString())
+        ->and($lastDay['daily'][23]['seconds'] - $lastDayBefore['daily'][23]['seconds'])->toBe(300)
+        ->and($lastDay['totals']['seconds'] - $lastDayBefore['totals']['seconds'])->toBe(300)
+        ->and($lastDay['totals']['clicks'] - $lastDayBefore['totals']['clicks'])->toBe(2)
+        ->and($lastDay['from'])->toBe($day(1));
     expect(collect($withoutTelemetry['pages'])->firstWhere('route', $shopsRoute)['p95'])->toBeNull();
 
     $nightowl = DB::connection('nightowl');
