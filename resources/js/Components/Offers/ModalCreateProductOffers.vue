@@ -314,7 +314,7 @@ resetForm();
                         <!-- End Date (Only for Interval) -->
                         <div v-if="dateType === 'interval'" class="space-y-2">
                             <label class="font-medium mb-2 block">
-                                {{ ctrans('End Date') }}
+                                {{ ctrans('End Date') }} <span class="text-red-500">*</span>
                                 <InformationIcon
                                     :information="ctrans('If start date is empty, will start immediately')" />:
                             </label>

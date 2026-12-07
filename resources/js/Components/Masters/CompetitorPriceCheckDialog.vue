@@ -94,23 +94,23 @@ function submit() {
     <Dialog v-model:visible="visible" modal :header="ctrans('Add a price seen on :name', { name: competitorName })" :style="{ width: '32rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
         <div class="space-y-3 text-sm">
             <div>
-                <label for="price-check-code" class="mb-1 block text-xs text-gray-500">{{ ctrans("Our product code") }}</label>
+                <label for="price-check-code" class="mb-1 block text-xs text-gray-500">{{ ctrans("Our product code") }} <span class="text-red-500">*</span></label>
                 <InputText id="price-check-code" v-model="form.master_asset_code" placeholder="AWPS-01" :class="fieldFocusClass" fluid />
                 <p v-if="errors.master_asset_code" class="mt-1 text-xs text-red-500">{{ errors.master_asset_code }}</p>
             </div>
             <div>
-                <label for="price-check-url" class="mb-1 block text-xs text-gray-500">{{ ctrans("Link to their listing") }}</label>
+                <label for="price-check-url" class="mb-1 block text-xs text-gray-500">{{ ctrans("Link to their listing") }} <span class="text-red-500">*</span></label>
                 <InputText id="price-check-url" v-model="form.url" placeholder="https://" :class="fieldFocusClass" fluid />
                 <p v-if="errors.url" class="mt-1 text-xs text-red-500">{{ errors.url }}</p>
             </div>
             <div>
-                <label for="price-check-name" class="mb-1 block text-xs text-gray-500">{{ ctrans("Their product name") }}</label>
+                <label for="price-check-name" class="mb-1 block text-xs text-gray-500">{{ ctrans("Their product name") }} <span class="text-red-500">*</span></label>
                 <InputText id="price-check-name" v-model="form.name" :class="fieldFocusClass" fluid />
                 <p v-if="errors.name" class="mt-1 text-xs text-red-500">{{ errors.name }}</p>
             </div>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                    <label for="price-check-price" class="mb-1 block text-xs text-gray-500">{{ ctrans("Price for the pack") }}</label>
+                    <label for="price-check-price" class="mb-1 block text-xs text-gray-500">{{ ctrans("Price for the pack") }} <span class="text-red-500">*</span></label>
                     <InputNumber inputId="price-check-price" v-model="form.price" v-bind="locale.currencyInputOptions(currencyCode)" :min="0" :class="fieldFocusClass" fluid />
                     <p v-if="errors.price" class="mt-1 text-xs text-red-500">{{ errors.price }}</p>
                 </div>
@@ -126,7 +126,7 @@ function submit() {
                 </div>
             </div>
             <div>
-                <div class="mb-1 text-xs text-gray-500">{{ ctrans("Screenshot of their listing showing the price") }}</div>
+                <div class="mb-1 text-xs text-gray-500">{{ ctrans("Screenshot of their listing showing the price") }} <span class="text-red-500">*</span></div>
                 <div class="flex items-center gap-3">
                     <img v-if="preview" :src="preview" alt="" class="h-16 w-28 shrink-0 rounded border border-gray-200 object-cover object-top" />
                     <FileUpload mode="basic" accept="image/png,image/jpeg,image/webp" :maxFileSize="10485760" customUpload :auto="false" :chooseLabel="preview ? ctrans('Change') : ctrans('Choose file')" @select="(event) => setScreenshot(event.files?.[0])">

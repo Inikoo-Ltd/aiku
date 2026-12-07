@@ -107,7 +107,7 @@ const submit = () => {
 
                 <div class="mt-4 space-y-3">
                     <div>
-                        <label class="text-xs font-medium text-gray-600">{{ ctrans("Artefact") }}</label>
+                        <label class="text-xs font-medium text-gray-600">{{ ctrans("Artefact") }} <span class="text-red-500">*</span></label>
                         <Select v-model="form.artefact_id" :options="artefacts ?? []" optionValue="id" filter
                             :filterFields="['code', 'name']" :loading="isLoadingArtefacts"
                             :placeholder="ctrans('Select an artefact')" :emptyMessage="ctrans('No artefacts waiting for a trade unit')"
@@ -126,12 +126,12 @@ const submit = () => {
 
                     <div class="grid grid-cols-3 gap-3">
                         <div>
-                            <label class="text-xs font-medium text-gray-600">{{ ctrans("Product code") }}</label>
+                            <label class="text-xs font-medium text-gray-600">{{ ctrans("Product code") }} <span class="text-red-500">*</span></label>
                             <InputText v-model="form.code" class="w-full" />
                             <p v-if="form.errors.code" class="mt-1 text-sm text-red-500">{{ form.errors.code }}</p>
                         </div>
                         <div class="col-span-2">
-                            <label class="text-xs font-medium text-gray-600">{{ ctrans("Name") }}</label>
+                            <label class="text-xs font-medium text-gray-600">{{ ctrans("Name") }} <span class="text-red-500">*</span></label>
                             <InputText v-model="form.name" class="w-full" />
                             <p v-if="form.errors.name" class="mt-1 text-sm text-red-500">{{ form.errors.name }}</p>
                         </div>
@@ -139,7 +139,7 @@ const submit = () => {
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="text-xs font-medium text-gray-600">{{ ctrans("Price") }}</label>
+                            <label class="text-xs font-medium text-gray-600">{{ ctrans("Price") }} <span class="text-red-500">*</span></label>
                             <InputNumber v-model="form.price" mode="currency" :currency="currencyCode" :min="0" class="w-full" inputClass="w-full" />
                             <p v-if="form.errors.price" class="mt-1 text-sm text-red-500">{{ form.errors.price }}</p>
                         </div>
