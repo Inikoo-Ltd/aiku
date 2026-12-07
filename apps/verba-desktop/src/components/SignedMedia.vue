@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
-import { MediaUnavailable, viewableUrl } from "../api/media"
+import { downloadFile, MediaUnavailable, viewableUrl } from "../api/media"
+import VideoPlayer from "./VideoPlayer.vue"
 
-const props = defineProps<{ url: string, kind: "image" | "audio" | "video", alt?: string }>()
+const props = defineProps<{ url: string, kind: "image" | "audio" | "video", alt?: string, name?: string }>()
 
 const source = ref<string | null>(null)
 const problem = ref<unknown>(null)
@@ -35,12 +36,11 @@ watch(
     <span v-else-if="!source" class="loading" />
     <img v-else-if="kind === 'image'" :src="source" :alt="alt ?? ''" class="image">
     <audio v-else-if="kind === 'audio'" :src="source" controls preload="metadata" class="audio" />
-    <video v-else :src="source" controls preload="metadata" class="video" />
+    <VideoPlayer v-else :src="source" :can-download="!!name" @download="name && downloadFile(url, name)" />
 </template>
 
 <style scoped>
-.image,
-.video {
+.image {
     display: block;
     max-width: min(360px, 100%);
     max-height: 280px;

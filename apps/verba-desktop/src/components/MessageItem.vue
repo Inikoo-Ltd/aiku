@@ -240,7 +240,7 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
             <img v-if="message.image?.original" :src="message.image.original_2x ?? message.image.original" alt="" class="gif">
             <template v-for="file in files" :key="file.url">
                 <SignedMedia v-if="file.is_image" :url="file.thumbnail_url || file.url" kind="image" :alt="file.name" />
-                <SignedMedia v-else-if="file.is_video" :url="file.url" kind="video" />
+                <SignedMedia v-else-if="file.is_video" :url="file.url" kind="video" :name="file.name" />
                 <button v-else type="button" class="file" @click="downloadFile(file.url, file.name)">
                     <span class="file-kind">{{ (file.name.split(".").pop() ?? "file").slice(0, 4).toUpperCase() }}</span>
                     <span><strong>{{ file.name }}</strong><br><span class="muted-text">{{ fileSize(file.size) }} · Download</span></span>
