@@ -97,6 +97,7 @@ const props = defineProps<{
     preselectShopId?: number | null
     is_read_only?: boolean
     supervisor?: boolean
+    my_agent?: { id: number; open: number } | null
     agents?: Array<{ id: number; name: string | null; presence: "online" | "away" | "offline"; open: number; max: number; on_call?: boolean; on_call_since?: string | null }>
     ignoreReasons?: Array<{ value: string; label: string }>
 }>()
@@ -743,11 +744,16 @@ type InboxView = "all" | "unread" | "replied" | "offline" | "label"
 
 const inboxView = ref<InboxView>("all")
 
-type ChatLabel = { id: number; name: string; colour: string }
+type ChatLabel = { id: number; name: string; colour: string; shop_ids?: number[] }
 
 const chatLabels = ref<ChatLabel[]>([])
 const labelFilterId = ref<number | null>(null)
 const labelFilter = computed(() => chatLabels.value.find((label) => label.id === labelFilterId.value) ?? null)
+// The menu lists a label only on the shops it is used on; the label picker keeps them all.
+const menuLabels = computed(() => chatLabels.value.filter((label) =>
+    label.id === labelFilterId.value
+    || (label.shop_ids ?? []).some((shopId) => crossShopView.value || selectedShopIds.value.includes(shopId))
+))
 
 const activeInboxView = computed<InboxView>(() =>
     spamView.value || rubbishView.value || trashView.value || carrierView.value || colleagueView.value
@@ -1167,7 +1173,7 @@ const folderLabel = computed<string | null>(() =>
         : colleagueView.value ? ctrans("Colleagues") : marketingView.value ? ctrans("Marketing")
         : activeInboxView.value === "unread" ? ctrans("Unread") : activeInboxView.value === "replied" ? ctrans("Replied")
         : activeInboxView.value === "offline" ? ctrans("Offline messages") : activeInboxView.value === "label" ? (labelFilter.value?.name ?? ctrans("Label"))
-        : agentView.value ? (pickedAgentName.value ?? null) : null
+        : assignedToMeView.value ? ctrans("Assigned to me") : agentView.value ? (pickedAgentName.value ?? null) : null
 )
 const shopLabel = computed<string | null>(() =>
     crossShopView.value ? null : selectedShopIds.value.length > 1 ? ctrans("Selected shops") : (selectedInbox.value?.name ?? null)
@@ -1211,6 +1217,9 @@ const showAgentLoad = (id: number) => {
     }
     reloadContacts()
 }
+
+const myAgent = computed(() => (props.supervisor ? props.my_agent ?? null : null))
+const assignedToMeView = computed(() => !!myAgent.value && agentView.value && selectedAgentIds.value.length === 1 && selectedAgentIds.value[0] === myAgent.value.id)
 
 const PRESENCE_DOT: Record<string, string> = {
     online: "bg-green-500",
@@ -2083,7 +2092,7 @@ const createChatLabel = async () => {
             name,
             colour: LABEL_COLOURS[chatLabels.value.length % LABEL_COLOURS.length],
         })
-        chatLabels.value = [...chatLabels.value, data.data].sort((a, b) => a.name.localeCompare(b.name))
+        chatLabels.value = [...chatLabels.value, { ...data.data, shop_ids: [...selectedShopIds.value] }].sort((a, b) => a.name.localeCompare(b.name))
         newLabelName.value = ""
     } catch (e: any) {
         labelError.value = e?.response?.data?.message || ctrans("Label not created")
@@ -2178,6 +2187,11 @@ const toggleContactLabel = async (c: Contact, label: ChatLabel) => {
 
         if (found) {
             found.labels = data.data.labels
+        }
+
+        const shopId = (c as any).shop_id as number | null
+        if (data.data.is_on && shopId && !(label.shop_ids ?? []).includes(shopId)) {
+            label.shop_ids = [...(label.shop_ids ?? []), shopId]
         }
 
         if (activeInboxView.value === "label" && labelFilterId.value === label.id && !data.data.is_on) {
@@ -3537,14 +3551,19 @@ onUnmounted(() => {
                         :class="railRowClass(highlightView)">
                         <FontAwesomeIcon :icon="faStar" :class="highlightView ? 'text-amber-400' : ''" fixed-width aria-hidden="true" />
                     </button>
+                    <button v-if="myAgent" type="button" @click="showAgentLoad(myAgent.id)" v-tooltip="ctrans('Assigned to me')" :aria-label="ctrans('Assigned to me')"
+                        :class="railRowClass(assignedToMeView)">
+                        <FontAwesomeIcon :icon="faUser" fixed-width aria-hidden="true" />
+                        <span v-if="myAgent.open" :class="RAIL_BADGE" class="bg-gray-500">{{ myAgent.open }}</span>
+                    </button>
                     <button type="button" @click="openInboxView('offline')" v-tooltip="ctrans('Offline messages')" :aria-label="ctrans('Offline messages')"
                         :class="railRowClass(activeInboxView === 'offline')">
                         <FontAwesomeIcon :icon="faMoon" fixed-width aria-hidden="true" />
                     </button>
                 </div>
 
-                <div v-if="chatLabels.length" class="flex flex-col items-center gap-0.5 border-b border-gray-200 py-2">
-                    <button v-for="label in chatLabels" :key="label.id" type="button" @click="openLabelView(label.id)"
+                <div v-if="menuLabels.length" class="flex flex-col items-center gap-0.5 border-b border-gray-200 py-2">
+                    <button v-for="label in menuLabels" :key="label.id" type="button" @click="openLabelView(label.id)"
                         v-tooltip="label.name" :aria-label="label.name"
                         :class="railRowClass(activeInboxView === 'label' && labelFilterId === label.id)">
                         <span class="h-3 w-3 rounded-full" :style="{ backgroundColor: label.colour }" aria-hidden="true" />
@@ -3725,6 +3744,13 @@ onUnmounted(() => {
                             <FontAwesomeIcon :icon="faStar" class="shrink-0 text-sm" :class="highlightView ? 'text-amber-400' : ''" fixed-width />
                             <span class="flex-1 text-left">{{ ctrans("Starred") }}</span>
                         </button>
+                        <button v-if="myAgent" type="button" @click="showAgentLoad(myAgent.id)"
+                            v-tooltip="ctrans('Conversations you are holding, on every shop')"
+                            class="flex items-center text-sm transition-colors" :class="railRowClass(assignedToMeView)">
+                            <FontAwesomeIcon :icon="faUser" class="shrink-0 text-sm" fixed-width />
+                            <span class="flex-1 text-left">{{ ctrans("Assigned to me") }}</span>
+                            <span v-if="myAgent.open" class="shrink-0 text-xs tabular-nums text-gray-600">{{ myAgent.open }}</span>
+                        </button>
                         <button v-if="menuApp !== 'phone'" type="button" @click="openInboxView('offline')"
                             v-tooltip="ctrans('Left through the website form while nobody was there to chat')"
                             class="flex items-center text-sm transition-colors" :class="railRowClass(activeInboxView === 'offline')">
@@ -3743,7 +3769,7 @@ onUnmounted(() => {
                         </button>
                     </div>
                     <div v-show="isRailMenuOpen('labels')">
-                        <div v-for="label in chatLabels" :key="label.id" class="group/label relative">
+                        <div v-for="label in menuLabels" :key="label.id" class="group/label relative">
                             <button type="button" @click="openLabelView(label.id)"
                                 class="flex items-center text-sm transition-colors" :class="railRowClass(activeInboxView === 'label' && labelFilterId === label.id)">
                                 <span class="mx-[3px] h-2.5 w-2.5 shrink-0 rounded-full" :style="{ backgroundColor: label.colour }" aria-hidden="true" />
@@ -4217,7 +4243,7 @@ onUnmounted(() => {
                 </div>
 
                 <div v-else>
-                    <div v-if="canBulkSelect" class="sticky top-0 z-40 flex items-center gap-2 border-b bg-white px-3 py-1.5 text-xs text-gray-600">
+                    <div v-if="canBulkSelect" class="sticky top-0 z-30 flex items-center gap-2 border-b bg-white px-3 py-1.5 text-xs text-gray-600">
                         <Checkbox :model-value="allBulkSelected" binary :aria-label="ctrans('Select all')" @update:model-value="toggleAllBulkSelected" />
                         <span class="whitespace-nowrap">{{ bulkSelectedContacts.length ? ctrans(":count selected", { count: String(bulkSelectedContacts.length) }) : ctrans("Select all") }}</span>
                         <span v-if="bulkError" class="truncate text-red-600">{{ bulkError }}</span>

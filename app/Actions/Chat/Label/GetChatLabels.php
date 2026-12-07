@@ -12,6 +12,7 @@ use App\Models\Chat\ChatLabel;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -26,11 +27,27 @@ class GetChatLabels
     }
 
     /**
+     * shop_ids are the shops the label has been used on: the inbox menu lists a label only where
+     * it is used, so a fulfilment team does not scroll past the wholesale team's labels.
+     *
      * @return Collection<int, ChatLabel>
      */
     public function handle(Organisation $organisation): Collection
     {
-        return ChatLabel::where('organisation_id', $organisation->id)->orderBy('name')->get(['id', 'name', 'colour']);
+        $labels = ChatLabel::where('organisation_id', $organisation->id)->orderBy('name')->get(['id', 'name', 'colour']);
+
+        $shopIdsByLabel = DB::table('chat_label_chat_session')
+            ->join('chat_sessions', 'chat_sessions.id', '=', 'chat_label_chat_session.chat_session_id')
+            ->whereIn('chat_label_chat_session.chat_label_id', $labels->pluck('id'))
+            ->whereNull('chat_sessions.deleted_at')
+            ->distinct()
+            ->get(['chat_label_chat_session.chat_label_id', 'chat_sessions.shop_id'])
+            ->groupBy('chat_label_id');
+
+        return $labels->each(fn (ChatLabel $label) => $label->setAttribute(
+            'shop_ids',
+            ($shopIdsByLabel[$label->id] ?? collect())->pluck('shop_id')->map(fn ($id) => (int) $id)->values()->all()
+        ));
     }
 
     public function asController(Organisation $organisation): Collection
