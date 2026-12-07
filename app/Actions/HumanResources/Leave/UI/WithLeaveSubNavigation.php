@@ -26,6 +26,17 @@ trait WithLeaveSubNavigation
                     'name' => 'grp.org.hr.leaves.index',
                     'parameters' => $request->route()->originalParameters(),
                 ],
+            ],
+            [
+                'label'    => __('Report'),
+                'route'    => [
+                    'name'       => 'grp.org.hr.leaves.report',
+                    'parameters' => $request->route()->originalParameters(),
+                ],
+                'leftIcon' => [
+                    'icon'    => ['fal', 'fa-file-alt'],
+                    'tooltip' => __('Report'),
+                ],
                 'leftIcon' => [
                     'icon' => ['fal', 'fa-calendar-minus'],
                     'tooltip' => __('Leave Requests'),
