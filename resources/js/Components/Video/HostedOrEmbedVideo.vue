@@ -27,7 +27,7 @@ const poster = computed(() => videoPosterUrl(props.src))
 
 <style scoped>
 .hosted-video-cover {
-	object-fit: cover;
+	object-fit: contain;
 }
 
 .hosted-video-player {
