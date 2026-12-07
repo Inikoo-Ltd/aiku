@@ -3919,3 +3919,42 @@ test('vimeo videos linked from the catalogue are copied to the video bucket once
 
     $this->product->update(['video_url' => $originalVideoUrl]);
 });
+
+test('copying the whole vimeo account follows every page, saves the video details and skips videos already copied', function () {
+    config(['filesystems.disks.video-r2.url' => 'https://v.video-test.test']);
+    \Illuminate\Support\Facades\Storage::fake('video-r2');
+    \Illuminate\Support\Facades\Storage::fake('local');
+    \Illuminate\Support\Facades\Storage::disk('local')->put(\App\Actions\Helpers\Video\CopyVimeoVideos::MAP_FILE, json_encode(['444' => 'https://v.video-test.test/v/done.mp4']));
+    \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) {
+        file_put_contents(last($process->command), 'converted '.basename($process->command[array_search('-i', $process->command) + 1]));
+
+        return \Illuminate\Support\Facades\Process::result();
+    });
+    \Illuminate\Support\Facades\Http::fake([
+        'api.vimeo.com/me/videos?page=2*' => \Illuminate\Support\Facades\Http::response([
+            'data'   => [['uri' => '/videos/555', 'name' => 'Second', 'tags' => [], 'parent_folder' => null]],
+            'paging' => ['next' => null],
+        ]),
+        'api.vimeo.com/me/videos*' => \Illuminate\Support\Facades\Http::response([
+            'data'   => [
+                ['uri' => '/videos/444', 'name' => 'Done already'],
+                ['uri' => '/videos/333', 'name' => 'Unlinked', 'description' => 'About it', 'duration' => 42, 'tags' => [['name' => 'pets'], ['name' => 'how to']], 'parent_folder' => ['name' => 'Shop'], 'created_time' => '2024-01-02T03:04:05+00:00'],
+            ],
+            'paging' => ['next' => '/me/videos?page=2&per_page=100'],
+        ]),
+        'api.vimeo.com/videos/*' => fn ($request) => \Illuminate\Support\Facades\Http::response(['download' => [
+            ['quality' => 'hd', 'width' => 1920, 'link' => 'https://vimeo-files.test/'.\Illuminate\Support\Str::before(\Illuminate\Support\Str::afterLast($request->url(), '/videos/'), '?').'.mp4'],
+        ]]),
+        'vimeo-files.test/*' => \Illuminate\Support\Facades\Http::response('source bytes'),
+    ]);
+
+    $result = \App\Actions\Helpers\Video\CopyVimeoVideos::make()->handle('token', wholeAccount: true);
+
+    $csv = \Illuminate\Support\Facades\Storage::disk('local')->get(\App\Actions\Helpers\Video\CopyVimeoVideos::ACCOUNT_CSV_FILE);
+    expect($result['copied'])->toContain('333', '555')->not->toContain('444')
+        ->and(\App\Actions\Helpers\Video\CopyVimeoVideos::map())->toHaveKeys(['333', '444', '555'])
+        ->and(\App\Actions\Helpers\Video\CopyVimeoVideos::map()['444'])->toBe('https://v.video-test.test/v/done.mp4')
+        ->and($csv)->toContain('vimeo_id,title,description,duration_seconds,tags,folder,uploaded_at')
+        ->and($csv)->toContain('333,Unlinked,"About it",42,"pets, how to",Shop,2024-01-02T03:04:05+00:00')
+        ->and($csv)->toContain('555,Second');
+});
