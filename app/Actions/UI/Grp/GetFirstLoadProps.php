@@ -88,6 +88,7 @@ class GetFirstLoadProps
             data_set($props, 'layout.second_factor_prompt', $user->shouldSetUpSecondFactor());
         }
 
+        data_set($props, 'order_alerts', $user ? GetUserOrderAlerts::run($user) : null);
 
         return $props;
     }
@@ -239,7 +240,6 @@ class GetFirstLoadProps
             'environment'      => app()->environment(),
             'help_portal_url'  => config('app.help_portal_url'),
             'avatar_thumbnail' => $image,
-            'order_alerts'     => $user ? GetUserOrderAlerts::run($user) : null,
         ];
     }
 
