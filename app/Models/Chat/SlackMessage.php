@@ -41,6 +41,11 @@ class SlackMessage extends Model
 
     protected static function booted(): void
     {
+        static::created(fn (SlackMessage $message) => DB::update(
+            'update staff_conversations set last_message_at = greatest(coalesce(last_message_at, ?), ?)
+             where slack_channel_id = ? and exists (select 1 from slack_channels where slack_channels.id = ? and slack_channels.detached_at is null)',
+            [$message->sent_at, $message->sent_at, $message->slack_channel_id, $message->slack_channel_id]
+        ));
         static::saved(function (SlackMessage $message) {
             if ($message->wasRecentlyCreated || $message->wasChanged('text')) {
                 DB::afterCommit(fn () => rescue(fn () => RefreshSlackMessageSearch::make()->handle(collect([$message]))));

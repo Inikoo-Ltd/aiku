@@ -136,6 +136,8 @@ export interface StaffConversation {
     wallpaper?: { pattern: string | null; colour: string | null } | null
     wallpaper_is_set?: boolean
     slack_direct_url?: string | null
+    slack_attached?: boolean
+    can_attach_slack?: boolean
     is_muted?: boolean
     team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null
 }
