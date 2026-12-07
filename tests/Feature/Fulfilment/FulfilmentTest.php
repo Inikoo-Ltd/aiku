@@ -241,6 +241,7 @@ use App\Enums\Fulfilment\StoredItem\StoredItemAttachmentScopeEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnCourierEnum;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\post;
 
 beforeAll(function () {
     loadDB();
@@ -3590,6 +3591,19 @@ test('a free text order email is read by AI into one return per email with its l
         ->and($stale->reason)->toContain('within an hour')
         ->and(ChatMessage::where('metadata->gmail_message_id', 'ai3')->exists())->toBeTrue()
         ->and(HasClaudeRoutineWork::run($shop->group, ClaudeRoutineJobEnum::FULFILMENT_ORDER_EMAILS))->toBeFalse();
+
+    $returnsBefore = $fulfilmentCustomer->palletReturns()->count();
+    post(route('grp.models.fulfilment-customer.pallet-return-stored-items.store', [$fulfilmentCustomer->id]), [])->assertSessionHasErrors('manual_reason');
+    post(route('grp.models.fulfilment-customer.pallet-return-stored-items.store', [$fulfilmentCustomer->id]), ['manual_reason' => 'short'])->assertSessionHasErrors('manual_reason');
+    expect($fulfilmentCustomer->palletReturns()->count())->toBe($returnsBefore)
+        ->and(ImportPalletReturnFromAiOrderEmail::manualReturnConfirmation($fulfilmentCustomer)['field'])->toBe('manual_reason')
+        ->and(ImportPalletReturnFromAiOrderEmail::manualReturnConfirmation($fulfilmentCustomer->fulfilment))->toBeNull();
+
+    post(route('grp.models.fulfilment-customer.pallet-return-stored-items.store', [$fulfilmentCustomer->id]), ['manual_reason' => 'The customer phoned this order in'])->assertSessionHasNoErrors();
+    $byHand = $fulfilmentCustomer->palletReturns()->latest('id')->first();
+    expect($fulfilmentCustomer->palletReturns()->count())->toBe($returnsBefore + 1)
+        ->and($byHand->internal_notes)->toContain('The customer phoned this order in')
+        ->and($byHand->data['manual_reason']['reason'])->toBe('The customer phoned this order in');
 })->depends('set pallet delivery as booked in');
 
 test('a portal upload of orders is checked line by line and only orders without problems are created', function (PalletDelivery $palletDelivery) {

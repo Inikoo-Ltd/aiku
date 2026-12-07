@@ -66,6 +66,30 @@ class ImportPalletReturnFromAiOrderEmail
 
     private const string COURIERS = 'dpd|royal\s*mail|evri|ups|dhl|gls|parcelforce|yodel|hermes|fedex|amazon';
 
+    public const int MANUAL_REASON_MIN_LENGTH = 10;
+
+    public static function isSwitchedOn(FulfilmentCustomer $fulfilmentCustomer): bool
+    {
+        return Arr::get($fulfilmentCustomer->data, 'ai_order_email.senders', []) !== [];
+    }
+
+    /**
+     * What the "new return" buttons of a switched-on customer show before anything is made: staff
+     * confirm and write why, so a return Aura makes is not keyed a second time. Null for anything
+     * but a switched-on fulfilment customer (the pages that list a whole fulfilment).
+     *
+     * @return array{title: string, message: string, field: string, min_length: int}|null
+     */
+    public static function manualReturnConfirmation(mixed $parent): ?array
+    {
+        return $parent instanceof FulfilmentCustomer && self::isSwitchedOn($parent) ? [
+            'title'      => __('This customer\'s orders are made automatically'),
+            'message'    => __('Aura turns this customer\'s order emails into returns by itself. Check the returns already made before you make one by hand, and write why this one is needed.'),
+            'field'      => 'manual_reason',
+            'min_length' => self::MANUAL_REASON_MIN_LENGTH,
+        ] : null;
+    }
+
     public static function fulfilmentCustomerForSender(Shop $shop, ?string $address): ?FulfilmentCustomer
     {
         if (! $address || ! $shop->fulfilment) {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from "@inertiajs/vue3"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import ActionWithReason from "@/Components/Utils/ActionWithReason.vue"
 import { Action } from "@/types/Action"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPencil, faTrashAlt, faFileInvoice, faPlus, faEnvelope } from "@fal"
@@ -90,6 +91,8 @@ const handleClick = (action: Action|any) => {
             </Link>
         </slot>
     </div>
+
+    <ActionWithReason v-else-if="action.requireReason && action.route?.name" :action="action" />
 
     <!-- Button -->
     <span v-else-if="action.route" class="relative inline-flex">
