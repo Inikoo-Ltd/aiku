@@ -723,7 +723,12 @@ const isModalUploadStoredItemOpen = ref(false)
             <div class="relative">
                 <Button
                     @click="onSubmitPallet(action.route)"
-                    v-bind="action"
+                    :style="action.style"
+                    :label="action.label"
+                    :icon="action.icon"
+                    :iconRight="action.iconRight"
+                    :tooltip="action.tooltip"
+                    :disabled="action.disabled"
                     :loading="isLoading === 'submitPallet'"
                 />
 

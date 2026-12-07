@@ -121,10 +121,20 @@ const handleClick = (action: Action|any) => {
     </span>
 
     <Button v-else
-        v-bind="action"
         :data-track="actionTrack(action)"
+        :style="action.style"
+        :type="action.type"
+        :label="action.label"
+        :icon="action.icon"
+        :size="action.size"
+        :disabled="action.disabled"
+        :iconRight="action.iconRight"
         :key="`ActionButton${action?.key}${action.style}`"
+        :tooltip="action.tooltip"
         :loading="isLoading"
+        :full="action.full"
+        :hide_label="action.hide_label"
+        :class="action.class"
     />
 
 
