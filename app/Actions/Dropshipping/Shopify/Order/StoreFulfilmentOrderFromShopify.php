@@ -11,7 +11,7 @@ namespace App\Actions\Dropshipping\Shopify\Order;
 use App\Actions\Dropshipping\CustomerClient\StoreCustomerClient;
 use App\Actions\Dropshipping\CustomerClient\UpdateCustomerClient;
 use App\Actions\Fulfilment\PalletReturn\StorePalletReturn;
-use App\Actions\Fulfilment\PalletReturn\SubmitPalletReturn;
+use App\Actions\Fulfilment\PalletReturn\SubmitAndConfirmPalletReturn;
 use App\Actions\Fulfilment\PalletReturn\UpdatePalletReturn;
 use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
 use App\Actions\OrgAction;
@@ -119,7 +119,7 @@ class StoreFulfilmentOrderFromShopify extends OrgAction
             }
 
             try {
-                SubmitPalletReturn::run($palletReturn, []);
+                SubmitAndConfirmPalletReturn::run($palletReturn);
             } catch (PalletReturnStockShortException) {
             }
 
