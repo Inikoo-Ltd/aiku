@@ -4453,24 +4453,43 @@ test('carrier api apc-gb success', function () {
         ->and($shipment->number_parcels)->toBe(2);
 });
 
-test('carrier api royal-mail-gb creates the click and drop order, prints its label and keeps the package tracking', function () {
+function royalMailShipperForTest($ctx): \App\Models\Dispatching\Shipper
+{
     Config::set('app.sandbox.shipper_royal_mail_token', 'test-token');
+    $shipper = apiShipper($ctx, 'royal-mail-gb');
+    $shipper->update(['settings' => ['service_code' => 'TPN24']]);
+
+    return $shipper->refresh();
+}
+
+function royalMailDeliveryNoteForTest($ctx): DeliveryNote
+{
+    $deliveryNote = deliveryNoteForShipping($ctx);
+    $deliveryNote->deliveryAddress?->update(['country_code' => 'GB', 'country_id' => \App\Models\Helpers\Country::where('code', 'GB')->value('id')]);
+
+    return $deliveryNote->refresh();
+}
+
+test('carrier api royal-mail-gb creates the click and drop order, prints its label and keeps the package tracking', function () {
+    $shipper      = royalMailShipperForTest($this);
+    $deliveryNote = royalMailDeliveryNoteForTest($this);
+
     \Illuminate\Support\Facades\Http::fake([
+        'api.parcel.royalmail.com/api/v1/orders/%22*'       => \Illuminate\Support\Facades\Http::response([], 404),
         'api.parcel.royalmail.com/api/v1/orders/987/label*' => \Illuminate\Support\Facades\Http::response('%PDF-1.4 label', 200, ['Content-Type' => 'application/pdf']),
         'api.parcel.royalmail.com/api/v1/orders/987'        => \Illuminate\Support\Facades\Http::response([['orderIdentifier' => 987, 'trackingNumber' => 'RM123456785GB', 'packages' => [['packageNumber' => 1, 'trackingNumber' => 'RM123456785GB']]]], 200),
         'api.parcel.royalmail.com/api/v1/orders'            => \Illuminate\Support\Facades\Http::response(['successCount' => 1, 'errorsCount' => 0, 'createdOrders' => [['orderIdentifier' => 987, 'createdOn' => now()->toIso8601String()]], 'failedOrders' => []], 200),
     ]);
 
-    $shipper = apiShipper($this, 'royal-mail-gb');
-    $shipper->update(['settings' => ['service_code' => 'TPN24']]);
-    $deliveryNote = deliveryNoteForShipping($this);
-
-    $shipment = StoreShipment::make()->action($deliveryNote, $shipper->refresh(), []);
+    $shipment = StoreShipment::make()->action($deliveryNote, $shipper, []);
 
     expect($shipment->tracking)->toBe('RM123456785GB')
         ->and($shipment->trackings)->toBe(['RM123456785GB'])
         ->and(base64_decode($shipment->label))->toBe('%PDF-1.4 label');
 
+    \Illuminate\Support\Facades\Http::assertSentCount(4);
+    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => $request->method() === 'DELETE');
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), '/orders/987/label?documentType=postageLabel&includeReturnsLabel=false'));
     \Illuminate\Support\Facades\Http::assertSent(function ($request) use ($deliveryNote) {
         return $request->method() === 'POST'
             && $request->hasHeader('Authorization', 'Bearer test-token')
@@ -4480,39 +4499,75 @@ test('carrier api royal-mail-gb creates the click and drop order, prints its lab
     });
 });
 
-test('carrier api royal-mail-gb refuses an order without a service code or that royal mail rejects', function () {
-    Config::set('app.sandbox.shipper_royal_mail_token', 'test-token');
-    $shipper = apiShipper($this, 'royal-mail-gb');
-
-    expect(fn () => StoreShipment::make()->action(deliveryNoteForShipping($this), $shipper->refresh(), []))
-        ->toThrow(\Illuminate\Validation\ValidationException::class, 'royal mail service code is not set on this shipper');
-
-    $shipper->update(['settings' => ['service_code' => 'TPN24']]);
+test('carrier api royal-mail-gb reuses the click and drop order already made for the note instead of creating another', function () {
+    $shipper = royalMailShipperForTest($this);
 
     \Illuminate\Support\Facades\Http::fake([
-        'api.parcel.royalmail.com/api/v1/orders' => \Illuminate\Support\Facades\Http::response(['successCount' => 0, 'errorsCount' => 1, 'createdOrders' => [], 'failedOrders' => [['errors' => [['errorCode' => 1, 'errorMessage' => 'Postcode is invalid']]]]], 200),
+        'api.parcel.royalmail.com/api/v1/orders/%22*'       => \Illuminate\Support\Facades\Http::response([['orderIdentifier' => 444]], 200),
+        'api.parcel.royalmail.com/api/v1/orders/444/label*' => \Illuminate\Support\Facades\Http::response('%PDF-1.4 label', 200),
+        'api.parcel.royalmail.com/api/v1/orders/444'        => \Illuminate\Support\Facades\Http::response([['orderIdentifier' => 444, 'trackingNumber' => 'RM1GB']], 200),
     ]);
-    expect(fn () => StoreShipment::make()->action(deliveryNoteForShipping($this), $shipper->refresh(), []))
+
+    $shipment = StoreShipment::make()->action(royalMailDeliveryNoteForTest($this), $shipper, []);
+
+    expect($shipment->tracking)->toBe('RM1GB');
+    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => $request->method() === 'POST');
+});
+
+test('carrier api royal-mail-gb refuses before calling royal mail', function (array $settings, array $parcels, string $countryCode, string $message) {
+    $shipper = royalMailShipperForTest($this);
+    $shipper->update(['settings' => $settings]);
+    $deliveryNote = royalMailDeliveryNoteForTest($this);
+    $deliveryNote->update(['parcels' => $parcels]);
+    $deliveryNote->deliveryAddress?->update(['country_code' => $countryCode]);
+    \Illuminate\Support\Facades\Http::fake();
+
+    expect(fn () => StoreShipment::make()->action($deliveryNote->refresh(), $shipper->refresh(), []))
+        ->toThrow(\Illuminate\Validation\ValidationException::class, $message);
+    \Illuminate\Support\Facades\Http::assertNothingSent();
+})->with([
+    'no service code' => [[], [['weight' => 2]], 'GB', 'service code is not set'],
+    'no parcels'      => [['service_code' => 'TPN24'], [], 'GB', 'add the parcels'],
+    'over 30 kg'      => [['service_code' => 'TPN24'], [['weight' => 31]], 'GB', 'up to 30 kg'],
+    'outside the uk'  => [['service_code' => 'TPN24'], [['weight' => 2]], 'FR', 'uk addresses only'],
+]);
+
+test('carrier api royal-mail-gb shows the errors of an order royal mail rejects', function () {
+    $shipper = royalMailShipperForTest($this);
+
+    \Illuminate\Support\Facades\Http::fake([
+        'api.parcel.royalmail.com/api/v1/orders/%22*' => \Illuminate\Support\Facades\Http::response([], 404),
+        'api.parcel.royalmail.com/api/v1/orders'      => \Illuminate\Support\Facades\Http::response(['successCount' => 0, 'errorsCount' => 1, 'createdOrders' => [], 'failedOrders' => [['errors' => [['errorCode' => 1, 'errorMessage' => 'Postcode is invalid']]]]], 200),
+    ]);
+
+    expect(fn () => StoreShipment::make()->action(royalMailDeliveryNoteForTest($this), $shipper, []))
         ->toThrow(\Illuminate\Validation\ValidationException::class, 'postcode is invalid');
 });
 
-test('carrier api royal-mail-gb deletes the click and drop order when no label comes back', function () {
-    Config::set('app.sandbox.shipper_royal_mail_token', 'test-token');
-    $shipper = apiShipper($this, 'royal-mail-gb');
-    $shipper->update(['settings' => ['service_code' => 'TPN24']]);
+test('carrier api royal-mail-gb deletes the click and drop order when the label or its tracking does not come back', function (string $labelUrlResponse, bool $labelThrows, bool $orderInfoFails) {
+    $shipper = royalMailShipperForTest($this);
 
     \Illuminate\Support\Facades\Http::fake([
-        'api.parcel.royalmail.com/api/v1/orders/55/label*' => \Illuminate\Support\Facades\Http::response('', 403),
-        'api.parcel.royalmail.com/api/v1/orders/55'        => \Illuminate\Support\Facades\Http::response(['deletedOrders' => [['orderIdentifier' => 55]]], 200),
+        'api.parcel.royalmail.com/api/v1/orders/%22*'      => \Illuminate\Support\Facades\Http::response([], 404),
+        'api.parcel.royalmail.com/api/v1/orders/55/label*' => $labelThrows
+            ? fn () => throw new \Illuminate\Http\Client\ConnectionException('timed out')
+            : \Illuminate\Support\Facades\Http::response($labelUrlResponse, $labelUrlResponse === '' ? 403 : 200),
+        'api.parcel.royalmail.com/api/v1/orders/55'        => fn ($request) => $request->method() === 'DELETE'
+            ? \Illuminate\Support\Facades\Http::response(['deletedOrders' => [['orderIdentifier' => 55]]], 200)
+            : \Illuminate\Support\Facades\Http::response([], $orderInfoFails ? 500 : 200),
         'api.parcel.royalmail.com/api/v1/orders'           => \Illuminate\Support\Facades\Http::response(['createdOrders' => [['orderIdentifier' => 55]], 'failedOrders' => []], 200),
     ]);
-    $deliveryNote = deliveryNoteForShipping($this);
-    expect(fn () => StoreShipment::make()->action($deliveryNote, $shipper->refresh(), []))
-        ->toThrow(\Illuminate\Validation\ValidationException::class, 'oba accounts')
+
+    $deliveryNote = royalMailDeliveryNoteForTest($this);
+    expect(fn () => StoreShipment::make()->action($deliveryNote, $shipper, []))->toThrow(\Illuminate\Validation\ValidationException::class)
         ->and($deliveryNote->shipments()->count())->toBe(0);
 
     \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->method() === 'DELETE' && str_ends_with($request->url(), '/orders/55'));
-});
+})->with([
+    'not an oba account'    => ['', false, false],
+    'label times out'       => ['', true, false],
+    'tracking lookup fails' => ['%PDF-1.4 label', false, true],
+]);
 
 test('carrier api dpd-sk success', function () {
     \Illuminate\Support\Facades\Http::fake([

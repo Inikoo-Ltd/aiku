@@ -15,11 +15,15 @@ use App\Http\Resources\Dispatching\ShippingPalletReturnResource;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\Shipper;
 use App\Models\Fulfilment\PalletReturn;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
+use RuntimeException;
+use Sentry;
+use Throwable;
 
 class CallApiRoyalMailGbShipping extends OrgAction
 {
@@ -38,12 +42,9 @@ class CallApiRoyalMailGbShipping extends OrgAction
 
     public function client(Shipper $shipper): PendingRequest
     {
-        return Http::withToken($this->getAccessToken($shipper))->acceptJson()->timeout(60)->baseUrl(self::BASE_URL);
+        return Http::withToken($this->getAccessToken($shipper))->acceptJson()->timeout(25)->baseUrl(self::BASE_URL);
     }
 
-    /**
-     * @throws \Illuminate\Http\Client\ConnectionException
-     */
     public function handle(DeliveryNote|PalletReturn $parent, Shipper $shipper): array
     {
         $serviceCode = Arr::get($shipper->settings, 'service_code');
@@ -55,35 +56,106 @@ class CallApiRoyalMailGbShipping extends OrgAction
             ? ShippingPalletReturnResource::make($parent)->getArray()
             : GetShippingDeliveryNoteData::run($parent);
 
-        $response = $this->client($shipper)->post('/orders', [
-            'items' => [$this->orderPayload($parent, $shipper, $parentResource, $serviceCode)],
-        ]);
-
-        $apiResponse = (array) $response->json();
-        $orderId     = Arr::get($apiResponse, 'createdOrders.0.orderIdentifier');
-
-        if (!$orderId) {
-            $messages = collect(Arr::get($apiResponse, 'failedOrders.0.errors', []))->pluck('errorMessage')->filter()->implode(', ');
-
-            return $this->failure($messages ?: (string) (Arr::get($apiResponse, 'message') ?: 'royal mail order request failed ('.$response->status().')'));
+        if ($refusal = $this->refusal($parent, $parentResource)) {
+            return $this->failure($refusal);
         }
 
+        try {
+            $orderId = $this->findOrderId($shipper, $parent->reference);
+            if (!$orderId) {
+                $response    = $this->client($shipper)->post('/orders', [
+                    'items' => [$this->orderPayload($parent, $shipper, $parentResource, $serviceCode)],
+                ]);
+                $apiResponse = (array) $response->json();
+                $orderId     = Arr::get($apiResponse, 'createdOrders.0.orderIdentifier');
+
+                if (!$orderId) {
+                    $messages = collect(Arr::get($apiResponse, 'failedOrders.0.errors', []))->pluck('errorMessage')->filter()->implode(', ');
+
+                    return $this->failure($messages ?: (string) (Arr::get($apiResponse, 'message') ?: 'royal mail order request failed ('.$response->status().')'));
+                }
+            }
+        } catch (ConnectionException) {
+            return $this->failure('royal mail did not answer, try again: the order it may have created is reused');
+        }
+
+        try {
+            return $this->labelledShipment($parent, $shipper, (int) $orderId);
+        } catch (Throwable $exception) {
+            Sentry::captureException($exception);
+
+            return $this->failure($this->deleteOrder($shipper, (int) $orderId, $exception->getMessage()));
+        }
+    }
+
+    public function refusal(DeliveryNote|PalletReturn $parent, array $parentResource): ?string
+    {
+        $parcels = $parent->parcels ?? [];
+
+        if (!$parcels) {
+            return 'add the parcels before asking royal mail for a label';
+        }
+
+        if (collect($parcels)->contains(fn (array $parcel) => (float) Arr::get($parcel, 'weight', 0) > 30)) {
+            return 'royal mail takes parcels up to 30 kg';
+        }
+
+        if (Arr::get($parentResource, 'to_address.country_code') != 'GB') {
+            return 'royal mail from aiku is for uk addresses only';
+        }
+
+        if ($parent instanceof DeliveryNote && $parent->hasDangerousGoods()) {
+            return 'dangerous goods cannot go by royal mail from aiku';
+        }
+
+        return null;
+    }
+
+    /**
+     * @throws \Illuminate\Http\Client\ConnectionException
+     */
+    public function findOrderId(Shipper $shipper, string $reference): ?int
+    {
+        $response = $this->client($shipper)->get('/orders/%22'.rawurlencode(Str::limit($reference, 40, '')).'%22');
+
+        if ($response->status() == 404) {
+            return null;
+        }
+
+        if (!$response->successful()) {
+            throw new ConnectionException('royal mail order lookup failed ('.$response->status().')');
+        }
+
+        $orderId = $response->json('0.orderIdentifier');
+
+        return $orderId ? (int) $orderId : null;
+    }
+
+    /**
+     * @throws \RuntimeException
+     * @throws \Illuminate\Http\Client\ConnectionException
+     */
+    public function labelledShipment(DeliveryNote|PalletReturn $parent, Shipper $shipper, int $orderId): array
+    {
         $labelResponse = $this->client($shipper)->accept('application/pdf')->get("/orders/$orderId/label", [
             'documentType'        => 'postageLabel',
             'includeReturnsLabel' => 'false',
         ]);
 
-        if (!$labelResponse->successful() || !str_starts_with($labelResponse->body(), '%PDF')) {
-            $this->client($shipper)->delete("/orders/$orderId");
-
-            return $this->failure(
-                $labelResponse->status() == 403
-                    ? 'royal mail only gives labels to OBA accounts, this account cannot print from aiku'
-                    : 'royal mail did not return a label: '.Str::limit((string) (Arr::get($labelResponse->json(), '0.message') ?: $labelResponse->body()), 200)
-            );
+        if ($labelResponse->status() == 403) {
+            throw new RuntimeException('royal mail only gives labels to OBA accounts, this account cannot print from aiku');
         }
 
-        $orderInfo = (array) $this->client($shipper)->get("/orders/$orderId")->json('0');
+        if (!$labelResponse->successful() || !str_starts_with($labelResponse->body(), '%PDF')) {
+            throw new RuntimeException('royal mail did not return a label: '.Str::limit((string) (Arr::get((array) $labelResponse->json(), '0.message') ?: $labelResponse->body()), 200));
+        }
+
+        $orderInfoResponse = $this->client($shipper)->get("/orders/$orderId");
+        $orderInfo         = (array) $orderInfoResponse->json('0');
+
+        if (!$orderInfoResponse->successful() || Arr::get($orderInfo, 'orderIdentifier') != $orderId) {
+            throw new RuntimeException('royal mail did not return the order tracking ('.$orderInfoResponse->status().')');
+        }
 
         $trackings = collect(Arr::get($orderInfo, 'packages', []))->pluck('trackingNumber')->filter()->values()->all();
         if (!$trackings && Arr::get($orderInfo, 'trackingNumber')) {
@@ -93,16 +165,30 @@ class CallApiRoyalMailGbShipping extends OrgAction
         return [
             'status'    => 'success',
             'modelData' => [
-                'api_response'   => ['order' => $apiResponse, 'order_info' => $orderInfo],
+                'api_response'   => ['order_info' => $orderInfo],
                 'label'          => base64_encode($labelResponse->body()),
                 'label_type'     => ShipmentLabelTypeEnum::PDF,
-                'number_parcels' => max(1, count($parent->parcels ?? [])),
+                'number_parcels' => count($parent->parcels),
                 'trackings'      => $trackings,
                 'tracking_urls'  => [],
                 'tracking'       => implode(' ', $trackings),
             ],
             'errorData' => [],
         ];
+    }
+
+    public function deleteOrder(Shipper $shipper, int $orderId, string $reason): string
+    {
+        try {
+            $response = $this->client($shipper)->delete("/orders/$orderId");
+            if ($response->successful() && !Arr::get((array) $response->json(), 'errors')) {
+                return $reason;
+            }
+        } catch (Throwable $exception) {
+            Sentry::captureException($exception);
+        }
+
+        return $reason.". royal mail order $orderId is still in click & drop, delete it there before trying again";
     }
 
     public function orderPayload(DeliveryNote|PalletReturn $parent, Shipper $shipper, array $parentResource, string $serviceCode): array
@@ -131,14 +217,16 @@ class CallApiRoyalMailGbShipping extends OrgAction
                     'postcode'     => Str::limit((string) Arr::get($parentResource, 'to_address.postal_code'), 20, ''),
                     'countryCode'  => Arr::get($parentResource, 'to_address.country_code'),
                 ],
-                'phoneNumber'  => Str::limit((string) Arr::get($parentResource, 'to_phone'), 25, ''),
-                'emailAddress' => Arr::get($parentResource, 'to_email'),
+                ...array_filter([
+                    'phoneNumber'  => Str::limit((string) Arr::get($parentResource, 'to_phone'), 25, ''),
+                    'emailAddress' => Arr::get($parentResource, 'to_email'),
+                ]),
             ],
-            'sender'              => [
+            'sender'              => array_filter([
                 'tradingName'  => Str::limit((string) Arr::get($parentResource, 'from_company_name'), 250, ''),
                 'phoneNumber'  => Str::limit((string) Arr::get($parentResource, 'from_phone'), 25, ''),
                 'emailAddress' => Arr::get($parentResource, 'from_email'),
-            ],
+            ]),
             'packages'            => $this->packages($parent->parcels ?? [], (string) Arr::get($shipper->settings, 'package_format', 'parcel')),
             'postageDetails'      => $postageDetails,
         ];
@@ -146,9 +234,9 @@ class CallApiRoyalMailGbShipping extends OrgAction
 
     public function packages(array $parcels, string $packageFormat): array
     {
-        return collect($parcels ?: [[]])->map(function (array $parcel) use ($packageFormat) {
+        return collect($parcels)->map(function (array $parcel) use ($packageFormat) {
             $package = [
-                'weightInGrams'           => (int) min(30000, max(1, round((float) Arr::get($parcel, 'weight', 0) * 1000))),
+                'weightInGrams'           => (int) max(1, round((float) Arr::get($parcel, 'weight', 0) * 1000)),
                 'packageFormatIdentifier' => $packageFormat,
             ];
 
