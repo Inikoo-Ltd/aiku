@@ -6,12 +6,12 @@
 
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3'
-import { notify } from "@kyvg/vue3-notification"
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import { capitalize } from "@/Composables/capitalize"
 import TablePalletReturns from "@/Components/Tables/Grp/Org/Fulfilment/TablePalletReturns.vue"
 import TablePalletReturnItemUploads from "@/Components/Tables/TablePalletReturnItemUploads.vue"
 import HasPickTablePalletReturns from "@/Components/Tables/Grp/Org/Fulfilment/HasPickTablePalletReturns.vue"
+import PalletReturnsBatchLabels from "@/Components/Fulfilment/PalletReturns/PalletReturnsBatchLabels.vue"
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import Tabs from "@/Components/Navigation/Tabs.vue"
@@ -38,6 +38,11 @@ const props = defineProps<{
     uploads?: {}
     todo?: boolean
     picking_session_route?: routeType
+    batch_labels?: {
+        shippers: { id: number; name: string }[]
+        store_route: routeType
+        pdf_route: routeType
+    } | null
 }>()
 
 const currentTab = ref(props.tabs.current)
@@ -45,6 +50,9 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 
 const selectedPalletReturns = ref<number[]>([])
 const loading = ref(false)
+const pickingSessionError = ref<string | null>(null)
+
+const isSelectable = computed(() => ((props.todo ?? false) || !!props.batch_labels) && currentTab.value === 'returns')
 
 const component = computed(() => {
     const components: Component = {
@@ -62,12 +70,10 @@ const showPickingSessionButton = computed(() => {
 function createPickingSession() {
     if (selectedPalletReturns.value.length === 0) return
 
+    pickingSessionError.value = null
+
     if (!props.picking_session_route) {
-        notify({
-            title: ctrans('Something went wrong'),
-            text: ctrans('Please try again or contact support.'),
-            type: 'error',
-        })
+        pickingSessionError.value = ctrans('Something went wrong. Please try again or contact support.')
         return
     }
 
@@ -83,11 +89,7 @@ function createPickingSession() {
             onError: (errors) => {
                 loading.value = false
                 if (errors.message) {
-                    notify({
-                        title: ctrans('Validation Error'),
-                        text: errors.message,
-                        type: 'error',
-                    })
+                    pickingSessionError.value = errors.message
                 }
             },
         }
@@ -106,11 +108,17 @@ function createPickingSession() {
                 :loading="loading"
                 @click="createPickingSession"
             />
+            <span v-if="pickingSessionError" class="text-xs text-red-500">{{ pickingSessionError }}</span>
+            <PalletReturnsBatchLabels
+                v-if="batch_labels && currentTab === 'returns'"
+                :batch-labels="batch_labels"
+                :selected="selectedPalletReturns"
+            />
         </template>
     </PageHeading>
     <Tabs :current="currentTab" :navigation="tabs['navigation']" @update:tab="handleTabUpdate" />
     <HasPickTablePalletReturns
-        v-if="(props.todo ?? false) && currentTab === 'returns'"
+        v-if="isSelectable"
         :tab="currentTab"
         :data="props[currentTab]"
         v-model:selectedPalletReturns="selectedPalletReturns"
