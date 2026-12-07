@@ -455,12 +455,16 @@ test('an offer under an existing catalogue product sends the required parameters
         ['id' => '50', 'name' => 'Kind', 'type' => 'dictionary', 'required' => true, 'dictionary' => [['id' => '50_1', 'value' => 'Diffuser'], ['id' => '50_2', 'value' => 'Humidifier']]],
         ['id' => '51', 'name' => 'Number of pieces in the package', 'type' => 'integer', 'required' => true],
         ['id' => '52', 'name' => 'Condition', 'type' => 'string', 'required' => true, 'options' => ['describesProduct' => false]],
+        ['id' => '53', 'name' => 'Line', 'type' => 'dictionary', 'required' => true, 'dictionary' => [['id' => '53_1', 'value' => 'Classic', 'dependsOnValueIds' => ['60_1']], ['id' => '53_2', 'value' => 'Pro', 'dependsOnValueIds' => ['60_2']]]],
     ]];
 
-    $catalogueProduct = ['id' => 'ours', 'parameters' => [['id' => '51', 'name' => 'Number of pieces in the package', 'values' => ['1']]]];
+    $catalogueProduct = ['id' => 'ours', 'parameters' => [
+        ['id' => '51', 'name' => 'Number of pieces in the package', 'values' => ['1']],
+        ['id' => '60', 'name' => 'Series', 'valuesIds' => ['60_2']],
+    ]];
 
     expect((new StoreProductToAllegro())->missingOfferParameters($portfolio, $categoryParameters, $catalogueProduct))->toBe([
-        'product' => [['id' => '50', 'valuesIds' => ['50_1']]],
+        'product' => [['id' => '50', 'valuesIds' => ['50_1']], ['id' => '53', 'valuesIds' => ['53_2']]],
         'offer'   => [['id' => '52', 'values' => ['NEW']]],
     ]);
 });
