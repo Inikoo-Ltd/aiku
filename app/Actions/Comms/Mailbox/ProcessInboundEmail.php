@@ -32,6 +32,7 @@ use App\Enums\CRM\Livechat\ChatAssignmentStatusEnum;
 use App\Enums\CRM\Livechat\ChatSessionStatusEnum;
 use App\Enums\CRM\Livechat\ChatSpamRescueKindEnum;
 use App\Models\Catalogue\Shop;
+use App\Models\Fulfilment\AiOrderEmail;
 use App\Models\CRM\Customer;
 use App\Models\Chat\ChatMessage;
 use App\Models\Chat\ChatSession;
@@ -99,14 +100,14 @@ class ProcessInboundEmail
      */
     public function handle(Shop $shop, string $gmailMessageId): ?ChatMessage
     {
-        if (! Cache::add($this->claimKey($gmailMessageId), true, now()->addMinutes(10))) {
+        if (! Cache::add(self::claimKey($gmailMessageId), true, now()->addMinutes(10))) {
             return null;
         }
 
         try {
             return $this->import($shop, $gmailMessageId);
         } catch (Throwable $exception) {
-            Cache::forget($this->claimKey($gmailMessageId));
+            Cache::forget(self::claimKey($gmailMessageId));
 
             throw $exception;
         }
@@ -213,30 +214,15 @@ class ProcessInboundEmail
             return null;
         }
 
-        $aiOrderCustomer = ImportPalletReturnFromAiOrderEmail::fulfilmentCustomerForSender($shop, $from['address']);
-        if ($aiOrderCustomer && ! $isRescuedFromSpam && ImportPalletReturnFromAiOrderEmail::isAuthenticated($raw)) {
-            // ponytail: when it falls through, the files are downloaded again for the chat message; a few emails a month
-            $downloaded = [];
-            $created    = null;
+        // Held for the Fulfilment order emails routine, which reads it; a held email it leaves comes back here.
+        $held            = AiOrderEmail::where('gmail_message_id', $gmailMessageId)->first();
+        $aiOrderCustomer = $held ? null : ImportPalletReturnFromAiOrderEmail::fulfilmentCustomerForSender($shop, $from['address']);
+        if ($held?->state === AiOrderEmail::STATE_WAITING
+            || ($aiOrderCustomer && ! $isRescuedFromSpam && ImportPalletReturnFromAiOrderEmail::isAuthenticated($raw)
+                && ImportPalletReturnFromAiOrderEmail::hold($shop, $aiOrderCustomer, $raw, (string) $body))) {
+            $client->fileAway($gmailMessageId, 'aiku/aura-orders', Arr::get($raw, 'labelIds', []));
 
-            try {
-                $downloaded = ImportPendingGmailAttachments::make()->download($client, $gmailMessageId, $raw);
-                $attached   = array_filter(GmailMessageParser::attachments(Arr::get($raw, 'payload', [])), fn (array $file) => ! $file['inline'] || $file['size'] >= 8192);
-                // A file too big to download, or one only linked, would be filed away unseen.
-                $created    = count($downloaded) === count($attached) ? ImportPalletReturnFromAiOrderEmail::run($aiOrderCustomer, $raw, (string) $body, $downloaded) : null;
-            } catch (Throwable $exception) {
-                Log::error('AI order email failed, left for a person', ['gmail_message_id' => $gmailMessageId, 'error' => $exception->getMessage()]);
-            } finally {
-                foreach ($downloaded as $file) {
-                    @unlink($file->getPathname());
-                }
-            }
-
-            if ($created !== null) {
-                $client->fileAway($gmailMessageId, 'aiku/email-orders', Arr::get($raw, 'labelIds', []));
-
-                return null;
-            }
+            return null;
         }
 
         if (ImportZentradaOrderFromEmail::isTradeSafeMail($shop, $raw, $from['address'])) {
@@ -592,7 +578,7 @@ class ProcessInboundEmail
         return $none !== null && 1 - (float) $none >= config('chat.spam_rescue_scam_tag_probability');
     }
 
-    private function claimKey(string $gmailMessageId): string
+    public static function claimKey(string $gmailMessageId): string
     {
         return "gmail-message-claim:$gmailMessageId";
     }

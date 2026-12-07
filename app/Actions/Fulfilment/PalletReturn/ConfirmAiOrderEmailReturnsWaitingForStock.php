@@ -12,6 +12,7 @@ use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnAttachmentScopeEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Exceptions\Fulfilment\PalletReturnStockShortException;
+use App\Models\Fulfilment\AiOrderEmail;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\StoredItem;
 use Illuminate\Support\Facades\Cache;
@@ -22,7 +23,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
 /**
- * HELP-5051. A return made from a customer's email for stock not booked in yet waits as a draft
+ * HELP-5051. Every 15 minutes. Order emails the routine has not read within the hour go to customer
+ * service. A return made from a customer's email for stock not booked in yet waits as a draft
  * holding no stock. Once there is enough free stock it takes its quantity and confirms, and the
  * labels that came with the email become the shipping labels the warehouse prints. A return a
  * person has taken over (lines added, submitted, deleted) is left alone.
@@ -33,8 +35,28 @@ class ConfirmAiOrderEmailReturnsWaitingForStock
 
     public string $commandSignature = 'fulfilment:confirm-ai-order-email-returns';
 
+    /**
+     * An order email the routine has not read within this long goes to customer service: a routine
+     * that stopped must never leave a customer's order unseen.
+     */
+    public const int READ_WITHIN_MINUTES = 60;
+
     public function handle(): int
     {
+        AiOrderEmail::where('state', AiOrderEmail::STATE_WAITING)
+            ->where('created_at', '<', now()->subMinutes(self::READ_WITHIN_MINUTES))
+            ->each(function (AiOrderEmail $email) {
+                try {
+                    Cache::lock("ai-order-email:$email->fulfilment_customer_id", 180)->block(120, function () use ($email) {
+                        if ($email->refresh()->state === AiOrderEmail::STATE_WAITING) {
+                            ImportPalletReturnFromAiOrderEmail::make()->release($email, __('Aura did not read it within an hour.'));
+                        }
+                    });
+                } catch (Throwable $exception) {
+                    Log::error('AI order email not released', ['ai_order_email' => $email->id, 'error' => $exception->getMessage()]);
+                }
+            });
+
         $confirmed = 0;
 
         PalletReturn::query()

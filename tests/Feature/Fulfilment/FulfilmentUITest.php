@@ -27,6 +27,7 @@ use App\Actions\Fulfilment\PalletDelivery\SetPalletDeliveryAsBookedIn;
 use App\Actions\Fulfilment\PalletDelivery\StartBookingPalletDelivery;
 use App\Actions\Fulfilment\PalletDelivery\StorePalletDelivery;
 use App\Actions\Fulfilment\PalletDelivery\SubmitAndConfirmPalletDelivery;
+use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
 use App\Actions\Fulfilment\PalletReturn\DispatchPalletReturn;
 use App\Actions\Fulfilment\PalletReturn\Notifications\SendPalletReturnNotification;
 use App\Actions\Fulfilment\PalletReturn\PickedPalletReturn;
@@ -2646,4 +2647,28 @@ test('a whole pallet return opened on a stored item return page goes to its whol
 
     get(route('grp.org.fulfilments.show.operations.pallet-return-with-stored-items.show', [$this->organisation->slug, $this->fulfilment->slug, $wholePalletReturn->slug]))
         ->assertRedirect(route('grp.org.fulfilments.show.operations.pallet-returns.show', [$this->organisation->slug, $this->fulfilment->slug, $wholePalletReturn->slug]));
+});
+
+test('the email Aura made a return from shows on its page for customer service, not for the warehouse', function () {
+    $palletReturn = $this->storedItemReturn->fresh();
+    $palletReturn->data = array_merge($palletReturn->data ?? [], ['ai_order_email' => [
+        'kind'    => 'consumer_order',
+        'email'   => ['from' => 'Shop <orders@shop.test>', 'received_at' => now()->toIso8601String(), 'subject' => '2 x Batana orders Ship', 'text' => 'Please ship 1x Batana to all these 2 customers.'],
+        'changes' => [],
+    ]]);
+
+    $userWith = function (string $role, $scope) {
+        $user = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, [...\App\Models\SysAdmin\Guest::factory()->definition(), 'positions' => []])->getUser();
+        setPermissionsTeamId($user->group_id);
+        $user->syncRoles([\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName($role, $scope)]);
+        \Illuminate\Support\Facades\Cache::tags('auth-user:'.$user->id)->flush();
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+        return $user->refresh();
+    };
+
+    expect(ImportPalletReturnFromAiOrderEmail::auraSection($palletReturn, $userWith('fulfilment-shop-clerk', $this->fulfilment))['email']['subject'])->toBe('2 x Batana orders Ship')
+        ->and(ImportPalletReturnFromAiOrderEmail::auraSection($palletReturn, $userWith('fulfilment-warehouse-worker', $this->warehouse)))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::auraSection($palletReturn, null))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::auraSection($this->storedItemReturn->fresh(), $userWith('fulfilment-shop-clerk', $this->fulfilment)))->toBeNull();
 });

@@ -20,6 +20,7 @@ enum ClaudeRoutineJobEnum: string
     case WHATSAPP_AFTER_HOURS = 'whatsapp_after_hours';
     case COMPETITOR_MATCHES = 'competitor_matches';
     case AIKU_CHAT = 'aiku_chat';
+    case FULFILMENT_ORDER_EMAILS = 'fulfilment_order_emails';
 
     /**
      * @return array<string, string>
@@ -32,6 +33,7 @@ enum ClaudeRoutineJobEnum: string
             self::WHATSAPP_AFTER_HOURS->value => __('WhatsApp after hours'),
             self::COMPETITOR_MATCHES->value   => __('Competitor check'),
             self::AIKU_CHAT->value            => __('Aiku chat replies'),
+            self::FULFILMENT_ORDER_EMAILS->value => __('Fulfilment order emails'),
         ];
     }
 
@@ -48,6 +50,9 @@ enum ClaudeRoutineJobEnum: string
      * its 2 hours.
      *
      * Replies in the chat with Aiku are few and nobody is waiting on the minute: any hour, every 10 minutes at most.
+     *
+     * Fulfilment order emails are a few a day and an order waits for them: any hour, every 5 minutes at
+     * most, well inside the hour after which an unread one goes to customer service.
      */
     public function gapMinutes(CarbonInterface $at): ?int
     {
@@ -65,6 +70,7 @@ enum ClaudeRoutineJobEnum: string
             self::WHATSAPP_AFTER_HOURS => $weekend || $hour <= 8 || $hour >= 15 ? 15 : null,
             self::COMPETITOR_MATCHES   => $hour === 3 || $hour === 4 ? 61 : null,
             self::AIKU_CHAT            => 10,
+            self::FULFILMENT_ORDER_EMAILS => 5,
         };
     }
 

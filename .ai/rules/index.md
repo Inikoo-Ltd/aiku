@@ -47,6 +47,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Inventory/OrgStock/** | .ai/rules/org-stock.md |
 | routes/grp/web/org/** | .ai/rules/org.md |
 | app/Enums/Comms/Outbox/** | .ai/rules/outbox.md |
+| app/Actions/Fulfilment/PalletReturn/*AiOrderEmail* | .ai/rules/pallet-return.md |
 | app/Actions/Dispatching/PartnerShipment/** | .ai/rules/partner-shipment.md |
 | app/Actions/Procurement/PartnerShoppingListItem/**, app/Actions/Procurement/OrgPartner/** | .ai/rules/partner-shopping-list-item.md |
 | app/Actions/Retina/Dropshipping/Portfolio/ZentradaWebApi.php | .ai/rules/portfolio.md |

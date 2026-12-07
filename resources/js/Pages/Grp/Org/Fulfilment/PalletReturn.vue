@@ -17,6 +17,7 @@ import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
 import Timeline from "@/Components/Utils/Timeline.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import BoxNote from "@/Components/Pallet/BoxNote.vue"
+import AuraOrderEmail from "@/Components/Pallet/AuraOrderEmail.vue"
 import TablePalletReturnPallets from "@/Components/Tables/Grp/Org/Fulfilment/TablePalletReturnPallets.vue"
 import { routeType } from "@/types/route"
 import { PageHeadingTypes } from "@/types/PageHeading"
@@ -125,6 +126,7 @@ const props = defineProps<{
 	can_edit_transactions: boolean
 	box_stats: BoxStats
 	notes_data: PDRNotes[]
+	aura_email?: InstanceType<typeof AuraOrderEmail>["$props"]["aura"] | null
 	route_check_stored_items: routeType
 	routeStorePallet: routeType
 
@@ -529,6 +531,8 @@ provide("listError", listError.value)
 			:updateRoute="updateRoute" />
 	</div>
 
+	<div :class="aura_email ? 'grid lg:grid-cols-3' : ''">
+	<div :class="aura_email ? 'min-w-0 lg:col-span-2' : ''">
 	<!-- Section: Timeline -->
 	<div class="border-b border-gray-200">
 		<Timeline
@@ -567,6 +571,9 @@ provide("listError", listError.value)
 				type="secondary" />
 		</template>
 	</component>
+	</div>
+	<AuraOrderEmail v-if="aura_email" :aura="aura_email" />
+	</div>
 
 	<UploadExcel
 		v-if="upload_spreadsheet"

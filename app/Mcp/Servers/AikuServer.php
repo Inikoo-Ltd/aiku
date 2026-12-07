@@ -10,6 +10,7 @@ namespace App\Mcp\Servers;
 
 use App\Mcp\Tools\AiChangesTool;
 use App\Mcp\Tools\CompetitorMatchReviewTool;
+use App\Mcp\Tools\FulfilmentOrderEmailTool;
 use App\Mcp\Tools\CustomerConversionTool;
 use App\Mcp\Tools\CustomerEmailPressureTool;
 use App\Mcp\Tools\CustomerLookupTool;
@@ -202,6 +203,7 @@ class AikuServer extends Server
         CarrierQuoteTool::class,
         FamilyPricingReviewTool::class,
         CompetitorMatchReviewTool::class,
+        FulfilmentOrderEmailTool::class,
         HubOrderPlanningTool::class,
         HubShoppingListTool::class,
         PartnerRescueOrderTool::class,

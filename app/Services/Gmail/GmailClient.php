@@ -440,6 +440,17 @@ final class GmailClient
             ]);
     }
 
+    /**
+     * Back into the inbox, unread, for a person to see in Gmail itself: what aiku held and then
+     * could not bring into the customer service inbox must not stay hidden under a label.
+     */
+    public function returnToInbox(string $messageId): void
+    {
+        Http::withToken($this->accessToken())
+            ->throw()
+            ->post(self::API_BASE_URL."users/me/messages/$messageId/modify", ['addLabelIds' => ['INBOX', 'UNREAD']]);
+    }
+
     private function labelId(string $labelName): string
     {
         return Cache::remember(
