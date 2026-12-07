@@ -110,6 +110,7 @@ interface Item {
     artefact_name: string
     quantity: number
     demand_skos: number | null
+    packed_in: number
     loose_pieces: number
     first_time_made: null | {
         steps: string[]
@@ -669,6 +670,7 @@ function receiveIntoStock() {
                 <div class="font-semibold">
                     {{ item.artefact_code }}
                     <span class="text-gray-500 font-normal ml-2">{{ item.artefact_name }}</span>
+                    <span v-if="item.packed_in > 1" class="text-sm text-gray-500 font-normal ml-2">· {{ ctrans('1 SKO = :units units', { units: item.packed_in }) }}</span>
                 </div>
                 <form v-if="editingItemId === item.id" class="flex items-center gap-2" @submit.prevent="saveQuantity(item, editedQuantity)">
                     <input v-model.number="editedQuantity" type="number" min="1" step="1" class="w-24 rounded border-gray-300 text-sm tabular-nums" :aria-label="ctrans('Quantity')" />

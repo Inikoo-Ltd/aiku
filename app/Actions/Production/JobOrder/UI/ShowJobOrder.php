@@ -134,6 +134,7 @@ class ShowJobOrder extends OrgAction
                     'artefact_name'      => $item->displayName(),
                     'quantity'           => (int)$subJobs->sum('quantity'),
                     'demand_skos'        => data_get($item->data, 'demand_skos'),
+                    'packed_in'          => $item->artefact->packedIn(),
                     'carry_over'         => JobOrderItem::carryOver($subJobs),
                     'stock_parts'        => collect(JobOrderItem::repackSources($item->data))
                         ->map(fn (float $quantity, int $orgStockId) => ['code' => $stockPartCodes->get($orgStockId), 'quantity' => $quantity])
