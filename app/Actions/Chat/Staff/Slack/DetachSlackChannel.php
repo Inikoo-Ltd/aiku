@@ -96,6 +96,7 @@ class DetachSlackChannel
             $channel->group_id !== $admin->group_id || !$channel->is_public || $channel->is_private || $channel->direct_type !== null || $channel->is_ignored || $channel->deleted_in_slack_at !== null
                                                                                                => __('Only public Slack channels can be detached'),
             $channel->detached_at !== null                                                    => __('This channel is already in Verba'),
+            $channel->staffConversation !== null && $channel->detach === null                  => __('This channel belongs to a V·Desk connected to Slack'),
             (bool) data_get($channel->data, 'is_general')                                     => __('The general channel of the workspace cannot be archived'),
             !$channel->is_archived && !SlackWriteAccess::allows($admin)                       => __('Connect your Slack account first: the channel is archived in Slack as you'),
             default                                                                           => null,

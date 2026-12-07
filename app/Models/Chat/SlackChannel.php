@@ -302,7 +302,21 @@ class SlackChannel extends Model implements Auditable
 
     public function isReadableBy(User $user): bool
     {
-        return self::readableBy($user)->whereKey($this->getKey())->exists();
+        return self::readableBy($user)->whereKey($this->getKey())->exists() || $this->isAttachedReadableBy($user);
+    }
+
+    /**
+     * Raul, 7 Dec 2026 (INI-479): being in a V·Desk lets someone read the public channel Attach gave it, also without a
+     * Slack account, and only that channel. Never a private one: those stay with their Slack members.
+     */
+    public function isAttachedReadableBy(User $user): bool
+    {
+        if (!$this->is_public || $this->is_private || $this->direct_type || $this->is_ignored || $this->deleted_in_slack_at || $this->detached_at || $this->group_id !== $user->group_id) {
+            return false;
+        }
+        $conversation = $this->staffConversation;
+
+        return $conversation !== null && $user->status && !$user->worksOnlyForAgents() && $conversation->isActiveParticipant($user);
     }
 
     /**
