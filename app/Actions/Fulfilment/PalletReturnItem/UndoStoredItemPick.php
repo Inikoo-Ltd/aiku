@@ -39,8 +39,8 @@ class UndoStoredItemPick extends OrgAction
 
         StoredItemMovement::where('pallet_return_item_id', $palletReturnItem->id)->delete();
 
-        SetStoredItemReturnAutoServices::run($palletReturnItem->palletReturn, true);
         $palletStoredItem = RunPalletStoredItemQuantity::run($palletReturnItem->palletStoredItem);
+        SetStoredItemReturnAutoServices::run($palletReturnItem->palletReturn, true);
         if ($palletStoredItem->state === PalletStoredItemStateEnum::RETURNED && (float)$palletStoredItem->quantity > 0) {
             $palletStoredItem->update(['state' => PalletStoredItemStateEnum::ACTIVE]);
         }

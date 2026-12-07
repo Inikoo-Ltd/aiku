@@ -3043,15 +3043,16 @@ test('a stored item return charges full cartons with the carton service and the 
 
     $cans    = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'cans-2126']);
     $bottles = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'bottles-2126']);
+    $spare   = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'spare-2126']);
     $cans->update(['units_per_carton' => 24]);
 
     $firstPallet  = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
     $secondPallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
-    SyncStoredItemToPallet::make()->action($firstPallet, ['stored_item_ids' => [$cans->id => ['quantity' => 24], $bottles->id => ['quantity' => 10]]]);
-    SyncStoredItemToPallet::make()->action($secondPallet, ['stored_item_ids' => [$cans->id => ['quantity' => 26]]]);
+    SyncStoredItemToPallet::make()->action($firstPallet, ['stored_item_ids' => [$cans->id => ['quantity' => 24], $bottles->id => ['quantity' => 10], $spare->id => ['quantity' => 1]]]);
+    SyncStoredItemToPallet::make()->action($secondPallet, ['stored_item_ids' => [$cans->id => ['quantity' => 26], $spare->id => ['quantity' => 1]]]);
 
     $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
-    foreach (PalletStoredItem::whereIn('pallet_id', [$firstPallet->id, $secondPallet->id])->get() as $palletStoredItem) {
+    foreach (PalletStoredItem::whereIn('pallet_id', [$firstPallet->id, $secondPallet->id])->where('stored_item_id', '!=', $spare->id)->get() as $palletStoredItem) {
         AttachStoredItemToReturn::make()->action($palletReturn, $palletStoredItem, ['quantity_ordered' => (int) $palletStoredItem->quantity]);
     }
 
@@ -3067,6 +3068,91 @@ test('a stored item return charges full cartons with the carton service and the 
     expect($chargedQuantity($pieceService))->toBe(60);
 
     UpdateService::make()->action($pieceService, ['auto_assign' => 'none']);
+})->depends('set pallet delivery as booked in');
+
+test('a stored item return charges a pallet it empties as a whole pallet and the rest as picks, HELP-5139', function (PalletDelivery $palletDelivery) {
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $shop               = $fulfilmentCustomer->fulfilment->shop;
+
+    $pieceService = StoreService::make()->action($shop, [
+        'price'               => 0.40,
+        'unit'                => 'piece',
+        'code'                => 'PickPiece-5139',
+        'name'                => 'Pick per piece',
+        'is_auto_assign'      => true,
+        'auto_assign_trigger' => 'PalletReturn',
+        'auto_assign_subject' => 'StoredItem',
+        'auto_assign_status'  => true,
+        'state'               => ServiceStateEnum::ACTIVE
+    ]);
+    $palletService = StoreService::make()->action($shop, [
+        'price'                    => 12,
+        'unit'                     => 'pallet',
+        'code'                     => 'ReturnPallet-5139',
+        'name'                     => 'Whole pallet out',
+        'is_auto_assign'           => true,
+        'auto_assign_trigger'      => 'PalletReturn',
+        'auto_assign_subject'      => 'Pallet',
+        'auto_assign_subject_type' => 'pallet',
+        'auto_assign_status'       => true,
+        'state'                    => ServiceStateEnum::ACTIVE
+    ]);
+
+    $dates = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'dates-5139']);
+
+    $fullPallet  = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id, 'type' => 'pallet'], Pallet::factory()->definition()));
+    $splitPallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id, 'type' => 'pallet'], Pallet::factory()->definition()));
+    foreach ([[$fullPallet, 30], [$splitPallet, 32]] as [$pallet, $quantity]) {
+        $audit = StoreStoredItemAuditFromPallet::make()->action($pallet, []);
+        StoreStoredItemAuditDelta::make()->action($audit, [
+            'pallet_id'        => $pallet->id,
+            'stored_item_id'   => $dates->id,
+            'audited_quantity' => $quantity,
+            'user_id'          => $this->user->id
+        ]);
+        CompleteStoredItemAudit::make()->action($audit->refresh(), []);
+    }
+
+    $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    foreach ([$fullPallet, $splitPallet] as $pallet) {
+        AttachStoredItemToReturn::make()->action($palletReturn, PalletStoredItem::where('pallet_id', $pallet->id)->firstOrFail(), ['quantity_ordered' => 30]);
+    }
+
+    $chargedQuantity = fn (Service $service) => (int) $palletReturn->transactions()->where('asset_id', $service->asset_id)->value('quantity');
+
+    expect($chargedQuantity($palletService))->toBe(1)
+        ->and($chargedQuantity($pieceService))->toBe(30);
+
+    foreach (PalletReturnItem::where('pallet_return_id', $palletReturn->id)->get() as $palletReturnItem) {
+        PickPalletReturnItemInPalletReturnWithStoredItem::make()->action($palletReturnItem, ['quantity_picked' => 30]);
+    }
+
+    expect($chargedQuantity($palletService))->toBe(1)
+        ->and($chargedQuantity($pieceService))->toBe(30);
+
+    $lastTwo = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    AttachStoredItemToReturn::make()->action($lastTwo, PalletStoredItem::where('pallet_id', $splitPallet->id)->firstOrFail(), ['quantity_ordered' => 2]);
+    $this->travel(1)->minutes();
+    PickPalletReturnItemInPalletReturnWithStoredItem::make()->action(PalletReturnItem::where('pallet_return_id', $lastTwo->id)->firstOrFail(), ['quantity_picked' => 2]);
+    SetStoredItemReturnAutoServices::run($palletReturn->refresh(), true);
+
+    expect($chargedQuantity($palletService))->toBe(1)
+        ->and($chargedQuantity($pieceService))->toBe(30)
+        ->and((int) $lastTwo->transactions()->where('asset_id', $palletService->asset_id)->value('quantity'))->toBe(1);
+
+    $oversizePallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id, 'type' => 'oversize'], Pallet::factory()->definition()));
+    $audit          = StoreStoredItemAuditFromPallet::make()->action($oversizePallet, []);
+    StoreStoredItemAuditDelta::make()->action($audit, ['pallet_id' => $oversizePallet->id, 'stored_item_id' => $dates->id, 'audited_quantity' => 5, 'user_id' => $this->user->id]);
+    CompleteStoredItemAudit::make()->action($audit->refresh(), []);
+
+    $oversizeReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    AttachStoredItemToReturn::make()->action($oversizeReturn, PalletStoredItem::where('pallet_id', $oversizePallet->id)->firstOrFail(), ['quantity_ordered' => 5]);
+
+    expect($oversizeReturn->transactions()->where('asset_id', $palletService->asset_id)->exists())->toBeFalse()
+        ->and((int) $oversizeReturn->transactions()->where('asset_id', $pieceService->asset_id)->value('quantity'))->toBe(5);
+
+    UpdateService::make()->action($pieceService, ['auto_assign' => 'none']);
+    UpdateService::make()->action($palletService, ['auto_assign' => 'none']);
 })->depends('set pallet delivery as booked in');
 
 test('a pick notice email becomes one stored item collection return per order', function (PalletDelivery $palletDelivery) {
