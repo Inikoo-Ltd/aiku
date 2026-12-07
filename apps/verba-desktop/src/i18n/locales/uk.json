@@ -1020,5 +1020,12 @@
         "few": "повідомлення",
         "many": "повідомлень",
         "other": "повідомлення"
-    }
+    },
+    "Finish in your browser": "Завершіть у браузері",
+    "Open the browser again": "Відкрити браузер ще раз",
+    "Sign in with passkey": "Увійти з ключем доступу",
+    "That sign-in expired. Start again.": "Цей вхід уже недійсний. Почніть знову.",
+    "Waiting for your browser…": "Очікування браузера…",
+    "Sign in to aiku there with your passkey, then type this code:": "Увійдіть там в aiku за допомогою ключа доступу й введіть цей код:",
+    "Your browser did not open. Click Open the browser again.": "Браузер не відкрився. Натисніть «Відкрити браузер ще раз»."
 }

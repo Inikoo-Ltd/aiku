@@ -1,5 +1,21 @@
 [
     {
+        "version": "0.2.5",
+        "date": "2026-12-07",
+        "title": "Sign in with your passkey",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Signing in",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Use your passkey.", "text": "Sign in with passkey opens aiku in your browser. Sign in there with your fingerprint or face, type the code Verba shows, and Verba signs itself in. No password to type." },
+                    { "lead": "Only you.", "text": "The code only shows in your Verba, so nobody can sign in as you by sending you a link." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.4",
         "date": "2026-12-07",
         "title": "Calls you can hear, and drawings that fade",

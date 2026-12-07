@@ -996,5 +996,12 @@
     "messages": {
         "one": "съобщение",
         "other": "съобщения"
-    }
+    },
+    "Finish in your browser": "Завършете в браузъра",
+    "Open the browser again": "Отворете браузъра отново",
+    "Sign in with passkey": "Вход с ключ за достъп",
+    "That sign-in expired. Start again.": "Това влизане изтече. Започнете отначало.",
+    "Waiting for your browser…": "Изчакване на браузъра…",
+    "Sign in to aiku there with your passkey, then type this code:": "Влезте там в aiku с вашия ключ за достъп и въведете този код:",
+    "Your browser did not open. Click Open the browser again.": "Браузърът не се отвори. Щракнете „Отворете браузъра отново“."
 }

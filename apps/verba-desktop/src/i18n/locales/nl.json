@@ -996,5 +996,12 @@
     "messages": {
         "one": "bericht",
         "other": "berichten"
-    }
+    },
+    "Finish in your browser": "Rond het af in je browser",
+    "Open the browser again": "Browser opnieuw openen",
+    "Sign in with passkey": "Inloggen met toegangssleutel",
+    "That sign-in expired. Start again.": "Deze aanmelding is verlopen. Begin opnieuw.",
+    "Waiting for your browser…": "Wachten op je browser…",
+    "Sign in to aiku there with your passkey, then type this code:": "Log daar in bij aiku met je toegangssleutel en typ deze code:",
+    "Your browser did not open. Click Open the browser again.": "Je browser is niet geopend. Klik op Browser opnieuw openen."
 }

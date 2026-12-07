@@ -2,7 +2,7 @@ import { reactive } from "vue"
 import { useAcceptLanguage, useBearerToken, whenSessionEnds } from "../api/http"
 import { locale } from "../i18n"
 import { followAccountLanguage as useAccountLanguage } from "../i18n/account"
-import { loadProfile, signIn as requestSignIn, signOut as requestSignOut, type SignInResult } from "../api/verba"
+import { checkBrowserSignIn as requestBrowserSignInCheck, loadProfile, signIn as requestSignIn, signOut as requestSignOut, startBrowserSignIn as requestBrowserSignIn, type BrowserSignInCheck, type SignInResult } from "../api/verba"
 import type { SignedInUser } from "../api/types"
 import { forgetSecret, readSecret, storeSecret } from "./keychain"
 import { forgetRememberedSidebarTheme } from "../theme/themes"
@@ -44,15 +44,29 @@ export async function resumeSession() {
 export async function signIn(username: string, password: string, oneTimePassword?: string): Promise<SignInResult> {
     const result = await requestSignIn(username, password, deviceName(), oneTimePassword)
     if (result.kind === "signed-in") {
-        await storeSecret("session-token", result.token)
-        await keepEncrypted("user", result.user)
-        useBearerToken(result.token)
-        session.user = result.user
-        session.endedByServer = false
-        session.status = "signed-in"
-        void followAccountLanguage()
+        await keepSignedIn(result.token, result.user)
     }
     return result
+}
+
+export const startBrowserSignIn = () => requestBrowserSignIn(deviceName())
+
+export async function checkBrowserSignIn(requestId: string, pollSecret: string): Promise<BrowserSignInCheck> {
+    const result = await requestBrowserSignInCheck(requestId, pollSecret)
+    if (result.kind === "signed-in") {
+        await keepSignedIn(result.token, result.user)
+    }
+    return result
+}
+
+async function keepSignedIn(token: string, user: SignedInUser) {
+    await storeSecret("session-token", token)
+    await keepEncrypted("user", user)
+    useBearerToken(token)
+    session.user = user
+    session.endedByServer = false
+    session.status = "signed-in"
+    void followAccountLanguage()
 }
 
 async function clearSession() {

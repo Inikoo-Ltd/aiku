@@ -1020,5 +1020,12 @@
         "few": "správy",
         "many": "správy",
         "other": "správ"
-    }
+    },
+    "Finish in your browser": "Dokončite to v prehliadači",
+    "Open the browser again": "Znova otvoriť prehliadač",
+    "Sign in with passkey": "Prihlásiť sa prístupovým kľúčom",
+    "That sign-in expired. Start again.": "Toto prihlásenie vypršalo. Začnite znova.",
+    "Waiting for your browser…": "Čaká sa na prehliadač…",
+    "Sign in to aiku there with your passkey, then type this code:": "Prihláste sa tam do aiku prístupovým kľúčom a zadajte tento kód:",
+    "Your browser did not open. Click Open the browser again.": "Prehliadač sa neotvoril. Kliknite na Znova otvoriť prehliadač."
 }

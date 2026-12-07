@@ -1008,5 +1008,12 @@
         "zero": "ziņojumu",
         "one": "ziņojums",
         "other": "ziņojumi"
-    }
+    },
+    "Finish in your browser": "Pabeidziet pārlūkā",
+    "Open the browser again": "Atvērt pārlūku vēlreiz",
+    "Sign in with passkey": "Pierakstīties ar piekļuves atslēgu",
+    "That sign-in expired. Start again.": "Šī pierakstīšanās ir beigusies. Sāciet no jauna.",
+    "Waiting for your browser…": "Gaida pārlūku…",
+    "Sign in to aiku there with your passkey, then type this code:": "Tur pierakstieties aiku ar piekļuves atslēgu un ievadiet šo kodu:",
+    "Your browser did not open. Click Open the browser again.": "Pārlūks neatvērās. Noklikšķiniet uz Atvērt pārlūku vēlreiz."
 }

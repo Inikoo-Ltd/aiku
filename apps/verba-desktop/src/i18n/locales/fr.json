@@ -1008,5 +1008,12 @@
         "one": "message",
         "many": "messages",
         "other": "messages"
-    }
+    },
+    "Finish in your browser": "Terminez dans votre navigateur",
+    "Open the browser again": "Rouvrir le navigateur",
+    "Sign in with passkey": "Se connecter avec une clé d'accès",
+    "That sign-in expired. Start again.": "Cette connexion a expiré. Recommencez.",
+    "Waiting for your browser…": "En attente de votre navigateur…",
+    "Sign in to aiku there with your passkey, then type this code:": "Connectez-vous à aiku avec votre clé d'accès, puis saisissez ce code :",
+    "Your browser did not open. Click Open the browser again.": "Votre navigateur ne s'est pas ouvert. Cliquez sur Rouvrir le navigateur."
 }

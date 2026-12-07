@@ -996,5 +996,12 @@
     "messages": {
         "one": "mesaj",
         "other": "mesaj"
-    }
+    },
+    "Finish in your browser": "Tarayıcınızda tamamlayın",
+    "Open the browser again": "Tarayıcıyı yeniden aç",
+    "Sign in with passkey": "Geçiş anahtarıyla giriş yap",
+    "That sign-in expired. Start again.": "Bu giriş isteğinin süresi doldu. Yeniden başlayın.",
+    "Waiting for your browser…": "Tarayıcınız bekleniyor…",
+    "Sign in to aiku there with your passkey, then type this code:": "Orada geçiş anahtarınızla aiku'ya giriş yapın ve bu kodu yazın:",
+    "Your browser did not open. Click Open the browser again.": "Tarayıcınız açılmadı. Tarayıcıyı yeniden aç'a tıklayın."
 }

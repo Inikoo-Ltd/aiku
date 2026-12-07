@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { openUrl } from "@tauri-apps/plugin-opener"
-import { computed, nextTick, ref } from "vue"
+import { computed, nextTick, onBeforeUnmount, ref } from "vue"
 import { AikuUnreachable } from "../api/http"
 import { apiBaseUrl, appKey } from "../config"
 import { LANGUAGES, locale, t, type LanguageCode } from "../i18n"
@@ -8,12 +8,12 @@ import { pickLanguageBeforeSignIn } from "../i18n/account"
 import SelectMenu from "./SelectMenu.vue"
 
 const languageOptions = LANGUAGES.map((language) => ({ value: language.code, label: language.name }))
-import { session, signIn } from "../session/session"
-import { faShieldCheck } from "../icons"
+import { checkBrowserSignIn, session, signIn, startBrowserSignIn } from "../session/session"
+import { faKey, faShieldCheck } from "../icons"
 import Icon from "./Icon.vue"
 import VerbaLogo from "./VerbaLogo.vue"
 
-type Step = "credentials" | "code"
+type Step = "credentials" | "code" | "browser"
 
 const CODE_LENGTH = 6
 
@@ -92,6 +92,71 @@ function useAnotherAccount() {
 }
 
 const openPasswordReset = () => openUrl(apiBaseUrl)
+
+const BROWSER_CHECK_MS = 3000
+
+const browserSignIn = ref<{ requestId: string, pollSecret: string, code: string, approveUrl: string } | null>(null)
+let browserCheckTimer: ReturnType<typeof setTimeout> | undefined
+
+async function signInWithPasskey() {
+    if (!appKey) {
+        problem.value = t("This copy of Verba has no app key. Add VITE_AIKU_APP_KEY to .env.local and start it again.")
+        return
+    }
+    isBusy.value = true
+    problem.value = null
+    try {
+        const started = await startBrowserSignIn()
+        browserSignIn.value = { requestId: started.request_id, pollSecret: started.poll_secret, code: started.code, approveUrl: started.approve_url }
+        step.value = "browser"
+        scheduleBrowserCheck()
+        await openUrl(started.approve_url).catch(() => {
+            problem.value = t("Your browser did not open. Click Open the browser again.")
+        })
+    } catch (error) {
+        problem.value = error instanceof AikuUnreachable ? t("aiku could not be reached. Check your connection.") : t("Something went wrong. Try again.")
+    } finally {
+        isBusy.value = false
+    }
+}
+
+function scheduleBrowserCheck() {
+    clearTimeout(browserCheckTimer)
+    browserCheckTimer = setTimeout(() => void checkBrowser(), BROWSER_CHECK_MS)
+}
+
+async function checkBrowser() {
+    const waiting = browserSignIn.value
+    if (!waiting || step.value !== "browser") {
+        return
+    }
+    try {
+        const result = await checkBrowserSignIn(waiting.requestId, waiting.pollSecret)
+        if (result.kind === "expired") {
+            stopBrowserSignIn()
+            problem.value = t("That sign-in expired. Start again.")
+            return
+        }
+        if (result.kind === "pending" && browserSignIn.value === waiting) {
+            scheduleBrowserCheck()
+        }
+    } catch {
+        if (browserSignIn.value === waiting) {
+            scheduleBrowserCheck()
+        }
+    }
+}
+
+function stopBrowserSignIn() {
+    clearTimeout(browserCheckTimer)
+    problem.value = null
+    browserSignIn.value = null
+    step.value = "credentials"
+}
+
+const openBrowserAgain = () => browserSignIn.value && openUrl(browserSignIn.value.approveUrl)
+
+onBeforeUnmount(() => clearTimeout(browserCheckTimer))
 </script>
 
 <template>
@@ -99,6 +164,10 @@ const openPasswordReset = () => openUrl(apiBaseUrl)
         <form v-if="step === 'credentials'" class="card" @submit.prevent="sendCredentials">
             <VerbaLogo :has-unread="true" class="logo" />
             <h1>{{ t("Sign in to Verba") }}</h1>
+            <button type="button" class="passkey" :disabled="isBusy" @click="signInWithPasskey">
+                <Icon :icon="faKey" />{{ t("Sign in with passkey") }}
+            </button>
+            <p class="divider"><span>{{ t("or") }}</span></p>
             <p class="hint">{{ t("Use your aiku username and password.") }}</p>
             <label>
                 <span>{{ t("Username") }} <span class="required">*</span></span>
@@ -116,6 +185,19 @@ const openPasswordReset = () => openUrl(apiBaseUrl)
                 <SelectMenu :model-value="locale" :label="t('Language')" :options="languageOptions" searchable @update:model-value="pickLanguageBeforeSignIn($event as LanguageCode)" />
             </div>
         </form>
+
+        <div v-else-if="step === 'browser' && browserSignIn" class="card">
+            <div class="shield" aria-hidden="true">
+                <Icon :icon="faKey" />
+            </div>
+            <h1>{{ t("Finish in your browser") }}</h1>
+            <p class="hint">{{ t("Sign in to aiku there with your passkey, then type this code:") }}</p>
+            <p class="code shown-code" aria-live="polite">{{ browserSignIn.code }}</p>
+            <p class="waiting">{{ t("Waiting for your browser…") }}</p>
+            <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+            <button type="button" class="link" @click="openBrowserAgain">{{ t("Open the browser again") }}</button>
+            <button type="button" class="link" @click="stopBrowserSignIn">{{ t("Cancel") }}</button>
+        </div>
 
         <form v-else class="card" @submit.prevent="sendCode">
             <div class="shield" aria-hidden="true">
@@ -270,6 +352,54 @@ input {
 .primary:disabled {
     opacity: 0.55;
     cursor: default;
+}
+
+.passkey {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid var(--chat-line-strong);
+    background: var(--surface);
+    color: inherit;
+    border-radius: 8px;
+    padding: 11px;
+    font-weight: 900;
+}
+
+.passkey:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.divider {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--chat-muted);
+    font-size: 12px;
+}
+
+.divider::before,
+.divider::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--chat-line-strong);
+}
+
+.shown-code {
+    margin: 0;
+    border: 1px dashed var(--chat-line-strong);
+    border-radius: 8px;
+    user-select: all;
+}
+
+.waiting {
+    margin: 0;
+    text-align: center;
+    color: var(--chat-muted);
+    font-size: 13px;
 }
 
 .link {
