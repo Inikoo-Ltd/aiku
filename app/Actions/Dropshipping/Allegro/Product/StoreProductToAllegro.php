@@ -390,7 +390,12 @@ class StoreProductToAllegro extends RetinaAction
         $catalogueParameterIds = collect(Arr::get($catalogueProduct, 'parameters', []))
             ->map(fn ($parameter) => (string) Arr::get($parameter, 'id'));
 
-        [$productParameters, $offerParameters] = collect(ProposeAllegroProduct::make()->buildParameters($portfolio, $categoryParameters))
+        $catalogueValueIds = collect(Arr::get($catalogueProduct, 'parameters', []))
+            ->flatMap(fn ($parameter) => Arr::get($parameter, 'valuesIds', []))
+            ->map(fn ($valueId) => (string) $valueId)
+            ->all();
+
+        [$productParameters, $offerParameters] = collect(ProposeAllegroProduct::make()->buildParameters($portfolio, $categoryParameters, $catalogueValueIds))
             ->reject(fn ($parameter) => $catalogueParameterIds->contains((string) $parameter['id']))
             ->partition(fn ($parameter) => $describesProduct->get((string) $parameter['id'], true));
 

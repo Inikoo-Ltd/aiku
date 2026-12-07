@@ -15,9 +15,9 @@ import UsageStats from "@/Components/DevOps/UsageStats.vue"
 import UsageDailyChart from "@/Components/DevOps/UsageDailyChart.vue"
 import UsageHourHeatmap from "@/Components/DevOps/UsageHourHeatmap.vue"
 import UsageElementName from "@/Components/DevOps/UsageElementName.vue"
-import { DetailKind, hours, number, pageName, usageColumns, UsageDetailData } from "@/Components/DevOps/usage"
+import { DetailKind, hours, number, pageName, usageColumns, UsageDetailData, UsageZone } from "@/Components/DevOps/usage"
 
-const props = defineProps<{ detail: UsageDetailData, backLabel: string }>()
+const props = defineProps<{ detail: UsageDetailData, backLabel: string, zone: UsageZone }>()
 const emit = defineEmits<{ back: [], open: [kind: DetailKind, key: string] }>()
 
 const columns = computed(() => usageColumns())
@@ -75,7 +75,7 @@ const stats = computed(() => {
 
         <div v-if="detail.hours" class="rounded-lg border bg-white p-4">
             <div class="mb-3 text-xs font-semibold text-gray-600">{{ ctrans("When :name uses Aiku", { name: detail.name }) }}</div>
-            <UsageHourHeatmap :data="detail.hours" metric="seconds" :days="detail.days" />
+            <UsageHourHeatmap :data="zone === 'utc' ? detail.hoursUtc ?? detail.hours : detail.hours" metric="seconds" :days="detail.days" />
         </div>
     </div>
 </template>

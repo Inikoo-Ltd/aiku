@@ -445,11 +445,40 @@ class ProcessInboundEmail
             ];
         }
 
+        if ($this->isFellowAddresseeOfTheCustomer($session, $from['address'])) {
+            return ['email_participants' => $participants];
+        }
+
         return [
             'email_reply_to'      => $from['address'],
             'email_reply_to_name' => $from['name'],
             'email_participants'  => $participants,
         ];
+    }
+
+    /**
+     * A prospect writes to several suppliers in one mail, and another supplier answers all. That
+     * supplier is on a different domain and was addressed by the customer beside us: it stays a
+     * copy, and the answer still goes to the customer (PRE-172). A colleague the customer copied
+     * on another domain is caught too, and still gets the answer as a copy.
+     */
+    private function isFellowAddresseeOfTheCustomer(ChatSession $session, string $sender): bool
+    {
+        $customer = strtolower((string) Arr::get($session->metadata, 'email_from'));
+        $sender   = strtolower($sender);
+
+        if ($session->is_colleague || ! $customer || $sender === $customer
+            || strcasecmp(Str::after($sender, '@'), Str::after($customer, '@')) === 0) {
+            return false;
+        }
+
+        return $session->messages()
+            ->whereRaw("lower(metadata->'email_from'->>'address') = ?", [$customer])
+            ->get(['id', 'metadata'])
+            ->contains(fn (ChatMessage $message) => collect([
+                ...Arr::get($message->metadata, 'email_to') ?? [],
+                ...Arr::get($message->metadata, 'email_cc') ?? [],
+            ])->contains(fn (array $person) => strtolower((string) $person['address']) === $sender));
     }
 
     public static function leftInSpamKey(Shop $shop, string $gmailMessageId): string

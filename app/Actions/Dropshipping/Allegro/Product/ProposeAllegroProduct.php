@@ -79,13 +79,13 @@ class ProposeAllegroProduct
         return $allegroUser->proposeProduct($productData);
     }
 
-    public function buildParameters(Portfolio $portfolio, array $categoryParameters): array
+    public function buildParameters(Portfolio $portfolio, array $categoryParameters, array $knownValueIds = []): array
     {
         /** @var Product $product */
         $product = $portfolio->item;
 
         $parameters = [];
-        $matchedValueIds = [];
+        $matchedValueIds = $knownValueIds;
 
         $productAttributeMap = $this->getProductAttributeMap($portfolio);
         foreach (Arr::get($categoryParameters, 'parameters', []) as $param) {
@@ -235,7 +235,7 @@ class ProposeAllegroProduct
             'essential_oil_type' => ['essential oil type'],
             'tariff_code' => ['tariff code', 'customs tariff code'],
             'name' => ['name', 'nazwa'],
-            'units' => ['number of pieces in the package', 'number of items', 'number of pieces', 'liczba sztuk w opakowaniu', 'liczba sztuk', 'liczba elementów'],
+            'units' => ['number of pieces in the package', 'number of items', 'number of pieces', 'liczba sztuk w opakowaniu', 'liczba sztuk'],
         ];
 
         $exactMatchOnly = ['type', 'name', 'units'];

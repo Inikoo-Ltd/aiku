@@ -37,6 +37,7 @@ class GetUiUsage
             ...Cache::remember("devops-ui-usage-$days", self::CACHE_SECONDS, fn () => $this->build($days)),
             'calendar' => Cache::remember('devops-ui-usage-calendar', self::CACHE_SECONDS, fn () => $this->calendar()),
             'hours'    => Cache::remember("devops-ui-usage-hours-$days-$timezone", self::CACHE_SECONDS, fn () => $this->hourly($days, $timezone)),
+            'hoursUtc' => $timezone === 'UTC' ? null : Cache::remember("devops-ui-usage-hours-$days-UTC", self::CACHE_SECONDS, fn () => $this->hourly($days, 'UTC')),
             ...$this->details($days, $compareUserIds),
         ];
     }
@@ -73,15 +74,15 @@ class GetUiUsage
         }
 
         $today = now($timezone)->startOfDay();
-        $from  = $today->copy()->subDays($days)->max(Carbon::parse($since, $timezone));
+        $from  = $today->copy()->subDays($days - 1)->max(Carbon::parse($since, $timezone));
 
-        if ($from->gte($today)) {
-            return ['timezone' => $timezone, 'since' => null, 'cells' => []];
-        }
-
-        $weekdayCounts = array_fill(1, 7, 0);
-        for ($day = $from->copy(); $day->lt($today); $day->addDay()) {
-            $weekdayCounts[$day->isoWeekday()]++;
+        $now    = now($timezone);
+        $counts = array_fill(1, 7, array_fill(0, 24, 0));
+        for ($day = $from->copy(); $day->lte($today); $day->addDay()) {
+            $lastHour = $day->eq($today) ? $now->hour : 23;
+            for ($hour = 0; $hour <= $lastHour; $hour++) {
+                $counts[$day->isoWeekday()][$hour]++;
+            }
         }
 
         return [
@@ -90,16 +91,16 @@ class GetUiUsage
             'cells'    => DB::table('ui_usage_hours')
                 ->when($userId, fn (Builder $query) => $query->where('user_id', $userId))
                 ->where('hour', '>=', $from->copy()->utc()->toDateTimeString())
-                ->where('hour', '<', $today->copy()->utc()->toDateTimeString())
+                ->where('hour', '<=', $now->copy()->utc()->toDateTimeString())
                 ->groupByRaw('1, 2')
                 ->selectRaw("extract(isodow from $local)::int as day, extract(hour from $local)::int as hour, sum(seconds) as seconds, count(*) as users, sum(clicks) as clicks", [$timezone, $timezone])
                 ->get()
                 ->map(fn (object $row) => [
                     'day'     => (int) $row->day,
                     'hour'    => (int) $row->hour,
-                    'seconds' => round($row->seconds / max(1, $weekdayCounts[$row->day]), 1),
-                    'users'   => round($row->users / max(1, $weekdayCounts[$row->day]), 1),
-                    'clicks'  => round($row->clicks / max(1, $weekdayCounts[$row->day]), 1),
+                    'seconds' => round($row->seconds / max(1, $counts[$row->day][$row->hour]), 1),
+                    'users'   => round($row->users / max(1, $counts[$row->day][$row->hour]), 1),
+                    'clicks'  => round($row->clicks / max(1, $counts[$row->day][$row->hour]), 1),
                 ])->all(),
         ];
     }
@@ -169,7 +170,7 @@ class GetUiUsage
                 'totals' => array_map('intval', (array) $this->rows($from, $to, $scope)
                     ->selectRaw("count(distinct user_id) as users, coalesce(sum(seconds), 0) as seconds, coalesce(sum(views), 0) as views, coalesce(sum(clicks) filter (where element <> ''), 0) as clicks, count(distinct date) as days")->first()),
                 'daily'  => $this->daily($from, $to, $scope),
-                ...($kind === 'person' ? ['modules' => $this->scopedModules($from, $to, $scope), 'hours' => $this->hourly($days, $timezone, (int) $key)] : []),
+                ...($kind === 'person' ? ['modules' => $this->scopedModules($from, $to, $scope), 'hours' => $this->hourly($days, $timezone, (int) $key), 'hoursUtc' => $timezone === 'UTC' ? null : $this->hourly($days, 'UTC', (int) $key)] : []),
                 ...($kind === 'page' ? [] : ['pages' => $this->scopedPages($from, $to, $scope)]),
                 ...($kind === 'person' ? [] : ['people' => $this->scopedPeople($from, $to, $scope)]),
                 ...($kind === 'element' ? [] : ['elements' => $this->elements($from, $to, $scope, self::DETAIL_ROWS)]),
