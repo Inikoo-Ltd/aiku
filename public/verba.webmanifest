@@ -16,6 +16,6 @@
         { "src": "/verba-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
     ],
     "screenshots": [
-        { "src": "/verba-screenshot-wide.png", "sizes": "1456x816", "type": "image/png", "form_factor": "wide", "label": "Verba home" }
+        { "src": "/verba-screenshot-wide.png", "sizes": "1456x816", "type": "image/png", "form_factor": "wide", "label": "Verba: chat with your team" }
     ]
 }
