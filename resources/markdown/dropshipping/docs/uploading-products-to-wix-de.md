@@ -81,7 +81,7 @@ Ein eingestelltes oder nicht verkäufliches Produkt wird mit Bestand 0 an Wix ge
 
 ## Produkte ändern oder entfernen
 
-Sie können Name, Beschreibung oder Preis eines Wix-Produkts nicht aus <b>Meine Produkte</b> bearbeiten. Ändern Sie diese in Wix.
+<b>Preis bearbeiten</b> ändert in Wix nur den Preis. Die Namen und Beschreibungen, die Sie in Wix geschrieben haben, bleiben erhalten. Ändern Sie diese in Wix.
 
 Um Produkte zu unlinken oder zu entfernen, kreuzen Sie sie zuerst in der Liste an:
 

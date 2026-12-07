@@ -45,6 +45,7 @@ use JsonSerializable;
  * @property bool $can_use_mcp_settings
  * @property bool $can_use_mcp_costing
  * @property bool $can_use_mcp_customer_service
+ * @property bool $can_use_mcp_verba_as_me
  * @property mixed $has_mcp_queries
  * @property mixed $last_active
  * @property mixed $last_login_at
@@ -96,6 +97,7 @@ class UsersResource extends JsonResource
             'can_use_mcp_settings'      => (bool) $this->can_use_mcp_settings,
             'can_use_mcp_costing'       => (bool) $this->can_use_mcp_costing,
             'can_use_mcp_customer_service' => (bool) $this->can_use_mcp_customer_service,
+            'can_use_mcp_verba_as_me'   => (bool) $this->can_use_mcp_verba_as_me,
             'has_mcp_queries'           => (bool) $this->has_mcp_queries,
             'last_active'               => $this->last_active,
             'last_login_at'             => $this->last_login_at,

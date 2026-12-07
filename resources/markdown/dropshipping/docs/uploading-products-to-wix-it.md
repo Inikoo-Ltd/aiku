@@ -81,7 +81,7 @@ Un prodotto fuori produzione o non in vendita viene inviato a Wix con scorte a 0
 
 ## Modificare o rimuovere prodotti
 
-Non puoi modificare nome, descrizione o prezzo di un prodotto Wix da <b>My Products</b>. Modificali su Wix.
+<b>Modifica prezzo</b> cambia solo il prezzo su Wix. Nomi e descrizioni scritti su Wix restano invariati. Modificali su Wix.
 
 Per scollegare o rimuovere prodotti, spuntali prima nell'elenco:
 

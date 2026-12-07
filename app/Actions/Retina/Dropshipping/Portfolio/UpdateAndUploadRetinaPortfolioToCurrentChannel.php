@@ -79,7 +79,7 @@ class UpdateAndUploadRetinaPortfolioToCurrentChannel extends RetinaAction
                 PlatformTypeEnum::EBAY => $this->updateEbayChannel($portfolio, $beforeSave, $setsPrice),
                 PlatformTypeEnum::WOOCOMMERCE => UpdateWooProduct::run($portfolio),
                 PlatformTypeEnum::SHOPIFY => $this->updateShopifyChannel($portfolio, $beforeSave),
-                PlatformTypeEnum::WIX => UpdateWixProduct::run($portfolio),
+                PlatformTypeEnum::WIX => UpdateWixProduct::run($portfolio, ...self::changedTexts($portfolio, $beforeSave)),
                 default => null
             };
         }

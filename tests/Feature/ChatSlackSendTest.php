@@ -1226,6 +1226,26 @@ describe('Verba through MCP, INI-596', function () {
             ->and(($this->posts)())->toHaveCount(0);
     });
 
+    test('with can_use_mcp_verba_as_me the direct message comes from the person, in their own chat with the colleague, started if new (INI-666)', function () {
+        ($this->bot)('aiku');
+        User::whereKey($this->writer->id)->update(['can_use_mcp_verba_as_me' => true]);
+        $this->writer->refresh();
+        $own  = fn () => StaffConversation::where('dm_key', StaffConversation::dmKey([$this->writer->id, $this->bob->id]));
+        $send = ['to' => $this->bob->username, 'text' => 'How is INI-460 going?'];
+
+        ($this->tool)(VerbaSendTool::class, $send)->assertOk()->assertSee(['Nothing was sent', '"from":"'.$this->writer->username.'"'])->assertDontSee('via aiku');
+        expect($own()->exists())->toBeFalse();
+
+        ($this->tool)(VerbaSendTool::class, [...$send, 'confirm' => true, 'confirm_token' => ($this->confirmToken)($send), 'request_text' => 'ask bob'])->assertOk();
+        $conversation = $own()->sole();
+        expect($conversation->type)->toBe('dm')
+            ->and($conversation->messages()->sole()->only(['user_id', 'body']))->toBe(['user_id' => $this->writer->id, 'body' => 'How is INI-460 going?']);
+
+        $again = [...$send, 'text' => 'Thanks'];
+        ($this->tool)(VerbaSendTool::class, [...$again, 'confirm' => true, 'confirm_token' => ($this->confirmToken)($again), 'request_text' => 'thank bob'])->assertOk();
+        expect($own()->sole()->messages()->count())->toBe(2);
+    });
+
     test('an assistant signed in as wayan sends as wayan, any other bot sends from aiku', function () {
         $aiku  = ($this->bot)('aiku');
         $wayan = ($this->bot)('wayan');

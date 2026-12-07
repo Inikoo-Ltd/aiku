@@ -81,7 +81,7 @@ Produkt wycofany lub niedostępny w sprzedaży jest wysyłany do Wix ze stanem 0
 
 ## Zmiana lub usuwanie produktów
 
-Nazwy, opisu ani ceny produktu Wix nie można edytować z poziomu <b>Moje produkty</b>. Zmiany należy wprowadzać w Wix.
+<b>Edytuj cenę</b> zmienia w Wix tylko cenę. Nazwy i opisy napisane w Wix pozostają bez zmian. Zmiany należy wprowadzać w Wix.
 
 Aby odłączyć lub usunąć produkty, należy najpierw zaznaczyć je na liście:
 

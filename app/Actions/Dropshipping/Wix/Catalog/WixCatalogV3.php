@@ -66,7 +66,7 @@ class WixCatalogV3 implements WixCatalog
         return ['id' => Arr::get($response, 'product.id')];
     }
 
-    public function updateProduct(string $productId, Portfolio $portfolio): array
+    public function updateProduct(string $productId, Portfolio $portfolio, bool $withName = true, bool $withDescription = true): array
     {
         // V3 rejects a write that does not carry the revision it last handed out.
         $current = $this->rawProduct($productId);
@@ -76,11 +76,17 @@ class WixCatalogV3 implements WixCatalog
         }
 
         $product = [
-            'id'               => $productId,
-            'revision'         => Arr::get($current, 'revision'),
-            'name'             => $this->productName($portfolio),
-            'plainDescription' => $this->plainDescription($portfolio->customer_description),
+            'id'       => $productId,
+            'revision' => Arr::get($current, 'revision'),
         ];
+
+        if ($withName) {
+            $product['name'] = $this->productName($portfolio);
+        }
+
+        if ($withDescription) {
+            $product['plainDescription'] = $this->plainDescription($portfolio->customer_description);
+        }
 
         if ($variantId = Arr::get($current, 'variantsInfo.variants.0.id')) {
             $product['variantsInfo'] = [

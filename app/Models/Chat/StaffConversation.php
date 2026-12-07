@@ -14,6 +14,7 @@ use App\Models\Tasks\StaffTask;
 use App\Models\Traits\HasImage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -40,6 +41,7 @@ use Spatie\MediaLibrary\HasMedia;
  * @property array<int, int>|null $team_user_ids
  * @property bool $team_is_project
  * @property bool $is_alerts_feed
+ * @property int|null $slack_channel_id
  */
 class StaffConversation extends Model implements HasMedia
 {
@@ -215,6 +217,11 @@ class StaffConversation extends Model implements HasMedia
     public function context(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    public function slackChannel(): BelongsTo
+    {
+        return $this->belongsTo(SlackChannel::class);
     }
 
     public function hasParticipant(User $user): bool

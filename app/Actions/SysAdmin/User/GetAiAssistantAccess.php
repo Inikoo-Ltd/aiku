@@ -45,6 +45,7 @@ class GetAiAssistantAccess
             'can_use_mcp_production'       => $user->can_use_mcp && $user->can_use_mcp_production,
             'can_use_mcp_customer_service' => $user->can_use_mcp && $user->can_use_mcp_customer_service,
             'can_use_mcp_settings'         => $user->can_use_mcp && $user->can_use_mcp_settings,
+            'can_use_mcp_verba_as_me'      => $user->can_use_mcp && $user->can_use_mcp_verba_as_me,
         ];
 
         $abilities = [];
@@ -146,6 +147,9 @@ class GetAiAssistantAccess
             'can_use_mcp_settings'         => [
                 __('Who gets Ask CRM questions in the German shop?'),
                 __('Add the new customer service colleague to Ask CRM in every shop of the organisation.'),
+            ],
+            'can_use_mcp_verba_as_me'      => [
+                __('Message Aldo in Verba: how is INI-460 going?'),
             ],
         ];
     }
@@ -338,6 +342,15 @@ class GetAiAssistantAccess
                     __('Add or remove staff on those lists in one shop, or in every shop of an organisation at once.'),
                     __('Every change is kept in the AI changes list with their name and request, and can be undone there.'),
                     __('Only in the shops and organisations where this person is an admin in Aiku.'),
+                ],
+                'note'  => $confirms,
+            ],
+            'can_use_mcp_verba_as_me'      => [
+                'title' => __('Message colleagues in Verba as them'),
+                'items' => [
+                    __('Send a colleague a Verba direct message from this person, starting the chat if they have never had one.'),
+                    __('The reply comes back to this person like any other message.'),
+                    __('Without this, such messages come from Aiku with this person\'s name on top.'),
                 ],
                 'note'  => $confirms,
             ],

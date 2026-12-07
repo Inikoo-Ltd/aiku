@@ -164,10 +164,13 @@ class UpdateBundle extends OrgAction
             }
 
             if ($portfolio && $portfolioData) {
-                UpdatePortfolio::make()->action($portfolio, $portfolioData);
+                $texts = Arr::only($portfolioData, ['customer_product_name', 'customer_description']);
+                if ($otherPortfolioData = Arr::except($portfolioData, array_keys($texts))) {
+                    UpdatePortfolio::make()->action($portfolio, $otherPortfolioData);
+                }
                 UpdateAndUploadRetinaPortfolioToCurrentChannel::run(
                     $portfolio,
-                    $portfolioPrice === null ? [] : ['customer_price' => (string) $portfolioPrice],
+                    $texts + ($portfolioPrice === null ? [] : ['customer_price' => (string) $portfolioPrice]),
                     isDraft: (bool) Arr::get($portfolio->data, 'is_platform_draft')
                 );
             }

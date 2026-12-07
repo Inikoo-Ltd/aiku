@@ -21,7 +21,7 @@ class UpdateWixProduct extends OrgAction
 
     public string $jobQueue = 'dropshipping-long';
 
-    public function handle(Portfolio $portfolio): Portfolio
+    public function handle(Portfolio $portfolio, bool $withName = true, bool $withDescription = true): Portfolio
     {
         /** @var WixUser $wixUser */
         $wixUser = $portfolio->customerSalesChannel?->user;
@@ -30,7 +30,7 @@ class UpdateWixProduct extends OrgAction
             return $portfolio;
         }
 
-        $response = $wixUser->catalog()->updateProduct($portfolio->platform_product_id, $portfolio);
+        $response = $wixUser->catalog()->updateProduct($portfolio->platform_product_id, $portfolio, $withName, $withDescription);
 
         if ($message = Arr::get($response, 'message')) {
             UpdatePortfolio::run($portfolio, [
