@@ -26,7 +26,7 @@ use Throwable;
  */
 class VerbaDesktopReleases
 {
-    public const string DISK = 'r2';
+    public const string DISK = 'verba-desktop-r2';
 
     public const string MANIFEST = 'verba-desktop/latest.json';
 

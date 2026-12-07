@@ -477,14 +477,14 @@ test('search narrows by who wrote it, who it mentions, links and dates, and work
 
 test('Verba Desktop asks for an update, gets a short link and signature for a newer release, and nothing otherwise', function () {
     Sanctum::actingAs($this->me, ['mobile']);
-    \Illuminate\Support\Facades\Storage::fake('r2');
-    \Illuminate\Support\Facades\Storage::disk('r2')->buildTemporaryUrlsUsing(fn (string $path) => 'https://r2.example/'.$path.'?signed=1');
+    \Illuminate\Support\Facades\Storage::fake(\App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    \Illuminate\Support\Facades\Storage::disk(\App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->buildTemporaryUrlsUsing(fn (string $path) => 'https://r2.example/'.$path.'?signed=1');
     \App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
 
     $update = fn (string $current) => getJson(route('grp.api.mobile.verba.staff.desktop.update', ['target' => 'windows', 'arch' => 'x86_64', 'current' => $current]), $this->headers);
     $update('0.1.0')->assertNoContent();
 
-    \Illuminate\Support\Facades\Storage::disk('r2')->put('verba-desktop/latest.json', json_encode([
+    \Illuminate\Support\Facades\Storage::disk(\App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode([
         'version'   => '0.2.0',
         'notes'     => 'Smarter search',
         'pub_date'  => '2026-12-07T10:00:00Z',

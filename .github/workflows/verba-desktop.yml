@@ -182,21 +182,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.VERBA_DESKTOP_R2_ACCESS_KEY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.VERBA_DESKTOP_R2_SECRET_KEY }}
       AWS_DEFAULT_REGION: auto
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-      R2_ENDPOINT: ${{ secrets.CLOUDFLARE_R2_ENDPOINT }}
-      R2_BUCKET: ${{ secrets.CLOUDFLARE_R2_BUCKET_NAME }}
+      R2_ENDPOINT: ${{ secrets.VERBA_DESKTOP_R2_ENDPOINT }}
+      R2_BUCKET: ${{ secrets.VERBA_DESKTOP_R2_BUCKET_NAME }}
     steps:
       - name: Check the secrets are set
         run: |
           missing=()
-          [[ -n "$AWS_ACCESS_KEY_ID" ]] || missing+=("CLOUDFLARE_R2_ACCESS_KEY")
-          [[ -n "$AWS_SECRET_ACCESS_KEY" ]] || missing+=("CLOUDFLARE_R2_SECRET_KEY")
-          [[ -n "$R2_ENDPOINT" ]] || missing+=("CLOUDFLARE_R2_ENDPOINT")
-          [[ -n "$R2_BUCKET" ]] || missing+=("CLOUDFLARE_R2_BUCKET_NAME")
+          [[ -n "$AWS_ACCESS_KEY_ID" ]] || missing+=("VERBA_DESKTOP_R2_ACCESS_KEY")
+          [[ -n "$AWS_SECRET_ACCESS_KEY" ]] || missing+=("VERBA_DESKTOP_R2_SECRET_KEY")
+          [[ -n "$R2_ENDPOINT" ]] || missing+=("VERBA_DESKTOP_R2_ENDPOINT")
+          [[ -n "$R2_BUCKET" ]] || missing+=("VERBA_DESKTOP_R2_BUCKET_NAME")
           if (( ${#missing[@]} )); then
             echo "::error::Add these repository secrets first: ${missing[*]}"
             exit 1

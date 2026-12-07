@@ -106,6 +106,15 @@ return [
             'stream_reads'            => true,
             'throw'                   => true,
         ],
+        'verba-desktop-r2' => [
+            'driver'                  => 's3',
+            'key'                     => env('CLOUDFLARE_VERBA_DESKTOP_R2_ACCESS_KEY'),
+            'secret'                  => env('CLOUDFLARE_VERBA_DESKTOP_R2_SECRET_KEY'),
+            'region'                  => env('CLOUDFLARE_VERBA_DESKTOP_R2_REGION', 'auto'),
+            'endpoint'                => env('CLOUDFLARE_VERBA_DESKTOP_R2_ENDPOINT'),
+            'bucket'                  => env('CLOUDFLARE_VERBA_DESKTOP_R2_BUCKET_NAME'),
+            'use_path_style_endpoint' => true,
+        ],
         'catalogue-iris-r2' => [
             'driver'   => 's3',
             'key'      => env('CLOUDFLARE_CATALOGUE_IRIS_R2_ACCESS_KEY'),
