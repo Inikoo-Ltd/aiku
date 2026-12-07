@@ -30678,6 +30678,7 @@
     "Thank you for your message. We are closed at the moment and will reply :when.": "感谢您的留言。我们目前不在营业时间，将于:when回复。",
     "If you send us your order number, a photo or anything else that helps, our team can answer you faster.": "如果您把订单号、照片或其他有帮助的信息发给我们，我们的团队就能更快地回复您。",
     "We're closed now and open again :when (:zone). Would you like our team to reply to you then?": "我们现在已下班，将于:when（:zone）重新营业。您希望届时由我们的团队回复您吗？",
+    "We've seen your message about order :order.": "我们已看到您关于订单 :order 的消息。",
     "Thank you. Our team is back :when (:zone). Do you still need us to reply then?": "谢谢。我们的团队将于:when（:zone）回来。您仍需要我们届时回复吗？",
     "If you have an order number or a photo, send it here: it will help our team answer you faster.": "如果您有订单号或照片，请发送到这里：这将帮助我们的团队更快地回复您。",
     "Our office is closed, but I will help you as much as I can. I'm an automated assistant.": "我们的办公室已下班，但我会尽力帮助您。我是自动助手。",

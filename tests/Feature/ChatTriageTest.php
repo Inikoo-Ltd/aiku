@@ -1286,6 +1286,71 @@ test('a waiting WhatsApp chat whose window closes out of hours is asked Yes or N
     outOfHoursTestCleanUp($schedule);
 });
 
+test('the window question skips a polite no-thanks and a sales pitch, and names the order the customer wrote about', function () {
+    config(['chat.out_of_hours_reply' => true]);
+    $schedule = outOfHoursTestSchedule($this->shop);
+    \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-09-26 13:30', 'Europe/London'));
+
+    $keep = \App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::class;
+    $read = fn (\App\Models\Chat\MetaChatSession $session, array $answers) => $session->update(['metadata' => array_merge($session->refresh()->metadata ?? [], [\App\Actions\Chat\ChatSession\ClassifyChatTurn::KEY => [
+        'message_at' => $session->messages()->latest('id')->value('created_at')->toISOString(),
+        'answers'    => $answers,
+    ]])]);
+
+    \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => null, 'whatsapp_keep_window_open' => true]);
+
+    $politeAnswers = ['act' => ['choice' => 'answering', 'probability' => 0.55], 'wants_something' => 0.03, 'about_existing_order' => 0.01, 'problem' => 0.01, 'request' => ['choice' => 'none', 'probability' => 1]];
+    $polite        = noiseTestWhatsappSession($this->shop->fresh(), '+447500000620', "Thanks for the news, I don't need anything right now.");
+    $read($polite, $politeAnswers);
+    expect($keep::qualifies($polite->refresh()))->toBeFalse()
+        ->and($keep::customerIsDone($polite))->toBeFalse();
+
+    $typedYes = noiseTestWhatsappSession($this->shop->fresh(), '+447500000621', 'Yes please');
+    $typedYes->update(['metadata' => array_merge($typedYes->metadata ?? [], [$keep::NUDGES_KEY => [now()->subHour()->toISOString()]])]);
+    $read($typedYes, $politeAnswers);
+    expect($keep::qualifies($typedYes->refresh()))->toBeTrue();
+
+    $eori = noiseTestWhatsappSession($this->shop->fresh(), '+447500000625', 'Our EORI number is GB123456789000');
+    $read($eori, ['about_existing_order' => 0.96, 'wants_something' => 0.05] + $politeAnswers);
+    expect($keep::qualifies($eori->refresh()))->toBeTrue();
+
+    $pitch = noiseTestWhatsappSession($this->shop->fresh(), '+447500000622', 'We are a brand of woven fabrics and would like to introduce our products to you.');
+    $read($pitch, ['act' => ['choice' => 'asking', 'probability' => 0.97], 'wants_something' => 0.98, 'selling_to_us' => 0.95]);
+    expect($keep::qualifies($pitch->refresh()))->toBeFalse();
+    $read($pitch, ['act' => ['choice' => 'asking', 'probability' => 0.97], 'wants_something' => 0.98, 'selling_to_us' => 0.4]);
+    expect($keep::qualifies($pitch->refresh()))->toBeTrue();
+
+    $base  = createOrder($this->customer, Product::where('shop_id', $this->shop->id)->first() ?? createProduct($this->shop)[1]);
+    $order = tap($base->replicate(['ulid', 'slug']), fn ($copy) => $copy->forceFill([
+        'reference' => 'PRX875753',
+        'slug'      => 'prx875753-'.Str::random(4),
+    ])->save());
+
+    $wrongOrder = noiseTestWhatsappSession($this->shop->fresh(), '+447500000623', 'I have received the wrong order, PRX875753');
+    $question   = \App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::make()->text($wrongOrder->refresh());
+    expect($question)->toStartWith("We've seen your message about order PRX875753. We're closed now and open again")
+        ->not->toContain('If you have an order number or a photo');
+
+    $noOrder = noiseTestWhatsappSession($this->shop->fresh(), '+447500000624', 'Do you have the amethyst in stock?');
+    $noOrder->messages()->update(['message_text' => 'About PRX875753 last month: all fine, thanks', 'created_at' => now()->subDays(3)]);
+    $noOrder->messages()->create([
+        'meta_channel_id' => $noOrder->meta_channel_id,
+        'message_type'    => ChatMessageTypeEnum::TEXT,
+        'sender_type'     => ChatSenderTypeEnum::GUEST,
+        'message_text'    => 'Do you have the amethyst in stock?',
+    ]);
+    expect(\App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen::make()->text($noOrder->refresh()))->toStartWith("We're closed now and open again")
+        ->toContain('If you have an order number or a photo');
+
+    \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($this->shop->fresh(), ['message' => null, 'whatsapp_keep_window_open' => false]);
+    foreach ([$polite, $typedYes, $eori, $pitch, $wrongOrder, $noOrder] as $session) {
+        $session->messages()->forceDelete();
+        $session->forceDelete();
+    }
+    $order->forceDelete();
+    outOfHoursTestCleanUp($schedule);
+});
+
 test('out of hours Merlin answers a WhatsApp question it is sure of, and anything else gets the closed message', function () {
     config(['chat.out_of_hours_reply' => true]);
     $schedule = outOfHoursTestSchedule($this->shop);

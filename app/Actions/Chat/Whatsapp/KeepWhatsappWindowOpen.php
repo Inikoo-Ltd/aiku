@@ -32,7 +32,8 @@ use Throwable;
  * Never at night: when the last two hours fall between 21:00 and 08:00 shop time it goes at
  * about 20:30, as a tap any time later still reopens the window. Twice at most in three days,
  * and the second only after the customer answered the first. Off unless the shop switched it
- * on (Chat settings › Out of hours). The same fixed words every time, sent as the system.
+ * on (Chat settings › Out of hours). Fixed words, naming the order the customer wrote about when
+ * aiku recognises it, sent as the system.
  */
 class KeepWhatsappWindowOpen
 {
@@ -127,7 +128,32 @@ class KeepWhatsappWindowOpen
             return false;
         }
 
-        return !self::customerIsDone($metaChatSession);
+        return !self::customerIsDone($metaChatSession) && !self::nothingToAnswer($metaChatSession);
+    }
+
+    /**
+     * For the window question only: someone selling to us (UK 4301, 6 Dec), or a polite reply
+     * that asks nothing and is not about an order (PT 4281, 5 Dec: "I don't need anything right
+     * now"), unless it answers our own question in words. Kept strict on purpose: prod, 28 days,
+     * 33 latest readings were answering with wants_something under 0.2, and about a third (an
+     * EORI number, an email address, which items) were answers staff had asked for; under 0.1
+     * and not about an order keeps the six real no-thanks and drops all but one of those.
+     * A wrong skip costs a paid template, a wrong question costs one message.
+     */
+    private static function nothingToAnswer(MetaChatSession $metaChatSession): bool
+    {
+        $answers = (array) data_get($metaChatSession->metadata, ClassifyChatTurn::KEY.'.answers', []);
+
+        if ((float) data_get($answers, 'selling_to_us', 0) >= 0.7) {
+            return true;
+        }
+
+        return data_get($answers, 'act.choice') === 'answering'
+            && (float) data_get($answers, 'wants_something', 1) < 0.1
+            && (float) data_get($answers, 'about_existing_order', 1) < 0.5
+            && (float) data_get($answers, 'problem', 1) < 0.5
+            && in_array(data_get($answers, 'request.choice'), [null, 'none'], true)
+            && !self::askedSinceAnswered($metaChatSession);
     }
 
     /**
@@ -194,6 +220,14 @@ class KeepWhatsappWindowOpen
         return !data_get($turn, 'message_at')
             || !Carbon::parse(data_get($turn, 'message_at'))->equalTo($latest->created_at)
             || !in_array(data_get($turn, 'answers.act.choice'), ['asking', 'answering', 'pending'], true);
+    }
+
+    private static function askedSinceAnswered(MetaChatSession $metaChatSession): bool
+    {
+        $answeredAt = $metaChatSession->last_agent_message_at;
+
+        return collect((array) data_get($metaChatSession->metadata, self::NUDGES_KEY, []))
+            ->contains(fn ($at) => !$answeredAt || Carbon::parse($at)->gt($answeredAt));
     }
 
     /**
@@ -267,9 +301,14 @@ class KeepWhatsappWindowOpen
             return __('Thank you. Our team is back :when (:zone). Do you still need us to reply then?', $when, $locale);
         }
 
-        $text = __("We're closed now and open again :when (:zone). Would you like our team to reply to you then?", $when, $locale);
+        $text    = __("We're closed now and open again :when (:zone). Would you like our team to reply to you then?", $when, $locale);
+        $details = GetChatClaimDetails::run($metaChatSession, self::waitStarted($metaChatSession));
 
-        if ($this->mayAskForDetails($metaChatSession)) {
+        if ($details['order_reference']) {
+            return __("We've seen your message about order :order.", ['order' => $details['order_reference']], $locale).' '.$text;
+        }
+
+        if (!$details['photos'] && !$this->closedMessageAskedForDetails($metaChatSession)) {
             $text .= "\n\n".__('If you have an order number or a photo, send it here: it will help our team answer you faster.', [], $locale);
         }
 
@@ -290,21 +329,23 @@ class KeepWhatsappWindowOpen
     }
 
     /**
-     * Only when nothing we hold shows an order number or a photo, and the closed message has not
-     * already asked for them in this wait.
+     * What the customer wrote in this wait: since staff last answered, and never more than a day
+     * before their latest message, so an order from an old conversation is not named to them.
      */
-    private function mayAskForDetails(MetaChatSession $metaChatSession): bool
+    private static function waitStarted(MetaChatSession $metaChatSession): ?Carbon
+    {
+        return collect([$metaChatSession->last_agent_message_at, $metaChatSession->last_visitor_message_at?->copy()->subDay()])->filter()->max();
+    }
+
+    /**
+     * The order number or photo line is left out when the closed message already asked for them in this wait.
+     */
+    private function closedMessageAskedForDetails(MetaChatSession $metaChatSession): bool
     {
         $repliedAt = data_get($metaChatSession->metadata, SendOutOfHoursReply::SENT_KEY);
         $answered  = $metaChatSession->last_agent_message_at;
 
-        if ($repliedAt && (!$answered || Carbon::parse($repliedAt)->gt($answered))) {
-            return false;
-        }
-
-        $details = GetChatClaimDetails::run($metaChatSession, $answered);
-
-        return !$details['order_reference'] && !$details['photos'];
+        return $repliedAt && (!$answered || Carbon::parse($repliedAt)->gt($answered));
     }
 
     public function asCommand(Command $command): int
