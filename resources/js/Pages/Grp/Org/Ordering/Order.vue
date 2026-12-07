@@ -1915,14 +1915,14 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                             <div class="mt-3">
                                 <span class="text-xs px-1 my-2">{{ ctrans("Note") }} <span class="text-red-500">*</span>: </span>
                                 <PureTextarea v-model="noteToSubmit.value" :placeholder="ctrans('Note')"
-                                    @keydown.enter="() => onSubmitNote(closed)" />
+                                    @keydown.enter="() => noteToSubmit.selectedNote && onSubmitNote(closed)" />
                             </div>
                             <p v-if="errorNote" class="mt-2 text-sm text-red-600">
                                 *{{ errorNote }}
                             </p>
                             <div class="flex justify-end mt-3">
                                 <Button @click="() => onSubmitNote(closed)" :style="'save'"
-                                    :loading="isLoadingButton === 'submitNote'" :disabled="!noteToSubmit.value" label="Save"
+                                    :loading="isLoadingButton === 'submitNote'" :disabled="!noteToSubmit.value || !noteToSubmit.selectedNote" label="Save"
                                     full />
                             </div>
                             <div v-if="isLoadingButton === 'submitNote'"
