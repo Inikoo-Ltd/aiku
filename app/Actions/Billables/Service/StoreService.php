@@ -16,6 +16,7 @@ use App\Actions\SysAdmin\Group\Hydrators\GroupHydrateServices;
 use App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydrateServices;
 use App\Actions\Traits\Authorisations\WithBillablesEditAuthorisation;
 use App\Enums\Billables\Rental\RentalStateEnum;
+use App\Enums\Billables\Service\ServiceChargeGroupEnum;
 use App\Enums\Billables\Service\ServiceStateEnum;
 use App\Enums\Catalogue\Asset\AssetStateEnum;
 use App\Enums\Catalogue\Asset\AssetTypeEnum;
@@ -146,6 +147,7 @@ class StoreService extends OrgAction
             'auto_assign_subject_type' => ['sometimes','nullable', 'string', 'in:pallet,box,oversize,carton'],
             'auto_assign_status'       => ['sometimes', 'required', 'boolean'],
             'is_pallet_handling'       => ['sometimes', 'required', 'boolean'],
+            'charge_group'             => [$this->shop->type === ShopTypeEnum::FULFILMENT && !$this->asAction ? 'required' : 'sometimes', 'nullable', Rule::enum(ServiceChargeGroupEnum::class)],
         ];
     }
 

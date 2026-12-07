@@ -17,6 +17,7 @@ import ModelDetails from "@/Components/ModelDetails.vue"
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
 import FulfilmentShowcase from "@/Components/Showcases/Org/FulfilmentShowcase.vue"
 import TablePallets from "@/Components/Tables/Grp/Org/Fulfilment/TablePallets.vue"
+import FulfilmentCharges from "@/Components/Fulfilment/FulfilmentCharges.vue"
 
 library.add(faTachometerAlt, faHandHoldingBox, faBars, faReceipt, faFileInvoiceDollar)
 
@@ -28,6 +29,7 @@ const props = defineProps<{
     },
     title: string
     dashboard?: object
+    charges?: object
     pallets?: object
     history?:object,
     note?:object
@@ -41,6 +43,7 @@ const handleTabUpdate = (tabSlug) => useTabChange(tabSlug, currentTab)
 const component = computed(() => {
     const components = {
         dashboard: FulfilmentShowcase,
+        charges: FulfilmentCharges,
         pallets: TablePallets,
         details: ModelDetails,
         history: TableHistories,

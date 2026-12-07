@@ -9,6 +9,7 @@
 namespace App\Actions\Fulfilment\UI\Catalogue\Services;
 
 use App\Actions\Billables\Service\UpdateService;
+use App\Enums\Billables\Service\ServiceChargeGroupEnum;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithFulfilmentShopEditAuthorisation;
 use App\Enums\Billables\Service\ServiceEditTypeEnum;
@@ -133,6 +134,15 @@ class EditFulfilmentService extends OrgAction
                                     'label'  => __('Price'),
                                     'value'  => $service->price,
                                     'hidden' => $disableNet
+                                ],
+                                'charge_group' => [
+                                    'type'        => 'select',
+                                    'label'       => __('Charge group'),
+                                    'information' => __('Where this service is counted in the fulfilment charges report.'),
+                                    'required'    => true,
+                                    'value'       => $service->charge_group?->value,
+                                    'options'     => ServiceChargeGroupEnum::options(),
+                                    'noAutoSelect' => true,
                                 ],
                                 'auto_assign' => [
                                     'type'        => 'select',
