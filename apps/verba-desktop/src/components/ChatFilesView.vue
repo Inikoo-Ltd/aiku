@@ -4,7 +4,8 @@ import { computed, ref, watch } from "vue"
 import { downloadFile } from "../api/media"
 import type { FilesLinksItem } from "../api/types"
 import { chatPathOf, firstProblemOf, loadFilesAndLinks, type ChatPlace } from "../api/verba"
-import { faFile, faFileExcel, faFilePdf, faFileWord, faFileArchive, faFileVideo, faLink, faSearch, faTimes } from "../icons"
+import { faDownload, faFile, faFileExcel, faFilePdf, faFileWord, faFileArchive, faFileVideo, faLink, faSearch, faTimes } from "../icons"
+import { openPreview, previewItemsOf, previewKindOf, type PreviewItem } from "../state/preview"
 import { dayOf } from "../state/messageText"
 import { jumpToMessage, jumpToSlackMessage } from "../state/verba"
 import Icon from "./Icon.vue"
@@ -33,6 +34,33 @@ const problem = ref<string | null>(null)
 const media = computed(() => items.value.filter((item) => item.kind === "media"))
 const files = computed(() => items.value.filter((item) => item.kind === "file"))
 const links = computed(() => items.value.filter((item) => item.kind === "link"))
+
+const mediaUrlOf = (item: FilesLinksItem) => item.media?.image || item.media?.gif_url || item.media?.thumbnail || null
+const mediaPreviews = computed<PreviewItem[]>(() => media.value.flatMap((item) => {
+    const url = mediaUrlOf(item)
+    return url ? [{ url, name: item.media?.name || "Image", kind: "image" as const }] : []
+}))
+const filePreviews = computed(() => previewItemsOf(files.value.flatMap((item) => (item.file ? [item.file] : []))))
+
+function openMedia(item: FilesLinksItem) {
+    const url = mediaUrlOf(item)
+    if (url) {
+        openPreview(mediaPreviews.value, url)
+    } else {
+        showInChat(item)
+    }
+}
+
+function openFile(item: FilesLinksItem) {
+    if (!item.file) {
+        return
+    }
+    if (previewKindOf(item.file)) {
+        openPreview(filePreviews.value, item.file.url)
+    } else {
+        void downloadFile(item.file.url, item.file.name)
+    }
+}
 
 async function load(more = false) {
     isLoading.value = true
@@ -102,10 +130,13 @@ async function showInChat(item: FilesLinksItem) {
             <template v-if="media.length">
                 <h3 v-if="kind === 'all'">Media</h3>
                 <div class="media-grid">
-                    <button v-for="item in media" :key="item.key" type="button" class="media-tile" :title="`${item.shared_by} · ${dayOf(item.sent_at)}`" @click="showInChat(item)">
-                        <SignedMedia v-if="item.media?.thumbnail || item.media?.image || item.media?.gif_url" :url="(item.media.thumbnail || item.media.image || item.media.gif_url)!" kind="image" />
-                        <span v-else class="media-name">{{ item.media?.name }}</span>
-                    </button>
+                    <div v-for="item in media" :key="item.key" class="media-cell">
+                        <button type="button" class="media-tile" :title="`${item.shared_by} · ${dayOf(item.sent_at)}`" @click="openMedia(item)">
+                            <SignedMedia v-if="item.media?.thumbnail || item.media?.image || item.media?.gif_url" :url="(item.media.thumbnail || item.media.image || item.media.gif_url)!" kind="image" />
+                            <span v-else class="media-name">{{ item.media?.name }}</span>
+                        </button>
+                        <button type="button" class="media-jump" @click="showInChat(item)">Show in chat</button>
+                    </div>
                 </div>
             </template>
 
@@ -114,11 +145,12 @@ async function showInChat(item: FilesLinksItem) {
                 <div class="list">
                     <div v-for="item in files" :key="item.key" class="row">
                         <span class="file-icon"><Icon :icon="fileIcon(item.file?.name ?? '')" /></span>
-                        <button type="button" class="row-main" @click="item.file && downloadFile(item.file.url, item.file.name)">
+                        <button type="button" class="row-main" :title="item.file && previewKindOf(item.file) ? 'Preview' : 'Download'" @click="openFile(item)">
                             <strong>{{ item.file?.name }}</strong>
                             <span class="meta">{{ item.shared_by }} · {{ dayOf(item.sent_at) }}{{ item.file?.size ? ` · ${fileSize(item.file.size)}` : "" }}</span>
                         </button>
                         <button type="button" class="link-button" @click="showInChat(item)">Show in chat</button>
+                        <button v-if="item.file" type="button" class="row-download" :title="`Download ${item.file.name}`" :aria-label="`Download ${item.file.name}`" @click="downloadFile(item.file.url, item.file.name)"><Icon :icon="faDownload" /></button>
                     </div>
                 </div>
             </template>
@@ -285,7 +317,12 @@ h3 {
     gap: 8px;
 }
 
+.media-cell {
+    position: relative;
+}
+
 .media-tile {
+    width: 100%;
     aspect-ratio: 1;
     border: 0;
     padding: 0;
@@ -294,6 +331,49 @@ h3 {
     background: var(--surface-soft);
     display: grid;
     place-items: center;
+    cursor: zoom-in;
+}
+
+.media-jump {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    padding: 4px 8px;
+    border: none;
+    border-radius: 6px;
+    background: rgba(20, 20, 24, 0.78);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s var(--ease-out);
+}
+
+.media-cell:hover .media-jump,
+.media-jump:focus-visible {
+    opacity: 1;
+}
+
+.row-download {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 8px;
+    background: var(--surface-soft);
+    color: var(--chat-text);
+    font-size: 14px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
+}
+
+.row-download:hover {
+    background: var(--desk-accent);
+    border-color: var(--desk-accent);
+    color: var(--desk-accent-text);
 }
 
 .media-tile :deep(img),

@@ -25,6 +25,7 @@ import { searchInChat, ui } from "./state/ui"
 import { goBack, goForward } from "./state/navigation"
 import { startUpdateChecks } from "./desktop/updates"
 import UpdateCard from "./components/UpdateCard.vue"
+import FilePreview from "./components/FilePreview.vue"
 
 const hasUnread = computed(() => totalUnread.value > 0)
 const isSignedIn = computed(() => session.status === "signed-in")
@@ -155,6 +156,7 @@ onBeforeUnmount(() => {
             <SearchPopup v-if="ui.isJumpOpen" @close="ui.isJumpOpen = false" />
             <ShortcutsDialog v-if="ui.isShortcutsOpen" @close="ui.isShortcutsOpen = false" />
             <UpdateCard />
+            <FilePreview />
         </div>
     </div>
 </template>

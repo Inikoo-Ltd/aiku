@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, ref } from "vue"
-import { downloadFile } from "../api/media"
+import { openPreview, previewItemsOf, previewKindOf } from "../state/preview"
 import { acknowledgeAlert, decideApproval, firstProblemOf, resolveAlert, shareAnswer } from "../api/verba"
 import type { FileAttachment, Message } from "../api/types"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
@@ -14,6 +14,9 @@ import FloatingLayer from "./FloatingLayer.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import Icon from "./Icon.vue"
 import SignedMedia from "./SignedMedia.vue"
+import FileCard from "./FileCard.vue"
+import ImageAttachment from "./ImageAttachment.vue"
+import VoicePlayer from "./VoicePlayer.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
 
 const props = defineProps<{ message: Message, isBubbles: boolean, ownOnRight: boolean, isContinuation?: boolean }>()
@@ -58,6 +61,7 @@ const reactions = computed(() => {
 })
 
 const files = computed<FileAttachment[]>(() => [...(props.message.file ? [props.message.file] : []), ...(props.message.attachments ?? [])])
+const previewItems = computed(() => previewItemsOf(files.value))
 
 const tick = computed(() => {
     const conversation = activeConversation.value
@@ -206,7 +210,6 @@ function onBodyClick(event: MouseEvent) {
     }
 }
 
-const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`) : "")
 </script>
 
 <template>
@@ -214,11 +217,11 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
         <span v-if="!isOnRight && isContinuation" class="gutter-time">{{ timeOf(message.created_at) }}</span>
         <PersonAvatar v-else-if="!isOnRight" class="hoverable" :name="message.user_name" :url="authorAvatar" :colour-id="message.user_id" @mouseenter="hoverPerson($event, message.user_id)" @mouseleave="leavePerson" @click="emit('person', message.user_id)" />
         <div class="body">
+            <div v-if="message.is_forwarded" class="forwarded"><Icon :icon="faShare" /> Forwarded</div>
             <div v-if="!isContinuation || isBubbles" class="meta">
                 <button type="button" class="author" @mouseenter="hoverPerson($event, message.user_id)" @mouseleave="leavePerson" @click="emit('person', message.user_id)">{{ nicknameOf(message.user_id, message.user_name) }}</button>
                 <button v-if="tick" ref="tickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
                 <span>{{ timeOf(message.created_at) }}</span>
-                <span v-if="message.is_forwarded" class="tag">Forwarded</span>
             </div>
             <blockquote v-if="message.reply_to" class="reply">{{ message.reply_to.user_name }}: {{ plainTextOf(message.reply_to.text) }}</blockquote>
             <div v-if="message.alert" class="alert-card" :class="message.alert.status">
@@ -239,15 +242,12 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
             <img v-if="message.gif_url" :src="message.gif_url" alt="GIF" class="gif">
             <img v-if="message.image?.original" :src="message.image.original_2x ?? message.image.original" alt="" class="gif">
             <template v-for="file in files" :key="file.url">
-                <SignedMedia v-if="file.is_image" :url="file.thumbnail_url || file.url" kind="image" :alt="file.name" />
+                <ImageAttachment v-if="file.is_image" :url="file.url" :thumbnail-url="file.thumbnail_url" :name="file.name" @open="openPreview(previewItems, file.url)" />
                 <SignedMedia v-else-if="file.is_video" :url="file.url" kind="video" :name="file.name" />
-                <button v-else type="button" class="file" @click="downloadFile(file.url, file.name)">
-                    <span class="file-kind">{{ (file.name.split(".").pop() ?? "file").slice(0, 4).toUpperCase() }}</span>
-                    <span><strong>{{ file.name }}</strong><br><span class="muted-text">{{ fileSize(file.size) }} · Download</span></span>
-                </button>
+                <FileCard v-else :name="file.name" :url="file.url" :size="file.size" :can-preview="!!previewKindOf(file)" @open="openPreview(previewItems, file.url)" />
             </template>
             <div v-if="message.voice" class="voice">
-                <SignedMedia :url="message.voice.url" kind="audio" />
+                <SignedMedia :url="message.voice.url" kind="audio" :duration="message.voice.duration" />
                 <p v-if="message.voice.status === 'transcribing'" class="muted-text">Writing out what was said…</p>
             </div>
             <p v-if="message.call" class="muted-text">Call</p>
@@ -265,6 +265,7 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
                 </template>
                 <p v-else class="muted-text">{{ { approved: "Approved", declined: "Declined", expired: "Expired" }[message.approval.status] }}</p>
             </div>
+            <VoicePlayer v-if="message.local_voice" :src="message.local_voice.url" :duration="message.local_voice.seconds" :sending="message.local_state === 'sending'" />
             <div v-if="message.local_files?.length" class="local-files">
                 <span v-for="name in message.local_files" :key="name" class="local-file"><Icon :icon="faPaperclip" /> {{ name }}</span>
             </div>
@@ -606,6 +607,21 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
     padding: 0 6px;
 }
 
+.forwarded {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 3px;
+    font-size: 12px;
+    font-style: italic;
+    color: var(--chat-muted);
+}
+
+.forwarded .verba-icon {
+    font-size: 11px;
+    opacity: 0.85;
+}
+
 .text {
     margin-top: 2px;
     white-space: pre-wrap;
@@ -670,33 +686,6 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
     max-width: 260px;
     margin-top: 6px;
     border-radius: 8px;
-}
-
-.file {
-    margin-top: 6px;
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    text-align: left;
-    border: 1px solid var(--chat-line-strong);
-    background: var(--surface);
-    border-radius: 8px;
-    padding: 8px 10px;
-    max-width: 340px;
-    font-size: 13px;
-}
-
-.file-kind {
-    width: 36px;
-    height: 36px;
-    flex: none;
-    border-radius: 6px;
-    background: #5b6b84;
-    color: #ffffff;
-    font-size: 10px;
-    font-weight: 900;
-    display: grid;
-    place-items: center;
 }
 
 .footer {

@@ -615,7 +615,8 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
         reply_to: replyTo ? { id: replyTo.id, user_id: replyTo.user_id, user_name: replyTo.user_name, text: replyTo.body ?? "" } : null,
         created_at: new Date().toISOString(),
         local_state: "sending",
-        local_files: [...(outgoing.files ?? []).map((file) => file.name), ...(outgoing.voice ? ["Voice note"] : [])],
+        local_files: (outgoing.files ?? []).map((file) => file.name),
+        local_voice: outgoing.voice ? { url: URL.createObjectURL(outgoing.voice.file), seconds: outgoing.voice.seconds } : null,
     }
     verba.messages[target.ulid] ??= []
     verba.messages[target.ulid].push(local)

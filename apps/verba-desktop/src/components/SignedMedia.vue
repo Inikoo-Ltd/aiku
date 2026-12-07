@@ -2,8 +2,9 @@
 import { computed, ref, watch } from "vue"
 import { downloadFile, MediaUnavailable, viewableUrl } from "../api/media"
 import VideoPlayer from "./VideoPlayer.vue"
+import VoicePlayer from "./VoicePlayer.vue"
 
-const props = defineProps<{ url: string, kind: "image" | "audio" | "video", alt?: string, name?: string }>()
+const props = defineProps<{ url: string, kind: "image" | "audio" | "video", alt?: string, name?: string, duration?: number | null }>()
 
 const source = ref<string | null>(null)
 const problem = ref<unknown>(null)
@@ -33,9 +34,9 @@ watch(
 
 <template>
     <span v-if="problem" class="unavailable">{{ problemText }}</span>
+    <VoicePlayer v-else-if="kind === 'audio'" :src="source" :duration="duration" />
     <span v-else-if="!source" class="loading" />
     <img v-else-if="kind === 'image'" :src="source" :alt="alt ?? ''" class="image">
-    <audio v-else-if="kind === 'audio'" :src="source" controls preload="metadata" class="audio" />
     <VideoPlayer v-else :src="source" :can-download="!!name" @download="name && downloadFile(url, name)" />
 </template>
 
@@ -46,12 +47,6 @@ watch(
     max-height: 280px;
     border-radius: 8px;
     margin-top: 6px;
-}
-
-.audio {
-    display: block;
-    margin-top: 6px;
-    height: 36px;
 }
 
 .loading {

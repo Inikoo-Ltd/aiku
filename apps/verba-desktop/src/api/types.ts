@@ -105,6 +105,7 @@ export interface Message {
     local_state?: "sending" | "failed"
     local_error?: string | null
     local_files?: string[]
+    local_voice?: { url: string, seconds: number } | null
 }
 
 export interface LookStored {

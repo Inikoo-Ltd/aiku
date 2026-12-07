@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { firstProblemOf } from "../api/verba"
 import { faChevronDown, faClock, faCommentDots, faPencil, faPhone, faVideo } from "../icons"
+import { shortPlaceOf, utcOffsetOf } from "../state/place"
 import { startCallIn } from "../state/calls"
 import { dayOf } from "../state/messageText"
 import { closePersonHover, keepPersonHover, leavePerson, openProfile, personHover } from "../state/personHover"
@@ -23,6 +24,7 @@ const online = computed(() => isOnline(personHover.userId))
 const displayName = computed(() => (card.value ? nicknameOf(card.value.id, card.value.name) : ""))
 const organisation = computed(() => card.value?.organisations?.[0] ?? null)
 const localTime = computed(() => (card.value?.timezone ? new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZone: card.value.timezone }).format(new Date()) : null))
+const utcOffset = computed(() => (card.value?.timezone ? utcOffsetOf(card.value.timezone) : null))
 const statusLine = computed(() => {
     const value = card.value
     if (!value) {
@@ -139,7 +141,7 @@ const call = (kind: "voice" | "video") => run(async () => {
                     <div class="foot">
                         <div v-if="localTime" class="time">
                             <Icon :icon="faClock" />
-                            <span>{{ localTime }} local time</span>
+                            <span>{{ localTime }} local time<template v-if="utcOffset"> ({{ utcOffset }})</template><template v-if="card.workplace"> · {{ shortPlaceOf(card.workplace) }}</template></span>
                             <span v-if="card.is_outside_hours" class="outside">· outside working hours</span>
                         </div>
                         <div v-if="!card.is_me" class="actions">

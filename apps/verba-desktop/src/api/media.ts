@@ -45,6 +45,15 @@ export function viewableUrl(url: string): Promise<string> {
     return pending
 }
 
+export async function fileBytes(url: string): Promise<ArrayBuffer> {
+    const source = await viewableUrl(url)
+    const response = source.startsWith("blob:") ? await fetch(source) : await nativeFetch(source)
+    if (!response.ok) {
+        throw new MediaUnavailable(response.status)
+    }
+    return response.arrayBuffer()
+}
+
 export async function downloadFile(url: string, fileName: string) {
     const link = document.createElement("a")
     link.href = await viewableUrl(url)

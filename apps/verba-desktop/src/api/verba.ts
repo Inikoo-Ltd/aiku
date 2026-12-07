@@ -355,6 +355,7 @@ export interface PersonCard {
     quiet_until?: string | null
     leave_until?: string | null
     timezone?: string | null
+    workplace?: { name: string, locality: string | null, area: string | null, country_code: string | null } | null
     is_outside_hours?: boolean
 }
 
