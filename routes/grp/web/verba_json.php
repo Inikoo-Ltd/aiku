@@ -15,6 +15,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/groups/slack/{slackChannel}/join-request', \App\Actions\Chat\Staff\Slack\Write\RequestToJoinSlackPrivateChannel::class)->middleware('throttle:10,1,slack-join-request')->name('groups.slack.join_request.store');
     Route::get('/home', \App\Actions\Chat\Staff\Home\GetStaffHome::class)->name('home');
     Route::get('/desktop/update', \App\Actions\Chat\Staff\Desktop\GetVerbaDesktopUpdate::class)->middleware('throttle:30,1,verba-desktop-update')->name('desktop.update');
+    Route::get('/desktop/update/{platform}/file', \App\Actions\Chat\Staff\Desktop\DownloadVerbaDesktopUpdate::class)->middleware('throttle:20,1,verba-desktop-update-file')->name('desktop.update_file');
     Route::get('/desktop/downloads', \App\Actions\Chat\Staff\Desktop\GetVerbaDesktopDownloads::class)->name('desktop.downloads');
     Route::get('/desktop/download/{platform}', \App\Actions\Chat\Staff\Desktop\DownloadVerbaDesktop::class)->middleware('throttle:20,1,verba-desktop-download')->name('desktop.download');
     Route::get('/conversations', \App\Actions\Chat\Staff\Json\GetStaffConversations::class)->name('conversations.index');

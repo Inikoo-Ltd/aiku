@@ -1,6 +1,6 @@
 ---
 title: Verba Desktop, the app for your computer
-summary: Installing Verba on Windows or Mac, signing in, the tray and pop-ups, searching everything, opening files and voice notes inside the app, settings, updates and What's new, and how IT installs it for everyone.
+summary: Installing Verba on Windows, Mac or Linux, signing in, the tray and pop-ups, searching everything, opening files and voice notes inside the app, settings, updates and What's new, and how IT installs it for everyone.
 date: 2026-12-07
 tags: chat, messaging, verba, desktop
 category: help-desk
@@ -18,6 +18,7 @@ Open **Verba** in aiku. On **V·Home**, the card **Verba for Windows** (or **Ver
 
 - **Windows**: open the downloaded file. Verba installs for you only, so you do not need an administrator. If Windows shows a blue box saying it protected your PC, click **More info**, then **Run anyway**. It only asks the first time.
 - **Mac**: open the downloaded file and drag **Verba** into **Applications**. The first time, right-click Verba and choose **Open**, then **Open** again.
+- **Linux**: download the `.AppImage` file, allow it to run (right-click, **Properties**, **Allow executing file as program**, or `chmod +x` in a terminal) and open it. It updates itself like the others.
 
 <h2 id="sign-in">Signing in</h2>
 

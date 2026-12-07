@@ -18,7 +18,7 @@ use Throwable;
 /**
  * The Verba Desktop releases, as the build workflow (.github/workflows/verba-desktop.yml) leaves them on the private R2
  * bucket: each release under verba-desktop/releases/{version}/, and verba-desktop/latest.json naming the newest one.
- * latest.json holds, per platform (windows-x86_64, darwin-aarch64, darwin-x86_64), the installer people download, the
+ * latest.json holds, per platform (windows-x86_64, darwin-aarch64, darwin-x86_64, linux-x86_64), the installer people download, the
  * file the app's updater downloads and that file's updater signature. Files are only ever handed out as short links.
  *
  * @phpstan-type Platform array{installer: string, updater: string, signature: string, size?: int|null}
@@ -32,7 +32,7 @@ class VerbaDesktopReleases
 
     public const string PREFIX = 'verba-desktop/';
 
-    public const array PLATFORMS = ['windows-x86_64', 'darwin-aarch64', 'darwin-x86_64'];
+    public const array PLATFORMS = ['windows-x86_64', 'darwin-aarch64', 'darwin-x86_64', 'linux-x86_64'];
 
     public const int CACHE_SECONDS = 300;
 

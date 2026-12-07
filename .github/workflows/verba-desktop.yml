@@ -46,6 +46,11 @@ jobs:
             target: x86_64-apple-darwin
             platform: darwin-x86_64
             bundles: app,dmg
+          - label: Linux
+            runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            platform: linux-x86_64
+            bundles: appimage
     env:
       VITE_AIKU_API_BASE_URL: https://app.aiku.io
       VITE_AIKU_APP_KEY: ${{ secrets.VERBA_DESKTOP_APP_KEY }}
@@ -84,6 +89,12 @@ jobs:
         with:
           workspaces: apps/verba-desktop/src-tauri -> target
           key: ${{ matrix.target }}
+
+      - name: Linux build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev patchelf file
 
       - name: Install
         working-directory: apps/verba-desktop
@@ -153,6 +164,9 @@ jobs:
           mkdir -p "$out"
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             installer=$(ls "$BUNDLE_DIR"/nsis/*-setup.exe | head -n 1)
+            updater="$installer"
+          elif [[ "$RUNNER_OS" == "Linux" ]]; then
+            installer=$(ls "$BUNDLE_DIR"/appimage/*.AppImage | head -n 1)
             updater="$installer"
           else
             installer=$(ls "$BUNDLE_DIR"/dmg/*.dmg | head -n 1)

@@ -33,7 +33,7 @@ enum StaffAppEnum: string
         return match ($this) {
             self::AIKU_DROID    => 'Android',
             self::AIKU_IOS      => 'iOS',
-            self::VERBA_DESKTOP => 'Windows · Mac',
+            self::VERBA_DESKTOP => 'Windows · Mac · Linux',
         };
     }
 
