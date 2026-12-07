@@ -291,6 +291,8 @@ const edit = (submission: EditedSubmission) => {
 								:aria-label="`${product.status_label}: ${product.status_reason}`"
 								@mouseenter="showReason($event, product.status_reason)"
 								@mouseleave="hideReason"
+								@focus="showReason($event, product.status_reason)"
+								@blur="hideReason"
 								@click="toggleReason($event, product.status_reason)"
 							>{{ product.status_label }}</button>
 							<span v-else class="text-sm" :class="statusClass[product.status]">{{ product.status_label }}</span>
@@ -354,6 +356,8 @@ const edit = (submission: EditedSubmission) => {
 									:aria-label="`${product.status_label}: ${product.status_reason}`"
 									@mouseenter="showReason($event, product.status_reason)"
 									@mouseleave="hideReason"
+									@focus="showReason($event, product.status_reason)"
+									@blur="hideReason"
 									@click="toggleReason($event, product.status_reason)"
 								>{{ product.status_label }}</button>
 								<template v-else>{{ product.status_label }}</template>

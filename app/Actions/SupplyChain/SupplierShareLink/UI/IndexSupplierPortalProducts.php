@@ -14,7 +14,10 @@ use App\Actions\Procurement\OrgAgent\UI\ShowAgentSales;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Actions\SupplyChain\SupplierProduct\UpdateSupplierProduct;
 use App\Enums\SupplyChain\SupplierProduct\SupplierProductStateEnum;
+use App\Enums\Procurement\OrgSupplierProduct\OrgSupplierProductStateEnum;
+use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\Helpers\Media;
+use App\Models\Inventory\OrgStockHasOrgSupplierProduct;
 use App\Models\SupplyChain\Supplier;
 use App\Models\SupplyChain\SupplierProduct;
 use App\Models\SupplyChain\SupplierShareLink;
@@ -28,7 +31,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * The supplier's products on its page, 250 at a time as the supplier scrolls: searched by code or name and filtered by status, each with the
  * packs sold and their value at the supplier's price in the last twelve whole months and the twelve before. A product
- * with nothing sold before has no percentage, it is new.
+ * with nothing sold before has no percentage, it is new. A product another supplier is preferred for in every organisation
+ * that buys it from this supplier shows On hold with a neutral reason, never naming that supplier; a hold set by hand
+ * (is_available) is separate and stays as it is.
  */
 class IndexSupplierPortalProducts
 {
@@ -45,14 +50,19 @@ class IndexSupplierPortalProducts
      */
     public function handle(Supplier $supplier, ?string $token = null, string $search = '', string $status = 'all', int $page = 1): array
     {
+        $heldForPreferred = self::heldForPreferredSql();
+
         $products = SupplierProduct::where('supplier_id', $supplier->id)
             ->where('state', '!=', SupplierProductStateEnum::IN_PROCESS)
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->whereRaw('code ilike ?', ['%'.addcslashes($search, '%_\\').'%'])
                 ->orWhereRaw('name ilike ?', ['%'.addcslashes($search, '%_\\').'%'])))
             ->when($status === 'discontinued', fn (Builder $query) => $query->whereIn('state', self::DISCONTINUED_STATES))
-            ->when($status === 'on_hold', fn (Builder $query) => $query->whereNotIn('state', self::DISCONTINUED_STATES)->where('is_available', false))
-            ->when($status === 'active', fn (Builder $query) => $query->whereNotIn('state', self::DISCONTINUED_STATES)->where('is_available', true))
+            ->when($status === 'on_hold', fn (Builder $query) => $query->whereNotIn('state', self::DISCONTINUED_STATES)
+                ->where(fn (Builder $query) => $query->where('is_available', false)->orWhereRaw($heldForPreferred)))
+            ->when($status === 'active', fn (Builder $query) => $query->whereNotIn('state', self::DISCONTINUED_STATES)->where('is_available', true)->whereRaw("not $heldForPreferred"))
+            ->select('supplier_products.*')
+            ->selectRaw("$heldForPreferred as is_held_for_preferred")
             ->with(['image', 'tradeUnits.image'])
             ->orderBy('code')
             ->paginate(self::PER_PAGE, ['*'], 'page', $page);
@@ -68,7 +78,7 @@ class IndexSupplierPortalProducts
                 $previous     = round((float) ($sold[$product->id]->previous_packs ?? 0), 1);
                 $status       = match (true) {
                     in_array($product->state, self::DISCONTINUED_STATES, true) => 'discontinued',
-                    !$product->is_available => 'on_hold',
+                    !$product->is_available, $product->is_held_for_preferred => 'on_hold',
                     default => 'active',
                 };
 
@@ -79,7 +89,11 @@ class IndexSupplierPortalProducts
                     'image'          => $imageOwner?->imageSources(80, 80),
                     'image_full'     => $imageOwner?->image ? $this->fullResolutionUrls($imageOwner->image, $token) : null,
                     'status'         => $status,
-                    'status_reason'  => $status === 'discontinued' ? data_get($product->data, UpdateSupplierProduct::DISCONTINUED_REASON_KEY) : null,
+                    'status_reason'  => match (true) {
+                        $status === 'discontinued' => data_get($product->data, UpdateSupplierProduct::DISCONTINUED_REASON_KEY),
+                        $status === 'on_hold' && $product->is_available => __('No new orders are planned for this item at present.'),
+                        default => null,
+                    },
                     'status_label'   => ['active' => __('Active'), 'on_hold' => __('On hold'), 'discontinued' => $stateLabels[$product->state->value] ?? __('Discontinued')][$status],
                     'price'          => (float) $product->cost,
                     'units_per_pack' => $product->units_per_pack ?: 1,
@@ -94,6 +108,19 @@ class IndexSupplierPortalProducts
             'per_page'     => $products->perPage(),
             'total'        => $products->total(),
         ];
+    }
+
+    /**
+     * True when the product is bought by at least one organisation and every organisation buying it prefers another supplier.
+     */
+    public static function heldForPreferredSql(): string
+    {
+        $links = "from org_supplier_products osp
+            join org_stock_has_org_supplier_products link on link.org_supplier_product_id = osp.id and link.status
+            join organisations on organisations.id = osp.organisation_id and organisations.type <> '".OrganisationTypeEnum::AGENT->value."'
+            where osp.supplier_product_id = supplier_products.id and osp.state = '".OrgSupplierProductStateEnum::ACTIVE->value."' and osp.is_available";
+
+        return "(exists (select 1 $links) and not exists (select 1 $links and not ".OrgStockHasOrgSupplierProduct::outrankedSql('link').'))';
     }
 
     /**

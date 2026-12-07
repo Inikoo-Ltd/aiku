@@ -4840,7 +4840,7 @@ test('neither the agent\'s employees nor the user who asked can approve and pay 
     actingAs($this->adminGuest->getUser());
 });
 
-test('supplier prepare order puts out of stock SKOs on the supplier draft at the suggested quantity, once, skipping do-not-auto-order SKOs', function () {
+test('supplier prepare order puts out of stock SKOs on the supplier draft at the suggested quantity, once, skipping do-not-auto-order SKOs and SKOs another supplier is preferred for', function () {
     [$orgSupplier, $supplierProduct, $orgSupplierProduct] = independentOrgSupplierFixture($this);
     $supplierProduct->update(['cost' => 2, 'units_per_carton' => 100, 'estimated_lead_time_days' => 9]);
 
@@ -4872,6 +4872,17 @@ test('supplier prepare order puts out of stock SKOs on the supplier draft at the
     $orgStock->update(['is_excluded_from_auto_ordering' => true]);
     expect(collect($prepare->lines($orgSupplier))->firstWhere('org_supplier_product_id', $orgSupplierProduct->id))->toBeNull();
     $orgStock->update(['is_excluded_from_auto_ordering' => false]);
+
+    [, $rivalProduct, $rivalOrgRow] = independentOrgSupplierFixture($this);
+    $rivalLink                      = OrgStockHasOrgSupplierProduct::create([
+        'org_stock_id'                  => $orgStock->id,
+        'org_supplier_product_id'       => $rivalOrgRow->id,
+        'stock_has_supplier_product_id' => StockHasSupplierProduct::firstOrCreate(['stock_id' => $stock->id, 'supplier_product_id' => $rivalProduct->id], ['available' => true])->id,
+        'status'                        => true,
+        'local_priority'                => 2000,
+    ]);
+    expect(collect($prepare->lines($orgSupplier))->firstWhere('org_supplier_product_id', $orgSupplierProduct->id))->toBeNull();
+    $rivalLink->delete();
 
     $pastOrder = StorePurchaseOrder::make()->action($orgSupplier, []);
     StorePurchaseOrderTransaction::make()->addOrgSupplierProduct($pastOrder, $orgSupplierProduct, ['quantity_ordered' => 300]);

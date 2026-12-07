@@ -99,7 +99,7 @@ class GetSupplierPortalOrderPlan
     }
 
     /**
-     * One row per product of the supplier an organisation stocks and still orders.
+     * One row per product of the supplier an organisation stocks and still orders from it (no other supplier preferred).
      *
      * @return Collection<int, array<string, mixed>>
      */

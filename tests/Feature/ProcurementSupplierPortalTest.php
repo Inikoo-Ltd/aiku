@@ -8,6 +8,9 @@ use App\Actions\Goods\TradeUnit\StoreTradeUnit;
 use App\Actions\SupplyChain\SupplierProduct\SyncSupplierProductTradeUnits;
 use App\Actions\SupplyChain\SupplierShareLink\StoreSupplierShareLink;
 use App\Actions\SupplyChain\SupplierShareLink\UI\GetSupplierPortalSummary;
+use App\Actions\SupplyChain\SupplierShareLink\UI\IndexSupplierPortalProducts;
+use App\Actions\Inventory\OrgStockHasOrgSupplierProduct\AttachOrgSupplierProductToOrgStock;
+use App\Actions\Inventory\OrgStockHasOrgSupplierProduct\SetOrgStockPreferredSupplierProduct;
 use App\Actions\SupplyChain\SupplierShareLink\UI\GetSupplierPortalDetails;
 use App\Actions\SupplyChain\SupplierShareLink\UI\GetSupplierPortalOrderPlan;
 use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
@@ -1178,4 +1181,32 @@ test('INI-279 a planning notification ends with one full stop, and a file name k
     expect(ShowSupplierSubmission::fileName($media))->toBe('eudr-declaration.pdf');
     $media->name = 'eudr-declaration';
     expect(ShowSupplierSubmission::fileName($media))->toBe('eudr-declaration.pdf');
+});
+
+test('HELP-5146 a product another supplier is preferred for in every organisation shows On hold with a neutral reason, and follows the preference', function () {
+    [$first, $firstProduct, $firstToken] = portalSupplier($this);
+    [$second, $secondProduct] = portalSupplier($this);
+    $orgStock                 = createUnlinkedOrgStock($this);
+    $orgRow                   = fn ($product) => \App\Models\Procurement\OrgSupplierProduct::where('supplier_product_id', $product->id)->where('organisation_id', $this->organisation->id)->firstOrFail();
+    AttachOrgSupplierProductToOrgStock::make()->action($orgStock, $orgRow($firstProduct));
+    AttachOrgSupplierProductToOrgStock::make()->action($orgStock, $orgRow($secondProduct));
+    $products = fn ($supplier, $status = 'all') => collect(IndexSupplierPortalProducts::make()->handle($supplier, status: $status)['data'])->keyBy('code');
+    $reason   = 'No new orders are planned for this item at present.';
+
+    expect($products($first)[$firstProduct->code])->toMatchArray(['status' => 'active', 'status_reason' => null])
+        ->and($products($second)[$secondProduct->code])->toMatchArray(['status' => 'on_hold', 'status_reason' => $reason])
+        ->and($products($second, 'on_hold'))->toHaveKey($secondProduct->code)
+        ->and($products($second, 'active'))->toBeEmpty();
+
+    SetOrgStockPreferredSupplierProduct::make()->handle($orgStock, $orgRow($secondProduct));
+    expect($products($first)[$firstProduct->code])->toMatchArray(['status' => 'on_hold', 'status_reason' => $reason])
+        ->and($products($second)[$secondProduct->code])->toMatchArray(['status' => 'active', 'status_reason' => null]);
+    $this->get(route('grp.supplier_share.show', $firstToken))->assertInertia(fn ($page) => $page->where('price_changes.data.0.status', 'on_hold'));
+
+    AttachOrgSupplierProductToOrgStock::make()->action(createUnlinkedOrgStock($this), $orgRow($firstProduct));
+    expect($products($first)[$firstProduct->code])->toMatchArray(['status' => 'active', 'status_reason' => null]);
+    AttachOrgSupplierProductToOrgStock::make()->action(createUnlinkedOrgStock($this), $orgRow($secondProduct));
+
+    $secondProduct->update(['is_available' => false]);
+    expect($products($second)[$secondProduct->code])->toMatchArray(['status' => 'on_hold', 'status_reason' => null]);
 });
