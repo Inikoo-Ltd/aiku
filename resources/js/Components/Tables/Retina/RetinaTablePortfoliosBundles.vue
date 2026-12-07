@@ -1716,7 +1716,7 @@ onBeforeUnmount(() => {
 			<div class="mb-3 relative">
 				<label for="edit-product-title" class="block text-sm font-semibold">{{
 					ctrans("Title")
-				}}</label>
+				}} <span class="text-red-500">*</span></label>
 				<InputText v-model="selectedEditProduct.name" fluid inputId="edit-product-title" size="small"
 					:disabled="isLoadingSubmitErrorTitle" />
 					 <div v-if="aiTitleError" class="text-xs text-red-500 mt-1">
@@ -1731,7 +1731,7 @@ onBeforeUnmount(() => {
 			<div class="mb-3 space-y-2">
 				<label for="edit-product-description" class="block text-sm font-semibold">{{
 					ctrans("Description")
-				}}</label>
+				}} <span class="text-red-500">*</span></label>
 				<div v-if="isEbay && selectedEditProduct.platform_product_id && (selectedEditProduct.platform_status || selectedEditProduct.is_platform_draft)" class="text-sm text-gray-500">
 					{{ ctrans("Used only when the product is created on eBay. We never change the description of a product already on eBay: once it is published, edit it on eBay.") }}
 				</div>
@@ -2081,7 +2081,7 @@ onBeforeUnmount(() => {
 
 		<div class="mb-4">
 			<div class="text-sm font-semibold mb-1">
-				Describe your image
+				Describe your image <span class="text-red-500">*</span>
 			</div>
 
 			<Textarea v-model="aiPrompt" rows="3" class="w-full" placeholder="Input description" />
