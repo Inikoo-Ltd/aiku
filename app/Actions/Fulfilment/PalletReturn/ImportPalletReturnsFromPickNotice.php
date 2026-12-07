@@ -80,7 +80,7 @@ class ImportPalletReturnsFromPickNotice
 
         // ponytail: compared in PHP, the reference column's collation refuses LIKE; fine for a few thousand returns
         $enteredOrders = $fulfilmentCustomer->palletReturns()->withTrashed()->whereNotNull('customer_reference')->pluck('customer_reference')
-            ->map(fn (string $reference) => strtok($reference, ' '))
+            ->flatMap(fn (string $reference) => self::orderNumbers($reference))
             ->flip();
 
         foreach ($orders as $order) {
@@ -164,6 +164,20 @@ class ImportPalletReturnsFromPickNotice
         }
 
         return $storedItems;
+    }
+
+    /**
+     * The orders a reference may stand for: its first word and every number of three or more
+     * digits in it, the many ways staff type them ("PO 71380 Stow", "mellor 1894", "M&R#1410",
+     * "1699Claire Sims", "10522, 10523"). A postcode's one or two digits never count.
+     *
+     * @return array<int, string>
+     */
+    public static function orderNumbers(string $reference): array
+    {
+        preg_match_all('/(?<!\d)\d{3,}(?!\d)/', $reference, $matches);
+
+        return array_values(array_unique([(string) strtok($reference, ' '), ...$matches[0]]));
     }
 
     public static function normaliseCode(string $code): string

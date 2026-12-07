@@ -3190,6 +3190,34 @@ test('an order email with a PO, a send line and an items table becomes a collect
         ->and(ImportPalletReturnFromOrderEmail::parse('Brand Shopify, PO 5051', $mail('Please can you send 4 items to Ada Testperson as per the attached order:', [$row('HELP5051-SPRAY', 2), $row('HELP5051-BALM', 1)], 3), $codes))->toBeNull()
         ->and(ImportPalletReturnFromOrderEmail::fulfilmentCustomerForSender($fulfilmentCustomer->fulfilment->shop, 'Orders@Pet-Brand.test')->id)->toBe($fulfilmentCustomer->id);
 
+    $retailer = fn (string $count, bool $withTotal) => '<div><p>Hi Nick , James - This is a large order - '.$count.' (2 variants)</p><ul><li>The Tins require extra wrapping</li></ul><p>PO Attached - PO71379</p><p>Please deliver to</p><p>Just for Pets DOG Bourton on the water (PO71379)</p><p>High Street</p><p>GL54 2AN</p>'
+        .'<table><tr><td rowspan="2"><b>`</b></td><td rowspan="2">AWF Code</td><td rowspan="2">Customer Ref Code &amp; Product Name</td><td>EAN / BAR CODES</td><td rowspan="2"><b>PCS ORDERED</b></td><td rowspan="2">Commodity Code</td></tr><tr><td>Product EAN / Barcode</td></tr>'
+        .$row('HELP5051-SPRAY', 6).$row('5105051', 3).($withTotal ? '<tr><td colspan="4"><b>TOTAL PCS</b></td><td>9</td><td></td></tr>' : '').'</table></div>';
+    $retailerSubject = 'Barkin & Meowson, Just For Pets (DOG) Retailer Bourton-on-the-Water PO 71379 - please pick/dispatch';
+
+    expect(ImportPalletReturnFromOrderEmail::parse($retailerSubject, $retailer('9 units', false), $codes))->toMatchArray([
+        'order'              => '71379',
+        'customer_reference' => '71379 Just for Pets DOG Bourton on the water',
+        'items'              => [['code' => 'HELP5051-SPRAY', 'quantity' => 6.0], ['code' => '5105051', 'quantity' => 3.0]],
+    ])
+        ->and(ImportPalletReturnFromOrderEmail::parse($retailerSubject, $retailer('9 units', false), $codes)['customer_notes'])->toContain('extra wrapping')->toContain('GL54 2AN')
+        ->and(ImportPalletReturnFromOrderEmail::parse($retailerSubject, $retailer('a few units', true), $codes)['order'])->toBe('71379')
+        ->and(ImportPalletReturnFromOrderEmail::parse($retailerSubject, $retailer('10 units', false), $codes))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::parse($retailerSubject, $retailer('a few units', false), $codes))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::parse($retailerSubject, str_replace('Please deliver to', 'Thanks', $retailer('9 units', true)), $codes))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::parse($retailerSubject, str_replace('(PO71379)', '(PO71380)', $retailer('9 units', true)), $codes))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::parse($retailerSubject, str_replace('(2 variants)', '(3 variants)', $retailer('9 units', true)), $codes))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::parse($retailerSubject, str_replace('<p>Please deliver to</p>', '<p>Please deliver to the address below</p>', $retailer('9 units', true)), $codes))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::parse($retailerSubject, str_replace('<p>PO Attached', '<p>Please send 9 items as per the order</p><p>PO Attached', $retailer('9 units', true)), $codes))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::parse('Brand Shopify, PO 5051', str_replace('<tr><td colspan="4"><b>TOTAL PCS</b></td><td>3</td><td></td></tr>', '', $html), $codes))->toBeNull()
+        ->and(ImportPalletReturnsFromPickNotice::orderNumbers('Bourton-on-the-Water PO 71379'))->toContain('71379')
+        ->and(ImportPalletReturnsFromPickNotice::orderNumbers('PO71233'))->toContain('71233')
+        ->and(ImportPalletReturnsFromPickNotice::orderNumbers('433513 Speck CA12 5RZ'))->toBe(['433513'])
+        ->and(ImportPalletReturnsFromPickNotice::orderNumbers('mellor 1894'))->toContain('1894')
+        ->and(ImportPalletReturnsFromPickNotice::orderNumbers('M&R#1410'))->toContain('1410')
+        ->and(ImportPalletReturnsFromPickNotice::orderNumbers('1699Claire Sims'))->toContain('1699')
+        ->and(ImportPalletReturnsFromPickNotice::orderNumbers('ORD1003380 PO7 7LJ'))->not->toContain('7');
+
     $shop     = $fulfilmentCustomer->fulfilment->shop;
     $settings = $shop->settings ?? [];
     $settings['gmail'] = ['email' => 'info@fulfilment.test', 'refresh_token' => Crypt::encryptString('rt'), 'history_id' => '1'];
@@ -3224,7 +3252,7 @@ test('an order email with a PO, a send line and an items table becomes a collect
         ->and($palletReturn->is_collection)->toBeTrue()
         ->and($palletReturn->customer_notes)->toContain('1 Test Street')
         ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
-        ->and(ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, 'Brand 447 Shopify, PO 5051, please pick / dispatch', $html, 'oe2'))->toBe([]);
+        ->and(ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, 'Brand 447 Shopify, PO 5051, please pick / dispatch', $html, 'oe2'))->toBeNull();
 })->depends('set pallet delivery as booked in');
 
 test('a portal upload of orders is checked line by line and only orders without problems are created', function (PalletDelivery $palletDelivery) {

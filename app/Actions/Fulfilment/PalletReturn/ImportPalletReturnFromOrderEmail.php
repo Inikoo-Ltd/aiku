@@ -20,7 +20,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * HELP-5051. A fulfilment customer emails one order: "PO 1953" in the subject, "send 2 items to
  * NAME" in the text and a table with their SKO codes and a "PCS ORDERED" column. It becomes a
  * collection return referenced the way staff typed them by hand, "{PO} {surname}", with the
- * text above the table (name, address, packing instructions) as the customer notes. Anything not
+ * text above the table (name, address, packing instructions) as the customer notes. A retailer
+ * order has no send line: the store under "Please deliver to" names it, "{PO} {store}", and the
+ * whole email above the table, packing instructions first, becomes the notes. Anything not
  * read in full, or whose quantities do not add up, stays in the inbox for a person. Senders live
  * on the fulfilment customer: data.order_email = {senders: [...]}.
  */
@@ -51,7 +53,10 @@ class ImportPalletReturnFromOrderEmail
             return null;
         }
 
-        return $importer->importOrders($fulfilmentCustomer, [$order], $gmailMessageId, 'order_email');
+        $created = $importer->importOrders($fulfilmentCustomer, [$order], $gmailMessageId, 'order_email');
+
+        // An order already in Aiku: a resend or a correction, for a person to read.
+        return $created === [] ? null : $created;
     }
 
     /**
@@ -64,56 +69,114 @@ class ImportPalletReturnFromOrderEmail
             return null;
         }
 
-        $codes    = array_map('strval', $codes);
-        $lines    = ImportPalletReturnsFromPickNotice::lines($html);
+        $codes      = array_map('strval', $codes);
+        $lines      = ImportPalletReturnsFromPickNotice::lines($html);
+        $tableStart = Arr::first(array_keys($lines), fn (int $index) => self::isTableHeader($lines[$index]));
+        if ($tableStart === null) {
+            return null;
+        }
+        $above = array_slice($lines, 0, $tableStart);
+
+        foreach ($above as $line) {
+            if (preg_match_all('/\bPO\s*#?\s*(\d{3,})/i', $line, $mentioned) && array_diff($mentioned[1], [$po[1]]) !== []) {
+                return null;
+            }
+        }
+
         $sentence = null;
-        foreach ($lines as $index => $line) {
+        foreach ($above as $index => $line) {
             if (! preg_match('/\bsend\s+\d+/i', $line)) {
                 continue;
             }
 
             // The name can follow on the next line: "Please send 3 x items" / "to NAME - PO attached".
             $text = $line;
-            foreach (array_slice($lines, $index + 1, 2) as $next) {
+            foreach (array_slice($above, $index + 1, 2) as $next) {
                 if (preg_match('/\sto\s/i', " $text ")) {
                     break;
                 }
                 $text .= " $next";
             }
 
-            if (preg_match('/send\s+(\d+)\s*(?:x\s*)?[\w-]+\s+to\s+(.+?)(?:\s+as per\b.*|\s+[-\x{2013}\x{2014}]\s.*)?$/iu', $text, $match)) {
-                $sentence = ['index' => $index, 'announced' => (int) $match[1], 'name' => trim($match[2], " .,:")];
+            if (! preg_match('/send\s+(\d+)\s*(?:x\s*)?[\w-]+\s+to\s+(.+?)(?:\s+as per\b.*|\s+[-\x{2013}\x{2014}]\s.*)?$/iu', $text, $match)) {
+                return null;
             }
+            $sentence = ['index' => $index, 'announced' => (int) $match[1], 'name' => trim($match[2], " .,:")];
             break;
         }
 
-        $table = self::table($html, $codes);
+        $deliverTo = $sentence === null ? self::deliverTo($above) : null;
+        $table     = self::table($html, $codes);
 
-        if ($sentence === null || $table === null) {
+        if (($sentence === null && $deliverTo === null) || $table === null) {
             return null;
         }
 
         $ordered = array_sum(array_column($table['items'], 'quantity'));
-        if ($ordered != $table['total'] || $ordered != $sentence['announced']) {
+        if ($sentence !== null) {
+            if ($table['total'] === null || $ordered != $table['total'] || $ordered != $sentence['announced']) {
+                return null;
+            }
+        } elseif (($table['total'] === null && $deliverTo['announced'] === null)
+            || ($table['total'] !== null && $ordered != $table['total'])
+            || ($deliverTo['announced'] !== null && $ordered != $deliverTo['announced'])
+            || ($deliverTo['variants'] !== null && count($table['items']) != $deliverTo['variants'])) {
             return null;
         }
 
-        $notes = [];
-        foreach (array_slice($lines, $sentence['index']) as $line) {
-            if ($line === '`' || stripos($line, 'AWF Code') !== false || stripos($line, 'PCS ORDERED') !== false) {
-                break;
-            }
-            $notes[] = $line;
+        if ($sentence !== null) {
+            $notes     = array_slice($above, $sentence['index']);
+            $reference = strtolower(trim(Arr::last(preg_split('/\s+/', $sentence['name'])), '.,'));
+        } else {
+            // The delivery address first, so a long letter of instructions can never cut it off.
+            $notes     = array_merge(array_slice($above, $deliverTo['index']), array_slice($above, 0, $deliverTo['index']));
+            $reference = $deliverTo['name'];
         }
-
-        $surname = strtolower(trim(Arr::last(preg_split('/\s+/', $sentence['name'])), '.,'));
 
         return [
             'order'              => $po[1],
-            'customer_reference' => "$po[1] $surname",
+            'customer_reference' => mb_substr("$po[1] $reference", 0, 255),
             'items'              => $table['items'],
             'customer_notes'     => mb_substr(implode("\n", $notes), 0, 5000),
         ];
+    }
+
+    private static function isTableHeader(string $line): bool
+    {
+        return $line === '`' || stripos($line, 'AWF Code') !== false || stripos($line, 'PCS ORDERED') !== false;
+    }
+
+    /**
+     * A retailer order has no "send N items to NAME" line: the store is the line under a bare
+     * "Please deliver to", and the counts, when given, read "82 units (20 variants)". The store
+     * name, without "(PO71233)", names the order "{PO} {store}".
+     *
+     * @param array<int, string> $above the lines above the items table
+     * @return array{index: int, name: string, announced: int|null, variants: int|null}|null
+     */
+    private static function deliverTo(array $above): ?array
+    {
+        foreach ($above as $index => $line) {
+            if (! preg_match('/^please deliver to\s*:?$/i', $line)) {
+                continue;
+            }
+
+            $name = trim(preg_replace('/\(\s*PO\s*#?\s*\d+\s*\)/i', '', $above[$index + 1] ?? ''), " .,:");
+            if ($name === '') {
+                return null;
+            }
+
+            $text = implode(' ', array_slice($above, 0, $index));
+
+            return [
+                'index'     => $index,
+                'name'      => $name,
+                'announced' => preg_match('/\b(\d+)\s+units\b/i', $text, $units) ? (int) $units[1] : null,
+                'variants'  => preg_match('/\b(\d+)\s+variants\b/i', $text, $variants) ? (int) $variants[1] : null,
+            ];
+        }
+
+        return null;
     }
 
     /**
@@ -122,7 +185,7 @@ class ImportPalletReturnFromOrderEmail
      * codes; a row with a quantity but no known code fails the email.
      *
      * @param array<int, string> $codes
-     * @return array{items: array<int, array{code: string, quantity: float}>, total: float}|null
+     * @return array{items: array<int, array{code: string, quantity: float}>, total: float|null}|null
      */
     private static function table(string $html, array $codes): ?array
     {
@@ -169,10 +232,10 @@ class ImportPalletReturnFromOrderEmail
             $items[] = ['code' => $code, 'quantity' => (float) $quantity];
         }
 
-        if ($items === [] || $total === null) {
+        if ($items === []) {
             return null;
         }
 
-        return ['items' => $items, 'total' => (float) $total];
+        return ['items' => $items, 'total' => $total === null ? null : (float) $total];
     }
 }
