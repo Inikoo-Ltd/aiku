@@ -1,6 +1,6 @@
 import { t } from "../i18n"
 import { getCurrentWindow } from "@tauri-apps/api/window"
-import { ConnectionQuality, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant } from "livekit-client"
+import { ConnectionQuality, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant, type RemoteTrack } from "livekit-client"
 import { markRaw, reactive, shallowRef, watch, type Raw } from "vue"
 import { declineCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
@@ -27,16 +27,55 @@ export interface CallPerson {
 }
 
 export interface MeetingChatLine {
+    id: number
+    identity: string
     from: string
     text: string
     at: number
+    isMine: boolean
 }
 
 export interface Mark {
-    id: string
+    key: string
+    identity: string
+    name: string
+    colour: string
     sharer: string
     points: number[]
+    lastAt: number
+    endedAt: number | null
 }
+
+const MARK_COLOURS = ["#ef4444", "#f59e0b", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7", "#ec4899", "#84cc16"]
+
+export function markColour(identity: string): string {
+    let hash = 0
+    for (const character of identity) {
+        hash = (hash * 31 + character.charCodeAt(0)) | 0
+    }
+    return MARK_COLOURS[Math.abs(hash) % MARK_COLOURS.length]
+}
+
+export const MARK_FADE_AFTER_MS = 3000
+export const MARK_FADE_MS = 1000
+const MARK_STALE_MS = 10000
+
+export function markOpacity(mark: Mark, now: number): number {
+    const endedAt = mark.endedAt ?? (now - mark.lastAt > MARK_STALE_MS ? mark.lastAt : null)
+    if (endedAt === null) {
+        return 1
+    }
+    return Math.max(0, Math.min(1, 1 - (now - endedAt - MARK_FADE_AFTER_MS) / MARK_FADE_MS))
+}
+
+export function dropFadedMarks(now = Date.now()) {
+    const active = calls.active
+    if (active && active.marks.some((mark) => markOpacity(mark, now) === 0)) {
+        active.marks = active.marks.filter((mark) => markOpacity(mark, now) > 0)
+    }
+}
+
+let chatLineId = 0
 
 export const calls = reactive({
     active: null as null | {
@@ -56,6 +95,7 @@ export const calls = reactive({
         marks: Mark[]
         quality: "excellent" | "good" | "weak" | "lost" | "unknown"
         problem: string | null
+        isSoundBlocked: boolean
     },
     incoming: null as StaffCall | null,
     myId: 0,
@@ -115,19 +155,25 @@ function onData(payload: Uint8Array, participant?: RemoteParticipant, _kind?: un
     } catch {
         return
     }
-    if (topic === CHAT_TOPIC && typeof message.m === "string") {
-        active.chat.push({ from: participant?.name || participant?.identity || t("Someone"), text: message.m, at: Date.now() })
+    if (topic === CHAT_TOPIC && typeof message.m === "string" && message.m.trim()) {
+        active.chat.push({ id: ++chatLineId, identity: participant?.identity ?? "", from: participant?.name || participant?.identity || t("Someone"), text: message.m.trim().slice(0, 1000), at: Date.now(), isMine: false })
         active.unreadChat += 1
-    } else if (topic === MARKS_TOPIC) {
+    } else if (topic === MARKS_TOPIC && participant) {
         if (message.t === "c") {
             active.marks = []
-        } else if (message.t === "d" && Array.isArray(message.p)) {
-            const id = String(message.i ?? `${message.s}-${message.k}`)
-            const existing = active.marks.find((mark) => mark.id === id)
-            if (existing) {
-                existing.points.push(...(message.p as number[]))
-            } else {
-                active.marks.push({ id, sharer: String(message.s ?? ""), points: [...(message.p as number[])] })
+        } else if (message.t === "d" && Number.isInteger(message.k) && Array.isArray(message.p)) {
+            const points = (message.p as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value)).map((value) => Math.min(1, Math.max(0, value)))
+            const key = `${participant.identity}:${message.k}`
+            const now = Date.now()
+            const existing = active.marks.find((mark) => mark.key === key)
+            const mark = existing ?? { key, identity: participant.identity, name: participant.name || participant.identity, colour: markColour(participant.identity), sharer: String(message.s ?? ""), points: [], lastAt: now, endedAt: null }
+            mark.points.push(...points.slice(0, points.length - (points.length % 2)))
+            mark.lastAt = now
+            if (message.e === 1) {
+                mark.endedAt = now
+            }
+            if (!existing) {
+                active.marks.push(mark)
             }
         }
     }
@@ -153,6 +199,7 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         marks: [],
         quality: "unknown",
         problem: null,
+        isSoundBlocked: false,
     }
     const newRoom = new Room({
         adaptiveStream: true,
@@ -164,8 +211,19 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
     newRoom
         .on(RoomEvent.ParticipantConnected, refreshPeople)
         .on(RoomEvent.ParticipantDisconnected, refreshPeople)
-        .on(RoomEvent.TrackSubscribed, refreshPeople)
-        .on(RoomEvent.TrackUnsubscribed, refreshPeople)
+        .on(RoomEvent.TrackSubscribed, (track) => {
+            playRemoteSound(track)
+            refreshPeople()
+        })
+        .on(RoomEvent.TrackUnsubscribed, (track) => {
+            track.detach().forEach((element) => element.remove())
+            refreshPeople()
+        })
+        .on(RoomEvent.AudioPlaybackStatusChanged, () => {
+            if (calls.active) {
+                calls.active.isSoundBlocked = !newRoom.canPlaybackAudio
+            }
+        })
         .on(RoomEvent.TrackMuted, refreshPeople)
         .on(RoomEvent.TrackUnmuted, refreshPeople)
         .on(RoomEvent.LocalTrackPublished, refreshPeople)
@@ -180,6 +238,10 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         .on(RoomEvent.Disconnected, () => void finishCall(false))
     try {
         await newRoom.connect(connection.url, connection.token)
+        await newRoom.startAudio().catch(() => undefined)
+        if (calls.active) {
+            calls.active.isSoundBlocked = !newRoom.canPlaybackAudio
+        }
         await newRoom.localParticipant.setMicrophoneEnabled(true)
         if (withCamera || kind === "video") {
             await newRoom.localParticipant.setCameraEnabled(true)
@@ -207,6 +269,32 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
     }, PING_EVERY_MS)
 }
 
+const CALL_SOUND_ATTRIBUTE = "data-call-sound"
+
+function playRemoteSound(track: RemoteTrack) {
+    if (track.kind !== Track.Kind.Audio) {
+        return
+    }
+    const element = track.attach()
+    element.setAttribute(CALL_SOUND_ATTRIBUTE, "")
+    document.body.appendChild(element)
+}
+
+function removeCallSounds() {
+    document.querySelectorAll(`[${CALL_SOUND_ATTRIBUTE}]`).forEach((element) => element.remove())
+}
+
+export async function allowCallSound() {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    await current.startAudio().catch(() => undefined)
+    if (calls.active) {
+        calls.active.isSoundBlocked = !current.canPlaybackAudio
+    }
+}
+
 async function finishCall(tellServer: boolean, keepWindow = false) {
     const active = calls.active
     clearInterval(pingTimer)
@@ -218,6 +306,7 @@ async function finishCall(tellServer: boolean, keepWindow = false) {
     if (current) {
         await current.disconnect().catch(() => undefined)
     }
+    removeCallSounds()
     if (tellServer && active) {
         await leaveCall(active.call.ulid).catch(() => undefined)
     }
@@ -376,45 +465,65 @@ export async function sendMeetingChat(text: string) {
     if (!current || !active || !text.trim()) {
         return
     }
-    await current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ m: text.trim().slice(0, 1000) })), { reliable: true, topic: CHAT_TOPIC })
-    active.chat.push({ from: t("You"), text: text.trim(), at: Date.now() })
+    const message = text.trim().slice(0, 1000)
+    await current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ m: message })), { reliable: true, topic: CHAT_TOPIC })
+    active.chat.push({ id: ++chatLineId, identity: current.localParticipant.identity, from: t("You"), text: message, at: Date.now(), isMine: true })
 }
 
-const MARK_SEND_EVERY_MS = 60
-const unsentPoints = new Map<string, { sharer: string, points: number[] }>()
+const MARK_SEND_EVERY_MS = 50
+const MAX_POINTS_PER_MESSAGE = 64
+const unsentStrokes = new Map<string, { sharer: string, stroke: number, points: number[] }>()
 let markTimer: ReturnType<typeof setTimeout> | undefined
+let nextStroke = 0
 
-function sendUnsentPoints(finishedId?: string) {
+function publishMark(message: Record<string, unknown>) {
+    void room.value?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(message)), { reliable: true, topic: MARKS_TOPIC }).catch(() => undefined)
+}
+
+function sendUnsentPoints(finishedKey?: string) {
     clearTimeout(markTimer)
     markTimer = undefined
-    const current = room.value
-    for (const [id, pending] of unsentPoints) {
-        if (pending.points.length && current) {
-            void current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: "d", i: id, s: pending.sharer, p: pending.points, e: id === finishedId ? 1 : undefined })), { reliable: true, topic: MARKS_TOPIC }).catch(() => undefined)
+    for (const [key, pending] of unsentStrokes) {
+        const isFinished = key === finishedKey
+        while (pending.points.length > MAX_POINTS_PER_MESSAGE * 2) {
+            publishMark({ t: "d", s: pending.sharer, k: pending.stroke, p: pending.points.splice(0, MAX_POINTS_PER_MESSAGE * 2) })
+        }
+        if (pending.points.length || isFinished) {
+            publishMark({ t: "d", s: pending.sharer, k: pending.stroke, p: pending.points, ...(isFinished ? { e: 1 } : {}) })
         }
         pending.points = []
-        if (id === finishedId) {
-            unsentPoints.delete(id)
+        if (isFinished) {
+            unsentStrokes.delete(key)
         }
     }
 }
 
 export function beginMark(sharer: string, point: number[]): string {
-    const id = `${calls.myId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-    calls.active?.marks.push({ id, sharer, points: [...point] })
-    unsentPoints.set(id, { sharer, points: [...point] })
+    const identity = room.value?.localParticipant.identity ?? String(calls.myId)
+    const stroke = nextStroke++
+    const key = `${identity}:${stroke}`
+    calls.active?.marks.push({ key, identity, name: t("You"), colour: markColour(identity), sharer, points: [...point], lastAt: Date.now(), endedAt: null })
+    unsentStrokes.set(key, { sharer, stroke, points: [...point] })
     markTimer ??= setTimeout(() => sendUnsentPoints(), MARK_SEND_EVERY_MS)
-    return id
+    return key
 }
 
-export function extendMark(id: string, point: number[]) {
-    calls.active?.marks.find((mark) => mark.id === id)?.points.push(...point)
-    unsentPoints.get(id)?.points.push(...point)
+export function extendMark(key: string, point: number[]) {
+    const mark = calls.active?.marks.find((candidate) => candidate.key === key)
+    if (mark) {
+        mark.points.push(...point)
+        mark.lastAt = Date.now()
+    }
+    unsentStrokes.get(key)?.points.push(...point)
     markTimer ??= setTimeout(() => sendUnsentPoints(), MARK_SEND_EVERY_MS)
 }
 
-export function endMark(id: string) {
-    sendUnsentPoints(id)
+export function endMark(key: string) {
+    const mark = calls.active?.marks.find((candidate) => candidate.key === key)
+    if (mark) {
+        mark.endedAt = Date.now()
+    }
+    sendUnsentPoints(key)
 }
 
 export async function clearMarks(sharer: string) {

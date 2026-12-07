@@ -3,6 +3,7 @@ import { computed, ref } from "vue"
 import { firstProblemOf } from "../api/verba"
 import { t } from "../i18n"
 import { startChatWith, verba } from "../state/verba"
+import PersonAvatar from "./PersonAvatar.vue"
 
 const emit = defineEmits<{ close: [] }>()
 
@@ -50,6 +51,7 @@ async function start() {
             <div class="people">
                 <label v-for="coworker in matches" :key="coworker.id" class="person">
                     <input type="checkbox" :checked="chosenIds.includes(coworker.id)" @change="toggle(coworker.id)">
+                    <PersonAvatar :name="coworker.name" :url="coworker.avatar?.original_2x ?? coworker.avatar?.original" :colour-id="coworker.id" :size="28" :radius="8" />
                     <span>{{ coworker.name }}</span>
                 </label>
                 <p v-if="!matches.length" class="muted-text">{{ t("Nobody matches.") }}</p>

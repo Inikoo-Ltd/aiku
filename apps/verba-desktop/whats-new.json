@@ -1,5 +1,39 @@
 [
     {
+        "version": "0.2.4",
+        "date": "2026-12-07",
+        "title": "Calls you can hear, and drawings that fade",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "green",
+                "items": [
+                    { "lead": "You hear everyone.", "text": "Voices in a call now play through the speaker you chose in Settings. If Windows holds the sound back, a button lets you switch it on." },
+                    { "lead": "Settings opens.", "text": "The Settings button in a call shows its menu again, on top of the call." },
+                    { "lead": "Roomier buttons.", "text": "The call buttons are wider and easier to read." },
+                    { "lead": "Faces, not letters.", "text": "Everyone in the call shows with their profile picture. Point at someone to message them straight away." }
+                ]
+            },
+            {
+                "heading": "Drawing and chat",
+                "tone": "sky",
+                "items": [
+                    { "lead": "A colour for each person.", "text": "Everyone draws in their own colour, the same one they have in Verba in aiku, and drawings made in either one show in both." },
+                    { "lead": "Drawings fade away.", "text": "A line fades a few seconds after you lift the pen, so the shared screen stays clear." },
+                    { "lead": "A clearer call chat.", "text": "Messages show as bubbles with the time they were sent, yours on the right and each person's name in their colour." }
+                ]
+            },
+            {
+                "heading": "Fixed",
+                "tone": "amber",
+                "items": [
+                    { "lead": "Readable pickers.", "text": "Names in the new chat and V·Desk windows are readable in light mode again, and people show with their profile pictures." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.3",
         "date": "2026-12-07",
         "title": "Chats stay up to date",
