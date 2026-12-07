@@ -894,7 +894,7 @@ test('a royal mail label for a customer with their own click and drop account is
     \Illuminate\Support\Facades\Config::set('app.sandbox.shipper_royal_mail_token', 'test-token');
     $shipper = StoreShipper::make()->action($this->organisation, ['code' => 'MFR'.Str::upper(Str::random(4)), 'name' => 'Royal Mail', 'trade_as' => 'rm', 'api_shipper' => 'royal-mail-gb']);
     $shipper->update(['settings' => ['service_code' => 'TPN24']]);
-    $this->customer->update(['data' => array_merge($this->customer->data ?? [], ['click_and_drop' => ['api_key' => \Illuminate\Support\Facades\Crypt::encryptString('their-key'), 'service_code' => 'TPS48']])]);
+    $this->customer->update(['click_and_drop_api_key' => 'their-key', 'data' => array_merge($this->customer->data ?? [], ['click_and_drop' => ['service_code' => 'TPS48']])]);
 
     $stock        = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse)), mfoStoredItem($this->customer), 5);
     $palletReturn = mfoItemsReturn($this->customer->refresh(), $this->warehouse, [[$stock, 1]]);
@@ -913,8 +913,26 @@ test('a royal mail label for a customer with their own click and drop account is
     expect($shipment->tracking)->toBe('RM7GB')
         ->and($shipment->api_response['click_and_drop_account'])->toBe('customer')
         ->and($shipper->refresh()->settings)->toBe(['service_code' => 'TPN24'])
-        ->and(\App\Actions\Dispatching\Shipment\ApiCalls\CallApiRoyalMailGbShipping::make()->accountShipper($palletReturn, $shipper)->settings['access_token'])->toBe('their-key');
+        ->and(json_encode($shipment->api_response))->not->toContain('their-key');
+    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => !$request->hasHeader('Authorization', 'Bearer their-key'));
     \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->method() === 'POST'
         && $request['items'][0]['postageDetails']['serviceCode'] === 'TPS48'
         && str_ends_with($request['items'][0]['orderReference'], '#r'.$palletReturn->id));
+});
+
+test('a customer click and drop key that cannot be read fails only that return in the labels batch', function () {
+    $shipper = StoreShipper::make()->action($this->organisation, ['code' => 'MFU'.Str::upper(Str::random(4)), 'name' => 'Royal Mail', 'trade_as' => 'rm', 'api_shipper' => 'royal-mail-gb']);
+    $shipper->update(['settings' => ['service_code' => 'TPN24']]);
+    $this->customer->update(['data' => array_merge($this->customer->data ?? [], ['click_and_drop' => ['service_code' => 'TPS48']])]);
+    \Illuminate\Support\Facades\DB::table('fulfilment_customers')->where('id', $this->customer->id)->update(['click_and_drop_api_key' => 'not-encrypted-with-this-app-key']);
+
+    $stock        = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse)), mfoStoredItem($this->customer), 5);
+    $palletReturn = mfoItemsReturn($this->customer->refresh(), $this->warehouse, [[$stock, 1]]);
+    \Illuminate\Support\Facades\Http::fake();
+
+    $result = StorePalletReturnsShipments::run($this->warehouse, $shipper->refresh(), [$palletReturn->id], 1)[0];
+
+    expect($result['status'])->toBe('error')
+        ->and($result['message'])->toContain('cannot be read');
+    \Illuminate\Support\Facades\Http::assertNothingSent();
 });

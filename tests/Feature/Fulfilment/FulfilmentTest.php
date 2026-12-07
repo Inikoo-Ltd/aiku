@@ -3286,24 +3286,26 @@ test('staff switch orders by email on and off for a fulfilment customer from its
         ->and(Arr::get($fulfilmentCustomer->refresh()->data, 'pick_notice.senders'))->toBe(['notices@brand.test']);
 })->depends('set pallet delivery as booked in');
 
-test('staff set and clear the customer own royal mail click and drop account, the key kept encrypted and never shown', function (PalletDelivery $palletDelivery) {
+test('staff set and clear the customer own royal mail click and drop account one field at a time, the key kept encrypted and never sent with the customer', function (PalletDelivery $palletDelivery) {
     $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
 
-    expect(fn () => UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['click_and_drop_api_key' => 'cd-key']))
-        ->toThrow(ValidationException::class, 'service code');
+    UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['click_and_drop_service_code' => 'tpn24']);
+    expect($fulfilmentCustomer->refresh()->clickAndDropAccount())->toBeNull();
 
-    UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['click_and_drop_service_code' => 'tpn24', 'click_and_drop_api_key' => ' cd-key ']);
+    UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['click_and_drop_api_key' => ' cd-key ']);
     $fulfilmentCustomer->refresh();
 
     expect($fulfilmentCustomer->clickAndDropAccount())->toBe(['api_key' => 'cd-key', 'service_code' => 'TPN24', 'shipping_account_name' => null])
-        ->and(json_encode($fulfilmentCustomer->data))->not->toContain('cd-key');
+        ->and(json_encode($fulfilmentCustomer->data))->not->toContain('cd-key')->not->toContain('api_key')
+        ->and($fulfilmentCustomer->toArray())->not->toHaveKey('click_and_drop_api_key')
+        ->and($fulfilmentCustomer->getRawOriginal('click_and_drop_api_key'))->not->toContain('cd-key');
 
-    UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['click_and_drop_service_code' => 'TPS48', 'click_and_drop_api_key' => '']);
-    expect($fulfilmentCustomer->refresh()->clickAndDropAccount())->toMatchArray(['api_key' => 'cd-key', 'service_code' => 'TPS48']);
+    UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['click_and_drop_api_key' => '', 'click_and_drop_shipping_account_name' => 'Main']);
+    expect($fulfilmentCustomer->refresh()->clickAndDropAccount())->toBe(['api_key' => 'cd-key', 'service_code' => 'TPN24', 'shipping_account_name' => 'Main']);
 
     UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['click_and_drop_service_code' => '']);
     expect($fulfilmentCustomer->refresh()->clickAndDropAccount())->toBeNull()
-        ->and(Arr::get($fulfilmentCustomer->data, 'click_and_drop'))->toBeNull();
+        ->and($fulfilmentCustomer->getRawOriginal('click_and_drop_api_key'))->toBeNull();
 })->depends('set pallet delivery as booked in');
 
 test('a pick notice is read whatever the form of its order numbers, and one without orders is not mail for a person', function () {

@@ -15,6 +15,7 @@ use App\Http\Resources\Dispatching\ShippingPalletReturnResource;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\Shipper;
 use App\Models\Fulfilment\PalletReturn;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Arr;
@@ -33,7 +34,7 @@ class CallApiRoyalMailGbShipping extends OrgAction
 
     public function getAccessToken(Shipper $shipper): string
     {
-        if (app()->environment('production')) {
+        if (app()->environment('production') || Arr::get($shipper->settings, 'customer_account')) {
             return (string) Arr::get($shipper->settings, 'access_token');
         }
 
@@ -65,7 +66,11 @@ class CallApiRoyalMailGbShipping extends OrgAction
 
     public function handle(DeliveryNote|PalletReturn $parent, Shipper $shipper): array
     {
-        $shipper = $this->accountShipper($parent, $shipper);
+        try {
+            $shipper = $this->accountShipper($parent, $shipper);
+        } catch (DecryptException) {
+            return $this->failure("the customer's click & drop api key cannot be read, enter it again on their edit page");
+        }
 
         $serviceCode = Arr::get($shipper->settings, 'service_code');
         if (blank($serviceCode)) {
@@ -159,7 +164,7 @@ class CallApiRoyalMailGbShipping extends OrgAction
         }
 
         if (in_array($response->status(), [401, 403])) {
-            return 'royal mail refused the api key of this shipper';
+            return Arr::get($shipper->settings, 'customer_account') ? "royal mail refused the customer's click & drop api key" : 'royal mail refused the api key of this shipper';
         }
 
         if (!$response->successful()) {
