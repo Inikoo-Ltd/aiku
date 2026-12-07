@@ -328,6 +328,7 @@ img {
     max-height: 86vh;
     overflow: auto;
     background: var(--surface);
+    color: var(--chat-text);
     border-radius: 14px;
     padding: 22px 24px;
     box-shadow: 0 24px 64px rgba(17, 12, 34, 0.28);

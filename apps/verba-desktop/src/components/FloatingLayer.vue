@@ -77,7 +77,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .floating-panel {
     position: fixed;
-    z-index: 70;
+    z-index: 90;
+}
+
+.click-catcher {
+    z-index: 89;
 }
 
 .floating-panel :deep(.menu) {

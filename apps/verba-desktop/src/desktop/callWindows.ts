@@ -110,7 +110,8 @@ export async function closeRingWindow() {
     await existing?.destroy().catch(() => undefined)
 }
 
-export function listenToCallWindows(handlers: { answer: (callUlid: string, withCamera: boolean) => void, decline: (callUlid: string) => void }) {
+export function listenToCallWindows(handlers: { answer: (callUlid: string, withCamera: boolean) => void, decline: (callUlid: string) => void, message: (userId: number) => void }) {
+    void listen<{ userId: number }>("call:message", (event) => handlers.message(event.payload.userId))
     void listen<{ callUlid: string, withCamera: boolean }>("ring:answer", (event) => handlers.answer(event.payload.callUlid, event.payload.withCamera))
     void listen<{ callUlid: string }>("ring:decline", (event) => handlers.decline(event.payload.callUlid))
     void listen<CallSummary>("call:summary", (event) => {

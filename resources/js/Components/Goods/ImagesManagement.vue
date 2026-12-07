@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue"
+import { computed, onBeforeUnmount, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { useUploadLimits } from "@/Composables/useUploadLimits"
@@ -66,7 +66,11 @@ const selectedVideoToUpdate = ref<any>(null)
 const videoFileInput = ref<HTMLInputElement | null>(null)
 const videoUploadProgress = ref<number | null>(null)
 const videoError = ref<string | null>(null)
-const isVideoConverting = ref(false)
+const convertingVideoColumn = ref<string | null>(null)
+const readyVideoColumn = ref<string | null>(null)
+const isVideoConversionSlow = ref(false)
+const isVideoConverting = computed(() => convertingVideoColumn.value !== null && convertingVideoColumn.value === selectedVideoToUpdate.value?.column_in_db)
+const isVideoReady = computed(() => readyVideoColumn.value !== null && readyVideoColumn.value === selectedVideoToUpdate.value?.column_in_db)
 const activeCategory = ref<string | null>(null)
 const isDragOver = ref(false)
 const isModalEditAlt = ref(false)
@@ -134,9 +138,70 @@ function openVideoDialog(categoryBox: any) {
     selectedVideoToUpdate.value = { ...categoryBox }
     videoError.value = null
     videoUploadProgress.value = null
-    isVideoConverting.value = false
+    readyVideoColumn.value = null
     isModalEditVideo.value = true
 }
+
+const VIDEO_CONVERSION_CHECK_INTERVAL_MS = 5000
+const VIDEO_CONVERSION_SLOW_AFTER_MS = 15 * 60 * 1000
+let videoConversionCheckTimer: ReturnType<typeof setTimeout> | null = null
+
+function savedVideoUrl(column: string): string {
+    return props.data.images_category_box?.find((categoryBox) => categoryBox.column_in_db === column)?.url || ""
+}
+
+function stopWaitingForConvertedVideo() {
+    if (videoConversionCheckTimer) {
+        clearTimeout(videoConversionCheckTimer)
+        videoConversionCheckTimer = null
+    }
+}
+
+function onVideoConverted(column: string, convertedUrl: string) {
+    convertingVideoColumn.value = null
+    readyVideoColumn.value = column
+    if (selectedVideoToUpdate.value?.column_in_db === column) {
+        selectedVideoToUpdate.value.url = convertedUrl
+    }
+}
+
+/**
+ * The conversion runs on the queue, so the saved link only changes minutes after the upload: reload until it does.
+ */
+function waitForConvertedVideo(column: string, previousUrl: string) {
+    stopWaitingForConvertedVideo()
+    convertingVideoColumn.value = column
+    readyVideoColumn.value = null
+    isVideoConversionSlow.value = false
+    const startedAt = Date.now()
+
+    const checkAgainLater = () => {
+        if (Date.now() - startedAt > VIDEO_CONVERSION_SLOW_AFTER_MS) {
+            isVideoConversionSlow.value = true
+        }
+        videoConversionCheckTimer = setTimeout(checkConvertedVideo, VIDEO_CONVERSION_CHECK_INTERVAL_MS)
+    }
+
+    const checkConvertedVideo = () => {
+        router.reload({
+            only: ["images"],
+            onSuccess: () => {
+                const currentUrl = savedVideoUrl(column)
+                if (currentUrl && currentUrl !== previousUrl) {
+                    videoConversionCheckTimer = null
+                    onVideoConverted(column, currentUrl)
+                    return
+                }
+                checkAgainLater()
+            },
+            onError: checkAgainLater,
+        })
+    }
+
+    checkAgainLater()
+}
+
+onBeforeUnmount(stopWaitingForConvertedVideo)
 
 function saveVideo(payload: Record<string, string>, onSaved: () => void) {
     router.patch(
@@ -193,8 +258,10 @@ async function onUploadVideoFile(event: Event) {
     input.value = ""
     if (!file) return
 
+    const column = selectedVideoToUpdate.value.column_in_db
+    const previousUrl = savedVideoUrl(column)
     videoError.value = null
-    isVideoConverting.value = false
+    readyVideoColumn.value = null
     videoUploadProgress.value = 0
 
     try {
@@ -203,7 +270,7 @@ async function onUploadVideoFile(event: Event) {
             size: file.size,
         })
         await putVideoFile(data.url, file, data.content_type)
-        saveVideo({ video_upload: data.key }, () => (isVideoConverting.value = true))
+        saveVideo({ video_upload: data.key }, () => waitForConvertedVideo(column, previousUrl))
     } catch (e: any) {
         const errors = e?.response?.data?.errors
         videoError.value = errors?.extension?.[0] || errors?.size?.[0] || ctrans("The video could not be uploaded. Please try again.")
@@ -561,7 +628,7 @@ function onDeleteFilesInList(categoryBox: any) {
                         </div>
 
                         <div v-if="loadingSubmit === categoryBox.column_in_db"
-                            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-white/70 backdrop-blur-sm text-blue-500">
+                            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-white/70 backdrop-blur-sm text-[var(--app-accent)]">
                             <LoadingIcon />
                             <span class="text-[11px] font-medium">{{ ctrans('Processing') }}</span>
                         </div>
@@ -596,6 +663,12 @@ function onDeleteFilesInList(categoryBox: any) {
                             <span class="text-[12px] font-medium">
                                 {{ ctrans("Click to edit video here") }}
                             </span>
+                        </div>
+
+                        <div v-if="convertingVideoColumn === categoryBox.column_in_db"
+                            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-white/70 backdrop-blur-sm text-[var(--app-accent)]">
+                            <LoadingIcon />
+                            <span class="text-[11px] font-medium">{{ ctrans("Converting video") }}</span>
                         </div>
 
                         <!-- Drag overlay -->
@@ -756,11 +829,21 @@ function onDeleteFilesInList(categoryBox: any) {
 
             <ProgressBar v-if="videoUploadProgress !== null" :value="videoUploadProgress" />
 
-            <p v-if="isVideoConverting" class="text-sm text-gray-600">
-                {{ ctrans("Uploaded. The video is being converted and will appear here in a few minutes.") }}
+            <div v-if="isVideoConverting" class="space-y-2">
+                <ProgressBar mode="indeterminate" class="h-1.5" />
+                <p class="text-sm text-gray-600">
+                    {{ ctrans("Uploaded. The video is being converted and will appear here in a few minutes. You can close this window, the video box shows when it is ready.") }}
+                </p>
+                <p v-if="isVideoConversionSlow" class="text-xs text-amber-600">
+                    {{ ctrans("The conversion is taking longer than usual. If the video does not appear, please upload it again.") }}
+                </p>
+            </div>
+
+            <p v-if="isVideoReady" class="text-sm text-green-600">
+                {{ ctrans("The video is ready and saved.") }}
             </p>
 
-            <div v-else-if="selectedVideoToUpdate?.url" class="w-full aspect-video">
+            <div v-if="!isVideoConverting && selectedVideoToUpdate?.url" class="w-full aspect-video">
                 <HostedOrEmbedVideo class="w-full h-full rounded-md" :src="selectedVideoToUpdate.url" />
             </div>
 
@@ -769,13 +852,13 @@ function onDeleteFilesInList(categoryBox: any) {
 
         <template #footer>
             <div class="flex w-full gap-2">
-                <Button type="tertiary" class="shrink-0" :label="isVideoConverting ? ctrans('Close') : ctrans('Cancel')"
+                <Button type="tertiary" class="shrink-0" :label="isVideoConverting || isVideoReady ? ctrans('Close') : ctrans('Cancel')"
                     @click="isModalEditVideo = false">
                     <template #icon>
                         <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
                     </template>
                 </Button>
-                <Button v-if="!isVideoConverting" type="primary" full :label="ctrans('Save link')"
+                <Button v-if="!isVideoConverting && !isVideoReady" type="primary" full :label="ctrans('Save link')"
                     :loading="loadingSubmit === 'video'" :disabled="videoUploadProgress !== null" @click="onSubmitVideoUrl()">
                     <template #icon>
                         <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />

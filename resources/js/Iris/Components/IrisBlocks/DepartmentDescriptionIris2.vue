@@ -499,7 +499,7 @@ watch(
 				<FontAwesomeIcon :icon="faTimes" fixed-width />
 			</button>
 
-			<div class="aspect-video overflow-hidden rounded-xl">
+			<div class="relative aspect-video overflow-hidden rounded-xl bg-black">
 				<HostedOrEmbedVideo autoplay
 					:title="fieldValue.department.name || ctrans('Department video')"
 					v-if="videoDialogVisible && embedUrl"
@@ -509,7 +509,7 @@ watch(
 					allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
 					referrerpolicy="strict-origin-when-cross-origin"
 					allowfullscreen
-					class="w-full h-full" />
+					class="absolute inset-0 w-full h-full" />
 			</div>
 		</div>
 	</Dialog>

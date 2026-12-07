@@ -20,7 +20,8 @@ import { startDesktopIntegration, whenPopupIsFollowed } from "./desktop/desktop"
 import { useWindowLayout } from "./desktop/windowLayout"
 import { resumeSession, session } from "./session/session"
 import { orderedRows } from "./state/sidebar"
-import { isChatSection, isSameTarget, markActiveRead, markEverythingRead, openTarget, startVerba, stopVerba, totalUnread, verba, type ChatTarget } from "./state/verba"
+import { isChatSection, isSameTarget, markActiveRead, markEverythingRead, openTarget, startChatWith, startVerba, stopVerba, totalUnread, verba, type ChatTarget } from "./state/verba"
+import { getCurrentWindow } from "@tauri-apps/api/window"
 import { searchInChat, ui } from "./state/ui"
 import { goBack, goForward } from "./state/navigation"
 import { startUpdateChecks } from "./desktop/updates"
@@ -133,6 +134,10 @@ onMounted(async () => {
     listenToCallWindows({
         answer: (callUlid, withCamera) => calls.incoming?.ulid === callUlid && void answerIncoming(withCamera).catch(() => undefined),
         decline: (callUlid) => calls.incoming?.ulid === callUlid && void declineIncoming(),
+        message: (userId) => {
+            void getCurrentWindow().unminimize().then(() => getCurrentWindow().show()).then(() => getCurrentWindow().setFocus()).catch(() => undefined)
+            void startChatWith([userId]).catch(() => undefined)
+        },
     })
     await startDesktopIntegration().catch(() => undefined)
     await resumeSession()
