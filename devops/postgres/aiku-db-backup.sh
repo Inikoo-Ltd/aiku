@@ -6,6 +6,9 @@
 # webhook as devops/disk-alert.sh, and on Pushover when PUSHOVER_APP_TOKEN and
 # PUSHOVER_USER_KEY are in /etc/aiku-alerts.env (INI-624): a failure as an emergency
 # that repeats until someone acknowledges it. Warnings stay off Pushover: it is for emergencies only.
+# Every alert is also raised in aiku's Verba Alerts feed through the server-alerts webhook, as
+# devops/disk-alert.sh does (INI-626), with SERVER_ALERTS_TOKEN and SERVER_ALERTS_URL from
+# /etc/aiku-alerts.env, or the token and APP_DOMAIN from the app's .env.
 #
 # Install: see devops/cron/aiku-db-backup.
 #
@@ -19,9 +22,9 @@
 #   --copy SOURCE TARGET
 #                copy one file to the storage box, read it back and replace TARGET only
 #                when it matches; for the 03:30 full dump on boro
-#   --alert TEXT post TEXT to Discord and Pushover as a failure, pinging the role; for other
+#   --alert TEXT post TEXT to Discord, aiku and Pushover as a failure, pinging the role; for other
 #                backup jobs on the host to report through (see devops/cron/pgbackrest-archive)
-#   --test       post one test message to Discord, and to Pushover when configured
+#   --test       post one test message to Discord, aiku (resolved at once) and Pushover when configured
 #   --self-test  check the rotation and alert logic, no side effects
 
 set -uo pipefail
@@ -55,6 +58,7 @@ PUSHOVER_ENV_FILE=${AIKU_BACKUP_PUSHOVER_ENV_FILE:-/etc/aiku-alerts.env}
 PUSHOVER_API=${AIKU_BACKUP_PUSHOVER_API:-https://api.pushover.net/1/messages.json}
 
 HOST=$(hostname -s 2>/dev/null || hostname)
+ALERT_JOB=dump
 
 command -v sha256sum > /dev/null || sha256sum() { shasum -a 256 "$@"; }
 
@@ -102,14 +106,52 @@ json_string() {
     '
 }
 
+# key names the open alert in aiku, so a repeat adds to it instead of opening another.
 notify() {
-    local text=$1 priority=${2:-1} status=0
+    local text=$1 priority=${2:-1} key=${3:-backup:${HOST}:${ALERT_JOB}} status=0
     logger -t aiku-db-backup "$text"
     discord_alert "$text" || status=1
+    aiku_alert "$key" firing "$text" || status=1
     if [ "$priority" != 1 ]; then
         push_alert "$text" "$priority" || status=1
     fi
     return $status
+}
+
+notify_test() {
+    local text=$1 status=0
+    notify "$text" 0 "backup-test:${HOST}" || status=1
+    aiku_alert "backup-test:${HOST}" resolved "$text" || status=1
+    return $status
+}
+
+# Returns 0 without sending when no token is set, like devops/disk-alert.sh, so a server not yet
+# set up for aiku keeps alerting on the other channels without a cron mail on every alert.
+# The token goes in on stdin: on the command line any user on the box could read it with ps.
+aiku_alert() {
+    local key=$1 state=$2 text=$3 token url domain title body payload code
+    token=${AIKU_BACKUP_AIKU_TOKEN-$(env_value SERVER_ALERTS_TOKEN "$PUSHOVER_ENV_FILE")}
+    token=${token:-$(env_value SERVER_ALERTS_TOKEN)}
+    url=${AIKU_BACKUP_AIKU_URL-$(env_value SERVER_ALERTS_URL "$PUSHOVER_ENV_FILE")}
+    if [ -z "$url" ]; then
+        domain=$(env_value APP_DOMAIN)
+        url=${domain:+https://$domain/webhooks/server-alerts}
+    fi
+    [ -n "$token" ] && [ -n "$url" ] || return 0
+
+    title=$(printf '%s' "$text" | head -1)
+    title=${title:0:250}
+    body=$(printf '%s' "$text" | tail -n +2 | sed -e 's/ *<@&[0-9]*>//g')
+    body=${body:0:4000}
+    payload=$(printf '{"key": %s, "state": %s, "title": %s, "body": %s}' \
+        "$(json_string "$key")" "$(json_string "$state")" "$(json_string "$title")" "$(json_string "$body")")
+    code=$(printf 'Authorization: Bearer %s\n' "$token" | curl -sS -m 15 -o /dev/null -w '%{http_code}' -X POST \
+        -H 'Content-type: application/json' -H 'Accept: application/json' -H @- \
+        --data "$payload" "$url" 2>&1)
+    case $code in
+        2*) return 0 ;;
+        *) printf 'aiku-db-backup: %s (aiku returned HTTP %s)\n' "$title" "$code" >&2; return 1 ;;
+    esac
 }
 
 discord_alert() {
@@ -288,7 +330,7 @@ run_backup() {
 
     behind=$(as_postgres psql -X -p "$PORT" -d "$DATABASE" -Atc 'select coalesce(extract(epoch from now() - pg_last_xact_replay_timestamp())::int, 0)' 2>/dev/null)
     if too_far_behind "$behind"; then
-        notify "⚠️ **Delayed replica is not applying changes — ${HOST}**"$'\n'"It is $((behind / 3600)) hours behind production and should be 12. Tonight's dump holds data as of ${replayed:-unknown}. Check for a paused replay (pg_is_wal_replay_paused) or a long query on port ${PORT}."
+        notify "⚠️ **Delayed replica is not applying changes — ${HOST}**"$'\n'"It is $((behind / 3600)) hours behind production and should be 12. Tonight's dump holds data as of ${replayed:-unknown}. Check for a paused replay (pg_is_wal_replay_paused) or a long query on port ${PORT}." 1 "backup:${HOST}:replica-behind"
     fi
 
     as_postgres pg_dump -p "$PORT" -Fc -Z "$COMPRESS" -f "$partial" "$DATABASE" || fail "pg_dump stopped with an error. Last night's dump of ${DATABASE} is missing."
@@ -314,13 +356,13 @@ run_backup() {
     prune "$REMOTE_DIR" "$WEEKLY" "$KEEP_WEEKLY"
 
     if [ -n "$R2" ] && ! copy_to_r2 "$name"; then
-        notify "⚠️ **Database backup not copied to R2 — ${HOST}**"$'\n'"${name}.dump is on the storage box, but the copy to ${R2} failed, so last night has no copy outside Hetzner."
+        notify "⚠️ **Database backup not copied to R2 — ${HOST}**"$'\n'"${name}.dump is on the storage box, but the copy to ${R2} failed, so last night has no copy outside Hetzner." 1 "backup:${HOST}:r2"
     fi
 
     logger -t aiku-db-backup "$name.dump done: $size bytes in $(( ($(date +%s) - started) / 60 )) min, data as of ${replayed:-unknown}"
 
     if shrunk "$size" "$previous_size"; then
-        notify "⚠️ **Database backup shrank — ${HOST}**"$'\n'"${name}.dump is $((size / 1073741824)) GB, the one before was $((previous_size / 1073741824)) GB. Check it before trusting it."
+        notify "⚠️ **Database backup shrank — ${HOST}**"$'\n'"${name}.dump is $((size / 1073741824)) GB, the one before was $((previous_size / 1073741824)) GB. Check it before trusting it." 1 "backup:${HOST}:shrank"
     fi
 }
 
@@ -461,18 +503,52 @@ self_test() {
     unset -f curl
     rm -f "$pushenv" "$sent"
 
+    local aikusent alertsenv
+    aikusent=$(mktemp)
+    alertsenv=$(mktemp)
+    curl() { { printf '%s\n' "$@"; cat; } > "$aikusent"; printf 200; }
+    check "$(PUSHOVER_ENV_FILE=/nonexistent ENV_FILE=/nonexistent aiku_alert 'backup:box:dump' firing 'x' && echo skipped)" 'skipped' 'without an aiku token the alert is skipped, not failed'
+    check "$(cat "$aikusent")" '' 'no aiku call without a token'
+    printf 'SERVER_ALERTS_TOKEN=tok\nSERVER_ALERTS_URL=https://aiku.example/webhooks/server-alerts\n' > "$alertsenv"
+    PUSHOVER_ENV_FILE=$alertsenv ENV_FILE=/nonexistent aiku_alert 'backup:box:dump' firing "🚨 **Backup failed — box** 🚨"$'\n'"pg_dump stopped. <@&1164019425154969600>"
+    check "$(grep -c -x -e 'Authorization: Bearer tok' -e 'https://aiku.example/webhooks/server-alerts' "$aikusent")" 2 'aiku gets the token and its webhook from /etc/aiku-alerts.env'
+    check "$(grep -c 'Bearer' "$aikusent") $(grep -c -x -e '@-' "$aikusent")" '1 1' 'the token is sent once, on stdin, not as an argument'
+    check "$(grep -o '"key": "backup:box:dump", "state": "firing"' "$aikusent")" '"key": "backup:box:dump", "state": "firing"' 'aiku gets the key and the state'
+    check "$(grep -o '"body": "pg_dump stopped."' "$aikusent")" '"body": "pg_dump stopped."' 'the first line is the title, the rest the body without the Discord role'
+    printf 'APP_DOMAIN=app.aiku.example\nSERVER_ALERTS_TOKEN=apptok\n' > "$alertsenv"
+    PUSHOVER_ENV_FILE=/nonexistent ENV_FILE=$alertsenv aiku_alert 'backup:box:dump' firing 'x'
+    check "$(grep -c -x -e 'Authorization: Bearer apptok' -e 'https://app.aiku.example/webhooks/server-alerts' "$aikusent")" 2 'without them it uses the app .env token and APP_DOMAIN'
+    curl() { cat > /dev/null; printf 500; }
+    export AIKU_BACKUP_AIKU_TOKEN=tok AIKU_BACKUP_AIKU_URL=https://aiku.example
+    check "$(aiku_alert 'k' firing 'x' 2>&1)|$(aiku_alert 'k' firing 'x' 2> /dev/null; echo $?)" 'aiku-db-backup: x (aiku returned HTTP 500)|1' 'an aiku error is reported'
+    unset AIKU_BACKUP_AIKU_TOKEN AIKU_BACKUP_AIKU_URL
+    unset -f curl
+    rm -f "$aikusent" "$alertsenv"
+
+    logger() { :; }
+    discord_alert() { printf 'discord|'; }
+    push_alert() { printf 'pushover %s|' "$2"; }
+    aiku_alert() { printf 'aiku %s %s|' "$1" "$2"; }
+    check "$(notify 'x' 2)"                  'discord|aiku backup:box:dump firing|pushover 2|'  'a failure goes to all three channels'
+    check "$(notify 'x' 1 'backup:box:r2')"  'discord|aiku backup:box:r2 firing|'               'a warning stays off the phones and is raised in aiku'
+    check "$(ALERT_JOB=job; notify 'x' 2)"   'discord|aiku backup:box:job firing|pushover 2|'   'each job keeps its own alert'
+    check "$(notify_test 'x')"               'discord|aiku backup-test:box firing|pushover 0|aiku backup-test:box resolved|' 'a test reaches every channel and leaves no open alert'
+    discord_alert() { return 1; }
+    check "$(notify 'x' 2 > /dev/null; echo $?) $(notify 'x' 2)" '1 aiku backup:box:dump firing|pushover 2|' 'aiku and Pushover still get it when Discord fails'
+    unset -f logger discord_alert push_alert aiku_alert
+
     [ "$failures" = 0 ] && { printf 'all checks passed\n'; return 0; }
     printf '%s check(s) failed\n' "$failures"
     return 1
 }
 
 case ${1:-} in
-    --self-test) self_test ;;
-    --check)     run_check ;;
-    --secrets)   run_secrets ;;
-    --copy)      run_copy "${2:?--copy needs SOURCE and TARGET}" "${3:?--copy needs SOURCE and TARGET}" ;;
-    --alert)     fail "${2:?--alert needs the text to send}" ;;
-    --test)      notify "🧪 **Database backup alert test — ${HOST}**"$'\n'"This is a test — nothing is wrong." 0 ;;
+    --self-test) HOST=box; self_test ;;
+    --check)     ALERT_JOB=check; run_check ;;
+    --secrets)   ALERT_JOB=secrets:${SECRETS_NAME}; run_secrets ;;
+    --copy)      ALERT_JOB=copy; run_copy "${2:?--copy needs SOURCE and TARGET}" "${3:?--copy needs SOURCE and TARGET}" ;;
+    --alert)     ALERT_JOB=job; fail "${2:?--alert needs the text to send}" ;;
+    --test)      notify_test "🧪 **Database backup alert test — ${HOST}**"$'\n'"This is a test — nothing is wrong." ;;
     '')          run_backup ;;
     *)           printf 'Usage: %s [--check] [--secrets] [--copy SOURCE TARGET] [--alert TEXT] [--test] [--self-test]\n' "$0" >&2; exit 2 ;;
 esac
