@@ -878,9 +878,9 @@ test('the batch labels pdf walks the warehouse: returns ordered by their first p
 
         return mfoItemsReturn($this->customer, $this->warehouse, [[$stock, 1]]);
     };
-    $at10 = $returnAt('Z10');
-    $at2  = $returnAt('Z2');
-    $atA  = $returnAt('A1');
+    $at10 = $returnAt('Z10-');
+    $at2  = $returnAt('Z2-');
+    $atA  = $returnAt('A1-');
 
     CallApiApcGbShipping::shouldRun()->times(3)->andReturnUsing(fn ($palletReturn) => ['status' => 'success', 'modelData' => ['tracking' => 'SORT'.$palletReturn->id, 'trackings' => ['SORT'.$palletReturn->id], 'tracking_urls' => [], 'label' => base64_encode('%PDF-1.4'), 'label_type' => 'pdf']]);
     StorePalletReturnsShipments::run($this->warehouse, $shipper, [$at10->id, $at2->id, $atA->id], 1);
