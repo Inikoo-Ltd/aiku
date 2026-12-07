@@ -45,7 +45,8 @@ trait WithGoogleAdsOAuth
         $client->setScopes([self::GOOGLE_ADS_SCOPE, self::DATA_MANAGER_SCOPE]);
         $client->setState($shop->id);
         $client->setAccessType('offline');
-        $client->setPrompt('select_account');
+        // consent: Google only returns a refresh token when the consent screen is shown, so a reconnect without it saved nothing
+        $client->setPrompt('select_account consent');
 
         return $client;
     }
