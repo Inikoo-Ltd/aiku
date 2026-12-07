@@ -711,8 +711,8 @@ Nothing new is added; it fits what aiku already has:
   box. Use the Sentry uptime monitoring aiku already has (check the plan includes another
   uptime monitor): an uptime monitor on
   `https://CALLS_DOMAIN/` (expects 200 with body `OK`), alerting the usual way. Adding the URL to
-  aiku's own Discord uptime check instead is an application change (a follow-up ticket).
-- **Disk**: `devops/disk-alert.sh` needs the app's `.env` for its Discord webhook, which this
+  aiku's own uptime check instead is an application change (a follow-up ticket).
+- **Disk**: `devops/disk-alert.sh` needs `/etc/aiku-alerts.env` with the aiku and Pushover keys, which this
   box does not have; with LiveKit writing only to journald the 80 GB disk does not fill.
 
 ## 10. Costs per month (excl. VAT, Hetzner prices read on 21 Nov 2026)
