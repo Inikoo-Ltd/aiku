@@ -1904,7 +1904,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                     </template>
                     <template #content="{ close: closed }">
                         <div class="w-[350px]">
-                            <span class="text-xs px-1 my-2">{{ ctrans("Select type note") }}: </span>
+                            <span class="text-xs px-1 my-2">{{ ctrans("Select type note") }} <span class="text-red-500">*</span>: </span>
                             <div class="">
                                 <PureMultiselect v-model="noteToSubmit.selectedNote"
                                     @update:modelValue="() => errorNote = ''" :placeholder="ctrans('Select type note')"
@@ -1913,7 +1913,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                     valueProp="value" />
                             </div>
                             <div class="mt-3">
-                                <span class="text-xs px-1 my-2">{{ ctrans("Note") }}: </span>
+                                <span class="text-xs px-1 my-2">{{ ctrans("Note") }} <span class="text-red-500">*</span>: </span>
                                 <PureTextarea v-model="noteToSubmit.value" :placeholder="ctrans('Note')"
                                     @keydown.enter="() => onSubmitNote(closed)" />
                             </div>
