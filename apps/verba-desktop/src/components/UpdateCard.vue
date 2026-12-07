@@ -16,11 +16,12 @@ const percent = computed(() => (updates.total ? Math.min(100, Math.round((update
                 <strong>Verba {{ updates.available.version }} is ready</strong>
                 <span v-if="updates.isInstalling">{{ percent === null ? "Downloading…" : `Downloading… ${percent}%` }}</span>
                 <span v-else-if="updates.problem" class="problem">{{ updates.problem }}</span>
+                <span v-else-if="updates.isRequired">This version of Verba is too old to keep working. Restart to update.</span>
                 <span v-else>Restart Verba to update. It takes a few seconds.</span>
                 <span v-if="updates.isInstalling && percent !== null" class="bar"><span :style="{ width: `${percent}%` }" /></span>
             </div>
             <button type="button" class="button primary" :disabled="updates.isInstalling" @click="installUpdate">Restart <Icon :icon="faArrowRight" /></button>
-            <button v-if="!updates.isInstalling" type="button" class="icon-button" aria-label="Later" title="Later" @click="updates.isDismissed = true"><Icon :icon="faTimes" /></button>
+            <button v-if="!updates.isInstalling && !updates.isRequired" type="button" class="icon-button" aria-label="Later" title="Later" @click="updates.isDismissed = true"><Icon :icon="faTimes" /></button>
         </aside>
     </Transition>
 </template>

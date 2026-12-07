@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "node scripts/check-whats-new.mjs && vue-tsc --noEmit && vite build",
+    "check:whats-new": "node scripts/check-whats-new.mjs",
     "typecheck": "vue-tsc --noEmit",
     "tauri": "tauri"
   },

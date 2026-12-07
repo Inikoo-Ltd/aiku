@@ -120,6 +120,7 @@ export const faHistory = icon(`<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4.5v4h4M
 export const faRedo = icon(`<path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5M20 4.5v4h-4"/>`)
 export const faCalendarAlt = icon(`<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>${dots([[8, 14], [12, 14], [16, 14]], 0.9)}`)
 export const faExclamationCircle = icon(`${CIRCLE}<path d="M12 7.5V13"/>${dots([[12, 16.3]], 1.1)}`)
+export const faInfoCircle = icon(`${CIRCLE}<path d="M12 11v5.5"/>${dots([[12, 7.8]], 1.1)}`)
 export const faCheckCircle = icon(`${CIRCLE}<path d="M8.3 12.3l2.5 2.5 5-5.2"/>`)
 export const faLifeRing = icon(`${CIRCLE}<circle cx="12" cy="12" r="3.5"/><path d="M6 6l3.5 3.5M14.5 14.5 18 18M18 6l-3.5 3.5M9.5 14.5 6 18"/>`)
 export const faCog = icon(`<path d="${GEAR}"/><circle cx="12" cy="12" r="2.8"/>`)

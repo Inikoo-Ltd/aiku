@@ -5,13 +5,14 @@ import { firstProblemOf, loadMyPresence, updatePresence, updateVerbaSettings, ty
 import { devicePreferences, playPopupSample, POPUP_SOUNDS } from "../desktop/desktop"
 import { applySidebarTheme } from "../theme/themes"
 import { verba } from "../state/verba"
-import { faBell, faChevronDown, faClock, faCommentDots, faDesktop, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
+import { faBell, faChevronDown, faClock, faCommentDots, faDesktop, faInfoCircle, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
 import { colourMode, setColourMode } from "../theme/colourMode"
 import { bubbleSwatchOf, wallpaperSwatchOf } from "../theme/wallpaper"
 import AppearancePreview from "./AppearancePreview.vue"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
+import AboutVerba from "./AboutVerba.vue"
 
 const THEMES: [string, string, string, string][] = [
     ["classic", "Classic", "#3f0e40", "#ffffff"], ["light", "Light", "#ffffff", "#4f46e5"], ["sky", "Sky", "#eef6fb", "#2563eb"], ["blush", "Blush", "#fdf2f6", "#db2777"],
@@ -47,6 +48,7 @@ const CATEGORIES = [
     { id: "messages", label: "Messages", icon: faCommentDots },
     { id: "appearance", label: "Appearance", icon: faPencilPaintbrush },
     { id: "computer", label: "This computer", icon: faDesktop },
+    { id: "about", label: "About Verba", icon: faInfoCircle },
 ] as const
 
 const category = ref<(typeof CATEGORIES)[number]["id"]>("availability")
@@ -341,7 +343,8 @@ onMounted(async () => {
             <label class="toggle"><input v-model="devicePreferences.ringWhenHidden" type="checkbox"> Ring for calls even when Verba is hidden</label>
             <p class="muted-text">Closing the window keeps Verba in the tray. Quit from the tray menu. Ctrl+Shift+V shows Verba from anywhere.</p>
         </section>
-        <p v-if="!settings && category !== 'availability' && category !== 'computer' && !problem" class="muted-text">Loading your settings…</p>
+        <AboutVerba v-if="category === 'about'" />
+        <p v-if="!settings && category !== 'availability' && category !== 'computer' && category !== 'about' && !problem" class="muted-text">Loading your settings…</p>
         </div>
         <Transition name="toast"><p v-if="saved" class="saved" role="status">{{ saved }}</p></Transition>
         <p v-if="problem" class="problem save-problem" role="alert">{{ problem }}</p>

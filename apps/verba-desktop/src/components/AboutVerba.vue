@@ -1,0 +1,267 @@
+<script setup lang="ts">
+import { getVersion } from "@tauri-apps/api/app"
+import { computed, onMounted, ref } from "vue"
+import { canCheckForUpdates, checkForUpdatesNow, installUpdate, updates, type UpdateCheck } from "../desktop/updates"
+import { faArrowRight, faCheckCircle, faExclamationCircle, faRedo } from "../icons"
+import { dayOf } from "../state/messageText"
+import { openWhatsNew, whatsNewEntries } from "../state/whatsNew"
+import Icon from "./Icon.vue"
+import VerbaLogo from "./VerbaLogo.vue"
+
+const version = ref("")
+const result = ref<UpdateCheck | null>(null)
+const isChecking = ref(false)
+const entries = whatsNewEntries
+const dateOf = (date: string) => new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T12:00:00`))
+
+const platform = /Mac/i.test(navigator.userAgent) ? "Mac" : "Windows"
+
+const statusText = computed(() => {
+    if (updates.isInstalling) {
+        return `Installing Verba ${updates.available?.version ?? ""}…`
+    }
+    if (updates.available) {
+        return `Verba ${updates.available.version} is ready to install.`
+    }
+    if (isChecking.value) {
+        return "Checking for updates…"
+    }
+    if (result.value === "current") {
+        return "You have the latest version."
+    }
+    if (result.value === "failed") {
+        return "Verba could not check for updates. Check your connection and try again."
+    }
+    if (!canCheckForUpdates) {
+        return "Update checks run in installed copies of Verba only."
+    }
+    return updates.lastCheckedAt ? `Last checked ${dayOf(updates.lastCheckedAt.toISOString())}.` : "Verba checks for updates by itself every few hours."
+})
+
+const statusIcon = computed(() => (updates.available || result.value === "current" ? faCheckCircle : result.value === "failed" ? faExclamationCircle : null))
+
+async function check() {
+    isChecking.value = true
+    result.value = null
+    try {
+        result.value = await checkForUpdatesNow()
+    } finally {
+        isChecking.value = false
+    }
+}
+
+onMounted(async () => {
+    version.value = await getVersion().catch(() => "")
+})
+</script>
+
+<template>
+    <section class="about">
+        <h2>About Verba</h2>
+        <div class="identity">
+            <VerbaLogo class="logo" />
+            <div>
+                <strong>Verba for {{ platform }}</strong>
+                <span>Version {{ version || "…" }}</span>
+            </div>
+        </div>
+
+        <div class="update" :class="{ ready: !!updates.available, failed: result === 'failed' }">
+            <p class="status"><Icon v-if="statusIcon" :icon="statusIcon" /> {{ statusText }}</p>
+            <button v-if="updates.available" type="button" class="button primary" :disabled="updates.isInstalling" @click="installUpdate">Restart to update <Icon :icon="faArrowRight" /></button>
+            <button v-else type="button" class="button" :disabled="isChecking || !canCheckForUpdates" @click="check"><Icon :icon="faRedo" /> {{ isChecking ? "Checking…" : "Check for updates" }}</button>
+        </div>
+        <p v-if="updates.problem" class="problem">{{ updates.problem }}</p>
+
+        <div class="news-title">
+            <h3>What's new</h3>
+            <button type="button" class="link" @click="openWhatsNew(false)">Open what's new</button>
+        </div>
+        <ol class="news">
+            <li v-for="entry in entries" :key="entry.version" :class="{ current: entry.version === version }">
+                <button type="button" class="news-head" @click="openWhatsNew(entry.version !== version)">
+                    <strong>{{ entry.title }}</strong>
+                    <span>{{ entry.version }} · {{ dateOf(entry.date) }}<template v-if="entry.version === version"> · You have this one</template></span>
+                </button>
+                <ul>
+                    <li v-for="section in entry.sections" :key="section.heading">{{ section.heading }}</li>
+                </ul>
+            </li>
+        </ol>
+    </section>
+</template>
+
+<style scoped>
+.about {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 640px;
+}
+
+h2 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+}
+
+h3 {
+    margin: 14px 0 0;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.identity {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.logo {
+    font-size: 44px;
+}
+
+.identity div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.identity strong {
+    font-size: 16px;
+}
+
+.identity span {
+    font-size: 13px;
+    color: var(--chat-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.update {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 10px;
+    background: var(--surface-soft);
+}
+
+.update.ready {
+    border-color: color-mix(in srgb, var(--desk-accent) 50%, var(--chat-line-strong));
+}
+
+.status {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.ready .status .verba-icon {
+    color: var(--desk-accent);
+}
+
+.update:not(.ready):not(.failed) .status .verba-icon {
+    color: #16a34a;
+}
+
+.failed .status .verba-icon {
+    color: #dc2626;
+}
+
+.update .button {
+    flex: none;
+    gap: 6px;
+}
+
+.problem {
+    margin: 0;
+    font-size: 13px;
+    color: #dc2626;
+}
+
+.news {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.news > li {
+    padding: 12px 14px;
+    border: 1px solid var(--chat-line);
+    border-radius: 10px;
+}
+
+.news > li.current {
+    border-color: color-mix(in srgb, var(--desk-accent) 40%, var(--chat-line));
+}
+
+.news-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 14px;
+}
+
+.news-title h3 {
+    margin: 0;
+}
+
+.link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--link, var(--desk-accent));
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.link:hover {
+    text-decoration: underline;
+}
+
+.news-head {
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.news-head:hover strong {
+    text-decoration: underline;
+}
+
+.news-head strong {
+    font-size: 14px;
+}
+
+.news-head span {
+    font-size: 12px;
+    color: var(--chat-muted);
+    white-space: nowrap;
+}
+
+.news ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--chat-text-soft);
+}
+</style>

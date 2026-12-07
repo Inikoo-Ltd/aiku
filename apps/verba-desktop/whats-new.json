@@ -1,0 +1,42 @@
+[
+    {
+        "version": "0.1.0",
+        "date": "2026-12-07",
+        "title": "Verba on your desktop",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Your chats, in their own window",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Everything in one place.", "text": "Verbs, V-Desks and V-Ops sit side by side, with Activity and Calls one click away on the left." },
+                    { "lead": "Messages reach you with aiku closed.", "text": "Verba waits in the tray and pops up a notice when someone writes to you or mentions you." },
+                    { "lead": "Search everything.", "text": "Press Ctrl+J to search across every chat, filter by person, date or file, and jump straight to the message." }
+                ]
+            },
+            {
+                "heading": "Files, pictures and voice notes",
+                "tone": "green",
+                "items": [
+                    { "lead": "Open files without downloading.", "text": "Pictures, PDFs, Word documents and spreadsheets open right inside Verba. Zoom in on pictures with the mouse wheel." },
+                    { "lead": "A proper player.", "text": "Videos and voice notes play with a progress bar you can drag, and a speed button for when you are in a hurry." }
+                ]
+            },
+            {
+                "heading": "Know who you are talking to",
+                "tone": "amber",
+                "items": [
+                    { "lead": "Local time and office.", "text": "Hover over a name to see the time where they are, how far ahead or behind you they are, and which office they work from." },
+                    { "lead": "Status that clears itself.", "text": "Set In a meeting or At lunch and choose when it clears." }
+                ]
+            },
+            {
+                "heading": "Updates take care of themselves",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Always up to date.", "text": "Verba checks for new versions every few hours and asks you to restart when one is ready. You can also check in Settings, About Verba." }
+                ]
+            }
+        ]
+    }
+]

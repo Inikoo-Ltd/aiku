@@ -26,6 +26,8 @@ import { goBack, goForward } from "./state/navigation"
 import { startUpdateChecks } from "./desktop/updates"
 import UpdateCard from "./components/UpdateCard.vue"
 import FilePreview from "./components/FilePreview.vue"
+import WhatsNewDialog from "./components/WhatsNewDialog.vue"
+import { showWhatsNewAfterUpdate } from "./state/whatsNew"
 
 const hasUnread = computed(() => totalUnread.value > 0)
 const isSignedIn = computed(() => session.status === "signed-in")
@@ -50,6 +52,7 @@ watch(
         if (userId) {
             void startVerba(userId)
             startUpdateChecks()
+            void showWhatsNewAfterUpdate()
         }
     },
 )
@@ -157,6 +160,7 @@ onBeforeUnmount(() => {
             <ShortcutsDialog v-if="ui.isShortcutsOpen" @close="ui.isShortcutsOpen = false" />
             <UpdateCard />
             <FilePreview />
+            <WhatsNewDialog />
         </div>
     </div>
 </template>
