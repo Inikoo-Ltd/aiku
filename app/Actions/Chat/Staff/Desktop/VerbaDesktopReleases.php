@@ -40,6 +40,10 @@ class VerbaDesktopReleases
 
     public const string CACHE_KEY = 'verba-desktop:latest';
 
+    public const string WHATS_NEW = 'verba-desktop/whats-new.json';
+
+    public const string WHATS_NEW_CACHE_KEY = 'verba-desktop:whats-new';
+
     public static function disk(): Filesystem
     {
         return Storage::disk(self::DISK);
@@ -78,9 +82,37 @@ class VerbaDesktopReleases
         ]);
     }
 
+    /**
+     * What's new for each release, newest first, as the build workflow uploads it from apps/verba-desktop/whats-new.json.
+     *
+     * @return array<int, array{version: string, date: string, title: string, sections: array<int, array{heading: string, tone?: string|null, items: array<int, array{lead?: string|null, text?: string|null}>}>}>
+     */
+    public static function whatsNew(): array
+    {
+        return Cache::remember(self::WHATS_NEW_CACHE_KEY, self::CACHE_SECONDS, function () {
+            try {
+                $entries = json_decode((string) self::disk()->get(self::WHATS_NEW), true);
+            } catch (Throwable) {
+                return [];
+            }
+
+            return is_array($entries)
+                ? array_values(array_filter($entries, fn (mixed $entry) => is_array($entry) && is_string($entry['version'] ?? null) && is_string($entry['title'] ?? null) && is_array($entry['sections'] ?? null)))
+                : [];
+        });
+    }
+
+    public static function minimumVersion(): string
+    {
+        $version = trim((string) config('app.verba_desktop.minimum_version'));
+
+        return preg_match('/^\d+\.\d+\.\d+$/', $version) === 1 ? $version : '0.1.0';
+    }
+
     public static function forget(): void
     {
         Cache::forget(self::CACHE_KEY);
+        Cache::forget(self::WHATS_NEW_CACHE_KEY);
     }
 
     private static function isValid(mixed $manifest): bool

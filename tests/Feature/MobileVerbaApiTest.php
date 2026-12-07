@@ -499,7 +499,10 @@ test('Verba Desktop asks for an update, gets a short link and signature for a ne
         ->assertJsonPath('version', '0.2.0')
         ->assertJsonPath('notes', 'Smarter search')
         ->assertJsonPath('signature', 'c2lnbmF0dXJl')
-        ->assertJsonPath('url', 'https://r2.example/verba-desktop/releases/0.2.0/Verba_0.2.0_x64-setup.exe?signed=1');
+        ->assertJsonPath('url', 'https://r2.example/verba-desktop/releases/0.2.0/Verba_0.2.0_x64-setup.exe?signed=1')
+        ->assertJsonPath('is_required', false);
+    config(['app.verba_desktop.minimum_version' => '0.1.5']);
+    $update('0.1.0')->assertOk()->assertJsonPath('is_required', true);
     $update('0.2.0')->assertNoContent();
     getJson(route('grp.api.mobile.verba.staff.desktop.update', ['target' => 'darwin', 'arch' => 'aarch64', 'current' => '0.1.0']), $this->headers)->assertNoContent();
     getJson(route('grp.api.mobile.verba.staff.desktop.update', ['target' => 'linux', 'arch' => 'x86_64', 'current' => '0.1.0']), $this->headers)->assertUnprocessable();

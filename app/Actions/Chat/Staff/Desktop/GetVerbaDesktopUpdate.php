@@ -35,7 +35,9 @@ class GetVerbaDesktopUpdate
     }
 
     /**
-     * @return array{version: string, notes: string, pub_date: string|null, url: string, signature: string}|null
+     * is_required tells the app the version it runs is older than VERBA_DESKTOP_MIN_VERSION, so it must not let the update wait.
+     *
+     * @return array{version: string, notes: string, pub_date: string|null, url: string, signature: string, is_required: bool}|null
      */
     public function handle(string $target, string $arch, string $current): ?array
     {
@@ -50,7 +52,8 @@ class GetVerbaDesktopUpdate
             'notes'     => (string) ($release['notes'] ?? ''),
             'pub_date'  => $release['pub_date'] ?? null,
             'url'       => VerbaDesktopReleases::link($files['updater'], basename($files['updater'])),
-            'signature' => $files['signature'],
+            'signature'   => $files['signature'],
+            'is_required' => version_compare($current, VerbaDesktopReleases::minimumVersion(), '<'),
         ];
     }
 

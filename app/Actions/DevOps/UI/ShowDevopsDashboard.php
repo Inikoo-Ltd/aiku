@@ -10,6 +10,7 @@ namespace App\Actions\DevOps\UI;
 
 use App\Actions\DevOps\MonitorDatabaseReplicas;
 use App\Actions\DevOps\Server\StoreServerLiveMetric;
+use App\Actions\DevOps\StaffApps\GetStaffAppsStatus;
 use App\Actions\OrgAction;
 use App\Models\DevOps\CiMetricSnapshot;
 use App\Models\DevOps\DisasterRecoveryRehearsal;
@@ -65,6 +66,7 @@ class ShowDevopsDashboard extends OrgAction
             'delivery'  => ['label' => __('Delivery'), 'icon' => 'fa-rocket', 'route' => 'grp.devops.delivery'],
             'telemetry' => ['label' => __('Telemetry'), 'icon' => 'fa-chart-line', 'route' => 'grp.devops.telemetry'],
             'usage'     => ['label' => __('Usage'), 'icon' => 'fa-mouse-pointer', 'route' => 'grp.devops.usage'],
+            'apps'      => ['label' => __('Apps'), 'icon' => 'fa-mobile', 'route' => 'grp.devops.apps'],
         ];
     }
 
@@ -96,6 +98,7 @@ class ShowDevopsDashboard extends OrgAction
                     ],
                     'telemetry' => $this->getTelemetryProps($request),
                     'usage'     => $this->getUsageProps($request),
+                    'apps'      => ['apps' => GetStaffAppsStatus::run()],
                 },
             ]
         );

@@ -2112,5 +2112,52 @@ it('splits devops into servers, delivery, telemetry and usage pages and sends ol
 
     $navigation = App\Actions\UI\Grp\Layout\GetGroupNavigation::make()->handle($user)['devops'];
     expect(array_column(array_column($navigation['topMenu']['subSections'], 'route'), 'name'))
-        ->toBe(['grp.devops.servers.index', 'grp.devops.delivery', 'grp.devops.telemetry', 'grp.devops.usage']);
+        ->toBe(['grp.devops.servers.index', 'grp.devops.delivery', 'grp.devops.telemetry', 'grp.devops.usage', 'grp.devops.apps']);
+});
+
+it('shows each staff app with its last build, live and oldest allowed version, last change and what is new', function () {
+    $user = createAdminGuest(createGroup())->getUser();
+    $this->actingAs($user);
+    config([
+        'services.github.repo'                          => 'Inikoo-Ltd/aiku',
+        'app.mobile_versions.android.latest_version_name' => '1.4.0',
+        'app.mobile_versions.android.latest_version_code' => 14,
+        'app.mobile_versions.android.minimum_version_code' => 12,
+        'app.verba_desktop.minimum_version'             => '0.1.0',
+    ]);
+    collect(['staff-apps:build:verba-desktop.yml', 'staff-apps:change:apps/aiku_droid', 'staff-apps:change:apps/staff-ios', 'staff-apps:change:apps/verba-desktop'])->each(fn (string $key) => Cache::forget($key));
+    App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+    Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.0', 'platforms' => []]));
+    Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/whats-new.json', json_encode([
+        ['version' => '0.2.0', 'date' => '2026-12-07', 'title' => 'Files open inside Verba', 'sections' => [['heading' => 'Files', 'items' => [['lead' => 'Preview.', 'text' => 'PDFs open inside Verba.']]]]],
+    ]));
+    Http::fake([
+        'api.github.com/repos/Inikoo-Ltd/aiku/actions/workflows/verba-desktop.yml/runs*' => Http::response(['workflow_runs' => [[
+            'status' => 'completed', 'conclusion' => 'success', 'display_title' => 'Verba Desktop 0.2.0', 'head_branch' => 'main',
+            'html_url' => 'https://github.com/Inikoo-Ltd/aiku/actions/runs/1', 'run_number' => 7, 'updated_at' => '2026-12-07T06:00:00Z',
+        ]]]),
+        'api.github.com/repos/Inikoo-Ltd/aiku/commits*' => Http::response([[
+            'sha' => 'abcdef1234567', 'html_url' => 'https://github.com/Inikoo-Ltd/aiku/commit/abcdef1',
+            'commit' => ['message' => "Files open inside Verba\n\nLonger body", 'author' => ['name' => 'Louis', 'date' => '2026-12-07T05:00:00Z']],
+        ]]),
+    ]);
+
+    $this->get(route('grp.devops.apps'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->component('Devops/Apps', false)
+        ->where('apps.0.key', 'aiku_droid')
+        ->where('apps.0.live_version', '1.4.0 (14)')
+        ->where('apps.0.has_build_workflow', false)
+        ->where('apps.0.build', null)
+        ->where('apps.1.key', 'aiku_ios')
+        ->where('apps.2.key', 'verba_desktop')
+        ->where('apps.2.build.conclusion', 'success')
+        ->where('apps.2.build.run_number', 7)
+        ->where('apps.2.live_version', '0.2.0')
+        ->where('apps.2.minimum_version', '0.1.0')
+        ->where('apps.2.last_change.message', 'Files open inside Verba')
+        ->where('apps.2.last_change.sha', 'abcdef1')
+        ->where('apps.2.whats_new.title', 'Files open inside Verba'));
+
+    Http::assertSent(fn (Illuminate\Http\Client\Request $request) => str_contains($request->url(), 'commits') && str_contains(urldecode($request->url()), 'path=apps/verba-desktop'));
 });

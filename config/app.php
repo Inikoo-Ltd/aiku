@@ -330,6 +330,10 @@ return [
         ],
     ],
 
+    'verba_desktop' => [
+        'minimum_version' => env('VERBA_DESKTOP_MIN_VERSION', '0.1.0'),
+    ],
+
     'master'  => env('MASTER_SERVER', true),
     'slave'   => env('SLAVE_SERVER', true),
     'devops_token' => env('DEVOPS_TOKEN')

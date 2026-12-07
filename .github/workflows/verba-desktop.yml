@@ -204,7 +204,9 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: apps/verba-desktop/src-tauri/tauri.conf.json
+          sparse-checkout: |
+            apps/verba-desktop/src-tauri/tauri.conf.json
+            apps/verba-desktop/whats-new.json
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v4
@@ -220,6 +222,14 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "verba-desktop-v$version" ]]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match version $version in tauri.conf.json"
             exit 1
+          fi
+          whats_new=apps/verba-desktop/whats-new.json
+          if [[ "$(jq -r '.[0].version' "$whats_new")" != "$version" ]]; then
+            echo "::error::apps/verba-desktop/whats-new.json has no entry for $version at the top. Write what changed before releasing."
+            exit 1
+          fi
+          if [[ -z "$NOTES" ]]; then
+            NOTES=$(jq -r '.[0].title' "$whats_new")
           fi
           prefix="verba-desktop/releases/$version"
           manifest=$(jq -n --arg version "$version" --arg notes "$NOTES" --arg pub_date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
@@ -238,6 +248,7 @@ jobs:
           done
           echo "$manifest" > latest.json
           jq '.platforms |= map_values(del(.signature))' latest.json
+          aws s3 cp "$whats_new" "s3://$R2_BUCKET/verba-desktop/whats-new.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control no-cache --only-show-errors
           aws s3 cp latest.json "s3://$R2_BUCKET/verba-desktop/latest.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control no-cache --only-show-errors
           echo "### Verba Desktop $version is live" >> "$GITHUB_STEP_SUMMARY"
           echo "Staff get it from Verba Home and running apps update within a few hours." >> "$GITHUB_STEP_SUMMARY"
