@@ -250,6 +250,7 @@ use App\Actions\SysAdmin\User\GetUserOrderAlerts;
 use App\Actions\UI\Profile\EditProfileSettings;
 use App\Enums\Ordering\Order\OrderAlertTypeEnum;
 use App\Events\BroadcastNewOrderAlert;
+use App\Events\BroadcastUserOrderAlertsChanged;
 use App\Events\RetinaBasketChangedEvent;
 use App\Models\SysAdmin\Organisation;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
@@ -7491,6 +7492,7 @@ test('order alert settings are saved on the user and reach the layout', function
     ];
     $shopState = $this->shop->state;
     $this->shop->update(['state' => ShopStateEnum::OPEN]);
+    Event::fake([BroadcastUserOrderAlertsChanged::class]);
 
     actingAs($this->user)
         ->patchJson(route('grp.models.profile.update'), ['order_alerts' => [
@@ -7510,6 +7512,9 @@ test('order alert settings are saved on the user and reach the layout', function
         ->and(GetUserOrderAlerts::run($user)['shops'][$this->shop->id])->toEqualCanonicalizing(['ecom_normal', 'ecom_big'])
         ->and(GetUserOrderAlerts::run($user)['popup'])->toEqual(['show' => true])
         ->and(GetUserOrderAlerts::run($user)['sounds']['ecom_normal'])->toBe('coins');
+
+    Event::assertDispatched(BroadcastUserOrderAlertsChanged::class, fn (BroadcastUserOrderAlertsChanged $event) => $event->userId === $user->id
+        && array_keys($event->broadcastWith()['order_alerts']['shops']) === [$this->shop->id]);
 
     actingAs($this->user)
         ->patchJson(route('grp.models.profile.update'), ['order_alerts' => ['types' => ['ecom_big' => ['sound' => 'air-horn']], 'popup' => ['show' => 'maybe']]])

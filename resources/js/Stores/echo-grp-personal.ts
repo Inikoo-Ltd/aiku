@@ -135,7 +135,10 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
             .listen('.my-presence', (mine: MyPresence) => applyMyPresence(mine))
             .listen('.slack-channel-read', (eventData: { channel_ids: number[] | null; ts: string | null }) => window.dispatchEvent(new CustomEvent('verba:slack-read', { detail: eventData })))
             .listen('.call-summaries-update', (eventData: { call_summaries_unread: number; activity_unread: number }) => applyCallSummariesUpdate(eventData))
-            .listen('.task-badges-update', (eventData: { task_badges: TaskBadges }) => {
+            .listen('.order-alerts-changed', (eventData: { order_alerts: ReturnType<typeof useLayoutStore>['order_alerts'] }) => {
+                if (eventData.order_alerts) useLayoutStore().order_alerts = eventData.order_alerts
+            })
+            .listen('.task-badges-update',(eventData: { task_badges: TaskBadges }) => {
                 useLayoutStore().task_badges = eventData.task_badges
             })
             .listen('.development-badges-update', (eventData: { development_badges: { waiting: number, late: number, reminded?: boolean } | null }) => {
