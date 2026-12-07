@@ -4493,25 +4493,46 @@ test('carrier api royal-mail-gb creates the click and drop order, prints its lab
     \Illuminate\Support\Facades\Http::assertSent(function ($request) use ($deliveryNote) {
         return $request->method() === 'POST'
             && $request->hasHeader('Authorization', 'Bearer test-token')
-            && $request['items'][0]['orderReference'] === $deliveryNote->reference
+            && $request['items'][0]['orderReference'] === $deliveryNote->reference.' #d'.$deliveryNote->id
             && $request['items'][0]['postageDetails']['serviceCode'] === 'TPN24'
             && $request['items'][0]['packages'][0] === ['weightInGrams' => 2000, 'packageFormatIdentifier' => 'parcel', 'dimensions' => ['depthInMms' => 100, 'widthInMms' => 200, 'heightInMms' => 300]];
     });
 });
 
-test('carrier api royal-mail-gb reuses the click and drop order already made for the note instead of creating another', function () {
-    $shipper = royalMailShipperForTest($this);
+test('carrier api royal-mail-gb deletes an unprinted click and drop order left for the note and creates it afresh', function () {
+    $shipper      = royalMailShipperForTest($this);
+    $deliveryNote = royalMailDeliveryNoteForTest($this);
+    $reference    = $deliveryNote->reference.' #d'.$deliveryNote->id;
 
     \Illuminate\Support\Facades\Http::fake([
-        'api.parcel.royalmail.com/api/v1/orders/%22*'       => \Illuminate\Support\Facades\Http::response([['orderIdentifier' => 444]], 200),
-        'api.parcel.royalmail.com/api/v1/orders/444/label*' => \Illuminate\Support\Facades\Http::response('%PDF-1.4 label', 200),
-        'api.parcel.royalmail.com/api/v1/orders/444'        => \Illuminate\Support\Facades\Http::response([['orderIdentifier' => 444, 'trackingNumber' => 'RM1GB']], 200),
+        'api.parcel.royalmail.com/api/v1/orders/%22*'       => \Illuminate\Support\Facades\Http::response([['orderIdentifier' => 444, 'orderReference' => $reference]], 200),
+        'api.parcel.royalmail.com/api/v1/orders/444'        => \Illuminate\Support\Facades\Http::response(['deletedOrders' => [['orderIdentifier' => 444]]], 200),
+        'api.parcel.royalmail.com/api/v1/orders/445/label*' => \Illuminate\Support\Facades\Http::response('%PDF-1.4 label', 200),
+        'api.parcel.royalmail.com/api/v1/orders/445'        => \Illuminate\Support\Facades\Http::response([['orderIdentifier' => 445, 'trackingNumber' => 'RM1GB']], 200),
+        'api.parcel.royalmail.com/api/v1/orders'            => \Illuminate\Support\Facades\Http::response(['createdOrders' => [['orderIdentifier' => 445]], 'failedOrders' => []], 200),
     ]);
 
-    $shipment = StoreShipment::make()->action(royalMailDeliveryNoteForTest($this), $shipper, []);
+    $shipment = StoreShipment::make()->action($deliveryNote, $shipper, []);
 
     expect($shipment->tracking)->toBe('RM1GB');
-    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => $request->method() === 'POST');
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->method() === 'DELETE' && str_ends_with($request->url(), '/orders/444'));
+    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => $request->method() === 'DELETE' && str_ends_with($request->url(), '/orders/445'));
+});
+
+test('carrier api royal-mail-gb refuses when a label for the note was already printed in click and drop, and never deletes it', function () {
+    $shipper      = royalMailShipperForTest($this);
+    $deliveryNote = royalMailDeliveryNoteForTest($this);
+
+    \Illuminate\Support\Facades\Http::fake([
+        'api.parcel.royalmail.com/api/v1/orders/%22*' => \Illuminate\Support\Facades\Http::response([
+            ['orderIdentifier' => 443, 'orderReference' => 'someone else'],
+            ['orderIdentifier' => 444, 'orderReference' => $deliveryNote->reference.' #d'.$deliveryNote->id, 'printedOn' => now()->toIso8601String()],
+        ], 200),
+    ]);
+
+    expect(fn () => StoreShipment::make()->action($deliveryNote, $shipper, []))
+        ->toThrow(\Illuminate\Validation\ValidationException::class, 'already printed for this in click & drop (order 444)');
+    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => in_array($request->method(), ['DELETE', 'POST']));
 });
 
 test('carrier api royal-mail-gb refuses before calling royal mail', function (array $settings, array $parcels, string $countryCode, string $message) {

@@ -42,7 +42,7 @@ class CallApiRoyalMailGbShipping extends OrgAction
 
     public function client(Shipper $shipper): PendingRequest
     {
-        return Http::withToken($this->getAccessToken($shipper))->acceptJson()->timeout(25)->baseUrl(self::BASE_URL);
+        return Http::withToken($this->getAccessToken($shipper))->acceptJson()->timeout(15)->baseUrl(self::BASE_URL);
     }
 
     public function handle(DeliveryNote|PalletReturn $parent, Shipper $shipper): array
@@ -60,23 +60,26 @@ class CallApiRoyalMailGbShipping extends OrgAction
             return $this->failure($refusal);
         }
 
+        $reference = $this->clickAndDropReference($parent);
+
         try {
-            $orderId = $this->findOrderId($shipper, $parent->reference);
+            if ($leftOver = $this->leftOverOrderRefusal($shipper, $reference)) {
+                return $this->failure($leftOver);
+            }
+
+            $response    = $this->client($shipper)->post('/orders', [
+                'items' => [$this->orderPayload($parent, $shipper, $parentResource, $serviceCode, $reference)],
+            ]);
+            $apiResponse = (array) $response->json();
+            $orderId     = Arr::get($apiResponse, 'createdOrders.0.orderIdentifier');
+
             if (!$orderId) {
-                $response    = $this->client($shipper)->post('/orders', [
-                    'items' => [$this->orderPayload($parent, $shipper, $parentResource, $serviceCode)],
-                ]);
-                $apiResponse = (array) $response->json();
-                $orderId     = Arr::get($apiResponse, 'createdOrders.0.orderIdentifier');
+                $messages = collect(Arr::get($apiResponse, 'failedOrders.0.errors', []))->pluck('errorMessage')->filter()->implode(', ');
 
-                if (!$orderId) {
-                    $messages = collect(Arr::get($apiResponse, 'failedOrders.0.errors', []))->pluck('errorMessage')->filter()->implode(', ');
-
-                    return $this->failure($messages ?: (string) (Arr::get($apiResponse, 'message') ?: 'royal mail order request failed ('.$response->status().')'));
-                }
+                return $this->failure($messages ?: (string) (Arr::get($apiResponse, 'message') ?: 'royal mail order request failed ('.$response->status().')'));
             }
         } catch (ConnectionException) {
-            return $this->failure('royal mail did not answer, try again: the order it may have created is reused');
+            return $this->failure('royal mail did not answer, try again');
         }
 
         try {
@@ -84,7 +87,12 @@ class CallApiRoyalMailGbShipping extends OrgAction
         } catch (Throwable $exception) {
             Sentry::captureException($exception);
 
-            return $this->failure($this->deleteOrder($shipper, (int) $orderId, $exception->getMessage()));
+            $message = $exception->getMessage();
+            if (!$this->deleteOrder($shipper, (int) $orderId)) {
+                $message .= '. '.$this->stillInClickAndDrop((int) $orderId);
+            }
+
+            return $this->failure($message);
         }
     }
 
@@ -111,24 +119,43 @@ class CallApiRoyalMailGbShipping extends OrgAction
         return null;
     }
 
+    public function clickAndDropReference(DeliveryNote|PalletReturn $parent): string
+    {
+        return Str::limit($parent->reference, 28, '').' #'.($parent instanceof PalletReturn ? 'r' : 'd').$parent->id;
+    }
+
     /**
      * @throws \Illuminate\Http\Client\ConnectionException
      */
-    public function findOrderId(Shipper $shipper, string $reference): ?int
+    public function leftOverOrderRefusal(Shipper $shipper, string $reference): ?string
     {
-        $response = $this->client($shipper)->get('/orders/%22'.rawurlencode(Str::limit($reference, 40, '')).'%22');
+        $response = $this->client($shipper)->get('/orders/%22'.rawurlencode($reference).'%22');
 
         if ($response->status() == 404) {
             return null;
         }
 
-        if (!$response->successful()) {
-            throw new ConnectionException('royal mail order lookup failed ('.$response->status().')');
+        if (in_array($response->status(), [401, 403])) {
+            return 'royal mail refused the api key of this shipper';
         }
 
-        $orderId = $response->json('0.orderIdentifier');
+        if (!$response->successful()) {
+            return 'royal mail order lookup failed ('.$response->status().')';
+        }
 
-        return $orderId ? (int) $orderId : null;
+        $order = collect((array) $response->json())->first(fn ($order) => Arr::get($order, 'orderReference') === $reference);
+
+        if (!$order) {
+            return null;
+        }
+
+        $orderId = (int) Arr::get($order, 'orderIdentifier');
+
+        if (Arr::get($order, 'printedOn') || Arr::get($order, 'shippedOn') || Arr::get($order, 'manifestedOn')) {
+            return "a royal mail label was already printed for this in click & drop (order $orderId): cancel it there before asking for a new one";
+        }
+
+        return $this->deleteOrder($shipper, $orderId) ? null : $this->stillInClickAndDrop($orderId);
     }
 
     /**
@@ -177,21 +204,25 @@ class CallApiRoyalMailGbShipping extends OrgAction
         ];
     }
 
-    public function deleteOrder(Shipper $shipper, int $orderId, string $reason): string
+    public function deleteOrder(Shipper $shipper, int $orderId): bool
     {
         try {
             $response = $this->client($shipper)->delete("/orders/$orderId");
-            if ($response->successful() && !Arr::get((array) $response->json(), 'errors')) {
-                return $reason;
-            }
+
+            return $response->successful() && !Arr::get((array) $response->json(), 'errors');
         } catch (Throwable $exception) {
             Sentry::captureException($exception);
-        }
 
-        return $reason.". royal mail order $orderId is still in click & drop, delete it there before trying again";
+            return false;
+        }
     }
 
-    public function orderPayload(DeliveryNote|PalletReturn $parent, Shipper $shipper, array $parentResource, string $serviceCode): array
+    public function stillInClickAndDrop(int $orderId): string
+    {
+        return "royal mail order $orderId is still in click & drop, delete it there before trying again";
+    }
+
+    public function orderPayload(DeliveryNote|PalletReturn $parent, Shipper $shipper, array $parentResource, string $serviceCode, string $reference): array
     {
         $postageDetails = array_filter([
             'serviceCode'         => $serviceCode,
@@ -199,7 +230,7 @@ class CallApiRoyalMailGbShipping extends OrgAction
         ]);
 
         return [
-            'orderReference'      => Str::limit($parent->reference, 40, ''),
+            'orderReference'      => $reference,
             'orderDate'           => now()->toIso8601String(),
             'subtotal'            => 0,
             'shippingCostCharged' => 0,
