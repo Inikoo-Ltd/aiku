@@ -4144,9 +4144,7 @@ test('the login page takes the device off whoever was logged in on it last', fun
     $kept->delete();
 });
 
-test('the installed Verba app claims only Verba pages, so links to tickets and the rest of Aiku open in the browser', function () {
-    $manifest = json_decode(file_get_contents(public_path('verba.webmanifest')), true);
-
-    expect($manifest['scope'])->toBe('/vx')
-        ->and(str_starts_with($manifest['start_url'], $manifest['scope']))->toBeTrue();
+test('Verba Desktop is the only Verba app: the browser is never offered Verba as a web app to install', function () {
+    expect(file_exists(public_path('verba.webmanifest')))->toBeFalse()
+        ->and(file_get_contents(resource_path('views/app-grp.blade.php')))->not->toContain('verba.webmanifest');
 });

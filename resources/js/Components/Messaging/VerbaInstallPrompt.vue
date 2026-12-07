@@ -6,16 +6,17 @@
   -->
 
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import axios from "axios"
+import { computed, onMounted, ref } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBell, faDownload, faTimes } from "@fal"
+import { faBell, faDesktop, faTimes } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { useVerbaDeviceOffers } from "@/Composables/useVerbaApp"
+import { isOldVerbaWebApp, useVerbaDeviceOffers } from "@/Composables/useVerbaApp"
 
-library.add(faBell, faDownload, faTimes)
+library.add(faBell, faDesktop, faTimes)
 
 const DISMISSED_KEY = "verba-install-prompt-dismissed"
 
@@ -28,8 +29,22 @@ const readDismissed = () => {
 }
 
 const dismissed = ref(readDismissed())
-const { needsHomeScreen, offersPush, busy, failed, enable } = useVerbaDeviceOffers()
-const visible = computed(() => !dismissed.value && (needsHomeScreen || offersPush.value))
+const { offersPush, busy, failed, enable } = useVerbaDeviceOffers()
+const visible = computed(() => !isOldVerbaWebApp && !dismissed.value && offersPush.value)
+
+const desktopDownloadUrl = ref<string | null>(null)
+const ownPlatform = /Windows/i.test(navigator.userAgent) ? "windows" : /Mac/i.test(navigator.userAgent) ? "darwin" : /Linux|X11/i.test(navigator.userAgent) ? "linux" : null
+
+onMounted(() => {
+    if (!isOldVerbaWebApp) {
+        return
+    }
+    axios.get(route("grp.chat.staff.desktop.downloads"), { headers: { "X-Background-Request": "1" } })
+        .then(({ data }: { data: { downloads: { platform: string; url: string }[] } }) => {
+            desktopDownloadUrl.value = data.downloads.find((download) => ownPlatform && download.platform.startsWith(ownPlatform))?.url ?? data.downloads[0]?.url ?? null
+        })
+        .catch(() => null)
+})
 
 const dismiss = () => {
     dismissed.value = true
@@ -42,20 +57,30 @@ const dismiss = () => {
 </script>
 
 <template>
-    <section v-if="visible" class="mx-2 my-2 rounded-lg bg-[var(--desk-chip)] px-3 py-2.5 text-[13px] text-[var(--desk-text)]" :aria-label="ctrans('Get Verba on this device')">
+    <section v-if="isOldVerbaWebApp" class="mx-2 my-2 rounded-lg bg-[var(--desk-chip)] px-3 py-2.5 text-[13px] text-[var(--desk-text)]" :aria-label="ctrans('Verba Desktop')">
         <div class="flex items-start gap-2">
             <DeskIcon class="mt-0.5 text-lg" />
-            <p class="min-w-0 flex-1 font-bold text-[var(--desk-strong)]">{{ ctrans("Get Verba on this device") }}</p>
+            <p class="min-w-0 flex-1 font-bold text-[var(--desk-strong)]">{{ ctrans("Verba is now Verba Desktop") }}</p>
+        </div>
+        <p class="mt-1">{{ ctrans("This Verba window from Chrome is going away. Install Verba Desktop, then remove this one: ⋮ at the top right, then Uninstall.") }}</p>
+        <div v-if="desktopDownloadUrl" class="mt-2 flex flex-wrap gap-2">
+            <a :href="desktopDownloadUrl" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-md bg-[var(--desk-strong)] px-2.5 py-1 text-xs font-semibold text-[var(--desk-sidebar)]">
+                <FontAwesomeIcon icon="fal fa-desktop" fixed-width aria-hidden="true" />{{ ctrans("Download Verba Desktop") }}
+            </a>
+        </div>
+    </section>
+    <section v-else-if="visible" class="mx-2 my-2 rounded-lg bg-[var(--desk-chip)] px-3 py-2.5 text-[13px] text-[var(--desk-text)]" :aria-label="ctrans('Verba notifications on this device')">
+        <div class="flex items-start gap-2">
+            <DeskIcon class="mt-0.5 text-lg" />
+            <p class="min-w-0 flex-1 font-bold text-[var(--desk-strong)]">{{ ctrans("Verba notifications on this device") }}</p>
             <button type="button" class="shrink-0 rounded p-0.5 hover:bg-[var(--desk-hover)]" :aria-label="ctrans('Not now')" v-tooltip="ctrans('Not now')" @click="dismiss">
                 <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
             </button>
         </div>
         <p class="mt-1">
-            {{ needsHomeScreen
-                ? ctrans("Add Verba to your Home Screen (Share → Add to Home Screen), open it from there, and turn notifications on.")
-                : ctrans("Messages reach you here even when Aiku is closed.") }}
+            {{ ctrans("Messages reach you here even when Aiku is closed.") }}
         </p>
-        <div v-if="!needsHomeScreen" class="mt-2 flex flex-wrap gap-2">
+        <div class="mt-2 flex flex-wrap gap-2">
             <Button v-if="offersPush" type="tertiary" size="xs" class="!border-transparent !bg-[var(--desk-strong)] !text-[var(--desk-sidebar)]" :label="ctrans('Turn on notifications')" :loading="busy" @click="enable()">
                 <template #icon><FontAwesomeIcon icon="fal fa-bell" class="text-green-600" fixed-width aria-hidden="true" /></template>
             </Button>
