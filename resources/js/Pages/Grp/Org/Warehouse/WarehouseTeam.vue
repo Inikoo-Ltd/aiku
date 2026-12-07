@@ -120,7 +120,7 @@ const submitClocking = () => {
     <Dialog v-model:visible="isDialogOpen" modal :header="editingClocking ? ctrans('Edit clocking') : ctrans('Add clocking')" :style="{ width: '28rem' }">
         <div class="space-y-4">
             <div>
-                <label class="mb-1 block text-sm font-medium">{{ ctrans("Employee") }}</label>
+                <label class="mb-1 block text-sm font-medium">{{ ctrans("Employee") }} <span class="text-red-500">*</span></label>
                 <Select
                     v-model="form.employee_id"
                     :options="team_members"
@@ -134,7 +134,7 @@ const submitClocking = () => {
                 <div v-if="form.errors.employee" class="mt-1 text-xs text-red-600">{{ form.errors.employee }}</div>
             </div>
             <div>
-                <label class="mb-1 block text-sm font-medium">{{ editingClocking ? ctrans("Time") : ctrans("Date and time") }}</label>
+                <label class="mb-1 block text-sm font-medium">{{ editingClocking ? ctrans("Time") : ctrans("Date and time") }} <span class="text-red-500">*</span></label>
                 <DatePicker v-if="editingClocking" v-model="form.clocked_at" timeOnly hourFormat="24" class="w-full" />
                 <DatePicker v-else v-model="form.clocked_at" showTime hourFormat="24" :maxDate="new Date()" dateFormat="yy-mm-dd" class="w-full" />
                 <div v-if="form.errors.clocked_at" class="mt-1 text-xs text-red-600">{{ form.errors.clocked_at }}</div>

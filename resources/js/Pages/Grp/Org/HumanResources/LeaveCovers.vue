@@ -213,7 +213,7 @@ const saveCover = (leave: LeaveCover, coverEmployeeId: string | number) => {
 
 			<div>
 				<label for="cover-employee" class="mb-1 flex items-center gap-1 text-sm font-medium text-gray-700">
-					{{ ctrans("Covered by") }}
+					{{ ctrans("Covered by") }} <span class="text-red-500">*</span>
 					<FontAwesomeIcon v-tooltip="coveredByExplanation()" :icon="faInfoCircle" class="text-gray-400 hover:text-gray-600" fixed-width :aria-label="coveredByExplanation()" />
 				</label>
 				<Select
