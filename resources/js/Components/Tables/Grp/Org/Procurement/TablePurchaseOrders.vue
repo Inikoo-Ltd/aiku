@@ -19,9 +19,9 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import PingIcon from "@/Components/Utils/PingIcon.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faTrashAlt, faComments, faChevronRight, faLayerGroup, faHandHoldingUsd, faPeopleArrows } from "@fal"
+import { faTrashAlt, faComments, faChevronRight, faLayerGroup, faHandHoldingUsd, faPeopleArrows, faMoneyCheckAlt } from "@fal"
 
-library.add(faTrashAlt, faComments, faChevronRight, faLayerGroup, faHandHoldingUsd, faPeopleArrows)
+library.add(faTrashAlt, faComments, faChevronRight, faLayerGroup, faHandHoldingUsd, faPeopleArrows, faMoneyCheckAlt)
 
 const props = defineProps<{
 	data: { data?: PurchaseOrder[] }
@@ -82,6 +82,13 @@ function agentOrderShipments(purchaseOrders: PurchaseOrder[]): PurchaseOrder["sh
 	return [...shipments.values()]
 }
 
+function clientMoneyTooltip(clientMoney: NonNullable<PurchaseOrder["client_money_without_deposit"]>): string {
+	return ctrans("The client sent :amount for this order on :date. No supplier deposit is recorded yet. Open the order to record it.", {
+		amount: useLocaleStore().currencyFormat(clientMoney.currency_code, clientMoney.amount),
+		date: useFormatTime(clientMoney.paid_at),
+	})
+}
+
 function agentOrderGroupRow(agentOrderReference: string, purchaseOrders: PurchaseOrder[]) {
 	const sameCurrency = sharedValue(purchaseOrders, "org_currency_code") !== null
 
@@ -94,7 +101,8 @@ function agentOrderGroupRow(agentOrderReference: string, purchaseOrders: Purchas
 		agent_order_purchase_orders: purchaseOrders.length,
 		agent_order_states: agentOrderStates(purchaseOrders),
 		number_pending_line_answers: sumOf(purchaseOrders, "number_pending_line_answers") ?? 0,
-		number_without_deposit: purchaseOrders.filter((purchaseOrder) => purchaseOrder.is_without_deposit).length,
+		number_without_deposit: purchaseOrders.filter((purchaseOrder) => purchaseOrder.is_without_deposit && !purchaseOrder.client_money_without_deposit).length,
+		number_client_money_without_deposit: purchaseOrders.filter((purchaseOrder) => purchaseOrder.client_money_without_deposit).length,
 		number_current_purchase_order_transactions: sumOf(purchaseOrders, "number_current_purchase_order_transactions"),
 		quantity_ordered: sumOf(purchaseOrders, "quantity_ordered"),
 		org_currency_code: sameCurrency ? purchaseOrders[0].org_currency_code : null,
@@ -327,6 +335,13 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 					{{ ctrans(":count no deposit", { count: purchaseOrder.number_without_deposit }) }}
 				</span>
 				<span
+					v-if="purchaseOrder.number_client_money_without_deposit"
+					v-tooltip="ctransChoice(':count purchase order was paid by the client with no supplier deposit recorded yet|:count purchase orders were paid by the client with no supplier deposit recorded yet', purchaseOrder.number_client_money_without_deposit)"
+					class="inline-flex items-center gap-1 rounded-full border border-orange-300 bg-orange-50 px-1.5 text-xs font-medium tabular-nums text-orange-700">
+					<FontAwesomeIcon :icon="faMoneyCheckAlt" fixed-width aria-hidden="true" />
+					{{ ctrans(":count deposit not recorded", { count: purchaseOrder.number_client_money_without_deposit }) }}
+				</span>
+				<span
 					v-if="purchaseOrder.number_pending_line_answers"
 					v-tooltip="ctransChoice(':count line with a new price or quantity waiting for an answer|:count lines with a new price or quantity waiting for an answer', purchaseOrder.number_pending_line_answers)"
 					class="relative inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-1.5 text-xs font-medium tabular-nums text-amber-700">
@@ -351,7 +366,14 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 					{{ purchaseOrder.number_pending_line_answers }}
 				</span>
 				<span
-					v-if="purchaseOrder.is_without_deposit"
+					v-if="purchaseOrder.client_money_without_deposit"
+					v-tooltip="clientMoneyTooltip(purchaseOrder.client_money_without_deposit)"
+					class="inline-flex items-center gap-1 rounded-full border border-orange-300 bg-orange-50 px-1.5 text-xs font-medium text-orange-700">
+					<FontAwesomeIcon :icon="faMoneyCheckAlt" fixed-width aria-hidden="true" />
+					{{ ctrans("Deposit not recorded") }}
+				</span>
+				<span
+					v-else-if="purchaseOrder.is_without_deposit"
 					v-tooltip="ctrans('No deposit paid yet')"
 					class="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-1.5 text-xs font-medium text-amber-700">
 					<FontAwesomeIcon :icon="faHandHoldingUsd" fixed-width aria-hidden="true" />

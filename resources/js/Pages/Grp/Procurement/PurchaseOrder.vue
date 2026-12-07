@@ -54,6 +54,7 @@ import PurchaseOrderLineMoveDialog from "@/Components/Procurement/PurchaseOrderL
 import PurchaseOrderPayments from "@/Components/Procurement/PurchaseOrderPayments.vue"
 import PurchaseOrderDepositPayments, { type PurchaseOrderPaymentsData } from "@/Components/Procurement/PurchaseOrderDepositPayments.vue"
 import AgentPurchaseOrderMoney, { type AgentPurchaseOrderMoneyData } from "@/Components/Procurement/AgentPurchaseOrderMoney.vue"
+import AgentPurchaseOrderPaySupplierDialog from "@/Components/Procurement/AgentPurchaseOrderPaySupplierDialog.vue"
 import PurchaseOrderStages from "@/Components/Procurement/PurchaseOrderStages.vue"
 import PurchaseOrderReferenceTitle, { type RenameReference } from "@/Components/Procurement/PurchaseOrderReferenceTitle.vue"
 import InformationIcon from "@/Components/Utils/InformationIcon.vue"
@@ -84,7 +85,7 @@ import { Timeline as TSTimeline } from "@/types/Timeline"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Icon from "@/Components/Icon.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faIdCardAlt, faEnvelope, faPhone, faWeight, faCube, faShoppingCart, faStickyNote, faShip, faBox, faHandHoldingBox, faPaperPlane, faExclamationTriangle, faClipboardList, faPeopleArrows, faCalendarAlt, faDownload, faSearch, faChevronDown, faChevronRight, faTimes, faBan, faThLarge, faList, faFileExcel, faCheckDouble, faBoxOpen, faClipboardCheck, faCubes, faUndo, faCheck, faExternalLink, faExchange, faFilePdf, faUpload, faPlus as falPlus, faCodeBranch } from "@fal"
+import { faIdCardAlt, faEnvelope, faPhone, faWeight, faCube, faShoppingCart, faStickyNote, faShip, faBox, faHandHoldingBox, faPaperPlane, faExclamationTriangle, faClipboardList, faPeopleArrows, faCalendarAlt, faDownload, faSearch, faChevronDown, faChevronRight, faTimes, faBan, faThLarge, faList, faFileExcel, faCheckDouble, faBoxOpen, faClipboardCheck, faCubes, faUndo, faCheck, faExternalLink, faExchange, faFilePdf, faUpload, faPlus as falPlus, faCodeBranch, faMoneyCheckAlt, faHandHoldingUsd } from "@fal"
 import { faArrowCircleDown, faArrowCircleLeft, faArrowCircleRight, faBars, faExclamationCircle, faInventory, faPencil, faShare, faTruck } from "@fas"
 import { faPlus } from "@far"
 
@@ -299,6 +300,7 @@ const props = defineProps < {
 }>()
 
 const locale = useLocaleStore()
+const isRecordingDeposit = ref(false)
 
 const lastEdit = ref(props.last_edit)
 const lastEditChannel = `grp.purchase_order.${props.data.data.id}`
@@ -1422,6 +1424,44 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 		</template>
 	</PageHeading>
 	<p v-if="actionError" class="mx-4 mt-2 text-xs text-red-600">{{ actionError }}</p>
+	<div v-if="agent_money?.client_money_without_deposit" class="mx-4 mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-800" role="status">
+		<FontAwesomeIcon :icon="faMoneyCheckAlt" class="shrink-0" fixed-width aria-hidden="true" />
+		<div class="min-w-0 flex-1">
+			<div>
+				<span class="font-medium">{{ ctrans("Deposit not recorded") }}</span> ·
+				{{ agent_money.client_money_without_deposit.received_at
+					? ctrans("The client sent :amount for this order on :date. No supplier deposit is recorded yet.", { amount: locale.currencyFormat(agent_money.currency_code, agent_money.client_money_without_deposit.amount), date: useFormatTime(agent_money.client_money_without_deposit.received_at) })
+					: ctrans("The client sent :amount for this order. No supplier deposit is recorded yet.", { amount: locale.currencyFormat(agent_money.currency_code, agent_money.client_money_without_deposit.amount) }) }}
+			</div>
+			<div class="text-xs text-orange-700">
+				<template v-if="agent_money.client_money_without_deposit.viewed_by_agent && agent_money.pay_form">{{ ctrans("Pay the supplier, then record the deposit here with its receipt.") }}</template>
+				<template v-else-if="agent_money.client_money_without_deposit.viewed_by_agent">{{ ctrans("Ask a colleague who can edit this order to record the supplier deposit with its receipt.") }}</template>
+				<template v-else>{{ ctrans("Waiting for the agent to pay the supplier and record the deposit. Check the money held by the agent, or ask the agent about it.") }}</template>
+			</div>
+		</div>
+		<Button
+			v-if="agent_money.client_money_without_deposit.viewed_by_agent && agent_money.pay_form"
+			type="secondary"
+			size="s"
+			:label="ctrans('Record deposit')"
+			:tooltip="ctrans('Record the deposit you paid the supplier for this order, with the amount, date and receipt')"
+			@click="isRecordingDeposit = true">
+			<template #icon>
+				<FontAwesomeIcon :icon="faHandHoldingUsd" fixed-width aria-hidden="true" />
+			</template>
+		</Button>
+		<Link
+			v-else-if="!agent_money.client_money_without_deposit.viewed_by_agent && agent_money.route"
+			:href="route(agent_money.route.name, agent_money.route.parameters)"
+			class="shrink-0">
+			<Button type="secondary" size="s" :label="agent_money.route.label" :tooltip="ctrans('See the money this agent holds for your orders and what it has paid to suppliers')">
+				<template #icon>
+					<FontAwesomeIcon :icon="faMoneyCheckAlt" fixed-width aria-hidden="true" />
+				</template>
+			</Button>
+		</Link>
+		<AgentPurchaseOrderPaySupplierDialog v-if="agent_money.client_money_without_deposit.viewed_by_agent && agent_money.pay_form" v-model:visible="isRecordingDeposit" :payForm="agent_money.pay_form" :currency="agent_money.currency_code" />
+	</div>
 
 	<div v-if="order_notes?.note_list.length" class="grid h-fit w-full grid-cols-2 gap-2 border-b border-gray-300 p-2 lg:max-h-64" :class="order_notes.note_list.length > 2 ? 'lg:grid-cols-4' : ''">
 		<BoxNote

@@ -22,6 +22,7 @@ export interface AgentPurchaseOrderMoneyData {
 	paid_to_suppliers: number
 	held: number
 	to_pay: number
+	client_money_without_deposit: { amount: number; received_at: string | null; viewed_by_agent: boolean } | null
 	requests: {
 		id: number
 		number: string

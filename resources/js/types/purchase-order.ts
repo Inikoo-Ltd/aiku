@@ -37,6 +37,11 @@ export interface PurchaseOrder {
     organisation_slug?: string | null
     number_pending_line_answers?: number
     is_without_deposit?: boolean
+    client_money_without_deposit?: {
+        amount: number
+        paid_at: string
+        currency_code: string
+    } | null
     shipments?: {
         reference: string
         state_icon: { tooltip?: string, icon: string, class?: string } | null

@@ -36,6 +36,7 @@ use Illuminate\Support\Arr;
  * @property mixed $org_net_amount
  * @property int|null $number_pending_line_answers
  * @property string|null $shipments
+ * @property string|null $client_money_without_supplier_payment
  */
 class PurchaseOrdersResource extends JsonResource
 {
@@ -72,6 +73,24 @@ class PurchaseOrdersResource extends JsonResource
             'number_pending_line_answers' => (int) $this->number_pending_line_answers,
             'shipments'         => $this->shipmentLinks($request),
             'is_without_deposit' => $this->isWithoutDeposit(),
+            'client_money_without_deposit' => $this->clientMoneyWithoutDeposit(),
+        ];
+    }
+
+    /**
+     * @return array{amount: float, paid_at: string, currency_code: string}|null
+     */
+    private function clientMoneyWithoutDeposit(): ?array
+    {
+        $clientMoney = json_decode($this->getAttribute('client_money_without_supplier_payment') ?? 'null', true);
+        if (!$clientMoney) {
+            return null;
+        }
+
+        return [
+            'amount'        => (float) $clientMoney['amount'],
+            'paid_at'       => $clientMoney['paid_at'],
+            'currency_code' => $clientMoney['currency_code'],
         ];
     }
 
