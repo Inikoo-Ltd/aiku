@@ -63,7 +63,7 @@ class CallApiRoyalMailGbShipping extends OrgAction
         $reference = $this->clickAndDropReference($parent);
 
         try {
-            if ($leftOver = $this->leftOverOrderRefusal($shipper, $reference)) {
+            if ($leftOver = $this->leftOverOrderRefusal($parent, $shipper, $reference)) {
                 return $this->failure($leftOver);
             }
 
@@ -127,7 +127,7 @@ class CallApiRoyalMailGbShipping extends OrgAction
     /**
      * @throws \Illuminate\Http\Client\ConnectionException
      */
-    public function leftOverOrderRefusal(Shipper $shipper, string $reference): ?string
+    public function leftOverOrderRefusal(DeliveryNote|PalletReturn $parent, Shipper $shipper, string $reference): ?string
     {
         $response = $this->client($shipper)->get('/orders/%22'.rawurlencode($reference).'%22');
 
@@ -143,19 +143,27 @@ class CallApiRoyalMailGbShipping extends OrgAction
             return 'royal mail order lookup failed ('.$response->status().')';
         }
 
-        $order = collect((array) $response->json())->first(fn ($order) => Arr::get($order, 'orderReference') === $reference);
+        $orders = collect((array) $response->json())->filter(fn ($order) => Arr::get($order, 'orderReference') === $reference);
 
-        if (!$order) {
-            return null;
+        $heldByAiku = $parent->shipments()->get(['shipments.api_response'])
+            ->map(fn ($shipment) => (int) Arr::get((array) $shipment->api_response, 'order_info.orderIdentifier'))
+            ->filter()->all();
+
+        foreach ($orders as $order) {
+            $orderId = (int) Arr::get($order, 'orderIdentifier');
+            if (in_array($orderId, $heldByAiku) || Arr::get($order, 'printedOn') || Arr::get($order, 'shippedOn') || Arr::get($order, 'manifestedOn')) {
+                return "a royal mail label already exists for this in click & drop (order $orderId): cancel it there, or delete its shipment in aiku and cancel it there, before asking for a new one";
+            }
         }
 
-        $orderId = (int) Arr::get($order, 'orderIdentifier');
-
-        if (Arr::get($order, 'printedOn') || Arr::get($order, 'shippedOn') || Arr::get($order, 'manifestedOn')) {
-            return "a royal mail label was already printed for this in click & drop (order $orderId): cancel it there before asking for a new one";
+        foreach ($orders as $order) {
+            $orderId = (int) Arr::get($order, 'orderIdentifier');
+            if (!$this->deleteOrder($shipper, $orderId)) {
+                return $this->stillInClickAndDrop($orderId);
+            }
         }
 
-        return $this->deleteOrder($shipper, $orderId) ? null : $this->stillInClickAndDrop($orderId);
+        return null;
     }
 
     /**

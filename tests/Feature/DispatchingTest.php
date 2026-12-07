@@ -4531,8 +4531,27 @@ test('carrier api royal-mail-gb refuses when a label for the note was already pr
     ]);
 
     expect(fn () => StoreShipment::make()->action($deliveryNote, $shipper, []))
-        ->toThrow(\Illuminate\Validation\ValidationException::class, 'already printed for this in click & drop (order 444)');
+        ->toThrow(\Illuminate\Validation\ValidationException::class, 'label already exists for this in click & drop (order 444)');
     \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => in_array($request->method(), ['DELETE', 'POST']));
+});
+
+test('carrier api royal-mail-gb never deletes the click and drop order of a shipment the note still has, even when royal mail shows it unprinted', function () {
+    $shipper      = royalMailShipperForTest($this);
+    $deliveryNote = royalMailDeliveryNoteForTest($this);
+    $reference    = $deliveryNote->reference.' #d'.$deliveryNote->id;
+
+    \Illuminate\Support\Facades\Http::fake([
+        'api.parcel.royalmail.com/api/v1/orders/%22*'       => \Illuminate\Support\Facades\Http::sequence()->push([], 404)->push([['orderIdentifier' => 446, 'orderReference' => $reference]], 200),
+        'api.parcel.royalmail.com/api/v1/orders/446/label*' => \Illuminate\Support\Facades\Http::response('%PDF-1.4 label', 200),
+        'api.parcel.royalmail.com/api/v1/orders/446'        => \Illuminate\Support\Facades\Http::response([['orderIdentifier' => 446, 'trackingNumber' => 'RM2GB']], 200),
+        'api.parcel.royalmail.com/api/v1/orders'            => \Illuminate\Support\Facades\Http::response(['createdOrders' => [['orderIdentifier' => 446]], 'failedOrders' => []], 200),
+    ]);
+
+    StoreShipment::make()->action($deliveryNote, $shipper, []);
+
+    expect(fn () => StoreShipment::make()->action($deliveryNote->refresh(), $shipper, []))
+        ->toThrow(\Illuminate\Validation\ValidationException::class, 'royal mail label already exists for this in click & drop (order 446)');
+    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => $request->method() === 'DELETE');
 });
 
 test('carrier api royal-mail-gb refuses before calling royal mail', function (array $settings, array $parcels, string $countryCode, string $message) {
