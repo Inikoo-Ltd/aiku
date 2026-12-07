@@ -42,6 +42,8 @@ class StockSupplierProductsResource extends JsonResource
             'unit_cost'           => $this->unit_cost,
             'is_preferred'        => (bool) $this->is_preferred,
             'preferred_in'        => $this->preferred_in,
+            'prefer_others_in'    => $this->prefer_others_in ?? [],
+            'can_be_preferred'    => (bool) ($this->can_be_preferred ?? false),
         ];
     }
 }

@@ -34,6 +34,7 @@ use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -168,32 +169,7 @@ class IndexSupplierProducts extends OrgAction
             ->get(['supplier_product_id', 'stock_id', 'priority'])
             ->groupBy('supplier_product_id');
 
-        $orgLinks = DB::table('org_stock_has_org_supplier_products as link')
-            ->join('org_supplier_products as osp', 'osp.id', 'link.org_supplier_product_id')
-            ->join('org_stocks', 'org_stocks.id', 'link.org_stock_id')
-            ->join('organisations', 'organisations.id', 'org_stocks.organisation_id')
-            ->where('link.status', true)
-            ->whereIn('link.org_stock_id', DB::table('org_stock_has_org_supplier_products as mine')
-                ->join('org_supplier_products as mine_osp', 'mine_osp.id', 'mine.org_supplier_product_id')
-                ->whereIn('mine_osp.supplier_product_id', $ids)
-                ->where('mine.status', true)
-                ->select('mine.org_stock_id'))
-            ->orderBy('organisations.code')
-            ->get(['link.org_stock_id', 'link.local_priority', 'osp.supplier_product_id', 'org_stocks.has_own_preferred_supplier', 'organisations.id as organisation_id', 'organisations.code as organisation_code'])
-            ->groupBy('org_stock_id');
-
-        $preferredByOrgStock = $orgLinks->map(function ($links) {
-            $top = $links->max('local_priority');
-
-            return $links->where('local_priority', $top)->count() === 1 && $top > 0 ? $links->firstWhere('local_priority', $top)->supplier_product_id : null;
-        });
-
-        $allOrgRows    = $orgLinks->flatten(1);
-        $preferredSuppliers = DB::table('supplier_products')
-            ->join('suppliers', 'suppliers.id', 'supplier_products.supplier_id')
-            ->whereIn('supplier_products.id', $preferredByOrgStock->filter()->unique()->values())
-            ->get(['supplier_products.id', 'suppliers.code', 'suppliers.slug'])
-            ->keyBy('id');
+        ['rows' => $allOrgRows, 'preferred' => $preferredByOrgStock] = $orgPreferences = self::orgPreferences($ids);
         $held       = SupplierProduct::whereIn('id', $ids)
             ->selectRaw('id, '.IndexSupplierPortalProducts::heldForPreferredSql().' as is_held')
             ->pluck('is_held', 'id');
@@ -207,14 +183,74 @@ class IndexSupplierProducts extends OrgAction
             $supplierProduct->preferred_in     = $supplierProduct->is_preferred ? [] : $orgRows
                 ->filter(fn ($row) => $preferredByOrgStock->get($row->org_stock_id) === $supplierProduct->id)
                 ->pluck('organisation_code')->unique()->values()->all();
-            $supplierProduct->prefer_others_in = $orgRows
-                ->filter(fn ($row) => !in_array($preferredByOrgStock->get($row->org_stock_id), [null, $supplierProduct->id], true))
-                ->map(fn ($row) => ['id' => $row->organisation_id, 'code' => $row->organisation_code, 'supplier_code' => $preferredSuppliers[$preferredByOrgStock->get($row->org_stock_id)]->code ?? null, 'supplier_slug' => $preferredSuppliers[$preferredByOrgStock->get($row->org_stock_id)]->slug ?? null, 'keeps_own' => (bool) $row->has_own_preferred_supplier])
-                ->unique('id')->values()->all();
+            $supplierProduct->prefer_others_in = self::preferOthersIn($supplierProduct->id, $orgPreferences);
             $supplierProduct->is_held_for_preferred = (bool) ($held[$supplierProduct->id] ?? false);
             $supplierProduct->can_be_preferred      = $supplierProduct->is_available && $supplierProduct->supplier_status
                 && !in_array($supplierProduct->state, [SupplierProductStateEnum::DISCONTINUING, SupplierProductStateEnum::DISCONTINUED], true);
         }
+    }
+
+    /**
+     * The active organisation SKO links around the given supplier products, each organisation SKO's single preferred
+     * supplier product (null when none or a tie) and the supplier of each of those.
+     *
+     * @param  Collection<int, int>  $supplierProductIds
+     * @return array{rows: Collection<int, object>, preferred: Collection<int, int|null>, suppliers: Collection<int, object>}
+     */
+    public static function orgPreferences(Collection $supplierProductIds): array
+    {
+        $orgLinks = DB::table('org_stock_has_org_supplier_products as link')
+            ->join('org_supplier_products as osp', 'osp.id', 'link.org_supplier_product_id')
+            ->join('org_stocks', 'org_stocks.id', 'link.org_stock_id')
+            ->join('organisations', 'organisations.id', 'org_stocks.organisation_id')
+            ->where('link.status', true)
+            ->whereIn('link.org_stock_id', DB::table('org_stock_has_org_supplier_products as mine')
+                ->join('org_supplier_products as mine_osp', 'mine_osp.id', 'mine.org_supplier_product_id')
+                ->whereIn('mine_osp.supplier_product_id', $supplierProductIds)
+                ->where('mine.status', true)
+                ->select('mine.org_stock_id'))
+            ->orderBy('organisations.code')
+            ->get(['link.org_stock_id', 'link.local_priority', 'osp.supplier_product_id', 'org_stocks.has_own_preferred_supplier', 'organisations.id as organisation_id', 'organisations.code as organisation_code'])
+            ->groupBy('org_stock_id');
+
+        $preferred = $orgLinks->map(function ($links) {
+            $top = $links->max('local_priority');
+
+            return $links->where('local_priority', $top)->count() === 1 && $top > 0 ? $links->firstWhere('local_priority', $top)->supplier_product_id : null;
+        });
+
+        return [
+            'rows'      => $orgLinks->flatten(1),
+            'preferred' => $preferred,
+            'suppliers' => DB::table('supplier_products')
+                ->join('suppliers', 'suppliers.id', 'supplier_products.supplier_id')
+                ->whereIn('supplier_products.id', $preferred->filter()->unique()->values())
+                ->get(['supplier_products.id', 'suppliers.code', 'suppliers.slug'])
+                ->keyBy('id'),
+        ];
+    }
+
+    /**
+     * The organisations buying this supplier product that prefer another supplier now, with that supplier: the
+     * choices of the Set as preferred dialog, those already keeping their own ticked.
+     *
+     * @param  array{rows: Collection<int, object>, preferred: Collection<int, int|null>, suppliers: Collection<int, object>}  $orgPreferences
+     * @return list<array{id: int, code: string, supplier_code: string|null, supplier_slug: string|null, keeps_own: bool}>
+     */
+    public static function preferOthersIn(int $supplierProductId, array $orgPreferences): array
+    {
+        ['rows' => $rows, 'preferred' => $preferred, 'suppliers' => $suppliers] = $orgPreferences;
+
+        return $rows->where('supplier_product_id', $supplierProductId)
+            ->filter(fn ($row) => !in_array($preferred->get($row->org_stock_id), [null, $supplierProductId], true))
+            ->map(fn ($row) => [
+                'id'            => $row->organisation_id,
+                'code'          => $row->organisation_code,
+                'supplier_code' => $suppliers[$preferred->get($row->org_stock_id)]->code ?? null,
+                'supplier_slug' => $suppliers[$preferred->get($row->org_stock_id)]->slug ?? null,
+                'keeps_own'     => (bool) $row->has_own_preferred_supplier,
+            ])
+            ->unique('id')->values()->all();
     }
 
     private function attachGoodsStates(LengthAwarePaginator $supplierProducts): void

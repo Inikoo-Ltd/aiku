@@ -68,7 +68,7 @@ function save() {
     <span class="inline-flex flex-col">
         <button
             type="button"
-            class="inline-flex items-center gap-1 whitespace-nowrap text-xs text-gray-500 hover:text-[var(--app-accent)]"
+            class="inline-flex items-center gap-1 whitespace-nowrap text-xs text-gray-500 outline-none hover:text-gray-900 focus-visible:text-gray-900 focus-visible:underline"
             :disabled="isSaving"
             data-track="action:supplier_product_set_preferred"
             @click="open">
