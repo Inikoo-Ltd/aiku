@@ -71,7 +71,7 @@ const firstError = () => Object.values(form.errors)[0]
 <template>
     <div class="space-y-2">
         <div class="grid grid-cols-[3.5rem_1fr] items-center gap-2 text-sm">
-            <label class="text-gray-500">{{ ctrans("To") }}</label>
+            <label class="text-gray-500">{{ ctrans("To") }} <span class="text-red-500">*</span></label>
             <PureInput v-model="toInput" :placeholder="ctrans('supplier@example.com')" />
             <label class="text-gray-500">{{ ctrans("Cc") }}</label>
             <PureInput v-model="ccInput" />

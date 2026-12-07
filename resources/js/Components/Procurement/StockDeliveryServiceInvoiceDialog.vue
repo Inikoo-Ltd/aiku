@@ -231,6 +231,7 @@ const save = () => {
 				<ToggleSwitch v-model="form.is_paid" inputId="service-invoice-paid" @update:modelValue="(isPaid: boolean) => { if (isPaid && !form.paid_at) form.paid_at = new Date() }" />
 				<label for="service-invoice-paid" class="text-gray-600">{{ ctrans("Paid") }}</label>
 			</div>
+			<span v-if="form.is_paid" class="block text-gray-600">{{ ctrans("Paid on") }} <span class="text-red-500">*</span></span>
 			<DatePicker v-if="form.is_paid" v-model="form.paid_at" dateFormat="dd/mm/yy" :manualInput="false" showIcon iconDisplay="input" class="w-full" :class="fieldFocusClass" :pt="fullWidthPt" :aria-label="ctrans('Paid on')" />
 
 			<label class="block sm:col-span-2">
