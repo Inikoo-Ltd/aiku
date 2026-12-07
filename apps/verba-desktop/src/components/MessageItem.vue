@@ -529,7 +529,7 @@ const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? `${(byte
     color: var(--alert-tone);
 }
 
-.alert-card.open .alert-status .svg-inline--fa {
+.alert-card.open .alert-status .verba-icon {
     animation: alert-ring 1.6s ease-in-out infinite;
 }
 

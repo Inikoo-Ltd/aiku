@@ -23,6 +23,8 @@ import { orderedRows } from "./state/sidebar"
 import { isChatSection, isSameTarget, markActiveRead, markEverythingRead, openTarget, startVerba, stopVerba, totalUnread, verba, type ChatTarget } from "./state/verba"
 import { searchInChat, ui } from "./state/ui"
 import { goBack, goForward } from "./state/navigation"
+import { startUpdateChecks } from "./desktop/updates"
+import UpdateCard from "./components/UpdateCard.vue"
 
 const hasUnread = computed(() => totalUnread.value > 0)
 const isSignedIn = computed(() => session.status === "signed-in")
@@ -46,6 +48,7 @@ watch(
         }
         if (userId) {
             void startVerba(userId)
+            startUpdateChecks()
         }
     },
 )
@@ -151,6 +154,7 @@ onBeforeUnmount(() => {
             <PersonHoverCard />
             <SearchPopup v-if="ui.isJumpOpen" @close="ui.isJumpOpen = false" />
             <ShortcutsDialog v-if="ui.isShortcutsOpen" @close="ui.isShortcutsOpen = false" />
+            <UpdateCard />
         </div>
     </div>
 </template>

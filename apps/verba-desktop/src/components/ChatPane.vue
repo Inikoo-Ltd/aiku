@@ -736,7 +736,7 @@ defineExpose({ focusComposer })
     animation: fade-up 0.2s var(--ease-out);
 }
 
-.outside-hours .svg-inline--fa {
+.outside-hours .verba-icon {
     color: #c58a1b;
 }
 
@@ -802,14 +802,14 @@ defineExpose({ focusComposer })
     cursor: default;
 }
 
-.icon-button .svg-inline--fa,
-.call-button .svg-inline--fa:not(.chevron) {
+.icon-button .verba-icon,
+.call-button .verba-icon:not(.chevron) {
     width: 20px;
     height: 17px;
     vertical-align: 0;
 }
 
-.icon-button.starred .svg-inline--fa {
+.icon-button.starred .verba-icon {
     filter: drop-shadow(0 1px 1px rgba(242, 183, 5, 0.25));
 }
 

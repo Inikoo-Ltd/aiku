@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from "vue"
 import { liveState } from "../live/liveConnection"
 import { sidebarSections, type SidebarRow } from "../state/sidebar"
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
+import type { IconDefinition } from "../icons"
 import { archive, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, openTarget, reloadEverything, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
 import { faArchive, faBell, faBellSlash, faChevronRight, faCommentPlus, faComments, faEnvelopeOpen, faEllipsisH, faEye, faHashtag, faKeyboard, faLock, faPlus, faSearch, faSiren, faStarRegular, faStarSolid } from "../icons"
 import FloatingLayer from "./FloatingLayer.vue"
@@ -436,7 +436,7 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
     opacity: 0.8;
 }
 
-.muted-bell .svg-inline--fa {
+.muted-bell .verba-icon {
     width: 14px;
     height: 12px;
     vertical-align: 0;
@@ -493,7 +493,7 @@ const liveLabel = computed(() => ({ connected: "Online", connecting: "Connecting
     color: var(--desk-strong);
 }
 
-.shortcuts .svg-inline--fa {
+.shortcuts .verba-icon {
     width: 12px;
     margin: 0 -2px;
     font-size: 12px;

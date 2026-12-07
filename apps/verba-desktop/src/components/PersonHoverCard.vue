@@ -304,7 +304,7 @@ const call = (kind: "voice" | "video") => run(async () => {
     font-size: 13px;
 }
 
-.time .svg-inline--fa {
+.time .verba-icon {
     color: var(--chat-muted);
 }
 
@@ -361,15 +361,15 @@ const call = (kind: "voice" | "video") => run(async () => {
     font-size: 11px;
 }
 
-.chevron .svg-inline--fa {
+.chevron .verba-icon {
     transition: transform 0.18s var(--ease-out);
 }
 
-.chevron.open .svg-inline--fa {
+.chevron.open .verba-icon {
     transform: rotate(180deg);
 }
 
-.split .action:first-child .svg-inline--fa {
+.split .action:first-child .verba-icon {
     color: #2bac76;
 }
 

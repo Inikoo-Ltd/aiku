@@ -11,11 +11,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    "types": ["vite/client"],
-    "paths": {
-      "@fal": ["../../private/fa/pro-light-svg-icons"],
-      "@fas": ["../../private/fa/pro-solid-svg-icons"]
-    }
+    "types": ["vite/client"]
   },
   "include": ["src/**/*.ts", "src/**/*.vue"]
 }

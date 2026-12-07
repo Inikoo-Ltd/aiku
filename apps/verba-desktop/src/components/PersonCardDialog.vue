@@ -318,7 +318,7 @@ h2 {
     border-bottom-right-radius: 0;
 }
 
-.split .button:first-child .svg-inline--fa {
+.split .button:first-child .verba-icon {
     color: #2bac76;
 }
 
@@ -332,11 +332,11 @@ h2 {
     font-size: 11px;
 }
 
-.chevron .svg-inline--fa {
+.chevron .verba-icon {
     transition: transform 0.18s var(--ease-out);
 }
 
-.chevron.open .svg-inline--fa {
+.chevron.open .verba-icon {
     transform: rotate(180deg);
 }
 

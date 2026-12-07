@@ -43,7 +43,7 @@
     box-sizing: border-box;
 }
 
-.svg-inline--fa {
+.verba-icon {
     display: inline-block;
     flex: none;
     vertical-align: -0.125em;
@@ -145,7 +145,7 @@ button:is(.page-row, .row, .preset):active:not(:disabled) {
     transform: scale(0.99);
 }
 
-.svg-inline--fa {
+.verba-icon {
     transition: color 0.16s var(--ease-out), transform 0.18s var(--ease-out);
 }
 
@@ -279,7 +279,7 @@ img {
     color: var(--chat-text);
 }
 
-.menu button .svg-inline--fa {
+.menu button .verba-icon {
     width: 16px;
     color: var(--chat-muted);
 }

@@ -392,7 +392,7 @@ onMounted(() => {
     color: var(--chat-muted);
 }
 
-.hit-place .svg-inline--fa {
+.hit-place .verba-icon {
     font-size: 10px;
 }
 
@@ -530,7 +530,7 @@ onMounted(() => {
     cursor: pointer;
 }
 
-.toggle-chip .svg-inline--fa {
+.toggle-chip .verba-icon {
     color: var(--chat-muted);
 }
 
@@ -543,7 +543,7 @@ onMounted(() => {
     background: color-mix(in srgb, var(--desk-accent) 14%, var(--surface));
 }
 
-.toggle-chip.on .svg-inline--fa {
+.toggle-chip.on .verba-icon {
     color: var(--desk-accent);
 }
 

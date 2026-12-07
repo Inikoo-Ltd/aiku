@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
+import type { IconDefinition } from "../icons"
 import { faBell, faBellSlash, faBellSolid, faChevronRight, faCog, faComments, faCommentsSolid, faHashtag, faHashtagSolid, faHomeAlt, faHomeAltSolid, faMoon, faPhone, faPhoneSolid, faShoppingCart, faShoppingCartSolid, faSignOut, faSiren, faSirenSolid, faSun } from "../icons"
 import { colourMode, setColourMode } from "../theme/colourMode"
 import { session, signOut } from "../session/session"
@@ -206,7 +206,7 @@ function choose(action: () => unknown) {
     transition: transform 0.15s var(--ease-out);
 }
 
-.rail-icon .svg-inline--fa {
+.rail-icon .verba-icon {
     width: 20px;
     height: 20px;
     vertical-align: 0;

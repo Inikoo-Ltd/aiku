@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
+import type { IconDefinition } from "../icons"
 import { computed, nextTick, onMounted, ref, watch } from "vue"
 import type { SlackSearchHit } from "../api/types"
 import { firstProblemOf, searchSlack, searchSlackPeople, searchVerba, type VerbaSearchHit } from "../api/verba"

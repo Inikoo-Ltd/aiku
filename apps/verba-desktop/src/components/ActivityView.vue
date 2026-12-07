@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
+import type { IconDefinition } from "../icons"
 import { onMounted, ref, watch } from "vue"
 import type { ActivityItem, Avatar } from "../api/types"
 import { firstProblemOf, loadActivity, markActivityRead, markActivitySeen } from "../api/verba"

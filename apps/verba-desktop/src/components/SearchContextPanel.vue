@@ -164,7 +164,7 @@ watch(() => props.result.key, () => void load(), { immediate: true })
     white-space: nowrap;
 }
 
-.context-title strong .svg-inline--fa {
+.context-title strong .verba-icon {
     font-size: 11px;
 }
 

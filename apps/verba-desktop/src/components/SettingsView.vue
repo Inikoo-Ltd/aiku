@@ -390,7 +390,7 @@ h1 {
     transition: background 0.12s, color 0.12s;
 }
 
-.categories button .svg-inline--fa {
+.categories button .verba-icon {
     width: 16px;
     color: var(--chat-muted);
     transition: color 0.12s;
@@ -406,7 +406,7 @@ h1 {
     font-weight: 700;
 }
 
-.categories button.active .svg-inline--fa {
+.categories button.active .verba-icon {
     color: var(--desk-accent-text);
 }
 
@@ -740,7 +740,7 @@ select {
     border-color: var(--desk-accent);
 }
 
-.select-wrap .svg-inline--fa {
+.select-wrap .verba-icon {
     position: absolute;
     right: 10px;
     font-size: 10px;
