@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { downloadFile, MediaUnavailable, viewableUrl } from "../api/media"
 import { t } from "../i18n"
 import VideoPlayer from "./VideoPlayer.vue"
@@ -21,25 +21,55 @@ const problemText = computed(() => {
     return missing ? t("The video is not on this server.") : t("The video could not be loaded.")
 })
 
+const LOAD_BEFORE_VISIBLE = "400px"
+
+const placeholder = ref<HTMLElement | null>(null)
+const isNear = ref(props.kind === "audio" || typeof IntersectionObserver === "undefined")
+let observer: IntersectionObserver | null = null
+
 watch(
-    () => props.url,
-    async (url) => {
-        source.value = null
-        problem.value = null
+    () => [props.url, isNear.value] as const,
+    async ([url, near], previous) => {
+        if (previous && previous[0] !== url) {
+            source.value = null
+            problem.value = null
+        }
+        if (!near || source.value) {
+            return
+        }
         try {
-            source.value = await viewableUrl(url)
+            const loaded = await viewableUrl(url)
+            if (props.url === url) {
+                source.value = loaded
+            }
         } catch (error) {
             problem.value = error
         }
     },
     { immediate: true },
 )
+
+onMounted(() => {
+    if (isNear.value || !placeholder.value) {
+        return
+    }
+    observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+            isNear.value = true
+            observer?.disconnect()
+            observer = null
+        }
+    }, { rootMargin: LOAD_BEFORE_VISIBLE })
+    observer.observe(placeholder.value)
+})
+
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
     <span v-if="problem" class="unavailable">{{ problemText }}</span>
     <VoicePlayer v-else-if="kind === 'audio'" :src="source" :duration="duration" />
-    <span v-else-if="!source" class="loading" />
+    <span v-else-if="!source" ref="placeholder" class="loading" />
     <img v-else-if="kind === 'image'" :src="source" :alt="alt ?? ''" class="image">
     <VideoPlayer v-else :src="source" :can-download="!!name" @download="name && downloadFile(url, name)" />
 </template>
@@ -60,6 +90,13 @@ watch(
     margin-top: 6px;
     border-radius: 8px;
     background: var(--surface-soft);
+    animation: waiting 1.4s ease-in-out infinite;
+}
+
+@keyframes waiting {
+    50% {
+        opacity: 0.55;
+    }
 }
 
 .unavailable {

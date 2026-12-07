@@ -36,7 +36,7 @@ import {
 } from "../api/verba"
 import { forgetLoadedMedia } from "../api/media"
 import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
-import { connectLive, type LiveConnection } from "../live/liveConnection"
+import { connectLive, liveState, type LiveConnection } from "../live/liveConnection"
 import { keepEncrypted, readEncrypted } from "../session/localVault"
 import { applySidebarTheme } from "../theme/themes"
 import type { StaffCall } from "../api/calls"
@@ -200,7 +200,7 @@ async function reloadDesks() {
     ;[verba.desks.slack_live_channel, ...verba.desks.slack_live_team_channels].filter((channel): channel is string => !!channel).forEach((channel) => live?.listen(channel))
 }
 
-async function reloadCoworkers() {
+export async function reloadCoworkers() {
     verba.coworkers = await loadCoworkers()
 }
 
@@ -229,8 +229,16 @@ function refreshActivityUnreadSoon() {
 }
 
 async function refreshPeriodically() {
-    await Promise.all([reloadCoworkers(), refreshActivityUnread()])
+    const isLive = liveState.value === "connected"
+    await Promise.all([reloadCoworkers(), refreshActivityUnread(), ...(isLive ? [] : [reloadConversations(), reloadDesks()])])
 }
+
+watch(liveState, (state, previous) => {
+    if (state === "connected" && previous === "offline" && verba.myId) {
+        reloadConversationsSoon()
+        reloadDesksSoon()
+    }
+})
 
 function reloadConversationsSoon() {
     clearTimeout(conversationReloadTimer)

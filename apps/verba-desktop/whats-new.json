@@ -1,5 +1,52 @@
 [
     {
+        "version": "0.2.2",
+        "date": "2026-12-07",
+        "title": "Calls in their own window",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "green",
+                "items": [
+                    { "lead": "Never miss a call.", "text": "When someone calls you, a small window pops up at the top of your screen, over everything else, with buttons to answer, answer with your camera on, or decline." },
+                    { "lead": "Calls get their own window.", "text": "Like a proper call app, so you can keep chatting in Verba at the same time. Minimise it and a green bar at the top of Verba takes you back." },
+                    { "lead": "You can see you are calling.", "text": "While the other person's phone rings, the call window shows who you are calling, with a button to cancel." },
+                    { "lead": "Calls stand out in the chat.", "text": "Every call shows as a card with how long it lasted, or in red when it was missed, with a button to call back." },
+                    { "lead": "Choose your microphone and speaker.", "text": "Settings has a new Sound and devices part: pick the microphone and speaker, test the microphone, and play a test sound. Change them during a call and the call switches over." }
+                ]
+            },
+            {
+                "heading": "Sharing your screen",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Drawing follows your hand.", "text": "What you draw on a shared screen appears straight away for you and for everyone in the call, even long strokes." },
+                    { "lead": "Less clutter.", "text": "The extra sharing bar at the top of your screen is gone. Stop sharing from the call controls." },
+                    { "lead": "Tidier controls.", "text": "The call buttons are smaller, so the people in the call get more room." }
+                ]
+            },
+            {
+                "heading": "Sounds and connection",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Pop-up sounds play.", "text": "New messages play the sound you chose, and the test button in Settings now makes a sound. Pick from Chime, Pop, Ding, Bubble and Knock." },
+                    { "lead": "Offline says so.", "text": "When Verba cannot reach aiku, it tells you plainly with a Try again button instead of loading forever, and catches up by itself once you are back." },
+                    { "lead": "Unread counts stay right.", "text": "Counts clear when you read a chat, even after the connection drops for a while." }
+                ]
+            },
+            {
+                "heading": "V·Desks",
+                "tone": "amber",
+                "items": [
+                    { "lead": "Mentions stand out.", "text": "A name someone tagged is highlighted. Point at it to see who it is, click it to open their card." },
+                    { "lead": "Spot when it is you.", "text": "Messages that mention you are highlighted, so you see them at a glance." },
+                    { "lead": "Pictures load faster.", "text": "Files and links shows the pictures you can see first, a few at a time, instead of waiting for all of them." },
+                    { "lead": "Pictures show in Files and links.", "text": "Pictures shared in a V·Desk appear in Files and links again, instead of empty tiles." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.1",
         "date": "2026-12-07",
         "title": "A fresh Home, and chats, calls and updates fixed",

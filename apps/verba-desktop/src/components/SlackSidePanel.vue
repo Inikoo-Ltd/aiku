@@ -9,7 +9,7 @@ import Icon from "./Icon.vue"
 import SlackMessageItem from "./SlackMessageItem.vue"
 
 const props = defineProps<{ channelId: number, mode: "thread" | "pins", threadTs?: string | null }>()
-const emit = defineEmits<{ close: [], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage], jump: [ts: string] }>()
+const emit = defineEmits<{ close: [], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage], jump: [ts: string], person: [userId: number] }>()
 
 const parent = ref<SlackMessage | null>(null)
 const replies = ref<SlackMessage[]>([])
@@ -82,9 +82,9 @@ defineExpose({ reload: () => load() })
         <div class="content">
             <p v-if="problem" class="problem">{{ problem }}</p>
             <template v-if="mode === 'thread'">
-                <SlackMessageItem v-if="parent" :message="parent" :channel-id="channelId" in-thread @edit="emit('edit', $event)" @remove="emit('remove', $event)" @versions="emit('versions', $event)" />
+                <SlackMessageItem v-if="parent" :message="parent" :channel-id="channelId" in-thread @edit="emit('edit', $event)" @remove="emit('remove', $event)" @versions="emit('versions', $event)" @person="emit('person', $event)" />
                 <p class="divider">{{ tp("1 reply", ":count replies", replies.length) }}</p>
-                <SlackMessageItem v-for="message in replies" :key="message.ts" :message="message" :channel-id="channelId" in-thread @edit="emit('edit', $event)" @remove="emit('remove', $event)" @versions="emit('versions', $event)" />
+                <SlackMessageItem v-for="message in replies" :key="message.ts" :message="message" :channel-id="channelId" in-thread @edit="emit('edit', $event)" @remove="emit('remove', $event)" @versions="emit('versions', $event)" @person="emit('person', $event)" />
                 <button v-if="nextCursor" type="button" class="button" @click="load(true)">{{ t("Show more replies") }}</button>
             </template>
             <template v-else>

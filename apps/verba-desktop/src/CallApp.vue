@@ -1,0 +1,176 @@
+<script setup lang="ts">
+import { emitTo, listen } from "@tauri-apps/api/event"
+import { getCurrentWindow } from "@tauri-apps/api/window"
+import { computed, onMounted, ref, watch } from "vue"
+import type { StaffCall } from "./api/calls"
+import { firstProblemOf } from "./api/verba"
+import CallWindow from "./components/CallWindow.vue"
+import { decodeFromUrl, type CallIntent } from "./desktop/callWindows"
+import { t } from "./i18n"
+import { session, resumeSession } from "./session/session"
+import { calls, hangUp, joinMeetingByCode, receiveCallEvent, rejoin, startCallIn } from "./state/calls"
+import { reloadCoworkers, verba } from "./state/verba"
+
+const appWindow = getCurrentWindow()
+const problem = ref<string | null>(null)
+const isStarting = ref(true)
+
+const summary = computed(() => {
+    const active = calls.active
+    if (!active) {
+        return null
+    }
+    const name = active.call.is_direct
+        ? (active.call.started_by_user_id === calls.myId ? active.call.invites.find((invite) => invite.user_id !== calls.myId)?.name : active.call.started_by_name) ?? active.call.conversation_name ?? t("Call")
+        : active.call.conversation_name ?? t("Call")
+    return { title: name, people: active.people.length, since: active.call.answered_at ? new Date(active.call.answered_at).getTime() : Date.now() }
+})
+
+async function runIntent(intent: CallIntent) {
+    problem.value = null
+    isStarting.value = true
+    try {
+        if (intent.type === "start") {
+            await startCallIn(intent.conversationUlid, intent.kind)
+        } else if (intent.type === "join") {
+            await rejoin(intent.callUlid, intent.kind, intent.withCamera)
+        } else {
+            await joinMeetingByCode(intent.code)
+        }
+    } catch (error) {
+        problem.value = firstProblemOf(error)
+    } finally {
+        isStarting.value = false
+    }
+}
+
+async function closeWindow() {
+    await emitTo("main", "call:closed").catch(() => undefined)
+    await appWindow.destroy().catch(() => undefined)
+}
+
+watch(summary, (value) => {
+    if (value) {
+        void emitTo("main", "call:summary", value).catch(() => undefined)
+        void appWindow.setTitle(t("Call with :name", { name: value.title })).catch(() => undefined)
+    }
+}, { deep: true })
+
+onMounted(async () => {
+    await resumeSession()
+    if (!session.user) {
+        problem.value = t("Sign in to Verba first, then start the call again.")
+        isStarting.value = false
+        return
+    }
+    calls.myId = session.user.id
+    verba.myId = session.user.id
+    void reloadCoworkers().catch(() => undefined)
+    void listen<StaffCall>("call:event", (event) => receiveCallEvent(event.payload))
+    void listen<CallIntent>("call:intent", (event) => void runIntent(event.payload))
+    void appWindow.onCloseRequested(async (event) => {
+        if (calls.active) {
+            event.preventDefault()
+            await hangUp()
+        } else {
+            await emitTo("main", "call:closed").catch(() => undefined)
+        }
+    })
+    const intent = decodeFromUrl<CallIntent>(new URLSearchParams(location.search).get("intent"))
+    if (intent) {
+        await runIntent(intent)
+    } else {
+        problem.value = t("This call could not be opened.")
+        isStarting.value = false
+    }
+})
+</script>
+
+<template>
+    <CallWindow v-if="calls.active" />
+    <main v-else class="waiting" data-tauri-drag-region>
+        <button type="button" class="close" :aria-label="t('Close')" :title="t('Close')" @click="closeWindow"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
+        <span v-if="isStarting" class="spinner" />
+        <strong>{{ isStarting ? t("Connecting…") : t("The call could not start") }}</strong>
+        <p v-if="problem" class="problem">{{ problem }}</p>
+        <button v-if="!isStarting" type="button" class="button" @click="closeWindow">{{ t("Close") }}</button>
+    </main>
+</template>
+
+<style scoped>
+.waiting {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: #17151c;
+    color: #f2f1f5;
+    text-align: center;
+}
+
+.waiting strong {
+    font-size: 18px;
+}
+
+.problem {
+    max-width: 420px;
+    margin: 0;
+    color: #ff9db3;
+    font-size: 14px;
+}
+
+.close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 46px;
+    height: 40px;
+    border: 0;
+    background: transparent;
+    color: #b9b5c4;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.close svg {
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: currentColor;
+}
+
+.close:hover {
+    background: #c42b1c;
+    color: #ffffff;
+}
+
+.button {
+    height: 36px;
+    padding: 0 16px;
+    border: 1px solid #3a3645;
+    border-radius: 8px;
+    background: transparent;
+    color: #f2f1f5;
+    font: inherit;
+    cursor: pointer;
+}
+
+.spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid rgba(255, 255, 255, 0.2);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+</style>

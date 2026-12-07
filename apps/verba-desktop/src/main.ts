@@ -1,6 +1,9 @@
 import { invoke } from "@tauri-apps/api/core"
 import { createApp } from "vue"
 import App from "./App.vue"
+import CallApp from "./CallApp.vue"
+import RingApp from "./RingApp.vue"
+import { windowRole } from "./desktop/callWindows"
 import { applyRememberedSidebarTheme } from "./theme/themes"
 import { applyRememberedColourMode } from "./theme/colourMode"
 import { startLanguage } from "./i18n"
@@ -20,7 +23,7 @@ window.addEventListener("unhandledrejection", (event) => reportProblem(`Unhandle
 applyRememberedSidebarTheme()
 applyRememberedColourMode()
 await startLanguage()
-const app = createApp(App)
+const app = createApp(windowRole === "call" ? CallApp : windowRole === "ring" ? RingApp : App)
 app.config.errorHandler = (error, _instance, info) => reportProblem(`Vue (${info}): ${(error as Error)?.stack ?? String(error)}`)
 app.config.warnHandler = (message, _instance, trace) => reportProblem(`Vue warning: ${message}\n${trace}`)
 app.mount("#app")

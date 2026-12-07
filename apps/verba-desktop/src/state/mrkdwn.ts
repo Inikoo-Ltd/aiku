@@ -4,17 +4,33 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (character) => htm
 
 const urlPattern = /\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g
 
-function formatInline(escaped: string): string {
-    return escaped
+export type Mention = { name: string, userId: number }
+
+type RenderOptions = { mentions?: Mention[], myId?: number }
+
+const escapeForPattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+function linkMentions(escaped: string, options: RenderOptions): string {
+    const mentions = [...(options.mentions ?? [])].sort((first, second) => second.name.length - first.name.length)
+    return mentions.reduce((result, mention) => {
+        const pattern = new RegExp(`(^|[\\s(])@${escapeForPattern(escapeHtml(mention.name))}(?![\\p{L}\\p{N}])`, "gu")
+        const own = mention.userId === options.myId ? " mention-me" : ""
+        return result.replace(pattern, (_match, before: string) => `${before}<button type="button" class="mention${own}" data-user-id="${mention.userId}">@${escapeHtml(mention.name)}</button>`)
+    }, escaped)
+}
+
+function formatInline(escaped: string, options: RenderOptions = {}): string {
+    const formatted = escaped
         .replace(urlPattern, (url) => `<a href="${url}" data-external="1">${url}</a>`)
         .replace(/`([^`\n]+)`/g, "<code>$1</code>")
         .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<strong>$2</strong>")
         .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>")
         .replace(/(^|[\s(])~([^~\n]+)~(?=[\s).,!?:;]|$)/g, "$1<del>$2</del>")
+    return linkMentions(formatted, options)
         .replace(/(^|\s)@([\p{L}\p{N}._-]+)/gu, "$1<span class=\"mention\">@$2</span>")
 }
 
-export function renderMrkdwn(text: string): string {
+export function renderMrkdwn(text: string, options: RenderOptions = {}): string {
     const blocks = text.split(/```/)
     return blocks
         .map((block, index) => {
@@ -25,7 +41,7 @@ export function renderMrkdwn(text: string): string {
                 .split("\n")
                 .map((line) => {
                     const quoted = /^(&gt;|>)\s?/.test(line)
-                    const content = formatInline(escapeHtml(quoted ? line.replace(/^>\s?/, "") : line))
+                    const content = formatInline(escapeHtml(quoted ? line.replace(/^>\s?/, "") : line), options)
                     return quoted ? `<blockquote>${content}</blockquote>` : content
                 })
                 .join("\n")
@@ -42,6 +58,7 @@ interface SlackNode {
     url?: string
     label?: string
     user_name?: string
+    user_id?: number | null
     channel_name?: string
     elements?: SlackNode[]
     children?: SlackNode[]
@@ -55,7 +72,8 @@ function slackNodeText(node: SlackNode): string {
         return node.type && /quote|preformatted|section|list/.test(node.type) && joined ? `${joined}\n` : joined
     }
     if (node.type === "emoji") {
-        return node.unicode ? String.fromCodePoint(...node.unicode.split("-").map((code) => parseInt(code, 16))) : `:${node.name}:`
+        const codes = (node.unicode ?? "").split("-").map((code) => parseInt(code, 16))
+        return codes.length && codes.every((code) => Number.isInteger(code) && code >= 0 && code <= 0x10ffff) ? String.fromCodePoint(...codes) : `:${node.name}:`
     }
     if (node.type === "user") {
         return `@${node.user_name ?? node.name ?? node.label ?? "someone"}`
@@ -71,4 +89,23 @@ function slackNodeText(node: SlackNode): string {
 
 export function slackNodesText(nodes: unknown[] | null | undefined): string {
     return (nodes ?? []).map((node) => slackNodeText(node as SlackNode)).join("").replace(/\n{3,}/g, "\n\n").trim()
+}
+
+export function mentionsIn(nodes: unknown[] | null | undefined): Mention[] {
+    const found: Mention[] = []
+    const visit = (node: SlackNode) => {
+        if (node.type === "user" && typeof node.user_id === "number") {
+            const name = node.user_name ?? node.name ?? node.label
+            if (name && !found.some((mention) => mention.userId === node.user_id && mention.name === name)) {
+                found.push({ name, userId: node.user_id })
+            }
+        }
+        for (const child of node.elements ?? node.children ?? node.nodes ?? []) {
+            visit(child)
+        }
+    }
+    for (const node of nodes ?? []) {
+        visit(node as SlackNode)
+    }
+    return found
 }
