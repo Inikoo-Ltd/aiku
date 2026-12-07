@@ -142,6 +142,7 @@ use App\Actions\Catalogue\Product\UpdateMultipleProductsFamily;
 use App\Actions\Catalogue\Product\UpdateProduct;
 use App\Actions\Catalogue\Product\UpdateProductImageAlt;
 use App\Actions\Catalogue\Product\UpdateProductImages;
+use App\Actions\Helpers\Video\CreateVideoUploadUrl;
 use App\Actions\Catalogue\Product\UpdateProductIndex;
 use App\Actions\Catalogue\Product\UpdateTradeUnitsForExternalProduct;
 use App\Actions\Catalogue\Product\UploadImagesToProduct;
@@ -671,6 +672,8 @@ use App\Actions\Procurement\PurchaseOrderTransaction\GetBabyPurchaseOrderSplit;
 use App\Actions\Procurement\PurchaseOrderTransaction\SplitPurchaseOrderTransactionsToBabyPurchaseOrder;
 use App\Actions\Procurement\PurchaseOrderTransaction\PackPurchaseOrderTransaction;
 use App\Actions\Procurement\PurchaseOrderTransaction\KeepPurchaseOrderTransactionAtAgent;
+use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransactionReplacement;
+use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransactionReplacements;
 use App\Actions\Procurement\PurchaseOrderTransaction\UndoKeepPurchaseOrderTransactionAtAgent;
 use App\Actions\Procurement\PurchaseOrderTransaction\PackPurchaseOrderTransactions;
 use App\Actions\Procurement\PurchaseOrderTransaction\UnpackPurchaseOrderTransaction;
@@ -1002,6 +1005,7 @@ use Laravel\Nightwatch\Http\Middleware\Sample;
 
 Route::patch('/profile', UpdateProfile::class)->name('profile.update');
 Route::post('/profile/rail-click', RecordRailClick::class)->name('profile.rail-click');
+Route::post('video-upload-url', CreateVideoUploadUrl::class)->name('video_upload_url');
 Route::post('/profile/ui-usage', RecordUiUsage::class)->middleware([Sample::never(), 'throttle:30,1'])->name('profile.ui-usage');
 Route::post('/chat/aura-button-click', RecordAuraButtonClick::class)->name('chat.aura-button-click');
 
@@ -2312,6 +2316,8 @@ Route::name('purchase-order.')->prefix('purchase-order/{purchaseOrder:id}')->gro
     Route::patch('transactions/pack', PackPurchaseOrderTransactions::class)->name('transaction.pack_many');
     Route::post('transactions/{purchaseOrderTransaction:id}/keep-at-agent', KeepPurchaseOrderTransactionAtAgent::class)->name('transaction.keep_at_agent')->withoutScopedBindings();
     Route::delete('transactions/{purchaseOrderTransaction:id}/keep-at-agent', UndoKeepPurchaseOrderTransactionAtAgent::class)->name('transaction.keep_at_agent.undo')->withoutScopedBindings();
+    Route::post('transactions/{purchaseOrderTransaction:id}/replacement', StorePurchaseOrderTransactionReplacement::class)->name('transaction.replacement')->withoutScopedBindings();
+    Route::post('transactions/replacements', StorePurchaseOrderTransactionReplacements::class)->name('transaction.replacement_many');
     Route::post('new-container', AddPurchaseOrderItemsToNewAgentContainer::class)->name('new_container');
 });
 

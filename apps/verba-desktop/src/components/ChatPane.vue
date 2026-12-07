@@ -35,6 +35,7 @@ import SlackMessageItem from "./SlackMessageItem.vue"
 import TimeDialog from "./TimeDialog.vue"
 import VerbaLogo from "./VerbaLogo.vue"
 import { searchInChat } from "../state/ui"
+import { localeTag, phrase, t, tp } from "../i18n"
 
 const scroller = ref<HTMLElement | null>(null)
 const composer = ref<InstanceType<typeof Composer> | null>(null)
@@ -45,21 +46,21 @@ const chatView = ref<ChatView>("messages")
 const chatPlace = computed<ChatPlace | null>(() => (activeConversation.value ? { kind: "verba", ulid: activeConversation.value.ulid } : verba.active?.kind === "slack" ? { kind: "slack", id: verba.active.id } : null))
 
 const chatTabs = computed(() => [
-    { id: "messages" as ChatView, label: "Messages", icon: faCommentDots, activeIcon: faCommentDotsSolid },
-    { id: "files" as ChatView, label: "Files & links", icon: faFolder, activeIcon: faFolderSolid },
-    { id: "stats" as ChatView, label: "Stats", icon: faChartBar, activeIcon: faChartBarSolid },
-    ...(activeConversation.value ? [{ id: "people" as ChatView, label: "People", icon: faUsers, activeIcon: faUsersSolid }] : []),
-    ...(activeConversation.value?.team ? [{ id: "team" as ChatView, label: "V·Team", icon: faShield, activeIcon: faShieldSolid }] : []),
+    { id: "messages" as ChatView, label: phrase("Messages"), icon: faCommentDots, activeIcon: faCommentDotsSolid },
+    { id: "files" as ChatView, label: phrase("Files & links"), icon: faFolder, activeIcon: faFolderSolid },
+    { id: "stats" as ChatView, label: phrase("Stats"), icon: faChartBar, activeIcon: faChartBarSolid },
+    ...(activeConversation.value ? [{ id: "people" as ChatView, label: phrase("People"), icon: faUsers, activeIcon: faUsersSolid }] : []),
+    ...(activeConversation.value?.team ? [{ id: "team" as ChatView, label: phrase("V·Team"), icon: faShield, activeIcon: faShieldSolid }] : []),
 ])
 
 const callBlockedReason = computed(() => {
     if (!verba.settings?.calls_enabled) {
-        return "Calls are turned off on this aiku server"
+        return t("Calls are turned off on this aiku server")
     }
     if (activeConversation.value?.can_call === false) {
-        return "You cannot call in this chat"
+        return t("You cannot call in this chat")
     }
-    return calls.active ? "You are already in a call" : null
+    return calls.active ? t("You are already in a call") : null
 })
 
 watch(() => verba.active, () => (chatView.value = "messages"))
@@ -114,7 +115,7 @@ async function deskAction(operation: "topic" | "rename" | "leave" | "archive", v
         await changeDesk(target.id, operation, value)
         await refreshSlackChannel(target.id)
         await refreshDesks()
-        showToast({ topic: "Topic changed.", rename: "Renamed.", leave: "You left the V·Desk.", archive: "Archived." }[operation])
+        showToast({ topic: t("Topic changed."), rename: t("Renamed."), leave: t("You left the V·Desk."), archive: t("Archived.") }[operation])
     } catch (error) {
         showToast(firstProblemOf(error))
     }
@@ -139,7 +140,7 @@ async function addBookmark(values: Record<string, string>) {
 
 async function removeBookmark(bookmarkId: string | number) {
     const target = verba.active
-    if (target?.kind !== "slack" || !window.confirm("Remove this bookmark?")) {
+    if (target?.kind !== "slack" || !window.confirm(t("Remove this bookmark?"))) {
         return
     }
     try {
@@ -198,7 +199,7 @@ const directCard = computed(() => (directPersonId.value ? personCards[directPers
 
 const localTimeOf = (timezone: string | null | undefined) => {
     void clockTick.value
-    return timezone ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", timeZone: timezone }).format(new Date()) : null
+    return timezone ? new Intl.DateTimeFormat(localeTag(), { hour: "2-digit", minute: "2-digit", timeZone: timezone }).format(new Date()) : null
 }
 
 const personLine = computed(() => {
@@ -209,12 +210,12 @@ const personLine = computed(() => {
     const coworker = coworkerById(userId)
     const card = directCard.value
     const lastActive = coworker?.last_active_at ?? card?.last_active_at
-    const presence = isOnline(userId) ? "Online" : lastActive ? `Last seen ${relativeAgo(lastActive)}` : "Offline"
+    const presence = isOnline(userId) ? t("Online") : lastActive ? t("Last seen :time", { time: relativeAgo(lastActive) }) : t("Offline")
     const status = coworker?.status ?? card?.status
     const statusText = status?.emoji || status?.text ? `${status.emoji ?? ""} ${status.text ?? ""}`.trim() : null
-    const leave = card?.leave_until ? `On leave until ${dayOf(card.leave_until)}` : null
+    const leave = card?.leave_until ? t("On leave until :day", { day: dayOf(card.leave_until) }) : null
     const time = localTimeOf(card?.timezone)
-    return [presence, statusText, leave, time ? `${time} local time` : null].filter(Boolean).join(" · ")
+    return [presence, statusText, leave, time ? t(":time local time", { time }) : null].filter(Boolean).join(" · ")
 })
 
 const outsideHoursNotice = computed(() => {
@@ -225,9 +226,9 @@ const outsideHoursNotice = computed(() => {
 
 function relativeAgo(epochSeconds: number): string {
     const minutes = Math.round((Date.now() / 1000 - epochSeconds) / 60)
-    if (minutes < 60) return `${Math.max(1, minutes)} min ago`
+    if (minutes < 60) return t(":minutes min ago", { minutes: Math.max(1, minutes) })
     const hours = Math.round(minutes / 60)
-    if (hours < 24) return `${hours} h ago`
+    if (hours < 24) return t(":hours h ago", { hours })
     return dayOf(new Date(epochSeconds * 1000).toISOString())
 }
 
@@ -235,32 +236,32 @@ const subtitle = computed(() => {
     const conversation = activeConversation.value
     if (conversation) {
         if (conversation.context_label) {
-            return "V·Ops chat"
+            return t("V·Ops chat")
         }
         if (conversation.type === "dm") {
             return personLine.value
         }
-        return `${conversation.participants.length} people`
+        return tp(":count person", ":count people", conversation.participants.length)
     }
     const header = slackHeader.value
     if (header?.is_direct && directPersonId.value) {
         return personLine.value
     }
     if (header) {
-        return [header.is_direct ? "Verbs on Slack" : header.is_private ? "Private V·Desk" : "V·Desk", header.member_count ? `${header.member_count} members` : null, header.topic].filter(Boolean).join(" · ")
+        return [header.is_direct ? t("Verbs on Slack") : header.is_private ? t("Private V·Desk") : t("V·Desk"), header.member_count ? tp(":count member", ":count members", header.member_count) : null, header.topic].filter(Boolean).join(" · ")
     }
     return ""
 })
 
 const writeBlockedReason = computed(() => {
     if (activeConversation.value?.is_alerts_feed && !verba.replyTo) {
-        return "Only Aiku posts new messages in Alerts. Press Reply on an alert to talk about it."
+        return t("Only Aiku posts new messages in Alerts. Press Reply on an alert to talk about it.")
     }
     const header = slackHeader.value
     if (header?.is_archived) {
-        return "This V·Desk is archived."
+        return t("This V·Desk is archived.")
     }
-    return header?.write && !header.write.allowed ? header.write.reason || "You cannot write here." : null
+    return header?.write && !header.write.allowed ? header.write.reason || t("You cannot write here.") : null
 })
 
 const CONTINUATION_MS = 5 * 60 * 1000
@@ -410,9 +411,9 @@ async function remindAt(message: Message, date: Date) {
     remindingAt.value = null
     try {
         await remind(message, serverDateTime(date))
-        showToast(`I'll remind you ${describeDay(date)} at ${describeHour(date)}.`)
+        showToast(t("I'll remind you :day at :hour.", { day: describeDay(date), hour: describeHour(date) }))
     } catch (error) {
-        showToast(`Reminder not set: ${firstProblemOf(error)}`)
+        showToast(t("Reminder not set: :problem", { problem: firstProblemOf(error) }))
     }
 }
 
@@ -445,12 +446,12 @@ defineExpose({ focusComposer })
 <template>
     <main v-if="!verba.active" class="chat empty">
         <VerbaLogo :has-unread="true" class="empty-logo" />
-        <p>Pick a chat on the left, or press Ctrl+J to jump to one.</p>
+        <p>{{ t("Pick a chat on the left, or press Ctrl+J to jump to one.") }}</p>
     </main>
     <div v-else class="chat-area">
         <main class="chat" @dragover.prevent="isDragging = verba.active?.kind === 'verba'" @dragleave.self="isDragging = false" @drop.prevent="onDrop">
             <header class="chat-head">
-                <button v-if="directPersonId" type="button" class="head-person" :title="`Open ${title}'s profile`" @click="personId = directPersonId">
+                <button v-if="directPersonId" type="button" class="head-person" :title="t('Open :name\'s profile', { name: title })" @click="personId = directPersonId">
                     <PersonAvatar :name="title" :url="coworkerById(directPersonId)?.avatar?.original" :colour-id="directPersonId" :size="34" />
                     <span class="head-text">
                         <strong>{{ title }}</strong>
@@ -461,34 +462,34 @@ defineExpose({ focusComposer })
                     <strong>{{ title }}</strong>
                     <span>{{ subtitle }}</span>
                 </div>
-                <button type="button" class="icon-button" :class="{ starred: isStarred(verba.active) }" :title="isStarred(verba.active) ? 'Remove from Starred' : 'Add to Starred'" :aria-label="isStarred(verba.active) ? 'Remove from Starred' : 'Add to Starred'" @click="toggleStar(verba.active)">
+                <button type="button" class="icon-button" :class="{ starred: isStarred(verba.active) }" :title="isStarred(verba.active) ? t('Remove from Starred') : t('Add to Starred')" :aria-label="isStarred(verba.active) ? t('Remove from Starred') : t('Add to Starred')" @click="toggleStar(verba.active)">
                     <Icon :icon="isStarred(verba.active) ? faStarSolid : faStarRegular" />
                 </button>
                 <template v-if="activeConversation">
                     <template v-if="!activeConversation.context_type">
-                        <button ref="callMenuButton" type="button" class="call-button" :class="{ open: isCallMenuOpen }" :disabled="!!callBlockedReason" :title="callBlockedReason ?? 'Start a call'" aria-label="Start a call" aria-haspopup="menu" :aria-expanded="isCallMenuOpen" @click="isCallMenuOpen = true"><Icon :icon="faPhone" /><Icon :icon="faChevronDown" class="chevron" /></button>
+                        <button ref="callMenuButton" type="button" class="call-button" :class="{ open: isCallMenuOpen }" :disabled="!!callBlockedReason" :title="callBlockedReason ?? t('Start a call')" :aria-label="t('Start a call')" aria-haspopup="menu" :aria-expanded="isCallMenuOpen" @click="isCallMenuOpen = true"><Icon :icon="faPhone" /><Icon :icon="faChevronDown" class="chevron" /></button>
                     </template>
-                    <button type="button" class="icon-button" title="Search in this chat (Ctrl+F)" aria-label="Search in this chat" @click="searchInChat(verba.active)"><Icon :icon="faSearch" /></button>
-                    <button type="button" class="icon-button" :title="activeConversation.is_muted ? 'Unmute' : 'Mute'" :aria-label="activeConversation.is_muted ? 'Unmute' : 'Mute'" @click="toggleMute(activeConversation)">
+                    <button type="button" class="icon-button" :title="t('Search in this chat (Ctrl+F)')" :aria-label="t('Search in this chat')" @click="searchInChat(verba.active)"><Icon :icon="faSearch" /></button>
+                    <button type="button" class="icon-button" :title="activeConversation.is_muted ? t('Unmute') : t('Mute')" :aria-label="activeConversation.is_muted ? t('Unmute') : t('Mute')" @click="toggleMute(activeConversation)">
                         <Icon :icon="activeConversation.is_muted ? faBellSlash : faBell" />
                     </button>
-                    <button v-if="activeConversation.context_url" type="button" class="icon-button" title="Open the record in aiku" aria-label="Open the record in aiku" @click="openUrl(activeConversation.context_url!)"><Icon :icon="faExternalLink" /></button>
+                    <button v-if="activeConversation.context_url" type="button" class="icon-button" :title="t('Open the record in aiku')" :aria-label="t('Open the record in aiku')" @click="openUrl(activeConversation.context_url!)"><Icon :icon="faExternalLink" /></button>
                 </template>
                 <template v-if="verba.active.kind === 'slack'">
-                    <button type="button" class="icon-button" title="Search in this V·Desk (Ctrl+F)" aria-label="Search in this V·Desk" @click="searchInChat(verba.active)"><Icon :icon="faSearch" /></button>
-                    <button type="button" class="icon-button" :title="`Pinned (${slackHeader?.pinned_count ?? 0})`" aria-label="Pinned messages" @click="slackPanel = { mode: 'pins' }"><Icon :icon="faThumbtack" /></button>
-                    <button type="button" class="icon-button" title="Add a bookmark" aria-label="Add a bookmark" @click="prompt = 'bookmark'"><Icon :icon="faBookmark" /></button>
-                    <button ref="deskMenuButton" type="button" class="icon-button" title="V·Desk options" aria-label="V·Desk options" @click="isDeskMenuOpen = true"><Icon :icon="faEllipsisH" /></button>
+                    <button type="button" class="icon-button" :title="t('Search in this V·Desk (Ctrl+F)')" :aria-label="t('Search in this V·Desk')" @click="searchInChat(verba.active)"><Icon :icon="faSearch" /></button>
+                    <button type="button" class="icon-button" :title="t('Pinned (:count)', { count: slackHeader?.pinned_count ?? 0 })" :aria-label="t('Pinned messages')" @click="slackPanel = { mode: 'pins' }"><Icon :icon="faThumbtack" /></button>
+                    <button type="button" class="icon-button" :title="t('Add a bookmark')" :aria-label="t('Add a bookmark')" @click="prompt = 'bookmark'"><Icon :icon="faBookmark" /></button>
+                    <button ref="deskMenuButton" type="button" class="icon-button" :title="t('V·Desk options')" :aria-label="t('V·Desk options')" @click="isDeskMenuOpen = true"><Icon :icon="faEllipsisH" /></button>
                 </template>
             </header>
-            <nav v-if="slackHeader?.bookmarks?.length" class="bookmarks" aria-label="Bookmarks">
+            <nav v-if="slackHeader?.bookmarks?.length" class="bookmarks" :aria-label="t('Bookmarks')">
                 <button v-for="bookmark in slackHeader.bookmarks" :key="bookmark.id" type="button" class="bookmark" :title="bookmark.link" @click="openUrl(bookmark.link)" @contextmenu.prevent="removeBookmark(bookmark.id)">
                     <Icon :icon="faBookmark" /> {{ bookmark.title }}
                 </button>
             </nav>
-            <nav v-if="chatPlace" class="chat-tabs" aria-label="Chat sections">
+            <nav v-if="chatPlace" class="chat-tabs" :aria-label="t('Chat sections')">
                 <button v-for="tab in chatTabs" :key="tab.id" type="button" :class="{ active: chatView === tab.id }" @click="chatView = tab.id">
-                    <Icon :icon="chatView === tab.id ? tab.activeIcon : tab.icon" /> {{ tab.label }}
+                    <Icon :icon="chatView === tab.id ? tab.activeIcon : tab.icon" /> {{ t(tab.label) }}
                 </button>
             </nav>
 
@@ -500,8 +501,8 @@ defineExpose({ focusComposer })
             </Transition>
 
             <div v-show="chatView === 'messages'" ref="scroller" class="messages" :style="wallpaperStyle" @scroll.passive="onScroll">
-                <p v-if="isLoadingOlder" class="notice">Loading older messages…</p>
-                <div v-if="verba.isLoadingMessages && !rows.length" class="message-skeletons" aria-label="Loading messages">
+                <p v-if="isLoadingOlder" class="notice">{{ t("Loading older messages…") }}</p>
+                <div v-if="verba.isLoadingMessages && !rows.length" class="message-skeletons" :aria-label="t('Loading messages')">
                     <div v-for="index in 7" :key="index" class="message-skeleton">
                         <span class="skeleton" style="width: 36px; height: 36px; border-radius: 8px; flex: none" />
                         <span class="skeleton-lines">
@@ -512,8 +513,8 @@ defineExpose({ focusComposer })
                     </div>
                 </div>
                 <div v-else-if="!verba.isLoadingMessages && !rows.length" class="empty-chat">
-                    <strong>No messages yet</strong>
-                    <span>Say hello to {{ title }}.</span>
+                    <strong>{{ t("No messages yet") }}</strong>
+                    <span>{{ t("Say hello to :name.", { name: title }) }}</span>
                 </div>
                 <section v-for="group in dayGroups" :key="group.key" class="day-group">
                     <div v-if="group.day" class="day">{{ group.day }}</div>
@@ -545,13 +546,13 @@ defineExpose({ focusComposer })
 
             <template v-if="chatView === 'messages'">
                 <p class="typing" :class="{ visible: typists.length }" aria-live="polite">
-                    <span class="dots">•••</span> {{ typists.length === 1 ? `${typists[0]} is typing…` : `${typists.join(", ")} are typing…` }}
+                    <span class="dots">•••</span> {{ typists.length === 1 ? t(":name is typing…", { name: typists[0] }) : t(":names are typing…", { names: typists.join(", ") }) }}
                 </p>
-                <p v-if="outsideHoursNotice" class="outside-hours"><Icon :icon="faClock" /> It is {{ outsideHoursNotice.time }} for <strong>{{ outsideHoursNotice.name }}</strong>. Outside their working hours, so they may answer later.</p>
-                <Composer ref="composer" :placeholder="`Message ${title}`" :write-blocked-reason="writeBlockedReason" />
+                <p v-if="outsideHoursNotice" class="outside-hours"><Icon :icon="faClock" /> {{ t("It is :time for :name. Outside their working hours, so they may answer later.", { time: outsideHoursNotice.time, name: outsideHoursNotice.name }) }}</p>
+                <Composer ref="composer" :placeholder="t('Message :name', { name: title })" :write-blocked-reason="writeBlockedReason" />
             </template>
             <p v-if="toast" class="toast" role="status">{{ toast }}</p>
-            <div v-if="isDragging" class="drop-zone">Drop to attach</div>
+            <div v-if="isDragging" class="drop-zone">{{ t("Drop to attach") }}</div>
         </main>
         <SlackSidePanel
             v-if="slackPanel && verba.active.kind === 'slack'"
@@ -567,30 +568,30 @@ defineExpose({ focusComposer })
         <SlackEditDialogs v-if="slackDialog && verba.active.kind === 'slack'" :mode="slackDialog.mode" :channel-id="verba.active.id" :message="slackDialog.message" @close="slackDialog = null" />
         <FloatingLayer v-if="isCallMenuOpen" :anchor="callMenuButton" @close="isCallMenuOpen = false">
             <div class="menu call-menu" role="menu">
-                <button type="button" role="menuitem" @click="chooseCall('voice')"><Icon :icon="faPhone" /> Voice call</button>
-                <button type="button" role="menuitem" @click="chooseCall('video')"><Icon :icon="faVideo" /> Video call</button>
-                <button type="button" role="menuitem" @click="chooseCall('screen')"><Icon :icon="faDesktop" /> Call and share your screen</button>
+                <button type="button" role="menuitem" @click="chooseCall('voice')"><Icon :icon="faPhone" /> {{ t("Voice call") }}</button>
+                <button type="button" role="menuitem" @click="chooseCall('video')"><Icon :icon="faVideo" /> {{ t("Video call") }}</button>
+                <button type="button" role="menuitem" @click="chooseCall('screen')"><Icon :icon="faDesktop" /> {{ t("Call and share your screen") }}</button>
             </div>
         </FloatingLayer>
         <FloatingLayer v-if="isDeskMenuOpen" :anchor="deskMenuButton" @close="isDeskMenuOpen = false">
             <div class="menu">
-                <button type="button" @click="isDeskMenuOpen = false; prompt = 'topic'"><Icon :icon="faPencil" /> Change topic</button>
-                <button v-if="!slackHeader?.is_direct" type="button" @click="isDeskMenuOpen = false; prompt = 'rename'"><Icon :icon="faPencil" /> Rename</button>
+                <button type="button" @click="isDeskMenuOpen = false; prompt = 'topic'"><Icon :icon="faPencil" /> {{ t("Change topic") }}</button>
+                <button v-if="!slackHeader?.is_direct" type="button" @click="isDeskMenuOpen = false; prompt = 'rename'"><Icon :icon="faPencil" /> {{ t("Rename") }}</button>
                 <hr>
-                <button v-if="!slackHeader?.is_direct" type="button" @click="isDeskMenuOpen = false; prompt = 'leave'"><Icon :icon="faSignOut" /> Leave</button>
-                <button v-if="!slackHeader?.is_direct" type="button" class="danger-item" @click="isDeskMenuOpen = false; prompt = 'archive'"><Icon :icon="faArchive" /> Archive</button>
+                <button v-if="!slackHeader?.is_direct" type="button" @click="isDeskMenuOpen = false; prompt = 'leave'"><Icon :icon="faSignOut" /> {{ t("Leave") }}</button>
+                <button v-if="!slackHeader?.is_direct" type="button" class="danger-item" @click="isDeskMenuOpen = false; prompt = 'archive'"><Icon :icon="faArchive" /> {{ t("Archive") }}</button>
             </div>
         </FloatingLayer>
-        <PromptDialog v-if="prompt === 'bookmark'" title="Add a bookmark" action-label="Add" :fields="[{ key: 'title', label: 'Title', required: true }, { key: 'link', label: 'Link', placeholder: 'https://', required: true }]" @close="prompt = null" @submit="addBookmark" />
-        <PromptDialog v-if="prompt === 'topic'" title="Change topic" action-label="Save" :fields="[{ key: 'value', label: 'Topic', value: slackHeader?.topic ?? '' }]" @close="prompt = null" @submit="(values) => deskAction('topic', values.value)" />
-        <PromptDialog v-if="prompt === 'rename'" title="Rename this V·Desk" action-label="Rename" :fields="[{ key: 'value', label: 'Name', value: slackHeader?.name ?? '', required: true }]" @close="prompt = null" @submit="(values) => deskAction('rename', values.value)" />
-        <PromptDialog v-if="prompt === 'leave'" title="Leave this V·Desk?" action-label="Leave" :fields="[]" note="You leave it in Slack too." @close="prompt = null" @submit="deskAction('leave')" />
-        <PromptDialog v-if="prompt === 'archive'" title="Archive this V·Desk?" action-label="Archive" danger :fields="[]" note="It is archived in Slack for everyone. Its messages stay readable." @close="prompt = null" @submit="deskAction('archive')" />
+        <PromptDialog v-if="prompt === 'bookmark'" :title="t('Add a bookmark')" :action-label="t('Add')" :fields="[{ key: 'title', label: t('Title'), required: true }, { key: 'link', label: t('Link'), placeholder: 'https://', required: true }]" @close="prompt = null" @submit="addBookmark" />
+        <PromptDialog v-if="prompt === 'topic'" :title="t('Change topic')" :action-label="t('Save')" :fields="[{ key: 'value', label: t('Topic'), value: slackHeader?.topic ?? '' }]" @close="prompt = null" @submit="(values) => deskAction('topic', values.value)" />
+        <PromptDialog v-if="prompt === 'rename'" :title="t('Rename this V·Desk')" :action-label="t('Rename')" :fields="[{ key: 'value', label: t('Name'), value: slackHeader?.name ?? '', required: true }]" @close="prompt = null" @submit="(values) => deskAction('rename', values.value)" />
+        <PromptDialog v-if="prompt === 'leave'" :title="t('Leave this V·Desk?')" :action-label="t('Leave')" :fields="[]" :note="t('You leave it in Slack too.')" @close="prompt = null" @submit="deskAction('leave')" />
+        <PromptDialog v-if="prompt === 'archive'" :title="t('Archive this V·Desk?')" :action-label="t('Archive')" danger :fields="[]" :note="t('It is archived in Slack for everyone. Its messages stay readable.')" @close="prompt = null" @submit="deskAction('archive')" />
 
         <PersonCardDialog v-if="personId" :user-id="personId" @close="personId = null" />
-        <ForwardDialog v-if="forwarding" :message="forwarding" @close="forwarding = null" @done="(name) => { forwarding = null; showToast(`Forwarded to ${name}.`) }" />
-        <RecordDialog v-if="recording" :kind="recording.kind" :message="recording.message" @close="recording = null" @done="(reference) => { recording = null; showToast(`Done: ${reference}.`) }" />
-        <TimeDialog v-if="remindingAt" title="Remind me at" action-label="Set reminder" @choose="(date) => remindAt(remindingAt!, date)" @close="remindingAt = null" />
+        <ForwardDialog v-if="forwarding" :message="forwarding" @close="forwarding = null" @done="(name) => { forwarding = null; showToast(t('Forwarded to :name.', { name })) }" />
+        <RecordDialog v-if="recording" :kind="recording.kind" :message="recording.message" @close="recording = null" @done="(reference) => { recording = null; showToast(t('Done: :reference.', { reference })) }" />
+        <TimeDialog v-if="remindingAt" :title="t('Remind me at')" :action-label="t('Set reminder')" @choose="(date) => remindAt(remindingAt!, date)" @close="remindingAt = null" />
     </div>
 </template>
 

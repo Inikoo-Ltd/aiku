@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { firstProblemOf } from "../api/verba"
+import { phrase, t } from "../i18n"
 import { faSmile, faTimes } from "../icons"
 import { saveMyPresence, verba } from "../state/verba"
 import EmojiPicker from "./EmojiPicker.vue"
@@ -10,20 +11,20 @@ import Icon from "./Icon.vue"
 const emit = defineEmits<{ close: [] }>()
 
 const PRESETS = [
-    { emoji: "📅", text: "In a meeting", clear: "60" },
-    { emoji: "🚗", text: "Commuting", clear: "30" },
-    { emoji: "🍽️", text: "At lunch", clear: "60" },
-    { emoji: "🏠", text: "Working from home", clear: "today" },
-    { emoji: "🤒", text: "Off sick", clear: "today" },
-    { emoji: "🌴", text: "On holiday", clear: "never" },
+    { emoji: "📅", text: phrase("In a meeting"), clear: "60" },
+    { emoji: "🚗", text: phrase("Commuting"), clear: "30" },
+    { emoji: "🍽️", text: phrase("At lunch"), clear: "60" },
+    { emoji: "🏠", text: phrase("Working from home"), clear: "today" },
+    { emoji: "🤒", text: phrase("Off sick"), clear: "today" },
+    { emoji: "🌴", text: phrase("On holiday"), clear: "never" },
 ]
 const CLEAR_AFTER = [
-    { key: "never", label: "Don't clear" },
-    { key: "30", label: "30 minutes" },
-    { key: "60", label: "1 hour" },
-    { key: "240", label: "4 hours" },
-    { key: "today", label: "Today" },
-    { key: "week", label: "This week" },
+    { key: "never", label: phrase("Don't clear") },
+    { key: "30", label: phrase("30 minutes") },
+    { key: "60", label: phrase("1 hour") },
+    { key: "240", label: phrase("4 hours") },
+    { key: "today", label: phrase("Today") },
+    { key: "week", label: phrase("This week") },
 ]
 
 const current = verba.myPresence?.staff_status
@@ -61,7 +62,7 @@ function untilFor(key: string): string | null {
 
 function usePreset(preset: (typeof PRESETS)[number]) {
     emoji.value = preset.emoji
-    text.value = preset.text
+    text.value = t(preset.text)
     clearAfter.value = preset.clear
 }
 
@@ -82,38 +83,38 @@ async function save(clear = false) {
 
 <template>
     <div class="dialog-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
-        <form class="dialog status-dialog" role="dialog" aria-label="Set a status" @submit.prevent="save()">
-            <h2>Set a status</h2>
+        <form class="dialog status-dialog" role="dialog" :aria-label="t('Set a status')" @submit.prevent="save()">
+            <h2>{{ t("Set a status") }}</h2>
             <div class="status-field">
-                <button ref="pickerButton" type="button" class="emoji-button" :aria-label="emoji ? `Emoji ${emoji}, change it` : 'Choose an emoji'" @click="isPickerOpen = true">
+                <button ref="pickerButton" type="button" class="emoji-button" :aria-label="emoji ? t('Emoji :emoji, change it', { emoji }) : t('Choose an emoji')" @click="isPickerOpen = true">
                     <span v-if="emoji">{{ emoji }}</span>
                     <Icon v-else :icon="faSmile" />
                 </button>
-                <input v-model="text" maxlength="100" placeholder="What's your status?" aria-label="Status" autofocus>
-                <button v-if="emoji || text" type="button" class="clear-field" aria-label="Clear" @click="emoji = ''; text = ''"><Icon :icon="faTimes" /></button>
+                <input v-model="text" maxlength="100" :placeholder="t('What\'s your status?')" :aria-label="t('Status')" autofocus>
+                <button v-if="emoji || text" type="button" class="clear-field" :aria-label="t('Clear')" @click="emoji = ''; text = ''"><Icon :icon="faTimes" /></button>
             </div>
 
             <div v-if="!emoji && !text" class="presets">
                 <button v-for="preset in PRESETS" :key="preset.text" type="button" @click="usePreset(preset)">
                     <span class="preset-emoji">{{ preset.emoji }}</span>
-                    <span>{{ preset.text }}</span>
-                    <span class="muted-text">{{ CLEAR_AFTER.find((option) => option.key === preset.clear)?.label }}</span>
+                    <span>{{ t(preset.text) }}</span>
+                    <span class="muted-text">{{ t(CLEAR_AFTER.find((option) => option.key === preset.clear)?.label ?? "") }}</span>
                 </button>
             </div>
 
-            <label>Clear after
+            <label>{{ t("Clear after") }}
                 <select v-model="clearAfter">
-                    <option v-if="current?.until" value="keep">Keep the current time</option>
-                    <option v-for="option in CLEAR_AFTER" :key="option.key" :value="option.key">{{ option.label }}</option>
+                    <option v-if="current?.until" value="keep">{{ t("Keep the current time") }}</option>
+                    <option v-for="option in CLEAR_AFTER" :key="option.key" :value="option.key">{{ t(option.label) }}</option>
                 </select>
             </label>
 
             <p v-if="problem" class="problem">{{ problem }}</p>
             <div class="dialog-actions">
-                <button v-if="current" type="button" class="button danger" :disabled="isSaving" @click="save(true)">Clear status</button>
+                <button v-if="current" type="button" class="button danger" :disabled="isSaving" @click="save(true)">{{ t("Clear status") }}</button>
                 <span class="spacer" />
-                <button type="button" class="button" @click="emit('close')">Cancel</button>
-                <button type="submit" class="button primary" :disabled="isSaving || (!emoji && !text.trim())">Save</button>
+                <button type="button" class="button" @click="emit('close')">{{ t("Cancel") }}</button>
+                <button type="submit" class="button primary" :disabled="isSaving || (!emoji && !text.trim())">{{ t("Save") }}</button>
             </div>
         </form>
         <FloatingLayer v-if="isPickerOpen" :anchor="pickerButton" @close="isPickerOpen = false">

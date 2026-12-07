@@ -1,0 +1,92 @@
+[
+    {
+        "version": "0.2.1",
+        "date": "2026-12-07",
+        "title": "A fresh Home, and chats, calls and updates fixed",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Fixed",
+                "tone": "green",
+                "items": [
+                    { "lead": "Your chats load again.", "text": "People with many chats saw Could not load your chats. Verba now saves its copy of your chats in smaller pieces, so the list always opens." },
+                    { "lead": "Calls are back.", "text": "The call button no longer says calls are turned off when the chat list had trouble loading." },
+                    { "lead": "Updates install.", "text": "Restart to update now downloads and installs the new version instead of saying it could not be installed." }
+                ]
+            },
+            {
+                "heading": "New",
+                "tone": "accent",
+                "items": [
+                    { "lead": "A fresh Home.", "text": "Home now matches Verba in aiku: start a Verb, a V·Desk, a call or a meeting from the top, browse highlights by topic, and call anyone straight from the People list." },
+                    { "lead": "Verba for Linux.", "text": "Verba now also comes for Linux. Download it from the card on V·Home." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.0",
+        "date": "2026-12-07",
+        "title": "Verba speaks your language",
+        "image": null,
+        "sections": [
+            {
+                "heading": "24 languages",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Pick your language.", "text": "Verba now comes in the same 24 languages as aiku, from Bulgarian to Chinese. Choose yours in Settings, Language, or on the sign-in screen." },
+                    { "lead": "It follows you.", "text": "Your choice is saved on this computer and on your aiku account, so Verba opens in your language straight away, and the messages aiku sends you match it." },
+                    { "lead": "Dates and times too.", "text": "Days, times and numbers are written the way your language writes them." }
+                ]
+            },
+            {
+                "heading": "Smoother start",
+                "tone": "green",
+                "items": [
+                    { "lead": "No more flash.", "text": "Your chat background, bubble colour and layout now load with the window, instead of a moment later." },
+                    { "lead": "Move the sign-in window.", "text": "Drag it anywhere by its background, and the minimise and close buttons now sit in the top right corner." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.1.0",
+        "date": "2026-12-07",
+        "title": "Verba on your desktop",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Your chats, in their own window",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Everything in one place.", "text": "Verbs, V-Desks and V-Ops sit side by side, with Activity and Calls one click away on the left." },
+                    { "lead": "Messages reach you with aiku closed.", "text": "Verba waits in the tray and pops up a notice when someone writes to you or mentions you." },
+                    { "lead": "Search everything.", "text": "Press Ctrl+J to search across every chat, filter by person, date or file, and jump straight to the message." }
+                ]
+            },
+            {
+                "heading": "Files, pictures and voice notes",
+                "tone": "green",
+                "items": [
+                    { "lead": "Open files without downloading.", "text": "Pictures, PDFs, Word documents and spreadsheets open right inside Verba. Zoom in on pictures with the mouse wheel." },
+                    { "lead": "A proper player.", "text": "Videos and voice notes play with a progress bar you can drag, and a speed button for when you are in a hurry." }
+                ]
+            },
+            {
+                "heading": "Know who you are talking to",
+                "tone": "amber",
+                "items": [
+                    { "lead": "Local time and office.", "text": "Hover over a name to see the time where they are, how far ahead or behind you they are, and which office they work from." },
+                    { "lead": "Status that clears itself.", "text": "Set In a meeting or At lunch and choose when it clears." }
+                ]
+            },
+            {
+                "heading": "Updates take care of themselves",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Always up to date.", "text": "Verba checks for new versions every few hours and asks you to restart when one is ready. You can also check in Settings, About Verba." }
+                ]
+            }
+        ]
+    }
+]

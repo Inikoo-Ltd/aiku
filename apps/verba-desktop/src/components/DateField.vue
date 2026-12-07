@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import { localeTag, t } from "../i18n"
 import { faCalendarAlt, faTimes } from "../icons"
 import DatePickerPanel from "./DatePickerPanel.vue"
 import FloatingLayer from "./FloatingLayer.vue"
@@ -11,7 +12,7 @@ const emit = defineEmits<{ "update:modelValue": [value: string | null] }>()
 const button = ref<HTMLElement | null>(null)
 const isOpen = ref(false)
 
-const shown = computed(() => (props.modelValue ? new Date(`${props.modelValue}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "Any date"))
+const shown = computed(() => (props.modelValue ? new Date(`${props.modelValue}T12:00:00`).toLocaleDateString(localeTag(), { day: "numeric", month: "short", year: "numeric" }) : t("Any date")))
 
 function picked(value: string | null) {
     emit("update:modelValue", value)
@@ -26,7 +27,7 @@ function picked(value: string | null) {
             <span class="field-value">{{ shown }}</span>
             <Icon :icon="faCalendarAlt" class="field-icon" />
         </button>
-        <button v-if="modelValue" type="button" class="field-clear" :aria-label="`Clear ${label}`" @click="picked(null)"><Icon :icon="faTimes" /></button>
+        <button v-if="modelValue" type="button" class="field-clear" :aria-label="t('Clear :label', { label })" @click="picked(null)"><Icon :icon="faTimes" /></button>
         <FloatingLayer v-if="isOpen" :anchor="button" @close="isOpen = false">
             <DatePickerPanel :model-value="modelValue" :min="min" :max="max" @picked="picked" />
         </FloatingLayer>

@@ -27,12 +27,13 @@ import PurchaseOrderLineAgentUnitExpense from '@/Components/Procurement/Purchase
 import PurchaseOrderLineAddToContainerDialog from '@/Components/Procurement/PurchaseOrderLineAddToContainerDialog.vue'
 import PurchaseOrderLineKeepAtAgentDialog from '@/Components/Procurement/PurchaseOrderLineKeepAtAgentDialog.vue'
 import PurchaseOrderLineMoveDialog from '@/Components/Procurement/PurchaseOrderLineMoveDialog.vue'
+import PurchaseOrderLineReplacementDialog from '@/Components/Procurement/PurchaseOrderLineReplacementDialog.vue'
 import PurchaseOrderLinePackButtons from '@/Components/Procurement/PurchaseOrderLinePackButtons.vue'
 import PingIcon from '@/Components/Utils/PingIcon.vue'
 import { getOrderingLevels, unitsPerOrderingLevel, suggestionAtOrderingLevel, type OrderingLevel } from '@/Composables/useOrderingLevel'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faBox, faPallet, faStopCircle, faTrashAlt, faPeopleArrows, faBalanceScale, faExclamationTriangle, faBoxOpen, faBoxCheck, faTruckContainer, faTimes, faCheck, faExchange, faUndo, faWarehouse, faCodeBranch, faTags } from '@fal'
+import { faBox, faPallet, faStopCircle, faTrashAlt, faPeopleArrows, faBalanceScale, faExclamationTriangle, faBoxOpen, faBoxCheck, faTruckContainer, faTimes, faCheck, faExchange, faUndo, faWarehouse, faCodeBranch, faTags, faRedoAlt } from '@fal'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { faExclamationCircle, faSpinner, faMinusCircle } from '@fas'
 import ConfirmPopup from 'primevue/confirmpopup'
@@ -496,12 +497,15 @@ const tableRows = computed<any[]>(() => (props.data as any)?.data ?? [])
 const canAddToContainer = (item: any) => !!item.agent_warehouse?.containers_route
 const canPack = (item: any) => !!item.agent_warehouse?.pack_route && !isAllInContainers(item)
 const canMove = (item: any) => !!item.moveRoute
-const isSelectable = (item: any) => canAddToContainer(item) || canPack(item) || canMove(item)
+const canReplace = (item: any) => !!item.replacementRoute && !item.replacementRoute.blocked_reason
+const isSelectable = (item: any) => canAddToContainer(item) || canPack(item) || canMove(item) || canReplace(item)
 const hasSelectableRows = computed(() => tableRows.value.some(isSelectable))
 const rowsSelectedForContainer = computed(() => tableRows.value.filter((item) => selectedRows.value[item.id] && canAddToContainer(item)))
 const rowsSelectedForPacking = computed(() => tableRows.value.filter((item) => selectedRows.value[item.id] && canPack(item)))
 const rowsSelectedForMove = computed(() => tableRows.value.filter((item) => selectedRows.value[item.id] && canMove(item)))
 const hasMovableRows = computed(() => tableRows.value.some(canMove))
+const rowsSelectedForReplacement = computed(() => tableRows.value.filter((item) => selectedRows.value[item.id] && canReplace(item)))
+const hasReplaceableRows = computed(() => tableRows.value.some(canReplace))
 const isPackingSelected = ref(false)
 
 function packSelected() {
@@ -554,6 +558,19 @@ function openContainerDialog(items: any[]) {
 }
 
 function onAddedToContainer() {
+    _table.value?.clearSelection()
+    selectedRows.value = {}
+}
+
+const replacementItems = ref<any[]>([])
+const isReplacementDialogVisible = ref(false)
+
+function openReplacementDialog(items: any[]) {
+    replacementItems.value = items
+    isReplacementDialogVisible.value = true
+}
+
+function onReplaced() {
     _table.value?.clearSelection()
     selectedRows.value = {}
 }
@@ -841,7 +858,7 @@ function orgStockRoute(item: { org_stock_id?: number }) {
                         </button>
                     </template>
                 </div>
-                <div v-if="priceRequests || rowsSelectedForPacking.length || rowsSelectedForContainer.length || hasMovableRows" class="mb-1.5 flex flex-wrap items-center gap-2">
+                <div v-if="priceRequests || rowsSelectedForPacking.length || rowsSelectedForContainer.length || hasMovableRows || hasReplaceableRows" class="mb-1.5 flex flex-wrap items-center gap-2">
                     <Button
                         v-if="priceRequests"
                         :label="ctransChoice('Answer :count new price|Answer :count new prices', priceRequests.count)"
@@ -867,6 +884,22 @@ function orgStockRoute(item: { org_stock_id?: number }) {
                     >
                         <template #icon>
                             <FontAwesomeIcon :icon="faExchange" fixed-width aria-hidden="true" />
+                        </template>
+                    </Button>
+                    <Button
+                        v-if="hasReplaceableRows"
+                        :label="ctransChoice('Replace :count item|Replace :count items', rowsSelectedForReplacement.length)"
+                        :tooltip="rowsSelectedForReplacement.length
+                            ? ctrans('Order the damaged units of the selected products again, all on the same replacement order')
+                            : ctrans('Tick the products with damaged units to order them again')"
+                        type="tertiary"
+                        size="xs"
+                        :disabled="!rowsSelectedForReplacement.length"
+                        data-track="action:purchase_order_lines_replacement"
+                        @click="openReplacementDialog(rowsSelectedForReplacement)"
+                    >
+                        <template #icon>
+                            <FontAwesomeIcon :icon="faRedoAlt" fixed-width aria-hidden="true" />
                         </template>
                     </Button>
                     <Button
@@ -994,6 +1027,18 @@ function orgStockRoute(item: { org_stock_id?: number }) {
                         {{ formatQuantity(unitsPerLevel(item)) }}x<template v-if="currentLevel === 'supplier_units'"> ({{ item.supplier_unit }})</template>
                     </span>
                     {{ item.name }}
+                </div>
+                <div v-if="item.is_replacement" class="flex flex-wrap items-center gap-1 text-xs">
+                    <component
+                        :is="item.replacement_of?.slug ? Link : 'span'"
+                        :href="item.replacement_of?.slug ? movedPurchaseOrderUrl(item.replacement_of.slug) : undefined"
+                        v-tooltip="item.replacement_of ? ctrans('Replacement of damaged units from :reference', { reference: item.replacement_of.reference }) : ctrans('Replacement of damaged units')"
+                        class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 font-medium text-[var(--app-accent-strong)] ring-1 ring-inset ring-[var(--app-accent-muted)]"
+                    >
+                        <FontAwesomeIcon :icon="faRedoAlt" fixed-width aria-hidden="true" />
+                        {{ ctrans('Replacement') }}<template v-if="item.replacement_of"> · {{ item.replacement_of.reference }}</template>
+                    </component>
+                    <span v-if="item.is_free_replacement" v-tooltip="ctrans('No payment to the supplier for these units')" class="whitespace-nowrap rounded bg-green-50 px-1.5 text-[10px] font-semibold uppercase leading-5 text-green-700 ring-1 ring-inset ring-green-200">{{ ctrans('Free') }}</span>
                 </div>
                 <div v-if="item.cancellation?.reason" class="flex w-fit items-start gap-1 text-xs text-red-700">
                     <FontAwesomeIcon :icon="faMinusCircle" fixed-width class="mt-0.5" aria-hidden="true" />
@@ -1179,6 +1224,22 @@ function orgStockRoute(item: { org_stock_id?: number }) {
                 <FontAwesomeIcon icon="fal fa-exclamation-triangle" fixed-width aria-hidden="true" />
                 {{ ctrans('Below MOQ: :ordered / :moq', { ordered: locale.number(Math.round(orderedCartons(item) * 100) / 100), moq: cartonsLabel(item.minimum_carton_order) }) }}
             </div>
+            <div v-if="item.replacements?.length" class="mt-1 flex flex-col items-end gap-0.5 border-t border-dashed border-gray-300 pt-1 text-xs">
+                <component
+                    :is="replacement.slug ? Link : 'span'"
+                    v-for="replacement in item.replacements"
+                    :key="replacement.reference + replacement.quantity"
+                    :href="replacement.slug ? movedPurchaseOrderUrl(replacement.slug) : undefined"
+                    v-tooltip="replacement.is_free
+                        ? ctrans(':quantity units replaced free on :reference', { quantity: locale.number(Number(replacement.quantity)), reference: replacement.reference })
+                        : ctrans(':quantity units replaced on :reference', { quantity: locale.number(Number(replacement.quantity)), reference: replacement.reference })"
+                    class="flex w-fit items-center gap-1 whitespace-nowrap tabular-nums text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline"
+                >
+                    <FontAwesomeIcon :icon="faRedoAlt" fixed-width aria-hidden="true" />
+                    {{ ctrans(':quantity replaced', { quantity: locale.number(Number(replacement.quantity)) }) }}
+                    <span class="rounded bg-green-50 px-1 text-[10px] font-semibold uppercase leading-4 text-green-700 ring-1 ring-inset ring-green-200" :class="{ invisible: !replacement.is_free }" :aria-hidden="!replacement.is_free">{{ ctrans('Free') }}</span>
+                </component>
+            </div>
         </template>
 
         <template #cell(actions)="{ item }">
@@ -1294,6 +1355,18 @@ function orgStockRoute(item: { org_stock_id?: number }) {
                     type="tertiary"
                     size="xs"
                     @click="openMoveDialog([item])"
+                />
+
+                <Button
+                    v-if="item.replacementRoute"
+                    :label="ctrans('Replacement')"
+                    :tooltip="item.replacementRoute.blocked_reason ?? ctrans('Order damaged units again from the supplier')"
+                    :icon="faRedoAlt"
+                    type="tertiary"
+                    size="xs"
+                    :disabled="!!item.replacementRoute.blocked_reason"
+                    data-track="action:purchase_order_line_replacement"
+                    @click="openReplacementDialog([item])"
                 />
 
                 <Button
@@ -1505,6 +1578,13 @@ function orgStockRoute(item: { org_stock_id?: number }) {
         :name="keepAtAgentItem.name"
         :image="keepAtAgentItem.image_thumbnail"
         :keepAtAgent="keepAtAgentItem.agent_warehouse.keep_at_agent"
+    />
+
+    <PurchaseOrderLineReplacementDialog
+        v-if="replacementItems.length"
+        v-model:visible="isReplacementDialogVisible"
+        :items="replacementItems"
+        @replaced="onReplaced"
     />
 
     <PurchaseOrderLineMoveDialog

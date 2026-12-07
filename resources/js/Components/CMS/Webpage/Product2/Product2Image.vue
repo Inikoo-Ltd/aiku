@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { ref, nextTick, onMounted, computed } from 'vue'
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import 'swiper/css'
@@ -130,11 +131,10 @@ onMounted(async () => {
             :icon="faVideo"
             class="text-5xl text-white/80 absolute" fixed-width
           />
-          <iframe
+          <HostedOrEmbedVideo
+            tile
             class="w-full h-full opacity-50 pointer-events-none"
             :src="props.video"
-            allowfullscreen
-            loading="lazy"
           />
         </div>
       </SwiperSlide>
@@ -193,11 +193,10 @@ onMounted(async () => {
             :icon="faVideo"
             class="text-2xl text-white/80 absolute" fixed-width
           />
-          <iframe
+          <HostedOrEmbedVideo
+            tile
             class="w-full h-full opacity-50 pointer-events-none"
             :src="props.video"
-            allowfullscreen
-            loading="lazy"
           />
         </div>
       </SwiperSlide>

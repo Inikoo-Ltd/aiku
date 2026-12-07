@@ -9,6 +9,7 @@
 
 namespace App\Actions\Chat\Staff\UI;
 
+use App\Models\Chat\SlackFile;
 use App\Models\Chat\StaffMessage;
 use App\Models\Helpers\Media;
 use Illuminate\Support\Arr;
@@ -41,10 +42,31 @@ class ShowStaffMessageFile
         $attachment = ($staffMessage->attachments ?? [])[$index] ?? null;
         abort_unless($attachment && $staffMessage->isReadableBy($request->user()), 404);
 
+        if (isset($attachment['slack_file_id'])) {
+            return $this->fromDetachedSlack($staffMessage, (int) $attachment['slack_file_id'], $request);
+        }
+
         $media = Media::find($attachment['media_id']);
         abort_unless($media && $media->model_type === $staffMessage->getMorphClass() && (int) $media->model_id === $staffMessage->id && $media->collection_name === StaffMessage::ATTACHMENTS_COLLECTION, 404);
 
         return $this->serve($media, (string) $attachment['name'], $request->boolean('download'));
+    }
+
+    /**
+     * A message copied by Detach (INI-479) points at its Slack file instead of a copy of its own: served only when the file
+     * belongs to the very Slack message this one was copied from, in the channel this conversation was detached from.
+     */
+    private function fromDetachedSlack(StaffMessage $staffMessage, int $slackFileId, ActionRequest $request): Response
+    {
+        $slackFile = SlackFile::where('id', $slackFileId)
+            ->where('is_private', false)
+            ->whereHas('message', fn ($query) => $query->withTrashed()
+                ->where('slack_channel_id', $staffMessage->conversation->slack_channel_id)
+                ->where('ts', $staffMessage->slack_ts))
+            ->first();
+        abort_unless($staffMessage->slack_ts && $staffMessage->conversation->slack_channel_id && $slackFile, 404);
+
+        return ShowSlackMessageFile::make()->handle($slackFile, $request->query('variant') === 'thumbnail');
     }
 
     private function serve(Media $media, string $name, bool $download): Response

@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import { computed } from "vue"
+import { phrase, t } from "../i18n"
 import { session } from "../session/session"
 import { chatLook, chatWallpaperStyle } from "../theme/wallpaper"
 import PersonAvatar from "./PersonAvatar.vue"
 
 const SAMPLE = [
-    { mine: false, name: "Dava", colourId: 7, text: "Morning! Is the Leeds order packed?", time: "9:02" },
-    { mine: true, name: "", colourId: 0, text: "Yes, it went out with the 9 o'clock van.", time: "9:04" },
-    { mine: false, name: "Dava", colourId: 7, text: "Perfect, thanks 🙌", time: "9:05" },
+    { mine: false, name: "Dava", colourId: 7, text: phrase("Morning! Is the Leeds order packed?"), time: "9:02" },
+    { mine: true, name: "", colourId: 0, text: phrase("Yes, it went out with the 9 o'clock van."), time: "9:04" },
+    { mine: false, name: "Dava", colourId: 7, text: phrase("Perfect, thanks!"), time: "9:05" },
 ]
 
 const isBubbles = computed(() => chatLook.value?.style === "bubbles")
 const ownOnRight = computed(() => isBubbles.value && chatLook.value?.own_side === "right")
-const myName = computed(() => session.user?.name ?? "You")
+const myName = computed(() => session.user?.name ?? t("You"))
 </script>
 
 <template>
-    <figure class="preview" aria-label="Preview of how Verba looks">
+    <figure class="preview" :aria-label="t('Preview of how Verba looks')">
         <div class="rail">
             <span class="rail-dot active" />
             <span class="rail-dot" />
@@ -26,14 +27,14 @@ const myName = computed(() => session.user?.name ?? "You")
             <span class="sidebar-title" />
             <span class="row active"><i />Dava</span>
             <span class="row"><i />returns-team</span>
-            <span class="row"><i />Warehouse</span>
+            <span class="row"><i />{{ t("Warehouse") }}</span>
         </div>
         <div class="chat" :style="chatWallpaperStyle">
             <div v-for="(line, index) in SAMPLE" :key="index" class="line" :class="{ bubbles: isBubbles, mine: line.mine, right: line.mine && ownOnRight }">
                 <PersonAvatar v-if="!(line.mine && ownOnRight)" :name="line.mine ? myName : line.name" :colour-id="line.mine ? session.user?.id ?? 0 : line.colourId" :size="24" :radius="6" />
                 <span class="body">
                     <span class="meta"><strong>{{ line.mine ? myName : line.name }}</strong> {{ line.time }}</span>
-                    <span>{{ line.text }}</span>
+                    <span>{{ t(line.text) }}</span>
                 </span>
             </div>
         </div>

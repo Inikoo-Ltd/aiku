@@ -23,7 +23,7 @@ import { routeType } from '@/types/route'
 import { useLocaleStore } from '@/Stores/locale'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faInventory, faBox, faSpellCheck, faBoxCheck, faTrashAlt, faClipboardList, faSeedling, faTruck, faCheck, faClipboardCheck, faCheckDouble, faTimesCircle, faSave, faUndoAlt, faHandHoldingBox, faBoxOpen, faTimes, faPencil, faCommentAltExclamation, faExclamationCircle as falExclamationCircle } from '@fal'
+import { faInventory, faBox, faSpellCheck, faBoxCheck, faTrashAlt, faClipboardList, faSeedling, faTruck, faCheck, faClipboardCheck, faCheckDouble, faTimesCircle, faSave, faUndoAlt, faHandHoldingBox, faBoxOpen, faTimes, faPencil, faCommentAltExclamation, faExclamationCircle as falExclamationCircle, faRedoAlt } from '@fal'
 import { faCommentAltExclamation as fasCommentAltExclamation } from '@fas'
 import { faExclamationCircle, faSpinner } from '@fas'
 import ConfirmPopup from 'primevue/confirmpopup'
@@ -35,7 +35,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { ctrans, ctransChoice } from '@/Composables/useTrans'
 import { skoAndCartonPackingLabel } from '@/Composables/packs'
 
-library.add(faInventory, faBox, faSpellCheck, faBoxCheck, faTrashAlt, faExclamationCircle, faSpinner, faClipboardList, faSeedling, faTruck, faCheck, faClipboardCheck, faCheckDouble, faTimesCircle, faSave, faUndoAlt, faHandHoldingBox, faBoxOpen, faTimes, faPencil, faCommentAltExclamation, falExclamationCircle)
+library.add(faInventory, faBox, faSpellCheck, faBoxCheck, faTrashAlt, faExclamationCircle, faSpinner, faClipboardList, faSeedling, faTruck, faCheck, faClipboardCheck, faCheckDouble, faTimesCircle, faSave, faUndoAlt, faHandHoldingBox, faBoxOpen, faTimes, faPencil, faCommentAltExclamation, falExclamationCircle, faRedoAlt)
 
 import DiscontinueSuggestion from "@/Components/Procurement/DiscontinueSuggestion.vue"
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
@@ -918,6 +918,16 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                 </Link>
                 <span v-else>{{ item.code }}</span>
 
+                <span
+                    v-if="item.is_replacement"
+                    v-tooltip="item.replacement_of ? ctrans('Replacement of damaged units from :reference', { reference: item.replacement_of.reference }) : ctrans('Replacement of damaged units')"
+                    class="inline-flex items-center gap-1 rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--app-accent-strong)]"
+                >
+                    <FontAwesomeIcon icon="fal fa-redo-alt" fixed-width aria-hidden="true" />
+                    {{ ctrans('Replacement') }}
+                </span>
+                <span v-if="item.is_free_replacement" v-tooltip="ctrans('No payment to the supplier for these units')" class="whitespace-nowrap rounded bg-green-50 px-1.5 text-[10px] font-semibold uppercase leading-5 text-green-700 ring-1 ring-inset ring-green-200">{{ ctrans('Free') }}</span>
+
                 <Link
                     v-if="orgStockRoute(item)"
                     v-tooltip="ctrans('Part reference is same as supplier product code')"
@@ -996,6 +1006,7 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                         </Link>
                         <template v-else>{{ purchaseOrder.purchase_order_reference ?? ctrans('No purchase order') }}</template>
                         <span v-if="item.purchase_orders.length > 1" class="tabular-nums text-gray-500">({{ locale.number(Number(purchaseOrder.unit_quantity)) }})</span>
+                        <span v-if="item.purchase_orders.length > 1 && purchaseOrder.is_replacement" class="ml-1 rounded-full bg-[var(--app-accent-soft)] px-1.5 text-[var(--app-accent-strong)]">{{ purchaseOrder.is_free_replacement ? ctrans('Replacement · Free') : ctrans('Replacement') }}</span>
                         <Button
                             v-if="item.purchase_orders.length > 1 && purchaseOrder.is_removable && item.removeRoute"
                             :tooltip="ctrans('Take only the :reference line out of the container, its units go back to awaiting delivery', { reference: purchaseOrder.purchase_order_reference ?? ctrans('No purchase order') })"

@@ -1,6 +1,9 @@
 # Installed as /etc/aiku-ssh-alert.conf (root, mode 600), one per server. This repo is
 # public: real fingerprints, addresses and ids belong only in the server's copy.
 #
+# Who gets the direct message: their Discord user id.
+discord_user 000000000000000000
+
 # label <key fingerprint> <what the message calls its owner>
 # Without a label the message shows the first two letters of the key's authorized_keys comment.
 #

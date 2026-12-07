@@ -19,6 +19,7 @@ Route::get('/servers', ShowDevopsDashboard::class)->defaults('section', 'servers
 Route::get('/delivery', ShowDevopsDashboard::class)->defaults('section', 'delivery')->name('delivery');
 Route::get('/telemetry', ShowDevopsDashboard::class)->defaults('section', 'telemetry')->name('telemetry');
 Route::get('/usage', ShowDevopsDashboard::class)->defaults('section', 'usage')->name('usage');
+Route::get('/apps', ShowDevopsDashboard::class)->defaults('section', 'apps')->name('apps');
 Route::get('/slack-sync', ShowSlackSyncHealth::class)->name('slack_sync');
 Route::get('/servers/{server}', ShowServer::class)->name('servers.show');
 Route::patch('/telemetry/issues/{issueId}', UpdateNightOwlIssue::class)->whereNumber('issueId')->name('telemetry.issues.update');

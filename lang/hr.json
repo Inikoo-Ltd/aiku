@@ -8168,6 +8168,8 @@
     "The product will be unselected from this channel.": "Proizvod će biti odznačen s ovog kanala.",
     "This adjustment takes the price to zero or below. Your eBay price must be greater than zero.": "Ova korekcija snižava cijenu na nulu ili ispod. Vaša eBay cijena mora biti veća od nule.",
     "This channel does not follow our prices: you manage prices directly on eBay. Title and description are still updated there when you save.": "Ovaj kanal ne prati naše cijene: cijenama upravljate izravno na eBayu. Naslov i opis i dalje se ondje ažuriraju kada spremite.",
+    "This channel does not follow our prices: you manage prices directly on eBay. The title is still updated there when you save, the description is not.": "Ovaj kanal ne prati naše cijene: cijenama upravljate izravno na eBayu. Pri spremanju ondje se ažurira naslov, ali ne i opis.",
+    "Used only when the product is created on eBay. We never change the description of a product already on eBay: once it is published, edit it on eBay.": "Koristi se samo kada se proizvod izrađuje na eBayu. Nikada ne mijenjamo opis proizvoda koji je već na eBayu: nakon objave uredite ga na eBayu.",
     "This product's eBay price stays as it is. We will not update it, even when the RRP changes.": "Cijena ovog proizvoda na eBayu ostaje kakva jest. Nećemo je ažurirati, čak ni kada se PMC promijeni.",
     "Your eBay price": "Vaša eBay cijena",
     "Your eBay price is set relative to the base price (RRP): a percentage or an amount, up or down. When the base price changes, your eBay price follows this rule.": "Vaša eBay cijena određuje se u odnosu na osnovnu cijenu (PMC): postotak ili iznos, naviše ili naniže. Kada se osnovna cijena promijeni, vaša eBay cijena slijedi ovo pravilo.",

@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Disk health warnings from smartd to Pushover (INI-086). Ubuntu's smartd hands every
+# Disk health warnings from smartd to Discord (INI-086). Ubuntu's smartd hands every
 # warning to the scripts in /etc/smartmontools/run.d/; the stock one, 10mail, needs a
 # mail server none of our servers has, so until this hook the warnings reached nobody.
 # Install on every server, as root, next to devops/disk-alert.sh (installed as

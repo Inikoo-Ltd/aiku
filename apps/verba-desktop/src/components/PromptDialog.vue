@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue"
+import { t } from "../i18n"
 
 interface PromptField {
     key: string
@@ -18,7 +19,7 @@ const problem = ref<string | null>(null)
 function submit() {
     const missing = props.fields.find((field) => field.required && !values[field.key].trim())
     if (missing) {
-        problem.value = `${missing.label} is needed.`
+        problem.value = t(":label is needed.", { label: missing.label })
         return
     }
     emit("submit", { ...values })
@@ -36,7 +37,7 @@ function submit() {
             </label>
             <p v-if="problem" class="problem">{{ problem }}</p>
             <div class="dialog-actions">
-                <button type="button" class="button" @click="emit('close')">Cancel</button>
+                <button type="button" class="button" @click="emit('close')">{{ t("Cancel") }}</button>
                 <button type="submit" class="button" :class="danger ? 'danger' : 'primary'">{{ actionLabel }}</button>
             </div>
         </form>

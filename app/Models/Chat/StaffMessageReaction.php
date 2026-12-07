@@ -13,6 +13,4 @@ use Illuminate\Database\Eloquent\Model;
 class StaffMessageReaction extends Model
 {
     protected $guarded = [];
-    public $incrementing = false;
-    protected $primaryKey = null;
 }

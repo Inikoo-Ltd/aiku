@@ -60,7 +60,7 @@ trait HasBucketImages
         array_splice($imagesData, 1, 0, [[
             'label'        => __('Video'),
             'type'         => 'video',
-            'information'  => __('You can use YouTube or Vimeo links'),
+            'information'  => __('Upload a video file, or use a YouTube link'),
             'column_in_db' => 'video_url',
             'url'          => $model->video_url,
         ]]);

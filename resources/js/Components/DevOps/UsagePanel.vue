@@ -60,18 +60,20 @@ const range = ref<number>([7, 30, 90].includes(Number(query.get("usage_range")))
 const zone = ref<UsageZone>(query.get("usage_tz") === "utc" ? "utc" : "local")
 const compareUsers = ref<(number | null)[]>((query.get("usage_users") ?? "").split(",").map(Number).filter(Boolean).concat([null, null]).slice(0, 2))
 
-const report = computed(() => props.usage && props.usage.days === range.value && props.usage.zone === zone.value ? props.usage : null)
-const openedDetail = computed(() => props.detail && opened.value && props.detail.kind === opened.value.kind && props.detail.key === opened.value.key && props.detail.days === range.value && props.detail.zone === zone.value ? props.detail : null)
+const freshReport = computed(() => props.usage && props.usage.days === range.value ? props.usage : null)
+const freshDetail = computed(() => props.detail && opened.value && props.detail.kind === opened.value.kind && props.detail.key === opened.value.key && props.detail.days === range.value ? props.detail : null)
 const comparedIds = computed(() => compareUsers.value.filter((userId): userId is number => !!userId))
 const isCompareLoaded = computed(() => comparedIds.value.length === 2
     ? props.usage?.compare?.map(person => person.user_id).join(",") === comparedIds.value.join(",")
     : true)
 
 const loading = ref(false)
+const report = computed(() => freshReport.value ?? (loading.value ? props.usage ?? null : null))
+const openedDetail = computed(() => freshDetail.value ?? (loading.value && props.detail && opened.value && props.detail.kind === opened.value.kind && props.detail.key === opened.value.key ? props.detail : null))
 const sync = () => {
     const only = [
-        ...(report.value && isCompareLoaded.value ? [] : ["usage"]),
-        ...(opened.value && !openedDetail.value ? ["usageDetail"] : []),
+        ...(freshReport.value && isCompareLoaded.value ? [] : ["usage"]),
+        ...(opened.value && !freshDetail.value ? ["usageDetail"] : []),
     ]
     const state = {
         usage_range: range.value,
@@ -79,7 +81,6 @@ const sync = () => {
         usage_kind: opened.value?.kind ?? null,
         usage_key: opened.value?.key ?? null,
         usage_users: comparedIds.value.length === 2 ? comparedIds.value.join(",") : null,
-        usage_tz: zone.value === "utc" ? "utc" : null,
     }
     if (!only.length) {
         const url = new URL(window.location.href)
@@ -103,7 +104,9 @@ const setRange = (days: number) => {
 }
 const setZone = (value: UsageZone) => {
     zone.value = value
-    sync()
+    const url = new URL(window.location.href)
+    value === "utc" ? url.searchParams.set("usage_tz", "utc") : url.searchParams.delete("usage_tz")
+    window.history.replaceState(window.history.state, "", url)
 }
 const zoneOptions = computed(() => [
     { label: ctrans("Local time"), value: "local" },
@@ -256,7 +259,7 @@ const comparedModules = computed(() => {
             </div>
 
             <template v-if="opened">
-                <UsageDetail v-if="openedDetail" :detail="openedDetail" :back-label="sectionTitle" @back="closeDetail" @open="open" />
+                <UsageDetail v-if="openedDetail" :detail="openedDetail" :zone="zone" :back-label="sectionTitle" @back="closeDetail" @open="open" />
                 <div v-else class="space-y-4" aria-busy="true">
                     <div class="grid grid-cols-2 gap-4 lg:grid-cols-4"><div v-for="index in 4" :key="index" class="skeleton h-20 rounded-lg" /></div>
                     <div class="skeleton h-72 rounded-lg" />
@@ -422,7 +425,7 @@ const comparedModules = computed(() => {
                             </div>
                         </div>
                     </div>
-                    <UsageHourHeatmap :data="report.hours" :metric="heatMetric" :days="report.days" />
+                    <UsageHourHeatmap :data="zone === 'utc' ? report.hoursUtc ?? report.hours : report.hours" :metric="heatMetric" :days="report.days" />
                 </div>
             </div>
         </div>

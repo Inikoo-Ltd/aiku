@@ -29,11 +29,11 @@ export type UsageDetailData = {
     people?: Person[]
     elements?: UsageElement[]
     hours?: HourCells
-    zone: UsageZone
+    hoursUtc?: HourCells | null
 }
 export type Usage = {
     days: number
-    zone: UsageZone
+    hoursUtc: HourCells | null
     from: string
     to: string
     dataSince: string | null

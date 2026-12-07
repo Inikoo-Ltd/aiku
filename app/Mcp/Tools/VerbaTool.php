@@ -180,7 +180,7 @@ class VerbaTool extends Tool
         $to     = $this->moment($request->get('to'));
 
         $messages = $conversation->messages()
-            ->with(['user', 'reactions'])
+            ->with(['user', 'slackAuthor', 'reactions'])
             ->when($leftAt, fn ($query) => $query->where('created_at', '<=', $leftAt))
             ->when($from, fn ($query) => $query->where('created_at', '>=', $from))
             ->when($to, fn ($query) => $query->where('created_at', '<=', $to))
@@ -201,7 +201,7 @@ class VerbaTool extends Tool
             'messages'     => $messages->map(fn (StaffMessage $message) => array_filter([
                 'id'        => $message->id,
                 'from'      => $message->user?->username,
-                'name'      => $message->user?->chatName(),
+                'name'      => $message->authorName(),
                 'at'        => $message->created_at?->toIso8601String(),
                 'reply_to'  => $message->parent_id,
                 'body'      => $message->body,

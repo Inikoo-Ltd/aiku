@@ -46,12 +46,17 @@ jobs:
             target: x86_64-apple-darwin
             platform: darwin-x86_64
             bundles: app,dmg
+          - label: Linux
+            runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            platform: linux-x86_64
+            bundles: appimage
     env:
       VITE_AIKU_API_BASE_URL: https://app.aiku.io
       VITE_AIKU_APP_KEY: ${{ secrets.VERBA_DESKTOP_APP_KEY }}
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-      UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+      UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
       BUNDLE_DIR: apps/verba-desktop/src-tauri/target/${{ matrix.target }}/release/bundle
     steps:
       - name: Check the secrets are set
@@ -60,7 +65,7 @@ jobs:
           missing=()
           [[ -n "$VITE_AIKU_APP_KEY" ]] || missing+=("secret VERBA_DESKTOP_APP_KEY")
           [[ -n "$TAURI_SIGNING_PRIVATE_KEY" ]] || missing+=("secret TAURI_SIGNING_PRIVATE_KEY")
-          [[ -n "$UPDATER_PUBKEY" ]] || missing+=("variable TAURI_UPDATER_PUBKEY")
+          [[ -n "$UPDATER_PUBKEY" ]] || missing+=("secret TAURI_UPDATER_PUBKEY")
           if (( ${#missing[@]} )); then
             echo "::error::Add these to the repository first: ${missing[*]}"
             exit 1
@@ -84,6 +89,12 @@ jobs:
         with:
           workspaces: apps/verba-desktop/src-tauri -> target
           key: ${{ matrix.target }}
+
+      - name: Linux build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev patchelf file
 
       - name: Install
         working-directory: apps/verba-desktop
@@ -154,6 +165,9 @@ jobs:
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             installer=$(ls "$BUNDLE_DIR"/nsis/*-setup.exe | head -n 1)
             updater="$installer"
+          elif [[ "$RUNNER_OS" == "Linux" ]]; then
+            installer=$(ls "$BUNDLE_DIR"/appimage/*.AppImage | head -n 1)
+            updater="$installer"
           else
             installer=$(ls "$BUNDLE_DIR"/dmg/*.dmg | head -n 1)
             updater=$(ls "$BUNDLE_DIR"/macos/*.app.tar.gz | head -n 1)
@@ -204,7 +218,9 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: apps/verba-desktop/src-tauri/tauri.conf.json
+          sparse-checkout: |
+            apps/verba-desktop/src-tauri/tauri.conf.json
+            apps/verba-desktop/whats-new.json
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v4
@@ -220,6 +236,14 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "verba-desktop-v$version" ]]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match version $version in tauri.conf.json"
             exit 1
+          fi
+          whats_new=apps/verba-desktop/whats-new.json
+          if [[ "$(jq -r '.[0].version' "$whats_new")" != "$version" ]]; then
+            echo "::error::apps/verba-desktop/whats-new.json has no entry for $version at the top. Write what changed before releasing."
+            exit 1
+          fi
+          if [[ -z "$NOTES" ]]; then
+            NOTES=$(jq -r '.[0].title' "$whats_new")
           fi
           prefix="verba-desktop/releases/$version"
           manifest=$(jq -n --arg version "$version" --arg notes "$NOTES" --arg pub_date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
@@ -238,6 +262,7 @@ jobs:
           done
           echo "$manifest" > latest.json
           jq '.platforms |= map_values(del(.signature))' latest.json
+          aws s3 cp "$whats_new" "s3://$R2_BUCKET/verba-desktop/whats-new.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control no-cache --only-show-errors
           aws s3 cp latest.json "s3://$R2_BUCKET/verba-desktop/latest.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control no-cache --only-show-errors
           echo "### Verba Desktop $version is live" >> "$GITHUB_STEP_SUMMARY"
           echo "Staff get it from Verba Home and running apps update within a few hours." >> "$GITHUB_STEP_SUMMARY"

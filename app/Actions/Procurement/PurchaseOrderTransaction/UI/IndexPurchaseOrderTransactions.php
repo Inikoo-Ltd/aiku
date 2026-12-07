@@ -22,6 +22,7 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
 use App\Actions\Procurement\PurchaseOrderTransaction\MovePurchaseOrderTransactionToSupplier;
 use App\Actions\Procurement\PurchaseOrderTransaction\PackPurchaseOrderTransaction;
+use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransactionReplacement;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Enums\Procurement\AgentWarehouseStock\AgentWarehouseStockStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
@@ -150,6 +151,8 @@ class IndexPurchaseOrderTransactions extends OrgAction
                 StoreStockDeliveryFromPurchaseOrder::liveDeliveryItemsOfTransaction(DB::query())->selectRaw('count(*) > 0'),
                 'is_on_delivery'
             );
+
+        self::selectReplacements($query);
 
         if ($parent instanceof PurchaseOrder) {
             $query->where('purchase_order_transactions.purchase_order_id', $parent->id);
@@ -312,6 +315,31 @@ class IndexPurchaseOrderTransactions extends OrgAction
      * What the agent holds of each line: received waiting to be packed, the part of it not checked yet, packed,
      * and the units not in a container yet.
      */
+    /**
+     * INI-615. What a line can replace, the original line a replacement stands for and the replacements ordered for it.
+     */
+    public static function selectReplacements(QueryBuilder|EloquentBuilder $query): void
+    {
+        $query->selectSub(StorePurchaseOrderTransactionReplacement::checkedQuantitySql(), 'replacement_checked_quantity')
+            ->selectSub(StorePurchaseOrderTransactionReplacement::replacedQuantitySql(), 'replacement_replaced_quantity')
+            ->selectSub(
+                DB::query()->from('purchase_order_transactions as original_lines')
+                    ->join('purchase_orders as original_orders', 'original_orders.id', '=', 'original_lines.purchase_order_id')
+                    ->whereColumn('original_lines.id', 'purchase_order_transactions.replacement_of_purchase_order_transaction_id')
+                    ->selectRaw("json_build_object('reference', original_orders.reference, 'slug', original_orders.slug)"),
+                'replacement_of'
+            )
+            ->selectSub(
+                DB::query()->from('purchase_order_transactions as replacement_lines')
+                    ->join('purchase_orders as replacement_orders', 'replacement_orders.id', '=', 'replacement_lines.purchase_order_id')
+                    ->whereColumn('replacement_lines.replacement_of_purchase_order_transaction_id', 'purchase_order_transactions.id')
+                    ->whereNull('replacement_lines.deleted_at')
+                    ->where('replacement_lines.state', '!=', PurchaseOrderTransactionStateEnum::CANCELLED->value)
+                    ->selectRaw("json_agg(json_build_object('reference', replacement_orders.reference, 'slug', replacement_orders.slug, 'quantity', replacement_lines.quantity_ordered, 'is_free', replacement_lines.is_free_replacement) order by replacement_lines.id)"),
+                'replacements'
+            );
+    }
+
     public static function selectAgentWarehouseQuantities(QueryBuilder|EloquentBuilder $query): void
     {
         $ofLine = fn ($stocks) => $stocks->whereColumn('agent_warehouse_stocks.purchase_order_transaction_id', 'purchase_order_transactions.id')
@@ -430,7 +458,7 @@ class IndexPurchaseOrderTransactions extends OrgAction
                     ->column(key: 'unit_cost', label: __('Unit cost'), canBeHidden: false, align: 'right', tooltip: __('Cost of one unit (each), not of an SKO or a carton'), tooltipIcon: true)
                     ->column(key: 'amount', label: __('Amount'), canBeHidden: false);
 
-                if (in_array($purchaseOrder->state, PurchaseOrderStateEnum::open(), true)) {
+                if (!in_array($purchaseOrder->state, [PurchaseOrderStateEnum::CANCELLED, PurchaseOrderStateEnum::NOT_RECEIVED], true)) {
                     $table->column(key: 'actions', label: __('Actions'), canBeHidden: false, align: 'right');
                 }
             }

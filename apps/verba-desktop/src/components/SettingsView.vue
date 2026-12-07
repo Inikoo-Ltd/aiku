@@ -1,52 +1,57 @@
 <script setup lang="ts">
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as isAutostartEnabled } from "@tauri-apps/plugin-autostart"
 import { computed, onMounted, ref } from "vue"
+import { localeTag, phrase, t } from "../i18n"
 import { firstProblemOf, loadMyPresence, updatePresence, updateVerbaSettings, type MyPresence } from "../api/verba"
 import { devicePreferences, playPopupSample, POPUP_SOUNDS } from "../desktop/desktop"
 import { applySidebarTheme } from "../theme/themes"
 import { verba } from "../state/verba"
-import { faBell, faChevronDown, faClock, faCommentDots, faDesktop, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
+import { faBell, faChevronDown, faClock, faCommentDots, faDesktop, faInfoCircle, faLanguage, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
 import { colourMode, setColourMode } from "../theme/colourMode"
 import { bubbleSwatchOf, wallpaperSwatchOf } from "../theme/wallpaper"
 import AppearancePreview from "./AppearancePreview.vue"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
+import AboutVerba from "./AboutVerba.vue"
+import LanguageSetting from "./LanguageSetting.vue"
 
 const THEMES: [string, string, string, string][] = [
-    ["classic", "Classic", "#3f0e40", "#ffffff"], ["light", "Light", "#ffffff", "#4f46e5"], ["sky", "Sky", "#eef6fb", "#2563eb"], ["blush", "Blush", "#fdf2f6", "#db2777"],
-    ["sand", "Sand", "#faf6ee", "#b45309"], ["mint", "Mint", "#effaf4", "#059669"], ["dracula", "Dracula", "#282a36", "#bd93f9"], ["nord", "Nord", "#2e3440", "#88c0d0"],
-    ["gruvbox", "Gruvbox", "#282828", "#d3869b"], ["monokai", "Monokai", "#272822", "#ae81ff"], ["onedark", "One Dark", "#282c34", "#c678dd"], ["solarized", "Solarized", "#002b36", "#6c71c4"], ["midnight", "Midnight", "#000000", "#4a90e2"],
+    ["classic", phrase("Classic"), "#3f0e40", "#ffffff"], ["light", phrase("Light"), "#ffffff", "#4f46e5"], ["sky", phrase("Sky"), "#eef6fb", "#2563eb"], ["blush", phrase("Blush"), "#fdf2f6", "#db2777"],
+    ["sand", phrase("Sand"), "#faf6ee", "#b45309"], ["mint", phrase("Mint"), "#effaf4", "#059669"], ["dracula", "Dracula", "#282a36", "#bd93f9"], ["nord", "Nord", "#2e3440", "#88c0d0"],
+    ["gruvbox", "Gruvbox", "#282828", "#d3869b"], ["monokai", "Monokai", "#272822", "#ae81ff"], ["onedark", "One Dark", "#282c34", "#c678dd"], ["solarized", "Solarized", "#002b36", "#6c71c4"], ["midnight", phrase("Midnight"), "#000000", "#4a90e2"],
 ]
 const STATUS_PRESETS = [
-    { emoji: "📅", text: "In a meeting", hours: 1 },
-    { emoji: "🍽️", text: "At lunch", hours: 1 },
-    { emoji: "🏠", text: "Working from home", hours: null },
-    { emoji: "🤒", text: "Off sick", hours: null },
+    { emoji: "📅", text: phrase("In a meeting"), hours: 1 },
+    { emoji: "🍽️", text: phrase("At lunch"), hours: 1 },
+    { emoji: "🏠", text: phrase("Working from home"), hours: null },
+    { emoji: "🤒", text: phrase("Off sick"), hours: null },
 ]
 const CLEAR_AFTER = [
-    { key: "never", label: "Don't clear" },
-    { key: "30", label: "30 min" },
-    { key: "60", label: "1 hour" },
-    { key: "240", label: "4 hours" },
-    { key: "today", label: "Today" },
+    { key: "never", label: phrase("Don't clear") },
+    { key: "30", label: phrase("30 min") },
+    { key: "60", label: phrase("1 hour") },
+    { key: "240", label: phrase("4 hours") },
+    { key: "today", label: phrase("Today") },
 ]
 const FOCUS = [
-    { minutes: 0, label: "Off" },
-    { minutes: 30, label: "30 min" },
-    { minutes: 60, label: "1 hour" },
-    { minutes: 240, label: "4 hours" },
-    { minutes: 480, label: "8 hours" },
-    { minutes: -1, label: "Until I turn it off" },
+    { minutes: 0, label: phrase("Off") },
+    { minutes: 30, label: phrase("30 min") },
+    { minutes: 60, label: phrase("1 hour") },
+    { minutes: 240, label: phrase("4 hours") },
+    { minutes: 480, label: phrase("8 hours") },
+    { minutes: -1, label: phrase("Until I turn it off") },
 ]
 const BUBBLE_COLOURS = ["#e0e7ff", "#e0f2fe", "#dcfce7", "#fef3c7", "#fce7f3", "#ede9fe", "#f1f5f9", "#334155"]
 
 const CATEGORIES = [
-    { id: "availability", label: "Availability", icon: faClock },
-    { id: "notifications", label: "Notifications", icon: faBell },
-    { id: "messages", label: "Messages", icon: faCommentDots },
-    { id: "appearance", label: "Appearance", icon: faPencilPaintbrush },
-    { id: "computer", label: "This computer", icon: faDesktop },
+    { id: "availability", label: phrase("Availability"), icon: faClock },
+    { id: "notifications", label: phrase("Notifications"), icon: faBell },
+    { id: "messages", label: phrase("Messages"), icon: faCommentDots },
+    { id: "appearance", label: phrase("Appearance"), icon: faPencilPaintbrush },
+    { id: "computer", label: phrase("This computer"), icon: faDesktop },
+    { id: "language", label: phrase("Language"), icon: faLanguage },
+    { id: "about", label: phrase("About Verba"), icon: faInfoCircle },
 ] as const
 
 const category = ref<(typeof CATEGORIES)[number]["id"]>("availability")
@@ -66,17 +71,17 @@ const problem = ref<string | null>(null)
 const saved = ref<string | null>(null)
 
 const settings = computed(() => verba.settings)
-const focusUntil = computed(() => {
+const focusLine = computed(() => {
     const until = presence.value?.focus_until
     if (!until) {
         return ""
     }
     const date = new Date(until)
     if (date.getFullYear() > 2090) {
-        return "you turn them back on"
+        return t("Paused until you turn them back on")
     }
-    const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(date)
-    return date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString(undefined, { weekday: "long" })} ${time}`
+    const time = new Intl.DateTimeFormat(localeTag(), { hour: "2-digit", minute: "2-digit" }).format(date)
+    return t("Paused until :time", { time: date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString(localeTag(), { weekday: "long" })} ${time}` })
 })
 const stored = computed(() => verba.settings?.wallpaper.stored)
 const isFocusing = computed(() => !!presence.value?.focus_until && new Date(presence.value.focus_until).getTime() > Date.now())
@@ -93,7 +98,7 @@ function untilFor(key: string): string | null {
     return date.toISOString()
 }
 
-async function run(action: () => Promise<unknown>, message = "Saved.") {
+async function run(action: () => Promise<unknown>, message = t("Saved.")) {
     problem.value = null
     try {
         await action()
@@ -151,7 +156,7 @@ const saveLook = (changes: Partial<{ pattern: string, colour: string, style: str
 
 function usePreset(preset: (typeof STATUS_PRESETS)[number]) {
     statusEmoji.value = preset.emoji
-    statusText.value = preset.text
+    statusText.value = t(preset.text)
     clearAfter.value = preset.hours === 1 ? "60" : "today"
 }
 
@@ -160,13 +165,13 @@ const savePresence = (changes: Parameters<typeof updatePresence>[0], message: st
     verba.myStatusEmoji = presence.value.staff_status?.emoji ?? null
 }, message)
 
-const saveStatus = () => savePresence({ staff_status: statusText.value.trim() || statusEmoji.value ? { emoji: statusEmoji.value || null, text: statusText.value.trim() || null, until: untilFor(clearAfter.value), clear_after: clearAfter.value === "keep" ? presence.value?.staff_status?.clear_after ?? "pick" : clearAfter.value } : null }, "Status saved.")
+const saveStatus = () => savePresence({ staff_status: statusText.value.trim() || statusEmoji.value ? { emoji: statusEmoji.value || null, text: statusText.value.trim() || null, until: untilFor(clearAfter.value), clear_after: clearAfter.value === "keep" ? presence.value?.staff_status?.clear_after ?? "pick" : clearAfter.value } : null }, t("Status saved."))
 const clearStatus = () => {
     statusEmoji.value = ""
     statusText.value = ""
-    void savePresence({ staff_status: null }, "Status cleared.")
+    void savePresence({ staff_status: null }, t("Status cleared."))
 }
-const saveQuietHours = () => savePresence({ quiet_hours: quietFrom.value && quietTo.value ? { from: quietFrom.value, to: quietTo.value } : null }, "Quiet hours saved.")
+const saveQuietHours = () => savePresence({ quiet_hours: quietFrom.value && quietTo.value ? { from: quietFrom.value, to: quietTo.value } : null }, t("Quiet hours saved."))
 
 async function toggleAutostart() {
     await run(async () => {
@@ -199,106 +204,106 @@ onMounted(async () => {
 
 <template>
     <main class="settings">
-        <nav class="categories" aria-label="Settings categories">
-            <h1>Settings</h1>
-            <button v-for="option in CATEGORIES" :key="option.id" type="button" :class="{ active: category === option.id }" :aria-current="category === option.id ? 'page' : undefined" @click="category = option.id"><Icon :icon="option.icon" /> {{ option.label }}</button>
+        <nav class="categories" :aria-label="t('Settings categories')">
+            <h1>{{ t("Settings") }}</h1>
+            <button v-for="option in CATEGORIES" :key="option.id" type="button" :class="{ active: category === option.id }" :aria-current="category === option.id ? 'page' : undefined" @click="category = option.id"><Icon :icon="option.icon" /> {{ t(option.label) }}</button>
         </nav>
         <div class="content">
         <div :key="category" class="page-body">
 
         <section v-if="category === 'availability'">
-            <h2>Availability</h2>
-            <h3>Status</h3>
-            <p class="hint">Shown next to your name, so people know what you are up to.</p>
+            <h2>{{ t("Availability") }}</h2>
+            <h3>{{ t("Status") }}</h3>
+            <p class="hint">{{ t("Shown next to your name, so people know what you are up to.") }}</p>
             <div class="status-field">
-                <button ref="emojiButton" type="button" class="emoji-pick" :aria-label="statusEmoji ? `Emoji ${statusEmoji}, change` : 'Choose an emoji'" @click="isEmojiOpen = true">{{ statusEmoji || "🙂" }}</button>
-                <input v-model="statusText" maxlength="100" placeholder="What's your status?" aria-label="Status" @keydown.enter.prevent="saveStatus">
-                <button v-if="statusText || statusEmoji" type="button" class="field-clear" aria-label="Clear status" title="Clear status" @click="clearStatus"><Icon :icon="faTimes" /></button>
+                <button ref="emojiButton" type="button" class="emoji-pick" :aria-label="statusEmoji ? t('Emoji :emoji, change', { emoji: statusEmoji }) : t('Choose an emoji')" @click="isEmojiOpen = true">{{ statusEmoji || "🙂" }}</button>
+                <input v-model="statusText" maxlength="100" :placeholder="t('What\'s your status?')" :aria-label="t('Status')" @keydown.enter.prevent="saveStatus">
+                <button v-if="statusText || statusEmoji" type="button" class="field-clear" :aria-label="t('Clear status')" :title="t('Clear status')" @click="clearStatus"><Icon :icon="faTimes" /></button>
             </div>
             <div class="setting-row">
-                <span class="setting-label">Clear after</span>
+                <span class="setting-label">{{ t("Clear after") }}</span>
                 <div class="chips">
-                    <button v-for="option in CLEAR_AFTER" :key="option.key" type="button" :class="{ chosen: clearAfter === option.key }" @click="clearAfter = option.key">{{ option.label }}</button>
+                    <button v-for="option in CLEAR_AFTER" :key="option.key" type="button" :class="{ chosen: clearAfter === option.key }" @click="clearAfter = option.key">{{ t(option.label) }}</button>
                 </div>
             </div>
             <div class="presets">
                 <button v-for="preset in STATUS_PRESETS" :key="preset.text" type="button" class="preset" @click="usePreset(preset)">
                     <span class="preset-emoji">{{ preset.emoji }}</span>
-                    <span>{{ preset.text }}</span>
-                    <span class="preset-when">{{ preset.hours ? "1 hour" : "Today" }}</span>
+                    <span>{{ t(preset.text) }}</span>
+                    <span class="preset-when">{{ preset.hours ? t("1 hour") : t("Today") }}</span>
                 </button>
             </div>
             <div class="actions">
-                <button type="button" class="button primary" :disabled="!statusText.trim() && !statusEmoji" @click="saveStatus">Save status</button>
+                <button type="button" class="button primary" :disabled="!statusText.trim() && !statusEmoji" @click="saveStatus">{{ t("Save status") }}</button>
             </div>
             <FloatingLayer v-if="isEmojiOpen" :anchor="emojiButton" @close="isEmojiOpen = false">
                 <EmojiPicker @pick="(emoji) => { statusEmoji = emoji; isEmojiOpen = false }" @close="isEmojiOpen = false" />
             </FloatingLayer>
 
-            <h3>Do not disturb</h3>
-            <p class="state-line" :class="{ on: isFocusing }"><span class="state-dot" />{{ isFocusing ? `Paused until ${focusUntil}` : "Notifications are on" }}</p>
+            <h3>{{ t("Do not disturb") }}</h3>
+            <p class="state-line" :class="{ on: isFocusing }"><span class="state-dot" />{{ isFocusing ? focusLine : t("Notifications are on") }}</p>
             <div class="chips">
-                <button v-for="option in FOCUS" :key="option.minutes" type="button" :class="{ chosen: option.minutes === 0 ? !isFocusing : false }" @click="savePresence({ focus_minutes: option.minutes }, option.minutes ? 'Do not disturb is on.' : 'Do not disturb is off.')">{{ option.label }}</button>
+                <button v-for="option in FOCUS" :key="option.minutes" type="button" :class="{ chosen: option.minutes === 0 ? !isFocusing : false }" @click="savePresence({ focus_minutes: option.minutes }, option.minutes ? t('Do not disturb is on.') : t('Do not disturb is off.'))">{{ t(option.label) }}</button>
             </div>
 
-            <h3>Quiet hours every day</h3>
-            <p class="hint">No ringing, pop-ups or phone alerts. Messages still arrive.</p>
+            <h3>{{ t("Quiet hours every day") }}</h3>
+            <p class="hint">{{ t("No ringing, pop-ups or phone alerts. Messages still arrive.") }}</p>
             <div class="setting-row">
-                <span class="setting-label">From</span>
-                <div class="select-wrap"><select v-model="quietFrom" aria-label="Quiet hours start"><option value="">Off</option><option v-for="time in quietTimes" :key="time" :value="time">{{ time }}</option></select><Icon :icon="faChevronDown" /></div>
-                <span class="setting-label to">to</span>
-                <div class="select-wrap"><select v-model="quietTo" aria-label="Quiet hours end"><option value="">Off</option><option v-for="time in quietTimes" :key="time" :value="time">{{ time }}</option></select><Icon :icon="faChevronDown" /></div>
-                <button type="button" class="button" @click="saveQuietHours">Save</button>
+                <span class="setting-label">{{ t("From") }}</span>
+                <div class="select-wrap"><select v-model="quietFrom" :aria-label="t('Quiet hours start')"><option value="">{{ t("Off") }}</option><option v-for="time in quietTimes" :key="time" :value="time">{{ time }}</option></select><Icon :icon="faChevronDown" /></div>
+                <span class="setting-label to">{{ t("to") }}</span>
+                <div class="select-wrap"><select v-model="quietTo" :aria-label="t('Quiet hours end')"><option value="">{{ t("Off") }}</option><option v-for="time in quietTimes" :key="time" :value="time">{{ time }}</option></select><Icon :icon="faChevronDown" /></div>
+                <button type="button" class="button" @click="saveQuietHours">{{ t("Save") }}</button>
             </div>
         </section>
 
         <section v-if="settings && category === 'appearance'">
-            <h2>Appearance</h2>
+            <h2>{{ t("Appearance") }}</h2>
             <AppearancePreview />
-            <h3>Theme</h3>
+            <h3>{{ t("Theme") }}</h3>
             <div class="chips appearance">
-                <button type="button" :class="{ chosen: colourMode === 'light' }" @click="setColourMode('light')"><Icon :icon="faSun" /> Light</button>
-                <button type="button" :class="{ chosen: colourMode === 'dark' }" @click="setColourMode('dark')"><Icon :icon="faMoon" /> Dark</button>
+                <button type="button" :class="{ chosen: colourMode === 'light' }" @click="setColourMode('light')"><Icon :icon="faSun" /> {{ t("Light") }}</button>
+                <button type="button" :class="{ chosen: colourMode === 'dark' }" @click="setColourMode('dark')"><Icon :icon="faMoon" /> {{ t("Dark") }}</button>
             </div>
-            <h3>Sidebar colour</h3>
+            <h3>{{ t("Sidebar colour") }}</h3>
             <div class="themes">
                 <button v-for="[key, label, background, accent] in THEMES" :key="key" type="button" class="theme" :class="{ chosen: settings.chat_theme === key }" @click="saveSettings({ chat_theme: key })">
                     <span class="swatch"><span :style="{ background }"><i :style="{ background: accent }" /></span><span /></span>
-                    {{ label }}
+                    {{ t(label) }}
                 </button>
             </div>
             <div class="grid">
                 <div>
-                    <h3>Wallpaper pattern</h3>
+                    <h3>{{ t("Wallpaper pattern") }}</h3>
                     <div class="chips">
                         <button v-for="pattern in settings.wallpaper.patterns ?? []" :key="pattern.key" type="button" :class="{ chosen: stored?.pattern === pattern.key }" @click="saveLook({ pattern: pattern.key })">{{ pattern.label }}</button>
                     </div>
                 </div>
                 <div>
-                    <h3>Wallpaper colour</h3>
+                    <h3>{{ t("Wallpaper colour") }}</h3>
                     <div class="chips">
                         <button v-for="colour in settings.wallpaper.colours ?? []" :key="colour.key" type="button" class="dot" :class="{ chosen: stored?.colour === colour.key }" :style="{ background: wallpaperSwatchOf(colour.hex) }" :aria-label="colour.key" :title="colour.key" @click="saveLook({ colour: colour.key })" />
                     </div>
                 </div>
                 <div>
-                    <h3>Message style</h3>
+                    <h3>{{ t("Message style") }}</h3>
                     <div class="chips">
-                        <button type="button" :class="{ chosen: stored?.style === 'rows' }" @click="saveLook({ style: 'rows' })">Rows</button>
-                        <button type="button" :class="{ chosen: stored?.style === 'bubbles' }" @click="saveLook({ style: 'bubbles' })">Bubbles</button>
+                        <button type="button" :class="{ chosen: stored?.style === 'rows' }" @click="saveLook({ style: 'rows' })">{{ t("Rows") }}</button>
+                        <button type="button" :class="{ chosen: stored?.style === 'bubbles' }" @click="saveLook({ style: 'bubbles' })">{{ t("Bubbles") }}</button>
                     </div>
                 </div>
                 <div>
-                    <h3>My own chat</h3>
+                    <h3>{{ t("My own chat") }}</h3>
                     <div class="chips">
-                        <button type="button" :class="{ chosen: stored?.own_side === 'left' }" @click="saveLook({ own_side: 'left' })">Left</button>
-                        <button type="button" :class="{ chosen: stored?.own_side === 'right' }" @click="saveLook({ own_side: 'right' })">Right</button>
+                        <button type="button" :class="{ chosen: stored?.own_side === 'left' }" @click="saveLook({ own_side: 'left' })">{{ t("Left") }}</button>
+                        <button type="button" :class="{ chosen: stored?.own_side === 'right' }" @click="saveLook({ own_side: 'right' })">{{ t("Right") }}</button>
                     </div>
-                    <p class="muted-text">Only with Bubbles.</p>
+                    <p class="muted-text">{{ t("Only with Bubbles.") }}</p>
                 </div>
                 <div>
-                    <h3>Bubble colour</h3>
+                    <h3>{{ t("Bubble colour") }}</h3>
                     <div class="chips">
-                        <button type="button" :class="{ chosen: stored?.bubble_colour === 'theme' }" @click="saveLook({ bubble_colour: 'theme' })">Follow theme</button>
+                        <button type="button" :class="{ chosen: stored?.bubble_colour === 'theme' }" @click="saveLook({ bubble_colour: 'theme' })">{{ t("Follow theme") }}</button>
                         <button v-for="colour in BUBBLE_COLOURS" :key="colour" type="button" class="dot" :class="{ chosen: stored?.bubble_colour === colour }" :style="{ background: bubbleSwatchOf(colour) }" :aria-label="colour" @click="saveLook({ bubble_colour: colour })" />
                     </div>
                 </div>
@@ -306,42 +311,44 @@ onMounted(async () => {
         </section>
 
         <section v-if="settings && category === 'messages'">
-            <h2>Messages</h2>
-            <h3>Message box</h3>
+            <h2>{{ t("Messages") }}</h2>
+            <h3>{{ t("Message box") }}</h3>
             <div class="chips">
-                <button type="button" :class="{ chosen: settings.polish_button === 'polish_and_send' }" @click="saveSettings({ verba_polish_button: 'polish_and_send' })">Polish &amp; send</button>
-                <button type="button" :class="{ chosen: settings.polish_button === 'polish' }" @click="saveSettings({ verba_polish_button: 'polish' })">Polish with AI</button>
+                <button type="button" :class="{ chosen: settings.polish_button === 'polish_and_send' }" @click="saveSettings({ verba_polish_button: 'polish_and_send' })">{{ t("Polish & send") }}</button>
+                <button type="button" :class="{ chosen: settings.polish_button === 'polish' }" @click="saveSettings({ verba_polish_button: 'polish' })">{{ t("Polish with AI") }}</button>
             </div>
-            <label class="toggle"><input type="checkbox" :checked="settings.verba_send_on_drop" @change="saveSettings({ verba_send_on_drop: !settings.verba_send_on_drop })"> Send pictures and files on drop</label>
-            <label class="toggle"><input type="checkbox" :checked="settings.chat_auto_translate" @change="saveSettings({ chat_auto_translate: !settings.chat_auto_translate })"> Translate messages into my language</label>
+            <label class="toggle"><input type="checkbox" :checked="settings.verba_send_on_drop" @change="saveSettings({ verba_send_on_drop: !settings.verba_send_on_drop })"> {{ t("Send pictures and files on drop") }}</label>
+            <label class="toggle"><input type="checkbox" :checked="settings.chat_auto_translate" @change="saveSettings({ chat_auto_translate: !settings.chat_auto_translate })"> {{ t("Translate messages into my language") }}</label>
         </section>
 
         <section v-if="settings && category === 'notifications'">
-            <h2>Notifications</h2>
-            <h3>Phone and web push for</h3>
+            <h2>{{ t("Notifications") }}</h2>
+            <h3>{{ t("Phone and web push for") }}</h3>
             <label v-for="kind in ['dm', 'group', 'mention']" :key="kind" class="toggle">
                 <input type="checkbox" :checked="settings.chat_push[kind] !== false" @change="saveSettings({ chat_push: { ...settings.chat_push, [kind]: settings.chat_push[kind] === false } })">
-                {{ { dm: "Verbs", group: "Group chats", mention: "Mentions" }[kind] }}
+                {{ { dm: t("Verbs"), group: t("Group chats"), mention: t("Mentions") }[kind] }}
             </label>
-            <h3>Pop-ups on this computer</h3>
-            <p class="hint">Only for this computer. Your web and phone settings stay as they are.</p>
-            <label class="toggle"><input v-model="devicePreferences.popups" type="checkbox"> Show a pop-up for new messages</label>
+            <h3>{{ t("Pop-ups on this computer") }}</h3>
+            <p class="hint">{{ t("Only for this computer. Your web and phone settings stay as they are.") }}</p>
+            <label class="toggle"><input v-model="devicePreferences.popups" type="checkbox"> {{ t("Show a pop-up for new messages") }}</label>
             <div class="setting-row">
-                <span class="setting-label">Sound</span>
-                <div class="select-wrap"><select v-model="devicePreferences.popupSound" aria-label="Pop-up sound" :disabled="!devicePreferences.popups"><option v-for="sound in POPUP_SOUNDS" :key="sound.key" :value="sound.key">{{ sound.label }}</option></select><Icon :icon="faChevronDown" /></div>
-                <button type="button" class="button" :disabled="!devicePreferences.popups" @click="playPopupSample"><Icon :icon="faPlay" /> Try it</button>
+                <span class="setting-label">{{ t("Sound") }}</span>
+                <div class="select-wrap"><select v-model="devicePreferences.popupSound" :aria-label="t('Pop-up sound')" :disabled="!devicePreferences.popups"><option v-for="sound in POPUP_SOUNDS" :key="sound.key" :value="sound.key">{{ t(sound.label) }}</option></select><Icon :icon="faChevronDown" /></div>
+                <button type="button" class="button" :disabled="!devicePreferences.popups" @click="playPopupSample"><Icon :icon="faPlay" /> {{ t("Try it") }}</button>
             </div>
-            <p class="hint">How long a pop-up stays is set by Windows: Settings, Accessibility, Visual effects, Dismiss notifications after.</p>
+            <p class="hint">{{ t("How long a pop-up stays is set by Windows: Settings, Accessibility, Visual effects, Dismiss notifications after.") }}</p>
         </section>
 
         <section v-if="category === 'computer'">
-            <h2>This computer</h2>
-            <label class="toggle"><input type="checkbox" :checked="autostart" @change="toggleAutostart"> Open Verba when I sign in to this computer</label>
-            <label class="toggle"><input v-model="devicePreferences.unreadOnIcon" type="checkbox"> Show unread count on the app icon</label>
-            <label class="toggle"><input v-model="devicePreferences.ringWhenHidden" type="checkbox"> Ring for calls even when Verba is hidden</label>
-            <p class="muted-text">Closing the window keeps Verba in the tray. Quit from the tray menu. Ctrl+Shift+V shows Verba from anywhere.</p>
+            <h2>{{ t("This computer") }}</h2>
+            <label class="toggle"><input type="checkbox" :checked="autostart" @change="toggleAutostart"> {{ t("Open Verba when I sign in to this computer") }}</label>
+            <label class="toggle"><input v-model="devicePreferences.unreadOnIcon" type="checkbox"> {{ t("Show unread count on the app icon") }}</label>
+            <label class="toggle"><input v-model="devicePreferences.ringWhenHidden" type="checkbox"> {{ t("Ring for calls even when Verba is hidden") }}</label>
+            <p class="muted-text">{{ t("Closing the window keeps Verba in the tray. Quit from the tray menu. Ctrl+Shift+V shows Verba from anywhere.") }}</p>
         </section>
-        <p v-if="!settings && category !== 'availability' && category !== 'computer' && !problem" class="muted-text">Loading your settings…</p>
+        <AboutVerba v-if="category === 'about'" />
+        <LanguageSetting v-if="category === 'language'" @saved="run(async () => undefined, $event)" @problem="problem = $event" />
+        <p v-if="!settings && category !== 'availability' && category !== 'computer' && category !== 'about' && category !== 'language' && !problem" class="muted-text">{{ t("Loading your settings…") }}</p>
         </div>
         <Transition name="toast"><p v-if="saved" class="saved" role="status">{{ saved }}</p></Transition>
         <p v-if="problem" class="problem save-problem" role="alert">{{ problem }}</p>

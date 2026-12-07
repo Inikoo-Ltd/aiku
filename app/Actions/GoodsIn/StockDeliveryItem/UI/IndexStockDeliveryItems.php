@@ -253,6 +253,8 @@ class IndexStockDeliveryItems extends OrgAction
         return $query
             ->leftJoin('purchase_order_transactions as line_order_transaction', 'line_order_transaction.id', '=', DB::raw("(stock_delivery_items.data->>'purchase_order_transaction_id')::bigint"))
             ->leftJoin('purchase_orders as line_purchase_order', 'line_purchase_order.id', '=', 'line_order_transaction.purchase_order_id')
+            ->leftJoin('purchase_order_transactions as replaced_order_transaction', 'replaced_order_transaction.id', '=', 'line_order_transaction.replacement_of_purchase_order_transaction_id')
+            ->leftJoin('purchase_orders as replaced_purchase_order', 'replaced_purchase_order.id', '=', 'replaced_order_transaction.purchase_order_id')
             ->select([
                 'stock_delivery_items.id',
                 'stock_delivery_items.organisation_id',
@@ -283,6 +285,10 @@ class IndexStockDeliveryItems extends OrgAction
                 'warehouse_areas.picking_position as warehouse_area_picking_position',
                 'line_purchase_order.reference as purchase_order_reference',
                 'line_purchase_order.slug as purchase_order_slug',
+                DB::raw('coalesce(line_order_transaction.is_replacement, false) as is_replacement'),
+                DB::raw('coalesce(line_order_transaction.is_free_replacement, false) as is_free_replacement'),
+                'replaced_purchase_order.reference as replacement_of_reference',
+                'replaced_purchase_order.slug as replacement_of_slug',
             ])
             ->selectSub($weight, 'weight')
             ->selectRaw('round(sp.cbm * stock_delivery_items.unit_quantity / nullif(sp.units_per_carton, 0), 2) as volume');

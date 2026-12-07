@@ -1919,6 +1919,7 @@ it('reports ui usage by module, page and person against the previous period, wit
     DB::table('ui_usage_hours')->insert([
         ['hour' => $utcHour(3, 1), 'user_id' => $userA, 'seconds' => 1800, 'views' => 2, 'clicks' => 7],
         ['hour' => $utcHour(4, 23), 'user_id' => $userB, 'seconds' => 900, 'views' => 1, 'clicks' => 3],
+        ['hour' => now('UTC')->startOfHour()->toDateTimeString(), 'user_id' => $userB, 'seconds' => 300, 'views' => 1, 'clicks' => 2],
     ]);
 
     DB::table('ui_usage')->insert([
@@ -2017,11 +2018,13 @@ it('reports ui usage by module, page and person against the previous period, wit
         ->and($cellOf($hoursAfter, $localDay, 9, 'users') - $cellOf($hoursBefore, $localDay, 9, 'users'))->toEqual(1)
         ->and($cellOf($hoursAfter, $localDay, 9, 'clicks') - $cellOf($hoursBefore, $localDay, 9, 'clicks'))->toEqual(7)
         ->and($cellOf($hoursAfter, $localDay, 7, 'seconds') - $cellOf($hoursBefore, $localDay, 7, 'seconds'))->toEqual(900)
+        ->and($cellOf($hoursAfter, now('Asia/Kuala_Lumpur')->isoWeekday(), now('Asia/Kuala_Lumpur')->hour, 'seconds') - $cellOf($hoursBefore, now('Asia/Kuala_Lumpur')->isoWeekday(), now('Asia/Kuala_Lumpur')->hour, 'seconds'))->toEqual(300)
         ->and($cellOf($hoursAfter, $utcDay, 23, 'seconds') - $cellOf($hoursBefore, $utcDay, 23, 'seconds'))->toEqual(0);
 
     Cache::forget('devops-ui-usage-calendar');
     Config::set('inertia.testing.ensure_pages_exist', false);
-    $this->actingAs($admin)
+    $admin->update(['timezone_id' => App\Models\Helpers\Timezone::where('name', 'Asia/Kuala_Lumpur')->value('id')]);
+    $this->actingAs($admin->fresh())
         ->get(route('grp.devops.usage', ['usage_range' => 7, 'usage_kind' => 'page', 'usage_key' => $shopsRoute, 'usage_users' => "$userA,$userB"]))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
             ->missing('usage')
@@ -2034,23 +2037,20 @@ it('reports ui usage by module, page and person against the previous period, wit
                 ->where('usage.days', 7)
                 ->has('usage.elements')
                 ->has('usage.compare', 2)
-                ->where('usage.zone', 'local')
-                ->where('usage.hours.timezone', $admin->timezone_name)
+                ->where('usage.hoursUtc.timezone', 'UTC')
+                ->where('usage.hours.timezone', 'Asia/Kuala_Lumpur')
                 ->where('usage.calendar.to', $day(0))));
 
-    $this->actingAs($admin)
-        ->get(route('grp.devops.usage', ['usage_range' => 7, 'usage_tz' => 'utc', 'usage_kind' => 'person', 'usage_key' => (string) $userA]))
+    $this->actingAs($admin->fresh())
+        ->get(route('grp.devops.usage', ['usage_range' => 7, 'usage_kind' => 'person', 'usage_key' => (string) $userA]))
         ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
-            ->reloadOnly('usage', fn (Inertia\Testing\AssertableInertia $reload) => $reload
-                ->where('usage.zone', 'utc')
-                ->where('usage.hours.timezone', 'UTC'))
             ->reloadOnly('usageDetail', fn (Inertia\Testing\AssertableInertia $reload) => $reload
-                ->where('usageDetail.zone', 'utc')
-                ->where('usageDetail.hours.timezone', 'UTC')));
+                ->where('usageDetail.hours.timezone', 'Asia/Kuala_Lumpur')
+                ->where('usageDetail.hoursUtc.timezone', 'UTC')));
 
     Cache::forget('devops-ui-usage-7');
     Cache::forget('devops-ui-usage-calendar');
-    Cache::forget('devops-ui-usage-hours-7-'.$admin->timezone_name);
+    Cache::forget('devops-ui-usage-hours-7-Asia/Kuala_Lumpur');
     Cache::forget('devops-ui-usage-hours-7-UTC');
 });
 
@@ -2076,5 +2076,52 @@ it('splits devops into servers, delivery, telemetry and usage pages and sends ol
 
     $navigation = App\Actions\UI\Grp\Layout\GetGroupNavigation::make()->handle($user)['devops'];
     expect(array_column(array_column($navigation['topMenu']['subSections'], 'route'), 'name'))
-        ->toBe(['grp.devops.servers.index', 'grp.devops.delivery', 'grp.devops.telemetry', 'grp.devops.usage']);
+        ->toBe(['grp.devops.servers.index', 'grp.devops.delivery', 'grp.devops.telemetry', 'grp.devops.usage', 'grp.devops.apps']);
+});
+
+it('shows each staff app with its last build, live and oldest allowed version, last change and what is new', function () {
+    $user = createAdminGuest(createGroup())->getUser();
+    $this->actingAs($user);
+    config([
+        'services.github.repo'                          => 'Inikoo-Ltd/aiku',
+        'app.mobile_versions.android.latest_version_name' => '1.4.0',
+        'app.mobile_versions.android.latest_version_code' => 14,
+        'app.mobile_versions.android.minimum_version_code' => 12,
+        'app.verba_desktop.minimum_version'             => '0.1.0',
+    ]);
+    collect(['staff-apps:build:verba-desktop.yml', 'staff-apps:change:apps/aiku_droid', 'staff-apps:change:apps/staff-ios', 'staff-apps:change:apps/verba-desktop'])->each(fn (string $key) => Cache::forget($key));
+    App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+    Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.0', 'platforms' => []]));
+    Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/whats-new.json', json_encode([
+        ['version' => '0.2.0', 'date' => '2026-12-07', 'title' => 'Files open inside Verba', 'sections' => [['heading' => 'Files', 'items' => [['lead' => 'Preview.', 'text' => 'PDFs open inside Verba.']]]]],
+    ]));
+    Http::fake([
+        'api.github.com/repos/Inikoo-Ltd/aiku/actions/workflows/verba-desktop.yml/runs*' => Http::response(['workflow_runs' => [[
+            'status' => 'completed', 'conclusion' => 'success', 'display_title' => 'Verba Desktop 0.2.0', 'head_branch' => 'main',
+            'html_url' => 'https://github.com/Inikoo-Ltd/aiku/actions/runs/1', 'run_number' => 7, 'updated_at' => '2026-12-07T06:00:00Z',
+        ]]]),
+        'api.github.com/repos/Inikoo-Ltd/aiku/commits*' => Http::response([[
+            'sha' => 'abcdef1234567', 'html_url' => 'https://github.com/Inikoo-Ltd/aiku/commit/abcdef1',
+            'commit' => ['message' => "Files open inside Verba\n\nLonger body", 'author' => ['name' => 'Louis', 'date' => '2026-12-07T05:00:00Z']],
+        ]]),
+    ]);
+
+    $this->get(route('grp.devops.apps'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->component('Devops/Apps', false)
+        ->where('apps.0.key', 'aiku_droid')
+        ->where('apps.0.live_version', '1.4.0 (14)')
+        ->where('apps.0.has_build_workflow', false)
+        ->where('apps.0.build', null)
+        ->where('apps.1.key', 'aiku_ios')
+        ->where('apps.2.key', 'verba_desktop')
+        ->where('apps.2.build.conclusion', 'success')
+        ->where('apps.2.build.run_number', 7)
+        ->where('apps.2.live_version', '0.2.0')
+        ->where('apps.2.minimum_version', '0.1.0')
+        ->where('apps.2.last_change.message', 'Files open inside Verba')
+        ->where('apps.2.last_change.sha', 'abcdef1')
+        ->where('apps.2.whats_new.title', 'Files open inside Verba'));
+
+    Http::assertSent(fn (Illuminate\Http\Client\Request $request) => str_contains($request->url(), 'commits') && str_contains(urldecode($request->url()), 'path=apps/verba-desktop'));
 });

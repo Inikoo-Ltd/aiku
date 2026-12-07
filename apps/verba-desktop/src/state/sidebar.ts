@@ -1,3 +1,4 @@
+import { t } from "../i18n"
 import { computed } from "vue"
 import type { Conversation, SlackDesk } from "../api/types"
 import { avatarColourFor, initialsOf } from "./messageText"
@@ -32,6 +33,7 @@ export interface SidebarRow {
 }
 
 export interface SidebarSection {
+    key: string
     title: string
     rows: SidebarRow[]
     startsClosed?: boolean
@@ -93,8 +95,8 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
     if (verba.section === "ops") {
         const opsRows = verbaRows.filter((row) => row.conversation && isOpsConversation(row.conversation))
         return [
-            { title: "Starred", rows: keep(opsRows.filter((row) => isStarred(row.target))) },
-            { title: "Chats about work", rows: keep(opsRows.filter((row) => !isStarred(row.target)).sort(byNewest)) },
+            { key: "ops-starred", title: t("Starred"), rows: keep(opsRows.filter((row) => isStarred(row.target))) },
+            { key: "ops-chats", title: t("Chats about work"), rows: keep(opsRows.filter((row) => !isStarred(row.target)).sort(byNewest)) },
         ].filter((section) => section.rows.length)
     }
 
@@ -104,10 +106,10 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
         const archived = deskRows.filter((row) => !open.includes(row))
         const privateIds = new Set([...(verba.desks?.slack_private_channels ?? []), ...(verba.desks?.slack_listed_channels ?? [])].map((desk) => desk.id))
         return [
-            { title: "Starred", rows: keep(open.filter((row) => isStarred(row.target)).sort(byTitle)) },
-            { title: "General", rows: keep(open.filter((row) => !isStarred(row.target) && !privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
-            { title: "Private channels", rows: keep(open.filter((row) => !isStarred(row.target) && privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
-            { title: `Archived (${archived.length})`, rows: keep(archived.sort(byTitle)), startsClosed: true },
+            { key: "desks-starred", title: t("Starred"), rows: keep(open.filter((row) => isStarred(row.target)).sort(byTitle)) },
+            { key: "desks-general", title: t("General"), rows: keep(open.filter((row) => !isStarred(row.target) && !privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
+            { key: "desks-private", title: t("Private channels"), rows: keep(open.filter((row) => !isStarred(row.target) && privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
+            { key: "desks-archived", title: t("Archived (:count)", { count: archived.length }), rows: keep(archived.sort(byTitle)), startsClosed: true },
         ].filter((section) => section.rows.length)
     }
 
@@ -117,11 +119,11 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
     const everyRow = [...chatRows, ...directDeskRows]
     const unstarred = everyRow.filter((row) => !isStarred(row.target))
     return [
-        { title: "Alerts", rows: keep(alertRows) },
-        { title: "V·Teams", rows: keep(chatRows.filter((row) => !!row.conversation?.team)) },
-        { title: "Starred", rows: keep(everyRow.filter((row) => isStarred(row.target)).sort(byNewest)) },
-        { title: "Verbs", rows: keep(unstarred.filter((row) => !row.conversation?.team && (row.target.kind === "slack" || row.conversation?.type === "dm")).sort(byNewest)) },
-        { title: "Group chats", rows: keep(unstarred.filter((row) => !!row.conversation && !row.conversation.team && row.conversation.type !== "dm").sort(byNewest)) },
+        { key: "alerts", title: t("Alerts"), rows: keep(alertRows) },
+        { key: "teams", title: t("V·Teams"), rows: keep(chatRows.filter((row) => !!row.conversation?.team)) },
+        { key: "starred", title: t("Starred"), rows: keep(everyRow.filter((row) => isStarred(row.target)).sort(byNewest)) },
+        { key: "verbs", title: t("Verbs"), rows: keep(unstarred.filter((row) => !row.conversation?.team && (row.target.kind === "slack" || row.conversation?.type === "dm")).sort(byNewest)) },
+        { key: "groups", title: t("Group chats"), rows: keep(unstarred.filter((row) => !!row.conversation && !row.conversation.team && row.conversation.type !== "dm").sort(byNewest)) },
     ].filter((section) => section.rows.length)
 })
 

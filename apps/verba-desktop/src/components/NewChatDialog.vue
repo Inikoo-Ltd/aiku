@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { firstProblemOf } from "../api/verba"
+import { t } from "../i18n"
 import { startChatWith, verba } from "../state/verba"
 
 const emit = defineEmits<{ close: [] }>()
@@ -42,22 +43,22 @@ async function start() {
 
 <template>
     <div class="dialog-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
-        <section class="dialog" role="dialog" aria-label="Start a chat">
-            <h2>Start a chat</h2>
-            <input v-model="query" placeholder="Find people" aria-label="Find people" autofocus>
-            <p v-if="chosenNames.length" class="muted-text">With {{ chosenNames.join(", ") }}</p>
+        <section class="dialog" role="dialog" >
+            <h2>{{ t("Start a chat") }}</h2>
+            <input v-model="query" :placeholder="t('Find people')" :aria-label="t('Find people')" autofocus>
+            <p v-if="chosenNames.length" class="muted-text">{{ t("With :names", { names: chosenNames.join(", ") }) }}</p>
             <div class="people">
                 <label v-for="coworker in matches" :key="coworker.id" class="person">
                     <input type="checkbox" :checked="chosenIds.includes(coworker.id)" @change="toggle(coworker.id)">
                     <span>{{ coworker.name }}</span>
                 </label>
-                <p v-if="!matches.length" class="muted-text">Nobody matches.</p>
+                <p v-if="!matches.length" class="muted-text">{{ t("Nobody matches.") }}</p>
             </div>
-            <label v-if="isGroup">Group name (optional)<input v-model="groupName" placeholder="e.g. Returns team"></label>
+            <label v-if="isGroup">{{ t("Group name (optional)") }}<input v-model="groupName" :placeholder="t('e.g. Returns team')"></label>
             <p v-if="problem" class="problem">{{ problem }}</p>
             <div class="dialog-actions">
-                <button type="button" class="button" @click="emit('close')">Cancel</button>
-                <button type="button" class="button primary" :disabled="!chosenIds.length || isBusy" @click="start">{{ isGroup ? "Start group chat" : "Start chat" }}</button>
+                <button type="button" class="button" @click="emit('close')">{{ t("Cancel") }}</button>
+                <button type="button" class="button primary" :disabled="!chosenIds.length || isBusy" @click="start">{{ isGroup ? t("Start group chat") : t("Start chat") }}</button>
             </div>
         </section>
     </div>

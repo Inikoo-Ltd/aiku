@@ -2,6 +2,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { onBeforeUnmount, onMounted, ref } from "vue"
 import { faArrowLeft, faArrowRight, faHistory, faSearch } from "../icons"
+import { t } from "../i18n"
 import { canGoBack, canGoForward, goBack, goForward, recentPlaces, revisit, type Place } from "../state/navigation"
 import { ui } from "../state/ui"
 import FloatingLayer from "./FloatingLayer.vue"
@@ -44,33 +45,33 @@ function openPlace(place: Place) {
 
         <div v-if="!compact" class="centre">
             <div class="nav">
-                <button type="button" class="nav-button" :disabled="!canGoBack" title="Back (Alt+←)" aria-label="Back" @click="goBack()"><Icon :icon="faArrowLeft" /></button>
-                <button type="button" class="nav-button" :disabled="!canGoForward" title="Forward (Alt+→)" aria-label="Forward" @click="goForward()"><Icon :icon="faArrowRight" /></button>
-                <button ref="historyButton" type="button" class="nav-button" :class="{ open: isHistoryOpen }" title="Recent" aria-label="Recent places" :disabled="!recentPlaces.length" @click="isHistoryOpen = true"><Icon :icon="faHistory" /></button>
+                <button type="button" class="nav-button" :disabled="!canGoBack" :title="t('Back (Alt+←)')" :aria-label="t('Back')" @click="goBack()"><Icon :icon="faArrowLeft" /></button>
+                <button type="button" class="nav-button" :disabled="!canGoForward" :title="t('Forward (Alt+→)')" :aria-label="t('Forward')" @click="goForward()"><Icon :icon="faArrowRight" /></button>
+                <button ref="historyButton" type="button" class="nav-button" :class="{ open: isHistoryOpen }" :title="t('Recent')" :aria-label="t('Recent places')" :disabled="!recentPlaces.length" @click="isHistoryOpen = true"><Icon :icon="faHistory" /></button>
             </div>
-            <button type="button" class="search" title="Search people, chats and messages (Ctrl+J)" @click="ui.isJumpOpen = true">
+            <button type="button" class="search" :title="t('Search people, chats and messages (Ctrl+J)')" @click="ui.isJumpOpen = true">
                 <Icon :icon="faSearch" />
-                <span class="search-text">Search Verba</span>
+                <span class="search-text">{{ t("Search Verba") }}</span>
                 <kbd>Ctrl J</kbd>
             </button>
         </div>
 
         <div class="controls" data-tauri-drag-region>
-            <button type="button" class="window-button" aria-label="Minimise" title="Minimise" @click="appWindow.minimize()">
+            <button type="button" class="window-button" :aria-label="t('Minimise')" :title="t('Minimise')" @click="appWindow.minimize()">
                 <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.5 5h9" /></svg>
             </button>
-            <button v-if="!compact" type="button" class="window-button" :aria-label="isMaximized ? 'Restore' : 'Maximise'" :title="isMaximized ? 'Restore' : 'Maximise'" @click="appWindow.toggleMaximize()">
+            <button v-if="!compact" type="button" class="window-button" :aria-label="isMaximized ? t('Restore') : t('Maximise')" :title="isMaximized ? t('Restore') : t('Maximise')" @click="appWindow.toggleMaximize()">
                 <svg v-if="isMaximized" viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="2.5" width="7" height="7" rx="1" /><path d="M2.5 2.5v-1a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1" /></svg>
                 <svg v-else viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" rx="1.2" /></svg>
             </button>
-            <button type="button" class="window-button close" aria-label="Close to the tray" title="Close (Verba keeps running in the tray)" @click="appWindow.hide()">
+            <button type="button" class="window-button close" :aria-label="t('Close to the tray')" :title="t('Close (Verba keeps running in the tray)')" @click="appWindow.hide()">
                 <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg>
             </button>
         </div>
 
         <FloatingLayer v-if="isHistoryOpen" :anchor="historyButton" @close="isHistoryOpen = false">
             <div class="menu history" role="menu">
-                <p class="history-label">Recent</p>
+                <p class="history-label">{{ t("Recent") }}</p>
                 <button v-for="(entry, index) in recentPlaces" :key="index" type="button" role="menuitem" @click="openPlace(entry.place)">
                     <span class="history-title">{{ entry.label }}</span>
                     <span v-if="entry.label !== entry.section" class="history-section">{{ entry.section }}</span>
@@ -196,6 +197,7 @@ function openPlace(place: Place) {
 }
 
 .controls {
+    grid-column: 3;
     display: flex;
     justify-content: flex-end;
     align-items: stretch;

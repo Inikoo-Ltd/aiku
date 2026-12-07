@@ -1,4 +1,4 @@
-# Pushover notification on unexpected SSH logins (INI-600). Install: devops/audit/README.md.
+# Discord direct message on unexpected SSH logins (INI-600). Install: devops/audit/README.md.
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 * * * * * root flock -n /run/aiku-ssh-alert.lock /usr/local/bin/aiku-ssh-alert

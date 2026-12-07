@@ -838,6 +838,48 @@ describe('partner shopping list', function () {
             ->and(collect(GetProductIncomingStock::run($product, true))->firstWhere('quantity', 3.0))->toBe(['quantity' => 3.0, 'eta' => null, 'is_estimate' => true]);
     });
 
+    test('a partner stock delivery keeps its expected date and is late once it has passed, not rolled to tomorrow (PRE-175)', function () {
+        $seller = $this->orgPartner->partner;
+        if (!$seller->warehouses()->exists()) {
+            StoreWarehouse::make()->action($seller, Warehouse::factory()->definition());
+        }
+
+        $item          = submittedPartnerShoppingListItem($this->orgPartner, $this->buyerOrgStock, ['quantity' => 7]);
+        $result        = CherryPickPartnerShoppingListItems::make()->action($seller, [['id' => $item->id]]);
+        $stockDelivery = SendPartnerOrderToWarehouse::make()->action($result['orders'][0]);
+        $product       = (new \App\Models\Catalogue\Product())->setRelation('orgStocks', collect([$this->buyerOrgStock]));
+        $line          = fn () => collect(GetProductIncomingStock::make()->forOrgStocks([$this->buyerOrgStock->id]))->firstWhere('reference', $stockDelivery->reference);
+
+        $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::DISPATCHED, 'dispatched_at' => now()->addDays(10)]);
+        $onTime = $line();
+        $this->travel(1)->days();
+        expect($line()['eta'])->toBe($onTime['eta'])
+            ->and($line()['is_overdue'])->toBeFalse();
+        $this->travelBack();
+
+        $stockDelivery->updateQuietly(['dispatched_at' => now()->subDays(60)]);
+        expect($line()['is_overdue'])->toBeTrue()
+            ->and($line()['is_estimate'])->toBeTrue()
+            ->and(GetProductIncomingStock::make()->earliestIncoming($product))->toBeNull()
+            ->and(collect(GetProductIncomingStock::run($product, true))->firstWhere('quantity', 7.0)['eta'])->toBeNull();
+
+        $stockDelivery->updateQuietly(['dispatched_at' => now()->subMinute()]);
+        expect($line()['is_overdue'])->toBeFalse();
+
+        $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::CONFIRMED, 'dispatched_at' => null, 'created_at' => now()->subDays(60)]);
+        expect($line()['is_overdue'])->toBeFalse()
+            ->and($line()['eta'])->not->toBeNull();
+
+        $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::RECEIVED, 'received_at' => now()]);
+        expect($line()['is_overdue'])->toBeFalse()
+            ->and($line()['eta'])->toBe(now()->addDay()->toDateString());
+
+        $stockDelivery->updateQuietly(['received_at' => now()->subDays(3)]);
+        expect($line()['is_overdue'])->toBeTrue();
+
+        $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::CANCELLED]);
+    });
+
     test('a finalised partner order not yet dispatched stays on its way until its stock delivery exists', function () {
         $item   = submittedPartnerShoppingListItem($this->orgPartner, $this->buyerOrgStock, ['quantity' => 4]);
         $result = CherryPickPartnerShoppingListItems::make()->action($this->orgPartner->partner, [['id' => $item->id]]);

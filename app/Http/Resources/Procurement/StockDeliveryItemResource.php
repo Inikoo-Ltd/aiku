@@ -60,7 +60,7 @@ class StockDeliveryItemResource extends JsonResource
         $row['step_back_item_ids']     = $rows->filter(fn (array $line) => $line['stepBackRoute'])->pluck('id')->values()->all();
         $row['remove_item_ids']        = $rows->filter(fn (array $line) => $line['removeRoute'])->pluck('id')->values()->all();
         $row['purchase_orders'] = $rows->map(fn (array $line) => [
-            ...Arr::only($line, ['id', 'purchase_order_reference', 'purchase_order_slug', 'unit_quantity']),
+            ...Arr::only($line, ['id', 'purchase_order_reference', 'purchase_order_slug', 'unit_quantity', 'is_replacement', 'is_free_replacement', 'replacement_of']),
             'is_removable' => $line['removeRoute'] !== null,
         ])->all();
         $row['feedback']        = $rows->pluck('feedback')->filter()->first();
@@ -82,6 +82,9 @@ class StockDeliveryItemResource extends JsonResource
         $row['readyToShipRoute']        = $row['confirmRoute'] ? null : $rows->pluck('readyToShipRoute')->filter()->first();
         $row['stepBackRoute']           = $rows->pluck('stepBackRoute')->filter()->first();
         $row['removeRoute']             = $rows->pluck('removeRoute')->filter()->first();
+        $row['is_replacement']          = $rows->every(fn (array $line) => $line['is_replacement']);
+        $row['is_free_replacement']     = $rows->every(fn (array $line) => $line['is_free_replacement']);
+        $row['replacement_of']          = $rows->pluck('replacement_of')->unique('reference')->count() === 1 ? $row['replacement_of'] : null;
 
         return $row;
     }
@@ -238,6 +241,9 @@ class StockDeliveryItemResource extends JsonResource
             'state_icon'            => StockDeliveryItemStateEnum::stateIcon()[$item->state->value],
             'purchase_order_reference' => $item->purchase_order_reference,
             'purchase_order_slug'   => $item->purchase_order_slug,
+            'is_replacement'        => (bool) $item->is_replacement,
+            'is_free_replacement'   => (bool) $item->is_free_replacement,
+            'replacement_of'        => $item->replacement_of_reference ? ['reference' => $item->replacement_of_reference, 'slug' => $item->replacement_of_slug] : null,
             'org_stock_id'          => $item->org_stock_id,
             'org_stock_slug'        => $item->org_stock_slug,
             'org_stock_code'        => $item->org_stock_code,

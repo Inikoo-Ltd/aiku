@@ -1,10 +1,9 @@
 #!/bin/bash
 #
-# Disk usage alert. Sends it to Pushover when a local filesystem crosses the threshold,
-# and once more when it recovers, with PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY from
-# /etc/aiku-alerts.env (INI-624); a critical alert goes as an emergency that repeats until
-# someone acknowledges it. It is raised in aiku's Verba Alerts feed too (INI-665). Discord,
-# where these went first, is closed (INI-626).
+# Disk usage alert. Posts to Discord when a local filesystem crosses the threshold,
+# and once more when it recovers. A critical alert also goes to Pushover when PUSHOVER_APP_TOKEN and
+# PUSHOVER_USER_KEY are in /etc/aiku-alerts.env (INI-624), as an
+# emergency that repeats until someone acknowledges it.
 #
 # Exists because on 27 Aug 2026 helio's root disk reached 99% with nobody paged:
 # Redis could not write its snapshot, refused every write, and the whole site
@@ -12,9 +11,10 @@
 # weeks. Nothing watched it.
 #
 # Deliberately standalone — no PHP, no Redis, no Horizon, no Laravel scheduler.
-# This has to work in exactly the situation where those are broken: Pushover runs outside
-# our servers. From the app's .env it only reads SERVER_ALERTS_TOKEN and APP_DOMAIN, for the
-# copy in the Alerts feed, which needs aiku up and so never replaces Pushover.
+# This has to work in exactly the situation where those are broken. The only thing
+# it borrows from the app is the Discord webhook, read straight out of the .env
+# file: the same one MonitorWebpageUptime posts site-down alerts to, so these land
+# where people are already looking and there is no second secret to rotate.
 #
 # Install: see devops/cron/disk-alert.
 #
@@ -34,6 +34,7 @@ MIN_FREE_GB=${DISK_ALERT_MIN_FREE_GB:-}
 CRITICAL_FREE_GB=${DISK_ALERT_CRITICAL_FREE_GB:-40}
 CLEAR_FREE_GB=${DISK_ALERT_CLEAR_FREE_GB:-150}
 REALERT_GB=${DISK_ALERT_REALERT_GB:-25}
+ALERT_ROLE=${DISK_ALERT_ROLE:-<@&1164019425154969600>}
 STATE_DIR=${DISK_ALERT_STATE_DIR:-/var/tmp/aiku-disk-alert}
 ENV_FILE=${DISK_ALERT_ENV_FILE:-/home/aiku/aiku/current/.env}
 SMARTD_IGNORE=${DISK_ALERT_SMARTD_IGNORE:-/etc/aiku-smartd-ignore}
@@ -83,12 +84,7 @@ push_alert() {
     local text=$1 priority=$2 token user title message retry expire code
     token=$(env_value PUSHOVER_APP_TOKEN "$PUSHOVER_ENV_FILE")
     user=$(env_value PUSHOVER_USER_KEY "$PUSHOVER_ENV_FILE")
-    # Pushover is the one channel that works with aiku down, so an alert it cannot carry
-    # is not dropped quietly.
-    if [ -z "$token" ] || [ -z "$user" ]; then
-        fallback "$text" "no PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY in $PUSHOVER_ENV_FILE"
-        return 1
-    fi
+    [ -n "$token" ] && [ -n "$user" ] || return 0
 
     title=$(plain_text "$text" | head -1)
     message=$(plain_text "$text" | tail -n +2)
@@ -134,12 +130,46 @@ notify() {
         return 0
     fi
 
+    discord_alert "$text" "$critical" || status=1
     if [ "$critical" = 1 ]; then
         push_alert "$text" 2 || status=1
-    else
+    elif [ "$MODE" = test ]; then
         push_alert "$text" 0 || status=1
     fi
     return $status
+}
+
+discord_alert() {
+    local text=$1 critical=$2 url payload code
+
+    # Reuses the webhook the uptime monitor already posts to (MonitorWebpageUptime),
+    # so these land in the channel people are already watching and there is no second
+    # credential to rotate.
+    url=${DISK_ALERT_WEBHOOK:-$(env_value DISCORD_WEBHOOK_URL)}
+
+    if [ -z "$url" ]; then
+        fallback "$text" 'no DISCORD_WEBHOOK_URL available'
+        return 1
+    fi
+
+    # The role is pinged only when it is genuinely urgent. A disk at 85% is a chore;
+    # at the critical mark it is minutes from taking Redis and the site down, which
+    # is the same severity the uptime monitor pings for.
+    if [ "$critical" = 1 ] && [ -n "$ALERT_ROLE" ]; then
+        text="$text $ALERT_ROLE"
+    fi
+
+    payload=$(printf '{"content": %s}' "$(json_string "$text")")
+    code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -X POST \
+        -H 'Content-type: application/json' --data "$payload" "$url" 2>&1)
+
+    # Discord answers 204 on success. Anything else (bad webhook, deleted channel,
+    # rate limit) must be surfaced — alerting that fails quietly is the bug this
+    # whole script exists to prevent.
+    case $code in
+        2*) return 0 ;;
+        *) fallback "$text" "Discord returned HTTP $code"; return 1 ;;
+    esac
 }
 
 human_kb() {
@@ -193,7 +223,7 @@ decide_free() {
 
 # Also raises the alert in aiku's Verba Alerts feed (INI-665), keyed per host and mount so
 # a repeat adds to the open alert and the recovery resolves it. It needs aiku up, so it
-# never replaces Pushover; a failure here only lands in the fallback log.
+# never replaces the channels above; a failure here only lands in the fallback log.
 aiku_alert() {
     local key=$1 state=$2 text=$3 url token title body payload code
     [ "$DRY_RUN" = 1 ] && { printf 'WOULD RAISE IN AIKU (%s, %s)\n' "$key" "$state"; return 0; }
@@ -344,7 +374,7 @@ self_test() {
     check "$(decide_free $((160 * g)) $((90 * g)) 1000000 1000060)" recovered 'free mode: recovers over 150G'
     MIN_FREE_GB=''
 
-    # A mangled payload is rejected by aiku and the alert is lost, so the escaping
+    # A mangled payload is rejected by Discord and the alert is lost, so the escaping
     # of everything the real messages contain is checked here.
     check "$(json_string 'plain')"              '"plain"'          'json quotes a plain string'
     check "$(json_string 'a "quoted" word')"    '"a \"quoted\" word"' 'json escapes double quotes'
@@ -353,11 +383,11 @@ self_test() {
 
     local envfile
     envfile=$(mktemp)
-    printf 'OTHER=x\nAPP_DOMAIN="app.aiku.example"\nAPP_ENV=production\n' > "$envfile"
-    check "$(ENV_FILE=$envfile env_value APP_DOMAIN)"          'app.aiku.example' 'reads a quoted env value'
+    printf 'OTHER=x\nDISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/1/abc"\nAPP_ENV=production\n' > "$envfile"
+    check "$(ENV_FILE=$envfile env_value DISCORD_WEBHOOK_URL)" 'https://discord.com/api/webhooks/1/abc' 'reads a quoted env value'
     check "$(ENV_FILE=$envfile env_value APP_ENV)"             'production'  'reads an unquoted env value'
     check "$(ENV_FILE=$envfile env_value NOT_THERE)"           ''            'missing env var is empty'
-    check "$(ENV_FILE=/nonexistent env_value APP_DOMAIN)"      ''            'unreadable env file is empty'
+    check "$(ENV_FILE=/nonexistent env_value DISCORD_WEBHOOK_URL)" ''        'unreadable env file is empty'
     rm -f "$envfile"
 
     # end to end through the df parser, with no webhook and no state
@@ -407,16 +437,14 @@ self_test() {
     pushenv=$(mktemp)
     sent=$(mktemp)
     curl() { { printf '%s\n' "$@"; cat; } > "$sent"; printf 200; }
-    logger() { :; }
-    check "$(PUSHOVER_ENV_FILE=/nonexistent push_alert 'x' 0 2>&1)" 'aiku-disk-alert: x (no PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY in /nonexistent)' 'without the Pushover keys the alert goes to the fallback'
-    unset -f logger
+    PUSHOVER_ENV_FILE=/nonexistent push_alert 'x' 0
     check "$(cat "$sent")" '' 'no Pushover call without a token'
     printf 'PUSHOVER_APP_TOKEN=app\nPUSHOVER_USER_KEY="group"\n' > "$pushenv"
     PUSHOVER_ENV_FILE=$pushenv push_alert "🚨 **Disk critical — box** 🚨"$'\n'"**Used:** 99%"$'\n'"Free \`/\` now." 2
     check "$(grep -c -x -e 'form-string = "token=app"' -e 'form-string = "user=group"' "$sent")" 2 'Pushover gets the keys on stdin'
     check "$(grep -c -x -e 'token=app' -e 'user=group' "$sent")" 0 'the keys are not curl arguments'
     check "$(grep -c -x -e 'priority=2' -e 'retry=60' -e 'expire=3600' "$sent")" 3 'a critical alert is an emergency with retry and expire'
-    check "$(grep -x 'title=.*' "$sent")" 'title=🚨 Disk critical — box 🚨' 'the first line is the title, without markdown'
+    check "$(grep -x 'title=.*' "$sent")" 'title=🚨 Disk critical — box 🚨' 'the first line is the title, without Discord markdown'
     check "$(sed -n '/^message=/,/^--form-string$/p' "$sent" | head -2 | tr '\n' '|')" 'message=Used: 99%|Free / now.|' 'the rest is the message'
     PUSHOVER_ENV_FILE=$pushenv push_alert '✅ **Disk recovered — box**' 0
     check "$(grep -c -x -e 'priority=0' -e 'message=✅ Disk recovered — box' "$sent")" 2 'a one-line alert repeats its title as the message'

@@ -162,7 +162,7 @@ class ShowSupplierProductUpload extends InertiaAction
             $organisation = CheckSupplierProductSheet::make()->organisationForOrderColumn($supplier, $key);
             $orgSupplier  = $organisation ? $supplier->orgSuppliers()->where('organisation_id', $organisation->id)->first() : null;
             $parent       = $orgSupplier ? ($orgSupplier->org_agent_id ? $orgSupplier->orgAgent : $orgSupplier) : null;
-            $openDraft    = $parent?->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->latest('id')->first();
+            $openDraft    = $parent?->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->notReplacement()->latest('id')->first();
 
             $orders[] = [
                 'key'            => $key,

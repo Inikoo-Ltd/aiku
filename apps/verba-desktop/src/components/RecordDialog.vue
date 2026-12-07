@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue"
 import type { Message, MessageDraft, TaskOptions, TicketMatch } from "../api/types"
 import { addMessageToTicket, createTaskFromMessage, firstProblemOf, loadMessageDraft, loadTaskOptions, raiseTicketFromMessage, searchTickets } from "../api/verba"
+import { t } from "../i18n"
 import { verba } from "../state/verba"
 
 const props = defineProps<{ kind: "task" | "ticket" | "add", message: Message }>()
@@ -22,14 +23,14 @@ const chosenTicket = ref<TicketMatch | null>(null)
 const isBusy = ref(false)
 const problem = ref<string | null>(null)
 
-const title = computed(() => ({ task: "Create a task", ticket: "Raise a ticket", add: "Add to ticket" })[props.kind])
+const title = computed(() => ({ task: t("Create a task"), ticket: t("Raise a ticket"), add: t("Add to ticket") })[props.kind])
 const canSave = computed(() => !isBusy.value && (props.kind === "add" ? !!chosenTicket.value : !!subject.value.trim() && (props.kind === "ticket" || !!assigneeId.value || !!department.value)))
 
 onMounted(async () => {
     try {
         draft.value = await loadMessageDraft(props.message.id)
         subject.value = draft.value.subject
-        description.value = props.kind === "task" ? `Asked by ${draft.value.author} in Verba:\n${draft.value.description}`.slice(0, 5000) : draft.value.description
+        description.value = props.kind === "task" ? t("Asked by :author in Verba:\n:description", { author: draft.value.author, description: draft.value.description }).slice(0, 5000) : draft.value.description
         if (props.kind === "task") {
             taskOptions.value = await loadTaskOptions()
         }
@@ -82,54 +83,54 @@ async function save() {
     <div class="dialog-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
         <section class="dialog" role="dialog" :aria-label="title">
             <h2>{{ title }}</h2>
-            <p v-if="draft?.is_private" class="notice">Only the people in this chat can read this message. Its words are copied, and everyone who can open the {{ kind === "task" ? "task" : "ticket" }} can read them. Keep private details out of the subject.</p>
-            <p v-if="!draft && !problem" class="muted-text">Loading…</p>
+            <p v-if="draft?.is_private" class="notice">{{ kind === "task" ? t("Only the people in this chat can read this message. Its words are copied, and everyone who can open the task can read them. Keep private details out of the subject.") : t("Only the people in this chat can read this message. Its words are copied, and everyone who can open the ticket can read them. Keep private details out of the subject.") }}</p>
+            <p v-if="!draft && !problem" class="muted-text">{{ t("Loading…") }}</p>
             <template v-if="draft && kind !== 'add'">
-                <label><span>Subject <span class="required">*</span></span><input v-model="subject" maxlength="255"></label>
-                <label>Description<textarea v-model="description" rows="5" maxlength="5000" /></label>
+                <label><span>{{ t("Subject") }} <span class="required">*</span></span><input v-model="subject" maxlength="255"></label>
+                <label>{{ t("Description") }}<textarea v-model="description" rows="5" maxlength="5000" /></label>
                 <div class="row">
-                    <label>Priority
+                    <label>{{ t("Priority") }}
                         <select v-model="priority">
                             <option v-for="option in (kind === 'task' ? taskOptions?.priorities : draft.priorities) ?? []" :key="option.value" :value="option.value">{{ option.label }}</option>
                         </select>
                     </label>
-                    <label v-if="kind === 'ticket'">Module
+                    <label v-if="kind === 'ticket'">{{ t("Module") }}
                         <select v-model="module">
-                            <option value="">Not sure</option>
+                            <option value="">{{ t("Not sure") }}</option>
                             <option v-for="option in draft.modules" :key="option.value" :value="option.value">{{ option.label }}</option>
                         </select>
                     </label>
-                    <label v-if="kind === 'task'">Due<input v-model="dueAt" type="date"></label>
+                    <label v-if="kind === 'task'">{{ t("Due") }}<input v-model="dueAt" type="date"></label>
                 </div>
                 <div v-if="kind === 'task'" class="row">
-                    <label><span>Who does it <span v-if="!department" class="required">*</span></span>
+                    <label><span>{{ t("Who does it") }} <span v-if="!department" class="required">*</span></span>
                         <select v-model="assigneeId">
-                            <option :value="null">Nobody in particular</option>
-                            <option :value="verba.myId">Me</option>
+                            <option :value="null">{{ t("Nobody in particular") }}</option>
+                            <option :value="verba.myId">{{ t("Me") }}</option>
                             <option v-for="coworker in verba.coworkers" :key="coworker.id" :value="coworker.id">{{ coworker.name }}</option>
                         </select>
                     </label>
-                    <label>{{ assigneeId ? "and include a department" : "or a department" }}
+                    <label>{{ assigneeId ? t("and include a department") : t("or a department") }}
                         <select v-model="department">
-                            <option value="">None</option>
+                            <option value="">{{ t("None") }}</option>
                             <option v-for="option in taskOptions?.departments ?? []" :key="option.value" :value="option.value">{{ option.label }}</option>
                         </select>
                     </label>
                 </div>
             </template>
             <template v-if="draft && kind === 'add'">
-                <label>Find the ticket<input v-model="ticketQuery" placeholder="Reference or words in the subject" autofocus></label>
+                <label>{{ t("Find the ticket") }}<input v-model="ticketQuery" :placeholder="t('Reference or words in the subject')" autofocus></label>
                 <div class="matches">
                     <button v-for="ticket in ticketMatches" :key="ticket.id" type="button" :class="{ chosen: chosenTicket?.id === ticket.id }" @click="chosenTicket = ticket">
                         <strong>{{ ticket.reference }}</strong> {{ ticket.subject }} <span class="muted-text">{{ ticket.status_label }}</span>
                     </button>
-                    <p v-if="ticketQuery && !ticketMatches.length" class="muted-text">No tickets match.</p>
+                    <p v-if="ticketQuery && !ticketMatches.length" class="muted-text">{{ t("No tickets match.") }}</p>
                 </div>
             </template>
             <p v-if="problem" class="problem">{{ problem }}</p>
             <div class="dialog-actions">
-                <button type="button" class="button" @click="emit('close')">Cancel</button>
-                <button type="button" class="button primary" :disabled="!canSave" @click="save">{{ isBusy ? "Saving…" : title }}</button>
+                <button type="button" class="button" @click="emit('close')">{{ t("Cancel") }}</button>
+                <button type="button" class="button primary" :disabled="!canSave" @click="save">{{ isBusy ? t("Saving…") : title }}</button>
             </div>
         </section>
     </div>

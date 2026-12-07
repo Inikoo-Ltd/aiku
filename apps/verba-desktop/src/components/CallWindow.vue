@@ -2,6 +2,7 @@
 import { computed, ref } from "vue"
 import { callLink, decideGuest, inviteToCall, lockCall, startRecording, stopRecording } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
+import { t, tp } from "../i18n"
 import {
     faCircle,
     faCommentAlt,
@@ -55,7 +56,7 @@ const notice = ref<string | null>(null)
 let strokePoints: number[] = []
 
 const call = computed(() => active.value?.call ?? null)
-const title = computed(() => call.value?.conversation_name || (call.value?.is_direct ? call.value.started_by_name : "Call"))
+const title = computed(() => call.value?.conversation_name || (call.value?.is_direct ? call.value.started_by_name : t("Call")))
 const sharer = computed(() => active.value?.people.find((person) => person.screenTrack) ?? null)
 const stagePerson = computed<CallPerson | null>(() => {
     const people = active.value?.people ?? []
@@ -98,7 +99,7 @@ function toggleRecording() {
 async function copyLink() {
     const current = call.value
     if (current) {
-        await run(async () => navigator.clipboard.writeText(current.meeting_url || (await callLink(current.ulid))), "Link copied.")
+        await run(async () => navigator.clipboard.writeText(current.meeting_url || (await callLink(current.ulid))), t("Link copied."))
     }
 }
 
@@ -146,37 +147,37 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
 </script>
 
 <template>
-    <div v-if="calls.incoming && !active" class="incoming" role="alertdialog" aria-label="Incoming call">
-        <strong>{{ calls.incoming.started_by_name }} is calling you</strong>
-        <span class="muted">{{ calls.incoming.kind === "video" ? "Video call" : "Voice call" }}{{ calls.incoming.conversation_name && !calls.incoming.is_direct ? ` · ${calls.incoming.conversation_name}` : "" }}</span>
+    <div v-if="calls.incoming && !active" class="incoming" role="alertdialog" :aria-label="t('Incoming call')">
+        <strong>{{ t(":name is calling you", { name: calls.incoming.started_by_name }) }}</strong>
+        <span class="muted">{{ calls.incoming.kind === "video" ? t("Video call") : t("Voice call") }}{{ calls.incoming.conversation_name && !calls.incoming.is_direct ? ` · ${calls.incoming.conversation_name}` : "" }}</span>
         <div class="incoming-actions">
-            <button type="button" class="accept" @click="run(() => answerIncoming(false))"><Icon :icon="faPhone" /> Accept</button>
-            <button type="button" class="secondary" @click="run(() => answerIncoming(true))"><Icon :icon="faVideo" /> Answer with camera on</button>
-            <button type="button" class="decline" @click="declineIncoming()"><Icon :icon="faPhoneSlash" /> Decline</button>
+            <button type="button" class="accept" @click="run(() => answerIncoming(false))"><Icon :icon="faPhone" /> {{ t("Accept") }}</button>
+            <button type="button" class="secondary" @click="run(() => answerIncoming(true))"><Icon :icon="faVideo" /> {{ t("Answer with camera on") }}</button>
+            <button type="button" class="decline" @click="declineIncoming()"><Icon :icon="faPhoneSlash" /> {{ t("Decline") }}</button>
         </div>
         <p v-if="problem" class="problem">{{ problem }}</p>
     </div>
 
     <button v-if="active && active.isMinimised" type="button" class="pill" @click="active.isMinimised = false">
-        <span class="live-dot" /> {{ title }} · {{ active.people.length }} in the call · Back to the call
+        <span class="live-dot" /> {{ t(":title · :count in the call · Back to the call", { title, count: active.people.length }) }}
     </button>
 
-    <section v-if="active && !active.isMinimised" class="call" aria-label="Call">
+    <section v-if="active && !active.isMinimised" class="call" :aria-label="t('Call')">
         <header>
             <strong>{{ title }}</strong>
-            <span v-if="call?.recording_by" class="recording"><Icon :icon="faCircle" /> Recording</span>
-            <span class="quality" :class="active.quality">{{ { excellent: "Excellent connection", good: "Good connection", weak: "Weak connection", lost: "Connection lost", unknown: active.isConnecting ? "Connecting…" : "" }[active.quality] }}</span>
+            <span v-if="call?.recording_by" class="recording"><Icon :icon="faCircle" /> {{ t("Recording") }}</span>
+            <span class="quality" :class="active.quality">{{ { excellent: t("Excellent connection"), good: t("Good connection"), weak: t("Weak connection"), lost: t("Connection lost"), unknown: active.isConnecting ? t("Connecting…") : "" }[active.quality] }}</span>
             <span class="spacer" />
-            <button v-if="call?.meeting_url" type="button" class="head-button" @click="copyLink"><Icon :icon="faLink" /> Copy meeting link</button>
-            <button v-if="call?.meeting_url" type="button" class="head-button" @click="run(() => updateCall(lockCall(call!.ulid, !call!.meeting_locked)))"><Icon :icon="call?.meeting_locked ? faLock : faUnlock" /> {{ call?.meeting_locked ? "Locked" : "Lock" }}</button>
-            <button type="button" class="head-button" title="Use Verba during the call" @click="active.isMinimised = true"><Icon :icon="faCompressAlt" /> Minimise</button>
+            <button v-if="call?.meeting_url" type="button" class="head-button" @click="copyLink"><Icon :icon="faLink" /> {{ t("Copy meeting link") }}</button>
+            <button v-if="call?.meeting_url" type="button" class="head-button" @click="run(() => updateCall(lockCall(call!.ulid, !call!.meeting_locked)))"><Icon :icon="call?.meeting_locked ? faLock : faUnlock" /> {{ call?.meeting_locked ? t("Locked") : t("Lock") }}</button>
+            <button type="button" class="head-button" :title="t('Use Verba during the call')" @click="active.isMinimised = true"><Icon :icon="faCompressAlt" /> {{ t("Minimise") }}</button>
         </header>
 
         <div v-if="call?.guests_waiting.length" class="guests">
             <div v-for="guest in call.guests_waiting" :key="guest.ulid" class="guest">
-                <span><strong>{{ guest.name }}</strong> (guest) wants to join</span>
-                <button type="button" class="accept small" @click="run(() => updateCall(decideGuest(call!.ulid, guest.ulid, 'admit')))">Admit</button>
-                <button type="button" class="secondary small" @click="run(() => updateCall(decideGuest(call!.ulid, guest.ulid, 'deny')))">Deny</button>
+                <span><strong>{{ guest.name }}</strong> {{ t("(guest) wants to join") }}</span>
+                <button type="button" class="accept small" @click="run(() => updateCall(decideGuest(call!.ulid, guest.ulid, 'admit')))">{{ t("Admit") }}</button>
+                <button type="button" class="secondary small" @click="run(() => updateCall(decideGuest(call!.ulid, guest.ulid, 'deny')))">{{ t("Deny") }}</button>
             </div>
         </div>
 
@@ -200,21 +201,21 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
 
             <aside v-if="panel" class="side">
                 <template v-if="panel === 'chat'">
-                    <strong>Meeting chat</strong>
-                    <p class="muted">Not saved after the call.</p>
+                    <strong>{{ t("Meeting chat") }}</strong>
+                    <p class="muted">{{ t("Not saved after the call.") }}</p>
                     <div class="chat-lines">
                         <p v-for="(line, index) in active.chat" :key="index"><strong>{{ line.from }}</strong> {{ line.text }}</p>
                     </div>
                     <form class="chat-form" @submit.prevent="sendChat">
-                        <input v-model="chatDraft" placeholder="Message everyone" aria-label="Message everyone" maxlength="1000">
+                        <input v-model="chatDraft" :placeholder="t('Message everyone')" :aria-label="t('Message everyone')" maxlength="1000">
                     </form>
                 </template>
                 <template v-else>
-                    <strong>People in the call · {{ active.people.length }}</strong>
-                    <p v-for="person in active.people" :key="person.identity" class="person">{{ person.isLocal ? "You" : person.name }} <Icon v-if="person.isMuted" :icon="faMicrophoneSlash" /></p>
-                    <label class="add">Add people<input v-model="inviteQuery" placeholder="Find someone"></label>
-                    <button v-for="coworker in inviteMatches" :key="coworker.id" type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [coworker.id])), `Ringing ${coworker.name}.`); inviteQuery = ''">Ring {{ coworker.name }}</button>
-                    <p v-for="invite in call?.invites.filter((item) => item.state !== 'declined') ?? []" :key="invite.user_id" class="muted">{{ invite.name }}: {{ invite.state === "ringing" ? "Ringing…" : "No answer" }}</p>
+                    <strong>{{ t("People in the call · :count", { count: active.people.length }) }}</strong>
+                    <p v-for="person in active.people" :key="person.identity" class="person">{{ person.isLocal ? t("You") : person.name }} <Icon v-if="person.isMuted" :icon="faMicrophoneSlash" /></p>
+                    <label class="add">{{ t("Add people") }}<input v-model="inviteQuery" :placeholder="t('Find someone')"></label>
+                    <button v-for="coworker in inviteMatches" :key="coworker.id" type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [coworker.id])), t('Ringing :name.', { name: coworker.name })); inviteQuery = ''">{{ t("Ring :name", { name: coworker.name }) }}</button>
+                    <p v-for="invite in call?.invites.filter((item) => item.state !== 'declined') ?? []" :key="invite.user_id" class="muted">{{ invite.name }}: {{ invite.state === "ringing" ? t("Ringing…") : t("No answer") }}</p>
                 </template>
             </aside>
         </div>
@@ -222,34 +223,34 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <p v-if="problem || notice" class="status-line" :class="{ problem: !!problem }">{{ problem || notice }}</p>
 
         <footer>
-            <button type="button" class="control" :class="{ off: !active.microphoneOn }" @click="toggleMicrophone()"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /><span>{{ active.microphoneOn ? "Mute" : "Unmute" }}</span></button>
-            <button type="button" class="control" :class="{ off: !active.cameraOn }" :disabled="active.dataUse === 'audio'" @click="toggleCamera()"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /><span>Camera</span></button>
-            <button type="button" class="control" :class="{ on: active.screenOn }" @click="toggleScreenShare()"><Icon :icon="faDesktop" /><span>{{ active.screenOn ? "Stop sharing" : "Share screen" }}</span></button>
-            <button v-if="sharer" type="button" class="control" :class="{ on: isDrawing }" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /><span>Draw and point</span></button>
-            <button v-if="call?.can_record" type="button" class="control" :class="{ on: !!call?.recording_by }" @click="toggleRecording"><Icon :icon="faCircle" /><span>{{ call?.recording_by ? "Stop recording" : "Record" }}</span></button>
-            <button type="button" class="control" :class="{ on: panel === 'people' }" @click="openPanel('people')"><Icon :icon="faUserPlus" /><span>People</span></button>
-            <button type="button" class="control" :class="{ on: panel === 'chat' }" @click="openPanel('chat')"><Icon :icon="faCommentAlt" /><span>Chat{{ active.unreadChat ? ` (${active.unreadChat})` : "" }}</span></button>
-            <button ref="moreButton" type="button" class="control" @click="isMoreOpen = true"><Icon :icon="faEllipsisH" /><span>Settings</span></button>
-            <button type="button" class="hang-up" @click="hangUp()"><Icon :icon="faPhoneSlash" /> Hang up</button>
+            <button type="button" class="control" :class="{ off: !active.microphoneOn }" @click="toggleMicrophone()"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /><span>{{ active.microphoneOn ? t("Mute") : t("Unmute") }}</span></button>
+            <button type="button" class="control" :class="{ off: !active.cameraOn }" :disabled="active.dataUse === 'audio'" @click="toggleCamera()"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /><span>{{ t("Camera") }}</span></button>
+            <button type="button" class="control" :class="{ on: active.screenOn }" @click="toggleScreenShare()"><Icon :icon="faDesktop" /><span>{{ active.screenOn ? t("Stop sharing") : t("Share screen") }}</span></button>
+            <button v-if="sharer" type="button" class="control" :class="{ on: isDrawing }" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /><span>{{ t("Draw and point") }}</span></button>
+            <button v-if="call?.can_record" type="button" class="control" :class="{ on: !!call?.recording_by }" @click="toggleRecording"><Icon :icon="faCircle" /><span>{{ call?.recording_by ? t("Stop recording") : t("Record") }}</span></button>
+            <button type="button" class="control" :class="{ on: panel === 'people' }" @click="openPanel('people')"><Icon :icon="faUserPlus" /><span>{{ t("People") }}</span></button>
+            <button type="button" class="control" :class="{ on: panel === 'chat' }" @click="openPanel('chat')"><Icon :icon="faCommentAlt" /><span>{{ active.unreadChat ? t("Chat (:count)", { count: active.unreadChat }) : t("Chat") }}</span></button>
+            <button ref="moreButton" type="button" class="control" @click="isMoreOpen = true"><Icon :icon="faEllipsisH" /><span>{{ t("Settings") }}</span></button>
+            <button type="button" class="hang-up" @click="hangUp()"><Icon :icon="faPhoneSlash" /> {{ t("Hang up") }}</button>
         </footer>
 
         <FloatingLayer v-if="isMoreOpen" :anchor="moreButton" @close="isMoreOpen = false">
             <div class="menu call-menu">
-                <p class="menu-label">Layout</p>
-                <button type="button" @click="active.layout = 'grid'; isMoreOpen = false"><Icon :icon="faThLarge" /> Grid view {{ active.layout === "grid" ? "✓" : "" }}</button>
-                <button type="button" @click="active.layout = 'focus'; isMoreOpen = false"><Icon :icon="faExpandAlt" /> Focus on who is talking {{ active.layout === "focus" ? "✓" : "" }}</button>
+                <p class="menu-label">{{ t("Layout") }}</p>
+                <button type="button" @click="active.layout = 'grid'; isMoreOpen = false"><Icon :icon="faThLarge" /> {{ t("Grid view") }} {{ active.layout === "grid" ? "✓" : "" }}</button>
+                <button type="button" @click="active.layout = 'focus'; isMoreOpen = false"><Icon :icon="faExpandAlt" /> {{ t("Focus on who is talking") }} {{ active.layout === "focus" ? "✓" : "" }}</button>
                 <hr>
-                <p class="menu-label">Data use</p>
-                <button type="button" @click="setDataUse('auto'); isMoreOpen = false">Auto {{ active.dataUse === "auto" ? "✓" : "" }}</button>
-                <button type="button" @click="setDataUse('low'); isMoreOpen = false">Low data {{ active.dataUse === "low" ? "✓" : "" }}</button>
-                <button type="button" @click="setDataUse('audio'); isMoreOpen = false">Audio only {{ active.dataUse === "audio" ? "✓" : "" }}</button>
+                <p class="menu-label">{{ t("Data use") }}</p>
+                <button type="button" @click="setDataUse('auto'); isMoreOpen = false">{{ t("Auto") }} {{ active.dataUse === "auto" ? "✓" : "" }}</button>
+                <button type="button" @click="setDataUse('low'); isMoreOpen = false">{{ t("Low data") }} {{ active.dataUse === "low" ? "✓" : "" }}</button>
+                <button type="button" @click="setDataUse('audio'); isMoreOpen = false">{{ t("Audio only") }} {{ active.dataUse === "audio" ? "✓" : "" }}</button>
                 <hr>
-                <button type="button" @click="run(() => applyBlur(!active!.backgroundBlur)); isMoreOpen = false">{{ active.backgroundBlur ? "No background effect" : "Blur background" }}</button>
-                <button v-if="sharer" type="button" @click="clearMarks(sharer.identity); isMoreOpen = false">Clear drawings</button>
+                <button type="button" @click="run(() => applyBlur(!active!.backgroundBlur)); isMoreOpen = false">{{ active.backgroundBlur ? t("No background effect") : t("Blur background") }}</button>
+                <button v-if="sharer" type="button" @click="clearMarks(sharer.identity); isMoreOpen = false">{{ t("Clear drawings") }}</button>
                 <template v-if="call?.can_record && !call.recording_by">
                     <hr>
-                    <p class="menu-label">Recording keeps the audio</p>
-                    <button v-for="months in [0, 1, 3, 6, 12]" :key="months" type="button" @click="keepAudioMonths = months; isMoreOpen = false">{{ months === 0 ? "Delete the audio once the summary is written" : `For ${months} ${months === 1 ? "month" : "months"}` }} {{ keepAudioMonths === months ? "✓" : "" }}</button>
+                    <p class="menu-label">{{ t("Recording keeps the audio") }}</p>
+                    <button v-for="months in [0, 1, 3, 6, 12]" :key="months" type="button" @click="keepAudioMonths = months; isMoreOpen = false">{{ months === 0 ? t("Delete the audio once the summary is written") : tp("For 1 month", "For :count months", months) }} {{ keepAudioMonths === months ? "✓" : "" }}</button>
                 </template>
             </div>
         </FloatingLayer>

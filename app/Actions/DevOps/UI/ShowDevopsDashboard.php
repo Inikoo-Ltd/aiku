@@ -10,6 +10,7 @@ namespace App\Actions\DevOps\UI;
 
 use App\Actions\DevOps\MonitorDatabaseReplicas;
 use App\Actions\DevOps\Server\StoreServerLiveMetric;
+use App\Actions\DevOps\StaffApps\GetStaffAppsStatus;
 use App\Actions\OrgAction;
 use App\Models\DevOps\CiMetricSnapshot;
 use App\Models\DevOps\DisasterRecoveryRehearsal;
@@ -65,6 +66,7 @@ class ShowDevopsDashboard extends OrgAction
             'delivery'  => ['label' => __('Delivery'), 'icon' => 'fa-rocket', 'route' => 'grp.devops.delivery'],
             'telemetry' => ['label' => __('Telemetry'), 'icon' => 'fa-chart-line', 'route' => 'grp.devops.telemetry'],
             'usage'     => ['label' => __('Usage'), 'icon' => 'fa-mouse-pointer', 'route' => 'grp.devops.usage'],
+            'apps'      => ['label' => __('Apps'), 'icon' => 'fa-mobile', 'route' => 'grp.devops.apps'],
         ];
     }
 
@@ -96,6 +98,7 @@ class ShowDevopsDashboard extends OrgAction
                     ],
                     'telemetry' => $this->getTelemetryProps($request),
                     'usage'     => $this->getUsageProps($request),
+                    'apps'      => ['apps' => GetStaffAppsStatus::run()],
                 },
             ]
         );
@@ -154,30 +157,22 @@ class ShowDevopsDashboard extends OrgAction
     /** @return array<string, mixed> */
     public function getUsageProps(ActionRequest $request): array
     {
-        $zone     = $request->query('usage_tz') === 'utc' ? 'utc' : 'local';
-        $timezone = $zone === 'utc' ? 'UTC' : ($request->user()->timezone_name ?: 'UTC');
+        $timezone = $request->user()->timezone_name ?: 'UTC';
         $days     = GetUiUsage::range($request->query('usage_range'));
 
         return [
-            'usage'       => Inertia::optional(fn () => [
-                ...app(GetUiUsage::class)->report(
-                    $days,
-                    collect(is_array($request->query('usage_users')) ? $request->query('usage_users') : explode(',', (string) $request->query('usage_users')))
-                        ->map(fn (mixed $userId) => (int) $userId)->filter()->unique()->take(2)->values()->all(),
-                    $timezone
-                ),
-                'zone' => $zone,
-            ]),
-            'usageDetail' => Inertia::optional(function () use ($request, $days, $timezone, $zone) {
-                $detail = app(GetUiUsage::class)->detail(
-                    (string) $request->query('usage_kind'),
-                    is_string($request->query('usage_key')) ? $request->query('usage_key') : '',
-                    $days,
-                    $timezone
-                );
-
-                return $detail ? [...$detail, 'zone' => $zone] : null;
-            }),
+            'usage'       => Inertia::optional(fn () => app(GetUiUsage::class)->report(
+                $days,
+                collect(is_array($request->query('usage_users')) ? $request->query('usage_users') : explode(',', (string) $request->query('usage_users')))
+                    ->map(fn (mixed $userId) => (int) $userId)->filter()->unique()->take(2)->values()->all(),
+                $timezone
+            )),
+            'usageDetail' => Inertia::optional(fn () => app(GetUiUsage::class)->detail(
+                (string) $request->query('usage_kind'),
+                is_string($request->query('usage_key')) ? $request->query('usage_key') : '',
+                $days,
+                $timezone
+            )),
         ];
     }
 

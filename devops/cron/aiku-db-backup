@@ -6,10 +6,10 @@
 # On BOTH hosts (root):
 #     install -m 755 devops/postgres/aiku-db-backup.sh /usr/local/bin/aiku-db-backup
 #     /usr/local/bin/aiku-db-backup --self-test     # logic, no side effects
-#     /usr/local/bin/aiku-db-backup --test          # sends ONE real Pushover notification
+#     /usr/local/bin/aiku-db-backup --test          # posts ONE real Discord message (and Pushover)
 #
-# Alerts go to Pushover, with PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY from
-# /etc/aiku-alerts.env (INI-624, devops/audit/README.md section 4), and to syslog.
+# Alerts also go to Pushover when /etc/aiku-alerts.env has PUSHOVER_APP_TOKEN and
+# PUSHOVER_USER_KEY (INI-624, devops/audit/README.md section 4).
 #
 # On HELIO, keep the first and the last schedule lines; on BORO the two in between:
 #     install -m 644 devops/cron/aiku-db-backup /etc/cron.d/aiku-db-backup
@@ -70,7 +70,12 @@
 # (values from /etc/pgbackrest/conf.d/aws.conf). --check then also alerts when today's
 # file did not reach S3.
 #
-# Override per host as lines above the schedule.
+# Override per host as lines above the schedule. Helio has no production .env and
+# its staging .env has no DISCORD_WEBHOOK_URL, so on helio put that one line in
+# /etc/aiku-alerts.env (root, mode 600) and keep the override below; on boro delete
+# it. The same file fixes helio's disk alert: add DISK_ALERT_ENV_FILE=/etc/aiku-alerts.env
+# to /etc/cron.d/disk-alert there, which today reads a path that does not exist.
+AIKU_BACKUP_ENV_FILE=/etc/aiku-alerts.env
 AIKU_BACKUP_R2=r2:aiku-db-backups
 30 1 * * * root /usr/local/bin/aiku-db-backup
 0 12 * * * root AIKU_BACKUP_S3=aws:aiku-pgbackrest/aiku-secrets /usr/local/bin/aiku-db-backup --check

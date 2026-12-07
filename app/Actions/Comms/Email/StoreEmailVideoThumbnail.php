@@ -2,6 +2,7 @@
 
 namespace App\Actions\Comms\Email;
 
+use App\Actions\Helpers\Video\StoreHostedVideo;
 use App\Actions\Helpers\Media\StoreMediaFromFile;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithAttachMediaToModel;
@@ -100,7 +101,7 @@ class StoreEmailVideoThumbnail extends OrgAction
         }
 
         throw ValidationException::withMessages([
-            'video_url' => __('The video thumbnail could not be loaded. Use a YouTube or Vimeo link, or upload a thumbnail.'),
+            'video_url' => __('The video thumbnail could not be loaded. Use a YouTube link or an uploaded video, or upload a thumbnail.'),
         ]);
     }
 
@@ -109,6 +110,10 @@ class StoreEmailVideoThumbnail extends OrgAction
      */
     private function videoThumbnailCandidates(string $videoUrl): array
     {
+        if ($posterUrl = StoreHostedVideo::posterUrl($videoUrl)) {
+            return [$posterUrl];
+        }
+
         if ($youtubeId = $this->youtubeVideoId($videoUrl)) {
             return array_map(
                 fn (string $name) => "https://i.ytimg.com/vi/$youtubeId/$name.jpg",
@@ -219,7 +224,11 @@ class StoreEmailVideoThumbnail extends OrgAction
 
         return parse_url($url, PHP_URL_SCHEME) === 'https'
             && $host
-            && (in_array($host, self::THUMBNAIL_HOSTS, true) || $host === parse_url((string) config('img-proxy.base_url'), PHP_URL_HOST));
+            && (
+                in_array($host, self::THUMBNAIL_HOSTS, true)
+                || $host === parse_url((string) config('img-proxy.base_url'), PHP_URL_HOST)
+                || StoreHostedVideo::isHostedVideo($url)
+            );
     }
 
     private function isVideoPageUrl(string $url): bool

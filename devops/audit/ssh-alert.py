@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Pushover notification on unexpected SSH logins (INI-600, INI-624), with PUSHOVER_APP_TOKEN and
-PUSHOVER_USER_KEY from /etc/aiku-alerts.env. It was a Discord direct message until Discord
-closed (INI-626). Deploys and DB tunnels log in all day, so only these are reported:
+Discord direct message to one engineer on unexpected SSH logins (INI-600), and a Pushover
+emergency for a key not allowed when PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY are set (INI-624). Deploys and
+DB tunnels log in all day, so only these are reported:
   - any root login
   - a key that is not allowed for that user in the config (or a login without a key)
   - an allowed key from an address its rule does not cover
@@ -12,9 +12,9 @@ A key allowed as `info` is reported too, but as information (ℹ️), not as an 
 
 Runs every minute from cron (devops/cron/ssh-alert), reading sshd's own journal entries
 from where the previous run stopped. Alerts that cannot be delivered stay queued and are
-retried, and the reason is written to syslog.
+retried; the shared webhook then gets a notice without any login detail.
 
-Pushover is not fully trusted: a message carries what is needed to act (server, time, reason,
+Discord is not fully trusted: a message carries what is needed to act (server, time, reason,
 address, first 8 characters of the key id) with the account and the key's owner cut to two
 letters (aiku shows as ai…), or the key's `label` from the config in place of its owner. The
 full values are written to this server's syslog.
@@ -23,7 +23,7 @@ Install: see devops/audit/README.md.
 
 Usage: ssh-alert.py [--self-test] [--dry-run] [--test] [--seed AUTH_LOG...]
   --dry-run  prints what the next run would send, changes nothing
-  --test     sends one real Pushover notification
+  --test     sends one real direct message, and one Pushover notification when configured
   --seed     learns the addresses already in these logs and starts the journal from now
 """
 
@@ -58,16 +58,18 @@ TEAM_LOGIN = 'team login'
 
 REPEAT_AFTER_SECONDS = 12 * 3600
 MAX_PENDING = 100
-MESSAGE_LIMIT = 1024  # Pushover's, for the message under the title
+FALLBACK_EVERY_SECONDS = 6 * 3600
 
 
 def parse_config(text):
-    config = {'rules': [], 'labels': {}, 'errors': []}
+    config = {'discord_user': None, 'rules': [], 'labels': {}, 'errors': []}
     for number, line in enumerate(text.splitlines(), 1):
         words = line.split('#')[0].split()
         if not words:
             continue
-        if words[0] == 'label' and len(words) > 2:
+        if words[0] == 'discord_user' and len(words) == 2:
+            config['discord_user'] = words[1]
+        elif words[0] == 'label' and len(words) > 2:
             config['labels'][words[1]] = ' '.join(words[2:])
         elif words[0] == 'allow' and len(words) == 4 and valid_source(words[3]):
             config['rules'].append((words[1], words[2].split(','), words[3]))
@@ -165,7 +167,7 @@ def masked(name):
 
 def alerts_for(entries, config, seen, sent, now, find_names):
     """
-    Returns (lines for the alert, lines for syslog). The alert gets no full name or key id, and no
+    Returns (lines for Discord, lines for syslog). Discord gets no full name or key id, and no
     login that sent already holds from the last 12 hours.
     """
     brief, detail, names = {}, {}, None
@@ -249,16 +251,34 @@ def env_value(name):
     return None
 
 
+def post(url, payload, token=None):
+    headers = {'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (ssh-alert, 1.0)'}
+    if token:
+        headers['Authorization'] = f'Bot {token}'
+    request = urllib.request.Request(url, json.dumps(payload).encode(), headers)
+    with urllib.request.urlopen(request, timeout=15) as response:
+        body = response.read()
+    return json.loads(body) if body else {}
+
+
+def direct_message(discord_user, text):
+    token = env_value('DISCORD_BOT_TOKEN')
+    if not token:
+        raise RuntimeError('no DISCORD_BOT_TOKEN in ' + ' or '.join(ENV_FILES))
+    if not discord_user:
+        raise RuntimeError(f'no discord_user in {CONFIG_FILE}')
+    api = 'https://discord.com/api/v10'
+    channel = post(f'{api}/users/@me/channels', {'recipient_id': discord_user}, token)['id']
+    post(f'{api}/channels/{channel}/messages', {'content': text, 'allowed_mentions': {'parse': []}}, token)
+
+
 def plain(text):
     return text.replace('**', '').replace('`', '')
 
 
 def push_priority(lines):
-    if any(line.startswith('🚨') for line in lines):
-        return 2
-    if all(line.startswith('ℹ️') for line in lines):
-        return 0
-    return 1
+    """Pushover is for emergencies only: None keeps everything else off the phones."""
+    return 2 if any(line.startswith('🚨') for line in lines) else None
 
 
 def pushover_fields(text, priority, token, user):
@@ -285,24 +305,25 @@ def push_alert(text, priority):
     return True
 
 
-def deliver(text, priority):
-    """Returns whether Pushover took the message, writing why to syslog when it did not."""
-    try:
-        if push_alert(text, priority):
-            return True
-        syslog.syslog(syslog.LOG_ERR, 'could not send to Pushover: no PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY in '
-                      + ' or '.join(ENV_FILES))
-    except Exception as error:
-        syslog.syslog(syslog.LOG_ERR, f'could not send to Pushover: {error}')
-    return False
+def deliver(text, priority, discord_user):
+    """Returns the channels that took the message, logging the ones that failed."""
+    reached = []
+    for channel, send in (('Discord', lambda: direct_message(discord_user, text)),
+                          ('Pushover', lambda: priority is None or push_alert(text, priority))):
+        try:
+            if send() is not False:
+                reached.append(channel)
+        except Exception as error:
+            syslog.syslog(syslog.LOG_ERR, f'could not send to {channel}: {error}')
+    return reached
 
 
 def chunk(header, lines):
-    """Splits lines into (message, number of lines in it) pairs whose lines fit one Pushover message."""
+    """Splits lines into (message, number of lines in it) pairs under Discord's 2000 characters."""
     chunks, body = [], []
     for line in lines:
-        line = line[:MESSAGE_LIMIT]
-        if body and len('\n'.join([*body, line])) > MESSAGE_LIMIT:
+        line = line[:1500]
+        if body and len('\n'.join([header, *body, line])) > 1900:
             chunks.append(('\n'.join([header, *body]), len(body)))
             body = []
         body.append(line)
@@ -365,11 +386,24 @@ def run(dry_run):
     for line in detail:
         syslog.syslog(syslog.LOG_WARNING, line)
 
+    discord_failed = False
     for text, count in chunk(header(host, pending), pending):
-        if not deliver(text, push_priority(state['pending'][:count])):
-            return 1
+        reached = deliver(text, push_priority(state['pending'][:count]), config['discord_user'])
+        discord_failed = discord_failed or 'Discord' not in reached
+        if not reached:
+            break
         state['pending'] = state['pending'][count:]
         save_state(state)
+
+    if discord_failed:
+        webhook = env_value('DISCORD_WEBHOOK_URL')
+        if webhook and now - state.get('fallback_at', 0) >= FALLBACK_EVERY_SECONDS:
+            where = 'They are queued on the server' if state['pending'] else 'They reached Pushover only'
+            post(webhook, {'content': f'⚠️ **{host}**: SSH login alerts cannot be delivered by direct message. '
+                                      f'{where}; check syslog for aiku-ssh-alert.'})
+            state['fallback_at'] = now
+            save_state(state)
+        return 1
     return 0
 
 
@@ -402,25 +436,24 @@ def send_test():
         print(error)
     text = (f'🧪 **SSH alert test on {host}**\n'
             f'{len(config["rules"])} allow rules loaded. This is a test, nothing is wrong.')
-    if deliver(text, 0):
-        print('sent to Pushover')
-    else:
-        print('sent nothing: Pushover is not configured or failed (PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY in '
-              + ' or '.join(ENV_FILES) + '); see syslog for aiku-ssh-alert')
-        return 1
-    return 1 if config['errors'] else 0
+    reached = deliver(text, 0, config['discord_user'])
+    print('sent to ' + (', '.join(reached) or 'nothing; see syslog for aiku-ssh-alert'))
+    if 'Pushover' not in reached:
+        print('Pushover: not configured or failed (PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY in ' + ' or '.join(ENV_FILES) + ')')
+    return 1 if config['errors'] or 'Discord' not in reached else 0
 
 
 def self_test():
     config = parse_config('\n'.join([
+        'discord_user 1',
         'allow SHA256:mine aiku,staging any   # deploys',
         'allow SHA256:mine * seen',
         'allow SHA256:wide * seen/24',
         'allow SHA256:db postgres 10.9.0.1',
         'allow SHA256:db postgres nonsense',
     ]))
-    assert len(config['rules']) == 4, config
-    assert config['errors'] == ['config line 5 is not understood and is ignored']
+    assert config['discord_user'] == '1' and len(config['rules']) == 4, config
+    assert config['errors'] == ['config line 6 is not understood and is ignored']
 
     seen = {}
 
@@ -502,8 +535,8 @@ def self_test():
     assert stamp_of(midnight) == '02 Jan 04:05:00 MYT (20:05 UTC)'
 
     assert push_priority(['🚨 t1 key not allowed', 'ℹ️ t2 team login']) == 2, 'an unknown key wakes people'
-    assert push_priority(['• t1 root login']) == 1
-    assert push_priority(['ℹ️ t1 team login', 'ℹ️ t2 team login']) == 0, 'team logins stay quiet'
+    assert push_priority(['• t1 root login']) is None, 'only emergencies reach Pushover'
+    assert push_priority(['ℹ️ t1 team login', 'ℹ️ t2 team login']) is None, 'team logins stay off Pushover'
     assert plain('🔐 **SSH alert on box**\n• key `abcdefgh`') == '🔐 SSH alert on box\n• key abcdefgh'
     fields = pushover_fields('🔐 **SSH alert on box**\n• one\n• two', 2, 'app', 'group')
     assert fields['title'] == '🔐 SSH alert on box' and fields['message'] == '• one\n• two', fields
@@ -511,10 +544,8 @@ def self_test():
     assert 'retry' not in pushover_fields('only a title', 1, 'app', 'group'), 'retry is for emergencies only'
     assert pushover_fields('only a title', 0, 'app', 'group')['message'] == 'only a title'
 
-    chunks = chunk('head', ['x' * 400] * 5)
-    assert [count for _, count in chunks] == [2, 2, 1], chunks
-    assert all(len(pushover_fields(text, 0, 'app', 'group')['message']) == len(text) - len('head\n') for text, _ in chunks), \
-        'no line is cut off by Pushover'
+    chunks = chunk('head', ['x' * 900] * 5)
+    assert [count for _, count in chunks] == [2, 2, 1] and all(len(text) <= 2000 for text, _ in chunks)
 
     print('all checks passed')
     return 0

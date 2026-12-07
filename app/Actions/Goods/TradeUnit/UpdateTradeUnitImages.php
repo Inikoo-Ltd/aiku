@@ -19,10 +19,12 @@ use App\Models\Catalogue\Product;
 use App\Models\Goods\TradeUnit;
 use App\Models\Masters\MasterAsset;
 use Illuminate\Support\Facades\DB;
+use App\Actions\Traits\WithHostedVideoUpload;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateTradeUnitImages extends OrgAction
 {
+    use WithHostedVideoUpload;
     use WithTradeUnitMediaEditAuthorisation;
     use WithActionUpdate;
     use WithImageUpdate;
@@ -73,7 +75,7 @@ class UpdateTradeUnitImages extends OrgAction
 
     public function rules(): array
     {
-        return $this->imageUpdateRules();
+        return array_merge($this->imageUpdateRules(), $this->hostedVideoUploadRules());
     }
 
 
@@ -81,6 +83,10 @@ class UpdateTradeUnitImages extends OrgAction
     {
         $this->initialisationFromGroup($tradeUnit->group, $request);
 
-        $this->handle($tradeUnit, $this->validatedData, true);
+        $modelData = $this->queueHostedVideoUpload($tradeUnit, 'video_url', $this->validatedData);
+
+        if ($modelData !== null) {
+            $this->handle($tradeUnit, $modelData, true);
+        }
     }
 }

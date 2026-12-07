@@ -1,3 +1,4 @@
+import { localeTag } from "../i18n"
 const pad = (value: number) => String(value).padStart(2, "0")
 
 export function serverDateTime(date: Date): string {
@@ -21,8 +22,5 @@ export function tomorrowAtNine(): Date {
     return date
 }
 
-const shortTime = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" })
-const shortDay = new Intl.DateTimeFormat(undefined, { weekday: "short" })
-
-export const describeHour = (date: Date) => shortTime.format(date)
-export const describeDay = (date: Date) => shortDay.format(date)
+export const describeHour = (date: Date) => new Intl.DateTimeFormat(localeTag(), { hour: "2-digit", minute: "2-digit" }).format(date)
+export const describeDay = (date: Date) => new Intl.DateTimeFormat(localeTag(), { weekday: "short" }).format(date)

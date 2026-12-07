@@ -1,3 +1,4 @@
+import { phrase, t } from "../i18n"
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
@@ -14,12 +15,12 @@ export const popupsPausedUntil = ref(Number(localStorage.getItem(PAUSE_KEY) ?? 0
 const DEVICE_PREFERENCES_KEY = "verba.device-preferences"
 
 export const POPUP_SOUNDS = [
-    { key: "IM", label: "Message" },
-    { key: "Default", label: "Windows default" },
-    { key: "SMS", label: "Text message" },
-    { key: "Mail", label: "Mail" },
-    { key: "Reminder", label: "Reminder" },
-    { key: "silent", label: "Silent" },
+    { key: "IM", label: phrase("Message") },
+    { key: "Default", label: phrase("Windows default") },
+    { key: "SMS", label: phrase("Text message") },
+    { key: "Mail", label: phrase("Mail") },
+    { key: "Reminder", label: phrase("Reminder") },
+    { key: "silent", label: phrase("Silent") },
 ] as const
 
 export type PopupSound = (typeof POPUP_SOUNDS)[number]["key"]
@@ -101,6 +102,6 @@ export async function playPopupSample() {
         allowed = (await requestPermission()) === "granted"
     }
     if (allowed) {
-        sendNotification({ title: "Verba", body: "This is how a new message pops up.", ...(devicePreferences.popupSound === "silent" ? {} : { sound: devicePreferences.popupSound }) })
+        sendNotification({ title: "Verba", body: t("This is how a new message pops up."), ...(devicePreferences.popupSound === "silent" ? {} : { sound: devicePreferences.popupSound }) })
     }
 }

@@ -3,7 +3,7 @@
 # First deploy of the code on a DR box (INI-133), in Deployer's layout (deploy.yaml,
 # deploy/deploy.php: releases/N, shared/, current, anchor/octane) so `dep deploy` can take
 # over afterwards. Build steps as Deployer's; nothing that talks to other hosts (crawls,
-# Varnish on boro/litio). Migrations are not run: the restored database already
+# Discord, Varnish on boro/litio). Migrations are not run: the restored database already
 # matches the production branch.
 #
 # Usage, on the DR server (the repository is public, no key needed):

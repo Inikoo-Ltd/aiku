@@ -94,7 +94,7 @@ class QuickEditStaffMessageStory
     private function state(StaffMessage|SlackMessage $message): array
     {
         return $message instanceof StaffMessage
-            ? ['where' => (string) $message->conversation->name, 'author' => $message->user->chatName(), 'photo' => $message->hasImage(), 'text' => mb_substr($message->body, 0, 600)]
+            ? ['where' => (string) $message->conversation->name, 'author' => $message->authorName(), 'photo' => $message->hasImage(), 'text' => mb_substr($message->body, 0, 600)]
             : ['where' => '#'.$message->channel->name, 'author' => $message->user?->chatName() ?? 'someone', 'photo' => self::slackHasImage($message), 'text' => mb_substr((string) $message->text, 0, 600)];
     }
 

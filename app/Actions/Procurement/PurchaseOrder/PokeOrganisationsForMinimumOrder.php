@@ -37,6 +37,7 @@ class PokeOrganisationsForMinimumOrder extends OrgAction
             ->where('group_id', $orgSupplierProduct->group_id)
             ->where('organisation_id', '!=', $orgSupplierProduct->organisation_id)
             ->where('state', PurchaseOrderStateEnum::IN_PROCESS)
+            ->notReplacement()
             ->where(fn ($query) => $query->where('supplier_id', $supplierProduct->supplier_id)
                 ->orWhereExists(fn ($lines) => $lines->selectRaw('1')->from('purchase_order_transactions as pot')
                     ->whereColumn('pot.purchase_order_id', 'purchase_orders.id')

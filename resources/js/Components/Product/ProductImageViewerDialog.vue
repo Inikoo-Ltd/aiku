@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import {
@@ -180,8 +181,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
       <!-- Video Viewer -->
       <div v-else-if="showVideo" class="w-full aspect-video flex items-center justify-center">
-        <iframe class="w-full h-full rounded-lg" :src="video" frameborder="0" allow="autoplay; fullscreen"
-          allowfullscreen></iframe>
+        <HostedOrEmbedVideo autoplay class="w-full h-full rounded-lg" :src="video" />
       </div>
 
       <!-- Navigation (for image only) -->

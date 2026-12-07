@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref } from "vue"
 import { firstProblemOf, loadPersonCard, setNickname, type PersonCard } from "../api/verba"
 import { faCalendarAlt, faCheck, faChevronDown, faClock, faCommentDots, faMapPin, faPencil, faPhone, faTimes, faVideo } from "../icons"
+import { localeTag, t } from "../i18n"
 import { placeOf, timeApartFromMe, utcOffsetOf } from "../state/place"
 import { startCallIn } from "../state/calls"
 import { dayOf, timeOf } from "../state/messageText"
@@ -23,11 +24,11 @@ const isCallMenuOpen = ref(false)
 const online = computed(() => isOnline(props.userId))
 const displayName = computed(() => (card.value ? nicknameOf(card.value.id, card.value.name) : ""))
 const hasNickname = computed(() => !!savedNickname.value && card.value && savedNickname.value !== card.value.name)
-const localTime = computed(() => (card.value?.timezone ? new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZone: card.value.timezone }).format(new Date()) : null))
+const localTime = computed(() => (card.value?.timezone ? new Intl.DateTimeFormat(localeTag(), { hour: "numeric", minute: "2-digit", timeZone: card.value.timezone }).format(new Date()) : null))
 const utcOffset = computed(() => (card.value?.timezone ? utcOffsetOf(card.value.timezone) : null))
 const timeApart = computed(() => (card.value?.timezone ? timeApartFromMe(card.value.timezone) : null))
 const lastSeen = computed(() => (card.value?.last_active_at ? new Date(card.value.last_active_at * 1000).toISOString() : null))
-const presenceLine = computed(() => (online.value ? "Active now" : lastSeen.value ? `Last seen ${dayOf(lastSeen.value)} at ${timeOf(lastSeen.value)}` : "Away"))
+const presenceLine = computed(() => (online.value ? t("Active now") : lastSeen.value ? t("Last seen :day at :time", { day: dayOf(lastSeen.value), time: timeOf(lastSeen.value) }) : t("Away")))
 const isEditingName = ref(false)
 const nameInput = ref<HTMLInputElement | null>(null)
 
@@ -106,8 +107,8 @@ async function saveNickname(value = nickname.value.trim()) {
 
 <template>
     <div class="dialog-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
-        <section class="profile" role="dialog" :aria-label="displayName || 'Profile'">
-            <button type="button" class="close icon-button" aria-label="Close" @click="emit('close')"><Icon :icon="faTimes" /></button>
+        <section class="profile" role="dialog" :aria-label="displayName || t('Profile')">
+            <button type="button" class="close icon-button" :aria-label="t('Close')" @click="emit('close')"><Icon :icon="faTimes" /></button>
 
             <div v-if="!card && !problem" class="head">
                 <span class="skeleton" style="width: 88px; height: 88px; border-radius: 16px; flex: none" />
@@ -122,19 +123,19 @@ async function saveNickname(value = nickname.value.trim()) {
                 <div class="head">
                     <span class="avatar">
                         <PersonAvatar :name="card.name" :url="card.avatar?.original" :colour-id="card.id" :size="88" :radius="16" />
-                        <span class="presence" :class="{ online }" :aria-label="online ? 'Online' : 'Offline'" />
+                        <span class="presence" :class="{ online }" :aria-label="online ? t('Online') : t('Offline')" />
                     </span>
                     <div class="lines">
                         <form v-if="isEditingName" class="name-edit" @submit.prevent="finishEditingName" @keydown.esc.stop.prevent="cancelEditingName">
-                            <input ref="nameInput" v-model="nickname" maxlength="40" :placeholder="card.name" aria-label="Nickname">
-                            <button type="submit" class="icon-button confirm" aria-label="Save nickname" :disabled="isSaving"><Icon :icon="faCheck" /></button>
-                            <button type="button" class="icon-button" aria-label="Cancel" @click="cancelEditingName"><Icon :icon="faTimes" /></button>
+                            <input ref="nameInput" v-model="nickname" maxlength="40" :placeholder="card.name" :aria-label="t('Nickname')">
+                            <button type="submit" class="icon-button confirm" :aria-label="t('Save nickname')" :disabled="isSaving"><Icon :icon="faCheck" /></button>
+                            <button type="button" class="icon-button" :aria-label="t('Cancel')" @click="cancelEditingName"><Icon :icon="faTimes" /></button>
                         </form>
-                        <p v-if="isEditingName" class="name-hint">Nickname, only you see it. Enter saves, Esc cancels. Leave it empty to use their name.</p>
+                        <p v-if="isEditingName" class="name-hint">{{ t("Nickname, only you see it. Enter saves, Esc cancels. Leave it empty to use their name.") }}</p>
                         <div v-else class="name-line">
                             <h2>{{ displayName }}</h2>
-                            <button v-if="!card.is_me" type="button" class="icon-button edit-name" :title="hasNickname ? 'Change nickname' : 'Give a nickname'" :aria-label="hasNickname ? 'Change nickname' : 'Give a nickname'" @click="startEditingName"><Icon :icon="faPencil" /></button>
-                            <span v-if="justSaved" class="saved-tick">Saved</span>
+                            <button v-if="!card.is_me" type="button" class="icon-button edit-name" :title="hasNickname ? t('Change nickname') : t('Give a nickname')" :aria-label="hasNickname ? t('Change nickname') : t('Give a nickname')" @click="startEditingName"><Icon :icon="faPencil" /></button>
+                            <span v-if="justSaved" class="saved-tick">{{ t("Saved") }}</span>
                         </div>
                         <p v-if="hasNickname" class="real-name">{{ card.name }}</p>
                         <p v-if="card.organisations?.length" class="organisations">
@@ -147,35 +148,35 @@ async function saveNickname(value = nickname.value.trim()) {
                 <p v-if="card.status?.emoji || card.status?.text" class="status"><span class="status-emoji">{{ card.status.emoji || "💬" }}</span>{{ card.status.text }}</p>
 
                 <div v-if="!card.is_me" class="actions">
-                    <button type="button" class="button primary" @click="message"><Icon :icon="faCommentDots" /> Message</button>
+                    <button type="button" class="button primary" @click="message"><Icon :icon="faCommentDots" /> {{ t("Message") }}</button>
                     <div v-if="canCall" class="split">
-                        <button type="button" class="button" @click="call('voice')"><Icon :icon="faPhone" /> Call</button>
-                        <button type="button" class="button chevron" :class="{ open: isCallMenuOpen }" aria-label="More call options" @click="isCallMenuOpen = !isCallMenuOpen"><Icon :icon="faChevronDown" /></button>
+                        <button type="button" class="button" @click="call('voice')"><Icon :icon="faPhone" /> {{ t("Call") }}</button>
+                        <button type="button" class="button chevron" :class="{ open: isCallMenuOpen }" :aria-label="t('More call options')" @click="isCallMenuOpen = !isCallMenuOpen"><Icon :icon="faChevronDown" /></button>
                         <div v-if="isCallMenuOpen" class="menu call-options" role="menu">
-                            <button type="button" role="menuitem" @click="call('voice')"><Icon :icon="faPhone" /> Voice call</button>
-                            <button type="button" role="menuitem" @click="call('video')"><Icon :icon="faVideo" /> Video call</button>
+                            <button type="button" role="menuitem" @click="call('voice')"><Icon :icon="faPhone" /> {{ t("Voice call") }}</button>
+                            <button type="button" role="menuitem" @click="call('video')"><Icon :icon="faVideo" /> {{ t("Video call") }}</button>
                         </div>
                     </div>
                 </div>
 
                 <dl v-if="localTime || card.leave_until || card.workplace" class="details">
                     <div v-if="localTime">
-                        <dt><Icon :icon="faClock" /> Local time</dt>
+                        <dt><Icon :icon="faClock" /> {{ t("Local time") }}</dt>
                         <dd>
                             {{ localTime }}<span v-if="utcOffset" class="offset">{{ utcOffset }}</span>
-                            <span v-if="card.is_outside_hours || timeApart" class="muted sub">{{ [timeApart, card.is_outside_hours ? "outside working hours" : null].filter(Boolean).join(" · ") }}</span>
+                            <span v-if="card.is_outside_hours || timeApart" class="muted sub">{{ [timeApart, card.is_outside_hours ? t("outside working hours") : null].filter(Boolean).join(" · ") }}</span>
                         </dd>
                     </div>
                     <div v-if="card.workplace">
-                        <dt><Icon :icon="faMapPin" /> Office</dt>
+                        <dt><Icon :icon="faMapPin" /> {{ t("Office") }}</dt>
                         <dd>
                             {{ card.workplace.name }}
                             <span v-if="placeOf(card.workplace)" class="muted sub">{{ placeOf(card.workplace) }}</span>
                         </dd>
                     </div>
                     <div v-if="card.leave_until">
-                        <dt><Icon :icon="faCalendarAlt" /> On leave</dt>
-                        <dd>Until {{ dayOf(card.leave_until) }}</dd>
+                        <dt><Icon :icon="faCalendarAlt" /> {{ t("On leave") }}</dt>
+                        <dd>{{ t("Until :date", { date: dayOf(card.leave_until) }) }}</dd>
                     </div>
                 </dl>
             </template>

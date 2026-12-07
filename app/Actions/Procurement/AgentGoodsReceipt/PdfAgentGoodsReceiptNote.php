@@ -53,7 +53,7 @@ class PdfAgentGoodsReceiptNote extends OrgAction
     }
 
     /**
-     * @return Collection<int, array{purchase_order: ?string, code: ?string, name: ?string, ordered: float, received: float, rejected: ?float, remarks: ?string}>
+     * @return Collection<int, array{purchase_order: ?string, code: ?string, name: ?string, ordered: float, received: float, rejected: ?float, remarks: ?string, is_replacement: bool, is_free: bool}>
      */
     private function lines(Collection $items): Collection
     {
@@ -68,6 +68,8 @@ class PdfAgentGoodsReceiptNote extends OrgAction
                 'received'       => (float) $item->quantity,
                 'rejected'       => $item->quantity_rejected === null ? null : (float) $item->quantity_rejected,
                 'remarks'        => $item->reject_reason,
+                'is_replacement' => (bool) $item->purchaseOrderTransaction?->is_replacement,
+                'is_free'        => (bool) $item->purchaseOrderTransaction?->is_free_replacement,
             ]);
     }
 

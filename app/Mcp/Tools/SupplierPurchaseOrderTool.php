@@ -92,7 +92,7 @@ class SupplierPurchaseOrderTool extends Tool
             $wanted[$orgSupplierProduct->id]['quantity'] += (float) $line['quantity'];
         }
 
-        $beingPrepared = $orgSupplier->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->latest()->first();
+        $beingPrepared = $orgSupplier->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->notReplacement()->latest()->first();
         if ($beingPrepared) {
             $alreadyOrdered = $beingPrepared->purchaseOrderTransactions()->whereIn('org_supplier_product_id', array_keys($wanted))->pluck('quantity_ordered', 'org_supplier_product_id');
             foreach ($alreadyOrdered as $orgSupplierProductId => $quantity) {
@@ -249,7 +249,7 @@ class SupplierPurchaseOrderTool extends Tool
         return DB::transaction(function () use ($orgSupplier, $lines, $buyerId) {
             OrgSupplier::whereKey($orgSupplier->id)->lockForUpdate()->first();
 
-            $purchaseOrder = $orgSupplier->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->latest()->first()
+            $purchaseOrder = $orgSupplier->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->notReplacement()->latest()->first()
                 ?? StorePurchaseOrder::make()->action($orgSupplier, ['buyer_id' => $buyerId]);
 
             $storeTransaction          = StorePurchaseOrderTransaction::make();

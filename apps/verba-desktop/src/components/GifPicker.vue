@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from "vue"
 import type { Gif } from "../api/types"
 import { firstProblemOf, searchGifs } from "../api/verba"
+import { t } from "../i18n"
 
 const emit = defineEmits<{ pick: [url: string], close: [] }>()
 
@@ -27,11 +28,11 @@ onMounted(load)
 </script>
 
 <template>
-    <div class="gif-picker" role="dialog" aria-label="Send a GIF" @keydown.esc.stop="emit('close')">
-        <input v-model="query" placeholder="Search GIFs" aria-label="Search GIFs" autofocus>
+    <div class="gif-picker" role="dialog" :aria-label="t('Send a GIF')" @keydown.esc.stop="emit('close')">
+        <input v-model="query" :placeholder="t('Search GIFs')" :aria-label="t('Search GIFs')" autofocus>
         <p v-if="problem" class="problem">{{ problem }}</p>
         <div class="grid">
-            <button v-for="gif in gifs" :key="gif.id" type="button" :aria-label="`Send GIF ${gif.id}`" @click="emit('pick', gif.url)">
+            <button v-for="gif in gifs" :key="gif.id" type="button" :aria-label="t('Send GIF :id', { id: gif.id })" @click="emit('pick', gif.url)">
                 <img :src="gif.preview" alt="" loading="lazy">
             </button>
         </div>

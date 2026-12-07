@@ -193,7 +193,7 @@ const hasNoMessages = computed(() => !messages.value.length && !slack.messages.v
 const RUN_GAP_MS = 5 * 60 * 1000
 
 const isSameRun = (previous: StaffMessage | undefined, message: StaffMessage | undefined) =>
-    !!previous && !!message && previous.user_id === message.user_id
+    !!previous && !!message && (previous.author_key ?? previous.user_id) === (message.author_key ?? message.user_id)
     && new Date(message.created_at).getTime() - new Date(previous.created_at).getTime() < RUN_GAP_MS
     && new Date(message.created_at).toDateString() === new Date(previous.created_at).toDateString()
 
@@ -228,10 +228,10 @@ const lastOfRun = (index: number) => {
 }
 
 const participantById = computed(() => new Map(participants.value.map((participant) => [participant.id, participant])))
-const senderAvatar = (message: StaffMessage) => participantById.value.get(message.user_id)?.avatar ?? null
+const senderAvatar = (message: StaffMessage) => (message.user_id ? participantById.value.get(message.user_id)?.avatar : message.user_avatar) ?? null
 
 const SENDER_NAME_COLOURS = ["text-teal-700", "text-violet-700", "text-orange-700", "text-sky-700", "text-rose-700", "text-emerald-700", "text-fuchsia-700", "text-amber-700"]
-const senderNameClass = (userId: number) => SENDER_NAME_COLOURS[userId % SENDER_NAME_COLOURS.length]
+const senderNameClass = (userId: number | null) => SENDER_NAME_COLOURS[(userId ?? 0) % SENDER_NAME_COLOURS.length]
 
 const isMine = (message: StaffMessage) => message.user_id === myId.value
 const profileUserId = (message: StaffMessage) => (isGroupChat.value && !isMine(message) ? message.user_id : null)

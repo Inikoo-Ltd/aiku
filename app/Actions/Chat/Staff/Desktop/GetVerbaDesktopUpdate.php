@@ -28,14 +28,16 @@ class GetVerbaDesktopUpdate
     public function rules(): array
     {
         return [
-            'target'  => ['required', 'string', Rule::in(['windows', 'darwin'])],
+            'target'  => ['required', 'string', Rule::in(['windows', 'darwin', 'linux'])],
             'arch'    => ['required', 'string', Rule::in(['x86_64', 'aarch64'])],
             'current' => ['required', 'string', 'regex:/^\d+\.\d+\.\d+$/'],
         ];
     }
 
     /**
-     * @return array{version: string, notes: string, pub_date: string|null, url: string, signature: string}|null
+     * is_required tells the app the version it runs is older than VERBA_DESKTOP_MIN_VERSION, so it must not let the update wait.
+     *
+     * @return array{version: string, notes: string, pub_date: string|null, url: string, signature: string, is_required: bool}|null
      */
     public function handle(string $target, string $arch, string $current): ?array
     {
@@ -49,8 +51,9 @@ class GetVerbaDesktopUpdate
             'version'   => $release['version'],
             'notes'     => (string) ($release['notes'] ?? ''),
             'pub_date'  => $release['pub_date'] ?? null,
-            'url'       => VerbaDesktopReleases::link($files['updater'], basename($files['updater'])),
-            'signature' => $files['signature'],
+            'url'       => route('grp.api.mobile.verba.staff.desktop.update_file', ['platform' => $target.'-'.$arch]),
+            'signature'   => $files['signature'],
+            'is_required' => version_compare($current, VerbaDesktopReleases::minimumVersion(), '<'),
         ];
     }
 

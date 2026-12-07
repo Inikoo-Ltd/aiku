@@ -66,7 +66,7 @@ const isCalculationShown = ref(false)
             :style="{ width: '36rem', maxWidth: 'calc(100vw - 2rem)' }"
         >
             <div class="space-y-3 text-sm text-gray-700">
-                <p>{{ ctrans('Each purchase order through the agent counts in the calendar quarter of its proposed ready date. The last four quarters are shown; cancelled orders are left out.') }}</p>
+                <p>{{ ctrans('Each purchase order through the agent counts in the calendar quarter of its expected CHO date. The last four quarters are shown; cancelled orders are left out.') }}</p>
                 <div>
                     <p class="font-medium text-gray-900">{{ ctrans('An order is clean when:') }}</p>
                     <ul class="mt-1 list-disc space-y-0.5 pl-5">
@@ -126,7 +126,7 @@ const isCalculationShown = ref(false)
             </table>
         </div>
         <p v-else class="px-6 py-8 text-center text-sm text-gray-400">
-            {{ ctrans('No purchase orders with a proposed ready date yet') }}
+            {{ ctrans('No purchase orders with an expected CHO date yet') }}
         </p>
 
         <div v-if="showHygiene" class="grid grid-cols-1 gap-4 border-t border-gray-900/5 bg-gray-50/60 px-6 py-4 text-sm sm:grid-cols-2">

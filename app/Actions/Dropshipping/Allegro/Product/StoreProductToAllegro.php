@@ -252,6 +252,18 @@ class StoreProductToAllegro extends RetinaAction
                 ]
             ];
 
+            if ($linkedToExistingProduct) {
+                $offerCategoryParameters = $offerCategoryId === (string) $categoryId ? $getParameters : $allegroUser->getCategoryParameters($offerCategoryId);
+                $missingParameters       = $this->missingOfferParameters($portfolio, $offerCategoryParameters, $proposedProduct);
+
+                if ($missingParameters['product']) {
+                    $offerData['productSet'][0]['product']['parameters'] = $missingParameters['product'];
+                }
+                if ($missingParameters['offer']) {
+                    $offerData['parameters'] = $missingParameters['offer'];
+                }
+            }
+
             $allegroOffer = $allegroUser->createOffer($offerData);
             $allegroOfferId = Arr::get($allegroOffer, 'id');
 
@@ -362,6 +374,35 @@ class StoreProductToAllegro extends RetinaAction
         }
 
         throw new \Exception('Allegro already has a catalogue product with barcode '.$product->barcode.', but it is "'.Arr::get($catalogueProduct, 'name').'", which does not look like this product, so it was not listed under it. Ask Allegro to correct that catalogue product.');
+    }
+
+    /**
+     * Required parameters the catalogue product we list under does not carry, split into
+     * those that describe the product and those that belong to the offer.
+     *
+     * @return array{product: array<int, array<string, mixed>>, offer: array<int, array<string, mixed>>}
+     */
+    public function missingOfferParameters(Portfolio $portfolio, array $categoryParameters, array $catalogueProduct): array
+    {
+        $describesProduct = collect(Arr::get($categoryParameters, 'parameters', []))
+            ->mapWithKeys(fn ($parameter) => [(string) $parameter['id'] => Arr::get($parameter, 'options.describesProduct', true)]);
+
+        $catalogueParameterIds = collect(Arr::get($catalogueProduct, 'parameters', []))
+            ->map(fn ($parameter) => (string) Arr::get($parameter, 'id'));
+
+        $catalogueValueIds = collect(Arr::get($catalogueProduct, 'parameters', []))
+            ->flatMap(fn ($parameter) => Arr::get($parameter, 'valuesIds', []))
+            ->map(fn ($valueId) => (string) $valueId)
+            ->all();
+
+        [$productParameters, $offerParameters] = collect(ProposeAllegroProduct::make()->buildParameters($portfolio, $categoryParameters, $catalogueValueIds))
+            ->reject(fn ($parameter) => $catalogueParameterIds->contains((string) $parameter['id']))
+            ->partition(fn ($parameter) => $describesProduct->get((string) $parameter['id'], true));
+
+        return [
+            'product' => $productParameters->values()->all(),
+            'offer'   => $offerParameters->values()->all(),
+        ];
     }
 
     /**

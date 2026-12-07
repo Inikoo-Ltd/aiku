@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Rehearsal isolation (INI-133). A DR box holds a copy of production and the production
-# .env: left online it would send mail, charge cards, answer marketplaces and send
-# alerts exactly like production. While the lock is on, nothing leaves through the
+# .env: left online it would send mail, charge cards, answer marketplaces and post to
+# Discord exactly like production. While the lock is on, nothing leaves through the
 # network card except to AWS S3 Frankfurt (the pgBackRest repository), the instance
 # metadata service (the IAM role's key), the VPC DNS resolver and AWS time. Docker
 # containers (imgproxy) are cut off the same way. Replies to incoming connections (ssh,

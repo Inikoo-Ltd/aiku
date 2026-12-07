@@ -2,6 +2,7 @@
 import type { Track } from "livekit-client"
 import { onBeforeUnmount, ref, watch } from "vue"
 import { faMicrophoneSlash } from "../icons"
+import { t } from "../i18n"
 import type { CallPerson } from "../state/calls"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -38,8 +39,8 @@ onBeforeUnmount(() => {
     <div class="tile" :class="{ speaking: person.isSpeaking && !showScreen, large: isLarge }">
         <video v-show="showScreen ? person.screenTrack : person.cameraTrack" ref="video" autoplay playsinline :muted="person.isLocal" :class="{ mirrored: person.isLocal && !showScreen, contain: showScreen }" />
         <PersonAvatar v-if="!(showScreen ? person.screenTrack : person.cameraTrack)" :name="person.name" :colour-id="Number(person.identity) || 0" :size="isLarge ? 96 : 56" :radius="999" />
-        <span class="name">{{ person.isLocal ? "You" : person.name }}{{ showScreen ? "'s screen" : "" }}</span>
-        <span v-if="person.isMuted && !showScreen" class="muted" title="Muted"><Icon :icon="faMicrophoneSlash" /></span>
+        <span class="name">{{ showScreen ? t(":name's screen", { name: person.isLocal ? t("You") : person.name }) : person.isLocal ? t("You") : person.name }}</span>
+        <span v-if="person.isMuted && !showScreen" class="muted" :title="t('Muted')"><Icon :icon="faMicrophoneSlash" /></span>
         <slot />
     </div>
 </template>

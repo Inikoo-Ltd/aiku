@@ -3830,3 +3830,92 @@ test('products export prints the stored metres in the display unit', function ()
     expect($row)->toBe(['X-1', '10x5x2 (cm)'])
         ->and(\App\Helpers\DimensionsFormatter::make()->dimensions(json_encode(['type' => 'rectangular', 'units' => 'inch', 'l' => 0.0254, 'w' => 0.0508, 'h' => 0.0762])))->toBe('1x2x3 (inch)');
 });
+
+test('an uploaded product video is converted, stored with its poster and saved on the product', function () {
+    config(['filesystems.disks.video-r2.url' => 'https://v.video-test.test']);
+    $disk = \Illuminate\Support\Facades\Storage::fake('video-r2');
+    $disk->buildTemporaryUploadUrlsUsing(fn (string $path) => ['url' => "https://upload.video-test.test/$path", 'headers' => []]);
+    \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) {
+        file_put_contents(last($process->command), 'converted video');
+
+        return \Illuminate\Support\Facades\Process::result();
+    });
+    $originalVideoUrl = $this->product->video_url;
+    actingAs($this->user);
+
+    postJson(route('grp.models.video_upload_url'), ['extension' => 'exe', 'size' => 1000])->assertJsonValidationErrors('extension');
+    postJson(route('grp.models.video_upload_url'), ['extension' => 'mov', 'size' => \App\Actions\Helpers\Video\StoreHostedVideo::MAX_UPLOAD_BYTES + 1])->assertJsonValidationErrors('size');
+
+    $link = postJson(route('grp.models.video_upload_url'), ['extension' => 'mov', 'size' => 1000])->assertOk()->json();
+    expect($link['key'])->toMatch(\App\Actions\Helpers\Video\StoreHostedVideo::INCOMING_KEY_PATTERN)
+        ->and($link['content_type'])->toBe('video/quicktime')
+        ->and($link['url'])->toBe('https://upload.video-test.test/'.$link['key']);
+
+    patch(route('grp.models.product.images.update_images', $this->product->id), ['video_upload' => $link['key']])
+        ->assertSessionHasErrors('video_upload');
+    expect($this->product->refresh()->video_url)->toBe($originalVideoUrl);
+
+    $disk->put($link['key'], 'raw upload');
+    patch(route('grp.models.product.images.update_images', $this->product->id), ['video_upload' => $link['key']])
+        ->assertSessionHasNoErrors();
+
+    $key = 'v/'.md5('converted video');
+    expect($this->product->refresh()->video_url)->toBe("https://v.video-test.test/$key.mp4")
+        ->and($disk->exists("$key.mp4"))->toBeTrue()
+        ->and($disk->exists("$key.jpg"))->toBeTrue()
+        ->and($disk->exists($link['key']))->toBeFalse()
+        ->and(\App\Actions\Helpers\GetVideoThumbnail::run($this->product->video_url))->toBe("https://v.video-test.test/$key.jpg");
+
+    $this->product->update(['video_url' => $originalVideoUrl]);
+});
+
+test('a video that cannot be converted leaves the category video as it was and removes the upload', function () {
+    $disk = \Illuminate\Support\Facades\Storage::fake('video-r2');
+    \Illuminate\Support\Facades\Process::fake(fn () => \Illuminate\Support\Facades\Process::result(errorOutput: 'Invalid data found', exitCode: 1));
+    $family = $this->product->family;
+    $family->update(['desc_video_url' => 'https://www.youtube.com/embed/abc123']);
+    $disk->put('incoming/01KCDV0000000000000000000A.mp4', 'not a video');
+
+    expect(fn () => \App\Actions\Helpers\Video\ProcessUploadedVideo::run(
+        \App\Actions\Catalogue\ProductCategory\UpdateProductCategoryImages::class,
+        $family,
+        'desc_video_url',
+        'incoming/01KCDV0000000000000000000A.mp4'
+    ))->toThrow(\Illuminate\Process\Exceptions\ProcessFailedException::class);
+
+    expect($family->refresh()->desc_video_url)->toBe('https://www.youtube.com/embed/abc123')
+        ->and($disk->exists('incoming/01KCDV0000000000000000000A.mp4'))->toBeFalse()
+        ->and($disk->allFiles('v'))->toBe([]);
+});
+
+test('vimeo videos linked from the catalogue are copied to the video bucket once and mapped by vimeo id', function () {
+    config(['filesystems.disks.video-r2.url' => 'https://v.video-test.test']);
+    \Illuminate\Support\Facades\Storage::fake('video-r2');
+    \Illuminate\Support\Facades\Storage::fake('local');
+    \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) {
+        file_put_contents(last($process->command), 'converted vimeo video');
+
+        return \Illuminate\Support\Facades\Process::result();
+    });
+    \Illuminate\Support\Facades\Http::fake([
+        'api.vimeo.com/videos/111222333*' => \Illuminate\Support\Facades\Http::response(['download' => [
+            ['quality' => 'hd', 'width' => 1280, 'link' => 'https://vimeo-files.test/hd.mp4'],
+            ['quality' => 'source', 'width' => 1920, 'link' => 'https://vimeo-files.test/source.mp4'],
+        ]]),
+        'vimeo-files.test/source.mp4' => \Illuminate\Support\Facades\Http::response('source bytes'),
+    ]);
+    $originalVideoUrl = $this->product->video_url;
+    $this->product->update(['video_url' => 'https://player.vimeo.com/video/111222333']);
+
+    $result = \App\Actions\Helpers\Video\CopyVimeoVideos::run('token');
+
+    $hostedUrl = 'https://v.video-test.test/v/'.md5('converted vimeo video').'.mp4';
+    expect($result['copied'])->toContain('111222333')
+        ->and(\App\Actions\Helpers\Video\CopyVimeoVideos::map()['111222333'])->toBe($hostedUrl)
+        ->and($this->product->refresh()->video_url)->toBe('https://player.vimeo.com/video/111222333');
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->url() === 'https://vimeo-files.test/source.mp4');
+
+    expect(\App\Actions\Helpers\Video\CopyVimeoVideos::run('token')['copied'])->not->toContain('111222333');
+
+    $this->product->update(['video_url' => $originalVideoUrl]);
+});

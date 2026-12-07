@@ -23,6 +23,7 @@ class GetVerbaDesktopDownloads
         'windows-x86_64' => 'Windows',
         'darwin-aarch64' => 'Mac with Apple silicon',
         'darwin-x86_64'  => 'Mac with Intel',
+        'linux-x86_64'   => 'Linux',
     ];
 
     /**

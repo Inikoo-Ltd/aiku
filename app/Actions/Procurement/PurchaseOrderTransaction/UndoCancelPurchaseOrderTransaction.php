@@ -43,6 +43,8 @@ class UndoCancelPurchaseOrderTransaction extends OrgAction
                 throw ValidationException::withMessages(['undo_cancel' => $blockedReason]);
             }
 
+            StorePurchaseOrderTransactionReplacement::ensureWithinLimit($purchaseOrderTransaction, (float) $purchaseOrderTransaction->quantity_ordered);
+
             $netAmount = round((float) $purchaseOrderTransaction->unit_cost * (float) $purchaseOrderTransaction->quantity_ordered, 2);
 
             $purchaseOrderTransaction->update([

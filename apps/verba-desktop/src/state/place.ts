@@ -1,7 +1,7 @@
+import { localeTag, t, tp } from "../i18n"
 export type Workplace = { name: string, locality: string | null, area: string | null, country_code: string | null }
 
 const ownTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone
-const countryNames = new Intl.DisplayNames(["en"], { type: "region" })
 
 function offsetMinutesOf(timezone: string, at = new Date()): number | null {
     try {
@@ -41,14 +41,18 @@ export function timeApartFromMe(timezone: string): string | null {
     }
     const difference = Math.abs(theirs - mine)
     const hours = difference / 60
-    const amount = Number.isInteger(hours) ? `${hours} ${hours === 1 ? "hour" : "hours"}` : `${Math.floor(hours)}h ${difference % 60}m`
-    return `${amount} ${theirs > mine ? "ahead of" : "behind"} you`
+    const isAhead = theirs > mine
+    if (Number.isInteger(hours)) {
+        return isAhead ? tp("1 hour ahead of you", ":count hours ahead of you", hours) : tp("1 hour behind you", ":count hours behind you", hours)
+    }
+    const amount = t(":hours h :minutes m", { hours: Math.floor(hours), minutes: difference % 60 })
+    return isAhead ? t(":amount ahead of you", { amount }) : t(":amount behind you", { amount })
 }
 
 export function placeOf(workplace: Workplace): string {
     let country: string | null = null
     try {
-        country = workplace.country_code ? countryNames.of(workplace.country_code) ?? null : null
+        country = workplace.country_code ? new Intl.DisplayNames([localeTag()], { type: "region" }).of(workplace.country_code) ?? null : null
     } catch {
         country = null
     }

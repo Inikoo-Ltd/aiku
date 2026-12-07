@@ -19,7 +19,9 @@ use App\Models\GoodsIn\StockDelivery;
 use App\Models\GoodsIn\StockDeliveryItem;
 use App\Models\Helpers\Currency;
 use App\Models\Helpers\Media;
+use App\Models\Procurement\PurchaseOrderTransaction;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -152,17 +154,21 @@ class GetStockDeliveryInvoiceCosting
         $total            = $reading['total'];
         $money            = fn (?float $amount) => number_format((float) $amount, 2).' '.($currency?->code ?? '');
 
-        $reviewItems = $items->map(function (StockDeliveryItem $item) use ($invoiced, $mismatch, $exchange, $stockDelivery) {
+        $replacementItemIds = self::replacementItemIds($items);
+
+        $reviewItems = $items->map(function (StockDeliveryItem $item) use ($invoiced, $mismatch, $exchange, $stockDelivery, $replacementItemIds) {
             $quantity = self::receivedQuantity($item, $stockDelivery->state);
             $invoice  = $invoiced[$item->id] ?? null;
             $expected = (float) $item->net_amount;
             $expectedInInvoiceCurrency = $mismatch ? ($exchange ? $expected / $exchange : null) : $expected;
+            $ordered   = (float) $item->unit_quantity;
+            $isReplacement = isset($replacementItemIds[$item->id]);
             $proposed = match (true) {
+                !$invoice && $isReplacement && $expectedInInvoiceCurrency !== null => $ordered > 0 ? round($expectedInInvoiceCurrency / $ordered * $quantity, 2) : round($expectedInInvoiceCurrency, 2),
                 !$invoice                => null,
                 $invoice['quantity'] > 0 => round($invoice['amount'] / $invoice['quantity'] * $quantity, 2),
                 default                  => round($invoice['amount'], 2),
             };
-            $ordered   = (float) $item->unit_quantity;
             $orderUnit = $expectedInInvoiceCurrency !== null && $ordered > 0 ? $expectedInInvoiceCurrency / $ordered : null;
             $farFrom   = fn (float $value, float $reference) => abs($value - $reference) > max($reference * self::CHECK_SHARE, self::TOLERANCE);
             $needsCheck = match (true) {
@@ -186,12 +192,13 @@ class GetStockDeliveryInvoiceCosting
                 'amount_differs'   => $invoice && $expectedInInvoiceCurrency !== null && abs($invoice['amount'] - $expectedInInvoiceCurrency) > self::TOLERANCE,
                 'proposed_cost'    => $proposed,
                 'needs_check'      => $needsCheck,
+                'is_replacement'   => $isReplacement,
             ];
         })->values();
 
         $codes        = fn ($rows) => implode(', ', array_slice($rows->pluck('code')->map(fn ($code) => $code ?? '—')->all(), 0, 10));
         $toCheck      = $reviewItems->where('needs_check', true);
-        $notInvoiced  = $reviewItems->filter(fn (array $row) => $row['invoice_amount'] === null && $row['quantity'] > 0);
+        $notInvoiced  = $reviewItems->filter(fn (array $row) => $row['invoice_amount'] === null && $row['quantity'] > 0 && !$row['is_replacement']);
         $recorded     = $stockDelivery->agent_id ? $stockDelivery->agentInvoice()->first() : $stockDelivery->supplierInvoice()->first();
         $enteredOn    = $applied ? null : $this->deliveryWithSameInvoice($stockDelivery, $reading['invoice_number']);
         $typed        = $applied ? null : $stockDelivery->costs()->where('type', StockDeliveryCostTypeEnum::AGENT_INVOICE)->whereNotNull('received_at')->with('currency')->first();
@@ -339,6 +346,29 @@ class GetStockDeliveryInvoiceCosting
      * What was received of a line: what was put away, else what was counted once the delivery is checked (a line
      * counted as none is none), else what was expected.
      */
+    /**
+     * INI-615. Items received on a replacement PO line: the supplier may leave them off its invoice, so one missing from
+     * the invoice is costed at its PO price instead of holding the costing back.
+     *
+     * @param  Collection<int, StockDeliveryItem>  $items
+     * @return array<int, true>
+     */
+    public static function replacementItemIds(Collection $items): array
+    {
+        $lineIds = $items->mapWithKeys(fn (StockDeliveryItem $item) => [$item->id => (int) Arr::get($item->data, 'purchase_order_transaction_id')])->filter();
+        if ($lineIds->isEmpty()) {
+            return [];
+        }
+
+        $replacementLineIds = PurchaseOrderTransaction::query()
+            ->whereIn('id', $lineIds->unique()->values())
+            ->where('is_replacement', true)
+            ->pluck('id')
+            ->flip();
+
+        return $lineIds->filter(fn (int $lineId) => $replacementLineIds->has($lineId))->map(fn () => true)->all();
+    }
+
     public static function receivedQuantity(StockDeliveryItem $item, StockDeliveryStateEnum $state): float
     {
         return match (true) {

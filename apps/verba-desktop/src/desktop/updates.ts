@@ -1,3 +1,4 @@
+import { t } from "../i18n"
 import { relaunch } from "@tauri-apps/plugin-process"
 import { check, type Update } from "@tauri-apps/plugin-updater"
 import { reactive } from "vue"
@@ -14,26 +15,48 @@ export const updates = reactive({
     total: 0,
     problem: null as string | null,
     isDismissed: false,
+    lastCheckedAt: null as Date | null,
+    isRequired: false,
 })
 
 let pending: Update | null = null
 let timer: ReturnType<typeof setInterval> | undefined
 
-async function checkForUpdate() {
+export type UpdateCheck = "available" | "current" | "unavailable" | "failed"
+
+export const canCheckForUpdates = !import.meta.env.DEV
+
+async function checkForUpdate(): Promise<UpdateCheck> {
     const token = currentBearerToken()
-    if (import.meta.env.DEV || !token || updates.isInstalling) {
-        return
+    if (!canCheckForUpdates || !token) {
+        return "unavailable"
+    }
+    if (updates.isInstalling) {
+        return "available"
     }
     try {
         const update = await check({ headers: { "X-Aiku-App-Key": appKey, "Authorization": `Bearer ${token}`, "Accept": "application/json" }, timeout: 30_000 })
-        if (update && update.version !== updates.available?.version) {
+        updates.lastCheckedAt = new Date()
+        if (!update) {
+            return "current"
+        }
+        if (update.version !== updates.available?.version) {
             pending = update
             updates.available = { version: update.version, notes: update.body ?? "" }
             updates.isDismissed = false
         }
+        updates.isRequired = (update.rawJson as { is_required?: boolean } | undefined)?.is_required === true
+        if (updates.isRequired) {
+            updates.isDismissed = false
+        }
+        return "available"
     } catch {
-        return
+        return "failed"
     }
+}
+
+export function checkForUpdatesNow() {
+    return checkForUpdate()
 }
 
 export function startUpdateChecks() {
@@ -60,7 +83,7 @@ export async function installUpdate() {
         })
         await relaunch()
     } catch {
-        updates.problem = "The update could not be installed. Try again later."
+        updates.problem = t("The update could not be installed. Try again later.")
         updates.isInstalling = false
     }
 }

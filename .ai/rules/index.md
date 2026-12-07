@@ -66,6 +66,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Mcp/Tools/CustomerService*, app/Mcp/Tools/Verba* | .ai/rules/tools.md |
 | app/Enums/UI/** | .ai/rules/u-i.md |
 | app/Enums/SysAdmin/User/UserNotificationEnum.php | .ai/rules/user.md |
+| app/Actions/Helpers/Video/** | .ai/rules/video.md |
 | app/Actions/Web/WebBlock/** | .ai/rules/web-block.md |
 | app/Actions/Web/Webpage/** | .ai/rules/webpage.md |
 | app/Actions/Chat/Whatsapp/** | .ai/rules/whatsapp.md |
