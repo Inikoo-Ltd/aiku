@@ -57,7 +57,8 @@ class SetStoredItemReturnAutoServices extends OrgAction
      * Pallets the return empties are charged as whole pallets, not as picks. What was on the pallet before this
      * return started picking is its current quantity with every movement since then added back, other returns'
      * picks included. A pallet whose stock was never audited is not trusted, as picking it resets its quantity, and a
-     * pallet type the shop has no pallet charge for stays charged as picks
+     * pallet type the shop has no pallet charge for stays charged as picks, as does a pallet in a fulfilment picking
+     * location, which is a pick face emptied unit by unit rather than a pallet leaving
      *
      * @param  array<string>  $chargedPalletTypes
      * @return Collection<int, object{id: int, type: string}>
@@ -91,6 +92,7 @@ class SetStoredItemReturnAutoServices extends OrgAction
                 ->where('type', 'StoredItem')
                 ->select('pallet_id'))
             ->whereIn('pallets.type', $chargedPalletTypes)
+            ->where(fn ($query) => $query->whereNull('pallets.location_id')->orWhereNotIn('pallets.location_id', DB::table('locations')->where('is_fulfilment_picking', true)->select('id')))
             ->groupBy('pallets.id', 'pallets.type')
             ->havingRaw(
                 "bool_and(coalesce(pallet_stored_items.quantity, 0) - $movedSinceThisReturnStartedPicking - coalesce(taken_by_this_return.taken, 0) <= 0)",

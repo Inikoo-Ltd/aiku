@@ -47,6 +47,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property bool $allow_stocks
  * @property bool $allow_dropshipping
  * @property bool $allow_fulfilment
+ * @property bool $is_fulfilment_picking
  * @property bool $has_stock_slots
  * @property bool $has_dropshipping_slots
  * @property bool $has_fulfilment
@@ -98,6 +99,7 @@ class Location extends Model implements Auditable
         'is_partially_empty' => 'boolean',
         'is_goods_out'    => 'boolean',
         'keep_empty_org_stocks' => 'boolean',
+        'is_fulfilment_picking' => 'boolean',
         'fetched_at'      => 'datetime',
         'last_fetched_at' => 'datetime',
     ];
@@ -151,6 +153,7 @@ class Location extends Model implements Auditable
         'allow_dropshipping',
         'allow_fulfilment',
         'keep_empty_org_stocks',
+        'is_fulfilment_picking',
     ];
 
     public function getSlugOptions(): SlugOptions

@@ -36,7 +36,7 @@ class AllocateStoredItemToReturn
         }
 
         if ($left > 0 && $palletStoredItems->isNotEmpty()) {
-            $quantities[$palletStoredItems->first()->id] += $left;
+            $quantities[$palletStoredItems->sortByDesc(fn (PalletStoredItem $palletStoredItem) => $palletStoredItem->getMaxQuantityForReturn($palletReturn))->first()->id] += $left;
         }
 
         foreach ($palletStoredItems as $palletStoredItem) {
@@ -66,10 +66,12 @@ class AllocateStoredItemToReturn
             ->where(fn ($query) => $query
                 ->where(fn ($query) => $query->where('quantity', '>', 0)->whereHas('pallet', fn ($query) => $query->where('state', PalletStateEnum::STORING)))
                 ->orWhereIn('id', $palletStoredItemIdsInReturn))
+            ->with('pallet.location')
             ->orderBy('id')
             ->get()
             ->sortBy(fn (PalletStoredItem $palletStoredItem) => [
                 in_array($palletStoredItem->id, $palletStoredItemIdsInReturn) ? 0 : 1,
+                $palletStoredItem->pallet?->location?->is_fulfilment_picking ? 0 : 1,
                 -$palletStoredItem->getMaxQuantityForReturn($palletReturn),
                 $palletStoredItem->id,
             ])

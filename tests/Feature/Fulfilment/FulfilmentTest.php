@@ -135,6 +135,7 @@ use App\Enums\Accounting\CreditTransaction\CreditTransactionTypeEnum;
 use App\Enums\Accounting\Invoice\InvoicePayStatusEnum;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\Accounting\Payment\PaymentStateEnum;
+use App\Actions\Inventory\Location\UpdateLocation;
 use App\Enums\Accounting\Payment\PaymentStatusEnum;
 use App\Enums\Accounting\Payment\PaymentTypeEnum;
 use App\Enums\Billables\Rental\RentalTypeEnum;
@@ -3161,6 +3162,21 @@ test('a stored item return charges a pallet it empties as a whole pallet and the
 test('a pick notice email becomes one stored item collection return per order', function (PalletDelivery $palletDelivery) {
     SendPalletReturnNotification::shouldRun()->andReturn();
 
+    $pickingLocation   = Location::where('warehouse_id', $this->warehouse->id)->orderBy('id')->firstOrFail();
+    UpdateLocation::make()->action($pickingLocation, ['is_fulfilment_picking' => true]);
+    $pickingFacePallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id, 'type' => 'pallet'], Pallet::factory()->definition()));
+    $pickingFacePallet->update(['location_id' => $pickingLocation->id]);
+    $audit = StoreStoredItemAuditFromPallet::make()->action($pickingFacePallet, []);
+    StoreStoredItemAuditDelta::make()->action($audit, ['pallet_id' => $pickingFacePallet->id, 'stored_item_id' => $dates->id, 'audited_quantity' => 3, 'user_id' => $this->user->id]);
+    CompleteStoredItemAudit::make()->action($audit->refresh(), []);
+
+    $pickingFaceReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    AttachStoredItemToReturn::make()->action($pickingFaceReturn, PalletStoredItem::where('pallet_id', $pickingFacePallet->id)->firstOrFail(), ['quantity_ordered' => 3]);
+
+    expect($pickingFaceReturn->transactions()->where('asset_id', $palletService->asset_id)->exists())->toBeFalse()
+        ->and((int) $pickingFaceReturn->transactions()->where('asset_id', $pieceService->asset_id)->value('quantity'))->toBe(3);
+    UpdateLocation::make()->action($pickingLocation, ['is_fulfilment_picking' => false]);
+
     $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
     $fulfilmentCustomer->update(['data' => array_merge($fulfilmentCustomer->data ?? [], ['pick_notice' => [
         'senders' => ['sales@garden-machinery.test'],
@@ -3876,6 +3892,43 @@ test('a stored item return short of stock cannot be submitted', function (Pallet
 
     $palletStoredItem = PalletReturnItem::where('pallet_return_id', $palletReturn->id)
         ->whereNotNull('pallet_stored_item_id')
+test('fulfilment orders take stock from pallets in fulfilment picking locations first', function (PalletDelivery $palletDelivery) {
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $storedItem         = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'pick-face-5153']);
+    [$bulkLocation, $pickingLocation] = Location::where('warehouse_id', $this->warehouse->id)->orderBy('id')->limit(2)->get()->all();
+
+    $bulkPallet    = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $pickingPallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    SyncStoredItemToPallet::make()->action($bulkPallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => 500]]]);
+    SyncStoredItemToPallet::make()->action($pickingPallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => 5]]]);
+    Pallet::whereKey($bulkPallet->id)->update(['state' => PalletStateEnum::STORING, 'location_id' => $bulkLocation->id]);
+    Pallet::whereKey($pickingPallet->id)->update(['state' => PalletStateEnum::STORING, 'location_id' => $pickingLocation->id]);
+
+    $quantityFrom = fn (PalletReturn $return, Pallet $pallet) => (float) PalletReturnItem::where('pallet_return_id', $return->id)->where('pallet_id', $pallet->id)->sum('quantity_ordered');
+
+    $return = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    AllocateStoredItemToReturn::run($return, $storedItem, 3);
+    expect($quantityFrom($return, $bulkPallet))->toBe(3.0)
+        ->and($quantityFrom($return, $pickingPallet))->toBe(0.0);
+    $return->items()->delete();
+
+    UpdateLocation::make()->action($pickingLocation, ['is_fulfilment_picking' => true]);
+
+    AllocateStoredItemToReturn::run($return, $storedItem, 3);
+    expect($quantityFrom($return, $pickingPallet))->toBe(3.0)
+        ->and($quantityFrom($return, $bulkPallet))->toBe(0.0);
+    $return->items()->delete();
+
+    AllocateStoredItemToReturn::run($return, $storedItem, 8);
+    expect($quantityFrom($return, $pickingPallet))->toBe(5.0)
+        ->and($quantityFrom($return, $bulkPallet))->toBe(3.0);
+
+    $return->items()->delete();
+    $return->delete();
+    UpdateLocation::make()->action($pickingLocation, ['is_fulfilment_picking' => false]);
+    Pallet::whereIn('id', [$bulkPallet->id, $pickingPallet->id])->update(['state' => PalletStateEnum::IN_PROCESS]);
+})->depends('set pallet delivery as booked in');
+
         ->firstOrFail()
         ->palletStoredItem;
     $storedItem = $palletStoredItem->storedItem;
