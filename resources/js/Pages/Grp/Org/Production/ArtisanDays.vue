@@ -500,15 +500,15 @@ function savePaidTime() {
                 <template v-else>{{ ctrans('Clocked :recorded against a shift of :expected: :difference short.', { recorded: clockMinutes(resolving.clocked_minutes ?? 0), expected: clockMinutes(resolving.expected_minutes), difference: clockMinutes(-(resolving.difference_minutes ?? 0)) }) }}</template>
             </div>
             <label v-if="resolving.status === 'under'" class="flex flex-col gap-1">
-                <span class="text-xs text-gray-500">{{ ctrans('Why was the day short?') }}</span>
+                <span class="text-xs text-gray-500">{{ ctrans('Why was the day short?') }} <span class="text-red-500">*</span></span>
                 <Select v-model="reason" :options="reasonOptions" optionLabel="label" optionValue="value" :placeholder="ctrans('Choose a reason')" :invalid="!!errors.resolution_reason" :class="fieldFocusClass" />
             </label>
             <label class="flex flex-col gap-1">
-                <span class="text-xs text-gray-500">{{ noteRequired ? ctrans('Reason') : ctrans('Note (optional)') }}</span>
+                <span class="text-xs text-gray-500">{{ noteRequired ? ctrans('Reason') : ctrans('Note (optional)') }} <span v-if="noteRequired" class="text-red-500">*</span></span>
                 <Textarea v-model="note" rows="2" autoResize maxlength="1000" :invalid="!!errors.resolution_note" :class="fieldFocusClass" />
             </label>
             <label v-if="isLockedForPayroll(resolving)" class="flex flex-col gap-1">
-                <span class="text-xs text-gray-500">{{ ctrans('This week is locked for payroll: reason for changing it') }}</span>
+                <span class="text-xs text-gray-500">{{ ctrans('This week is locked for payroll: reason for changing it') }} <span class="text-red-500">*</span></span>
                 <Textarea v-model="lockReason" rows="2" autoResize maxlength="1000" :invalid="!!errors.lock_reason" :class="fieldFocusClass" />
             </label>
             <div v-for="message in Object.values(errors)" :key="message" class="text-xs text-red-600">{{ message }}</div>
