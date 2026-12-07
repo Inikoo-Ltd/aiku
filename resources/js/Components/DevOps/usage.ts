@@ -15,6 +15,7 @@ export type Person = { user_id: number, name: string, username?: string | null, 
 export type UsageElement = { element: string, clicks: number, users: number, pages: number }
 export type ComparedPerson = { user_id: number, name: string, seconds: number, views: number, clicks: number, days: number, modules: { module: string, seconds: number }[], pages: { route: string, seconds: number, views: number, clicks: number }[] }
 export type HourCells = { timezone: string, since: string | null, cells: { day: number, hour: number, seconds: number, users: number, clicks: number }[] }
+export type UsageZone = "local" | "utc"
 export type DetailKind = "module" | "page" | "person" | "element"
 export type UsageDetailData = {
     kind: DetailKind
@@ -28,9 +29,11 @@ export type UsageDetailData = {
     people?: Person[]
     elements?: UsageElement[]
     hours?: HourCells
+    zone: UsageZone
 }
 export type Usage = {
     days: number
+    zone: UsageZone
     from: string
     to: string
     dataSince: string | null

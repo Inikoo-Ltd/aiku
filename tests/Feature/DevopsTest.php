@@ -2070,12 +2070,24 @@ it('reports ui usage by module, page and person against the previous period, wit
                 ->where('usage.days', 7)
                 ->has('usage.elements')
                 ->has('usage.compare', 2)
+                ->where('usage.zone', 'local')
                 ->where('usage.hours.timezone', $admin->timezone_name)
                 ->where('usage.calendar.to', $day(0))));
+
+    $this->actingAs($admin)
+        ->get(route('grp.devops.usage', ['usage_range' => 7, 'usage_tz' => 'utc', 'usage_kind' => 'person', 'usage_key' => (string) $userA]))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->reloadOnly('usage', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+                ->where('usage.zone', 'utc')
+                ->where('usage.hours.timezone', 'UTC'))
+            ->reloadOnly('usageDetail', fn (Inertia\Testing\AssertableInertia $reload) => $reload
+                ->where('usageDetail.zone', 'utc')
+                ->where('usageDetail.hours.timezone', 'UTC')));
 
     Cache::forget('devops-ui-usage-7');
     Cache::forget('devops-ui-usage-calendar');
     Cache::forget('devops-ui-usage-hours-7-'.$admin->timezone_name);
+    Cache::forget('devops-ui-usage-hours-7-UTC');
 });
 
 it('splits devops into servers, delivery, telemetry and usage pages and sends old dashboard links to them', function () {
