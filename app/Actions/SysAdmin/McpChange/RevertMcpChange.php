@@ -45,6 +45,7 @@ use App\Enums\GoodsIn\StockDelivery\StockDeliveryCostTypeEnum;
 use App\Enums\Production\Artefact\ArtefactStateEnum;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Enums\SysAdmin\McpChange\McpChangeTypeEnum;
+use App\Actions\Web\Webpage\BreakWebpageCache;
 use App\Models\Catalogue\ProductCategory;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\GoodsIn\StockDeliveryCost;
@@ -147,6 +148,7 @@ class RevertMcpChange
                 McpChangeTypeEnum::MASTER_PRICES => $this->revertMasterPrices($mcpChange->before),
                 McpChangeTypeEnum::MASTER_PRE_ORDER => $this->revertMasterPreOrder($mcpChange->before),
                 McpChangeTypeEnum::PRODUCT_FAMILY => $this->revertProductFamily($target, $mcpChange->before),
+                McpChangeTypeEnum::FAMILY_PRODUCT_ORDER => $this->revertFamilyProductOrder($target, $mcpChange->before),
                 McpChangeTypeEnum::STOCK_DELIVERY_COSTS => $this->revertStockDeliveryCosts($target, $mcpChange->before),
                 McpChangeTypeEnum::TRADE_UNIT_PROPERTIES => $this->revertTradeUnitProperties($target, $mcpChange->before, $mcpChange->after),
                 McpChangeTypeEnum::WEBSITE_REDIRECTS => $this->revertWebsiteRedirects($mcpChange->before),
@@ -312,6 +314,21 @@ class RevertMcpChange
             if ($product->refresh()->is_golden_product !== $was['is_golden_product']) {
                 UpdateProduct::make()->action($product, ['is_golden_product' => $was['is_golden_product']]);
             }
+        }
+    }
+
+    private function revertFamilyProductOrder(array $target, array $before): void
+    {
+        foreach (collect($before['master'])->groupBy(fn ($position) => $position ?? 'none', true) as $positions) {
+            MasterAsset::whereIn('id', $positions->keys())->update(['index_under_master_family' => $positions->first()]);
+        }
+
+        foreach (collect($before['products'])->groupBy(fn ($position) => $position ?? 'none', true) as $positions) {
+            Product::whereIn('id', $positions->keys())->update(['index_under_family' => $positions->first()]);
+        }
+
+        foreach (ProductCategory::whereIn('id', $target['family_ids'])->with('webpage')->get() as $family) {
+            BreakWebpageCache::run($family->webpage);
         }
     }
 

@@ -65,6 +65,7 @@ use App\Mcp\Tools\OrgStockDiscontinuePreviewTool;
 use App\Mcp\Tools\OrgStockDiscontinueTool;
 use App\Mcp\Tools\OrgStockFlagsTool;
 use App\Mcp\Tools\MasterPreOrderTool;
+use App\Mcp\Tools\FamilyProductOrderTool;
 use App\Mcp\Tools\ProductFamilyTool;
 use App\Mcp\Tools\WebsiteRedirectsPreviewTool;
 use App\Mcp\Tools\WebsiteRedirectsTool;
@@ -173,6 +174,7 @@ class AikuServer extends Server
         OrgStockFlagsTool::class,
         MasterPreOrderTool::class,
         ProductFamilyTool::class,
+        FamilyProductOrderTool::class,
         SupplierProductAvailabilityTool::class,
         SupplierProductLinkTool::class,
         ProductPackagingTool::class,
