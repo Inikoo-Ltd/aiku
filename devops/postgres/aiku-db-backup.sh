@@ -68,8 +68,10 @@ plain_text() {
     printf '%s' "$1" | sed -e 's/\*\*//g' -e 's/`//g' -e 's/ *<@&[0-9]*>//g'
 }
 
+# The keys go in on stdin as a curl config: on the command line any user on the box could
+# read them with ps.
 push_alert() {
-    local text=$1 priority=$2 token user title message code
+    local text=$1 priority=$2 token user title message retry expire code
     token=$(env_value PUSHOVER_APP_TOKEN "$PUSHOVER_ENV_FILE")
     user=$(env_value PUSHOVER_USER_KEY "$PUSHOVER_ENV_FILE")
     [ -n "$token" ] && [ -n "$user" ] || return 0
@@ -77,14 +79,15 @@ push_alert() {
     title=$(plain_text "$text" | head -1)
     message=$(plain_text "$text" | tail -n +2)
     message=${message:-$title}
-    set -- --form-string "token=$token" --form-string "user=$user" --form-string "title=${title:0:250}" \
-        --form-string "message=${message:0:1024}" --form-string "priority=$priority"
+    set -- --form-string "title=${title:0:250}" --form-string "message=${message:0:1024}" --form-string "priority=$priority"
     if [ "$priority" = 2 ]; then
-        set -- "$@" --form-string "retry=$(env_value PUSHOVER_RETRY "$PUSHOVER_ENV_FILE" | grep . || echo 60)" \
-            --form-string "expire=$(env_value PUSHOVER_EXPIRE "$PUSHOVER_ENV_FILE" | grep . || echo 3600)"
+        retry=$(env_value PUSHOVER_RETRY "$PUSHOVER_ENV_FILE")
+        expire=$(env_value PUSHOVER_EXPIRE "$PUSHOVER_ENV_FILE")
+        set -- "$@" --form-string "retry=${retry:-60}" --form-string "expire=${expire:-3600}"
     fi
 
-    code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' "$@" "$PUSHOVER_API" 2>&1)
+    code=$(printf 'form-string = "token=%s"\nform-string = "user=%s"\n' "$token" "$user" |
+        curl -sS -m 15 -o /dev/null -w '%{http_code}' -K - "$@" "$PUSHOVER_API" 2>&1)
     case $code in
         2*) return 0 ;;
         *) printf 'aiku-db-backup: %s (Pushover returned HTTP %s)\n' "$text" "$code" >&2; return 1 ;;
@@ -442,11 +445,13 @@ self_test() {
     local pushenv sent
     pushenv=$(mktemp)
     sent=$(mktemp)
-    curl() { printf '%s\n' "$@" > "$sent"; printf 200; }
+    curl() { { printf '%s\n' "$@"; cat; } > "$sent"; printf 200; }
     PUSHOVER_ENV_FILE=/nonexistent push_alert 'x' 2
     check "$(cat "$sent")" '' 'no Pushover call without a token'
     printf 'PUSHOVER_APP_TOKEN=app\nPUSHOVER_USER_KEY=group\nPUSHOVER_RETRY=120\n' > "$pushenv"
     PUSHOVER_ENV_FILE=$pushenv push_alert "🚨 **Backup failed — box** 🚨"$'\n'"pg_dump stopped. <@&1164019425154969600>" 2
+    check "$(grep -c -x -e 'form-string = "token=app"' -e 'form-string = "user=group"' "$sent")" 2 'Pushover gets the keys on stdin'
+    check "$(grep -c -x -e 'token=app' -e 'user=group' "$sent")" 0 'the keys are not curl arguments'
     check "$(grep -c -x -e 'priority=2' -e 'retry=120' -e 'expire=3600' "$sent")" 3 'a failure is an emergency, with retry from the env file'
     check "$(grep -x 'message=.*' "$sent")" 'message=pg_dump stopped.' 'Pushover gets no Discord role mention'
     PUSHOVER_ENV_FILE=$pushenv push_alert '⚠️ **Database backup shrank — box**' 1
