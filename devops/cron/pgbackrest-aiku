@@ -11,9 +11,9 @@
 # Every 10 minutes `pgbackrest info` is sent to aiku for the
 # Devops dashboard and MonitorDatabaseReplicas (the app cannot read the repository keys), with
 # the token of /etc/aiku-server-metrics.env. When it stops arriving for 30 minutes,
-# the dashboard and Discord say so.
+# the dashboard and the Verba Alerts feed say so.
 #
-# A failure is reported on Discord through aiku-db-backup --alert, so it runs as
+# A failure is reported on Pushover through aiku-db-backup --alert, so it runs as
 # root and steps down to postgres. Install the script on litio too:
 #     install -m 755 devops/postgres/aiku-db-backup.sh /usr/local/bin/aiku-db-backup
 0 2 * * 6   root runuser -u postgres -- pgbackrest --stanza=aiku --type=full backup >> /var/log/pgbackrest/aiku-cron.log 2>&1 || /usr/local/bin/aiku-db-backup --alert "The weekly pgBackRest full backup of the production database to AWS S3 failed. See /var/log/pgbackrest/aiku-backup.log on litio."

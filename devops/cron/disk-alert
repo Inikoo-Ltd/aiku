@@ -7,7 +7,7 @@
 # Verify before trusting it, in this order:
 #     /usr/local/bin/aiku-disk-alert --self-test          # logic, no side effects
 #     /usr/local/bin/aiku-disk-alert --dry-run            # prints what it would send
-#     /usr/local/bin/aiku-disk-alert --test               # posts ONE real Discord message (and Pushover)
+#     /usr/local/bin/aiku-disk-alert --test               # sends ONE real Pushover notification
 #
 # Why: on 27 Aug 2026 helio's root disk reached 99% with nobody paged. Redis could
 # not write its RDB snapshot, refused every write (stop-writes-on-bgsave-error),
@@ -15,25 +15,19 @@
 # filling for weeks — 132 GB of stale Deployer releases and 575 GB of Postgres,
 # none of it watched. Alerting at 85% turns that outage into a Tuesday chore.
 #
-# Posts to DISCORD_WEBHOOK_URL out of the app's .env — the same webhook
-# MonitorWebpageUptime sends site-down alerts to, so these land in the channel
-# people already watch and there is no second secret to rotate. Runs as root
-# purely because that .env is not world-readable. Deliberately does not touch PHP,
-# Redis or the Laravel scheduler: it has to work in exactly the situation where
-# those are broken, and falls back to syslog plus a cron mail to root if Discord
-# is unreachable or rejects the post.
+# Sends to Pushover, with PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY from /etc/aiku-alerts.env
+# (INI-624, devops/audit/README.md section 4), and raises the alert in aiku's Verba Alerts
+# feed with SERVER_ALERTS_TOKEN from the app's .env (INI-665). Runs as root purely because
+# those files are not world-readable. Deliberately does not touch PHP, Redis or the Laravel
+# scheduler: it has to work in exactly the situation where those are broken, and falls back
+# to syslog plus a cron mail to root if Pushover is not set up, unreachable or rejects it.
 #
-# Two tiers: at 85% a plain warning, at 95% a 🚨 that pings the same role the
-# uptime monitor pings, because by then the site is minutes away from going down.
-#
-# Also sent to Pushover when /etc/aiku-alerts.env has PUSHOVER_APP_TOKEN and
-# PUSHOVER_USER_KEY (INI-624, devops/audit/README.md section 4); the 🚨 tier goes as an
-# emergency that repeats until acknowledged.
+# Two tiers: at 85% a plain warning, at 95% a 🚨 that goes to Pushover as an emergency
+# that repeats until acknowledged, because by then the site is minutes away from going down.
 #
 # Override per host as lines above the schedule:
 #     DISK_ALERT_THRESHOLD=88
 #     DISK_ALERT_CRITICAL=95
-#     DISK_ALERT_ROLE=            # empty to never ping the role on this host
 #
 # helio is kept deliberately full of NightOwl retention, so it alerts on GB free:
 #     DISK_ALERT_MIN_FREE_GB=100       # warn under 100G free, once also past DISK_ALERT_THRESHOLD
