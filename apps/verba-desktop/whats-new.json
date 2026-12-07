@@ -1,5 +1,30 @@
 [
     {
+        "version": "0.2.0",
+        "date": "2026-12-07",
+        "title": "Verba speaks your language",
+        "image": null,
+        "sections": [
+            {
+                "heading": "24 languages",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Pick your language.", "text": "Verba now comes in the same 24 languages as aiku, from Bulgarian to Chinese. Choose yours in Settings, Language, or on the sign-in screen." },
+                    { "lead": "It follows you.", "text": "Your choice is saved on this computer and on your aiku account, so Verba opens in your language straight away, and the messages aiku sends you match it." },
+                    { "lead": "Dates and times too.", "text": "Days, times and numbers are written the way your language writes them." }
+                ]
+            },
+            {
+                "heading": "Smoother start",
+                "tone": "green",
+                "items": [
+                    { "lead": "No more flash.", "text": "Your chat background, bubble colour and layout now load with the window, instead of a moment later." },
+                    { "lead": "Move the sign-in window.", "text": "Drag it anywhere by its background, and the minimise and close buttons now sit in the top right corner." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.1.0",
         "date": "2026-12-07",
         "title": "Verba on your desktop",
