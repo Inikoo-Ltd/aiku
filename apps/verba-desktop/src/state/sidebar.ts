@@ -40,7 +40,7 @@ export interface SidebarSection {
     startsClosed?: boolean
 }
 
-function conversationRow(conversation: Conversation): SidebarRow {
+export function conversationRow(conversation: Conversation): SidebarRow {
     const other = conversation.type === "dm" ? otherParticipant(conversation) : undefined
     const title = conversationTitle(conversation)
     const pairedDesk = directDeskOf(conversation)

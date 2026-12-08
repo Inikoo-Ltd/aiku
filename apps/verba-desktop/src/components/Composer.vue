@@ -4,7 +4,8 @@ import { firstProblemOf, polishText, scheduleMessage, searchSlackPeople } from "
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
-import { activeConversation, announceTyping, sendToActiveChat, verba } from "../state/verba"
+import { activeConversation, announceTyping, avatarUrlOf, sendToActiveChat, verba } from "../state/verba"
+import PersonAvatar from "./PersonAvatar.vue"
 import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faStrikethrough, faTimes } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
@@ -504,7 +505,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                     @paste="onPaste"
                 />
                 <div v-if="mentionChoices.length" class="menu mentions">
-                    <button v-for="participant in mentionChoices" :key="participant.id" type="button" @click="chooseMention(participant.handle!, participant.slackId)">{{ participant.name }} <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}</span></button>
+                    <button v-for="participant in mentionChoices" :key="participant.id" type="button" class="mention-choice" @click="chooseMention(participant.handle!, participant.slackId)"><PersonAvatar :name="participant.name" :url="typeof participant.id === 'number' ? avatarUrlOf(participant.id) : null" :colour-id="typeof participant.id === 'number' ? participant.id : 0" :size="22" :radius="999" /><span class="mention-name">{{ participant.name }}</span> <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}</span></button>
                 </div>
                 <div class="tools">
                     <template v-if="!!verba.active">
@@ -732,6 +733,19 @@ textarea {
 
 textarea::placeholder {
     color: var(--chat-faint);
+}
+
+.mention-choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mention-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .mentions {
