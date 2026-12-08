@@ -52,7 +52,7 @@ const chatTabs = computed(() => [
     { id: "files" as ChatView, label: phrase("Files & links"), icon: faFolder, activeIcon: faFolderSolid },
     { id: "stats" as ChatView, label: phrase("Stats"), icon: faChartBar, activeIcon: faChartBarSolid },
     ...(activeConversation.value ? [{ id: "people" as ChatView, label: phrase("People"), icon: faUsers, activeIcon: faUsersSolid }] : []),
-    ...(activeConversation.value?.team ? [{ id: "team" as ChatView, label: phrase("V·Team"), icon: faShield, activeIcon: faShieldSolid }] : []),
+    ...(activeConversation.value?.team ? [{ id: "team" as ChatView, label: phrase("Team votes"), icon: faShield, activeIcon: faShieldSolid }] : []),
 ])
 
 const callBlockedReason = computed(() => {
@@ -771,6 +771,7 @@ defineExpose({ focusComposer })
 }
 
 .head-team {
+    flex: 1;
     display: flex;
     align-items: center;
     gap: 10px;
