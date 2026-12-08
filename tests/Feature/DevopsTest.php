@@ -2247,3 +2247,19 @@ it('shows each staff app with its last build, live and oldest allowed version, l
 
     Http::assertSent(fn (Illuminate\Http\Client\Request $request) => str_contains($request->url(), 'commits') && str_contains(urldecode($request->url()), 'path=apps/verba-desktop'));
 });
+
+it('splits a parent scoped module into its sections in ui usage', function () {
+    $usage  = app(App\Actions\DevOps\UI\GetUiUsage::class);
+    $userId = createAdminGuest(createGroup())->getUser()->id;
+    DB::table('ui_usage')->insert([
+        ['date' => today()->toDateString(), 'user_id' => $userId, 'route' => 'grp.org.uttsections.show.ordering.orders.index', 'element' => '', 'views' => 1, 'seconds' => 120, 'clicks' => 0],
+        ['date' => today()->toDateString(), 'user_id' => $userId, 'route' => 'grp.org.uttsections.show', 'element' => '', 'views' => 1, 'seconds' => 60, 'clicks' => 0],
+    ]);
+
+    $modules = $usage->modules(today()->toDateString(), today()->toDateString())->keyBy('module');
+
+    expect($modules['uttsections.ordering']['seconds'])->toBe(120)
+        ->and($modules['uttsections']['seconds'])->toBe(60)
+        ->and($usage->detail('module', 'uttsections.ordering', 7)['totals']['seconds'])->toBe(120)
+        ->and($usage->appModules())->toContain('warehouses.dispatching', 'shops.ordering');
+});
