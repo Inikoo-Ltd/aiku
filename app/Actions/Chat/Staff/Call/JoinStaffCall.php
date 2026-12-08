@@ -32,9 +32,9 @@ class JoinStaffCall
     {
         abort_unless($call->mayBeJoinedBy($user), 403);
 
-        $this->leaveOtherCalls($call, $user);
-
         $token = IssueStaffCallToken::run($call, $user);
+
+        $this->leaveOtherCalls($call, $user);
 
         $browserSession = request()->hasSession() ? StaffHelpGrant::sessionHash(request()->session()->getId()) : null;
 
