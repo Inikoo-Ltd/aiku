@@ -20,6 +20,7 @@ use App\Notifications\AgentMonthlyInvoiceIssuedNotification;
 use App\Actions\SupplyChain\AgentInvoice\StoreAgentInvoice;
 use App\Actions\SupplyChain\AgentInvoice\UpdateAgentInvoiceCharges;
 use App\Models\SupplyChain\AgentMonthlyInvoice;
+use App\Enums\SupplyChain\Agent\AgentSupplierPaymentRouteEnum;
 use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentFeeBillingEnum;
 use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyBillingModeEnum;
 use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyInvoiceTypeEnum;
@@ -5354,4 +5355,47 @@ test('a container step carries its items forward and back with it', function () 
     $step('previous');
     expect($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::IN_PROCESS)->and($itemStates())->toBe(['in_process'])
         ->and($stockDelivery->confirmed_at)->toBeNull();
+});
+
+test('who pays an agent supplier is a default on the agent and a route of its own on a supplier, set by agents admins only (HELP-5175)', function () {
+    $this->withoutVite();
+    $orgAgent = createFreshOrgAgent($this);
+    $agent    = $orgAgent->agent;
+    [$orgSupplier, $orgSupplierProduct] = createAgentOrgSupplierWithProduct($this, $orgAgent);
+    $supplier = $orgSupplier->supplier;
+    $order    = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 1);
+
+    $routeOnOrder = fn () => collect(\App\Actions\Procurement\PurchaseOrder\UI\GetPurchaseOrderData::run($order->fresh())['blueprint'])->pluck('fields')->collapse()->get('supplier_payment_route')['value'] ?? null;
+    $setOnAgent    = fn (string $route) => $this->patch(route('grp.models.agent.supplier_payment_route.update', $agent->id), ['supplier_payment_route' => $route]);
+    $setOnSupplier = fn (string $route) => $this->patch(route('grp.models.supplier.payment_route.update', $supplier->id), ['supplier_payment_route' => $route]);
+
+    expect($supplier->fresh()->paymentRoute())->toBe(AgentSupplierPaymentRouteEnum::VIA_AGENT)
+        ->and($routeOnOrder())->toBeNull();
+
+    actingAs($this->adminGuest->getUser());
+    $setOnAgent('agent_default')->assertSessionHasErrors('supplier_payment_route');
+    $setOnAgent('direct')->assertSessionHasNoErrors();
+    expect($supplier->fresh()->paymentRoute())->toBe(AgentSupplierPaymentRouteEnum::DIRECT)
+        ->and($routeOnOrder())->toBe(AgentSupplierPaymentRouteEnum::DIRECT->label());
+    expect(collect($this->get(route('grp.org.procurement.purchase_orders.show', [$order->organisation->slug, $order->slug]))->assertOk()->inertiaProps('showcase.blueprint'))->pluck('fields')->collapse()->get('supplier_payment_route')['value'])->toBe(AgentSupplierPaymentRouteEnum::DIRECT->label());
+    expect(collect($this->get(route('grp.org.procurement.purchase_orders.edit', [$order->organisation->slug, $order->slug]))->assertOk()->inertiaProps('formData.blueprint'))->pluck('fields')->collapse()->has('supplier_payment_route'))->toBeFalse();
+
+    $setOnSupplier('cash')->assertSessionHasErrors('supplier_payment_route');
+    $setOnSupplier('via_shipping_company')->assertSessionHasNoErrors();
+    expect($supplier->fresh()->paymentRoute())->toBe(AgentSupplierPaymentRouteEnum::VIA_SHIPPING_COMPANY);
+
+    $setOnSupplier('agent_default')->assertSessionHasNoErrors();
+    expect($supplier->fresh()->supplier_payment_route)->toBeNull()
+        ->and($supplier->fresh()->paymentRoute())->toBe(AgentSupplierPaymentRouteEnum::DIRECT);
+
+    $agentOrganisation = $agent->organisation;
+    $fieldOf = fn (string $url) => collect($this->get($url)->assertOk()->inertiaProps('formData.blueprint'))->pluck('fields')->collapse()->get('supplier_payment_route');
+    expect($fieldOf(route('grp.org.agent.settings.edit', $agentOrganisation->slug)))->toMatchArray(['value' => 'direct', 'readonly' => false])
+        ->and($fieldOf(route('grp.org.agent.org_suppliers.edit', [$agentOrganisation->slug, $supplier->slug])))->toMatchArray(['value' => 'agent_default', 'readonly' => false]);
+
+    setPermissionsTeamId($this->group->id);
+    actingAs(agentOrganisationAdmin($agentOrganisation, 'agt-route-'.Str::lower(Str::random(6))));
+    $setOnAgent('via_agent')->assertForbidden();
+    $setOnSupplier('via_agent')->assertForbidden();
+    expect($fieldOf(route('grp.org.agent.settings.edit', $agentOrganisation->slug))['readonly'])->toBeTrue();
 });

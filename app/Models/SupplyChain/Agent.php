@@ -8,6 +8,7 @@
 
 namespace App\Models\SupplyChain;
 
+use App\Enums\SupplyChain\Agent\AgentSupplierPaymentRouteEnum;
 use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentFeeBillingEnum;
 use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyBillingModeEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderJourneyStageEnum;
@@ -64,6 +65,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property int|null $monthly_invoice_day day of the month its invoices are issued by themselves; null, none is issued
  * @property AgentFeeBillingEnum $agent_fee_billing the agent fee is charged on each container invoice, or on a monthly invoice
  * @property bool $charges_retainer a fixed retainer is invoiced each month
+ * @property AgentSupplierPaymentRouteEnum $supplier_payment_route who pays this agent's suppliers unless a supplier has its own route; recorded only, payments still work as via the agent
  * @property AgentMonthlyBillingModeEnum|null $monthly_billing_mode one organisation gets the monthly invoices, or each client organisation its own; null, not billed monthly
  * @property-read \Spatie\MediaLibrary\MediaCollections\Models\Collections\MediaCollection<int, \App\Models\Helpers\Media> $attachments
  * @property-read Collection<int, \App\Models\Helpers\Audit> $audits
@@ -105,6 +107,7 @@ class Agent extends Model implements HasMedia, Auditable
         'status'          => 'boolean',
         'monthly_billing_mode' => AgentMonthlyBillingModeEnum::class,
         'agent_fee_billing'     => AgentFeeBillingEnum::class,
+        'supplier_payment_route' => AgentSupplierPaymentRouteEnum::class,
         'charges_retainer'      => 'boolean',
         'fetched_at'      => 'datetime',
         'last_fetched_at' => 'datetime',

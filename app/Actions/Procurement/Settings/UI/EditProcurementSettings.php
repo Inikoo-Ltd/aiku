@@ -19,6 +19,7 @@ use App\Actions\Procurement\UI\ShowProcurementDashboard;
 use App\Actions\SupplyChain\AgentInvoice\SyncAgentInvoiceChargesFromLedger;
 use App\Actions\SupplyChain\Supplier\UpdateSupplierAgentFeePercentage;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryTypeEnum;
+use App\Enums\SupplyChain\Agent\AgentSupplierPaymentRouteEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\Helpers\Currency;
 use App\Models\Procurement\OrgAgent;
@@ -307,6 +308,26 @@ class EditProcurementSettings extends OrgAction
                 'fields' => $fields,
             ],
             $this->monthlyBillingSection($agent, $orgAgents, UpdateAgentMonthlyBilling::canEdit($agent, $user)),
+            [
+                'label'  => __('Supplier payments'),
+                'title'  => __('Supplier payments'),
+                'icon'   => 'fal fa-file-invoice-dollar',
+                'fields' => [
+                    'supplier_payment_route' => [
+                        'type'        => 'select',
+                        'label'       => __('Suppliers are paid'),
+                        'information' => __('Who pays the suppliers of this agent. A supplier with its own route, set on its edit page, keeps that instead. Recorded only for now: payments still work as before. Only agents admins can change it.'),
+                        'required'    => true,
+                        'readonly'    => !UpdateAgentMonthlyBilling::canEdit($agent, $user),
+                        'options'     => AgentSupplierPaymentRouteEnum::selectOptions(),
+                        'value'       => $agent->supplier_payment_route->value,
+                        'updateRoute' => [
+                            'name'       => 'grp.models.agent.supplier_payment_route.update',
+                            'parameters' => $agent->id,
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 
