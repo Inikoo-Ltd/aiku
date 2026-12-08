@@ -206,7 +206,9 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .message.highlighted {
-    background: color-mix(in srgb, #f2b705 16%, var(--surface));
+    background: color-mix(in srgb, #f2b705 24%, var(--surface));
+    box-shadow: inset 3px 0 0 #e0a800;
+    transition: background 1.5s, box-shadow 1.5s;
 }
 
 .message.mentions-me {

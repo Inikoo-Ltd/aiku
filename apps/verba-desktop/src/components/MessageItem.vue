@@ -7,7 +7,7 @@ import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
-import { activeConversation, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
+import { activeConversation, avatarUrlOf, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
 import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
@@ -370,7 +370,7 @@ function onBodyClick(event: MouseEvent) {
                 <section v-for="group in receipts" :key="group.title" class="receipt-group">
                     <p class="receipt-label">{{ group.title }} · {{ group.people.length }}</p>
                     <div v-for="person in group.people" :key="person.id" class="receipt-person">
-                        <PersonAvatar :name="person.name" :url="person.avatar?.original" :colour-id="person.id" :size="22" :radius="6" />
+                        <PersonAvatar :name="person.name" :url="person.avatar?.original ?? avatarUrlOf(person.id)" :colour-id="person.id" :size="24" :radius="999" />
                         <span class="receipt-name">{{ nicknameOf(person.id, person.name) }}</span>
                         <span class="receipt-when">{{ receiptTime(group.when(person)) }}</span>
                     </div>
@@ -503,8 +503,9 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .message.highlighted {
-    background: color-mix(in srgb, #f2b705 16%, var(--surface));
-    transition: background 1.5s;
+    background: color-mix(in srgb, #f2b705 24%, var(--surface));
+    box-shadow: inset 3px 0 0 #e0a800;
+    transition: background 1.5s, box-shadow 1.5s;
 }
 
 .message.right {
