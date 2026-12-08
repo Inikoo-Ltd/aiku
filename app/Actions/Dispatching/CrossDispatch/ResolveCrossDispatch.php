@@ -340,6 +340,16 @@ class ResolveCrossDispatch
             ->groupBy('stock_id');
     }
 
+    /**
+     * HELP-5173. Dropship orders, and wholesale orders a sister company's warehouse can ship when the selling company's is out of stock. Wholesale needs the pair's own allow_wholesale too, so a pair approved for dropship does not take wholesale orders with it.
+     */
+    public const array SHOP_TYPES = [ShopTypeEnum::DROPSHIPPING, ShopTypeEnum::B2B];
+
+    public static function shopTypeTakesPart(?ShopTypeEnum $type): bool
+    {
+        return in_array($type, self::SHOP_TYPES, true);
+    }
+
     public static function direction(int $originOrganisationId, int $dispatcherOrganisationId): ?OrgPartner
     {
         return OrgPartner::where('organisation_id', $originOrganisationId)->where('partner_id', $dispatcherOrganisationId)->first();
@@ -390,8 +400,8 @@ class ResolveCrossDispatch
         if (!$evenIfSwitchedOff && !$orgPartner?->isCrossDispatchEnabled()) {
             $reasons[] = CrossDispatchRefusalEnum::NOT_ENABLED;
         }
-        if ($order->shop->type !== ShopTypeEnum::DROPSHIPPING) {
-            $reasons[] = CrossDispatchRefusalEnum::NOT_DROPSHIPPING;
+        if (!self::shopTypeTakesPart($order->shop->type) || ($order->shop->type === ShopTypeEnum::B2B && !$orgPartner?->crossDispatchSettings()['allow_wholesale'])) {
+            $reasons[] = CrossDispatchRefusalEnum::SHOP_TYPE;
         }
         if (!in_array($order->state, [OrderStateEnum::SUBMITTED, OrderStateEnum::IN_WAREHOUSE], true)) {
             $reasons[] = CrossDispatchRefusalEnum::ORDER_STATE;

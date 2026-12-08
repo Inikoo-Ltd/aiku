@@ -12,6 +12,8 @@ use App\Actions\Catalogue\Shop\External\Faire\UpdateFaireOrder;
 use App\Actions\Dispatching\CrossDispatch\GetCrossDispatchCoverage;
 use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
 use App\Actions\Dispatching\CrossDispatch\UpdateCrossDispatchSettings;
+use App\Actions\Dispatching\CrossDispatch\UI\IndexCrossDispatchSettings;
+use App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse;
 use App\Actions\Dispatching\Shipper\StoreShipper;
 use App\Actions\Inventory\OrgStock\StoreOrgStock;
 use App\Actions\Production\JobOrder\FillToOrder;
@@ -616,7 +618,16 @@ test('a cross dispatch is refused for the orders the first version leaves at hom
         ->and(crossDispatchRefusals($order, $this->organisation))->toContain('same_organisation');
 
     $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B]);
-    expect(crossDispatchRefusals($order, $dispatcher))->toBe(['not_dropshipping']);
+    $orgPartner = ResolveCrossDispatch::direction($order->organisation_id, $dispatcher->id);
+    expect(crossDispatchRefusals($order, $dispatcher))->toBe(['shop_type'])
+        ->and(MoveOrderToWarehouse::make()->options($order->fresh()))->toBeNull();
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['allow_wholesale' => true]);
+    expect(crossDispatchRefusals($order, $dispatcher))->toBe([])
+        ->and(MoveOrderToWarehouse::make()->options($order->fresh())['moves'] ?? [])->not->toBeEmpty()
+        ->and(IndexCrossDispatchSettings::directionsQuery($this->organisation)->exists())->toBeTrue();
+    $this->shop->updateQuietly(['type' => ShopTypeEnum::FULFILMENT]);
+    expect(crossDispatchRefusals($order, $dispatcher))->toBe(['shop_type'])
+        ->and(MoveOrderToWarehouse::make()->options($order->fresh()))->toBeNull();
     $this->shop->updateQuietly(['type' => ShopTypeEnum::DROPSHIPPING]);
 
     $order->updateQuietly(['to_be_paid_by' => OrderToBePaidByEnum::CASH_ON_DELIVERY]);

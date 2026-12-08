@@ -651,7 +651,7 @@ class SendOrderToWarehouse extends OrgAction
      */
     private function alreadyInOtherWarehouse(Order $order): bool
     {
-        if ($this->dispatcher || $order->shop->type !== ShopTypeEnum::DROPSHIPPING) {
+        if ($this->dispatcher || !ResolveCrossDispatch::shopTypeTakesPart($order->shop->type)) {
             return false;
         }
 
