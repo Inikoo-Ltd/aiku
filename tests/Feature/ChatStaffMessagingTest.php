@@ -587,6 +587,17 @@ describe('staff messaging', function () {
         expect($names('verba'))->toBe(['Verba-plan.pdf', 'verba_70mb.mp4'])
             ->and($names('notes'))->toBe(['notes.txt'])
             ->and($names('missing'))->toBe([]);
+
+        $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'attachments' => [['media_id' => 3, 'name' => 'shelf.png', 'size' => 10, 'mime' => 'image/png', 'is_image' => true]]]);
+        $kinds = fn (string $kind) => collect(actingAs($this->user)->getJson(route('grp.chat.staff.conversations.files-links', ['staffConversation' => $conversation->ulid, 'kind' => $kind]))->assertOk()->json('items'))
+            ->mapWithKeys(fn (array $item) => [$item['file']['name'] => $item['kind']])->all();
+
+        $media = $kinds('media');
+        expect(array_unique(array_values($media)))->toBe(['media'])
+            ->and($media)->toHaveKey('verba_70mb.mp4')
+            ->and($kinds('files'))->toHaveKey('invoice.pdf')
+            ->and($kinds('files'))->not->toHaveKey('verba_70mb.mp4')
+            ->and($kinds('all'))->toMatchArray(['verba_70mb.mp4' => 'media', 'invoice.pdf' => 'file']);
     });
 
     test('a chat is searched by its words, only by its people and never past the moment they left', function () {
