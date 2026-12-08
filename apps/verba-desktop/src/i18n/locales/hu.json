@@ -1086,5 +1086,6 @@
     "Start Verb": "Verb indítása",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Rajzoljon és mutasson a megosztott képernyőn. A hívásban mindenki látja.",
     "Stop drawing": "Rajzolás befejezése",
-    "Clear my drawings": "Saját rajzaim törlése"
+    "Clear my drawings": "Saját rajzaim törlése",
+    "Resize the side panel": "Oldalsáv átméretezése"
 }

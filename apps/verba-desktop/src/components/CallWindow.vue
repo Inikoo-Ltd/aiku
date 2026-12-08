@@ -73,6 +73,34 @@ const panel = ref<"chat" | "people" | null>(null)
 const chatDraft = ref("")
 const inviteQuery = ref("")
 const keepAudioMonths = ref(1)
+const SIDE_WIDTH_KEY = "verba.call-side-width"
+const SIDE_DEFAULT_WIDTH = 300
+const SIDE_MIN_WIDTH = 240
+const sideWidth = ref(Number(localStorage.getItem(SIDE_WIDTH_KEY)) || SIDE_DEFAULT_WIDTH)
+const isResizingSide = ref(false)
+const sideMaxWidth = () => Math.max(SIDE_MIN_WIDTH, Math.round(window.innerWidth * 0.6))
+
+function startSideResize(event: PointerEvent) {
+    event.preventDefault()
+    const handle = event.currentTarget as HTMLElement
+    handle.setPointerCapture(event.pointerId)
+    isResizingSide.value = true
+    const startX = event.clientX
+    const startWidth = sideWidth.value
+    const move = (moveEvent: PointerEvent) => {
+        sideWidth.value = Math.min(sideMaxWidth(), Math.max(SIDE_MIN_WIDTH, startWidth + startX - moveEvent.clientX))
+    }
+    const stop = () => {
+        isResizingSide.value = false
+        localStorage.setItem(SIDE_WIDTH_KEY, String(sideWidth.value))
+        handle.removeEventListener("pointermove", move)
+        handle.removeEventListener("pointerup", stop)
+        handle.removeEventListener("pointercancel", stop)
+    }
+    handle.addEventListener("pointermove", move)
+    handle.addEventListener("pointerup", stop)
+    handle.addEventListener("pointercancel", stop)
+}
 const isMoreOpen = ref(false)
 const moreButton = ref<HTMLElement | null>(null)
 const isDrawing = ref(false)
@@ -509,7 +537,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                 </div>
             </div>
 
-            <aside v-if="panel" class="side">
+            <div v-if="panel" class="side-resizer" role="separator" aria-orientation="vertical" :aria-label="t('Resize the side panel')" :class="{ dragging: isResizingSide }" @pointerdown="startSideResize" @dblclick="sideWidth = SIDE_DEFAULT_WIDTH" />
+            <aside v-if="panel" class="side" :style="{ width: `${sideWidth}px` }">
                 <template v-if="panel === 'chat'">
                     <strong>{{ t("Meeting chat") }}</strong>
                     <p class="muted">{{ t("Not saved after the call.") }}</p>
@@ -1281,8 +1310,36 @@ header > .focus-picker {
     vector-effect: non-scaling-stroke;
 }
 
+.side-resizer {
+    flex: none;
+    width: 6px;
+    margin-right: -6px;
+    position: relative;
+    z-index: 2;
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.side-resizer::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 2px;
+    width: 2px;
+    background: transparent;
+    transition: background-color 0.15s ease;
+}
+
+.side-resizer:hover::after,
+.side-resizer.dragging::after {
+    background: var(--desk-accent, #4f7cff);
+}
+
 .side {
     width: 300px;
+    max-width: 60vw;
+    min-width: 240px;
     flex: none;
     border-left: 1px solid #2a2731;
     padding: 14px;

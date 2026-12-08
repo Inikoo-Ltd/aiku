@@ -66,7 +66,7 @@ onBeforeUnmount(() => {
         <PersonAvatar v-else-if="!(showScreen ? person.screenTrack : person.cameraTrack)" :name="person.name" :url="avatarUrl" :colour-id="userId ?? 0" :size="isLarge ? 96 : 56" :radius="999" />
         <span class="name">
             <span v-if="isRinging" class="name-text">{{ t(":name · Ringing…", { name: person.name }) }}</span>
-            <span v-else class="name-text">{{ showScreen ? t(":name's screen", { name: person.isLocal ? t("You") : person.name }) : person.isLocal ? t("You") : person.name }}</span>
+            <span v-else class="name-text">{{ showScreen ? (person.isLocal ? t("Your screen") : t(":name's screen", { name: person.name })) : person.isLocal ? t("You") : person.name }}</span>
             <SignalBars v-if="!person.isLocal && (person.quality === 'weak' || person.quality === 'lost')" :quality="person.quality" :title="person.quality === 'lost' ? t(':name has lost the connection', { name: person.name }) : t(':name has a weak connection', { name: person.name })" />
         </span>
         <span v-if="person.isMuted && !showScreen" class="muted" :title="t('Muted')"><Icon :icon="faMicrophoneSlash" /></span>

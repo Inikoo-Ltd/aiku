@@ -1072,5 +1072,6 @@
     "Start Verb": "Verb を開始",
     "Draw and point on the shared screen. Everyone in the call sees it.": "共有画面に描いて指し示せます。通話の全員に表示されます。",
     "Stop drawing": "描画をやめる",
-    "Clear my drawings": "自分の描画を消去"
+    "Clear my drawings": "自分の描画を消去",
+    "Resize the side panel": "サイドパネルのサイズを変更"
 }
