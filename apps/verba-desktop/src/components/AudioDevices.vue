@@ -27,7 +27,7 @@ const microphones = computed(() => optionsFor("audioinput"))
 const speakers = computed(() => optionsFor("audiooutput"))
 
 async function readDevices() {
-    devices.value = await navigator.mediaDevices.enumerateDevices().catch(() => [])
+    devices.value = (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) ?? []
 }
 
 async function askOnceForNames() {
@@ -89,13 +89,13 @@ watch(() => devicePreferences.microphoneId, () => {
 })
 
 onMounted(async () => {
-    navigator.mediaDevices.addEventListener("devicechange", readDevices)
+    navigator.mediaDevices?.addEventListener("devicechange", readDevices)
     await readDevices()
     await askOnceForNames()
 })
 
 onBeforeUnmount(() => {
-    navigator.mediaDevices.removeEventListener("devicechange", readDevices)
+    navigator.mediaDevices?.removeEventListener("devicechange", readDevices)
     stopMicrophoneTest()
 })
 </script>

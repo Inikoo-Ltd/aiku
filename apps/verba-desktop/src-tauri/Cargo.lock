@@ -5422,7 +5422,7 @@ dependencies = [
 
 [[package]]
 name = "verba-desktop"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "image",
  "keyring",
@@ -5438,6 +5438,7 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "webkit2gtk",
  "windows-sys 0.59.0",
  "xcap",
 ]

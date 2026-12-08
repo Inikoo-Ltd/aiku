@@ -1,5 +1,8 @@
 mod secrets;
+#[cfg(target_os = "linux")]
+mod linux_media;
 mod share_bar;
+#[cfg_attr(target_os = "linux", path = "share_capture_linux.rs")]
 mod share_capture;
 mod unread;
 
@@ -98,6 +101,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _arguments, _working_directory| {
             show_main_window(app);
         }))
+        .plugin(media_plugin())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec![STARTED_HIDDEN_FLAG]),
@@ -144,4 +148,14 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("Verba could not start");
+}
+
+#[cfg(target_os = "linux")]
+fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    linux_media::init()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new("media").build()
 }

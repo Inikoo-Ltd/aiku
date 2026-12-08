@@ -224,6 +224,7 @@ async function reloadConversations() {
     verba.conversations = list.data
     verba.avatars = list.avatars ?? {}
     verba.hasLoadedConversations = true
+    verba.loadError = null
     sortNewestFirst()
     await keepEncrypted("conversations", { data: verba.conversations, avatars: verba.avatars })
 }
@@ -566,7 +567,7 @@ async function openConversation(requestedUlid: string) {
     }
     const ulid = conversation.ulid
     verba.active = { kind: "verba", ulid }
-    verba.section = isOpsConversation(conversation) ? "ops" : "verbs"
+    verba.section = isOpsConversation(conversation) ? "ops" : conversation.team && verba.section === "desks" ? "desks" : "verbs"
     if (!verba.messages[ulid]) {
         verba.isLoadingMessages = true
         try {

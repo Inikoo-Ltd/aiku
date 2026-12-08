@@ -216,7 +216,7 @@ const speakerOptions = computed(() => deviceOptions("audiooutput"))
 
 async function openSettings() {
     isMoreOpen.value = true
-    devices.value = await navigator.mediaDevices.enumerateDevices().catch(() => [])
+    devices.value = (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) ?? []
 }
 
 const markNames = (identity: string) => (active.value?.marks ?? [])
