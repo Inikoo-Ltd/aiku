@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "Perubahan langsung berlaku di panggilan ini.",
     "chat": "obrolan",
     "Chat": "Obrolan",
-    "Chat (:count)": "Obrolan (:count)",
     "Chat sections": "Bagian obrolan",
     "Chats about work": "Obrolan soal pekerjaan",
     "Chats and people": "Obrolan dan orang",
@@ -304,7 +303,6 @@
     "Fired :count times": "Terpicu :count kali",
     "Fit to screen": "Sesuaikan dengan layar",
     "Focus": "Fokus",
-    "Focused on": "Berfokus pada",
     "Follow theme": "Ikuti tema",
     "For 1 hour": "Selama 1 jam",
     "For 30 minutes": "Selama 30 menit",
@@ -1056,5 +1054,10 @@
     "group": "grup",
     "Invited": "Diundang",
     "Ring": "Panggil",
-    "Ring again": "Panggil lagi"
+    "Ring again": "Panggil lagi",
+    ":name has a weak connection": "Koneksi :name lemah",
+    ":name has lost the connection": "Koneksi :name terputus",
+    "Copy": "Salin",
+    "Focused on :name": "Fokus ke :name",
+    "Chat, :count unread": "Obrolan, :count belum dibaca"
 }

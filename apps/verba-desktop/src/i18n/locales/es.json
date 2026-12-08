@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "Los cambios se aplican a esta llamada de inmediato.",
     "chat": "chat",
     "Chat": "Chat",
-    "Chat (:count)": "Chat (:count)",
     "Chat sections": "Secciones del chat",
     "Chats about work": "Chats de trabajo",
     "Chats and people": "Chats y personas",
@@ -304,7 +303,6 @@
     "Fired :count times": "Se activó :count veces",
     "Fit to screen": "Ajustar a la pantalla",
     "Focus": "Enfoque",
-    "Focused on": "Enfocado en",
     "Follow theme": "Seguir el tema",
     "For 1 hour": "Durante 1 hora",
     "For 30 minutes": "Durante 30 minutos",
@@ -1082,5 +1080,10 @@
     "group": "grupo",
     "Invited": "Invitados",
     "Ring": "Llamar",
-    "Ring again": "Volver a llamar"
+    "Ring again": "Volver a llamar",
+    ":name has a weak connection": ":name tiene una conexión débil",
+    ":name has lost the connection": ":name ha perdido la conexión",
+    "Copy": "Copiar",
+    "Focused on :name": "Enfocado en :name",
+    "Chat, :count unread": "Chat, :count sin leer"
 }

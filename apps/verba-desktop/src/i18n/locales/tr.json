@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "Değişiklikler bu aramaya hemen uygulanır.",
     "chat": "sohbet",
     "Chat": "Sohbet",
-    "Chat (:count)": "Sohbet (:count)",
     "Chat sections": "Sohbet bölümleri",
     "Chats about work": "İşle ilgili sohbetler",
     "Chats and people": "Sohbetler ve kişiler",
@@ -304,7 +303,6 @@
     "Fired :count times": ":count kez tetiklendi",
     "Fit to screen": "Ekrana sığdır",
     "Focus": "Odak",
-    "Focused on": "Odaklanılan",
     "Follow theme": "Temayı izle",
     "For 1 hour": "1 saat",
     "For 30 minutes": "30 dakika",
@@ -1069,5 +1067,10 @@
     "group": "grup",
     "Invited": "Davet edilenler",
     "Ring": "Ara",
-    "Ring again": "Tekrar ara"
+    "Ring again": "Tekrar ara",
+    ":name has a weak connection": ":name kişisinin bağlantısı zayıf",
+    ":name has lost the connection": ":name bağlantıyı kaybetti",
+    "Copy": "Kopyala",
+    "Focused on :name": ":name odakta",
+    "Chat, :count unread": "Sohbet, :count okunmamış"
 }

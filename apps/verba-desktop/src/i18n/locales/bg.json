@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "Промените се прилагат веднага за този разговор.",
     "chat": "чат",
     "Chat": "Чат",
-    "Chat (:count)": "Чат (:count)",
     "Chat sections": "Раздели на чата",
     "Chats about work": "Чатове за работа",
     "Chats and people": "Чатове и хора",
@@ -304,7 +303,6 @@
     "Fired :count times": "Задействано :count пъти",
     "Fit to screen": "Побери в екрана",
     "Focus": "Фокус",
-    "Focused on": "Фокус върху",
     "Follow theme": "Следвай темата",
     "For 1 hour": "За 1 час",
     "For 30 minutes": "За 30 минути",
@@ -1069,5 +1067,10 @@
     "group": "група",
     "Invited": "Поканени",
     "Ring": "Позвъни",
-    "Ring again": "Позвъни отново"
+    "Ring again": "Позвъни отново",
+    ":name has a weak connection": ":name има слаба връзка",
+    ":name has lost the connection": ":name загуби връзката",
+    "Copy": "Копирай",
+    "Focused on :name": "Фокус върху :name",
+    "Chat, :count unread": "Чат, :count непрочетени"
 }

@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "更改会立即应用于此通话。",
     "chat": "聊天",
     "Chat": "聊天",
-    "Chat (:count)": "聊天（:count）",
     "Chat sections": "聊天分区",
     "Chats about work": "工作聊天",
     "Chats and people": "聊天与成员",
@@ -304,7 +303,6 @@
     "Fired :count times": "触发 :count 次",
     "Fit to screen": "适应屏幕",
     "Focus": "聚焦",
-    "Focused on": "聚焦于",
     "Follow theme": "跟随主题",
     "For 1 hour": "1 小时",
     "For 30 minutes": "30 分钟",
@@ -1056,5 +1054,10 @@
     "group": "群组",
     "Invited": "已邀请",
     "Ring": "呼叫",
-    "Ring again": "再次呼叫"
+    "Ring again": "再次呼叫",
+    ":name has a weak connection": ":name 的网络连接较弱",
+    ":name has lost the connection": ":name 的连接已断开",
+    "Copy": "复制",
+    "Focused on :name": "聚焦于 :name",
+    "Chat, :count unread": "聊天，:count 条未读"
 }

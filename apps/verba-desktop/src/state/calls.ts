@@ -24,6 +24,7 @@ export interface CallPerson {
     isMuted: boolean
     cameraTrack: Raw<Track> | null
     screenTrack: Raw<Track> | null
+    quality: QualityName
 }
 
 export interface MeetingChatLine {
@@ -172,6 +173,7 @@ function personFrom(participant: Participant, isLocal: boolean): CallPerson {
         isMuted: !microphone || microphone.isMuted,
         cameraTrack: camera?.track && !camera.isMuted ? markRaw(camera.track) : null,
         screenTrack: screen?.track && !screen.isMuted ? markRaw(screen.track) : null,
+        quality: qualityName(participant.connectionQuality),
     }
 }
 
@@ -294,6 +296,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
             if (participant.isLocal && calls.active) {
                 calls.active.quality = qualityName(quality)
             }
+            refreshPeople()
         })
         .on(RoomEvent.Disconnected, () => void finishCall(false))
     const isThisCall = () => room.value === newRoom && calls.active?.call.ulid === connection.call.ulid

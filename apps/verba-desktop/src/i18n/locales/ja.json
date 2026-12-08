@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "変更はこの通話にすぐ反映されます。",
     "chat": "チャット",
     "Chat": "チャット",
-    "Chat (:count)": "チャット(:count)",
     "Chat sections": "チャットのセクション",
     "Chats about work": "仕事のチャット",
     "Chats and people": "チャットとメンバー",
@@ -304,7 +303,6 @@
     "Fired :count times": ":count回発動",
     "Fit to screen": "画面に合わせる",
     "Focus": "フォーカス",
-    "Focused on": "フォーカス中",
     "Follow theme": "テーマに合わせる",
     "For 1 hour": "1時間",
     "For 30 minutes": "30分",
@@ -1056,5 +1054,10 @@
     "group": "グループ",
     "Invited": "招待済み",
     "Ring": "呼び出す",
-    "Ring again": "もう一度呼び出す"
+    "Ring again": "もう一度呼び出す",
+    ":name has a weak connection": ":name の接続が不安定です",
+    ":name has lost the connection": ":name の接続が切れました",
+    "Copy": "コピー",
+    "Focused on :name": ":name に注目中",
+    "Chat, :count unread": "チャット、未読 :count 件"
 }

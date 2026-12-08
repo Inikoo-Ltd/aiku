@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "Spremembe se za ta klic uveljavijo takoj.",
     "chat": "klepet",
     "Chat": "Klepet",
-    "Chat (:count)": "Klepet (:count)",
     "Chat sections": "Razdelki klepeta",
     "Chats about work": "Klepeti o delu",
     "Chats and people": "Klepeti in osebe",
@@ -304,7 +303,6 @@
     "Fired :count times": "Sprožilo se je :count-krat",
     "Fit to screen": "Prilagodi zaslonu",
     "Focus": "Fokus",
-    "Focused on": "Fokus na",
     "Follow theme": "Sledi temi",
     "For 1 hour": "Za 1 uro",
     "For 30 minutes": "Za 30 minut",
@@ -1095,5 +1093,10 @@
     "group": "skupina",
     "Invited": "Povabljeni",
     "Ring": "Pokliči",
-    "Ring again": "Pokliči znova"
+    "Ring again": "Pokliči znova",
+    ":name has a weak connection": ":name ima šibko povezavo",
+    ":name has lost the connection": ":name je izgubil povezavo",
+    "Copy": "Kopiraj",
+    "Focused on :name": "Osredotočeno na :name",
+    "Chat, :count unread": "Klepet, neprebrano: :count"
 }

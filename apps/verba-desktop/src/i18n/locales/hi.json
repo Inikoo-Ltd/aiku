@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "बदलाव इस कॉल पर तुरंत लागू हो जाते हैं।",
     "chat": "चैट",
     "Chat": "चैट",
-    "Chat (:count)": "चैट (:count)",
     "Chat sections": "चैट अनुभाग",
     "Chats about work": "काम की चैट",
     "Chats and people": "चैट और लोग",
@@ -304,7 +303,6 @@
     "Fired :count times": ":count बार ट्रिगर हुआ",
     "Fit to screen": "स्क्रीन में फ़िट करें",
     "Focus": "फ़ोकस",
-    "Focused on": "फ़ोकस में",
     "Follow theme": "थीम का पालन करें",
     "For 1 hour": "1 घंटे के लिए",
     "For 30 minutes": "30 मिनट के लिए",
@@ -1069,5 +1067,10 @@
     "group": "समूह",
     "Invited": "आमंत्रित",
     "Ring": "कॉल करें",
-    "Ring again": "फिर से कॉल करें"
+    "Ring again": "फिर से कॉल करें",
+    ":name has a weak connection": ":name का कनेक्शन कमज़ोर है",
+    ":name has lost the connection": ":name का कनेक्शन टूट गया",
+    "Copy": "कॉपी करें",
+    "Focused on :name": ":name पर केंद्रित",
+    "Chat, :count unread": "चैट, :count अपठित"
 }

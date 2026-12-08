@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "Ändringar gäller direkt i det här samtalet.",
     "chat": "chatt",
     "Chat": "Chatt",
-    "Chat (:count)": "Chatt (:count)",
     "Chat sections": "Chattavsnitt",
     "Chats about work": "Chattar om jobbet",
     "Chats and people": "Chattar och personer",
@@ -304,7 +303,6 @@
     "Fired :count times": "Utlöst :count gånger",
     "Fit to screen": "Anpassa till skärmen",
     "Focus": "Fokus",
-    "Focused on": "Fokus på",
     "Follow theme": "Följ temat",
     "For 1 hour": "I 1 timme",
     "For 30 minutes": "I 30 minuter",
@@ -1069,5 +1067,10 @@
     "group": "grupp",
     "Invited": "Inbjudna",
     "Ring": "Ring",
-    "Ring again": "Ring igen"
+    "Ring again": "Ring igen",
+    ":name has a weak connection": ":name har en svag anslutning",
+    ":name has lost the connection": ":name har tappat anslutningen",
+    "Copy": "Kopiera",
+    "Focused on :name": "Fokus på :name",
+    "Chat, :count unread": "Chatt, :count olästa"
 }

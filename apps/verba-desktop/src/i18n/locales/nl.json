@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "Wijzigingen gelden direct voor dit gesprek.",
     "chat": "chat",
     "Chat": "Chat",
-    "Chat (:count)": "Chat (:count)",
     "Chat sections": "Chatonderdelen",
     "Chats about work": "Chats over werk",
     "Chats and people": "Chats en mensen",
@@ -304,7 +303,6 @@
     "Fired :count times": ":count keer afgegaan",
     "Fit to screen": "Aanpassen aan scherm",
     "Focus": "Focus",
-    "Focused on": "Focus op",
     "Follow theme": "Thema volgen",
     "For 1 hour": "Voor 1 uur",
     "For 30 minutes": "Voor 30 minuten",
@@ -1069,5 +1067,10 @@
     "group": "groep",
     "Invited": "Uitgenodigd",
     "Ring": "Bellen",
-    "Ring again": "Opnieuw bellen"
+    "Ring again": "Opnieuw bellen",
+    ":name has a weak connection": ":name heeft een zwakke verbinding",
+    ":name has lost the connection": ":name heeft geen verbinding meer",
+    "Copy": "Kopiëren",
+    "Focused on :name": "Gericht op :name",
+    "Chat, :count unread": "Chat, :count ongelezen"
 }

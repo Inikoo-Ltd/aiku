@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "Změny se v tomto hovoru projeví okamžitě.",
     "chat": "chat",
     "Chat": "Chat",
-    "Chat (:count)": "Chat (:count)",
     "Chat sections": "Sekce chatu",
     "Chats about work": "Chaty o práci",
     "Chats and people": "Chaty a lidé",
@@ -304,7 +303,6 @@
     "Fired :count times": "Spuštěno :count krát",
     "Fit to screen": "Přizpůsobit obrazovce",
     "Focus": "Zaměření",
-    "Focused on": "Zaměřeno na",
     "Follow theme": "Podle motivu",
     "For 1 hour": "Na 1 hodinu",
     "For 30 minutes": "Na 30 minut",
@@ -1095,5 +1093,10 @@
     "group": "skupina",
     "Invited": "Pozvaní",
     "Ring": "Zavolat",
-    "Ring again": "Zavolat znovu"
+    "Ring again": "Zavolat znovu",
+    ":name has a weak connection": ":name má slabé připojení",
+    ":name has lost the connection": ":name ztratil(a) připojení",
+    "Copy": "Kopírovat",
+    "Focused on :name": "Zaměřeno na :name",
+    "Chat, :count unread": "Chat, nepřečteno: :count"
 }

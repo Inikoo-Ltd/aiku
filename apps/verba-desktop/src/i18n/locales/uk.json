@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "Зміни застосовуються до цього дзвінка одразу.",
     "chat": "чат",
     "Chat": "Чат",
-    "Chat (:count)": "Чат (:count)",
     "Chat sections": "Розділи чату",
     "Chats about work": "Робочі чати",
     "Chats and people": "Чати та люди",
@@ -304,7 +303,6 @@
     "Fired :count times": "Спрацювало разів: :count",
     "Fit to screen": "Вмістити в екран",
     "Focus": "Фокус",
-    "Focused on": "У фокусі",
     "Follow theme": "Як у системі",
     "For 1 hour": "На 1 годину",
     "For 30 minutes": "На 30 хвилин",
@@ -1095,5 +1093,10 @@
     "group": "група",
     "Invited": "Запрошені",
     "Ring": "Подзвонити",
-    "Ring again": "Подзвонити ще раз"
+    "Ring again": "Подзвонити ще раз",
+    ":name has a weak connection": "У :name слабке з'єднання",
+    ":name has lost the connection": ":name втратив(ла) з'єднання",
+    "Copy": "Копіювати",
+    "Focused on :name": "У фокусі: :name",
+    "Chat, :count unread": "Чат, непрочитаних: :count"
 }

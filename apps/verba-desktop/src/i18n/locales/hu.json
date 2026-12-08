@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "A módosítások azonnal érvénybe lépnek ennél a hívásnál.",
     "chat": "csevegés",
     "Chat": "Csevegés",
-    "Chat (:count)": "Csevegés (:count)",
     "Chat sections": "Csevegési szakaszok",
     "Chats about work": "Munkával kapcsolatos csevegések",
     "Chats and people": "Csevegések és személyek",
@@ -304,7 +303,6 @@
     "Fired :count times": ":count alkalommal aktiválódott",
     "Fit to screen": "Igazítás a képernyőhöz",
     "Focus": "Fókusz",
-    "Focused on": "Fókuszban",
     "Follow theme": "Téma követése",
     "For 1 hour": "1 órára",
     "For 30 minutes": "30 percre",
@@ -1069,5 +1067,10 @@
     "group": "csoport",
     "Invited": "Meghívottak",
     "Ring": "Hívás",
-    "Ring again": "Újrahívás"
+    "Ring again": "Újrahívás",
+    ":name has a weak connection": ":name kapcsolata gyenge",
+    ":name has lost the connection": ":name elvesztette a kapcsolatot",
+    "Copy": "Másolás",
+    "Focused on :name": "Fókuszban: :name",
+    "Chat, :count unread": "Csevegés, :count olvasatlan"
 }

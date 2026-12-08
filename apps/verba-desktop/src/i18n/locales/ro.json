@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "Modificările se aplică imediat acestui apel.",
     "chat": "conversație",
     "Chat": "Conversație",
-    "Chat (:count)": "Conversație (:count)",
     "Chat sections": "Secțiunile conversațiilor",
     "Chats about work": "Conversații despre muncă",
     "Chats and people": "Conversații și persoane",
@@ -304,7 +303,6 @@
     "Fired :count times": "Declanșat de :count ori",
     "Fit to screen": "Potrivește la ecran",
     "Focus": "Focalizare",
-    "Focused on": "Focalizat pe",
     "Follow theme": "Urmează tema",
     "For 1 hour": "Pentru 1 oră",
     "For 30 minutes": "Pentru 30 de minute",
@@ -1082,5 +1080,10 @@
     "group": "grup",
     "Invited": "Invitați",
     "Ring": "Sună",
-    "Ring again": "Sună din nou"
+    "Ring again": "Sună din nou",
+    ":name has a weak connection": ":name are o conexiune slabă",
+    ":name has lost the connection": ":name a pierdut conexiunea",
+    "Copy": "Copiază",
+    "Focused on :name": "Focalizat pe :name",
+    "Chat, :count unread": "Chat, :count necitite"
 }

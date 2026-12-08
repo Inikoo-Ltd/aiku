@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "Promjene se odmah primjenjuju na ovaj poziv.",
     "chat": "razgovor",
     "Chat": "Razgovor",
-    "Chat (:count)": "Razgovor (:count)",
     "Chat sections": "Odjeljci razgovora",
     "Chats about work": "Razgovori o poslu",
     "Chats and people": "Razgovori i osobe",
@@ -304,7 +303,6 @@
     "Fired :count times": "Aktivirano :count puta",
     "Fit to screen": "Prilagodi zaslonu",
     "Focus": "Fokus",
-    "Focused on": "Fokus na",
     "Follow theme": "Prati temu",
     "For 1 hour": "1 sat",
     "For 30 minutes": "30 minuta",
@@ -1082,5 +1080,10 @@
     "group": "grupa",
     "Invited": "Pozvani",
     "Ring": "Nazovi",
-    "Ring again": "Nazovi ponovno"
+    "Ring again": "Nazovi ponovno",
+    ":name has a weak connection": ":name ima slabu vezu",
+    ":name has lost the connection": ":name je izgubio vezu",
+    "Copy": "Kopiraj",
+    "Focused on :name": "Fokus na :name",
+    "Chat, :count unread": "Chat, nepročitano: :count"
 }

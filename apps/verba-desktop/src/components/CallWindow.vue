@@ -55,6 +55,7 @@ import {
 import { avatarUrlOf, verba } from "../state/verba"
 import { ringWindow, windowRole } from "../desktop/callWindows"
 import PersonAvatar from "./PersonAvatar.vue"
+import SignalBars from "./SignalBars.vue"
 import CallTile from "./CallTile.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -137,6 +138,9 @@ const stageTile = computed(() => tiles.value.find((tile) => tile.key === active.
 const stripTiles = computed(() => tiles.value.filter((tile) => tile !== stageTile.value))
 const sharer = computed(() => (stageTile.value?.isScreen ? stageTile.value.person : null))
 const tileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t("Your screen") : t(":name's screen", { name: tile.person.name })) : tile.person.isLocal ? t("You") : tile.person.name)
+const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name
+const shortTileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t("Your screen") : t(":name's screen", { name: firstNameOf(tile.person.name) })) : tile.person.isLocal ? t("You") : firstNameOf(tile.person.name))
+const qualityLabel = computed(() => ({ excellent: t("Excellent connection"), good: t("Good connection"), weak: t("Weak connection"), lost: t("Connection lost"), unknown: active.value?.isConnecting ? t("Connecting…") : t("Connection") })[active.value?.quality ?? "unknown"])
 const isFocusMenuOpen = ref(false)
 const focusButton = ref<HTMLElement | null>(null)
 const isConnectionOpen = ref(false)
@@ -344,16 +348,16 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <header :data-tauri-drag-region="isOwnWindow ? '' : undefined">
             <strong class="call-title" :title="title">{{ title }}</strong>
             <span v-if="call?.recording_by" class="recording"><Icon :icon="faCircle" /> {{ t("Recording") }}</span>
-            <button ref="connectionButton" type="button" class="quality" :class="[active.quality, { open: isConnectionOpen }]" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen">{{ { excellent: t("Excellent connection"), good: t("Good connection"), weak: t("Weak connection"), lost: t("Connection lost"), unknown: active.isConnecting ? t("Connecting…") : t("Connection") }[active.quality] }}</button>
+            <button ref="connectionButton" type="button" class="quality" :class="[active.quality, { open: isConnectionOpen }]" :title="qualityLabel" :aria-label="qualityLabel" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen"><SignalBars :quality="active.quality" /></button>
             <span class="spacer" />
-            <button v-if="stageTile && active.layout === 'focus'" ref="focusButton" type="button" class="head-button focus-picker" :aria-expanded="isFocusMenuOpen" @click="isFocusMenuOpen = true"><Icon :icon="stageTile.isScreen ? faDesktop : faUser" /> <span class="muted">{{ t("Focused on") }}</span> <strong class="focus-name" :title="tileLabel(stageTile)">{{ tileLabel(stageTile) }}</strong> <Icon :icon="faChevronDown" /></button>
+            <button v-if="stageTile && active.layout === 'focus'" ref="focusButton" type="button" class="head-button focus-picker" :aria-expanded="isFocusMenuOpen" @click="isFocusMenuOpen = true"><Icon :icon="stageTile.isScreen ? faDesktop : faUser" /> <strong class="focus-name" :title="t('Focused on :name', { name: tileLabel(stageTile) })">{{ shortTileLabel(stageTile) }}</strong> <Icon :icon="faChevronDown" /></button>
             <div class="layout-switch" role="group" :aria-label="t('Layout')">
                 <button type="button" :class="{ on: active.layout === 'focus' }" :aria-pressed="active.layout === 'focus'" @click="active.layout = 'focus'"><Icon :icon="faExpandAlt" /> {{ t("Focus") }}</button>
                 <button type="button" :class="{ on: active.layout === 'grid' }" :aria-pressed="active.layout === 'grid'" @click="active.layout = 'grid'"><Icon :icon="faThLarge" /> {{ t("Grid") }}</button>
             </div>
-            <button v-if="call?.meeting_url" type="button" class="head-button" @click="copyLink"><Icon :icon="faLink" /> {{ t("Copy meeting link") }}</button>
+            <button v-if="call?.meeting_url" type="button" class="head-button" :title="t('Copy meeting link')" @click="copyLink"><Icon :icon="faLink" /> {{ t("Copy") }}</button>
             <button v-if="call?.meeting_url" type="button" class="head-button" @click="run(() => updateCall(lockCall(call!.ulid, !call!.meeting_locked)))"><Icon :icon="call?.meeting_locked ? faLock : faUnlock" /> {{ call?.meeting_locked ? t("Locked") : t("Lock") }}</button>
-            <button type="button" class="head-button" :title="t('Keep the call in a small window on top while you work')" @click="minimise"><Icon :icon="faCompressAlt" /> {{ t("Minimise") }}</button>
+            <button type="button" class="head-button icon-only" :title="t('Keep the call in a small window on top while you work')" :aria-label="t('Minimise')" @click="minimise"><Icon :icon="faCompressAlt" /></button>
             <template v-if="isOwnWindow">
                 <button type="button" class="window-button" :aria-label="t('Maximise')" :title="t('Maximise')" @click="appWindow.toggleMaximize()"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" rx="1.2" /></svg></button>
                 <button type="button" class="window-button close" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
@@ -461,7 +465,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
             <button v-if="sharer" type="button" class="control" :class="{ on: isDrawing }" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /><span>{{ t("Draw and point") }}</span></button>
             <button v-if="call?.can_record" type="button" class="control" :class="{ on: !!call?.recording_by }" @click="toggleRecording"><Icon :icon="faCircle" /><span>{{ call?.recording_by ? t("Stop recording") : t("Record") }}</span></button>
             <button type="button" class="control" :class="{ on: panel === 'people' }" @click="openPanel('people')"><Icon :icon="faUserPlus" /><span>{{ t("People") }}</span></button>
-            <button type="button" class="control" :class="{ on: panel === 'chat' }" @click="openPanel('chat')"><Icon :icon="faCommentAlt" /><span>{{ active.unreadChat ? t("Chat (:count)", { count: active.unreadChat }) : t("Chat") }}</span></button>
+            <button type="button" class="control" :class="{ on: panel === 'chat' }" :aria-label="active.unreadChat ? t('Chat, :count unread', { count: active.unreadChat }) : t('Chat')" @click="openPanel('chat')"><span class="control-icon"><Icon :icon="faCommentAlt" /><span v-if="active.unreadChat" class="control-badge">{{ active.unreadChat > 99 ? "99+" : active.unreadChat }}</span></span><span>{{ t("Chat") }}</span></button>
             <button ref="moreButton" type="button" class="control" :class="{ on: isMoreOpen }" @click="openSettings"><Icon :icon="faEllipsisH" /><span>{{ t("Settings") }}</span></button>
             <button type="button" class="hang-up" @click="hangUp()"><Icon :icon="faPhoneSlash" /> {{ t("Hang up") }}</button>
         </footer>
@@ -824,12 +828,12 @@ header > .focus-picker {
 }
 
 .quality {
-    font-size: 12.5px;
-    color: #a9a6b4;
+    display: inline-grid;
+    place-items: center;
     border: 1px solid transparent;
     background: transparent;
     border-radius: 8px;
-    padding: 4px 9px;
+    padding: 6px 8px;
     cursor: pointer;
 }
 
@@ -1030,6 +1034,10 @@ header > .focus-picker {
 
 .spacer {
     flex: 1;
+}
+
+.head-button.icon-only {
+    padding: 5px 8px;
 }
 
 .head-button {
@@ -1369,6 +1377,29 @@ footer {
     line-height: 1;
     white-space: nowrap;
     transition: background 0.12s ease;
+}
+
+.control-icon {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+}
+
+.control-badge {
+    position: absolute;
+    top: -7px;
+    left: calc(100% - 4px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    box-shadow: 0 0 0 2px #26232d;
 }
 
 .control:hover:not(:disabled) {

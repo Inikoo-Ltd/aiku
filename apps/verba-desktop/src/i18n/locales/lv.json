@@ -182,7 +182,6 @@
     "Changes apply to this call straight away.": "Izmaiņas šajā zvanā stājas spēkā uzreiz.",
     "chat": "saruna",
     "Chat": "Saruna",
-    "Chat (:count)": "Saruna (:count)",
     "Chat sections": "Sarunu sadaļas",
     "Chats about work": "Darba sarunas",
     "Chats and people": "Sarunas un cilvēki",
@@ -304,7 +303,6 @@
     "Fired :count times": "Aktivizējās :count reizes",
     "Fit to screen": "Pielāgot ekrānam",
     "Focus": "Fokuss",
-    "Focused on": "Fokusā",
     "Follow theme": "Sekot motīvam",
     "For 1 hour": "1 stundu",
     "For 30 minutes": "30 minūtes",
@@ -1082,5 +1080,10 @@
     "group": "grupa",
     "Invited": "Uzaicinātie",
     "Ring": "Zvanīt",
-    "Ring again": "Zvanīt vēlreiz"
+    "Ring again": "Zvanīt vēlreiz",
+    ":name has a weak connection": ":name ir vājš savienojums",
+    ":name has lost the connection": ":name zaudēja savienojumu",
+    "Copy": "Kopēt",
+    "Focused on :name": "Fokusā: :name",
+    "Chat, :count unread": "Tērzēšana, nelasīti: :count"
 }
