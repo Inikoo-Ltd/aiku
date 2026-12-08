@@ -1070,5 +1070,7 @@
     "Missed, :count new": "不在着信、新着 :count 件",
     "Verb with someone": "誰かと Verb",
     "Pick one person for a Verb, or a few for a group chat.": "Verb なら 1 人、グループチャットなら数人を選んでください。",
-    "Start Verb": "Verb を開始"
+    "Start Verb": "Verb を開始",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "共有画面に描いて指し示せます。通話の全員に表示されます。",
+    "Stop drawing": "描画をやめる"
 }

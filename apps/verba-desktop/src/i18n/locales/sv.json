@@ -1084,5 +1084,7 @@
     "Missed, :count new": "Missade, :count nya",
     "Verb with someone": "Verb med någon",
     "Pick one person for a Verb, or a few for a group chat.": "Välj en person för en Verb, eller några för en gruppchatt.",
-    "Start Verb": "Starta Verb"
+    "Start Verb": "Starta Verb",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "Rita och peka på den delade skärmen. Alla i samtalet ser det.",
+    "Stop drawing": "Sluta rita"
 }

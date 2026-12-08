@@ -1098,5 +1098,7 @@
     "Missed, :count new": "Perdidas, :count nuevas",
     "Verb with someone": "Verb con alguien",
     "Pick one person for a Verb, or a few for a group chat.": "Elige a una persona para un Verb, o a varias para un chat de grupo.",
-    "Start Verb": "Empezar Verb"
+    "Start Verb": "Empezar Verb",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "Dibuja y señala en la pantalla compartida. Todos en la llamada lo ven.",
+    "Stop drawing": "Dejar de dibujar"
 }

@@ -1084,5 +1084,7 @@
     "Missed, :count new": "Пропуснати, :count нови",
     "Verb with someone": "Verb с някого",
     "Pick one person for a Verb, or a few for a group chat.": "Изберете един човек за Verb или няколко за групов чат.",
-    "Start Verb": "Започни Verb"
+    "Start Verb": "Започни Verb",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "Рисувайте и посочвайте върху споделения екран. Всички в разговора го виждат.",
+    "Stop drawing": "Спри рисуването"
 }

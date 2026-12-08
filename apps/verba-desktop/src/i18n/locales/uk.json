@@ -1112,5 +1112,7 @@
     "Missed, :count new": "Пропущені, нових: :count",
     "Verb with someone": "Verb з кимось",
     "Pick one person for a Verb, or a few for a group chat.": "Виберіть одну людину для Verb або кількох для групового чату.",
-    "Start Verb": "Почати Verb"
+    "Start Verb": "Почати Verb",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "Малюйте й показуйте на спільному екрані. Це бачать усі в дзвінку.",
+    "Stop drawing": "Припинити малювати"
 }

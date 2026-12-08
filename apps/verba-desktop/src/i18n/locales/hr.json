@@ -1098,5 +1098,7 @@
     "Missed, :count new": "Propušteni, novih: :count",
     "Verb with someone": "Verb s nekim",
     "Pick one person for a Verb, or a few for a group chat.": "Odaberite jednu osobu za Verb ili nekoliko za grupni chat.",
-    "Start Verb": "Započni Verb"
+    "Start Verb": "Započni Verb",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "Crtajte i pokazujte na dijeljenom zaslonu. Svi u pozivu to vide.",
+    "Stop drawing": "Prestani crtati"
 }

@@ -1084,5 +1084,7 @@
     "Missed, :count new": "Nem fogadott, :count új",
     "Verb with someone": "Verb valakivel",
     "Pick one person for a Verb, or a few for a group chat.": "Válasszon egy embert egy Verbhez, vagy többet egy csoportos csevegéshez.",
-    "Start Verb": "Verb indítása"
+    "Start Verb": "Verb indítása",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "Rajzoljon és mutasson a megosztott képernyőn. A hívásban mindenki látja.",
+    "Stop drawing": "Rajzolás befejezése"
 }

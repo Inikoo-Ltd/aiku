@@ -1098,5 +1098,7 @@
     "Missed, :count new": "Neatbildēti, jauni: :count",
     "Verb with someone": "Verb ar kādu",
     "Pick one person for a Verb, or a few for a group chat.": "Izvēlieties vienu cilvēku Verb sarunai vai vairākus grupas tērzēšanai.",
-    "Start Verb": "Sākt Verb"
+    "Start Verb": "Sākt Verb",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "Zīmējiet un rādiet koplietotajā ekrānā. To redz visi zvanā.",
+    "Stop drawing": "Pārtraukt zīmēšanu"
 }

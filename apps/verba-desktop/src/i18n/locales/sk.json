@@ -1112,5 +1112,7 @@
     "Missed, :count new": "Zmeškané, nové: :count",
     "Verb with someone": "Verb s niekým",
     "Pick one person for a Verb, or a few for a group chat.": "Vyberte jedného človeka pre Verb alebo viacerých pre skupinový chat.",
-    "Start Verb": "Začať Verb"
+    "Start Verb": "Začať Verb",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "Kreslite a ukazujte na zdieľanej obrazovke. Vidia to všetci v hovore.",
+    "Stop drawing": "Prestať kresliť"
 }

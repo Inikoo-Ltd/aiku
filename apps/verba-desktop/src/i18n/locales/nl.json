@@ -1084,5 +1084,7 @@
     "Missed, :count new": "Gemist, :count nieuw",
     "Verb with someone": "Verb met iemand",
     "Pick one person for a Verb, or a few for a group chat.": "Kies één persoon voor een Verb, of een paar voor een groepschat.",
-    "Start Verb": "Verb starten"
+    "Start Verb": "Verb starten",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "Teken en wijs aan op het gedeelde scherm. Iedereen in het gesprek ziet het.",
+    "Stop drawing": "Stoppen met tekenen"
 }

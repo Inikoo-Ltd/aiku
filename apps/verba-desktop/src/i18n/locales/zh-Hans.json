@@ -1070,5 +1070,7 @@
     "Missed, :count new": "未接，:count 个新的",
     "Verb with someone": "与某人 Verb",
     "Pick one person for a Verb, or a few for a group chat.": "选择一个人进行 Verb，或选择几个人开始群聊。",
-    "Start Verb": "开始 Verb"
+    "Start Verb": "开始 Verb",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "在共享屏幕上绘制和指示，通话中的所有人都能看到。",
+    "Stop drawing": "停止绘制"
 }

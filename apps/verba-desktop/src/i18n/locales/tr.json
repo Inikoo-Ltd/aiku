@@ -1084,5 +1084,7 @@
     "Missed, :count new": "Cevapsız, :count yeni",
     "Verb with someone": "Biriyle Verb",
     "Pick one person for a Verb, or a few for a group chat.": "Bir Verb için bir kişi, grup sohbeti için birkaç kişi seçin.",
-    "Start Verb": "Verb başlat"
+    "Start Verb": "Verb başlat",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "Paylaşılan ekranda çizin ve gösterin. Görüşmedeki herkes görür.",
+    "Stop drawing": "Çizmeyi bırak"
 }

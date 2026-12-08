@@ -1098,5 +1098,7 @@
     "Missed, :count new": "Ratate, :count noi",
     "Verb with someone": "Verb cu cineva",
     "Pick one person for a Verb, or a few for a group chat.": "Alege o persoană pentru un Verb sau mai multe pentru un chat de grup.",
-    "Start Verb": "Începe Verb"
+    "Start Verb": "Începe Verb",
+    "Draw and point on the shared screen. Everyone in the call sees it.": "Desenează și arată pe ecranul partajat. Toți din apel îl văd.",
+    "Stop drawing": "Oprește desenarea"
 }

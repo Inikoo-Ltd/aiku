@@ -20,6 +20,7 @@ import {
     faMicrophone,
     faMicrophoneSlash,
     faPencilPaintbrush,
+    faEraser,
     faPlay,
     faPhone,
     faPhoneSlash,
@@ -162,6 +163,11 @@ const defaultTile = computed(() => {
 const stageTile = computed(() => tiles.value.find((tile) => tile.key === active.value?.focusKey) ?? defaultTile.value)
 const stripTiles = computed(() => tiles.value.filter((tile) => tile !== stageTile.value))
 const sharer = computed(() => (stageTile.value?.isScreen ? stageTile.value.person : null))
+watch(sharer, (person) => {
+    if (!person) {
+        isDrawing.value = false
+    }
+})
 const tileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t("Your screen") : t(":name's screen", { name: tile.person.name })) : tile.person.isLocal ? t("You") : tile.person.name)
 const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name
 const shortTileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t("Your screen") : t(":name's screen", { name: firstNameOf(tile.person.name) })) : tile.person.isLocal ? t("You") : firstNameOf(tile.person.name))
@@ -422,6 +428,10 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                             <div class="mark-names" aria-hidden="true">
                                 <span v-for="label in markNames(stageTile.person.identity)" :key="label.key" class="mark-name" :style="{ left: label.left, top: label.top, background: label.colour, opacity: label.opacity }">{{ label.name }}</span>
                             </div>
+                            <div class="draw-tools" @click.stop>
+                                <button type="button" :class="{ on: isDrawing }" :aria-pressed="isDrawing" :title="isDrawing ? t('Stop drawing') : t('Draw and point on the shared screen. Everyone in the call sees it.')" :aria-label="t('Draw and point')" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /></button>
+                                <button type="button" :title="t('Clear drawings')" :aria-label="t('Clear drawings')" @click="clearMarks(stageTile.person.identity)"><Icon :icon="faEraser" /></button>
+                            </div>
                         </template>
                     </CallTile>
                     <div v-if="stripTiles.length" class="strip">
@@ -493,7 +503,6 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
             <button type="button" class="control" :class="{ off: !active.microphoneOn }" :title="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /><span>{{ active.microphoneOn ? t("Mute") : t("Unmute") }}</span></button>
             <button type="button" class="control" :class="{ off: !active.cameraOn }" :title="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /><span>{{ t("Camera") }}</span></button>
             <button type="button" class="control" :class="{ on: active.screenOn }" @click="run(() => toggleScreenShare())"><Icon :icon="faDesktop" /><span>{{ active.screenOn ? t("Stop sharing") : t("Share screen") }}</span></button>
-            <button v-if="sharer" type="button" class="control" :class="{ on: isDrawing }" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /><span>{{ t("Draw and point") }}</span></button>
             <button v-if="call?.can_record" type="button" class="control" :class="{ on: !!call?.recording_by }" @click="toggleRecording"><Icon :icon="faCircle" /><span>{{ call?.recording_by ? t("Stop recording") : t("Record") }}</span></button>
             <button type="button" class="control" :class="{ on: panel === 'people' }" @click="openPanel('people')"><Icon :icon="faUserPlus" /><span>{{ t("People") }}</span></button>
             <button type="button" class="control" :class="{ on: panel === 'chat' }" :aria-label="active.unreadChat ? t('Chat, :count unread', { count: active.unreadChat }) : t('Chat')" @click="openPanel('chat')"><span class="control-icon"><Icon :icon="faCommentAlt" /><span v-if="active.unreadChat" class="control-badge">{{ active.unreadChat > 99 ? "99+" : active.unreadChat }}</span></span><span>{{ t("Chat") }}</span></button>
@@ -515,7 +524,6 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                 <button type="button" @click="setDataUse('audio'); isMoreOpen = false">{{ t("Audio only") }} {{ active.dataUse === "audio" ? "✓" : "" }}</button>
                 <hr>
                 <button type="button" @click="run(() => applyBlur(!active!.backgroundBlur)); isMoreOpen = false">{{ active.backgroundBlur ? t("No background effect") : t("Blur background") }}</button>
-                <button v-if="sharer" type="button" @click="clearMarks(sharer.identity); isMoreOpen = false">{{ t("Clear drawings") }}</button>
                 <template v-if="call?.can_record && !call.recording_by">
                     <hr>
                     <p class="menu-label">{{ t("Recording keeps the audio") }}</p>
@@ -1153,6 +1161,40 @@ header > .focus-picker {
     width: 100%;
     height: 100%;
     pointer-events: none;
+}
+
+.draw-tools {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(17, 16, 20, 0.72);
+    backdrop-filter: blur(4px);
+}
+
+.draw-tools button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #f2f1f5;
+    cursor: pointer;
+}
+
+.draw-tools button:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.draw-tools button.on {
+    background: var(--desk-accent, #4f7cff);
+    color: #ffffff;
 }
 
 .marks.drawing {
