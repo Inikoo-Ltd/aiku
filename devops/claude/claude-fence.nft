@@ -1,7 +1,10 @@
 # Claude Code users (uids 2001-2099) may reach the internet, and of our own services only the
 # three Postgres servers their read-only role exists in: NightOwl (5432) and the archive (5434)
-# on this host, and production on 10.0.0.3. No other loopback service except DNS, nothing else
-# on the private network, no Postgres/Redis/MySQL anywhere else.
+# on this host, and production on 10.0.0.3; and ssh to the two production hosts, where only the
+# read-only login of setup-claude-ro-login.sh accepts their keys. No other loopback service
+# except DNS, nothing else on the private network, no Postgres/Redis/MySQL anywhere else.
+# The rules sit behind a jump that matches those uids only: packets the kernel sends without a
+# socket (neighbour discovery, resets, mounts) have no uid and must never reach a reject here.
 # Unix sockets are not seen by netfilter: file permissions and database roles close those.
 table inet claude_fence
 delete table inet claude_fence
@@ -9,12 +12,15 @@ delete table inet claude_fence
 table inet claude_fence {
     chain output {
         type filter hook output priority filter; policy accept;
-        meta skuid != 2001-2099 accept
+        meta skuid 2001-2099 jump claude_users
+    }
+    chain claude_users {
         ct state established,related accept
         oifname "lo" meta l4proto { tcp, udp } th dport 53 accept
         oifname "lo" ip daddr 127.0.0.1 tcp dport { 5432, 5434 } accept
         oifname "lo" counter reject
         ip daddr 10.0.0.3 tcp dport 5432 accept
+        ip daddr { 10.0.0.1, 10.0.0.3 } tcp dport 22 accept
         ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16 } counter reject
         ip6 daddr { fc00::/7, fe80::/10 } counter reject
         tcp dport { 3306, 5432, 6379 } counter reject

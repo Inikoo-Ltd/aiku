@@ -80,6 +80,12 @@ the Cloudflare DNS records of the sites above at the new IP.
    `composer install`, `npm ci`, the two env files and the Claude profile from the lead
    engineer's computer. Nothing of it is backed up: it is all copies. The push key dies with
    the disk too: make a new pair as that user and replace the repository's deploy key on GitHub.
+   So does the key for the read-only login on boro and litio: make a new pair and run
+   `devops/setup-claude-ro-login.sh` on both with the new public keys. Before the first login,
+   add an `allow <fingerprint> claude-ro <helio's private address>` line per key to
+   `/etc/aiku-ssh-alert.conf` there, pin both hosts' keys in the user's `known_hosts`, and
+   name the key in its `~/.ssh/config` with `IdentitiesOnly yes`. A personal key in a Claude
+   user's `authorized_keys` gets the `no-agent-forwarding` prefix.
 8. **The rest:** `etc/cron.d/` (disk-alert, actions-runner-watchdog,
    nightowl-recycle-connections), `devops/systemd/aiku-server-metrics.service`, typesense,
    varnish, haproxy. NightOwl starts with an empty database.

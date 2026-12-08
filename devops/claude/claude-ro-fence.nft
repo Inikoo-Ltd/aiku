@@ -1,0 +1,16 @@
+# On the production hosts: the read-only login the Claude Code sessions on helio use (uid 2100)
+# may answer on the ssh connection it came in on and open no connection of its own, so it reaches
+# no Redis, database or other service on this host, the private network or the internet.
+# Both rules match that uid only: packets the kernel sends without a socket (neighbour
+# discovery, resets, mounts) have no uid and must never reach the reject.
+# Unix sockets are not seen by netfilter: file permissions and database roles close those.
+table inet claude_ro_fence
+delete table inet claude_ro_fence
+
+table inet claude_ro_fence {
+    chain output {
+        type filter hook output priority filter; policy accept;
+        meta skuid 2100 ct state established,related accept
+        meta skuid 2100 counter reject
+    }
+}
