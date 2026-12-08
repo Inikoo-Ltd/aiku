@@ -17,13 +17,16 @@ use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Closes an alert, by a member's hand or on its own when the problem clears (no user: shown as resolved by Aiku, with
- * the recovery words as Aiku's reply). Resolving twice changes nothing.
+ * Closes an alert, by a member's hand or on its own when the problem clears (no user: shown as resolved by Aiku). The
+ * note (what fixed it, the recovery words) is a reply by whoever resolved it, kept as the alert's resolution message so
+ * the alert shows it in its own bubble. Resolving twice changes nothing.
  */
 class ResolveStaffAlert
 {
     use AsAction;
     use WithStaffAlertMember;
+
+    public const int MAX_NOTE_LENGTH = 2000;
 
     public function handle(StaffAlert $alert, ?User $user = null, string $note = ''): StaffAlert
     {
@@ -43,7 +46,8 @@ class ResolveStaffAlert
 
             if ($note !== '') {
                 $message = $alert->message;
-                SendStaffMessage::run($message->conversation, GetAikuAssistant::run($alert->group_id), ['body' => $note, 'parent_id' => $message->id]);
+                $reply   = SendStaffMessage::run($message->conversation, $user ?? GetAikuAssistant::run($alert->group_id), ['body' => $note, 'parent_id' => $message->id]);
+                $alert->update(['resolution_message_id' => $reply->id]);
             }
             RaiseStaffAlert::announce($alert);
 
@@ -69,8 +73,15 @@ class ResolveStaffAlert
         return self::isFeedMember($request->route('staffAlert'), $request->user());
     }
 
+    public function rules(): array
+    {
+        return [
+            'note' => ['sometimes', 'nullable', 'string', 'max:'.self::MAX_NOTE_LENGTH],
+        ];
+    }
+
     public function asController(StaffAlert $staffAlert, ActionRequest $request): array
     {
-        return $this->handle($staffAlert, $request->user())->load('acknowledgedBy', 'resolvedBy')->summary();
+        return $this->handle($staffAlert, $request->user(), trim((string) $request->validated('note')))->load('acknowledgedBy', 'resolvedBy', 'resolutionMessage')->summary();
     }
 }
