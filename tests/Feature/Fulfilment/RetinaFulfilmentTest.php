@@ -68,6 +68,7 @@ use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Enums\Web\Website\WebsiteStateEnum;
 use App\Models\Billables\Rental;
 use App\Models\Billables\Service;
+use App\Models\Catalogue\Asset;
 use App\Actions\CRM\Customer\StoreCustomer;
 use App\Models\CRM\Customer;
 use Illuminate\Validation\ValidationException;
@@ -399,6 +400,13 @@ test('Update Retina Pallet Delivery', function (PalletDelivery $palletDelivery) 
 })->depends('Create Retina Pallet Delivery');
 
 test('Store Retina Fulfilment Transaction in Pallet Delivery', function (PalletDelivery $palletDelivery) {
+    Asset::whereKey($this->product->asset_id)->update(['shop_id' => null]);
+    expect(fn () => StoreRetinaFulfilmentTransaction::make()->action($palletDelivery, [
+        'historic_asset_id' => $this->product->current_historic_asset_id,
+        'quantity'          => 5
+    ]))->toThrow(ValidationException::class);
+    Asset::whereKey($this->product->asset_id)->update(['shop_id' => $this->shop->id]);
+
     $fulfilmentTransaction = StoreRetinaFulfilmentTransaction::make()->action($palletDelivery, [
         'historic_asset_id' => $this->product->current_historic_asset_id,
         'quantity'          => 5
@@ -421,6 +429,26 @@ test('Update Retina Fulfilment Transaction in Pallet Delivery', function (Fulfil
 
     expect($fulfilmentTransaction)->toBeInstanceOf(FulfilmentTransaction::class)
         ->and(intval($fulfilmentTransaction->quantity))->toBe(7);
+
+    $changeAndDelete = fn () => [
+        fn () => UpdateRetinaFulfilmentTransaction::make()->action($fulfilmentTransaction->fresh(), ['quantity' => 0]),
+        fn () => DeleteRetinaFulfilmentTransaction::make()->action($fulfilmentTransaction->fresh()),
+    ];
+
+    $fulfilmentTransaction->update(['is_auto_assign' => true]);
+    foreach ($changeAndDelete() as $attempt) {
+        expect($attempt)->toThrow(ValidationException::class);
+    }
+    $fulfilmentTransaction->update(['is_auto_assign' => false]);
+
+    $palletDelivery = $fulfilmentTransaction->parent;
+    $palletDelivery->update(['state' => PalletDeliveryStateEnum::CONFIRMED]);
+    foreach ($changeAndDelete() as $attempt) {
+        expect($attempt)->toThrow(ValidationException::class);
+    }
+    $palletDelivery->update(['state' => PalletDeliveryStateEnum::IN_PROCESS]);
+
+    expect(intval($fulfilmentTransaction->refresh()->quantity))->toBe(7);
 
     return $fulfilmentTransaction;
 })->depends('Store Retina Fulfilment Transaction in Pallet Delivery');
