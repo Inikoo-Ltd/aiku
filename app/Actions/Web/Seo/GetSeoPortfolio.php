@@ -10,15 +10,15 @@ namespace App\Actions\Web\Seo;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Enums\Web\Crawl\CrawlTypeEnum;
 use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
-use App\Enums\Web\Website\WebsiteStateEnum;
-use App\Models\Web\Website;
+use App\Models\Web\SeoSite;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * One row per live website with the SEO figures the team compares across the portfolio: site
+ * One row per SEO site, ours and external (INI-674), with its labels and the SEO figures the team
+ * compares across the portfolio: site
  * health, visitors and Google Search clicks of the last 28 days against the 28 before, tracked
  * keywords in the top 10, referring domains with their weekly change, and how often ChatGPT names
  * the shop in the answers to its prompts. Every figure comes from data Aiku already stores; nothing
@@ -32,55 +32,59 @@ class GetSeoPortfolio
 
     public function handle(): array
     {
-        $websites = Website::query()
-            ->where('state', WebsiteStateEnum::LIVE)
-            ->with(['shop:id,slug,name,organisation_id', 'shop.organisation:id,slug'])
-            ->orderBy('name')
-            ->get(['id', 'name', 'domain', 'shop_id']);
+        $sites = SeoSite::query()
+            ->with(['website:id,name,domain', 'shop:id,slug,name,organisation_id', 'shop.organisation:id,slug'])
+            ->orderBy('domain')
+            ->get();
 
-        $ids = $websites->pluck('id')->all();
+        $websiteIds = $sites->pluck('website_id')->filter()->values()->all();
+        $shopIds    = $sites->pluck('shop_id')->filter()->values()->all();
 
         $trafficTo   = today()->subDay();
         $searchTo    = ($lastSearchDay = DB::table('search_console_website_days')->max('date')) ? Carbon::parse($lastSearchDay) : null;
-        $visitors    = $this->visitors($ids, $trafficTo);
-        $search      = $searchTo ? $this->search($ids, $searchTo) : collect();
-        $audits      = $this->audits($ids);
-        $keywords    = $this->trackedKeywords($websites->pluck('shop_id')->all());
-        $backlinks   = $this->backlinks($websites);
-        $ai          = $this->aiAnswers($websites->pluck('shop_id')->all());
+        $visitors    = $this->visitors($websiteIds, $trafficTo);
+        $search      = $searchTo ? $this->search($websiteIds, $searchTo) : collect();
+        $audits      = $this->audits($websiteIds);
+        $keywords    = $this->trackedKeywords($shopIds);
+        $backlinks   = $this->backlinks($sites->pluck('domain')->all());
+        $ai          = $this->aiAnswers($shopIds);
 
         return [
             'days'      => self::DAYS,
             'traffic'   => $this->period($trafficTo),
             'search'    => $searchTo ? $this->period($searchTo) : null,
-            'websites'  => $websites->map(function (Website $website) use ($visitors, $search, $audits, $keywords, $backlinks, $ai) {
-                $domain = StoreSerpResult::normaliseDomain($website->domain);
+            'websites'  => $sites->map(function (SeoSite $site) use ($visitors, $search, $audits, $keywords, $backlinks, $ai) {
+                $websiteId = $site->website_id;
 
                 return [
-                    'id'                => $website->id,
-                    'name'              => $website->name,
-                    'domain'            => $website->domain,
-                    'shop'              => $website->shop?->name,
-                    'route'             => $website->shop ? [
+                    'id'                => $site->id,
+                    'name'              => $site->website?->name ?? $site->domain,
+                    'domain'            => $site->website?->domain ?? $site->domain,
+                    'shop'              => $site->shop?->name,
+                    'ownership'         => $site->ownership->value,
+                    'status'            => $site->status->value,
+                    'plan'              => $site->plan?->value,
+                    'country_code'      => $site->country_code,
+                    'route'             => $site->shop ? [
                         'name'       => 'grp.org.shops.show.seo.dashboard',
-                        'parameters' => [$website->shop->organisation->slug, $website->shop->slug],
+                        'parameters' => [$site->shop->organisation->slug, $site->shop->slug],
                     ] : null,
-                    'health'            => $audits->get($website->id)['health'] ?? null,
-                    'previous_health'   => $audits->get($website->id)['previous_health'] ?? null,
-                    'visitors'          => (int) ($visitors->get($website->id)->current ?? 0),
-                    'previous_visitors' => (int) ($visitors->get($website->id)->previous ?? 0),
-                    'clicks'            => isset($search[$website->id]) ? (int) $search[$website->id]->clicks : null,
-                    'previous_clicks'   => isset($search[$website->id]) ? (int) $search[$website->id]->previous_clicks : null,
-                    'position'          => isset($search[$website->id]) && $search[$website->id]->position !== null ? round((float) $search[$website->id]->position, 1) : null,
-                    'tracked_keywords'  => (int) ($keywords->get($website->shop_id)->tracked ?? 0),
-                    'checked_keywords'  => (int) ($keywords->get($website->shop_id)->checked ?? 0),
-                    'top_10'            => (int) ($keywords->get($website->shop_id)->top_10 ?? 0),
-                    'referring_domains' => $backlinks->get($domain)?->referring_domains,
-                    'new_referring'     => $backlinks->get($domain)?->new_referring_domains,
-                    'lost_referring'    => $backlinks->get($domain)?->lost_referring_domains,
-                    'rank'              => $backlinks->get($domain)?->rank,
-                    'ai_answers'        => (int) ($ai->get($website->shop_id)->answers ?? 0),
-                    'ai_mentioned'      => (int) ($ai->get($website->shop_id)->mentioned ?? 0),
+                    'health'            => $audits->get($websiteId)['health'] ?? null,
+                    'previous_health'   => $audits->get($websiteId)['previous_health'] ?? null,
+                    'visitors'          => $websiteId ? (int) ($visitors->get($websiteId)->current ?? 0) : null,
+                    'previous_visitors' => $websiteId ? (int) ($visitors->get($websiteId)->previous ?? 0) : null,
+                    'clicks'            => isset($search[$websiteId]) ? (int) $search[$websiteId]->clicks : null,
+                    'previous_clicks'   => isset($search[$websiteId]) ? (int) $search[$websiteId]->previous_clicks : null,
+                    'position'          => isset($search[$websiteId]) && $search[$websiteId]->position !== null ? round((float) $search[$websiteId]->position, 1) : null,
+                    'tracked_keywords'  => (int) ($keywords->get($site->shop_id)->tracked ?? 0),
+                    'checked_keywords'  => (int) ($keywords->get($site->shop_id)->checked ?? 0),
+                    'top_10'            => (int) ($keywords->get($site->shop_id)->top_10 ?? 0),
+                    'referring_domains' => $backlinks->get($site->domain)?->referring_domains,
+                    'new_referring'     => $backlinks->get($site->domain)?->new_referring_domains,
+                    'lost_referring'    => $backlinks->get($site->domain)?->lost_referring_domains,
+                    'rank'              => $backlinks->get($site->domain)?->rank,
+                    'ai_answers'        => (int) ($ai->get($site->shop_id)->answers ?? 0),
+                    'ai_mentioned'      => (int) ($ai->get($site->shop_id)->mentioned ?? 0),
                 ];
             })->all(),
         ];
@@ -183,10 +187,11 @@ class GetSeoPortfolio
             ->keyBy('shop_id');
     }
 
-    private function backlinks(Collection $websites): Collection
+    /**
+     * @param  array<int, string>  $domains  normalised, as SEO sites store them
+     */
+    private function backlinks(array $domains): Collection
     {
-        $domains = $websites->map(fn (Website $website) => StoreSerpResult::normaliseDomain($website->domain))->filter()->values()->all();
-
         return DB::table('seo_backlink_summaries')
             ->whereIn('domain', $domains)
             ->orderByDesc('date')

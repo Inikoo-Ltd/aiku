@@ -4,11 +4,14 @@
   -->
 
 <script setup lang="ts">
-import { computed } from "vue"
-import { Link } from "@inertiajs/vue3"
+import { computed, ref } from "vue"
+import { Link, useForm } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
 import Column from "primevue/column"
 import DataTable from "primevue/datatable"
+import InputText from "primevue/inputtext"
+import Select from "primevue/select"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import SeoExportButton from "@/Components/Seo/SeoExportButton.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -22,11 +25,15 @@ type WebsiteRow = {
     name: string
     domain: string
     shop: string | null
+    ownership: "internal" | "external"
+    status: "active" | "inactive" | "research"
+    plan: "paid" | "free" | null
+    country_code: string | null
     route: routeType | null
     health: number | null
     previous_health: number | null
-    visitors: number
-    previous_visitors: number
+    visitors: number | null
+    previous_visitors: number | null
     clicks: number | null
     previous_clicks: number | null
     position: number | null
@@ -50,9 +57,63 @@ type PortfolioData = {
 
 defineOptions({ inheritAttrs: false })
 
+type Option = { value: string, label: string }
+
+type AddSite = {
+    route: routeType
+    options: { countries: Option[], languages: Option[], statuses: Option[], plans: Option[] }
+}
+
 const props = defineProps<{
     data?: PortfolioData | null
+    addSite?: AddSite | null
 }>()
+
+const ownershipOptions = [
+    { value: "all", label: ctrans("All sites") },
+    { value: "internal", label: ctrans("Internal") },
+    { value: "external", label: ctrans("External") },
+]
+const statusOptions = [
+    { value: "all", label: ctrans("Any status") },
+    { value: "active", label: ctrans("Active") },
+    { value: "inactive", label: ctrans("Inactive") },
+    { value: "research", label: ctrans("Research") },
+]
+const planOptions = [
+    { value: "all", label: ctrans("Any plan") },
+    { value: "paid", label: ctrans("Paid") },
+    { value: "free", label: ctrans("Free") },
+]
+
+const ownership = ref("all")
+const status = ref("active")
+const plan = ref("all")
+
+const rows = computed(() => (props.data?.websites ?? []).filter((row) =>
+    (ownership.value === "all" || row.ownership === ownership.value)
+    && (status.value === "all" || row.status === status.value)
+    && (plan.value === "all" || row.plan === plan.value)
+))
+
+const showAddSite = ref(false)
+const siteForm = useForm({ domain: "", country_code: "GB", language_code: "en", plan: "free", status: "research" })
+
+const submitSite = () => {
+    if (!props.addSite) {
+        return
+    }
+
+    siteForm.post(route(props.addSite.route.name, props.addSite.route.parameters), {
+        preserveScroll: true,
+        onSuccess: () => {
+            siteForm.reset("domain")
+            showAddSite.value = false
+            ownership.value = "external"
+            status.value = "all"
+        },
+    })
+}
 
 const locale = useLocaleStore()
 
@@ -89,10 +150,10 @@ const healthChange = (row: WebsiteRow) => {
 const healthClass = (health: number) => health >= 90 ? "text-green-700" : health >= 70 ? "text-amber-700" : "text-red-700"
 
 const totals = computed(() => {
-    const websites = props.data?.websites ?? []
+    const websites = rows.value
 
     return {
-        visitors: websites.reduce((sum, row) => sum + row.visitors, 0),
+        visitors: websites.reduce((sum, row) => sum + (row.visitors ?? 0), 0),
         clicks: websites.reduce((sum, row) => sum + (row.clicks ?? 0), 0),
         tracked: websites.reduce((sum, row) => sum + row.tracked_keywords, 0),
         top10: websites.reduce((sum, row) => sum + row.top_10, 0),
@@ -109,8 +170,8 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
         <section :aria-label="ctrans('Portfolio totals')" class="rounded-xl bg-white ring-1 ring-gray-200">
             <dl class="flex flex-wrap items-start gap-x-10 gap-y-3 px-5 py-4">
                 <div>
-                    <dt class="text-xs text-gray-500">{{ ctrans("Live websites") }}</dt>
-                    <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-gray-900">{{ locale.number(data.websites.length) }}</dd>
+                    <dt class="text-xs text-gray-500">{{ ctrans("SEO sites") }}</dt>
+                    <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-gray-900">{{ locale.number(rows.length) }}</dd>
                 </div>
                 <div>
                     <dt class="text-xs text-gray-500">{{ ctrans("Visitors, last :days days", { days: data.days }) }}</dt>
@@ -136,13 +197,53 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
             </p>
         </section>
 
+        <section class="flex flex-wrap items-center gap-2" :aria-label="ctrans('Filters')">
+            <Select v-model="ownership" :options="ownershipOptions" optionLabel="label" optionValue="value" class="h-10 w-40 items-center" :aria-label="ctrans('Ownership')" />
+            <Select v-model="status" :options="statusOptions" optionLabel="label" optionValue="value" class="h-10 w-40 items-center" :aria-label="ctrans('Status')" />
+            <Select v-model="plan" :options="planOptions" optionLabel="label" optionValue="value" class="h-10 w-40 items-center" :aria-label="ctrans('Plan')" />
+            <Button v-if="addSite" class="ml-auto h-10" type="create" :label="ctrans('Add external site')" @click="showAddSite = !showAddSite" />
+        </section>
+
+        <form v-if="addSite && showAddSite" class="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-gray-200 md:grid-cols-6" :aria-label="ctrans('Add external site')" @submit.prevent="submitSite">
+            <label class="md:col-span-2">
+                <span class="text-xs text-gray-500">{{ ctrans("Domain") }}</span>
+                <InputText v-model="siteForm.domain" class="h-10 w-full" :placeholder="ctrans('For example: example.com')" />
+            </label>
+            <label>
+                <span class="text-xs text-gray-500">{{ ctrans("Country") }}</span>
+                <Select v-model="siteForm.country_code" class="h-10 w-full items-center" :options="addSite.options.countries" optionLabel="label" optionValue="value" filter />
+            </label>
+            <label>
+                <span class="text-xs text-gray-500">{{ ctrans("Language") }}</span>
+                <Select v-model="siteForm.language_code" class="h-10 w-full items-center" :options="addSite.options.languages" optionLabel="label" optionValue="value" filter />
+            </label>
+            <label>
+                <span class="text-xs text-gray-500">{{ ctrans("Plan") }}</span>
+                <Select v-model="siteForm.plan" class="h-10 w-full items-center" :options="addSite.options.plans" optionLabel="label" optionValue="value" />
+            </label>
+            <label>
+                <span class="text-xs text-gray-500">{{ ctrans("Status") }}</span>
+                <Select v-model="siteForm.status" class="h-10 w-full items-center" :options="addSite.options.statuses" optionLabel="label" optionValue="value" />
+            </label>
+            <div class="flex items-center gap-3 md:col-span-6">
+                <Button class="h-10" type="create" :label="ctrans('Add site')" :loading="siteForm.processing" @click="submitSite" />
+                <p v-if="Object.keys(siteForm.errors).length" role="alert" class="text-sm text-red-600">{{ Object.values(siteForm.errors)[0] }}</p>
+            </div>
+        </form>
+
         <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Websites')">
-            <DataTable :value="data.websites" dataKey="id" sortField="visitors" :sortOrder="-1" removableSort size="small" class="text-sm">
+            <DataTable :value="rows" dataKey="id" sortField="visitors" :sortOrder="-1" removableSort size="small" class="text-sm">
                 <Column field="name" :header="ctrans('Website')" sortable>
                     <template #body="{ data: row }">
                         <Link v-if="row.route" :href="route(row.route.name, row.route.parameters)" class="primaryLink">{{ row.domain }}</Link>
                         <span v-else>{{ row.domain }}</span>
-                        <div class="text-xs text-gray-500">{{ row.shop ?? row.name }}</div>
+                        <div class="text-xs text-gray-500">
+                            {{ row.shop ?? row.name }}
+                            <span class="ml-1 capitalize">· {{ ctrans(row.ownership) }}</span>
+                            <span v-if="row.status !== 'active'" class="capitalize">· {{ ctrans(row.status) }}</span>
+                            <span v-if="row.plan" class="capitalize">· {{ ctrans(row.plan) }}</span>
+                            <span v-if="row.country_code">· {{ row.country_code }}</span>
+                        </div>
                     </template>
                 </Column>
                 <Column field="health" sortable :pt="numericPt">
@@ -156,7 +257,8 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                 <Column field="visitors" sortable :pt="numericPt">
                     <template #header><span v-tooltip="ctrans('Unique visitors per day, added up, from Aiku tracking')">{{ ctrans("Visitors") }}</span></template>
                     <template #body="{ data: row }">
-                        {{ locale.number(row.visitors) }}
+                        <span v-if="row.visitors === null" class="text-gray-400" v-tooltip="ctrans('Not an Aiku website, so no visitor tracking')">-</span>
+                        <template v-else>{{ locale.number(row.visitors) }}</template>
                         <span v-if="change(row.visitors, row.previous_visitors)" class="block text-xs" :class="change(row.visitors, row.previous_visitors)!.class">{{ change(row.visitors, row.previous_visitors)!.text }}</span>
                     </template>
                 </Column>

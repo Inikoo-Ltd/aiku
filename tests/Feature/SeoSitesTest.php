@@ -5,7 +5,9 @@
  * Copyright (c) 2026, Steven Wicca Alfredo
  */
 
+use App\Actions\Web\Seo\GetSeoPortfolio;
 use App\Actions\Web\Seo\StoreSeoCompetitor;
+use App\Actions\Web\Seo\StoreSeoSite;
 use App\Actions\Web\Seo\StoreSerpResult;
 use App\Actions\Web\Seo\SyncSeoSites;
 use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
@@ -94,4 +96,23 @@ test('scheduled fetches cover our live websites only; an external site keeps com
         ->not->toContain($external->id)
         ->and(SeoSite::where('domain', 'hatinest.co.uk')->value('id'))->not->toBeIn($onSchedule->all())
         ->and($external->competitors()->value('shop_id'))->toBeNull();
+});
+
+test('the SEO team adds an external site, listed with its labels in the portfolio', function () {
+    SeoSite::where('domain', 'aw-test-prospect.co.uk')->delete();
+
+    $site = StoreSeoSite::make()->action(group(), ['domain' => 'https://www.AW-Test-Prospect.co.uk/shop', 'country_code' => 'gb', 'language_code' => 'EN', 'status' => 'research', 'plan' => 'free']);
+
+    expect($site->domain)->toBe('aw-test-prospect.co.uk')
+        ->and($site->ownership)->toBe(SeoSiteOwnershipEnum::EXTERNAL)
+        ->and($site->country_code)->toBe('GB')
+        ->and($site->language_code)->toBe('en')
+        ->and($site->brand_terms)->toBe(['aw-test-prospect', 'aw test prospect']);
+
+    expect(fn () => StoreSeoSite::make()->action(group(), ['domain' => 'aw-test-prospect.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'status' => 'research', 'plan' => 'free']))
+        ->toThrow(Illuminate\Validation\ValidationException::class);
+
+    $row = collect(GetSeoPortfolio::run()['websites'])->firstWhere('id', $site->id);
+
+    expect($row)->toMatchArray(['ownership' => 'external', 'status' => 'research', 'plan' => 'free', 'visitors' => null, 'route' => null]);
 });

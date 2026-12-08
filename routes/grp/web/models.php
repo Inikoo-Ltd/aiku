@@ -879,6 +879,7 @@ use App\Actions\Web\Seo\DeleteSeoTrackedKeywords;
 use App\Actions\Web\Seo\RunSeoAiVisibility;
 use App\Actions\Web\Seo\RunSeoBacklinkFetch;
 use App\Actions\Web\Seo\RunSeoRankChecks;
+use App\Actions\Web\Seo\StoreSeoSite;
 use App\Actions\Web\Seo\ToggleSeoKeywordWatch;
 use App\Actions\Web\Seo\ToggleSeoReportSubscription;
 use App\Actions\Web\Seo\UpdateSeoAiBrandNames;
@@ -2094,6 +2095,7 @@ Route::delete('stored-items/{storedItem:id}/attachment/{attachment:id}/detach', 
 Route::patch('/group-settings', UpdateGroupSettings::class)->name('group-settings.update');
 Route::patch('/group/seo-api-budget', UpdateSeoApiBudget::class)->name('group.seo_api_budget.update');
 Route::post('/group/seo-report-subscription', [ToggleSeoReportSubscription::class, 'inPortfolio'])->name('group.seo_report_subscription.toggle');
+Route::post('/group/seo-sites', StoreSeoSite::class)->name('group.seo_site.store');
 
 Route::patch('/{mailshot:id}/mailshot', UpdateMailshot::class)->name('shop.mailshot.update');
 Route::patch('/{mailshot:id}/mailshot/url-utm', UpdateMailshotUrlUtm::class)->name('shop.mailshot.url-utm.update');

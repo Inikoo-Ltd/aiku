@@ -11,6 +11,10 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\UI\Websites\WebsitesDashboard;
 use App\Actions\Web\Seo\GetSeoPortfolio;
+use App\Enums\Web\Seo\SeoSitePlanEnum;
+use App\Enums\Web\Seo\SeoSiteStatusEnum;
+use App\Models\Helpers\Country;
+use App\Models\Helpers\Language;
 use App\Models\SysAdmin\Group;
 use App\Models\Web\SeoReportSubscription;
 use Inertia\Inertia;
@@ -50,6 +54,15 @@ class ShowSeoPortfolio extends OrgAction
                     ],
                 ],
                 'data'        => GetSeoPortfolio::run(),
+                'addSite'     => [
+                    'route'   => ['name' => 'grp.models.group.seo_site.store', 'parameters' => []],
+                    'options' => [
+                        'countries' => Country::orderBy('name')->get(['code', 'name'])->map(fn (Country $country) => ['value' => $country->code, 'label' => $country->name])->all(),
+                        'languages' => Language::orderBy('name')->get(['code', 'name'])->map(fn (Language $language) => ['value' => $language->code, 'label' => $language->name])->all(),
+                        'statuses'  => collect(SeoSiteStatusEnum::cases())->map(fn (SeoSiteStatusEnum $status) => ['value' => $status->value, 'label' => __(ucfirst($status->value))])->all(),
+                        'plans'     => collect(SeoSitePlanEnum::cases())->map(fn (SeoSitePlanEnum $plan) => ['value' => $plan->value, 'label' => __(ucfirst($plan->value))])->all(),
+                    ],
+                ],
                 'reportSubscription' => [
                     'is_subscribed' => SeoReportSubscription::where('user_id', $request->user()->id)->whereNull('shop_id')->exists(),
                     'route'         => ['name' => 'grp.models.group.seo_report_subscription.toggle', 'parameters' => []],
