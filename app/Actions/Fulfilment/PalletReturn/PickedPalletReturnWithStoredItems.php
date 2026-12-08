@@ -55,13 +55,13 @@ class PickedPalletReturnWithStoredItems extends OrgAction
 
 
                 $palletReturnItem = PalletReturnItem::find($storedItem->pivot->id);
-                if ($palletReturnItem->state == PalletReturnItemStateEnum::PICKING) {
-                    $quantityPicked = $palletReturnItem->quantity_ordered;
+                $quantityLeftToPick = $palletReturnItem->getQuantityLeftToPick();
+                if ($palletReturnItem->state == PalletReturnItemStateEnum::PICKING && $quantityLeftToPick > 0) {
                     $palletReturnItem->update([
-                        'quantity_picked' => $quantityPicked
+                        'quantity_picked' => (float) $palletReturnItem->quantity_picked + $quantityLeftToPick
                     ]);
                     StoreStoredItemMovementFromPicking::run($palletReturnItem, [
-                        'quantity' => $quantityPicked
+                        'quantity' => $quantityLeftToPick
                     ]);
 
                 }
@@ -92,7 +92,7 @@ class PickedPalletReturnWithStoredItems extends OrgAction
             ->whereNotNull('pallet_stored_item_id')
             ->with(['palletStoredItem.pallet', 'storedItem'])
             ->get()
-            ->filter(fn (PalletReturnItem $palletReturnItem) => (float) $palletReturnItem->quantity_ordered > max(0, (float) $palletReturnItem->palletStoredItem?->quantity));
+            ->filter(fn (PalletReturnItem $palletReturnItem) => $palletReturnItem->getQuantityLeftToPick() > max(0, (float) $palletReturnItem->palletStoredItem?->quantity));
 
         if ($shortItems->isEmpty()) {
             return;
@@ -103,7 +103,7 @@ class PickedPalletReturnWithStoredItems extends OrgAction
                 'reference' => $palletReturnItem->storedItem?->reference,
                 'pallet'    => $palletReturnItem->palletStoredItem?->pallet?->reference,
                 'stock'     => max(0, (float) $palletReturnItem->palletStoredItem?->quantity) + 0,
-                'quantity'  => (float) $palletReturnItem->quantity_ordered + 0,
+                'quantity'  => $palletReturnItem->getQuantityLeftToPick() + 0,
             ]))->values()->all(),
         ]);
     }

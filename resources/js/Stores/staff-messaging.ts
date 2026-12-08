@@ -29,6 +29,8 @@ export interface StaffAlert {
     acknowledged_at: string | null
     resolved_by: string | null
     resolved_at: string | null
+    resolution_message_id: number | null
+    resolution_note: string | null
 }
 
 export interface StaffMessage {
@@ -59,6 +61,7 @@ export interface StaffMessage {
     assistant?: { of: string | null; share: string | null } | null
     approval?: { ulid: string; status: "pending" | "approved" | "declined" | "expired"; tool: string; details: string | null } | null
     alert?: StaffAlert | null
+    is_alert_note?: boolean
     created_at: string
     client_status?: "sending" | "failed"
     client_files?: File[]

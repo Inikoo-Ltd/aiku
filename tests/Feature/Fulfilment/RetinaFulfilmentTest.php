@@ -71,6 +71,7 @@ use App\Models\Billables\Service;
 use App\Actions\CRM\Customer\StoreCustomer;
 use App\Models\CRM\Customer;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Models\CRM\WebUser;
 use App\Models\Dropshipping\CustomerClient;
 use App\Models\Dropshipping\Platform;
@@ -597,6 +598,13 @@ test('Update Pallet', function (PalletDelivery $palletDelivery) {
         ->and($pallet->reference)->toBe('000001-diam-p0001')
         ->and($pallet->customer_reference)->toBe('hello-01');
 
+    $stateBefore = $pallet->state;
+    UpdateRetinaPallet::make()->action($pallet, ['state' => PalletStateEnum::DISPATCHED->value, 'pallet_return_id' => 1, 'notes' => 'INI-632']);
+
+    expect($pallet->refresh()->notes)->toBe('INI-632')
+        ->and($pallet->state)->toBe($stateBefore)
+        ->and($pallet->pallet_return_id)->toBeNull();
+
     return $pallet;
 })->depends('Process Pallet Delivery (from aiku)');
 
@@ -894,17 +902,24 @@ test('Store retina delivery address to fulfilment customer', function () {
 });
 
 test('Update retina customer delivery address', function () {
+    $ownAddressId     = $this->fulfilmentCustomer->customer->addresses()->skip(1)->first()->id;
+    $strangersAddress = $this->fulfilmentCustomer->customer->address->replicate();
+    $strangersAddress->save();
+
     $customer = UpdateRetinaCustomerDeliveryAddress::make()->action(
         $this->fulfilmentCustomer->customer,
         [
-            'delivery_address_id' => 6
+            'delivery_address_id' => $ownAddressId
         ]
     );
 
     $customer->refresh();
 
     expect($customer)->toBeInstanceOf(Customer::class)
-        ->and($customer->delivery_address_id)->toBe(6);
+        ->and($customer->delivery_address_id)->toBe($ownAddressId)
+        ->and(fn () => UpdateRetinaCustomerDeliveryAddress::make()->action($customer, ['delivery_address_id' => $strangersAddress->id]))->toThrow(ValidationException::class)
+        ->and(fn () => DeleteRetinaCustomerDeliveryAddress::make()->action($customer, $strangersAddress))->toThrow(HttpException::class)
+        ->and(Address::find($strangersAddress->id))->not->toBeNull();
 
     return $customer;
 });
@@ -913,7 +928,7 @@ test('Delete retina customer delivery address', function () {
     UpdateRetinaCustomerDeliveryAddress::make()->action(
         $this->fulfilmentCustomer->customer,
         [
-            'delivery_address_id' => 5
+            'delivery_address_id' => $this->fulfilmentCustomer->customer->addresses()->first()->id
         ]
     );
 

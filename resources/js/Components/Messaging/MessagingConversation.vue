@@ -150,9 +150,10 @@ const horizon = computed(() => directChatHorizon(
     slack.messages.value,
     slack.hasOlder.value,
 ))
+const alertNoteIds = computed(() => new Set(loadedMessages.value.map((message) => message.alert?.resolution_message_id).filter((id): id is number => !!id)))
 const messages = computed(() => (slack.messages.value.length
     ? loadedMessages.value.filter((message) => message.client_status || Date.parse(message.created_at) >= horizon.value)
-    : loadedMessages.value))
+    : loadedMessages.value).filter((message) => !message.is_alert_note && !alertNoteIds.value.has(message.id)))
 const memberGroups = computed(() => {
     const list = messages.value
     const groups: { key: string; text: string }[][] = Array.from({ length: list.length + 1 }, () => [])
@@ -1717,6 +1718,7 @@ const onReactionPick = (emoji: string) => {
                             {{ showOriginal[message.id] ? ctrans('translated') : ctrans('original') }}
                         </button>
                         <SlackMessageFiles v-if="message.file || message.attachments?.length" :files="message.file ? [message.file] : message.attachments!" :class="messageText(message) || message.voice || message.gif_url ? 'mt-1' : '!mt-0'" />
+                        <MessageAlertCard v-if="message.alert" :key="`alert-${message.id}`" :alert="message.alert" :flat="isDesk" :note-html="message.alert.resolution_note ? renderBody(message, message.alert.resolution_note) : ''" />
 
                         <div v-if="!isDesk && activeReactionFor === message.id" class="absolute z-10" :class="[message.user_id === myId ? 'right-0' : 'left-0', messageIndex === 0 ? 'top-full pt-1.5' : 'bottom-full pb-1.5']">
                             <div class="flex gap-x-1 rounded-full border border-gray-200 bg-white px-2 py-1 shadow">
@@ -1739,7 +1741,6 @@ const onReactionPick = (emoji: string) => {
                 </div>
 
                 <MessageAssistantStatus :key="`assistant-${message.id}`" :message="message" />
-                <MessageAlertCard v-if="message.alert" :key="`alert-${message.id}`" :alert="message.alert" />
                 <MessageRecordChips v-if="!message.client_status" source="verba" :message-id="message.id" />
                 <TransitionGroup tag="div" name="reaction-pop" class="verba-reactions flex flex-wrap gap-1 mt-0.5 empty:hidden">
                     <button
