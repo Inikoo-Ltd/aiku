@@ -852,6 +852,7 @@ test('the app gets the websocket server and signs only its own channels with its
         'broadcasting.connections.pusher.key'    => 'aiku-test-key',
         'broadcasting.connections.pusher.secret' => 'aiku-test-secret',
         'broadcasting.connections.pusher.app_id' => '1',
+        'broadcasting.client'                    => [],
     ]);
     app(BroadcastManager::class)->forgetDrivers();
     require base_path('routes/channels.php');
@@ -874,6 +875,19 @@ test('the app gets the websocket server and signs only its own channels with its
     wnMobile('GET', 'grp.api.mobile.realtime')->assertOk()
         ->assertJsonPath('data.host', 'ws-ap1.pusher.com')
         ->assertJsonPath('data.port', 443);
+
+    config([
+        'broadcasting.connections.pusher.options.host'   => '127.0.0.1',
+        'broadcasting.connections.pusher.options.port'   => 6001,
+        'broadcasting.connections.pusher.options.scheme' => 'http',
+        'broadcasting.client'                            => ['host' => 'soketi.aiku.example', 'port' => '443', 'scheme' => 'https'],
+    ]);
+    wnMobile('GET', 'grp.api.mobile.realtime')->assertOk()
+        ->assertJsonPath('data.key', 'aiku-test-key')
+        ->assertJsonPath('data.host', 'soketi.aiku.example')
+        ->assertJsonPath('data.port', 443)
+        ->assertJsonPath('data.scheme', 'https');
+    config(['broadcasting.client' => []]);
 
     expect($auth('private-grp.personal.'.$worker->id)->assertOk()->json('auth'))->toStartWith('aiku-test-key:')
         ->and($auth('private-grp.mobile.delivery_note.'.$note->id)->assertOk()->json('auth'))->toStartWith('aiku-test-key:');
