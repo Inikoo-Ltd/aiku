@@ -1089,5 +1089,12 @@
     "Clear my drawings": "Meine Zeichnungen löschen",
     "Resize the side panel": "Seitenleiste in der Breite ändern",
     "Share something else": "Etwas anderes teilen",
-    "Sharing: change or stop": "Teilen: wechseln oder beenden"
+    "Sharing: change or stop": "Teilen: wechseln oder beenden",
+    "Save :name": ":name speichern",
+    "Show in folder": "Im Ordner anzeigen",
+    "The call dropped (:reason). Rejoin to carry on.": "Der Anruf ist abgebrochen (:reason). Treten Sie erneut bei, um weiterzumachen.",
+    "The file could not be saved.": "Die Datei konnte nicht gespeichert werden.",
+    "You joined this call somewhere else, so it moved there.": "Sie sind diesem Anruf woanders beigetreten, daher wurde er dorthin verschoben.",
+    "You were taken out of this call.": "Sie wurden aus diesem Anruf entfernt.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba konnte den Anruf nicht erreichen. Prüfen Sie Ihre Verbindung und treten Sie erneut bei."
 }

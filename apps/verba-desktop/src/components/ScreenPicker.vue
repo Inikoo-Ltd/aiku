@@ -223,14 +223,18 @@ nav button.on {
 .label {
     font-size: 13px;
     font-weight: 700;
+    line-height: 1.35;
+    padding-bottom: 1px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .app {
-    margin-top: -4px;
+    margin-top: -2px;
     font-size: 11.5px;
+    line-height: 1.35;
+    padding-bottom: 1px;
     color: var(--call-muted);
     overflow: hidden;
     text-overflow: ellipsis;

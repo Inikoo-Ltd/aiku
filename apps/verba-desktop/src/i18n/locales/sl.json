@@ -1117,5 +1117,12 @@
     "Clear my drawings": "Počisti moje risbe",
     "Resize the side panel": "Spremeni širino stranske plošče",
     "Share something else": "Deli nekaj drugega",
-    "Sharing: change or stop": "Deljenje: spremeni ali ustavi"
+    "Sharing: change or stop": "Deljenje: spremeni ali ustavi",
+    "Save :name": "Shrani :name",
+    "Show in folder": "Pokaži v mapi",
+    "The call dropped (:reason). Rejoin to carry on.": "Klic se je prekinil (:reason). Znova se pridružite za nadaljevanje.",
+    "The file could not be saved.": "Datoteke ni bilo mogoče shraniti.",
+    "You joined this call somewhere else, so it moved there.": "Temu klicu ste se pridružili drugje, zato se je premaknil tja.",
+    "You were taken out of this call.": "Odstranjeni ste bili iz tega klica.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba ni mogla doseči klica. Preverite povezavo in se znova pridružite."
 }

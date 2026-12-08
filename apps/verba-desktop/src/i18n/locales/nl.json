@@ -1089,5 +1089,12 @@
     "Clear my drawings": "Mijn tekeningen wissen",
     "Resize the side panel": "Zijpaneel breder of smaller maken",
     "Share something else": "Iets anders delen",
-    "Sharing: change or stop": "Delen: wijzigen of stoppen"
+    "Sharing: change or stop": "Delen: wijzigen of stoppen",
+    "Save :name": ":name opslaan",
+    "Show in folder": "In map weergeven",
+    "The call dropped (:reason). Rejoin to carry on.": "Het gesprek is weggevallen (:reason). Doe opnieuw mee om verder te gaan.",
+    "The file could not be saved.": "Het bestand kon niet worden opgeslagen.",
+    "You joined this call somewhere else, so it moved there.": "Je bent ergens anders aan dit gesprek deelgenomen, dus het is daarheen verplaatst.",
+    "You were taken out of this call.": "Je bent uit dit gesprek gehaald.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba kon het gesprek niet bereiken. Controleer je verbinding en doe opnieuw mee."
 }

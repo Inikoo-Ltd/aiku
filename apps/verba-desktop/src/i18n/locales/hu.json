@@ -1089,5 +1089,12 @@
     "Clear my drawings": "Saját rajzaim törlése",
     "Resize the side panel": "Oldalsáv átméretezése",
     "Share something else": "Valami más megosztása",
-    "Sharing: change or stop": "Megosztás: módosítás vagy leállítás"
+    "Sharing: change or stop": "Megosztás: módosítás vagy leállítás",
+    "Save :name": ":name mentése",
+    "Show in folder": "Megjelenítés a mappában",
+    "The call dropped (:reason). Rejoin to carry on.": "A hívás megszakadt (:reason). Csatlakozzon újra a folytatáshoz.",
+    "The file could not be saved.": "A fájlt nem sikerült menteni.",
+    "You joined this call somewhere else, so it moved there.": "Máshol csatlakozott ehhez a híváshoz, ezért oda került át.",
+    "You were taken out of this call.": "Eltávolították ebből a hívásból.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "A Verba nem érte el a hívást. Ellenőrizze a kapcsolatot, majd csatlakozzon újra."
 }

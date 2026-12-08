@@ -1075,5 +1075,12 @@
     "Clear my drawings": "自分の描画を消去",
     "Resize the side panel": "サイドパネルのサイズを変更",
     "Share something else": "別のものを共有",
-    "Sharing: change or stop": "共有中: 変更または停止"
+    "Sharing: change or stop": "共有中: 変更または停止",
+    "Save :name": ":name を保存",
+    "Show in folder": "フォルダーに表示",
+    "The call dropped (:reason). Rejoin to carry on.": "通話が切断されました (:reason)。続けるには再参加してください。",
+    "The file could not be saved.": "ファイルを保存できませんでした。",
+    "You joined this call somewhere else, so it moved there.": "別の場所でこの通話に参加したため、そちらに移りました。",
+    "You were taken out of this call.": "この通話から外されました。",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba が通話に接続できませんでした。接続を確認してから再参加してください。"
 }

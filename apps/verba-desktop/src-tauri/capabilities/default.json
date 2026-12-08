@@ -27,6 +27,7 @@
     "core:window:allow-unmaximize",
     "core:window:allow-center",
     "notification:default",
+    "dialog:allow-save",
     "updater:default",
     "process:allow-restart",
     "autostart:allow-enable",

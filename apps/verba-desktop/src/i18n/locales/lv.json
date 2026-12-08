@@ -1103,5 +1103,12 @@
     "Clear my drawings": "Notīrīt manus zīmējumus",
     "Resize the side panel": "Mainīt sānu paneļa platumu",
     "Share something else": "Kopīgot ko citu",
-    "Sharing: change or stop": "Kopīgošana: mainīt vai apturēt"
+    "Sharing: change or stop": "Kopīgošana: mainīt vai apturēt",
+    "Save :name": "Saglabāt :name",
+    "Show in folder": "Rādīt mapē",
+    "The call dropped (:reason). Rejoin to carry on.": "Zvans pārtrūka (:reason). Pievienojieties vēlreiz, lai turpinātu.",
+    "The file could not be saved.": "Failu neizdevās saglabāt.",
+    "You joined this call somewhere else, so it moved there.": "Jūs pievienojāties šim zvanam citur, tāpēc tas pārcēlās turp.",
+    "You were taken out of this call.": "Jūs tikāt izņemts no šī zvana.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba nevarēja sasniegt zvanu. Pārbaudiet savienojumu un pievienojieties vēlreiz."
 }

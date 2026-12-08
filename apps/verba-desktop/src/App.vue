@@ -26,6 +26,7 @@ import { searchInChat, ui } from "./state/ui"
 import { goBack, goForward } from "./state/navigation"
 import { startUpdateChecks } from "./desktop/updates"
 import UpdateCard from "./components/UpdateCard.vue"
+import DownloadCard from "./components/DownloadCard.vue"
 import FilePreview from "./components/FilePreview.vue"
 import WhatsNewDialog from "./components/WhatsNewDialog.vue"
 import CallBar from "./components/CallBar.vue"
@@ -174,6 +175,7 @@ onBeforeUnmount(() => {
             <SearchPopup v-if="ui.isJumpOpen" @close="ui.isJumpOpen = false" />
             <ShortcutsDialog v-if="ui.isShortcutsOpen" @close="ui.isShortcutsOpen = false" />
             <UpdateCard />
+            <DownloadCard />
             <FilePreview />
             <WhatsNewDialog />
         </div>

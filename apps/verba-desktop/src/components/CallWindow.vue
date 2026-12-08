@@ -13,7 +13,6 @@ import {
     faCircle,
     faCommentAlt,
     faCommentDots,
-    faCompressAlt,
     faDesktop,
     faEllipsisH,
     faExpandAlt,
@@ -53,6 +52,7 @@ import {
     setDataUse,
     toggleCamera,
     toggleMicrophone,
+    rejoinDroppedCall,
     mediaDevices,
     readMediaDevices,
     toggleScreenShare,
@@ -204,6 +204,14 @@ watch(sharer, (person) => {
     }
 })
 const tileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t("Your screen") : t(":name's screen", { name: tile.person.name })) : tile.person.isLocal ? t("You") : tile.person.name)
+const SHORT_NAME_LENGTH = 18
+const shortNameOf = (name: string) => {
+    const words = name.trim().split(/\s+/)
+    if (name.length <= SHORT_NAME_LENGTH || words.length <= 2) {
+        return name
+    }
+    return [...words.slice(0, 2), ...words.slice(2).map((word) => `${word[0]}.`)].join(" ")
+}
 const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name
 const shortTileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t("Your screen") : t(":name's screen", { name: firstNameOf(tile.person.name) })) : tile.person.isLocal ? t("You") : firstNameOf(tile.person.name))
 const qualityLabel = computed(() => ({ excellent: t("Excellent connection"), good: t("Good connection"), weak: t("Weak connection"), lost: t("Connection lost"), unknown: active.value?.isConnecting ? t("Connecting…") : t("Connection") })[active.value?.quality ?? "unknown"])
@@ -571,11 +579,13 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
             </div>
             <button v-if="call?.meeting_url" type="button" class="head-button" :title="t('Copy meeting link')" @click="copyLink"><Icon :icon="faLink" /> {{ t("Copy") }}</button>
             <button v-if="call?.meeting_url" type="button" class="head-button" @click="run(() => updateCall(lockCall(call!.ulid, !call!.meeting_locked)))"><Icon :icon="call?.meeting_locked ? faLock : faUnlock" /> {{ call?.meeting_locked ? t("Locked") : t("Lock") }}</button>
-            <button type="button" class="head-button icon-only" :title="t('Keep the call in a small window on top while you work')" :aria-label="t('Minimise')" @click="minimise"><Icon :icon="faCompressAlt" /></button>
-            <template v-if="isOwnWindow">
-                <button type="button" class="window-button" :aria-label="t('Maximise')" :title="t('Maximise')" @click="appWindow.toggleMaximize()"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" rx="1.2" /></svg></button>
-                <button type="button" class="window-button close" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
-            </template>
+            <div class="window-buttons" :class="{ flush: isOwnWindow }">
+                <button type="button" class="window-button" :title="t('Keep the call in a small window on top while you work')" :aria-label="t('Minimise')" @click="minimise"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.5 5h9" /></svg></button>
+                <template v-if="isOwnWindow">
+                    <button type="button" class="window-button" :aria-label="t('Maximise')" :title="t('Maximise')" @click="appWindow.toggleMaximize()"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" rx="1.2" /></svg></button>
+                    <button type="button" class="window-button close" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
+                </template>
+            </div>
         </header>
 
         <div v-if="call?.guests_waiting.length" class="guests">
@@ -588,7 +598,14 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
 
         <div class="body">
             <div class="stage-area">
-                <p v-if="active.problem" class="problem stage-problem">{{ active.problem }}</p>
+                <div v-if="active.isDropped" class="dropped" role="alert">
+                    <p class="problem">{{ active.problem }}</p>
+                    <div class="dropped-actions">
+                        <button type="button" class="button primary" @click="run(() => rejoinDroppedCall())">{{ t("Rejoin") }}</button>
+                        <button type="button" class="button" @click="hangUp()">{{ t("Leave") }}</button>
+                    </div>
+                </div>
+                <p v-else-if="active.problem" class="problem stage-problem">{{ active.problem }}</p>
                 <button v-if="active.isSoundBlocked" type="button" class="sound-blocked" @click="allowCallSound"><Icon :icon="faVolume" /> {{ t("Click to hear the call") }}</button>
                 <div v-if="isCalling" class="calling" role="status">
                     <span class="calling-avatar"><PersonAvatar :name="title" :url="avatarUrlOf(otherInvite?.user_id)" :colour-id="otherInvite?.user_id ?? 0" :size="96" /></span>
@@ -650,7 +667,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     <ul class="people-list">
                         <li v-for="person in active.people" :key="person.identity" class="person-row">
                             <PersonAvatar :name="person.name" :url="avatarUrlOf(userIdOf(person))" :colour-id="userIdOf(person) ?? 0" :size="30" :radius="15" />
-                            <span class="person-name">{{ person.isLocal ? t("You") : person.name }}</span>
+                            <span class="person-name" :title="person.isLocal ? undefined : person.name">{{ person.isLocal ? t("You") : shortNameOf(person.name) }}</span>
                             <Icon v-if="person.isMuted" class="person-muted" :icon="faMicrophoneSlash" :title="t('Muted')" />
                             <button v-if="!person.isLocal && userIdOf(person)" type="button" class="person-action" :title="t('Message :name', { name: person.name })" :aria-label="t('Message :name', { name: person.name })" @click="messagePerson(userIdOf(person))"><Icon :icon="faCommentDots" /></button>
                         </li>
@@ -661,7 +678,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                         <ul class="people-list">
                             <li v-for="invite in waitingInvites" :key="invite.user_id" class="person-row">
                                 <PersonAvatar :name="invite.name" :url="avatarUrlOf(invite.user_id)" :colour-id="invite.user_id" :size="30" :radius="15" class="waiting-avatar" />
-                                <span class="person-name">{{ invite.name }}<small :class="{ ringing: invite.state === 'ringing' }">{{ invite.state === "ringing" ? t("Ringing…") : t("No answer") }}</small></span>
+                                <span class="person-name" :title="invite.name">{{ shortNameOf(invite.name) }}<small :class="{ ringing: invite.state === 'ringing' }">{{ invite.state === "ringing" ? t("Ringing…") : t("No answer") }}</small></span>
                                 <button v-if="invite.state === 'missed'" type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [invite.user_id])), t('Ringing :name.', { name: invite.name }))"><Icon :icon="faPhone" /> {{ t("Ring again") }}</button>
                                 <button type="button" class="person-action" :title="t('Message :name', { name: invite.name })" :aria-label="t('Message :name', { name: invite.name })" @click="messagePerson(invite.user_id)"><Icon :icon="faCommentDots" /></button>
                             </li>
@@ -673,7 +690,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     <ul v-if="inviteMatches.length" class="people-list">
                         <li v-for="coworker in inviteMatches" :key="coworker.id" class="person-row">
                             <PersonAvatar :name="coworker.name" :url="avatarUrlOf(coworker.id)" :colour-id="coworker.id" :size="30" :radius="15" />
-                            <span class="person-name">{{ coworker.name }}</span>
+                            <span class="person-name" :title="coworker.name">{{ shortNameOf(coworker.name) }}</span>
                             <button type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [coworker.id])), t('Ringing :name.', { name: coworker.name })); inviteQuery = ''"><Icon :icon="faPhone" /> {{ t("Ring") }}</button>
                         </li>
                     </ul>
@@ -854,9 +871,20 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     padding-right: 0;
 }
 
+.window-buttons {
+    display: flex;
+    align-self: stretch;
+    gap: 0;
+}
+
+.window-buttons.flush {
+    margin-right: -16px;
+}
+
 .window-button {
     width: 46px;
-    height: 52px;
+    height: 100%;
+    min-height: 52px;
     border: 0;
     background: transparent;
     color: var(--call-muted);
@@ -880,6 +908,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
 
 .window-button.close:hover {
     background: #c42b1c;
+    color: #ffffff;
 }
 
 .calling {
@@ -1398,9 +1427,10 @@ header > .focus-picker {
     display: flex;
     gap: 4px;
     padding: 4px;
+    border: 1px solid var(--call-line-strong);
     border-radius: 10px;
-    background: rgba(17, 16, 20, 0.72);
-    backdrop-filter: blur(4px);
+    background: var(--call-panel);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
 }
 
 .draw-tools button {
@@ -1416,7 +1446,7 @@ header > .focus-picker {
 }
 
 .draw-tools button:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: var(--call-hover);
 }
 
 .draw-tools button.on {
@@ -1718,6 +1748,32 @@ header > .focus-picker {
     display: flex;
     gap: 6px;
     align-items: center;
+}
+
+.dropped {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    background: color-mix(in srgb, var(--call-bg) 88%, transparent);
+    text-align: center;
+}
+
+.dropped .problem {
+    max-width: 420px;
+    margin: 0;
+    color: var(--call-text);
+    font-size: 15px;
+}
+
+.dropped-actions {
+    display: flex;
+    gap: 8px;
 }
 
 .status-line {

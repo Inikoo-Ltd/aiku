@@ -1,6 +1,6 @@
 import { t } from "../i18n"
 import { getCurrentWindow } from "@tauri-apps/api/window"
-import { ConnectionQuality, LocalAudioTrack, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant, type RemoteTrack } from "livekit-client"
+import { ConnectionQuality, DisconnectReason, LocalAudioTrack, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant, type RemoteTrack } from "livekit-client"
 import { markRaw, reactive, shallowRef, watch, type Raw } from "vue"
 import { declineCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
@@ -99,6 +99,7 @@ export const calls = reactive({
         problem: string | null
         isSoundBlocked: boolean
         isPickingScreen: boolean
+        isDropped: boolean
     },
     incoming: null as StaffCall | null,
     myId: 0,
@@ -260,6 +261,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
         problem: null,
         isSoundBlocked: false,
         isPickingScreen: false,
+        isDropped: false,
     }
     const newRoom = new Room({
         adaptiveStream: true,
@@ -298,7 +300,16 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
             }
             refreshPeople()
         })
-        .on(RoomEvent.Disconnected, () => void finishCall(false))
+        .on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
+            if (room.value !== newRoom) {
+                return
+            }
+            if (reason === DisconnectReason.CLIENT_INITIATED) {
+                void finishCall(false)
+                return
+            }
+            dropCall(connection.call.ulid, reason)
+        })
     const isThisCall = () => room.value === newRoom && calls.active?.call.ulid === connection.call.ulid
     const showProblem = (message: string) => {
         if (isThisCall() && calls.active) {
@@ -317,6 +328,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
             calls.active.isSoundBlocked = !newRoom.canPlaybackAudio
         }
     } catch (error) {
+        logCallProblem(`could not connect to ${connection.call.ulid}: ${(error as Error).message}`)
         showProblem(t("Could not connect to the call: :message", { message: (error as Error).message }))
     }
     if (isConnected && isThisCall()) {
@@ -410,9 +422,15 @@ async function finishCall(tellServer: boolean, keepWindow = false) {
     }
 }
 
+let chatNameOf: (conversationUlid: string) => string | null = () => null
+
+export function nameChatsWith(resolver: (conversationUlid: string) => string | null) {
+    chatNameOf = resolver
+}
+
 export async function startCallIn(conversationUlid: string, kind: CallKind) {
     if (windowRole === "main") {
-        await openCallWindow({ type: "start", conversationUlid, kind, name: t("Call") })
+        await openCallWindow({ type: "start", conversationUlid, kind, name: chatNameOf(conversationUlid) ?? "" })
         return
     }
     if (calls.active) {
@@ -448,7 +466,7 @@ export async function answerIncoming(withCamera: boolean) {
 
 export async function rejoin(callUlid: string, kind: CallKind = "voice", withCamera = kind === "video") {
     if (windowRole === "main") {
-        await openCallWindow({ type: "join", callUlid, kind, withCamera, name: t("Call") })
+        await openCallWindow({ type: "join", callUlid, kind, withCamera, name: "" })
         return
     }
     if (calls.active) {
@@ -483,6 +501,42 @@ export async function declineIncoming() {
 }
 
 export const hangUp = () => finishCall(true)
+
+export function logCallProblem(message: string) {
+    void invoke("report_problem", { message: `[call] ${message}` }).catch(() => undefined)
+}
+
+function dropCall(callUlid: string, reason?: DisconnectReason) {
+    const active = calls.active
+    const reasonName = reason === undefined ? "UNKNOWN" : DisconnectReason[reason] ?? String(reason)
+    logCallProblem(`dropped from ${callUlid}: ${reasonName}`)
+    clearInterval(statsTimer)
+    clearInterval(pingTimer)
+    room.value = null
+    if (!active || active.call.ulid !== callUlid) {
+        return
+    }
+    active.isDropped = true
+    active.isConnecting = false
+    active.people = []
+    active.problem = reason === DisconnectReason.DUPLICATE_IDENTITY
+        ? t("You joined this call somewhere else, so it moved there.")
+        : reason === DisconnectReason.PARTICIPANT_REMOVED
+            ? t("You were taken out of this call.")
+            : reason === DisconnectReason.JOIN_FAILURE
+                ? t("Verba could not reach the call. Check your connection, then rejoin.")
+            : t("The call dropped (:reason). Rejoin to carry on.", { reason: reasonName })
+}
+
+export async function rejoinDroppedCall() {
+    const active = calls.active
+    if (!active?.isDropped) {
+        return
+    }
+    const kind = active.call.kind
+    calls.active = null
+    await connect(await joinCall(active.call.ulid), kind === "video")
+}
 
 export async function toggleMicrophone() {
     const current = room.value

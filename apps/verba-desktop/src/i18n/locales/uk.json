@@ -1117,5 +1117,12 @@
     "Clear my drawings": "Очистити мої малюнки",
     "Resize the side panel": "Змінити ширину бічної панелі",
     "Share something else": "Поділитися іншим",
-    "Sharing: change or stop": "Показ: змінити або зупинити"
+    "Sharing: change or stop": "Показ: змінити або зупинити",
+    "Save :name": "Зберегти :name",
+    "Show in folder": "Показати в теці",
+    "The call dropped (:reason). Rejoin to carry on.": "Дзвінок обірвався (:reason). Приєднайтеся знову, щоб продовжити.",
+    "The file could not be saved.": "Не вдалося зберегти файл.",
+    "You joined this call somewhere else, so it moved there.": "Ви приєдналися до цього дзвінка деінде, тож він перемістився туди.",
+    "You were taken out of this call.": "Вас вилучили з цього дзвінка.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba не вдалося під’єднатися до дзвінка. Перевірте з’єднання й приєднайтеся знову."
 }

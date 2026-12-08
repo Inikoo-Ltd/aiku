@@ -1103,5 +1103,12 @@
     "Clear my drawings": "Șterge desenele mele",
     "Resize the side panel": "Redimensionează panoul lateral",
     "Share something else": "Partajează altceva",
-    "Sharing: change or stop": "Partajare: schimbă sau oprește"
+    "Sharing: change or stop": "Partajare: schimbă sau oprește",
+    "Save :name": "Salvează :name",
+    "Show in folder": "Arată în dosar",
+    "The call dropped (:reason). Rejoin to carry on.": "Apelul s-a întrerupt (:reason). Reintră pentru a continua.",
+    "The file could not be saved.": "Fișierul nu a putut fi salvat.",
+    "You joined this call somewhere else, so it moved there.": "Te-ai alăturat acestui apel în altă parte, așa că s-a mutat acolo.",
+    "You were taken out of this call.": "Ai fost scos din acest apel.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba nu a putut ajunge la apel. Verifică conexiunea, apoi reintră."
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { downloadFile } from "../api/media"
+import { downloadFile } from "../state/downloads"
 import { faDownload, faEye } from "../icons"
 import { t, phrase } from "../i18n"
 import { extensionOf } from "../state/preview"

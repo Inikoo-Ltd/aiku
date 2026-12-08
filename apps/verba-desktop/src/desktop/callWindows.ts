@@ -123,7 +123,7 @@ export async function openCallWindow(intent: CallIntent) {
         if (preparedCall.isReady) {
             preparedCall.isReady = false
             callWindow.isOpen = true
-            callWindow.summary = { title: intent.name, people: 1, since: Date.now() }
+            callWindow.summary = { title: intent.name || t("Call"), people: 1, since: Date.now() }
             await emitTo(CALL_WINDOW, "call:intent", intent)
             return
         }
@@ -136,7 +136,7 @@ export async function openCallWindow(intent: CallIntent) {
         return
     }
     callWindow.isOpen = true
-    callWindow.summary = { title: intent.name, people: 1, since: Date.now() }
+    callWindow.summary = { title: intent.name || t("Call"), people: 1, since: Date.now() }
     const window = new WebviewWindow(CALL_WINDOW, {
         ...callWindowOptions,
         title: t(callWindowOptions.title),

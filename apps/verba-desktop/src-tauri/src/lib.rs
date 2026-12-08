@@ -1,3 +1,4 @@
+mod downloads;
 mod secrets;
 #[cfg(target_os = "linux")]
 mod linux_media;
@@ -25,8 +26,23 @@ fn show_main_window(app: &AppHandle) {
 }
 
 #[tauri::command]
-fn report_problem(message: String) {
+fn report_problem(app: tauri::AppHandle, message: String) {
     eprintln!("[verba window] {message}");
+    let Ok(folder) = app.path().app_log_dir() else {
+        return;
+    };
+    if std::fs::create_dir_all(&folder).is_err() {
+        return;
+    }
+    let file = folder.join("verba.log");
+    if std::fs::metadata(&file).map(|meta| meta.len() > 1_000_000).unwrap_or(false) {
+        let _ = std::fs::rename(&file, folder.join("verba.old.log"));
+    }
+    let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|elapsed| elapsed.as_secs()).unwrap_or(0);
+    if let Ok(mut log) = std::fs::OpenOptions::new().create(true).append(true).open(&file) {
+        use std::io::Write;
+        let _ = writeln!(log, "{seconds} {message}");
+    }
 }
 
 #[tauri::command]
@@ -112,9 +128,13 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
+            downloads::save_download,
+            downloads::open_download,
+            downloads::show_download,
             secrets::secret_get,
             secrets::secret_set,
             secrets::secret_delete,

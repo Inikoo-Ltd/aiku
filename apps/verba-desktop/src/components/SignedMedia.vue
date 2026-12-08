@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
-import { downloadFile, MediaUnavailable, viewableUrl } from "../api/media"
+import { MediaUnavailable, viewableUrl } from "../api/media"
+import { downloadFile } from "../state/downloads"
 import { t } from "../i18n"
 import VideoPlayer from "./VideoPlayer.vue"
 import VoicePlayer from "./VoicePlayer.vue"

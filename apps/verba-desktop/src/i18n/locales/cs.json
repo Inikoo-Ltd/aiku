@@ -1117,5 +1117,12 @@
     "Clear my drawings": "Smazat mé kresby",
     "Resize the side panel": "Změnit šířku postranního panelu",
     "Share something else": "Sdílet něco jiného",
-    "Sharing: change or stop": "Sdílení: změnit nebo zastavit"
+    "Sharing: change or stop": "Sdílení: změnit nebo zastavit",
+    "Save :name": "Uložit :name",
+    "Show in folder": "Zobrazit ve složce",
+    "The call dropped (:reason). Rejoin to carry on.": "Hovor spadl (:reason). Připojte se znovu a pokračujte.",
+    "The file could not be saved.": "Soubor se nepodařilo uložit.",
+    "You joined this call somewhere else, so it moved there.": "Připojili jste se k tomuto hovoru jinde, takže se přesunul tam.",
+    "You were taken out of this call.": "Byli jste z tohoto hovoru odebráni.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba se nemohla k hovoru připojit. Zkontrolujte připojení a připojte se znovu."
 }

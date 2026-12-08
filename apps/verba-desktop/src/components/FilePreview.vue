@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
-import { downloadFile, fileBytes, viewableUrl } from "../api/media"
+import { fileBytes, viewableUrl } from "../api/media"
+import { downloadFile } from "../state/downloads"
 import { faChevronLeft, faChevronRight, faDownload, faMinus, faPlus, faTimes } from "../icons"
 import { localeTag, t } from "../i18n"
 import { closePreview, extensionOf, preview, stepPreview, type PreviewItem } from "../state/preview"

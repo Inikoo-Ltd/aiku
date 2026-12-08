@@ -1089,5 +1089,12 @@
     "Clear my drawings": "Rensa mina ritningar",
     "Resize the side panel": "Ändra storlek på sidopanelen",
     "Share something else": "Dela något annat",
-    "Sharing: change or stop": "Delar: byt eller sluta"
+    "Sharing: change or stop": "Delar: byt eller sluta",
+    "Save :name": "Spara :name",
+    "Show in folder": "Visa i mapp",
+    "The call dropped (:reason). Rejoin to carry on.": "Samtalet bröts (:reason). Gå med igen för att fortsätta.",
+    "The file could not be saved.": "Filen kunde inte sparas.",
+    "You joined this call somewhere else, so it moved there.": "Du gick med i samtalet någon annanstans, så det flyttade dit.",
+    "You were taken out of this call.": "Du togs bort från samtalet.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba kunde inte nå samtalet. Kontrollera din anslutning och gå med igen."
 }

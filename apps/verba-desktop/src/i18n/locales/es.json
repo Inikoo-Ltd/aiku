@@ -1103,5 +1103,12 @@
     "Clear my drawings": "Borrar mis dibujos",
     "Resize the side panel": "Cambiar el ancho del panel lateral",
     "Share something else": "Compartir otra cosa",
-    "Sharing: change or stop": "Compartiendo: cambiar o detener"
+    "Sharing: change or stop": "Compartiendo: cambiar o detener",
+    "Save :name": "Guardar :name",
+    "Show in folder": "Mostrar en la carpeta",
+    "The call dropped (:reason). Rejoin to carry on.": "La llamada se cortó (:reason). Vuelve a unirte para continuar.",
+    "The file could not be saved.": "No se pudo guardar el archivo.",
+    "You joined this call somewhere else, so it moved there.": "Te uniste a esta llamada en otro lugar, así que se movió allí.",
+    "You were taken out of this call.": "Te sacaron de esta llamada.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba no pudo conectar con la llamada. Revisa tu conexión y vuelve a unirte."
 }

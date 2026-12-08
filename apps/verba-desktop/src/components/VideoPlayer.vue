@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
 .player {
     position: relative;
     display: inline-block;
-    max-width: min(420px, 100%);
+    max-width: min(340px, 100%);
     margin-top: 6px;
     border-radius: 10px;
     overflow: hidden;
@@ -267,9 +267,9 @@ onBeforeUnmount(() => {
 video {
     display: block;
     max-width: 100%;
-    max-height: 300px;
-    min-width: 260px;
-    min-height: 150px;
+    max-height: 220px;
+    min-width: 220px;
+    min-height: 124px;
     cursor: pointer;
 }
 
