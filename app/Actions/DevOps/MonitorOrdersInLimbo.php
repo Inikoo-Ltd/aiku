@@ -95,6 +95,6 @@ class MonitorOrdersInLimbo
 
     protected function notifyDevelopers(array $issues, ?Command $command = null): void
     {
-        SendDeveloperAlert::run('👻 **Orders nobody can see** 👻', implode("\n", $issues), false, $command, 'monitor:orders_in_limbo');
+        SendDeveloperAlert::run('👻 **Orders nobody can see** 👻', implode("\n", $issues), $command, 'monitor:orders_in_limbo');
     }
 }

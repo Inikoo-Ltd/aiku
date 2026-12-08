@@ -2,13 +2,13 @@
 #
 # Nightly dump of the aiku database, taken from the delayed replica on helio and
 # copied to the storage box and to Cloudflare R2, which is another provider, so the
-# database survives losing Hetzner altogether. Alerts on Discord through the same
-# webhook as devops/disk-alert.sh, and on Pushover when PUSHOVER_APP_TOKEN and
-# PUSHOVER_USER_KEY are in /etc/aiku-alerts.env (INI-624): a failure as an emergency
-# that repeats until someone acknowledges it. Warnings stay off Pushover: it is for emergencies only.
-# Every alert is also raised in aiku's Verba Alerts feed through the server-alerts webhook, as
-# devops/disk-alert.sh does (INI-626), with SERVER_ALERTS_TOKEN and SERVER_ALERTS_URL from
-# /etc/aiku-alerts.env, or the token and APP_DOMAIN from the app's .env.
+# database survives losing Hetzner altogether. Every alert is raised in aiku's Verba Alerts
+# feed through the server-alerts webhook, as devops/disk-alert.sh does (INI-665), and is in
+# syslog. A failure also goes to Pushover (INI-624) as an emergency that repeats until someone
+# acknowledges it; warnings stay off Pushover, which is for emergencies only. Discord, where
+# these went first, is closed (INI-626). The keys are read from /etc/aiku-alerts.env
+# (PUSHOVER_APP_TOKEN, PUSHOVER_USER_KEY, SERVER_ALERTS_TOKEN, SERVER_ALERTS_URL), and the
+# aiku token and APP_DOMAIN from the app's .env when that file has none.
 #
 # Install: see devops/cron/aiku-db-backup.
 #
@@ -22,9 +22,9 @@
 #   --copy SOURCE TARGET
 #                copy one file to the storage box, read it back and replace TARGET only
 #                when it matches; for the 03:30 full dump on boro
-#   --alert TEXT post TEXT to Discord, aiku and Pushover as a failure, pinging the role; for other
+#   --alert TEXT send TEXT to Pushover and aiku as a failure; for other
 #                backup jobs on the host to report through (see devops/cron/pgbackrest-archive)
-#   --test       post one test message to Discord, aiku (resolved at once) and Pushover when configured
+#   --test       send one test message to Pushover and aiku, resolved in aiku at once
 #   --self-test  check the rotation and alert logic, no side effects
 
 set -uo pipefail
@@ -52,7 +52,6 @@ COPY_ATTEMPTS=${AIKU_BACKUP_COPY_ATTEMPTS:-3}
 COPY_RETRY_SECONDS=${AIKU_BACKUP_COPY_RETRY_SECONDS:-60}
 DD_OUT=${AIKU_BACKUP_DD_OUT-oflag=direct}
 DD_IN=${AIKU_BACKUP_DD_IN-iflag=direct}
-ALERT_ROLE=${AIKU_BACKUP_ALERT_ROLE:-<@&1164019425154969600>}
 ENV_FILE=${AIKU_BACKUP_ENV_FILE:-/home/aiku/aiku/current/.env}
 PUSHOVER_ENV_FILE=${AIKU_BACKUP_PUSHOVER_ENV_FILE:-/etc/aiku-alerts.env}
 PUSHOVER_API=${AIKU_BACKUP_PUSHOVER_API:-https://api.pushover.net/1/messages.json}
@@ -69,7 +68,7 @@ env_value() {
 }
 
 plain_text() {
-    printf '%s' "$1" | sed -e 's/\*\*//g' -e 's/`//g' -e 's/ *<@&[0-9]*>//g'
+    printf '%s' "$1" | sed -e 's/\*\*//g' -e 's/`//g'
 }
 
 # The keys go in on stdin as a curl config: on the command line any user on the box could
@@ -106,15 +105,15 @@ json_string() {
     '
 }
 
-# key names the open alert in aiku, so a repeat adds to it instead of opening another.
+# priority is Pushover's: 2 for a failure, 0 for a test, 1 for a warning, which stays off the
+# phones. key names the open alert in aiku, so a repeat adds to it instead of opening another.
 notify() {
-    local text=$1 priority=${2:-1} key=${3:-backup:${HOST}:${ALERT_JOB}} status=0
+    local text=$1 priority=${2:-1} key=${3:-backup:${HOST}:${ALERT_JOB}} state=${4:-firing} status=0
     logger -t aiku-db-backup "$text"
-    discord_alert "$text" || status=1
-    aiku_alert "$key" firing "$text" || status=1
     if [ "$priority" != 1 ]; then
         push_alert "$text" "$priority" || status=1
     fi
+    aiku_alert "$key" "$state" "$text" || status=1
     return $status
 }
 
@@ -125,9 +124,9 @@ notify_test() {
     return $status
 }
 
-# Returns 0 without sending when no token is set, like devops/disk-alert.sh, so a server not yet
-# set up for aiku keeps alerting on the other channels without a cron mail on every alert.
 # The token goes in on stdin: on the command line any user on the box could read it with ps.
+# helio's app .env is staging's: there SERVER_ALERTS_TOKEN and SERVER_ALERTS_URL go in
+# /etc/aiku-alerts.env.
 aiku_alert() {
     local key=$1 state=$2 text=$3 token url domain title body payload code
     token=${AIKU_BACKUP_AIKU_TOKEN-$(env_value SERVER_ALERTS_TOKEN "$PUSHOVER_ENV_FILE")}
@@ -137,11 +136,14 @@ aiku_alert() {
         domain=$(env_value APP_DOMAIN)
         url=${domain:+https://$domain/webhooks/server-alerts}
     fi
-    [ -n "$token" ] && [ -n "$url" ] || return 0
+    if [ -z "$token" ] || [ -z "$url" ]; then
+        printf 'aiku-db-backup: %s (no SERVER_ALERTS_TOKEN or aiku address in %s or %s)\n' "$text" "$PUSHOVER_ENV_FILE" "$ENV_FILE" >&2
+        return 1
+    fi
 
     title=$(printf '%s' "$text" | head -1)
     title=${title:0:250}
-    body=$(printf '%s' "$text" | tail -n +2 | sed -e 's/ *<@&[0-9]*>//g')
+    body=$(printf '%s' "$text" | tail -n +2)
     body=${body:0:4000}
     payload=$(printf '{"key": %s, "state": %s, "title": %s, "body": %s}' \
         "$(json_string "$key")" "$(json_string "$state")" "$(json_string "$title")" "$(json_string "$body")")
@@ -154,27 +156,8 @@ aiku_alert() {
     esac
 }
 
-discord_alert() {
-    local text=$1 url code
-    url=${AIKU_BACKUP_WEBHOOK:-$(env_value DISCORD_WEBHOOK_URL)}
-
-    if [ -z "$url" ]; then
-        printf 'aiku-db-backup: %s (no DISCORD_WEBHOOK_URL available)\n' "$text" >&2
-        return 1
-    fi
-
-    code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -X POST \
-        -H 'Content-type: application/json' \
-        --data "$(printf '{"content": %s}' "$(json_string "$text")")" "$url" 2>&1)
-
-    case $code in
-        2*) return 0 ;;
-        *) printf 'aiku-db-backup: %s (Discord returned HTTP %s)\n' "$text" "$code" >&2; return 1 ;;
-    esac
-}
-
 fail() {
-    notify "🚨 **Backup failed — ${HOST}** 🚨"$'\n'"$1 $ALERT_ROLE" 2
+    notify "🚨 **Backup failed — ${HOST}** 🚨"$'\n'"$1" 2
     exit 1
 }
 
@@ -493,11 +476,11 @@ self_test() {
     PUSHOVER_ENV_FILE=/nonexistent push_alert 'x' 2
     check "$(cat "$sent")" '' 'no Pushover call without a token'
     printf 'PUSHOVER_APP_TOKEN=app\nPUSHOVER_USER_KEY=group\nPUSHOVER_RETRY=120\n' > "$pushenv"
-    PUSHOVER_ENV_FILE=$pushenv push_alert "🚨 **Backup failed — box** 🚨"$'\n'"pg_dump stopped. <@&1164019425154969600>" 2
+    PUSHOVER_ENV_FILE=$pushenv push_alert "🚨 **Backup failed — box** 🚨"$'\n'"pg_dump **stopped**." 2
     check "$(grep -c -x -e 'form-string = "token=app"' -e 'form-string = "user=group"' "$sent")" 2 'Pushover gets the keys on stdin'
     check "$(grep -c -x -e 'token=app' -e 'user=group' "$sent")" 0 'the keys are not curl arguments'
     check "$(grep -c -x -e 'priority=2' -e 'retry=120' -e 'expire=3600' "$sent")" 3 'a failure is an emergency, with retry from the env file'
-    check "$(grep -x 'message=.*' "$sent")" 'message=pg_dump stopped.' 'Pushover gets no Discord role mention'
+    check "$(grep -x 'message=.*' "$sent")" 'message=pg_dump stopped.' 'the rest is the message, without markdown'
     PUSHOVER_ENV_FILE=$pushenv push_alert '⚠️ **Database backup shrank — box**' 1
     check "$(grep -c -x -e 'priority=1' -e 'title=⚠️ Database backup shrank — box' "$sent") $(grep -c '^retry=' "$sent")" '2 0' 'a warning is high priority without retry'
     unset -f curl
@@ -507,35 +490,29 @@ self_test() {
     aikusent=$(mktemp)
     alertsenv=$(mktemp)
     curl() { { printf '%s\n' "$@"; cat; } > "$aikusent"; printf 200; }
-    check "$(PUSHOVER_ENV_FILE=/nonexistent ENV_FILE=/nonexistent aiku_alert 'backup:box:dump' firing 'x' && echo skipped)" 'skipped' 'without an aiku token the alert is skipped, not failed'
+    check "$(AIKU_BACKUP_AIKU_TOKEN='' PUSHOVER_ENV_FILE=/nonexistent ENV_FILE=/nonexistent aiku_alert 'backup:box:dump' firing 'x' 2>&1)" \
+        'aiku-db-backup: x (no SERVER_ALERTS_TOKEN or aiku address in /nonexistent or /nonexistent)' 'without an aiku token the alert goes to stderr'
     check "$(cat "$aikusent")" '' 'no aiku call without a token'
     printf 'SERVER_ALERTS_TOKEN=tok\nSERVER_ALERTS_URL=https://aiku.example/webhooks/server-alerts\n' > "$alertsenv"
-    PUSHOVER_ENV_FILE=$alertsenv ENV_FILE=/nonexistent aiku_alert 'backup:box:dump' firing "🚨 **Backup failed — box** 🚨"$'\n'"pg_dump stopped. <@&1164019425154969600>"
+    PUSHOVER_ENV_FILE=$alertsenv ENV_FILE=/nonexistent aiku_alert 'backup:box:dump' firing "🚨 **Backup failed — box** 🚨"$'\n'"pg_dump stopped."
     check "$(grep -c -x -e 'Authorization: Bearer tok' -e 'https://aiku.example/webhooks/server-alerts' "$aikusent")" 2 'aiku gets the token and its webhook from /etc/aiku-alerts.env'
     check "$(grep -c 'Bearer' "$aikusent") $(grep -c -x -e '@-' "$aikusent")" '1 1' 'the token is sent once, on stdin, not as an argument'
     check "$(grep -o '"key": "backup:box:dump", "state": "firing"' "$aikusent")" '"key": "backup:box:dump", "state": "firing"' 'aiku gets the key and the state'
-    check "$(grep -o '"body": "pg_dump stopped."' "$aikusent")" '"body": "pg_dump stopped."' 'the first line is the title, the rest the body without the Discord role'
+    check "$(grep -o '"body": "pg_dump stopped."' "$aikusent")" '"body": "pg_dump stopped."' 'the first line is the title, the rest the body'
     printf 'APP_DOMAIN=app.aiku.example\nSERVER_ALERTS_TOKEN=apptok\n' > "$alertsenv"
     PUSHOVER_ENV_FILE=/nonexistent ENV_FILE=$alertsenv aiku_alert 'backup:box:dump' firing 'x'
     check "$(grep -c -x -e 'Authorization: Bearer apptok' -e 'https://app.aiku.example/webhooks/server-alerts' "$aikusent")" 2 'without them it uses the app .env token and APP_DOMAIN'
-    curl() { cat > /dev/null; printf 500; }
-    export AIKU_BACKUP_AIKU_TOKEN=tok AIKU_BACKUP_AIKU_URL=https://aiku.example
-    check "$(aiku_alert 'k' firing 'x' 2>&1)|$(aiku_alert 'k' firing 'x' 2> /dev/null; echo $?)" 'aiku-db-backup: x (aiku returned HTTP 500)|1' 'an aiku error is reported'
-    unset AIKU_BACKUP_AIKU_TOKEN AIKU_BACKUP_AIKU_URL
     unset -f curl
     rm -f "$aikusent" "$alertsenv"
 
     logger() { :; }
-    discord_alert() { printf 'discord|'; }
     push_alert() { printf 'pushover %s|' "$2"; }
     aiku_alert() { printf 'aiku %s %s|' "$1" "$2"; }
-    check "$(notify 'x' 2)"                  'discord|aiku backup:box:dump firing|pushover 2|'  'a failure goes to all three channels'
-    check "$(notify 'x' 1 'backup:box:r2')"  'discord|aiku backup:box:r2 firing|'               'a warning stays off the phones and is raised in aiku'
-    check "$(ALERT_JOB=job; notify 'x' 2)"   'discord|aiku backup:box:job firing|pushover 2|'   'each job keeps its own alert'
-    check "$(notify_test 'x')"               'discord|aiku backup-test:box firing|pushover 0|aiku backup-test:box resolved|' 'a test reaches every channel and leaves no open alert'
-    discord_alert() { return 1; }
-    check "$(notify 'x' 2 > /dev/null; echo $?) $(notify 'x' 2)" '1 aiku backup:box:dump firing|pushover 2|' 'aiku and Pushover still get it when Discord fails'
-    unset -f logger discord_alert push_alert aiku_alert
+    check "$(notify 'x' 2)"                                    'pushover 2|aiku backup:box:dump firing|'   'a failure rings Pushover and is raised in aiku'
+    check "$(notify 'x' 1 'backup:box:r2')"                    'aiku backup:box:r2 firing|'                'a warning stays off the phones and is raised in aiku'
+    check "$(ALERT_JOB=job; notify 'x' 2)"                     'pushover 2|aiku backup:box:job firing|'    'each job keeps its own alert'
+    check "$(notify_test 'x')"                                 'pushover 0|aiku backup-test:box firing|aiku backup-test:box resolved|' 'a test reaches both and leaves no open alert'
+    unset -f logger push_alert aiku_alert
 
     [ "$failures" = 0 ] && { printf 'all checks passed\n'; return 0; }
     printf '%s check(s) failed\n' "$failures"

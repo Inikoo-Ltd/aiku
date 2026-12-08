@@ -107,6 +107,6 @@ class MonitorQueueBacklogs
 
     protected function notifyDevelopers(array $issues, ?Command $command = null): void
     {
-        SendDeveloperAlert::run('🧨 **Queue Backlog Alert** 🧨', implode("\n", $issues), true, $command, 'monitor:queue_backlogs', 15);
+        SendDeveloperAlert::run('🧨 **Queue Backlog Alert** 🧨', implode("\n", $issues), $command, 'monitor:queue_backlogs', 15);
     }
 }

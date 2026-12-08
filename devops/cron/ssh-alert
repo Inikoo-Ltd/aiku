@@ -1,4 +1,4 @@
-# Discord direct message and aiku alert on unexpected SSH logins (INI-600, INI-626). Install: devops/audit/README.md.
+# aiku alert (and Pushover for an unknown key) on unexpected SSH logins (INI-600). Install: devops/audit/README.md.
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 * * * * * root flock -n /run/aiku-ssh-alert.lock /usr/local/bin/aiku-ssh-alert

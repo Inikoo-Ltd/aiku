@@ -1191,8 +1191,8 @@ test('retina api requests index only shows the customer own calls', function () 
         ->and($requests->pluck('customer_id')->unique()->all())->toBe([$this->dropshippingCustomer->id]);
 });
 
-test('api inflow monitor alerts discord when a customer floods', function () {
-    config()->set('services.discord.webhook_url', 'https://discord.test/webhook');
+test('api inflow monitor alerts when a customer floods', function () {
+    $alerts = recordDeveloperAlerts();
     \Illuminate\Support\Facades\Http::fake();
 
     $monitor = \App\Actions\DevOps\MonitorRetinaApiInflow::class;
@@ -1215,12 +1215,13 @@ test('api inflow monitor alerts discord when a customer floods', function () {
     expect($issues)->toHaveCount(1)
         ->and($issues[0])->toContain((string) $this->dropshippingCustomer->id);
 
-    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request['content'], 'API Inflow Alert'));
+    expect($alerts)->toHaveCount(1)
+        ->and($alerts[0])->toContain('API Inflow Alert');
 });
 
 test('a paid order that fails to submit raises an alert', function () {
     Sanctum::actingAs($this->dropshippingChannel, ['retina', 'retina:read', 'retina:write']);
-    config(['services.discord.webhook_url' => 'https://discord.test/hook']);
+    $alerts = recordDeveloperAlerts();
     Http::fake();
 
     $client = StoreCustomerClient::make()->action(
@@ -1248,8 +1249,7 @@ test('a paid order that fails to submit raises an alert', function () {
     expect($order->pay_status)->toBe(OrderPayStatusEnum::PAID)
         ->and($order->submitted_at)->toBeNull();
 
-    Http::assertSent(fn ($request) => $request->url() === 'https://discord.test/hook'
-        && str_contains($request['content'], $order->reference));
+    expect(implode("\n", $alerts->getArrayCopy()))->toContain($order->reference);
 });
 
 test('retina api refuses route bound records belonging to another customer', function () {

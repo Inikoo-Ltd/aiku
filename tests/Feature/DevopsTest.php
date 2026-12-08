@@ -29,8 +29,7 @@ beforeAll(function () {
 });
 
 beforeEach(function () {
-    // Set dummy webhook URL
-    Config::set('services.discord.webhook_url', 'https://discord.com/api/webhooks/1/A');
+    $this->alerts = recordDeveloperAlerts();
 });
 
 it('logs success and does NOT send notification when website is up', function () {
@@ -46,9 +45,7 @@ it('logs success and does NOT send notification when website is up', function ()
         'is_up' => true,
     ]);
 
-    Http::assertNotSent(function ($request) {
-        return str_contains($request->url(), 'discord.com');
-    });
+    expect($this->alerts)->toHaveCount(0);
 });
 
 it('logs failure and sends alert notification when website returns 500', function () {
@@ -64,7 +61,6 @@ it('logs failure and sends alert notification when website returns 500', functio
 
     Http::fake([
         'https://example.test'                 => Http::response('Error', 500),
-        'https://discord.com/api/webhooks/1/A' => Http::response('OK'),
     ]);
 
     $this->artisan('monitor:webpage-uptime', ['url' => 'https://example.test'])
@@ -78,12 +74,8 @@ it('logs failure and sends alert notification when website returns 500', functio
         'last_deployment_date' => $deployment->created_at->format('Y-m-d H:i:s'),
     ]);
 
-    Http::assertSent(function ($request) {
-        return $request->url() === 'https://discord.com/api/webhooks/1/A'
-            && str_contains($request['content'], 'Website Down Alert')
-            && str_contains($request['content'], 'https://example.test')
-            && str_contains($request['content'], '500');
-    });
+    expect($this->alerts)->toHaveCount(1)
+        ->and($this->alerts[0])->toContain('Website Down Alert')->toContain('https://example.test')->toContain('500');
 });
 
 it('handles timeout and connection exceptions correctly', function () {
@@ -101,7 +93,6 @@ it('handles timeout and connection exceptions correctly', function () {
         'https://example.test'                 => function () {
             throw new \Illuminate\Http\Client\ConnectionException('Connection timed out');
         },
-        'https://discord.com/api/webhooks/1/A' => Http::response('OK'),
     ]);
 
     $this->artisan('monitor:webpage-uptime', ['url' => 'https://example.test'])
@@ -115,12 +106,8 @@ it('handles timeout and connection exceptions correctly', function () {
         'last_deployment_date' => $deployment->created_at->format('Y-m-d H:i:s'),
     ]);
 
-    Http::assertSent(function ($request) {
-        return $request->url() === 'https://discord.com/api/webhooks/1/A'
-            && str_contains($request['content'], 'Website Down Alert')
-            && str_contains($request['content'], 'https://example.test')
-            && str_contains($request['content'], 'Connection timed out');
-    });
+    expect($this->alerts)->toHaveCount(1)
+        ->and($this->alerts[0])->toContain('Website Down Alert')->toContain('https://example.test')->toContain('Connection timed out');
 });
 
 it('alerts once when nightowl telemetry has stopped arriving', function () {
@@ -130,21 +117,17 @@ it('alerts once when nightowl telemetry has stopped arriving', function () {
     DB::purge('nightowl');
     Cache::forget('monitor:nightowl_ingest:alerted');
 
-    Http::fake([
-        'https://discord.com/api/webhooks/1/A' => Http::response('OK'),
-    ]);
+    Http::fake();
 
     $this->artisan('monitor:nightowl_ingest')->assertFailed();
 
-    Http::assertSent(function ($request) {
-        return str_contains($request->url(), 'discord.com')
-            && str_contains($request['content'], 'NightOwl Ingest Alert');
-    });
+    expect($this->alerts)->toHaveCount(1)
+        ->and($this->alerts[0])->toContain('NightOwl Ingest Alert');
 
     // A stalled agent stays stalled — the throttle keeps it to one alert per window.
     $this->artisan('monitor:nightowl_ingest')->assertFailed();
 
-    Http::assertSentCount(1);
+    expect($this->alerts)->toHaveCount(1);
 
     Cache::forget('monitor:nightowl_ingest:alerted');
 });
@@ -160,7 +143,6 @@ it('resolves the nightowl agent buffer to an absolute path inside storage', func
 it('does NOT send notification for a single unconfirmed failure', function () {
     Http::fake([
         'https://isolated.test'                => Http::response('Error', 500),
-        'https://discord.com/api/webhooks/1/A' => Http::response('OK'),
     ]);
 
     $this->artisan('monitor:webpage-uptime', ['url' => 'https://isolated.test'])
@@ -171,9 +153,7 @@ it('does NOT send notification for a single unconfirmed failure', function () {
         'is_up' => false,
     ]);
 
-    Http::assertNotSent(function ($request) {
-        return str_contains($request->url(), 'discord.com');
-    });
+    expect($this->alerts)->toHaveCount(0);
 });
 
 it('monitors all active and migrated websites', function () {
@@ -227,7 +207,6 @@ it('monitors all active and migrated websites', function () {
     Http::fake([
         'https://up.test'                      => Http::response('OK'),
         'https://down.test'                    => Http::response('Error', 500),
-        'https://discord.com/api/webhooks/1/A' => Http::response('OK'),
     ]);
 
     $this->artisan('monitor:websites')
@@ -521,7 +500,7 @@ it('names ai features the way staff talk about them', function () {
         ->and($dashboard->modelLabel('openai/gpt-6-sol'))->toBe('GPT-6-sol');
 });
 
-it('alerts discord once when the ai credit left drops below the threshold', function () {
+it('alerts once when the ai credit left drops below the threshold', function () {
     Config::set('services.openrouter.api_key', 'or-key');
     Config::set('services.openrouter.low_credit_alert', 5);
     Cache::forget('monitor:ai_credit:alerted');
@@ -529,15 +508,13 @@ it('alerts discord once when the ai credit left drops below the threshold', func
     Http::fake([
         'openrouter.ai/api/v1/key'             => Http::response(['data' => ['limit' => null, 'usage_daily' => 1]]),
         'openrouter.ai/api/v1/credits'         => Http::response(['data' => ['total_credits' => 20, 'total_usage' => 17.5]]),
-        'https://discord.com/api/webhooks/1/A' => Http::response('OK'),
     ]);
 
     $this->artisan('monitor:ai_credit')->assertSuccessful();
     $this->artisan('monitor:ai_credit')->assertSuccessful();
 
-    $alerts = Http::recorded(fn ($request) => str_contains($request->url(), 'discord.com'));
-    expect($alerts)->toHaveCount(1)
-        ->and($alerts->first()[0]['content'])->toContain('$2.50');
+    expect($this->alerts)->toHaveCount(1)
+        ->and($this->alerts[0])->toContain('$2.50');
 });
 
 it('records server usage samples, rolls them into hours and shows them on the devops dashboard', function () {
@@ -1643,6 +1620,7 @@ it('adds up what the Claude runs used per day, job and account, and never takes 
 
 describe('Alerts feed in Verba, INI-665', function () {
     beforeEach(function () {
+        SendDeveloperAlert::clearFake();
         Event::fake([App\Events\StaffMessageSent::class]);
         Bus::fake([
             fn ($job) => $job instanceof Lorisleiva\Actions\Decorators\JobDecorator && $job->decorates(App\Actions\Chat\Staff\TranslateStaffMessage::class),
@@ -1701,29 +1679,16 @@ describe('Alerts feed in Verba, INI-665', function () {
         expect($fields)->not->toHaveKey('staff_chat_developer_alerts_conversation_id');
     });
 
-    test('an alert goes to the Discord channel pinging the engineers and to the Alerts feed as Aiku, as an open alert', function () {
+    test('an alert goes to the Alerts feed as Aiku, as an open alert, and nowhere else', function () {
         Http::fake();
 
-        $sent = SendDeveloperAlert::run('🧨 **Queue Backlog Alert** 🧨', "Backlog: `queues:default` holds 9 jobs\nClear it: php artisan purge <slug>", true);
-
-        expect($sent)->toBe(['discord' => true, 'verba' => true]);
-        Http::assertSent(fn ($request) => $request->url() === 'https://discord.com/api/webhooks/1/A'
-            && $request['content'] === "🧨 **Queue Backlog Alert** 🧨   <@&1164019425154969600>\n\nBacklog: `queues:default` holds 9 jobs\nClear it: php artisan purge <slug>");
+        expect(SendDeveloperAlert::run('🧨 **Queue Backlog Alert** 🧨', "Backlog: `queues:default` holds 9 jobs\nClear it: php artisan purge <slug>"))->toBeTrue();
+        Http::assertNothingSent();
 
         $alert = ($this->latestAlert)();
         expect($alert->user->username)->toBe(GetAikuAssistant::USERNAME)
             ->and($alert->body)->toBe("🧨 Queue Backlog Alert 🧨\n\nBacklog: `queues:default` holds 9 jobs\nClear it: php artisan purge < slug>")
             ->and($alert->alert->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
-    });
-
-    test('Discord and Verba each fail on their own', function () {
-        Http::fake(['discord.com/*' => Http::response('down', 500)]);
-        expect(SendDeveloperAlert::run('Discord is down', 'still in Verba'))->toBe(['discord' => false, 'verba' => true])
-            ->and(($this->latestAlert)()->body)->toBe("Discord is down\n\nstill in Verba");
-
-        Config::set('services.discord.webhook_url');
-        expect(SendDeveloperAlert::run('No Discord', 'only Verba'))->toBe(['discord' => false, 'verba' => true]);
-        Config::set('services.discord.webhook_url', 'https://discord.com/api/webhooks/1/A');
     });
 
     test('one open alert per key: the same words only count up, new words are Aiku\'s reply, and after resolving it starts again', function () {
@@ -1856,12 +1821,11 @@ describe('Alerts feed in Verba, INI-665', function () {
 
     test('a website down alert from the uptime monitor also lands in the Alerts feed', function () {
         WebsiteHealthLog::create(['url' => 'https://down.example.test', 'is_up' => false, 'error_message' => 'Earlier failed check']);
-        Http::fake(['https://down.example.test' => Http::response('Error', 503), 'discord.com/*' => Http::response('OK')]);
+        Http::fake(['https://down.example.test' => Http::response('Error', 503)]);
 
         $this->artisan('monitor:webpage-uptime', ['url' => 'https://down.example.test'])->assertSuccessful();
 
         expect(($this->latestAlert)()->body)->toBe("🚨 Website Down Alert 🚨\n\nURL: https://down.example.test\nStatus Code: 503\nError: Received status code: 503");
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], '<@&1164019425154969600>'));
     });
 
     test('Devops Servers lists open alerts first and those resolved in the last day, only to members of the Alerts feed', function () {

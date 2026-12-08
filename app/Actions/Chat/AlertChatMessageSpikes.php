@@ -9,11 +9,9 @@
 namespace App\Actions\Chat;
 
 use App\Actions\DevOps\SendDeveloperAlert;
-use App\Actions\Helpers\SendDiscordDirectMessage;
 use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Ordering\Order;
-use App\Models\SysAdmin\User;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
@@ -23,13 +21,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
-use RuntimeException;
 
 /**
  * INI-214: a silent outage (checkout, payments, website, a sync) throws nothing for Sentry to see; the
  * first sign is many customers writing in at once, and at weekends nobody is reading. This counts the
  * chats customers wrote in per shop over the last half hour and DMs an engineer when it is far above
- * that shop's usual level for the same weekday and time over the previous four weeks. No AI involved.
+ * that shop's usual level for the same weekday and time over the previous four weeks. No AI involved. The alert goes to
+ * the Verba Alerts feed (INI-665); it was a Discord DM to one engineer until Discord closed (INI-626).
  */
 class AlertChatMessageSpikes
 {
@@ -44,14 +42,14 @@ class AlertChatMessageSpikes
     public const int SAMPLE_MESSAGES = 5;
     public const int ORDERS_WINDOW_HOURS = 3;
 
-    public string $commandSignature = 'chat:alert-spikes {--to=raul : aiku username to DM} {--r|dry-run : Report spikes, send nothing}';
+    public string $commandSignature = 'chat:alert-spikes {--r|dry-run : Report spikes, send nothing}';
 
-    public string $commandDescription = 'DM an engineer when many more customers than usual write in to a shop at once';
+    public string $commandDescription = 'Alert engineers in Verba when many more customers than usual write in to a shop at once';
 
     /**
      * @return array<int, array{shop_id: int, chats: int, usual: float, sent: bool}>
      */
-    public function handle(string $to = 'raul', bool $dryRun = false, ?Command $command = null): array
+    public function handle(bool $dryRun = false, ?Command $command = null): array
     {
         $now     = now();
         $current = $this->chatsPerShop($now);
@@ -75,7 +73,7 @@ class AlertChatMessageSpikes
             $spike = ['shop_id' => $shopId, 'chats' => $chats, 'usual' => $usual, 'sent' => false];
 
             if (!$dryRun && !Cache::has($this->cooldownKey($shopId))) {
-                $spike['sent'] = $this->alert($to, $spike, $now, $command);
+                $spike['sent'] = $this->alert($spike, $now, $command);
             }
 
             $command?->warn(sprintf('Shop %d: %d chats in %d min, usually %.1f%s', $shopId, $chats, self::WINDOW_MINUTES, $usual, $spike['sent'] ? ' (alerted)' : ''));
@@ -114,7 +112,7 @@ class AlertChatMessageSpikes
     {
         Nightwatch::dontSample();
 
-        $this->handle($command->option('to'), (bool) $command->option('dry-run'), $command);
+        $this->handle((bool) $command->option('dry-run'), $command);
 
         return 0;
     }
@@ -163,7 +161,7 @@ class AlertChatMessageSpikes
     /**
      * @param array{shop_id: int, chats: int, usual: float} $spike
      */
-    protected function alert(string $to, array $spike, Carbon $now, ?Command $command): bool
+    protected function alert(array $spike, Carbon $now, ?Command $command): bool
     {
         $shop  = Shop::find($spike['shop_id']);
         $title = '🚨 **Many customers are writing in at once**';
@@ -180,34 +178,11 @@ class AlertChatMessageSpikes
             ...$this->newestMessages($spike['shop_id'], $now)->map(fn (string $text) => '• '.$text),
         ];
 
-        $sentToVerba   = SendDeveloperAlert::make()->toVerba($title, implode("\n", $lines), $command);
-        $sentToDiscord = $this->toDiscord($to, $title."\n".implode("\n", $lines), $command);
-
-        if (!$sentToVerba && !$sentToDiscord) {
+        if (!SendDeveloperAlert::run($title, implode("\n", $lines), $command)) {
             return false;
         }
 
         Cache::put($this->cooldownKey($spike['shop_id']), true, now()->addHours(self::COOLDOWN_HOURS));
-
-        return true;
-    }
-
-    protected function toDiscord(string $to, string $text, ?Command $command): bool
-    {
-        $recipient = User::where('username', $to)->first();
-        if (!$recipient) {
-            $command?->error("No aiku user $to to alert");
-
-            return false;
-        }
-
-        try {
-            SendDiscordDirectMessage::run($recipient, $text);
-        } catch (RuntimeException $e) {
-            $command?->error($e->getMessage());
-
-            return false;
-        }
 
         return true;
     }

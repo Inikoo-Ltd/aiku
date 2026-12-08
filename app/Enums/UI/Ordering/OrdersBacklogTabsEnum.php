@@ -43,7 +43,7 @@ enum OrdersBacklogTabsEnum: string
     /**
      * The order states these tabs put in front of staff. Anything live and outside this list is in
      * no queue at all, which is how an order goes missing (HELP-3116), so MonitorOrdersInLimbo
-     * counts the difference and says so on Discord rather than letting it sit there quietly.
+     * counts the difference and says so in the Verba Alerts feed rather than letting it sit there quietly.
      *
      * Creating is the customer's own basket, cancelled and dispatched are done with: none of them
      * is work waiting on us.
