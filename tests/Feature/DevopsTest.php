@@ -2169,7 +2169,7 @@ it('shows each staff app with its last build, live and oldest allowed version, l
         'app.mobile_versions.android.minimum_version_code' => 12,
         'app.verba_desktop.minimum_version'             => '0.1.0',
     ]);
-    collect(['staff-apps:build:verba-desktop.yml', 'staff-apps:change:apps/aiku_droid', 'staff-apps:change:apps/staff-ios', 'staff-apps:change:apps/verba-desktop'])->each(fn (string $key) => Cache::forget($key));
+    collect(['staff-apps:build:verba-desktop.yml', 'staff-apps:passed-builds:verba-desktop.yml', 'staff-apps:change:apps/aiku_droid', 'staff-apps:change:apps/staff-ios', 'staff-apps:change:apps/verba-desktop'])->each(fn (string $key) => Cache::forget($key));
     App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
     Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
     Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.0', 'platforms' => []]));
@@ -2178,8 +2178,14 @@ it('shows each staff app with its last build, live and oldest allowed version, l
     ]));
     Http::fake([
         'api.github.com/repos/Inikoo-Ltd/aiku/actions/workflows/verba-desktop.yml/runs*' => Http::response(['workflow_runs' => [[
-            'status' => 'completed', 'conclusion' => 'success', 'display_title' => 'Verba Desktop 0.2.0', 'head_branch' => 'main',
+            'status' => 'completed', 'conclusion' => 'success', 'display_title' => 'Verba Desktop 0.2.0', 'head_branch' => 'verba-desktop-v0.2.0',
             'html_url' => 'https://github.com/Inikoo-Ltd/aiku/actions/runs/1', 'run_number' => 7, 'updated_at' => '2026-12-07T06:00:00Z',
+        ], [
+            'status' => 'completed', 'conclusion' => 'failure', 'display_title' => 'Verba Desktop 0.1.9', 'head_branch' => 'verba-desktop-v0.1.9',
+            'html_url' => 'https://github.com/Inikoo-Ltd/aiku/actions/runs/0', 'run_number' => 6, 'updated_at' => '2026-12-06T06:00:00Z',
+        ], [
+            'status' => 'completed', 'conclusion' => 'success', 'display_title' => 'Verba Desktop 0.3.0', 'head_branch' => 'verba-desktop-v0.3.0',
+            'html_url' => 'https://github.com/Inikoo-Ltd/aiku/actions/runs/2', 'run_number' => 8, 'updated_at' => '2026-12-08T06:00:00Z',
         ]]]),
         'api.github.com/repos/Inikoo-Ltd/aiku/commits*' => Http::response([[
             'sha' => 'abcdef1234567', 'html_url' => 'https://github.com/Inikoo-Ltd/aiku/commit/abcdef1',
@@ -2199,6 +2205,10 @@ it('shows each staff app with its last build, live and oldest allowed version, l
         ->where('apps.2.build.run_number', 7)
         ->where('apps.2.live_version', '0.2.0')
         ->where('apps.2.minimum_version', '0.1.0')
+        ->where('apps.2.lowest_version', '0.1.0')
+        ->has('apps.2.version_choices', 1)
+        ->where('apps.2.version_choices.0.version', '0.2.0')
+        ->where('apps.2.version_choices.0.whats_new.title', 'Files open inside Verba')
         ->where('apps.2.last_change.message', 'Files open inside Verba')
         ->where('apps.2.last_change.sha', 'abcdef1')
         ->where('apps.2.whats_new.title', 'Files open inside Verba'));

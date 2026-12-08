@@ -69,10 +69,48 @@ class GetStaffAppsStatus
             ];
         }
 
+        $live = VerbaDesktopReleases::latest()['version'] ?? null;
+
         return [
-            'live_version'    => VerbaDesktopReleases::latest()['version'] ?? null,
+            'live_version'    => $live,
             'minimum_version' => VerbaDesktopReleases::minimumVersion($group),
+            'lowest_version'  => VerbaDesktopReleases::minimumVersion(),
+            'version_choices' => $this->desktopVersionChoices($live),
         ];
+    }
+
+    /**
+     * The versions that can be made the oldest allowed: each one released by a build that passed, up to the live one,
+     * newest first, with its What's new.
+     *
+     * @return array<int, array{version: string, built_at: string|null, whats_new: array|null}>
+     */
+    protected function desktopVersionChoices(?string $live): array
+    {
+        $workflow = StaffAppEnum::VERBA_DESKTOP->buildWorkflow();
+        if (!$live || !$workflow) {
+            return [];
+        }
+
+        $builtAt = $this->fromGitHub("staff-apps:passed-builds:$workflow", "actions/workflows/$workflow/runs", ['status' => 'success', 'per_page' => 100], function (array $data) {
+            return collect(Arr::get($data, 'workflow_runs', []))
+                ->filter(fn (mixed $run) => is_array($run) && Arr::get($run, 'conclusion') === 'success')
+                ->mapWithKeys(function (array $run) {
+                    $matched = preg_match('/^verba-desktop-v(\d+\.\d+\.\d+)$/', (string) Arr::get($run, 'head_branch', ''), $parts);
+
+                    return $matched === 1 ? [$parts[1] => Arr::get($run, 'updated_at') ?? Arr::get($run, 'created_at')] : [];
+                })
+                ->all();
+        }) ?? [];
+
+        $whatsNew = collect(VerbaDesktopReleases::whatsNew())->keyBy('version');
+
+        return collect($builtAt)
+            ->filter(fn (?string $at, string $version) => version_compare($version, $live, '<='))
+            ->map(fn (?string $at, string $version) => ['version' => $version, 'built_at' => $at, 'whats_new' => $whatsNew->get($version)])
+            ->sortByDesc(fn (array $choice) => $choice['version'], SORT_NATURAL)
+            ->values()
+            ->all();
     }
 
     /**

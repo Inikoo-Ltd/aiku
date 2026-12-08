@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue"
+import { computed, ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
-import InputText from "primevue/inputtext"
+import Dialog from "primevue/dialog"
+import Select from "primevue/select"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
@@ -16,6 +17,7 @@ library.add(faMobile, faDesktop, faMobileAndroid, faExternalLink, faCodeCommit, 
 type Build = { status: string, conclusion: string | null, title: string | null, branch: string | null, url: string | null, run_number: number | null, at: string | null }
 type Change = { message: string, author: string | null, url: string | null, sha: string, at: string | null }
 type WhatsNew = { version: string, date: string, title: string, sections: { heading: string, items: { lead?: string | null, text?: string | null }[] }[] }
+type VersionChoice = { version: string, built_at: string | null, whats_new: WhatsNew | null }
 type StaffApp = {
     key: "aiku_droid" | "aiku_ios" | "verba_desktop"
     label: string
@@ -25,29 +27,65 @@ type StaffApp = {
     build: Build | null
     live_version: string | null
     minimum_version: string | null
+    lowest_version?: string | null
+    version_choices?: VersionChoice[]
     last_change: Change | null
     whats_new: WhatsNew | null
 }
 
 defineProps<{ title: string; pageHead: PageHeadingTypes; apps: StaffApp[] }>()
 
-const editingMinimum = ref<string | null>(null)
-const minimumError = ref("")
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
+const minimumFor = ref<StaffApp | null>(null)
+const chosenVersion = ref<string | null>(null)
+const isConfirming = ref(false)
 const isSavingMinimum = ref(false)
+const minimumError = ref("")
 
-const editMinimum = (app: StaffApp) => {
-    editingMinimum.value = app.minimum_version ?? ""
+const isMinimumDialogOpen = computed({
+    get: () => minimumFor.value !== null,
+    set: (isOpen: boolean) => {
+        if (!isOpen && !isSavingMinimum.value) minimumFor.value = null
+    },
+})
+
+const versionOptions = computed(() => {
+    const app = minimumFor.value
+    if (!app) return []
+    const choices = (app.version_choices ?? []).map((choice) => ({
+        value: choice.version,
+        label: choice.version === app.live_version ? ctrans(":version (live)", { version: choice.version }) : choice.version,
+        title: choice.whats_new?.title ?? null,
+    }))
+    const lowest = app.lowest_version
+    if (lowest && !choices.some((choice) => choice.value === lowest)) {
+        choices.push({ value: lowest, label: ctrans("Every version (no update required)"), title: null })
+    }
+    return choices
+})
+
+const chosenChoice = computed(() => minimumFor.value?.version_choices?.find((choice) => choice.version === chosenVersion.value) ?? null)
+const isNoRequirement = computed(() => !!chosenVersion.value && chosenVersion.value === minimumFor.value?.lowest_version && !chosenChoice.value)
+const isUnchanged = computed(() => chosenVersion.value === minimumFor.value?.minimum_version)
+
+const openMinimumDialog = (app: StaffApp) => {
+    minimumFor.value = app
+    chosenVersion.value = app.minimum_version
+    isConfirming.value = false
     minimumError.value = ""
 }
 
-const saveMinimum = (version: string | null) => {
-    if (!version) return
+const applyMinimum = () => {
+    if (!chosenVersion.value) return
     isSavingMinimum.value = true
     minimumError.value = ""
-    router.patch(route("grp.devops.apps.verba_desktop.minimum_version"), { version: version.trim() }, {
+    router.patch(route("grp.devops.apps.verba_desktop.minimum_version"), { version: chosenVersion.value }, {
         preserveScroll: true,
-        onSuccess: () => { editingMinimum.value = null },
-        onError: (errors) => { minimumError.value = errors.version ?? ctrans("Could not save the oldest version allowed") },
+        onSuccess: () => { minimumFor.value = null },
+        onError: (errors) => {
+            minimumError.value = errors.version ?? ctrans("Could not save the oldest version allowed")
+            isConfirming.value = false
+        },
         onFinish: () => { isSavingMinimum.value = false },
     })
 }
@@ -114,29 +152,13 @@ const ago = (iso: string | null) => {
                         <dd class="flex items-center gap-2">
                             <span class="font-mono text-gray-900">{{ app.minimum_version ?? "-" }}</span>
                             <button
-                                v-if="app.key === 'verba_desktop' && editingMinimum === null"
+                                v-if="app.key === 'verba_desktop'"
                                 type="button"
                                 class="text-xs font-medium text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline"
-                                @click="editMinimum(app)">
+                                @click="openMinimumDialog(app)">
                                 {{ ctrans("Change") }}
                             </button>
                         </dd>
-                    </div>
-                    <div v-if="app.key === 'verba_desktop' && editingMinimum !== null" class="mt-2 space-y-2">
-                        <p class="text-xs text-gray-500">{{ ctrans("Anyone on an older version must update before they can use the app again.") }}</p>
-                        <div class="flex items-center gap-2">
-                            <InputText v-model="editingMinimum" size="small" class="w-28 font-mono" placeholder="0.2.10" :invalid="!!minimumError" @keydown.enter="saveMinimum(editingMinimum)" />
-                            <Button type="save" size="xs" :label="ctrans('Save')" :loading="isSavingMinimum" :disabled="!editingMinimum" @click="saveMinimum(editingMinimum)" />
-                            <Button type="tertiary" size="xs" :label="ctrans('Cancel')" :disabled="isSavingMinimum" @click="editingMinimum = null" />
-                        </div>
-                        <Button
-                            v-if="app.live_version && app.live_version !== app.minimum_version"
-                            type="tertiary"
-                            size="xs"
-                            :label="ctrans('Require the live version :version', { version: app.live_version })"
-                            :disabled="isSavingMinimum"
-                            @click="saveMinimum(app.live_version)" />
-                        <p v-if="minimumError" class="text-xs text-red-600">{{ minimumError }}</p>
                     </div>
                 </div>
                 <div class="px-4 py-2.5">
@@ -161,4 +183,63 @@ const ago = (iso: string | null) => {
             </dl>
         </section>
     </div>
+
+    <Dialog v-model:visible="isMinimumDialogOpen" modal :header="ctrans('Oldest Verba Desktop version allowed')" :style="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
+        <div v-if="minimumFor && !isConfirming" class="space-y-4 text-sm">
+            <p class="text-xs text-gray-500">{{ ctrans("Anyone on an older version must update before they can use the app again. Only versions whose build passed are listed.") }}</p>
+            <div>
+                <label for="verba-minimum-version" class="text-xs font-medium text-gray-700">{{ ctrans("Version") }}</label>
+                <Select
+                    v-model="chosenVersion"
+                    input-id="verba-minimum-version"
+                    :options="versionOptions"
+                    option-label="label"
+                    option-value="value"
+                    :placeholder="ctrans('Choose a version')"
+                    :empty-message="ctrans('No passed builds found')"
+                    class="mt-1 w-full font-mono"
+                    :class="fieldFocusClass">
+                    <template #option="{ option }">
+                        <div class="min-w-0">
+                            <span class="font-mono">{{ option.label }}</span>
+                            <span v-if="option.title" class="ml-2 text-xs text-gray-500">{{ option.title }}</span>
+                        </div>
+                    </template>
+                </Select>
+            </div>
+
+            <div class="max-h-72 overflow-y-auto rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5">
+                <p class="mb-1 flex items-center gap-1.5 text-xs font-medium text-gray-500"><FontAwesomeIcon :icon="faRocket" fixed-width aria-hidden="true" /> {{ ctrans("What's new") }}</p>
+                <template v-if="chosenChoice?.whats_new">
+                    <p class="font-medium text-gray-900">{{ chosenChoice.whats_new.title }} <span class="font-mono text-xs font-normal text-gray-500">{{ chosenChoice.whats_new.version }} · {{ chosenChoice.whats_new.date }}</span></p>
+                    <div v-for="section in chosenChoice.whats_new.sections" :key="section.heading" class="mt-2">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-600">{{ section.heading }}</p>
+                        <ul class="mt-0.5 list-disc space-y-0.5 pl-4 text-xs text-gray-700">
+                            <li v-for="(item, index) in section.items" :key="index"><span v-if="item.lead" class="font-medium text-gray-900">{{ item.lead }}</span> {{ item.text }}</li>
+                        </ul>
+                    </div>
+                </template>
+                <p v-else-if="isNoRequirement" class="text-gray-600">{{ ctrans("Nobody is made to update; every version can still be used.") }}</p>
+                <p v-else-if="chosenVersion" class="text-gray-600">{{ ctrans("No notes were published with this version.") }}</p>
+                <p v-else class="text-gray-600">{{ ctrans("Choose a version to see what it brought.") }}</p>
+            </div>
+
+            <p v-if="minimumError" class="text-xs text-red-600">{{ minimumError }}</p>
+
+            <div class="flex justify-end gap-2">
+                <Button type="tertiary" :label="ctrans('Cancel')" @click="minimumFor = null" />
+                <Button type="save" :label="ctrans('Save')" :disabled="!chosenVersion || isUnchanged" @click="isConfirming = true" />
+            </div>
+        </div>
+
+        <div v-else-if="minimumFor" class="space-y-4 text-sm">
+            <p v-if="isNoRequirement" class="text-gray-700">{{ ctrans("Every version of Verba Desktop will be allowed again. Nobody is made to update.") }}</p>
+            <p v-else class="text-gray-700">{{ ctrans("Everyone on a Verba Desktop older than :version must update before they can use it again. Open apps are told straight away.", { version: chosenVersion ?? "" }) }}</p>
+            <p class="font-mono text-xs text-gray-500">{{ minimumFor.minimum_version }} → {{ chosenVersion }}</p>
+            <div class="flex justify-end gap-2">
+                <Button type="tertiary" :label="ctrans('Back')" :disabled="isSavingMinimum" @click="isConfirming = false" />
+                <Button type="save" :label="ctrans('Apply')" :loading="isSavingMinimum" @click="applyMinimum" />
+            </div>
+        </div>
+    </Dialog>
 </template>
