@@ -1367,6 +1367,8 @@ it('starts the Claude routine of a job only when it is on, in hours and has work
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-07 02:05')))->toBe(15)
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-07 10:05', 'Asia/Kuala_Lumpur')))->toBe(15)
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 13:30', 'Asia/Kuala_Lumpur')))->toBe(15)
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 10:00')))->toBe(5)
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 16:00')))->toBeNull()
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::WHATSAPP_AFTER_HOURS->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 12:00')))->toBeNull();
 
     $competitors = App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::COMPETITOR_MATCHES;

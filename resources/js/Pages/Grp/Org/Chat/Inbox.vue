@@ -511,7 +511,7 @@ const mapSession = (s: SessionAPI): Contact => ({
     shop: s.shop,
     language: (s as any).customer_language?.code ?? null,
     is_unanswered: (s as any).is_unanswered ?? false,
-    aura_will_draft: (s as any).aura_will_draft ?? false,
+    aura_draft_at: (s as any).aura_draft_at ?? null,
     organisation: s.organisation,
     ai_summary: s.ai_summary ?? null,
 })
@@ -2804,7 +2804,7 @@ const openChat = (c: Contact) => {
         blocking_tickets_count: (c as any).blocking_tickets_count ?? 0,
         open_tasks: c.open_tasks ?? [],
         is_unanswered: c.is_unanswered,
-        aura_will_draft: (c as any).aura_will_draft ?? false,
+        aura_draft_at: (c as any).aura_draft_at ?? null,
     } as SessionAPI
     messages.value = c.messages ?? []
     updateUrl(String(c.ulid))
@@ -3013,12 +3013,6 @@ const onAssignSelfSuccess = async () => {
 }
 
 /** Giving a conversation back: it waits for anybody again, still open here. */
-const onLeftForAura = async () => {
-    leaveConversation()
-    messages.value = []
-    await reloadContacts()
-}
-
 const onReleased = async () => {
     const prev = selectedSession.value
     await reloadContacts()
@@ -4299,7 +4293,7 @@ onUnmounted(() => {
                     @close-session="closeSession" @view-history="showHistoryPanel"
                     @view-user-profile="showProfilePanel" @view-session-info="openSidePanelOn('log')"
                     @transfer-agent-success="onTransferAgentSuccess"
-                    @assign-self-success="onAssignSelfSuccess" @released="onReleased" @left-for-aura="onLeftForAura" @messages-read="onMessagesRead"
+                    @assign-self-success="onAssignSelfSuccess" @released="onReleased" @messages-read="onMessagesRead"
                     @spam-success="onSpamFromThread"
                     @view-tickets="showTicketsPanel"
                     @task-created="reloadContactsSoon"
