@@ -28,10 +28,13 @@ const summary = computed(() => {
     if (!active) {
         return null
     }
-    const name = active.call.is_direct
-        ? (active.call.started_by_user_id === calls.myId ? active.call.invites.find((invite) => invite.user_id !== calls.myId)?.name : active.call.started_by_name) ?? active.call.conversation_name ?? t("Call")
-        : active.call.conversation_name ?? t("Call")
-    return { title: name, people: active.people.length, since: active.call.answered_at ? new Date(active.call.answered_at).getTime() : Date.now() }
+    const others = active.people.filter((person) => !person.isLocal).map((person) => person.name)
+    const peopleNames = others.length > 3 ? `${others.slice(0, 3).join(", ")} +${others.length - 3}` : others.join(", ")
+    const directName = active.call.is_direct
+        ? (active.call.started_by_user_id === calls.myId ? active.call.invites.find((invite) => invite.user_id !== calls.myId)?.name : active.call.started_by_name)
+        : null
+    const name = directName || active.call.conversation_name || peopleNames || null
+    return { title: name ?? t("Call"), hasName: !!name, people: active.people.length, since: active.call.answered_at ? new Date(active.call.answered_at).getTime() : Date.now() }
 })
 
 const isPrepared = new URLSearchParams(location.search).has("prepared")
@@ -71,7 +74,7 @@ async function closeWindow() {
 watch(summary, (value) => {
     if (value) {
         void emitTo("main", "call:summary", value).catch(() => undefined)
-        void appWindow.setTitle(t("Call with :name", { name: value.title })).catch(() => undefined)
+        void appWindow.setTitle(value.hasName ? t("Call with :name", { name: value.title }) : t("Call")).catch(() => undefined)
     }
 }, { deep: true })
 
