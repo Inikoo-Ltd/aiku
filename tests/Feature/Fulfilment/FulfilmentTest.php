@@ -39,6 +39,7 @@ use App\Actions\Fulfilment\FulfilmentCustomer\Hydrators\FulfilmentCustomerHydrat
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer;
 use App\Actions\Fulfilment\FulfilmentCustomer\UpdateFulfilmentCustomer;
 use App\Actions\Fulfilment\FulfilmentTransaction\DeleteFulfilmentTransaction;
+use App\Actions\Fulfilment\FulfilmentTransaction\StoreFulfilmentTransaction;
 use App\Actions\Fulfilment\Pallet\AttachPalletToReturn;
 use App\Actions\Fulfilment\Pallet\AttachPalletsToReturn;
 use App\Actions\Fulfilment\Pallet\BookInPallet;
@@ -92,6 +93,7 @@ use App\Actions\Dropshipping\Shopify\Order\StoreFulfilmentOrderFromShopify;
 use App\Actions\Dropshipping\ShopifyUser\StoreShopifyUser;
 use App\Actions\Fulfilment\PalletReturn\ConfirmAiOrderEmailReturnsWaitingForStock;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
+use App\Actions\Fulfilment\StoredItem\SetStoredItemQuantityFromPalletStoreItems;
 use App\Enums\CRM\Livechat\ChatEventTypeEnum;
 use App\Enums\CRM\Livechat\ClaudeRoutineJobEnum;
 use App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork;
@@ -200,6 +202,7 @@ use App\Http\Resources\Fulfilment\PalletStoredItemsResource;
 use App\Models\Fulfilment\PalletReturnItem;
 use App\Models\Fulfilment\PalletStoredItem;
 use App\Models\Fulfilment\RecurringBill;
+use App\Models\Fulfilment\RecurringBillTransaction;
 use App\Models\Fulfilment\RentalAgreement;
 use App\Models\Fulfilment\RentalAgreementClause;
 use App\Models\Fulfilment\RentalAgreementStats;
@@ -3415,7 +3418,7 @@ test('a free text order email is read by AI into one return per email with its l
         ->and($check($answer($groups([3, 1])), '3 x Batana orders', 'Ship 2x Batana to 1 customer and 1x to the other 2 customers', 3))->toBeNull()
         ->and($check($answer($groups([25, 1], [1, 2])), 'Please Ship 26x Batana Orders', $gummies, 26)['quantity'])->toBe(27.0)
         ->and($check($answer($groups([25, 2], [1, 1])), 'Please Ship 26x Batana Orders', $gummies, 26))->toBeNull()
-        ->and($check($carton(), 'Urgent: New Requirement for France FBA', "Batana Oil.\n$fba", 0))->toMatchArray(['kind' => 'carton_shipment', 'customer_reference' => 'FBA 10 cartons', 'quantity' => 720.0, 'units_per_carton' => 72])
+        ->and($check($carton(), 'Urgent: New Requirement for France FBA', "Batana Oil.\n$fba", 0))->toMatchArray(['kind' => 'carton_shipment', 'customer_reference' => 'Amazon 10 cartons', 'quantity' => 720.0, 'units_per_carton' => 72])
         ->and($check($carton(['cartons' => 8]), 'France FBA', "Batana Oil.\n$fba", 0))->toBeNull()
         ->and($check($carton(['units_per_carton' => 70]), 'France FBA', "Batana Oil.\n$fba", 0))->toBeNull()
         ->and(ImportPalletReturnFromAiOrderEmail::offeredStoredItems($fulfilmentCustomer->replicate()->fill(['data' => ['ai_order_email' => ['senders' => []]]])))->toBe([]);
@@ -3471,8 +3474,14 @@ test('a free text order email is read by AI into one return per email with its l
     $capsText   = 'Need to dispatch 3x shilajit capsules to this customer';
     $replyText  = "Dear Nick\n\n$changeText.\n\nOn Thu, 27 Nov 2026 at 10:44, Wiofeey wrote:\n> 8 Cartons";
 
+    $gasketText = "Hi Nick,\n\nCould you please send 5 CARTONS OF RISLONE HEAD GASKET FIX (4111) TO AMAZON.\n\nATTACHED IS AMAZON LABEL AND 20 BAR CODES.\n\nCOULD YOU PLEASE APPLY THE ATTACHED BAR CODES - 1 PER BOTTLE.\n\nThanks.\n\nIlyas Mulla (Mr)\n\nSent: Tuesday, August 25, 2026 at 1:20 PM\n\nFrom: \"AW Fulfilment\" <info@fulfilment.test>\n\nSubject: Re: URGENT AMAZON ORDER TO SEND OUT - 4111\n\nYes, will do. 8 cartons left";
     Http::fake([
         'oauth2.googleapis.com/token'                          => Http::response(['access_token' => 'at']),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/er1*' => $message('er1', 'AMAZON ORDER TO SEND OUT - 4111', $gasketText, [['september-amazon.pdf', '%PDF amazon september'], ['september-barcodes.pdf', '%PDF barcodes september']], 'old-4111-thread'),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/er2*' => $message('er2', 'AMAZON ORDER TO SEND OUT - 4111', $gasketText, [['october-amazon.pdf', '%PDF amazon october'], ['october-barcodes.pdf', '%PDF barcodes october']], 'old-4111-thread'),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/er3*' => $message('er3', 'AMAZON ORDER TO SEND OUT - 4111', $gasketText, [['november-amazon.pdf', '%PDF amazon november'], ['november-barcodes.pdf', '%PDF barcodes november']], 'old-4111-thread'),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/er4*' => $message('er4', 'AMAZON ORDER TO SEND OUT - 4111', $gasketText, [['december-amazon.pdf', '%PDF amazon december'], ['december-barcodes.pdf', '%PDF barcodes december']], 'old-4111-thread'),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/er5*' => $message('er5', 'AMAZON ORDER TO SEND OUT - 4111', $gasketText, [['january-amazon.pdf', '%PDF amazon january'], ['january-barcodes.pdf', '%PDF barcodes january']], 'old-4111-thread'),
         'gmail.googleapis.com/gmail/v1/users/me/messages/ai1*' => $message('ai1', $subject, $body, [['label-one.pdf', '%PDF label one'], ['label-two.pdf', '%PDF label two']]),
         'gmail.googleapis.com/gmail/v1/users/me/messages/ai2*' => $message('ai2', $subject, $body, [['a.pdf', '%PDF same'], ['b.pdf', '%PDF same']]),
         'gmail.googleapis.com/gmail/v1/users/me/messages/ai4*' => $message('ai4', 'FBM Single Customer Capsules Order', $capsText, [['caps.pdf', '%PDF caps label']]),
@@ -3562,7 +3571,7 @@ test('a free text order email is read by AI into one return per email with its l
     $fbaReturn = $fbaEmail->refresh()->palletReturn;
     expect($fbaEmail->state)->toBe(AiOrderEmail::STATE_CREATED)
         ->and($fbaReturn->state)->toBe(PalletReturnStateEnum::CONFIRMED)
-        ->and($fbaReturn->customer_reference)->toStartWith('FBA 10 cartons')
+        ->and($fbaReturn->customer_reference)->toStartWith('Amazon 10 cartons')
         ->and((float) $fbaReturn->items()->sum('quantity_ordered'))->toBe(720.0)
         ->and($fbaReturn->attachments()->wherePivot('scope', PalletReturnAttachmentScopeEnum::OTHER->value)->count())->toBe(2);
 
@@ -3591,6 +3600,62 @@ test('a free text order email is read by AI into one return per email with its l
         ->and($stale->reason)->toContain('within an hour')
         ->and(ChatMessage::where('metadata->gmail_message_id', 'ai3')->exists())->toBeTrue()
         ->and(HasClaudeRoutineWork::run($shop->group, ClaudeRoutineJobEnum::FULFILMENT_ORDER_EMAILS))->toBeFalse();
+
+    $gasket = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'HELP5051-GASKET', 'name' => 'head gasket fix']);
+    SyncStoredItemToPallet::make()->action($morePallet, ['stored_item_ids' => [$caps->id => ['quantity' => 5], $batana->id => ['quantity' => 720], $gasket->id => ['quantity' => 12]]]);
+    $gasket->refresh()->update(['state' => StoredItemStateEnum::ACTIVE]);
+    SetStoredItemQuantityFromPalletStoreItems::run($gasket);
+    $fulfilmentCustomer->update(['data' => array_merge($fulfilmentCustomer->data, ['ai_order_email' => array_merge($fulfilmentCustomer->data['ai_order_email'], ['products' => [
+        'HELP5051-BATANA' => ['batana'],
+        'HELP5051-CAPS'   => ['capsule'],
+        'HELP5051-GASKET' => ['words' => ['head gasket fix'], 'counted_in' => 'cartons'],
+    ]])])]);
+
+    $gasketAnswer = ['kind' => 'carton_shipment', 'is_certain' => true, 'stored_item_id' => $gasket->id, 'cartons' => 5, 'reason' => 'ok'];
+    $offered      = ImportPalletReturnFromAiOrderEmail::offeredStoredItems($fulfilmentCustomer->refresh());
+    expect(ImportPalletReturnFromAiOrderEmail::withoutQuotedText($gasketText))->not->toContain('8 cartons left')->toContain('5 CARTONS')
+        ->and(ImportPalletReturnFromAiOrderEmail::countedInCartons($fulfilmentCustomer, $offered)[$gasket->id])->toBeTrue()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($gasketAnswer, 'AMAZON ORDER TO SEND OUT - 4111', ImportPalletReturnFromAiOrderEmail::withoutQuotedText($gasketText), 2, $offered, ImportPalletReturnFromAiOrderEmail::productKeywords($fulfilmentCustomer, $offered), ImportPalletReturnFromAiOrderEmail::countedInCartons($fulfilmentCustomer, $offered)))->toMatchArray(['quantity' => 5.0, 'units_per_carton' => 1])
+        ->and(ImportPalletReturnFromAiOrderEmail::check($gasketAnswer, 'AMAZON ORDER TO SEND OUT - 4111', ImportPalletReturnFromAiOrderEmail::withoutQuotedText($gasketText), 2, $offered, ImportPalletReturnFromAiOrderEmail::productKeywords($fulfilmentCustomer, $offered)))->toBeNull();
+
+    $replyOrder = fn (string $id) => AiOrderEmail::create(['group_id' => $shop->group_id, 'shop_id' => $shop->id, 'fulfilment_customer_id' => $fulfilmentCustomer->id, 'gmail_message_id' => $id, 'gmail_thread_id' => 'old-4111-thread', 'is_first_in_thread' => false, 'subject' => 'AMAZON ORDER TO SEND OUT - 4111', 'body' => $gasketText, 'files' => [], 'state' => AiOrderEmail::STATE_WAITING]);
+    $september = $replyOrder('er1');
+    $october   = $replyOrder('er2');
+    expect(ImportPalletReturnFromAiOrderEmail::run($september, $gasketAnswer))->toMatchArray(['state' => AiOrderEmail::STATE_RELEASED])
+        ->and($september->refresh()->reason)->toContain('wrote again')
+        ->and(ImportPalletReturnFromAiOrderEmail::run($october, $gasketAnswer))->toMatchArray(['state' => AiOrderEmail::STATE_RELEASED]);
+    AiOrderEmail::whereIn('id', [$september->id, $october->id])->update(['created_at' => now()->subDays(8)]);
+
+    $november = $replyOrder('er3');
+    expect(ImportPalletReturnFromAiOrderEmail::run($november, array_merge($gasketAnswer, ['needs_reply' => true])))->toMatchArray(['state' => AiOrderEmail::STATE_CREATED])
+        ->and((float) $november->refresh()->palletReturn->items()->sum('quantity_ordered'))->toBe(5.0)
+        ->and($november->palletReturn->customer_notes)->not->toContain('8 cartons left')
+        ->and($november->reason)->toContain('also asks something')
+        ->and(ChatMessage::where('metadata->gmail_message_id', 'er3')->exists())->toBeTrue();
+
+    $december = $replyOrder('er4');
+    expect(ImportPalletReturnFromAiOrderEmail::run($december, $gasketAnswer))->toMatchArray(['state' => AiOrderEmail::STATE_RELEASED])
+        ->and($december->refresh()->reason)->toContain('still open');
+    $december->update(['created_at' => now()->subDays(8)]);
+
+    $november->palletReturn->update(['state' => PalletReturnStateEnum::DISPATCHED]);
+    $january = $replyOrder('er5');
+    $january->update(['subject' => 'Re: AMAZON ORDER TO SEND OUT - 4111']);
+    expect(ImportPalletReturnFromAiOrderEmail::run($january, $gasketAnswer))->toMatchArray(['state' => AiOrderEmail::STATE_CREATED])
+        ->and($january->refresh()->pallet_return_id)->not->toBe($november->pallet_return_id)
+        ->and(ChatMessage::where('metadata->gmail_message_id', 'er5')->exists())->toBeFalse()
+        ->and(ImportPalletReturnFromAiOrderEmail::check($gasketAnswer, null, "Please send 5 cartons of head gasket fix, 6 units only", 2, $offered, ImportPalletReturnFromAiOrderEmail::productKeywords($fulfilmentCustomer, $offered), ImportPalletReturnFromAiOrderEmail::countedInCartons($fulfilmentCustomer, $offered)))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::withoutQuotedText("Hi,\nsend 5 cartons\n\n*From:* AW <a@b>\n*Sent:* Monday\n*To:* x\nold 8 cartons"))->toBe("Hi,\nsend 5 cartons")
+        ->and(ImportPalletReturnFromAiOrderEmail::withoutQuotedText("Hallo,\n3 cartons\n\nVon: AW\nGesendet: Montag\nAn: x\nalt 9 cartons"))->toBe("Hallo,\n3 cartons")
+        ->and(ImportPalletReturnFromAiOrderEmail::withoutQuotedText("Date: asap please\nAlso 3 cartons of Y\nThanks"))->toContain('3 cartons of Y')
+        ->and(ImportPalletReturnFromAiOrderEmail::withoutQuotedText("Product: gasket\nQuantity: 5 cartons\nTo: Amazon FBA UK\nDate: 12 Dec\nAlso 2 cartons of Y"))->toContain('2 cartons of Y')
+        ->and(ImportPalletReturnFromAiOrderEmail::withoutQuotedText("Danke\n\nAm Di., 25. Aug. 2026 um 13:20 Uhr schrieb AW <a@b>:\n5 cartons"))->toBe('Danke')
+        ->and(ImportPalletReturnFromAiOrderEmail::productKeywords($fulfilmentCustomer->replicate()->fill(['data' => ['ai_order_email' => ['products' => ['HELP5051-GASKET' => ['counted_in' => 'cartons']]]]]), [$gasket->id => $gasket])[$gasket->id])->toBe([]);
+
+    $digitsReturn = $november->palletReturn;
+    $digitsReturn->update(['data' => array_merge($digitsReturn->data, ['ai_order_email' => array_merge($digitsReturn->data['ai_order_email'], ['changes' => ['1934567890123456' => ['from_count' => 5, 'to_count' => 4, 'needs_reply' => false]]])])]);
+    expect(ImportPalletReturnFromAiOrderEmail::returnChangedBy('1934567890123456')?->id)->toBe($digitsReturn->id)
+        ->and(ImportPalletReturnFromAiOrderEmail::returnChangedBy('1934567890123457'))->toBeNull();
 
     $returnsBefore = $fulfilmentCustomer->palletReturns()->count();
     post(route('grp.models.fulfilment-customer.pallet-return-stored-items.store', [$fulfilmentCustomer->id]), [])->assertSessionHasErrors('manual_reason');
@@ -5682,3 +5747,60 @@ test('undo not received pallet as an action checks the pallet it is given, INI-2
     expect($palletDelivery->state)->toBe(PalletDeliveryStateEnum::NOT_RECEIVED)
         ->and(fn () => UndoNotReceivedPallet::make()->action($pallet))->toThrow(ValidationException::class);
 })->depends('create pallet delivery that was not delivered by marking items 4th customer');
+
+test('a return cancelled before anything is picked is not charged, INI-632', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer->refresh();
+    $recurringBill      = $fulfilmentCustomer->currentRecurringBill;
+    $service            = $fulfilmentCustomer->fulfilment->shop->services()->firstOrFail();
+    $newChargedReturn   = function () use ($fulfilmentCustomer, $service): array {
+        $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+
+        return [$palletReturn, StoreFulfilmentTransaction::make()->action($palletReturn, ['historic_asset_id' => $service->asset->current_historic_asset_id, 'quantity' => 1])];
+    };
+
+    expect($recurringBill)->toBeInstanceOf(RecurringBill::class);
+
+    [$unpicked, $charge] = $newChargedReturn();
+    $billLineId          = $charge->recurringBillTransaction->id;
+    CancelPalletReturn::make()->action($fulfilmentCustomer, $unpicked);
+
+    expect($unpicked->refresh()->state)->toBe(PalletReturnStateEnum::CANCEL)
+        ->and(FulfilmentTransaction::find($charge->id))->toBeNull()
+        ->and(RecurringBillTransaction::find($billLineId))->toBeNull();
+
+    [$invoiced, $invoicedCharge] = $newChargedReturn();
+    $recurringBill->update(['status' => RecurringBillStatusEnum::FORMER]);
+    CancelPalletReturn::make()->action($fulfilmentCustomer, $invoiced);
+    $recurringBill->update(['status' => RecurringBillStatusEnum::CURRENT]);
+
+    expect($invoiced->refresh()->state)->toBe(PalletReturnStateEnum::CANCEL)
+        ->and(FulfilmentTransaction::find($invoicedCharge->id))->not->toBeNull();
+
+    [$picked, $pickedCharge] = $newChargedReturn();
+    $palletStoredItem        = PalletStoredItem::where('quantity', '>', 1)
+        ->whereHas('pallet', fn ($query) => $query->where('fulfilment_customer_id', $fulfilmentCustomer->id)->where('state', PalletStateEnum::STORING))
+        ->firstOrFail();
+    AttachStoredItemToReturn::make()->action($picked, $palletStoredItem, ['quantity_ordered' => 1]);
+    PalletReturnItem::where('pallet_return_id', $picked->id)->update(['quantity_picked' => 1]);
+    $palletStoredItem->decrement('quantity');
+    $palletStoredItem->storedItem->decrement('total_quantity');
+    CancelPalletReturn::make()->action($fulfilmentCustomer, $picked);
+
+    expect($picked->refresh()->state)->toBe(PalletReturnStateEnum::CANCEL)
+        ->and(FulfilmentTransaction::find($pickedCharge->id))->not->toBeNull();
+})->depends('set pallet delivery as booked in');
+
+test('two fulfilment customers can use the same customer reference, one customer cannot use it twice, INI-632', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $otherCustomer      = FulfilmentCustomer::where('fulfilment_id', $fulfilmentCustomer->fulfilment_id)->whereKeyNot($fulfilmentCustomer->id)->firstOrFail();
+    $newReturn          = fn (FulfilmentCustomer $customer) => StorePalletReturn::make()->actionWithStoredItems($customer, ['warehouse_id' => $this->warehouse->id]);
+
+    UpdatePalletReturn::make()->action($newReturn($otherCustomer), ['customer_reference' => '632 smith']);
+
+    expect(UpdatePalletReturn::make()->action($newReturn($fulfilmentCustomer), ['customer_reference' => '632 smith'])->customer_reference)->toBe('632 smith')
+        ->and(fn () => UpdatePalletReturn::make()->action($newReturn($fulfilmentCustomer), ['customer_reference' => '632 smith']))->toThrow(ValidationException::class);
+})->depends('set pallet delivery as booked in');
