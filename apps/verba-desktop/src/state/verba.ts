@@ -148,6 +148,29 @@ export function coworkerById(userId: number | null | undefined): Coworker | unde
     return userId ? verba.coworkers.find((coworker) => coworker.id === userId) : undefined
 }
 
+export function avatarUrlOf(userId: number | null | undefined): string | null {
+    if (!userId) {
+        return null
+    }
+    const avatar = coworkerById(userId)?.avatar
+        ?? verba.avatars[String(userId)]
+        ?? verba.conversations.flatMap((conversation) => conversation.participants).find((participant) => participant.id === userId)?.avatar
+    const url = avatar?.original_2x ?? avatar?.original ?? null
+    if (userId === verba.myId) {
+        return url ?? localStorage.getItem(MY_AVATAR_KEY)
+    }
+    return url
+}
+
+const MY_AVATAR_KEY = "verba.my-avatar"
+
+watch(() => (verba.myId ? coworkerById(verba.myId)?.avatar ?? verba.avatars[String(verba.myId)] ?? verba.conversations.flatMap((conversation) => conversation.participants).find((participant) => participant.id === verba.myId)?.avatar : null), (avatar) => {
+    const url = avatar?.original_2x ?? avatar?.original
+    if (url) {
+        localStorage.setItem(MY_AVATAR_KEY, url)
+    }
+})
+
 export function isOnline(userId: number | null | undefined): boolean {
     const coworker = coworkerById(userId)
     if (!coworker) {

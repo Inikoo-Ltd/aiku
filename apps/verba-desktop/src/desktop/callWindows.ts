@@ -77,6 +77,7 @@ export async function focusCallWindow() {
     await existing?.unminimize().catch(() => undefined)
     await existing?.show().catch(() => undefined)
     await existing?.setFocus().catch(() => undefined)
+    await emitTo(CALL_WINDOW, "call:restore").catch(() => undefined)
 }
 
 export const forwardCallEvent = (call: StaffCall) => (callWindow.isOpen ? emitTo(CALL_WINDOW, "call:event", call).catch(() => undefined) : Promise.resolve())

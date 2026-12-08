@@ -2,20 +2,21 @@
 import { computed, onMounted, ref } from "vue"
 import { loadCallRows, loadCallSummary, markCallsSeen, type CallRecording, type CallRow } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
-import { t, phrase } from "../i18n"
-import { faLink, faPhone, faPlus, faVideo } from "../icons"
+import { t, tp, phrase } from "../i18n"
+import { faDesktop, faFileAlt, faLink, faPhone, faPlus, faVideo } from "../icons"
 import { joinMeetingByCode, rejoin, startCallIn } from "../state/calls"
 import { dayOf, timeOf } from "../state/messageText"
-import { refreshActivityUnread } from "../state/verba"
+import { avatarUrlOf, refreshActivityUnread } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import NewMeetingDialog from "./NewMeetingDialog.vue"
 import PromptDialog from "./PromptDialog.vue"
+import CallSummaryDialog from "./CallSummaryDialog.vue"
 
 const rows = ref<CallRow[]>([])
 const page = ref(1)
 const lastPage = ref(1)
-const filter = ref<"all" | "missed">("all")
+const filter = ref<"all" | "missed" | "summaries">("all")
 const problem = ref<string | null>(null)
 const isLoading = ref(false)
 const summary = ref<{ title: string, recordings: CallRecording[] } | null>(null)
@@ -23,7 +24,22 @@ const prompt = ref<"meeting" | "join" | null>(null)
 
 const STATUS_LABELS: Record<CallRow["status"], string> = { live: phrase("Live now"), declined: phrase("Declined"), missed: phrase("Missed"), answered: phrase("Answered"), no_answer: phrase("No answer"), cancelled: phrase("Cancelled") }
 const isMissed = (row: CallRow) => row.status === "missed" || row.status === "no_answer"
-const visibleRows = computed(() => rows.value.filter((row) => filter.value === "all" || isMissed(row)))
+const visibleRows = computed(() => rows.value.filter((row) => filter.value === "all" || (filter.value === "missed" ? isMissed(row) : !!row.summary)))
+const missedCount = computed(() => rows.value.filter(isMissed).length)
+const dayGroups = computed(() => {
+    const groups: { day: string, rows: CallRow[] }[] = []
+    for (const row of visibleRows.value) {
+        const day = dayOf(row.started_at)
+        const last = groups[groups.length - 1]
+        if (last && last.day === day) {
+            last.rows.push(row)
+        } else {
+            groups.push({ day, rows: [row] })
+        }
+    }
+    return groups
+})
+const KIND_LABELS: Record<string, string> = { voice: phrase("Voice call"), video: phrase("Video call"), screen: phrase("Screen share") }
 
 async function load(more = false) {
     problem.value = null
@@ -86,7 +102,8 @@ onMounted(async () => {
             </header>
             <nav class="page-tabs" role="tablist">
                 <button type="button" role="tab" :aria-selected="filter === 'all'" :class="{ active: filter === 'all' }" @click="filter = 'all'">{{ t("All") }}</button>
-                <button type="button" role="tab" :aria-selected="filter === 'missed'" :class="{ active: filter === 'missed' }" @click="filter = 'missed'">{{ t("Missed") }}</button>
+                <button type="button" role="tab" :aria-selected="filter === 'missed'" :class="{ active: filter === 'missed' }" @click="filter = 'missed'">{{ missedCount ? t("Missed · :count", { count: missedCount }) : t("Missed") }}</button>
+                <button type="button" role="tab" :aria-selected="filter === 'summaries'" :class="{ active: filter === 'summaries' }" @click="filter = 'summaries'">{{ t("With summary") }}</button>
             </nav>
 
             <p v-if="problem" class="page-problem" role="alert">{{ problem }}</p>
@@ -101,61 +118,138 @@ onMounted(async () => {
                 </li>
             </ul>
 
-            <ul v-else-if="visibleRows.length" class="page-list">
-                <li v-for="row in visibleRows" :key="row.ulid" class="page-row">
+            <template v-else-if="visibleRows.length">
+            <template v-for="group in dayGroups" :key="group.day">
+            <p class="day-heading">{{ group.day }}</p>
+            <ul class="page-list">
+                <li v-for="row in group.rows" :key="row.ulid" class="page-row call-row">
                     <span class="avatar-wrap">
-                        <PersonAvatar :name="row.who" :colour-id="row.other_user_id ?? 0" :size="40" :radius="10" />
-                        <span class="kind-badge" :class="{ missed: isMissed(row) }"><Icon :icon="row.kind === 'video' ? faVideo : faPhone" /></span>
+                        <PersonAvatar :name="row.who" :url="avatarUrlOf(row.other_user_id)" :colour-id="row.other_user_id ?? 0" :size="40" :radius="10" />
+                        <span class="kind-badge" :class="{ missed: isMissed(row), quiet: row.status === 'cancelled' }"><Icon :icon="row.kind === 'video' ? faVideo : row.kind === 'screen' ? faDesktop : faPhone" /></span>
                     </span>
                     <span class="page-row-text">
                         <span class="page-row-line">
-                            <span class="page-row-title"><strong>{{ row.who }}</strong></span>
-                            <span class="page-row-when">{{ dayOf(row.started_at) }} {{ timeOf(row.started_at) }}</span>
+                            <span class="page-row-title"><strong>{{ row.who }}</strong> <span class="kind-label">{{ t(KIND_LABELS[row.kind] ?? KIND_LABELS.voice) }}</span></span>
                         </span>
-                        <span class="page-row-meta" :class="{ missed: isMissed(row) }">{{ t(STATUS_LABELS[row.status]) }}{{ row.duration_seconds ? ` · ${duration(row.duration_seconds)}` : "" }}</span>
+                        <span class="page-row-meta"><time>{{ timeOf(row.started_at) }}</time> · <span :class="{ missed: isMissed(row) }">{{ t(STATUS_LABELS[row.status]) }}</span>{{ row.duration_seconds ? ` · ${duration(row.duration_seconds)}` : "" }}</span>
+                        <span v-if="row.summary_preview" class="summary-glance">
+                            <span class="summary-preview">{{ row.summary_preview }}</span>
+                            <span class="summary-count">{{ row.action_items_count ? tp("1 action item", ":count action items", row.action_items_count) : t("No action items") }}</span>
+                        </span>
                         <span v-if="row.participants.length > 2" class="page-row-preview">{{ row.participants.map((person) => person.name).join(", ") }}</span>
                     </span>
                     <span class="page-row-actions">
-                        <button v-if="row.summary === 'pending'" type="button" class="quiet-button" disabled>{{ t("Summary being written") }}</button>
-                        <button v-else-if="row.summary" type="button" class="quiet-button" @click="openSummary(row)">{{ row.summary === "unread" ? t("New summary") : t("Summary") }}</button>
-                        <button v-if="row.can_join" type="button" class="button primary" @click="run(() => rejoin(row.ulid, row.kind))">{{ t("Rejoin") }}</button>
-                        <button v-else-if="row.can_call_back" type="button" class="button" @click="run(() => startCallIn(row.conversation_ulid, row.kind === 'screen' ? 'voice' : row.kind))"><Icon :icon="row.kind === 'video' ? faVideo : faPhone" /> {{ t("Call back") }}</button>
+                        <span class="summary-slot">
+                            <button v-if="row.summary === 'pending'" type="button" class="quiet-button" disabled>{{ t("Summary being written") }}</button>
+                            <button v-else-if="row.summary" type="button" class="summary-button" :class="{ unread: row.summary === 'unread' }" @click="openSummary(row)"><Icon :icon="faFileAlt" /> {{ row.summary === "unread" ? t("New summary") : t("Summary") }}</button>
+                        </span>
+                        <button v-if="row.can_join" type="button" class="button primary call-action" @click="run(() => rejoin(row.ulid, row.kind))">{{ t("Rejoin") }}</button>
+                        <button v-else-if="row.can_call_back" type="button" class="button call-action" @click="run(() => startCallIn(row.conversation_ulid, row.kind === 'screen' ? 'voice' : row.kind))"><Icon :icon="row.kind === 'video' ? faVideo : faPhone" /> {{ isMissed(row) ? t("Call back") : t("Call again") }}</button>
                     </span>
                 </li>
             </ul>
+            </template>
+            </template>
 
             <div v-else-if="!problem" class="page-empty">
-                <strong>{{ filter === "missed" ? t("No missed calls") : t("No calls yet") }}</strong>
+                <strong>{{ filter === "missed" ? t("No missed calls") : filter === "summaries" ? t("No call summaries yet") : t("No calls yet") }}</strong>
                 <span>{{ t("Calls and meetings you take part in show up here.") }}</span>
             </div>
 
             <button v-if="page < lastPage" type="button" class="quiet-button page-more" :disabled="isLoading" @click="load(true)">{{ isLoading ? t("Loading…") : t("Show older") }}</button>
         </div>
 
-        <div v-if="summary" class="dialog-backdrop" @click.self="summary = null" @keydown.esc="summary = null">
-            <section class="dialog summary" role="dialog" :aria-label="t('Call summary')">
-                <h2>{{ summary.title }}</h2>
-                <article v-for="recording in summary.recordings" :key="recording.ulid" class="recording">
-                    <p class="muted-text">{{ dayOf(recording.started_at) }} {{ timeOf(recording.started_at) }} · {{ duration(recording.duration_seconds) }}</p>
-                    <template v-if="recording.status === 'done'">
-                        <h3>{{ t("Summary") }}</h3>
-                        <p class="pre">{{ recording.summary }}</p>
-                        <details>
-                            <summary>{{ t("Transcript") }}</summary>
-                            <p class="pre">{{ recording.transcript }}</p>
-                        </details>
-                    </template>
-                    <p v-else class="muted-text">{{ t("Summary being written…") }}</p>
-                </article>
-                <div class="dialog-actions"><button type="button" class="button" @click="summary = null">{{ t("Close") }}</button></div>
-            </section>
-        </div>
+        <CallSummaryDialog v-if="summary" :title="summary.title" :recordings="summary.recordings" @close="summary = null" />
         <NewMeetingDialog v-if="prompt === 'meeting'" @close="prompt = null" />
         <PromptDialog v-if="prompt === 'join'" :title="t('Join a meeting')" :action-label="t('Join')" :fields="[{ key: 'link', label: t('Meeting link'), required: true }]" @close="prompt = null" @submit="joinByLink" />
     </main>
 </template>
 
 <style scoped>
+.day-heading {
+    margin: 14px 0 2px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--chat-muted);
+}
+
+.kind-label {
+    margin-left: 6px;
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--chat-muted);
+}
+
+.page-row-meta time {
+    font-variant-numeric: tabular-nums;
+}
+
+.page-row-meta .missed {
+    color: #dc2626;
+}
+
+.summary-glance {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.summary-preview {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+    color: var(--chat-muted);
+}
+
+.summary-count {
+    flex: none;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--desk-accent) 14%, var(--surface));
+    color: var(--desk-accent);
+}
+
+.summary-slot {
+    width: 128px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.summary-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--desk-accent) 45%, transparent);
+    background: color-mix(in srgb, var(--desk-accent) 10%, var(--surface));
+    color: var(--desk-accent);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.summary-button.unread {
+    background: var(--desk-accent);
+    color: var(--desk-accent-text);
+}
+
+.call-action {
+    min-width: 118px;
+    justify-content: center;
+}
+
+.kind-badge.quiet {
+    background: #6b6774;
+}
+
 .avatar-wrap {
     position: relative;
     flex: none;

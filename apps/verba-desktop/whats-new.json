@@ -1,5 +1,50 @@
 [
     {
+        "version": "0.2.7",
+        "date": "2026-12-08",
+        "title": "Calls you can steer, and summaries you can read",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "green",
+                "items": [
+                    { "lead": "Focus on anything.", "text": "Every shared screen is its own tile next to the people. Click a screen or a person and it fills the big screen." },
+                    { "lead": "Switch the view at the top.", "text": "Focus and Grid sit at the top right, with a menu of every screen and person in the call." },
+                    { "lead": "Shared screens stay visible.", "text": "Switching from Grid to Focus while someone shares no longer leaves the screen blank." },
+                    { "lead": "A small window when you minimise.", "text": "Minimise keeps the call in a small window on top of your other apps. Drag it to any corner; Verba remembers where." },
+                    { "lead": "See your connection.", "text": "Click the connection label for your ping over time, packet loss, jitter and the call server." },
+                    { "lead": "Change devices mid-call.", "text": "Settings in a call now lets you pick the microphone and speaker and play a test sound." }
+                ]
+            },
+            {
+                "heading": "Sharing and drawing",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Pick what to share in Verba.", "text": "Share screen opens Verba's own picker with every screen and window. Need your computer's sound too? Choose Share with sound instead." },
+                    { "lead": "Know who drew it.", "text": "Every line ends with the name of whoever drew it, in their colour." }
+                ]
+            },
+            {
+                "heading": "Call summaries",
+                "tone": "amber",
+                "items": [
+                    { "lead": "Summaries you can read.", "text": "Summaries show the summary, the decisions and the action items, each with who owns it, instead of raw text." },
+                    { "lead": "Always in English, translated on request.", "text": "Summaries are written in English. Translate turns the summary, decisions, action items or transcript into your language." },
+                    { "lead": "Listen again.", "text": "When the recording was kept, play it in the summary, or click a time in the transcript to play from there." },
+                    { "lead": "A tidier Calls list.", "text": "Calls are grouped by day, show the first line of their summary, and Summary is a real button. Find them all in the With summary tab." }
+                ]
+            },
+            {
+                "heading": "Fixed",
+                "tone": "pink",
+                "items": [
+                    { "lead": "Your picture is back.", "text": "Profile pictures show again on your account button, in the Calls list and while calling." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.6",
         "date": "2026-12-07",
         "title": "A roomier sign-in",

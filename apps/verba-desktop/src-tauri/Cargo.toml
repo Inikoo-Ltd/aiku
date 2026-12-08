@@ -1,6 +1,6 @@
 [package]
 name = "verba-desktop"
-version = "0.2.6"
+version = "0.2.7"
 description = "Verba, the aiku staff chat, on the desktop"
 edition = "2021"
 
@@ -13,6 +13,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
+xcap = "0.9"
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-http = { version = "2", default-features = false, features = ["rustls-tls-native-roots", "http2", "charset", "system-proxy", "cookies"] }

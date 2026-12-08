@@ -7,7 +7,7 @@ import { session, signOut } from "../session/session"
 import { localeTag, phrase, t } from "../i18n"
 import { dayOf } from "../state/messageText"
 import { alertsFeed, unreadBySection } from "../state/sidebar"
-import { isDoNotDisturb, openTarget, saveMyPresence, verba, type Section } from "../state/verba"
+import { avatarUrlOf, isDoNotDisturb, openTarget, saveMyPresence, verba, type Section } from "../state/verba"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -125,7 +125,7 @@ function choose(action: () => unknown) {
         </button>
         <span class="spacer" />
         <button ref="meButton" type="button" class="me" :aria-expanded="isMenuOpen" :aria-label="t('You: :name', { name: session.user?.name ?? '' })" @click="openMeMenu">
-            <PersonAvatar :name="session.user?.name ?? ''" :colour-id="session.user?.id ?? 0" :size="36" />
+            <PersonAvatar :name="session.user?.name ?? ''" :url="avatarUrlOf(session.user?.id)" :colour-id="session.user?.id ?? 0" :size="36" />
             <span v-if="verba.myStatusEmoji" class="status-emoji">{{ verba.myStatusEmoji }}</span>
         </button>
         <FloatingLayer v-if="isMenuOpen" :point="menuPoint" @close="isMenuOpen = false">

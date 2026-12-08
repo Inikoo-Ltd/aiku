@@ -164,6 +164,7 @@ export const faThLarge = icon(`<rect x="4" y="4" width="6.5" height="6.5" rx="1.
 export const faSignal = icon(`<path d="M5 19v-3M10 19v-6M15 19v-9M20 19V5"/>`)
 
 export const faFile = icon(FILE)
+export const faFileAlt = icon(`${FILE}<path d="M9 12.5h6M9 16h6M9 9h2.5"/>`)
 export const faFileExcel = icon(`${FILE}<path d="M9.5 12.5l5 5M14.5 12.5l-5 5"/>`)
 export const faFileWord = icon(`${FILE}<path d="M8.5 12.5l1.3 5 2.2-3.8 2.2 3.8 1.3-5"/>`)
 export const faFilePdf = icon(`${FILE}<path d="M10 18v-6h2a2 2 0 0 1 0 4h-2"/>`)

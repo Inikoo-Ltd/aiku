@@ -1,5 +1,6 @@
 mod secrets;
 mod share_bar;
+mod share_capture;
 mod unread;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -126,6 +127,10 @@ pub fn run() {
             report_problem,
             set_tray_labels,
             share_bar::hide_share_bar,
+            share_capture::list_share_sources,
+            share_capture::share_source_thumbnail,
+            share_capture::start_share_capture,
+            share_capture::stop_share_capture,
         ])
         .on_window_event(|window, event| {
             if let (WindowEvent::CloseRequested { api, .. }, MAIN_WINDOW) = (event, window.label()) {
