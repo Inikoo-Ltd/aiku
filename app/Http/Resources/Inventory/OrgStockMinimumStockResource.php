@@ -20,6 +20,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * @property mixed $shortfall
  * @property mixed $family_code
  * @property mixed $family_slug
+ * @property mixed $on_order
  */
 class OrgStockMinimumStockResource extends JsonResource
 {
@@ -35,6 +36,7 @@ class OrgStockMinimumStockResource extends JsonResource
             'stock'         => (float) $this->stock,
             'minimum_stock' => $this->minimum_stock !== null ? (float) $this->minimum_stock : null,
             'shortfall'     => $this->shortfall !== null ? max(0, (float) $this->shortfall) : null,
+            'on_order'      => (float) $this->on_order,
         ];
     }
 }

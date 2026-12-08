@@ -8,6 +8,9 @@
 
 namespace App\Actions\Procurement\UI;
 
+use App\Actions\Inventory\OrgStock\UI\IndexOrgStocksBelowMinimumStock;
+use App\Actions\Inventory\Warehouse\Hydrators\WarehouseHydrateOrgStocksBelowMinimumStock;
+use App\Models\Inventory\OrgStock;
 use App\Enums\Ordering\PreOrder\PreOrderStateEnum;
 use App\Models\Ordering\PreOrder;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
@@ -226,6 +229,47 @@ class ShowProcurementDashboard extends OrgAction
         ];
     }
 
+    /**
+     * SKOs under the minimum stock set on them (raw materials such as citric acid), with what is already on order,
+     * so the buyer sees them on the first page they open.
+     */
+    private function getBelowMinimumStockCard(): ?array
+    {
+        if (!$this->hasMinimumStockPages()) {
+            return null;
+        }
+
+        $counts = WarehouseHydrateOrgStocksBelowMinimumStock::belowMinimumStock(OrgStock::query(), $this->organisation->id)
+            ->toBase()
+            ->selectRaw('count(*) as below_minimum, count(*) filter (where '.IndexOrgStocksBelowMinimumStock::onOrderSql().' > 0) as on_order')
+            ->first();
+
+        $belowMinimum = (int) $counts->below_minimum;
+        if ($belowMinimum === 0) {
+            return null;
+        }
+
+        $notOnOrder = $belowMinimum - (int) $counts->on_order;
+
+        return $this->dashboardCard(
+            __('Below minimum stock'),
+            __('SKOs whose stock fell below the minimum set on them'),
+            'fal fa-arrow-to-bottom',
+            $belowMinimum,
+            'amber',
+            'grp.org.procurement.below_minimum_stock.index',
+            [
+                $this->dashboardMetric(__('Below minimum, not on order'), $notOnOrder, 'grp.org.procurement.below_minimum_stock.index'),
+                $this->dashboardMetric(__('Below minimum, on order'), (int) $counts->on_order, 'grp.org.procurement.below_minimum_stock.index'),
+            ]
+        ) + ['attention' => true, 'ping' => $notOnOrder > 0];
+    }
+
+    private function hasMinimumStockPages(): bool
+    {
+        return $this->organisation->type !== OrganisationTypeEnum::AGENT && $this->organisation->warehouses()->exists();
+    }
+
     private function getDeliveriesToCostCard(): ?array
     {
         if ($this->organisation->type !== OrganisationTypeEnum::SHOP) {
@@ -355,7 +399,7 @@ class ShowProcurementDashboard extends OrgAction
 
                 'quickLinks' => $this->getQuickLinks(),
                 'shippers' => Shipper::query()->get(),
-                'dashboardCards' => array_values(array_filter([$this->getMoneyRequestsToPayCard(), $this->getAgentRequestsToAnswerCard(), $this->getDeliveriesToCostCard(),GetUncostedStockDeliveriesCard::run($this->organisation), ...$this->getDashboardCards($numbers)])),
+                'dashboardCards' => array_values(array_filter([$this->getBelowMinimumStockCard(), $this->getMoneyRequestsToPayCard(), $this->getAgentRequestsToAnswerCard(), $this->getDeliveriesToCostCard(),GetUncostedStockDeliveriesCard::run($this->organisation), ...$this->getDashboardCards($numbers)])),
                 'stockLevels' => $this->organisation->type === OrganisationTypeEnum::SHOP
                     ? Cache::flexible("procurement-dashboard:stock-levels:{$this->organisation->id}:".($source ?? 'all'), self::STOCK_LEVELS_FRESH_AND_STALE_SECONDS, fn () => $this->getStockLevels($source))
                     : [],
@@ -397,7 +441,8 @@ class ShowProcurementDashboard extends OrgAction
             ['label' => __('Pre-orders'), 'icon' => 'fal fa-hourglass-half', 'route' => 'grp.org.procurement.pre_orders.index', 'number' => PreOrder::where('organisation_id', $this->organisation->id)->where('state', PreOrderStateEnum::WAITING_FOR_GOODS)->count()],
             ['label' => __('Service invoices'), 'icon' => 'fal fa-file-invoice-dollar', 'route' => 'grp.org.procurement.service_invoices.index', 'number' => StockDeliveryServiceInvoice::where('organisation_id', $this->organisation->id)->count()],
             ['label' => __('Supplier incidents'), 'icon' => 'fal fa-exclamation-triangle', 'route' => 'grp.org.procurement.supplier_incidents.index', 'number' => $this->openSupplierIncidents()],
-        ])->map(fn (array $link) => [
+            $this->hasMinimumStockPages() ? ['label' => __('Minimum stock'), 'icon' => 'fal fa-arrow-to-bottom', 'route' => 'grp.org.procurement.below_minimum_stock.levels', 'number' => null] : null,
+        ])->filter()->values()->map(fn (array $link) => [
             'label'  => $link['label'],
             'icon'   => $link['icon'],
             'number' => $link['number'] ?? null,

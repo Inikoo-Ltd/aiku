@@ -10,7 +10,6 @@ import Table from "@/Components/Table/Table.vue"
 import { inject, ref } from "vue"
 import axios from "axios"
 import { InputNumber } from "primevue"
-import { notify } from "@kyvg/vue3-notification"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import { ctrans } from "@/Composables/useTrans"
 import { RouteParams } from "@/types/route-params"
@@ -21,6 +20,8 @@ const props = defineProps<{
     data: object
     tab?: string
     canEdit?: boolean
+    warehouse?: string
+    canViewSkos?: boolean
 }>()
 
 interface MinimumStockRow {
@@ -33,19 +34,22 @@ interface MinimumStockRow {
     stock: number
     minimum_stock: number | null
     shortfall: number | null
+    on_order: number
 }
 
 const locale = inject("locale", aikuLocaleStructure)
 const routeParams = route().params as RouteParams
+const warehouseSlug = props.warehouse ?? routeParams.warehouse
 
 const savingRows = ref<number[]>([])
 const drafts = ref<Record<number, number | null>>({})
 const savedMinimumStocks = ref<SavedMinimumStocks>({})
+const saveErrors = ref<Record<number, string>>({})
 
 function orgStockRoute(orgStock: MinimumStockRow) {
     return route("grp.org.warehouses.show.inventory.org_stocks.all_org_stocks.show", [
         routeParams.organisation,
-        routeParams.warehouse,
+        warehouseSlug,
         orgStock.slug,
     ])
 }
@@ -53,7 +57,7 @@ function orgStockRoute(orgStock: MinimumStockRow) {
 function familyRoute(slug: string) {
     return route("grp.org.warehouses.show.inventory.org_stock_families.show", [
         routeParams.organisation,
-        routeParams.warehouse,
+        warehouseSlug,
         slug,
     ])
 }
@@ -72,12 +76,13 @@ async function saveMinimumStock(orgStock: MinimumStockRow) {
     }
 
     savingRows.value.push(orgStock.id)
+    delete saveErrors.value[orgStock.id]
 
     try {
         await axios.patch(
             route("grp.org.warehouses.show.inventory.org_stocks.update", [
                 routeParams.organisation,
-                routeParams.warehouse,
+                warehouseSlug,
                 orgStock.slug,
             ]),
             { minimum_stock: minimumStock }
@@ -85,18 +90,8 @@ async function saveMinimumStock(orgStock: MinimumStockRow) {
 
         savedMinimumStocks.value[orgStock.id] = minimumStock
         delete drafts.value[orgStock.id]
-
-        notify({
-            title: ctrans("Success"),
-            text: ctrans("Minimum stock of :code saved", { code: orgStock.code }),
-            type: "success",
-        })
     } catch (error: any) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: error?.response?.data?.message ?? ctrans("Failed to save the minimum stock"),
-            type: "error",
-        })
+        saveErrors.value[orgStock.id] = error?.response?.data?.message ?? ctrans("Failed to save the minimum stock")
     } finally {
         savingRows.value = savingRows.value.filter((id) => id !== orgStock.id)
     }
@@ -106,19 +101,21 @@ async function saveMinimumStock(orgStock: MinimumStockRow) {
 <template>
     <Table :resource="data" :name="tab ?? 'minimum_stocks'">
         <template #cell(code)="{ item: orgStock }">
-            <Link :href="orgStockRoute(orgStock) as string" class="primaryLink whitespace-nowrap">
+            <Link v-if="canViewSkos !== false" :href="orgStockRoute(orgStock) as string" class="primaryLink whitespace-nowrap">
                 {{ orgStock.code }}
             </Link>
+            <span v-else class="whitespace-nowrap">{{ orgStock.code }}</span>
         </template>
 
         <template #cell(family_code)="{ item: orgStock }">
             <Link
-                v-if="orgStock.family_slug"
+                v-if="orgStock.family_slug && canViewSkos !== false"
                 :href="familyRoute(orgStock.family_slug) as string"
                 class="primaryLink whitespace-nowrap"
             >
                 {{ orgStock.family_code }}
             </Link>
+            <span v-else-if="orgStock.family_code" class="whitespace-nowrap">{{ orgStock.family_code }}</span>
             <span v-else class="text-gray-400">-</span>
         </template>
 
@@ -127,20 +124,23 @@ async function saveMinimumStock(orgStock: MinimumStockRow) {
         </template>
 
         <template #cell(minimum_stock)="{ item: orgStock }">
-            <div v-if="canEdit" class="flex items-center justify-end gap-x-2">
-                <LoadingIcon v-if="savingRows.includes(orgStock.id)" />
-                <InputNumber
-                    :modelValue="drafts[orgStock.id] !== undefined ? drafts[orgStock.id] : currentMinimumStock(orgStock, savedMinimumStocks)"
-                    :min="0"
-                    :max="999999"
-                    :maxFractionDigits="3"
-                    :placeholder="ctrans('Not set')"
-                    size="small"
-                    inputClass="w-24 text-right tabular-nums"
-                    @input="(event) => (drafts[orgStock.id] = event.value as number | null)"
-                    @blur="() => saveMinimumStock(orgStock)"
-                    @keydown.enter="(event: KeyboardEvent) => (event.target as HTMLInputElement).blur()"
-                />
+            <div v-if="canEdit" class="flex flex-col items-end">
+                <div class="flex items-center justify-end gap-x-2">
+                    <LoadingIcon v-if="savingRows.includes(orgStock.id)" />
+                    <InputNumber
+                        :modelValue="drafts[orgStock.id] !== undefined ? drafts[orgStock.id] : currentMinimumStock(orgStock, savedMinimumStocks)"
+                        :min="0"
+                        :max="999999"
+                        :maxFractionDigits="3"
+                        :placeholder="ctrans('Not set')"
+                        size="small"
+                        inputClass="w-24 text-right tabular-nums"
+                        @input="(event) => (drafts[orgStock.id] = event.value as number | null)"
+                        @blur="() => saveMinimumStock(orgStock)"
+                        @keydown.enter="(event: KeyboardEvent) => (event.target as HTMLInputElement).blur()"
+                    />
+                </div>
+                <p v-if="saveErrors[orgStock.id]" class="mt-1 text-xs text-red-600">{{ saveErrors[orgStock.id] }}</p>
             </div>
             <span v-else-if="currentMinimumStock(orgStock, savedMinimumStocks) !== null" class="tabular-nums">
                 {{ locale.number(Number(currentMinimumStock(orgStock, savedMinimumStocks))) }}
@@ -152,6 +152,11 @@ async function saveMinimumStock(orgStock: MinimumStockRow) {
             <span v-if="currentShortfall(orgStock, savedMinimumStocks)" class="tabular-nums font-semibold text-red-600">
                 {{ locale.number(Number(currentShortfall(orgStock, savedMinimumStocks))) }}
             </span>
+            <span v-else class="text-gray-400">-</span>
+        </template>
+
+        <template #cell(on_order)="{ item: orgStock }">
+            <span v-if="Number(orgStock.on_order) > 0" class="tabular-nums">{{ locale.number(Number(orgStock.on_order)) }}</span>
             <span v-else class="text-gray-400">-</span>
         </template>
     </Table>
