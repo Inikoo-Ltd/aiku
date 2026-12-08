@@ -72,6 +72,7 @@ struct RootView: View {
                 LeaveStore.shared.reset()
                 OvertimeStore.shared.reset()
                 CalendarStore.shared.reset()
+                VerbaHubStore.shared.reset()
                 ScreenCache.shared.clear()
             }
         }
@@ -122,6 +123,13 @@ struct RootView: View {
         .liveReload(on: personalChannel, events: LiveEventName.badges) {
             await refreshBadges()
         }
+        .liveReload(on: personalChannel, events: VerbaLiveEvent.list) {
+            await refreshVerbaIfSignedIn()
+        }
+        .task(id: authStore.userID) {
+            VerbaHubStore.shared.signedInUserID = authStore.userID
+            await refreshVerbaIfSignedIn()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 OfflineBackgroundSync.scheduleIfWaiting()
@@ -135,8 +143,14 @@ struct RootView: View {
                 await refreshPermissionsIfSignedIn()
                 await refreshWarehousesIfSignedIn()
                 await refreshBadges()
+                await refreshVerbaIfSignedIn()
             }
         }
+    }
+
+    private func refreshVerbaIfSignedIn() async {
+        guard authStore.isSignedIn, let userID = authStore.userID, userID > 0 else { return }
+        await VerbaHubStore.shared.refresh()
     }
 
     private var personalChannel: String? {
@@ -197,6 +211,7 @@ struct RootView: View {
         PalletDeliveriesFeed.shared.reset()
         WorkBadgesStore.shared.reset()
         ShellInboxStore.shared.reset()
+        VerbaHubStore.shared.reset()
         RecentSearches().clear()
         languages.forgetAccount()
         Task { await authStore.signOut() }

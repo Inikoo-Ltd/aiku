@@ -13,3 +13,6 @@ Both staff apps decide which modules, sections and shortcuts a user sees only fr
 
 ## Both apps follow the user's Aiku language
 The app language is the user's Aiku account language: read `language` ({code, name} or null) from `GET mobile/profile` after sign in, on each profile load and on return to the app; send a choice made in the app with `PATCH mobile/profile/language` {"language": code}. A choice is applied at once and kept pending (on the device) until the PATCH succeeds; while pending the account language never overwrites it, offline it is retried, a 422 drops it and reapplies the account language, sign out forgets it. Codes are the `lang/*.json` names (Chinese is `zh-Hans`). Every request sends the app language as `Accept-Language`, which `SetMobileApiLocale` uses for server-built texts.
+
+## Verba takes the Inbox slot in both staff apps
+Both staff apps show Home · My work · Scan · Verba · Menu in the bottom bar; Verba's badge counts unread chats and the Inbox opens from the bell in Home's header (Louis for Android, INI-647, 2026-12-04; applied to iOS in INI-470). Verba on the phones uses only the shared `mobile/verba/*` routes (routes/grp/web/verba_json.php mounted under the mobile API); if a phone needs more, change that endpoint for both apps, never add a per-platform one.

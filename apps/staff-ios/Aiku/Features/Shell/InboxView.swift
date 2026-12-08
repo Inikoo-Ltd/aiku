@@ -10,7 +10,7 @@ struct InboxView: View {
 
     var body: some View {
         let now = Date()
-        AppScreen(title: "Inbox", kicker: inbox.hasLoaded ? InboxFormat.kicker(unread: inbox.unreadCount) : nil, back: .none, spacing: 10) {
+        AppScreen(title: "Inbox", kicker: inbox.hasLoaded ? InboxFormat.kicker(unread: inbox.unreadCount) : nil, back: .custom { router.select(.home) }, spacing: 10) {
             if let problem = inbox.loadError {
                 InlineAlert(title: "Couldn’t load your inbox", problem: problem) {
                     AikuButton("Try again", kind: .secondary, size: .small, fullWidth: false) {

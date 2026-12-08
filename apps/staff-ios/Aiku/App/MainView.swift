@@ -20,6 +20,7 @@ struct MainView: View {
                 .navigationDestination(for: DispatchRoute.self) { DispatchDestination(route: $0).remembered(as: .dispatch($0)) }
                 .navigationDestination(for: FulfilmentRoute.self) { FulfilmentDestination(route: $0).remembered(as: .fulfilment($0)) }
                 .navigationDestination(for: ClockingRoute.self) { ClockingDestination(route: $0).remembered(as: .clocking($0)) }
+                .navigationDestination(for: VerbaRoute.self) { VerbaDestination(route: $0).remembered(as: .verba($0)) }
         }
         .environment(router)
         .environment(toasts)
@@ -58,6 +59,7 @@ struct MainView: View {
         case .work: MyWorkView()
         case .scan: ScanTabView()
         case .inbox: InboxView()
+        case .verba: VerbaView()
         case .menu: MenuView()
         }
     }

@@ -10,5 +10,6 @@ enum ShellLink: Hashable, Codable, Sendable {
     case dispatch(DispatchRoute)
     case fulfilment(FulfilmentRoute)
     case clocking(ClockingRoute)
+    case verba(VerbaRoute)
     case tab(MainTab)
 }

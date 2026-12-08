@@ -12,6 +12,7 @@ extension AppRouter {
         case .dispatch(let route): open(route)
         case .fulfilment(let route): open(route)
         case .clocking(let route): open(route)
+        case .verba(let route): open(route)
         case .tab(let tab): select(tab)
         }
     }

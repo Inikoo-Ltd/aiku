@@ -102,9 +102,30 @@ struct HomeView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            inboxButton
         }
         .padding(.top, 4)
         .padding(.bottom, 8)
+    }
+
+    private var inboxButton: some View {
+        Button {
+            router.select(.inbox)
+        } label: {
+            AppIcon.bell.image
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(AikuColor.onNav)
+                .frame(width: 44, height: 44)
+                .overlay(alignment: .topTrailing) {
+                    if inbox.unreadCount > 0 {
+                        CountBadge(count: inbox.unreadCount).offset(x: -2, y: 4)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(inbox.unreadCount > 0 ? "\(L10n.text("Inbox")), \(inbox.unreadCount)" : L10n.text("Inbox"))
+        .accessibilityIdentifier("shell.home.inbox")
     }
 
     private var clockingCard: some View {

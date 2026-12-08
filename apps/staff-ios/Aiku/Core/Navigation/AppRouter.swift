@@ -6,6 +6,7 @@ enum MainTab: Hashable, CaseIterable, Codable, Sendable {
     case work
     case scan
     case inbox
+    case verba
     case menu
 }
 

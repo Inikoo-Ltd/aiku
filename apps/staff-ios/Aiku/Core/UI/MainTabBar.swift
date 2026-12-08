@@ -4,7 +4,7 @@ struct MainTabBar: View {
     @Environment(AppRouter.self) private var router
     @Environment(Session.self) private var session
     private let workBadges = WorkBadgesStore.shared
-    private let inbox = ShellInboxStore.shared
+    private let verba = VerbaHubStore.shared
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -13,7 +13,7 @@ struct MainTabBar: View {
             if session.canScan {
                 scanButton
             }
-            item(.inbox, icon: .bell, title: "Inbox", badge: inbox.unreadCount)
+            item(.verba, icon: .verba, title: "Verba", badge: verba.unreadChats)
             item(.menu, icon: .menu, title: "Menu")
         }
         .padding(.horizontal, 8)
