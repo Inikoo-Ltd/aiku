@@ -24,6 +24,7 @@ use App\Actions\Accounting\StandaloneFulfilmentInvoiceTransaction\UpdateStandalo
 use App\Actions\Billables\Rental\StoreRental;
 use App\Actions\Billables\Rental\UpdateRental;
 use App\Actions\Billables\Service\StoreService;
+use App\Actions\Fulfilment\PalletReturn\SetPalletReturnAutoServices;
 use App\Actions\Fulfilment\PalletReturn\SetStoredItemReturnAutoServices;
 use App\Actions\Billables\Service\UpdateService;
 use App\Actions\Catalogue\Shop\StoreShop;
@@ -5053,6 +5054,42 @@ test('a current bill picks up a discount changed in the agreement before it is i
 
     $clause->update(['percentage_off' => $agreed]);
     \App\Actions\Fulfilment\RecurringBill\RecalculateRecurringBillDiscounts::run($recurringBill);
+})->depends('pay invoice (exceed)');
+
+test('a return open when its bill is invoiced keeps the invoiced charge and puts later charges on the current bill, INI-696', function ($fulfilmentCustomer) {
+    $fulfilmentCustomer->refresh();
+    $invoicedBill = $fulfilmentCustomer->currentRecurringBill;
+    $services     = $fulfilmentCustomer->fulfilment->shop->services();
+    $autoService  = (clone $services)->where('is_auto_assign', true)->where('auto_assign_trigger', 'PalletReturn')->where('auto_assign_subject', 'Pallet')->firstOrFail();
+    $otherService = (clone $services)->where('is_auto_assign', false)->firstOrFail();
+
+    $palletReturn = StorePalletReturn::make()->action($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    $charge       = StoreFulfilmentTransaction::make()->action($palletReturn, [
+        'is_auto_assign'    => true,
+        'historic_asset_id' => $autoService->asset->current_historic_asset_id,
+        'quantity'          => 1,
+    ]);
+
+    ConsolidateRecurringBill::make()->action($invoicedBill);
+    $currentBill = $fulfilmentCustomer->refresh()->currentRecurringBill;
+    $invoicedNet = $invoicedBill->refresh()->net_amount;
+
+    expect($currentBill->id)->not->toBe($invoicedBill->id)
+        ->and($charge->recurringBillTransaction->recurring_bill_id)->toBe($invoicedBill->id);
+
+    SetPalletReturnAutoServices::run($palletReturn->refresh());
+
+    expect(FulfilmentTransaction::find($charge->id))->not->toBeNull()
+        ->and(RecurringBillTransaction::where('fulfilment_transaction_id', $charge->id)->value('recurring_bill_id'))->toBe($invoicedBill->id)
+        ->and($invoicedBill->refresh()->net_amount)->toBe($invoicedNet);
+
+    $laterCharge = StoreFulfilmentTransaction::make()->action($palletReturn->refresh(), [
+        'historic_asset_id' => $otherService->asset->current_historic_asset_id,
+        'quantity'          => 1,
+    ]);
+
+    expect($palletReturn->refresh()->recurring_bill_id)->toBe($currentBill->id)
+        ->and($laterCharge->recurringBillTransaction?->recurring_bill_id)->toBe($currentBill->id);
 })->depends('pay invoice (exceed)');
 
 test('create seventh pallet delivery (pallet with stored items import test)', function ($fulfilmentCustomer) {
