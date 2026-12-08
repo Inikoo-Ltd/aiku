@@ -206,6 +206,22 @@ test('a direct call nobody answers is missed after the ring time', function () {
         ->and($this->dm->messages()->where('staff_call_id', $call->id)->sole()->body)->toBe('staff-call:missed');
 });
 
+test('one call at a time: starting another call leaves the first on every device, ending a direct call', function () {
+    $first = StartStaffCall::run($this->dm, $this->user)['call'];
+    JoinStaffCall::run($first, $this->callee);
+    $otherDm = StoreStaffConversation::run($this->user, ['user_ids' => [$this->outsider->id]]);
+    StaffCall::where('staff_conversation_id', $otherDm->id)->whereNull('ended_at')->update(['ended_at' => now(), 'outcome' => 'cancelled']);
+
+    $second = StartStaffCall::run($otherDm, $this->user)['call'];
+
+    expect($first->refresh()->ended_at)->not->toBeNull()
+        ->and($first->presentUsers()->where('users.id', $this->user->id)->exists())->toBeFalse()
+        ->and($second->refresh()->presentUsers()->pluck('users.id')->all())->toBe([$this->user->id]);
+
+    JoinStaffCall::run($second, $this->user);
+    expect($second->refresh()->ended_at)->toBeNull();
+});
+
 test('a call whose browsers stopped pinging is closed, and the entry records duration and who joined', function () {
     $call = StartStaffCall::run($this->dm, $this->user)['call'];
     actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
