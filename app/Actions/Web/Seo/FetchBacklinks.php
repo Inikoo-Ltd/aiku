@@ -8,7 +8,6 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\Web\Webpage\WithWebpageIdsByPath;
-use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Models\Web\SeoBacklink;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoReferringDomain;
@@ -81,8 +80,7 @@ class FetchBacklinks
         foreach ($sites as $eachSite) {
             $website = $eachSite->website;
 
-            // External sites are audited on their exact host (INI-669)
-            $fetched += $this->fetchDomain($client, $eachSite->domain, $website, self::OWN_REFERRING_DOMAINS, $eachSite->ownership === SeoSiteOwnershipEnum::INTERNAL);
+            $fetched += $this->fetchDomain($client, $eachSite->domain, $website, self::OWN_REFERRING_DOMAINS);
 
             // shortcut: the per-link list is for our own websites only; Paid external sites get it with INI-676
             if ($website && ($forceBacklinks || $this->areBacklinksDue($website))) {
@@ -100,13 +98,13 @@ class FetchBacklinks
     /**
      * @throws DataForSeoException
      */
-    private function fetchDomain(DataForSeoClient $client, string $domain, ?Website $website, int $maxReferringDomains, bool $includeSubdomains = true): int
+    private function fetchDomain(DataForSeoClient $client, string $domain, ?Website $website, int $maxReferringDomains): int
     {
         if ($domain === '' || SeoBacklinkSummary::where('domain', $domain)->whereDate('date', today())->exists()) {
             return 0;
         }
 
-        $target  = ['target' => $domain, 'rank_scale' => 'one_hundred', 'include_subdomains' => $includeSubdomains, 'exclude_internal_backlinks' => true];
+        $target  = ['target' => $domain, 'rank_scale' => 'one_hundred', 'include_subdomains' => true, 'exclude_internal_backlinks' => true];
         $summary = Arr::first($this->call(fn () => $client->live('backlinks/summary/live', $target, $website)) ?? []);
 
         if (!$summary) {
@@ -179,6 +177,8 @@ class FetchBacklinks
                         'referring_domain' => Str::lower((string) Arr::get($item, 'domain')),
                         'rank'             => Arr::get($item, 'rank'),
                         'backlinks'        => (int) Arr::get($item, 'backlinks', 0),
+                        'dofollow_pages'   => max(0, (int) Arr::get($item, 'referring_pages', 0) - (int) Arr::get($item, 'referring_pages_nofollow', 0)),
+                        'spam_score'       => Arr::get($item, 'backlinks_spam_score'),
                         'is_own_website'   => $this->isOwnWebsite(Arr::get($item, 'domain')),
                         'first_seen'       => $this->time(Arr::get($item, 'first_seen')),
                         'first_fetched_at' => $now,
@@ -188,7 +188,7 @@ class FetchBacklinks
                         'updated_at'       => $now,
                     ], $chunk),
                     ['domain', 'referring_domain'],
-                    ['rank', 'backlinks', 'is_own_website', 'first_seen', 'last_fetched_at', 'lost_at', 'updated_at']
+                    ['rank', 'backlinks', 'dofollow_pages', 'spam_score', 'is_own_website', 'first_seen', 'last_fetched_at', 'lost_at', 'updated_at']
                 );
             }
 
