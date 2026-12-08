@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, reactive, ref } from "vue"
 import { translateRecording, type CallRecording, type RecordingPart, type TranscriptLine } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
 import { recordingAudioUrl } from "../api/media"
+import { makeSeekable } from "../desktop/seekableAudio"
 import { LANGUAGES, locale, t, tp } from "../i18n"
 import { faLanguage, faPause, faPlay } from "../icons"
 import { dayOf, timeOf } from "../state/messageText"
@@ -81,7 +82,20 @@ function playerOf(recording: CallRecording): Player {
     return players[recording.ulid]
 }
 
-async function ensureAudio(recording: CallRecording): Promise<HTMLAudioElement | null> {
+const audioLoads = new Map<string, Promise<HTMLAudioElement | null>>()
+
+function ensureAudio(recording: CallRecording): Promise<HTMLAudioElement | null> {
+    const loading = audioLoads.get(recording.ulid) ?? loadAudio(recording)
+    audioLoads.set(recording.ulid, loading)
+    void loading.then((element) => {
+        if (!element) {
+            audioLoads.delete(recording.ulid)
+        }
+    })
+    return loading
+}
+
+async function loadAudio(recording: CallRecording): Promise<HTMLAudioElement | null> {
     const player = playerOf(recording)
     if (player.element) {
         return player.element
@@ -92,11 +106,19 @@ async function ensureAudio(recording: CallRecording): Promise<HTMLAudioElement |
         player.source = await recordingAudioUrl(recording.ulid)
         const element = new Audio(player.source)
         element.playbackRate = player.speed
-        element.addEventListener("timeupdate", () => (player.at = element.currentTime))
-        element.addEventListener("loadedmetadata", () => (player.length = Number.isFinite(element.duration) ? element.duration : player.length))
+        let isMeasuring = true
+        element.addEventListener("timeupdate", () => {
+            if (!isMeasuring) {
+                player.at = element.currentTime
+            }
+        })
+        element.addEventListener("durationchange", () => (player.length = Number.isFinite(element.duration) && element.duration > 0 ? element.duration : player.length))
         element.addEventListener("play", () => (player.isPlaying = true))
         element.addEventListener("pause", () => (player.isPlaying = false))
         element.addEventListener("ended", () => (player.isPlaying = false))
+        await makeSeekable(element)
+        isMeasuring = false
+        player.at = 0
         player.element = element
         return element
     } catch (error) {

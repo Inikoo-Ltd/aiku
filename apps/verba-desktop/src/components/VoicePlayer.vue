@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { faPause, faPlaySolid } from "../icons"
 import { t } from "../i18n"
 import Icon from "./Icon.vue"
+import { makeSeekable } from "../desktop/seekableAudio"
 
 const props = defineProps<{ src: string | null, duration?: number | null, sending?: boolean }>()
 
@@ -95,9 +96,26 @@ function toggle() {
     }
 }
 
+let isMeasured = false
+let isMeasuring = false
+
+function onMetadata() {
+    const element = audio.value
+    if (!element || isMeasured) {
+        readTime()
+        return
+    }
+    isMeasured = true
+    isMeasuring = true
+    void makeSeekable(element).then(() => {
+        isMeasuring = false
+        readTime()
+    })
+}
+
 function readTime() {
     const element = audio.value
-    if (!element) {
+    if (!element || isMeasuring) {
         return
     }
     currentTime.value = element.currentTime
@@ -153,7 +171,7 @@ onBeforeUnmount(() => audio.value?.pause())
             @pause="isPlaying = false"
             @ended="onEnded"
             @timeupdate="readTime"
-            @loadedmetadata="readTime"
+            @loadedmetadata="onMetadata"
             @durationchange="readTime"
         />
         <button type="button" class="play" :disabled="!src" :aria-label="isPlaying ? t('Pause voice note') : t('Play voice note')" @click="toggle">

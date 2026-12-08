@@ -509,7 +509,7 @@ defineExpose({ focusComposer })
             </nav>
 
             <Transition name="tab-fade">
-                <ChatFilesView v-if="chatPlace && chatView === 'files'" :place="chatPlace" />
+                <ChatFilesView v-if="chatPlace && chatView === 'files'" :place="chatPlace" @open-messages="chatView = 'messages'" />
                 <ChatStatsView v-else-if="chatPlace && chatView === 'stats'" :place="chatPlace" />
                 <ChatPeopleView v-else-if="chatView === 'people' && activeConversation" :participants="activeConversation.participants" @person="(userId) => (personId = userId)" />
                 <div v-else-if="chatView === 'team' && activeConversation" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" /></div>

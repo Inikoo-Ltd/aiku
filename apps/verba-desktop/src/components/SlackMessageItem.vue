@@ -20,7 +20,7 @@ import { hoverPerson, leavePerson } from "../state/personHover"
 
 const props = defineProps<{ message: SlackMessage, channelId: number, inThread?: boolean }>()
 const previewItems = computed(() => previewItemsOf(props.message.files ?? []))
-const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage], person: [userId: number] }>()
+const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage], person: [userId: number], updated: [message: SlackMessage] }>()
 const mentions = computed(() => mentionsIn(props.message.nodes))
 const mentionsMe = computed(() => !!verba.myId && mentions.value.some((mention) => mention.userId === verba.myId))
 const mentionOf = (event: Event) => (event.target as HTMLElement).closest<HTMLElement>(".mention[data-user-id]")
@@ -65,6 +65,7 @@ async function run(action: () => Promise<SlackMessage | null | undefined>) {
         const updated = await action()
         if (updated) {
             replaceSlackMessage(props.channelId, updated)
+            emit("updated", updated)
         }
     } catch (error) {
         problem.value = firstProblemOf(error)

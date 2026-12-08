@@ -6,6 +6,7 @@ import type { StaffCall } from "./api/calls"
 import { firstProblemOf } from "./api/verba"
 import CallWindow from "./components/CallWindow.vue"
 import { decodeFromUrl, type CallIntent } from "./desktop/callWindows"
+import { leaveMiniWindow } from "./desktop/miniWindow"
 import { t } from "./i18n"
 import { session, resumeSession } from "./session/session"
 import { calls, hangUp, joinMeetingByCode, receiveCallEvent, rejoin, startCallIn } from "./state/calls"
@@ -42,6 +43,7 @@ async function showWindow() {
 }
 
 async function runIntent(intent: CallIntent) {
+    await leaveMiniWindow()
     void showWindow()
     problem.value = null
     isStarting.value = true

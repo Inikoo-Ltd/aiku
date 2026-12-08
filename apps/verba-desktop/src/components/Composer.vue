@@ -13,6 +13,9 @@ import GifPicker from "./GifPicker.vue"
 import ScheduledDialog from "./ScheduledDialog.vue"
 import TimeDialog from "./TimeDialog.vue"
 import { t, tp } from "../i18n"
+import { drafts, dropHeldVoice, heldVoices, holdVoice } from "../state/drafts"
+import { devicePreferences } from "../desktop/desktop"
+import VoicePlayer from "./VoicePlayer.vue"
 
 const props = defineProps<{ placeholder: string, writeBlockedReason?: string | null }>()
 
@@ -22,7 +25,6 @@ const MAX_VIDEO_BYTES = 100 * 1024 * 1024
 const MAX_TEXT = 5000
 const MAX_VOICE_SECONDS = 180
 
-const drafts = new Map<string, string>()
 const draft = ref("")
 const files = ref<File[]>([])
 const isSending = ref(false)
@@ -45,6 +47,7 @@ const recordedSeconds = ref(0)
 let recordingChunks: Blob[] = []
 let recordingTimer: ReturnType<typeof setInterval> | undefined
 let sendRecordingWhenStopped = false
+let holdRecordingFor: string | null = null
 
 const targetKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? verba.active.ulid : `slack-${verba.active.id}`) : ""))
 const isVerba = computed(() => verba.active?.kind === "verba")
@@ -53,6 +56,10 @@ const canSend = computed(() => !isSending.value && !props.writeBlockedReason && 
 const isTooLong = computed(() => draft.value.length > MAX_TEXT)
 
 watch(targetKey, (key, previousKey) => {
+    if (recorder.value && previousKey) {
+        holdRecordingFor = previousKey
+        stopRecording(false)
+    }
     if (previousKey) {
         drafts.set(previousKey, draft.value)
     }
@@ -313,9 +320,12 @@ async function polish(alsoSend = verba.settings?.polish_button !== "polish") {
 }
 
 function onKeydown(event: KeyboardEvent) {
+    if (event.isComposing || event.keyCode === 229) {
+        return
+    }
     if (mentionChoices.value.length && (event.key === "Enter" || event.key === "Tab")) {
         event.preventDefault()
-        chooseMention(mentionChoices.value[0].handle!)
+        chooseMention(mentionChoices.value[0].handle!, mentionChoices.value[0].slackId)
         return
     }
     if (event.key === "Escape" && (mentionQuery.value !== null || openPanel.value)) {
@@ -360,20 +370,27 @@ async function sendLater(date: Date) {
 async function startRecording() {
     problem.value = null
     try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        const chosen = devicePreferences.microphoneId
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: chosen ? { deviceId: { exact: chosen } } : true })
+            .catch(() => navigator.mediaDevices.getUserMedia({ audio: true }))
         const mediaRecorder = new MediaRecorder(stream, MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? { mimeType: "audio/webm;codecs=opus" } : undefined)
         recordingChunks = []
         recordedSeconds.value = 0
         sendRecordingWhenStopped = false
+        holdRecordingFor = null
         mediaRecorder.ondataavailable = (event) => recordingChunks.push(event.data)
         mediaRecorder.onstop = () => {
             stream.getTracks().forEach((track) => track.stop())
             clearInterval(recordingTimer)
             const seconds = recordedSeconds.value
             recorder.value = null
+            const recording = new Blob(recordingChunks, { type: "audio/webm" })
             if (sendRecordingWhenStopped && seconds > 0) {
-                void sendVoice(new Blob(recordingChunks, { type: "audio/webm" }), seconds)
+                void sendVoice(recording, seconds)
+            } else if (holdRecordingFor && seconds > 0) {
+                holdVoice(holdRecordingFor, recording, seconds)
             }
+            holdRecordingFor = null
         }
         mediaRecorder.start()
         recorder.value = mediaRecorder
@@ -409,7 +426,24 @@ async function sendVoice(voice: Blob, seconds: number) {
     }
 }
 
-onBeforeUnmount(() => stopRecording(false))
+onBeforeUnmount(() => {
+    if (recorder.value && targetKey.value) {
+        holdRecordingFor = targetKey.value
+    }
+    stopRecording(false)
+})
+
+const heldVoice = computed(() => heldVoices.get(targetKey.value) ?? null)
+
+async function sendHeldVoice() {
+    const key = targetKey.value
+    const held = heldVoices.get(key)
+    if (!held) {
+        return
+    }
+    await sendVoice(held.blob, held.seconds)
+    dropHeldVoice(key)
+}
 
 const secondsLeft = computed(() => MAX_VOICE_SECONDS - recordedSeconds.value)
 
@@ -439,6 +473,13 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                 <span class="spacer" />
                 <button type="button" class="button" @click="stopRecording(false)">{{ t("Cancel") }}</button>
                 <button type="button" class="button primary" @click="stopRecording(true)">{{ t("Send voice note") }}</button>
+            </div>
+            <div v-else-if="heldVoice" class="recording-bar held">
+                <span class="muted-text">{{ t("Voice note on hold") }}</span>
+                <VoicePlayer :src="heldVoice.url" :duration="heldVoice.seconds" class="held-player" />
+                <span class="spacer" />
+                <button type="button" class="button" @click="dropHeldVoice(targetKey)">{{ t("Delete") }}</button>
+                <button type="button" class="button primary" @click="sendHeldVoice">{{ t("Send voice note") }}</button>
             </div>
             <template v-else>
                 <div v-if="isFormattingShown" class="format-bar" role="toolbar" :aria-label="t('Formatting')">
@@ -785,6 +826,16 @@ textarea::placeholder {
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 2px;
+}
+
+.recording-bar.held {
+    gap: 10px;
+}
+
+.held-player {
+    flex: 1;
+    min-width: 0;
+    max-width: 320px;
 }
 
 .recording-bar {

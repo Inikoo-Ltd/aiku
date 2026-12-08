@@ -16,6 +16,7 @@ const THUMBNAIL_QUALITY: u8 = 70;
 const FRAME_QUALITY: u8 = 72;
 const MAX_FRAME_WIDTH: u32 = 1920;
 const MIN_WINDOW_SIZE: u32 = 120;
+const MAX_FAILED_FRAMES: u32 = 30;
 const OWN_WINDOW_TITLES: [&str; 2] = ["Verba", "Call with"];
 
 static RUNNING: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
@@ -154,7 +155,8 @@ pub fn start_share_capture(id: String, fps: u32, on_frame: Channel<InvokeRespons
                 }
                 None => {
                     failures += 1;
-                    if failures > 50 {
+                    if failures > MAX_FAILED_FRAMES {
+                        let _ = on_frame.send(InvokeResponseBody::Json("\"ended\"".to_string()));
                         break;
                     }
                 }
