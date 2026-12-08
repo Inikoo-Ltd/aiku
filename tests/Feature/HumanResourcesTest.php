@@ -6820,6 +6820,99 @@ test('the leave dashboard filters by the department set on the employee, shows o
             ->etc());
 });
 
+test('the employee calendar shows who in their department is off, any department on request, without the leave type', function () {
+    $token     = 'Team'.uniqid();
+    $warehouse = "Warehouse {$token}";
+    $newEmployee = fn (string $name, string $department): Employee => tap(Employee::factory()->create([
+        'organisation_id'     => $this->organisation->id,
+        'group_id'            => $this->organisation->group_id,
+        'state'               => EmployeeStateEnum::WORKING,
+        'contact_name'        => "{$token} {$name}",
+        'employment_start_at' => now()->subYear(),
+        'employment_end_at'   => null,
+    ]))->update(['department' => $department]);
+
+    $me        = $newEmployee('Me', $warehouse);
+    $colleague = $newEmployee('Colleague', $warehouse);
+    $clerk     = $newEmployee('Clerk', "Office {$token}");
+
+    $leaveType  = StoreLeaveType::make()->action($this->organisation, [
+        'code'     => 'TM'.rand(10000, 99999),
+        'name'     => 'Sick '.rand(10000, 99999),
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::MEDICAL,
+    ]);
+    $monthStart = now()->startOfMonth();
+    Leave::create([
+        'group_id'        => $colleague->group_id,
+        'organisation_id' => $colleague->organisation_id,
+        'employee_id'     => $colleague->id,
+        'employee_name'   => $colleague->contact_name,
+        'type'            => $leaveType->code,
+        'leave_type_id'   => $leaveType->id,
+        'start_date'      => $monthStart->copy()->addDays(1)->toDateString(),
+        'end_date'        => $monthStart->copy()->addDays(2)->toDateString(),
+        'duration_days'   => 2,
+        'is_half_day'     => false,
+        'session'         => 'Full',
+        'reason'          => 'Flu',
+        'status'          => LeaveStatusEnum::APPROVED,
+    ]);
+
+    $team = IndexClockingEmployees::make()->getTeamLeaveGrid($me->fresh(), $monthStart->format('Y-m'), null);
+    $rows = collect($team['rows'])->keyBy('id');
+    $leave = collect($rows->get($colleague->id)['cells'])->firstWhere('kind', 'leave')['leave'];
+
+    expect($team['department'])->toBe($warehouse)
+        ->and($rows->keys()->sort()->values()->all())->toBe(collect([$me->id, $colleague->id])->sort()->values()->all())
+        ->and($team['departments'])->toContain($warehouse, "Office {$token}")
+        ->and($team['legend'])->toBe([])
+        ->and(array_keys($leave))->not->toContain('id', 'reason', 'type')
+        ->and($leave['type_label'])->toBe('Off');
+
+    $sickDay  = $monthStart->copy()->addDays(1)->toDateString();
+    $myYear   = IndexClockingEmployees::make()->getLeaveDays($me->fresh(), $monthStart->year, null);
+    $theirYear = IndexClockingEmployees::make()->getLeaveDays($colleague->fresh(), $monthStart->year, null);
+
+    expect($myYear['team'][$sickDay])->toBe([$colleague->contact_name])
+        ->and($myYear['team_size'])->toBe(1)
+        ->and($myYear['mine'])->toBe([])
+        ->and(json_encode($myYear))->not->toContain($leaveType->name, 'Flu')
+        ->and($theirYear['mine'][$sickDay]['label'])->toBe($leaveType->name)
+        ->and($theirYear['team'])->not->toHaveKey($sickDay);
+
+    $everyone = IndexClockingEmployees::make()->getTeamLeaveGrid($me->fresh(), $monthStart->format('Y-m'), 'all');
+    expect(collect($everyone['rows'])->pluck('id'))->toContain($clerk->id)
+        ->and($everyone['department'])->toBe('all');
+
+    $annualType = StoreLeaveType::make()->action($this->organisation, [
+        'code'     => 'TA'.rand(10000, 99999),
+        'name'     => 'Annual '.rand(10000, 99999),
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::ANNUAL,
+    ]);
+    $colleaguesPendingAnnual = Leave::create([
+        'group_id'        => $colleague->group_id,
+        'organisation_id' => $colleague->organisation_id,
+        'employee_id'     => $colleague->id,
+        'employee_name'   => $colleague->contact_name,
+        'type'            => $annualType->code,
+        'leave_type_id'   => $annualType->id,
+        'start_date'      => $monthStart->copy()->addDays(10)->toDateString(),
+        'end_date'        => $monthStart->copy()->addDays(10)->toDateString(),
+        'duration_days'   => 1,
+        'is_half_day'     => false,
+        'session'         => 'Full',
+        'status'          => LeaveStatusEnum::PENDING,
+    ]);
+
+    $myUser = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    $myUser->employees()->attach($me->id, ['status' => true, 'group_id' => $this->organisation->group_id, 'organisation_id' => $this->organisation->id]);
+
+    actingAs($myUser)
+        ->post(route('grp.clocking_employees.leaves.update', $colleaguesPendingAnnual->id))
+        ->assertForbidden()
+        ->assertSee('You can only edit your own leave requests.');
+});
+
 test('the leave and overtime reports group by staff, department or type, count only the days inside the range and download as PDF, Excel and CSV', function () {
     $this->withoutVite();
     \Illuminate\Support\Facades\Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);

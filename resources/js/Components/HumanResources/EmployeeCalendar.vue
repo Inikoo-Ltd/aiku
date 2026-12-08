@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { ctrans } from '@/Composables/useTrans'
 import Toggle from '@/Components/Pure/Toggle.vue'
 import Select from 'primevue/select'
+import { router } from '@inertiajs/vue3'
 
 type CalendarHoliday = {
   date: string
@@ -53,8 +54,58 @@ const props = defineProps<{
       start_date: string
       end_date: string
     }
+    leaveDays?: {
+      mine: Record<string, { status: string | null; label: string }>
+      team: Record<string, string[]>
+      team_size: number
+    } | null
+    team?: {
+      department: string
+      departments: string[]
+    } | null
   }
 }>()
+
+const pendingStripes = 'repeating-linear-gradient(135deg, rgba(255,255,255,0.55) 0 3px, transparent 3px 6px)'
+
+const departmentOptions = computed(() => [
+  { value: 'all', label: ctrans('All departments') },
+  ...(props.calendar.team?.departments ?? []).map((department) => ({ value: department, label: department })),
+])
+
+const changeDepartment = (department: string) => {
+  router.reload({ data: { team_department: department }, only: ['calendar'], preserveScroll: true } as any)
+}
+
+const myLeave = (date: string) => props.calendar.leaveDays?.mine[date]
+const teamOff = (date: string): string[] => props.calendar.leaveDays?.team[date] ?? []
+
+const teamBarStyle = (date: string): Record<string, string> => {
+  const size = props.calendar.leaveDays?.team_size || 1
+  const share = Math.min(teamOff(date).length / size, 1)
+
+  return { opacity: String(0.25 + share * 0.75) }
+}
+
+const dayTooltip = (day: CalendarDay): string | undefined => {
+  const lines: string[] = []
+
+  if (day.isHoliday && day.holidayLabel) {
+    lines.push(day.holidayLabel)
+  }
+
+  const mine = myLeave(day.date)
+  if (mine) {
+    lines.push(`${ctrans('You')}: ${mine.label}${mine.status === 'pending' ? ` (${ctrans('pending')})` : ''}`)
+  }
+
+  const off = teamOff(day.date)
+  if (off.length) {
+    lines.push(`${ctrans('Off')}: ${off.join(', ')}`)
+  }
+
+  return lines.length ? lines.join(' · ') : undefined
+}
 
 const currentYear = new Date().getFullYear()
 const displayYear = computed(() => props.calendar.year ?? currentYear)
@@ -64,7 +115,7 @@ const filterYear = ref<string>(String(displayYear.value))
 const filterMonth = ref<string>(initialMonth)
 const filterHolidayYear = ref<number | null>(props.calendar.holidayYearPeriod?.id ?? null)
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)]"
 const holidayYearOptions = computed(() =>
   (props.calendar.allHolidayYears ?? []).map((holidayYear: any) => ({
     value: holidayYear.id,
@@ -328,11 +379,36 @@ const isWeekendColumn = (index: number): boolean => index === 5 || index === 6
           />
         </template>
 
+        <Select
+          v-if="calendar.team"
+          :modelValue="calendar.team.department"
+          :options="departmentOptions"
+          optionLabel="label"
+          optionValue="value"
+          size="small"
+          :aria-label="ctrans('Team')"
+          class="min-w-[12rem]"
+          :class="fieldFocusClass"
+          @update:modelValue="changeDepartment"
+        />
+
         <div v-if="calendar.allHolidayYears && calendar.allHolidayYears.length" class="flex items-center gap-2 ml-2">
           <span class="text-sm text-gray-600">{{ ctrans('Holiday Year') }}</span>
           <Toggle v-model="useHolidayYearPeriod" />
         </div>
       </div>
+    </div>
+
+    <div v-if="calendar.leaveDays" class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600">
+      <span class="inline-flex items-center gap-1.5">
+        <span class="h-1 w-5 rounded-full bg-[var(--app-accent)]" aria-hidden="true" />
+        {{ ctrans('My leave') }}
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="h-1 w-5 rounded-full bg-gray-700 opacity-40" aria-hidden="true" />
+        <span class="-ml-1 h-1 w-5 rounded-full bg-gray-700" aria-hidden="true" />
+        {{ ctrans('Team off (darker = more of the team)') }}
+      </span>
     </div>
 
     <div class="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
@@ -365,21 +441,33 @@ const isWeekendColumn = (index: number): boolean => index === 5 || index === 6
             <div
               v-for="(day, dayIndex) in week"
               :key="dayIndex"
-              class="h-7 text-[11px]"
+              class="h-9 text-[11px]"
             >
               <div
                 v-if="day.isCurrentMonth && day.dayOfMonth"
-                class="flex h-full w-full items-center justify-center rounded"
+                class="relative flex h-full w-full items-center justify-center rounded"
                 :class="day.isHoliday
                   ? 'bg-red-100 text-red-700 hover:bg-red-200 cursor-pointer'
                   : isWeekendColumn(dayIndex)
                     ? 'bg-gray-50 text-gray-500 hover:bg-gray-100'
                     : 'text-gray-700 hover:bg-gray-100'"
-                v-tooltip="day.isHoliday && day.holidayLabel ? day.holidayLabel : undefined"
+                v-tooltip="dayTooltip(day)"
               >
-                <span class="leading-none">
+                <span class="leading-none -mt-1.5">
                   {{ day.dayOfMonth }}
                 </span>
+                <span
+                  v-if="myLeave(day.date)"
+                  class="absolute inset-x-1 bottom-2.5 h-1 rounded-full bg-[var(--app-accent)]"
+                  :style="{ backgroundImage: myLeave(day.date)?.status === 'pending' ? pendingStripes : 'none' }"
+                  aria-hidden="true"
+                />
+                <span
+                  v-if="teamOff(day.date).length"
+                  class="absolute inset-x-1 bottom-1 h-1 rounded-full bg-gray-700"
+                  :style="teamBarStyle(day.date)"
+                  aria-hidden="true"
+                />
               </div>
             </div>
           </div>

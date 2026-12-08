@@ -4,6 +4,7 @@ namespace App\Actions\HumanResources\Employee\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\SysAdmin\User\GetUserCurrentEmployee;
+use App\Actions\HumanResources\Leave\UI\DashboardLeave;
 use App\Enums\HumanResources\Clocking\ClockingEmployeesTabsEnum;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -848,11 +849,139 @@ class IndexClockingEmployees extends OrgAction
 
     protected function getCalendarData(ActionRequest $request): array
     {
-        return $this->getCalendarDataFor(
-            $this->employee,
-            (int) $request->input('year', now()->year),
-            $request->integer('month') ?: null
-        );
+        return [
+            ...$this->getCalendarDataFor(
+                $this->employee,
+                (int) $request->input('year', now()->year),
+                $request->integer('month') ?: null
+            ),
+            'team'      => $this->getTeamLeaveGrid($this->employee, $request->input('team_month'), $request->input('team_department')),
+            'leaveDays' => $this->getLeaveDays($this->employee, (int) $request->input('year', now()->year), $request->input('team_department')),
+        ];
+    }
+
+    private function teamDepartment(Employee $employee, ?string $department): ?string
+    {
+        if ($department === null) {
+            return $employee->department ?: null;
+        }
+
+        return $department === 'all' ? null : $department;
+    }
+
+    /**
+     * Day by day, from the year before to the year after: the employee's own leave, and which colleagues of the team are off (names only, never the type), with the team size so the year view can shade busy days by the share of the team away.
+     *
+     * @return array{mine: array<string, array{status: string|null, label: string}>, team: array<string, list<string>>, team_size: int}|null
+     */
+    public function getLeaveDays(?Employee $employee, int $year, ?string $department): ?array
+    {
+        if (!$employee?->organisation) {
+            return null;
+        }
+
+        $from = Carbon::create($year - 1, 1, 1)->startOfDay();
+        $to   = Carbon::create($year + 1, 12, 31)->startOfDay();
+
+        // ponytail: team size counts everyone who worked at any point in these three years; per-day headcount if the shading misleads
+        $colleagues = DashboardLeave::make()->employeesQuery($employee->organisation, [
+            'from'       => $from,
+            'to'         => $to,
+            'department' => $this->teamDepartment($employee, $department),
+            'sort_by'    => 'first_name',
+        ])->where('id', '!=', $employee->id)->pluck('contact_name', 'id');
+
+        $leaves = Leave::query()
+            ->where('organisation_id', $employee->organisation_id)
+            ->whereIn('employee_id', $colleagues->keys()->push($employee->id))
+            ->whereIn('status', [LeaveStatusEnum::APPROVED->value, LeaveStatusEnum::PENDING->value])
+            ->whereDate('start_date', '<=', $to->toDateString())
+            ->whereDate('end_date', '>=', $from->toDateString())
+            ->with('leaveType')
+            ->get();
+
+        $mine = [];
+        $team = [];
+
+        foreach ($leaves as $leave) {
+            $day  = $leave->start_date->copy()->max($from)->copy();
+            $last = $leave->end_date->copy()->min($to);
+
+            for (; $day->lte($last); $day->addDay()) {
+                $date = $day->toDateString();
+
+                if ($leave->employee_id === $employee->id) {
+                    $mine[$date] = [
+                        'status' => $leave->status?->value,
+                        'label'  => $leave->leaveType?->name ?? $leave->type,
+                    ];
+                } else {
+                    $team[$date][] = (string) $colleagues->get($leave->employee_id);
+                }
+            }
+        }
+
+        return [
+            'mine'      => $mine,
+            'team'      => array_map(fn (array $names) => array_values(array_unique($names)), $team),
+            'team_size' => $colleagues->count(),
+        ];
+    }
+
+    /**
+     * Who is off each day of the month, by colleague: the employee's own department unless another is asked for ('all' for everyone). Leave shows only as off, never its type or reason, so a colleague's sick leave stays private.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getTeamLeaveGrid(?Employee $employee, ?string $month, ?string $department): ?array
+    {
+        if (!$employee?->organisation) {
+            return null;
+        }
+
+        $monthStart = preg_match('/^\d{4}-\d{2}$/', (string) $month)
+            ? Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfDay()
+            : now()->startOfMonth();
+
+        $department = $this->teamDepartment($employee, $department);
+
+        $grid = DashboardLeave::make()->monthGrid($employee->organisation, [
+            'year'       => $monthStart->year,
+            'month'      => $monthStart->month,
+            'department' => $department,
+            'sort_by'    => 'first_name',
+        ]);
+
+        $grid['rows'] = array_map(fn (array $row) => [
+            ...$row,
+            'cells' => array_map(fn (array $cell) => [
+                ...$cell,
+                'leave' => $cell['leave'] ? [
+                    'start_date' => $cell['leave']['start_date'],
+                    'end_date'   => $cell['leave']['end_date'],
+                    'status'     => $cell['leave']['status'],
+                    'type_label' => __('Off'),
+                    'code'       => '',
+                    'color'      => '#94a3b8',
+                    'text_color' => '#ffffff',
+                ] : null,
+            ], $row['cells']),
+        ], $grid['rows']);
+        $grid['legend'] = [];
+
+        return [
+            ...$grid,
+            'month'       => $monthStart->format('Y-m'),
+            'department'  => $department ?? 'all',
+            'departments' => DashboardLeave::make()->workedBetween($employee->organisation->employees(), $monthStart, $monthStart->copy()->endOfMonth())
+                ->whereNotNull('department')
+                ->where('department', '!=', '')
+                ->distinct()
+                ->orderBy('department')
+                ->pluck('department')
+                ->values()
+                ->all(),
+        ];
     }
 
     public function getCalendarDataFor(?Employee $employee, int $year, ?int $month): array
