@@ -65,7 +65,7 @@ class GetStaffHome
                     ? $story->staffMessage->imageSources(1200, 0, 'attachment')
                     : collect($slackFiles[$story->slack_message_id] ?? [])->firstWhere('is_image', true)['url'] ?? null,
                 'url'        => $story->staff_conversation_id
-                    ? route($story->staffConversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', $story->staffConversation->ulid)
+                    ? route($story->staffConversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', array_filter([$story->staffConversation->ulid, 'message' => $story->staff_message_id]))
                     : route('grp.chat.staff.slack.show', ['slackChannel' => $story->slack_channel_id, 'around' => $story->slackMessage?->ts]),
                 'happened_at' => $story->happened_at,
             ])->values()->all(),

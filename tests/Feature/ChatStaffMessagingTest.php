@@ -2812,6 +2812,9 @@ test('Verba Home: Jev picks the news, Haiku writes it within seconds as a quick 
 
     $headlines = fn (User $user) => collect(actingAs($user)->getJson(route('grp.chat.staff.home'))->assertOk()->json('stories'))->pluck('headline')->all();
 
+    $storyUrl = collect(actingAs($member)->getJson(route('grp.chat.staff.home'))->json('stories'))->firstWhere('headline', 'Edited: geode lamps are here')['url'] ?? '';
+    expect($storyUrl)->toContain('message='.$quick->fresh()->staff_message_id);
+
     expect($headlines($member))->toContain('Edited: geode lamps are here')
         ->and($headlines($outsider))->not->toContain('Edited: geode lamps are here')
         ->and(collect(actingAs($this->user)->getJson(route('grp.chat.staff.home'))->json('people'))->pluck('conversation_ulid'))->toContain($dm->ulid);
