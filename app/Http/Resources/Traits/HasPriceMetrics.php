@@ -14,18 +14,20 @@ trait HasPriceMetrics
      * Compute common pricing metrics used in resources.
      *
      *
-     * @return array{0:mixed,1:float,2:float,3:float,4:int,5:float} [$margin, $rrpPerUnit, $profit, $profitPerUnit, $unitsInt, $pricePerUnit]
+     * A product of half a set (units 0.5) keeps its 0.5: cast to int it read as 0x on the website.
+     *
+     * @return array{0:mixed,1:float,2:float,3:float,4:int|float,5:float} [$margin, $rrpPerUnit, $profit, $profitPerUnit, $units, $pricePerUnit]
      */
     protected function getPriceMetrics(float|int|null $rrp, float|int $price, float|int $units): array
     {
         $margin        = 0;
         $rrpPerUnit    = 0;
         $profit        = 0;
-        $unitsInt      = (int)$units;
+        $units         = floor($units) == $units ? (int)$units : (float)$units;
         $profitPerUnit = 0;
         $pricePerUnit  = 0;
 
-        $safeUnits     = max(1, $unitsInt);
+        $safeUnits     = $units > 0 ? $units : 1;
 
         if ($rrp > 0) {
             // Avoid division by zero for per-unit calculation
@@ -37,6 +39,6 @@ trait HasPriceMetrics
 
         $pricePerUnit  = round($price / $safeUnits, 2);
 
-        return [$margin, $rrpPerUnit, $profit, $profitPerUnit, $unitsInt, $pricePerUnit];
+        return [$margin, $rrpPerUnit, $profit, $profitPerUnit, $units, $pricePerUnit];
     }
 }
