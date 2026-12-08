@@ -1,0 +1,69 @@
+<?php
+
+/*
+ * Author: stewicca <stewicalf@gmail.com>
+ * Copyright (c) 2026, Steven Wicca Alfredo
+ */
+
+use App\Actions\Web\Seo\StoreSerpResult;
+use App\Actions\Web\Seo\SyncSeoSites;
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
+use App\Enums\Web\Seo\SeoSitePlanEnum;
+use App\Enums\Web\Seo\SeoSiteStatusEnum;
+use App\Enums\Web\Website\WebsiteStateEnum;
+use App\Models\Web\SeoSite;
+
+beforeAll(function () {
+    loadDB();
+});
+
+beforeEach(function () {
+    list($this->organisation, $this->user, $this->shop) = createShop();
+    $this->website = createWebsite($this->shop);
+});
+
+test('a website gets one Internal SEO site, and syncing again changes nothing', function () {
+    SyncSeoSites::run();
+    $count = SeoSite::count();
+    SyncSeoSites::run();
+
+    expect(SeoSite::count())->toBe($count);
+
+    $site = SeoSite::where('website_id', $this->website->id)->sole();
+
+    expect($site->ownership)->toBe(SeoSiteOwnershipEnum::INTERNAL)
+        ->and($site->domain)->toBe(StoreSerpResult::normaliseDomain($this->website->domain))
+        ->and($site->shop_id)->toBe($this->shop->id)
+        ->and($site->country_code)->toBe($this->shop->country->code)
+        ->and($site->plan)->toBeNull();
+});
+
+test('a closed website is Inactive and stays our own', function () {
+    $this->website->update(['state' => WebsiteStateEnum::CLOSED]);
+
+    $site = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+
+    expect($site->status)->toBe(SeoSiteStatusEnum::INACTIVE)
+        ->and(SeoSite::ownDomains())->toContain($site->domain);
+});
+
+test('group domains outside Aiku are our own, external sites are not', function () {
+    SyncSeoSites::run();
+
+    SeoSite::create([
+        'group_id'     => $this->shop->group_id,
+        'domain'       => 'puckator.co.uk',
+        'ownership'    => SeoSiteOwnershipEnum::EXTERNAL,
+        'status'       => SeoSiteStatusEnum::RESEARCH,
+        'plan'         => SeoSitePlanEnum::FREE,
+        'country_code' => 'GB',
+    ]);
+
+    expect(SeoSite::ownDomains())->toContain('hatinest.co.uk', 'emmyjaneboutique.com')
+        ->not->toContain('puckator.co.uk');
+});
+
+test('brand terms are guessed from the domain name', function () {
+    expect(SyncSeoSites::brandTerms('www.awgifts.sk'))->toBe(['awgifts'])
+        ->and(SyncSeoSites::brandTerms('aw-dropship.eu'))->toBe(['aw-dropship', 'aw dropship']);
+});

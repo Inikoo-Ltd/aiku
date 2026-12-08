@@ -12,6 +12,7 @@ use App\Enums\Web\Website\WebsiteStateEnum;
 use App\Models\Web\SeoBacklink;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoReferringDomain;
+use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\DataForSeoException;
@@ -68,7 +69,7 @@ class FetchBacklinks
             return 0;
         }
 
-        $this->ownDomains = Website::pluck('domain')->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))->filter()->unique()->values()->all();
+        $this->ownDomains = SeoSite::ownDomains();
 
         $websites = Website::query()
             ->where('state', WebsiteStateEnum::LIVE)

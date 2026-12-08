@@ -8,7 +8,7 @@
 namespace App\Actions\Web\Seo;
 
 use App\Models\Catalogue\Shop;
-use App\Models\Web\Website;
+use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\DataForSeoException;
 use Illuminate\Support\Arr;
@@ -43,7 +43,7 @@ class GetOrganicCompetitors
         }
 
         $domain     = StoreSerpResult::normaliseDomain($website->domain);
-        $ownDomains = Website::pluck('domain')->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))->all();
+        $ownDomains = SeoSite::ownDomains();
         $known      = $shop->seoCompetitors->map(fn ($competitor) => StoreSerpResult::normaliseDomain($competitor->domain))->all();
 
         $suggestions = Cache::remember(
