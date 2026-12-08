@@ -187,8 +187,8 @@ const component = computed(() => {
 			<SegmentedToggle
 				v-model="calendarView"
 				:options="[
-					{ label: ctrans('My team'), value: 'team' },
-					{ label: ctrans('My calendar'), value: 'holidays' },
+					{ label: ctrans('Month'), value: 'team' },
+					{ label: ctrans('Year'), value: 'holidays' },
 				]" />
 		</div>
 		<TeamLeaveCalendar v-if="calendar?.team && calendarView === 'team'" :team="calendar.team" class="px-6 pt-4" />
