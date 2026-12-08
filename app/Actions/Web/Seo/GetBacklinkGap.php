@@ -7,7 +7,7 @@
 
 namespace App\Actions\Web\Seo;
 
-use App\Models\Web\Website;
+use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\DataForSeoException;
 use Illuminate\Support\Arr;
@@ -35,9 +35,9 @@ class GetBacklinkGap
      * @return array{domains: array<int, string>, fetched_at: string, rows: array<int, array{referring_domain: string, rank: int|null, linked: array<int, string>}>}
      * @throws ValidationException
      */
-    public function handle(Website $website, array $domains): array
+    public function handle(SeoSite $site, array $domains): array
     {
-        $ourDomain = StoreSerpResult::normaliseDomain($website->domain);
+        $ourDomain = $site->domain;
         $domains   = collect($domains)
             ->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))
             ->filter(fn ($domain) => $domain !== '' && $domain !== $ourDomain)
@@ -73,7 +73,7 @@ class GetBacklinkGap
                 'intersection_mode' => 'partial',
                 'rank_scale'        => 'one_hundred',
                 'limit'             => self::LIMIT,
-            ], $website)) ?? [];
+            ], $site->website)) ?? [];
         } catch (DataForSeoException $e) {
             throw ValidationException::withMessages(['domains' => $e->getMessage()]);
         }

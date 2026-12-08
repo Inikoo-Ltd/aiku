@@ -46,7 +46,7 @@ class ShowSeoCompetitors extends OrgAction
         $error       = null;
 
         try {
-            $suggestions = GetOrganicCompetitors::run($shop);
+            $suggestions = $shop->seoSite ? GetOrganicCompetitors::run($shop->seoSite) : [];
         } catch (ValidationException $e) {
             $error = Arr::first(Arr::flatten($e->errors()));
         } catch (DataForSeoException $e) {

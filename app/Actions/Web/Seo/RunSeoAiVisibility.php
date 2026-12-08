@@ -38,7 +38,10 @@ class RunSeoAiVisibility extends OrgAction
         }
 
         AskSeoAiPrompts::run($shop);
-        FetchSeoAiMentions::dispatch($shop, today());
+
+        if ($shop->seoSite) {
+            FetchSeoAiMentions::dispatch($shop->seoSite, today());
+        }
     }
 
     /**

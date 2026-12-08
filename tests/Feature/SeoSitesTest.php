@@ -77,3 +77,21 @@ test('new SEO rows get the SEO site of their shop or website', function () {
         ->and($competitor->brand_terms)->toBe(['aw-test-rival', 'aw test rival'])
         ->and($schedule->seo_site_id)->toBe($site->id);
 });
+
+test('scheduled fetches cover our live websites only; an external site keeps competitors without a shop', function () {
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $internal->update(['status' => SeoSiteStatusEnum::ACTIVE]);
+
+    $external = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'puckator.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE]
+    );
+    $external->competitors()->firstOrCreate(['domain' => 'somethingdifferentwholesale.com']);
+
+    $onSchedule = SeoSite::onSchedule()->pluck('id');
+
+    expect($onSchedule)->toContain($internal->id)
+        ->not->toContain($external->id)
+        ->and(SeoSite::where('domain', 'hatinest.co.uk')->value('id'))->not->toBeIn($onSchedule->all())
+        ->and($external->competitors()->value('shop_id'))->toBeNull();
+});

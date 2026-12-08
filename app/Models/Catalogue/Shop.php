@@ -23,6 +23,7 @@ use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\CrossDispatch\WarehouseRouterRuleEnum;
+use App\Models\Web\SeoSite;
 use Illuminate\Support\Arr;
 use App\Models\Accounting\CreditTransaction;
 use App\Models\Accounting\Invoice;
@@ -497,6 +498,11 @@ class Shop extends Model implements HasMedia, Auditable
     public function seoCompetitors(): HasMany
     {
         return $this->hasMany(SeoCompetitor::class);
+    }
+
+    public function seoSite(): HasOne
+    {
+        return $this->hasOne(SeoSite::class);
     }
 
     public function seoAiPrompts(): HasMany

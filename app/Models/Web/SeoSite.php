@@ -13,8 +13,10 @@ use App\Enums\Web\Seo\SeoSitePlanEnum;
 use App\Enums\Web\Seo\SeoSiteStatusEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Group;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A website SEO works on, internal (ours) or external (client, prospect, competitor).
@@ -35,9 +37,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Group $group
  * @property-read Website|null $website
  * @property-read Shop|null $shop
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, SeoCompetitor> $competitors
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoSite newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoSite newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoSite query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoSite onSchedule()
  * @mixin \Eloquent
  */
 class SeoSite extends Model
@@ -81,6 +85,16 @@ class SeoSite extends Model
         };
     }
 
+    /**
+     * The sites the scheduled fetches cover: our live websites. External sites are audited on demand (INI-669).
+     */
+    public function scopeOnSchedule(Builder $query): Builder
+    {
+        return $query->where('ownership', SeoSiteOwnershipEnum::INTERNAL)
+            ->where('status', SeoSiteStatusEnum::ACTIVE)
+            ->whereNotNull('website_id');
+    }
+
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
@@ -94,5 +108,10 @@ class SeoSite extends Model
     public function shop(): BelongsTo
     {
         return $this->belongsTo(Shop::class);
+    }
+
+    public function competitors(): HasMany
+    {
+        return $this->hasMany(SeoCompetitor::class);
     }
 }

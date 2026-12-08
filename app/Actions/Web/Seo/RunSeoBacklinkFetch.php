@@ -37,7 +37,13 @@ class RunSeoBacklinkFetch extends OrgAction
             throw ValidationException::withMessages(['fetch' => __('The monthly SEO API budget is spent, so no backlink is fetched.')]);
         }
 
-        FetchBacklinks::dispatch($shop->website);
+        $site = $shop->seoSite;
+
+        if (!$site) {
+            throw ValidationException::withMessages(['fetch' => __('This shop has no SEO site yet, so no backlink is fetched.')]);
+        }
+
+        FetchBacklinks::dispatch($site);
     }
 
     /**

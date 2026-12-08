@@ -117,9 +117,9 @@ class ShowSeoBacklinks extends OrgAction
         $result  = null;
         $error   = null;
 
-        if ($domains) {
+        if ($domains && $shop->seoSite) {
             try {
-                $result = GetBacklinkGap::run($shop->website, $domains);
+                $result = GetBacklinkGap::run($shop->seoSite, $domains);
             } catch (ValidationException $e) {
                 $error = Arr::first(Arr::flatten($e->errors()));
             }

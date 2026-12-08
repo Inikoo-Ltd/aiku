@@ -8,7 +8,7 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\Web\Webpage\WithWebpageIdsByPath;
-use App\Enums\Web\Website\WebsiteStateEnum;
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Models\Web\SeoBacklink;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoReferringDomain;
@@ -43,7 +43,7 @@ class FetchBacklinks
 
     private const int UPSERT_CHUNK = 500;
 
-    public string $commandSignature = 'seo:fetch_backlinks {website? : Website slug} {--backlinks : Fetch the link lists of our websites even if they are not due}';
+    public string $commandSignature = 'seo:fetch_backlinks {website? : Website slug} {--site= : SEO site id, internal or external} {--backlinks : Fetch the link lists of our websites even if they are not due}';
 
     public string $commandDescription = 'Fetch backlink summaries, referring domains and our link lists from DataForSEO';
 
@@ -61,7 +61,10 @@ class FetchBacklinks
     /**
      * @throws DataForSeoException
      */
-    public function handle(?Website $website = null, bool $forceBacklinks = false): int
+    /**
+     * Without a site: every site on schedule (our live websites). With one: that site, internal or external.
+     */
+    public function handle(?SeoSite $site = null, bool $forceBacklinks = false): int
     {
         $client = DataForSeoClient::make();
 
@@ -71,25 +74,23 @@ class FetchBacklinks
 
         $this->ownDomains = SeoSite::ownDomains();
 
-        $websites = Website::query()
-            ->where('state', WebsiteStateEnum::LIVE)
-            ->when($website, fn ($query) => $query->where('id', $website->id))
-            ->with('shop.seoCompetitors')
-            ->get();
+        $sites = $site ? collect([$site->loadMissing('website', 'competitors')]) : SeoSite::onSchedule()->with('website', 'competitors')->get();
 
         $fetched = 0;
 
-        foreach ($websites as $liveWebsite) {
-            $domain = StoreSerpResult::normaliseDomain($liveWebsite->domain);
+        foreach ($sites as $eachSite) {
+            $website = $eachSite->website;
 
-            $fetched += $this->fetchDomain($client, $domain, $liveWebsite, self::OWN_REFERRING_DOMAINS);
+            // External sites are audited on their exact host (INI-669)
+            $fetched += $this->fetchDomain($client, $eachSite->domain, $website, self::OWN_REFERRING_DOMAINS, $eachSite->ownership === SeoSiteOwnershipEnum::INTERNAL);
 
-            if ($forceBacklinks || $this->areBacklinksDue($liveWebsite)) {
-                $this->fetchWebsiteBacklinks($client, $liveWebsite, $domain);
+            // shortcut: the per-link list is for our own websites only; Paid external sites get it with INI-676
+            if ($website && ($forceBacklinks || $this->areBacklinksDue($website))) {
+                $this->fetchWebsiteBacklinks($client, $website, $eachSite->domain);
             }
 
-            foreach ($liveWebsite->shop?->seoCompetitors ?? [] as $competitor) {
-                $fetched += $this->fetchDomain($client, StoreSerpResult::normaliseDomain($competitor->domain), $liveWebsite, self::COMPETITOR_REFERRING_DOMAINS);
+            foreach ($eachSite->competitors as $competitor) {
+                $fetched += $this->fetchDomain($client, StoreSerpResult::normaliseDomain($competitor->domain), $website, self::COMPETITOR_REFERRING_DOMAINS);
             }
         }
 
@@ -99,13 +100,13 @@ class FetchBacklinks
     /**
      * @throws DataForSeoException
      */
-    private function fetchDomain(DataForSeoClient $client, string $domain, Website $website, int $maxReferringDomains): int
+    private function fetchDomain(DataForSeoClient $client, string $domain, ?Website $website, int $maxReferringDomains, bool $includeSubdomains = true): int
     {
         if ($domain === '' || SeoBacklinkSummary::where('domain', $domain)->whereDate('date', today())->exists()) {
             return 0;
         }
 
-        $target  = ['target' => $domain, 'rank_scale' => 'one_hundred', 'include_subdomains' => true, 'exclude_internal_backlinks' => true];
+        $target  = ['target' => $domain, 'rank_scale' => 'one_hundred', 'include_subdomains' => $includeSubdomains, 'exclude_internal_backlinks' => true];
         $summary = Arr::first($this->call(fn () => $client->live('backlinks/summary/live', $target, $website)) ?? []);
 
         if (!$summary) {
@@ -149,7 +150,7 @@ class FetchBacklinks
      *
      * @throws DataForSeoException
      */
-    private function storeReferringDomains(DataForSeoClient $client, string $domain, Website $website, array $target, int $maxRows): bool
+    private function storeReferringDomains(DataForSeoClient $client, string $domain, ?Website $website, array $target, int $maxRows): bool
     {
         $offset = 0;
         $total  = 0;
@@ -312,10 +313,14 @@ class FetchBacklinks
 
     public function asCommand(Command $command): int
     {
-        $website = $command->argument('website') ? Website::where('slug', $command->argument('website'))->firstOrFail() : null;
+        $site = match (true) {
+            (bool) $command->option('site')      => SeoSite::findOrFail($command->option('site')),
+            (bool) $command->argument('website') => Website::where('slug', $command->argument('website'))->firstOrFail()->seoSite()->firstOrFail(),
+            default                              => null,
+        };
 
         try {
-            $command->line($this->handle($website, (bool) $command->option('backlinks')).' domains fetched');
+            $command->line($this->handle($site, (bool) $command->option('backlinks')).' domains fetched');
         } catch (DataForSeoException $e) {
             $command->error($e->getMessage());
 
