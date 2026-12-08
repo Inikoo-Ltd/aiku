@@ -1631,7 +1631,9 @@ test('the archive reads more of a mailbox an hour at night and at weekends, when
     expect($mailbox::readsPerHour())->toBe(2000);
     $at('2026-10-06 04:59');
     expect($mailbox::readsPerHour())->toBe(6000);
-    $at('2026-10-06 18:00');
+    $at('2026-10-06 15:59');
+    expect($mailbox::readsPerHour())->toBe(2000);
+    $at('2026-10-06 16:00');
     expect($mailbox::readsPerHour())->toBe(6000);
     $at('2026-10-04 12:00');
     expect($mailbox::readsPerHour())->toBe(6000);

@@ -85,7 +85,7 @@ class ArchiveShopMailbox
 
     private const int QUIET_READS_PER_HOUR = 6000;
 
-    private const int QUIET_FROM = 18;
+    private const int QUIET_FROM = 16;
 
     private const int QUIET_UNTIL = 5;
 
