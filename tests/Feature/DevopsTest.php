@@ -1367,6 +1367,8 @@ it('starts the Claude routine of a job only when it is on, in hours and has work
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-07 02:05')))->toBe(15)
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-07 10:05', 'Asia/Kuala_Lumpur')))->toBe(15)
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 13:30', 'Asia/Kuala_Lumpur')))->toBe(15)
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 10:00')))->toBe(5)
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 16:00')))->toBeNull()
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::WHATSAPP_AFTER_HOURS->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 12:00')))->toBeNull();
 
     $competitors = App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::COMPETITOR_MATCHES;
@@ -1766,6 +1768,32 @@ describe('Alerts feed in Verba, INI-665', function () {
 
         $listed = $this->actingAs($this->colleague)->getJson(route('grp.chat.staff.conversations.messages.index', $this->feed->ulid))->json('data');
         expect(collect($listed)->firstWhere('id', $alert->staff_message_id)['alert']['status'])->toBe('resolved');
+    });
+
+    test('a resolve note sits inside the alert, by whoever resolved it, through the screen or verba-manage-tool', function () {
+        $alert = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Stock leaking from locations', '1 location', 'test:'.Str::uuid());
+
+        $this->actingAs($this->engineer)->postJson(route('grp.chat.staff.alerts.resolve', $alert->id), ['note' => 'Old gap, warehouse counts it: TASK-1'])->assertSuccessful()
+            ->assertJsonPath('resolution_note', 'Old gap, warehouse counts it: TASK-1');
+
+        $note = $alert->refresh()->resolutionMessage;
+        expect($note->user_id)->toBe($this->engineer->id)
+            ->and($note->parent_id)->toBe($alert->staff_message_id);
+
+        $listed = collect($this->actingAs($this->colleague)->getJson(route('grp.chat.staff.conversations.messages.index', $this->feed->ulid))->json('data'));
+        expect($listed->firstWhere('id', $alert->staff_message_id)['alert']['resolution_note'])->toBe('Old gap, warehouse counts it: TASK-1')
+            ->and($listed->firstWhere('id', $note->id)['is_alert_note'])->toBeTrue();
+
+        $other   = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Queue backlog', '9 jobs', 'test:'.Str::uuid());
+        $arguments = ['action' => 'resolve_alert', 'conversation' => $this->feed->ulid, 'message' => (string) $other->staff_message_id, 'text' => 'Cleared'];
+        App\Mcp\Servers\AikuServer::actingAs($this->outsider)->tool(App\Mcp\Tools\VerbaManageTool::class, $arguments)->assertHasErrors();
+        $this->actingAs($this->engineer);
+        $token = json_decode((string) app(App\Mcp\Tools\VerbaManageTool::class)->handle(new Laravel\Mcp\Request($arguments))->content(), true)['confirm_token'];
+        expect($other->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
+        App\Mcp\Servers\AikuServer::actingAs($this->engineer)->tool(App\Mcp\Tools\VerbaManageTool::class, [...$arguments, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'])->assertOk();
+        expect($other->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($other->resolved_by_user_id)->toBe($this->engineer->id)
+            ->and($other->resolutionMessage->body)->toBe('Cleared');
     });
 
     test('servers raise and resolve alerts through the webhook with the shared token only', function () {

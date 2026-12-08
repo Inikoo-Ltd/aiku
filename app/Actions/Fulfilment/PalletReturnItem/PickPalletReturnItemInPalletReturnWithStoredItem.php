@@ -61,7 +61,7 @@ class PickPalletReturnItemInPalletReturnWithStoredItem extends OrgAction
                 ]);
             }
 
-            if ($quantity == $palletStoredItemQuantity) {
+            if ($quantity > 0 && $palletReturnItem->palletStoredItem->refresh()->quantity <= 0) {
                 SetPalletStoredItemStateToReturned::run($palletReturnItem->palletStoredItem);
             }
 

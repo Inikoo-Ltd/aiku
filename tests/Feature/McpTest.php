@@ -5511,7 +5511,7 @@ describe('customer service tools', function () {
         $this->chat->update(['last_visitor_message_at' => now()->subMinute(), 'last_agent_message_at' => null]);
         expect($listed())->toBeFalse();
 
-        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(10)]);
+        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(4)]);
         expect($listed())->toBeFalse();
         $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::WEBSITE]);
         expect($listed())->toBeTrue();
@@ -5542,7 +5542,7 @@ describe('customer service tools', function () {
         $this->chat->update(['last_visitor_message_at' => now()->subMinute()]);
         expect($listed())->toBeFalse();
 
-        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(10)]);
+        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(4)]);
         expect($listed())->toBeFalse();
         $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::WEBSITE]);
         expect($listed())->toBeTrue();

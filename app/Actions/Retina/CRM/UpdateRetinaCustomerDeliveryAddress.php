@@ -13,6 +13,7 @@ use App\Actions\CRM\Customer\UpdateCustomerDeliveryAddress;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithRetinaCustomerOwnedRouteModels;
 use App\Models\CRM\Customer;
+use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateRetinaCustomerDeliveryAddress extends RetinaAction
@@ -28,7 +29,7 @@ class UpdateRetinaCustomerDeliveryAddress extends RetinaAction
     public function rules(): array
     {
         return [
-            'delivery_address_id'         => ['sometimes', 'nullable', 'exists:addresses,id'],
+            'delivery_address_id'         => ['sometimes', 'nullable', Rule::exists('model_has_addresses', 'address_id')->where('model_type', 'Customer')->where('model_id', $this->customer->id)],
         ];
     }
 
