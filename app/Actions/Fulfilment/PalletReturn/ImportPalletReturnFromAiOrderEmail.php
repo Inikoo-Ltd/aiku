@@ -608,6 +608,8 @@ class ImportPalletReturnFromAiOrderEmail
      * Only when Google's own check, the topmost Authentication-Results, found the sender genuine: a
      * forged From with its own label attached would otherwise ship the customer's stock to whoever
      * sent it. Read clause by clause: the envelope sender, which anyone chooses, sits inside the spf one.
+     * Google's dara clause after the dmarc one is set aside (Tough Glove, 8 Dec 2026); one cut from a
+     * quoted envelope sender keeps its closing quote, so it never looks like Google's.
      *
      * @param array<string, mixed> $raw the Gmail message
      */
@@ -616,7 +618,10 @@ class ImportPalletReturnFromAiOrderEmail
         $authentication = (string) GmailMessageParser::header($raw, 'Authentication-Results');
         $fromDomain     = strtolower(Str::after((string) GmailMessageParser::fromAddress($raw)['address'], '@'));
         $clauses        = array_map('trim', explode(';', $authentication));
-        $dmarc          = array_values(array_filter($clauses, fn (string $clause) => str_starts_with(strtolower($clause), 'dmarc=')));
+        while (count($clauses) > 1 && preg_match('/^dara=[a-z]+ header\.i=@[a-z0-9.-]+$/i', end($clauses))) {
+            array_pop($clauses);
+        }
+        $dmarc = array_values(array_filter($clauses, fn (string $clause) => str_starts_with(strtolower($clause), 'dmarc=')));
 
         return ($clauses[0] ?? null) === 'mx.google.com'
             && count($dmarc) === 1

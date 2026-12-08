@@ -3650,6 +3650,8 @@ test('a free text order email is read by AI into one return per email with its l
     $mail = fn (array $headers, string $thread = 'm1') => ['id' => 'm1', 'threadId' => $thread, 'payload' => ['headers' => [['name' => 'From', 'value' => 'Shop <shop.orders@gmail.com>'], ...$headers]]];
     $pass = ['name' => 'Authentication-Results', 'value' => 'mx.google.com; dkim=pass header.i=@gmail.com header.s=20230601 header.b=abc; spf=pass (google.com: domain of shop.orders@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=shop.orders@gmail.com; dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com'];
     expect(ImportPalletReturnFromAiOrderEmail::isAuthenticated($mail([$pass])))->toBeTrue()
+        ->and(ImportPalletReturnFromAiOrderEmail::isAuthenticated($mail([['name' => 'Authentication-Results', 'value' => $pass['value'].';       dara=neutral header.i=@aw-fulfilment.co.uk']])))->toBeTrue()
+        ->and(ImportPalletReturnFromAiOrderEmail::isAuthenticated($mail([['name' => 'Authentication-Results', 'value' => 'mx.google.com; spf=pass smtp.mailfrom="x;dmarc=pass (p=NONE) header.from=gmail.com;dara=neutral header.i=@evil.test"@evil.test']])))->toBeFalse()
         ->and(ImportPalletReturnFromAiOrderEmail::isFirstInThread($mail([$pass])))->toBeTrue()
         ->and(ImportPalletReturnFromAiOrderEmail::isFirstInThread($mail([$pass], 'other-thread')))->toBeFalse()
         ->and(ImportPalletReturnFromAiOrderEmail::isFirstInThread($mail([$pass, ['name' => 'In-Reply-To', 'value' => '<x@mail>']])))->toBeFalse()
