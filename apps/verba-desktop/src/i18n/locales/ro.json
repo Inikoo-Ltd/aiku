@@ -677,7 +677,6 @@
     "Resume notifications": "Reia notificările",
     "Retry": "Reîncearcă",
     "Right": "Dreapta",
-    "Ring :name": "Sună-l pe :name",
     "Ring for calls even when Verba is hidden": "Sună la apeluri chiar și când Verba este ascuns",
     "Ringing :name.": "Se sună :name.",
     "Ringing…": "Sună…",
@@ -1080,5 +1079,8 @@
     },
     "Go to the message this replies to": "Mergi la mesajul la care se răspunde",
     "unknown": "necunoscut",
-    "group": "grup"
+    "group": "grup",
+    "Invited": "Invitați",
+    "Ring": "Sună",
+    "Ring again": "Sună din nou"
 }

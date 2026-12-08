@@ -677,7 +677,6 @@
     "Resume notifications": "Възобнови известията",
     "Retry": "Опитай отново",
     "Right": "Дясно",
-    "Ring :name": "Обади се на :name",
     "Ring for calls even when Verba is hidden": "Звънни при разговор, дори когато Verba е скрита",
     "Ringing :name.": "Обаждане на :name.",
     "Ringing…": "Звънене…",
@@ -1067,5 +1066,8 @@
     },
     "Go to the message this replies to": "Към съобщението, на което е отговор",
     "unknown": "неизвестен",
-    "group": "група"
+    "group": "група",
+    "Invited": "Поканени",
+    "Ring": "Позвъни",
+    "Ring again": "Позвъни отново"
 }

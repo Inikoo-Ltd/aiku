@@ -677,7 +677,6 @@
     "Resume notifications": "Återuppta aviseringar",
     "Retry": "Försök igen",
     "Right": "Höger",
-    "Ring :name": "Ring :name",
     "Ring for calls even when Verba is hidden": "Ring vid samtal även när Verba är dolt",
     "Ringing :name.": "Ringer :name.",
     "Ringing…": "Ringer …",
@@ -1067,5 +1066,8 @@
     },
     "Go to the message this replies to": "Gå till meddelandet som besvaras",
     "unknown": "okänd",
-    "group": "grupp"
+    "group": "grupp",
+    "Invited": "Inbjudna",
+    "Ring": "Ring",
+    "Ring again": "Ring igen"
 }

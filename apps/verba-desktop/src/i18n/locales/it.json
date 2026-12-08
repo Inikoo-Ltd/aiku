@@ -677,7 +677,6 @@
     "Resume notifications": "Riattiva le notifiche",
     "Retry": "Riprova",
     "Right": "Destra",
-    "Ring :name": "Chiama :name",
     "Ring for calls even when Verba is hidden": "Squilla per le chiamate anche quando Verba è nascosto",
     "Ringing :name.": "Chiamata a :name in corso.",
     "Ringing…": "Sta squillando…",
@@ -1080,5 +1079,8 @@
     },
     "Go to the message this replies to": "Vai al messaggio a cui risponde",
     "unknown": "sconosciuto",
-    "group": "gruppo"
+    "group": "gruppo",
+    "Invited": "Invitati",
+    "Ring": "Chiama",
+    "Ring again": "Richiama"
 }

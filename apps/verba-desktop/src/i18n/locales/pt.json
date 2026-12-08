@@ -677,7 +677,6 @@
     "Resume notifications": "Retomar notificações",
     "Retry": "Tentar novamente",
     "Right": "Direita",
-    "Ring :name": "Chamar :name",
     "Ring for calls even when Verba is hidden": "Tocar nas chamadas mesmo com o Verba oculto",
     "Ringing :name.": "A chamar :name.",
     "Ringing…": "A chamar…",
@@ -1080,5 +1079,8 @@
     },
     "Go to the message this replies to": "Ir para a mensagem respondida",
     "unknown": "desconhecido",
-    "group": "grupo"
+    "group": "grupo",
+    "Invited": "Convidados",
+    "Ring": "Chamar",
+    "Ring again": "Chamar de novo"
 }

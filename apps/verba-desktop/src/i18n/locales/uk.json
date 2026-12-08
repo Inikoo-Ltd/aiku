@@ -677,7 +677,6 @@
     "Resume notifications": "Відновити сповіщення",
     "Retry": "Повторити",
     "Right": "Праворуч",
-    "Ring :name": "Подзвонити :name",
     "Ring for calls even when Verba is hidden": "Дзвонити під час дзвінків, навіть коли Verba сховано",
     "Ringing :name.": "Дзвінок користувачу :name.",
     "Ringing…": "Дзвінок…",
@@ -1093,5 +1092,8 @@
     },
     "Go to the message this replies to": "Перейти до повідомлення, на яке відповідають",
     "unknown": "невідомо",
-    "group": "група"
+    "group": "група",
+    "Invited": "Запрошені",
+    "Ring": "Подзвонити",
+    "Ring again": "Подзвонити ще раз"
 }

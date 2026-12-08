@@ -677,7 +677,6 @@
     "Resume notifications": "सूचनाहरू फेरि सुरु गर्नुहोस्",
     "Retry": "फेरि प्रयास गर्नुहोस्",
     "Right": "दायाँ",
-    "Ring :name": ":name लाई कल गर्नुहोस्",
     "Ring for calls even when Verba is hidden": "Verba लुकेको बेला पनि कलमा घण्टी बजाउनुहोस्",
     "Ringing :name.": ":name लाई कल गर्दै।",
     "Ringing…": "घण्टी बज्दै…",
@@ -1067,5 +1066,8 @@
     },
     "Go to the message this replies to": "जवाफ दिइएको सन्देशमा जानुहोस्",
     "unknown": "अज्ञात",
-    "group": "समूह"
+    "group": "समूह",
+    "Invited": "निमन्त्रित",
+    "Ring": "कल गर्नुहोस्",
+    "Ring again": "फेरि कल गर्नुहोस्"
 }

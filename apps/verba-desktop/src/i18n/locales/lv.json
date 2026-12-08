@@ -677,7 +677,6 @@
     "Resume notifications": "Atsākt paziņojumus",
     "Retry": "Mēģināt vēlreiz",
     "Right": "Pa labi",
-    "Ring :name": "Zvanīt :name",
     "Ring for calls even when Verba is hidden": "Zvanīt arī tad, kad Verba ir paslēpta",
     "Ringing :name.": "Zvana :name.",
     "Ringing…": "Zvana…",
@@ -1080,5 +1079,8 @@
     },
     "Go to the message this replies to": "Pāriet uz ziņu, uz kuru atbildēts",
     "unknown": "nezināms",
-    "group": "grupa"
+    "group": "grupa",
+    "Invited": "Uzaicinātie",
+    "Ring": "Zvanīt",
+    "Ring again": "Zvanīt vēlreiz"
 }

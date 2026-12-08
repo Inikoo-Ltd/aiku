@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { emitTo } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { enterMiniWindow, isMini, leaveMiniWindow, listenForRestore } from "../desktop/miniWindow"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
@@ -9,6 +10,7 @@ import {
     faChevronDown,
     faCircle,
     faCommentAlt,
+    faCommentDots,
     faCompressAlt,
     faDesktop,
     faEllipsisH,
@@ -181,6 +183,20 @@ const inviteMatches = computed(() => {
     return text ? verba.coworkers.filter((coworker) => !present.has(coworker.id) && coworker.name.toLowerCase().includes(text)).slice(0, 6) : []
 })
 
+const waitingInvites = computed(() => {
+    const present = new Set(call.value?.present_user_ids ?? [])
+    const inCall = new Set((active.value?.people ?? []).map((person) => person.identity))
+    return (call.value?.invites ?? []).filter((invite) => invite.state !== "declined" && !present.has(invite.user_id) && !inCall.has(String(invite.user_id)))
+})
+
+const userIdOf = (person: { identity: string }) => Number(person.identity) || null
+
+function messagePerson(userId: number | null) {
+    if (userId) {
+        void emitTo("main", "call:message", { userId }).catch(() => undefined)
+    }
+}
+
 async function run(action: () => Promise<unknown>, done?: string) {
     problem.value = null
     try {
@@ -326,11 +342,11 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
 
     <section v-if="active && !active.isMinimised && !isMini" class="call" :class="{ own: isOwnWindow }" :aria-label="t('Call')">
         <header :data-tauri-drag-region="isOwnWindow ? '' : undefined">
-            <strong>{{ title }}</strong>
+            <strong class="call-title" :title="title">{{ title }}</strong>
             <span v-if="call?.recording_by" class="recording"><Icon :icon="faCircle" /> {{ t("Recording") }}</span>
             <button ref="connectionButton" type="button" class="quality" :class="[active.quality, { open: isConnectionOpen }]" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen">{{ { excellent: t("Excellent connection"), good: t("Good connection"), weak: t("Weak connection"), lost: t("Connection lost"), unknown: active.isConnecting ? t("Connecting…") : t("Connection") }[active.quality] }}</button>
             <span class="spacer" />
-            <button v-if="stageTile && active.layout === 'focus'" ref="focusButton" type="button" class="head-button focus-picker" :aria-expanded="isFocusMenuOpen" @click="isFocusMenuOpen = true"><Icon :icon="stageTile.isScreen ? faDesktop : faUser" /> <span class="muted">{{ t("Focused on") }}</span> <strong>{{ tileLabel(stageTile) }}</strong> <Icon :icon="faChevronDown" /></button>
+            <button v-if="stageTile && active.layout === 'focus'" ref="focusButton" type="button" class="head-button focus-picker" :aria-expanded="isFocusMenuOpen" @click="isFocusMenuOpen = true"><Icon :icon="stageTile.isScreen ? faDesktop : faUser" /> <span class="muted">{{ t("Focused on") }}</span> <strong class="focus-name" :title="tileLabel(stageTile)">{{ tileLabel(stageTile) }}</strong> <Icon :icon="faChevronDown" /></button>
             <div class="layout-switch" role="group" :aria-label="t('Layout')">
                 <button type="button" :class="{ on: active.layout === 'focus' }" :aria-pressed="active.layout === 'focus'" @click="active.layout = 'focus'"><Icon :icon="faExpandAlt" /> {{ t("Focus") }}</button>
                 <button type="button" :class="{ on: active.layout === 'grid' }" :aria-pressed="active.layout === 'grid'" @click="active.layout = 'grid'"><Icon :icon="faThLarge" /> {{ t("Grid") }}</button>
@@ -401,11 +417,37 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     </form>
                 </template>
                 <template v-else>
-                    <strong>{{ t("People in the call · :count", { count: active.people.length }) }}</strong>
-                    <p v-for="person in active.people" :key="person.identity" class="person">{{ person.isLocal ? t("You") : person.name }} <Icon v-if="person.isMuted" :icon="faMicrophoneSlash" /></p>
-                    <label class="add">{{ t("Add people") }}<input v-model="inviteQuery" :placeholder="t('Find someone')"></label>
-                    <button v-for="coworker in inviteMatches" :key="coworker.id" type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [coworker.id])), t('Ringing :name.', { name: coworker.name })); inviteQuery = ''">{{ t("Ring :name", { name: coworker.name }) }}</button>
-                    <p v-for="invite in call?.invites.filter((item) => item.state !== 'declined') ?? []" :key="invite.user_id" class="muted">{{ invite.name }}: {{ invite.state === "ringing" ? t("Ringing…") : t("No answer") }}</p>
+                    <h3 class="panel-heading">{{ t("People in the call · :count", { count: active.people.length }) }}</h3>
+                    <ul class="people-list">
+                        <li v-for="person in active.people" :key="person.identity" class="person-row">
+                            <PersonAvatar :name="person.name" :url="avatarUrlOf(userIdOf(person))" :colour-id="userIdOf(person) ?? 0" :size="30" :radius="15" />
+                            <span class="person-name">{{ person.isLocal ? t("You") : person.name }}</span>
+                            <Icon v-if="person.isMuted" class="person-muted" :icon="faMicrophoneSlash" :title="t('Muted')" />
+                            <button v-if="!person.isLocal && userIdOf(person)" type="button" class="person-action" :title="t('Message :name', { name: person.name })" :aria-label="t('Message :name', { name: person.name })" @click="messagePerson(userIdOf(person))"><Icon :icon="faCommentDots" /></button>
+                        </li>
+                    </ul>
+
+                    <template v-if="waitingInvites.length">
+                        <h3 class="panel-heading">{{ t("Invited") }}</h3>
+                        <ul class="people-list">
+                            <li v-for="invite in waitingInvites" :key="invite.user_id" class="person-row">
+                                <PersonAvatar :name="invite.name" :url="avatarUrlOf(invite.user_id)" :colour-id="invite.user_id" :size="30" :radius="15" class="waiting-avatar" />
+                                <span class="person-name">{{ invite.name }}<small :class="{ ringing: invite.state === 'ringing' }">{{ invite.state === "ringing" ? t("Ringing…") : t("No answer") }}</small></span>
+                                <button v-if="invite.state === 'missed'" type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [invite.user_id])), t('Ringing :name.', { name: invite.name }))"><Icon :icon="faPhone" /> {{ t("Ring again") }}</button>
+                                <button type="button" class="person-action" :title="t('Message :name', { name: invite.name })" :aria-label="t('Message :name', { name: invite.name })" @click="messagePerson(invite.user_id)"><Icon :icon="faCommentDots" /></button>
+                            </li>
+                        </ul>
+                    </template>
+
+                    <h3 class="panel-heading">{{ t("Add people") }}</h3>
+                    <input v-model="inviteQuery" class="find-person" :placeholder="t('Find someone')" :aria-label="t('Add people')">
+                    <ul v-if="inviteMatches.length" class="people-list">
+                        <li v-for="coworker in inviteMatches" :key="coworker.id" class="person-row">
+                            <PersonAvatar :name="coworker.name" :url="avatarUrlOf(coworker.id)" :colour-id="coworker.id" :size="30" :radius="15" />
+                            <span class="person-name">{{ coworker.name }}</span>
+                            <button type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [coworker.id])), t('Ringing :name.', { name: coworker.name })); inviteQuery = ''"><Icon :icon="faPhone" /> {{ t("Ring") }}</button>
+                        </li>
+                    </ul>
                 </template>
             </aside>
         </div>
@@ -652,6 +694,38 @@ header {
     gap: 12px;
     padding: 0 16px;
     border-bottom: 1px solid #2a2731;
+    min-width: 0;
+    overflow: hidden;
+}
+
+header > * {
+    flex: none;
+    white-space: nowrap;
+}
+
+header > .call-title {
+    flex: 0 1 auto;
+    min-width: 40px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+header > .spacer {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+header > .focus-picker {
+    flex: 0 1 auto;
+    min-width: 120px;
+    max-width: 320px;
+    overflow: hidden;
+}
+
+.focus-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .recording {
@@ -1135,13 +1209,107 @@ header {
 }
 
 .chat-form input,
-.add input {
+.find-person {
     width: 100%;
     border: 1px solid #3a3645;
     background: #241f2e;
     color: #ffffff;
     border-radius: 8px;
     padding: 7px 10px;
+}
+
+.panel-heading {
+    margin: 14px 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--call-muted, rgba(255, 255, 255, 0.55));
+}
+
+.panel-heading:first-child {
+    margin-top: 0;
+}
+
+.people-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.person-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 4px 6px;
+    border-radius: 8px;
+}
+
+.person-row:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.person-name {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.person-name small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--call-muted, rgba(255, 255, 255, 0.55));
+}
+
+.person-name small.ringing {
+    color: #34d399;
+}
+
+.waiting-avatar {
+    opacity: 0.65;
+}
+
+.person-muted {
+    flex: none;
+    color: #f87171;
+}
+
+.person-action {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    opacity: 0.7;
+    cursor: pointer;
+}
+
+.person-action:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.person-row .secondary.small {
+    flex: none;
+    gap: 5px;
+}
+
+.find-person {
+    width: 100%;
 }
 
 .add {

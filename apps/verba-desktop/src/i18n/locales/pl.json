@@ -677,7 +677,6 @@
     "Resume notifications": "Wznów powiadomienia",
     "Retry": "Ponów",
     "Right": "Prawo",
-    "Ring :name": "Zadzwoń do: :name",
     "Ring for calls even when Verba is hidden": "Dzwoń przy połączeniach nawet gdy Verba jest ukryta",
     "Ringing :name.": "Dzwonienie do: :name.",
     "Ringing…": "Dzwonienie…",
@@ -1093,5 +1092,8 @@
     },
     "Go to the message this replies to": "Przejdź do wiadomości, na którą jest odpowiedź",
     "unknown": "nieznany",
-    "group": "grupa"
+    "group": "grupa",
+    "Invited": "Zaproszeni",
+    "Ring": "Zadzwoń",
+    "Ring again": "Zadzwoń ponownie"
 }

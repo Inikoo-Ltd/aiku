@@ -677,7 +677,6 @@
     "Resume notifications": "Benachrichtigungen fortsetzen",
     "Retry": "Wiederholen",
     "Right": "Rechts",
-    "Ring :name": ":name anrufen",
     "Ring for calls even when Verba is hidden": "Bei Anrufen klingeln, auch wenn Verba ausgeblendet ist",
     "Ringing :name.": ":name wird angerufen.",
     "Ringing…": "Es klingelt …",
@@ -1067,5 +1066,8 @@
     },
     "Go to the message this replies to": "Zur beantworteten Nachricht springen",
     "unknown": "unbekannt",
-    "group": "Gruppe"
+    "group": "Gruppe",
+    "Invited": "Eingeladen",
+    "Ring": "Anrufen",
+    "Ring again": "Erneut anrufen"
 }

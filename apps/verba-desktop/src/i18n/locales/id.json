@@ -677,7 +677,6 @@
     "Resume notifications": "Lanjutkan notifikasi",
     "Retry": "Coba lagi",
     "Right": "Kanan",
-    "Ring :name": "Hubungi :name",
     "Ring for calls even when Verba is hidden": "Berdering untuk panggilan meski Verba disembunyikan",
     "Ringing :name.": "Menghubungi :name.",
     "Ringing…": "Berdering…",
@@ -1054,5 +1053,8 @@
     },
     "Go to the message this replies to": "Buka pesan yang dibalas",
     "unknown": "tidak dikenal",
-    "group": "grup"
+    "group": "grup",
+    "Invited": "Diundang",
+    "Ring": "Panggil",
+    "Ring again": "Panggil lagi"
 }

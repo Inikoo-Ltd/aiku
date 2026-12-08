@@ -677,7 +677,6 @@
     "Resume notifications": "Nastavi obavijesti",
     "Retry": "Pokušaj ponovno",
     "Right": "Desno",
-    "Ring :name": "Nazovi :name",
     "Ring for calls even when Verba is hidden": "Zvoni za pozive čak i kad je Verba skrivena",
     "Ringing :name.": "Zvonjenje korisniku :name.",
     "Ringing…": "Zvonjenje…",
@@ -1080,5 +1079,8 @@
     },
     "Go to the message this replies to": "Idi na poruku na koju se odgovara",
     "unknown": "nepoznato",
-    "group": "grupa"
+    "group": "grupa",
+    "Invited": "Pozvani",
+    "Ring": "Nazovi",
+    "Ring again": "Nazovi ponovno"
 }

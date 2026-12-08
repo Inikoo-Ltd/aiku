@@ -677,7 +677,6 @@
     "Resume notifications": "Értesítések folytatása",
     "Retry": "Újra",
     "Right": "Jobb",
-    "Ring :name": ":name hívása",
     "Ring for calls even when Verba is hidden": "Csengés hívásnál akkor is, ha a Verba el van rejtve",
     "Ringing :name.": ":name hívása folyamatban.",
     "Ringing…": "Csengés…",
@@ -1067,5 +1066,8 @@
     },
     "Go to the message this replies to": "Ugrás a megválaszolt üzenethez",
     "unknown": "ismeretlen",
-    "group": "csoport"
+    "group": "csoport",
+    "Invited": "Meghívottak",
+    "Ring": "Hívás",
+    "Ring again": "Újrahívás"
 }

@@ -677,7 +677,6 @@
     "Resume notifications": "通知を再開",
     "Retry": "再試行",
     "Right": "右",
-    "Ring :name": ":nameを呼び出す",
     "Ring for calls even when Verba is hidden": "Verbaが非表示でも着信音を鳴らす",
     "Ringing :name.": ":nameを呼び出し中です。",
     "Ringing…": "呼び出し中…",
@@ -1054,5 +1053,8 @@
     },
     "Go to the message this replies to": "返信元のメッセージへ移動",
     "unknown": "不明",
-    "group": "グループ"
+    "group": "グループ",
+    "Invited": "招待済み",
+    "Ring": "呼び出す",
+    "Ring again": "もう一度呼び出す"
 }

@@ -677,7 +677,6 @@
     "Resume notifications": "恢复通知",
     "Retry": "重试",
     "Right": "右",
-    "Ring :name": "呼叫 :name",
     "Ring for calls even when Verba is hidden": "Verba 隐藏时也响铃提醒来电",
     "Ringing :name.": "正在呼叫 :name。",
     "Ringing…": "正在呼叫…",
@@ -1054,5 +1053,8 @@
     },
     "Go to the message this replies to": "跳转到被回复的消息",
     "unknown": "未知",
-    "group": "群组"
+    "group": "群组",
+    "Invited": "已邀请",
+    "Ring": "呼叫",
+    "Ring again": "再次呼叫"
 }

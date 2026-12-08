@@ -677,7 +677,6 @@
     "Resume notifications": "Meldingen hervatten",
     "Retry": "Opnieuw proberen",
     "Right": "Rechts",
-    "Ring :name": ":name bellen",
     "Ring for calls even when Verba is hidden": "Laten overgaan bij gesprekken, ook als Verba verborgen is",
     "Ringing :name.": ":name wordt gebeld.",
     "Ringing…": "Overgaan…",
@@ -1067,5 +1066,8 @@
     },
     "Go to the message this replies to": "Ga naar het bericht waarop dit antwoordt",
     "unknown": "onbekend",
-    "group": "groep"
+    "group": "groep",
+    "Invited": "Uitgenodigd",
+    "Ring": "Bellen",
+    "Ring again": "Opnieuw bellen"
 }

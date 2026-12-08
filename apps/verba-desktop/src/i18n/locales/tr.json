@@ -677,7 +677,6 @@
     "Resume notifications": "Bildirimleri sürdür",
     "Retry": "Tekrar dene",
     "Right": "Sağ",
-    "Ring :name": ":name kişisini ara",
     "Ring for calls even when Verba is hidden": "Verba gizliyken de aramalarda çal",
     "Ringing :name.": ":name aranıyor.",
     "Ringing…": "Çalıyor…",
@@ -1067,5 +1066,8 @@
     },
     "Go to the message this replies to": "Yanıtlanan mesaja git",
     "unknown": "bilinmiyor",
-    "group": "grup"
+    "group": "grup",
+    "Invited": "Davet edilenler",
+    "Ring": "Ara",
+    "Ring again": "Tekrar ara"
 }

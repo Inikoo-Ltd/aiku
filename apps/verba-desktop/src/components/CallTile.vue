@@ -117,6 +117,10 @@ video.mirrored {
 
 .name {
     left: 8px;
+    max-width: calc(100% - 52px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .muted {

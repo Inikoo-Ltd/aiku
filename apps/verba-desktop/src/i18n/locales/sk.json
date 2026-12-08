@@ -677,7 +677,6 @@
     "Resume notifications": "Obnoviť oznámenia",
     "Retry": "Skúsiť znova",
     "Right": "Vpravo",
-    "Ring :name": "Zavolať: :name",
     "Ring for calls even when Verba is hidden": "Zvoniť pri hovoroch aj keď je Verba skrytá",
     "Ringing :name.": "Zvonenie: :name.",
     "Ringing…": "Zvonenie…",
@@ -1093,5 +1092,8 @@
     },
     "Go to the message this replies to": "Prejsť na správu, na ktorú sa odpovedá",
     "unknown": "neznámy",
-    "group": "skupina"
+    "group": "skupina",
+    "Invited": "Pozvaní",
+    "Ring": "Zavolať",
+    "Ring again": "Zavolať znova"
 }
