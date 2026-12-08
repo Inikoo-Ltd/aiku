@@ -2105,9 +2105,17 @@ it('raises the oldest Verba Desktop version allowed for the group, never above t
     Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
     Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.10', 'platforms' => ['windows-x86_64' => ['installer' => 'verba-desktop/releases/0.2.10/Verba_0.2.10_x64-setup.exe', 'updater' => 'verba-desktop/releases/0.2.10/Verba_0.2.10_x64-setup.exe', 'signature' => 'c2lnbmF0dXJl']]]));
 
+    Illuminate\Support\Facades\Event::fake([App\Events\VerbaDesktopMinimumVersionChanged::class]);
+
     $this->patch(route('grp.devops.apps.verba_desktop.minimum_version'), ['version' => '0.3.0'])->assertSessionHasErrors('version');
     $this->patch(route('grp.devops.apps.verba_desktop.minimum_version'), ['version' => 'latest'])->assertSessionHasErrors('version');
     $this->patch(route('grp.devops.apps.verba_desktop.minimum_version'), ['version' => '0.2.10'])->assertRedirect();
+    Illuminate\Support\Facades\Event::assertDispatchedTimes(App\Events\VerbaDesktopMinimumVersionChanged::class, 1);
+    Illuminate\Support\Facades\Event::assertDispatched(
+        App\Events\VerbaDesktopMinimumVersionChanged::class,
+        fn (App\Events\VerbaDesktopMinimumVersionChanged $event) => $event->version === '0.2.10'
+            && in_array('private-grp.personal.'.$user->id, array_map(fn ($channel) => $channel->name, $event->broadcastOn()))
+    );
 
     $group = $user->group->fresh();
     expect(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::minimumVersion($group))->toBe('0.2.10')

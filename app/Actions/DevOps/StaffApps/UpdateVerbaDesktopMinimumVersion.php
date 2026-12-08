@@ -10,6 +10,7 @@
 namespace App\Actions\DevOps\StaffApps;
 
 use App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases;
+use App\Events\VerbaDesktopMinimumVersionChanged;
 use App\Models\SysAdmin\Group;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
@@ -36,6 +37,8 @@ class UpdateVerbaDesktopMinimumVersion
         $settings = $group->settings ?? [];
         data_set($settings, self::SETTING, $version);
         $group->update(['settings' => $settings]);
+
+        VerbaDesktopMinimumVersionChanged::dispatch($group, $version);
 
         return $group;
     }
