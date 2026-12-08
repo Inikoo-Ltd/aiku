@@ -8,15 +8,20 @@
 namespace App\Actions\Web\Seo;
 
 use App\Enums\Web\Seo\SeoAuditStateEnum;
+use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
 use App\Models\Web\SeoAudit;
+use App\Models\Web\SeoAiMention;
 use App\Models\Web\SeoAuditScore;
 use App\Models\Web\SeoBacklinkSummary;
+use App\Models\Web\SeoDomainKeyword;
+use App\Models\Web\SeoDomainOverview;
 use App\Models\Web\SeoReferringDomain;
 use App\Models\Web\SeoScoreConfig;
 use App\Models\Web\SeoSite;
 use Closure;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -45,6 +50,7 @@ class ScoreSeoAudit
         $site   = $audit->seoSite->loadMissing('competitors');
 
         $scores = [
+            'visibility'       => $this->visibility($site, $config->config),
             'authority_rating' => $this->authorityRating($site, $config->config),
         ];
 
@@ -58,6 +64,176 @@ class ScoreSeoAudit
         $audit->update(['formula_version' => $config->formula_version]);
 
         return $audit;
+    }
+
+    /**
+     * Visibility = how often the domain is found in Google (non-brand traffic, top-10 footprint, share
+     * of voice on its tracked keywords) and in AI answers (mentions, AI Overview share), against its
+     * competitors where relative. Components without data hand their weight to the others.
+     */
+    private function visibility(SeoSite $site, array $config): array
+    {
+        $settings   = $config['visibility'];
+        $weights    = [
+            'O1' => $settings['weights']['organic'] * $settings['organic']['O1'],
+            'O2' => $settings['weights']['organic'] * $settings['organic']['O2'],
+            'O3' => $settings['weights']['organic'] * $settings['organic']['O3'],
+            'A1' => $settings['weights']['ai'] * $settings['ai']['A1'],
+            'A2' => $settings['weights']['ai'] * $settings['ai']['A2'],
+        ];
+        $brandTerms = $this->brandTermsByDomain($site);
+        $components = [];
+        $missing    = [];
+        $benchmarks = [];
+
+        $relative = [
+            'O1' => fn (string $domain) => $this->nonBrandTraffic($domain, $brandTerms[$domain] ?? [], $site),
+            'O2' => fn (string $domain) => $this->overview($domain, $site)?->top_10,
+            'A1' => fn (string $domain) => $this->aiMentions($domain),
+        ];
+
+        foreach ($relative as $key => $value) {
+            $own       = $value($site->domain);
+            $benchmark = $own === null ? null : $this->benchmark($site, $config, $value);
+
+            if ($own === null || $benchmark['type'] === 'insufficient') {
+                $missing[] = $key;
+
+                continue;
+            }
+
+            $benchmarks[$key] = ['type' => $benchmark['type'], 'domains' => $benchmark['domains']];
+            $components[]     = [
+                'key'              => $key,
+                'weight'           => $weights[$key],
+                'value'            => round((float) $own, 2),
+                'benchmark_median' => round(self::median($benchmark['values']), 2),
+                'score'            => self::relLog((float) $own, $benchmark['values']),
+            ];
+        }
+
+        $tracked = DB::table('seo_tracked_keywords')
+            ->leftJoin('seo_keywords', fn ($join) => $join->on('seo_keywords.seo_site_id', '=', 'seo_tracked_keywords.seo_site_id')
+                ->on('seo_keywords.keyword', '=', 'seo_tracked_keywords.keyword')
+                ->on('seo_keywords.country_code', '=', 'seo_tracked_keywords.country_code')
+                ->on('seo_keywords.language_code', '=', 'seo_tracked_keywords.language_code'))
+            ->where('seo_tracked_keywords.seo_site_id', $site->id)
+            ->where('seo_tracked_keywords.is_active', true)
+            ->whereIn('seo_tracked_keywords.device', array_column(SeoKeywordDeviceEnum::tracked(), 'value'))
+            ->whereNotNull('seo_tracked_keywords.last_checked_at')
+            ->get(['seo_tracked_keywords.position', 'seo_tracked_keywords.in_ai_overview', 'seo_tracked_keywords.serp_features', 'seo_keywords.avg_monthly_searches']);
+
+        $volume = $tracked->sum(fn ($row) => (int) $row->avg_monthly_searches);
+
+        if ($volume > 0) {
+            $components[] = [
+                'key'      => 'O3',
+                'weight'   => $weights['O3'],
+                'keywords' => $tracked->count(),
+                'score'    => 100 * $tracked->sum(fn ($row) => (int) $row->avg_monthly_searches * self::ctr($row->position, $settings['ctr'])) / ($volume * self::ctr(1, $settings['ctr'])),
+            ];
+        } else {
+            $missing[] = 'O3';
+        }
+
+        $withAiOverview = $tracked->filter(fn ($row) => in_array('ai_overview', json_decode((string) $row->serp_features, true) ?? [], true));
+
+        if ($withAiOverview->isNotEmpty()) {
+            $components[] = [
+                'key'      => 'A2',
+                'weight'   => $weights['A2'],
+                'keywords' => $withAiOverview->count(),
+                'score'    => 100 * $withAiOverview->where('in_ai_overview', true)->count() / $withAiOverview->count(),
+            ];
+        } else {
+            $missing[] = 'A2';
+        }
+
+        $order      = array_keys($weights);
+        $components = collect($components)->sortBy(fn ($component) => array_search($component['key'], $order, true))->values()->all();
+
+        return $this->result($config, $components, $missing, $benchmarks['O1'] ?? $benchmarks['O2'] ?? $benchmarks['A1'] ?? null, [
+            'estimated_traffic'  => $this->overview($site->domain, $site)?->estimated_traffic,
+            'non_brand_traffic'  => $relative['O1']($site->domain),
+            'brand_terms'        => $brandTerms[$site->domain] ?? [],
+            'benchmarks'         => $benchmarks,
+        ]);
+    }
+
+    /**
+     * Estimated traffic minus the traffic of the stored keywords that contain a brand term (lower case, accents removed).
+     */
+    private function nonBrandTraffic(string $domain, array $brandTerms, SeoSite $site): ?float
+    {
+        $overview = $this->overview($domain, $site);
+
+        if ($overview === null) {
+            return null;
+        }
+
+        $terms = array_filter(array_map(fn ($term) => Str::lower(Str::ascii($term)), $brandTerms));
+
+        if (!$terms) {
+            return (float) $overview->estimated_traffic;
+        }
+
+        $brand = SeoDomainKeyword::where('domain', $domain)
+            ->where('country_code', $site->country_code)
+            ->where('language_code', strtolower((string) $site->language_code))
+            ->get(['keyword', 'estimated_traffic'])
+            ->filter(fn ($row) => Str::contains(Str::lower(Str::ascii($row->keyword)), $terms))
+            ->sum('estimated_traffic');
+
+        return max(0, (float) $overview->estimated_traffic - $brand);
+    }
+
+    private function overview(string $domain, SeoSite $site): ?SeoDomainOverview
+    {
+        return SeoDomainOverview::where('domain', $domain)
+            ->where('country_code', $site->country_code)
+            ->where('language_code', strtolower((string) $site->language_code))
+            ->orderByDesc('date')
+            ->first();
+    }
+
+    /**
+     * AI mentions of a domain on its latest fetch date, summed over platforms.
+     */
+    private function aiMentions(string $domain): ?int
+    {
+        $date = SeoAiMention::where('domain', $domain)->max('date');
+
+        return $date ? (int) SeoAiMention::where('domain', $domain)->where('date', $date)->sum('mentions') : null;
+    }
+
+    /**
+     * Brand terms of the site, its competitors and the other SEO sites (the country benchmark).
+     *
+     * @return array<string, array<int, string>>
+     */
+    private function brandTermsByDomain(SeoSite $site): array
+    {
+        return SeoSite::pluck('brand_terms', 'domain')->map(fn ($terms) => is_array($terms) ? $terms : (json_decode((string) $terms, true) ?? []))
+            ->merge($site->competitors->mapWithKeys(fn ($competitor) => [StoreSerpResult::normaliseDomain($competitor->domain) => $competitor->brand_terms ?? []]))
+            ->all();
+    }
+
+    /**
+     * Click-through rate of a Google position; beyond the last position of the curve, or not ranking, 0.
+     */
+    private static function ctr(?int $position, array $curve): float
+    {
+        if (!$position) {
+            return 0.0;
+        }
+
+        foreach ($curve as $upTo => $ctr) {
+            if ($position <= (int) $upTo) {
+                return (float) $ctr;
+            }
+        }
+
+        return 0.0;
     }
 
     /**
@@ -158,8 +334,8 @@ class ScoreSeoAudit
     }
 
     /**
-     * Values to score against: the site's competitors with data, else other sites audited in the same
-     * country lately; fewer than the minimum makes the relative component unavailable.
+     * Values to score against: the site's competitors with data, else other sites of the same country
+     * audited lately or fetched on schedule; fewer than the minimum makes the relative component unavailable.
      *
      * @param  Closure(string): (float|null)  $value
      * @return array{type: string, domains: int, values: array<int, float>}
@@ -176,7 +352,9 @@ class ScoreSeoAudit
 
         $recent = SeoSite::where('country_code', $site->country_code)
             ->where('domain', '!=', $site->domain)
-            ->whereHas('audits', fn ($query) => $query->where('state', SeoAuditStateEnum::COMPLETED)->where('finished_at', '>=', now()->subDays($config['benchmark']['fallback_days'])))
+            // Our live websites count as audited: their data is fetched every week
+            ->where(fn ($query) => $query->whereIn('id', SeoSite::onSchedule()->select('id'))
+                ->orWhereHas('audits', fn ($query) => $query->where('state', SeoAuditStateEnum::COMPLETED)->where('finished_at', '>=', now()->subDays($config['benchmark']['fallback_days']))))
             ->pluck('domain')
             ->unique();
 

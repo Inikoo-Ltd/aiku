@@ -280,3 +280,48 @@ test('Authority Rating counts strong outside links against competitors, and its 
 
     expect($again->missing)->toContain('link_power');
 });
+
+test('Visibility leaves out brand traffic, scores share of voice and AI Overview share, and its points lost add up', function () {
+    $site     = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $country  = $site->country_code;
+    $language = $site->language_code;
+    $site->update(['brand_terms' => ['awtestbrand']]);
+    $site->competitors()->delete();
+    $this->shop->seoTrackedKeywords()->where('keyword', 'like', 'aw test vis%')->delete();
+    App\Models\Web\SeoKeyword::where('shop_id', $this->shop->id)->where('keyword', 'like', 'aw test vis%')->delete();
+
+    $overview = fn (string $domain, float $traffic, int $top10) => App\Models\Web\SeoDomainOverview::updateOrCreate(
+        ['domain' => $domain, 'country_code' => $country, 'language_code' => $language, 'date' => today()],
+        ['organic_keywords' => 10, 'estimated_traffic' => $traffic, 'top_3' => 1, 'top_10' => $top10, 'stored_keywords' => 1]
+    );
+
+    $overview($site->domain, 1000, 50);
+    App\Models\Web\SeoDomainKeyword::where('domain', $site->domain)->where('country_code', $country)->where('language_code', $language)->delete();
+    App\Models\Web\SeoDomainKeyword::insert([
+        ['domain' => $site->domain, 'country_code' => $country, 'language_code' => $language, 'keyword' => 'awtestbrand shop', 'position' => 1, 'estimated_traffic' => 400, 'fetched_at' => now(), 'created_at' => now(), 'updated_at' => now()],
+        ['domain' => $site->domain, 'country_code' => $country, 'language_code' => $language, 'keyword' => 'crystals', 'position' => 3, 'estimated_traffic' => 100, 'fetched_at' => now(), 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    foreach (['aw-test-vis-a.com', 'aw-test-vis-b.com', 'aw-test-vis-c.com'] as $rival) {
+        $site->competitors()->create(['domain' => $rival, 'brand_terms' => []]);
+        $overview($rival, 600, 50);
+    }
+
+    foreach ([['aw test vis one', 1, true], ['aw test vis two', 30, false]] as [$keyword, $position, $inAiOverview]) {
+        $this->shop->seoTrackedKeywords()->create(['keyword' => $keyword, 'country_code' => $country, 'language_code' => $language, 'device' => 'desktop', 'frequency' => 'weekly', 'is_active' => true, 'last_checked_at' => now(), 'position' => $position, 'serp_features' => ['ai_overview'], 'in_ai_overview' => $inAiOverview]);
+        App\Models\Web\SeoKeyword::create(['shop_id' => $this->shop->id, 'keyword' => $keyword, 'country_code' => $country, 'language_code' => $language, 'avg_monthly_searches' => 100, 'source' => 'test', 'fetched_at' => now()]);
+    }
+
+    $audit = $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]);
+    $score = ScoreSeoAudit::run($audit)->scores()->where('score_key', 'visibility')->sole();
+    $parts = collect($score->components)->keyBy('key');
+
+    expect($score->details['non_brand_traffic'])->toEqual(600)
+        ->and($parts['O1']['score'])->toEqual(50)
+        ->and($parts['O2']['score'])->toEqual(50)
+        ->and($parts['O3']['score'])->toEqual(50)
+        ->and($parts['A2']['score'])->toEqual(50)
+        ->and($score->missing)->toContain('A1')
+        ->and((float) $score->score)->toBe(50.0)
+        ->and(round(100 - (float) $score->score, 2))->toEqualWithDelta(collect($score->components)->sum('points_lost'), 0.01);
+});
