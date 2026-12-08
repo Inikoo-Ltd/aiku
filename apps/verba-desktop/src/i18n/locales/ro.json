@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Alegeți cel puțin :count persoane.",
     "Pick at least :count.": "Alegeți cel puțin :count.",
     "Picking a person searches V·Desks only.": "Alegerea unei persoane caută doar în V·Desks.",
-    "Picture in picture": "Imagine în imagine",
     "Pin to channel": "Fixează pe canal",
     "Pinned": "Fixate",
     "Pinned (:count)": "Fixate (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Scris în engleză",
     "Yes, it went out with the 9 o'clock van.": "Da, a plecat cu duba de la 9.",
     "Yesterday": "Ieri",
-    "Yesterday :time": "Ieri la :time",
     "You": "Dvs.",
     "You are already in a call": "Sunteți deja într-un apel",
     "You are offline": "Sunteți offline",
@@ -1103,5 +1101,13 @@
     "Clear my drawings": "Șterge desenele mele",
     "Resize the side panel": "Redimensionează panoul lateral",
     "Share something else": "Partajează altceva",
-    "Sharing: change or stop": "Partajare: schimbă sau oprește"
+    "Sharing: change or stop": "Partajare: schimbă sau oprește",
+    "Save :name": "Salvează :name",
+    "Show in folder": "Arată în dosar",
+    "The call dropped (:reason). Rejoin to carry on.": "Apelul s-a întrerupt (:reason). Reintră pentru a continua.",
+    "The file could not be saved.": "Fișierul nu a putut fi salvat.",
+    "You joined this call somewhere else, so it moved there.": "Te-ai alăturat acestui apel în altă parte, așa că s-a mutat acolo.",
+    "You were taken out of this call.": "Ai fost scos din acest apel.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba nu a putut ajunge la apel. Verifică conexiunea, apoi reintră.",
+    "Keep playing in a small window": "Continuă redarea într-o fereastră mică"
 }

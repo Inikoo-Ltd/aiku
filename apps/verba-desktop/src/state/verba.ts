@@ -41,7 +41,7 @@ import { connectLive, liveState, type LiveConnection } from "../live/liveConnect
 import { keepEncrypted, readEncrypted } from "../session/localVault"
 import { applySidebarTheme } from "../theme/themes"
 import { loadLiveCalls, type StaffCall } from "../api/calls"
-import { receiveCallEvent, resetCalls } from "./calls"
+import { nameChatsWith, receiveCallEvent, resetCalls } from "./calls"
 import { mentionsIn, slackNodesText } from "./mrkdwn"
 import { clearDrafts } from "./drafts"
 import { session } from "../session/session"
@@ -212,6 +212,11 @@ export function verbaDmForDesk(channelId: number): Conversation | undefined {
     }
     return verba.conversations.find((conversation) => directDeskOf(conversation)?.id === channelId)
 }
+
+nameChatsWith((conversationUlid) => {
+    const conversation = verba.conversations.find((candidate) => candidate.ulid === conversationUlid)
+    return conversation ? conversationTitle(conversation) : null
+})
 
 export function conversationTitle(conversation: Conversation): string {
     if (conversation.context_label) {
@@ -890,7 +895,10 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
         reply_to: replyTo ? { id: replyTo.id, user_id: replyTo.user_id, user_name: replyTo.user_name, text: replyTo.body ?? "" } : null,
         created_at: new Date().toISOString(),
         local_state: "sending",
-        local_files: (outgoing.files ?? []).map((file) => file.name),
+        local_files: (outgoing.files ?? []).map((file) => {
+            const kind = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : "file"
+            return { name: file.name, kind, url: kind === "file" ? null : URL.createObjectURL(file), size: file.size }
+        }),
         local_voice: outgoing.voice ? { url: URL.createObjectURL(outgoing.voice.file), seconds: outgoing.voice.seconds } : null,
     }
     verba.messages[target.ulid] ??= []
@@ -924,6 +932,7 @@ async function deliverLocal(localId: number) {
             verba.messages[pending.ulid] = loaded.filter((message) => message.id !== localId)
         }
         receiveMessage(sent)
+        local?.local_files?.forEach((file) => file.url && setTimeout(() => URL.revokeObjectURL(file.url!), 5000))
     } catch (error) {
         const failed = localMessage(localId, pending.ulid)
         if (failed) {
@@ -937,6 +946,7 @@ export const retryLocalMessage = (localId: number) => deliverLocal(localId)
 
 export function discardLocalMessage(message: Message) {
     pendingSends.delete(message.id)
+    message.local_files?.forEach((file) => file.url && URL.revokeObjectURL(file.url))
     const loaded = verba.messages[message.conversation_ulid]
     if (loaded) {
         verba.messages[message.conversation_ulid] = loaded.filter((candidate) => candidate.id !== message.id)

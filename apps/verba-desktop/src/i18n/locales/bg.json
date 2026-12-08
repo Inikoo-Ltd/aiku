@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Изберете поне :count души.",
     "Pick at least :count.": "Изберете поне :count.",
     "Picking a person searches V·Desks only.": "Изборът на човек търси само във V·Desks.",
-    "Picture in picture": "Картина в картината",
     "Pin to channel": "Закачи към канала",
     "Pinned": "Закачени",
     "Pinned (:count)": "Закачени (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Написано на английски",
     "Yes, it went out with the 9 o'clock van.": "Да, замина с микробуса в 9 часа.",
     "Yesterday": "Вчера",
-    "Yesterday :time": "Вчера в :time",
     "You": "Вие",
     "You are already in a call": "Вече сте в разговор",
     "You are offline": "Нямате връзка с интернет",
@@ -1089,5 +1087,13 @@
     "Clear my drawings": "Изчисти моите рисунки",
     "Resize the side panel": "Преоразмеряване на страничния панел",
     "Share something else": "Сподели нещо друго",
-    "Sharing: change or stop": "Споделяне: смени или спри"
+    "Sharing: change or stop": "Споделяне: смени или спри",
+    "Save :name": "Запази :name",
+    "Show in folder": "Покажи в папката",
+    "The call dropped (:reason). Rejoin to carry on.": "Разговорът прекъсна (:reason). Присъединете се отново, за да продължите.",
+    "The file could not be saved.": "Файлът не можа да бъде запазен.",
+    "You joined this call somewhere else, so it moved there.": "Присъединихте се към този разговор на друго място, затова той се премести там.",
+    "You were taken out of this call.": "Бяхте извадени от този разговор.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba не успя да се свърже с разговора. Проверете връзката си и се присъединете отново.",
+    "Keep playing in a small window": "Продължи в малък прозорец"
 }

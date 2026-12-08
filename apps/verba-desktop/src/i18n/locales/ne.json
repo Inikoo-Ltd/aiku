@@ -589,7 +589,6 @@
     "Pick at least :count people.": "कम्तीमा :count जना छान्नुहोस्।",
     "Pick at least :count.": "कम्तीमा :count छान्नुहोस्।",
     "Picking a person searches V·Desks only.": "कुनै व्यक्ति छान्दा V·Desks मा मात्र खोजिन्छ।",
-    "Picture in picture": "पिक्चर इन पिक्चर",
     "Pin to channel": "च्यानलमा पिन गर्नुहोस्",
     "Pinned": "पिन गरिएको",
     "Pinned (:count)": "पिन गरिएका (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "अङ्ग्रेजीमा लेखिएको",
     "Yes, it went out with the 9 o'clock van.": "हो, त्यो ९ बजेको भ्यानसँग गइसक्यो।",
     "Yesterday": "हिजो",
-    "Yesterday :time": "हिजो :time",
     "You": "तपाईं",
     "You are already in a call": "तपाईं पहिल्यै कलमा हुनुहुन्छ",
     "You are offline": "तपाईं अफलाइन हुनुहुन्छ",
@@ -1089,5 +1087,13 @@
     "Clear my drawings": "मेरा चित्र मेटाउनुहोस्",
     "Resize the side panel": "छेउको प्यानलको आकार बदल्नुहोस्",
     "Share something else": "अरू केही साझा गर्नुहोस्",
-    "Sharing: change or stop": "साझा गर्दै: बदल्नुहोस् वा रोक्नुहोस्"
+    "Sharing: change or stop": "साझा गर्दै: बदल्नुहोस् वा रोक्नुहोस्",
+    "Save :name": ":name सेभ गर्नुहोस्",
+    "Show in folder": "फोल्डरमा देखाउनुहोस्",
+    "The call dropped (:reason). Rejoin to carry on.": "कल काटियो (:reason)। जारी राख्न फेरि जोडिनुहोस्।",
+    "The file could not be saved.": "फाइल सेभ गर्न सकिएन।",
+    "You joined this call somewhere else, so it moved there.": "तपाईं यो कलमा अर्को ठाउँबाट जोडिनुभयो, त्यसैले यो त्यहाँ सर्‍यो।",
+    "You were taken out of this call.": "तपाईंलाई यो कलबाट हटाइयो।",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba कलसम्म पुग्न सकेन। आफ्नो जडान जाँच गर्नुहोस्, अनि फेरि जोडिनुहोस्।",
+    "Keep playing in a small window": "सानो विन्डोमा चलाइरहनुहोस्"
 }

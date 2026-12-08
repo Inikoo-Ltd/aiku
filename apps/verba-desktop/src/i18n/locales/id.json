@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Pilih setidaknya :count orang.",
     "Pick at least :count.": "Pilih setidaknya :count.",
     "Picking a person searches V·Desks only.": "Memilih orang hanya mencari di V·Desk.",
-    "Picture in picture": "Gambar dalam gambar",
     "Pin to channel": "Sematkan ke channel",
     "Pinned": "Disematkan",
     "Pinned (:count)": "Disematkan (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Ditulis dalam bahasa Inggris",
     "Yes, it went out with the 9 o'clock van.": "Sudah, sudah berangkat dengan van jam 9.",
     "Yesterday": "Kemarin",
-    "Yesterday :time": "Kemarin :time",
     "You": "Anda",
     "You are already in a call": "Anda sudah dalam panggilan",
     "You are offline": "Anda sedang offline",
@@ -1075,5 +1073,13 @@
     "Clear my drawings": "Hapus gambar saya",
     "Resize the side panel": "Ubah ukuran panel samping",
     "Share something else": "Bagikan yang lain",
-    "Sharing: change or stop": "Berbagi: ganti atau hentikan"
+    "Sharing: change or stop": "Berbagi: ganti atau hentikan",
+    "Save :name": "Simpan :name",
+    "Show in folder": "Tampilkan di folder",
+    "The call dropped (:reason). Rejoin to carry on.": "Panggilan terputus (:reason). Gabung lagi untuk melanjutkan.",
+    "The file could not be saved.": "File tidak dapat disimpan.",
+    "You joined this call somewhere else, so it moved there.": "Anda bergabung ke panggilan ini di tempat lain, jadi panggilan pindah ke sana.",
+    "You were taken out of this call.": "Anda dikeluarkan dari panggilan ini.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba tidak bisa terhubung ke panggilan. Periksa koneksi Anda, lalu gabung lagi.",
+    "Keep playing in a small window": "Lanjutkan di jendela kecil"
 }

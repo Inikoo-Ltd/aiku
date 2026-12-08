@@ -1,21 +1,22 @@
 <script setup lang="ts">
 import type { IconDefinition } from "../icons"
-import { onMounted, ref, watch } from "vue"
+import { computed, onMounted, ref, watch } from "vue"
 import type { ActivityItem, Avatar } from "../api/types"
 import { firstProblemOf, loadActivity, markActivityRead, markActivitySeen } from "../api/verba"
 import { t, tp, phrase } from "../i18n"
-import { faAt, faCommentDots, faComments, faEnvelopeOpen, faPhone } from "../icons"
+import { faAt, faBell, faCommentDots, faComments, faEnvelopeOpen, faPhone } from "../icons"
 import { openVerbaLink } from "../state/links"
 import { dayOf, timeOf } from "../state/messageText"
-import { refreshActivityUnread } from "../state/verba"
+import { refreshActivityUnread, verba } from "../state/verba"
+import { ui } from "../state/ui"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 
 const KINDS = [
-    { id: "all", label: phrase("All") },
-    { id: "dms", label: phrase("Verbs") },
-    { id: "mentions", label: phrase("Mentions") },
-    { id: "threads", label: phrase("Threads") },
+    { id: "all", label: phrase("All"), icon: faBell },
+    { id: "dms", label: phrase("Verbs"), icon: faComments },
+    { id: "mentions", label: phrase("Mentions"), icon: faAt },
+    { id: "threads", label: phrase("Threads"), icon: faCommentDots },
 ]
 const KIND_DETAILS: Record<ActivityItem["kind"], { verb: string, icon: IconDefinition, colour: string }> = {
     dm: { verb: phrase("sent you a message"), icon: faComments, colour: "#5b6bf0" },
@@ -53,6 +54,13 @@ async function open(item: ActivityItem) {
         item.is_unread = false
         void markActivityRead(item.read_key).then(refreshActivityUnread).catch(() => undefined)
     }
+    const summaryOf = item.kind === "summary" && item.url ? new URL(item.url, "https://verba.local").searchParams.get("summary") : null
+    if (summaryOf) {
+        ui.openSummaryOf = summaryOf
+        verba.section = "calls"
+        openingKey.value = null
+        return
+    }
     try {
         await openVerbaLink(item.url)
     } catch (error) {
@@ -72,9 +80,22 @@ function whenOf(iso: string): string {
     const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
     if (minutes < 1) return t("now")
     if (minutes < 60) return t(":minutes min", { minutes })
-    const day = dayOf(iso)
-    return day === t("Today") ? timeOf(iso) : day === t("Yesterday") ? t("Yesterday :time", { time: timeOf(iso) }) : day
+    return timeOf(iso)
 }
+
+const dayGroups = computed(() => {
+    const groups: { day: string, items: ActivityItem[] }[] = []
+    for (const item of items.value) {
+        const day = dayOf(item.at)
+        const last = groups[groups.length - 1]
+        if (last && last.day === day) {
+            last.items.push(item)
+        } else {
+            groups.push({ day, items: [item] })
+        }
+    }
+    return groups
+})
 
 const avatarUrl = (avatar: string | Avatar | null | undefined) => (typeof avatar === "string" ? avatar : avatar?.original ?? null)
 
@@ -91,7 +112,7 @@ onMounted(() => void load())
                 <button type="button" class="quiet-button" :disabled="!items.some((item) => item.is_unread)" @click="markAllRead"><Icon :icon="faEnvelopeOpen" /> {{ t("Mark all as read") }}</button>
             </header>
             <nav class="page-tabs" role="tablist">
-                <button v-for="option in KINDS" :key="option.id" type="button" role="tab" :aria-selected="kind === option.id" :class="{ active: kind === option.id }" @click="kind = option.id">{{ t(option.label) }}</button>
+                <button v-for="option in KINDS" :key="option.id" type="button" role="tab" :aria-selected="kind === option.id" :class="{ active: kind === option.id }" @click="kind = option.id"><Icon :icon="option.icon" /> {{ t(option.label) }}</button>
             </nav>
 
             <p v-if="problem" class="page-problem" role="alert">{{ problem }} <button type="button" class="quiet-button" @click="load()">{{ t("Try again") }}</button></p>
@@ -106,8 +127,11 @@ onMounted(() => void load())
                 </li>
             </ul>
 
-            <ul v-else-if="items.length" class="page-list">
-                <li v-for="item in items" :key="item.key">
+            <template v-else-if="items.length">
+            <template v-for="group in dayGroups" :key="group.day">
+            <p class="day-heading">{{ group.day }}</p>
+            <ul class="page-list">
+                <li v-for="item in group.items" :key="item.key">
                     <button type="button" class="page-row" :class="{ unread: item.is_unread, opening: openingKey === item.key }" @click="open(item)">
                         <span class="unread-dot" aria-hidden="true" />
                         <span class="avatar-wrap">
@@ -116,7 +140,7 @@ onMounted(() => void load())
                         </span>
                         <span class="page-row-text">
                             <span class="page-row-line">
-                                <span class="page-row-title"><strong>{{ item.who ?? "Verba" }}</strong> {{ t(KIND_DETAILS[item.kind]?.verb ?? "") }}<template v-if="item.where && item.kind !== 'dm'"> {{ t("in") }} <strong>{{ item.where }}</strong></template></span>
+                                <span class="page-row-title"><strong>{{ item.who ?? "Verba" }}</strong> {{ ` ${t(KIND_DETAILS[item.kind]?.verb ?? "")}` }}<template v-if="item.where && item.kind !== 'dm' && item.kind !== 'summary'">{{ ` ${t("in")} ` }}<strong>{{ item.where }}</strong></template></span>
                                 <span class="page-row-when">{{ whenOf(item.at) }}</span>
                             </span>
                             <span v-if="item.text" class="page-row-preview">{{ item.text }}</span>
@@ -126,6 +150,8 @@ onMounted(() => void load())
                     </button>
                 </li>
             </ul>
+            </template>
+            </template>
 
             <div v-else-if="!problem" class="page-empty">
                 <strong>{{ t("You're all caught up") }}</strong>
@@ -201,5 +227,13 @@ onMounted(() => void load())
 
 .spinner {
     align-self: center;
+}
+.day-heading {
+    margin: 14px 0 2px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--chat-muted);
 }
 </style>

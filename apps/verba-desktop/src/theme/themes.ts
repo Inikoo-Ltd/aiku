@@ -67,3 +67,9 @@ export function applySidebarTheme(themeName: string) {
     document.documentElement.style.removeProperty("--desk-own-bubble")
     Object.entries(variables).forEach(([name, value]) => document.documentElement.style.setProperty(name, value))
 }
+
+window.addEventListener("storage", (event) => {
+    if (event.key === REMEMBERED_THEME) {
+        applyRememberedSidebarTheme()
+    }
+})

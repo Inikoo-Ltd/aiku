@@ -111,7 +111,7 @@ export interface Message {
     created_at?: string | null
     local_state?: "sending" | "failed"
     local_error?: string | null
-    local_files?: string[]
+    local_files?: { name: string, kind: "image" | "video" | "file", url: string | null, size: number }[]
     local_voice?: { url: string, seconds: number } | null
 }
 

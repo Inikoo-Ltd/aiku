@@ -89,13 +89,6 @@ export async function fileBytes(url: string): Promise<ArrayBuffer> {
     return response.arrayBuffer()
 }
 
-export async function downloadFile(url: string, fileName: string) {
-    const link = document.createElement("a")
-    link.href = await viewableUrl(url)
-    link.download = fileName
-    link.click()
-}
-
 export function forgetLoadedMedia() {
     loaded.forEach((pending) => pending.then((objectUrl) => URL.revokeObjectURL(objectUrl)).catch(() => undefined))
     loaded.clear()

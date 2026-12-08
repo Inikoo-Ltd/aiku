@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Elija al menos :count personas.",
     "Pick at least :count.": "Elija al menos :count.",
     "Picking a person searches V·Desks only.": "Al elegir una persona solo se buscan V·Desks.",
-    "Picture in picture": "Imagen en imagen",
     "Pin to channel": "Fijar en el canal",
     "Pinned": "Fijado",
     "Pinned (:count)": "Fijados (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Redactado en inglés",
     "Yes, it went out with the 9 o'clock van.": "Sí, salió con la furgoneta de las 9.",
     "Yesterday": "Ayer",
-    "Yesterday :time": "Ayer :time",
     "You": "Usted",
     "You are already in a call": "Ya está en una llamada",
     "You are offline": "Está sin conexión",
@@ -1103,5 +1101,13 @@
     "Clear my drawings": "Borrar mis dibujos",
     "Resize the side panel": "Cambiar el ancho del panel lateral",
     "Share something else": "Compartir otra cosa",
-    "Sharing: change or stop": "Compartiendo: cambiar o detener"
+    "Sharing: change or stop": "Compartiendo: cambiar o detener",
+    "Save :name": "Guardar :name",
+    "Show in folder": "Mostrar en la carpeta",
+    "The call dropped (:reason). Rejoin to carry on.": "La llamada se cortó (:reason). Vuelve a unirte para continuar.",
+    "The file could not be saved.": "No se pudo guardar el archivo.",
+    "You joined this call somewhere else, so it moved there.": "Te uniste a esta llamada en otro lugar, así que se movió allí.",
+    "You were taken out of this call.": "Te sacaron de esta llamada.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba no pudo conectar con la llamada. Revisa tu conexión y vuelve a unirte.",
+    "Keep playing in a small window": "Seguir reproduciendo en una ventana pequeña"
 }
