@@ -41,6 +41,7 @@ class UpdateRetinaPalletReturn extends RetinaAction
     {
         return [
             'customer_reference'        => ['sometimes', 'nullable', 'string', Rule::unique('pallet_returns', 'customer_reference')
+                ->where('fulfilment_customer_id', $this->palletReturn->fulfilment_customer_id)
                 ->ignore($this->palletReturn->id)],
             'reference'      => ['sometimes', 'string', 'max:255'],
             'estimated_delivery_date'   => ['sometimes', 'date'],

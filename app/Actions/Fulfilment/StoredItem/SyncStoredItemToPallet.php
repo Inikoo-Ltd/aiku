@@ -34,13 +34,14 @@ class SyncStoredItemToPallet extends OrgAction
     public function handle(Pallet $pallet, array $modelData): void
     {
         //todo do this in rules!!!
-        Arr::map(Arr::get($modelData, 'stored_item_ids'), function (array $item, int|string $key) {
-            if ($key == 'null') {
+        Arr::map(Arr::get($modelData, 'stored_item_ids'), function (array $item, int|string $key) use ($pallet) {
+            $storedItem = $key == 'null' ? null : StoredItem::where('fulfilment_customer_id', $pallet->fulfilment_customer_id)->find($key);
+
+            if (!$storedItem) {
                 throw ValidationException::withMessages(['stored_item_ids' => __('The stored item is required')]);
             }
 
-            $storedItem = StoredItem::find($key);
-            if ($storedItem && !$storedItem->state->canBeStored()) {
+            if (!$storedItem->state->canBeStored()) {
                 throw ValidationException::withMessages(['stored_item_ids' => __('The SKO ":reference" is :state and cannot be stored.', ['reference' => $storedItem->reference, 'state' => $storedItem->state->labelGenerated()])]);
             }
         });

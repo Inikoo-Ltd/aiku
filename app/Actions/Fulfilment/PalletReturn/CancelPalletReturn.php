@@ -8,6 +8,7 @@
 
 namespace App\Actions\Fulfilment\PalletReturn;
 
+use App\Actions\Fulfilment\FulfilmentTransaction\DeleteFulfilmentTransaction;
 use App\Actions\Fulfilment\PickingSession\AutoFinishPackingFulfilmentPickingSession;
 use App\Actions\Fulfilment\Fulfilment\Hydrators\FulfilmentHydratePalletReturns;
 use App\Actions\Dropshipping\CustomerSalesChannel\Hydrators\CustomerSalesChannelsHydrateFulfilmentOrders;
@@ -23,6 +24,7 @@ use App\Enums\Fulfilment\Pallet\PalletStateEnum;
 use App\Enums\Fulfilment\Pallet\PalletStatusEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum;
+use App\Enums\Fulfilment\RecurringBill\RecurringBillStatusEnum;
 use App\Http\Resources\Fulfilment\PalletReturnResource;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\PalletReturn;
@@ -54,6 +56,10 @@ class CancelPalletReturn extends OrgAction
 
             $modelData[PalletReturnStateEnum::CANCEL->value.'_at']    = now();
             $modelData['state']                                       = PalletReturnStateEnum::CANCEL;
+
+            $nothingPicked = !$palletReturn->items()
+                ->where(fn ($query) => $query->where('quantity_picked', '>', 0)->orWhere('state', PalletReturnItemStateEnum::PICKED))
+                ->exists();
 
             if ($palletReturn->type == PalletReturnTypeEnum::PALLET) {
                 $palletItems = PalletReturnItem::where('pallet_return_id', $palletReturn->id)
@@ -91,6 +97,9 @@ class CancelPalletReturn extends OrgAction
                 'incident_report'   => [],
             ]);
             $palletReturn = $this->update($palletReturn, $modelData);
+            if ($nothingPicked) {
+                $this->removeChargesNotYetInvoiced($palletReturn);
+            }
             $palletReturn->pallets()->updateExistingPivot($palletReturn->pallets->pluck('id'), [
                 'state'  => PalletReturnStateEnum::CANCEL
             ]);
@@ -117,6 +126,23 @@ class CancelPalletReturn extends OrgAction
         }
 
         return $palletReturn;
+    }
+
+    /**
+     * A return cancelled before anything was picked is not charged; once picked it is charged in full (TASK-7333).
+     * A charge already on an invoiced bill stays, invoiced money is never rewritten.
+     */
+    private function removeChargesNotYetInvoiced(PalletReturn $palletReturn): void
+    {
+        foreach ($palletReturn->transactions()->with('recurringBillTransaction.recurringBill')->get() as $transaction) {
+            $recurringBill = $transaction->recurringBillTransaction?->recurringBill;
+
+            if ($recurringBill && $recurringBill->status !== RecurringBillStatusEnum::CURRENT) {
+                continue;
+            }
+
+            DeleteFulfilmentTransaction::run($transaction);
+        }
     }
 
     public function authorize(ActionRequest $request): bool
