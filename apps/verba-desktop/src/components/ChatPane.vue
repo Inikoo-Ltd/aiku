@@ -233,6 +233,9 @@ const subtitle = computed(() => {
         if (conversation.is_alerts_feed) {
             return t("Problems Aiku found, and who is on them")
         }
+        if (conversation.team) {
+            return t("V·Team")
+        }
         if (conversation.context_label) {
             return t("V·Ops chat")
         }

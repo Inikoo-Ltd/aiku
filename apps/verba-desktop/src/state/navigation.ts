@@ -1,6 +1,6 @@
 import { phrase, t } from "../i18n"
 import { computed, reactive, watch } from "vue"
-import { allDesks, conversationTitle, deskTitle, directDeskIds, isChatSection, isSameTarget, openTarget, verba, verbaDmForDesk, type ChatTarget, type Section } from "./verba"
+import { allDesks, conversationTitle, deskTitle, directDeskIds, isChatSection, isOpsConversation, isSameTarget, openTarget, verba, verbaDmForDesk, type ChatTarget, type Section } from "./verba"
 
 export interface Place {
     section: Section
@@ -33,12 +33,26 @@ const samePlace = (first: Place, second: Place) =>
 
 function asShown(place: Place): Place {
     const target = place.target
-    if (target?.kind !== "slack" || !directDeskIds.value.has(target.id)) {
+    if (!target || !isChatSection(place.section)) {
         return place
     }
-    const pairedChat = verbaDmForDesk(target.id)
-    return { section: "verbs", target: pairedChat ? { kind: "verba", ulid: pairedChat.ulid } : target }
+    if (target.kind === "slack") {
+        if (!directDeskIds.value.has(target.id)) {
+            return { section: "desks", target }
+        }
+        const pairedChat = verbaDmForDesk(target.id)
+        return { section: "verbs", target: pairedChat ? { kind: "verba", ulid: pairedChat.ulid } : target }
+    }
+    const conversation = verba.conversations.find((candidate) => candidate.ulid === target.ulid)
+    if (!conversation) {
+        return place
+    }
+    const section: Section = conversation.is_alerts_feed ? "alerts" : conversation.team ? place.section === "desks" ? "desks" : "verbs" : isOpsConversation(conversation) ? "ops" : "verbs"
+    return { section, target }
 }
+
+const samePlaceShown = (first: Place, second: Place) =>
+    isChatSection(first.section) && isChatSection(second.section) && first.target && second.target ? isSameTarget(first.target, second.target) : samePlace(first, second)
 
 function currentPlace(): Place {
     return asShown({ section: verba.section, target: isChatSection(verba.section) ? verba.active : null })
@@ -104,7 +118,7 @@ export const recentPlaces = computed(() => {
     const seen: Place[] = []
     for (let index = trail.places.length - 1; index >= 0 && seen.length < MAX_RECENT; index--) {
         const place = asShown(trail.places[index])
-        if (!seen.some((other) => samePlace(other, place))) {
+        if (!seen.some((other) => samePlaceShown(other, place))) {
             seen.push(place)
         }
     }
