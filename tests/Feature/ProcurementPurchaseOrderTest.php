@@ -4383,9 +4383,6 @@ test('the agent asks the organisation for a new quantity and confirms only once 
     $confirmRoute = route('grp.models.purchase-order.confirm', $order->id);
     $itemLine     = fn (string $url) => collect($this->get($url)->assertOk()->viewData('page')['props']['items']['data'])->firstWhere('id', $line->id);
 
-    actingAs($admin);
-    $this->post($askRoute, ['quantity_ordered' => $oldQuantity + 10])->assertForbidden();
-
     actingAs($agentUser);
     expect($itemLine(route('grp.org.agent.purchase_orders.show', [$agentOrganisation->slug, $order->slug, 'tab' => 'items'])))
         ->askQuantityRoute->name->toBe('grp.models.purchase-order.transaction.quantity_change.ask')
@@ -4411,7 +4408,8 @@ test('the agent asks the organisation for a new quantity and confirms only once 
 
     actingAs($admin);
     $buyerLine = $itemLine(route('grp.org.procurement.purchase_orders.show', [$order->organisation->slug, $order->slug, 'tab' => 'items']));
-    expect($buyerLine['askQuantityRoute'])->toBeNull()
+    expect($buyerLine['askQuantityRoute']['name'])->toBe('grp.models.purchase-order.transaction.quantity_change.ask')
+        ->and($buyerLine['quantity_change_applies_at_once'])->toBeTrue()
         ->and($buyerLine['answerQuantityRoute']['name'])->toBe('grp.models.purchase-order.transaction.quantity_change.answer')
         ->and($buyerLine['quantity_query']['state'])->toBe('pending');
     $pendingRow = collect($this->get(route('grp.org.procurement.purchase_orders.index', $order->organisation->slug))->assertOk()->viewData('page')['props']['data']['data'])
@@ -5450,6 +5448,16 @@ test('once production started, someone editing both the agent and the buyer sets
         ->and((float) $lessLine->refresh()->quantity_ordered)->toEqual(40.0)
         ->and($order->refresh()->state->isAgreed())->toBeTrue()
         ->and((float) $order->cost_items)->toEqual(round((float) $moreLine->net_amount + (float) $lessLine->net_amount, 2));
+
+    $buyer = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+    actingAsUserWithOnlyPermissions($buyer, ["procurement.{$this->organisation->id}.view", "procurement.{$this->organisation->id}.edit"]);
+    actingAs($buyer);
+    $buyerLine = collect($this->get(route('grp.org.procurement.purchase_orders.show', [$order->organisation->slug, $order->slug, 'tab' => 'items']))->assertOk()->viewData('page')['props']['items']['data'])
+        ->firstWhere('id', $moreLine->id);
+    expect($buyerLine['askQuantityRoute']['name'])->toBe('grp.models.purchase-order.transaction.quantity_change.ask')
+        ->and($buyerLine['quantity_change_applies_at_once'])->toBeTrue();
+    $this->post($askRoute($moreLine), ['quantity_ordered' => 0, 'note' => 'To fill the container'])->assertSessionHasNoErrors();
+    expect($moreLine->refresh()->state)->toBe(PurchaseOrderTransactionStateEnum::CANCELLED);
 
     actingAs($this->adminGuest->getUser());
 });

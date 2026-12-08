@@ -194,10 +194,9 @@ class AskPurchaseOrderTransactionQuantityChange extends OrgAction
         }
 
         $purchaseOrder = $this->purchaseOrderTransaction->purchaseOrder;
-        if (self::isChangedByBuyer($purchaseOrder)) {
-            return $request->user()->authTo("procurement.$purchaseOrder->organisation_id.edit");
+        if (self::isBuyerEditing($purchaseOrder, $request->user())) {
+            return true;
         }
-
 
         $agentOrganisationId = $purchaseOrder->isAgentOrder() ? $purchaseOrder->agent?->organisation_id : null;
 
