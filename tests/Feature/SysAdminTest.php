@@ -150,7 +150,7 @@ test('create group', function () {
 
     $group = StoreGroup::make()->action($modelData);
     expect($group)->toBeInstanceOf(Group::class)
-        ->and($group->roles()->count())->toBe(20)
+        ->and($group->roles()->count())->toBe(21)
         ->and($group->jobPositionCategories()->count())->toBe($jobPositions->count());
 
     return $group;
@@ -158,14 +158,14 @@ test('create group', function () {
 
 test('group scoped job positions', function (Group $group) {
     $jobPositions = collect(config("blueprint.job_positions.positions"));
-    expect($group->jobPositions()->count())->toBe(19)
+    expect($group->jobPositions()->count())->toBe(20)
         ->and($group->jobPositionCategories()->count())->toBe($jobPositions->count());
 
     $this->artisan('group:seed-job-positions', [
         'group' => $group->slug,
     ])->assertSuccessful();
 
-    expect($group->jobPositions()->count())->toBe(19)
+    expect($group->jobPositions()->count())->toBe(20)
         ->and($group->jobPositionCategories()->count())->toBe($jobPositions->count());
 })->depends('create group');
 
@@ -218,7 +218,7 @@ test('create organisation type shop', function (Group $group) {
     expect($organisation)->toBeInstanceOf(Organisation::class)
         ->and($organisation->address)->toBeInstanceOf(Address::class)
         ->and($organisation->roles()->count())->toBe(12)
-        ->and($group->roles()->count())->toBe(32)
+        ->and($group->roles()->count())->toBe(33)
         ->and($organisation->accountingStats->number_org_payment_service_providers)->toBe(1)
         ->and($organisation->accountingStats->number_org_payment_service_providers_type_account)->toBe(1);
 
@@ -2238,6 +2238,11 @@ test('supply chain job positions: the worker views and edits, only the manager d
         }
         expect(DiscontinueOrgStocks::canChangeGroupStatus($user))->toBe($permissions['supply-chain'], "$code discontinue");
     }
+
+    expect($user->authTo('agents-admin'))->toBeFalse();
+    UpdateUserGroupPseudoJobPositions::make()->action($user, ['permissions' => ['gp-ag']]);
+    expect($user->refresh()->authTo('agents-admin'))->toBeTrue()
+        ->and($user->authTo('supply-chain.edit'))->toBeFalse();
 
     UpdateUserGroupPseudoJobPositions::make()->action($user, ['permissions' => []]);
     expect($user->refresh()->authTo('supply-chain.view'))->toBeFalse();

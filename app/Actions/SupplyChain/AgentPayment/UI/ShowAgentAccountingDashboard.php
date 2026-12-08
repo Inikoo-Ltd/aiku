@@ -12,10 +12,14 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
 use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
+use App\Actions\SupplyChain\AgentMonthlyInvoice\CalculateAgentCommission;
+use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyInvoiceTypeEnum;
 use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
 use App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum;
 use App\Models\SupplyChain\Agent;
+use App\Models\SupplyChain\AgentMonthlyInvoice;
 use App\Models\SysAdmin\Organisation;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -107,6 +111,49 @@ class ShowAgentAccountingDashboard extends OrgAction
             'open_requests'    => $openRequests->values(),
             'recently_settled' => $recentlySettled->values(),
             'recently_paid'    => $recentlyPaid->values(),
+            'monthly_invoices' => $agent->issuesMonthlyInvoices() || $agent->monthlyInvoices()->exists() ? $this->monthlyInvoices($agent) : null,
+        ];
+    }
+
+    /**
+     * The latest commission and retainer invoice, what is unpaid and when the next ones are issued.
+     */
+    private function monthlyInvoices(Agent $agent): array
+    {
+        $today = CarbonImmutable::now();
+        $day   = $agent->monthly_invoice_day;
+
+        return [
+            'latest'        => collect(AgentMonthlyInvoiceTypeEnum::cases())
+                ->flatMap(function (AgentMonthlyInvoiceTypeEnum $type) use ($agent) {
+                    $month = $agent->monthlyInvoices()->where('type', $type->value)->max('month');
+
+                    return $month ? $agent->monthlyInvoices()->where('type', $type->value)->whereDate('month', $month)->with(['currency:id,code', 'organisation:id,code'])->orderBy('reference')->get() : [];
+                })
+                ->map(fn (AgentMonthlyInvoice $invoice) => [
+                    'id'                => $invoice->id,
+                    'type'              => AgentMonthlyInvoiceTypeEnum::labels()[$invoice->type->value],
+                    'reference'         => $invoice->reference,
+                    'month'             => $invoice->month->toDateString(),
+                    'organisation_code' => $invoice->organisation->code,
+                    'amount'            => (float) $invoice->amount,
+                    'currency_code'     => $invoice->currency->code,
+                    'paid_at'           => $invoice->paid_at?->toDateString(),
+                    'pdf_url'           => route('grp.org.agent.accounting.monthly_invoices.pdf', [$this->organisation->slug, $invoice->id]),
+                ])
+                ->values()
+                ->all(),
+            'unpaid'        => $agent->monthlyInvoices()->whereNull('paid_at')->with('currency:id,code')->get()
+                ->groupBy('currency.code')
+                ->map(fn ($invoices, $code) => ['currency_code' => $code, 'amount' => round($invoices->sum('amount'), 2), 'count' => $invoices->count()])
+                ->values()
+                ->all(),
+            'next_issue_on' => $day ? ($today->day < $day ? $today->setDay($day) : $today->startOfMonth()->addMonthNoOverflow()->setDay($day))->toDateString() : null,
+            'retainer'      => $agent->monthly_retainer_amount !== null ? (float) $agent->monthly_retainer_amount : null,
+            'currency_code' => CalculateAgentCommission::billingCurrency($agent)?->code,
+            'billed_to'     => $agent->billsEachOrganisation() ? __('each organisation') : $agent->monthlyBillingOrganisation?->name,
+            'settings_url'  => route('grp.org.agent.settings.edit', [$this->organisation->slug, 'section' => 'monthly_invoices']),
+            'url'           => route('grp.org.agent.accounting.commission.index', $this->organisation->slug),
         ];
     }
 

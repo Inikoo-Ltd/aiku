@@ -29,6 +29,7 @@ enum UserNotificationEnum: string
     case MONEY_REQUEST_CREATED = 'money_request_created';
     case MONEY_REQUEST_APPROVED = 'money_request_approved';
     case MONEY_REQUEST_PAID = 'money_request_paid';
+    case AGENT_MONTHLY_INVOICE_ISSUED = 'agent_monthly_invoice_issued';
     case MONEY_REQUEST_REJECTED = 'money_request_rejected';
     case MONEY_REQUEST_CANCELLED = 'money_request_cancelled';
     case MONEY_REQUEST_PAYMENT_UNDONE = 'money_request_payment_undone';
@@ -73,6 +74,7 @@ enum UserNotificationEnum: string
         self::MONEY_REQUEST_CREATED,
         self::MONEY_REQUEST_APPROVED,
         self::MONEY_REQUEST_PAID,
+        self::AGENT_MONTHLY_INVOICE_ISSUED,
         self::MONEY_REQUEST_REJECTED,
         self::MONEY_REQUEST_CANCELLED,
         self::MONEY_REQUEST_PAYMENT_UNDONE,
@@ -105,6 +107,7 @@ enum UserNotificationEnum: string
             self::MONEY_REQUEST_CREATED         => __('An agent asks for money on a money request I approve, pay or am copied on'),
             self::MONEY_REQUEST_APPROVED        => __('The client approves a money request I asked for or am copied on'),
             self::MONEY_REQUEST_PAID            => __('A money request I asked for or am copied on is paid'),
+            self::AGENT_MONTHLY_INVOICE_ISSUED  => __('An agent issues its monthly commission or retainer invoice to an organisation whose money requests I pay or am copied on'),
             self::MONEY_REQUEST_REJECTED        => __('The client declines a money request I asked for or am copied on'),
             self::MONEY_REQUEST_CANCELLED       => __('An agent withdraws a money request I approve, pay or am copied on'),
             self::MONEY_REQUEST_PAYMENT_UNDONE  => __('The client undoes a payment set from its bank on a money request I asked for or am copied on'),
@@ -201,6 +204,7 @@ enum UserNotificationEnum: string
             self::MONEY_REQUEST_CREATED         => 'fal fa-money-check-alt',
             self::MONEY_REQUEST_APPROVED        => 'fal fa-thumbs-up',
             self::MONEY_REQUEST_PAID            => 'fal fa-hand-holding-usd',
+            self::AGENT_MONTHLY_INVOICE_ISSUED  => 'fal fa-file-invoice-dollar',
             self::MONEY_REQUEST_REJECTED        => 'fal fa-ban',
             self::MONEY_REQUEST_CANCELLED       => 'fal fa-times-circle',
             self::MONEY_REQUEST_PAYMENT_UNDONE  => 'fal fa-undo',

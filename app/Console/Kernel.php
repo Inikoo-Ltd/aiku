@@ -8,6 +8,7 @@
 
 namespace App\Console;
 
+use App\Actions\SupplyChain\AgentMonthlyInvoice\IssueAgentsMonthlyInvoices;
 use App\Actions\Helpers\Ticket\StoreTicketUpload;
 use App\Actions\Ordering\PreOrder\AllocatePreOrderStock;
 use App\Actions\Ordering\PreOrder\ProcessPreOrders;
@@ -1757,6 +1758,17 @@ class Kernel extends ConsoleKernel
                         monitorSlug: 'FetchSeoAiMentions',
                     ),
                 name: 'FetchSeoAiMentions',
+                type: 'job',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->job(IssueAgentsMonthlyInvoices::makeJob())
+                    ->dailyAt('01:00')
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'IssueAgentsMonthlyInvoices',
+                    ),
+                name: 'IssueAgentsMonthlyInvoices',
                 type: 'job',
                 scheduledAt: now()->format('H:i')
             );

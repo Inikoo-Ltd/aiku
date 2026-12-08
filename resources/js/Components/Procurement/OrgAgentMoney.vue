@@ -17,6 +17,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faBan, faCheck, faHandHoldingUsd, faInfoCircle, faPaperclip, faTimes, faUndo } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import TableAgentMoneyRequests, { MoneyRequestRow } from "@/Components/Tables/Grp/Org/Procurement/TableAgentMoneyRequests.vue"
+import AgentMonthlyInvoicesTable from "@/Components/Procurement/AgentMonthlyInvoicesTable.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 
@@ -71,6 +72,8 @@ const props = defineProps<{
 			waiting_approval: number
 		}
 		requests: object
+		monthly_invoices: object | null
+		monthly_invoices_unpaid: { currency_code: string; amount: number; count: number }[]
 	}
 	tab?: string
 }>()
@@ -221,7 +224,10 @@ const pay = () => {
 			</p>
 			<p class="mt-1 text-xs text-gray-500">{{ ctrans("Paid from a bank connected to Aiku? It is set as paid on its own once the bank shows the transfer.") }}</p>
 		</template>
-		<div v-else class="text-lg font-semibold text-gray-700">{{ ctrans("Nothing to pay the agent now") }}</div>
+		<div v-else class="text-lg font-semibold text-gray-700">{{ data.monthly_invoices_unpaid.length ? ctrans("No money request to pay now") : ctrans("Nothing to pay the agent now") }}</div>
+		<div v-for="unpaid in data.monthly_invoices_unpaid" :key="unpaid.currency_code" class="mt-2 text-sm font-semibold text-amber-600">
+			{{ ctrans("Commission & retainer invoices: :amount unpaid (:count), mark them paid below", { amount: money(unpaid.currency_code, unpaid.amount), count: unpaid.count }) }}
+		</div>
 	</div>
 	<p v-if="data.to_pay.waiting_approval > 0" class="mx-4 mt-2 text-sm text-gray-600">
 		{{ ctrans(":amount more is waiting for approval. Do not pay it until it is approved.", { amount: bank(toPayCurrency, data.to_pay.waiting_approval) }) }}
@@ -374,6 +380,11 @@ const pay = () => {
 	<p v-if="approveError" class="mx-4 mt-4 text-xs text-red-600">{{ approveError }}</p>
 
 	<TableAgentMoneyRequests :data="data.requests" :tab="tab" forClient :clientCurrencyCode="data.client_currency_code" :clientRate="data.client_rate" :approvingId="approvingId" @approve="approve" @reject="openReject" />
+
+	<template v-if="data.monthly_invoices">
+		<h3 class="mx-4 mt-6 text-sm font-semibold text-gray-700">{{ ctrans("Commission & retainer invoices") }}</h3>
+		<AgentMonthlyInvoicesTable :resource="data.monthly_invoices" name="monthly_invoices" />
+	</template>
 
 	<Dialog v-model:visible="isRejectOpen" modal :header="ctrans('Decline :reference', { reference: rejecting?.reference ?? '' })" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }">
 		<div v-if="rejecting" class="space-y-3">

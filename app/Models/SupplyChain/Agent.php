@@ -8,12 +8,15 @@
 
 namespace App\Models\SupplyChain;
 
+use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentFeeBillingEnum;
+use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyBillingModeEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderJourneyStageEnum;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\Procurement\OrgAgent;
 use App\Models\Procurement\OrgSupplier;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\SysAdmin\Group;
+use App\Models\Helpers\Currency;
 use App\Models\SysAdmin\Organisation;
 use App\Models\Traits\HasAttachments;
 use App\Models\Traits\HasHistory;
@@ -55,6 +58,13 @@ use Spatie\Sluggable\SlugOptions;
  * @property string|null $source_slug
  * @property string|null $source_id
  * @property array<array-key, mixed> $sources
+ * @property int|null $monthly_billing_organisation_id the organisation its commission and retainer are invoiced to each month; set, the agent is billed monthly and its containers carry no automatic agent fee
+ * @property int|null $monthly_billing_currency_id
+ * @property string|null $monthly_retainer_amount
+ * @property int|null $monthly_invoice_day day of the month its invoices are issued by themselves; null, none is issued
+ * @property AgentFeeBillingEnum $agent_fee_billing the agent fee is charged on each container invoice, or on a monthly invoice
+ * @property bool $charges_retainer a fixed retainer is invoiced each month
+ * @property AgentMonthlyBillingModeEnum|null $monthly_billing_mode one organisation gets the monthly invoices, or each client organisation its own; null, not billed monthly
  * @property-read \Spatie\MediaLibrary\MediaCollections\Models\Collections\MediaCollection<int, \App\Models\Helpers\Media> $attachments
  * @property-read Collection<int, \App\Models\Helpers\Audit> $audits
  * @property-read Group|null $group
@@ -93,6 +103,9 @@ class Agent extends Model implements HasMedia, Auditable
 
     protected $casts = [
         'status'          => 'boolean',
+        'monthly_billing_mode' => AgentMonthlyBillingModeEnum::class,
+        'agent_fee_billing'     => AgentFeeBillingEnum::class,
+        'charges_retainer'      => 'boolean',
         'fetched_at'      => 'datetime',
         'last_fetched_at' => 'datetime',
         'sources'         => 'array',
@@ -239,6 +252,58 @@ class Agent extends Model implements HasMedia, Auditable
     public function orgAgents(): HasMany
     {
         return $this->hasMany(OrgAgent::class);
+    }
+
+    /**
+     * Someone to send the monthly invoices to: one organisation chosen, or each client organisation.
+     */
+    public function hasMonthlyInvoiceRecipient(): bool
+    {
+        return $this->billsEachOrganisation()
+            || ($this->monthly_billing_mode === AgentMonthlyBillingModeEnum::ONE_ORGANISATION && $this->monthly_billing_organisation_id !== null);
+    }
+
+    /**
+     * The agent fee goes on a monthly invoice: its containers carry no agent fee, their costing still takes the commission.
+     */
+    public function chargesAgentFeeMonthly(): bool
+    {
+        return $this->agent_fee_billing === AgentFeeBillingEnum::MONTHLY && $this->hasMonthlyInvoiceRecipient();
+    }
+
+    public function chargesRetainer(): bool
+    {
+        return $this->charges_retainer && (float) $this->monthly_retainer_amount > 0 && $this->hasMonthlyInvoiceRecipient();
+    }
+
+    public function issuesMonthlyInvoices(): bool
+    {
+        return $this->chargesAgentFeeMonthly() || $this->chargesRetainer();
+    }
+
+    public function mergesMonthlyInvoices(): bool
+    {
+        return $this->chargesAgentFeeMonthly() && $this->chargesRetainer();
+    }
+
+    public function billsEachOrganisation(): bool
+    {
+        return $this->monthly_billing_mode === AgentMonthlyBillingModeEnum::EACH_ORGANISATION;
+    }
+
+    public function monthlyBillingOrganisation(): BelongsTo
+    {
+        return $this->belongsTo(Organisation::class, 'monthly_billing_organisation_id');
+    }
+
+    public function monthlyBillingCurrency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class, 'monthly_billing_currency_id');
+    }
+
+    public function monthlyInvoices(): HasMany
+    {
+        return $this->hasMany(AgentMonthlyInvoice::class);
     }
 
     public function orgSuppliers(): HasMany

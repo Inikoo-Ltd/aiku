@@ -43,6 +43,7 @@ use App\Actions\Procurement\OrgAgent\UI\IndexAgentCoverBucketItems;
 use App\Actions\Procurement\OrgAgent\UI\ShowAgentOrderPipeline;
 use App\Actions\Procurement\OrgAgent\UI\ShowAgentShoppingDashboard;
 use App\Actions\Procurement\OrgAgent\UI\ShowOrgAgent;
+use App\Actions\SupplyChain\AgentMonthlyInvoice\PdfAgentMonthlyInvoice;
 use App\Actions\Procurement\OrgPartner\UI\IndexOrgPartners;
 use App\Actions\Procurement\OrgPartner\UI\IndexPartnerRescueItems;
 use App\Actions\Procurement\OrgPartner\UI\IndexPartnerCoverBucketItems;
@@ -166,6 +167,7 @@ Route::prefix('agents')->as('org_agents.')->group(function () {
         Route::get('purchase-orders', [IndexPurchaseOrders::class, 'inOrgAgent'])->name('.purchase-orders.index');
         Route::get('purchase-order/{purchaseOrder}', [ShowPurchaseOrder::class, 'inOrgAgent'])->name('.purchase-orders.show');
         Route::get('order-pipeline', ShowAgentOrderPipeline::class)->name('.order_pipeline');
+        Route::get('monthly-invoices/{agentMonthlyInvoice:id}/pdf', [PdfAgentMonthlyInvoice::class, 'inOrgAgent'])->name('.monthly_invoices.pdf')->withoutScopedBindings();
         Route::get('org-stocks', [IndexOrgStocks::class, 'inOrgAgent'])->name('.org-stocks.index');
         Route::get('stock-deliveries', [IndexStockDeliveries::class, 'inOrgAgent'])->name('.stock-deliveries.index');
         Route::get('suppliers/{orgSupplier}', [ShowOrgSupplier::class, 'inOrgAgent'])->name('.suppliers.show');
