@@ -365,9 +365,87 @@ async function copyLink() {
     }
 }
 
+const chatInput = ref<HTMLInputElement | null>(null)
+const mentionQuery = ref<string | null>(null)
+const mentionIndex = ref(0)
+
+const peopleInCall = computed(() => (active.value?.people ?? []).filter((person) => !person.isLocal))
+const myCallName = computed(() => (active.value?.people ?? []).find((person) => person.isLocal)?.name ?? "")
+const mentionChoices = computed(() => {
+    const query = mentionQuery.value
+    if (query === null) {
+        return []
+    }
+    const text = query.toLowerCase()
+    return peopleInCall.value.filter((person) => person.name.toLowerCase().includes(text)).slice(0, 6)
+})
+
+function readMentionQuery() {
+    const input = chatInput.value
+    const before = input ? chatDraft.value.slice(0, input.selectionStart ?? chatDraft.value.length) : chatDraft.value
+    const match = /(?:^|\s)@([^\s@]{0,30})$/.exec(before)
+    mentionQuery.value = match ? match[1] : null
+    mentionIndex.value = 0
+}
+
+function pickMention(name: string) {
+    const input = chatInput.value
+    const caret = input?.selectionStart ?? chatDraft.value.length
+    const before = chatDraft.value.slice(0, caret).replace(/@[^\s@]{0,30}$/, `@${name} `)
+    chatDraft.value = before + chatDraft.value.slice(caret)
+    mentionQuery.value = null
+    void nextTick(() => {
+        input?.focus()
+        input?.setSelectionRange(before.length, before.length)
+    })
+}
+
+function onChatKeydown(event: KeyboardEvent) {
+    const choices = mentionChoices.value
+    if (!choices.length) {
+        return
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault()
+        mentionIndex.value = (mentionIndex.value + (event.key === "ArrowDown" ? 1 : choices.length - 1)) % choices.length
+    } else if (event.key === "Enter" || event.key === "Tab") {
+        event.preventDefault()
+        pickMention(choices[mentionIndex.value]?.name ?? choices[0].name)
+    } else if (event.key === "Escape") {
+        event.preventDefault()
+        event.stopPropagation()
+        mentionQuery.value = null
+    }
+}
+
+const escapeForPattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+function chatParts(text: string): { text: string, mention: "me" | "other" | null }[] {
+    const names = [...new Set([...peopleInCall.value.map((person) => person.name), myCallName.value].filter((name) => name))].sort((first, second) => second.length - first.length)
+    if (!names.length || !text.includes("@")) {
+        return [{ text, mention: null }]
+    }
+    const pattern = new RegExp(`@(${names.map(escapeForPattern).join("|")})(?![\\p{L}\\p{N}])`, "giu")
+    const parts: { text: string, mention: "me" | "other" | null }[] = []
+    let last = 0
+    for (const match of text.matchAll(pattern)) {
+        const at = match.index ?? 0
+        if (at > last) {
+            parts.push({ text: text.slice(last, at), mention: null })
+        }
+        parts.push({ text: match[0], mention: match[1].toLowerCase() === myCallName.value.toLowerCase() ? "me" : "other" })
+        last = at + match[0].length
+    }
+    if (last < text.length) {
+        parts.push({ text: text.slice(last), mention: null })
+    }
+    return parts
+}
+
 function sendChat() {
     const text = chatDraft.value
     chatDraft.value = ""
+    mentionQuery.value = null
     void run(() => sendMeetingChat(text))
 }
 
@@ -549,11 +627,17 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                                 <strong :style="line.isMine ? undefined : { color: markColour(line.identity) }">{{ line.from }}</strong>
                                 <time>{{ chatTime(line.at) }}</time>
                             </span>
-                            <span class="chat-bubble">{{ line.text }}</span>
+                            <span class="chat-bubble"><template v-for="(part, partIndex) in chatParts(line.text)" :key="partIndex"><span v-if="part.mention" class="chat-mention" :class="{ me: part.mention === 'me' }">{{ part.text }}</span><template v-else>{{ part.text }}</template></template></span>
                         </div>
                     </div>
                     <form class="chat-form" @submit.prevent="sendChat">
-                        <input v-model="chatDraft" :placeholder="t('Message everyone')" :aria-label="t('Message everyone')" maxlength="1000">
+                        <div v-if="mentionChoices.length" class="mention-list" role="listbox">
+                            <button v-for="(person, index) in mentionChoices" :key="person.identity" type="button" role="option" :aria-selected="index === mentionIndex" :class="{ active: index === mentionIndex }" @mousedown.prevent="pickMention(person.name)">
+                                <PersonAvatar :name="person.name" :url="avatarUrlOf(Number(person.identity) || null)" :colour-id="Number(person.identity) || 0" :size="22" :radius="999" />
+                                <span>{{ person.name }}</span>
+                            </button>
+                        </div>
+                        <input ref="chatInput" v-model="chatDraft" :placeholder="t('Message everyone')" :aria-label="t('Message everyone')" maxlength="1000" @input="readMentionQuery" @click="readMentionQuery" @keydown="onChatKeydown" @blur="mentionQuery = null">
                     </form>
                 </template>
                 <template v-else>
@@ -1407,6 +1491,62 @@ header > .focus-picker {
     line-height: 1.35;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+.chat-mention {
+    padding: 0 3px;
+    border-radius: 4px;
+    background: rgba(124, 92, 255, 0.28);
+    color: #d9ceff;
+    font-weight: 700;
+}
+
+.chat-mention.me {
+    background: rgba(242, 183, 5, 0.32);
+    color: #ffe08a;
+}
+
+.chat-line.mine .chat-mention {
+    background: rgba(255, 255, 255, 0.22);
+    color: inherit;
+}
+
+.chat-form {
+    position: relative;
+}
+
+.mention-list {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 6px);
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    border: 1px solid #3a3645;
+    border-radius: 10px;
+    background: #1d1a23;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+.mention-list button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #f2f1f5;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.mention-list button.active,
+.mention-list button:hover {
+    background: #2b2734;
 }
 
 .chat-line.mine .chat-bubble {
