@@ -33,12 +33,13 @@ class UpdateEbayPortfolio implements ShouldBeUnique
     /** eBay refuses a price change while the listing has no stock: the quantity then goes alone */
     private const int INVALID_QUANTITY_ERROR_ID = 25004;
 
-    public string $commandSignature = 'inventory-ebay:update {portfolioID}';
+    public string $commandSignature = 'inventory-ebay:update {portfolioID} {--force : Send the quantity even when the eBay offer already reports it}';
 
     public function asCommand(Command $command): void
     {
         $this->handle(
-            $command->argument('portfolioID')
+            $command->argument('portfolioID'),
+            (bool) $command->option('force')
         );
     }
 
@@ -48,7 +49,11 @@ class UpdateEbayPortfolio implements ShouldBeUnique
     }
 
 
-    public function handle(int $portfolioID): void
+    /**
+     * The quantity eBay reports on an offer is not always the listing's: an offer sent 4 that sold all 4 reported 50
+     * with the listing out of stock (PRE-179). $force sends the quantity without comparing with that number first.
+     */
+    public function handle(int $portfolioID, bool $force = false): void
     {
         $portfolio = Portfolio::find($portfolioID);
 
@@ -108,7 +113,7 @@ class UpdateEbayPortfolio implements ShouldBeUnique
                 return;
             }
 
-            if ((int) Arr::get($offer, 'availableQuantity') === $availableQuantity) {
+            if (!$force && (int) Arr::get($offer, 'availableQuantity') === $availableQuantity) {
                 $this->markUpdated($portfolio, $customerSalesChannel, $platformPortfolioLog, $availableQuantity);
 
                 return;

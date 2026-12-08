@@ -1900,7 +1900,7 @@ test('stock push sends zero once stock falls to the channel threshold', function
         ->and($portfolio->refresh()->last_stock_value)->toBe(0);
 });
 
-test('stock push is skipped while the channel is banned and when eBay already holds the quantity', function () {
+test('stock push is skipped while the channel is banned and when eBay already holds the quantity, unless forced', function () {
     $ebayUser = ebayChannel($this);
     $ebayUser->customerSalesChannel->update(['ban_stock_update_util' => now()->addMinutes(5)]);
     $portfolio = listedEbayPortfolio($this, $ebayUser);
@@ -1918,6 +1918,14 @@ test('stock push is skipped while the channel is banned and when eBay already ho
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/bulk_update_price_quantity'));
     expect($portfolio->refresh()->last_stock_value)->toBe(3)
         ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::OK);
+
+    fakeEbay($this, [
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 200, 'offerId' => 'offer-1', 'sku' => 'sku-on-ebay']]],
+    ]);
+    UpdateEbayPortfolio::run($portfolio->id, true);
+
+    expect(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0]['availableQuantity'])->toBe(3);
 });
 
 test('stock push to an offer eBay no longer knows logs the failure without banning the channel', function () {
@@ -3590,7 +3598,7 @@ test('an imported eBay order sends the stock of the sold listing again on a chan
     FetchEbayUserOrders::run($channels['order on hold'][0]);
     $this->product->update(['available_quantity' => $stockBefore]);
 
-    $queuedFor = fn (string $name) => fn ($action, array $arguments) => $arguments[0] === $channels[$name][1]->id;
+    $queuedFor = fn (string $name) => fn ($action, array $arguments) => $arguments[0] === $channels[$name][1]->id && $arguments[1] === true;
 
     expect(Order::whereIn('customer_id', $channels->map(fn (array $channel) => $channel[0]->customer_id))->count())->toBe(6);
     UpdateEbayPortfolio::assertPushed($queuedFor('capped'));

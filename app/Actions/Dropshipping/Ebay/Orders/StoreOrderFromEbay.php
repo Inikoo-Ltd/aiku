@@ -91,7 +91,8 @@ class StoreOrderFromEbay extends OrgAction
      * capped number, so the stock sweep sees nothing to send and the listing sells down to zero. The sold listings
      * are sent again, but only while the stock still covers the cap after every order of the channel that has not
      * reached the warehouse, this one included: a sale leaves the product's available quantity only when its
-     * delivery note exists, which is days later for an order on hold.
+     * delivery note exists, which is days later for an order on hold. The sale is the proof that eBay's count moved,
+     * so the quantity is sent without asking the offer first.
      *
      * @param  array<int, Product>  $products
      */
@@ -132,7 +133,7 @@ class StoreOrderFromEbay extends OrgAction
             ->whereNotNull('platform_product_id')
             ->where('platform_status', true)
             ->pluck('id')
-            ->each(fn (int $portfolioId) => UpdateEbayPortfolio::dispatch($portfolioId));
+            ->each(fn (int $portfolioId) => UpdateEbayPortfolio::dispatch($portfolioId, true));
     }
 
     /**
