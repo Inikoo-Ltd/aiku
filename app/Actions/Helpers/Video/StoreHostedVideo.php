@@ -139,8 +139,8 @@ class StoreHostedVideo
     }
 
     /**
-     * The first frame, so the poster matches the picture the video starts on; a video that opens on black gets the
-     * frame one second in instead. $video may be a path or a URL.
+     * The first frame, so the poster matches the picture the video starts on; a video that opens on a blank frame (one
+     * flat colour, black or an empty backdrop) gets the frame one second in instead. $video may be a path or a URL.
      */
     public function takePoster(string $video, string $poster): void
     {
@@ -150,14 +150,14 @@ class StoreHostedVideo
             throw new RuntimeException('The poster frame could not be taken.');
         }
 
-        if (!$this->isNearlyBlack($poster)) {
+        if (!$this->isBlank($poster)) {
             return;
         }
 
         $later = $poster.'.later.jpg';
         $this->takeFrame($video, $later, '1');
 
-        if ($this->hasFrame($later) && !$this->isNearlyBlack($later)) {
+        if ($this->hasFrame($later) && !$this->isBlank($later)) {
             rename($later, $poster);
         }
 
@@ -187,7 +187,7 @@ class StoreHostedVideo
         return is_file($frame) && filesize($frame) > 0;
     }
 
-    private function isNearlyBlack(string $frame): bool
+    private function isBlank(string $frame): bool
     {
         $image = @imagecreatefromjpeg($frame);
 
@@ -196,16 +196,19 @@ class StoreHostedVideo
         }
 
         $sample = imagescale($image, 16, 16);
-        $total  = 0;
+        $levels = [];
 
         for ($x = 0; $x < 16; $x++) {
             for ($y = 0; $y < 16; $y++) {
-                $rgb   = imagecolorat($sample, $x, $y);
-                $total += (($rgb >> 16) & 0xFF) + (($rgb >> 8) & 0xFF) + ($rgb & 0xFF);
+                $rgb      = imagecolorat($sample, $x, $y);
+                $levels[] = ((($rgb >> 16) & 0xFF) + (($rgb >> 8) & 0xFF) + ($rgb & 0xFF)) / 3;
             }
         }
 
-        return $total / (16 * 16 * 3) < 20;
+        $mean     = array_sum($levels) / count($levels);
+        $variance = array_sum(array_map(fn (float $level) => ($level - $mean) ** 2, $levels)) / count($levels);
+
+        return $mean < 20 || sqrt($variance) < 8;
     }
 
     private function store(string $key, string $path, string $contentType): void

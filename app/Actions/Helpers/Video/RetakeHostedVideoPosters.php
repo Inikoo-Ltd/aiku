@@ -15,7 +15,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
 /**
- * Takes the poster of every recorded video again with the current rule (first frame unless it is black), reading
+ * Takes the poster of every recorded video again with the current rule (first frame unless it is blank), reading
  * only the start of each video from the video domain. Cloudflare keeps serving the old posters until the video
  * domain's cache is purged.
  */

@@ -3989,23 +3989,27 @@ test('videos already on the bucket are recorded once and listed in the overview 
     \App\Models\Helpers\HostedVideo::where('key', 'v/aaa.mp4')->delete();
 });
 
-test('posters are the first frame unless it is black, and videos:retake-posters takes them again', function () {
+test('posters are the first frame unless it is blank (black or one flat colour), and videos:retake-posters takes them again', function () {
     config(['filesystems.disks.video-r2.url' => 'https://v.video-test.test']);
     $disk  = \Illuminate\Support\Facades\Storage::fake('video-r2');
-    $frame = function (int $grey): string {
-        $image = imagecreatetruecolor(8, 8);
+    $frame = function (int $grey, bool $hasPicture): string {
+        $image = imagecreatetruecolor(32, 32);
         imagefill($image, 0, 0, imagecolorallocate($image, $grey, $grey, $grey));
+        if ($hasPicture) {
+            imagefilledrectangle($image, 0, 0, 15, 31, imagecolorallocate($image, 0, 0, 0));
+        }
         ob_start();
         imagejpeg($image);
 
         return ob_get_clean();
     };
-    $seconds = [];
-    \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) use ($frame, &$seconds) {
+    $firstFrames = ['plain.mp4' => [200, true], 'fades.mp4' => [0, false], 'backdrop.mp4' => [226, false]];
+    $seconds     = [];
+    \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) use ($frame, $firstFrames, &$seconds) {
         $second    = $process->command[array_search('-ss', $process->command) + 1];
-        $input     = $process->command[array_search('-i', $process->command) + 1];
-        $seconds[] = basename($input).'@'.$second;
-        file_put_contents(last($process->command), $frame(str_contains($input, 'fades') && $second === '0' ? 0 : ($second === '0' ? 200 : 120)));
+        $video     = basename($process->command[array_search('-i', $process->command) + 1]);
+        $seconds[] = $video.'@'.$second;
+        file_put_contents(last($process->command), $second === '0' ? $frame(...$firstFrames[$video]) : $frame(120, true));
 
         return \Illuminate\Support\Facades\Process::result();
     });
@@ -4013,15 +4017,17 @@ test('posters are the first frame unless it is black, and videos:retake-posters 
     \App\Models\Helpers\HostedVideo::insert([
         ['key' => 'v/plain.mp4', 'created_at' => now(), 'updated_at' => now()],
         ['key' => 'v/fades.mp4', 'created_at' => now(), 'updated_at' => now()],
+        ['key' => 'v/backdrop.mp4', 'created_at' => now(), 'updated_at' => now()],
     ]);
 
     $result = \App\Actions\Helpers\Video\RetakeHostedVideoPosters::run();
-    $grey   = fn (string $key) => imagecolorat(imagecreatefromstring($disk->get($key)), 4, 4) & 0xFF;
+    $grey   = fn (string $key) => imagecolorat(imagecreatefromstring($disk->get($key)), 24, 16) & 0xFF;
 
-    expect($result)->toBe(['retaken' => 2, 'failed' => []])
-        ->and($seconds)->toBe(['plain.mp4@0', 'fades.mp4@0', 'fades.mp4@1'])
+    expect($result)->toBe(['retaken' => 3, 'failed' => []])
+        ->and($seconds)->toBe(['plain.mp4@0', 'fades.mp4@0', 'fades.mp4@1', 'backdrop.mp4@0', 'backdrop.mp4@1'])
         ->and($grey('v/plain.jpg'))->toBeGreaterThan(180)
-        ->and($grey('v/fades.jpg'))->toBeBetween(100, 140);
+        ->and($grey('v/fades.jpg'))->toBeBetween(100, 140)
+        ->and($grey('v/backdrop.jpg'))->toBeBetween(100, 140);
 
-    \App\Models\Helpers\HostedVideo::whereIn('key', ['v/plain.mp4', 'v/fades.mp4'])->delete();
+    \App\Models\Helpers\HostedVideo::whereIn('key', ['v/plain.mp4', 'v/fades.mp4', 'v/backdrop.mp4'])->delete();
 });
