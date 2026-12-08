@@ -610,6 +610,115 @@ test('cost completeness puts each active artefact in its first gap and the artef
             ->where('costCompleteness.total', array_sum($after)));
 });
 
+test('artefact unit cost is materials plus labour as paid or at target, and none while the recipe has a gap', function () {
+    $suffix     = strtoupper(substr(uniqid(), -5));
+    $production = StoreProduction::make()->action($this->organisation, ['code' => 'UC'.$suffix, 'name' => 'Unit cost production']);
+    $task       = stepTestManufactureTask($production);
+    $tradeUnit  = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, \App\Models\Goods\TradeUnit::factory()->definition());
+    $material   = StoreRawMaterial::make()->action($production, [
+        'type'        => RawMaterialTypeEnum::CONSUMABLE->value,
+        'state'       => RawMaterialStateEnum::ORPHAN->value,
+        'code'        => 'UCM-'.$suffix,
+        'description' => 'Unit cost material',
+        'unit'        => RawMaterialUnitEnum::KILOGRAM->value,
+        'unit_cost'   => 2.5,
+    ]);
+    $make = function (string $code) use ($production, $task) {
+        $artefact = StoreArtefact::make()->action($production, ['state' => ArtefactStateEnum::ACTIVE->value, 'code' => $code, 'name' => 'Unit cost '.$code]);
+        $artefact->manufactureTasks()->sync([$task->id => ['position' => 1, 'units_per_artefact' => 1, 'standard_rate' => 30]]);
+
+        return $artefact->refresh();
+    };
+    $artefact = $make('UCA-'.$suffix);
+    $other    = $make('UCB-'.$suffix);
+    $artefact->updateQuietly(['trade_unit_id' => $tradeUnit->id]);
+    RecipeStepRawMaterial::create([
+        'group_id'                     => $production->group_id,
+        'organisation_id'              => $production->organisation_id,
+        'artefact_manufacture_task_id' => ArtefactManufactureTask::where('artefact_id', $artefact->id)->value('id'),
+        'raw_material_id'              => $material->id,
+        'quantity_per_unit'            => 1,
+    ]);
+    $cost = fn () => \App\Actions\Production\Artefact\GetArtefactUnitCost::run(Artefact::find($artefact->id));
+
+    expect($cost()['steps'])->toBe([])
+        ->and($cost()['as_paid']['cost'])->toBe(2.5);
+
+    ensurePayBandZero($production);
+    $atTarget = round(2.5 + 12.71 / 30, 6);
+
+    expect($cost()['at_target']['cost'])->toBe($atTarget)
+        ->and($cost()['as_paid']['cost'])->toBe($atTarget)
+        ->and(round(\App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateEffectiveCost::make()->productionUnitCost($production->organisation_id, $tradeUnit->id), 6))->toBe($atTarget);
+
+    $stepOf = fn (Artefact $of) => StoreJobOrderItem::make()->action(StoreJobOrder::make()->action($production, []), ['artefact_id' => $of->id, 'quantity' => 100])->tasks()->first();
+    $step      = $stepOf($artefact);
+    $otherStep = $stepOf($other);
+    $employee  = dayPlanOperator($this->organisation);
+    $record    = fn (JobOrderItemTask $on, float $quantity, float $pay, array $extra = []) => ManufactureTaskSession::create([
+        'group_id'               => $on->group_id,
+        'organisation_id'        => $on->organisation_id,
+        'production_id'          => $on->production_id,
+        'job_order_item_task_id' => $on->id,
+        'manufacture_task_id'    => $on->manufacture_task_id,
+        'user_id'                => $this->guest->getUser()->id,
+        'employee_id'            => $employee->id,
+        'state'                  => ManufactureTaskSessionStateEnum::CLOSED,
+        'activity_type'          => \App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionActivityTypeEnum::PRODUCTION,
+        'started_at'             => now()->subDays(2),
+        'ended_at'               => now()->subDays(2)->addHour(),
+        'quantity_made'          => $quantity,
+        'pay'                    => $pay,
+        ...$extra,
+    ]);
+
+    $record($step, 40, 6);
+    $record($step, 1, 100, ['left_open_after_shift_at' => now()->subDay()]);
+    $record($step, 1, 100, ['ended_at' => now()->subDays(\App\Actions\Production\Artefact\GetArtefactUnitCost::PAID_LOOK_BACK_DAYS + 5), 'started_at' => now()->subDays(\App\Actions\Production\Artefact\GetArtefactUnitCost::PAID_LOOK_BACK_DAYS + 6)]);
+    $combined = $record($otherStep, 40, 10, ['is_combined' => true]);
+    foreach ([[$step, 10], [$otherStep, 30]] as [$line, $quantity]) {
+        \App\Models\Production\ManufactureTaskSessionShare::create([
+            'manufacture_task_session_id' => $combined->id,
+            'job_order_item_task_id'      => $line->id,
+            'share'                       => 0.5,
+            'quantity_made'               => $quantity,
+            'quantity_rejected'           => 0,
+        ]);
+    }
+
+    expect($cost()['steps'][0]['paid'])->toBe(0.22)
+        ->and($cost()['steps'][0]['paid_quantity'])->toBe(50.0)
+        ->and($cost()['as_paid']['cost'])->toBe(2.72)
+        ->and($cost()['at_target']['cost'])->toBe($atTarget)
+        ->and(\App\Actions\Production\Artefact\GetArtefactUnitCost::run(Artefact::find($other->id))['steps'][0]['paid'])->toBe(round(5 / 30, 6));
+
+    $mixing = stepTestManufactureTask($production, 'UCMIX', 'Unit cost mixing');
+    $mixing->update(['is_recorded_in_kg' => true]);
+    ArtefactManufactureTask::create(['artefact_id' => $artefact->id, 'manufacture_task_id' => $mixing->id, 'position' => 2, 'units_per_artefact' => 0.075]);
+
+    expect($cost()['as_paid']['cost'])->toBeNull()
+        ->and($cost()['at_target']['cost'])->toBeNull()
+        ->and($cost()['as_paid']['gaps'][0])->toBe('No ingredients on: Unit cost mixing')
+        ->and($cost()['materials'])->toBe(2.5);
+
+    $showcase = get(route('grp.org.productions.show.crafts.artefacts.show', [$this->organisation->slug, $production->slug, $artefact->slug]))
+        ->assertOk()->viewData('page')['props']['showcase']['cost'];
+
+    expect($showcase['materials'])->toBe(2.5)
+        ->and($showcase['as_paid']['cost'])->toBeNull()
+        ->and($showcase['with_pay'])->toBeTrue()
+        ->and($showcase['steps'][0]['paid'])->toBe(0.22);
+
+    actingAs(\App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]));
+    $withoutPay = \App\Actions\Production\Artefact\UI\GetArtefactShowcase::run(Artefact::find($artefact->id))['cost'];
+
+    expect($withoutPay['with_pay'])->toBeFalse()
+        ->and($withoutPay['steps'][0]['paid'])->toBeNull()
+        ->and($withoutPay['steps'][0]['paid_quantity'])->toBeNull()
+        ->and($withoutPay['steps'][0]['target'])->toBe($showcase['steps'][0]['target'])
+        ->and($withoutPay['as_paid']['labour'])->toBe($showcase['as_paid']['labour']);
+});
+
 test('set artefacts batch size in bulk and rehydrate the family', function () {
     $department = StoreArtefactDepartment::make()->action($this->production, ['code' => 'BULKDEP', 'name' => 'Bulk department']);
     $family     = StoreArtefactFamily::make()->action($department, ['code' => 'BULKFAM', 'name' => 'Bulk family']);
