@@ -1,5 +1,8 @@
 {
     "I still cannot answer that for sure, but our team can. Would you like to ask them?": "Je ne peux toujours pas répondre à cela avec certitude, mais notre équipe le peut. Souhaitez-vous lui poser la question ?",
+    "If you need more help with this order, our team can look into it. Would you like to ask them?": "Si vous avez besoin d'aide supplémentaire pour cette commande, notre équipe peut s'en occuper. Voulez-vous leur demander ?",
+    "In this order (packs ordered × units in each pack = units):": "Dans cette commande (lots commandés × unités par lot = unités) :",
+    "Sent in this order (packs sent × units in each pack = units):": "Envoyé dans cette commande (lots envoyés × unités par lot = unités) :",
     "Master Products with Units not matching Trade Unit": "Produits maîtres dont les unités ne correspondent pas à l'unité commerciale",
     "Products with Units not matching Trade Unit": "Produits dont les unités ne correspondent pas à l'unité commerciale",
     "Products with units not matching their trade unit": "Produits dont les unités ne correspondent pas à leur unité commerciale",

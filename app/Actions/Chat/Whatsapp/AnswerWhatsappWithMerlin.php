@@ -82,7 +82,7 @@ class AnswerWhatsappWithMerlin
 
     private const array SENDABLE_KINDS = [ShoppingAssistantAnswerKindEnum::TOOL, ShoppingAssistantAnswerKindEnum::SHOP_ANSWER];
 
-    private const array HARMLESS_FLAGS = ['premium_retry', 'numbers_rewritten'];
+    private const array HARMLESS_FLAGS = ['numbers_rewritten'];
 
     public static function shouldTry(MetaChatSession $metaChatSession): bool
     {

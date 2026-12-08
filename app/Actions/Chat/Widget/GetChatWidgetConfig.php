@@ -44,22 +44,25 @@ class GetChatWidgetConfig
      */
     public static function broadcasting(): ?array
     {
-        $key = config('broadcasting.connections.pusher.key');
+        $client = (array) config('broadcasting.client', []);
+        $key    = filled($client['key'] ?? null) ? $client['key'] : config('broadcasting.connections.pusher.key');
 
         if (blank($key)) {
             return null;
         }
 
         $options = config('broadcasting.connections.pusher.options', []);
-        $cluster = Arr::get($options, 'cluster');
-        $host    = (string) Arr::get($options, 'host', '');
+        $cluster = filled($client['cluster'] ?? null) ? $client['cluster'] : Arr::get($options, 'cluster');
+        $host    = filled($client['host'] ?? null) ? (string) $client['host'] : (string) Arr::get($options, 'host', '');
+        $port    = filled($client['port'] ?? null) ? $client['port'] : Arr::get($options, 'port', 443);
+        $scheme  = filled($client['scheme'] ?? null) ? $client['scheme'] : Arr::get($options, 'scheme', 'https');
 
         return [
             'key'     => $key,
             'cluster' => $cluster,
             'host'    => $host === '' || str_ends_with($host, '.pusher.com') ? 'ws-'.($cluster ?: 'mt1').'.pusher.com' : $host,
-            'port'    => (int) Arr::get($options, 'port', 443),
-            'scheme'  => (string) Arr::get($options, 'scheme', 'https'),
+            'port'    => (int) $port,
+            'scheme'  => (string) $scheme,
         ];
     }
 

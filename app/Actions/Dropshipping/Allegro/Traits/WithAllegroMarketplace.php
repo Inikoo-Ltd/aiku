@@ -8,6 +8,7 @@
 namespace App\Actions\Dropshipping\Allegro\Traits;
 
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 trait WithAllegroMarketplace
 {
@@ -18,9 +19,9 @@ trait WithAllegroMarketplace
      * we send are actually written in, which Allegro then translates from into every market
      * it lists on. It is not the language of the market the seller sells on — sending the
      * market's language makes Allegro reject the offer with "The description language and
-     * the offer's original language do not match", because our content is English whoever
-     * the seller is. Sending English also lets Allegro translate it to Polish, Czech and
-     * Slovak by itself.
+     * the offer's original language do not match". Our content is English unless the channel
+     * has a product language (ALLEGRO_OFFER_LANGUAGES); sending English lets Allegro translate
+     * it to Polish, Czech and Slovak by itself.
      *
      * Hungary is the exception: Allegro rejects en-US there with "Unsupported offer
      * language. Supported languages: hu-HU", so that market's offers must be proposed
@@ -29,6 +30,18 @@ trait WithAllegroMarketplace
     public const string ALLEGRO_CONTENT_LANGUAGE = 'en-US';
 
     public const string ALLEGRO_HUNGARY_CONTENT_LANGUAGE = 'hu-HU';
+
+    /**
+     * Channel product languages Allegro takes as an offer's base language. A channel set to one
+     * of them sends its translated name and description, so the offer is declared in that
+     * language; Allegro refuses an offer whose texts are in another language than the one declared.
+     */
+    public const array ALLEGRO_OFFER_LANGUAGES = [
+        'en' => 'en-US',
+        'pl' => 'pl-PL',
+        'cs' => 'cs-CZ',
+        'sk' => 'sk-SK',
+    ];
 
     /**
      * @return array<string, array{currency_code: string|null, price_decimals: int, price_step: float|null, content_language: string}>
@@ -55,9 +68,27 @@ trait WithAllegroMarketplace
         );
     }
 
-    public function getAllegroOfferLanguage(?string $marketplaceId = null): string
+    public function getAllegroOfferLanguage(?string $marketplaceId = null, ?string $productTextsLocale = null): string
     {
-        return $this->getAllegroMarketplace($marketplaceId)['content_language'];
+        $marketplaceLanguage = $this->getAllegroMarketplace($marketplaceId)['content_language'];
+
+        if ($marketplaceLanguage !== self::ALLEGRO_CONTENT_LANGUAGE) {
+            return $marketplaceLanguage;
+        }
+
+        return Arr::get(self::ALLEGRO_OFFER_LANGUAGES, (string) $productTextsLocale, $marketplaceLanguage);
+    }
+
+    /**
+     * Hungarian offers keep our own texts in English: Allegro has accepted them that way on hu-HU offers.
+     */
+    public function allegroOfferTextLocale(string $offerLanguage): string
+    {
+        if ($offerLanguage === self::ALLEGRO_HUNGARY_CONTENT_LANGUAGE) {
+            return 'en';
+        }
+
+        return Str::before($offerLanguage, '-');
     }
 
     public function getAllegroCurrencyCode(?string $marketplaceId): ?string
