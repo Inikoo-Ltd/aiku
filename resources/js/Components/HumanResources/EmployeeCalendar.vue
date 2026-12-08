@@ -122,6 +122,17 @@ const holidayYearOptions = computed(() =>
     label: `${holidayYear.label} (${holidayYear.start_date} - ${holidayYear.end_date})`,
   }))
 )
+watch(() => props.calendar.year, (year) => {
+  filterYear.value = String(year ?? currentYear)
+})
+
+watch(filterHolidayYear, () => {
+  const startYear = selectedHolidayYear.value ? new Date(selectedHolidayYear.value.start_date).getFullYear() : null
+  if (startYear && startYear !== props.calendar.year) {
+    router.reload({ data: { year: startYear }, only: ['calendar'], preserveScroll: true } as any)
+  }
+})
+
 const shiftYear = (offset: number) => {
   filterYear.value = String(Number(filterYear.value) + offset)
   router.reload({ data: { year: filterYear.value }, only: ['calendar'], preserveScroll: true } as any)
