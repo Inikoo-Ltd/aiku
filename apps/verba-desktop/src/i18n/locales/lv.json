@@ -197,7 +197,6 @@
     "Clear": "Notīrīt",
     "Clear :label": "Notīrīt: :label",
     "Clear after": "Notīrīt pēc",
-    "Clear drawings": "Notīrīt zīmējumus",
     "Clear search": "Notīrīt meklēšanu",
     "Clear status": "Notīrīt statusu",
     "Click a time to play the recording from there.": "Noklikšķiniet uz laika, lai atskaņotu ierakstu no šī brīža.",
@@ -1100,5 +1099,6 @@
     "Pick one person for a Verb, or a few for a group chat.": "Izvēlieties vienu cilvēku Verb sarunai vai vairākus grupas tērzēšanai.",
     "Start Verb": "Sākt Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Zīmējiet un rādiet koplietotajā ekrānā. To redz visi zvanā.",
-    "Stop drawing": "Pārtraukt zīmēšanu"
+    "Stop drawing": "Pārtraukt zīmēšanu",
+    "Clear my drawings": "Notīrīt manus zīmējumus"
 }

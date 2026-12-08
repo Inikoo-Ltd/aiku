@@ -197,7 +197,6 @@
     "Clear": "Rensa",
     "Clear :label": "Rensa :label",
     "Clear after": "Rensa efter",
-    "Clear drawings": "Rensa ritningar",
     "Clear search": "Rensa sökning",
     "Clear status": "Rensa status",
     "Click a time to play the recording from there.": "Klicka på en tid för att spela upp inspelningen därifrån.",
@@ -1086,5 +1085,6 @@
     "Pick one person for a Verb, or a few for a group chat.": "Välj en person för en Verb, eller några för en gruppchatt.",
     "Start Verb": "Starta Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Rita och peka på den delade skärmen. Alla i samtalet ser det.",
-    "Stop drawing": "Sluta rita"
+    "Stop drawing": "Sluta rita",
+    "Clear my drawings": "Rensa mina ritningar"
 }

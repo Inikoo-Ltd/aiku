@@ -197,7 +197,6 @@
     "Clear": "Изчисти",
     "Clear :label": "Изчисти: :label",
     "Clear after": "Изчисти след",
-    "Clear drawings": "Изчисти чертежите",
     "Clear search": "Изчисти търсенето",
     "Clear status": "Изчисти статуса",
     "Click a time to play the recording from there.": "Щракнете върху час, за да пуснете записа оттам.",
@@ -1086,5 +1085,6 @@
     "Pick one person for a Verb, or a few for a group chat.": "Изберете един човек за Verb или няколко за групов чат.",
     "Start Verb": "Започни Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Рисувайте и посочвайте върху споделения екран. Всички в разговора го виждат.",
-    "Stop drawing": "Спри рисуването"
+    "Stop drawing": "Спри рисуването",
+    "Clear my drawings": "Изчисти моите рисунки"
 }

@@ -197,7 +197,6 @@
     "Clear": "Očisti",
     "Clear :label": "Očisti :label",
     "Clear after": "Očisti nakon",
-    "Clear drawings": "Očisti crteže",
     "Clear search": "Očisti pretragu",
     "Clear status": "Očisti status",
     "Click a time to play the recording from there.": "Kliknite vrijeme da biste reproducirali snimku od tog mjesta.",
@@ -1100,5 +1099,6 @@
     "Pick one person for a Verb, or a few for a group chat.": "Odaberite jednu osobu za Verb ili nekoliko za grupni chat.",
     "Start Verb": "Započni Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Crtajte i pokazujte na dijeljenom zaslonu. Svi u pozivu to vide.",
-    "Stop drawing": "Prestani crtati"
+    "Stop drawing": "Prestani crtati",
+    "Clear my drawings": "Obriši moje crteže"
 }

@@ -197,7 +197,6 @@
     "Clear": "清除",
     "Clear :label": "清除:label",
     "Clear after": "清除时间",
-    "Clear drawings": "清除绘图",
     "Clear search": "清除搜索",
     "Clear status": "清除状态",
     "Click a time to play the recording from there.": "点击某个时间，从该处播放录音。",
@@ -1072,5 +1071,6 @@
     "Pick one person for a Verb, or a few for a group chat.": "选择一个人进行 Verb，或选择几个人开始群聊。",
     "Start Verb": "开始 Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "在共享屏幕上绘制和指示，通话中的所有人都能看到。",
-    "Stop drawing": "停止绘制"
+    "Stop drawing": "停止绘制",
+    "Clear my drawings": "清除我的绘制"
 }

@@ -216,7 +216,7 @@ function onData(payload: Uint8Array, participant?: RemoteParticipant, _kind?: un
         active.unreadChat += 1
     } else if (topic === MARKS_TOPIC && participant) {
         if (message.t === "c") {
-            active.marks = []
+            active.marks = active.marks.filter((mark) => mark.identity !== participant.identity)
         } else if (message.t === "d" && Number.isInteger(message.k) && Array.isArray(message.p)) {
             const points = (message.p as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value)).map((value) => Math.min(1, Math.max(0, value)))
             const key = `${participant.identity}:${message.k}`
@@ -761,8 +761,9 @@ export function endMark(key: string) {
 
 export async function clearMarks(sharer: string) {
     const current = room.value
+    const identity = current?.localParticipant.identity ?? String(calls.myId)
     if (calls.active) {
-        calls.active.marks = []
+        calls.active.marks = calls.active.marks.filter((mark) => mark.identity !== identity)
     }
     await current?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: "c", s: sharer })), { reliable: true, topic: MARKS_TOPIC })
 }

@@ -430,7 +430,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                             </div>
                             <div class="draw-tools" @click.stop>
                                 <button type="button" :class="{ on: isDrawing }" :aria-pressed="isDrawing" :title="isDrawing ? t('Stop drawing') : t('Draw and point on the shared screen. Everyone in the call sees it.')" :aria-label="t('Draw and point')" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /></button>
-                                <button type="button" :title="t('Clear drawings')" :aria-label="t('Clear drawings')" @click="clearMarks(stageTile.person.identity)"><Icon :icon="faEraser" /></button>
+                                <button type="button" :title="t('Clear my drawings')" :aria-label="t('Clear my drawings')" @click="clearMarks(stageTile.person.identity)"><Icon :icon="faEraser" /></button>
                             </div>
                         </template>
                     </CallTile>
@@ -500,14 +500,14 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <p v-if="problem || notice" class="status-line" :class="{ problem: !!problem }">{{ problem || notice }}</p>
 
         <footer>
-            <button type="button" class="control" :class="{ off: !active.microphoneOn }" :title="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /><span>{{ active.microphoneOn ? t("Mute") : t("Unmute") }}</span></button>
-            <button type="button" class="control" :class="{ off: !active.cameraOn }" :title="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /><span>{{ t("Camera") }}</span></button>
-            <button type="button" class="control" :class="{ on: active.screenOn }" @click="run(() => toggleScreenShare())"><Icon :icon="faDesktop" /><span>{{ active.screenOn ? t("Stop sharing") : t("Share screen") }}</span></button>
-            <button v-if="call?.can_record" type="button" class="control" :class="{ on: !!call?.recording_by }" @click="toggleRecording"><Icon :icon="faCircle" /><span>{{ call?.recording_by ? t("Stop recording") : t("Record") }}</span></button>
-            <button type="button" class="control" :class="{ on: panel === 'people' }" @click="openPanel('people')"><Icon :icon="faUserPlus" /><span>{{ t("People") }}</span></button>
-            <button type="button" class="control" :class="{ on: panel === 'chat' }" :aria-label="active.unreadChat ? t('Chat, :count unread', { count: active.unreadChat }) : t('Chat')" @click="openPanel('chat')"><span class="control-icon"><Icon :icon="faCommentAlt" /><span v-if="active.unreadChat" class="control-badge">{{ active.unreadChat > 99 ? "99+" : active.unreadChat }}</span></span><span>{{ t("Chat") }}</span></button>
-            <button ref="moreButton" type="button" class="control" :class="{ on: isMoreOpen }" @click="openSettings"><Icon :icon="faEllipsisH" /><span>{{ t("Settings") }}</span></button>
-            <button type="button" class="hang-up" @click="hangUp()"><Icon :icon="faPhoneSlash" /> {{ t("Hang up") }}</button>
+            <button type="button" class="control" :class="{ off: !active.microphoneOn }" :title="microphoneTitle" :aria-label="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
+            <button type="button" class="control" :class="{ off: !active.cameraOn }" :title="cameraTitle" :aria-label="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
+            <button type="button" class="control" :class="{ on: active.screenOn }" :title="active.screenOn ? t('Stop sharing') : t('Share screen')" :aria-label="active.screenOn ? t('Stop sharing') : t('Share screen')" @click="run(() => toggleScreenShare())"><Icon :icon="faDesktop" /></button>
+            <button v-if="call?.can_record" type="button" class="control" :class="{ recording: !!call?.recording_by }" :title="call?.recording_by ? t('Stop recording') : t('Record')" :aria-label="call?.recording_by ? t('Stop recording') : t('Record')" @click="toggleRecording"><Icon :icon="faCircle" /></button>
+            <button type="button" class="control" :class="{ on: panel === 'people' }" :title="t('People')" :aria-label="t('People')" @click="openPanel('people')"><Icon :icon="faUserPlus" /></button>
+            <button type="button" class="control" :class="{ on: panel === 'chat' }" :title="t('Chat')" :aria-label="active.unreadChat ? t('Chat, :count unread', { count: active.unreadChat }) : t('Chat')" @click="openPanel('chat')"><span class="control-icon"><Icon :icon="faCommentAlt" /><span v-if="active.unreadChat" class="control-badge">{{ active.unreadChat > 99 ? "99+" : active.unreadChat }}</span></span></button>
+            <button ref="moreButton" type="button" class="control" :class="{ on: isMoreOpen }" :title="t('Settings')" :aria-label="t('Settings')" @click="openSettings"><Icon :icon="faEllipsisH" /></button>
+            <button type="button" class="hang-up" :title="t('Hang up')" :aria-label="t('Hang up')" @click="hangUp()"><Icon :icon="faPhoneSlash" /></button>
         </footer>
 
         <FloatingLayer v-if="isMoreOpen" :anchor="moreButton" @close="isMoreOpen = false">
@@ -1421,7 +1421,7 @@ header > .focus-picker {
 }
 
 footer {
-    height: 80px;
+    height: 72px;
     flex: none;
     display: flex;
     align-items: center;
@@ -1433,23 +1433,22 @@ footer {
 }
 
 .control {
-    min-width: 72px;
-    height: 56px;
-    padding: 0 12px;
+    width: 46px;
+    height: 46px;
+    padding: 0;
     border: 0;
-    border-radius: 14px;
+    border-radius: 999px;
     background: #26232d;
     color: #f2f1f5;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    font-size: 11.5px;
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
+    display: grid;
+    place-items: center;
+    flex: none;
     transition: background 0.12s ease;
+}
+
+.control.recording {
+    background: #3a2430;
+    color: #f87171;
 }
 
 .control-icon {
@@ -1498,18 +1497,20 @@ footer {
 }
 
 .hang-up {
-    height: 44px;
-    font-size: 13px;
+    width: 58px;
+    height: 46px;
     border: 0;
-    border-radius: 24px;
+    border-radius: 999px;
     background: #e01e5a;
     color: #ffffff;
-    padding: 0 22px;
-    font-weight: 900;
-    margin-left: 12px;
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
+    margin-left: 8px;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+}
+
+.hang-up:hover {
+    background: #c81a50;
 }
 
 .sound-blocked {

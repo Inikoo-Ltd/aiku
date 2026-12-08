@@ -197,7 +197,6 @@
     "Clear": "साफ़ करें",
     "Clear :label": ":label साफ़ करें",
     "Clear after": "इसके बाद साफ़ करें",
-    "Clear drawings": "ड्रॉइंग साफ़ करें",
     "Clear search": "खोज साफ़ करें",
     "Clear status": "स्टेटस साफ़ करें",
     "Click a time to play the recording from there.": "रिकॉर्डिंग को वहीं से चलाने के लिए किसी समय पर क्लिक करें।",
@@ -1086,5 +1085,6 @@
     "Pick one person for a Verb, or a few for a group chat.": "Verb के लिए एक व्यक्ति चुनें, या समूह चैट के लिए कुछ लोग।",
     "Start Verb": "Verb शुरू करें",
     "Draw and point on the shared screen. Everyone in the call sees it.": "साझा स्क्रीन पर बनाएँ और इशारा करें। कॉल में सभी इसे देखते हैं।",
-    "Stop drawing": "बनाना बंद करें"
+    "Stop drawing": "बनाना बंद करें",
+    "Clear my drawings": "मेरी ड्रॉइंग हटाएँ"
 }

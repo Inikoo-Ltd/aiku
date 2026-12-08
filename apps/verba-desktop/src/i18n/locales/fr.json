@@ -197,7 +197,6 @@
     "Clear": "Effacer",
     "Clear :label": "Effacer :label",
     "Clear after": "Effacer après",
-    "Clear drawings": "Effacer les dessins",
     "Clear search": "Effacer la recherche",
     "Clear status": "Effacer le statut",
     "Click a time to play the recording from there.": "Cliquez sur un horaire pour lire l'enregistrement à partir de là.",
@@ -1100,5 +1099,6 @@
     "Pick one person for a Verb, or a few for a group chat.": "Choisissez une personne pour un Verb, ou plusieurs pour une discussion de groupe.",
     "Start Verb": "Démarrer le Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Dessinez et pointez sur l’écran partagé. Tout le monde dans l’appel le voit.",
-    "Stop drawing": "Arrêter de dessiner"
+    "Stop drawing": "Arrêter de dessiner",
+    "Clear my drawings": "Effacer mes dessins"
 }

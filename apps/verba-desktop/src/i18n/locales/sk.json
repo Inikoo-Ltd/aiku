@@ -197,7 +197,6 @@
     "Clear": "Vymazať",
     "Clear :label": "Vymazať: :label",
     "Clear after": "Vymazať po",
-    "Clear drawings": "Vymazať kresby",
     "Clear search": "Vymazať hľadanie",
     "Clear status": "Vymazať stav",
     "Click a time to play the recording from there.": "Kliknutím na čas prehráte nahrávku odtiaľ.",
@@ -1114,5 +1113,6 @@
     "Pick one person for a Verb, or a few for a group chat.": "Vyberte jedného človeka pre Verb alebo viacerých pre skupinový chat.",
     "Start Verb": "Začať Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Kreslite a ukazujte na zdieľanej obrazovke. Vidia to všetci v hovore.",
-    "Stop drawing": "Prestať kresliť"
+    "Stop drawing": "Prestať kresliť",
+    "Clear my drawings": "Vymazať moje kresby"
 }

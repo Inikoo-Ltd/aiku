@@ -197,7 +197,6 @@
     "Clear": "クリア",
     "Clear :label": ":labelをクリア",
     "Clear after": "クリアするまでの時間",
-    "Clear drawings": "描画を消去",
     "Clear search": "検索をクリア",
     "Clear status": "ステータスをクリア",
     "Click a time to play the recording from there.": "時刻をクリックすると、そこから録音を再生します。",
@@ -1072,5 +1071,6 @@
     "Pick one person for a Verb, or a few for a group chat.": "Verb なら 1 人、グループチャットなら数人を選んでください。",
     "Start Verb": "Verb を開始",
     "Draw and point on the shared screen. Everyone in the call sees it.": "共有画面に描いて指し示せます。通話の全員に表示されます。",
-    "Stop drawing": "描画をやめる"
+    "Stop drawing": "描画をやめる",
+    "Clear my drawings": "自分の描画を消去"
 }

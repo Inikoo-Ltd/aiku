@@ -197,7 +197,6 @@
     "Clear": "Hapus",
     "Clear :label": "Hapus :label",
     "Clear after": "Hapus setelah",
-    "Clear drawings": "Hapus gambar",
     "Clear search": "Hapus pencarian",
     "Clear status": "Hapus status",
     "Click a time to play the recording from there.": "Klik waktu untuk memutar rekaman dari titik itu.",
@@ -1072,5 +1071,6 @@
     "Pick one person for a Verb, or a few for a group chat.": "Pilih satu orang untuk Verb, atau beberapa untuk obrolan grup.",
     "Start Verb": "Mulai Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Gambar dan tunjuk di layar yang dibagikan. Semua orang di panggilan melihatnya.",
-    "Stop drawing": "Berhenti menggambar"
+    "Stop drawing": "Berhenti menggambar",
+    "Clear my drawings": "Hapus gambar saya"
 }

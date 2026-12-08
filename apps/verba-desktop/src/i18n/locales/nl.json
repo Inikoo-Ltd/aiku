@@ -197,7 +197,6 @@
     "Clear": "Wissen",
     "Clear :label": ":label wissen",
     "Clear after": "Wissen na",
-    "Clear drawings": "Tekeningen wissen",
     "Clear search": "Zoekopdracht wissen",
     "Clear status": "Status wissen",
     "Click a time to play the recording from there.": "Klik op een tijdstip om de opname vanaf daar af te spelen.",
@@ -1086,5 +1085,6 @@
     "Pick one person for a Verb, or a few for a group chat.": "Kies één persoon voor een Verb, of een paar voor een groepschat.",
     "Start Verb": "Verb starten",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Teken en wijs aan op het gedeelde scherm. Iedereen in het gesprek ziet het.",
-    "Stop drawing": "Stoppen met tekenen"
+    "Stop drawing": "Stoppen met tekenen",
+    "Clear my drawings": "Mijn tekeningen wissen"
 }
