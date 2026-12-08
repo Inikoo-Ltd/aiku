@@ -1,5 +1,8 @@
 {
     "I still cannot answer that for sure, but our team can. Would you like to ask them?": "Я досі не можу точно відповісти на це, але наша команда може. Бажаєте запитати її?",
+    "If you need more help with this order, our team can look into it. Would you like to ask them?": "Якщо вам потрібна додаткова допомога з цим замовленням, наша команда може це перевірити. Бажаєте запитати їх?",
+    "In this order (packs ordered × units in each pack = units):": "У цьому замовленні (замовлено упаковок × штук в упаковці = штук):",
+    "Sent in this order (packs sent × units in each pack = units):": "Надіслано в цьому замовленні (надіслано упаковок × штук в упаковці = штук):",
     "Master Products with Units not matching Trade Unit": "Майстер-продукти, одиниці яких не відповідають торговій одиниці",
     "Products with Units not matching Trade Unit": "Продукти, одиниці яких не відповідають торговій одиниці",
     "Products with units not matching their trade unit": "Продукти, одиниці яких не відповідають їхній торговій одиниці",

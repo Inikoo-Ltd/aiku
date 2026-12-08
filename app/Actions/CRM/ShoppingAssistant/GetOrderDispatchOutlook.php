@@ -29,7 +29,9 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * aggregate count.
  *
  * kind: estimate (from, to), waiting_decision (items a picker could not find, waiting for customer
- * services), warehouse_hold (held on our side), overdue (waiting far longer than this week's pace).
+ * services), warehouse_hold (held on our side), overdue (waiting far longer than this week's pace,
+ * or picked or being packed OVERDUE_MIN_HOURS after it was placed: INI-691, an order in packing for
+ * eleven days was told it was nearly ready).
  */
 class GetOrderDispatchOutlook
 {
@@ -82,6 +84,10 @@ class GetOrderDispatchOutlook
 
         if ($note->state === DeliveryNoteStateEnum::HANDLING_BLOCKED || $note->number_items_waiting_warehouse > 0 || $order->is_handling_on_hold) {
             return ['kind' => 'warehouse_hold', 'delivery_note_id' => $note->id];
+        }
+
+        if (in_array($note->state, GetWarehouseCapacity::WAITING_TO_BE_PACKED, true)) {
+            return Carbon::parse($note->date)->diffInHours($now) > self::OVERDUE_MIN_HOURS ? ['kind' => 'overdue', 'delivery_note_id' => $note->id] : null;
         }
 
         if (!in_array($note->state, GetWarehouseCapacity::WAITING_TO_BE_PICKED, true)) {

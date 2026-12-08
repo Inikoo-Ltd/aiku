@@ -242,6 +242,8 @@ class GetShoppingAssistantTools
 
     public const int MAX_OUT_OF_STOCK = 3;
 
+    public const int SAME_NAME_MIN_LENGTH = 10;
+
     public const array PRICE_SORTS = ['cheapest', 'most_expensive'];
 
     private const int PRICE_SORT_POOL = 40;
@@ -433,7 +435,10 @@ class GetShoppingAssistantTools
             $this->tool(
                 'order_status',
                 'Where one of the customer\'s own orders is: placed, in the warehouse, being picked or packed, waiting for the courier, dispatched (with the carrier and tracking) or cancelled. Use it when they ask where their order is, why it has not been dispatched yet, whether it was sent, or for its tracking. Pass the order or invoice number they wrote as reference (ours or their own); without one you get their oldest order not dispatched yet, else their latest, so never ask for the number first. It also says when an order waits for payment, and an order still waiting to be picked a day after it was placed may be moved to premium dispatch free of charge: only when the result gives priority. You get the state in words; the system adds a line under your reply with the order number, its date and the tracking. Returns no products.',
-                ['reference' => ['type' => 'string', 'description' => 'The order, basket or invoice number the customer wrote, exactly as written, also when they call it a product. Leave it out when they gave none.']]
+                [
+                    'reference'  => ['type' => 'string', 'description' => 'The order, basket or invoice number the customer wrote, exactly as written, also when they call it a product. Leave it out when they gave none.'],
+                    'with_items' => ['type' => 'boolean', 'description' => 'true when they ask what is in the order: whether a product is in it, was added to it or was sent, or how many of something they ordered. The system then lists the products of the order with their quantities under your reply.'],
+                ]
             ),
             $this->tool(
                 'report_order_problem',
@@ -572,10 +577,10 @@ class GetShoppingAssistantTools
             ),
             $this->tool(
                 'shop_information',
-                'What our own pages, shop settings and customer service notes say about buying from this shop: payment, delivery and its cost rules, returns, ordering, minimum order, the customer\'s account, our terms. Use it for every general question about the shop that is not a request for products; for a question with two parts (delivery cost and returns), call it once per part. VAT and tax questions go to vat, never here. Returns up to 6 texts, each with an id. Answer only from these texts and list the ids you used in sources. Returns no products.',
+                'What our own pages, shop settings and customer service notes say about buying from this shop: payment, delivery and its cost rules, returns, ordering, minimum order, the customer\'s account, our terms. Use it for every general question about the shop that is not a request for products; one question per call: for a message with several questions, or a question with two parts joined by "and" (who is the EU responsible person and are the labels compliant), call it once for each, because one search for both finds the texts of only one. VAT and tax questions go to vat, never here. Returns up to 6 texts, each with an id. Answer only from these texts and list the ids you used in sources. Returns no products.',
                 [
-                    'question'            => ['type' => 'string', 'description' => 'The customer\'s question, in their words.'],
-                    'question_in_english' => ['type' => 'string', 'description' => 'The same question in one sentence in English, when the customer did not write in English.'],
+                    'question'            => ['type' => 'string', 'description' => 'One question of the customer, in their words.'],
+                    'question_in_english' => ['type' => 'string', 'description' => 'The same one question in one sentence in English, when the customer did not write in English.'],
                 ],
                 ['question']
             ),
@@ -1671,6 +1676,10 @@ class GetShoppingAssistantTools
 
         $state = self::orderStateWording($order);
 
+        $waitingBasket = $reference === '' && $open->isEmpty() && $order->state !== OrderStateEnum::CREATING
+            ? Order::where('customer_id', $customer->id)->where('state', OrderStateEnum::CREATING)->whereHas('transactions', fn ($transactions) => $transactions->where('model_type', 'Product'))->latest('id')->first()
+            : null;
+
         $date     = match ($order->state) {
             OrderStateEnum::DISPATCHED => $order->dispatched_at,
             OrderStateEnum::CANCELLED  => $order->cancelled_at,
@@ -1691,6 +1700,13 @@ class GetShoppingAssistantTools
         if ($basketLines) {
             $line .= "\n".__('In your basket (packs ordered × units in each pack = units):', [], $locale)."\n".implode("\n", $basketLines);
         }
+        $sent      = $order->state === OrderStateEnum::DISPATCHED;
+        $itemLines = !$basketLines && ($arguments['with_items'] ?? false) === true ? $this->basketLines($order, $locale, $sent) : [];
+        if ($itemLines) {
+            $line .= "\n".($sent
+                ? __('Sent in this order (packs sent × units in each pack = units):', [], $locale)
+                : __('In this order (packs ordered × units in each pack = units):', [], $locale))."\n".implode("\n", $itemLines);
+        }
 
         $outlook = !$priority && in_array($order->state, self::ORDER_OPEN_STATES, true) && !$this->unpaidOrderPayment($customer, $order)
             ? $this->dispatchOutlook($order, $locale, $conversation)
@@ -1709,6 +1725,11 @@ class GetShoppingAssistantTools
                 'basket'       => $basketLines
                     ? 'Under your reply the system lists each product in this basket with the packs ordered × the units in each pack = the units they get. Answer questions about pack sizes or how many units they get by pointing to those lines, without writing the figures yourself.'
                     : null,
+                'items'        => $itemLines
+                    ? ($sent
+                        ? 'Under your reply the system lists each product of this order with the packs sent × the units in each pack = the units sent; a product sent 0 was ordered but not sent. '
+                        : 'Under your reply the system lists each product of this order with the packs ordered × the units in each pack = the units. ').'Products in it: '.implode('; ', $this->itemNames($order, $sent)).'. Say plainly whether the product they asked about is in it'.($sent ? ' and whether it was sent' : '').', pointing to the lines, without writing quantities yourself. A product not in it was not ordered in this order.'
+                    : null,
                 'priority'     => $priority,
                 'payment'      => $this->unpaidOrderPayment($customer, $order),
                 'busy'         => match (true) {
@@ -1718,6 +1739,9 @@ class GetShoppingAssistantTools
                 },
                 'other_open_orders' => $reference === '' && $open->count() > 1
                     ? ($open->count() - 1).' more of their orders are not dispatched yet ('.$open->where('id', '!=', $order->id)->take(self::OTHER_OPEN_ORDERS_NAMED)->pluck('reference')->implode(', ').'); this is the oldest. When they ask about another one or about all of them, call order_status again with that number as reference instead of asking them for it; never write these numbers yourself, each call adds its own line.'
+                    : null,
+                'basket_too'   => $waitingBasket
+                    ? 'They also have a basket with products that is not an order yet ('.$waitingBasket->reference.'), and this order is their last placed one. When "my order" may mean that basket (something to change or arrange before it is placed, such as collection), call order_status again with that number as reference, or ask which one they mean; never write the number yourself.'
                     : null,
                 'closest_number' => $near ? 'No order has exactly the number they wrote; this is their only order whose number ends with it, so a few first characters were left out. Say you found it under its full number, which the line under your reply shows.' : null,
                 'has_tracking' => $tracking->isNotEmpty(),
@@ -1868,14 +1892,9 @@ class GetShoppingAssistantTools
      *
      * @return array<int, string>
      */
-    private function basketLines(Order $order, string $locale): array
+    private function basketLines(Order $order, string $locale, bool $sent = false): array
     {
-        $quantities = Transaction::where('order_id', $order->id)
-            ->where('model_type', 'Product')
-            ->where('is_gift', false)
-            ->groupBy('model_id')
-            ->selectRaw('model_id, sum(quantity_ordered) as quantity')
-            ->pluck('quantity', 'model_id');
+        $quantities = $this->itemQuantities($order, $sent);
 
         if ($quantities->isEmpty()) {
             return [];
@@ -1893,6 +1912,37 @@ class GetShoppingAssistantTools
 
                 return implode(' · ', [$product->code, $product->name, $number($packs).' × '.$number($units).' = '.$number($packs * $units)]);
             })
+            ->all();
+    }
+
+    /**
+     * Packs of each product of the order: ordered, or sent once it is dispatched (INI-691: Merlin
+     * could not say whether a product was in an order or was sent).
+     *
+     * @return Collection<int, string>
+     */
+    private function itemQuantities(Order $order, bool $sent): Collection
+    {
+        return Transaction::where('order_id', $order->id)
+            ->where('model_type', 'Product')
+            ->where('is_gift', false)
+            ->groupBy('model_id')
+            ->selectRaw('model_id, sum('.($sent ? 'coalesce(quantity_dispatched, 0)' : 'quantity_ordered').') as quantity')
+            ->pluck('quantity', 'model_id');
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function itemNames(Order $order, bool $sent): array
+    {
+        $quantities = $this->itemQuantities($order, $sent);
+
+        return Product::whereIn('id', $quantities->keys())
+            ->orderBy('code')
+            ->limit(self::MAX_BASKET_LINES)
+            ->get(['id', 'code', 'name'])
+            ->map(fn (Product $product) => $product->name.($sent && (float) $quantities[$product->id] <= 0 ? ' (not sent)' : ''))
             ->all();
     }
 
@@ -2463,13 +2513,32 @@ class GetShoppingAssistantTools
         $named   = $this->namedProducts($customer, $query);
         $matches = $named->isNotEmpty()
             ? $named->filter(fn (Product $product) => $product->state === ProductStateEnum::ACTIVE && ($product->is_for_sale || $product->exclusiveCustomers()->where('customer_id', $customer->id)->exists()))
-            : $this->productsByCode($customer, $query)->concat(SearchCatalogueByMeaning::run($customer->shop, $query, $customer, 6, false));
+            : $this->sameNameOnly($this->productsByCode($customer, $query)->concat(SearchCatalogueByMeaning::run($customer->shop, $query, $customer, 6, false)), $query);
 
         return $matches
             ->filter(fn (Product $product) => $product->available_quantity <= 0 && !$this->isDiscontinued($product))
             ->unique('id')
             ->take(self::MAX_OUT_OF_STOCK)
             ->values();
+    }
+
+    /**
+     * INI-691: a search by meaning also brings similar products, and each out of stock one printed its
+     * own expected period under the reply, so "Goloka Nagchampa Incense Sticks 16g" got the restock
+     * date of the 15g Golden Buddha incense. When a match carries the very name asked for, only the
+     * products of that name are kept.
+     *
+     * @param  Collection<int, Product>  $matches
+     *
+     * @return Collection<int, Product>
+     */
+    private function sameNameOnly(Collection $matches, string $query): Collection
+    {
+        $comparable = fn (string $text) => preg_replace('/\s+/u', ' ', mb_strtolower(trim($text)));
+        $asked      = $comparable($query);
+        $sameName   = $matches->filter(fn (Product $product) => mb_strlen((string) $product->name) >= self::SAME_NAME_MIN_LENGTH && str_contains($asked, $comparable($product->name)));
+
+        return $sameName->isNotEmpty() ? $sameName : $matches;
     }
 
     /**

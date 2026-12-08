@@ -1,5 +1,8 @@
 {
     "I still cannot answer that for sure, but our team can. Would you like to ask them?": "Stále vám na to neviem s istotou odpovedať, ale náš tím áno. Chcete sa ho opýtať?",
+    "If you need more help with this order, our team can look into it. Would you like to ask them?": "Ak potrebujete s touto objednávkou ďalšiu pomoc, náš tím sa na to pozrie. Chcete sa ich opýtať?",
+    "In this order (packs ordered × units in each pack = units):": "V tejto objednávke (objednané balenia × kusov v balení = kusov):",
+    "Sent in this order (packs sent × units in each pack = units):": "Odoslané v tejto objednávke (odoslané balenia × kusov v balení = kusov):",
     "Master Products with Units not matching Trade Unit": "Hlavné produkty s jednotkami nezodpovedajúcimi obchodnej jednotke",
     "Products with Units not matching Trade Unit": "Produkty s jednotkami nezodpovedajúcimi obchodnej jednotke",
     "Products with units not matching their trade unit": "Produkty, ktorých jednotky nezodpovedajú ich obchodnej jednotke",

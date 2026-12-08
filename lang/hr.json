@@ -1,5 +1,8 @@
 {
     "I still cannot answer that for sure, but our team can. Would you like to ask them?": "I dalje ne mogu pouzdano odgovoriti na to, ali naš tim može. Želite li ih pitati?",
+    "If you need more help with this order, our team can look into it. Would you like to ask them?": "Ako trebate dodatnu pomoć s ovom narudžbom, naš tim može to provjeriti. Želite li ih pitati?",
+    "In this order (packs ordered × units in each pack = units):": "U ovoj narudžbi (naručena pakiranja × komada u pakiranju = komada):",
+    "Sent in this order (packs sent × units in each pack = units):": "Poslano u ovoj narudžbi (poslana pakiranja × komada u pakiranju = komada):",
     "Master Products with Units not matching Trade Unit": "Glavni proizvodi s jedinicama koje ne odgovaraju trgovačkoj jedinici",
     "Products with Units not matching Trade Unit": "Proizvodi s jedinicama koje ne odgovaraju trgovačkoj jedinici",
     "Products with units not matching their trade unit": "Proizvodi čije jedinice ne odgovaraju njihovoj trgovačkoj jedinici",

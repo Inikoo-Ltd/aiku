@@ -1,5 +1,8 @@
 {
     "I still cannot answer that for sure, but our team can. Would you like to ask them?": "Tot nu pot răspunde sigur la asta, dar echipa noastră poate. Doriți să îi întrebați?",
+    "If you need more help with this order, our team can look into it. Would you like to ask them?": "Dacă aveți nevoie de mai mult ajutor cu această comandă, echipa noastră poate verifica. Doriți să îi întrebați?",
+    "In this order (packs ordered × units in each pack = units):": "În această comandă (pachete comandate × bucăți per pachet = bucăți):",
+    "Sent in this order (packs sent × units in each pack = units):": "Trimis în această comandă (pachete trimise × bucăți per pachet = bucăți):",
     "Master Products with Units not matching Trade Unit": "Produse principale cu unități care nu corespund unității comerciale",
     "Products with Units not matching Trade Unit": "Produse cu unități care nu corespund unității comerciale",
     "Products with units not matching their trade unit": "Produse ale căror unități nu corespund unității lor comerciale",
