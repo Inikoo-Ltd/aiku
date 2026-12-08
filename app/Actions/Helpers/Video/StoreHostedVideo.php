@@ -13,8 +13,10 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsObject;
 use RuntimeException;
+use Throwable;
 
 /**
  * Shop videos (product, trade unit, master and category videos) live on their own R2 bucket in a Cloudflare account
@@ -90,6 +92,25 @@ class StoreHostedVideo
             'url'          => $link['url'],
             'content_type' => $contentType,
         ];
+    }
+
+    /**
+     * The browser's upload into incoming/ must be there and within the size limit before it is converted.
+     */
+    public static function checkIncomingUpload(string $incomingKey): void
+    {
+        $disk = Storage::disk(self::DISK);
+
+        try {
+            $size = $disk->fileSize($incomingKey);
+        } catch (Throwable) {
+            throw ValidationException::withMessages(['video_upload' => __('The uploaded video was not found. Please upload it again.')]);
+        }
+
+        if ($size > self::MAX_UPLOAD_BYTES) {
+            $disk->delete($incomingKey);
+            throw ValidationException::withMessages(['video_upload' => __('The video is larger than 2 GB.')]);
+        }
     }
 
     public static function publicUrl(string $key): string

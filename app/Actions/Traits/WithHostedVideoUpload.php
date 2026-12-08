@@ -10,11 +10,9 @@ namespace App\Actions\Traits;
 
 use App\Actions\Helpers\Video\ProcessUploadedVideo;
 use App\Actions\Helpers\Video\StoreHostedVideo;
+use App\Actions\Helpers\Video\VimeoVideos;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
-use Throwable;
 
 /**
  * The finish step of a video upload is a field of the model's own update images action, so it is authorised exactly
@@ -35,21 +33,14 @@ trait WithHostedVideoUpload
      */
     protected function queueHostedVideoUpload(Model $model, string $column, array $modelData): ?array
     {
+        if (array_key_exists($column, $modelData)) {
+            VimeoVideos::rejectNew($model->{$column}, $modelData[$column], $column);
+        }
+
         $incomingKey = Arr::pull($modelData, 'video_upload');
 
         if ($incomingKey) {
-            $disk = Storage::disk(StoreHostedVideo::DISK);
-
-            try {
-                $size = $disk->fileSize($incomingKey);
-            } catch (Throwable) {
-                throw ValidationException::withMessages(['video_upload' => __('The uploaded video was not found. Please upload it again.')]);
-            }
-
-            if ($size > StoreHostedVideo::MAX_UPLOAD_BYTES) {
-                $disk->delete($incomingKey);
-                throw ValidationException::withMessages(['video_upload' => __('The video is larger than 2 GB.')]);
-            }
+            StoreHostedVideo::checkIncomingUpload($incomingKey);
 
             ProcessUploadedVideo::dispatch(static::class, $model, $column, $incomingKey);
 

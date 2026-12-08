@@ -142,6 +142,7 @@ use App\Actions\Catalogue\Product\UpdateMultipleProductsFamily;
 use App\Actions\Catalogue\Product\UpdateProduct;
 use App\Actions\Catalogue\Product\UpdateProductImageAlt;
 use App\Actions\Catalogue\Product\UpdateProductImages;
+use App\Actions\Helpers\Video\ConvertVideoUpload;
 use App\Actions\Helpers\Video\CreateVideoUploadUrl;
 use App\Actions\Catalogue\Product\UpdateProductIndex;
 use App\Actions\Catalogue\Product\UpdateTradeUnitsForExternalProduct;
@@ -1007,6 +1008,7 @@ use Laravel\Nightwatch\Http\Middleware\Sample;
 Route::patch('/profile', UpdateProfile::class)->name('profile.update');
 Route::post('/profile/rail-click', RecordRailClick::class)->name('profile.rail-click');
 Route::post('video-upload-url', CreateVideoUploadUrl::class)->name('video_upload_url');
+Route::post('video-uploads', ConvertVideoUpload::class)->name('video_uploads.store');
 Route::post('/profile/ui-usage', RecordUiUsage::class)->middleware([Sample::never(), 'throttle:30,1'])->name('profile.ui-usage');
 Route::post('/chat/aura-button-click', RecordAuraButtonClick::class)->name('chat.aura-button-click');
 

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\ModelHasWebBlocks;
 
+use App\Actions\Helpers\Video\VimeoVideos;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
 use App\Actions\Web\WebBlock\StoreWebBlock;
@@ -102,6 +103,7 @@ class StoreModelHasWebBlock extends OrgAction
     {
 
         $this->initialisationFromShop($webpage->shop, $request);
+        VimeoVideos::rejectNewOnWebpage($webpage, $this->validatedData);
         $this->handle($webpage, $this->validatedData);
     }
 

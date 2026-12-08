@@ -5498,3 +5498,29 @@ test('workshop web blocks stay a list when a block is dropped, so the editor can
         ->and($webBlocks)->toHaveCount(1)
         ->and($webBlocks[0]['type'])->toBe('text');
 })->depends('create b2b website');
+
+test('while Vimeo videos are switched off staff cannot give a workshop block a new Vimeo video, but can keep the saved one and the page\'s own catalogue video', function (Website $website) {
+    $webpage   = StoreWebpage::make()->action($website->storefront, Webpage::factory()->definition());
+    $videoType = $webpage->group->webBlockTypes()->where('code', 'video-1')->first() ?? $webpage->group->webBlockTypes()->first();
+    $layout    = fn (string $embed) => ['data' => ['fieldValue' => ['video' => ['video_setup' => ['by_url' => false, 'source' => null, 'embed_code' => $embed]]]]];
+    $saved     = '<iframe src="https://player.vimeo.com/video/111222333"></iframe>';
+
+    $block = StoreModelHasWebBlock::make()->action($webpage, ['web_block_type_id' => $videoType->id, 'layout' => $layout($saved)]);
+    \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($webpage->group, ['allow_vimeo_videos' => false]);
+
+    $newVimeo = ['layout' => $layout('<iframe src="https://player.vimeo.com/video/444555666"></iframe>')];
+    expect(fn () => \App\Actions\Helpers\Video\VimeoVideos::rejectNewOnWebpage($webpage, $newVimeo))
+        ->toThrow(\Illuminate\Validation\ValidationException::class, 'Vimeo videos are no longer used. Upload the video instead.');
+
+    \App\Actions\Helpers\Video\VimeoVideos::rejectNewOnWebpage($webpage, ['layout' => array_merge_recursive($layout($saved), ['data' => ['fieldValue' => ['title' => 'Edited']]])]);
+    \App\Actions\Helpers\Video\VimeoVideos::rejectNewOnWebpage($webpage, ['show' => true]);
+
+    expect(fn () => \App\Actions\Helpers\Video\VimeoVideos::rejectNewOnWebpage($webpage, ['layout' => ['moved' => 'https://vimeo.com/777888999']]))->toThrow(\Illuminate\Validation\ValidationException::class);
+    \App\Actions\Helpers\Video\VimeoVideos::rejectNewOnWebpage($webpage, ['layout' => ['moved' => 'https://vimeo.com/111222333']]);
+
+    $webpage->setRelation('model', new \App\Models\Catalogue\ProductCategory(['desc_video_url' => 'https://player.vimeo.com/video/444555666']));
+    \App\Actions\Helpers\Video\VimeoVideos::rejectNewOnWebpage($webpage, $newVimeo);
+
+    $block = UpdateModelHasWebBlocks::make()->action($block, $newVimeo);
+    expect(\App\Actions\Helpers\Video\VimeoVideos::ids($block->webBlock->layout))->toBe(['444555666']);
+})->depends('create b2b website');
