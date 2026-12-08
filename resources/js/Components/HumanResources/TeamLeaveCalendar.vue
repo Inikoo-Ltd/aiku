@@ -45,6 +45,7 @@ const shiftMonth = (offset: number) => {
 			<h2 aria-live="polite" class="min-w-[10rem] text-center text-lg font-semibold text-gray-800 capitalize">{{ monthLabel }}</h2>
 			<Button type="tertiary" size="s" icon="fal fa-chevron-right" :tooltip="ctrans('Next')" @click="shiftMonth(1)" />
 			<Select
+				v-if="team.departments.length"
 				:modelValue="team.department"
 				:options="departmentOptions"
 				optionLabel="label"

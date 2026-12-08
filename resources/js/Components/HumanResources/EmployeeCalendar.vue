@@ -380,7 +380,7 @@ const isWeekendColumn = (index: number): boolean => index === 5 || index === 6
         </template>
 
         <Select
-          v-if="calendar.team"
+          v-if="calendar.team?.departments.length"
           :modelValue="calendar.team.department"
           :options="departmentOptions"
           optionLabel="label"
