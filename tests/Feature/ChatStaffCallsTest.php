@@ -1346,19 +1346,19 @@ test('the calls page names a meeting by its title, lists who else joined with gu
     $guest->update(['status' => 'admitted', 'staff_call_id' => $call->id, 'joined_at' => now()]);
     actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.leave', $call->ulid))->assertOk();
 
-    $direct = StartStaffCall::run($this->dm, $this->user)['call'];
-    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $direct->ulid))->assertOk();
-
     $rowFor = fn (User $user, StaffCall $of) => collect(actingAs($user)->getJson(route('grp.chat.staff.calls.items'))->assertOk()->json('data'))->firstWhere('ulid', $of->ulid);
     $joined = fn (array $row) => collect($row['participants'])->map(fn (array $person) => [$person['name'], $person['is_guest']])->all();
 
     expect($rowFor($this->callee, $call))->toMatchArray(['who' => 'Supplier catch-up', 'status' => 'live', 'can_join' => true])
         ->and($joined($rowFor($this->callee, $call)))->toBe([[$this->user->chatName(), false], [$this->outsider->chatName(), false], ['Ana Lopez', true]])
-        ->and($joined($rowFor($this->outsider, $call)))->toBe([[$this->user->chatName(), false], [$this->callee->chatName(), false], ['Ana Lopez', true]])
-        ->and($rowFor($this->callee, $direct))->toMatchArray(['who' => $this->user->chatName(), 'status' => 'live', 'can_join' => true, 'participants' => []]);
+        ->and($joined($rowFor($this->outsider, $call)))->toBe([[$this->user->chatName(), false], [$this->callee->chatName(), false], ['Ana Lopez', true]]);
 
     EndStaffCall::run($call);
     expect($rowFor($this->callee, $call))->toMatchArray(['status' => 'answered', 'can_join' => false]);
+
+    $direct = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $direct->ulid))->assertOk();
+    expect($rowFor($this->callee, $direct))->toMatchArray(['who' => $this->user->chatName(), 'status' => 'live', 'can_join' => true, 'participants' => []]);
 });
 
 test('someone in a call rings colleagues into it: a direct call becomes a meeting, a decline stops only that ring, and an unanswered ring is a missed call', function () {
