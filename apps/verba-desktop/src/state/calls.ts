@@ -6,7 +6,7 @@ import { declineCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, typ
 import { firstProblemOf } from "../api/verba"
 import { devicePreferences, isWindowFocused, showPopup } from "../desktop/desktop"
 import { ringtone } from "./ringtone"
-import { closeRingWindow, forwardCallEvent, openCallWindow, openRingWindow, ringWindow, windowRole } from "../desktop/callWindows"
+import { closeRingWindow, discardPreparedCallWindow, forwardCallEvent, openCallWindow, openRingWindow, prepareCallWindow, ringWindow, windowRole } from "../desktop/callWindows"
 import { emitTo } from "@tauri-apps/api/event"
 import { Channel, invoke } from "@tauri-apps/api/core"
 
@@ -449,6 +449,7 @@ export async function declineIncoming() {
     calls.incoming = null
     stopRinging()
     void closeRingWindow()
+    void discardPreparedCallWindow()
     if (call) {
         await declineCall(call.ulid).catch(() => undefined)
     }
@@ -743,6 +744,7 @@ export function receiveCallEvent(call: StaffCall) {
         calls.incoming = null
         stopRinging()
         void closeRingWindow()
+        void discardPreparedCallWindow()
         return
     }
     if (isRingingForMe(call) && calls.incoming?.ulid !== call.ulid) {
@@ -754,11 +756,13 @@ export function receiveCallEvent(call: StaffCall) {
                 calls.incoming = null
                 ringtone.stop()
                 void closeRingWindow()
+                void discardPreparedCallWindow()
             }
         }, RING_SECONDS * 1000)
+        void prepareCallWindow()
         void openRingWindow({ callUlid: call.ulid, caller: call.started_by_name, kind: call.kind, place: call.conversation_name && !call.is_direct ? call.conversation_name : null, avatar: null })
         setTimeout(() => {
-            if (ringWindow.isOpen || calls.incoming?.ulid !== call.ulid) {
+            if (ringWindow.isOpen || !ringWindow.failed || calls.incoming?.ulid !== call.ulid) {
                 return
             }
             if (devicePreferences.ringWhenHidden || isWindowFocused.value) {

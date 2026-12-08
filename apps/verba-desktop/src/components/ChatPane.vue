@@ -12,6 +12,7 @@ import Icon from "./Icon.vue"
 import type { SlackMessage } from "../api/types"
 import { changeDesk, deleteSlackBookmark, loadPersonCard, saveSlackBookmark, type PersonCard } from "../api/verba"
 import PersonAvatar from "./PersonAvatar.vue"
+import TeamCrest from "./TeamCrest.vue"
 import { faArchive, faBookmark, faEllipsisH, faPencil, faSignOut, faThumbtack } from "../icons"
 import { directDeskIds, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything } from "../state/verba"
 import { liveState } from "../live/liveConnection"
@@ -465,6 +466,13 @@ defineExpose({ focusComposer })
                         <span><span class="presence-dot" :class="{ online: isOnline(directPersonId) }" />{{ subtitle }}</span>
                     </span>
                 </button>
+                <div v-else-if="activeConversation?.team" class="head-team">
+                    <TeamCrest :name="title" :crest="activeConversation.team.crest" :logo="activeConversation.team.logo" :region="activeConversation.team.region" :size="30" />
+                    <span class="head-text">
+                        <strong>{{ title }}</strong>
+                        <span>{{ subtitle }}</span>
+                    </span>
+                </div>
                 <div v-else class="head-text">
                     <strong>{{ title }}</strong>
                     <span>{{ subtitle }}</span>
@@ -726,6 +734,13 @@ defineExpose({ focusComposer })
     color: var(--chat-text);
     font-weight: 700;
     border-bottom-color: var(--desk-accent);
+}
+
+.head-team {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
 }
 
 .team-view {

@@ -1,5 +1,28 @@
 [
     {
+        "version": "0.2.9",
+        "date": "2026-12-08",
+        "title": "Answer calls without the wait",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "green",
+                "items": [
+                    { "lead": "Answer straight into the call.", "text": "Verba gets the call window ready while it rings, so answering opens the call at once, in front, with the ringing card already gone." },
+                    { "lead": "One clear ring.", "text": "An incoming call shows only the ringing card at the top right, never a second pop-up or an empty window first." }
+                ]
+            },
+            {
+                "heading": "V·Teams",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Your team's own crest.", "text": "V·Teams show the crest your team chose, with its colour and emblem, or its logo, just like Verba in aiku. The team's region shows next to it in the chat." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.8",
         "date": "2026-12-08",
         "title": "Calls on Mac and Linux, and a truthful status",

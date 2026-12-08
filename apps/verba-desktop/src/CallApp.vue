@@ -26,7 +26,16 @@ const summary = computed(() => {
     return { title: name, people: active.people.length, since: active.call.answered_at ? new Date(active.call.answered_at).getTime() : Date.now() }
 })
 
+const isPrepared = new URLSearchParams(location.search).has("prepared")
+
+async function showWindow() {
+    await appWindow.unminimize().catch(() => undefined)
+    await appWindow.show().catch(() => undefined)
+    await appWindow.setFocus().catch(() => undefined)
+}
+
 async function runIntent(intent: CallIntent) {
+    void showWindow()
     problem.value = null
     isStarting.value = true
     try {
@@ -57,6 +66,9 @@ watch(summary, (value) => {
 }, { deep: true })
 
 onMounted(async () => {
+    if (!isPrepared) {
+        requestAnimationFrame(() => void showWindow())
+    }
     await resumeSession()
     if (!session.user) {
         problem.value = t("Sign in to Verba first, then start the call again.")
@@ -79,6 +91,8 @@ onMounted(async () => {
     const intent = decodeFromUrl<CallIntent>(new URLSearchParams(location.search).get("intent"))
     if (intent) {
         await runIntent(intent)
+    } else if (isPrepared) {
+        await emitTo("main", "call:ready").catch(() => undefined)
     } else {
         problem.value = t("This call could not be opened.")
         isStarting.value = false

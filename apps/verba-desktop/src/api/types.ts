@@ -13,8 +13,15 @@ export interface Participant {
     last_delivered_at?: string | null
 }
 
+export interface TeamCrestData {
+    colour?: string | null
+    icon?: string | null
+    initials?: string | null
+}
+
 export interface Team {
     region?: string | null
+    crest?: TeamCrestData | null
     logo?: Avatar | null
     is_archived?: boolean
 }

@@ -8,6 +8,7 @@ import { faArchive, faBell, faBellSlash, faChevronRight, faCommentPlus, faCommen
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
+import TeamCrest from "./TeamCrest.vue"
 import NewChatDialog from "./NewChatDialog.vue"
 import NewDeskDialog from "./NewDeskDialog.vue"
 import { firstProblemOf } from "../api/verba"
@@ -97,6 +98,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                                 <span v-else-if="row.mark === '#'" class="mark glyph"><Icon :icon="faHashtag" /></span>
                                 <span v-else-if="row.mark === 'lock'" class="mark glyph"><Icon :icon="faLock" /></span>
                                 <span v-else-if="row.mark === 'siren'" class="mark glyph siren"><Icon :icon="faSiren" /></span>
+                                <TeamCrest v-else-if="row.conversation?.team" :name="row.title" :crest="row.conversation.team.crest" :logo="row.conversation.team.logo" :size="20" />
                                 <span v-else class="mark">{{ row.mark }}</span>
                                 <span v-if="row.isOnline !== null" class="presence" :class="{ online: row.isOnline }" />
                             </span>
