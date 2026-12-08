@@ -1067,5 +1067,8 @@
     "No microphone found": "マイクが見つかりません",
     "Problems Aiku found, and who is on them": "Aiku が見つけた問題と担当者",
     "In a call": "通話中",
-    "Missed, :count calls": "不在着信 :count 件"
+    ":count new missed calls": {
+        "other": "新しい不在着信: :count"
+    },
+    "Missed, :count new": "不在着信、新着 :count 件"
 }

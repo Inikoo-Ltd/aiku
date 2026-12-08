@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue"
+import { computed, onMounted, ref, watch } from "vue"
 import { loadCallRows, loadCallSummary, markCallsSeen, type CallRecording, type CallRow } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
 import { t, tp, phrase } from "../i18n"
 import { faDesktop, faFileAlt, faLink, faPhone, faPlus, faVideo } from "../icons"
 import { joinMeetingByCode, rejoin, startCallIn } from "../state/calls"
 import { dayOf, timeOf } from "../state/messageText"
-import { avatarUrlOf, refreshActivityUnread } from "../state/verba"
+import { avatarUrlOf, refreshActivityUnread, verba } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import NewMeetingDialog from "./NewMeetingDialog.vue"
@@ -25,7 +25,6 @@ const prompt = ref<"meeting" | "join" | null>(null)
 const STATUS_LABELS: Record<CallRow["status"], string> = { live: phrase("Live now"), declined: phrase("Declined"), missed: phrase("Missed"), answered: phrase("Answered"), no_answer: phrase("No answer"), cancelled: phrase("Cancelled") }
 const isMissed = (row: CallRow) => row.status === "missed" || row.status === "no_answer"
 const visibleRows = computed(() => rows.value.filter((row) => filter.value === "all" || (filter.value === "missed" ? isMissed(row) : !!row.summary)))
-const missedCount = computed(() => rows.value.filter(isMissed).length)
 const dayGroups = computed(() => {
     const groups: { day: string, rows: CallRow[] }[] = []
     for (const row of visibleRows.value) {
@@ -84,6 +83,22 @@ async function joinByLink(values: Record<string, string>) {
 
 const duration = (seconds?: number | null) => (seconds ? (seconds >= 60 ? t(":minutes min", { minutes: Math.floor(seconds / 60) }) : t(":seconds s", { seconds })) : "")
 
+const newMissed = ref(verba.missedCalls)
+
+watch(() => verba.missedCalls, (count) => {
+    if (count > 0) {
+        newMissed.value = count
+    }
+})
+
+function showMissed() {
+    filter.value = "missed"
+    if (newMissed.value) {
+        newMissed.value = 0
+        void markCallsSeen().then(refreshActivityUnread).catch(() => undefined)
+    }
+}
+
 onMounted(async () => {
     await load()
     void markCallsSeen().then(refreshActivityUnread).catch(() => undefined)
@@ -102,7 +117,7 @@ onMounted(async () => {
             </header>
             <nav class="page-tabs" role="tablist">
                 <button type="button" role="tab" :aria-selected="filter === 'all'" :class="{ active: filter === 'all' }" @click="filter = 'all'">{{ t("All") }}</button>
-                <button type="button" role="tab" :aria-selected="filter === 'missed'" :class="{ active: filter === 'missed' }" :aria-label="missedCount ? t('Missed, :count calls', { count: missedCount }) : t('Missed')" @click="filter = 'missed'">{{ t("Missed") }}<span v-if="missedCount" class="tab-count">{{ missedCount > 99 ? "99+" : missedCount }}</span></button>
+                <button type="button" role="tab" :aria-selected="filter === 'missed'" :class="{ active: filter === 'missed' }" :aria-label="newMissed ? t('Missed, :count new', { count: newMissed }) : t('Missed')" @click="showMissed">{{ t("Missed") }}<span v-if="newMissed" class="tab-count" :title="tp(':count new missed call', ':count new missed calls', newMissed)">{{ newMissed > 99 ? "99+" : newMissed }}</span></button>
                 <button type="button" role="tab" :aria-selected="filter === 'summaries'" :class="{ active: filter === 'summaries' }" @click="filter = 'summaries'">{{ t("With summary") }}</button>
             </nav>
 

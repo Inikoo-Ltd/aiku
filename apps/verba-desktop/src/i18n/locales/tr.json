@@ -1080,5 +1080,9 @@
     "No microphone found": "Mikrofon bulunamadı",
     "Problems Aiku found, and who is on them": "Aiku’nun bulduğu sorunlar ve kimin ilgilendiği",
     "In a call": "Görüşmede",
-    "Missed, :count calls": "Cevapsız, :count arama"
+    ":count new missed calls": {
+        "one": "Yeni cevapsız aramalar: :count",
+        "other": "Yeni cevapsız aramalar: :count"
+    },
+    "Missed, :count new": "Cevapsız, :count yeni"
 }

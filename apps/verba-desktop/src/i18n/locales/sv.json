@@ -1080,5 +1080,9 @@
     "No microphone found": "Ingen mikrofon hittades",
     "Problems Aiku found, and who is on them": "Problem som Aiku hittat, och vem som tar hand om dem",
     "In a call": "I samtal",
-    "Missed, :count calls": "Missade, :count samtal"
+    ":count new missed calls": {
+        "one": "Nya missade samtal: :count",
+        "other": "Nya missade samtal: :count"
+    },
+    "Missed, :count new": "Missade, :count nya"
 }

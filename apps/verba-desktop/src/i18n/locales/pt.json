@@ -1093,5 +1093,10 @@
     "No microphone found": "Nenhum microfone encontrado",
     "Problems Aiku found, and who is on them": "Problemas que o Aiku encontrou e quem está a tratá-los",
     "In a call": "Numa chamada",
-    "Missed, :count calls": "Perdidas, :count chamadas"
+    ":count new missed calls": {
+        "one": "Novas chamadas perdidas: :count",
+        "many": "Novas chamadas perdidas: :count",
+        "other": "Novas chamadas perdidas: :count"
+    },
+    "Missed, :count new": "Perdidas, :count novas"
 }

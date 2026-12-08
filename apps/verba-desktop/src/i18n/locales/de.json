@@ -1080,5 +1080,9 @@
     "No microphone found": "Kein Mikrofon gefunden",
     "Problems Aiku found, and who is on them": "Probleme, die Aiku gefunden hat, und wer sich darum kümmert",
     "In a call": "Im Anruf",
-    "Missed, :count calls": "Verpasst, :count Anrufe"
+    ":count new missed calls": {
+        "one": "Neue verpasste Anrufe: :count",
+        "other": "Neue verpasste Anrufe: :count"
+    },
+    "Missed, :count new": "Verpasst, :count neu"
 }

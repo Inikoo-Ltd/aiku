@@ -1093,5 +1093,10 @@
     "No microphone found": "Mikrofons nav atrasts",
     "Problems Aiku found, and who is on them": "Aiku atrastās problēmas un kurš tās risina",
     "In a call": "Zvanā",
-    "Missed, :count calls": "Neatbildēti, zvani: :count"
+    ":count new missed calls": {
+        "zero": "Jauni neatbildēti zvani: :count",
+        "one": "Jauni neatbildēti zvani: :count",
+        "other": "Jauni neatbildēti zvani: :count"
+    },
+    "Missed, :count new": "Neatbildēti, jauni: :count"
 }

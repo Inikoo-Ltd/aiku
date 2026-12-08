@@ -1067,5 +1067,8 @@
     "No microphone found": "未找到麦克风",
     "Problems Aiku found, and who is on them": "Aiku 发现的问题及负责人",
     "In a call": "通话中",
-    "Missed, :count calls": "未接，:count 个通话"
+    ":count new missed calls": {
+        "other": "新的未接来电：:count"
+    },
+    "Missed, :count new": "未接，:count 个新的"
 }

@@ -1106,5 +1106,11 @@
     "No microphone found": "Мікрофон не знайдено",
     "Problems Aiku found, and who is on them": "Проблеми, які знайшов Aiku, і хто ними займається",
     "In a call": "У дзвінку",
-    "Missed, :count calls": "Пропущені, дзвінків: :count"
+    ":count new missed calls": {
+        "one": "Нові пропущені дзвінки: :count",
+        "few": "Нові пропущені дзвінки: :count",
+        "many": "Нові пропущені дзвінки: :count",
+        "other": "Нові пропущені дзвінки: :count"
+    },
+    "Missed, :count new": "Пропущені, нових: :count"
 }

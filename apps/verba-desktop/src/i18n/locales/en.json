@@ -460,7 +460,7 @@
     "Missed an update?": "Missed an update?",
     "Missed call": "Missed call",
     "Missed screen share": "Missed screen share",
-    "Missed, :count calls": "Missed, :count calls",
+    "Missed, :count new": "Missed, :count new",
     "Module": "Module",
     "Mon": "Mon",
     "Mondays": "Mondays",
@@ -1048,6 +1048,10 @@
     ":count minutes": {
         "one": ":count minute",
         "other": ":count minutes"
+    },
+    ":count new missed calls": {
+        "one": ":count new missed call",
+        "other": ":count new missed calls"
     },
     ":count people": {
         "one": ":count person",

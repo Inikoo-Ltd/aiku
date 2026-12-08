@@ -1080,5 +1080,9 @@
     "No microphone found": "माइक्रोफोन भेटिएन",
     "Problems Aiku found, and who is on them": "Aiku ले भेटेका समस्या र तिनमा को काम गर्दैछ",
     "In a call": "कलमा",
-    "Missed, :count calls": "छुटेका, :count कल"
+    ":count new missed calls": {
+        "one": "नयाँ छुटेका कल: :count",
+        "other": "नयाँ छुटेका कल: :count"
+    },
+    "Missed, :count new": "छुटेका, :count नयाँ"
 }

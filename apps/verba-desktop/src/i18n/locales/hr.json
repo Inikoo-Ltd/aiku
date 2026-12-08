@@ -1093,5 +1093,10 @@
     "No microphone found": "Mikrofon nije pronađen",
     "Problems Aiku found, and who is on them": "Problemi koje je Aiku pronašao i tko ih rješava",
     "In a call": "U pozivu",
-    "Missed, :count calls": "Propušteni, poziva: :count"
+    ":count new missed calls": {
+        "one": "Novi propušteni pozivi: :count",
+        "few": "Novi propušteni pozivi: :count",
+        "other": "Novi propušteni pozivi: :count"
+    },
+    "Missed, :count new": "Propušteni, novih: :count"
 }

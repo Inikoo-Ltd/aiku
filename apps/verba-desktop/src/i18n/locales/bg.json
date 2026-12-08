@@ -1080,5 +1080,9 @@
     "No microphone found": "Няма намерен микрофон",
     "Problems Aiku found, and who is on them": "Проблеми, открити от Aiku, и кой се занимава с тях",
     "In a call": "В разговор",
-    "Missed, :count calls": "Пропуснати, :count обаждания"
+    ":count new missed calls": {
+        "one": "Нови пропуснати обаждания: :count",
+        "other": "Нови пропуснати обаждания: :count"
+    },
+    "Missed, :count new": "Пропуснати, :count нови"
 }

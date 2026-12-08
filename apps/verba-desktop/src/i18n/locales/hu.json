@@ -1080,5 +1080,9 @@
     "No microphone found": "Nem található mikrofon",
     "Problems Aiku found, and who is on them": "Az Aiku által talált hibák, és hogy ki foglalkozik velük",
     "In a call": "Hívásban",
-    "Missed, :count calls": "Nem fogadott, :count hívás"
+    ":count new missed calls": {
+        "one": "Új nem fogadott hívások: :count",
+        "other": "Új nem fogadott hívások: :count"
+    },
+    "Missed, :count new": "Nem fogadott, :count új"
 }

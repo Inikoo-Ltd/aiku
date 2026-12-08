@@ -1106,5 +1106,11 @@
     "No microphone found": "Nebyl nalezen mikrofon",
     "Problems Aiku found, and who is on them": "Problémy, které Aiku našlo, a kdo je řeší",
     "In a call": "V hovoru",
-    "Missed, :count calls": "Zmeškané, hovorů: :count"
+    ":count new missed calls": {
+        "one": "Nové zmeškané hovory: :count",
+        "few": "Nové zmeškané hovory: :count",
+        "many": "Nové zmeškané hovory: :count",
+        "other": "Nové zmeškané hovory: :count"
+    },
+    "Missed, :count new": "Zmeškané, nových: :count"
 }

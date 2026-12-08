@@ -1093,5 +1093,10 @@
     "No microphone found": "Nu s-a găsit niciun microfon",
     "Problems Aiku found, and who is on them": "Probleme găsite de Aiku și cine se ocupă de ele",
     "In a call": "În apel",
-    "Missed, :count calls": "Ratate, :count apeluri"
+    ":count new missed calls": {
+        "one": "Apeluri ratate noi: :count",
+        "few": "Apeluri ratate noi: :count",
+        "other": "Apeluri ratate noi: :count"
+    },
+    "Missed, :count new": "Ratate, :count noi"
 }

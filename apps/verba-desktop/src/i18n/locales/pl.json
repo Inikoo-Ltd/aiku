@@ -1106,5 +1106,11 @@
     "No microphone found": "Nie znaleziono mikrofonu",
     "Problems Aiku found, and who is on them": "Problemy wykryte przez Aiku i kto się nimi zajmuje",
     "In a call": "W trakcie rozmowy",
-    "Missed, :count calls": "Nieodebrane, połączenia: :count"
+    ":count new missed calls": {
+        "one": "Nowe nieodebrane połączenia: :count",
+        "few": "Nowe nieodebrane połączenia: :count",
+        "many": "Nowe nieodebrane połączenia: :count",
+        "other": "Nowe nieodebrane połączenia: :count"
+    },
+    "Missed, :count new": "Nieodebrane, nowe: :count"
 }
