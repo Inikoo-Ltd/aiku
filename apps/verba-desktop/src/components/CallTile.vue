@@ -86,8 +86,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .tile {
     position: relative;
-    background: #26232d;
-    border: 1px solid #34303d;
+    background: var(--call-tile);
+    border: 1px solid var(--call-line-strong);
     border-radius: 10px;
     overflow: hidden;
     display: grid;
@@ -178,7 +178,7 @@ video.mirrored {
 
 .name.screen {
     padding-left: 6px;
-    border-left: 3px solid var(--owner-colour, #8f8a9b);
+    border-left: 3px solid var(--owner-colour, var(--call-muted));
 }
 
 .name.mine {
@@ -214,8 +214,8 @@ video.mirrored {
     padding: 8px 10px;
     border-radius: 12px;
     background: rgba(20, 18, 26, 0.92);
-    border: 1px solid #3a3645;
-    color: #f2f1f5;
+    border: 1px solid var(--call-line-strong);
+    color: var(--call-text);
     z-index: 3;
 }
 

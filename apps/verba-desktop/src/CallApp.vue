@@ -149,8 +149,8 @@ onMounted(async () => {
     align-items: center;
     justify-content: center;
     gap: 12px;
-    background: #17151c;
-    color: #f2f1f5;
+    background: var(--call-bg);
+    color: var(--call-text);
     text-align: center;
 }
 
@@ -161,7 +161,7 @@ onMounted(async () => {
 .problem {
     max-width: 420px;
     margin: 0;
-    color: #ff9db3;
+    color: var(--call-off-text);
     font-size: 14px;
 }
 
@@ -173,7 +173,7 @@ onMounted(async () => {
     height: 40px;
     border: 0;
     background: transparent;
-    color: #b9b5c4;
+    color: var(--call-muted);
     display: grid;
     place-items: center;
     cursor: pointer;
@@ -194,10 +194,10 @@ onMounted(async () => {
 .button {
     height: 36px;
     padding: 0 16px;
-    border: 1px solid #3a3645;
+    border: 1px solid var(--call-line-strong);
     border-radius: 8px;
     background: transparent;
-    color: #f2f1f5;
+    color: var(--call-text);
     font: inherit;
     cursor: pointer;
 }

@@ -136,6 +136,7 @@ const title = computed(() => {
     ].filter((name, index, all) => name && all.indexOf(name) === index)
     return names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3}` : names.join(", ") || t("Call")
 })
+const headerTitle = computed(() => ((active.value?.people.length ?? 0) > 2 ? t("Meeting") : t("Call")))
 const isCalling = computed(() => {
     const current = active.value
     return !!current && !current.isConnecting && !current.problem && current.people.filter((person) => !person.isLocal).length === 0 && current.call.started_by_user_id === calls.myId && !current.call.answered_at
@@ -560,7 +561,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
 
     <section v-if="active && !active.isMinimised && !isMini" class="call" :class="{ own: isOwnWindow }" :aria-label="t('Call')">
         <header :data-tauri-drag-region="isOwnWindow ? '' : undefined">
-            <strong class="call-title" :title="title">{{ title }}</strong>
+            <strong class="call-title" :title="title">{{ headerTitle }}</strong>
             <span v-if="call?.recording_by" class="recording"><Icon :icon="faCircle" /> {{ t("Recording") }}</span>
             <button ref="connectionButton" type="button" class="quality" :class="[active.quality, { open: isConnectionOpen }]" :title="qualityLabel" :aria-label="qualityLabel" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen"><SignalBars :quality="active.quality" /></button>
             <span class="spacer" />
@@ -768,8 +769,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     bottom: 20px;
     z-index: 80;
     width: 360px;
-    background: #2b2b2b;
-    color: #ffffff;
+    background: var(--call-panel);
+    color: var(--call-text);
     border-radius: 12px;
     padding: 16px;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
@@ -828,8 +829,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     z-index: 80;
     border: 0;
     border-radius: 999px;
-    background: #17151c;
-    color: #ffffff;
+    background: var(--call-bg);
+    color: var(--call-text);
     padding: 8px 16px;
     font-size: 13px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
@@ -858,7 +859,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     height: 52px;
     border: 0;
     background: transparent;
-    color: #b9b5c4;
+    color: var(--call-muted);
     display: grid;
     place-items: center;
     cursor: pointer;
@@ -873,8 +874,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
 }
 
 .window-button:hover {
-    background: #2a2731;
-    color: #ffffff;
+    background: var(--call-line);
+    color: var(--call-text);
 }
 
 .window-button.close:hover {
@@ -890,7 +891,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     align-items: center;
     justify-content: center;
     gap: 12px;
-    background: #17151c;
+    background: var(--call-bg);
     text-align: center;
 }
 
@@ -916,8 +917,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     position: fixed;
     inset: 36px 0 0 0;
     z-index: 75;
-    background: #17151c;
-    color: #f2f1f5;
+    background: var(--call-bg);
+    color: var(--call-text);
     display: flex;
     flex-direction: column;
 }
@@ -929,7 +930,7 @@ header {
     align-items: center;
     gap: 12px;
     padding: 0 16px;
-    border-bottom: 1px solid #2a2731;
+    border-bottom: 1px solid var(--call-line);
     min-width: 0;
     overflow: hidden;
 }
@@ -968,7 +969,7 @@ header > .focus-picker {
     display: inline-flex;
     gap: 6px;
     align-items: center;
-    color: #ff9db3;
+    color: var(--call-off-text);
     font-size: 12px;
     font-weight: 700;
 }
@@ -976,8 +977,8 @@ header > .focus-picker {
 .mini {
     position: fixed;
     inset: 0;
-    background: #141218;
-    color: #f2f1f5;
+    background: var(--call-panel);
+    color: var(--call-text);
     overflow: hidden;
     border-radius: 10px;
 }
@@ -1036,20 +1037,20 @@ header > .focus-picker {
     height: 36px;
     border: 0;
     border-radius: 10px;
-    background: #26232d;
-    color: #f2f1f5;
+    background: var(--call-tile);
+    color: var(--call-text);
     display: grid;
     place-items: center;
 }
 
 .mini-controls button.off {
-    background: #3a2430;
-    color: #ff9db3;
+    background: var(--call-off-bg);
+    color: var(--call-off-text);
 }
 
 .mini-controls .mini-back {
-    background: #3b3350;
-    color: #cbbcff;
+    background: var(--call-on-bg);
+    color: var(--call-on-text);
 }
 
 .mini-controls .mini-hang-up {
@@ -1071,20 +1072,20 @@ header > .focus-picker {
 
 .quality:hover,
 .quality.open {
-    border-color: #3a3645;
-    background: #1d1a23;
+    border-color: var(--call-line-strong);
+    background: var(--call-panel);
 }
 
 .focus-picker .muted {
-    color: #8f8a9b;
+    color: var(--call-muted);
 }
 
 .layout-switch {
     display: inline-flex;
     padding: 3px;
     border-radius: 10px;
-    background: #1d1a23;
-    border: 1px solid #3a3645;
+    background: var(--call-panel);
+    border: 1px solid var(--call-line-strong);
 }
 
 .layout-switch button {
@@ -1096,7 +1097,7 @@ header > .focus-picker {
     border: 0;
     border-radius: 7px;
     background: transparent;
-    color: #c9c4d4;
+    color: var(--call-muted);
     font-size: 13px;
     font-weight: 700;
 }
@@ -1299,9 +1300,9 @@ header > .focus-picker {
 }
 
 .head-button {
-    border: 1px solid #3a3645;
+    border: 1px solid var(--call-line-strong);
     background: transparent;
-    color: #f2f1f5;
+    color: var(--call-text);
     border-radius: 8px;
     padding: 5px 12px;
     font-size: 13px;
@@ -1312,7 +1313,7 @@ header > .focus-picker {
 
 .guests {
     padding: 8px 16px;
-    border-bottom: 1px solid #2a2731;
+    border-bottom: 1px solid var(--call-line);
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -1403,7 +1404,7 @@ header > .focus-picker {
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: #f2f1f5;
+    color: var(--call-text);
     cursor: pointer;
 }
 
@@ -1462,7 +1463,7 @@ header > .focus-picker {
     max-width: 60vw;
     min-width: 240px;
     flex: none;
-    border-left: 1px solid #2a2731;
+    border-left: 1px solid var(--call-line);
     padding: 14px;
     display: flex;
     flex-direction: column;
@@ -1483,7 +1484,7 @@ header > .focus-picker {
 .chat-empty {
     margin: auto 0;
     text-align: center;
-    color: #8f8a9b;
+    color: var(--call-muted);
     font-size: 13px;
 }
 
@@ -1511,11 +1512,11 @@ header > .focus-picker {
 }
 
 .chat-meta strong {
-    color: #f2f1f5;
+    color: var(--call-text);
 }
 
 .chat-meta time {
-    color: #8f8a9b;
+    color: var(--call-muted);
     font-size: 11px;
 }
 
@@ -1523,8 +1524,8 @@ header > .focus-picker {
     max-width: 85%;
     padding: 7px 11px;
     border-radius: 4px 14px 14px 14px;
-    background: #2b2734;
-    color: #f2f1f5;
+    background: var(--call-raised);
+    color: var(--call-text);
     line-height: 1.35;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -1533,14 +1534,14 @@ header > .focus-picker {
 .chat-mention {
     padding: 0 3px;
     border-radius: 4px;
-    background: rgba(124, 92, 255, 0.28);
-    color: #d9ceff;
+    background: var(--call-on-bg);
+    color: var(--call-on-text);
     font-weight: 700;
 }
 
 .chat-mention.me {
     background: rgba(242, 183, 5, 0.32);
-    color: #ffe08a;
+    color: var(--call-text);
 }
 
 .chat-line.mine .chat-mention {
@@ -1561,9 +1562,9 @@ header > .focus-picker {
     display: flex;
     flex-direction: column;
     padding: 4px;
-    border: 1px solid #3a3645;
+    border: 1px solid var(--call-line-strong);
     border-radius: 10px;
-    background: #1d1a23;
+    background: var(--call-panel);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
@@ -1575,7 +1576,7 @@ header > .focus-picker {
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: #f2f1f5;
+    color: var(--call-text);
     font-size: 13px;
     text-align: left;
     cursor: pointer;
@@ -1583,7 +1584,7 @@ header > .focus-picker {
 
 .mention-list button.active,
 .mention-list button:hover {
-    background: #2b2734;
+    background: var(--call-raised);
 }
 
 .chat-line.mine .chat-bubble {
@@ -1595,9 +1596,9 @@ header > .focus-picker {
 .chat-form input,
 .find-person {
     width: 100%;
-    border: 1px solid #3a3645;
-    background: #241f2e;
-    color: #ffffff;
+    border: 1px solid var(--call-line-strong);
+    background: var(--call-input);
+    color: var(--call-text);
     border-radius: 8px;
     padding: 7px 10px;
 }
@@ -1608,7 +1609,7 @@ header > .focus-picker {
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--call-muted, rgba(255, 255, 255, 0.55));
+    color: var(--call-muted);
 }
 
 .panel-heading:first-child {
@@ -1634,7 +1635,7 @@ header > .focus-picker {
 }
 
 .person-row:hover {
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--call-hover-soft);
 }
 
 .person-name {
@@ -1652,7 +1653,7 @@ header > .focus-picker {
 .person-name small {
     font-size: 12px;
     font-weight: 400;
-    color: var(--call-muted, rgba(255, 255, 255, 0.55));
+    color: var(--call-muted);
 }
 
 .person-name small.ringing {
@@ -1684,7 +1685,7 @@ header > .focus-picker {
 
 .person-action:hover {
     opacity: 1;
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--call-hover-soft);
 }
 
 .person-row .secondary.small {
@@ -1720,7 +1721,7 @@ header > .focus-picker {
 }
 
 .status-line.problem {
-    color: #ff9db3;
+    color: var(--call-off-text);
 }
 
 footer {
@@ -1731,7 +1732,7 @@ footer {
     justify-content: center;
     gap: 10px;
     padding: 0 16px;
-    border-top: 1px solid #2a2731;
+    border-top: 1px solid var(--call-line);
     flex-wrap: wrap;
 }
 
@@ -1741,8 +1742,8 @@ footer {
     padding: 0;
     border: 0;
     border-radius: 999px;
-    background: #26232d;
-    color: #f2f1f5;
+    background: var(--call-tile);
+    color: var(--call-text);
     display: grid;
     place-items: center;
     flex: none;
@@ -1750,7 +1751,7 @@ footer {
 }
 
 .control.recording {
-    background: #3a2430;
+    background: var(--call-off-bg);
     color: #f87171;
 }
 
@@ -1774,11 +1775,11 @@ footer {
     font-weight: 700;
     line-height: 16px;
     text-align: center;
-    box-shadow: 0 0 0 2px #26232d;
+    box-shadow: 0 0 0 2px var(--call-tile);
 }
 
 .control:hover:not(:disabled) {
-    background: #312d3a;
+    background: var(--call-hover);
 }
 
 .control .verba-icon {
@@ -1786,13 +1787,13 @@ footer {
 }
 
 .control.on {
-    background: #3b3350;
-    color: #cbbcff;
+    background: var(--call-on-bg);
+    color: var(--call-on-text);
 }
 
 .control.off {
-    background: #3a2430;
-    color: #ff9db3;
+    background: var(--call-off-bg);
+    color: var(--call-off-text);
 }
 
 .control:disabled {
