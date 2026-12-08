@@ -5524,3 +5524,20 @@ test('while Vimeo videos are switched off staff cannot give a workshop block a n
     $block = UpdateModelHasWebBlocks::make()->action($block, $newVimeo);
     expect(\App\Actions\Helpers\Video\VimeoVideos::ids($block->webBlock->layout))->toBe(['444555666']);
 })->depends('create b2b website');
+
+test('while Vimeo videos are switched off a banner slide cannot be given a new Vimeo video, but our own video saves and publishes', function (Website $website) {
+    $banner = StoreBanner::make()->action($website, ['name' => 'vimeo-guard', 'type' => BannerTypeEnum::LANDSCAPE, 'ratio' => '16/9']);
+    \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($website->group, ['allow_vimeo_videos' => false]);
+    $layout = fn (string $video) => ['type' => 'landscape', 'delay' => 5000, 'common' => [], 'navigation' => [], 'components' => [
+        ['ulid' => '01KCDV0000000000000000000B', 'layout' => ['video' => ['desktop' => $video]], 'visibility' => true],
+    ]];
+    $ours = 'https://v.awreels.com/v/'.md5('banner').'.mp4';
+
+    patch(route('grp.models.banner.layout.update', $banner->id), $layout('https://vimeo.com/444555666'))
+        ->assertSessionHasErrors(['layout' => 'Vimeo videos are no longer used. Upload the video instead.']);
+    patch(route('grp.models.banner.publish', $banner->id), $layout('https://vimeo.com/manage/videos/444555666'))
+        ->assertSessionHasErrors(['layout' => 'Vimeo videos are no longer used. Upload the video instead.']);
+
+    patch(route('grp.models.banner.layout.update', $banner->id), $layout($ours))->assertSessionHasNoErrors();
+    expect(data_get($banner->refresh()->compiled_layout, 'components.0.layout.video.desktop'))->toBe($ours);
+})->depends('create b2b website');

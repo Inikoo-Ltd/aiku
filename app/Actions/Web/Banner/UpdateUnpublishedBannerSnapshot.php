@@ -20,6 +20,7 @@ use App\Models\Web\Banner;
 use App\Models\Web\Slide;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
+use App\Actions\Helpers\Video\VimeoVideos;
 
 class UpdateUnpublishedBannerSnapshot extends OrgAction
 {
@@ -89,6 +90,7 @@ class UpdateUnpublishedBannerSnapshot extends OrgAction
     public function asController(Banner $banner, ActionRequest $request): Banner
     {
         $this->initialisationFromShop($banner->shop, $request);
+        VimeoVideos::rejectNew([$banner->compiled_layout, $banner->unpublishedSnapshot?->compiledLayout()], Arr::get($this->validatedData, 'layout'), 'layout');
 
         return $this->handle($banner->unpublishedSnapshot, $this->validatedData);
     }

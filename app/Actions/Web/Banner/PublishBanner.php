@@ -23,6 +23,7 @@ use App\Models\Web\Banner;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Lorisleiva\Actions\ActionRequest;
+use App\Actions\Helpers\Video\VimeoVideos;
 
 class PublishBanner extends OrgAction
 {
@@ -132,6 +133,7 @@ class PublishBanner extends OrgAction
     public function asController(Banner $banner, ActionRequest $request): Banner
     {
         $this->initialisationFromShop($banner->shop, $request);
+        VimeoVideos::rejectNew([$banner->compiled_layout, $banner->unpublishedSnapshot?->compiledLayout()], Arr::get($this->validatedData, 'layout'), 'layout');
 
         return $this->handle($banner, $this->validatedData);
     }

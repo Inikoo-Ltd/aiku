@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid'
 import workshopDefaults from './emailWorkshopDefaults.json'
+import { videoPosterUrl } from '@/Composables/hostedVideo'
 
 export type CssStyle = Record<string, string | number | null | undefined>
 
@@ -332,11 +333,11 @@ export const vimeoVideoId = (url: string): string | null =>
 export const videoThumbnailFromUrl = (url: string): string | null => {
     const youtubeId = youtubeVideoId(url)
 
-    return youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : null
+    return youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : videoPosterUrl(url)
 }
 
 export const isVideoPageUrl = (url: string | null | undefined): boolean =>
-    !!url && (!!youtubeVideoId(url) || !!vimeoVideoId(url))
+    !!url && (!!youtubeVideoId(url) || !!vimeoVideoId(url) || !!videoPosterUrl(url))
 
 export const videoEmailThumbnailKey = (video: Record<string, any> | undefined): string =>
     JSON.stringify([video?.src ?? '', video?.thumbSrc ?? '', video?.thumbRatio ?? '16-9', String(video?.iconType ?? 1), String(video?.iconSize ?? 64), video?.iconColor1 ?? '#ffffff', video?.iconColor2 ?? '#000000'])
