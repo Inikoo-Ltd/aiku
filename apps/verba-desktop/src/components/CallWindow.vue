@@ -49,6 +49,8 @@ import {
     setDataUse,
     toggleCamera,
     toggleMicrophone,
+    mediaDevices,
+    readMediaDevices,
     toggleScreenShare,
     type CallPerson,
 } from "../state/calls"
@@ -89,7 +91,15 @@ const title = computed(() => {
     if (current.is_direct) {
         return current.started_by_user_id === calls.myId ? otherPerson.value ?? current.conversation_name ?? t("Call") : current.started_by_name
     }
-    return current.conversation_name || t("Call")
+    if (current.conversation_name) {
+        return current.conversation_name
+    }
+    const present = new Set(current.present_user_ids)
+    const names = [
+        ...(active.value?.people ?? []).filter((person) => !person.isLocal).map((person) => person.name),
+        ...current.invites.filter((invite) => invite.state === "ringing" && invite.user_id !== calls.myId && !present.has(invite.user_id)).map((invite) => invite.name),
+    ].filter((name, index, all) => name && all.indexOf(name) === index)
+    return names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3}` : names.join(", ") || t("Call")
 })
 const isCalling = computed(() => {
     const current = active.value
@@ -116,17 +126,32 @@ interface StageTile {
     key: string
     person: CallPerson
     isScreen: boolean
+    isRinging?: boolean
 }
+
+const ringingTiles = computed<StageTile[]>(() => {
+    const present = new Set(call.value?.present_user_ids ?? [])
+    const inCall = new Set((active.value?.people ?? []).map((person) => person.identity))
+    return (call.value?.invites ?? [])
+        .filter((invite) => invite.state === "ringing" && invite.user_id !== calls.myId && !present.has(invite.user_id) && !inCall.has(String(invite.user_id)))
+        .map((invite) => ({
+            key: `ringing:${invite.user_id}`,
+            person: { identity: String(invite.user_id), name: invite.name, isLocal: false, isSpeaking: false, isMuted: false, cameraTrack: null, screenTrack: null, quality: "unknown" },
+            isScreen: false,
+            isRinging: true,
+        }))
+})
 
 const tiles = computed<StageTile[]>(() => {
     const people = active.value?.people ?? []
     return [
         ...people.map((person) => ({ key: `person:${person.identity}`, person, isScreen: false })),
+        ...ringingTiles.value,
         ...people.filter((person) => person.screenTrack).map((person) => ({ key: `screen:${person.identity}`, person, isScreen: true })),
     ]
 })
 const defaultTile = computed(() => {
-    const list = tiles.value
+    const list = tiles.value.filter((tile) => !tile.isRinging)
     const screens = list.filter((tile) => tile.isScreen)
     return screens[screens.length - 1]
         ?? list.find((tile) => !tile.person.isLocal && tile.person.isSpeaking)
@@ -141,6 +166,11 @@ const tileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t
 const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name
 const shortTileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t("Your screen") : t(":name's screen", { name: firstNameOf(tile.person.name) })) : tile.person.isLocal ? t("You") : firstNameOf(tile.person.name))
 const qualityLabel = computed(() => ({ excellent: t("Excellent connection"), good: t("Good connection"), weak: t("Weak connection"), lost: t("Connection lost"), unknown: active.value?.isConnecting ? t("Connecting…") : t("Connection") })[active.value?.quality ?? "unknown"])
+const hasMicrophone = computed(() => mediaDevices.hasMicrophone || !!active.value?.microphoneOn)
+const hasCamera = computed(() => mediaDevices.hasCamera || !!active.value?.cameraOn)
+const isCameraUnavailable = computed(() => !hasCamera.value || active.value?.dataUse === "audio")
+const microphoneTitle = computed(() => (!hasMicrophone.value ? t("No microphone found") : active.value?.microphoneOn ? t("Mute") : t("Unmute")))
+const cameraTitle = computed(() => (!hasCamera.value ? t("No camera found") : active.value?.dataUse === "audio" ? t("Camera is off while Data use is set to audio only") : t("Camera")))
 const isFocusMenuOpen = ref(false)
 const focusButton = ref<HTMLElement | null>(null)
 const isConnectionOpen = ref(false)
@@ -278,6 +308,7 @@ const now = ref(Date.now())
 let fadeTimer: ReturnType<typeof setInterval> | undefined
 
 onMounted(() => {
+    void readMediaDevices()
     if (isOwnWindow) {
         listenForRestore()
     }
@@ -325,7 +356,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     </button>
 
     <section v-if="active && isMini" class="mini" :aria-label="t('Call')" @dblclick="backToFullCall">
-        <CallTile v-if="stageTile" :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" is-large class="mini-stage">
+        <CallTile v-if="stageTile" :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="mini-stage">
             <template v-if="stageTile.isScreen">
                 <svg class="marks" viewBox="0 0 100 100" preserveAspectRatio="none">
                     <polyline v-for="mark in marksFor(stageTile.person.identity)" :key="mark.key" :points="polyline(mark.points)" :style="{ stroke: mark.colour, opacity: markOpacity(mark, now) }" />
@@ -337,8 +368,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
             <span v-if="stageTile?.isScreen" class="mini-live">{{ t("LIVE") }}</span>
         </div>
         <div class="mini-controls">
-            <button type="button" :class="{ off: !active.microphoneOn }" :aria-label="active.microphoneOn ? t('Mute') : t('Unmute')" :title="active.microphoneOn ? t('Mute') : t('Unmute')" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
-            <button type="button" :class="{ off: !active.cameraOn }" :aria-label="t('Camera')" :title="t('Camera')" :disabled="active.dataUse === 'audio'" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
+            <button type="button" :class="{ off: !active.microphoneOn }" :aria-label="microphoneTitle" :title="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
+            <button type="button" :class="{ off: !active.cameraOn }" :aria-label="cameraTitle" :title="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
             <button type="button" class="mini-back" :aria-label="t('Back to the call')" :title="t('Back to the call')" @click="backToFullCall"><Icon :icon="faExpandAlt" /></button>
             <button type="button" class="mini-hang-up" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><Icon :icon="faPhoneSlash" /></button>
         </div>
@@ -383,7 +414,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     <button type="button" class="hang-up" @click="hangUp()"><Icon :icon="faPhoneSlash" /> {{ t("Cancel") }}</button>
                 </div>
                 <template v-if="active.layout === 'focus' && stageTile">
-                    <CallTile :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" is-large class="stage">
+                    <CallTile :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="stage">
                         <template v-if="stageTile.isScreen">
                             <svg class="marks" :class="{ drawing: isDrawing }" viewBox="0 0 100 100" preserveAspectRatio="none" @pointerdown="startStroke" @pointermove="moveStroke" @pointerup="endStroke">
                                 <polyline v-for="mark in marksFor(stageTile.person.identity)" :key="mark.key" :points="polyline(mark.points)" :style="{ stroke: mark.colour, opacity: markOpacity(mark, now) }" />
@@ -394,11 +425,11 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                         </template>
                     </CallTile>
                     <div v-if="stripTiles.length" class="strip">
-                        <CallTile v-for="tile in stripTiles" :key="tile.key" :person="tile.person" :show-screen="tile.isScreen" class="strip-tile" :title="t('Show :name here', { name: tileLabel(tile) })" @click="focusOn(tile)" />
+                        <CallTile v-for="tile in stripTiles" :key="tile.key" :person="tile.person" :show-screen="tile.isScreen" :is-ringing="tile.isRinging" class="strip-tile" :title="t('Show :name here', { name: tileLabel(tile) })" @click="focusOn(tile)" />
                     </div>
                 </template>
                 <div v-else class="grid" :style="{ gridTemplateColumns: `repeat(${Math.min(4, Math.ceil(Math.sqrt(tiles.length || 1)))}, minmax(0, 1fr))` }">
-                    <CallTile v-for="tile in tiles" :key="tile.key" :person="tile.person" :show-screen="tile.isScreen" class="grid-tile" :title="t('Show :name here', { name: tileLabel(tile) })" @click="focusOn(tile)" />
+                    <CallTile v-for="tile in tiles" :key="tile.key" :person="tile.person" :show-screen="tile.isScreen" :is-ringing="tile.isRinging" class="grid-tile" :title="t('Show :name here', { name: tileLabel(tile) })" @click="focusOn(tile)" />
                 </div>
             </div>
 
@@ -459,8 +490,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <p v-if="problem || notice" class="status-line" :class="{ problem: !!problem }">{{ problem || notice }}</p>
 
         <footer>
-            <button type="button" class="control" :class="{ off: !active.microphoneOn }" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /><span>{{ active.microphoneOn ? t("Mute") : t("Unmute") }}</span></button>
-            <button type="button" class="control" :class="{ off: !active.cameraOn }" :disabled="active.dataUse === 'audio'" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /><span>{{ t("Camera") }}</span></button>
+            <button type="button" class="control" :class="{ off: !active.microphoneOn }" :title="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /><span>{{ active.microphoneOn ? t("Mute") : t("Unmute") }}</span></button>
+            <button type="button" class="control" :class="{ off: !active.cameraOn }" :title="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /><span>{{ t("Camera") }}</span></button>
             <button type="button" class="control" :class="{ on: active.screenOn }" @click="run(() => toggleScreenShare())"><Icon :icon="faDesktop" /><span>{{ active.screenOn ? t("Stop sharing") : t("Share screen") }}</span></button>
             <button v-if="sharer" type="button" class="control" :class="{ on: isDrawing }" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /><span>{{ t("Draw and point") }}</span></button>
             <button v-if="call?.can_record" type="button" class="control" :class="{ on: !!call?.recording_by }" @click="toggleRecording"><Icon :icon="faCircle" /><span>{{ call?.recording_by ? t("Stop recording") : t("Record") }}</span></button>

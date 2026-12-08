@@ -1098,5 +1098,11 @@
     ":name has lost the connection": ":name je izgubil povezavo",
     "Copy": "Kopiraj",
     "Focused on :name": "Osredotočeno na :name",
-    "Chat, :count unread": "Klepet, neprebrano: :count"
+    "Chat, :count unread": "Klepet, neprebrano: :count",
+    ":name · Ringing…": ":name · Zvoni…",
+    "Camera is off while Data use is set to audio only": "Kamera je izklopljena, dokler je poraba podatkov nastavljena na samo zvok",
+    "Joining :name…": "Pridruževanje :name…",
+    "Joining the meeting…": "Pridruževanje sestanku…",
+    "No camera found": "Kamere ni bilo mogoče najti",
+    "No microphone found": "Mikrofona ni bilo mogoče najti"
 }

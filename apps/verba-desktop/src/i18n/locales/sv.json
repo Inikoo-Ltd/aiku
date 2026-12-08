@@ -1072,5 +1072,11 @@
     ":name has lost the connection": ":name har tappat anslutningen",
     "Copy": "Kopiera",
     "Focused on :name": "Fokus på :name",
-    "Chat, :count unread": "Chatt, :count olästa"
+    "Chat, :count unread": "Chatt, :count olästa",
+    ":name · Ringing…": ":name · Ringer…",
+    "Camera is off while Data use is set to audio only": "Kameran är av medan dataanvändning är inställd på endast ljud",
+    "Joining :name…": "Ansluter till :name…",
+    "Joining the meeting…": "Ansluter till mötet…",
+    "No camera found": "Ingen kamera hittades",
+    "No microphone found": "Ingen mikrofon hittades"
 }

@@ -1059,5 +1059,11 @@
     ":name has lost the connection": "Koneksi :name terputus",
     "Copy": "Salin",
     "Focused on :name": "Fokus ke :name",
-    "Chat, :count unread": "Obrolan, :count belum dibaca"
+    "Chat, :count unread": "Obrolan, :count belum dibaca",
+    ":name · Ringing…": ":name · Berdering…",
+    "Camera is off while Data use is set to audio only": "Kamera mati selama penggunaan data diatur ke audio saja",
+    "Joining :name…": "Bergabung dengan :name…",
+    "Joining the meeting…": "Bergabung ke rapat…",
+    "No camera found": "Kamera tidak ditemukan",
+    "No microphone found": "Mikrofon tidak ditemukan"
 }

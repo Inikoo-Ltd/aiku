@@ -1072,5 +1072,11 @@
     ":name has lost the connection": ":name को जडान टुट्यो",
     "Copy": "प्रतिलिपि",
     "Focused on :name": ":name मा केन्द्रित",
-    "Chat, :count unread": "च्याट, :count नपढिएको"
+    "Chat, :count unread": "च्याट, :count नपढिएको",
+    ":name · Ringing…": ":name · घण्टी बज्दैछ…",
+    "Camera is off while Data use is set to audio only": "डेटा प्रयोग अडियो मात्रमा हुँदा क्यामेरा बन्द हुन्छ",
+    "Joining :name…": ":name मा जोडिँदै…",
+    "Joining the meeting…": "बैठकमा जोडिँदै…",
+    "No camera found": "क्यामेरा भेटिएन",
+    "No microphone found": "माइक्रोफोन भेटिएन"
 }

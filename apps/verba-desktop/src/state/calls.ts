@@ -320,8 +320,11 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
         showProblem(t("Could not connect to the call: :message", { message: (error as Error).message }))
     }
     if (isConnected && isThisCall()) {
-        await newRoom.localParticipant.setMicrophoneEnabled(true).catch((error: Error) => showProblem(t("Your microphone could not be turned on: :message", { message: error.message })))
-        if (withCamera && isThisCall()) {
+        const available = await readMediaDevices()
+        if (available.hasMicrophone) {
+            await newRoom.localParticipant.setMicrophoneEnabled(true).catch((error: Error) => showProblem(t("Your microphone could not be turned on: :message", { message: error.message })))
+        }
+        if (withCamera && available.hasCamera && isThisCall()) {
             await newRoom.localParticipant.setCameraEnabled(true).catch((error: Error) => showProblem(t("Your camera could not be turned on: :message", { message: error.message })))
         }
         if (shareScreen && isThisCall() && calls.active) {
@@ -484,6 +487,9 @@ export const hangUp = () => finishCall(true)
 export async function toggleMicrophone() {
     const current = room.value
     if (current) {
+        if (!current.localParticipant.isMicrophoneEnabled && !(await readMediaDevices()).hasMicrophone) {
+            return
+        }
         await current.localParticipant.setMicrophoneEnabled(!current.localParticipant.isMicrophoneEnabled)
         refreshPeople()
     }
@@ -493,6 +499,9 @@ export async function toggleCamera() {
     const current = room.value
     const active = calls.active
     if (!current || !active || active.dataUse === "audio") {
+        return
+    }
+    if (!current.localParticipant.isCameraEnabled && !(await readMediaDevices()).hasCamera) {
         return
     }
     await current.localParticipant.setCameraEnabled(!current.localParticipant.isCameraEnabled, { resolution: active.dataUse === "low" ? { width: 320, height: 180 } : undefined })
@@ -513,6 +522,19 @@ export interface ShareSource {
 }
 
 const IS_LINUX = navigator.userAgent.includes("Linux")
+
+export const mediaDevices = reactive({ hasCamera: true, hasMicrophone: true })
+
+export async function readMediaDevices() {
+    const found = await navigator.mediaDevices?.enumerateDevices().catch(() => null)
+    if (found) {
+        mediaDevices.hasCamera = found.some((device) => device.kind === "videoinput")
+        mediaDevices.hasMicrophone = found.some((device) => device.kind === "audioinput")
+    }
+    return mediaDevices
+}
+
+navigator.mediaDevices?.addEventListener?.("devicechange", () => void readMediaDevices())
 const SHARE_FPS = 15
 const FIRST_FRAME_WAIT_MS = 5000
 let nativeShare: { track: MediaStreamTrack, token: symbol } | null = null

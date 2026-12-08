@@ -1072,5 +1072,11 @@
     ":name has lost the connection": ":name का कनेक्शन टूट गया",
     "Copy": "कॉपी करें",
     "Focused on :name": ":name पर केंद्रित",
-    "Chat, :count unread": "चैट, :count अपठित"
+    "Chat, :count unread": "चैट, :count अपठित",
+    ":name · Ringing…": ":name · घंटी बज रही है…",
+    "Camera is off while Data use is set to audio only": "डेटा उपयोग केवल ऑडियो पर होने तक कैमरा बंद है",
+    "Joining :name…": ":name से जुड़ रहे हैं…",
+    "Joining the meeting…": "मीटिंग से जुड़ रहे हैं…",
+    "No camera found": "कोई कैमरा नहीं मिला",
+    "No microphone found": "कोई माइक्रोफ़ोन नहीं मिला"
 }

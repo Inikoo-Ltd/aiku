@@ -1098,5 +1098,11 @@
     ":name has lost the connection": ":name втратив(ла) з'єднання",
     "Copy": "Копіювати",
     "Focused on :name": "У фокусі: :name",
-    "Chat, :count unread": "Чат, непрочитаних: :count"
+    "Chat, :count unread": "Чат, непрочитаних: :count",
+    ":name · Ringing…": ":name · Дзвонить…",
+    "Camera is off while Data use is set to audio only": "Камера вимкнена, доки використання даних — лише аудіо",
+    "Joining :name…": "Приєднання до :name…",
+    "Joining the meeting…": "Приєднання до зустрічі…",
+    "No camera found": "Камеру не знайдено",
+    "No microphone found": "Мікрофон не знайдено"
 }

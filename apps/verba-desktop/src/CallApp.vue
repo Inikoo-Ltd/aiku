@@ -16,6 +16,20 @@ const appWindow = getCurrentWindow()
 const problem = ref<string | null>(null)
 const isStarting = ref(true)
 const hasEnded = ref(false)
+const startingIntent = ref<CallIntent | null>(null)
+const startingText = computed(() => {
+    const intent = startingIntent.value
+    if (!intent) {
+        return t("Connecting…")
+    }
+    if (intent.type === "meeting") {
+        return t("Joining the meeting…")
+    }
+    if (!intent.name) {
+        return t("Connecting…")
+    }
+    return intent.type === "start" ? t("Calling :name…", { name: intent.name }) : t("Joining :name…", { name: intent.name })
+})
 
 watch(() => calls.active, (active, previous) => {
     if (previous && !active) {
@@ -46,6 +60,7 @@ async function showWindow() {
 }
 
 async function runIntent(intent: CallIntent) {
+    startingIntent.value = intent
     hasEnded.value = false
     await leaveMiniWindow()
     void showWindow()
@@ -119,7 +134,7 @@ onMounted(async () => {
     <main v-else class="waiting" data-tauri-drag-region>
         <button type="button" class="close" :aria-label="t('Close')" :title="t('Close')" @click="closeWindow"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
         <span v-if="isStarting && !hasEnded" class="spinner" />
-        <strong>{{ hasEnded ? t("Call ended") : isStarting ? t("Connecting…") : t("The call could not start") }}</strong>
+        <strong>{{ hasEnded ? t("Call ended") : isStarting ? startingText : t("The call could not start") }}</strong>
         <p v-if="problem" class="problem">{{ problem }}</p>
         <button v-if="!isStarting" type="button" class="button" @click="closeWindow">{{ t("Close") }}</button>
     </main>

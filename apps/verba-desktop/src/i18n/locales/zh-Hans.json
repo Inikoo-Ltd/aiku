@@ -1059,5 +1059,11 @@
     ":name has lost the connection": ":name 的连接已断开",
     "Copy": "复制",
     "Focused on :name": "聚焦于 :name",
-    "Chat, :count unread": "聊天，:count 条未读"
+    "Chat, :count unread": "聊天，:count 条未读",
+    ":name · Ringing…": ":name · 正在呼叫…",
+    "Camera is off while Data use is set to audio only": "数据用量设为仅音频时，摄像头关闭",
+    "Joining :name…": "正在加入 :name…",
+    "Joining the meeting…": "正在加入会议…",
+    "No camera found": "未找到摄像头",
+    "No microphone found": "未找到麦克风"
 }

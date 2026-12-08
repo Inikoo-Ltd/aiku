@@ -43,5 +43,9 @@ export function dayOf(isoDate: string | null | undefined): string {
     }
     const yesterday = new Date(today)
     yesterday.setDate(today.getDate() - 1)
-    return date.toDateString() === yesterday.toDateString() ? t("Yesterday") : new Intl.DateTimeFormat(localeTag(), { weekday: "long", day: "numeric", month: "long" }).format(date)
+    if (date.toDateString() === yesterday.toDateString()) {
+        return t("Yesterday")
+    }
+    const isThisYear = date.getFullYear() === today.getFullYear()
+    return new Intl.DateTimeFormat(localeTag(), { weekday: "long", day: "numeric", month: "long", ...(isThisYear ? {} : { year: "numeric" }) }).format(date)
 }

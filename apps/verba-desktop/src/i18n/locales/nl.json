@@ -1072,5 +1072,11 @@
     ":name has lost the connection": ":name heeft geen verbinding meer",
     "Copy": "Kopiëren",
     "Focused on :name": "Gericht op :name",
-    "Chat, :count unread": "Chat, :count ongelezen"
+    "Chat, :count unread": "Chat, :count ongelezen",
+    ":name · Ringing…": ":name · Gaat over…",
+    "Camera is off while Data use is set to audio only": "De camera staat uit zolang datagebruik op alleen audio staat",
+    "Joining :name…": "Deelnemen aan :name…",
+    "Joining the meeting…": "Deelnemen aan de vergadering…",
+    "No camera found": "Geen camera gevonden",
+    "No microphone found": "Geen microfoon gevonden"
 }

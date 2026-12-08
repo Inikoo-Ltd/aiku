@@ -1098,5 +1098,11 @@
     ":name has lost the connection": ":name stratil(a) pripojenie",
     "Copy": "Kopírovať",
     "Focused on :name": "Zamerané na :name",
-    "Chat, :count unread": "Chat, neprečítané: :count"
+    "Chat, :count unread": "Chat, neprečítané: :count",
+    ":name · Ringing…": ":name · Zvoní…",
+    "Camera is off while Data use is set to audio only": "Kamera je vypnutá, kým je využitie dát nastavené len na zvuk",
+    "Joining :name…": "Pripájanie k :name…",
+    "Joining the meeting…": "Pripájanie k stretnutiu…",
+    "No camera found": "Nenašla sa kamera",
+    "No microphone found": "Nenašiel sa mikrofón"
 }

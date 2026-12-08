@@ -1085,5 +1085,11 @@
     ":name has lost the connection": ":name ha perso la connessione",
     "Copy": "Copia",
     "Focused on :name": "In primo piano: :name",
-    "Chat, :count unread": "Chat, :count non letti"
+    "Chat, :count unread": "Chat, :count non letti",
+    ":name · Ringing…": ":name · Squilla…",
+    "Camera is off while Data use is set to audio only": "La fotocamera è spenta finché l'uso dati è impostato su solo audio",
+    "Joining :name…": "Accesso a :name…",
+    "Joining the meeting…": "Accesso alla riunione…",
+    "No camera found": "Nessuna fotocamera trovata",
+    "No microphone found": "Nessun microfono trovato"
 }

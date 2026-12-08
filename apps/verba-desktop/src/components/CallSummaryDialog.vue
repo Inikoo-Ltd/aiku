@@ -241,12 +241,12 @@ onBeforeUnmount(() => {
                     </section>
                 </template>
 
-                <details v-if="recording.transcript?.length" class="transcript">
-                    <summary>
+                <section v-if="recording.transcript?.length" class="transcript">
+                    <div class="transcript-head">
                         <span>{{ t("Transcript") }}</span>
                         <span class="language">{{ isShowingTranslation(recording, "transcript") ? t("Translated to :language", { language: languageName }) : t("As spoken") }}</span>
-                        <button type="button" class="translate" :disabled="isTranslating(recording, 'transcript')" @click.prevent="toggleTranslation(recording, 'transcript')"><Icon :icon="faLanguage" /> {{ isTranslating(recording, "transcript") ? t("Translating…") : isShowingTranslation(recording, "transcript") ? t("Show original") : t("Translate") }}</button>
-                    </summary>
+                        <button type="button" class="translate" :disabled="isTranslating(recording, 'transcript')" @click="toggleTranslation(recording, 'transcript')"><Icon :icon="faLanguage" /> {{ isTranslating(recording, "transcript") ? t("Translating…") : isShowingTranslation(recording, "transcript") ? t("Show original") : t("Translate") }}</button>
+                    </div>
                     <ol>
                         <li v-for="(line, index) in shown(recording, 'transcript', recording.transcript)" :key="index">
                             <button v-if="hasAudio(recording)" type="button" class="at" :title="t('Play from here')" @click="playFrom(recording, line.at)">{{ clock(line.at) }}</button>
@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
                         </li>
                     </ol>
                     <p v-if="hasAudio(recording)" class="quiet hint">{{ t("Click a time to play the recording from there.") }}</p>
-                </details>
+                </section>
             </article>
 
             <p v-if="problem" class="problem">{{ problem }}</p>
@@ -468,15 +468,14 @@ onBeforeUnmount(() => {
     border: 1px solid var(--chat-line);
 }
 
-.transcript summary {
+.transcript-head {
     display: flex;
     align-items: center;
     gap: 10px;
     font-weight: 700;
-    cursor: pointer;
 }
 
-.transcript summary .language {
+.transcript-head .language {
     flex: 1;
     font-weight: 400;
 }

@@ -1072,5 +1072,11 @@
     ":name has lost the connection": ":name bağlantıyı kaybetti",
     "Copy": "Kopyala",
     "Focused on :name": ":name odakta",
-    "Chat, :count unread": "Sohbet, :count okunmamış"
+    "Chat, :count unread": "Sohbet, :count okunmamış",
+    ":name · Ringing…": ":name · Çalıyor…",
+    "Camera is off while Data use is set to audio only": "Veri kullanımı yalnızca ses olarak ayarlıyken kamera kapalıdır",
+    "Joining :name…": ":name katılınıyor…",
+    "Joining the meeting…": "Toplantıya katılınıyor…",
+    "No camera found": "Kamera bulunamadı",
+    "No microphone found": "Mikrofon bulunamadı"
 }

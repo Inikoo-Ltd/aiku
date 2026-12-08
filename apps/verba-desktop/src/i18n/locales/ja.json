@@ -1059,5 +1059,11 @@
     ":name has lost the connection": ":name の接続が切れました",
     "Copy": "コピー",
     "Focused on :name": ":name に注目中",
-    "Chat, :count unread": "チャット、未読 :count 件"
+    "Chat, :count unread": "チャット、未読 :count 件",
+    ":name · Ringing…": ":name · 呼び出し中…",
+    "Camera is off while Data use is set to audio only": "データ使用量が音声のみの間はカメラがオフです",
+    "Joining :name…": ":name に参加中…",
+    "Joining the meeting…": "会議に参加中…",
+    "No camera found": "カメラが見つかりません",
+    "No microphone found": "マイクが見つかりません"
 }

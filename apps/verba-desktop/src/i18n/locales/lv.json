@@ -1085,5 +1085,11 @@
     ":name has lost the connection": ":name zaudēja savienojumu",
     "Copy": "Kopēt",
     "Focused on :name": "Fokusā: :name",
-    "Chat, :count unread": "Tērzēšana, nelasīti: :count"
+    "Chat, :count unread": "Tērzēšana, nelasīti: :count",
+    ":name · Ringing…": ":name · Zvana…",
+    "Camera is off while Data use is set to audio only": "Kamera ir izslēgta, kamēr datu lietojums ir tikai audio",
+    "Joining :name…": "Pievienojas :name…",
+    "Joining the meeting…": "Pievienojas sanāksmei…",
+    "No camera found": "Kamera nav atrasta",
+    "No microphone found": "Mikrofons nav atrasts"
 }

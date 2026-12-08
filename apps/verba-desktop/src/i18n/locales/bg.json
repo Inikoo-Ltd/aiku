@@ -1072,5 +1072,11 @@
     ":name has lost the connection": ":name загуби връзката",
     "Copy": "Копирай",
     "Focused on :name": "Фокус върху :name",
-    "Chat, :count unread": "Чат, :count непрочетени"
+    "Chat, :count unread": "Чат, :count непрочетени",
+    ":name · Ringing…": ":name · Звъни…",
+    "Camera is off while Data use is set to audio only": "Камерата е изключена, докато използването на данни е само аудио",
+    "Joining :name…": "Присъединяване към :name…",
+    "Joining the meeting…": "Присъединяване към срещата…",
+    "No camera found": "Няма намерена камера",
+    "No microphone found": "Няма намерен микрофон"
 }

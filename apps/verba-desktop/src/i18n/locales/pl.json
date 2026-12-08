@@ -1098,5 +1098,11 @@
     ":name has lost the connection": ":name stracił(a) połączenie",
     "Copy": "Kopiuj",
     "Focused on :name": "Skupiono na :name",
-    "Chat, :count unread": "Czat, nieprzeczytane: :count"
+    "Chat, :count unread": "Czat, nieprzeczytane: :count",
+    ":name · Ringing…": ":name · Dzwoni…",
+    "Camera is off while Data use is set to audio only": "Kamera jest wyłączona, gdy zużycie danych ustawiono na tylko dźwięk",
+    "Joining :name…": "Dołączanie do :name…",
+    "Joining the meeting…": "Dołączanie do spotkania…",
+    "No camera found": "Nie znaleziono kamery",
+    "No microphone found": "Nie znaleziono mikrofonu"
 }

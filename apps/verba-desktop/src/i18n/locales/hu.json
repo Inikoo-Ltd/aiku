@@ -1072,5 +1072,11 @@
     ":name has lost the connection": ":name elvesztette a kapcsolatot",
     "Copy": "Másolás",
     "Focused on :name": "Fókuszban: :name",
-    "Chat, :count unread": "Csevegés, :count olvasatlan"
+    "Chat, :count unread": "Csevegés, :count olvasatlan",
+    ":name · Ringing…": ":name · Kicseng…",
+    "Camera is off while Data use is set to audio only": "A kamera ki van kapcsolva, amíg az adathasználat csak hang",
+    "Joining :name…": "Csatlakozás: :name…",
+    "Joining the meeting…": "Csatlakozás a megbeszéléshez…",
+    "No camera found": "Nem található kamera",
+    "No microphone found": "Nem található mikrofon"
 }
