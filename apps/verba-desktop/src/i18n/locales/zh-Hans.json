@@ -1005,6 +1005,7 @@
     "your password": "您的密码",
     "Your password": "您的密码",
     "Your screen": "您的屏幕",
+    "Your screen could not be shared: :message": "无法共享屏幕：:message",
     "Your session expired. Try again": "您的会话已过期。请重试",
     "Your session has ended. Sign in again": "您的会话已结束。请重新登录",
     "your username": "您的用户名",

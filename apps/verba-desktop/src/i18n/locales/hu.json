@@ -1005,6 +1005,7 @@
     "your password": "a jelszava",
     "Your password": "Jelszava",
     "Your screen": "Az Ön képernyője",
+    "Your screen could not be shared: :message": "A képernyőt nem sikerült megosztani: :message",
     "Your session expired. Try again": "A munkamenet lejárt. Próbálja újra",
     "Your session has ended. Sign in again": "A munkamenet véget ért. Jelentkezzen be újra",
     "your username": "a felhasználóneve",

@@ -323,7 +323,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
         }
         if (shareScreen && isThisCall() && calls.active) {
             if (IS_LINUX) {
-                await shareWithSystemPicker().catch(() => undefined)
+                await shareWithSystemPicker().catch((error: Error) => showProblem(t("Your screen could not be shared: :message", { message: error.message })))
             } else {
                 calls.active.isPickingScreen = true
             }
@@ -459,7 +459,7 @@ export async function joinMeetingByCode(code: string) {
     if (calls.active) {
         await finishCall(true, true)
     }
-    await connect(await joinMeeting(code), false)
+    await connect(await joinMeeting(code), true)
 }
 
 export async function declineIncoming() {
@@ -512,7 +512,7 @@ export interface ShareSource {
 const IS_LINUX = navigator.userAgent.includes("Linux")
 const SHARE_FPS = 15
 const FIRST_FRAME_WAIT_MS = 5000
-let nativeShare: { track: MediaStreamTrack } | null = null
+let nativeShare: { track: MediaStreamTrack, token: symbol } | null = null
 
 export const listShareSources = () => invoke<ShareSource[]>("list_share_sources")
 
@@ -549,10 +549,11 @@ export async function shareSource(sourceId: string) {
     let isDrawing = false
     let markFirstFrame: () => void = () => undefined
     const firstFrame = new Promise<void>((resolve) => (markFirstFrame = resolve))
+    const shareToken = Symbol("share")
     const frames = new Channel<ArrayBuffer | string>()
     frames.onmessage = async (bytes) => {
         if (typeof bytes === "string") {
-            if (nativeShare) {
+            if (nativeShare?.token === shareToken) {
                 await stopScreenShare()
                 if (calls.active) {
                     calls.active.problem = t("The window you shared closed, so sharing stopped.")
@@ -593,7 +594,7 @@ export async function shareSource(sourceId: string) {
         track.stop()
         throw error
     }
-    nativeShare = { track }
+    nativeShare = { track, token: shareToken }
     refreshPeople()
 }
 
@@ -755,10 +756,14 @@ function isRingingForMe(call: StaffCall): boolean {
         settledCalls.delete(call.ulid)
         return false
     }
+    const myInvite = call.invites.find((invite) => invite.user_id === calls.myId)
     if (settledCalls.has(call.ulid)) {
+        const ringingIsOver = (myInvite && myInvite.state !== "ringing") || call.present_user_ids.includes(calls.myId)
+        if (ringingIsOver) {
+            settledCalls.delete(call.ulid)
+        }
         return false
     }
-    const myInvite = call.invites.find((invite) => invite.user_id === calls.myId)
     if (myInvite) {
         return myInvite.state === "ringing"
     }
@@ -816,6 +821,7 @@ export function receiveCallEvent(call: StaffCall) {
 }
 
 export function resetCalls(myId: number) {
+    settledCalls.clear()
     void finishCall(false)
     calls.incoming = null
     calls.myId = myId

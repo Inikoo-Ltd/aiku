@@ -1005,6 +1005,7 @@
     "your password": "ditt lösenord",
     "Your password": "Ditt lösenord",
     "Your screen": "Din skärm",
+    "Your screen could not be shared: :message": "Skärmen kunde inte delas: :message",
     "Your session expired. Try again": "Din session har gått ut. Försök igen",
     "Your session has ended. Sign in again": "Din session har avslutats. Logga in igen",
     "your username": "ditt användarnamn",

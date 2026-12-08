@@ -38,6 +38,13 @@ enum Target {
 }
 
 impl Target {
+    fn is_waiting(&self) -> bool {
+        match self {
+            Target::Screen(_) => false,
+            Target::Window(window) => window.is_minimized().unwrap_or(false),
+        }
+    }
+
     fn capture(&self) -> Option<RgbaImage> {
         match self {
             Target::Screen(monitor) => monitor.capture_image().ok(),
@@ -154,7 +161,11 @@ pub fn start_share_capture(id: String, fps: u32, on_frame: Channel<InvokeRespons
                     }
                 }
                 None => {
-                    failures += 1;
+                    if target.is_waiting() {
+                        failures = 0;
+                    } else {
+                        failures += 1;
+                    }
                     if failures > MAX_FAILED_FRAMES {
                         let _ = on_frame.send(InvokeResponseBody::Json("\"ended\"".to_string()));
                         break;

@@ -1005,6 +1005,7 @@
     "your password": "パスワード",
     "Your password": "パスワード",
     "Your screen": "あなたの画面",
+    "Your screen could not be shared: :message": "画面を共有できませんでした: :message",
     "Your session expired. Try again": "セッションの有効期限が切れました。もう一度お試しください",
     "Your session has ended. Sign in again": "セッションが終了しました。もう一度サインインしてください",
     "your username": "ユーザー名",

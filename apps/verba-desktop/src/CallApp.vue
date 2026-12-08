@@ -43,6 +43,7 @@ async function showWindow() {
 }
 
 async function runIntent(intent: CallIntent) {
+    hasEnded.value = false
     await leaveMiniWindow()
     void showWindow()
     problem.value = null
@@ -89,6 +90,7 @@ onMounted(async () => {
     void reloadCoworkers().catch(() => undefined)
     void listen<StaffCall>("call:event", (event) => receiveCallEvent(event.payload))
     void listen<CallIntent>("call:intent", (event) => void runIntent(event.payload))
+    void listen("call:hangup", () => void (calls.active ? hangUp() : closeWindow()))
     void appWindow.onCloseRequested(async (event) => {
         if (calls.active) {
             event.preventDefault()

@@ -410,17 +410,15 @@ function stopRecording(shouldSend: boolean) {
     recorder.value?.stop()
 }
 
-async function sendVoice(voice: Blob, seconds: number) {
-    if (isVerba.value) {
-        await sendToActiveChat({ voice: { file: voice, seconds } })
-        return
-    }
+async function sendVoice(voice: Blob, seconds: number): Promise<boolean> {
     isSending.value = true
     problem.value = null
     try {
         await sendToActiveChat({ voice: { file: voice, seconds } })
+        return true
     } catch (error) {
         problem.value = t("Voice note not sent: :problem", { problem: firstProblemOf(error) })
+        return false
     } finally {
         isSending.value = false
     }
@@ -438,11 +436,12 @@ const heldVoice = computed(() => heldVoices.get(targetKey.value) ?? null)
 async function sendHeldVoice() {
     const key = targetKey.value
     const held = heldVoices.get(key)
-    if (!held) {
+    if (!held || isSending.value) {
         return
     }
-    await sendVoice(held.blob, held.seconds)
-    dropHeldVoice(key)
+    if (await sendVoice(held.blob, held.seconds)) {
+        dropHeldVoice(key)
+    }
 }
 
 const secondsLeft = computed(() => MAX_VOICE_SECONDS - recordedSeconds.value)
@@ -479,7 +478,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                 <VoicePlayer :src="heldVoice.url" :duration="heldVoice.seconds" class="held-player" />
                 <span class="spacer" />
                 <button type="button" class="button" @click="dropHeldVoice(targetKey)">{{ t("Delete") }}</button>
-                <button type="button" class="button primary" @click="sendHeldVoice">{{ t("Send voice note") }}</button>
+                <button type="button" class="button primary" :disabled="isSending" @click="sendHeldVoice">{{ t("Send voice note") }}</button>
             </div>
             <template v-else>
                 <div v-if="isFormattingShown" class="format-bar" role="toolbar" :aria-label="t('Formatting')">

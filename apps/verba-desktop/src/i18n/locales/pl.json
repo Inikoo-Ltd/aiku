@@ -1005,6 +1005,7 @@
     "your password": "Twoje hasło",
     "Your password": "Twoje hasło",
     "Your screen": "Twój ekran",
+    "Your screen could not be shared: :message": "Nie udało się udostępnić ekranu: :message",
     "Your session expired. Try again": "Twoja sesja wygasła. Spróbuj ponownie",
     "Your session has ended. Sign in again": "Twoja sesja się zakończyła. Zaloguj się ponownie",
     "your username": "Twoja nazwa użytkownika",

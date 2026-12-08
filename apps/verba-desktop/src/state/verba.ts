@@ -242,13 +242,27 @@ async function reloadConversations() {
     await keepEncrypted("conversations", { data: verba.conversations, avatars: verba.avatars })
 }
 
+const whileSignedIn = <T>(load: Promise<T>, use: (value: T) => void) => {
+    const run = sessionRun
+    return load.then((value) => {
+        if (run === sessionRun) {
+            use(value)
+        }
+    })
+}
+
 async function reloadDesks() {
-    verba.desks = await loadSlackDesks()
+    const run = sessionRun
+    const desks = await loadSlackDesks()
+    if (run !== sessionRun) {
+        return
+    }
+    verba.desks = desks
     ;[verba.desks.slack_live_channel, ...verba.desks.slack_live_team_channels].filter((channel): channel is string => !!channel).forEach((channel) => live?.listen(channel))
 }
 
 export async function reloadCoworkers() {
-    verba.coworkers = await loadCoworkers()
+    await whileSignedIn(loadCoworkers(), (coworkers) => (verba.coworkers = coworkers))
 }
 
 export function rememberMyPresence(presence: MyPresence) {
@@ -263,9 +277,10 @@ export async function saveMyPresence(changes: Parameters<typeof updatePresence>[
 }
 
 export async function refreshActivityUnread() {
-    const counts = await loadActivityUnread()
-    verba.activityUnread = counts.unread
-    verba.missedCalls = counts.missed_calls
+    await whileSignedIn(loadActivityUnread(), (counts) => {
+        verba.activityUnread = counts.unread
+        verba.missedCalls = counts.missed_calls
+    })
 }
 
 let activityRefreshTimer: ReturnType<typeof setTimeout> | undefined
@@ -550,9 +565,10 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
 }
 
 async function loadSettingsIntoState() {
-    const settings = await loadVerbaSettings()
-    verba.settings = settings
-    applySidebarTheme(settings.chat_theme)
+    await whileSignedIn(loadVerbaSettings(), (settings) => {
+        verba.settings = settings
+        applySidebarTheme(settings.chat_theme)
+    })
 }
 
 export async function startVerba(myId: number) {
@@ -592,7 +608,7 @@ export async function startVerba(myId: number) {
     }
     void reloadDesks().catch(() => undefined)
     void refreshActivityUnread().catch(() => undefined)
-    void loadMyPresence().then(rememberMyPresence).catch(() => undefined)
+    void whileSignedIn(loadMyPresence(), rememberMyPresence).catch(() => undefined)
     if (!isCurrent()) {
         return
     }

@@ -1005,6 +1005,7 @@
     "your password": "su contraseña",
     "Your password": "Su contraseña",
     "Your screen": "Su pantalla",
+    "Your screen could not be shared: :message": "No se pudo compartir su pantalla: :message",
     "Your session expired. Try again": "Su sesión caducó. Inténtelo de nuevo",
     "Your session has ended. Sign in again": "Su sesión ha terminado. Inicie sesión de nuevo",
     "your username": "su nombre de usuario",

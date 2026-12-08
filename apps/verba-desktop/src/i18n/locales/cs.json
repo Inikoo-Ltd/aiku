@@ -1005,6 +1005,7 @@
     "your password": "vaše heslo",
     "Your password": "Vaše heslo",
     "Your screen": "Vaše obrazovka",
+    "Your screen could not be shared: :message": "Obrazovku se nepodařilo sdílet: :message",
     "Your session expired. Try again": "Vaše relace vypršela. Zkuste to znovu",
     "Your session has ended. Sign in again": "Vaše relace skončila. Přihlaste se znovu",
     "your username": "vaše uživatelské jméno",

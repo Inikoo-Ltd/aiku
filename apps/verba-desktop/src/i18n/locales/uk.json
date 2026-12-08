@@ -1005,6 +1005,7 @@
     "your password": "ваш пароль",
     "Your password": "Ваш пароль",
     "Your screen": "Ваш екран",
+    "Your screen could not be shared: :message": "Не вдалося показати екран: :message",
     "Your session expired. Try again": "Ваш сеанс завершився. Спробуйте ще раз",
     "Your session has ended. Sign in again": "Ваш сеанс завершено. Увійдіть знову",
     "your username": "ваше ім'я користувача",

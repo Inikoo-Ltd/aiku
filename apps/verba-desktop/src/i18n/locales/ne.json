@@ -1005,6 +1005,7 @@
     "your password": "तपाईंको पासवर्ड",
     "Your password": "तपाईंको पासवर्ड",
     "Your screen": "तपाईंको स्क्रिन",
+    "Your screen could not be shared: :message": "तपाईंको स्क्रिन साझा गर्न सकिएन: :message",
     "Your session expired. Try again": "तपाईंको सत्र समाप्त भयो। फेरि प्रयास गर्नुहोस्",
     "Your session has ended. Sign in again": "तपाईंको सत्र समाप्त भएको छ। फेरि साइन इन गर्नुहोस्",
     "your username": "तपाईंको युजरनेम",

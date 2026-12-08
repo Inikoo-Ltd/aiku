@@ -64,6 +64,18 @@ export async function prepareCallWindow() {
     window.once("tauri://error", () => (preparedCall.isReady = false))
 }
 
+const HANG_UP_WAIT_MS = 3000
+
+export async function hangUpCallWindow() {
+    if (!callWindow.isOpen) {
+        return
+    }
+    await emitTo(CALL_WINDOW, "call:hangup").catch(() => undefined)
+    for (let waited = 0; waited < HANG_UP_WAIT_MS && callWindow.isOpen; waited += WINDOW_WAIT_STEP_MS) {
+        await pause(WINDOW_WAIT_STEP_MS)
+    }
+}
+
 export async function closeCallWindow() {
     callWindow.isOpen = false
     callWindow.summary = null

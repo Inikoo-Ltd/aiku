@@ -1005,6 +1005,7 @@
     "your password": "vaše geslo",
     "Your password": "Vaše geslo",
     "Your screen": "Vaš zaslon",
+    "Your screen could not be shared: :message": "Zaslona ni bilo mogoče deliti: :message",
     "Your session expired. Try again": "Vaša seja je potekla. Poskusite znova",
     "Your session has ended. Sign in again": "Vaša seja se je končala. Prijavite se znova",
     "your username": "vaše uporabniško ime",
