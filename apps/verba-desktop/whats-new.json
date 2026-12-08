@@ -1,5 +1,34 @@
 [
     {
+        "version": "0.2.12",
+        "date": "2026-12-08",
+        "title": "Calls that look and feel right",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "accent",
+                "items": [
+                    { "lead": "A cleaner call.", "text": "Round icon buttons, a Call or Meeting title, signal bars in the corner, and light mode when Verba is light." },
+                    { "lead": "Who is who.", "text": "People being rung show as tiles until they answer, everyone in the call has a picture and a Message button, and anyone who did not answer can be rung again." },
+                    { "lead": "Sharing.", "text": "Switch to another window or screen without stopping, draw from the corner of the shared screen, and your own screen is easy to tell apart. A shared window keeps moving when you cover it." },
+                    { "lead": "Chat and settings.", "text": "Mention people in the call chat, resize the side panel, and pick your microphone, speaker and data use from short side menus." },
+                    { "lead": "No surprises.", "text": "Mute and Camera grey out when there is no microphone or camera, and Verba no longer asks for permission to use them." }
+                ]
+            },
+            {
+                "heading": "Chats",
+                "tone": "green",
+                "items": [
+                    { "lead": "Messages read properly.", "text": "Desk messages keep their lines, bold, lists, links and emoji, and old dates show their year." },
+                    { "lead": "Alerts has its own place.", "text": "The Alerts button opens the feed on its own, outside your Verbs." },
+                    { "lead": "Faster to reach people.", "text": "Right-click someone to call them, open a profile from any picture, and start a Verb with a cleaner picker." },
+                    { "lead": "Small fixes.", "text": "Esc closes dialogs, Recent lists each chat once, menus stay inside the window, and Missed shows only new missed calls." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.11",
         "date": "2026-12-08",
         "title": "One chat per person, and updates that arrive on time",
