@@ -563,7 +563,6 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <header :data-tauri-drag-region="isOwnWindow ? '' : undefined">
             <strong class="call-title" :title="title">{{ headerTitle }}</strong>
             <span v-if="call?.recording_by" class="recording"><Icon :icon="faCircle" /> {{ t("Recording") }}</span>
-            <button ref="connectionButton" type="button" class="quality" :class="[active.quality, { open: isConnectionOpen }]" :title="qualityLabel" :aria-label="qualityLabel" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen"><SignalBars :quality="active.quality" /></button>
             <span class="spacer" />
             <button v-if="stageTile && active.layout === 'focus'" ref="focusButton" type="button" class="head-button focus-picker" :aria-expanded="isFocusMenuOpen" @click="isFocusMenuOpen = true"><Icon :icon="stageTile.isScreen ? faDesktop : faUser" /> <strong class="focus-name" :title="t('Focused on :name', { name: tileLabel(stageTile) })">{{ shortTileLabel(stageTile) }}</strong> <Icon :icon="faChevronDown" /></button>
             <div class="layout-switch" role="group" :aria-label="t('Layout')">
@@ -685,6 +684,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <p v-if="problem || notice" class="status-line" :class="{ problem: !!problem }">{{ problem || notice }}</p>
 
         <footer>
+            <button ref="connectionButton" type="button" class="quality footer-quality" :class="[active.quality, { open: isConnectionOpen }]" :title="qualityLabel" :aria-label="qualityLabel" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen"><SignalBars :quality="active.quality" /></button>
             <button type="button" class="control" :class="{ off: !active.microphoneOn }" :title="microphoneTitle" :aria-label="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
             <button type="button" class="control" :class="{ off: !active.cameraOn }" :title="cameraTitle" :aria-label="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
             <button ref="shareButton" type="button" class="control" :class="{ on: active.screenOn }" :title="active.screenOn ? t('Sharing: change or stop') : t('Share screen')" :aria-label="active.screenOn ? t('Sharing: change or stop') : t('Share screen')" :aria-haspopup="active.screenOn ? 'menu' : undefined" :aria-expanded="active.screenOn ? isShareMenuOpen : undefined" @click="active.screenOn ? (isShareMenuOpen = true) : run(() => toggleScreenShare())"><Icon :icon="faDesktop" /></button>
@@ -1058,6 +1058,13 @@ header > .focus-picker {
     border-radius: 18px;
     background: #e01e5a;
     color: #ffffff;
+}
+
+.footer-quality {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
 }
 
 .quality {
@@ -1725,13 +1732,14 @@ header > .focus-picker {
 }
 
 footer {
+    position: relative;
     height: 72px;
     flex: none;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    padding: 0 16px;
+    padding: 0 60px;
     border-top: 1px solid var(--call-line);
     flex-wrap: wrap;
 }
