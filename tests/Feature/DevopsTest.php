@@ -2097,6 +2097,32 @@ it('splits devops into servers, delivery, telemetry and usage pages and sends ol
         ->toBe(['grp.devops.servers.index', 'grp.devops.delivery', 'grp.devops.telemetry', 'grp.devops.usage', 'grp.devops.apps']);
 });
 
+it('raises the oldest Verba Desktop version allowed for the group, never above the live version, and older apps are told to update', function () {
+    $user = createAdminGuest(createGroup())->getUser();
+    $this->actingAs($user);
+    config(['app.verba_desktop.minimum_version' => '0.1.0']);
+    App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+    Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.10', 'platforms' => ['windows-x86_64' => ['installer' => 'verba-desktop/releases/0.2.10/Verba_0.2.10_x64-setup.exe', 'updater' => 'verba-desktop/releases/0.2.10/Verba_0.2.10_x64-setup.exe', 'signature' => 'c2lnbmF0dXJl']]]));
+
+    $this->patch(route('grp.devops.apps.verba_desktop.minimum_version'), ['version' => '0.3.0'])->assertSessionHasErrors('version');
+    $this->patch(route('grp.devops.apps.verba_desktop.minimum_version'), ['version' => 'latest'])->assertSessionHasErrors('version');
+    $this->patch(route('grp.devops.apps.verba_desktop.minimum_version'), ['version' => '0.2.10'])->assertRedirect();
+
+    $group = $user->group->fresh();
+    expect(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::minimumVersion($group))->toBe('0.2.10')
+        ->and(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::minimumVersion())->toBe('0.1.0')
+        ->and(app(App\Actions\Chat\Staff\Desktop\GetVerbaDesktopUpdate::class)->handle('windows', 'x86_64', '0.2.9', $group)['is_required'])->toBeTrue()
+        ->and(app(App\Actions\Chat\Staff\Desktop\GetVerbaDesktopUpdate::class)->handle('windows', 'x86_64', '0.2.9')['is_required'])->toBeFalse();
+
+    config(['app.verba_desktop.minimum_version' => '0.2.11']);
+    expect(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::minimumVersion($group))->toBe('0.2.11');
+
+    $settings = $group->settings;
+    data_forget($settings, App\Actions\DevOps\StaffApps\UpdateVerbaDesktopMinimumVersion::SETTING);
+    $group->update(['settings' => $settings]);
+});
+
 it('shows each staff app with its last build, live and oldest allowed version, last change and what is new', function () {
     $user = createAdminGuest(createGroup())->getUser();
     $this->actingAs($user);

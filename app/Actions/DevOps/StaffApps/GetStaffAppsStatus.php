@@ -9,6 +9,7 @@
 
 namespace App\Actions\DevOps\StaffApps;
 
+use App\Models\SysAdmin\Group;
 use App\Actions\Api\Group\Auth\GetMobileAppVersion;
 use App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases;
 use App\Enums\DevOps\StaffAppEnum;
@@ -33,7 +34,7 @@ class GetStaffAppsStatus
     /**
      * @return array<int, array{key: string, label: string, platform: string, folder: string, build: array|null, has_build_workflow: bool, live_version: string|null, minimum_version: string|null, last_change: array|null, whats_new: array|null}>
      */
-    public function handle(): array
+    public function handle(?Group $group = null): array
     {
         $mobile = app(GetMobileAppVersion::class)->handle();
 
@@ -45,7 +46,7 @@ class GetStaffAppsStatus
                 'folder'             => $app->folder(),
                 'has_build_workflow' => $app->buildWorkflow() !== null,
                 'build'              => $app->buildWorkflow() ? $this->lastBuild($app->buildWorkflow()) : null,
-                ...$this->versionsOf($app, $mobile),
+                ...$this->versionsOf($app, $mobile, $group),
                 'last_change'        => $this->lastChange($app->folder()),
                 'whats_new'          => $app === StaffAppEnum::VERBA_DESKTOP ? (VerbaDesktopReleases::whatsNew()[0] ?? null) : null,
             ])
@@ -57,7 +58,7 @@ class GetStaffAppsStatus
      * @param array<string, array{minimum_version_code: int, latest_version_code: int, latest_version_name: string, update_url: string|null}> $mobile
      * @return array{live_version: string|null, minimum_version: string|null}
      */
-    protected function versionsOf(StaffAppEnum $app, array $mobile): array
+    protected function versionsOf(StaffAppEnum $app, array $mobile, ?Group $group = null): array
     {
         if ($platform = $app->mobilePlatform()) {
             $versions = $mobile[$platform];
@@ -70,7 +71,7 @@ class GetStaffAppsStatus
 
         return [
             'live_version'    => VerbaDesktopReleases::latest()['version'] ?? null,
-            'minimum_version' => VerbaDesktopReleases::minimumVersion(),
+            'minimum_version' => VerbaDesktopReleases::minimumVersion($group),
         ];
     }
 

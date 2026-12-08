@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { Head } from "@inertiajs/vue3"
+import { ref } from "vue"
+import { Head, router } from "@inertiajs/vue3"
+import InputText from "primevue/inputtext"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -27,6 +30,27 @@ type StaffApp = {
 }
 
 defineProps<{ title: string; pageHead: PageHeadingTypes; apps: StaffApp[] }>()
+
+const editingMinimum = ref<string | null>(null)
+const minimumError = ref("")
+const isSavingMinimum = ref(false)
+
+const editMinimum = (app: StaffApp) => {
+    editingMinimum.value = app.minimum_version ?? ""
+    minimumError.value = ""
+}
+
+const saveMinimum = (version: string | null) => {
+    if (!version) return
+    isSavingMinimum.value = true
+    minimumError.value = ""
+    router.patch(route("grp.devops.apps.verba_desktop.minimum_version"), { version: version.trim() }, {
+        preserveScroll: true,
+        onSuccess: () => { editingMinimum.value = null },
+        onError: (errors) => { minimumError.value = errors.version ?? ctrans("Could not save the oldest version allowed") },
+        onFinish: () => { isSavingMinimum.value = false },
+    })
+}
 
 const appIcon = (key: StaffApp["key"]) => (key === "verba_desktop" ? faDesktop : key === "aiku_droid" ? faMobileAndroid : faMobile)
 
@@ -84,9 +108,36 @@ const ago = (iso: string | null) => {
                     <dt class="text-gray-500">{{ ctrans("Live version") }}</dt>
                     <dd class="font-mono font-medium text-gray-900">{{ app.live_version ?? ctrans("Not released") }}</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 px-4 py-2.5">
-                    <dt class="text-gray-500">{{ ctrans("Oldest version allowed") }}</dt>
-                    <dd class="font-mono text-gray-900">{{ app.minimum_version ?? "-" }}</dd>
+                <div class="px-4 py-2.5">
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-gray-500">{{ ctrans("Oldest version allowed") }}</dt>
+                        <dd class="flex items-center gap-2">
+                            <span class="font-mono text-gray-900">{{ app.minimum_version ?? "-" }}</span>
+                            <button
+                                v-if="app.key === 'verba_desktop' && editingMinimum === null"
+                                type="button"
+                                class="text-xs font-medium text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline"
+                                @click="editMinimum(app)">
+                                {{ ctrans("Change") }}
+                            </button>
+                        </dd>
+                    </div>
+                    <div v-if="app.key === 'verba_desktop' && editingMinimum !== null" class="mt-2 space-y-2">
+                        <p class="text-xs text-gray-500">{{ ctrans("Anyone on an older version must update before they can use the app again.") }}</p>
+                        <div class="flex items-center gap-2">
+                            <InputText v-model="editingMinimum" size="small" class="w-28 font-mono" placeholder="0.2.10" :invalid="!!minimumError" @keydown.enter="saveMinimum(editingMinimum)" />
+                            <Button type="save" size="xs" :label="ctrans('Save')" :loading="isSavingMinimum" :disabled="!editingMinimum" @click="saveMinimum(editingMinimum)" />
+                            <Button type="tertiary" size="xs" :label="ctrans('Cancel')" :disabled="isSavingMinimum" @click="editingMinimum = null" />
+                        </div>
+                        <Button
+                            v-if="app.live_version && app.live_version !== app.minimum_version"
+                            type="tertiary"
+                            size="xs"
+                            :label="ctrans('Require the live version :version', { version: app.live_version })"
+                            :disabled="isSavingMinimum"
+                            @click="saveMinimum(app.live_version)" />
+                        <p v-if="minimumError" class="text-xs text-red-600">{{ minimumError }}</p>
+                    </div>
                 </div>
                 <div class="px-4 py-2.5">
                     <dt class="mb-1 flex items-center gap-1.5 text-gray-500"><FontAwesomeIcon :icon="faCodeCommit" fixed-width aria-hidden="true" /> {{ ctrans("Last change") }}</dt>

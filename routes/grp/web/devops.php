@@ -9,6 +9,7 @@
 
 use App\Actions\Chat\Staff\UI\ShowSlackSyncHealth;
 use App\Actions\DevOps\DisasterRecoveryRehearsal\StoreDisasterRecoveryRehearsal;
+use App\Actions\DevOps\StaffApps\UpdateVerbaDesktopMinimumVersion;
 use App\Actions\DevOps\UI\ShowDevopsDashboard;
 use App\Actions\DevOps\UI\ShowServer;
 use App\Actions\DevOps\UI\UpdateNightOwlIssue;
@@ -20,6 +21,7 @@ Route::get('/delivery', ShowDevopsDashboard::class)->defaults('section', 'delive
 Route::get('/telemetry', ShowDevopsDashboard::class)->defaults('section', 'telemetry')->name('telemetry');
 Route::get('/usage', ShowDevopsDashboard::class)->defaults('section', 'usage')->name('usage');
 Route::get('/apps', ShowDevopsDashboard::class)->defaults('section', 'apps')->name('apps');
+Route::patch('/apps/verba-desktop/minimum-version', UpdateVerbaDesktopMinimumVersion::class)->name('apps.verba_desktop.minimum_version');
 Route::get('/slack-sync', ShowSlackSyncHealth::class)->name('slack_sync');
 Route::get('/servers/{server}', ShowServer::class)->name('servers.show');
 Route::patch('/telemetry/issues/{issueId}', UpdateNightOwlIssue::class)->whereNumber('issueId')->name('telemetry.issues.update');
