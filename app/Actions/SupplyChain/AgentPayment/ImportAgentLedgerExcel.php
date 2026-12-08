@@ -47,6 +47,8 @@ class ImportAgentLedgerExcel
 
     public const string DATE_NOT_SET = 'Date not set yet: set the arrival date';
 
+    public const string FEE_BILLED_MONTHLY = 'Agent fee in the sheet, but this agent invoices its commission monthly: check it is not on the monthly invoice too';
+
     public string $commandSignature = 'agent_ledger:import-excel
         {agent : slug of the agent}
         {client : slug of the client organisation}
@@ -205,6 +207,7 @@ class ImportAgentLedgerExcel
             $imported->clone()->whereNull('deleted_at')->update(['deleted_at' => now(), 'data->replaced_at' => now()->toDateTimeString()]);
 
             foreach ($lines as $line) {
+                $line = self::flagMonthlyFee($agent, $line);
                 AgentPayment::create([
                     'group_id'             => $agent->group_id,
                     'agent_id'             => $agent->id,
@@ -232,6 +235,23 @@ class ImportAgentLedgerExcel
             ->each(fn (StockDelivery $stockDelivery) => SyncAgentInvoiceChargesFromLedger::run($stockDelivery));
 
         SyncPurchaseOrderPaidFromAgentLedger::runForOrders($paidDatesBefore);
+    }
+
+    /**
+     * An agent fee line of an agent billed monthly, dated since its commission went monthly, is flagged for review.
+     * It stays an agent fee: the fee stays on its container's invoice, and the orders of that container are left off
+     * the monthly invoice, so the commission is charged once, where the sheet put it.
+     *
+     * @param  array<string, mixed>  $line
+     * @return array<string, mixed>
+     */
+    public static function flagMonthlyFee(Agent $agent, array $line): array
+    {
+        if ($line['type'] === AgentPaymentTypeEnum::AGENT_FEE && $agent->chargesAgentFeeMonthly() && (!$line['date'] || !$agent->monthly_commission_from || $line['date'] >= $agent->monthly_commission_from->toDateString())) {
+            $line['review_reason'] = self::FEE_BILLED_MONTHLY;
+        }
+
+        return $line;
     }
 
     /**

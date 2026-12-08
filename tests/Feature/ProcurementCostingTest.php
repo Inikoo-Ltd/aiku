@@ -1105,7 +1105,7 @@ test('a placed agent container is costed from its agent invoice and completes it
         ->and(ApplyAgentInvoiceCosting::run($stockDelivery))->toBeNull();
 });
 
-test('an agent billed monthly charges no commission on its container, but the commission on its goods goes into the costing (HELP-5162)', function () {
+test('an agent billed monthly charges no commission on its container, but the commission on its goods goes into the costing, unless the container charged the fee before (HELP-5162)', function (bool $feeChargedBefore) {
     $stockDelivery = createStockDeliveryWithItems($this, 'AGENT-MONTHLY-'.Str::random(6), [10, 20]);
     $stockDelivery->updateQuietly(['agent_id' => $this->agent->id]);
     $items = $stockDelivery->items()->orderBy('id')->get();
@@ -1117,6 +1117,9 @@ test('an agent billed monthly charges no commission on its container, but the co
 
     $invoice = StoreAgentInvoice::make()->handle($this->agent->refresh(), $stockDelivery->refresh());
     UpdateAgentInvoiceCharges::make()->handle($invoice, ['charges' => [['description' => 'Sea freight', 'type' => 'freight', 'amount' => 50]]]);
+    if ($feeChargedBefore) {
+        \App\Models\SupplyChain\AgentPayment::create(['group_id' => $this->agent->group_id, 'agent_id' => $this->agent->id, 'organisation_id' => $stockDelivery->organisation_id, 'stock_delivery_id' => $stockDelivery->id, 'type' => \App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum::AGENT_FEE, 'date' => now()->toDateString(), 'amount' => 12, 'currency_id' => $stockDelivery->currency_id]);
+    }
 
     $stockDelivery = DispatchStockDelivery::make()->action($stockDelivery->refresh());
     $stockDelivery = UpdateStockDeliveryStateToReceived::make()->action($stockDelivery);
@@ -1128,13 +1131,20 @@ test('an agent billed monthly charges no commission on its container, but the co
     ApproveAgentInvoiceCharges::make()->handle($stockDelivery);
     $costs = $stockDelivery->fresh()->costs()->get();
 
-    expect($costs->where('type', StockDeliveryCostTypeEnum::EXTRA)->pluck('label')->all())->toBe(['Agent commission, invoiced monthly to '.$stockDelivery->organisation->name])
+    $commissionLabel = 'Agent commission, invoiced monthly to '.$stockDelivery->organisation->name;
+    if ($feeChargedBefore) {
+        expect($costs->where('type', StockDeliveryCostTypeEnum::EXTRA)->pluck('label')->all())->not->toContain($commissionLabel);
+        $this->agent->update(['agent_fee_billing' => AgentFeeBillingEnum::CONTAINER, 'monthly_billing_mode' => null, 'monthly_billing_organisation_id' => null]);
+
+        return;
+    }
+    expect($costs->where('type', StockDeliveryCostTypeEnum::EXTRA)->pluck('label')->all())->toBe([$commissionLabel])
         ->and((float) $costs->where('type', StockDeliveryCostTypeEnum::EXTRA)->sum('amount'))->toBe(12.0)
         ->and((float) $costs->firstWhere('type', StockDeliveryCostTypeEnum::AGENT_INVOICE)->amount)->toBe((float) $invoice->refresh()->total_amount)
         ->and((float) $invoice->charges_amount)->toBe(50.0);
 
     $this->agent->update(['agent_fee_billing' => AgentFeeBillingEnum::CONTAINER, 'monthly_billing_mode' => null, 'monthly_billing_organisation_id' => null]);
-});
+})->with(['fee not charged on the container' => false, 'fee charged on the container before the switch' => true]);
 
 test('an agent container whose invoice costing fails stays booked in, never placed without its invoice', function () {
     $stockDelivery = createStockDeliveryWithItems($this, 'AGENT-ROLLBACK-'.Str::random(6), [10]);

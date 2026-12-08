@@ -1834,7 +1834,7 @@ test('an agent billed monthly invoices its commission at each supplier or organi
     createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 3);
     createConfirmedAgentOrder($this, $ownOrgSupplier, $ownOrgSupplierProduct, 0, 3)->updateQuietly(['handed_over_at' => '2026-10-10 00:00:00']);
 
-    $commission = CalculateAgentCommission::handle($agent, CarbonImmutable::parse('2026-10-01'), CarbonImmutable::parse('2026-11-01'));
+    $commission = CalculateAgentCommission::handle($agent, CarbonImmutable::parse('2026-10-01'));
     $group      = $commission['suppliers'][0];
 
     expect($commission['suppliers'])->toHaveCount(1)
@@ -1847,7 +1847,7 @@ test('an agent billed monthly invoices its commission at each supplier or organi
         ->and($commission['totals'])->toBe([['currency_code' => $group['currency_code'], 'products' => 600.0, 'commission' => 12.0]]);
 
     $orgAgent->update(['agent_fee_percentage' => 3]);
-    expect(CalculateAgentCommission::handle($agent, CarbonImmutable::parse('2026-10-01'), CarbonImmutable::parse('2026-11-01'))['partners'][0]['commission'])->toBe(18.0);
+    expect(CalculateAgentCommission::handle($agent, CarbonImmutable::parse('2026-10-01'))['partners'][0]['commission'])->toBe(18.0);
     $orgAgent->update(['agent_fee_percentage' => null]);
 
     $agentOrganisation = $agent->organisation;
@@ -1867,7 +1867,7 @@ test('an agent billed monthly invoices its commission at each supplier or organi
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('formData.blueprint', fn ($sections) => collect($sections)->contains(fn ($section) => (float) ($section['fields']['recurring_invoicing']['value']['monthly_retainer_amount'] ?? 0) === 300.0 && $section['fields']['recurring_invoicing']['readonly'] === true)));
 
-    $allTime = CalculateAgentCommission::handle($agent, null, null);
+    $allTime = CalculateAgentCommission::handle($agent, CarbonImmutable::parse('2026-11-01'));
     expect($allTime['totals'][0]['commission'])->toEqual(14)
         ->and($allTime['partners'])->toHaveCount(1)
         ->and($allTime['left_out'])->toBe([]);
@@ -1875,9 +1875,9 @@ test('an agent billed monthly invoices its commission at each supplier or organi
     $feeContainer = createStockDeliveryWithItems($this, 'FEE-PAID-'.Str::random(6), [1]);
     $feeContainer->purchaseOrders()->attach($handedOver->id);
     $feeLine = AgentPayment::create(['group_id' => $agent->group_id, 'agent_id' => $agent->id, 'organisation_id' => $handedOver->organisation_id, 'stock_delivery_id' => $feeContainer->id, 'type' => AgentPaymentTypeEnum::AGENT_FEE, 'date' => now()->toDateString(), 'amount' => 1, 'currency_id' => $handedOver->currency_id]);
-    $withoutCharged = CalculateAgentCommission::handle($agent, null, null);
+    $withoutCharged = CalculateAgentCommission::handle($agent, CarbonImmutable::parse('2026-10-01'));
     expect($withoutCharged['left_out'])->toBe([$handedOver->reference])
-        ->and($withoutCharged['totals'][0]['commission'])->toBeLessThan(14.0);
+        ->and($withoutCharged['totals'][0]['commission'])->toBeLessThan(12.0);
     $feeLine->forceDelete();
     $feeContainer->purchaseOrders()->detach($handedOver->id);
     $this->get(route('grp.org.agent.accounting.commission.index', $agentOrganisation->slug))
@@ -1900,11 +1900,20 @@ test('an agent billed monthly invoices its commission at each supplier or organi
     expect((float) $combinedNovember->amount)->toBe(312.0)
         ->and($combinedNovember->data['notified'])->toBe([$payer->contact_name ?: $payer->username]);
     Notification::assertSentTo($payer, AgentMonthlyInvoiceIssuedNotification::class, fn (AgentMonthlyInvoiceIssuedNotification $notification) => $notification->invoice->is($combinedNovember) && str_starts_with($notification->pdf, '%PDF'));
+    expect($handedOver->refresh()->agent_monthly_invoice_id)->toBe($combinedNovember->id)
+        ->and($inContainer->refresh()->agent_monthly_invoice_id)->toBe($combinedNovember->id)
+        ->and(fn () => IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::COMMISSION, CarbonImmutable::parse('2026-10-01')))->toThrow(ValidationException::class)
+        ->and(fn () => IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::RETAINER, CarbonImmutable::parse('2026-11-01')))->toThrow(ValidationException::class);
+
+    $handedOverLate = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 10);
+    $handedOverLate->updateQuietly(['handed_over_at' => '2026-10-28 09:00:00']);
+    $handedOverLate->purchaseOrderTransactions()->update(['unit_cost' => null, 'net_amount' => 600]);
     $commissionInvoice = IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::COMMISSION, CarbonImmutable::parse('2026-10-01'))->sole();
-    $retainerInvoice   = IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::RETAINER, CarbonImmutable::parse('2026-11-01'))->sole();
+    $retainerInvoice   = IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::RETAINER, CarbonImmutable::parse('2026-09-01'))->sole();
     expect((float) $commissionInvoice->amount)->toBe(12.0)
         ->and($commissionInvoice->organisation_id)->toBe($orgAgent->organisation_id)
         ->and($commissionInvoice->data['commission']['partners'][0]['commission'])->toEqual(12)
+        ->and($handedOverLate->refresh()->agent_monthly_invoice_id)->toBe($commissionInvoice->id)
         ->and((float) $retainerInvoice->amount)->toBe(300.0);
 
     $handedOver->purchaseOrderTransactions()->update(['net_amount' => 1500]);
@@ -1945,7 +1954,12 @@ test('an agent billed monthly invoices its commission at each supplier or organi
 
     expect(fn () => StoreAgentLedgerEntry::make()->action($agent, ['organisation_id' => $orgAgent->organisation_id, 'date' => date('Y-m-d'), 'type' => AgentPaymentTypeEnum::AGENT_FEE->value, 'amount' => 5]))->toThrow(ValidationException::class)
         ->and(fn () => UpdateAgentInvoiceCharges::make()->handle($containerInvoice, ['charges' => [['description' => 'Agent commission 2%', 'amount' => 5]]]))->toThrow(ValidationException::class)
-        ->and((float) UpdateAgentInvoiceCharges::make()->handle($containerInvoice, ['charges' => [['description' => 'Freight to port', 'amount' => 5]]])->charges_amount)->toBe(5.0);
+        ->and((float) UpdateAgentInvoiceCharges::make()->handle($containerInvoice, ['charges' => [['description' => 'Freight to port', 'amount' => 5]]])->charges_amount)->toBe(5.0)
+        ->and(ImportAgentLedgerExcel::flagMonthlyFee($agent, ['type' => AgentPaymentTypeEnum::AGENT_FEE, 'date' => now()->toDateString(), 'review_reason' => null]))->toBe(['type' => AgentPaymentTypeEnum::AGENT_FEE, 'date' => now()->toDateString(), 'review_reason' => ImportAgentLedgerExcel::FEE_BILLED_MONTHLY])
+        ->and(ImportAgentLedgerExcel::flagMonthlyFee($agent, ['type' => AgentPaymentTypeEnum::AGENT_FEE, 'date' => '2020-01-01', 'review_reason' => null])['review_reason'])->toBeNull();
+    $earlierFee = AgentPayment::create(['group_id' => $agent->group_id, 'agent_id' => $agent->id, 'organisation_id' => $orgAgent->organisation_id, 'stock_delivery_id' => $nextMonthContainer->id, 'type' => AgentPaymentTypeEnum::AGENT_FEE, 'date' => '2026-10-05', 'amount' => 1, 'currency_id' => $handedOver->currency_id]);
+    $this->patch(route('grp.models.agent_payment.update', $earlierFee->id), ['type' => AgentPaymentTypeEnum::AGENT_FEE->value, 'date' => '2026-10-05', 'amount' => 1, 'stock_delivery_id' => $container->id])->assertSessionHasErrors('type');
+    $earlierFee->forceDelete();
 
     UpdateAgentMonthlyBilling::make()->action($agent, ['monthly_billing_mode' => AgentMonthlyBillingModeEnum::EACH_ORGANISATION->value]);
     expect($agent->refresh()->billsEachOrganisation())->toBeTrue()
@@ -1975,7 +1989,14 @@ test('an agent billed monthly invoices its commission at each supplier or organi
     UpdateAgentMonthlyBilling::make()->action($agent, ['charges_retainer' => true]);
     expect($agent->refresh()->chargesAgentFeeMonthly())->toBeFalse()
         ->and($agent->mergesMonthlyInvoices())->toBeFalse()
-        ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2027-02-20')))->toBe(['RET-'.strtoupper($agent->code).'-2027-02-'.$code]);
+        ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2027-02-24')))->toBe(['RET-'.strtoupper($agent->code).'-2027-02-'.$code])
+        ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2027-02-25')))->toBe([]);
+
+    createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 2)->updateQuietly(['handed_over_at' => '2026-08-10 00:00:00']);
+    UpdateAgentMonthlyBilling::make()->action($agent, ['agent_fee_monthly' => true]);
+    expect($agent->refresh()->mergesMonthlyInvoices())->toBeTrue()
+        ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2026-09-26')))->toBe(['COM-'.strtoupper($agent->code).'-2026-08-'.$code])
+        ->and(AgentMonthlyInvoice::where('agent_id', $agent->id)->where('type', 'combined')->whereDate('month', '2026-09-01')->exists())->toBeFalse();
 
     actingAs($this->adminGuest->getUser());
 });
