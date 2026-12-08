@@ -805,6 +805,38 @@ test('a label the platform already bought is recorded even when a shipping rule 
     actingAsUserWithRoles($user, $originalRoles);
 })->depends('create second delivery note', 'create shipper');
 
+test('customer services can override a shipping rule lock to record the carrier the parcel left with', function (DeliveryNote $deliveryNote, Shipper $shipper) {
+    $lockedShipper = StoreShipper::make()->action($this->organisation, ['code' => 'LCS', 'name' => 'Locked For CS', 'trade_as' => 'lcs']);
+    $rule          = \App\Models\Catalogue\PreferredShipping::create([
+        'group_id'        => $deliveryNote->group_id,
+        'organisation_id' => $deliveryNote->organisation_id,
+        'shop_id'         => $deliveryNote->shop_id,
+        'shipper_id'      => $lockedShipper->id,
+        'trade_scope'     => StoreShipment::make()->tradeScopeForShopType($deliveryNote->shop->type),
+        'important'       => true,
+    ]);
+
+    $user          = $this->adminGuest->getUser();
+    $originalRoles = $user->roles->pluck('name')->toArray();
+    actingAsUserWithRoles($user, [
+        RolesEnum::getRoleName('dispatch-clerk', $this->warehouse),
+        RolesEnum::getRoleName('customer-service-clerk', $deliveryNote->shop),
+    ]);
+    request()->setUserResolver(fn () => $user);
+
+    expect($deliveryNote->canOverrideShipperRuleBy($user))->toBeTrue();
+
+    $shipment = StoreShipment::make()->action($deliveryNote, $shipper, ['tracking' => 'DHL-IT-1']);
+    expect($shipment->shipper_id)->toBe($shipper->id);
+
+    $deliveryNote->shipments()->detach($shipment->id);
+    $shipment->delete();
+    $rule->delete();
+    $lockedShipper->delete();
+    request()->setUserResolver(fn () => null);
+    actingAsUserWithRoles($user, $originalRoles);
+})->depends('create second delivery note', 'create shipper');
+
 test('a priority-only shipping rule applies only to priority delivery notes of its shop', function (DeliveryNote $deliveryNote) {
     $priorityShipper = StoreShipper::make()->action($this->organisation, ['code' => 'PRIO', 'name' => 'Priority Shipping', 'trade_as' => 'prio']);
     $rule            = \App\Models\Catalogue\PreferredShipping::create([
