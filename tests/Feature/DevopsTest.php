@@ -1876,6 +1876,38 @@ describe('Alerts feed in Verba, INI-665', function () {
         DB::table('staff_conversation_participants')->where('staff_conversation_id', $this->feed->id)->where('user_id', $this->engineer->id)->update(['left_at' => now()]);
         $this->actingAs($this->engineer)->get(route('grp.devops.servers.index'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('alerts', null));
     });
+
+    test('a ticket raised from an alert starts with its title, and closing either one closes the other, INI-701', function () {
+        $raise = function (string $title) {
+            $alert = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, '🧨 **'.$title.'** 🧨', 'Backlog: 58947 jobs', 'test:'.Str::uuid());
+            $draft = App\Actions\Chat\Staff\Records\GetStaffMessageDraft::run($this->colleague, $alert->message);
+            $this->actingAs($this->colleague);
+
+            return [$alert, App\Actions\Chat\Staff\Records\RaiseTicketFromStaffMessage::make()->handle($this->colleague, $alert->message, ['subject' => $draft['subject'], 'type' => 'engineer']), $draft];
+        };
+
+        [$alert, $ticket, $draft] = $raise('Queue Backlog Alert');
+        expect($draft['subject'])->toBe('🧨 Queue Backlog Alert 🧨');
+
+        App\Actions\Helpers\Ticket\UpdateTicket::make()->action($ticket, ['status' => 'cancelled']);
+        expect($alert->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($alert->resolved_by_user_id)->toBe($this->colleague->id)
+            ->and($alert->resolutionMessage->body)->toBe($ticket->reference.' Cancelled');
+
+        [$alert, $ticket] = $raise('Disk filling');
+        App\Actions\Chat\Staff\Alert\ResolveStaffAlert::run($alert, $this->colleague, 'Freed the WAL');
+        expect($ticket->refresh()->status)->toBe(App\Enums\Helpers\Ticket\TicketStatusEnum::RESOLVED);
+
+        [$alert, $ticket] = $raise('Orders nobody can see');
+        $this->actingAs($this->outsider);
+        App\Actions\Helpers\Ticket\UpdateTicket::make()->action($ticket, ['status' => 'resolved']);
+        expect($alert->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($alert->resolved_by_user_id)->toBeNull();
+
+        [$alert, $ticket] = $raise('Website down');
+        App\Actions\Chat\Staff\Alert\ResolveStaffAlert::run($alert, null, 'Back up');
+        expect($ticket->refresh()->status->isOpen())->toBeTrue();
+    });
 });
 
 test('ui usage adds page time, views and element clicks per day, user and route', function () {
