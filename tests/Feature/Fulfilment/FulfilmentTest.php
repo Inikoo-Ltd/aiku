@@ -3761,6 +3761,20 @@ test('a free text order email is read by AI into one return per email with its l
         ->and($waiting->attachments()->wherePivot('scope', PalletReturnAttachmentScopeEnum::SHIPPING_LABEL->value)->count())->toBe(1)
         ->and($waiting->attachments()->wherePivot('scope', PalletReturnAttachmentScopeEnum::OTHER->value)->count())->toBe(1);
 
+    $kindsBefore = $fulfilmentCustomer->data;
+    $fulfilmentCustomer->update(['data' => array_merge($kindsBefore, ['ai_order_email' => array_merge($kindsBefore['ai_order_email'], ['kinds' => ['consumer_order']])])]);
+    $notTheirKind = AiOrderEmail::create(['group_id' => $shop->group_id, 'shop_id' => $shop->id, 'fulfilment_customer_id' => $fulfilmentCustomer->id, 'gmail_message_id' => 'ai-kind', 'gmail_thread_id' => 'ai-kind', 'is_first_in_thread' => true, 'body' => 'Please send 10 cartons of batana to Amazon', 'files' => [], 'state' => AiOrderEmail::STATE_WAITING]);
+    expect(ImportPalletReturnFromAiOrderEmail::orderKinds($fulfilmentCustomer))->toBe(['consumer_order'])
+        ->and(ImportPalletReturnFromAiOrderEmail::run($notTheirKind, $carton()))->toMatchArray(['state' => AiOrderEmail::STATE_RELEASED])
+        ->and($notTheirKind->refresh()->reason)->toContain('does not send by email')
+        ->and($notTheirKind->pallet_return_id)->toBeNull();
+    $fulfilmentCustomer->update(['data' => $kindsBefore]);
+    $withKinds = fn (mixed $kinds) => ImportPalletReturnFromAiOrderEmail::orderKinds($fulfilmentCustomer->replicate()->fill(['data' => ['ai_order_email' => ['kinds' => $kinds]]]));
+    expect(ImportPalletReturnFromAiOrderEmail::orderKinds($fulfilmentCustomer->refresh()))->toBe(ImportPalletReturnFromAiOrderEmail::ORDER_KINDS)
+        ->and($withKinds([]))->toBe([])
+        ->and($withKinds('consumer_order'))->toBe([])
+        ->and($withKinds(['Consumer_Order', 'carton_shipment']))->toBe(['carton_shipment']);
+
     $fbaEmail  = $held('ai5');
     ImportPalletReturnFromAiOrderEmail::run($fbaEmail, $carton());
     $fbaReturn = $fbaEmail->refresh()->palletReturn;

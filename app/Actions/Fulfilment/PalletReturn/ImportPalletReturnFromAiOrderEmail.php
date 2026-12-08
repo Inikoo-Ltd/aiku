@@ -68,6 +68,26 @@ class ImportPalletReturnFromAiOrderEmail
 
     public const int MANUAL_REASON_MIN_LENGTH = 10;
 
+    public const array ORDER_KINDS = ['consumer_order', 'carton_shipment'];
+
+    /**
+     * The kinds of order this customer sends by email (data.ai_order_email.kinds): a reading of any
+     * other kind goes to customer service. Every kind until the customer's own are set; anything
+     * set that is not a list of kinds is none.
+     *
+     * @return array<int, string>
+     */
+    public static function orderKinds(FulfilmentCustomer $fulfilmentCustomer): array
+    {
+        $kinds = Arr::get($fulfilmentCustomer->data, 'ai_order_email.kinds');
+
+        return match (true) {
+            $kinds === null    => self::ORDER_KINDS,
+            is_array($kinds)   => array_values(array_intersect(self::ORDER_KINDS, $kinds)),
+            default            => [],
+        };
+    }
+
     public static function isSwitchedOn(FulfilmentCustomer $fulfilmentCustomer): bool
     {
         return Arr::get($fulfilmentCustomer->data, 'ai_order_email.senders', []) !== []
@@ -165,6 +185,13 @@ class ImportPalletReturnFromAiOrderEmail
             $changed = $made ? null : self::returnChangedBy($email->gmail_message_id);
             if ($made || $changed) {
                 $this->release($email, __('Aura made or changed :return from this email; the customer also asks something.', ['return' => ($made ?? $changed)->reference]), $made ? AiOrderEmail::STATE_CREATED : AiOrderEmail::STATE_CHANGED, $made ?? $changed);
+
+                return self::result($email->refresh());
+            }
+
+            $kind = $answer['kind'] ?? null;
+            if (in_array($kind, self::ORDER_KINDS, true) && ! in_array($kind, self::orderKinds($email->fulfilmentCustomer), true)) {
+                $this->release($email, __('Aura read a :kind, which this customer does not send by email.', ['kind' => str_replace('_', ' ', $kind)]));
 
                 return self::result($email->refresh());
             }
@@ -444,7 +471,7 @@ class ImportPalletReturnFromAiOrderEmail
             return $palletReturn;
         }
 
-        if ($files !== [] || mb_strlen($reply) > self::MAX_BODY_LENGTH || ($data['kind'] ?? null) !== 'carton_shipment' || ! self::isChangeable($palletReturn)) {
+        if ($files !== [] || mb_strlen($reply) > self::MAX_BODY_LENGTH || ($data['kind'] ?? null) !== 'carton_shipment' || ! in_array('carton_shipment', self::orderKinds($email->fulfilmentCustomer), true) || ! self::isChangeable($palletReturn)) {
             return __('Only a change of a carton count of a carton job not yet being picked, with no files, is made automatically.');
         }
 

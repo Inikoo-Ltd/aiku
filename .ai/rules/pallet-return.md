@@ -12,3 +12,6 @@ Raul, 7-8 Dec 2026 (HELP-5051).
 - **Target is all orders automatic.** Every email released to a person is a gap to close with a new checked case, not with a looser check.
 - **The original email on the return page is for customer service only** (`fulfilment-chat` permission), never for the warehouse.
 - **Off until the customer agrees.** Nobody is switched on until the customer has been told and has confirmed.
+
+## Each switched-on customer lists the order kinds it sends
+Raul, 8 Dec 2026 (HELP-5051). The reader classifies an email, then the kind's own parser checks it; each customer is scoped to its own kinds via data.ai_order_email.kinds (ORDER_KINDS subset). A reading of a kind the customer does not send goes to customer service. Set kinds for every customer switched on; new parsers (e.g. a several-products-to-an-address trade delivery) are added as new kinds and enabled only for the customers who send them.
