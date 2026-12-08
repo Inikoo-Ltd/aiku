@@ -236,7 +236,6 @@ class UpdateLeave extends OrgAction
                 ->where('organisation_id', $leave->organisation_id)
                 ->where('user_id', Auth::id())
                 ->where('is_active', true)
-                ->forDepartment($leave->employee?->department)
                 ->exists();
 
             if (!$isApprover) {
