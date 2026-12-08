@@ -5029,7 +5029,7 @@ test('update third rental agreement cause', function ($fulfilmentCustomer) {
 })->depends('consolidate recurring bill');
 
 test('pay invoice (full)', function ($fulfilmentCustomer) {
-    $oldRecurringBill = $fulfilmentCustomer->recurringBills->first();
+    $oldRecurringBill = $fulfilmentCustomer->recurringBills()->oldest('id')->first();
     $invoice          = $oldRecurringBill->invoices;
 
     $paymentAccountShop = $invoice->shop->paymentAccountShops()->first();

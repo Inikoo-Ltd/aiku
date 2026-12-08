@@ -1512,7 +1512,8 @@ test('a sent order is charged per parcel, item and free gift at the customer agr
         $charges = $cancelledReturn->refresh()->transactions()->where('is_auto_assign', false)->get();
         expect($cancelledReturn->state)->toBe(PalletReturnStateEnum::CANCEL)
             ->and($charges->pluck('quantity', 'asset_id')->map(fn ($quantity) => (float) $quantity)->all())
-            ->toBe($case === 'packed' ? [$services['pick']->asset_id => 2.0] : []);
+            ->toBe($case === 'packed' ? [$services['pick']->asset_id => 2.0] : [])
+            ->and($cancelledReturn->fulfilmentCustomer->currentRecurringBill->transactions()->where('pallet_return_id', $cancelledReturn->id)->count())->toBe($case === 'packed' ? 1 : 0);
     }
 });
 

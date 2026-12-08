@@ -70,9 +70,9 @@ function slackListFor(User $user, string $url, ?array &$queries = null): array
     return [$props['slack_channels'] ?? 'missing', $props['slack_live_channel'] ?? null];
 }
 
-test('one list: the conversations page opens with the same queries as before for people with and without Slack; the Slack list comes after it as one deferred group, INI-447; INI-496 help grants add 3 layout queries, the INI-601 join check reads the linked Slack person and HELP-5074 sends the open chat with the page (its people and their last seen; its Slack DM link comes with the list); order alerts read fresh on each page load add 2 layout queries', function () {
+test('one list: the conversations page opens with the same queries as before for people with and without Slack; the Slack list comes after it as one deferred group, INI-447; INI-496 help grants add 3 layout queries, the INI-601 join check reads the linked Slack person and HELP-5074 sends the open chat with the page (its people and their last seen; its Slack DM link comes with the list); order alerts read fresh on each page load add 2 layout queries; the INI-699 Allow Vimeo videos switch reads the group, 1 layout query', function () {
     foreach ([$this->viewer, $this->plain] as $person) {
-        foreach ([route('grp.chat.staff.index') => 16, route('grp.chat.staff.show', $this->conversation->ulid) => 22] as $url => $ceiling) {
+        foreach ([route('grp.chat.staff.index') => 17, route('grp.chat.staff.show', $this->conversation->ulid) => 22] as $url => $ceiling) {
             actingAs($person)->get($url)->assertOk();
             $page    = null;
             $queries = queriesWhile(function () use ($person, $url, &$page) {
