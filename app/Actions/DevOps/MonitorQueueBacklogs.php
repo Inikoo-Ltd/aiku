@@ -44,6 +44,8 @@ class MonitorQueueBacklogs
         'urgent'  => 300,
     ];
 
+    public const string ALERT_KEY = 'monitor:queue_backlogs';
+
     public string $commandSignature = 'monitor:queue_backlogs';
     public string $commandDescription = 'Alert developers on unsupervised queues or queue backlogs over the threshold';
 
@@ -95,6 +97,7 @@ class MonitorQueueBacklogs
             $this->notifyDevelopers($issues, $command);
         } else {
             $command?->info('All queues healthy');
+            SendDeveloperAlert::clear(self::ALERT_KEY, __('All queues healthy again'), 10);
         }
 
         return $issues;
@@ -107,6 +110,6 @@ class MonitorQueueBacklogs
 
     protected function notifyDevelopers(array $issues, ?Command $command = null): void
     {
-        SendDeveloperAlert::run('🧨 **Queue Backlog Alert** 🧨', implode("\n", $issues), $command, 'monitor:queue_backlogs', 15);
+        SendDeveloperAlert::run('🧨 **Queue Backlog Alert** 🧨', implode("\n", $issues), $command, self::ALERT_KEY, 15);
     }
 }

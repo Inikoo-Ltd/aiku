@@ -1717,6 +1717,20 @@ describe('Alerts feed in Verba, INI-665', function () {
             ->and(App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk filling', 'Used: 86%', $key)->id)->not->toBe($first->id);
     });
 
+    test('a monitor that finds nothing wrong clears its own open alert as Aiku, once it has been quiet', function () {
+        $alert = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Queue Backlog Alert', 'Stalled', App\Actions\DevOps\MonitorQueueBacklogs::ALERT_KEY);
+
+        App\Actions\DevOps\SendDeveloperAlert::clear(App\Actions\DevOps\MonitorQueueBacklogs::ALERT_KEY, 'All queues healthy again', 10);
+        expect($alert->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
+
+        $alert->update(['last_seen_at' => now()->subMinutes(11)]);
+        App\Actions\DevOps\SendDeveloperAlert::clear(App\Actions\DevOps\MonitorQueueBacklogs::ALERT_KEY, 'All queues healthy again', 10);
+
+        expect($alert->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($alert->resolved_by_user_id)->toBeNull()
+            ->and(App\Models\Chat\StaffMessage::find($alert->resolution_message_id)->body)->toContain('All queues healthy again');
+    });
+
     test('an open alert nobody resolved and that stopped firing does not swallow the next incident', function () {
         $key       = 'test:'.Str::uuid();
         $forgotten = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Website Down Alert', 'URL: https://down.example.test', $key);
