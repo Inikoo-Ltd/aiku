@@ -25,7 +25,7 @@ tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
-xcap = "0.9"
+xcap = { version = "0.9", features = ["wgc"] }
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
