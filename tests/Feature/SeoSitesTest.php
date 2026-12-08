@@ -5,6 +5,7 @@
  * Copyright (c) 2026, Steven Wicca Alfredo
  */
 
+use App\Actions\Web\Seo\CompareSeoAudits;
 use App\Actions\Web\Seo\GetSeoPortfolio;
 use App\Actions\Web\Seo\Json\GetSeoAuditEstimate;
 use App\Actions\Web\Seo\RunSeoAudit;
@@ -12,6 +13,7 @@ use App\Actions\Web\Seo\StoreSeoCompetitor;
 use App\Actions\Web\Seo\StoreSeoSite;
 use App\Actions\Web\Seo\StoreSerpResult;
 use App\Actions\Web\Seo\SyncSeoSites;
+use App\Actions\Web\Seo\TakeSeoAuditSnapshot;
 use App\Actions\Web\Seo\UpdateSeoApiBudget;
 use App\Actions\Web\Seo\UpdateSeoSite;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
@@ -193,4 +195,31 @@ test('the audit estimate counts only data that is not fresh', function () {
     App\Models\Web\SeoBacklinkSummary::updateOrCreate(['domain' => 'aw-test-estimate.co.uk', 'date' => today()], ['backlinks' => 1, 'referring_domains' => 1, 'referring_main_domains' => 1]);
 
     expect(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['backlinks']['cost'])->toBe(0.0);
+});
+
+test('an audit keeps a snapshot of its figures and compares with an earlier one', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-snapshot.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $overview = fn (int $keywords, string $date) => App\Models\Web\SeoDomainOverview::updateOrCreate(
+        ['domain' => 'aw-test-snapshot.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'date' => $date],
+        ['organic_keywords' => $keywords, 'estimated_traffic' => $keywords * 2, 'top_3' => 1, 'top_10' => 5, 'stored_keywords' => 0]
+    );
+    $audit = fn (string $version) => $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now(), 'formula_version' => $version, 'figures' => TakeSeoAuditSnapshot::run($site->refresh())]);
+
+    $overview(100, today()->subMonth()->toDateString());
+    $previous = $audit('1.0');
+
+    $overview(130, today()->toDateString());
+    $current = $audit('1.0');
+
+    expect($previous->refresh()->figures['site']['keywords'])->toBe(100)
+        ->and($current->figures['site']['keywords'])->toBe(130);
+
+    $comparison = CompareSeoAudits::run($current, $previous);
+
+    expect($comparison['figures']['keywords'])->toMatchArray(['current' => 130, 'previous' => 100, 'change' => 30])
+        ->and($comparison['formula_changed'])->toBeFalse()
+        ->and(CompareSeoAudits::run($current, tap($previous)->update(['formula_version' => '0.9']))['formula_changed'])->toBeTrue();
 });

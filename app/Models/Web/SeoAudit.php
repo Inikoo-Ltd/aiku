@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property SeoSitePlanEnum|null $plan
  * @property string|null $cost
  * @property string|null $error
+ * @property array|null $figures snapshot of the site and competitor figures (INI-686)
+ * @property string|null $formula_version
  * @property \Illuminate\Support\Carbon $started_at
  * @property \Illuminate\Support\Carbon|null $finished_at
  * @property \Illuminate\Support\Carbon|null $created_at
@@ -45,6 +47,7 @@ class SeoAudit extends Model
             'plan'        => SeoSitePlanEnum::class,
             'started_at'  => 'datetime',
             'finished_at' => 'datetime',
+            'figures'     => 'array',
         ];
     }
 

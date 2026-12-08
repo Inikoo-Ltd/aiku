@@ -82,6 +82,7 @@ class RunSeoAudit
     private function finish(SeoAudit $audit, SeoAuditStateEnum $state, ?string $error = null): SeoAudit
     {
         $audit->update([
+            'figures'     => $state === SeoAuditStateEnum::COMPLETED ? TakeSeoAuditSnapshot::run($audit->seoSite) : null,
             'state'       => $state,
             'error'       => $error,
             'cost'        => SeoApiRequest::where('seo_audit_id', $audit->id)->sum('cost'),
