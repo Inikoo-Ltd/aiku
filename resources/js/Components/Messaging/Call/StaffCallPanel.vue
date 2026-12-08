@@ -126,6 +126,13 @@ const deviceGroups = computed(() => [
     ...(canChooseSpeaker ? [{ kind: "audiooutput" as const, label: ctrans("Speaker"), empty: ctrans("Default"), options: devices.audiooutput }] : []),
 ])
 const isWaitingForAnswer = computed(() => isDm.value && !isGuest.value && !call.value.answered_at && call.value.started_by_user_id === store.myId)
+const aloneInCallText = computed(() => {
+    if (isGuest.value || connection.value !== "connected" || participants.value.length > 1) return null
+    const ringing = (call.value.invites ?? []).filter((invite) => invite.state === "ringing").map((invite) => invite.name)
+    if (isWaitingForAnswer.value) return ctrans("Ringing :name…", { name: callTitle.value })
+    if (ringing.length) return ctrans("Ringing :name…", { name: ringing.join(", ") })
+    return isDm.value ? ctrans("Waiting for :name to join…", { name: callTitle.value }) : null
+})
 
 const linkState = ref<"idle" | "copying" | "copied" | "failed">("idle")
 const copyMeetingLink = async () => {
@@ -1021,6 +1028,11 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                     {{ ctrans("Admit") }}
                 </button>
             </div>
+        </div>
+
+        <div v-if="aloneInCallText" class="flex items-center gap-2 bg-green-700 px-3 py-1.5 text-sm" role="status">
+            <FontAwesomeIcon icon="fal fa-phone-volume" class="animate-pulse" fixed-width aria-hidden="true" />
+            <span class="flex-1 truncate">{{ aloneInCallText }}</span>
         </div>
 
         <div v-if="local.screen" class="flex items-center gap-2 bg-[var(--app-accent)] px-3 py-1 text-xs text-[var(--app-accent-text)]">
