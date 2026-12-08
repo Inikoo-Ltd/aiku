@@ -33,6 +33,7 @@ type WebsiteRow = {
     country_code: string | null
     brand_terms: string[]
     update_route: routeType
+    overview_route: routeType
     audit_routes: { estimate: routeType, start: routeType }
     last_audit: { state: "running" | "completed" | "blocked" | "failed", cost: number | null, started_at: string, finished_at: string | null } | null
     route: routeType | null
@@ -312,8 +313,7 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
             <DataTable :value="rows" dataKey="id" sortField="visitors" :sortOrder="-1" removableSort size="small" class="text-sm">
                 <Column field="name" :header="ctrans('Website')" sortable>
                     <template #body="{ data: row }">
-                        <Link v-if="row.route" :href="route(row.route.name, row.route.parameters)" class="primaryLink">{{ row.domain }}</Link>
-                        <span v-else>{{ row.domain }}</span>
+                        <Link :href="row.route ? route(row.route.name, row.route.parameters) : route(row.overview_route.name, row.overview_route.parameters)" class="primaryLink">{{ row.domain }}</Link>
                         <div class="text-xs text-gray-500">
                             {{ row.shop ?? row.name }}
                             <span class="ml-1 capitalize">· {{ ctrans(row.ownership) }}</span>
@@ -323,11 +323,14 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                         </div>
                     </template>
                 </Column>
-                <Column v-if="addSite" :header="ctrans('Actions')" class="w-28">
+                <Column v-if="addSite" :header="ctrans('Actions')" class="w-40">
                     <template #body="{ data: row }">
                         <div class="flex gap-1">
                             <Button type="tertiary" size="xs" :label="ctrans('Edit')" @click="openEdit(row)" />
                             <Button type="tertiary" size="xs" :label="ctrans('Audit')" @click="openAudit(row)" />
+                            <Link :href="route(row.overview_route.name, row.overview_route.parameters)">
+                                <Button type="tertiary" size="xs" :label="ctrans('Overview')" />
+                            </Link>
                         </div>
                     </template>
                 </Column>
