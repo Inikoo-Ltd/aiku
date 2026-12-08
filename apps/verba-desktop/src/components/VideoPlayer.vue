@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
-import { faCheck, faChevronDown, faCompressAlt, faDownload, faExpandAlt, faPause, faPictureInPicture, faPlaySolid, faVolume, faVolumeMute } from "../icons"
+import { faCheck, faChevronDown, faCompressAlt, faDownload, faExpandAlt, faPause, faPlaySolid, faVolume, faVolumeMute } from "../icons"
 import { t } from "../i18n"
 import Icon from "./Icon.vue"
 
@@ -24,7 +24,6 @@ const isSpeedMenuOpen = ref(false)
 const isFullscreen = ref(false)
 const isScrubbing = ref(false)
 const hoverRatio = ref<number | null>(null)
-const canPictureInPicture = "pictureInPictureEnabled" in document && document.pictureInPictureEnabled
 
 const progress = computed(() => (duration.value ? currentTime.value / duration.value : 0))
 const speedLabel = (value: number) => `${value}x`
@@ -131,14 +130,6 @@ async function toggleFullscreen() {
     }
 }
 
-async function togglePictureInPicture() {
-    if (document.pictureInPictureElement) {
-        await document.exitPictureInPicture()
-    } else {
-        await video.value?.requestPictureInPicture()
-    }
-}
-
 function onKey(event: KeyboardEvent) {
     if (!video.value) {
         return
@@ -184,6 +175,7 @@ onBeforeUnmount(() => {
         @keydown="onKey"
     >
         <video
+            disablepictureinpicture
             ref="video"
             :src="props.src"
             preload="metadata"
@@ -205,7 +197,6 @@ onBeforeUnmount(() => {
         <div class="top">
             <button v-if="canDownload" type="button" class="tool" :title="t('Download')" :aria-label="t('Download')" @click="emit('download')"><Icon :icon="faDownload" /></button>
             <button type="button" class="tool" :title="isFullscreen ? t('Exit full screen') : t('Full screen')" :aria-label="isFullscreen ? t('Exit full screen') : t('Full screen')" @click="toggleFullscreen"><Icon :icon="isFullscreen ? faCompressAlt : faExpandAlt" /></button>
-            <button v-if="canPictureInPicture" type="button" class="tool" :title="t('Picture in picture')" :aria-label="t('Picture in picture')" @click="togglePictureInPicture"><Icon :icon="faPictureInPicture" /></button>
         </div>
 
         <div class="bar">

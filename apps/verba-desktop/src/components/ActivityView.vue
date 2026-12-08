@@ -7,7 +7,8 @@ import { t, tp, phrase } from "../i18n"
 import { faAt, faCommentDots, faComments, faEnvelopeOpen, faPhone } from "../icons"
 import { openVerbaLink } from "../state/links"
 import { dayOf, timeOf } from "../state/messageText"
-import { refreshActivityUnread } from "../state/verba"
+import { refreshActivityUnread, verba } from "../state/verba"
+import { ui } from "../state/ui"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 
@@ -52,6 +53,13 @@ async function open(item: ActivityItem) {
     if (item.is_unread) {
         item.is_unread = false
         void markActivityRead(item.read_key).then(refreshActivityUnread).catch(() => undefined)
+    }
+    const summaryOf = item.kind === "summary" && item.url ? new URL(item.url, "https://verba.local").searchParams.get("summary") : null
+    if (summaryOf) {
+        ui.openSummaryOf = summaryOf
+        verba.section = "calls"
+        openingKey.value = null
+        return
     }
     try {
         await openVerbaLink(item.url)
@@ -116,7 +124,7 @@ onMounted(() => void load())
                         </span>
                         <span class="page-row-text">
                             <span class="page-row-line">
-                                <span class="page-row-title"><strong>{{ item.who ?? "Verba" }}</strong> {{ t(KIND_DETAILS[item.kind]?.verb ?? "") }}<template v-if="item.where && item.kind !== 'dm'"> {{ t("in") }} <strong>{{ item.where }}</strong></template></span>
+                                <span class="page-row-title"><strong>{{ item.who ?? "Verba" }}</strong> {{ ` ${t(KIND_DETAILS[item.kind]?.verb ?? "")}` }}<template v-if="item.where && item.kind !== 'dm' && item.kind !== 'summary'">{{ ` ${t("in")} ` }}<strong>{{ item.where }}</strong></template></span>
                                 <span class="page-row-when">{{ whenOf(item.at) }}</span>
                             </span>
                             <span v-if="item.text" class="page-row-preview">{{ item.text }}</span>

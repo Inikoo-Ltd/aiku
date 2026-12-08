@@ -6,6 +6,7 @@ export const ui = reactive({
     isJumpOpen: false,
     pendingDeskSearch: null as string | null,
     searchIn: null as ChatTarget | null,
+    openSummaryOf: null as string | null,
 })
 
 export function searchInChat(target: ChatTarget | null) {
