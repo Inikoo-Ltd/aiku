@@ -1,9 +1,10 @@
 #!/bin/bash
 #
-# Disk usage alert. Posts to Discord when a local filesystem crosses the threshold,
-# and once more when it recovers. A critical alert also goes to Pushover when PUSHOVER_APP_TOKEN and
-# PUSHOVER_USER_KEY are in /etc/aiku-alerts.env (INI-624), as an
-# emergency that repeats until someone acknowledges it.
+# Disk usage alert. Raises it in aiku's Verba Alerts feed when a local filesystem crosses the
+# threshold, and resolves it when it recovers (INI-665). A critical alert also goes to Pushover
+# (INI-624), as an emergency that repeats until someone acknowledges it: Pushover runs outside
+# our servers, so it still rings when aiku is down. Discord, where these went first, is closed
+# (INI-626).
 #
 # Exists because on 27 Aug 2026 helio's root disk reached 99% with nobody paged:
 # Redis could not write its snapshot, refused every write, and the whole site
@@ -11,15 +12,15 @@
 # weeks. Nothing watched it.
 #
 # Deliberately standalone — no PHP, no Redis, no Horizon, no Laravel scheduler.
-# This has to work in exactly the situation where those are broken. The only thing
-# it borrows from the app is the Discord webhook, read straight out of the .env
-# file: the same one MonitorWebpageUptime posts site-down alerts to, so these land
-# where people are already looking and there is no second secret to rotate.
+# This has to work in exactly the situation where those are broken. It reads its keys from
+# /etc/aiku-alerts.env (PUSHOVER_APP_TOKEN, PUSHOVER_USER_KEY, SERVER_ALERTS_TOKEN and
+# SERVER_ALERTS_URL), and from the app's .env the aiku token and APP_DOMAIN when that file
+# has none.
 #
 # Install: see devops/cron/disk-alert.
 #
 # Usage: disk-alert.sh [--dry-run] [--self-test] [--test] [--smartd]
-#   --smartd   post the disk health warning smartd passes in (devops/smartd/50aiku-disk-alert)
+#   --smartd   send the disk health warning smartd passes in (devops/smartd/50aiku-disk-alert)
 
 set -uo pipefail
 
@@ -34,7 +35,6 @@ MIN_FREE_GB=${DISK_ALERT_MIN_FREE_GB:-}
 CRITICAL_FREE_GB=${DISK_ALERT_CRITICAL_FREE_GB:-40}
 CLEAR_FREE_GB=${DISK_ALERT_CLEAR_FREE_GB:-150}
 REALERT_GB=${DISK_ALERT_REALERT_GB:-25}
-ALERT_ROLE=${DISK_ALERT_ROLE:-<@&1164019425154969600>}
 STATE_DIR=${DISK_ALERT_STATE_DIR:-/var/tmp/aiku-disk-alert}
 ENV_FILE=${DISK_ALERT_ENV_FILE:-/home/aiku/aiku/current/.env}
 SMARTD_IGNORE=${DISK_ALERT_SMARTD_IGNORE:-/etc/aiku-smartd-ignore}
@@ -122,54 +122,30 @@ fallback() {
     printf 'aiku-disk-alert: %s (%s)\n' "$1" "$2" >&2
 }
 
+# priority is Pushover's: 2 for an emergency, 0 for a test, empty to keep it off the phones.
 notify() {
-    local text=$1 critical=${2:-0} status=0
+    local text=$1 priority=$2 key=$3 state=${4:-firing} status=0
 
     if [ "$DRY_RUN" = 1 ]; then
         printf 'WOULD SEND: %s\n' "$text"
+        aiku_alert "$key" "$state" "$text"
         return 0
     fi
 
-    discord_alert "$text" "$critical" || status=1
-    if [ "$critical" = 1 ]; then
-        push_alert "$text" 2 || status=1
-    elif [ "$MODE" = test ]; then
-        push_alert "$text" 0 || status=1
+    if [ -n "$priority" ]; then
+        push_alert "$text" "$priority" || status=1
     fi
+    aiku_alert "$key" "$state" "$text" || status=1
     return $status
 }
 
-discord_alert() {
-    local text=$1 critical=$2 url payload code
-
-    # Reuses the webhook the uptime monitor already posts to (MonitorWebpageUptime),
-    # so these land in the channel people are already watching and there is no second
-    # credential to rotate.
-    url=${DISK_ALERT_WEBHOOK:-$(env_value DISCORD_WEBHOOK_URL)}
-
-    if [ -z "$url" ]; then
-        fallback "$text" 'no DISCORD_WEBHOOK_URL available'
-        return 1
-    fi
-
-    # The role is pinged only when it is genuinely urgent. A disk at 85% is a chore;
-    # at the critical mark it is minutes from taking Redis and the site down, which
-    # is the same severity the uptime monitor pings for.
-    if [ "$critical" = 1 ] && [ -n "$ALERT_ROLE" ]; then
-        text="$text $ALERT_ROLE"
-    fi
-
-    payload=$(printf '{"content": %s}' "$(json_string "$text")")
-    code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -X POST \
-        -H 'Content-type: application/json' --data "$payload" "$url" 2>&1)
-
-    # Discord answers 204 on success. Anything else (bad webhook, deleted channel,
-    # rate limit) must be surfaced — alerting that fails quietly is the bug this
-    # whole script exists to prevent.
-    case $code in
-        2*) return 0 ;;
-        *) fallback "$text" "Discord returned HTTP $code"; return 1 ;;
-    esac
+# A test is raised in aiku and resolved at once, so it shows it got through without leaving an
+# open alert behind.
+notify_test() {
+    local text=$1 key=$2 status=0
+    notify "$text" 0 "$key" || status=1
+    notify "$text" '' "$key" resolved || status=1
+    return $status
 }
 
 human_kb() {
@@ -221,19 +197,30 @@ decide_free() {
     echo quiet
 }
 
-# Also raises the alert in aiku's Verba Alerts feed (INI-665), keyed per host and mount so
-# a repeat adds to the open alert and the recovery resolves it. It needs aiku up, so it
-# never replaces the channels above; a failure here only lands in the fallback log.
+# Raises the alert in aiku's Verba Alerts feed (INI-665), keyed so a repeat adds to the open
+# alert and the recovery resolves it. Warnings reach only aiku, so a missing token is reported
+# like any other failure. helio's app .env is staging's: there SERVER_ALERTS_TOKEN and
+# SERVER_ALERTS_URL go in /etc/aiku-alerts.env.
 aiku_alert() {
-    local key=$1 state=$2 text=$3 url token title body payload code
+    local key=$1 state=$2 text=$3 url token domain title body payload code
     [ "$DRY_RUN" = 1 ] && { printf 'WOULD RAISE IN AIKU (%s, %s)\n' "$key" "$state"; return 0; }
 
-    token=${DISK_ALERT_AIKU_TOKEN:-$(env_value SERVER_ALERTS_TOKEN)}
-    url=${DISK_ALERT_AIKU_URL:-https://$(env_value APP_DOMAIN)/webhooks/server-alerts}
-    [ -n "$token" ] || return 0
+    token=${DISK_ALERT_AIKU_TOKEN-$(env_value SERVER_ALERTS_TOKEN "$PUSHOVER_ENV_FILE")}
+    token=${token:-$(env_value SERVER_ALERTS_TOKEN)}
+    url=${DISK_ALERT_AIKU_URL-$(env_value SERVER_ALERTS_URL "$PUSHOVER_ENV_FILE")}
+    if [ -z "$url" ]; then
+        domain=$(env_value APP_DOMAIN)
+        url=${domain:+https://$domain/webhooks/server-alerts}
+    fi
+    if [ -z "$token" ] || [ -z "$url" ]; then
+        fallback "$text" "no SERVER_ALERTS_TOKEN or aiku address in $PUSHOVER_ENV_FILE or $ENV_FILE"
+        return 1
+    fi
 
     title=$(printf '%s' "$text" | head -1)
+    title=${title:0:250}
     body=$(printf '%s' "$text" | tail -n +2)
+    body=${body:0:4000}
     payload=$(printf '{"key": %s, "state": %s, "title": %s, "body": %s}' \
         "$(json_string "$key")" "$(json_string "$state")" "$(json_string "$title")" "$(json_string "$body")")
     # The token goes in on stdin: on the command line any user on the box could read it with ps.
@@ -279,25 +266,23 @@ run_checks() {
             alert|realert)
                 if [ "$is_critical" = 1 ]; then
                     message="🚨 **Disk critical — ${host}** 🚨"$'\n'"**Mount:** ${mount}"$'\n'"**Used:** ${pct}%"$'\n'"**Free:** $(human_kb "$avail")"$'\n'"A full disk stops Redis writes and takes the site down. Free space now."
-                    notify "$message" 1
+                    notify "$message" 2 "disk:${host}:${mount}"
                 else
                     message="⚠️ **Disk filling — ${host}**"$'\n'"**Mount:** ${mount}"$'\n'"**Used:** ${pct}%"$'\n'"**Free:** $(human_kb "$avail")"
-                    notify "$message"
+                    notify "$message" '' "disk:${host}:${mount}"
                 fi
-                aiku_alert "disk:${host}:${mount}" firing "$message"
                 printf '%s %s\n' "$level" "$now" > "$state_file"
                 ;;
             recovered)
                 message="✅ **Disk recovered — ${host}**"$'\n'"**Mount:** ${mount}"$'\n'"**Used:** ${pct}%"$'\n'"**Free:** $(human_kb "$avail")"
-                notify "$message"
-                aiku_alert "disk:${host}:${mount}" resolved "$message"
+                notify "$message" '' "disk:${host}:${mount}" resolved
                 rm -f "$state_file"
                 ;;
         esac
     done < <(usage_report)
 }
 
-# Proves the webhook end to end without pretending anything is wrong. An earlier
+# Proves both channels end to end without pretending anything is wrong. An earlier
 # version forced the threshold to 0 so every filesystem "alerted", which produced
 # messages identical to real ones for healthy mounts — unreadable as a test, and
 # alarming to anyone else in the channel.
@@ -312,11 +297,11 @@ send_test() {
     done < <(usage_report)
 
     if [ -n "$MIN_FREE_GB" ]; then
-        summary="$summary"$'\n'"Warns under ${MIN_FREE_GB}G free, 🚨 pings under ${CRITICAL_FREE_GB}G, clears over ${CLEAR_FREE_GB}G. This is a test — nothing is wrong."
+        summary="$summary"$'\n'"Warns under ${MIN_FREE_GB}G free, 🚨 rings Pushover under ${CRITICAL_FREE_GB}G, clears over ${CLEAR_FREE_GB}G. This is a test — nothing is wrong."
     else
-        summary="$summary"$'\n'"Warns at ${THRESHOLD}%, 🚨 pings at ${CRITICAL}%. This is a test — nothing is wrong."
+        summary="$summary"$'\n'"Warns at ${THRESHOLD}%, 🚨 rings Pushover at ${CRITICAL}%. This is a test — nothing is wrong."
     fi
-    notify "$summary"
+    notify_test "$summary" "disk-test:${host}"
 }
 
 # Called by smartd (devops/smartd/50aiku-disk-alert) with the warning in SMARTD_* variables.
@@ -333,11 +318,11 @@ smartd_alert() {
     fi
 
     if [ "${SMARTD_FAILTYPE:-}" = EmailTest ]; then
-        notify "🧪 **Disk health alert test — ${host}**"$'\n'"**Device:** ${device}"$'\n'"smartd reaches the alert channels. This is a test — nothing is wrong."
+        notify_test "🧪 **Disk health alert test — ${host}**"$'\n'"**Device:** ${device}"$'\n'"smartd reaches the alert channels. This is a test — nothing is wrong." "smartd-test:${host}:${device}"
         return
     fi
 
-    notify "🚨 **Disk health — ${host}** 🚨"$'\n'"**Device:** ${device}"$'\n'"**Warning:** ${message}"$'\n'"Detail: \`smartctl -a ${SMARTD_DEVICE:-<device>}\`. A disk that fails takes its RAID half with it; plan the replacement." 1
+    notify "🚨 **Disk health — ${host}** 🚨"$'\n'"**Device:** ${device}"$'\n'"**Warning:** ${message}"$'\n'"Detail: \`smartctl -a ${SMARTD_DEVICE:-<device>}\`. A disk that fails takes its RAID half with it; plan the replacement." 2 "smartd:${host}:${device}"
 }
 
 self_test() {
@@ -374,7 +359,7 @@ self_test() {
     check "$(decide_free $((160 * g)) $((90 * g)) 1000000 1000060)" recovered 'free mode: recovers over 150G'
     MIN_FREE_GB=''
 
-    # A mangled payload is rejected by Discord and the alert is lost, so the escaping
+    # A mangled payload is rejected by aiku and the alert is lost, so the escaping
     # of everything the real messages contain is checked here.
     check "$(json_string 'plain')"              '"plain"'          'json quotes a plain string'
     check "$(json_string 'a "quoted" word')"    '"a \"quoted\" word"' 'json escapes double quotes'
@@ -383,11 +368,11 @@ self_test() {
 
     local envfile
     envfile=$(mktemp)
-    printf 'OTHER=x\nDISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/1/abc"\nAPP_ENV=production\n' > "$envfile"
-    check "$(ENV_FILE=$envfile env_value DISCORD_WEBHOOK_URL)" 'https://discord.com/api/webhooks/1/abc' 'reads a quoted env value'
+    printf 'OTHER=x\nAPP_DOMAIN="app.aiku.example"\nAPP_ENV=production\n' > "$envfile"
+    check "$(ENV_FILE=$envfile env_value APP_DOMAIN)"          'app.aiku.example' 'reads a quoted env value'
     check "$(ENV_FILE=$envfile env_value APP_ENV)"             'production'  'reads an unquoted env value'
     check "$(ENV_FILE=$envfile env_value NOT_THERE)"           ''            'missing env var is empty'
-    check "$(ENV_FILE=/nonexistent env_value DISCORD_WEBHOOK_URL)" ''        'unreadable env file is empty'
+    check "$(ENV_FILE=/nonexistent env_value APP_DOMAIN)"      ''            'unreadable env file is empty'
     rm -f "$envfile"
 
     # end to end through the df parser, with no webhook and no state
@@ -422,8 +407,18 @@ self_test() {
     local aikusent
     aikusent=$(mktemp)
     curl() { { printf '%s\n' "$@"; cat; } > "$aikusent"; printf 200; }
-    DISK_ALERT_AIKU_TOKEN='' ENV_FILE=/nonexistent aiku_alert 'disk:box:/' firing 'x'
+    logger() { :; }
+    check "$(DISK_ALERT_AIKU_TOKEN='' PUSHOVER_ENV_FILE=/nonexistent ENV_FILE=/nonexistent aiku_alert 'disk:box:/' firing 'x' 2>&1)" \
+        'aiku-disk-alert: x (no SERVER_ALERTS_TOKEN or aiku address in /nonexistent or /nonexistent)' 'without a token the alert goes to the fallback'
+    unset -f logger
     check "$(cat "$aikusent")" '' 'no aiku call without a token'
+    local alertsenv
+    alertsenv=$(mktemp)
+    printf 'SERVER_ALERTS_TOKEN=fromfile\nSERVER_ALERTS_URL=https://prod.example/webhooks/server-alerts\n' > "$alertsenv"
+    unset DISK_ALERT_AIKU_TOKEN DISK_ALERT_AIKU_URL
+    PUSHOVER_ENV_FILE=$alertsenv ENV_FILE=/nonexistent aiku_alert 'disk:box:/' firing 'x'
+    check "$(grep -c -x -e 'Authorization: Bearer fromfile' -e 'https://prod.example/webhooks/server-alerts' "$aikusent")" 2 'the token and address in /etc/aiku-alerts.env come first'
+    rm -f "$alertsenv"
     DISK_ALERT_AIKU_TOKEN=tok DISK_ALERT_AIKU_URL=https://aiku.example/webhooks/server-alerts aiku_alert 'disk:box:/' resolved "✅ **Disk recovered — box**"$'\n'"**Used:** 70%"
     check "$(grep -c -x -e 'Authorization: Bearer tok' -e 'https://aiku.example/webhooks/server-alerts' "$aikusent")" 2 'aiku gets the token and its webhook'
     check "$(grep -c 'Bearer' "$aikusent")" 1 'the token is sent once, on stdin, not as an argument'
@@ -444,13 +439,24 @@ self_test() {
     check "$(grep -c -x -e 'form-string = "token=app"' -e 'form-string = "user=group"' "$sent")" 2 'Pushover gets the keys on stdin'
     check "$(grep -c -x -e 'token=app' -e 'user=group' "$sent")" 0 'the keys are not curl arguments'
     check "$(grep -c -x -e 'priority=2' -e 'retry=60' -e 'expire=3600' "$sent")" 3 'a critical alert is an emergency with retry and expire'
-    check "$(grep -x 'title=.*' "$sent")" 'title=🚨 Disk critical — box 🚨' 'the first line is the title, without Discord markdown'
+    check "$(grep -x 'title=.*' "$sent")" 'title=🚨 Disk critical — box 🚨' 'the first line is the title, without markdown'
     check "$(sed -n '/^message=/,/^--form-string$/p' "$sent" | head -2 | tr '\n' '|')" 'message=Used: 99%|Free / now.|' 'the rest is the message'
     PUSHOVER_ENV_FILE=$pushenv push_alert '✅ **Disk recovered — box**' 0
     check "$(grep -c -x -e 'priority=0' -e 'message=✅ Disk recovered — box' "$sent")" 2 'a one-line alert repeats its title as the message'
     check "$(grep -c '^retry=' "$sent")" 0 'only emergencies carry retry'
     unset -f curl
     rm -f "$pushenv" "$sent"
+
+    local routed
+    push_alert() { printf 'pushover %s|' "$2"; }
+    aiku_alert() { printf 'aiku %s %s|' "$1" "$2"; }
+    check "$(notify 'x' 2 'disk:box:/')"                 'pushover 2|aiku disk:box:/ firing|' 'a critical alert rings Pushover and is raised in aiku'
+    check "$(notify 'x' '' 'disk:box:/')"                'aiku disk:box:/ firing|'            'a warning stays off the phones and is raised in aiku'
+    check "$(notify 'x' '' 'disk:box:/' resolved)"       'aiku disk:box:/ resolved|'          'a recovery resolves the aiku alert'
+    check "$(notify_test 'x' 'disk-test:box')"           'pushover 0|aiku disk-test:box firing|aiku disk-test:box resolved|' 'a test reaches both and leaves no open alert'
+    routed=$(SMARTD_IGNORE=/nonexistent SMARTD_DEVICESTRING=/dev/nvme1 SMARTD_MESSAGE='failing' smartd_alert)
+    check "${routed/smartd:*:\/dev\/nvme1/smartd:host:/dev/nvme1}" 'pushover 2|aiku smartd:host:/dev/nvme1 firing|' 'a smartd warning rings Pushover and is raised in aiku'
+    unset -f push_alert aiku_alert
 
     [ "$failures" = 0 ] && { printf 'all checks passed\n'; return 0; }
     printf '%s check(s) failed\n' "$failures"

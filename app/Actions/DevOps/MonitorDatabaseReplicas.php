@@ -346,7 +346,6 @@ class MonitorDatabaseReplicas
         SendDeveloperAlert::run(
             '🛟 **Database Replica Alert** 🛟',
             '- '.implode("\n- ", $issues)."\n\nUntil it is back, a mistake on production may not be recoverable. See the Devops dashboard.",
-            true,
             $command
         );
     }

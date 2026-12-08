@@ -10,7 +10,7 @@ For the three Ubuntu 24.04 servers: boro, litio and helio.
 | `../cron/ssh-alert` | `/etc/cron.d/ssh-alert` |
 
 - **Commands:** auditd records every program run by a session that logged in (SSH, console and cron, root included). Services started by systemd or supervisor are not recorded. The log is capped at 50 files of 200 MB (10 GB); the oldest is overwritten.
-- **Alerts:** a Discord direct message for any root login, a key not allowed for that user, or an allowed key from an address its rule does not cover. The same login (reason, account, key, address) is sent at most once every 12 hours, root included, and syslog has every one; a key not allowed for that user is marked 🚨. A key allowed as `info` (a colleague's) is reported the same way but as information, marked ℹ️. The rules are explained in `ssh-alert.conf.example`. The message carries the server, time, reason, address and the first 8 characters of the key id, with the account and the key's owner cut to two letters (`aiku` shows as `ai…`; a `label` line in the config names a key's owner instead, such as `main engineer`); the full values are in that server's syslog (`grep aiku-ssh-alert /var/log/syslog`). If a server locks you out, block the address or boot rescue mode from the hosting provider's panel.
+- **Alerts:** an alert in aiku's Verba Alerts feed for any root login, a key not allowed for that user, or an allowed key from an address its rule does not cover. The same login (reason, account, key, address) is sent at most once every 12 hours, root included, and syslog has every one; a key not allowed for that user is marked 🚨 and also rings Pushover. A key allowed as `info` (a colleague's) is reported the same way but as information, marked ℹ️. The rules are explained in `ssh-alert.conf.example`. The message carries the server, time, reason, address and the first 8 characters of the key id, with the account and the key's owner cut to two letters (`aiku` shows as `ai…`; a `label` line in the config names a key's owner instead, such as `main engineer`); the full values are in that server's syslog (`grep aiku-ssh-alert /var/log/syslog`). If a server locks you out, block the address or boot rescue mode from the hosting provider's panel.
 
 ## Switching off
 
@@ -126,23 +126,7 @@ While auditd runs, AppArmor denials are written to `/var/log/audit/audit.log` in
 
 ## 3. Login alerts
 
-**helio only:** it has no bot token. Read the line on boro:
-
-```bash
-grep '^DISCORD_BOT_TOKEN=' /home/aiku/aiku/current/.env
-```
-
-and add it to the file on helio:
-
-```bash
-nano /etc/aiku-alerts.env
-```
-
-Your Discord user id, if you need it (on boro, with your aiku username):
-
-```bash
-runuser -u postgres -- psql -d aiku -tAc "select settings->>'discord_user_id' from users where username = 'USERNAME'"
-```
+Set up `/etc/aiku-alerts.env` first (section 4): the alerts go to aiku and Pushover with its keys.
 
 ```bash
 install -m 755 /home/inikoo/audit/ssh-alert.py /usr/local/bin/aiku-ssh-alert
@@ -152,7 +136,7 @@ install -m 755 /home/inikoo/audit/ssh-alert.py /usr/local/bin/aiku-ssh-alert
 install -m 600 /home/inikoo/audit/ssh-alert.conf.example /etc/aiku-ssh-alert.conf
 ```
 
-Replace the example lines with this server's `discord_user`, `label` and `allow` lines:
+Replace the example lines with this server's `label` and `allow` lines:
 
 ```bash
 nano /etc/aiku-ssh-alert.conf
@@ -162,7 +146,7 @@ nano /etc/aiku-ssh-alert.conf
 /usr/local/bin/aiku-ssh-alert --self-test
 ```
 
-Sends one real direct message, and one Pushover notification when Pushover is set up (below):
+Sends one real alert to aiku, resolved at once, and one Pushover notification:
 
 ```bash
 /usr/local/bin/aiku-ssh-alert --test
@@ -186,15 +170,17 @@ install -m 644 /home/inikoo/ssh-alert /etc/cron.d/ssh-alert
 
 After any later edit of the config, run `--dry-run`: it lists lines it does not understand.
 
-## 4. Pushover (INI-624)
+## 4. aiku and Pushover (INI-624, INI-626)
 
-Server alerts also go to the Pushover app, which runs outside our servers and can ring through Do Not Disturb. Discord keeps getting them too until it is switched off. The SSH alert, the disk alert and the backup alert all read the same lines, on every server:
+Every server alert is raised in aiku's Verba Alerts feed through the server-alerts webhook, and the emergencies also go to the Pushover app, which runs outside our servers, rings when aiku is down and can ring through Do Not Disturb. The SSH alert, the disk alert and the backup alert all read the same lines, on every server:
 
 ```bash
 nano /etc/aiku-alerts.env
 ```
 
 ```
+SERVER_ALERTS_TOKEN=SERVER_ALERTS_TOKEN from the production .env
+SERVER_ALERTS_URL=https://<production domain>/webhooks/server-alerts
 PUSHOVER_APP_TOKEN=the aiku servers application's API token
 PUSHOVER_USER_KEY=the delivery group key
 PUSHOVER_RETRY=60
@@ -205,17 +191,19 @@ PUSHOVER_EXPIRE=3600
 chmod 600 /etc/aiku-alerts.env
 ```
 
-Without the two keys nothing is sent to Pushover. An unknown key, a full disk or a failed backup is an emergency (priority 2): it repeats every `PUSHOVER_RETRY` seconds until someone acknowledges it, for at most `PUSHOVER_EXPIRE` seconds (Pushover's limits: 30 and 10800). A root login or a first login from a new address is high priority (1), team logins and tests normal (0).
+Without SERVER_ALERTS_TOKEN an alert reaches only syslog and a cron mail to root; on boro and litio the token and APP_DOMAIN in the app's .env are used when these lines are missing, but helio's .env is staging's, so it needs both lines. Without the two Pushover keys nothing is sent to Pushover. An unknown key, a full disk or a failed backup is an emergency (priority 2): it repeats every `PUSHOVER_RETRY` seconds until someone acknowledges it, for at most `PUSHOVER_EXPIRE` seconds (Pushover's limits: 30 and 10800). A root login or a first login from a new address is high priority (1), team logins and tests normal (0).
 
 On each phone: the Pushover app's Critical Alerts on iPhone; on Android, Do Not Disturb access and "Override Do not disturb" on its emergency channel.
 
-Test each once; each sends one message to Discord and one to Pushover:
+Test each once; each raises one alert in aiku and resolves it, and sends one message to Pushover:
 
 ```bash
 /usr/local/bin/aiku-ssh-alert --test
 /usr/local/bin/aiku-disk-alert --test
 /usr/local/bin/aiku-db-backup --test
 ```
+
+Discord, where these alerts went first, is closed (INI-626). On a server set up before then, remove the `DISCORD_*` lines from `/etc/aiku-alerts.env`, the `discord_user` line from `/etc/aiku-ssh-alert.conf` (otherwise every SSH alert reports it as not understood) and any `AIKU_BACKUP_ENV_FILE` or `DISK_ALERT_ROLE` line from the files in `/etc/cron.d`, then reinstall the scripts and the smartd hook and run the tests above.
 
 ## Login notice
 
