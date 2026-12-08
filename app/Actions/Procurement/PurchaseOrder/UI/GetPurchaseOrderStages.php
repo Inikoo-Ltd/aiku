@@ -651,7 +651,7 @@ class GetPurchaseOrderStages
      * A QC check a person skipped counts as done, dated by the skip. Compliance is done only once completed and shows
      * as skipped until then; it is not required, as not every item needs it, so it never holds anything up.
      *
-     * @return array<int, array{key: string, label: string, done: bool, date: ?Carbon, skipped: bool, required: bool}>|null
+     * @return array<int, array{key: string, label: string, done: bool, date: ?Carbon, skipped: bool, required: bool, note?: string}>|null
      */
     public function readyChecks(PurchaseOrder $purchaseOrder): ?array
     {
@@ -679,6 +679,18 @@ class GetPurchaseOrderStages
                 ];
             }
 
+            if ($key === 'balance' && $date === null && $this->hasNothingToPay($purchaseOrder)) {
+                return [
+                    'key'      => $key,
+                    'label'    => $labels[$key],
+                    'done'     => true,
+                    'date'     => null,
+                    'skipped'  => false,
+                    'required' => true,
+                    'note'     => __('Nothing to pay: the goods on this order cost nothing'),
+                ];
+            }
+
             $skip = $key === 'qc' && $date === null ? $purchaseOrder->stageSkip($key) : null;
 
             return [
@@ -690,6 +702,14 @@ class GetPurchaseOrderStages
                 'required' => true,
             ];
         })->all();
+    }
+
+    /**
+     * An order whose goods cost nothing, such as one of free replacements only, has no balance to pay.
+     */
+    public function hasNothingToPay(PurchaseOrder $purchaseOrder): bool
+    {
+        return round((float) $purchaseOrder->cost_items, 2) <= 0;
     }
 
     /**

@@ -174,5 +174,5 @@ marketplaces, couriers, and suppliers' own order confirmations.
 
 ## After any failover
 
-- Post in Discord what moved where, so nobody deploys or restarts into the old layout.
+- Post in Verba what moved where, so nobody deploys or restarts into the old layout.
 - Update the table at the top of this page if the roles stayed swapped.

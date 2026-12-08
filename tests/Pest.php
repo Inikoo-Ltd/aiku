@@ -71,6 +71,22 @@ uses(TestCase::class)->beforeEach($seedFaker)->in('Unit');
 uses(TestCase::class)->group('integration')->beforeEach($seedFaker)->in('Integration');
 uses(TestCase::class)->group('browser')->beforeEach($seedFaker)->in('Browser');
 
+/**
+ * Records the developer alerts raised during a test (title and body, as one string) instead of posting them to the
+ * Verba Alerts feed, for tests about what a monitor alerts rather than how the alert is delivered.
+ */
+function recordDeveloperAlerts(): ArrayObject
+{
+    $alerts = new ArrayObject();
+    \App\Actions\DevOps\SendDeveloperAlert::partialMock()->shouldReceive('handle')->andReturnUsing(function (string $title, string $body = '') use ($alerts) {
+        $alerts[] = $title."\n\n".$body;
+
+        return true;
+    });
+
+    return $alerts;
+}
+
 function loadDB(): void
 {
     $dotenv = Dotenv\Dotenv::createImmutable(__DIR__.'/../', '.env.testing');

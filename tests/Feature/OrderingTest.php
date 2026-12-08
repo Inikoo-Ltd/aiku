@@ -4267,7 +4267,6 @@ test('channel import never submits an order with no transactions', function () {
 });
 
 test('a part paid order that fails to submit is alerted, an unpaid one is not', function () {
-    config(['services.discord.webhook_url' => 'https://discord.test/webhook']);
     Illuminate\Support\Facades\Queue::fake();
 
     $modelData = Order::factory()->definition();

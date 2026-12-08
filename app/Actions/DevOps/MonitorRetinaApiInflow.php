@@ -66,6 +66,6 @@ class MonitorRetinaApiInflow
      */
     protected function notifyDevelopers(array $issues, ?Command $command = null): void
     {
-        SendDeveloperAlert::run('🌊 **API Inflow Alert** 🌊', implode("\n", $issues), false, $command, 'monitor:retina_api_inflow', 180);
+        SendDeveloperAlert::run('🌊 **API Inflow Alert** 🌊', implode("\n", $issues), $command, 'monitor:retina_api_inflow', 180);
     }
 }

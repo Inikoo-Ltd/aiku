@@ -1743,14 +1743,11 @@ test('opening a whatsapp conversation marks it read without waiting for Meta', f
 
 describe('chat spike alert', function () {
     beforeEach(function () {
-        config()->set('services.discord.bot_token', 'bot-token');
-        $this->user->update(['settings' => array_merge($this->user->settings ?? [], ['discord_user_id' => '4242'])]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\PushStaffMessage::class);
         \Illuminate\Support\Facades\Cache::forget('chat:spike-alerted:'.$this->shop->id);
-        \Illuminate\Support\Facades\Http::fake([
-            'discord.com/api/v10/users/@me/channels'    => \Illuminate\Support\Facades\Http::response(['id' => '777']),
-            'discord.com/api/v10/channels/777/messages' => \Illuminate\Support\Facades\Http::response(['id' => '1']),
-        ]);
-        $this->spikeFor = fn (array $spikes) => collect($spikes)->firstWhere('shop_id', $this->shop->id);
+        \Illuminate\Support\Facades\Http::fake();
+        $this->spikeFor   = fn (array $spikes) => collect($spikes)->firstWhere('shop_id', $this->shop->id);
+        $this->alertsFeed = \App\Actions\Chat\Staff\Alert\GetStaffAlertsFeed::run($this->user->group_id);
 
         \Illuminate\Support\Facades\DB::table('chat_messages')->whereIn('chat_session_id', ChatSession::where('shop_id', $this->shop->id)->select('id'))
             ->where('created_at', '>', now()->subHour())->update(['created_at' => now()->subHours(2)]);
@@ -1758,45 +1755,28 @@ describe('chat spike alert', function () {
             ->where('created_at', '>', now()->subHour())->update(['created_at' => now()->subHours(2)]);
     });
 
-    test('many customers writing in at once DMs the engineer once per cooldown', function () {
+    test('many customers writing in at once alerts the Alerts feed in Verba once per cooldown', function () {
         foreach (range(1, \App\Actions\Chat\AlertChatMessageSpikes::MIN_CHATS - 1) as $i) {
             noiseTestEmailSession($this->shop, "spike$i@example.com", "Checkout broken $i", 'I cannot pay');
         }
         $this->travel(1)->seconds();
         noiseTestWhatsappSession($this->shop, '+628111222'.rand(100, 999), 'Payment page is down');
+        $alertsBefore = $this->alertsFeed->messages()->count();
 
-        $spike = ($this->spikeFor)(\App\Actions\Chat\AlertChatMessageSpikes::make()->handle($this->user->username));
+        $spike = ($this->spikeFor)(\App\Actions\Chat\AlertChatMessageSpikes::make()->handle());
+        $alert = $this->alertsFeed->messages()->with('user')->latest('id')->first();
 
         expect($spike['chats'])->toBeGreaterThanOrEqual(\App\Actions\Chat\AlertChatMessageSpikes::MIN_CHATS)
-            ->and($spike['sent'])->toBeTrue();
-
-        \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_ends_with($request->url(), '/channels/777/messages')
-            && str_contains($request['content'], $this->shop->name)
-            && str_contains($request['content'], 'email: Checkout broken')
-            && str_contains($request['content'], 'whatsapp: Payment page is down'));
-
-        $again = ($this->spikeFor)(\App\Actions\Chat\AlertChatMessageSpikes::make()->handle($this->user->username));
-
-        expect($again['sent'])->toBeFalse();
-        \Illuminate\Support\Facades\Http::assertSentCount(2);
-    });
-
-    test('a spike also lands in the Alerts feed in Verba, even for an engineer without Discord', function () {
-        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\PushStaffMessage::class);
-        $this->user->update(['settings' => \Illuminate\Support\Arr::except($this->user->settings ?? [], ['discord_user_id'])]);
-        $alertsFeed = \App\Actions\Chat\Staff\Alert\GetStaffAlertsFeed::run($this->user->group_id);
-
-        foreach (range(1, \App\Actions\Chat\AlertChatMessageSpikes::MIN_CHATS) as $i) {
-            noiseTestEmailSession($this->shop, "verbaspike$i@example.com", "Basket empty $i", 'My basket is empty');
-        }
-
-        $spike = ($this->spikeFor)(\App\Actions\Chat\AlertChatMessageSpikes::make()->handle($this->user->username));
-        $alert = $alertsFeed->messages()->with('user')->latest('id')->first();
-
-        expect($spike['sent'])->toBeTrue()
+            ->and($spike['sent'])->toBeTrue()
             ->and($alert->user->username)->toBe(\App\Actions\Tasks\GetAikuAssistant::USERNAME)
             ->and($alert->body)->toStartWith("🚨 Many customers are writing in at once\n\n".$this->shop->name)
-            ->and($alert->body)->toContain('email: Basket empty');
+            ->and($alert->body)->toContain('email: Checkout broken')
+            ->and($alert->body)->toContain('whatsapp: Payment page is down');
+
+        $again = ($this->spikeFor)(\App\Actions\Chat\AlertChatMessageSpikes::make()->handle());
+
+        expect($again['sent'])->toBeFalse()
+            ->and($this->alertsFeed->messages()->count())->toBe($alertsBefore + 1);
         \Illuminate\Support\Facades\Http::assertNothingSent();
     });
 
@@ -1811,7 +1791,7 @@ describe('chat spike alert', function () {
             noiseTestEmailSession($this->shop, "busy$i@example.com", 'Busy as usual', 'Where is my order');
         }
 
-        expect(($this->spikeFor)(\App\Actions\Chat\AlertChatMessageSpikes::make()->handle($this->user->username)))->toBeNull();
+        expect(($this->spikeFor)(\App\Actions\Chat\AlertChatMessageSpikes::make()->handle()))->toBeNull();
         \Illuminate\Support\Facades\Http::assertNothingSent();
     });
 
@@ -1830,7 +1810,7 @@ describe('chat spike alert', function () {
             noiseTestEmailSession($this->shop, "promo$i@example.com", 'Promo question', 'Is this in stock');
         }
 
-        expect(($this->spikeFor)(\App\Actions\Chat\AlertChatMessageSpikes::make()->handle($this->user->username)))->toBeNull();
+        expect(($this->spikeFor)(\App\Actions\Chat\AlertChatMessageSpikes::make()->handle()))->toBeNull();
         \Illuminate\Support\Facades\Http::assertNothingSent();
     });
 });

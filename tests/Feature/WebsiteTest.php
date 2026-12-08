@@ -2904,12 +2904,11 @@ test('changing a redirect or setting a page offline or online by hand purges clo
 })->depends('launch website');
 
 test('cloudflare refusing a purge is recorded and the hourly monitor alerts once a site waits too long', function (Website $website) {
-    config()->set('services.discord.webhook_url', 'https://discord.test/webhook');
+    $alerts = recordDeveloperAlerts();
     $original = Website::find($website->id)->only(['cloudflare_zone_id', 'cloudflare_token']);
     $website->update(['cloudflare_zone_id' => 'zone-test', 'cloudflare_token' => encrypt('token-test')]);
     Http::fake([
         'api.cloudflare.com/*' => Http::response(['success' => false], 429, ['Retry-After' => '90']),
-        'discord.test/*'       => Http::response(),
     ]);
 
     expect(PurgeCloudflareWebsitePages::run($website))->toBe(90);
@@ -2921,7 +2920,7 @@ test('cloudflare refusing a purge is recorded and the hourly monitor alerts once
     $result = MonitorCloudflarePurges::run();
 
     expect($result['waiting']->pluck('domain')->all())->toContain($website->domain);
-    Http::assertSent(fn ($request) => $request->url() === 'https://discord.test/webhook' && str_contains($request['content'], $website->domain));
+    expect(implode("\n", $alerts->getArrayCopy()))->toContain($website->domain);
 
     DB::table('website_edge_purges')->insert(['website_id' => $website->id, 'trigger' => 'scheduled', 'created_at' => now()]);
     expect(MonitorCloudflarePurges::run()['waiting']->pluck('domain')->all())->not->toContain($website->domain);

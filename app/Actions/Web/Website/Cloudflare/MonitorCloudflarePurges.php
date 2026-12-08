@@ -100,6 +100,6 @@ class MonitorCloudflarePurges
             $lines[] = "Changes asking for purges this hour:\n".$banSources->map(fn (object $row) => "- $row->source: $row->bans")->implode("\n");
         }
 
-        SendDeveloperAlert::run('☁️ **Cloudflare purges rate limited** ☁️', implode("\n\n", $lines), true, $command, 'monitor:cloudflare_purges', 180);
+        SendDeveloperAlert::run('☁️ **Cloudflare purges rate limited** ☁️', implode("\n\n", $lines), $command, 'monitor:cloudflare_purges', 180);
     }
 }

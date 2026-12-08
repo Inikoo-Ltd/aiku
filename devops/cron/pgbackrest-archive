@@ -13,9 +13,8 @@
 # Saturday 03:00 helio time: clear of the nightly database dump (01:30) and of the
 # Sunday staging refresh. The first full backup took 7 minutes.
 #
-# A failure is reported on Discord through aiku-db-backup (devops/cron/aiku-db-backup),
+# A failure is reported to aiku and Pushover through aiku-db-backup (devops/cron/aiku-db-backup),
 # which is why this runs as root and steps down to postgres for pgBackRest itself.
 #
 # Check by hand:  sudo -u postgres pgbackrest info
-AIKU_BACKUP_ENV_FILE=/etc/aiku-alerts.env
 0 3 * * 6 root runuser -u postgres -- pgbackrest --stanza=archive --type=full --log-level-console=warn backup >> /var/log/postgresql/pgbackrest-archive-cron.log 2>&1 || /usr/local/bin/aiku-db-backup --alert "The weekly pgBackRest full backup of the archive database failed. See /var/log/pgbackrest/archive-backup.log on helio."

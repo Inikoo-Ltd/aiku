@@ -25,7 +25,7 @@
 # R2 once per file.
 # The first run uploads everything, start it by hand inside tmux.
 #
-# A failure is reported on Discord through aiku-db-backup (devops/cron/aiku-db-backup).
+# A failure is reported to aiku and Pushover through aiku-db-backup (devops/cron/aiku-db-backup).
 #
 # AWS S3 too (INI-133): a second copy beside the database backup, so a server started at
 # AWS reads the images with its own role, no Cloudflare key needed. Glacier Instant

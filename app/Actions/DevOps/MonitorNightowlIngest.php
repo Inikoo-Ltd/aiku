@@ -91,6 +91,6 @@ class MonitorNightowlIngest
             return;
         }
 
-        SendDeveloperAlert::run('🦉 **NightOwl Ingest Alert** 🦉', $issue, true, $command);
+        SendDeveloperAlert::run('🦉 **NightOwl Ingest Alert** 🦉', $issue, $command);
     }
 }
