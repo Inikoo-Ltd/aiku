@@ -88,6 +88,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::delete('/calls/{staffCall}/recording', \App\Actions\Chat\Staff\Call\Recording\StopStaffCallRecording::class)->name('calls.recording.stop');
     Route::get('/call-recordings/{staffCallRecording}', \App\Actions\Chat\Staff\Call\Recording\ShowStaffCallRecording::class)->name('calls.recordings.show');
     Route::get('/call-recordings/{staffCallRecording}/audio', \App\Actions\Chat\Staff\Call\Recording\ShowStaffCallRecordingAudio::class)->middleware('throttle:120,1,staff-call-audio')->name('calls.recordings.audio');
+    Route::post('/call-recordings/{staffCallRecording}/translate', \App\Actions\Chat\Staff\Call\Recording\TranslateStaffCallRecording::class)->middleware('throttle:30,1,staff-call-translate')->name('calls.recordings.translate');
     Route::get('/calls/{staffCall}/summary', \App\Actions\Chat\Staff\Call\Recording\ShowStaffCallSummary::class)->name('calls.summary');
     Route::get('/slack/{slackChannel}/thread', \App\Actions\Chat\Staff\Json\GetSlackThread::class)->name('slack.thread');
     Route::get('/slack/{slackChannel}/live-message', \App\Actions\Chat\Staff\Json\GetSlackLiveMessage::class)->name('slack.live-message');
