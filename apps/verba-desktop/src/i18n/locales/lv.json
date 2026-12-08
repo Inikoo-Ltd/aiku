@@ -444,7 +444,6 @@
     "Minimise": "Minimizēt",
     "Mint": "Piparmētra",
     "Missed": "Neatbildēts",
-    "Missed · :count": "Neatbildēti · :count",
     "Missed an update?": "Palaidāt garām atjauninājumu?",
     "Missed call": "Neatbildēts zvans",
     "Missed screen share": "Neatbildēta ekrāna kopīgošana",
@@ -1093,5 +1092,6 @@
     "No camera found": "Kamera nav atrasta",
     "No microphone found": "Mikrofons nav atrasts",
     "Problems Aiku found, and who is on them": "Aiku atrastās problēmas un kurš tās risina",
-    "In a call": "Zvanā"
+    "In a call": "Zvanā",
+    "Missed, :count calls": "Neatbildēti, zvani: :count"
 }

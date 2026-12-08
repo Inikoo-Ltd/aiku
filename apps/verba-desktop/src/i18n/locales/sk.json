@@ -444,7 +444,6 @@
     "Minimise": "Minimalizovať",
     "Mint": "Mäta",
     "Missed": "Zmeškané",
-    "Missed · :count": "Zmeškané · :count",
     "Missed an update?": "Ušla vám aktualizácia?",
     "Missed call": "Zmeškaný hovor",
     "Missed screen share": "Zmeškané zdieľanie obrazovky",
@@ -1106,5 +1105,6 @@
     "No camera found": "Nenašla sa kamera",
     "No microphone found": "Nenašiel sa mikrofón",
     "Problems Aiku found, and who is on them": "Problémy, ktoré Aiku našlo, a kto ich rieši",
-    "In a call": "V hovore"
+    "In a call": "V hovore",
+    "Missed, :count calls": "Zmeškané, hovory: :count"
 }

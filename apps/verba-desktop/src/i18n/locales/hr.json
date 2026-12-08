@@ -444,7 +444,6 @@
     "Minimise": "Minimiziraj",
     "Mint": "Metvica",
     "Missed": "Propušteno",
-    "Missed · :count": "Propušteni · :count",
     "Missed an update?": "Propustili ste ažuriranje?",
     "Missed call": "Propušteni poziv",
     "Missed screen share": "Propušteno dijeljenje zaslona",
@@ -1093,5 +1092,6 @@
     "No camera found": "Kamera nije pronađena",
     "No microphone found": "Mikrofon nije pronađen",
     "Problems Aiku found, and who is on them": "Problemi koje je Aiku pronašao i tko ih rješava",
-    "In a call": "U pozivu"
+    "In a call": "U pozivu",
+    "Missed, :count calls": "Propušteni, poziva: :count"
 }

@@ -444,7 +444,6 @@
     "Minimise": "Minimera",
     "Mint": "Mynta",
     "Missed": "Missat",
-    "Missed · :count": "Missade · :count",
     "Missed an update?": "Missat en uppdatering?",
     "Missed call": "Missat samtal",
     "Missed screen share": "Missad skärmdelning",
@@ -1080,5 +1079,6 @@
     "No camera found": "Ingen kamera hittades",
     "No microphone found": "Ingen mikrofon hittades",
     "Problems Aiku found, and who is on them": "Problem som Aiku hittat, och vem som tar hand om dem",
-    "In a call": "I samtal"
+    "In a call": "I samtal",
+    "Missed, :count calls": "Missade, :count samtal"
 }

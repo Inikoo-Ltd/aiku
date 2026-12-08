@@ -444,7 +444,6 @@
     "Minimise": "Минимизирай",
     "Mint": "Мента",
     "Missed": "Пропуснати",
-    "Missed · :count": "Пропуснати · :count",
     "Missed an update?": "Пропуснахте обновяване?",
     "Missed call": "Пропуснато обаждане",
     "Missed screen share": "Пропуснато споделяне на екрана",
@@ -1080,5 +1079,6 @@
     "No camera found": "Няма намерена камера",
     "No microphone found": "Няма намерен микрофон",
     "Problems Aiku found, and who is on them": "Проблеми, открити от Aiku, и кой се занимава с тях",
-    "In a call": "В разговор"
+    "In a call": "В разговор",
+    "Missed, :count calls": "Пропуснати, :count обаждания"
 }

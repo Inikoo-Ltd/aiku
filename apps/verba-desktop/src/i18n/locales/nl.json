@@ -444,7 +444,6 @@
     "Minimise": "Minimaliseren",
     "Mint": "Munt",
     "Missed": "Gemist",
-    "Missed · :count": "Gemist · :count",
     "Missed an update?": "Een update gemist?",
     "Missed call": "Gemist gesprek",
     "Missed screen share": "Gemiste schermdeling",
@@ -1080,5 +1079,6 @@
     "No camera found": "Geen camera gevonden",
     "No microphone found": "Geen microfoon gevonden",
     "Problems Aiku found, and who is on them": "Problemen die Aiku vond, en wie ermee bezig is",
-    "In a call": "In gesprek"
+    "In a call": "In gesprek",
+    "Missed, :count calls": "Gemist, :count gesprekken"
 }

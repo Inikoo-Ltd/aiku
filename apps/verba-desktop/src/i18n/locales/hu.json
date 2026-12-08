@@ -444,7 +444,6 @@
     "Minimise": "Kis méret",
     "Mint": "Menta",
     "Missed": "Nem fogadott",
-    "Missed · :count": "Nem fogadott · :count",
     "Missed an update?": "Lemaradt egy frissítésről?",
     "Missed call": "Nem fogadott hívás",
     "Missed screen share": "Nem fogadott képernyőmegosztás",
@@ -1080,5 +1079,6 @@
     "No camera found": "Nem található kamera",
     "No microphone found": "Nem található mikrofon",
     "Problems Aiku found, and who is on them": "Az Aiku által talált hibák, és hogy ki foglalkozik velük",
-    "In a call": "Hívásban"
+    "In a call": "Hívásban",
+    "Missed, :count calls": "Nem fogadott, :count hívás"
 }

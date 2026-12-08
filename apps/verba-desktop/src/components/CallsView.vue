@@ -102,7 +102,7 @@ onMounted(async () => {
             </header>
             <nav class="page-tabs" role="tablist">
                 <button type="button" role="tab" :aria-selected="filter === 'all'" :class="{ active: filter === 'all' }" @click="filter = 'all'">{{ t("All") }}</button>
-                <button type="button" role="tab" :aria-selected="filter === 'missed'" :class="{ active: filter === 'missed' }" @click="filter = 'missed'">{{ missedCount ? t("Missed · :count", { count: missedCount }) : t("Missed") }}</button>
+                <button type="button" role="tab" :aria-selected="filter === 'missed'" :class="{ active: filter === 'missed' }" :aria-label="missedCount ? t('Missed, :count calls', { count: missedCount }) : t('Missed')" @click="filter = 'missed'">{{ t("Missed") }}<span v-if="missedCount" class="tab-count">{{ missedCount > 99 ? "99+" : missedCount }}</span></button>
                 <button type="button" role="tab" :aria-selected="filter === 'summaries'" :class="{ active: filter === 'summaries' }" @click="filter = 'summaries'">{{ t("With summary") }}</button>
             </nav>
 

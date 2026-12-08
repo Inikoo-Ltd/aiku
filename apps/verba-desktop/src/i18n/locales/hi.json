@@ -444,7 +444,6 @@
     "Minimise": "छोटा करें",
     "Mint": "पुदीना",
     "Missed": "छूटी हुई",
-    "Missed · :count": "छूटी हुई · :count",
     "Missed an update?": "कोई अपडेट छूट गया?",
     "Missed call": "मिस्ड कॉल",
     "Missed screen share": "छूटा हुआ स्क्रीन शेयर",
@@ -1080,5 +1079,6 @@
     "No camera found": "कोई कैमरा नहीं मिला",
     "No microphone found": "कोई माइक्रोफ़ोन नहीं मिला",
     "Problems Aiku found, and who is on them": "Aiku को मिली समस्याएँ और उन पर कौन काम कर रहा है",
-    "In a call": "कॉल पर"
+    "In a call": "कॉल पर",
+    "Missed, :count calls": "छूटी हुई, :count कॉल"
 }

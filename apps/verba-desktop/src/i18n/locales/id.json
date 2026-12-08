@@ -444,7 +444,6 @@
     "Minimise": "Kecilkan",
     "Mint": "Mint",
     "Missed": "Tak terjawab",
-    "Missed · :count": "Terlewat · :count",
     "Missed an update?": "Ketinggalan pembaruan?",
     "Missed call": "Panggilan tak terjawab",
     "Missed screen share": "Berbagi layar terlewat",
@@ -1067,5 +1066,6 @@
     "No camera found": "Kamera tidak ditemukan",
     "No microphone found": "Mikrofon tidak ditemukan",
     "Problems Aiku found, and who is on them": "Masalah yang ditemukan Aiku, dan siapa yang menanganinya",
-    "In a call": "Sedang dalam panggilan"
+    "In a call": "Sedang dalam panggilan",
+    "Missed, :count calls": "Tak terjawab, :count panggilan"
 }

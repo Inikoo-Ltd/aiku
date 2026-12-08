@@ -444,7 +444,6 @@
     "Minimise": "Згорнути",
     "Mint": "М'ята",
     "Missed": "Пропущені",
-    "Missed · :count": "Пропущені · :count",
     "Missed an update?": "Пропустили оновлення?",
     "Missed call": "Пропущений дзвінок",
     "Missed screen share": "Пропущена демонстрація екрана",
@@ -1106,5 +1105,6 @@
     "No camera found": "Камеру не знайдено",
     "No microphone found": "Мікрофон не знайдено",
     "Problems Aiku found, and who is on them": "Проблеми, які знайшов Aiku, і хто ними займається",
-    "In a call": "У дзвінку"
+    "In a call": "У дзвінку",
+    "Missed, :count calls": "Пропущені, дзвінків: :count"
 }

@@ -444,7 +444,6 @@
     "Minimise": "最小化",
     "Mint": "薄荷绿",
     "Missed": "未接",
-    "Missed · :count": "未接 · :count",
     "Missed an update?": "错过了更新？",
     "Missed call": "未接通话",
     "Missed screen share": "未接屏幕共享",
@@ -1067,5 +1066,6 @@
     "No camera found": "未找到摄像头",
     "No microphone found": "未找到麦克风",
     "Problems Aiku found, and who is on them": "Aiku 发现的问题及负责人",
-    "In a call": "通话中"
+    "In a call": "通话中",
+    "Missed, :count calls": "未接，:count 个通话"
 }

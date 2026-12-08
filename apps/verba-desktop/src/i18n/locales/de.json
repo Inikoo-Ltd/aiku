@@ -444,7 +444,6 @@
     "Minimise": "Minimieren",
     "Mint": "Minze",
     "Missed": "Verpasst",
-    "Missed · :count": "Verpasst · :count",
     "Missed an update?": "Ein Update verpasst?",
     "Missed call": "Verpasster Anruf",
     "Missed screen share": "Verpasste Bildschirmfreigabe",
@@ -1080,5 +1079,6 @@
     "No camera found": "Keine Kamera gefunden",
     "No microphone found": "Kein Mikrofon gefunden",
     "Problems Aiku found, and who is on them": "Probleme, die Aiku gefunden hat, und wer sich darum kümmert",
-    "In a call": "Im Anruf"
+    "In a call": "Im Anruf",
+    "Missed, :count calls": "Verpasst, :count Anrufe"
 }

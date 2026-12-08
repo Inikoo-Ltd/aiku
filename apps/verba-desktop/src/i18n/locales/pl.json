@@ -444,7 +444,6 @@
     "Minimise": "Minimalizuj",
     "Mint": "Mięta",
     "Missed": "Nieodebrane",
-    "Missed · :count": "Nieodebrane · :count",
     "Missed an update?": "Ominęła Cię aktualizacja?",
     "Missed call": "Nieodebrane połączenie",
     "Missed screen share": "Nieodebrane udostępnianie ekranu",
@@ -1106,5 +1105,6 @@
     "No camera found": "Nie znaleziono kamery",
     "No microphone found": "Nie znaleziono mikrofonu",
     "Problems Aiku found, and who is on them": "Problemy wykryte przez Aiku i kto się nimi zajmuje",
-    "In a call": "W trakcie rozmowy"
+    "In a call": "W trakcie rozmowy",
+    "Missed, :count calls": "Nieodebrane, połączenia: :count"
 }

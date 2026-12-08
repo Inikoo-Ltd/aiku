@@ -444,7 +444,6 @@
     "Minimise": "Minimizar",
     "Mint": "Menta",
     "Missed": "Perdida",
-    "Missed · :count": "Perdidas · :count",
     "Missed an update?": "Perdeu uma atualização?",
     "Missed call": "Chamada não atendida",
     "Missed screen share": "Partilha de ecrã não atendida",
@@ -1093,5 +1092,6 @@
     "No camera found": "Nenhuma câmara encontrada",
     "No microphone found": "Nenhum microfone encontrado",
     "Problems Aiku found, and who is on them": "Problemas que o Aiku encontrou e quem está a tratá-los",
-    "In a call": "Numa chamada"
+    "In a call": "Numa chamada",
+    "Missed, :count calls": "Perdidas, :count chamadas"
 }

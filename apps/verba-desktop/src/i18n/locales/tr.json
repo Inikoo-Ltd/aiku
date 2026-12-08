@@ -444,7 +444,6 @@
     "Minimise": "Küçült",
     "Mint": "Nane",
     "Missed": "Cevapsız",
-    "Missed · :count": "Cevapsız · :count",
     "Missed an update?": "Bir güncellemeyi mi kaçırdınız?",
     "Missed call": "Cevapsız görüşme",
     "Missed screen share": "Cevapsız ekran paylaşımı",
@@ -1080,5 +1079,6 @@
     "No camera found": "Kamera bulunamadı",
     "No microphone found": "Mikrofon bulunamadı",
     "Problems Aiku found, and who is on them": "Aiku’nun bulduğu sorunlar ve kimin ilgilendiği",
-    "In a call": "Görüşmede"
+    "In a call": "Görüşmede",
+    "Missed, :count calls": "Cevapsız, :count arama"
 }
