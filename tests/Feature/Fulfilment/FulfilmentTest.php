@@ -106,6 +106,8 @@ use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromOrderEmail;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnsFromPickNotice;
 use App\Actions\Fulfilment\PalletReturn\UpdatePalletReturn;
 use App\Actions\Fulfilment\PalletReturnItem\PickPalletReturnItemInPalletReturnWithStoredItem;
+use App\Actions\Fulfilment\PalletReturnItem\SetNotPickedPallet;
+use App\Actions\Fulfilment\PalletReturnItem\UndoPickingPalletFromReturn;
 use App\Actions\Fulfilment\RecurringBill\ConsolidateRecurringBill;
 use App\Actions\Fulfilment\RecurringBill\HydrateRecurringBill;
 use App\Actions\Fulfilment\RecurringBill\StoreRecurringBill;
@@ -3305,6 +3307,53 @@ test('a pallet line is marked as emptied only when its last unit is picked, INI-
 
     expect((float) $palletStoredItem->refresh()->quantity)->toBe(0.0)
         ->and($palletStoredItem->state)->toBe(PalletStoredItemStateEnum::RETURNED);
+})->depends('set pallet delivery as booked in');
+
+test('a pick sent twice takes the stock once, a lower total changes nothing, and undo or not picked on an SKO line keeps stock right, INI-697', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $pallet             = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id, 'type' => 'pallet'], Pallet::factory()->definition()));
+    $audit              = StoreStoredItemAuditFromPallet::make()->action($pallet, []);
+    StoreStoredItemAuditDelta::make()->action($audit, [
+        'pallet_id'        => $pallet->id,
+        'stored_item_id'   => StoredItem::where('fulfilment_customer_id', $fulfilmentCustomer->id)->firstOrFail()->id,
+        'audited_quantity' => 5,
+        'user_id'          => $this->user->id,
+    ]);
+    CompleteStoredItemAudit::make()->action($audit->refresh(), []);
+    $palletStoredItem = PalletStoredItem::where('pallet_id', $pallet->id)->firstOrFail();
+
+    $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    AttachStoredItemToReturn::make()->action($palletReturn, $palletStoredItem, ['quantity_ordered' => 3]);
+
+    $line          = PalletReturnItem::where('pallet_return_id', $palletReturn->id)->firstOrFail();
+    $staleLine     = PalletReturnItem::findOrFail($line->id);
+    $stockTaken    = fn () => (float) -StoredItemMovement::where('pallet_return_item_id', $line->id)->sum('quantity');
+    $stockInPallet = fn () => (float) $palletStoredItem->refresh()->quantity;
+
+    PickPalletReturnItemInPalletReturnWithStoredItem::make()->action($line, ['quantity_picked' => 2]);
+    PickPalletReturnItemInPalletReturnWithStoredItem::make()->action($staleLine, ['quantity_picked' => 2]);
+
+    expect($stockTaken())->toBe(2.0)
+        ->and($stockInPallet())->toBe(3.0);
+
+    PickPalletReturnItemInPalletReturnWithStoredItem::make()->action($line->fresh(), ['quantity_picked' => 1]);
+
+    expect((float) $line->refresh()->quantity_picked)->toBe(2.0)
+        ->and($stockTaken())->toBe(2.0);
+
+    SetNotPickedPallet::run($line->fresh());
+
+    expect((float) $line->refresh()->quantity_picked)->toBe(2.0)
+        ->and((float) $line->quantity_not_picked)->toBe(1.0)
+        ->and($stockInPallet())->toBe(3.0);
+
+    UndoPickingPalletFromReturn::run($line->fresh());
+
+    expect((float) $line->refresh()->quantity_picked)->toBe(0.0)
+        ->and($stockTaken())->toBe(0.0)
+        ->and($stockInPallet())->toBe(5.0);
 })->depends('set pallet delivery as booked in');
 
 test('a return or a pallet only takes pallets and SKOs of its own customer, INI-632', function (PalletDelivery $palletDelivery) {
