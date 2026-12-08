@@ -159,7 +159,7 @@ class GetShoppingAssistantFulfilmentTools
         }
 
         $tracking = GetShoppingAssistantTools::make();
-        $lines    = $returns->map(function (PalletReturn $palletReturn) use ($tracking, $locale) {
+        $lines    = $returns->toBase()->map(function (PalletReturn $palletReturn) use ($tracking, $locale) {
             $line = __('Order :reference', ['reference' => $palletReturn->reference], $locale)
                 .($palletReturn->customer_reference ? ' ('.$palletReturn->customer_reference.')' : '')
                 .': '.$this->returnState($palletReturn, $locale);

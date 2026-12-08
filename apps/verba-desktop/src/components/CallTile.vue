@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { faCommentDots, faMicrophoneSlash } from "../icons"
 import { t } from "../i18n"
 import type { CallPerson } from "../state/calls"
-import { coworkerById, verba } from "../state/verba"
+import { avatarUrlOf } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 
@@ -15,10 +15,7 @@ const video = ref<HTMLVideoElement | null>(null)
 const isCardOpen = ref(false)
 
 const userId = computed(() => Number(props.person.identity) || null)
-const avatarUrl = computed(() => {
-    const avatar = coworkerById(userId.value)?.avatar ?? (userId.value ? verba.avatars[String(userId.value)] : null)
-    return avatar?.original_2x ?? avatar?.original ?? null
-})
+const avatarUrl = computed(() => avatarUrlOf(userId.value))
 const canMessage = computed(() => !props.person.isLocal && !!userId.value)
 
 function messagePerson() {
@@ -28,27 +25,32 @@ function messagePerson() {
     isCardOpen.value = false
 }
 let attached: Track | null = null
+let attachedTo: HTMLVideoElement | null = null
 
 function attach() {
     const track = props.showScreen ? props.person.screenTrack : props.person.cameraTrack
-    if (attached === track) {
+    const element = video.value
+    if (attached === track && attachedTo === element) {
         return
     }
-    if (attached && video.value) {
-        attached.detach(video.value)
+    if (attached && attachedTo) {
+        attached.detach(attachedTo)
     }
     attached = track
-    if (track && video.value) {
-        track.attach(video.value)
+    attachedTo = element
+    if (track && element) {
+        track.attach(element)
     }
 }
 
 watch(() => [props.person.cameraTrack, props.person.screenTrack, props.showScreen, video.value], attach, { immediate: true, flush: "post" })
 
 onBeforeUnmount(() => {
-    if (attached && video.value) {
-        attached.detach(video.value)
+    if (attached && attachedTo) {
+        attached.detach(attachedTo)
     }
+    attached = null
+    attachedTo = null
 })
 </script>
 

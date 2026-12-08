@@ -346,8 +346,8 @@ class ProcessStaffCallRecording
         $text = mb_substr(implode("\n", array_map(fn (array $line) => sprintf('[%02d:%02d] %s: %s', intdiv($line['at'], 60), $line['at'] % 60, $line['speaker'], $line['text']), $transcript)), 0, self::SUMMARY_INPUT_CHARS);
 
         $prompt = "Below is the transcript of a work call between colleagues, one line per speaker turn.\n"
-            ."Write in the language most of the call was in. Reply with JSON only, no other text:\n"
-            .'{"summary": "3 to 6 sentences: what the call was about and what came out of it", "decisions": ["each decision taken"], "action_items": ["Name: what they will do, and by when if said"]}'."\n"
+            ."Always write the summary, the decisions and the action items in English, whatever language was spoken. Reply with JSON only, no other text:\n"
+            .'{"summary": "3 to 6 sentences: what the call was about and what came out of it", "decisions": ["each decision taken"], "action_items": ["Name: what they will do, and by when if said, or Not assigned: what needs doing when nobody took it"]}'."\n"
             ."Use empty lists when there were none. Never invent names, dates or numbers that were not said.\n\nTranscript:\n".$text;
 
         $answer  = (string) AskToAi::run($prompt, (string) config('chat.call_summary_model'), [], self::SUMMARY_TIMEOUT_SECONDS);

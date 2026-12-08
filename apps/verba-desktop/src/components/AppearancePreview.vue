@@ -2,6 +2,7 @@
 import { computed } from "vue"
 import { phrase, t } from "../i18n"
 import { session } from "../session/session"
+import { avatarUrlOf } from "../state/verba"
 import { chatLook, chatWallpaperStyle } from "../theme/wallpaper"
 import PersonAvatar from "./PersonAvatar.vue"
 
@@ -31,7 +32,7 @@ const myName = computed(() => session.user?.name ?? t("You"))
         </div>
         <div class="chat" :style="chatWallpaperStyle">
             <div v-for="(line, index) in SAMPLE" :key="index" class="line" :class="{ bubbles: isBubbles, mine: line.mine, right: line.mine && ownOnRight }">
-                <PersonAvatar v-if="!(line.mine && ownOnRight)" :name="line.mine ? myName : line.name" :colour-id="line.mine ? session.user?.id ?? 0 : line.colourId" :size="24" :radius="6" />
+                <PersonAvatar v-if="!(line.mine && ownOnRight)" :name="line.mine ? myName : line.name" :url="line.mine ? avatarUrlOf(session.user?.id) : null" :colour-id="line.mine ? session.user?.id ?? 0 : line.colourId" :size="24" :radius="6" />
                 <span class="body">
                     <span class="meta"><strong>{{ line.mine ? myName : line.name }}</strong> {{ line.time }}</span>
                     <span>{{ t(line.text) }}</span>

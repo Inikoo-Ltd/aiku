@@ -445,7 +445,7 @@ defineExpose({ focusComposer })
 </script>
 
 <template>
-    <main v-if="!verba.active && (liveState === 'offline' || verba.loadError)" class="chat empty offline" role="status">
+    <main v-if="!verba.active && (verba.loadError || (liveState === 'offline' && !verba.hasLoadedConversations))" class="chat empty offline" role="status">
         <span class="offline-icon"><Icon :icon="faSignal" /></span>
         <strong>{{ verba.loadError ? t("Verba cannot reach aiku") : t("You are offline") }}</strong>
         <p>{{ verba.loadError ? t("Your chats could not load. Check your internet connection, then try again.") : t("New messages and calls will not arrive until Verba reconnects. It keeps trying by itself.") }}</p>

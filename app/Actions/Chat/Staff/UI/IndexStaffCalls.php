@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\UI;
 
+use Illuminate\Support\Str;
 use App\Actions\OrgAction;
 use App\InertiaTable\InertiaTable;
 use App\Models\Chat\StaffCall;
@@ -151,6 +152,30 @@ class IndexStaffCalls extends OrgAction
             'can_join'          => $call->mayBeJoinedBy($user),
             'participants'      => $this->participants($call, $user, $other),
             'summary'           => $this->summaryState($call, $user),
+            ...$this->summaryGlance($call, $user),
+        ];
+    }
+
+    /**
+     * The first sentence of the newest finished summary and how many action items it lists, so the row says which call
+     * it was without opening it.
+     *
+     * @return array{summary_preview: string|null, action_items_count: int|null}
+     */
+    private function summaryGlance(StaffCall $call, User $user): array
+    {
+        $done = $call->recordings
+            ->filter(fn (StaffCallRecording $recording) => $recording->status === StaffCallRecording::STATUS_DONE && $recording->isVisibleTo($user))
+            ->sortByDesc('started_at')
+            ->first();
+        if (!$done) {
+            return ['summary_preview' => null, 'action_items_count' => null];
+        }
+        $text = trim((string) ($done->summary['summary'] ?? ''));
+
+        return [
+            'summary_preview'    => $text === '' ? null : Str::limit((string) Str::of($text)->before('. ')->finish('.'), 160),
+            'action_items_count' => count((array) ($done->summary['action_items'] ?? [])),
         ];
     }
 

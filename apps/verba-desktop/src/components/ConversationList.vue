@@ -48,7 +48,8 @@ async function act(row: SidebarRow, action: (row: SidebarRow) => Promise<unknown
     }
 }
 
-const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Connecting…"), offline: t("Offline, no connection") })[liveState.value])
+const connectionState = computed(() => (liveState.value === "offline" && !verba.loadError && verba.hasLoadedConversations ? "slow" : liveState.value))
+const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Connecting…"), slow: t("Online, new messages may take up to a minute"), offline: t("Offline, no connection") })[connectionState.value])
 </script>
 
 <template>
@@ -123,7 +124,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
             </div>
         </FloatingLayer>
         <button type="button" class="status" :title="t(':status. Click to set your status.', { status: liveLabel })" @click="verba.isStatusDialogOpen = true">
-            <span class="dot" :class="isDoNotDisturb && liveState === 'connected' ? 'paused' : liveState" />
+            <span class="dot" :class="isDoNotDisturb && liveState === 'connected' ? 'paused' : connectionState" />
             <span v-if="verba.myPresence?.staff_status?.emoji || verba.myPresence?.staff_status?.text" class="my-status">
                 {{ verba.myPresence.staff_status.emoji }} {{ verba.myPresence.staff_status.text }}
             </span>
@@ -543,5 +544,9 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
 
 .dot.offline {
     background: #e01e5a;
+}
+
+.dot.slow {
+    background: #f59e0b;
 }
 </style>

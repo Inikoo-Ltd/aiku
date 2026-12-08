@@ -1,6 +1,6 @@
 import { t } from "../i18n"
 import { getCurrentWindow } from "@tauri-apps/api/window"
-import { ConnectionQuality, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant, type RemoteTrack } from "livekit-client"
+import { ConnectionQuality, LocalAudioTrack, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant, type RemoteTrack } from "livekit-client"
 import { markRaw, reactive, shallowRef, watch, type Raw } from "vue"
 import { declineCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
@@ -8,7 +8,7 @@ import { devicePreferences, isWindowFocused, showPopup } from "../desktop/deskto
 import { ringtone } from "./ringtone"
 import { closeRingWindow, forwardCallEvent, openCallWindow, openRingWindow, ringWindow, windowRole } from "../desktop/callWindows"
 import { emitTo } from "@tauri-apps/api/event"
-import { invoke } from "@tauri-apps/api/core"
+import { Channel, invoke } from "@tauri-apps/api/core"
 
 const PING_EVERY_MS = 20000
 const RING_SECONDS = 30
@@ -88,7 +88,8 @@ export const calls = reactive({
         backgroundBlur: boolean
         dataUse: "auto" | "low" | "audio"
         layout: "grid" | "focus"
-        pinnedIdentity: string | null
+        focusKey: string | null
+        connection: CallConnectionStats
         people: CallPerson[]
         chat: MeetingChatLine[]
         unreadChat: number
@@ -96,6 +97,7 @@ export const calls = reactive({
         quality: "excellent" | "good" | "weak" | "lost" | "unknown"
         problem: string | null
         isSoundBlocked: boolean
+        isPickingScreen: boolean
     },
     incoming: null as StaffCall | null,
     myId: 0,
@@ -103,6 +105,58 @@ export const calls = reactive({
 
 const room = shallowRef<Room | null>(null)
 let pingTimer: ReturnType<typeof setInterval> | undefined
+let statsTimer: ReturnType<typeof setInterval> | undefined
+let lastSent = { packets: 0, lost: 0 }
+
+export interface CallConnectionStats {
+    pings: { at: number, ms: number }[]
+    lastPing: number | null
+    averagePing: number | null
+    packetLoss: number | null
+    jitter: number | null
+    server: string
+}
+
+const STATS_EVERY_MS = 2000
+const PING_HISTORY = 150
+
+function serverNameOf(url: string): string {
+    try {
+        return new URL(url).hostname
+    } catch {
+        return url
+    }
+}
+
+async function readConnectionStats() {
+    const active = calls.active
+    const microphone = room.value?.localParticipant.getTrackPublication(Track.Source.Microphone)?.track as LocalAudioTrack | undefined
+    if (!active || !microphone) {
+        return
+    }
+    const stats = await microphone.getSenderStats().catch(() => undefined)
+    if (!stats || !calls.active) {
+        return
+    }
+    const connection = calls.active.connection
+    if (typeof stats.roundTripTime === "number") {
+        const ms = Math.round(stats.roundTripTime * 1000)
+        connection.pings = [...connection.pings, { at: Date.now(), ms }].slice(-PING_HISTORY)
+        connection.lastPing = ms
+        connection.averagePing = Math.round(connection.pings.reduce((total, ping) => total + ping.ms, 0) / connection.pings.length)
+    }
+    const sent = stats.packetsSent ?? 0
+    const lost = stats.packetsLost ?? 0
+    const sentNow = sent - lastSent.packets
+    const lostNow = Math.max(0, lost - lastSent.lost)
+    if (sentNow > 0) {
+        connection.packetLoss = Math.round((lostNow / (sentNow + lostNow)) * 1000) / 10
+    }
+    lastSent = { packets: sent, lost }
+    if (typeof stats.jitter === "number") {
+        connection.jitter = Math.round(stats.jitter * 1000)
+    }
+}
 let ringTimer: ReturnType<typeof setTimeout> | undefined
 let blurProcessor: { destroy?: () => Promise<void> } | null = null
 
@@ -192,7 +246,8 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         backgroundBlur: false,
         dataUse: "auto",
         layout: "focus",
-        pinnedIdentity: null,
+        focusKey: null,
+        connection: { pings: [], lastPing: null, averagePing: null, packetLoss: null, jitter: null, server: serverNameOf(connection.url) },
         people: [],
         chat: [],
         unreadChat: 0,
@@ -200,6 +255,7 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         quality: "unknown",
         problem: null,
         isSoundBlocked: false,
+        isPickingScreen: false,
     }
     const newRoom = new Room({
         adaptiveStream: true,
@@ -237,6 +293,9 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         })
         .on(RoomEvent.Disconnected, () => void finishCall(false))
     try {
+        if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+            throw new Error(t("this computer's system web engine has no support for calls. Update the system, then try again."))
+        }
         await newRoom.connect(connection.url, connection.token)
         await newRoom.startAudio().catch(() => undefined)
         if (calls.active) {
@@ -246,9 +305,12 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         if (withCamera || kind === "video") {
             await newRoom.localParticipant.setCameraEnabled(true)
         }
-        if (kind === "screen") {
-            hideShareBarWhenShown()
-            await newRoom.localParticipant.setScreenShareEnabled(true, { audio: true })
+        if (kind === "screen" && calls.active) {
+            if (IS_LINUX) {
+                await shareWithSystemPicker()
+            } else {
+                calls.active.isPickingScreen = true
+            }
         }
     } catch (error) {
         if (calls.active) {
@@ -260,6 +322,9 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         }
         refreshPeople()
     }
+    clearInterval(statsTimer)
+    lastSent = { packets: 0, lost: 0 }
+    statsTimer = setInterval(() => void readConnectionStats(), STATS_EVERY_MS)
     clearInterval(pingTimer)
     pingTimer = setInterval(() => {
         const active = calls.active
@@ -297,6 +362,12 @@ export async function allowCallSound() {
 
 async function finishCall(tellServer: boolean, keepWindow = false) {
     const active = calls.active
+    if (nativeShare) {
+        void invoke("stop_share_capture").catch(() => undefined)
+        nativeShare.track.stop()
+        nativeShare = null
+    }
+    clearInterval(statsTimer)
     clearInterval(pingTimer)
     await blurProcessor?.destroy?.().catch(() => undefined)
     blurProcessor = null
@@ -406,16 +477,115 @@ export async function toggleCamera() {
     refreshPeople()
 }
 
+export interface ShareSource {
+    id: string
+    kind: "screen" | "window"
+    name: string
+    app: string
+    width: number
+    height: number
+    is_primary: boolean
+}
+
+const IS_LINUX = navigator.userAgent.includes("Linux")
+const SHARE_FPS = 15
+const FIRST_FRAME_WAIT_MS = 5000
+let nativeShare: { track: MediaStreamTrack } | null = null
+
+export const listShareSources = () => invoke<ShareSource[]>("list_share_sources")
+
+export async function shareSourceThumbnail(id: string): Promise<string> {
+    const bytes = await invoke<ArrayBuffer>("share_source_thumbnail", { id })
+    return URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }))
+}
+
 export async function toggleScreenShare() {
     const current = room.value
-    if (current) {
-        const isStarting = !current.localParticipant.isScreenShareEnabled
-        if (isStarting) {
-            hideShareBarWhenShown()
-        }
-        await current.localParticipant.setScreenShareEnabled(isStarting, { audio: true })
-        refreshPeople()
+    if (!current || !calls.active) {
+        return
     }
+    if (current.localParticipant.isScreenShareEnabled) {
+        await stopScreenShare()
+    } else if (IS_LINUX) {
+        await shareWithSystemPicker()
+    } else {
+        calls.active.isPickingScreen = true
+    }
+}
+
+export async function shareSource(sourceId: string) {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    await stopScreenShare()
+    const canvas = document.createElement("canvas")
+    const context = canvas.getContext("2d")
+    if (!context) {
+        throw new Error(t("This screen could not be shared."))
+    }
+    let isDrawing = false
+    let markFirstFrame: () => void = () => undefined
+    const firstFrame = new Promise<void>((resolve) => (markFirstFrame = resolve))
+    const frames = new Channel<ArrayBuffer>()
+    frames.onmessage = async (bytes) => {
+        if (isDrawing) {
+            return
+        }
+        isDrawing = true
+        try {
+            const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/jpeg" }))
+            if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+                canvas.width = bitmap.width
+                canvas.height = bitmap.height
+            }
+            context.drawImage(bitmap, 0, 0)
+            bitmap.close()
+            markFirstFrame()
+        } catch {
+            return
+        } finally {
+            isDrawing = false
+        }
+    }
+    await invoke("start_share_capture", { id: sourceId, fps: SHARE_FPS, onFrame: frames })
+    const arrived = await Promise.race([firstFrame.then(() => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), FIRST_FRAME_WAIT_MS))])
+    if (!arrived) {
+        await invoke("stop_share_capture").catch(() => undefined)
+        throw new Error(t("This screen could not be shared."))
+    }
+    const track = canvas.captureStream(SHARE_FPS).getVideoTracks()[0]
+    await current.localParticipant.publishTrack(track, { source: Track.Source.ScreenShare, name: "screen", simulcast: false })
+    nativeShare = { track }
+    refreshPeople()
+}
+
+export async function shareWithSystemPicker() {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    await stopScreenShare()
+    hideShareBarWhenShown()
+    await current.localParticipant.setScreenShareEnabled(true, { audio: true })
+    refreshPeople()
+}
+
+export async function stopScreenShare() {
+    const current = room.value
+    if (nativeShare) {
+        const share = nativeShare
+        nativeShare = null
+        await invoke("stop_share_capture").catch(() => undefined)
+        const publication = current?.localParticipant.getTrackPublication(Track.Source.ScreenShare)
+        if (current && publication?.track) {
+            await current.localParticipant.unpublishTrack(publication.track).catch(() => undefined)
+        }
+        share.track.stop()
+    } else if (current?.localParticipant.isScreenShareEnabled) {
+        await current.localParticipant.setScreenShareEnabled(false)
+    }
+    refreshPeople()
 }
 
 export async function applyBlur(isOn: boolean) {
