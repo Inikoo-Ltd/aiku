@@ -1231,6 +1231,15 @@ test('a gls spain parcel reported delivered marks the shopify fulfilment deliver
     TrackGlsEsShipment::run($shipment->refresh());
     expect($shipment->refresh()->delivered_at->lt(now()->subDays(2)))->toBeTrue();
     MarkShopifyFulfilmentDelivered::assertPushed(1);
+
+    $shipment->update(['delivered_at' => null, 'trackings' => ['Z7A26XIW', 'Z7A26XIX'], 'data' => ['codbarras' => '61292316529405', 'one_expedition' => true]]);
+    $olderDelivery = $glsReply('7', 'ENTREGADO', now('Europe/Madrid')->subDays(3)->format('d/m/Y H:i:s'));
+    ShopifyFake::fake(['POST GetExpCli' => Http::sequence()->pushResponse($olderDelivery)->pushResponse($glsReply('6', 'EN REPARTO', ''))]);
+    TrackGlsEsShipment::run($shipment->refresh());
+    expect($shipment->refresh()->delivered_at)->not->toBeNull();
+    Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/b2b.asmx/GetExpCli') && $request['codigo'] === 'Z7A26XIX');
+    $shipment->update(['trackings' => ['Z7A26XIW'], 'data' => ['codbarras' => '61292316529405']]);
+
     $shipment->update(['delivered_at' => $deliveredAt]);
 
     ShopifyFake::fake([
