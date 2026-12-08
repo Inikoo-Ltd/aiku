@@ -38,6 +38,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Website|null $website
  * @property-read Shop|null $shop
  * @property-read \Illuminate\Database\Eloquent\Collection<int, SeoCompetitor> $competitors
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, SeoAudit> $audits
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoSite newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoSite newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoSite query()
@@ -113,5 +114,10 @@ class SeoSite extends Model
     public function competitors(): HasMany
     {
         return $this->hasMany(SeoCompetitor::class);
+    }
+
+    public function audits(): HasMany
+    {
+        return $this->hasMany(SeoAudit::class);
     }
 }

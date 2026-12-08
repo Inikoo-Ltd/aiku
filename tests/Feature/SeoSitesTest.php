@@ -6,16 +6,22 @@
  */
 
 use App\Actions\Web\Seo\GetSeoPortfolio;
+use App\Actions\Web\Seo\RunSeoAudit;
 use App\Actions\Web\Seo\StoreSeoCompetitor;
 use App\Actions\Web\Seo\StoreSeoSite;
 use App\Actions\Web\Seo\StoreSerpResult;
 use App\Actions\Web\Seo\SyncSeoSites;
+use App\Actions\Web\Seo\UpdateSeoApiBudget;
 use App\Actions\Web\Seo\UpdateSeoSite;
+use App\Enums\Web\Seo\SeoAuditStateEnum;
 use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Enums\Web\Seo\SeoSitePlanEnum;
 use App\Enums\Web\Seo\SeoSiteStatusEnum;
 use App\Enums\Web\Website\WebsiteStateEnum;
+use App\Models\Web\SeoApiRequest;
 use App\Models\Web\SeoSite;
+use App\Services\SeoApi\SeoApiBudget;
+use App\Services\SeoApi\SeoApiContext;
 
 beforeAll(function () {
     loadDB();
@@ -137,4 +143,34 @@ test('the SEO team edits labels of external sites and brand terms of any site', 
 
     expect(fn () => UpdateSeoSite::make()->action($internal, ['status' => 'research']))
         ->toThrow(Illuminate\Validation\ValidationException::class);
+});
+
+test('API requests made during an audit are traced to its site and audit', function () {
+    $site = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+
+    $request = SeoApiContext::run($site->id, null, fn () => SeoApiRequest::create(['provider' => 'dataforseo', 'endpoint' => 'test/endpoint', 'is_success' => true, 'rows' => 1, 'duration_ms' => 1, 'cost' => 0.01]));
+    $outside = SeoApiRequest::create(['provider' => 'dataforseo', 'endpoint' => 'test/endpoint', 'is_success' => true, 'rows' => 1, 'duration_ms' => 1, 'cost' => 0.01]);
+
+    expect($request->seo_site_id)->toBe($site->id)
+        ->and($outside->seo_site_id)->toBeNull();
+
+    $request->delete();
+    $outside->delete();
+});
+
+test('an audit is blocked when the monthly SEO API budget is spent', function () {
+    $site   = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $budget = SeoApiBudget::monthlyBudget();
+
+    UpdateSeoApiBudget::make()->handle(group(), 0);
+
+    try {
+        $audit = RunSeoAudit::run($site);
+    } finally {
+        UpdateSeoApiBudget::make()->handle(group(), $budget);
+    }
+
+    expect($audit->state)->toBe(SeoAuditStateEnum::BLOCKED)
+        ->and($audit->finished_at)->not->toBeNull()
+        ->and((float) $audit->cost)->toBe(0.0);
 });

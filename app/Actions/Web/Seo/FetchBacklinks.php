@@ -8,6 +8,7 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\Web\Webpage\WithWebpageIdsByPath;
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Models\Web\SeoBacklink;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoReferringDomain;
@@ -57,14 +58,19 @@ class FetchBacklinks
      */
     private array $ownDomains = [];
 
+    private int $freshDays = 1;
+
     /**
      * @throws DataForSeoException
      */
     /**
      * Without a site: every site on schedule (our live websites). With one: that site, internal or external.
+     * A domain whose summary is younger than $freshDays days is not fetched again (an audit passes 7).
      */
-    public function handle(?SeoSite $site = null, bool $forceBacklinks = false): int
+    public function handle(?SeoSite $site = null, bool $forceBacklinks = false, int $freshDays = 1): int
     {
+        $this->freshDays = max(1, $freshDays);
+
         $client = DataForSeoClient::make();
 
         if (!$client) {
@@ -80,7 +86,10 @@ class FetchBacklinks
         foreach ($sites as $eachSite) {
             $website = $eachSite->website;
 
-            $fetched += $this->fetchDomain($client, $eachSite->domain, $website, self::OWN_REFERRING_DOMAINS);
+            // External sites need no more than their competitors: Link Power uses the top 1,000 (INI-684)
+            $maxReferringDomains = $eachSite->ownership === SeoSiteOwnershipEnum::INTERNAL ? self::OWN_REFERRING_DOMAINS : self::COMPETITOR_REFERRING_DOMAINS;
+
+            $fetched += $this->fetchDomain($client, $eachSite->domain, $website, $maxReferringDomains);
 
             // shortcut: the per-link list is for our own websites only; Paid external sites get it with INI-676
             if ($website && ($forceBacklinks || $this->areBacklinksDue($website))) {
@@ -100,7 +109,7 @@ class FetchBacklinks
      */
     private function fetchDomain(DataForSeoClient $client, string $domain, ?Website $website, int $maxReferringDomains): int
     {
-        if ($domain === '' || SeoBacklinkSummary::where('domain', $domain)->whereDate('date', today())->exists()) {
+        if ($domain === '' || SeoBacklinkSummary::where('domain', $domain)->whereDate('date', '>=', today()->subDays($this->freshDays - 1))->exists()) {
             return 0;
         }
 

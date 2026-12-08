@@ -1,0 +1,102 @@
+<?php
+
+/*
+ * Author: stewicca <stewicalf@gmail.com>
+ * Copyright (c) 2026, Steven Wicca Alfredo
+ */
+
+namespace App\Actions\Web\Seo;
+
+use App\Enums\Web\Seo\SeoAuditStateEnum;
+use App\Models\SysAdmin\User;
+use App\Models\Web\SeoApiRequest;
+use App\Models\Web\SeoAudit;
+use App\Models\Web\SeoSite;
+use App\Services\DataForSeo\DataForSeoClient;
+use App\Services\DataForSeo\DataForSeoException;
+use App\Services\SeoApi\SeoApiBudget;
+use App\Services\SeoApi\SeoApiContext;
+use Illuminate\Console\Command;
+use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
+
+/**
+ * Collects the data of one SEO site and its competitors (INI-685): keywords and overview, traffic,
+ * backlinks with referring domains, and AI mentions. Data younger than 7 days is reused, so a
+ * re-run in the same week costs almost nothing. Every API request is traced to the site and the
+ * audit, which ends with its actual cost.
+ */
+class RunSeoAudit
+{
+    use AsAction;
+
+    /** DataForSEO Labs data updates weekly */
+    public const int FRESH_DAYS = 7;
+
+    public string $commandSignature = 'seo:run_audit {site : SEO site id}';
+
+    public string $commandDescription = 'Run an SEO audit of one SEO site and its competitors';
+
+    public string $jobQueue = 'long-low-priority';
+
+    public int $jobTimeout = 3600;
+
+    public int $jobTries = 1;
+
+    public function handle(SeoSite $site, ?User $user = null): SeoAudit
+    {
+        $audit = SeoAudit::create([
+            'seo_site_id' => $site->id,
+            'user_id'     => $user?->id,
+            'state'       => SeoAuditStateEnum::RUNNING,
+            'plan'        => $site->plan,
+            'started_at'  => now(),
+        ]);
+
+        if (SeoApiBudget::isReached()) {
+            return $this->finish($audit, SeoAuditStateEnum::BLOCKED, __('The monthly SEO API budget is spent, so the audit did not run.'));
+        }
+
+        if (!DataForSeoClient::make()) {
+            return $this->finish($audit, SeoAuditStateEnum::FAILED, __('DataForSEO is not set up.'));
+        }
+
+        try {
+            SeoApiContext::run($site->id, $audit->id, function () use ($site) {
+                FetchCompetitorResearch::run($site);
+                FetchCompetitorTraffic::run($site);
+                FetchBacklinks::make()->handle($site, false, self::FRESH_DAYS);
+                FetchSeoAiMentions::run($site, today()->subDays(self::FRESH_DAYS - 1));
+            });
+        } catch (DataForSeoException $e) {
+            return $this->finish($audit, $e->isBudgetReached() ? SeoAuditStateEnum::BLOCKED : SeoAuditStateEnum::FAILED, $e->getMessage());
+        } catch (Throwable $e) {
+            $this->finish($audit, SeoAuditStateEnum::FAILED, $e->getMessage());
+
+            throw $e;
+        }
+
+        return $this->finish($audit, SeoAuditStateEnum::COMPLETED);
+    }
+
+    private function finish(SeoAudit $audit, SeoAuditStateEnum $state, ?string $error = null): SeoAudit
+    {
+        $audit->update([
+            'state'       => $state,
+            'error'       => $error,
+            'cost'        => SeoApiRequest::where('seo_audit_id', $audit->id)->sum('cost'),
+            'finished_at' => now(),
+        ]);
+
+        return $audit;
+    }
+
+    public function asCommand(Command $command): int
+    {
+        $audit = $this->handle(SeoSite::findOrFail($command->argument('site')));
+
+        $command->line("Audit {$audit->id}: {$audit->state->value}, cost \${$audit->cost}".($audit->error ? " ({$audit->error})" : ''));
+
+        return $audit->state === SeoAuditStateEnum::COMPLETED ? 0 : 1;
+    }
+}
