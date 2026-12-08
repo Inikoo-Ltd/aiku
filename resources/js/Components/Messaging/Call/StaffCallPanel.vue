@@ -1187,7 +1187,7 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                             @click="pencil = !pencil">
                             <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
                         </button>
-                        <button v-if="isDrawing" type="button" :class="markButtonClass" :aria-label="ctrans('Clear drawings')" v-tooltip="isPhone ? null : ctrans('Clear all drawings for everyone')" @click="clearMarks">
+                        <button v-if="isDrawing" type="button" :class="markButtonClass" :aria-label="ctrans('Clear my drawings')" v-tooltip="isPhone ? null : ctrans('Clear my drawings')" @click="clearMarks">
                             <FontAwesomeIcon icon="fal fa-eraser" fixed-width aria-hidden="true" />
                         </button>
                         <template v-if="sharedScreen.isMine">

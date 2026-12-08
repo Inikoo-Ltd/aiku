@@ -278,7 +278,7 @@ return [
         'gp-cpl-m'       => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
         'gp-cpl-s'       => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
         'gp-cpl-w'       => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
-        'org-admin'      => ['sales', 'customers', 'warehouse', 'procurement', 'production', 'marketing', 'finance', 'feedback'],
+        'org-admin'      => ['sales', 'customers', 'warehouse', 'procurement', 'production', 'marketing', 'finance', 'feedback', 'hr'],
         'shop-admin'     => ['sales', 'customers', 'marketing', 'feedback'],
         'acc-m'          => ['finance', 'sales', 'customers', 'feedback', 'hr', 'procurement', 'production', 'warehouse', 'payroll', 'marketing'],
         'acc-c'          => ['finance', 'sales', 'customers', 'feedback', 'hr', 'procurement', 'production', 'warehouse', 'payroll', 'marketing'],
