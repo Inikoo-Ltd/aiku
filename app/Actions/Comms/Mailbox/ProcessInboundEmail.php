@@ -12,6 +12,7 @@ use App\Actions\Chat\ChatSession\ClassifyChatSessionNoise;
 use App\Actions\Chat\ChatSession\StoreChatSession;
 use App\Actions\Dropshipping\Zentrada\ImportZentradaOrderFromEmail;
 use App\Actions\Dropshipping\Zentrada\SaveZentradaNoticeFromEmail;
+use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromOrderEmail;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnsFromPickNotice;
 use App\Actions\Chat\ChatSession\SuggestChatSessionCustomer;
@@ -31,6 +32,7 @@ use App\Enums\CRM\Livechat\ChatAssignmentStatusEnum;
 use App\Enums\CRM\Livechat\ChatSessionStatusEnum;
 use App\Enums\CRM\Livechat\ChatSpamRescueKindEnum;
 use App\Models\Catalogue\Shop;
+use App\Models\Fulfilment\AiOrderEmail;
 use App\Models\CRM\Customer;
 use App\Models\Chat\ChatMessage;
 use App\Models\Chat\ChatSession;
@@ -98,14 +100,14 @@ class ProcessInboundEmail
      */
     public function handle(Shop $shop, string $gmailMessageId): ?ChatMessage
     {
-        if (! Cache::add($this->claimKey($gmailMessageId), true, now()->addMinutes(10))) {
+        if (! Cache::add(self::claimKey($gmailMessageId), true, now()->addMinutes(10))) {
             return null;
         }
 
         try {
             return $this->import($shop, $gmailMessageId);
         } catch (Throwable $exception) {
-            Cache::forget($this->claimKey($gmailMessageId));
+            Cache::forget(self::claimKey($gmailMessageId));
 
             throw $exception;
         }
@@ -208,6 +210,17 @@ class ProcessInboundEmail
         $orderEmailCustomer = $rawHtml ? ImportPalletReturnFromOrderEmail::fulfilmentCustomerForSender($shop, $from['address']) : null;
         if ($orderEmailCustomer && ImportPalletReturnFromOrderEmail::run($orderEmailCustomer, $subject, $rawHtml, $gmailMessageId) !== null) {
             $client->fileAway($gmailMessageId, 'aiku/email-orders', Arr::get($raw, 'labelIds', []));
+
+            return null;
+        }
+
+        // Held for the Fulfilment order emails routine, which reads it; a held email it leaves comes back here.
+        $held            = AiOrderEmail::where('gmail_message_id', $gmailMessageId)->first();
+        $aiOrderCustomer = $held ? null : ImportPalletReturnFromAiOrderEmail::fulfilmentCustomerForSender($shop, $from['address']);
+        if ($held?->state === AiOrderEmail::STATE_WAITING
+            || ($aiOrderCustomer && ! $isRescuedFromSpam && ImportPalletReturnFromAiOrderEmail::isAuthenticated($raw)
+                && ImportPalletReturnFromAiOrderEmail::hold($shop, $aiOrderCustomer, $raw, (string) $body))) {
+            $client->fileAway($gmailMessageId, 'aiku/aura-orders', Arr::get($raw, 'labelIds', []));
 
             return null;
         }
@@ -565,7 +578,7 @@ class ProcessInboundEmail
         return $none !== null && 1 - (float) $none >= config('chat.spam_rescue_scam_tag_probability');
     }
 
-    private function claimKey(string $gmailMessageId): string
+    public static function claimKey(string $gmailMessageId): string
     {
         return "gmail-message-claim:$gmailMessageId";
     }

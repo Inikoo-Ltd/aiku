@@ -111,7 +111,7 @@ const applyDateRange = () => {
 			<div v-if="selectedOption === 'custom'" class="flex items-center space-x-4 mt-4">
 				<div class="w-1/2">
 					<label for="start-date" class="block text-sm font-medium text-gray-600"
-						>Start Date</label
+						>Start Date <span class="text-red-500">*</span></label
 					>
 					<DatePicker
 						id="start-date"
@@ -120,7 +120,7 @@ const applyDateRange = () => {
 				</div>
 				<div class="w-1/2">
 					<label for="end-date" class="block text-sm font-medium text-gray-600"
-						>End Date</label
+						>End Date <span class="text-red-500">*</span></label
 					>
 					<DatePicker
 						id="end-date"

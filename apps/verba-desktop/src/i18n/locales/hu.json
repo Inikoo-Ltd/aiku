@@ -996,5 +996,12 @@
     "messages": {
         "one": "üzenet",
         "other": "üzenet"
-    }
+    },
+    "Finish in your browser": "Fejezze be a böngészőben",
+    "Open the browser again": "Böngésző újbóli megnyitása",
+    "Sign in with passkey": "Bejelentkezés azonosítókulccsal",
+    "That sign-in expired. Start again.": "Ez a bejelentkezés lejárt. Kezdje újra.",
+    "Waiting for your browser…": "Várakozás a böngészőre…",
+    "Your browser did not open. Click Open the browser again.": "A böngésző nem nyílt meg. Kattintson a Böngésző újbóli megnyitása gombra.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Írja be ezt a kódot a böngészőben. Ha az aiku előbb bejelentkezést kér, használhatja az azonosítókulcsát."
 }

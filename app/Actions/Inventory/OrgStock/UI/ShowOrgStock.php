@@ -204,6 +204,7 @@ class ShowOrgStock extends OrgAction
                 ] : null,
                 'can_link_supplier_products'   => $request->user()->authTo("inventory.{$orgStock->organisation_id}.edit"),
                 'can_create_supplier_products' => $request->user()->authTo("procurement.{$orgStock->organisation_id}.edit"),
+                'can_set_preferred_supplier'   => $request->user()->authTo('goods.edit'),
                 'discontinue_preview_route' => $canDiscontinue ? [
                     'name'       => 'grp.org.warehouses.show.inventory.org_stocks.discontinue_preview',
                     'parameters' => [

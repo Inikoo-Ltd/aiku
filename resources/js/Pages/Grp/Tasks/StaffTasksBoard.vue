@@ -472,6 +472,7 @@ const subtaskSummary = (task: any) => task.subtasks?.length
         @update:visible="(visible) => !visible && abortCancel()">
         <form class="space-y-3" @submit.prevent="confirmCancel">
             <label v-if="cancelFor?.to === 'done'" class="block text-sm text-gray-600">{{ cancelFor.task.done_note_label }} <span class="text-red-500">*</span></label>
+            <label v-else class="block text-sm text-gray-600">{{ ctrans("Reason") }} <span class="text-red-500">*</span></label>
             <Textarea v-model="cancelNote" rows="3" maxlength="1000" autofocus autoResize fluid />
             <div class="flex justify-end gap-x-2">
                 <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="abortCancel" />

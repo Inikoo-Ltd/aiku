@@ -8,6 +8,7 @@
 
 namespace App\Actions\Fulfilment\UI\Catalogue\Services;
 
+use App\Enums\Billables\Service\ServiceChargeGroupEnum;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithFulfilmentShopEditAuthorisation;
 use App\Models\Fulfilment\Fulfilment;
@@ -62,6 +63,13 @@ class CreateFulfilmentService extends OrgAction
                                         'type'     => 'input',
                                         'label'    => __('unit'),
                                         'required' => true,
+                                    ],
+                                    'charge_group' => [
+                                        'type'     => 'select',
+                                        'label'    => __('Charge group'),
+                                        'required' => true,
+                                        'options'  => ServiceChargeGroupEnum::options(),
+                                        'noAutoSelect' => true,
                                     ],
                                     'is_pallet_handling'  => [
                                         'type'     => 'toggle',

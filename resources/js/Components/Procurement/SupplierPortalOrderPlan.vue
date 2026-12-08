@@ -6,27 +6,26 @@
 -->
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue"
-import InputText from "primevue/inputtext"
+import qs from "qs"
+import { computed, ref, watch } from "vue"
+import { router } from "@inertiajs/vue3"
+import { useMediaQuery } from "@vueuse/core"
 import Dialog from "primevue/dialog"
+import Table from "@/Components/Table/Table.vue"
+import PillFilterBar from "@/Components/Utils/PillFilterBar.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SupplierPortalForms, { type EditedSubmission, type PortalForms } from "@/Components/Procurement/SupplierPortalForms.vue"
-import IconField from "primevue/iconfield"
-import InputIcon from "primevue/inputicon"
 import Image from "@common/Components/Image.vue"
-import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import SupplierPortalStatCard from "@/Components/Procurement/SupplierPortalStatCard.vue"
-import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
-import { useScrollArrows } from "@/Composables/useScrollArrows"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans } from "@/Composables/useTrans"
 import type { Image as ImageProxy } from "@/types/Image"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCalendarAlt, faInfoCircle, faSearch, faBoxes, faCoins, faCube, faExclamationTriangle, faClipboard, faTree, faPen, faPaperclip, faArrowsH } from "@fal"
+import { faCalendarAlt, faInfoCircle, faBoxes, faCoins, faCube, faExclamationTriangle, faClipboard, faTree, faPen, faPaperclip } from "@fal"
 
-library.add(faCalendarAlt, faInfoCircle, faSearch, faBoxes, faCoins, faCube, faExclamationTriangle, faClipboard, faTree, faPen, faPaperclip, faArrowsH)
+library.add(faCalendarAlt, faInfoCircle, faBoxes, faCoins, faCube, faExclamationTriangle, faClipboard, faTree, faPen, faPaperclip)
 
 type PlanStatus = "estimate" | "no_order"
 type NoOrderReason = "covered" | "out_of_season" | "no_sales" | "no_forecast"
@@ -76,11 +75,19 @@ export interface OrderPlan {
 	currency: string | null
 	horizon_days: number
 	months: { key: string; products: number; cartons: number; units: number; value: number; value_low: number; value_high: number }[]
-	products: OrderPlanProduct[]
+	totals: { products: number; cartons: number; cartons_low: number; cartons_high: number; units: number; value: number; value_low: number; value_high: number }
+}
+
+export interface OrderPlanProducts {
+	data?: OrderPlanProduct[]
+	facets?: { state: { value: string; label: string; count: number }[] }
+	active_facets?: { state: string | null }
 }
 
 const props = defineProps<{
 	plan?: OrderPlan
+	products?: OrderPlanProducts
+	tab: string
 	accent: { colour: string; tint: string }
 	forms?: PortalForms
 }>()
@@ -105,77 +112,20 @@ const emit = defineEmits<{ open: [purchaseOrderId: number]; compliance: [] }>()
 
 const locale = useLocaleStore()
 
-const tableScroller = ref<HTMLElement | null>(null)
-const { canScrollLeft, canScrollRight } = useScrollArrows(tableScroller)
-const isTableScrollable = computed(() => canScrollLeft.value || canScrollRight.value)
+const isPhone = useMediaQuery("(max-width: 767px)")
 
-const topScroller = ref<HTMLElement | null>(null)
-const tableScrollWidth = ref(0)
+const shownProducts = ref<OrderPlanProducts | undefined>(props.products)
+watch(() => props.products, (products) => products && (shownProducts.value = products))
 
-const measureTableScrollWidth = () => {
-	tableScrollWidth.value = tableScroller.value?.scrollWidth ?? 0
+const productCount = computed(() => (shownProducts.value?.facets?.state ?? []).reduce((total, option) => total + option.count, 0))
+
+const selectWindow = (value: string | null) => {
+	const query = qs.parse(location.search.substring(1)) as Record<string, any>
+	query[`${props.tab}_facets`] = { ...(query[`${props.tab}_facets`] ?? {}), state: value }
+	delete query[`${props.tab}Page`]
+
+	router.get(location.pathname + "?" + qs.stringify(query, { skipNulls: true, encodeValuesOnly: true }), {}, { preserveState: true, preserveScroll: true, replace: true, only: [props.tab] })
 }
-
-const tableResizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measureTableScrollWidth)
-
-watch(
-	tableScroller,
-	(element) => {
-		tableResizeObserver?.disconnect()
-		if (element) {
-			tableResizeObserver?.observe(element)
-			Array.from(element.children).forEach((child) => tableResizeObserver?.observe(child))
-			measureTableScrollWidth()
-		}
-	},
-	{ flush: "post" },
-)
-
-onBeforeUnmount(() => tableResizeObserver?.disconnect())
-
-const syncScroll = (source: HTMLElement | null, target: HTMLElement | null) => {
-	if (source && target && target.scrollLeft !== source.scrollLeft) {
-		target.scrollLeft = source.scrollLeft
-	}
-}
-
-const onTableScroll = () => syncScroll(tableScroller.value, topScroller.value)
-const onTopScroll = () => syncScroll(topScroller.value, tableScroller.value)
-
-watch(topScroller, onTableScroll, { flush: "post" })
-
-const tableScrollDurationInMs = 400
-let tableScrollFrame: number | null = null
-
-const easeOutCubic = (progress: number) => 1 - Math.pow(1 - progress, 3)
-
-const glideTable = (direction: 1 | -1) => {
-	const element = tableScroller.value
-	if (!element) {
-		return
-	}
-	if (tableScrollFrame !== null) {
-		cancelAnimationFrame(tableScrollFrame)
-	}
-
-	const start = element.scrollLeft
-	const target = Math.min(Math.max(start + direction * element.clientWidth * 0.7, 0), element.scrollWidth - element.clientWidth)
-	const startedAt = performance.now()
-
-	const step = (now: number) => {
-		const progress = Math.min((now - startedAt) / tableScrollDurationInMs, 1)
-		element.scrollLeft = start + (target - start) * easeOutCubic(progress)
-		tableScrollFrame = progress < 1 ? requestAnimationFrame(step) : null
-	}
-
-	tableScrollFrame = requestAnimationFrame(step)
-}
-
-const LATER = "later"
-const ALL = "all"
-
-const filter = ref<string>(ALL)
-const search = ref("")
 
 const horizon = computed(() => props.plan?.horizon_days ?? 90)
 
@@ -213,41 +163,13 @@ const reasonLabels = computed<Record<NoOrderReason, string>>(() => ({
 	no_forecast: ctrans("No forecast yet"),
 }))
 
-const expected = computed(() => props.plan?.products.filter((product) => product.order_month !== null) ?? [])
-
-const sum = (key: "cartons" | "cartons_low" | "cartons_high" | "units" | "value" | "value_low" | "value_high") =>
-	expected.value.reduce((total, product) => total + (product[key] ?? 0), 0)
-
-const totals = computed(() => ({
-	products: expected.value.length,
-	cartons: sum("cartons"),
-	cartons_low: sum("cartons_low"),
-	cartons_high: sum("cartons_high"),
-	units: sum("units"),
-	value: sum("value"),
-	value_low: sum("value_low"),
-	value_high: sum("value_high"),
-}))
+const totals = computed(() => props.plan?.totals ?? { products: 0, cartons: 0, cartons_low: 0, cartons_high: 0, units: 0, value: 0, value_low: 0, value_high: 0 })
 
 const busiestMonth = computed(() => {
 	const months = props.plan?.months ?? []
 	const index = months.reduce((top, month, position) => (month.value > months[top].value ? position : top), 0)
 
 	return months[index]?.value ? monthLabel(months[index].key, index) : null
-})
-
-const filterOptions = computed(() => [
-	{ label: ctrans("All"), value: ALL, count: props.plan?.products.length ?? 0 },
-	...(props.plan?.months ?? []).map((month, index) => ({ label: monthLabel(month.key, index), value: month.key, count: month.products })),
-	{ label: ctrans("Later"), value: LATER, count: props.plan?.products.filter((product) => product.order_month === null).length ?? 0 },
-])
-
-const rows = computed(() => {
-	const term = search.value.trim().toLowerCase()
-
-	return (props.plan?.products ?? [])
-		.filter((product) => filter.value === ALL || (filter.value === LATER ? product.order_month === null : product.order_month === filter.value))
-		.filter((product) => !term || `${product.code ?? ""} ${product.name ?? ""}`.toLowerCase().includes(term))
 })
 
 const quantity = (product: OrderPlanProduct) => span(product.units_low, product.units_high, (units) => locale.number(units))
@@ -331,110 +253,73 @@ const organisationLine = (organisation: OrderPlanProduct["organisations"][number
 		</div>
 		<div v-else class="skeleton h-28 rounded-lg" />
 
-		<div class="overflow-clip rounded-lg border border-gray-200 bg-white shadow-sm">
-			<div class="flex flex-col gap-3 border-b border-gray-100 p-4 lg:flex-row lg:items-center lg:justify-between">
-				<div class="overflow-x-auto">
-					<SegmentedToggle v-model="filter" :options="filterOptions" :aria-label="ctrans('Order window')" />
-				</div>
-				<IconField class="w-full lg:w-64">
-					<InputIcon><FontAwesomeIcon icon="fal fa-search" fixed-width aria-hidden="true" /></InputIcon>
-					<InputText v-model="search" size="small" class="w-full" :placeholder="ctrans('Search code or name')" />
-				</IconField>
-			</div>
-
-			<div v-if="!plan" class="space-y-2 p-4">
+		<div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+			<div v-if="!shownProducts" class="space-y-2 p-4">
 				<div v-for="index in 5" :key="index" class="skeleton h-12 rounded" />
 			</div>
-
-			<p v-else-if="!rows.length" class="px-4 py-10 text-center text-sm text-gray-500">
-				{{ plan.products.length ? ctrans("No products match.") : ctrans("We do not expect to order from you in the next :days days.", { days: horizon }) }}
-			</p>
-
+			<p v-else-if="!productCount" class="px-4 py-10 text-center text-sm text-gray-500">{{ ctrans("We do not expect to order from you in the next :days days.", { days: horizon }) }}</p>
 			<template v-else>
-				<div v-if="isTableScrollable" class="hidden items-center gap-2 border-b border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-4 py-2 text-xs font-medium text-[var(--app-accent-deep)] md:flex">
-					<FontAwesomeIcon icon="fal fa-arrows-h" class="scroll-nudge text-sm text-[var(--app-accent)]" fixed-width aria-hidden="true" />
-					{{ ctrans("Scroll sideways or click the arrows to see more columns") }}
+				<div v-if="shownProducts.facets" class="mx-4 mt-4">
+					<PillFilterBar :label="ctrans('Order window')" :options="shownProducts.facets.state" :selected="shownProducts.active_facets?.state ?? null" @select="selectWindow" />
 				</div>
-				<div v-if="isTableScrollable" ref="topScroller" class="hidden overflow-x-auto md:block" aria-hidden="true" @scroll.passive="onTopScroll">
-					<div class="h-px" :style="{ width: `${tableScrollWidth}px` }" />
-				</div>
-				<div class="order-plan-table relative isolate hidden md:block">
-				<div ref="tableScroller" class="overflow-x-auto" @scroll.passive="onTableScroll">
-					<table class="min-w-full divide-y divide-gray-100 text-sm">
-						<thead class="whitespace-nowrap bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-							<tr>
-								<th class="px-4 py-2.5">{{ ctrans("Product") }}</th>
-								<th class="px-4 py-2.5">{{ ctrans("Status") }}</th>
-								<th class="px-4 py-2.5">{{ ctrans("Order window") }}</th>
-								<th class="px-4 py-2.5">{{ ctrans("Delivery window") }}</th>
-								<th class="px-4 py-2.5 text-right">{{ ctrans("Quantity") }}</th>
-								<th class="px-4 py-2.5 text-right">{{ ctrans("Value at your price") }}</th>
-								<th class="px-4 py-2.5 text-right">{{ ctrans("Sells per month") }}</th>
-								<th class="px-4 py-2.5">{{ ctrans("Our companies") }}</th>
-								<th class="px-4 py-2.5">{{ ctrans("Open orders") }}</th>
-								<th class="px-4 py-2.5">{{ ctrans("Material planning") }}</th>
-							</tr>
-						</thead>
-						<tbody class="divide-y divide-gray-100">
-							<tr v-for="product in rows" :key="product.id" class="align-top">
-								<td class="px-4 py-3">
-									<div class="flex min-w-[14rem] items-start gap-3">
-										<div class="h-10 w-10 shrink-0 overflow-hidden rounded border border-gray-100 bg-gray-50">
-											<Image v-if="product.image" :src="product.image" class="h-full w-full object-cover" :alt="product.code ?? ''" />
-										</div>
-										<div class="min-w-0">
-											<div class="whitespace-nowrap font-medium text-gray-900">{{ product.code }}</div>
-											<div class="text-xs text-gray-500">{{ product.name }}</div>
-											<button v-if="product.compliance_attention" type="button" class="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-100" v-tooltip="ctrans('A compliance document expires soon, has expired or was sent back to you')" @click="emit('compliance')"><FontAwesomeIcon icon="fal fa-exclamation-triangle" fixed-width aria-hidden="true" />{{ ctrans("Compliance needs attention") }}</button>
-											<div v-if="product.flags.length" class="mt-1 flex flex-wrap gap-1">
-												<span v-for="flag in product.flags" :key="flag" class="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800">{{ flagLabels[flag] }}</span>
-											</div>
+				<Table :resource="shownProducts" :name="tab" withScrollArrows>
+					<template v-if="isPhone" #table>
+						<ul class="divide-y divide-gray-100 border-t border-gray-100">
+							<li v-for="product in shownProducts.data ?? []" :key="product.id" class="space-y-3 p-4">
+								<div class="flex items-start gap-3">
+									<div class="h-12 w-12 shrink-0 overflow-hidden rounded border border-gray-100 bg-gray-50">
+										<Image v-if="product.image" :src="product.image" class="h-full w-full object-cover" :alt="product.code ?? ''" />
+									</div>
+									<div class="min-w-0 flex-1">
+										<div class="whitespace-nowrap font-medium text-gray-900">{{ product.code }}</div>
+										<div class="text-xs text-gray-500">{{ product.name }}</div>
+										<button v-if="product.compliance_attention" type="button" class="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-100" v-tooltip="ctrans('A compliance document expires soon, has expired or was sent back to you')" @click="emit('compliance')"><FontAwesomeIcon icon="fal fa-exclamation-triangle" fixed-width aria-hidden="true" />{{ ctrans("Compliance needs attention") }}</button>
+										<div class="mt-1 text-xs" :class="product.status === 'estimate' ? 'text-gray-700' : 'text-gray-400'">
+											{{ product.status === "estimate" ? `${ctrans("System estimate")} · ${ctrans("Not yet reviewed by AW")}` : `${ctrans("No order currently indicated")}${product.reason ? ` · ${reasonLabels[product.reason]}` : ""}` }}
 										</div>
 									</div>
-								</td>
-								<td class="px-4 py-3">
-									<template v-if="product.status === 'estimate'">
-										<div class="whitespace-nowrap font-medium text-gray-800">{{ ctrans("System estimate") }}</div>
-										<div class="whitespace-nowrap text-xs text-gray-500">{{ ctrans("Not yet reviewed by AW") }}</div>
-									</template>
-									<template v-else>
-										<div class="whitespace-nowrap font-medium text-gray-500">{{ ctrans("No order currently indicated") }}</div>
-										<div v-if="product.reason" class="text-xs text-gray-400">{{ reasonLabels[product.reason] }}</div>
-									</template>
-								</td>
-								<td class="whitespace-nowrap px-4 py-3 text-gray-700">
-									{{ dateSpan(product.order_from, product.order_to) }}
-									<div v-if="product.order_on" class="text-xs text-gray-400">{{ ctrans("Most likely :date", { date: day(product.order_on) }) }}</div>
-								</td>
-								<td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ dateSpan(product.arrive_from, product.arrive_to) }}</td>
-								<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums">
-									<template v-if="product.status === 'estimate'">
-										<div class="font-medium text-gray-900">{{ ctrans(":units units", { units: quantity(product) }) }}</div>
-										<div v-if="cartons(product)" class="text-xs text-gray-500">{{ ctrans(":cartons cartons of :per", { cartons: cartons(product) ?? "", per: locale.number(product.units_per_carton ?? 0) }) }}</div>
-									</template>
-									<span v-else class="text-gray-300">—</span>
-								</td>
-								<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-700">{{ product.status === "estimate" ? span(product.value_low, product.value_high, money) : "—" }}</td>
-								<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-700">{{ ctrans(":units units", { units: locale.number(product.monthly_units) }) }}</td>
-								<td class="px-4 py-3 text-xs">
-									<div v-for="organisation in product.organisations" :key="organisation.name" class="whitespace-nowrap">
+								</div>
+								<dl v-if="product.status === 'estimate'" class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+									<div>
+										<dt class="text-gray-400">{{ ctrans("Order window") }}</dt>
+										<dd class="text-gray-800">{{ dateSpan(product.order_from, product.order_to) }}</dd>
+									</div>
+									<div>
+										<dt class="text-gray-400">{{ ctrans("Delivery window") }}</dt>
+										<dd class="text-gray-800">{{ dateSpan(product.arrive_from, product.arrive_to) }}</dd>
+									</div>
+									<div>
+										<dt class="text-gray-400">{{ ctrans("Quantity") }}</dt>
+										<dd class="tabular-nums text-gray-800">
+											{{ ctrans(":units units", { units: quantity(product) }) }}
+											<span v-if="cartons(product)" class="text-gray-500">({{ ctrans(":cartons cartons of :per", { cartons: cartons(product) ?? "", per: locale.number(product.units_per_carton ?? 0) }) }})</span>
+										</dd>
+									</div>
+									<div>
+										<dt class="text-gray-400">{{ ctrans("Value at your price") }}</dt>
+										<dd class="tabular-nums text-gray-800">{{ span(product.value_low, product.value_high, money) }}</dd>
+									</div>
+								</dl>
+								<div class="space-y-0.5 text-xs">
+									<div v-for="organisation in product.organisations" :key="organisation.name">
 										<span class="text-gray-700">{{ organisation.name }}</span>
 										<span class="text-gray-400"> · {{ organisationLine(organisation) }}</span>
 									</div>
-								</td>
-								<td class="px-4 py-3">
+								</div>
+								<div v-if="product.flags.length || product.open_orders.length" class="flex flex-wrap gap-1">
+									<span v-for="flag in product.flags" :key="flag" class="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800">{{ flagLabels[flag] }}</span>
 									<button
 										v-for="order in product.open_orders"
 										:key="order.id"
 										type="button"
-										class="block whitespace-nowrap text-xs text-[var(--app-accent)] hover:underline"
+										class="flex items-center gap-1 whitespace-nowrap rounded border border-gray-200 px-1.5 py-0.5 text-[11px] text-gray-700 hover:bg-gray-50"
 										@click="emit('open', order.id)">
+										<FontAwesomeIcon icon="fal fa-clipboard" fixed-width aria-hidden="true" />
 										{{ order.reference }} · {{ locale.number(order.units) }}
 									</button>
-									<span v-if="!product.open_orders.length" class="text-gray-300">—</span>
-								</td>
-								<td class="min-w-[12rem] space-y-2 px-4 py-3 text-xs">
-									<div v-for="note in product.planning_notes" :key="note.id" class="space-y-0.5">
+								</div>
+								<div class="space-y-2 text-xs">
+									<div v-for="note in product.planning_notes" :key="note.id" class="space-y-0.5 rounded border border-gray-100 p-2">
 										<div class="text-gray-800">{{ note.data.material }}</div>
 										<div class="text-gray-400">{{ noteLine(note) }}</div>
 										<div v-if="note.feedback" class="text-gray-600">{{ ctrans("Our reply: :reply", { reply: note.feedback }) }}</div>
@@ -445,71 +330,79 @@ const organisationLine = (organisation: OrderPlanProduct["organisations"][number
 									<Button v-if="forms" type="tertiary" size="xxs" :label="ctrans('Plan materials')" @click="planMaterials(product)">
 										<template #icon><FontAwesomeIcon icon="fal fa-tree" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
 									</Button>
-								</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-				<ScrollFadeArrow direction="left" :visible="canScrollLeft" icon-class="sticky top-[calc(50vh-0.5rem)] bottom-[calc(50vh-0.5rem)] my-12 h-4 w-4 rounded-full bg-[var(--app-accent)] p-1.5 text-[var(--app-accent-text)] shadow-md scroll-chevron" @click="glideTable(-1)" />
-				<ScrollFadeArrow direction="right" :visible="canScrollRight" icon-class="sticky top-[calc(50vh-0.5rem)] bottom-[calc(50vh-0.5rem)] my-12 h-4 w-4 rounded-full bg-[var(--app-accent)] p-1.5 text-[var(--app-accent-text)] shadow-md scroll-chevron scroll-nudge" @click="glideTable(1)" />
-				</div>
-
-				<ul class="divide-y divide-gray-100 md:hidden">
-					<li v-for="product in rows" :key="product.id" class="space-y-3 p-4">
-						<div class="flex items-start gap-3">
-							<div class="h-12 w-12 shrink-0 overflow-hidden rounded border border-gray-100 bg-gray-50">
+								</div>
+							</li>
+						</ul>
+					</template>
+					<template #cell(code)="{ item: product }: { item: OrderPlanProduct }">
+						<div class="flex min-w-[14rem] items-start gap-3">
+							<div class="h-10 w-10 shrink-0 overflow-hidden rounded border border-gray-100 bg-gray-50">
 								<Image v-if="product.image" :src="product.image" class="h-full w-full object-cover" :alt="product.code ?? ''" />
 							</div>
-							<div class="min-w-0 flex-1">
+							<div class="min-w-0">
 								<div class="whitespace-nowrap font-medium text-gray-900">{{ product.code }}</div>
 								<div class="text-xs text-gray-500">{{ product.name }}</div>
 								<button v-if="product.compliance_attention" type="button" class="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-100" v-tooltip="ctrans('A compliance document expires soon, has expired or was sent back to you')" @click="emit('compliance')"><FontAwesomeIcon icon="fal fa-exclamation-triangle" fixed-width aria-hidden="true" />{{ ctrans("Compliance needs attention") }}</button>
-								<div class="mt-1 text-xs" :class="product.status === 'estimate' ? 'text-gray-700' : 'text-gray-400'">
-									{{ product.status === "estimate" ? `${ctrans("System estimate")} · ${ctrans("Not yet reviewed by AW")}` : `${ctrans("No order currently indicated")}${product.reason ? ` · ${reasonLabels[product.reason]}` : ""}` }}
+								<div v-if="product.flags.length" class="mt-1 flex flex-wrap gap-1">
+									<span v-for="flag in product.flags" :key="flag" class="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800">{{ flagLabels[flag] }}</span>
 								</div>
 							</div>
 						</div>
-						<dl v-if="product.status === 'estimate'" class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-							<div>
-								<dt class="text-gray-400">{{ ctrans("Order window") }}</dt>
-								<dd class="text-gray-800">{{ dateSpan(product.order_from, product.order_to) }}</dd>
-							</div>
-							<div>
-								<dt class="text-gray-400">{{ ctrans("Delivery window") }}</dt>
-								<dd class="text-gray-800">{{ dateSpan(product.arrive_from, product.arrive_to) }}</dd>
-							</div>
-							<div>
-								<dt class="text-gray-400">{{ ctrans("Quantity") }}</dt>
-								<dd class="tabular-nums text-gray-800">
-									{{ ctrans(":units units", { units: quantity(product) }) }}
-									<span v-if="cartons(product)" class="text-gray-500">({{ ctrans(":cartons cartons of :per", { cartons: cartons(product) ?? "", per: locale.number(product.units_per_carton ?? 0) }) }})</span>
-								</dd>
-							</div>
-							<div>
-								<dt class="text-gray-400">{{ ctrans("Value at your price") }}</dt>
-								<dd class="tabular-nums text-gray-800">{{ span(product.value_low, product.value_high, money) }}</dd>
-							</div>
-						</dl>
-						<div class="space-y-0.5 text-xs">
-							<div v-for="organisation in product.organisations" :key="organisation.name">
+					</template>
+					<template #cell(status)="{ item: product }: { item: OrderPlanProduct }">
+						<template v-if="product.status === 'estimate'">
+							<div class="whitespace-nowrap font-medium text-gray-800">{{ ctrans("System estimate") }}</div>
+							<div class="whitespace-nowrap text-xs text-gray-500">{{ ctrans("Not yet reviewed by AW") }}</div>
+						</template>
+						<template v-else>
+							<div class="whitespace-nowrap font-medium text-gray-500">{{ ctrans("No order currently indicated") }}</div>
+							<div v-if="product.reason" class="text-xs text-gray-400">{{ reasonLabels[product.reason] }}</div>
+						</template>
+					</template>
+					<template #cell(order_window)="{ item: product }: { item: OrderPlanProduct }">
+						<div class="whitespace-nowrap text-gray-700">{{ dateSpan(product.order_from, product.order_to) }}</div>
+						<div v-if="product.order_on" class="whitespace-nowrap text-xs text-gray-400">{{ ctrans("Most likely :date", { date: day(product.order_on) }) }}</div>
+					</template>
+					<template #cell(delivery_window)="{ item: product }: { item: OrderPlanProduct }">
+						<span class="whitespace-nowrap text-gray-700">{{ dateSpan(product.arrive_from, product.arrive_to) }}</span>
+					</template>
+					<template #cell(quantity)="{ item: product }: { item: OrderPlanProduct }">
+						<div class="whitespace-nowrap tabular-nums">
+							<template v-if="product.status === 'estimate'">
+								<div class="font-medium text-gray-900">{{ ctrans(":units units", { units: quantity(product) }) }}</div>
+								<div v-if="cartons(product)" class="text-xs text-gray-500">{{ ctrans(":cartons cartons of :per", { cartons: cartons(product) ?? "", per: locale.number(product.units_per_carton ?? 0) }) }}</div>
+							</template>
+							<span v-else class="text-gray-300">—</span>
+						</div>
+					</template>
+					<template #cell(value)="{ item: product }: { item: OrderPlanProduct }">
+						<span class="whitespace-nowrap tabular-nums text-gray-700">{{ product.status === "estimate" ? span(product.value_low, product.value_high, money) : "—" }}</span>
+					</template>
+					<template #cell(monthly_units)="{ item: product }: { item: OrderPlanProduct }">
+						<span class="whitespace-nowrap tabular-nums text-gray-700">{{ ctrans(":units units", { units: locale.number(product.monthly_units) }) }}</span>
+					</template>
+					<template #cell(organisations)="{ item: product }: { item: OrderPlanProduct }">
+						<div class="text-xs">
+							<div v-for="organisation in product.organisations" :key="organisation.name" class="whitespace-nowrap">
 								<span class="text-gray-700">{{ organisation.name }}</span>
 								<span class="text-gray-400"> · {{ organisationLine(organisation) }}</span>
 							</div>
 						</div>
-						<div v-if="product.flags.length || product.open_orders.length" class="flex flex-wrap gap-1">
-							<span v-for="flag in product.flags" :key="flag" class="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800">{{ flagLabels[flag] }}</span>
-							<button
-								v-for="order in product.open_orders"
-								:key="order.id"
-								type="button"
-								class="flex items-center gap-1 whitespace-nowrap rounded border border-gray-200 px-1.5 py-0.5 text-[11px] text-[var(--app-accent)]"
-								@click="emit('open', order.id)">
-								<FontAwesomeIcon icon="fal fa-clipboard" fixed-width aria-hidden="true" />
-								{{ order.reference }} · {{ locale.number(order.units) }}
-							</button>
-						</div>
-						<div class="space-y-2 text-xs">
-							<div v-for="note in product.planning_notes" :key="note.id" class="space-y-0.5 rounded border border-gray-100 p-2">
+					</template>
+					<template #cell(open_orders)="{ item: product }: { item: OrderPlanProduct }">
+						<button
+							v-for="order in product.open_orders"
+							:key="order.id"
+							type="button"
+							class="block whitespace-nowrap text-xs text-gray-700 hover:underline"
+							@click="emit('open', order.id)">
+							{{ order.reference }} · {{ locale.number(order.units) }}
+						</button>
+						<span v-if="!product.open_orders.length" class="text-gray-300">—</span>
+					</template>
+					<template #cell(planning_notes)="{ item: product }: { item: OrderPlanProduct }">
+						<div class="min-w-[12rem] space-y-2 text-xs">
+							<div v-for="note in product.planning_notes" :key="note.id" class="space-y-0.5">
 								<div class="text-gray-800">{{ note.data.material }}</div>
 								<div class="text-gray-400">{{ noteLine(note) }}</div>
 								<div v-if="note.feedback" class="text-gray-600">{{ ctrans("Our reply: :reply", { reply: note.feedback }) }}</div>
@@ -521,8 +414,8 @@ const organisationLine = (organisation: OrderPlanProduct["organisations"][number
 								<template #icon><FontAwesomeIcon icon="fal fa-tree" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
 							</Button>
 						</div>
-					</li>
-				</ul>
+					</template>
+				</Table>
 			</template>
 		</div>
 
@@ -545,52 +438,3 @@ const organisationLine = (organisation: OrderPlanProduct["organisations"][number
 		</Dialog>
 	</div>
 </template>
-
-<style scoped>
-.scroll-nudge,
-.order-plan-table :deep(.scroll-nudge) {
-	animation: scroll-nudge 1.6s ease-in-out infinite;
-}
-
-.order-plan-table :deep(.scroll-chevron) {
-	transition:
-		background-color 150ms ease,
-		box-shadow 150ms ease;
-}
-
-.order-plan-table :deep(button:has(.scroll-chevron)) {
-	transition: background-color 150ms ease;
-}
-
-.order-plan-table :deep(button:has(.scroll-chevron):hover) {
-	background-color: var(--app-accent-soft);
-}
-
-.order-plan-table :deep(button:hover .scroll-chevron) {
-	background-color: var(--app-accent-strong);
-	box-shadow:
-		0 0 0 4px var(--app-accent-muted),
-		0 4px 6px -1px rgb(0 0 0 / 0.1);
-}
-
-.order-plan-table :deep(button:active .scroll-chevron) {
-	background-color: var(--app-accent-deep);
-}
-
-@keyframes scroll-nudge {
-	0%,
-	100% {
-		transform: translateX(0);
-	}
-	50% {
-		transform: translateX(4px);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.scroll-nudge,
-	.order-plan-table :deep(.scroll-nudge) {
-		animation: none;
-	}
-}
-</style>

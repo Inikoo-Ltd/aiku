@@ -222,15 +222,15 @@ const fileIcon = (insert: Insert) => (insert.mime_type?.startsWith("image/") ? "
         :style="{ width: '32rem' }">
         <div class="space-y-4">
             <div>
-                <label class="block text-sm font-medium mb-1">{{ ctrans("Name") }}</label>
+                <label class="block text-sm font-medium mb-1">{{ ctrans("Name") }} <span class="text-red-500">*</span></label>
                 <InputText v-model="formName" fluid :placeholder="ctrans('e.g. Thank you card')" />
             </div>
             <div>
-                <label class="block text-sm font-medium mb-1">{{ ctrans("Type") }}</label>
+                <label class="block text-sm font-medium mb-1">{{ ctrans("Type") }} <span class="text-red-500">*</span></label>
                 <Select v-model="formType" :options="typeOptions" optionLabel="name" optionValue="code" fluid />
             </div>
             <div>
-                <label class="block text-sm font-medium mb-1">{{ editingInsert ? ctrans("Replace file") : ctrans("File") }}</label>
+                <label class="block text-sm font-medium mb-1">{{ editingInsert ? ctrans("Replace file") : ctrans("File") }} <span v-if="!editingInsert" class="text-red-500">*</span></label>
                 <label class="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-gray-300 px-3 text-sm hover:border-[--app-accent] bg-white">
                     <FontAwesomeIcon :icon="['fal', 'upload']" class="text-gray-400" fixed-width aria-hidden="true" />
                     <span class="truncate" :class="formFile ? '' : 'text-gray-400'">

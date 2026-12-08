@@ -4,7 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window"
 
 export type WindowLayout = "sign-in" | "workspace"
 
-const SIGN_IN_SIZE = new LogicalSize(400, 580)
+const SIGN_IN_SIZE = new LogicalSize(400, 720)
 const WORKSPACE_SIZE = new LogicalSize(1240, 800)
 const WORKSPACE_MINIMUM = new LogicalSize(900, 600)
 

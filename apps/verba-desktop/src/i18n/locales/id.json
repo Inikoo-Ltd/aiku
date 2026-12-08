@@ -984,5 +984,12 @@
     },
     "messages": {
         "other": "pesan"
-    }
+    },
+    "Finish in your browser": "Selesaikan di browser Anda",
+    "Open the browser again": "Buka browser lagi",
+    "Sign in with passkey": "Masuk dengan passkey",
+    "That sign-in expired. Start again.": "Proses masuk itu sudah kedaluwarsa. Mulai lagi.",
+    "Waiting for your browser…": "Menunggu browser Anda…",
+    "Your browser did not open. Click Open the browser again.": "Browser Anda tidak terbuka. Klik Buka browser lagi.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Ketik kode ini di browser Anda. Jika aiku meminta Anda masuk terlebih dahulu, Anda dapat menggunakan passkey."
 }

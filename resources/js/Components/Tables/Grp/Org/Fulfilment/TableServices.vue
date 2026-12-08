@@ -83,6 +83,11 @@ function serviceRoute(service: {}) {
             {{ useLocaleStore().currencyFormat(service['currency_code'], service['total']) }}
         </template> -->
 
+        <template #cell(charge_group)="{ item: service }">
+            <span v-if="service.charge_group" class="whitespace-nowrap">{{ service.charge_group }}</span>
+            <span v-else class="whitespace-nowrap text-amber-600">{{ ctrans("No group") }}</span>
+        </template>
+
         <!-- Column: Workflow -->
         <template #cell(workflow)="{ item: service }">
             <template v-if="service['is_auto_assign']">

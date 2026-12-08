@@ -13,4 +13,5 @@ export interface Button {
     route: routeType
     target?: string  // '_blank'
     fullLoading?: boolean   // true: make the loading endless
+    requireReason?: { title: string; message: string; field: string; min_length: number } | null  // a confirmation where a reason must be written first
 }

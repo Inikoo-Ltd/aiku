@@ -77,7 +77,7 @@ interface Person {
 
 const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean; canCreatePublic?: boolean; canCreateDesks?: boolean }>()
 
-const { offersPush, installPrompt, install, busy, failed, enable } = useVerbaDeviceOffers()
+const { offersPush, busy, failed, enable } = useVerbaDeviceOffers()
 
 const isDesksTab = computed(() => props.tab === "desks" || props.tab === "groups")
 
@@ -182,6 +182,10 @@ const ownPlatform = /Windows/i.test(navigator.userAgent) ? "windows" : /Mac/i.te
 const desktopDownload = computed(() => {
     const downloads = desktopRelease.value?.downloads ?? []
     return downloads.find((download) => ownPlatform && download.platform.startsWith(ownPlatform)) ?? (ownPlatform ? null : downloads[0] ?? null)
+})
+const firstOpenHelp = computed(() => {
+    const platform = desktopDownload.value?.platform ?? ""
+    return platform.startsWith("darwin") ? ctrans("On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.") : platform.startsWith("windows") ? ctrans("On Windows, if it says Windows protected your PC: click More info, then Run anyway.") : null
 })
 const otherDesktopDownloads = computed(() => (desktopRelease.value?.downloads ?? []).filter((download) => download !== desktopDownload.value))
 const megabytes = (size: number | null) => (size ? `${Math.round(size / 1_000_000)} MB` : "")
@@ -515,6 +519,7 @@ onMounted(async () => {
                             {{ ctrans("Version :version", { version: desktopRelease?.version ?? "" }) }}<template v-if="desktopDownload.size"> · {{ megabytes(desktopDownload.size) }}</template>
                             <template v-for="other in otherDesktopDownloads" :key="other.platform"> · <a :href="other.url" class="underline hover:text-gray-600">{{ other.label }}</a></template>
                         </p>
+                        <p v-if="firstOpenHelp" class="mt-2 text-xs leading-relaxed text-gray-500">{{ firstOpenHelp }}</p>
                     </section>
                     <section class="rounded-xl border border-gray-200 bg-white p-4 max-md:p-3">
                         <h2 class="mb-2 text-sm font-semibold text-gray-900">{{ ctrans("People") }}</h2>
@@ -577,9 +582,6 @@ onMounted(async () => {
             <Link :href="route('grp.profile.edit', { section: 'verba' })" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] max-md:text-[13px] hover:text-gray-800">
                 <FontAwesomeIcon icon="fal fa-palette" fixed-width aria-hidden="true" />{{ ctrans("Default look and feel") }}
             </Link>
-            <button v-if="installPrompt" type="button" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] max-md:text-[13px] hover:text-gray-800" @click="install">
-                <FontAwesomeIcon icon="fal fa-download" fixed-width aria-hidden="true" />{{ ctrans("Install Verba") }}
-            </button>
             <button v-if="offersPush" type="button" class="flex items-center gap-2 px-1 text-sm text-gray-500 max-md:min-h-[44px] max-md:text-[13px] hover:text-gray-800 disabled:opacity-60" :disabled="busy" @click="enable()">
                 <FontAwesomeIcon :icon="busy ? 'fal fa-spinner-third' : 'fal fa-bell'" :spin="busy" fixed-width aria-hidden="true" />{{ ctrans("Turn on notifications") }}
             </button>

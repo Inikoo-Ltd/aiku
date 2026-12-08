@@ -724,6 +724,25 @@
 </table>
 
 <br>
+@if(data_get($invoice->data, 'cross_dispatch'))
+    <table class="items" width="100%" style="font-size: 9pt; border-collapse: collapse;" cellpadding="8">
+        <thead>
+        <tr>
+            <td style="text-align:left">{{ __('Orders shipped') }}</td>
+            <td style="width:16%;text-align:right">{{ __('Amount') }}</td>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach($invoice->invoiceTransactions->where('model_type', 'Charge')->sortBy('id') as $crossDispatchLine)
+            <tr class="@if($loop->last) last @endif">
+                <td style="text-align:left">{{ data_get($crossDispatchLine->data, 'cross_dispatch.description') }}</td>
+                <td style="text-align:right">{{ $invoice->currency->symbol . number_format($crossDispatchLine->net_amount, 2) }}</td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+    <br>
+@endif
 @if(!empty($outOfStockTransactions) && count($outOfStockTransactions))
     <table class="items" width="100%" style="font-size: 9pt; border-collapse: collapse;" cellpadding="8">
         <tr class="title">

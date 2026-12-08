@@ -202,6 +202,7 @@ Route::get('/clocking/{clocking}/edit', [EditClocking::class, 'inOrganisation'])
 Route::get('/overtime/dashboard', DashboardOvertime::class)->name('overtime.dashboard');
 Route::get('/overtime', IndexOvertime::class)->name('overtime.index');
 Route::get('/overtime/export', [ExportOvertimeReport::class, 'asController'])->name('overtime.export');
+Route::get('/overtime/report', [\App\Actions\HumanResources\Overtime\UI\ShowOvertimeReport::class, 'asController'])->name('overtime.report');
 Route::post('/overtime-requests', StoreOvertimeRequest::class)->name('overtime_requests.store');
 Route::patch('/overtime-requests/{overtimeRequest}/update', UpdateOvertimeRequest::class)->name('overtime_requests.update');
 Route::patch('/overtime-requests/{overtimeRequest}/approve', ApproveOvertimeRequest::class)->name('overtime_requests.approve');
@@ -217,6 +218,7 @@ Route::prefix('leaves')->as('leaves.')->group(function () {
     Route::get('dashboard', \App\Actions\HumanResources\Leave\UI\DashboardLeave::class)->name('dashboard');
     Route::get('dashboard/pdf', [\App\Actions\HumanResources\Leave\PdfLeaveDashboard::class, 'asController'])->name('dashboard.pdf');
     Route::get('', \App\Actions\HumanResources\Leave\UI\IndexLeavesAdmin::class)->name('index');
+    Route::get('report', [\App\Actions\HumanResources\Leave\UI\ShowLeaveReport::class, 'asController'])->name('report');
     Route::get('types', \App\Actions\HumanResources\Leave\UI\IndexLeaveTypes::class)->name('types.index');
     Route::post('types/store', \App\Actions\HumanResources\Leave\StoreLeaveType::class)->name('types.store');
     Route::patch('types/{leaveType}', \App\Actions\HumanResources\Leave\UpdateLeaveType::class)->name('types.update');

@@ -210,7 +210,7 @@ watch(visible, (isVisible) => {
 			<!-- Blocks -->
 			<div class="w-full lg:w-[340px] shrink-0 flex flex-col min-h-0">
 				<label class="block text-xs font-medium text-slate-600 mb-1" for="template-name">
-					{{ ctrans('Template name') }}
+					{{ ctrans('Template name') }} <span class="text-red-500">*</span>
 				</label>
 				<input
 					id="template-name"

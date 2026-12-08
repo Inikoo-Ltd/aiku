@@ -16,12 +16,14 @@ use App\Models\SupplyChain\SupplierSubmission;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * A material planning note nobody has replied to (still received or under review, with no reply to the supplier
- * since it was last sent: a reply to an earlier sending stays shown to the supplier but does not count)
+ * A material planning note nobody has replied to (still received or under review, with no new reply written to the
+ * supplier since it was last sent: data.replied_at, set by DecideSupplierSubmission only when the reply text changes,
+ * because the staff form sends the earlier reply back with every decision)
  * the set number of days after the supplier sent it goes to the people chosen in the supplier page settings, once
  * per sending: data.escalated_for keeps the sending it was escalated for, so a note sent again can escalate again.
  * Nobody chosen means no escalation.
@@ -59,13 +61,13 @@ class EscalateOverdueSupplierPlanningNotes
         SupplierSubmission::where('group_id', $group->id)
             ->where('type', SupplierSubmissionTypeEnum::MATERIAL_PLANNING)
             ->whereIn('state', [SupplierSubmissionStateEnum::RECEIVED, SupplierSubmissionStateEnum::UNDER_REVIEW])
-            ->where(fn ($query) => $query->whereNull('feedback')->orWhereNull('decided_at')->orWhereColumn('decided_at', '<', 'submitted_at'))
             ->where('submitted_at', '<=', now()->subDays($settings['days']))
             ->with(['supplier', 'supplierProduct'])
             ->chunkById(100, function (Collection $submissions) use ($users, &$escalated) {
                 foreach ($submissions as $submission) {
-                    $sending = $submission->submitted_at->toIso8601String();
-                    if (data_get($submission->data, 'escalated_for') === $sending) {
+                    $sending   = $submission->submitted_at->toIso8601String();
+                    $repliedAt = data_get($submission->data, 'replied_at');
+                    if (data_get($submission->data, 'escalated_for') === $sending || ($repliedAt && Carbon::parse($repliedAt)->gte($submission->submitted_at))) {
                         continue;
                     }
                     NotifyPurchasingOfSupplierPlanningNote::make()->send($submission, $users, UserNotificationEnum::SUPPLIER_PLANNING_OVERDUE);

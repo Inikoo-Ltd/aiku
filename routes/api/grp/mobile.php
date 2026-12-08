@@ -187,6 +187,8 @@ Route::middleware([VerifyMobileAppKey::class, SetMobileApiLocale::class])->group
 
     Route::get('/app-version', GetMobileAppVersion::class)->name('app_version');
     Route::post('/login', LoginMobileApp::class)->name('login')->middleware('throttle:mobile-login');
+    Route::post('/verba/desktop-sign-in', \App\Actions\Chat\Staff\Desktop\StartVerbaDesktopBrowserSignIn::class)->name('verba.desktop_sign_in.store')->middleware('throttle:10,1,verba-desktop-sign-in');
+    Route::post('/verba/desktop-sign-in/claim', \App\Actions\Chat\Staff\Desktop\ClaimVerbaDesktopBrowserSignIn::class)->name('verba.desktop_sign_in.claim')->middleware('throttle:180,1,verba-desktop-sign-in-claim');
     Route::post('/password/reset-link', PasswordResetLink::class)->name('password.reset_link')->middleware('throttle:6,1');
     Route::post('/password/reset-code', SendMobilePasswordResetCode::class)->name('password.reset_code')->middleware('throttle:mobile-password-reset');
     Route::post('/password/reset', ResetMobilePassword::class)->name('password.reset')->middleware('throttle:mobile-password-reset');

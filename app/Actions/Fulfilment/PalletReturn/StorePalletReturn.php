@@ -30,6 +30,7 @@ use App\Models\SysAdmin\Organisation;
 use App\Rules\ValidAddress;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Http\RedirectResponse;
@@ -161,7 +162,8 @@ class StorePalletReturn extends OrgAction
             'is_collection'             => ['sometimes', 'boolean'],
             'platform_order_id'         => ['sometimes', 'string'],
             'shopify_user_id'           => ['sometimes', 'integer'],
-            'is_shipping_by_external'   => ['sometimes', 'boolean']
+            'is_shipping_by_external'   => ['sometimes', 'boolean'],
+            'manual_reason'             => ['sometimes', 'nullable', 'string', 'max:500'],
         ];
     }
 
@@ -169,7 +171,33 @@ class StorePalletReturn extends OrgAction
     {
         $this->initialisationFromFulfilment($fulfilmentCustomer->fulfilment, $request);
 
-        return $this->handle($fulfilmentCustomer, $this->validatedData);
+        return $this->handleByStaff($fulfilmentCustomer, $request);
+    }
+
+    /**
+     * HELP-5051: a customer whose order emails Aura turns into returns gets one by hand only with
+     * a written reason, kept on the return, so a duplicate of an automatic order is not made in passing.
+     */
+    private function handleByStaff(FulfilmentCustomer $fulfilmentCustomer, ActionRequest $request): PalletReturn
+    {
+        $reason = trim((string) Arr::pull($this->validatedData, 'manual_reason'));
+
+        if (ImportPalletReturnFromAiOrderEmail::isSwitchedOn($fulfilmentCustomer) && mb_strlen($reason) < ImportPalletReturnFromAiOrderEmail::MANUAL_REASON_MIN_LENGTH) {
+            throw ValidationException::withMessages([
+                'manual_reason' => __('Orders of this customer are made automatically from their emails. Write why you are making this one by hand (at least :count characters).', ['count' => ImportPalletReturnFromAiOrderEmail::MANUAL_REASON_MIN_LENGTH]),
+            ]);
+        }
+
+        $palletReturn = $this->handle($fulfilmentCustomer, $this->validatedData);
+
+        if ($reason !== '' && ImportPalletReturnFromAiOrderEmail::isSwitchedOn($fulfilmentCustomer)) {
+            $palletReturn->update([
+                'internal_notes' => mb_substr(__('Made by hand by :name: :reason', ['name' => $request->user()->contact_name ?: $request->user()->username, 'reason' => $reason]), 0, 4000),
+                'data'           => array_merge($palletReturn->data ?? [], ['manual_reason' => ['reason' => $reason, 'user_id' => $request->user()->id]]),
+            ]);
+        }
+
+        return $palletReturn;
     }
 
 
@@ -179,7 +207,7 @@ class StorePalletReturn extends OrgAction
         $this->withStoredItems = true;
         $this->initialisationFromFulfilment($fulfilmentCustomer->fulfilment, $request);
 
-        return $this->handle($fulfilmentCustomer, $this->validatedData);
+        return $this->handleByStaff($fulfilmentCustomer, $request);
     }
 
     public function action(FulfilmentCustomer $fulfilmentCustomer, $modelData): PalletReturn

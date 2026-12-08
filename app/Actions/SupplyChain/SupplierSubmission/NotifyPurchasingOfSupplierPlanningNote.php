@@ -100,6 +100,6 @@ class NotifyPurchasingOfSupplierPlanningNote
             Arr::get($data, 'note'),
         ]);
 
-        return implode('. ', $parts).'.';
+        return implode(' ', array_map(fn (string $part) => preg_match('/[.!?]$/u', $part = trim($part)) ? $part : $part.'.', $parts));
     }
 }

@@ -996,5 +996,12 @@
     "messages": {
         "one": "Nachricht",
         "other": "Nachrichten"
-    }
+    },
+    "Finish in your browser": "Im Browser abschließen",
+    "Open the browser again": "Browser erneut öffnen",
+    "Sign in with passkey": "Mit Passkey anmelden",
+    "That sign-in expired. Start again.": "Diese Anmeldung ist abgelaufen. Fang neu an.",
+    "Waiting for your browser…": "Warte auf deinen Browser…",
+    "Your browser did not open. Click Open the browser again.": "Dein Browser hat sich nicht geöffnet. Klicke auf Browser erneut öffnen.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Gib diesen Code in deinem Browser ein. Wenn aiku dich zuerst anmelden lässt, kannst du deinen Passkey verwenden."
 }

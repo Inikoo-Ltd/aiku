@@ -8,6 +8,7 @@
 
 namespace App\Models\Billables;
 
+use App\Enums\Billables\Service\ServiceChargeGroupEnum;
 use App\Enums\Billables\Service\ServiceEditTypeEnum;
 use App\Enums\Billables\Service\ServiceStateEnum;
 use App\Models\Catalogue\InAssetModel;
@@ -90,6 +91,7 @@ class Service extends Model implements Auditable
         'price'     => 'decimal:2',
         'state'     => ServiceStateEnum::class,
         'edit_type' => ServiceEditTypeEnum::class,
+        'charge_group' => ServiceChargeGroupEnum::class,
         'status'    => 'boolean',
         'data'      => 'array',
         'settings'  => 'array',
@@ -110,6 +112,7 @@ class Service extends Model implements Auditable
 
     protected array $auditInclude = [
         'code',
+        'charge_group',
         'name',
         'description',
         'status',

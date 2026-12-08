@@ -355,7 +355,7 @@ const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(und
 						{{ ctrans(":count products imported in these dates have no packing spec yet, so their cartons are not in the weight. Add them from the container count.", { count: productsWithoutSpec }) }}
 					</div>
 					<label class="space-y-1">
-						<span class="text-xs text-gray-500">{{ ctrans("Weight") }}</span>
+						<span class="text-xs text-gray-500">{{ ctrans("Weight") }} <span class="text-red-500">*</span></span>
 						<InputNumber v-model="line.kg" :maxFractionDigits="3" suffix=" kg" class="w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!py-1 !text-xs w-full' } } }" :invalid="!!errors.kg" />
 					</label>
 					<label class="space-y-1 col-span-2">

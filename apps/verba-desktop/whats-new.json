@@ -1,5 +1,39 @@
 [
     {
+        "version": "0.2.6",
+        "date": "2026-12-07",
+        "title": "A roomier sign-in",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Signing in",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Everything fits.", "text": "The sign-in window is taller, so the passkey button, the language and the rest are all in view." },
+                    { "lead": "Your version at a glance.", "text": "The sign-in window shows which version of Verba you have, at the bottom." },
+                    { "lead": "Links open again.", "text": "Sign in with passkey, Forgot your password and links in chats open in your browser." },
+                    { "lead": "Already signed in to aiku?", "text": "Just type the code in your browser, there is no need to sign out first." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.5",
+        "date": "2026-12-07",
+        "title": "Sign in with your passkey",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Signing in",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Use your passkey.", "text": "Sign in with passkey opens aiku in your browser. Sign in there with your fingerprint or face, type the code Verba shows, and Verba signs itself in. No password to type." },
+                    { "lead": "Only you.", "text": "The code only shows in your Verba, so nobody can sign in as you by sending you a link." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.4",
         "date": "2026-12-07",
         "title": "Calls you can hear, and drawings that fade",

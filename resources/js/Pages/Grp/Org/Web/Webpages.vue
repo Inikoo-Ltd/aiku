@@ -105,7 +105,7 @@ const resetSelection = () => {
 
                     <template #content="{ close: closed }">
                         <div class="w-[300px]">
-                            <span class="text-xs px-1 my-2">{{ ctrans('Select product:') }}: </span>
+                            <span class="text-xs px-1 my-2">{{ ctrans('Select product:') }} <span class="text-red-500">*</span>: </span>
                             <div class="">
 
                                 <PureMultiselectInfiniteScroll

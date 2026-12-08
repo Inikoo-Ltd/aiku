@@ -10,6 +10,7 @@ namespace App\Actions\Production\JobOrderItem;
 
 use App\Actions\OrgAction;
 use App\Actions\Production\JobOrder\CancelJobOrder;
+use App\Actions\Production\JobOrder\ReceiveJobOrderIntoStock;
 use App\Actions\Production\JobOrderItemTask\ShareMixPool;
 use App\Actions\Production\JobOrder\GetJobOrderDestinationAllocation;
 use App\Enums\Ordering\Transaction\TransactionStateEnum;
@@ -135,6 +136,7 @@ class DeleteJobOrderItem extends OrgAction
                 'at'             => now()->toDateTimeString(),
             ];
             $lockedJobOrder->update(['data' => $data]);
+            ReceiveJobOrderIntoStock::closeIfAllReceived($lockedJobOrder);
         });
 
         BroadcastManufactureFloorChanged::dispatch($jobOrder->production_id);

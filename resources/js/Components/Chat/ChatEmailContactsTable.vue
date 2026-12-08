@@ -156,12 +156,12 @@ const remove = async (contact: Contact) => {
         :style="{ width: '28rem' }" :breakpoints="{ '640px': '95vw' }">
         <form class="flex flex-col gap-3" @submit.prevent="save">
             <div class="flex flex-col gap-1">
-                <label for="contact-name" class="text-xs font-medium text-gray-600">{{ ctrans("Name") }}</label>
+                <label for="contact-name" class="text-xs font-medium text-gray-600">{{ ctrans("Name") }} <span class="text-red-500">*</span></label>
                 <InputText id="contact-name" v-model="form.name" fluid :placeholder="ctrans('For example DPD collections')" />
                 <p v-if="errors.name" class="text-xs text-red-500">{{ errors.name }}</p>
             </div>
             <div class="flex flex-col gap-1">
-                <label for="contact-email" class="text-xs font-medium text-gray-600">{{ ctrans("Email") }}</label>
+                <label for="contact-email" class="text-xs font-medium text-gray-600">{{ ctrans("Email") }} <span class="text-red-500">*</span></label>
                 <InputText id="contact-email" v-model="form.email" type="email" fluid />
                 <p v-if="errors.email" class="text-xs text-red-500">{{ errors.email }}</p>
             </div>

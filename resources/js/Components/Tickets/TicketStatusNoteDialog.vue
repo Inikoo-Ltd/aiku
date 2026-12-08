@@ -95,7 +95,7 @@ const sendStatusNote = (isWaitingForDeployment = false) => {
     <Dialog v-model:visible="visible" modal :header="copy[status].header" :style="{ width: '32rem' }">
         <div class="space-y-4 text-sm">
             <div>
-                <p class="mb-1 text-xs text-gray-500">{{ copy[status].question }}</p>
+                <p class="mb-1 text-xs text-gray-500">{{ copy[status].question }} <span class="text-red-500">*</span></p>
                 <TicketComposer v-model:body="statusNote" v-model:images="statusNoteImages" :mentionable="mentionable" :placeholder="copy[status].placeholder" />
                 <p v-if="statusNoteError" class="mt-1 text-xs text-red-600">{{ statusNoteError }}</p>
                 <p class="mt-1 text-xs text-gray-400">{{ ctrans("This is published as a comment on the ticket.") }}</p>

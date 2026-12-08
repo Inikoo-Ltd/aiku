@@ -31,7 +31,14 @@
     "autostart:allow-enable",
     "autostart:allow-is-enabled",
     "autostart:allow-disable",
-    "opener:allow-open-url",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://*" },
+        { "url": "http://*" },
+        { "url": "mailto:*" }
+      ]
+    },
     {
       "identifier": "http:default",
       "allow": [

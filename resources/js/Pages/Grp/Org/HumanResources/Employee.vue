@@ -196,7 +196,7 @@ const createUser = () => {
                 >
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">
-                            {{ ctrans('Username') }}:
+                            {{ ctrans('Username') }} <span class="text-red-500">*</span>:
                         </label>
                         <PureInput
                             v-model="createUserForm.username"
@@ -212,7 +212,7 @@ const createUser = () => {
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">
-                            {{ ctrans('Password') }}:
+                            {{ ctrans('Password') }} <span class="text-red-500">*</span>:
                         </label>
                         <PureInput
                             v-model="createUserForm.password"
@@ -228,7 +228,7 @@ const createUser = () => {
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">
-                            {{ ctrans('Confirm password') }}:
+                            {{ ctrans('Confirm password') }} <span class="text-red-500">*</span>:
                         </label>
                         <PureInput
                             v-model="createUserForm.password_confirmation"

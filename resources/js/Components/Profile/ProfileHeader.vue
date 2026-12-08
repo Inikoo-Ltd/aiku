@@ -10,7 +10,6 @@ import { ctrans } from '@/Composables/useTrans'
 import { computed, inject, nextTick, onMounted, ref } from 'vue'
 import axios from 'axios'
 import { isStatusDialogOpen } from '@/Composables/useStaffStatus'
-import { useVerbaInstall } from '@/Composables/useVerbaApp'
 import { notify } from '@kyvg/vue3-notification'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -99,7 +98,6 @@ const initials = computed(() => displayName.value
  * are working with first, and tell them this reason. Do not change it on your own judgement.
  */
 const isSmallScreen = useMediaQuery('(max-width: 639px)')
-const { installPrompt, install } = useVerbaInstall()
 
 const memberFor = computed(() => profile.value?.created_at
     ? formatDuration(intervalToDuration({ start: new Date(profile.value.created_at), end: new Date() }), { format: ['years', 'months', 'days', 'hours'], delimiter: ', ' })
@@ -217,9 +215,6 @@ onMounted(async () => {
             <div class="relative h-16">
 
                 <div class="absolute right-14 top-4 z-10 flex flex-row items-center gap-2 sm:right-16">
-                    <Button v-if="installPrompt" v-tooltip="isSmallScreen ? ctrans('Install Verba') : undefined" type="tertiary" :label="isSmallScreen ? undefined : ctrans('Install Verba')" :aria-label="ctrans('Install Verba')" @click="install">
-                        <template #icon><FontAwesomeIcon icon="fal fa-download" class="text-green-600" fixed-width aria-hidden="true" /></template>
-                    </Button>
                     <Button v-tooltip="isSmallScreen ? ctrans('Set a status') : undefined" type="tertiary" icon="fal fa-smile" :label="isSmallScreen ? undefined : ctrans('Set a status')" @click="openStatus" />
                     <Button v-tooltip="isSmallScreen ? ctrans('Personal settings') : undefined" type="tertiary" icon="fal fa-sliders-h" :label="isSmallScreen ? undefined : ctrans('Personal settings')" @click="openSettings" />
                     <Button v-tooltip="isSmallScreen ? ctrans('Clocking') : undefined" type="tertiary" icon="fal fa-user-clock" :label="isSmallScreen ? undefined : ctrans('Clocking')" @click="openClocking" />

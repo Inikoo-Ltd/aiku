@@ -9,6 +9,7 @@
 namespace App\Actions\Fulfilment\FulfilmentCustomer;
 
 use App\Actions\Catalogue\HasRentalAgreement;
+use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
 use App\Actions\Comms\DispatchedEmail\UI\IndexDispatchedEmails;
 use App\Actions\Fulfilment\Fulfilment\UI\ShowFulfilment;
 use App\Actions\Fulfilment\FulfilmentCustomer\UI\GetFulfilmentCustomerShowcase;
@@ -108,6 +109,7 @@ class ShowFulfilmentCustomer extends OrgAction
                 $additionalActions[] =
                     [
                         'type'        => 'button',
+                        'requireReason' => ImportPalletReturnFromAiOrderEmail::manualReturnConfirmation($fulfilmentCustomer),
                         'style'       => 'create',
                         'tooltip'     => __('Create Return (Whole pallet)'),
                         'label'       => __('Return (Whole pallet)'),
@@ -125,6 +127,7 @@ class ShowFulfilmentCustomer extends OrgAction
                 $additionalActions[] =
                     [
                         'type'        => 'button',
+                        'requireReason' => ImportPalletReturnFromAiOrderEmail::manualReturnConfirmation($fulfilmentCustomer),
                         'style'       => 'create',
                         'tooltip'     => __('Create Return (Customer SKOs)'),
                         'label'       => __('Return (SKOs)'),

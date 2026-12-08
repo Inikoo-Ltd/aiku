@@ -51,7 +51,11 @@
     @foreach($items as $item)
         <tr class="{{ $loop->last ? 'last' : '' }}">
             <td>{{ $item['code'] }}</td>
-            <td>{{ $item['description'] }}@if($item['carry_over'])<br><span style="font-size: 8pt; color: #555;">{{ $item['carry_over'] }}</span>@endif
+            <td>{{ $item['description'] }}
+                @if($item['packed_in'] > 1)
+                    <span style="font-size: 8pt; color: #555;">({{ __('1 SKO = :units units', ['units' => $item['packed_in']]) }})</span>
+                @endif
+                @if($item['carry_over'])<br><span style="font-size: 8pt; color: #555;">{{ $item['carry_over'] }}</span>@endif
                 @foreach($item['steps'] as $step)
                     @if($loop->first)<br>@else &nbsp;·&nbsp; @endif
                     {{ $step['name'] }}: <b>{{ $step['quantity'] }}</b>

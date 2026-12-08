@@ -17,6 +17,7 @@ enum ManufactureTaskSessionBandOverrideReasonEnum: string
     case ARTISAN_ERROR_REWORK         = 'artisan_error_rework';
     case WRONG_MATERIALS_NOT_REPORTED = 'wrong_materials_not_reported';
     case QUALITY_REJECT               = 'quality_reject';
+    case IN_DEVELOPMENT               = 'in_development';
     case OTHER                        = 'other';
 
     public static function labels($forElements = false): array
@@ -25,6 +26,7 @@ enum ManufactureTaskSessionBandOverrideReasonEnum: string
             'artisan_error_rework'         => __('Artisan error, to be redone'),
             'wrong_materials_not_reported' => __('Wrong materials used, not reported'),
             'quality_reject'               => __('Quality reject'),
+            'in_development'               => __('Product in development'),
             'other'                        => __('Other'),
         ];
     }

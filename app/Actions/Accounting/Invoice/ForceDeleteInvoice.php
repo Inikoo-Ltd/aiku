@@ -10,6 +10,8 @@ namespace App\Actions\Accounting\Invoice;
 
 use App\Actions\Accounting\EInvoice\EnsureInvoiceNotSentAsEInvoice;
 use App\Models\Accounting\Invoice;
+use App\Models\Dispatching\CrossDispatchCharge;
+use App\Models\Dispatching\CrossDispatchCredit;
 use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -36,11 +38,20 @@ class ForceDeleteInvoice
     {
         EnsureInvoiceNotSentAsEInvoice::run($invoice);
 
+        if (data_get($invoice->data, 'cross_dispatch') && ((float) $invoice->payment_amount != 0 || $invoice->refunds()->withTrashed()->exists())) {
+            $command?->error('This invoice between companies has payments or credit notes, so it cannot be deleted.');
+
+            return 1;
+        }
+
         try {
             DB::transaction(function () use ($invoice, $command) {
                 // Delete associated transactions first
                 $transactionCount = $invoice->invoiceTransactions()->withTrashed()->count();
                 $invoice->invoiceTransactions()->withTrashed()->forceDelete();
+
+                CrossDispatchCharge::where('invoice_id', $invoice->id)->update(['invoice_id' => null, 'invoiced_at' => null]);
+                CrossDispatchCredit::where('invoice_id', $invoice->id)->update(['invoice_id' => null, 'invoiced_at' => null]);
 
                 // Delete the invoice
                 $invoice->forceDelete();

@@ -1020,5 +1020,12 @@
         "few": "zprávy",
         "many": "zprávy",
         "other": "zpráv"
-    }
+    },
+    "Finish in your browser": "Dokončete to v prohlížeči",
+    "Open the browser again": "Znovu otevřít prohlížeč",
+    "Sign in with passkey": "Přihlásit se přístupovým klíčem",
+    "That sign-in expired. Start again.": "Toto přihlášení vypršelo. Začněte znovu.",
+    "Waiting for your browser…": "Čekání na prohlížeč…",
+    "Your browser did not open. Click Open the browser again.": "Prohlížeč se neotevřel. Klikněte na Znovu otevřít prohlížeč.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Zadejte tento kód v prohlížeči. Pokud vás aiku nejdřív požádá o přihlášení, můžete použít přístupový klíč."
 }

@@ -758,7 +758,7 @@ const saveDeployComment = () => {
     <Dialog v-model:visible="isQaVerdictOpen" modal :header="qaVerdictCopy.header" :style="{ width: '32rem' }">
         <div class="space-y-4 text-sm">
             <div>
-                <p class="text-xs text-gray-500 mb-1">{{ qaVerdictCopy.prompt }}</p>
+                <p class="text-xs text-gray-500 mb-1">{{ qaVerdictCopy.prompt }} <span v-if="qaVerdict !== 'passed'" class="text-red-500">*</span></p>
                 <TicketComposer v-model:body="qaNote" v-model:images="qaImages" :mentionable="options.mentionable" :placeholder="qaVerdictCopy.placeholder" />
                 <p v-if="qaError" class="mt-1 text-xs text-red-600">{{ qaError }}</p>
             </div>

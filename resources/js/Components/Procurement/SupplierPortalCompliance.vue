@@ -6,21 +6,21 @@
 -->
 
 <script setup lang="ts">
+import qs from "qs"
 import { computed, ref } from "vue"
 import axios from "axios"
+import { router } from "@inertiajs/vue3"
+import Table from "@/Components/Table/Table.vue"
+import PillFilterBar from "@/Components/Utils/PillFilterBar.vue"
 import Dialog from "primevue/dialog"
 import DatePicker from "primevue/datepicker"
 import Textarea from "primevue/textarea"
-import InputText from "primevue/inputtext"
-import IconField from "primevue/iconfield"
-import InputIcon from "primevue/inputicon"
-import Checkbox from "primevue/checkbox"
 import FileUpload from "primevue/fileupload"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCheckCircle, faClock, faExclamationTriangle, faTimesCircle, faMinus, faDownload, faUpload, faTimes, faSearch } from "@fal"
+import { faCheckCircle, faClock, faExclamationTriangle, faTimesCircle, faMinus, faDownload, faUpload, faTimes } from "@fal"
 
 export type ComplianceDocumentStatus = "on_file" | "not_sent" | "waiting" | "expired" | "expiring" | "more_information" | "not_accepted"
 
@@ -45,8 +45,16 @@ export type SupplierComplianceProduct = {
 	needs_attention: boolean
 }
 
+export interface SupplierComplianceTable {
+	data?: SupplierComplianceProduct[]
+	facets?: { state: { value: string; label: string; count: number }[] }
+	active_facets?: { state: string | null }
+}
+
 const props = defineProps<{
-	products: SupplierComplianceProduct[]
+	products?: SupplierComplianceProduct[]
+	data?: SupplierComplianceTable
+	tab?: string
 	submitUrl?: string | null
 	fileRoute?: string | null
 	purchaseOrderId?: number | null
@@ -67,19 +75,22 @@ const statusStyles: Record<ComplianceDocumentStatus, { icon: object; class: stri
 	not_accepted: { icon: faTimesCircle, class: "text-red-600", label: ctrans("Not accepted, send it again") },
 }
 
-const documentTypes = computed(() => props.products[0]?.documents.map((document) => ({ scope: document.scope, label: document.label })) ?? [])
+const rows = computed(() => props.data?.data ?? props.products ?? [])
+const documentTypes = computed(() => rows.value[0]?.documents.map((document) => ({ scope: document.scope, label: document.label })) ?? [])
+const hasProducts = computed(() => (props.data ? (props.data.facets?.state ?? []).some((option) => option.count > 0) : rows.value.length > 0))
+const documentOf = (product: SupplierComplianceProduct, scope: string) => product.documents.find((document) => document.scope === scope) as SupplierComplianceDocument
 
-const search = ref("")
-const attentionOnly = ref(false)
-const shownProducts = computed(() => {
-	const term = search.value.trim().toLowerCase()
-	return props.products.filter((product) => (!attentionOnly.value || product.needs_attention) && (!term || `${product.code} ${product.name ?? ""}`.toLowerCase().includes(term)))
-})
-const attentionCount = computed(() => props.products.filter((product) => product.needs_attention).length)
+const selectState = (value: string | null) => {
+	const query = qs.parse(location.search.substring(1)) as Record<string, any>
+	query[`${props.tab}_facets`] = { ...(query[`${props.tab}_facets`] ?? {}), state: value }
+	delete query[`${props.tab}Page`]
+
+	router.get(location.pathname + "?" + qs.stringify(query, { skipNulls: true, encodeValuesOnly: true }), {}, { preserveState: true, preserveScroll: true, replace: true, only: [props.tab as string] })
+}
 
 const openedKey = ref<{ productId: number; scope: string } | null>(null)
 const opened = computed(() => {
-	const product = props.products.find((candidate) => candidate.id === openedKey.value?.productId)
+	const product = rows.value.find((candidate) => candidate.id === openedKey.value?.productId)
 	const document = product?.documents.find((candidate) => candidate.scope === openedKey.value?.scope)
 	return product && document ? { product, document } : null
 })
@@ -148,25 +159,40 @@ async function send() {
 
 <template>
 	<div class="space-y-3">
-		<div v-if="!compact" class="flex flex-wrap items-center gap-3">
-			<IconField class="w-64">
-				<InputIcon><FontAwesomeIcon :icon="faSearch" fixed-width aria-hidden="true" /></InputIcon>
-				<InputText v-model="search" :placeholder="ctrans('Search products')" size="small" class="w-full" />
-			</IconField>
-			<label class="flex items-center gap-2 text-sm text-gray-700">
-				<Checkbox v-model="attentionOnly" binary inputId="compliance-attention-only" />
-				{{ ctrans("Needs your attention only") }} ({{ attentionCount }})
-			</label>
-		</div>
-
 		<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
 			<span v-for="(style, status) in statusStyles" :key="status" class="flex items-center gap-1">
 				<FontAwesomeIcon :icon="style.icon" :class="style.class" fixed-width aria-hidden="true" />{{ style.label }}
 			</span>
 		</div>
 
-		<p v-if="!products.length" class="py-6 text-center text-sm text-gray-400">{{ ctrans("No products on open orders or in the plan for next orders") }}</p>
-		<p v-else-if="!shownProducts.length" class="py-6 text-center text-sm text-gray-400">{{ ctrans("Nothing matches") }}</p>
+		<p v-if="!hasProducts" class="py-6 text-center text-sm text-gray-400">{{ ctrans("No products on open orders or in the plan for next orders") }}</p>
+
+		<div v-else-if="data && tab" class="overflow-hidden rounded-lg border border-gray-200">
+			<div v-if="data.facets" class="mx-4 mt-4">
+				<PillFilterBar :label="ctrans('Show')" :options="data.facets.state" :selected="data.active_facets?.state ?? null" @select="selectState" />
+			</div>
+			<Table :resource="data" :name="tab" withScrollArrows>
+				<template #cell(code)="{ item: product }: { item: SupplierComplianceProduct }">
+					<div class="whitespace-nowrap font-medium text-gray-900">{{ product.code }}</div>
+					<div v-if="product.name" class="max-w-xs text-xs text-gray-500">{{ product.name }}</div>
+					<div v-if="product.open_orders.length || product.in_plan" class="mt-1 flex flex-wrap gap-1">
+						<span v-for="order in product.open_orders" :key="order.id" class="whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600">{{ order.reference }}</span>
+						<span v-if="product.in_plan" class="whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600">{{ ctrans("In the plan") }}</span>
+					</div>
+				</template>
+				<template v-for="type in documentTypes" :key="type.scope" #[`cell(document_${type.scope})`]="{ item: product }: { item: SupplierComplianceProduct }">
+					<button
+						type="button"
+						class="rounded border border-dashed border-gray-300 px-2 py-1 transition-colors hover:border-solid hover:border-gray-400 hover:bg-gray-50 focus-visible:border-solid focus-visible:border-gray-500 focus-visible:outline-none"
+						v-tooltip="`${type.label}: ${statusStyles[documentOf(product, type.scope).status].label}${documentOf(product, type.scope).expires_on ? ` · ${useFormatTime(documentOf(product, type.scope).expires_on as string)}` : ''}`"
+						@click="open(product, documentOf(product, type.scope))"
+					>
+						<FontAwesomeIcon :icon="statusStyles[documentOf(product, type.scope).status].icon" :class="statusStyles[documentOf(product, type.scope).status].class" fixed-width aria-hidden="true" />
+						<span class="sr-only">{{ type.label }}: {{ statusStyles[documentOf(product, type.scope).status].label }}</span>
+					</button>
+				</template>
+			</Table>
+		</div>
 
 		<div v-else class="overflow-x-auto rounded-lg border border-gray-200">
 			<table class="w-full text-sm">
@@ -177,7 +203,7 @@ async function send() {
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-gray-100">
-					<tr v-for="product in shownProducts" :key="product.id" :class="product.needs_attention ? 'bg-amber-50/40' : ''">
+					<tr v-for="product in rows" :key="product.id" :class="product.needs_attention ? 'bg-amber-50/40' : ''">
 						<td class="sticky left-0 bg-white px-3 py-2 align-top">
 							<div class="whitespace-nowrap font-medium text-gray-900">{{ product.code }}</div>
 							<div v-if="product.name" class="max-w-xs text-xs text-gray-500">{{ product.name }}</div>

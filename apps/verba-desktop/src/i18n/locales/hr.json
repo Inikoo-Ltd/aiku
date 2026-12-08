@@ -1008,5 +1008,12 @@
         "one": "poruka",
         "few": "poruke",
         "other": "poruka"
-    }
+    },
+    "Finish in your browser": "Dovršite u pregledniku",
+    "Open the browser again": "Ponovno otvori preglednik",
+    "Sign in with passkey": "Prijava pristupnim ključem",
+    "That sign-in expired. Start again.": "Ova prijava je istekla. Počnite ispočetka.",
+    "Waiting for your browser…": "Čeka se preglednik…",
+    "Your browser did not open. Click Open the browser again.": "Preglednik se nije otvorio. Kliknite Ponovno otvori preglednik.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Upišite ovaj kod u preglednik. Ako aiku najprije zatraži prijavu, možete koristiti pristupni ključ."
 }

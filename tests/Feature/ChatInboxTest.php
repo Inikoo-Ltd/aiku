@@ -962,7 +962,21 @@ test('overseeing chat has its own page, scoped to the address, showing everybody
         ->assertOk()
         ->viewData('page')['props']['agents'];
 
-    expect(collect($agents)->firstWhere('id', $agentProfile->id)['open'])->toBe(1);
+    expect(collect($agents)->firstWhere('id', $agentProfile->id)['open'])->toBe(1)
+        ->and($props['my_agent'])->toBeNull();
+
+    $supervisorProfile = ChatAgent::create(['user_id' => $supervisor->id, 'max_concurrent_chats' => 10]);
+    ChatAssignment::create([
+        'chat_session_id' => $loose->id,
+        'chat_agent_id'   => $supervisorProfile->id,
+        'status'          => ChatAssignmentStatusEnum::ACTIVE->value,
+        'assigned_by'     => ChatAssignmentAssignedByEnum::AGENT->value,
+        'assigned_at'     => now(),
+    ]);
+
+    expect($this->actingAs($supervisor)
+        ->get(route('grp.org.chat.supervision', [$this->organisation->slug]))
+        ->viewData('page')['props']['my_agent'])->toBe(['id' => $supervisorProfile->id, 'open' => 1]);
 
     $colleague = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
     $colleague->assignRole(RolesEnum::getRoleName(RolesEnum::CUSTOMER_SERVICE_CLERK->value, $this->shop));

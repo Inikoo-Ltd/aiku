@@ -1508,6 +1508,8 @@ test('labels are shared across the organisation, put on and taken off a conversa
         ->assertJsonPath('can_manage', true)
         ->assertJsonFragment(['id' => $created['id'], 'name' => $name]);
 
+    expect(collect($this->getJson(route('grp.org.chat.agents.labels.index', [$organisationSlug]))->json('data'))->firstWhere('id', $created['id'])['shop_ids'])->toBe([]);
+
     $other = $this->postJson(route('grp.org.chat.agents.labels.store', [$organisationSlug]), ['name' => "$name b", 'colour' => '#3b82f6'])
         ->assertCreated()
         ->json('data');
@@ -1554,6 +1556,10 @@ test('labels are shared across the organisation, put on and taken off a conversa
     ])['rows'])->pluck('session.id');
 
     expect($listed())->toContain($labelled->id)->not->toContain($other->id);
+
+    $shopIdsOf = fn () => collect($this->getJson(route('grp.org.chat.agents.labels.index', [$organisationSlug]))->json('data'))
+        ->firstWhere('id', $created['id'])['shop_ids'];
+    expect($shopIdsOf())->toBe([$this->shop->id]);
 
     $this->patchJson(route('grp.org.chat.agents.sessions.label', [$organisationSlug, $labelled->ulid, $created['id']]))
         ->assertOk()

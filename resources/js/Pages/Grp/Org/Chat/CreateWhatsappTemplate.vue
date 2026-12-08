@@ -528,7 +528,7 @@ const themeActiveCard = {
                     </Message>
 
                     <div>
-                        <label class="block text-sm font-semibold text-gray-800">{{ ctrans("Template name") }}</label>
+                        <label class="block text-sm font-semibold text-gray-800">{{ ctrans("Template name") }} <span class="text-red-500">*</span></label>
                         <p class="text-xs text-gray-400 mt-0.5 mb-2">
                             {{ variantOf
                                 ? ctrans("Every language of a template shares one name.")
@@ -639,7 +639,7 @@ const themeActiveCard = {
                 <section class="space-y-3">
                     <div class="flex items-end justify-between gap-3">
                         <div>
-                            <label class="block text-sm font-semibold text-gray-800">{{ ctrans("Message") }}</label>
+                            <label class="block text-sm font-semibold text-gray-800">{{ ctrans("Message") }} <span class="text-red-500">*</span></label>
                             <p class="text-xs text-gray-400 mt-0.5">
                                 {{ ctrans("This is the text your customer receives") }}
                             </p>

@@ -11,6 +11,7 @@
 use App\Actions\Accounting\Invoice\StoreRefund;
 use App\Actions\Accounting\StandaloneFulfilmentInvoice\StoreStandaloneFulfilmentInvoice;
 use App\Actions\Billables\Rental\StoreRental;
+use App\Actions\Accounting\InvoiceTransaction\StoreInvoiceTransaction;
 use App\Actions\Billables\Service\StoreService;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Catalogue\Shop\UpdateShop;
@@ -26,6 +27,7 @@ use App\Actions\Fulfilment\PalletDelivery\SetPalletDeliveryAsBookedIn;
 use App\Actions\Fulfilment\PalletDelivery\StartBookingPalletDelivery;
 use App\Actions\Fulfilment\PalletDelivery\StorePalletDelivery;
 use App\Actions\Fulfilment\PalletDelivery\SubmitAndConfirmPalletDelivery;
+use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
 use App\Actions\Fulfilment\PalletReturn\DispatchPalletReturn;
 use App\Actions\Fulfilment\PalletReturn\Notifications\SendPalletReturnNotification;
 use App\Actions\Fulfilment\PalletReturn\PickedPalletReturn;
@@ -46,6 +48,8 @@ use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\Analytics\AikuSection\AikuSectionEnum;
 use App\Enums\Billables\Rental\RentalStateEnum;
 use App\Enums\Billables\Rental\RentalUnitEnum;
+use App\Actions\Fulfilment\Fulfilment\UI\GetFulfilmentCharges;
+use App\Enums\Billables\Service\ServiceChargeGroupEnum;
 use App\Enums\Billables\Service\ServiceStateEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
@@ -86,6 +90,8 @@ use App\Models\Fulfilment\RentalAgreement;
 use App\Models\Fulfilment\StoredItem;
 use App\Models\Fulfilment\StoredItemAudit;
 use App\Models\Inventory\Location;
+use App\Models\Catalogue\HistoricAsset;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
@@ -1919,7 +1925,7 @@ test('UI edit service', function () {
         $page
             ->component('EditModel')
             ->has('title')
-            ->has('formData.blueprint.0.fields', 9)
+            ->has('formData.blueprint.0.fields', 10)
             ->where('formData.blueprint.0.fields.auto_assign.value', 'none')
             ->has('pageHead')
             ->has(
@@ -1932,6 +1938,57 @@ test('UI edit service', function () {
             )
             ->has('breadcrumbs', 4);
     });
+});
+
+test('UI fulfilment charges tab splits invoice lines into charge groups', function () {
+    $invoice    = $this->invoice;
+    $shop       = $invoice->shop;
+    $fulfilment = $shop->fulfilment;
+    $suffix     = strtoupper(Str::random(6));
+
+    $recharge = StoreService::make()->action($shop, [
+        'code'         => 'RCH-'.$suffix,
+        'name'         => 'Delivery recharge',
+        'price'        => 10,
+        'unit'         => 'job',
+        'charge_group' => ServiceChargeGroupEnum::RECHARGE->value,
+    ]);
+    $ungrouped = StoreService::make()->action($shop, [
+        'code'  => 'UNG-'.$suffix,
+        'name'  => 'Service with no group',
+        'price' => 10,
+        'unit'  => 'job',
+    ]);
+
+    $before = GetFulfilmentCharges::run($fulfilment)['months'][0]['amounts'];
+    StoreInvoiceTransaction::make()->action($invoice, HistoricAsset::find($recharge->current_historic_asset_id), [
+        'date'            => now($shop->timezoneName())->startOfMonth()->subDays(3),
+        'tax_category_id' => $invoice->tax_category_id,
+        'quantity'        => 1,
+        'gross_amount'    => 42.5,
+        'net_amount'      => 42.5,
+    ]);
+    $after = GetFulfilmentCharges::run($fulfilment)['months'][0]['amounts'];
+
+    expect(round($after['recharge'] - $before['recharge'], 2))->toBe(42.5)
+        ->and(round($after['total'] - $before['total'], 2))->toBe(42.5)
+        ->and($after['fulfilment'])->toEqual($before['fulfilment']);
+
+    get(route('grp.org.fulfilments.show.operations.dashboard', [$fulfilment->organisation->slug, $fulfilment->slug, 'tab' => 'charges']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Org/Fulfilment/Fulfilment')
+            ->has('charges.groups', 6)
+            ->has('charges.months', 12)
+            ->where('charges.ungrouped_services', fn ($services) => collect($services)->contains('code', 'UNG-'.$suffix)));
+
+    patch(route('grp.models.fulfilment.services.update', $ungrouped->id), ['charge_group' => 'not_a_group'])
+        ->assertSessionHasErrors('charge_group');
+
+    patch(route('grp.models.fulfilment.services.update', $ungrouped->id), ['charge_group' => ServiceChargeGroupEnum::MATERIALS->value])
+        ->assertSessionHasNoErrors();
+
+    expect($ungrouped->refresh()->charge_group)->toBe(ServiceChargeGroupEnum::MATERIALS)
+        ->and(collect(GetFulfilmentCharges::run($fulfilment)['ungrouped_services'])->contains('code', 'UNG-'.$suffix))->toBeFalse();
 });
 
 test('UI create service', function () {
@@ -2590,4 +2647,28 @@ test('a whole pallet return opened on a stored item return page goes to its whol
 
     get(route('grp.org.fulfilments.show.operations.pallet-return-with-stored-items.show', [$this->organisation->slug, $this->fulfilment->slug, $wholePalletReturn->slug]))
         ->assertRedirect(route('grp.org.fulfilments.show.operations.pallet-returns.show', [$this->organisation->slug, $this->fulfilment->slug, $wholePalletReturn->slug]));
+});
+
+test('the email Aura made a return from shows on its page for customer service, not for the warehouse', function () {
+    $palletReturn = $this->storedItemReturn->fresh();
+    $palletReturn->data = array_merge($palletReturn->data ?? [], ['ai_order_email' => [
+        'kind'    => 'consumer_order',
+        'email'   => ['from' => 'Shop <orders@shop.test>', 'received_at' => now()->toIso8601String(), 'subject' => '2 x Batana orders Ship', 'text' => 'Please ship 1x Batana to all these 2 customers.'],
+        'changes' => [],
+    ]]);
+
+    $userWith = function (string $role, $scope) {
+        $user = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, [...\App\Models\SysAdmin\Guest::factory()->definition(), 'positions' => []])->getUser();
+        setPermissionsTeamId($user->group_id);
+        $user->syncRoles([\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName($role, $scope)]);
+        \Illuminate\Support\Facades\Cache::tags('auth-user:'.$user->id)->flush();
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+        return $user->refresh();
+    };
+
+    expect(ImportPalletReturnFromAiOrderEmail::auraSection($palletReturn, $userWith('fulfilment-shop-clerk', $this->fulfilment))['email']['subject'])->toBe('2 x Batana orders Ship')
+        ->and(ImportPalletReturnFromAiOrderEmail::auraSection($palletReturn, $userWith('fulfilment-warehouse-worker', $this->warehouse)))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::auraSection($palletReturn, null))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::auraSection($this->storedItemReturn->fresh(), $userWith('fulfilment-shop-clerk', $this->fulfilment)))->toBeNull();
 });

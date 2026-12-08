@@ -870,3 +870,69 @@ test('batch labels give each DS return its own result, never label a return twic
     $documents = PdfPalletReturnsBatchLabels::make()->documents($this->warehouse, [$labelled->id, $refused->id]);
     expect(array_column($documents, 'name'))->toBe(['BATCH1', 'picking-'.$labelled->reference]);
 });
+
+test('the batch labels pdf walks the warehouse: returns ordered by their first pick location, naturally', function () {
+    $shipper = StoreShipper::make()->action($this->organisation, ['code' => 'MFS'.Str::upper(Str::random(4)), 'name' => 'Sorted', 'trade_as' => 'sorted', 'api_shipper' => 'apc-gb']);
+    $returnAt = function (string $prefix) {
+        $stock = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse, $prefix)), mfoStoredItem($this->customer), 5);
+
+        return mfoItemsReturn($this->customer, $this->warehouse, [[$stock, 1]]);
+    };
+    $at10 = $returnAt('Z10-');
+    $at2  = $returnAt('Z2-');
+    $atA  = $returnAt('A1-');
+
+    CallApiApcGbShipping::shouldRun()->times(3)->andReturnUsing(fn ($palletReturn) => ['status' => 'success', 'modelData' => ['tracking' => 'SORT'.$palletReturn->id, 'trackings' => ['SORT'.$palletReturn->id], 'tracking_urls' => [], 'label' => base64_encode('%PDF-1.4'), 'label_type' => 'pdf']]);
+    StorePalletReturnsShipments::run($this->warehouse, $shipper, [$at10->id, $at2->id, $atA->id], 1);
+
+    $pickingSheets = array_values(array_filter(array_column(PdfPalletReturnsBatchLabels::make()->documents($this->warehouse, [$at10->id, $at2->id, $atA->id]), 'name'), fn ($name) => str_starts_with($name, 'picking-')));
+
+    expect($pickingSheets)->toBe(['picking-'.$atA->reference, 'picking-'.$at2->reference, 'picking-'.$at10->reference]);
+});
+
+test('a royal mail label for a customer with their own click and drop account is made on their account with their service', function () {
+    \Illuminate\Support\Facades\Config::set('app.sandbox.shipper_royal_mail_token', 'test-token');
+    $shipper = StoreShipper::make()->action($this->organisation, ['code' => 'MFR'.Str::upper(Str::random(4)), 'name' => 'Royal Mail', 'trade_as' => 'rm', 'api_shipper' => 'royal-mail-gb']);
+    $shipper->update(['settings' => ['service_code' => 'TPN24']]);
+    $this->customer->update(['click_and_drop_api_key' => 'their-key', 'data' => array_merge($this->customer->data ?? [], ['click_and_drop' => ['service_code' => 'TPS48']])]);
+
+    $stock        = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse)), mfoStoredItem($this->customer), 5);
+    $palletReturn = mfoItemsReturn($this->customer->refresh(), $this->warehouse, [[$stock, 1]]);
+    $palletReturn->update(['parcels' => [['weight' => 1, 'dimensions' => [10, 10, 10]]]]);
+    $palletReturn->deliveryAddress?->update(['country_code' => 'GB', 'country_id' => \App\Models\Helpers\Country::where('code', 'GB')->value('id')]);
+
+    \Illuminate\Support\Facades\Http::fake([
+        'api.parcel.royalmail.com/api/v1/orders/%22*'     => \Illuminate\Support\Facades\Http::response([], 404),
+        'api.parcel.royalmail.com/api/v1/orders/7/label*' => \Illuminate\Support\Facades\Http::response('%PDF-1.4 label', 200),
+        'api.parcel.royalmail.com/api/v1/orders/7'        => \Illuminate\Support\Facades\Http::response([['orderIdentifier' => 7, 'trackingNumber' => 'RM7GB']], 200),
+        'api.parcel.royalmail.com/api/v1/orders'          => \Illuminate\Support\Facades\Http::response(['createdOrders' => [['orderIdentifier' => 7]], 'failedOrders' => []], 200),
+    ]);
+
+    $shipment = StoreShipment::run($palletReturn->refresh(), $shipper->refresh(), []);
+
+    expect($shipment->tracking)->toBe('RM7GB')
+        ->and($shipment->api_response['click_and_drop_account'])->toBe('customer')
+        ->and($shipper->refresh()->settings)->toBe(['service_code' => 'TPN24'])
+        ->and(json_encode($shipment->api_response))->not->toContain('their-key');
+    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => !$request->hasHeader('Authorization', 'Bearer their-key'));
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->method() === 'POST'
+        && $request['items'][0]['postageDetails']['serviceCode'] === 'TPS48'
+        && str_ends_with($request['items'][0]['orderReference'], '#r'.$palletReturn->id));
+});
+
+test('a customer click and drop key that cannot be read fails only that return in the labels batch', function () {
+    $shipper = StoreShipper::make()->action($this->organisation, ['code' => 'MFU'.Str::upper(Str::random(4)), 'name' => 'Royal Mail', 'trade_as' => 'rm', 'api_shipper' => 'royal-mail-gb']);
+    $shipper->update(['settings' => ['service_code' => 'TPN24']]);
+    $this->customer->update(['data' => array_merge($this->customer->data ?? [], ['click_and_drop' => ['service_code' => 'TPS48']])]);
+    \Illuminate\Support\Facades\DB::table('fulfilment_customers')->where('id', $this->customer->id)->update(['click_and_drop_api_key' => 'not-encrypted-with-this-app-key']);
+
+    $stock        = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse)), mfoStoredItem($this->customer), 5);
+    $palletReturn = mfoItemsReturn($this->customer->refresh(), $this->warehouse, [[$stock, 1]]);
+    \Illuminate\Support\Facades\Http::fake();
+
+    $result = StorePalletReturnsShipments::run($this->warehouse, $shipper->refresh(), [$palletReturn->id], 1)[0];
+
+    expect($result['status'])->toBe('error')
+        ->and($result['message'])->toContain('cannot be read');
+    \Illuminate\Support\Facades\Http::assertNothingSent();
+});

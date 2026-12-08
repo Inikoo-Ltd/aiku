@@ -8,6 +8,7 @@
 
 namespace App\Actions\Production\Artefact\UI;
 
+use App\Actions\Production\Artefact\RerateArtefactSessionsAsDevelopment;
 use App\Actions\Production\JobOrderItem\GetOpenJobOrderItemsOffBatch;
 use App\Actions\Production\Artefact\GetArtefactComplianceStatus;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
@@ -207,6 +208,30 @@ class GetArtefactShowcase
             'suggested_batch_size' => $remainder
                 ? max($packedIn, (int) round($artefact->recommended_batch_size / $packedIn) * $packedIn)
                 : null,
+        ];
+    }
+
+    /**
+     * Sessions of the open pay weeks paid by speed on a product now paid as development (HELP-5140), offered to the production manager.
+     *
+     * @return array{sessions: int, hours: float, route: array{name: string, parameters: array<int, int>}}|null
+     */
+    public static function developmentRerate(Artefact $artefact): ?array
+    {
+        $user = request()->user();
+        if (!$user?->authTo('org-supervisor.'.$artefact->organisation_id)) {
+            return null;
+        }
+
+        $sessions = RerateArtefactSessionsAsDevelopment::candidates($artefact, $user);
+
+        return $sessions->isEmpty() ? null : [
+            'sessions' => $sessions->count(),
+            'hours'    => round((float) $sessions->sum('hours'), 2),
+            'route'    => [
+                'name'       => 'grp.models.production.artefacts.rerate_as_development',
+                'parameters' => [$artefact->production_id, $artefact->id],
+            ],
         ];
     }
 }

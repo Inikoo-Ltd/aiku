@@ -1008,5 +1008,12 @@
         "one": "mensaje",
         "many": "mensajes",
         "other": "mensajes"
-    }
+    },
+    "Finish in your browser": "Termina en tu navegador",
+    "Open the browser again": "Abrir el navegador de nuevo",
+    "Sign in with passkey": "Iniciar sesión con llave de acceso",
+    "That sign-in expired. Start again.": "Ese inicio de sesión ha caducado. Empieza de nuevo.",
+    "Waiting for your browser…": "Esperando a tu navegador…",
+    "Your browser did not open. Click Open the browser again.": "Tu navegador no se abrió. Haz clic en Abrir el navegador de nuevo.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Escribe este código en tu navegador. Si aiku te pide iniciar sesión primero, puedes usar tu llave de acceso."
 }

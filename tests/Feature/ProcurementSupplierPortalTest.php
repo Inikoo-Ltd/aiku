@@ -8,7 +8,16 @@ use App\Actions\Goods\TradeUnit\StoreTradeUnit;
 use App\Actions\SupplyChain\SupplierProduct\SyncSupplierProductTradeUnits;
 use App\Actions\SupplyChain\SupplierShareLink\StoreSupplierShareLink;
 use App\Actions\SupplyChain\SupplierShareLink\UI\GetSupplierPortalSummary;
+use App\Actions\SupplyChain\SupplierShareLink\UI\IndexSupplierPortalProducts;
+use App\Actions\Inventory\OrgStockHasOrgSupplierProduct\AttachOrgSupplierProductToOrgStock;
+use App\Actions\Inventory\OrgStockHasOrgSupplierProduct\SetOrgStockPreferredSupplierProduct;
+use App\Actions\Goods\StockHasSupplierProduct\SetStockPreferredSupplierProduct;
 use App\Actions\SupplyChain\SupplierShareLink\UI\GetSupplierPortalDetails;
+use App\Actions\SupplyChain\SupplierShareLink\UI\GetSupplierPortalOrderPlan;
+use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
+use App\Actions\SupplyChain\SupplierSubmission\EscalateOverdueSupplierPlanningNotes;
+use App\Actions\SupplyChain\SupplierSubmission\NotifyPurchasingOfSupplierPlanningNote;
+use App\Actions\SupplyChain\SupplierSubmission\UI\ShowSupplierSubmission;
 use App\Actions\SysAdmin\Guest\StoreGuest;
 use App\Models\SysAdmin\Guest;
 use App\Models\SysAdmin\User;
@@ -30,6 +39,8 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use App\Models\Procurement\SupplierOrderProposal;
+use App\Enums\Procurement\SupplierOrderProposal\SupplierOrderProposalStateEnum;
 use Inertia\Testing\AssertableInertia;
 use App\Notifications\SupplierProductAvailabilityChangedNotification;
 
@@ -107,13 +118,13 @@ test('a supplier sends from its page only about its own products, and only while
     $this->get(route('grp.supplier_share.show', $token))
         ->assertInertia(fn ($page) => $page
             ->has('forms.submit.referral')
+            ->where('submissions.meta.total', 2)
+            ->where('submissions.facets.state', fn ($states) => collect($states)->firstWhere('value', 'waiting')['count'] === 2)
             ->loadDeferredProps('details', fn ($reload) => $reload
-                ->has('details.submissions', 2)
+                ->missing('details.submissions')
                 ->where('details.products', fn ($products) => collect($products)->pluck('id')->all() === [$supplierProduct->id])));
-    $this->getJson(route('grp.supplier_share.products', $token))
-        ->assertOk()
-        ->assertJsonPath('total', 1)
-        ->assertJsonPath('data.0.id', $supplierProduct->id);
+    $this->get(route('grp.supplier_share.show', $token))
+        ->assertInertia(fn ($page) => $page->where('products.meta.total', 1)->where('products.data.0.id', $supplierProduct->id));
 
     \App\Models\SupplyChain\SupplierShareLink::where('supplier_id', $supplier->id)->update(['revoked_at' => now()]);
     $this->post(route('grp.supplier_share.submit', [$token, 'referral']), ['company_name' => 'Late'])->assertNotFound();
@@ -201,10 +212,11 @@ test('accepting a submission applies it in aiku: ticked company details, picture
     Auth::logout();
 
     $this->get(route('grp.supplier_share.show', $token))
-        ->assertInertia(fn ($page) => $page->loadDeferredProps('details', fn ($reload) => $reload
-            ->where('details.compliance.0.document_type', 'CPSR')
-            ->where('details.compliance.0.expiring', true)
-            ->where('details.submissions', fn ($rows) => collect($rows)->firstWhere('type', 'referral')['feedback'] === 'Thank you')));
+        ->assertInertia(fn ($page) => $page
+            ->where('submissions.data', fn ($rows) => collect($rows)->firstWhere('type', 'referral')['feedback'] === 'Thank you')
+            ->loadDeferredProps('details', fn ($reload) => $reload
+                ->where('details.compliance.0.document_type', 'CPSR')
+                ->where('details.compliance.0.expiring', true)));
 });
 
 test('a supplier adds a contact from its page; once accepted the email signs in, gets the newsletter and shows with its details', function () {
@@ -331,9 +343,8 @@ test('the supplier page lists the terms purchasing shared and who buys from it',
             ->where('details.terms.0.text', '30% deposit')
             ->where('details.buyers.0.name', $this->adminGuest->getUser()->contact_name)
             ->where('details.products.0.code', $supplierProduct->code)));
-    $this->getJson(route('grp.supplier_share.products', [$token, 'search' => $supplierProduct->code]))
-        ->assertOk()
-        ->assertJsonPath('data.0.code', $supplierProduct->code);
+    $this->get(route('grp.supplier_share.show', [$token, 'products_filter' => ['global' => $supplierProduct->code]]))
+        ->assertInertia(fn ($page) => $page->where('products.data.0.code', $supplierProduct->code));
 
     $purchaseOrder->updateQuietly(['state' => PurchaseOrderStateEnum::SUBMITTED]);
     $received = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
@@ -1106,8 +1117,7 @@ test('HELP-5117 staff read the official name with the nickname in brackets, orde
     $portalPage->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(function (AssertableInertia $reload) {
         expect(json_encode($reload->toArray()))->toContain('details')->not->toContain('Jute Bags Factory');
     }));
-    expect($this->getJson(route('grp.supplier_share.products', $token))->assertOk()->getContent())->not->toContain('Jute Bags Factory')
-        ->and($this->getJson(route('grp.supplier_share.purchase_order', [$token, $purchaseOrder->id]))->assertOk()->getContent())
+    expect($this->getJson(route('grp.supplier_share.purchase_order', [$token, $purchaseOrder->id]))->assertOk()->getContent())
         ->toContain($purchaseOrder->reference)
         ->not->toContain('Jute Bags Factory');
 
@@ -1120,4 +1130,181 @@ test('HELP-5117 staff read the official name with the nickname in brackets, orde
             ->where('data.data.0.parent_name', 'Zest Tex Ltd (Jute Bags Factory)'));
     $this->get(route('grp.supply-chain.suppliers.purchase_orders.index', [$supplier->slug]))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('pageHead.title', 'Zest Tex Ltd (Jute Bags Factory)'));
+});
+
+test('INI-279 a planning note we asked more about can be edited from the plan, and escalates again only when nobody wrote a new reply', function () {
+    [$supplier, $supplierProduct, $token] = portalSupplier($this);
+    $staff                                = $this->adminGuest->getUser();
+    $this->group->update(['settings' => array_replace_recursive($this->group->settings ?? [], ['supplier_portal' => ['planning_escalation' => ['days' => 3, 'user_ids' => [$staff->id]]]])]);
+    Notification::fake();
+    Auth::logout();
+
+    $this->post(route('grp.supplier_share.submit', [$token, 'material_planning']), [
+        'supplier_product_id' => $supplierProduct->id,
+        'material'            => 'Mango wood',
+        'note'                => 'EUDR declaration follows.',
+    ])->assertSessionHasNoErrors();
+    $note = SupplierSubmission::where('supplier_id', $supplier->id)->where('type', SupplierSubmissionTypeEnum::MATERIAL_PLANNING)->sole();
+    DecideSupplierSubmission::run($note, ['state' => SupplierSubmissionStateEnum::MORE_INFORMATION_REQUESTED->value, 'feedback' => 'Which grade?', 'decided_by_user_id' => $staff->id]);
+
+    $shown = (fn () => $this->planningNotes($supplier, [$supplierProduct->id]))->call(GetSupplierPortalOrderPlan::make())->flatten(1)->sole();
+    expect($shown['editable'])->toBeTrue()
+        ->and($shown['data']['supplier_product_id'])->toBe($supplierProduct->id);
+
+    $this->travel(1)->days();
+    $this->post(route('grp.supplier_share.submission.update', [$token, $note->id]), [...$shown['data'], 'note' => 'Grade A.'])->assertSessionHasNoErrors();
+    expect($note->fresh()->state)->toBe(SupplierSubmissionStateEnum::RECEIVED)
+        ->and($note->fresh()->data['note'])->toBe('Grade A.');
+
+    DecideSupplierSubmission::run($note->fresh(), ['state' => SupplierSubmissionStateEnum::UNDER_REVIEW->value, 'feedback' => 'Which grade?', 'decided_by_user_id' => $staff->id]);
+    $this->travel(4)->days();
+    EscalateOverdueSupplierPlanningNotes::run($this->group);
+    $escalatedSending = $note->fresh()->submitted_at->toIso8601String();
+    expect($note->fresh()->data['escalated_for'] ?? null)->toBe($escalatedSending);
+
+    DecideSupplierSubmission::run($note->fresh(), ['state' => SupplierSubmissionStateEnum::MORE_INFORMATION_REQUESTED->value, 'feedback' => 'Which forest?', 'decided_by_user_id' => $staff->id]);
+    $this->travel(1)->days();
+    $this->post(route('grp.supplier_share.submission.update', [$token, $note->id]), [...$shown['data'], 'note' => 'Grade A, Perak.'])->assertSessionHasNoErrors();
+    DecideSupplierSubmission::run($note->fresh(), ['state' => SupplierSubmissionStateEnum::UNDER_REVIEW->value, 'feedback' => 'Perak works, thanks.', 'decided_by_user_id' => $staff->id]);
+    $this->travel(4)->days();
+    EscalateOverdueSupplierPlanningNotes::run($this->group);
+    expect($note->fresh()->data['escalated_for'])->toBe($escalatedSending);
+});
+
+test('INI-279 a planning notification ends with one full stop, and a file name keeps one extension', function () {
+    [$supplier, $supplierProduct] = portalSupplier($this);
+    $submission                   = new SupplierSubmission(['data' => ['material' => 'Mango wood.', 'note' => 'Is grade A fine?']]);
+    $submission->setRelation('supplierProduct', $supplierProduct);
+
+    $body = (fn () => $this->body($submission))->call(NotifyPurchasingOfSupplierPlanningNote::make());
+    expect($body)->toBe($supplierProduct->name.'. Material: Mango wood. Is grade A fine?');
+
+    $media = new \App\Models\Helpers\Media(['name' => 'eudr-declaration.pdf', 'file_name' => 'a1b2c3.pdf']);
+    expect(ShowSupplierSubmission::fileName($media))->toBe('eudr-declaration.pdf');
+    $media->name = 'eudr-declaration';
+    expect(ShowSupplierSubmission::fileName($media))->toBe('eudr-declaration.pdf');
+});
+
+test('HELP-5146 a product another supplier is preferred for in every organisation shows On hold with a neutral reason, and follows the preference', function () {
+    [$first, $firstProduct, $firstToken] = portalSupplier($this);
+    [$second, $secondProduct] = portalSupplier($this);
+    $orgStock                 = createUnlinkedOrgStock($this);
+    $orgRow                   = fn ($product) => \App\Models\Procurement\OrgSupplierProduct::where('supplier_product_id', $product->id)->where('organisation_id', $this->organisation->id)->firstOrFail();
+    AttachOrgSupplierProductToOrgStock::make()->action($orgStock, $orgRow($firstProduct));
+    AttachOrgSupplierProductToOrgStock::make()->action($orgStock, $orgRow($secondProduct));
+    $products = function ($supplier, $status = null) {
+        request()->merge(['facets' => ['state' => $status]]);
+
+        return collect(IndexSupplierPortalProducts::make()->handle($supplier)->items())->keyBy('code');
+    };
+    $reason   = 'No new orders are planned for this item at present.';
+
+    expect($products($first)[$firstProduct->code])->toMatchArray(['status' => 'active', 'status_reason' => null])
+        ->and($products($second)[$secondProduct->code])->toMatchArray(['status' => 'on_hold', 'status_reason' => $reason])
+        ->and($products($second, 'on_hold'))->toHaveKey($secondProduct->code)
+        ->and($products($second, 'active'))->toBeEmpty();
+
+    SetOrgStockPreferredSupplierProduct::make()->handle($orgStock, $orgRow($secondProduct));
+    expect($products($first)[$firstProduct->code])->toMatchArray(['status' => 'on_hold', 'status_reason' => $reason])
+        ->and($products($second)[$secondProduct->code])->toMatchArray(['status' => 'active', 'status_reason' => null]);
+    $this->get(route('grp.supplier_share.show', $firstToken))->assertInertia(fn ($page) => $page->where('price_changes.data.0.status', 'on_hold'));
+
+    AttachOrgSupplierProductToOrgStock::make()->action(createUnlinkedOrgStock($this), $orgRow($firstProduct));
+    expect($products($first)[$firstProduct->code])->toMatchArray(['status' => 'active', 'status_reason' => null]);
+    AttachOrgSupplierProductToOrgStock::make()->action(createUnlinkedOrgStock($this), $orgRow($secondProduct));
+
+    $secondProduct->update(['is_available' => false]);
+    expect($products($second)[$secondProduct->code])->toMatchArray(['status' => 'on_hold', 'status_reason' => null]);
+});
+
+test('HELP-5146 the group preferred supplier is followed by every organisation except one that keeps its own', function () {
+    [$first, $firstProduct] = portalSupplier($this);
+    [$second, $secondProduct] = portalSupplier($this);
+    $orgStock                 = createUnlinkedOrgStock($this);
+    $orgRow                   = fn ($product) => \App\Models\Procurement\OrgSupplierProduct::where('supplier_product_id', $product->id)->where('organisation_id', $this->organisation->id)->firstOrFail();
+    AttachOrgSupplierProductToOrgStock::make()->action($orgStock, $orgRow($firstProduct));
+    AttachOrgSupplierProductToOrgStock::make()->action($orgStock, $orgRow($secondProduct));
+    $stock     = $orgStock->stock;
+    $preferred = fn () => \App\Models\Inventory\OrgStockHasOrgSupplierProduct::where('org_stock_id', $orgStock->id)->orderByDesc('local_priority')->first()->orgSupplierProduct->supplier_product_id;
+    $status    = fn ($supplier, $product) => collect(IndexSupplierPortalProducts::make()->handle($supplier)->items())->keyBy('code')[$product->code]['status'];
+
+    SetStockPreferredSupplierProduct::make()->action($stock, $secondProduct);
+    expect($preferred())->toBe($secondProduct->id)
+        ->and($orgStock->refresh()->has_own_preferred_supplier)->toBeFalse()
+        ->and($status($first, $firstProduct))->toBe('on_hold');
+
+    SetOrgStockPreferredSupplierProduct::make()->handle($orgStock, $orgRow($firstProduct));
+    expect($orgStock->refresh()->has_own_preferred_supplier)->toBeTrue();
+    SetStockPreferredSupplierProduct::make()->action($stock, $secondProduct);
+    expect($preferred())->toBe($firstProduct->id);
+
+    SetOrgStockPreferredSupplierProduct::make()->handle($orgStock, $orgRow($secondProduct));
+    expect($orgStock->refresh()->has_own_preferred_supplier)->toBeFalse();
+
+    $this->actingAs($this->adminGuest->getUser());
+    $this->patch(route('grp.models.stock.supplier_product.set_preferred', [$stock->id, $firstProduct->id]), ['keep_organisation_ids' => [$this->organisation->id]])->assertSessionHasNoErrors()->assertRedirect();
+    expect(\App\Models\Goods\StockHasSupplierProduct::where('stock_id', $stock->id)->where('priority', '>', 0)->pluck('supplier_product_id')->all())->toBe([$firstProduct->id])
+        ->and($preferred())->toBe($secondProduct->id)
+        ->and($orgStock->refresh()->has_own_preferred_supplier)->toBeTrue();
+
+    $this->get(route('grp.supply-chain.supplier_products.index', ['filter' => ['global' => $secondProduct->code]]))
+        ->assertInertia(fn ($page) => $page->where('data.data', fn ($rows) => collect($rows)->firstWhere('id', $secondProduct->id)['preferred_in'] === [$this->organisation->code]));
+    $this->get(route('grp.supply-chain.supplier_products.index', ['filter' => ['global' => $firstProduct->code]]))
+        ->assertInertia(fn ($page) => $page->where('data.data', fn ($rows) => collect($rows)->firstWhere('id', $firstProduct->id)['prefer_others_in'] === [['id' => $this->organisation->id, 'code' => $this->organisation->code, 'supplier_code' => $second->code, 'supplier_slug' => $second->slug, 'keeps_own' => true]]));
+
+    $this->patch(route('grp.models.stock.supplier_product.set_preferred', [$stock->id, $firstProduct->id]), ['keep_organisation_ids' => []])->assertSessionHasNoErrors();
+    expect($preferred())->toBe($firstProduct->id)
+        ->and($orgStock->refresh()->has_own_preferred_supplier)->toBeFalse();
+});
+
+test('the portal lists proposals, what the supplier sent, the plan and compliance as standard tables, for the supplier and the staff preview', function () {
+    [$orgSupplier, $supplierProduct, $orgSupplierProduct] = independentOrgSupplierFixture($this);
+    $supplier = $orgSupplier->supplier;
+    $token    = basename(StoreSupplierShareLink::make()->handle($supplier, ['days' => 7])['url']);
+    $proposal = fn (SupplierOrderProposalStateEnum $state, ?string $reason = null) => SupplierOrderProposal::create([
+        'group_id'                 => $this->group->id,
+        'organisation_id'          => $this->organisation->id,
+        'supplier_id'              => $supplier->id,
+        'org_supplier_id'          => $orgSupplier->id,
+        'org_supplier_product_id'  => $orgSupplierProduct->id,
+        'supplier_product_id'      => $supplierProduct->id,
+        'state'                    => $state,
+        'suggested_quantity_units' => 10,
+        'quantity_units'           => 12,
+        'unit_cost'                => 5,
+        'reject_reason'            => $reason,
+    ]);
+    $proposal(SupplierOrderProposalStateEnum::PENDING);
+    $proposal(SupplierOrderProposalStateEnum::REJECTED, 'Enough stock');
+    Auth::logout();
+    $this->post(route('grp.supplier_share.submit', [$token, 'referral']), ['company_name' => 'Tiny Shop', 'country' => 'Portugal', 'email' => 'owner@tinyshop.test', 'permission_confirmed' => 1])->assertSessionHasNoErrors();
+
+    $tables = fn (AssertableInertia $page) => $page
+        ->has('queryBuilderProps.submissions')
+        ->has('queryBuilderProps.order_proposals')
+        ->has('queryBuilderProps.order_plan_products')
+        ->has('queryBuilderProps.compliance.columns', 8)
+        ->where('order_proposals.meta.total', 2)
+        ->where('order_proposals.facets.state', fn ($states) => collect($states)->pluck('count', 'value')->all() === ['pending' => 1, 'accepted' => 0, 'rejected' => 1])
+        ->where('order_proposals.data.0.value', 60)
+        ->where('submissions.meta.total', 1)
+        ->where('submissions.data.0.type', 'referral')
+        ->missing('order_plan_products')
+        ->missing('compliance')
+        ->loadDeferredProps(['order_plan', 'compliance'], fn (AssertableInertia $reload) => $reload
+            ->has('order_plan.totals.cartons')
+            ->missing('order_plan.products')
+            ->has('order_plan_products.meta.total')
+            ->where('order_plan_products.facets.state', fn ($states) => collect($states)->last()['value'] === 'later')
+            ->has('compliance.meta.total')
+            ->where('compliance.facets.state', fn ($states) => collect($states)->pluck('value')->all() === ['needs_attention', 'open_orders', 'in_plan']));
+
+    $this->get(route('grp.supplier_share.show', $token))->assertOk()->assertInertia($tables);
+    $this->get(route('grp.supplier_share.show', [$token, 'order_proposals_facets' => ['state' => 'rejected']]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('order_proposals.meta.total', 1)->where('order_proposals.data.0.reject_reason', 'Enough stock'));
+    $this->get(route('grp.supplier_share.show', [$token, 'submissions_filter' => ['global' => 'nothing-like-this']]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('submissions.meta.total', 0));
+
+    actingAs($this->adminGuest->getUser());
+    $this->get(route('grp.supply-chain.suppliers.portal_preview', $supplier))->assertOk()->assertInertia($tables);
 });

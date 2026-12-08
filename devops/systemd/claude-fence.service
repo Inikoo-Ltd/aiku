@@ -1,0 +1,11 @@
+[Unit]
+Description=Firewall the Claude Code users (uids 2001-2099) away from production
+After=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/aiku/claude-fence.nft
+
+[Install]
+WantedBy=multi-user.target

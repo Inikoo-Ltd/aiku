@@ -49,7 +49,7 @@ class SupplierPortalPriceChangesResource extends JsonResource
 
         $status = match (true) {
             in_array($this->state, [SupplierProductStateEnum::DISCONTINUING, SupplierProductStateEnum::DISCONTINUED], true) => 'discontinued',
-            !$this->is_available => 'on_hold',
+            !$this->is_available, (bool) $this->is_held_for_preferred => 'on_hold',
             default => 'active',
         };
 

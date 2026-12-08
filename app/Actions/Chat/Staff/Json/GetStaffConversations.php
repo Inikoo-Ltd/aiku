@@ -76,6 +76,10 @@ class GetStaffConversations
                     ->whereRaw("slack_messages.ts > coalesce((select r.last_read_ts from slack_channel_reads r where r.user_id = ? and r.slack_channel_id = slack_messages.slack_channel_id), '0')", [$user->id])
                     ->whereExists(fn ($query) => $query->selectRaw('1')->from('slack_channels')->whereColumn('slack_channels.id', 'staff_conversations.slack_channel_id')->whereNull('slack_channels.detached_at'))
                     ->whereNull('me.left_at'),
+                'pinned_count' => StaffMessage::selectRaw('count(*)')
+                    ->whereColumn('staff_conversation_id', 'staff_conversations.id')
+                    ->whereNotNull('pinned_at')
+                    ->whereRaw('(me.left_at is null or staff_messages.created_at <= me.left_at)'),
                 'has_mention' => StaffMessage::selectRaw('count(*) > 0')
                     ->whereColumn('staff_conversation_id', 'staff_conversations.id')
                     ->notWrittenBy($user->id)

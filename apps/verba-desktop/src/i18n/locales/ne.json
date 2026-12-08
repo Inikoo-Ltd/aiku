@@ -996,5 +996,12 @@
     "messages": {
         "one": "सन्देश",
         "other": "सन्देशहरू"
-    }
+    },
+    "Finish in your browser": "आफ्नो ब्राउजरमा पूरा गर्नुहोस्",
+    "Open the browser again": "ब्राउजर फेरि खोल्नुहोस्",
+    "Sign in with passkey": "पासकीले साइन इन गर्नुहोस्",
+    "That sign-in expired. Start again.": "यो साइन इनको समय सकियो। फेरि सुरु गर्नुहोस्।",
+    "Waiting for your browser…": "तपाईंको ब्राउजर पर्खँदै…",
+    "Your browser did not open. Click Open the browser again.": "तपाईंको ब्राउजर खुलेन। ब्राउजर फेरि खोल्नुहोस् मा क्लिक गर्नुहोस्।",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "यो कोड आफ्नो ब्राउजरमा टाइप गर्नुहोस्। aiku ले पहिले साइन इन गर्न भन्यो भने, तपाईं आफ्नो पासकी प्रयोग गर्न सक्नुहुन्छ।"
 }

@@ -41,7 +41,7 @@ const submit = () => {
         </p>
 
         <div>
-            <div class="mb-1 font-medium">{{ ctrans("Master shop") }}</div>
+            <div class="mb-1 font-medium">{{ ctrans("Master shop") }} <span class="text-red-500">*</span></div>
             <Select
                 v-model="masterShopId"
                 :options="masterShops"
@@ -53,7 +53,7 @@ const submit = () => {
         </div>
 
         <div v-if="masterShop">
-            <div class="mb-1 font-medium">{{ ctrans("Master family") }}</div>
+            <div class="mb-1 font-medium">{{ ctrans("Master family") }} <span class="text-red-500">*</span></div>
             <PureMultiselectInfiniteScroll
                 :key="masterShop.id"
                 v-model="form.master_family_id"

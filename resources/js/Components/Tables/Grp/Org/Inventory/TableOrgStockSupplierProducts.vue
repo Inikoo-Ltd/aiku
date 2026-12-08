@@ -27,6 +27,7 @@ const props = defineProps<{
     org_stock_id?: number
     can_link_supplier_products?: boolean
     can_create_supplier_products?: boolean
+    can_set_preferred_supplier?: boolean
 }>()
 
 const locale = useLocaleStore()
@@ -161,7 +162,7 @@ function setPreferred(supplierProduct: any) {
 
             <template #cell(set_preferred)="{ item: supplierProduct }">
                 <button
-                    v-if="can_link_supplier_products && !supplierProduct.is_preferred"
+                    v-if="can_set_preferred_supplier && !supplierProduct.is_preferred"
                     type="button"
                     class="inline-flex items-center gap-1 text-gray-400 hover:text-amber-500"
                     v-tooltip="ctrans('Set as preferred supplier')"
@@ -178,7 +179,7 @@ function setPreferred(supplierProduct: any) {
 
                 <div>
                     <div class="mb-1 flex items-center justify-between text-sm font-medium">
-                        <span>{{ ctrans("Supplier") }}</span>
+                        <span>{{ ctrans("Supplier") }} <span class="text-red-500">*</span></span>
                         <Link
                             :href="route('grp.org.procurement.org_suppliers.create_new', [routeParams.organisation])"
                             class="primaryLink text-xs font-normal">
@@ -198,20 +199,20 @@ function setPreferred(supplierProduct: any) {
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-sm font-medium">{{ ctrans("Supplier's code") }}</label>
+                    <label class="mb-1 block text-sm font-medium">{{ ctrans("Supplier's code") }} <span class="text-red-500">*</span></label>
                     <PureInput v-model="newSupplierProduct.code" required />
                     <p v-if="newSupplierProduct.errors.code" class="mt-1 text-xs text-red-500">{{ newSupplierProduct.errors.code }}</p>
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-sm font-medium">{{ ctrans("Supplier's unit description") }}</label>
+                    <label class="mb-1 block text-sm font-medium">{{ ctrans("Supplier's unit description") }} <span class="text-red-500">*</span></label>
                     <PureInput v-model="newSupplierProduct.name" required />
                     <p v-if="newSupplierProduct.errors.name" class="mt-1 text-xs text-red-500">{{ newSupplierProduct.errors.name }}</p>
                 </div>
 
                 <div>
                     <label class="mb-1 block text-sm font-medium">
-                        {{ ctrans("Unit cost") }}<span v-if="newSupplierCurrency"> ({{ newSupplierCurrency }})</span>
+                        {{ ctrans("Unit cost") }}<span v-if="newSupplierCurrency"> ({{ newSupplierCurrency }})</span> <span class="text-red-500">*</span>
                     </label>
                     <PureInput v-model="newSupplierProduct.cost" type="number" required />
                     <p v-if="newSupplierProduct.errors.cost" class="mt-1 text-xs text-red-500">{{ newSupplierProduct.errors.cost }}</p>
@@ -219,12 +220,12 @@ function setPreferred(supplierProduct: any) {
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="mb-1 block text-sm font-medium">{{ ctrans("Units per SKO") }}</label>
+                        <label class="mb-1 block text-sm font-medium">{{ ctrans("Units per SKO") }} <span class="text-red-500">*</span></label>
                         <PureInput v-model="newSupplierProduct.units_per_pack" type="number" required />
                         <p v-if="newSupplierProduct.errors.units_per_pack" class="mt-1 text-xs text-red-500">{{ newSupplierProduct.errors.units_per_pack }}</p>
                     </div>
                     <div>
-                        <label class="mb-1 block text-sm font-medium">{{ ctrans("Units per carton") }}</label>
+                        <label class="mb-1 block text-sm font-medium">{{ ctrans("Units per carton") }} <span class="text-red-500">*</span></label>
                         <PureInput v-model="newSupplierProduct.units_per_carton" type="number" required />
                         <p v-if="newSupplierProduct.errors.units_per_carton" class="mt-1 text-xs text-red-500">{{ newSupplierProduct.errors.units_per_carton }}</p>
                     </div>

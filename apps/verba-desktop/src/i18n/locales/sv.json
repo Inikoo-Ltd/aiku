@@ -996,5 +996,12 @@
     "messages": {
         "one": "meddelande",
         "other": "meddelanden"
-    }
+    },
+    "Finish in your browser": "Slutför i webbläsaren",
+    "Open the browser again": "Öppna webbläsaren igen",
+    "Sign in with passkey": "Logga in med nyckel",
+    "That sign-in expired. Start again.": "Den inloggningen har gått ut. Börja om.",
+    "Waiting for your browser…": "Väntar på webbläsaren…",
+    "Your browser did not open. Click Open the browser again.": "Webbläsaren öppnades inte. Klicka på Öppna webbläsaren igen.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Skriv den här koden i webbläsaren. Om aiku ber dig logga in först kan du använda din nyckel."
 }

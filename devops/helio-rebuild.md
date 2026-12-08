@@ -13,6 +13,7 @@ what stops is listed below, with where each piece comes back from.
 | wowsbar.com / awads.io closed page, delivery.wowsbar.com | nginx config in the config backup | down |
 | Staging, aiku-sandbox.uk | `devops/refresh-staging.sh` from boro | down |
 | GitHub Actions runner + `ci` cluster | `devops/setup-ci-runner.sh` | CI jobs wait in the queue |
+| Claude Code users (`claude-*`, uids 2001-2099) and their fence | `devops/setup-claude-user.sh`; their checkouts hold nothing that is not pushed | no sessions from the phone |
 | NightOwl (`main` cluster, `nightowl` db) | nothing: starts empty | no telemetry |
 | Configuration, keys, tokens | `helio-config-YYYY-MM-DD.tar.gpg`, nightly, on `/sel/aiku/secrets` and R2 `aiku-db-backups` | — |
 
@@ -73,6 +74,12 @@ the Cloudflare DNS records of the sites above at the new IP.
    `/usr/local/sbin/refresh-staging` (the Sunday cron in `var/spool/cron/crontabs/root`).
 6. **CI:** `devops/setup-ci-runner.sh`, then register the runner again in GitHub (the old
    registration dies with the disk).
-7. **The rest:** `etc/cron.d/` (disk-alert, actions-runner-watchdog,
+7. **Claude Code users:** `devops/setup-claude-user.sh claude-dev 2001` (one run per user, next
+   uid each) brings back the user, the fence and the empty test cluster. Then as that user:
+   install Claude Code, clone the repository, log in again (the login dies with the disk),
+   `composer install`, `npm ci`, the two env files and the Claude profile from the lead
+   engineer's computer. Nothing of it is backed up: it is all copies. The push key dies with
+   the disk too: make a new pair as that user and replace the repository's deploy key on GitHub.
+8. **The rest:** `etc/cron.d/` (disk-alert, actions-runner-watchdog,
    nightowl-recycle-connections), `devops/systemd/aiku-server-metrics.service`, typesense,
    varnish, haproxy. NightOwl starts with an empty database.

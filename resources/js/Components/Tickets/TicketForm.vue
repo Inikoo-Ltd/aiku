@@ -124,7 +124,7 @@ const submit = () =>
             </p>
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <label class="block text-xs text-gray-500">{{ ctrans("Subject") }}</label>
+                    <label class="block text-xs text-gray-500">{{ ctrans("Subject") }} <span class="text-red-500">*</span></label>
                     <button
                         type="button"
                         v-tooltip="form.reporter_muted ? ctrans('Muted: no sound, mini-modal or email for you on this ticket') : ctrans('Mute this ticket for me')"

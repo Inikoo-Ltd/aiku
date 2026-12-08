@@ -1254,13 +1254,14 @@ const copyChatId = async () => {
                                 : ctrans("Erasing needs permission to edit customers: ask a CRM supervisor.") }}
                         </p>
                         <template v-else>
+                            <p class="text-gray-600">{{ ctrans("Reason") }} <span class="text-red-500">*</span></p>
                             <textarea v-model="erasureReason" rows="2" class="w-full rounded border-gray-300 text-xs" :placeholder="ctrans('Why')" />
                             <label v-if="customerProfile.erasure.confirmation === null" class="flex items-center gap-2 text-gray-600">
                                 <Checkbox v-model="erasureTicked" binary inputId="chat-erasure-confirmed" />
-                                <span>{{ ctrans("The customer asked to delete their account") }}</span>
+                                <span>{{ ctrans("The customer asked to delete their account") }} <span class="text-red-500">*</span></span>
                             </label>
                             <label v-else class="block text-gray-600">
-                                {{ ctrans("Type :text to confirm", { text: customerProfile.erasure.confirmation }) }}
+                                {{ ctrans("Type :text to confirm", { text: customerProfile.erasure.confirmation }) }} <span class="text-red-500">*</span>
                                 <input v-model="erasureConfirmation" type="text" class="mt-1 w-full rounded border-gray-300 text-xs" />
                                 <span v-if="erasureConfirmation && !erasureConfirmed" class="mt-1 block text-red-500">{{ ctrans("This does not match :reference", { reference: customerProfile.erasure.confirmation }) }}</span>
                             </label>

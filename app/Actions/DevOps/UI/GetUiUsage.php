@@ -242,7 +242,10 @@ class GetUiUsage
             'dataSince' => $dataSince,
             'totals'    => $this->totals($from, $to, $modules),
             'previous'  => $hasPrevious ? $this->totals($previousFrom, $previousTo, $previousModules->values()) : ['users' => 0, 'seconds' => 0, 'views' => 0, 'clicks' => 0, 'busiest_module' => null],
-            'modules'   => $modules->map(fn (array $module) => [...$module, 'previous_seconds' => $previousModules[$module['module']]['seconds'] ?? null])->all(),
+            'modules'   => [
+                ...$modules->map(fn (array $module) => [...$module, 'previous_seconds' => $previousModules[$module['module']]['seconds'] ?? null])->all(),
+                ...collect($this->appModules())->diff($modules->pluck('module'))->map(fn (string $module) => ['module' => $module, 'users' => 0, 'seconds' => 0, 'views' => 0, 'clicks' => 0, 'previous_seconds' => $previousModules[$module]['seconds'] ?? null])->values()->all(),
+            ],
             'daily'     => $this->daily($from, $to),
             'pages'     => $this->pages($from, $to, $days),
             'people'    => $this->people($from, $to),
@@ -297,6 +300,23 @@ class GetUiUsage
             'clicks'         => (int) $totals->clicks,
             'busiest_module' => $modules->first()['module'] ?? null,
         ];
+    }
+
+    public const array NOT_MODULES = ['api', 'json', 'models', 'media', 'helpers', 'show'];
+
+    /** @return list<string> */
+    public function appModules(): array
+    {
+        // ponytail: a module is any grp page route (an action with htmlResponse) grouped like MODULE; NOT_MODULES drops the non-page prefixes
+        return collect(app('router')->getRoutes()->getRoutes())
+            ->filter(fn ($route) => str_starts_with((string) $route->getName(), 'grp.') && in_array('GET', $route->methods(), true) && method_exists((string) $route->getControllerClass(), 'htmlResponse'))
+            ->map(function ($route) {
+                $parts = explode('.', $route->getName());
+
+                return $parts[1] === 'org' ? ($parts[2] ?? '') : $parts[1];
+            })
+            ->reject(fn (string $module) => $module === '' || in_array($module, self::NOT_MODULES, true))
+            ->unique()->sort()->values()->all();
     }
 
     /** @return Collection<int, array{module: string, users: int, seconds: int, views: int, clicks: int}> */
@@ -382,18 +402,23 @@ class GetUiUsage
             ->selectRaw('distinct on (user_id) user_id, '.self::MODULE.' as module')
             ->orderBy('user_id')->orderByRaw('sum(seconds) desc');
 
+        $departments = DB::table('employees')->whereNull('deleted_at')->whereNotNull('user_id')->groupBy('user_id')
+            ->selectRaw("user_id, coalesce(string_agg(distinct department, ', ') filter (where state = 'working'), string_agg(distinct department, ', ')) as department");
+
         return $this->rows($from, $to)
             ->leftJoin('users', 'users.id', '=', 'ui_usage.user_id')
             ->leftJoinSub($topModules, 'top_module', 'top_module.user_id', '=', 'ui_usage.user_id')
-            ->groupBy('ui_usage.user_id', 'users.username', 'users.contact_name', 'top_module.module')
+            ->leftJoinSub($departments, 'department', 'department.user_id', '=', 'ui_usage.user_id')
+            ->groupBy('ui_usage.user_id', 'users.username', 'users.contact_name', 'top_module.module', 'department.department')
             ->orderByRaw('sum(seconds) desc')
-            ->selectRaw("ui_usage.user_id, users.username, users.contact_name, top_module.module as top_module, sum(seconds) as seconds, sum(views) as views, coalesce(sum(clicks) filter (where element <> ''), 0) as clicks, count(distinct route) filter (where element = '') as pages, count(distinct date) as days")
+            ->selectRaw("ui_usage.user_id, users.username, users.contact_name, top_module.module as top_module, department.department, sum(seconds) as seconds, sum(views) as views, coalesce(sum(clicks) filter (where element <> ''), 0) as clicks, count(distinct route) filter (where element = '') as pages, count(distinct date) as days")
             ->get()
             ->map(fn (object $row) => [
                 'user_id'    => (int) $row->user_id,
                 'name'       => $row->contact_name ?: $row->username ?: '#'.$row->user_id,
                 'username'   => $row->username,
                 'top_module' => $row->top_module,
+                'department' => $row->department,
                 'seconds'    => (int) $row->seconds,
                 'views'      => (int) $row->views,
                 'clicks'     => (int) $row->clicks,

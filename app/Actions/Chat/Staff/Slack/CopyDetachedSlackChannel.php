@@ -161,9 +161,10 @@ class CopyDetachedSlackChannel
             return;
         }
         $nodes = FormatSlackMessages::make()->handle($messages);
-        $files = SlackFile::whereIn('slack_message_id', $messages->pluck('id'))->where('is_private', false)->get()->groupBy('slack_message_id');
+        $files   = SlackFile::whereIn('slack_message_id', $messages->pluck('id'))->where('is_private', false)->get()->groupBy('slack_message_id');
+        $pinners = $this->aikuUserIds($messages->pluck('pinned_by_slack_user_id')->filter()->unique()->values()->all());
 
-        StaffMessage::insertOrIgnore($messages->map(function (SlackMessage $message) use ($conversation, $nodes, $files) {
+        StaffMessage::insertOrIgnore($messages->map(function (SlackMessage $message) use ($conversation, $nodes, $files, $pinners) {
             [$attachments, $missing] = $this->attachments($files->get($message->id, collect()));
             $body = trim(FormatSlackMessages::plainText(self::withLinkAddresses($nodes[$message->id] ?? [])));
             if ($missing !== []) {
@@ -179,6 +180,8 @@ class CopyDetachedSlackChannel
                 'attachments'           => $attachments === [] ? null : json_encode($attachments),
                 'is_important'          => false,
                 'is_forwarded'          => false,
+                'pinned_at'             => $message->pinned_at?->format(StaffConversation::PRECISE_DATE_FORMAT),
+                'pinned_by_user_id'     => $pinners[$message->pinned_by_slack_user_id ?? ''] ?? null,
                 'created_at'            => $message->sent_at->format(StaffConversation::PRECISE_DATE_FORMAT),
                 'updated_at'            => ($message->edited_at ?? $message->sent_at)->format(StaffConversation::PRECISE_DATE_FORMAT),
                 'deleted_at'            => $message->deleted_at?->format(StaffConversation::PRECISE_DATE_FORMAT) ?? ($message->subtype === 'tombstone' ? $message->sent_at->format(StaffConversation::PRECISE_DATE_FORMAT) : null),

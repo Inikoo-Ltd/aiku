@@ -40,6 +40,11 @@ class CrossDispatchSettingsResource extends JsonResource
                 'name'       => 'grp.org.settings.cross_dispatch.request_switch',
                 'parameters' => [$actingOrganisation->slug, $orgPartner->id],
             ],
+            'invoice_automatically'   => $settings['invoice_automatically'],
+            'statement_route'         => [
+                'name'       => 'grp.org.settings.cross_dispatch.statement',
+                'parameters' => [$actingOrganisation->slug, $orgPartner->id],
+            ],
             'update_route'            => [
                 'name'       => 'grp.org.settings.cross_dispatch.update',
                 'parameters' => [$actingOrganisation->slug, $orgPartner->id],

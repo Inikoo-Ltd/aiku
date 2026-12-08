@@ -43,6 +43,7 @@ enum McpChangeTypeEnum: string
     case MAILSHOT_CONTENT = 'mailshot_content';
     case STARTER_PACK = 'starter_pack';
     case FAMILY_PRODUCT_ORDER = 'family_product_order';
+    case SUPPLIER_COSTS = 'supplier_costs';
 
     public static function labels(): array
     {
@@ -76,6 +77,7 @@ enum McpChangeTypeEnum: string
             'mailshot_content'      => __('Newsletter or marketing email texts (draft)'),
             'starter_pack'          => __('Starter pack created'),
             'family_product_order'  => __('Order of the products on a family page'),
+            'supplier_costs'        => __('Supplier costs and open purchase order prices'),
         ];
     }
 
@@ -88,7 +90,7 @@ enum McpChangeTypeEnum: string
             McpChangeTypeEnum::RELATED_PRODUCTS, McpChangeTypeEnum::PRODUCT_FAMILY, McpChangeTypeEnum::FAMILY_PRODUCT_ORDER => 'can_use_mcp_web',
             McpChangeTypeEnum::WEBSITE_REDIRECTS => 'can_use_mcp_redirects',
             McpChangeTypeEnum::ORG_STOCK_STATE, McpChangeTypeEnum::SUPPLIER_PRODUCT_AVAILABILITY, McpChangeTypeEnum::ORG_STOCK_FLAGS => 'can_use_mcp_discontinue',
-            McpChangeTypeEnum::PARTNER_SHOPPING_LIST, McpChangeTypeEnum::SUPPLIER_PRODUCT_LINKS, McpChangeTypeEnum::ORG_STOCK_AUTO_ORDERING, McpChangeTypeEnum::CUSTOMS_INVOICE => 'can_use_mcp_procurement',
+            McpChangeTypeEnum::PARTNER_SHOPPING_LIST, McpChangeTypeEnum::SUPPLIER_PRODUCT_LINKS, McpChangeTypeEnum::ORG_STOCK_AUTO_ORDERING, McpChangeTypeEnum::CUSTOMS_INVOICE, McpChangeTypeEnum::SUPPLIER_COSTS => 'can_use_mcp_procurement',
             McpChangeTypeEnum::PRODUCTION_RECORD, McpChangeTypeEnum::PRODUCTION_RECIPE, McpChangeTypeEnum::PRODUCTION_SETUP => 'can_use_mcp_production',
             McpChangeTypeEnum::PLACED_ORDER => 'can_use_mcp_place_orders',
             McpChangeTypeEnum::MASTER_PRICES, McpChangeTypeEnum::MASTER_PRE_ORDER, McpChangeTypeEnum::STARTER_PACK => 'can_use_mcp_prices',

@@ -84,6 +84,10 @@ class CostCrossDispatchCharge implements ShouldBeUniqueUntilProcessing
                 'goods_amount'         => $goodsCosted ? round(collect($lines)->sum('amount'), 2) : null,
                 'costed_at'            => $goodsCosted ? now() : null,
             ]);
+
+            if ($goodsCosted) {
+                StoreCrossDispatchCredit::make()->forCharge($charge);
+            }
         });
     }
 

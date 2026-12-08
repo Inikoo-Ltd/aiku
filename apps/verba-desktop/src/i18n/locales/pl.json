@@ -1020,5 +1020,12 @@
         "few": "wiadomości",
         "many": "wiadomości",
         "other": "wiadomości"
-    }
+    },
+    "Finish in your browser": "Dokończ w przeglądarce",
+    "Open the browser again": "Otwórz przeglądarkę ponownie",
+    "Sign in with passkey": "Zaloguj się kluczem dostępu",
+    "That sign-in expired. Start again.": "To logowanie wygasło. Zacznij od nowa.",
+    "Waiting for your browser…": "Czekam na przeglądarkę…",
+    "Your browser did not open. Click Open the browser again.": "Przeglądarka się nie otworzyła. Kliknij Otwórz przeglądarkę ponownie.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Wpisz ten kod w przeglądarce. Jeśli aiku najpierw poprosi o zalogowanie, możesz użyć klucza dostępu."
 }

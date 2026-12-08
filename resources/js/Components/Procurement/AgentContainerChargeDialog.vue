@@ -117,16 +117,16 @@ const save = () => {
 				<span v-if="hasCharges">{{ ctrans("Adding a charge sends this container's charges back to the paying organisation for approval.") }}</span>
 			</p>
 			<label class="block text-sm">
-				<span class="text-gray-600">{{ ctrans("Type") }}</span>
+				<span class="text-gray-600">{{ ctrans("Type") }} <span class="text-red-500">*</span></span>
 				<Select v-model="charge.type" :options="chargeForm.types" optionLabel="label" optionValue="value" class="mt-1 w-full" :class="fieldFocusClass" />
 			</label>
 			<div class="grid grid-cols-2 gap-3">
 				<label class="block text-sm">
-					<span class="text-gray-600">{{ ctrans("Date") }}</span>
+					<span class="text-gray-600">{{ ctrans("Date") }} <span class="text-red-500">*</span></span>
 					<DatePicker v-model="charge.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
 				</label>
 				<label class="block text-sm">
-					<span class="text-gray-600">{{ ctrans("Amount") }}</span>
+					<span class="text-gray-600">{{ ctrans("Amount") }} <span class="text-red-500">*</span></span>
 					<InputNumber v-model="charge.amount" v-bind="amountInputOptions" :min="0" class="mt-1 w-full" :placeholder="amountPlaceholder" :class="fieldFocusClass" :pt="fullWidthInput" />
 				</label>
 			</div>

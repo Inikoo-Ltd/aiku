@@ -1020,5 +1020,12 @@
         "two": "sporočili",
         "few": "sporočila",
         "other": "sporočil"
-    }
+    },
+    "Finish in your browser": "Dokončajte v brskalniku",
+    "Open the browser again": "Znova odpri brskalnik",
+    "Sign in with passkey": "Prijava s ključem za dostop",
+    "That sign-in expired. Start again.": "Ta prijava je potekla. Začnite znova.",
+    "Waiting for your browser…": "Čakanje na brskalnik…",
+    "Your browser did not open. Click Open the browser again.": "Brskalnik se ni odprl. Kliknite Znova odpri brskalnik.",
+    "Type this code in your browser. If aiku asks you to sign in first, you can use your passkey.": "Vnesite to kodo v brskalnik. Če vas aiku najprej prosi za prijavo, lahko uporabite ključ za dostop."
 }

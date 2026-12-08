@@ -1,7 +1,7 @@
 {
   "name": "verba-desktop",
   "private": true,
-  "version": "0.2.4",
+  "version": "0.2.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -34,6 +34,6 @@
     "@vitejs/plugin-vue": "^5",
     "typescript": "^5.6",
     "vite": "^6",
-    "vue-tsc": "^2"
+    "vue-tsc": "^3.4.1"
   }
 }

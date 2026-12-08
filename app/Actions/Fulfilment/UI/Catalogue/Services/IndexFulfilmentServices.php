@@ -97,6 +97,7 @@ class IndexFulfilmentServices extends OrgAction
                 'services.price',
                 'services.unit',
                 'services.is_pallet_handling',
+                'services.charge_group',
                 'assets.name',
                 'assets.code',
                 'assets.current_historic_asset_id as historic_asset_id',
@@ -208,6 +209,7 @@ class IndexFulfilmentServices extends OrgAction
                 ->column(key: 'code', label: __('Code'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'name', label: __('Name'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'price', label: __('Price'), canBeHidden: false, sortable: true, searchable: true, className: 'text-right font-mono')
+                ->column(key: 'charge_group', label: __('Charge group'), canBeHidden: false)
                 ->column(key: 'workflow', label: __('workflow'), canBeHidden: false)
                 ->defaultSort('code');
         };

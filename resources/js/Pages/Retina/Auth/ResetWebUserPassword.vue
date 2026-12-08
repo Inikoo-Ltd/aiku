@@ -60,14 +60,14 @@ watchEffect(() => {
             </div>
             <div class="flex flex-col gap-y-4">
                 <div class="">
-                    <label for="password">{{ ctrans('New Password') }}</label>
+                    <label for="password">{{ ctrans('New Password') }} <span class="text-red-500">*</span></label>
                     <PureInput v-model="formReset.password" type="password" inputName="password"
                         placeholder="Enter new password" />
                     <div v-if="formReset.errors.password">{{ formReset.errors.password }}</div>
                 </div>
 
                 <div class="">
-                    <label for="repeatPassword">{{ ctrans('Repeat New Password') }}</label>
+                    <label for="repeatPassword">{{ ctrans('Repeat New Password') }} <span class="text-red-500">*</span></label>
                     <PureInput v-model="repeatPassword" type="password" inputName="repeatPassword"
                         placeholder="Repeat your new password" />
                     <div v-if="!isPasswordSame && repeatPassword && formReset.password"

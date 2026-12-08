@@ -1405,7 +1405,7 @@ onUnmounted(() => {
             :start-route="slack_private_opt_in.start_route"
             :workspace="slack_private_opt_in.workspace"
             :unavailable-reason="slack_private_opt_in.unavailable_reason" />
-        <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" :slack="hasSlack" :can-open="!!is_verba_admin" @created="(url) => router.visit(url)" @conversation="openNewConversation" />
+        <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" :slack="hasSlack" :slack-loading="isSlackLoading" :can-open="!!is_verba_admin" @created="(url) => router.visit(url)" @conversation="openNewConversation" />
         <SlackChannelDirectoryDialog :can-create="!!is_verba_admin" :visible="directoryMode !== null" :start-creating="directoryMode === 'create'" @update:visible="(open) => !open && (directoryMode = null)" @created="(url) => router.visit(url)" @joined="router.reload({ only: ['slack_channel'] })" />
         <StaffProfileCard />
 
