@@ -89,7 +89,7 @@ onBeforeUnmount(() => Object.values(thumbnails).forEach((url) => URL.revokeObjec
                         <Icon v-else :icon="faDesktop" />
                     </span>
                     <span class="label">{{ source.kind === "screen" ? screenLabel(source, index) : source.name }}</span>
-                    <span v-if="source.kind === 'window' && source.app" class="app">{{ source.app }}</span>
+                    <span v-if="source.kind === 'window' && source.app" class="app" :title="source.app">{{ source.app }}</span>
                 </button>
             </div>
             <p v-if="problem" class="problem">{{ problem }}</p>
@@ -182,6 +182,8 @@ nav button.on {
 }
 
 .source {
+    min-width: 0;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -230,6 +232,9 @@ nav button.on {
     margin-top: -4px;
     font-size: 11.5px;
     color: #8f8a9b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .quiet {
