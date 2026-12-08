@@ -49,3 +49,15 @@ export function dayOf(isoDate: string | null | undefined): string {
     const isThisYear = date.getFullYear() === today.getFullYear()
     return new Intl.DateTimeFormat(localeTag(), { weekday: "long", day: "numeric", month: "long", ...(isThisYear ? {} : { year: "numeric" }) }).format(date)
 }
+
+export function relativeAgo(epochSeconds: number): string {
+    const minutes = Math.round((Date.now() / 1000 - epochSeconds) / 60)
+    if (minutes < 60) {
+        return t(":minutes min ago", { minutes: Math.max(1, minutes) })
+    }
+    const hours = Math.round(minutes / 60)
+    if (hours < 24) {
+        return t(":hours h ago", { hours })
+    }
+    return dayOf(new Date(epochSeconds * 1000).toISOString())
+}

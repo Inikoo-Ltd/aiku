@@ -4,7 +4,7 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue"
 import type { Message } from "../api/types"
 import { firstProblemOf, type ChatPlace } from "../api/verba"
 import { inAnHour, describeDay, describeHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
-import { dayOf } from "../state/messageText"
+import { dayOf, relativeAgo } from "../state/messageText"
 import { activeConversation, activeDesk, conversationTitle, deskTitle, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, toggleMute, toggleStar, verba, coworkerById } from "../state/verba"
 import { faChartBarSolid, faCommentDotsSolid, faFolderSolid, faShieldSolid, faUsersSolid } from "../icons"
 import { faBell, faBellSlash, faChartBar, faExternalLink, faFolder, faSearch, faStarRegular, faStarSolid, faUsers } from "../icons"
@@ -226,14 +226,6 @@ const outsideHoursNotice = computed(() => {
     const time = localTimeOf(card?.timezone)
     return card?.is_outside_hours && time ? { name: card.name.split(" ")[0], time } : null
 })
-
-function relativeAgo(epochSeconds: number): string {
-    const minutes = Math.round((Date.now() / 1000 - epochSeconds) / 60)
-    if (minutes < 60) return t(":minutes min ago", { minutes: Math.max(1, minutes) })
-    const hours = Math.round(minutes / 60)
-    if (hours < 24) return t(":hours h ago", { hours })
-    return dayOf(new Date(epochSeconds * 1000).toISOString())
-}
 
 const subtitle = computed(() => {
     const conversation = activeConversation.value
