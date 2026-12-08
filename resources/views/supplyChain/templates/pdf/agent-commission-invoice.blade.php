@@ -67,9 +67,9 @@
         <table width="100%" class="footer">
             <tr>
                 <td>
-                    @if($billedOrganisation)
-                        {{ $billedOrganisation->name }}
-                        @if($billedOrganisation->address) · {{ str_replace("\n", ', ', $billedOrganisation->address->formatted_address) }}@endif
+                    @if($organisation)
+                        {{ $organisation->name }}
+                        @if($organisation->address) · {{ str_replace("\n", ', ', $organisation->address->formatted_address) }}@endif
                     @endif
                 </td>
                 <td class="num">{{ __("Page") }} {PAGENO} / {nbpg}</td>
@@ -80,12 +80,12 @@
     <table width="100%">
         <tr>
             <td width="55%">
-                @if($billedOrganisation)
-                    <div class="company-name">{{ $billedOrganisation->name }}</div>
+                @if($organisation)
+                    <div class="company-name">{{ $organisation->name }}</div>
                     <div class="company-details">
-                        {!! nl2br(e($billedOrganisation->address?->formatted_address)) !!}
-                        @if($billedOrganisation->phone)<br>{{ __("Tel") }}: {{ $billedOrganisation->phone }}@endif
-                        @if($billedOrganisation->email)<br>{{ $billedOrganisation->email }}@endif
+                        {!! nl2br(e($organisation->address?->formatted_address)) !!}
+                        @if($organisation->phone)<br>{{ __("Tel") }}: {{ $organisation->phone }}@endif
+                        @if($organisation->email)<br>{{ $organisation->email }}@endif
                     </div>
                 @endif
             </td>
@@ -115,10 +115,10 @@
         <tr>
             <td class="party">
                 <div class="label">{{ __("To") }}</div>
-                <div class="party-name">{{ $organisation->name }}</div>
-                {!! nl2br(e($organisation->address?->formatted_address)) !!}
-                @if($organisation->phone)<br>{{ __("Tel") }}: {{ $organisation->phone }}@endif
-                @if($organisation->email)<br>{{ $organisation->email }}@endif
+                <div class="party-name">{{ $billedOrganisation?->name }}</div>
+                {!! nl2br(e($billedOrganisation?->address?->formatted_address)) !!}
+                @if($billedOrganisation?->phone)<br>{{ __("Tel") }}: {{ $billedOrganisation?->phone }}@endif
+                @if($billedOrganisation?->email)<br>{{ $billedOrganisation?->email }}@endif
             </td>
             <td class="gap"></td>
             <td class="party">
@@ -205,11 +205,5 @@
         </table>
     @endif
 
-    @if(count($commission['totals']))
-        <div style="clear: both"></div>
-        <div class="note">
-            {{ __("Please raise an invoice for this month's commission") }} = <strong>{{ $commissionDue }}</strong>
-        </div>
-    @endif
 </body>
 </html>
