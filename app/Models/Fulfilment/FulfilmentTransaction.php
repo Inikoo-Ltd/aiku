@@ -9,6 +9,8 @@
 namespace App\Models\Fulfilment;
 
 use App\Enums\Fulfilment\FulfilmentTransaction\FulfilmentTransactionTypeEnum;
+use App\Enums\Fulfilment\PalletDelivery\PalletDeliveryStateEnum;
+use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Models\Catalogue\Asset;
 use App\Models\Catalogue\HistoricAsset;
 use App\Models\Traits\InFulfilment;
@@ -102,5 +104,13 @@ class FulfilmentTransaction extends Model
     public function recurringBillTransaction(): HasOne
     {
         return $this->hasOne(RecurringBillTransaction::class);
+    }
+
+    /**
+     * In the portal a customer changes or removes a charge only while the delivery or return is still in process, and never an automatic one.
+     */
+    public function canBeChangedByCustomer(): bool
+    {
+        return !$this->is_auto_assign && in_array($this->parent?->state, [PalletDeliveryStateEnum::IN_PROCESS, PalletReturnStateEnum::IN_PROCESS], true);
     }
 }
