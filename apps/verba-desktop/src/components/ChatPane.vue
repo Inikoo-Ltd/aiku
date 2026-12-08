@@ -238,6 +238,9 @@ function relativeAgo(epochSeconds: number): string {
 const subtitle = computed(() => {
     const conversation = activeConversation.value
     if (conversation) {
+        if (conversation.is_alerts_feed) {
+            return t("Problems Aiku found, and who is on them")
+        }
         if (conversation.context_label) {
             return t("V·Ops chat")
         }

@@ -94,8 +94,12 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
     const keep = (rows: SidebarRow[]) => rows.filter(matchesFilter)
     const verbaRows = verba.conversations.map(conversationRow)
 
+    if (verba.section === "alerts") {
+        return []
+    }
+
     if (verba.section === "ops") {
-        const opsRows = verbaRows.filter((row) => row.conversation && isOpsConversation(row.conversation))
+        const opsRows = verbaRows.filter((row) => row.conversation && !row.conversation.is_alerts_feed && isOpsConversation(row.conversation))
         return [
             { key: "ops-starred", title: t("Starred"), rows: keep(opsRows.filter((row) => isStarred(row.target))) },
             { key: "ops-chats", title: t("Chats about work"), rows: keep(opsRows.filter((row) => !isStarred(row.target)).sort(byNewest)) },
@@ -117,14 +121,12 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
         ].filter((section) => section.rows.length)
     }
 
-    const alertRows = verbaRows.filter((row) => row.conversation?.is_alerts_feed)
     const chatRows = verbaRows.filter((row) => row.conversation && !row.conversation.is_alerts_feed && !isOpsConversation(row.conversation))
     const pairedDeskIds = new Set(verba.conversations.map((conversation) => directDeskOf(conversation)?.id).filter((id): id is number => id !== undefined))
     const directDeskRows = allDesks.value.filter((desk) => directDeskIds.value.has(desk.id) && !pairedDeskIds.has(desk.id)).map(deskRow)
     const everyRow = [...chatRows, ...directDeskRows]
     const unstarred = everyRow.filter((row) => !isStarred(row.target))
     return [
-        { key: "alerts", title: t("Alerts"), rows: keep(alertRows) },
         { key: "teams", title: t("V·Teams"), rows: keep(chatRows.filter((row) => !!row.conversation?.team)) },
         { key: "starred", title: t("Starred"), rows: keep(everyRow.filter((row) => isStarred(row.target)).sort(byNewest)) },
         { key: "verbs", title: t("Verbs"), rows: keep(unstarred.filter((row) => !row.conversation?.team && (row.target.kind === "slack" || row.conversation?.type === "dm")).sort(byNewest)) },

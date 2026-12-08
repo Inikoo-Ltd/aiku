@@ -12,6 +12,7 @@ const SECTION_LABELS: Record<Section, string> = {
     verbs: phrase("Verbs"),
     ops: "V·Ops",
     desks: "V·Desks",
+    alerts: phrase("Alerts"),
     activity: phrase("Activity"),
     search: phrase("Search Verba"),
     calls: phrase("Calls"),

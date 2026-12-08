@@ -47,10 +47,10 @@ import { clearDrafts } from "./drafts"
 import { session } from "../session/session"
 import { plainTextOf } from "./messageText"
 
-export type ChatSection = "verbs" | "ops" | "desks"
+export type ChatSection = "verbs" | "ops" | "desks" | "alerts"
 export type Section = ChatSection | "home" | "activity" | "search" | "calls" | "settings"
 
-export const isChatSection = (section: Section): section is ChatSection => section === "verbs" || section === "ops" || section === "desks"
+export const isChatSection = (section: Section): section is ChatSection => section === "verbs" || section === "ops" || section === "desks" || section === "alerts"
 export type ChatTarget = { kind: "verba", ulid: string } | { kind: "slack", id: number }
 
 interface Typist {
@@ -704,7 +704,7 @@ async function openConversation(requestedUlid: string) {
     }
     const ulid = conversation.ulid
     verba.active = { kind: "verba", ulid }
-    verba.section = isOpsConversation(conversation) ? "ops" : conversation.team && verba.section === "desks" ? "desks" : "verbs"
+    verba.section = conversation.is_alerts_feed ? "alerts" : isOpsConversation(conversation) ? "ops" : conversation.team && verba.section === "desks" ? "desks" : "verbs"
     if (!verba.messages[ulid]) {
         verba.isLoadingMessages = true
         loadingChats.add(ulid)
