@@ -1052,5 +1052,7 @@
     "messages": {
         "other": "pesan"
     },
-    "Go to the message this replies to": "Buka pesan yang dibalas"
+    "Go to the message this replies to": "Buka pesan yang dibalas",
+    "unknown": "tidak dikenal",
+    "group": "grup"
 }

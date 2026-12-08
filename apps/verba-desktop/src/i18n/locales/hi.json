@@ -1065,5 +1065,7 @@
         "one": "संदेश",
         "other": "संदेश"
     },
-    "Go to the message this replies to": "उस संदेश पर जाएँ जिसका यह उत्तर है"
+    "Go to the message this replies to": "उस संदेश पर जाएँ जिसका यह उत्तर है",
+    "unknown": "अज्ञात",
+    "group": "समूह"
 }

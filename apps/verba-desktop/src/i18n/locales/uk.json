@@ -1091,5 +1091,7 @@
         "many": "повідомлень",
         "other": "повідомлення"
     },
-    "Go to the message this replies to": "Перейти до повідомлення, на яке відповідають"
+    "Go to the message this replies to": "Перейти до повідомлення, на яке відповідають",
+    "unknown": "невідомо",
+    "group": "група"
 }

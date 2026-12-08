@@ -1091,5 +1091,7 @@
         "many": "wiadomości",
         "other": "wiadomości"
     },
-    "Go to the message this replies to": "Przejdź do wiadomości, na którą jest odpowiedź"
+    "Go to the message this replies to": "Przejdź do wiadomości, na którą jest odpowiedź",
+    "unknown": "nieznany",
+    "group": "grupa"
 }

@@ -1065,5 +1065,7 @@
         "one": "bericht",
         "other": "berichten"
     },
-    "Go to the message this replies to": "Ga naar het bericht waarop dit antwoordt"
+    "Go to the message this replies to": "Ga naar het bericht waarop dit antwoordt",
+    "unknown": "onbekend",
+    "group": "groep"
 }

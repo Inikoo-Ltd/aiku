@@ -1065,5 +1065,7 @@
         "one": "सन्देश",
         "other": "सन्देशहरू"
     },
-    "Go to the message this replies to": "जवाफ दिइएको सन्देशमा जानुहोस्"
+    "Go to the message this replies to": "जवाफ दिइएको सन्देशमा जानुहोस्",
+    "unknown": "अज्ञात",
+    "group": "समूह"
 }

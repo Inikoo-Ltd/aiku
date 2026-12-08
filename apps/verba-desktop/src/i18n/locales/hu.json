@@ -1065,5 +1065,7 @@
         "one": "üzenet",
         "other": "üzenet"
     },
-    "Go to the message this replies to": "Ugrás a megválaszolt üzenethez"
+    "Go to the message this replies to": "Ugrás a megválaszolt üzenethez",
+    "unknown": "ismeretlen",
+    "group": "csoport"
 }

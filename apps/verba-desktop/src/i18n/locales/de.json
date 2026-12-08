@@ -1065,5 +1065,7 @@
         "one": "Nachricht",
         "other": "Nachrichten"
     },
-    "Go to the message this replies to": "Zur beantworteten Nachricht springen"
+    "Go to the message this replies to": "Zur beantworteten Nachricht springen",
+    "unknown": "unbekannt",
+    "group": "Gruppe"
 }
