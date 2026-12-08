@@ -76,7 +76,7 @@ defineProps<{
                             </td>
                             <td class="px-3 py-1.5 text-right">
                                 <a :href="route(acceptance.pdf_route.name, acceptance.pdf_route.parameters)" target="_blank" class="inline-flex items-center gap-1 rounded border border-gray-300 bg-white px-2 py-0.5 text-xs text-gray-700 hover:bg-gray-50">
-                                    <FontAwesomeIcon icon="fal fa-file-pdf" class="text-gray-500" fixed-width aria-hidden="true" />
+                                    <FontAwesomeIcon icon="fas fa-file-pdf" class="text-red-500" fixed-width aria-hidden="true" />
                                     PDF
                                 </a>
                             </td>

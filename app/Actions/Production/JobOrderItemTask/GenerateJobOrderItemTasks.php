@@ -8,6 +8,8 @@
 
 namespace App\Actions\Production\JobOrderItemTask;
 
+use App\Actions\Production\JobOrder\CancelJobOrder;
+use App\Actions\Production\JobOrder\ReceiveJobOrderIntoStock;
 use App\Actions\Production\ManufactureTask\GetDefaultManufactureTask;
 use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
 use App\Enums\Production\JobOrder\JobOrderStateEnum;
@@ -35,6 +37,9 @@ class GenerateJobOrderItemTasks
      *
      * A step taken off the recipe and added back takes up the job step it left behind.
      *
+     * A line already booked into stock in full (a line of 0 included) has no work left: a step new to the recipe is not
+     * added to it, and a step on it nobody worked is taken off, so the job does not come back on the tablet (HELP-5151).
+     *
      * @param  array<int, int>  $replacedSteps  removed recipe step id by the id of the recipe step replacing it
      * @param  array<int, float|string>  $previousUnitsPerArtefact  units per artefact before the recipe changed, by recipe step id
      * @return array<int, JobOrderItemTask>
@@ -53,6 +58,7 @@ class GenerateJobOrderItemTasks
         $finishedStepIds = $jobSteps->where('state', JobOrderItemTaskStateEnum::DONE)->pluck('artefact_manufacture_task_id')->filter();
         $workedStepIds   = $jobOrderItem->tasks()->whereNot(fn ($query) => $query->unworked())->pluck('artefact_manufacture_task_id')->filter();
         $recipeSteps     = $artefact->recipeSteps()->get()->filter(fn (ArtefactManufactureTask $step) => $jobOrderItem->runsStep($step))->values();
+        $isBookedIn      = $jobSteps->isNotEmpty() && (float) $jobOrderItem->quantity_received >= (float) $jobOrderItem->quantity;
 
         foreach ($recipeSteps as $recipeStep) {
             $task = $jobSteps->firstWhere('artefact_manufacture_task_id', $recipeStep->id)
@@ -66,7 +72,7 @@ class GenerateJobOrderItemTasks
                     ->intersect($workedStepIds)
                     ->isNotEmpty();
 
-                if ($laterStepIsWorked || $finishedStepIds->contains($replacedSteps[$recipeStep->id] ?? null)) {
+                if ($isBookedIn || $laterStepIsWorked || $finishedStepIds->contains($replacedSteps[$recipeStep->id] ?? null)) {
                     continue;
                 }
 
@@ -114,11 +120,18 @@ class GenerateJobOrderItemTasks
         }
 
         if (in_array($jobOrder->state, JobOrderStateEnum::open())) {
-            $jobOrderItem->tasks()
-                ->where(fn ($query) => $query->whereNull('artefact_manufacture_task_id')->orWhereNotIn('artefact_manufacture_task_id', $recipeSteps->pluck('id')))
+            $leaving = $jobOrderItem->tasks()
+                ->when(!$isBookedIn, fn ($query) => $query->where(fn ($query) => $query->whereNull('artefact_manufacture_task_id')->orWhereNotIn('artefact_manufacture_task_id', $recipeSteps->pluck('id'))))
                 ->unworked()
-                ->delete();
+                ->pluck('id');
+            CancelJobOrder::leaveCombinedBatches($leaving->all());
+            $deleted = JobOrderItemTask::whereIn('id', $leaving)->delete();
             $jobOrderItem->unsetRelation('tasks');
+
+            if ($isBookedIn && $deleted) {
+                $tasks = array_values(array_filter($tasks, fn (JobOrderItemTask $task) => JobOrderItemTask::whereKey($task->id)->exists()));
+                ReceiveJobOrderIntoStock::closeIfAllReceived($jobOrder);
+            }
         }
 
         return $tasks;

@@ -6,7 +6,9 @@
  * Copyright (c) 2024, Raul A Perusquia Flores
  */
 
+use App\Actions\Dispatching\CrossDispatch\IssueCrossDispatchInvoice;
 use App\Actions\Dispatching\CrossDispatch\UI\IndexCrossDispatchSettings;
+use App\Actions\Dispatching\CrossDispatch\UI\IndexCrossDispatchStatement;
 use App\Actions\Dispatching\CrossDispatch\RequestCrossDispatchSwitch;
 use App\Actions\Dispatching\CrossDispatch\UpdateCrossDispatchSettings;
 use App\Actions\Helpers\GoogleDrive\CallbackClientGoogleDrive;
@@ -20,3 +22,5 @@ Route::get('changelogs', IndexHistoryInOrganisationSetting::class)->name('change
 Route::get('dispatch-from-other-warehouses', IndexCrossDispatchSettings::class)->name('cross_dispatch.index');
 Route::patch('dispatch-from-other-warehouses/{orgPartner}', UpdateCrossDispatchSettings::class)->name('cross_dispatch.update');
 Route::post('dispatch-from-other-warehouses/{orgPartner}/request-switch', RequestCrossDispatchSwitch::class)->name('cross_dispatch.request_switch');
+Route::get('dispatch-from-other-warehouses/{orgPartner}/statement', IndexCrossDispatchStatement::class)->name('cross_dispatch.statement');
+Route::post('dispatch-from-other-warehouses/{orgPartner}/invoice', IssueCrossDispatchInvoice::class)->name('cross_dispatch.issue_invoice');

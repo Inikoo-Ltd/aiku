@@ -44,7 +44,7 @@ const locale = inject('locale', {})
         </template>
         <template #cell(action)="{ item }">
             <Button v-if="item.status === 'success'" v-tooltip="ctrans('Download Receipt')" class="rounded-md" type="tertiary" v-on:click="openSingleTopUpReceipt(item.reference)" >
-                <FontAwesomeIcon icon="fal fa-file-pdf" fixed-width aria-hidden="true" /> 
+                <FontAwesomeIcon icon="fas fa-file-pdf" class="text-red-500" fixed-width aria-hidden="true" /> 
             </Button>
         </template>
     </Table>

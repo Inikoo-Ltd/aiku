@@ -648,7 +648,7 @@ const saveSettings = () => {
                                         <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
                                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                 <div>
-                                                    <label class="block text-sm font-medium mb-1">{{ ctrans("File name") }}</label>
+                                                    <label class="block text-sm font-medium mb-1">{{ ctrans("File name") }} <span class="text-red-500">*</span></label>
                                                     <PureInput v-model="editName" :placeholder="ctrans('File name')" />
                                                 </div>
                                                 <div>

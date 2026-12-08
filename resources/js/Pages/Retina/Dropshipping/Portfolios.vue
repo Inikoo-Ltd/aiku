@@ -92,7 +92,7 @@ const props = defineProps<{
 	tabs: TSTabs
 	download_route: any
 	is_closed: boolean
-	product_texts_language: {
+	product_texts_language?: {
 		name: string
 		can_change: boolean
 		change_route: routeType
@@ -1167,7 +1167,7 @@ const layout = inject("layout", layoutStructure)
 				" />
 		</template>
 
-		<template #afterTitle2>
+		<template v-if="props.product_texts_language" #afterTitle2>
 			<span class="inline-flex items-center gap-x-1.5 rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-sm font-normal text-gray-600">
 				<FontAwesomeIcon :icon="faLanguage" class="text-gray-400" fixed-width aria-hidden="true" />
 				{{ ctrans("Product texts in :language", { language: props.product_texts_language.name }) }}
@@ -2007,7 +2007,7 @@ const layout = inject("layout", layoutStructure)
 			v-if="platform_data?.type === 'manual'"
 			:step="step"
 			:routes="props.routes"
-			:productTextsLanguage="props.product_texts_language.name"
+			:productTextsLanguage="props.product_texts_language?.name"
 			:platform_data
 			@onDone="isOpenModalPortfolios = false"
 			:platform_user_id />
@@ -2016,7 +2016,7 @@ const layout = inject("layout", layoutStructure)
 			v-else
 			:step="step"
 			:routes="props.routes"
-			:productTextsLanguage="props.product_texts_language.name"
+			:productTextsLanguage="props.product_texts_language?.name"
 			:platform_data
 			@onDone="
 				() => {

@@ -9,6 +9,7 @@
 namespace App\Mcp\Tools;
 
 use App\Actions\Helpers\CurrencyExchange\GetHistoricCurrencyExchange;
+use App\Actions\Procurement\AgentOrder\UI\IndexAgentSharedSuppliers;
 use App\Actions\Procurement\PurchaseOrder\CalculatePurchaseOrderTotalAmounts;
 use App\Actions\Procurement\PurchaseOrder\Hydrators\PurchaseOrderHydrateTransactions;
 use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
@@ -16,6 +17,7 @@ use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderStateToSubmitted;
 use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransaction;
 use App\Enums\Procurement\OrgSupplierProduct\OrgSupplierProductStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
+use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
 use App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum;
 use App\Enums\SysAdmin\McpChange\McpChangeTypeEnum;
 use App\Models\Procurement\OrgSupplier;
@@ -37,7 +39,7 @@ use Laravel\Mcp\Server\Tool;
  * then submitted. A supplier bought through an agent gets its own order, sent through the agent.
  * Placing needs can_use_mcp_place_orders.
  */
-#[Description('Purchase orders to external suppliers (not partners or the manufacturing hub), including suppliers bought through an agent. Lines are supplier product or SKO codes with a quantity in units; quantities are rounded up to whole cartons and to the supplier\'s minimum carton order. Without place it previews the order: supplier, agent, the supplier\'s currency, each line with units, cartons, unit cost and line cost in that currency, the order already being prepared for that supplier with its lines, and the total that placing submits in the buying organisation\'s currency. With place=true, for users enrolled to place orders, it adds the lines to the order being prepared (or a new one) and submits it; it is not emailed to the supplier, send it from the purchase order page. It cannot be undone from the AI changes log. Only place after showing the preview and the user confirmed the supplier, lines and quantities in their own words, passing their request text.')]
+#[Description('Purchase orders to external suppliers (not partners or the manufacturing hub), including suppliers bought through an agent. Lines are supplier product or SKO codes with a quantity in units; quantities are rounded up to whole cartons and to the supplier\'s minimum carton order; for a supplier bought through an agent the minimum is shared with the cartons the other organisations have on submitted orders through that agent not yet confirmed by the supplier, so only what is missing is topped up. Without place it previews the order: supplier, agent, the supplier\'s currency, each line with units, cartons, unit cost and line cost in that currency, the order already being prepared for that supplier with its lines, and the total that placing submits in the buying organisation\'s currency. With place=true, for users enrolled to place orders, it adds the lines to the order being prepared (or a new one) and submits it; it is not emailed to the supplier, send it from the purchase order page. It cannot be undone from the AI changes log. Only place after showing the preview and the user confirmed the supplier, lines and quantities in their own words, passing their request text.')]
 class SupplierPurchaseOrderTool extends Tool
 {
     use WithMcpPermissions;
@@ -104,7 +106,8 @@ class SupplierPurchaseOrderTool extends Tool
             return Response::error(implode('. ', $refused).'. Nothing was changed.');
         }
 
-        $lines = array_values(array_map(fn (array $line) => $this->line($line['org_supplier_product'], $line['quantity']), $wanted));
+        $otherClientsUnits = $this->otherClientsUnits($orgSupplier, array_map(fn (array $line) => $line['org_supplier_product']->supplier_product_id, $wanted));
+        $lines             = array_values(array_map(fn (array $line) => $this->line($line['org_supplier_product'], $line['quantity'], (float) $otherClientsUnits->get($line['org_supplier_product']->supplier_product_id, 0)), $wanted));
 
         if (!$request->boolean('place')) {
             return Response::json($this->preview($orgSupplier, $lines, $beingPrepared));
@@ -172,24 +175,57 @@ class SupplierPurchaseOrderTool extends Tool
     }
 
     /**
-     * Whole cartons and never below the supplier's carton minimum, as the suggested shopping lists
-     * round them.
+     * An agent sends one order to the factory with every client's cartons, so the supplier's minimum
+     * counts the other organisations' orders through the agent that are submitted and not yet confirmed:
+     * once the supplier confirmed an order, its cartons belong to that production run and cannot be shared.
      *
-     * @return array{org_supplier_product: OrgSupplierProduct, asked: float, units: int, cartons: int, units_per_carton: int, unit_cost: float}
+     * @param  array<int, int>  $supplierProductIds
+     *
+     * @return Collection<int, float>
      */
-    private function line(OrgSupplierProduct $orgSupplierProduct, float $quantity): array
+    private function otherClientsUnits(OrgSupplier $orgSupplier, array $supplierProductIds): Collection
     {
-        $supplierProduct = $orgSupplierProduct->supplierProduct;
-        $cartonUnits     = max(1, (int) ($supplierProduct->units_per_carton ?: 1));
-        $cartons         = max(max(1, (int) ($supplierProduct->minimum_carton_order ?: 1)), (int) ceil($quantity / $cartonUnits));
+        $agent = $orgSupplier->supplier->agent;
+        if (!$agent || !$supplierProductIds) {
+            return collect();
+        }
+
+        return DB::table('purchase_order_transactions')
+            ->joinSub(IndexAgentSharedSuppliers::openOrders($agent)
+                ->where('purchase_orders.state', PurchaseOrderStateEnum::SUBMITTED)
+                ->whereNull('purchase_orders.replacement_of_purchase_order_id')
+                ->where('purchase_orders.organisation_id', '!=', $orgSupplier->organisation_id)
+                ->select('purchase_orders.id'), 'open_orders', 'open_orders.id', 'purchase_order_transactions.purchase_order_id')
+            ->whereNull('purchase_order_transactions.deleted_at')
+            ->whereNotIn('purchase_order_transactions.state', [PurchaseOrderTransactionStateEnum::CANCELLED->value, PurchaseOrderTransactionStateEnum::NOT_RECEIVED->value])
+            ->whereIn('purchase_order_transactions.supplier_product_id', array_values($supplierProductIds))
+            ->groupBy('purchase_order_transactions.supplier_product_id')
+            ->selectRaw('purchase_order_transactions.supplier_product_id, sum(purchase_order_transactions.quantity_ordered) as units')
+            ->pluck('units', 'supplier_product_id')
+            ->map(fn ($units) => (float) $units);
+    }
+
+    /**
+     * Whole cartons, and with the other clients' cartons never below the supplier's carton minimum.
+     *
+     * @return array{org_supplier_product: OrgSupplierProduct, asked: float, units: int, cartons: int, units_per_carton: int, unit_cost: float, other_clients_cartons: float}
+     */
+    private function line(OrgSupplierProduct $orgSupplierProduct, float $quantity, float $otherClientsUnits): array
+    {
+        $supplierProduct     = $orgSupplierProduct->supplierProduct;
+        $cartonUnits         = max(1, (int) ($supplierProduct->units_per_carton ?: 1));
+        $otherClientsCartons = round($otherClientsUnits / $cartonUnits, 2);
+        $minimumCartons      = max(1, (int) ceil(max(1, (int) ($supplierProduct->minimum_carton_order ?: 1)) - $otherClientsCartons));
+        $cartons             = max($minimumCartons, (int) ceil($quantity / $cartonUnits));
 
         return [
-            'org_supplier_product' => $orgSupplierProduct,
-            'asked'                => $quantity,
-            'units'                => $cartons * $cartonUnits,
-            'cartons'              => $cartons,
-            'units_per_carton'     => $cartonUnits,
-            'unit_cost'            => (float) $supplierProduct->cost,
+            'org_supplier_product'  => $orgSupplierProduct,
+            'asked'                 => $quantity,
+            'units'                 => $cartons * $cartonUnits,
+            'cartons'               => $cartons,
+            'units_per_carton'      => $cartonUnits,
+            'unit_cost'             => (float) $supplierProduct->cost,
+            'other_clients_cartons' => $otherClientsCartons,
         ];
     }
 
@@ -234,6 +270,8 @@ class SupplierPurchaseOrderTool extends Tool
                 'units'            => $line['units'],
                 'cartons'          => $line['cartons'],
                 'units_per_carton' => $line['units_per_carton'],
+                'minimum_cartons'  => $line['org_supplier_product']->supplierProduct->minimum_carton_order,
+                'other_clients_cartons' => $line['other_clients_cartons'],
                 'units_per_pack'   => $line['org_supplier_product']->supplierProduct->units_per_pack,
                 'unit_cost'        => $line['unit_cost'],
                 'cost'             => round($line['units'] * $line['unit_cost'], 2),

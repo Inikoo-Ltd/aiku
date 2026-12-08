@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core"
 import Pusher from "pusher-js"
 import { ref } from "vue"
 import { authorizeChannel, loadRealtimeServer } from "../api/verba"
@@ -16,8 +17,12 @@ export interface LiveConnection {
 const SECURE_SCHEME = "https"
 
 export async function connectLive(onEvent: LiveEventHandler): Promise<LiveConnection> {
-    const server = await loadRealtimeServer()
+    const server = await loadRealtimeServer().catch((error: Error) => {
+        void invoke("report_problem", { message: `Live connection settings could not be loaded: ${error.message}` }).catch(() => undefined)
+        return null
+    })
     if (!server) {
+        void invoke("report_problem", { message: "aiku gave no live connection server, so Verba stays offline" }).catch(() => undefined)
         liveState.value = "offline"
         return { listen: () => undefined, disconnect: () => undefined }
     }
@@ -39,6 +44,10 @@ export async function connectLive(onEvent: LiveEventHandler): Promise<LiveConnec
                     .catch((error: Error) => callback(error, null))
             },
         },
+    })
+
+    pusher.connection.bind("error", (error: unknown) => {
+        void invoke("report_problem", { message: `Live connection to ${server.host ?? "pusher"}:${server.port ?? ""} failed: ${JSON.stringify(error).slice(0, 600)}` }).catch(() => undefined)
     })
 
     pusher.connection.bind("state_change", ({ current }: { current: string }) => {

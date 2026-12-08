@@ -16,6 +16,8 @@ use App\Actions\HumanResources\Employee\StoreEmployee;
 use App\Models\HumanResources\Employee;
 use App\Actions\Production\JobOrder\ConfirmJobOrder;
 use App\Actions\Production\JobOrder\StoreJobOrder;
+use App\Actions\Production\JobOrder\ReceiveJobOrderIntoStock;
+use Illuminate\Support\Arr;
 use App\Actions\Production\ManufactureTask\StoreManufactureTask;
 use App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep;
 use App\Actions\Production\Artefact\UI\GetArtefactManufactureTasks;
@@ -2795,4 +2797,75 @@ test('HELP-5134 a carried job raised later takes the mix its order recorded and 
     expect((float) $carriedMix->refresh()->quantity_made)->toBe(40.0)
         ->and((float) $carriedMix->quantity_required)->toBe(40.0)
         ->and($carriedMix->state)->toBe(JobOrderItemTaskStateEnum::DONE);
+});
+
+test('HELP-5151 a step added to the recipe skips lines already in stock, and saving the recipe again takes such a step off them and closes the job', function () {
+    $shrinking = stepTestManufactureTask($this->production, 'SHRINK51', 'Shrinking 5151');
+    $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
+    $make = fn ($item, int $quantity) => CloseManufactureTaskSession::make()->action(
+        StartManufactureTaskSession::make()->action($this->guest->getUser(), $item->tasks()->first()),
+        ['quantity_made' => $quantity]
+    );
+
+    $jobOrder    = StoreJobOrder::make()->action($this->production, []);
+    $inStock     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $this->artefact->id, 'quantity' => 3]);
+    $zero        = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $this->artefact->id, 'quantity' => 2]);
+    $notReceived = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $this->artefact->id, 'quantity' => 3]);
+    $allInStock  = StoreJobOrder::make()->action($this->production, []);
+    $onlyLine    = StoreJobOrderItem::make()->action($allInStock, ['artefact_id' => $this->artefact->id, 'quantity' => 2]);
+    ConfirmJobOrder::make()->action($jobOrder);
+    ConfirmJobOrder::make()->action($allInStock);
+    $make($inStock, 3);
+    $make($zero, 2);
+    $make($notReceived, 3);
+    $make($onlyLine, 2);
+    $inStock->update(['quantity_received' => 3]);
+    $zero->update(['quantity' => 0]);
+    $onlyLine->update(['quantity_received' => 2]);
+
+    $recipe = fn () => SetArtefactsRecipe::make()->action($this->production, [
+        'artefacts' => [$this->artefact->id],
+        'steps'     => [
+            ['manufacture_task_id' => $this->manufactureTask->id, 'position' => 1, 'units_per_artefact' => 1],
+            ['manufacture_task_id' => $shrinking->id, 'position' => 2, 'units_per_artefact' => 1],
+        ],
+    ]);
+    $recipe();
+
+    expect($inStock->tasks()->where('manufacture_task_id', $shrinking->id)->exists())->toBeFalse()
+        ->and($zero->tasks()->where('manufacture_task_id', $shrinking->id)->exists())->toBeFalse()
+        ->and($onlyLine->tasks()->where('manufacture_task_id', $shrinking->id)->exists())->toBeFalse()
+        ->and($notReceived->tasks()->where('manufacture_task_id', $shrinking->id)->value('state'))->toBe(JobOrderItemTaskStateEnum::TODO);
+
+    $recipeStep = ArtefactManufactureTask::where('artefact_id', $this->artefact->id)->where('manufacture_task_id', $shrinking->id)->first();
+    foreach ([$inStock, $onlyLine] as $item) {
+        $item->tasks()->create([
+            'artefact_manufacture_task_id' => $recipeStep->id,
+            'manufacture_task_id'          => $shrinking->id,
+            'group_id'                     => $item->group_id,
+            'organisation_id'              => $item->organisation_id,
+            'production_id'                => $this->production->id,
+            'job_order_id'                 => $item->job_order_id,
+            'state'                        => JobOrderItemTaskStateEnum::TODO,
+            'position'                     => 2,
+            'quantity_required'            => $item->quantity,
+        ]);
+    }
+    $allInStock->refresh();
+    expect($allInStock->state)->toBe(JobOrderStateEnum::CONFIRMED);
+    $allInStock->update(['data' => array_merge($allInStock->data ?? [], ['hold' => ['reason' => 'test']])]);
+
+    $recipe();
+
+    expect($inStock->tasks()->pluck('manufacture_task_id')->all())->toBe([$this->manufactureTask->id])
+        ->and($onlyLine->tasks()->pluck('manufacture_task_id')->all())->toBe([$this->manufactureTask->id])
+        ->and($notReceived->tasks()->where('manufacture_task_id', $shrinking->id)->exists())->toBeTrue()
+        ->and($allInStock->refresh()->state)->toBe(JobOrderStateEnum::CONFIRMED);
+
+    $allInStock->update(['data' => Arr::except($allInStock->data, 'hold')]);
+    expect(ReceiveJobOrderIntoStock::closeIfAllReceived($allInStock))->toBeTrue()
+        ->and($allInStock->refresh()->state)->toBe(JobOrderStateEnum::RECEIVED)
+        ->and($jobOrder->refresh()->state)->toBe(JobOrderStateEnum::CONFIRMED);
+
+    $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
 });

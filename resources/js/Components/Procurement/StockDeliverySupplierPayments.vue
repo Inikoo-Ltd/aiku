@@ -219,12 +219,12 @@ const confirmDeletePayment = (row: Payment) =>
 			</template>
 			<div class="space-y-3">
 				<div class="block text-sm">
-					<span class="text-gray-600">{{ ctrans("Amount") }}</span>
+					<span class="text-gray-600">{{ ctrans("Amount") }} <span class="text-red-500">*</span></span>
 					<InputNumber v-model="payment.amount" mode="currency" :currency="currency" :min="0" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
 					<span v-if="orgMoney(payment.amount)" class="mt-1 block text-xs tabular-nums text-gray-400">{{ orgMoney(payment.amount) }}</span>
 				</div>
 				<label class="block text-sm">
-					<span class="text-gray-600">{{ ctrans("Date the payment leaves the bank") }}</span>
+					<span class="text-gray-600">{{ ctrans("Date the payment leaves the bank") }} <span class="text-red-500">*</span></span>
 					<DatePicker v-model="payment.date" dateFormat="dd/mm/yy" :maxDate="oneYearAhead" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
 					<span v-if="isScheduledDate" class="mt-1 block text-xs text-amber-700">{{ ctrans("A later date records a scheduled payment. It counts as paid only from that date.") }}</span>
 				</label>
@@ -237,7 +237,7 @@ const confirmDeletePayment = (row: Payment) =>
 					<InputText v-model="payment.reference" maxlength="255" class="mt-1 w-full" :class="fieldFocusClass" />
 				</label>
 				<div class="block text-sm">
-					<span class="text-gray-600">{{ needsStatement ? ctrans("Bank statement") : ctrans("Receipt (optional)") }}</span>
+					<span class="text-gray-600">{{ needsStatement ? ctrans("Bank statement") : ctrans("Receipt (optional)") }} <span v-if="needsStatement" class="text-red-500">*</span></span>
 					<div class="mt-1 flex flex-wrap items-center gap-2">
 						<FileUpload mode="basic" :auto="false" customUpload accept=".pdf,image/*" :maxFileSize="20000000" :chooseLabel="ctrans('Choose file')" :pt="chooseFilePt" @select="(event: { files: File[] }) => (payment.file = event.files[0] ?? null)" />
 					</div>

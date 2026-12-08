@@ -264,7 +264,7 @@ const caption = "font-medium text-gray-700"
 <template>
 	<div class="space-y-3 rounded border border-gray-200 bg-gray-50 p-3 text-sm">
 		<div class="flex items-center gap-2 font-medium text-gray-700">
-			<FontAwesomeIcon icon="fal fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
+			<FontAwesomeIcon icon="fas fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
 			{{ ctrans("Many products in Excel?") }}
 		</div>
 

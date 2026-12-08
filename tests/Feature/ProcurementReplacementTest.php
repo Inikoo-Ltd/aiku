@@ -17,6 +17,7 @@ use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderStateToSubmitted;
 use App\Actions\Procurement\PurchaseOrderTransaction\CancelPurchaseOrderTransaction;
 use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransaction;
 use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransactionReplacement;
+use App\Actions\SupplyChain\Agent\StoreAgent;
 use App\Actions\Procurement\PurchaseOrderTransaction\UndoCancelPurchaseOrderTransaction;
 use App\Actions\Procurement\PurchaseOrderTransaction\UpdatePurchaseOrderTransaction;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
@@ -27,6 +28,7 @@ use App\Models\Procurement\OrgSupplier;
 use App\Models\Procurement\OrgSupplierProduct;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
+use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\SupplierProduct;
 use Illuminate\Validation\ValidationException;
 
@@ -195,4 +197,40 @@ test('only users who edit procurement of the buying organisation order a replace
         ->assertRedirect();
 
     expect(PurchaseOrderTransaction::where('replacement_of_purchase_order_transaction_id', $line->id)->count())->toBe(1);
+});
+
+test('the agent of an order through an agent orders its replacements, another agent does not', function () {
+    [, , , $purchaseOrder, $line] = replacementFixture($this);
+
+    $agent        = StoreAgent::make()->action($this->group, Agent::factory()->definition());
+    $anotherAgent = StoreAgent::make()->action($this->group, Agent::factory()->definition());
+    $purchaseOrder->update(['agent_id' => $agent->id]);
+
+    userWithOnlyPermissions($anotherAgent->organisation, ["procurement.{$anotherAgent->organisation->id}.edit"]);
+
+    post(route('grp.models.purchase-order.transaction.replacement', [$purchaseOrder->id, $line->id]), ['quantity' => 1, 'is_free' => false])
+        ->assertForbidden();
+
+    userWithOnlyPermissions($agent->organisation, ["procurement.{$agent->organisation->id}.view"]);
+
+    post(route('grp.models.purchase-order.transaction.replacement_many', [$purchaseOrder->id]), ['lines' => [['purchase_order_transaction_id' => $line->id, 'quantity' => 1, 'is_free' => false]]])
+        ->assertForbidden();
+
+    userWithOnlyPermissions($agent->organisation, ["procurement.{$agent->organisation->id}.edit"]);
+
+    post(route('grp.models.purchase-order.transaction.replacement', [$purchaseOrder->id, $line->id]), ['quantity' => 2, 'is_free' => true])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    post(route('grp.models.purchase-order.transaction.replacement_many', [$purchaseOrder->id]), ['lines' => [['purchase_order_transaction_id' => $line->id, 'quantity' => 3, 'is_free' => false]]])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $replacements = PurchaseOrderTransaction::where('replacement_of_purchase_order_transaction_id', $line->id)->orderBy('id')->get();
+
+    expect($replacements)->toHaveCount(2)
+        ->and($replacements->pluck('purchase_order_id')->unique())->toHaveCount(1)
+        ->and($replacements[0]->is_free_replacement)->toBeTrue()
+        ->and($replacements[1]->is_free_replacement)->toBeFalse()
+        ->and(StorePurchaseOrderTransactionReplacement::maxQuantity($line))->toBe(5.0);
 });

@@ -9,6 +9,8 @@
 namespace App\Actions\Goods\Stock\UI;
 
 use App\Actions\OrgAction;
+use App\Actions\SupplyChain\SupplierProduct\UI\IndexSupplierProducts;
+use App\Enums\SupplyChain\SupplierProduct\SupplierProductStateEnum;
 use App\InertiaTable\InertiaTable;
 use App\Models\Goods\Stock;
 use App\Models\Goods\StockHasSupplierProduct;
@@ -42,7 +44,7 @@ class IndexStockSupplierProducts extends OrgAction
         $query->leftJoin('agents', 'agents.id', 'suppliers.agent_id');
         $query->leftJoin('currencies', 'currencies.id', 'supplier_products.currency_id');
 
-        return $query
+        $supplierProducts = $query
             ->defaultSort('-priority')
             ->select([
                 'stock_has_supplier_products.stock_id',
@@ -58,6 +60,9 @@ class IndexStockSupplierProducts extends OrgAction
                 'agents.name as agent_name',
                 'agents.slug as agent_slug',
                 'currencies.code as currency_code',
+                'supplier_products.is_available',
+                'supplier_products.state',
+                'suppliers.status as supplier_status',
             ])
             ->selectRaw('(stock_has_supplier_products.priority > 0 and stock_has_supplier_products.priority = max(stock_has_supplier_products.priority) over ()) as is_preferred')
             ->selectRaw("(
@@ -78,6 +83,15 @@ class IndexStockSupplierProducts extends OrgAction
             ->allowedFilters([$globalSearch])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
+
+        $orgPreferences = IndexSupplierProducts::orgPreferences($supplierProducts->getCollection()->pluck('supplier_product_id'));
+        foreach ($supplierProducts->getCollection() as $supplierProduct) {
+            $supplierProduct->prefer_others_in = IndexSupplierProducts::preferOthersIn($supplierProduct->supplier_product_id, $orgPreferences);
+            $supplierProduct->can_be_preferred = $supplierProduct->is_available && $supplierProduct->supplier_status
+                && !in_array($supplierProduct->state, [SupplierProductStateEnum::DISCONTINUING->value, SupplierProductStateEnum::DISCONTINUED->value], true);
+        }
+
+        return $supplierProducts;
     }
 
     public function tableStructure($prefix = null): Closure

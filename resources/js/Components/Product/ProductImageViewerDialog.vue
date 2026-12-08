@@ -180,8 +180,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </div>
 
       <!-- Video Viewer -->
-      <div v-else-if="showVideo" class="w-full aspect-video flex items-center justify-center">
-        <HostedOrEmbedVideo autoplay class="w-full h-full rounded-lg" :src="video" />
+      <div v-else-if="showVideo" class="relative w-full h-[75vh]" @click.self="visible = false">
+        <HostedOrEmbedVideo autoplay class="absolute inset-0 w-full h-full rounded-lg" :src="video" />
       </div>
 
       <!-- Navigation (for image only) -->

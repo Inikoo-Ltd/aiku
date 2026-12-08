@@ -63,8 +63,8 @@ beforeEach(function () {
     $this->adminId  = "UADM{$this->s}";
     $this->readerId = "URDR{$this->s}";
     $this->leaverId = "ULVR{$this->s}";
-    SlackUser::create(['slack_id' => $this->adminId, 'user_id' => $this->admin->id, 'real_name' => 'Ada Admin']);
-    SlackUser::create(['slack_id' => $this->readerId, 'user_id' => $this->reader->id, 'real_name' => 'Rea Reader']);
+    SlackUser::create(['slack_id' => $this->adminId, 'user_id' => $this->admin->id, 'email' => $this->admin->email, 'real_name' => 'Ada Admin']);
+    SlackUser::create(['slack_id' => $this->readerId, 'user_id' => $this->reader->id, 'email' => $this->reader->email, 'real_name' => 'Rea Reader']);
     SlackUser::create(['slack_id' => $this->leaverId, 'real_name' => 'Lev Leaver']);
     SlackConnection::create(['user_id' => $this->admin->id, 'slack_user_id' => $this->adminId, 'team_id' => 'TTEST', 'token' => 'xoxp-test', 'scopes' => implode(',', \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::USER_SCOPES), 'connected_at' => now()]);
 
@@ -92,6 +92,7 @@ test('a Verba admin detaches a public channel: history, threads, reactions and f
     $gone   = ($this->post)(5, ['user' => $this->adminId, 'text' => 'Wrong channel']);
     $gone->delete();
     $withFiles = ($this->post)(6, ['user' => $this->adminId, 'text' => 'Photos']);
+    $withFiles->update(['pinned_at' => now()->subDay(), 'pinned_by_slack_user_id' => $this->readerId]);
     SlackMessageReaction::create(['slack_message_id' => $question->id, 'slack_user_id' => $this->readerId, 'name' => '+1']);
     SlackMessageReaction::create(['slack_message_id' => $question->id, 'slack_user_id' => $this->leaverId, 'name' => "aiku-{$this->s}"]);
 
@@ -129,6 +130,9 @@ test('a Verba admin detaches a public channel: history, threads, reactions and f
         ->and($copies[($this->ts)(4)]->slack_user_id)->toBe("B{$this->s}")
         ->and($copies[$gone->ts]->trashed())->toBeTrue()
         ->and($copies[$withFiles->ts]->body)->toBe("Photos\n(huge.mov was not brought over from Slack)")
+        ->and($copies[$withFiles->ts]->pinned_at)->not->toBeNull()
+        ->and($copies[$withFiles->ts]->pinned_by_user_id)->toBe($this->reader->id)
+        ->and($copies[$question->ts]->pinned_at)->toBeNull()
         ->and($copies[$withFiles->ts]->attachments)->toEqual([['slack_file_id' => $copied->id, 'name' => 'delivery.pdf', 'size' => 22, 'mime' => 'application/pdf', 'is_image' => false]])
         ->and($copies[$question->ts]->reactions()->get(['user_id', 'slack_user_id', 'emoji'])->sortBy('emoji')->values()->toArray())->toBe([
             ['user_id' => null, 'slack_user_id' => $this->leaverId, 'emoji' => ":aiku-{$this->s}:"],
@@ -222,4 +226,102 @@ test('people write, reply and react in a detached V·Desk as in any other, also 
             ['user_id' => $this->reader->id, 'slack_user_id' => null],
         ]);
     \Illuminate\Support\Facades\Bus::assertDispatched(fn (\Lorisleiva\Actions\Decorators\JobDecorator $job) => $job->decorates(\App\Actions\Chat\Staff\TranslateStaffMessage::class));
+});
+
+test('a Verba admin connects an open aiku V·Desk to a new public Slack channel: aiku history stays, members on Slack are invited, the rest write in Verba, INI-479', function () {
+    config(['services.slack.notifications.bot_user_oauth_token' => 'xoxb-test']);
+    $slackId = "CATT{$this->s}";
+    Http::fake([
+        'slack.com/api/conversations.create'     => Http::response(['ok' => true, 'channel' => ['id' => $slackId, 'name' => "desk-{$this->s}", 'is_channel' => true, 'is_private' => false]]),
+        'slack.com/api/conversations.join'       => Http::response(['ok' => true, 'channel' => ['id' => $slackId]]),
+        'slack.com/api/conversations.setPurpose' => Http::response(['ok' => true, 'channel' => ['id' => $slackId, 'purpose' => ['value' => 'Packing questions']]]),
+        'slack.com/api/conversations.invite'     => Http::response(['ok' => true]),
+    ]);
+    $offSlack = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
+    $desk     = StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "Desk {$this->s}", 'purpose' => 'Packing questions', 'is_open' => true, 'created_by_user_id' => $this->admin->id]);
+    $desk->addParticipants([$this->admin->id, $this->reader->id, $offSlack->id]);
+    $earlier = $desk->messages()->create(['user_id' => $this->reader->id, 'body' => 'Written before Slack']);
+
+    actingAs($this->reader)->postJson(route('grp.chat.staff.conversations.slack-channel.store', $desk->ulid))->assertUnprocessable();
+    $listed = collect(actingAs($this->admin)->getJson(route('grp.chat.staff.conversations.index'))->json('data'))->firstWhere('ulid', $desk->ulid);
+    expect($listed['can_attach_slack'])->toBeTrue()->and($listed['slack_attached'])->toBeFalse();
+
+    actingAs($this->admin)->postJson(route('grp.chat.staff.conversations.slack-channel.store', $desk->ulid))->assertOk();
+
+    $channel = SlackChannel::where('slack_id', $slackId)->sole();
+    expect($desk->refresh()->slack_channel_id)->toBe($channel->id)
+        ->and($channel->is_public)->toBeTrue()
+        ->and($channel->is_hidden_in_lists)->toBeTrue()
+        ->and($desk->messages()->pluck('body')->all())->toBe([$earlier->body]);
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'conversations.create') && $request['name'] === "desk-".Str::lower($this->s) && $request['is_private'] === 'false');
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'conversations.invite') && $request['users'] === $this->readerId);
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'chat.postMessage') && str_contains($request['text'], route('grp.chat.staff.show', $desk->ulid)));
+
+    $listed = collect(actingAs($this->admin)->getJson(route('grp.chat.staff.conversations.index'))->json('data'))->firstWhere('ulid', $desk->ulid);
+    expect($listed['slack_attached'])->toBeTrue()->and($listed['can_attach_slack'])->toBeFalse();
+
+    actingAs($this->admin)->getJson(route('grp.chat.staff.conversations.slack-messages.index', $desk->ulid))->assertOk()
+        ->assertJsonPath('sends_to', 'slack')
+        ->assertJsonPath('channel.id', $channel->id)
+        ->assertJsonPath('messages.0.ts', ($this->ts)(500));
+    actingAs($offSlack)->getJson(route('grp.chat.staff.conversations.slack-messages.index', $desk->ulid))->assertOk()
+        ->assertJsonPath('sends_to', 'aiku')
+        ->assertJsonPath('channel.id', $channel->id);
+    actingAs($offSlack)->postJson(route('grp.chat.staff.slack.read', $channel->id), ['ts' => ($this->ts)(500)])->assertSuccessful();
+    actingAs(User::factory()->create(['group_id' => $this->group->id]))->postJson(route('grp.chat.staff.slack.read', $channel->id), ['ts' => ($this->ts)(500)])->assertForbidden();
+
+    $before = collect(actingAs($this->admin)->getJson(route('grp.chat.staff.conversations.index'))->json('data'))->firstWhere('ulid', $desk->ulid);
+    $sentAt = now()->addMinute()->startOfSecond();
+    StoreSlackMessage::make()->store($channel, ['type' => 'message', 'user' => $this->readerId, 'text' => 'Answered in Slack', 'ts' => sprintf('%d.%06d', $sentAt->timestamp, 1)]);
+    $after = collect(actingAs($this->admin)->getJson(route('grp.chat.staff.conversations.index'))->json('data'))->firstWhere('ulid', $desk->ulid);
+    expect($after['unread_count'])->toBe($before['unread_count'] + 1)
+        ->and($desk->refresh()->last_message_at->greaterThanOrEqualTo($sentAt))->toBeTrue();
+
+    actingAs($this->admin)->postJson(route('grp.chat.staff.conversations.slack-channel.store', $desk->ulid))->assertUnprocessable();
+    expect(fn () => DetachSlackChannel::run($this->admin, $channel->refresh()))->toThrow(\Illuminate\Validation\ValidationException::class, 'This channel belongs to a V·Desk connected to Slack');
+});
+
+test('only named V·Desks can be connected to Slack, never direct chats, task chats or group chats without a name, INI-479', function () {
+    $refused = fn (StaffConversation $conversation) => actingAs($this->admin)->postJson(route('grp.chat.staff.conversations.slack-channel.store', $conversation->ulid))->assertUnprocessable();
+    $make    = function (array $attributes) {
+        $conversation = StaffConversation::create(['group_id' => $this->group->id, ...$attributes]);
+        $conversation->addParticipants([$this->admin->id, $this->reader->id]);
+
+        return $conversation;
+    };
+
+    $refused($make(['type' => 'dm', 'dm_key' => "attach-{$this->s}"]));
+    $refused($make(['type' => 'group']));
+    $refused($make(['type' => 'group', 'name' => 'Task chat', 'context_type' => 'StaffTask', 'context_id' => 1]));
+    Http::assertNothingSent();
+});
+
+test('an invite-only V·Desk gets a private Slack channel with its members on Slack, read only by them, INI-479', function () {
+    $slackId = "GATT{$this->s}";
+    SlackConnection::where('user_id', $this->admin->id)->update(['private_consented_at' => now(), 'scopes' => implode(',', [...\App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::USER_SCOPES, ...\App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::PRIVATE_SCOPES])]);
+    Http::fake([
+        'slack.com/api/conversations.create' => Http::response(['ok' => true, 'channel' => ['id' => $slackId, 'name' => "closed-{$this->s}", 'is_channel' => true, 'is_private' => true]]),
+        'slack.com/api/conversations.invite' => Http::response(['ok' => true]),
+    ]);
+    $offSlack = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
+    $desk     = StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "Closed {$this->s}", 'is_open' => false, 'created_by_user_id' => $this->admin->id]);
+    $desk->addParticipants([$this->admin->id, $this->reader->id, $offSlack->id]);
+
+    actingAs($this->admin)->postJson(route('grp.chat.staff.conversations.slack-channel.store', $desk->ulid))->assertUnprocessable()
+        ->assertJsonPath('errors.user_ids.0', fn (string $error) => str_contains($error, $offSlack->chatName()));
+    Http::assertNothingSent();
+
+    $desk->removeParticipants([$offSlack->id]);
+    actingAs($this->admin)->postJson(route('grp.chat.staff.conversations.slack-channel.store', $desk->ulid))->assertOk();
+
+    $channel = SlackChannel::where('slack_id', $slackId)->sole();
+    expect($desk->refresh()->slack_channel_id)->toBe($channel->id)
+        ->and($channel->is_private)->toBeTrue()
+        ->and($channel->members()->pluck('slack_user_id')->sort()->values()->all())->toBe(collect([$this->adminId, $this->readerId])->sort()->values()->all());
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'conversations.create') && $request['is_private'] === 'true');
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'conversations.invite') && $request['users'] === $this->readerId);
+
+    actingAs($this->reader)->getJson(route('grp.chat.staff.conversations.slack-messages.index', $desk->ulid))->assertOk()
+        ->assertJsonPath('channel.id', $channel->id)
+        ->assertJsonPath('channel.live', 'grp.slack-direct.'.$this->reader->id);
 });

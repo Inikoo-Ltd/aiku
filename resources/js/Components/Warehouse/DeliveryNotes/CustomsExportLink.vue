@@ -181,7 +181,7 @@ const onDownload = async () => {
     <div v-if="customsExport">
         <Button :label="ctrans('Customs items file')" type="tertiary" size="xs" @click="openDialog">
             <template #icon>
-                <FontAwesomeIcon icon="fal fa-file-csv" fixed-width aria-hidden="true" />
+                <FontAwesomeIcon icon="fas fa-file-csv" class="text-green-600" fixed-width aria-hidden="true" />
             </template>
         </Button>
 

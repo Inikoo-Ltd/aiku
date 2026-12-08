@@ -126,7 +126,7 @@ const send = () => {
                 {{ ctrans("Their reply comes back to the chat inbox.") }}
             </p>
             <div class="flex flex-col gap-1">
-                <label class="text-xs font-medium text-gray-600">{{ ctrans("To") }}</label>
+                <label class="text-xs font-medium text-gray-600">{{ ctrans("To") }} <span class="text-red-500">*</span></label>
                 <InputText v-model="form.email" :placeholder="ctrans('Email addresses, separated by commas')" fluid />
             </div>
             <div v-if="templates?.length" class="flex items-center gap-2">
@@ -135,7 +135,10 @@ const send = () => {
                 <Button v-if="selectedTemplate?.update_route" type="tertiary" size="xs" icon="fal fa-save" :label="ctrans('Save to template')"
                     :loading="isSavingTemplate" :disabled="!form.subject.trim() || !form.message.trim()" @click="saveToTemplate" />
             </div>
-            <InputText v-model="form.subject" :placeholder="ctrans('Subject')" fluid />
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-medium text-gray-600">{{ ctrans("Subject") }} <span class="text-red-500">*</span></label>
+                <InputText v-model="form.subject" :placeholder="ctrans('Subject')" fluid />
+            </div>
             <div>
                 <div class="mb-1 flex items-center justify-between gap-2">
                     <div class="flex min-w-0 items-center gap-1">

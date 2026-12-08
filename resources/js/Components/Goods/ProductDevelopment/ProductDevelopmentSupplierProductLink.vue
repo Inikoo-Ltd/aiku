@@ -87,28 +87,28 @@ defineExpose({ open })
         <SegmentedToggle v-if="searchRoute" v-model="mode" :options="modes" />
 
         <div v-if="mode === 'existing' && searchRoute" class="space-y-1">
-            <label class="text-xs text-gray-500">{{ ctrans("Supplier product") }}</label>
+            <label class="text-xs text-gray-500">{{ ctrans("Supplier product") }} <span class="text-red-500">*</span></label>
             <ProductDevelopmentRemoteSelect v-model="supplierProductId" :searchRoute="searchRoute" :placeholder="ctrans('Search by code or name')" />
         </div>
 
         <div v-else class="grid gap-3 sm:grid-cols-2">
             <div class="space-y-1 sm:col-span-2">
-                <label class="text-xs text-gray-500">{{ ctrans("Supplier code") }}</label>
+                <label class="text-xs text-gray-500">{{ ctrans("Supplier code") }} <span class="text-red-500">*</span></label>
                 <InputText v-model="code" size="small" class="w-full" :invalid="!!errors.code" />
             </div>
             <div class="space-y-1">
-                <label class="text-xs text-gray-500">{{ ctrans("Unit cost") }}</label>
+                <label class="text-xs text-gray-500">{{ ctrans("Unit cost") }} <span class="text-red-500">*</span></label>
                 <div class="flex items-center gap-2">
                     <InputNumber v-model="cost" :min="0" :maxFractionDigits="4" :useGrouping="false" size="small" class="min-w-0 flex-1" inputClass="w-full" :invalid="!!errors.cost" />
                     <span v-if="currency" class="text-sm text-gray-500">{{ currency }}</span>
                 </div>
             </div>
             <div class="space-y-1">
-                <label class="text-xs text-gray-500">{{ ctrans("Units per pack") }}</label>
+                <label class="text-xs text-gray-500">{{ ctrans("Units per pack") }} <span class="text-red-500">*</span></label>
                 <InputNumber v-model="unitsPerPack" :min="1" :useGrouping="false" size="small" class="w-full" inputClass="w-full" :invalid="!!errors.units_per_pack" />
             </div>
             <div class="space-y-1">
-                <label class="text-xs text-gray-500">{{ ctrans("Units per carton") }}</label>
+                <label class="text-xs text-gray-500">{{ ctrans("Units per carton") }} <span class="text-red-500">*</span></label>
                 <InputNumber v-model="unitsPerCarton" :min="1" :useGrouping="false" size="small" class="w-full" inputClass="w-full" :invalid="!!errors.units_per_carton" />
             </div>
         </div>

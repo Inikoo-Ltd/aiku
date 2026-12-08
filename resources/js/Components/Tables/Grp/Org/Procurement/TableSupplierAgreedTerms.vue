@@ -262,12 +262,12 @@ function withdraw(term: Term) {
 
                 <div class="grid grid-cols-2 gap-3">
                     <label class="flex flex-col gap-1">
-                        <span class="font-medium text-gray-700">{{ ctrans('Term') }}</span>
+                        <span class="font-medium text-gray-700">{{ ctrans('Term') }} <span class="text-red-500">*</span></span>
                         <Select v-model="form.term_type" :options="agreement.options.term_types" optionLabel="label" optionValue="value" :disabled="!!replaced" :invalid="!!form.errors.term_type" />
                         <span v-if="form.errors.term_type" class="text-xs text-red-600">{{ form.errors.term_type }}</span>
                     </label>
                     <label class="flex flex-col gap-1">
-                        <span class="font-medium text-gray-700">{{ ctrans('What was agreed') }}</span>
+                        <span class="font-medium text-gray-700">{{ ctrans('What was agreed') }} <span class="text-red-500">*</span></span>
                         <Select v-model="form.value_type" :options="agreement.options.value_types" optionLabel="label" optionValue="value" :invalid="!!form.errors.value_type" />
                         <span v-if="form.errors.value_type" class="text-xs text-red-600">{{ form.errors.value_type }}</span>
                     </label>

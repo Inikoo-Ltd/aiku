@@ -180,7 +180,7 @@ function createJobOrders(ids: number[] = Object.keys(selected).map(Number), empl
     )
 }
 
-type BoardItem = { id: number, notes?: string | null, repack_label?: string | null, unit_name?: string | null, is_fill?: boolean, order_waiting_days?: number | null, shop_name?: string | null, customer_name?: string | null, order_reference?: string | null, batch_size?: number | null, packed_in?: number | null, order_quantum?: number | null, is_hitchhiker?: boolean, stock_code: string, stock_name: string, state: string, quantity: number, quantity_to_produce: number | null, maker: string | null, maker_id: number | null, maker_is_auto?: boolean, artefact_department_id?: number | null, preparing_at: string | null, kind?: "item" | "mix", artefact_id?: number, job_order_id?: number | null, job_order_state?: string | null, job_order_reference?: string | null, job_order_artisan?: string | null, job_order_hold_reason?: string | null, loose_pieces?: number, done_not_received_days?: number | null, current_steps?: { name: string, artisans: (string | null)[] }[], job_order_sub_jobs?: { reference: string, artisan: string | null, quantity: number }[], stock_available?: number | null, stock_promised?: number | null, stock_cover?: object | null, buyer_code?: string | null, published_labels?: PublishedLabel[], batch_code?: string | null, run_batch_code?: string | null, run_expiry?: string | null, run_period_after_opening?: string | null, shelf_life?: RunShelfLife | null, label_expiry_date?: string | null, ingredient_shortfalls?: IngredientShortfall[], pipeline?: { pending_booking: number, in_production: number, job_orders: string[] } }
+type BoardItem = { id: number, notes?: string | null, repack_label?: string | null, unit_name?: string | null, is_fill?: boolean, order_waiting_days?: number | null, shop_name?: string | null, customer_name?: string | null, order_reference?: string | null, batch_size?: number | null, packed_in?: number | null, order_quantum?: number | null, is_hitchhiker?: boolean, stock_code: string, stock_name: string, state: string, quantity: number, quantity_to_produce: number | null, maker: string | null, maker_id: number | null, maker_is_auto?: boolean, is_first_time?: boolean, artefact_department_id?: number | null, preparing_at: string | null, kind?: "item" | "mix", artefact_id?: number, job_order_id?: number | null, job_order_state?: string | null, job_order_reference?: string | null, job_order_artisan?: string | null, job_order_hold_reason?: string | null, loose_pieces?: number, done_not_received_days?: number | null, current_steps?: { name: string, artisans: (string | null)[] }[], job_order_sub_jobs?: { reference: string, artisan: string | null, quantity: number }[], stock_available?: number | null, stock_promised?: number | null, stock_cover?: object | null, buyer_code?: string | null, published_labels?: PublishedLabel[], batch_code?: string | null, run_batch_code?: string | null, run_expiry?: string | null, run_period_after_opening?: string | null, shelf_life?: RunShelfLife | null, label_expiry_date?: string | null, ingredient_shortfalls?: IngredientShortfall[], pipeline?: { pending_booking: number, in_production: number, job_orders: string[] } }
 
 function artisansOf(item: BoardItem): string[] {
     if (item.current_steps?.length) return [...new Set(item.current_steps.flatMap(step => step.artisans.map(artisan => artisan ?? "")))]
@@ -1213,6 +1213,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
                         <span>{{ item.buyer_code ?? requesterWithOrder(item) ?? item.notes }}</span>
                         <span v-if="item.family">· {{ item.family }}</span>
                         <span v-if="item.repack_label" v-tooltip="item.repack_label" class="whitespace-nowrap rounded bg-gray-100 px-1 text-[10px] font-semibold text-gray-600">{{ ctrans("Repack") }}</span>
+                        <span v-if="item.is_first_time" class="whitespace-nowrap rounded bg-amber-100 px-1 text-[10px] font-semibold text-amber-800">{{ ctrans("First time made") }}</span>
                         <span
                             v-if="item.order_waiting_days != null"
                             v-tooltip="ctrans('The customer order waits for these bottles before it can go to the warehouse')"
@@ -1262,7 +1263,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
                                 draggable="false"
                                 @click.stop
                                 @mousedown.stop>
-                                <FontAwesomeIcon icon="fal fa-file-pdf" fixed-width />
+                                <FontAwesomeIcon icon="fas fa-file-pdf" class="text-red-500" fixed-width />
                                 <span class="truncate">{{ label.name }}</span>
                             </a>
                             <button

@@ -51,7 +51,7 @@
     @endif
 
     @empty($socialMeta)
-        <link rel="manifest" href="{{ url(request()->routeIs('grp.chat.staff.*') ? 'verba.webmanifest' : 'grp.webmanifest') }}" data-aiku="{{ url('grp.webmanifest') }}">
+        <link rel="manifest" href="{{ url('grp.webmanifest') }}">
     @endempty
 
     @if (config('app.env') === 'staging')

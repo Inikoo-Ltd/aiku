@@ -417,8 +417,10 @@ const saveCouriers = () => {
 
         <div v-if="policies.can_edit" class="rounded-lg border border-gray-200 p-4">
             <div class="text-sm font-medium text-gray-700">{{ noteForm.id ? ctrans("Edit note") : ctrans("New note") }}</div>
+            <label class="mt-2 block text-xs text-gray-600">{{ ctrans("Title") }} <span class="text-red-500">*</span></label>
             <InputText v-model="noteForm.title" maxlength="200" :placeholder="ctrans('Title, for example: Shipping to Germany')" class="mt-2 w-full text-sm" />
             <p v-if="noteForm.errors.title" class="mt-1 text-sm text-red-600">{{ noteForm.errors.title }}</p>
+            <label class="mt-2 block text-xs text-gray-600">{{ ctrans("Note") }} <span class="text-red-500">*</span></label>
             <Textarea v-model="noteForm.body" rows="4" autoResize maxlength="2000" class="mt-2 w-full text-sm"
                 :placeholder="ctrans('What customer service knows, as you would tell a new colleague.')" />
             <p v-if="noteForm.errors.body" class="mt-1 text-sm text-red-600">{{ noteForm.errors.body }}</p>

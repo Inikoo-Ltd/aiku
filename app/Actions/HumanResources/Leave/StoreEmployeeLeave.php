@@ -81,6 +81,12 @@ class StoreEmployeeLeave extends OrgAction
             && UpdateLeaveCover::isOnLeaveDuring((int) $this->get('cover_employee_id'), $this->get('start_date'), $this->get('end_date'))) {
             $validator->errors()->add('cover_employee_id', __('This colleague is on leave during this period.'));
         }
+
+        if (!$validator->errors()->hasAny(['type', 'start_date', 'end_date'])
+            && LeaveTypeResolver::findForOrganisationByCode($this->organisation->id, (string) $this->get('type'))?->isHalfDay()
+            && !Carbon::parse($this->get('start_date'))->isSameDay(Carbon::parse($this->get('end_date')))) {
+            $validator->errors()->add('end_date', __('A half day leave is for one date only.'));
+        }
     }
 
     public function asController(Organisation $organisation, Employee $employee, ActionRequest $request): Leave

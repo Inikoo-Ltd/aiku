@@ -55,6 +55,7 @@ for bin in node npm npx; do ln -sfn "/opt/node-$NODE_VERSION-linux-x64/bin/$bin"
 curl -fsSL "https://nodejs.org/dist/$NODE_SOKETI_VERSION/node-$NODE_SOKETI_VERSION-linux-x64.tar.xz" | tar -xJ -C /opt
 install -d /opt/soketi-1.6.1
 cp "$(dirname "$0")/../soketi/package.json" "$(dirname "$0")/../soketi/package-lock.json" /opt/soketi-1.6.1/
+cp -r "$(dirname "$0")/../soketi/decode-uri-component" /opt/soketi-1.6.1/
 (cd /opt/soketi-1.6.1 && PATH="/opt/node-$NODE_SOKETI_VERSION-linux-x64/bin:$PATH" npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
 curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash -s "$BUN_VERSION"
 

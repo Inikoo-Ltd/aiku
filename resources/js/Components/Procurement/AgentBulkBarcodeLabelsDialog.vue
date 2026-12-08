@@ -190,7 +190,7 @@ const openPdf = () => {
 				</Button>
 				<Button type="tertiary" :label="ctrans('PDF')" :disabled="!canPrint" @click="openPdf">
 					<template #icon>
-						<FontAwesomeIcon icon="fal fa-file-pdf" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
+						<FontAwesomeIcon icon="fas fa-file-pdf" class="text-red-500" fixed-width aria-hidden="true" />
 					</template>
 				</Button>
 			</div>

@@ -1,14 +1,18 @@
 import { t } from "../i18n"
 import { getCurrentWindow } from "@tauri-apps/api/window"
-import { ConnectionQuality, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant } from "livekit-client"
-import { markRaw, reactive, shallowRef, type Raw } from "vue"
+import { ConnectionQuality, LocalAudioTrack, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant, type RemoteTrack } from "livekit-client"
+import { markRaw, reactive, shallowRef, watch, type Raw } from "vue"
 import { declineCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
 import { devicePreferences, isWindowFocused, showPopup } from "../desktop/desktop"
 import { ringtone } from "./ringtone"
+import { closeRingWindow, forwardCallEvent, openCallWindow, openRingWindow, ringWindow, windowRole } from "../desktop/callWindows"
+import { emitTo } from "@tauri-apps/api/event"
+import { Channel, invoke } from "@tauri-apps/api/core"
 
 const PING_EVERY_MS = 20000
 const RING_SECONDS = 30
+const RING_WINDOW_GRACE_MS = 1500
 const CHAT_TOPIC = "meeting-chat"
 const MARKS_TOPIC = "marks"
 
@@ -23,15 +27,55 @@ export interface CallPerson {
 }
 
 export interface MeetingChatLine {
+    id: number
+    identity: string
     from: string
     text: string
     at: number
+    isMine: boolean
 }
 
 export interface Mark {
+    key: string
+    identity: string
+    name: string
+    colour: string
     sharer: string
     points: number[]
+    lastAt: number
+    endedAt: number | null
 }
+
+const MARK_COLOURS = ["#ef4444", "#f59e0b", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7", "#ec4899", "#84cc16"]
+
+export function markColour(identity: string): string {
+    let hash = 0
+    for (const character of identity) {
+        hash = (hash * 31 + character.charCodeAt(0)) | 0
+    }
+    return MARK_COLOURS[Math.abs(hash) % MARK_COLOURS.length]
+}
+
+export const MARK_FADE_AFTER_MS = 3000
+export const MARK_FADE_MS = 1000
+const MARK_STALE_MS = 10000
+
+export function markOpacity(mark: Mark, now: number): number {
+    const endedAt = mark.endedAt ?? (now - mark.lastAt > MARK_STALE_MS ? mark.lastAt : null)
+    if (endedAt === null) {
+        return 1
+    }
+    return Math.max(0, Math.min(1, 1 - (now - endedAt - MARK_FADE_AFTER_MS) / MARK_FADE_MS))
+}
+
+export function dropFadedMarks(now = Date.now()) {
+    const active = calls.active
+    if (active && active.marks.some((mark) => markOpacity(mark, now) === 0)) {
+        active.marks = active.marks.filter((mark) => markOpacity(mark, now) > 0)
+    }
+}
+
+let chatLineId = 0
 
 export const calls = reactive({
     active: null as null | {
@@ -44,13 +88,16 @@ export const calls = reactive({
         backgroundBlur: boolean
         dataUse: "auto" | "low" | "audio"
         layout: "grid" | "focus"
-        pinnedIdentity: string | null
+        focusKey: string | null
+        connection: CallConnectionStats
         people: CallPerson[]
         chat: MeetingChatLine[]
         unreadChat: number
         marks: Mark[]
         quality: "excellent" | "good" | "weak" | "lost" | "unknown"
         problem: string | null
+        isSoundBlocked: boolean
+        isPickingScreen: boolean
     },
     incoming: null as StaffCall | null,
     myId: 0,
@@ -58,6 +105,58 @@ export const calls = reactive({
 
 const room = shallowRef<Room | null>(null)
 let pingTimer: ReturnType<typeof setInterval> | undefined
+let statsTimer: ReturnType<typeof setInterval> | undefined
+let lastSent = { packets: 0, lost: 0 }
+
+export interface CallConnectionStats {
+    pings: { at: number, ms: number }[]
+    lastPing: number | null
+    averagePing: number | null
+    packetLoss: number | null
+    jitter: number | null
+    server: string
+}
+
+const STATS_EVERY_MS = 2000
+const PING_HISTORY = 150
+
+function serverNameOf(url: string): string {
+    try {
+        return new URL(url).hostname
+    } catch {
+        return url
+    }
+}
+
+async function readConnectionStats() {
+    const active = calls.active
+    const microphone = room.value?.localParticipant.getTrackPublication(Track.Source.Microphone)?.track as LocalAudioTrack | undefined
+    if (!active || !microphone) {
+        return
+    }
+    const stats = await microphone.getSenderStats().catch(() => undefined)
+    if (!stats || !calls.active) {
+        return
+    }
+    const connection = calls.active.connection
+    if (typeof stats.roundTripTime === "number") {
+        const ms = Math.round(stats.roundTripTime * 1000)
+        connection.pings = [...connection.pings, { at: Date.now(), ms }].slice(-PING_HISTORY)
+        connection.lastPing = ms
+        connection.averagePing = Math.round(connection.pings.reduce((total, ping) => total + ping.ms, 0) / connection.pings.length)
+    }
+    const sent = stats.packetsSent ?? 0
+    const lost = stats.packetsLost ?? 0
+    const sentNow = sent - lastSent.packets
+    const lostNow = Math.max(0, lost - lastSent.lost)
+    if (sentNow > 0) {
+        connection.packetLoss = Math.round((lostNow / (sentNow + lostNow)) * 1000) / 10
+    }
+    lastSent = { packets: sent, lost }
+    if (typeof stats.jitter === "number") {
+        connection.jitter = Math.round(stats.jitter * 1000)
+    }
+}
 let ringTimer: ReturnType<typeof setTimeout> | undefined
 let blurProcessor: { destroy?: () => Promise<void> } | null = null
 
@@ -110,14 +209,26 @@ function onData(payload: Uint8Array, participant?: RemoteParticipant, _kind?: un
     } catch {
         return
     }
-    if (topic === CHAT_TOPIC && typeof message.m === "string") {
-        active.chat.push({ from: participant?.name || participant?.identity || t("Someone"), text: message.m, at: Date.now() })
+    if (topic === CHAT_TOPIC && typeof message.m === "string" && message.m.trim()) {
+        active.chat.push({ id: ++chatLineId, identity: participant?.identity ?? "", from: participant?.name || participant?.identity || t("Someone"), text: message.m.trim().slice(0, 1000), at: Date.now(), isMine: false })
         active.unreadChat += 1
-    } else if (topic === MARKS_TOPIC) {
+    } else if (topic === MARKS_TOPIC && participant) {
         if (message.t === "c") {
             active.marks = []
-        } else if (message.t === "d" && Array.isArray(message.p)) {
-            active.marks.push({ sharer: String(message.s ?? ""), points: message.p as number[] })
+        } else if (message.t === "d" && Number.isInteger(message.k) && Array.isArray(message.p)) {
+            const points = (message.p as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value)).map((value) => Math.min(1, Math.max(0, value)))
+            const key = `${participant.identity}:${message.k}`
+            const now = Date.now()
+            const existing = active.marks.find((mark) => mark.key === key)
+            const mark = existing ?? { key, identity: participant.identity, name: participant.name || participant.identity, colour: markColour(participant.identity), sharer: String(message.s ?? ""), points: [], lastAt: now, endedAt: null }
+            mark.points.push(...points.slice(0, points.length - (points.length % 2)))
+            mark.lastAt = now
+            if (message.e === 1) {
+                mark.endedAt = now
+            }
+            if (!existing) {
+                active.marks.push(mark)
+            }
         }
     }
 }
@@ -135,21 +246,40 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         backgroundBlur: false,
         dataUse: "auto",
         layout: "focus",
-        pinnedIdentity: null,
+        focusKey: null,
+        connection: { pings: [], lastPing: null, averagePing: null, packetLoss: null, jitter: null, server: serverNameOf(connection.url) },
         people: [],
         chat: [],
         unreadChat: 0,
         marks: [],
         quality: "unknown",
         problem: null,
+        isSoundBlocked: false,
+        isPickingScreen: false,
     }
-    const newRoom = new Room({ adaptiveStream: true, dynacast: true })
+    const newRoom = new Room({
+        adaptiveStream: true,
+        dynacast: true,
+        ...(devicePreferences.microphoneId ? { audioCaptureDefaults: { deviceId: devicePreferences.microphoneId } } : {}),
+        ...(devicePreferences.speakerId ? { audioOutput: { deviceId: devicePreferences.speakerId } } : {}),
+    })
     room.value = markRaw(newRoom)
     newRoom
         .on(RoomEvent.ParticipantConnected, refreshPeople)
         .on(RoomEvent.ParticipantDisconnected, refreshPeople)
-        .on(RoomEvent.TrackSubscribed, refreshPeople)
-        .on(RoomEvent.TrackUnsubscribed, refreshPeople)
+        .on(RoomEvent.TrackSubscribed, (track) => {
+            playRemoteSound(track)
+            refreshPeople()
+        })
+        .on(RoomEvent.TrackUnsubscribed, (track) => {
+            track.detach().forEach((element) => element.remove())
+            refreshPeople()
+        })
+        .on(RoomEvent.AudioPlaybackStatusChanged, () => {
+            if (calls.active) {
+                calls.active.isSoundBlocked = !newRoom.canPlaybackAudio
+            }
+        })
         .on(RoomEvent.TrackMuted, refreshPeople)
         .on(RoomEvent.TrackUnmuted, refreshPeople)
         .on(RoomEvent.LocalTrackPublished, refreshPeople)
@@ -164,12 +294,16 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         .on(RoomEvent.Disconnected, () => void finishCall(false))
     try {
         await newRoom.connect(connection.url, connection.token)
+        await newRoom.startAudio().catch(() => undefined)
+        if (calls.active) {
+            calls.active.isSoundBlocked = !newRoom.canPlaybackAudio
+        }
         await newRoom.localParticipant.setMicrophoneEnabled(true)
         if (withCamera || kind === "video") {
             await newRoom.localParticipant.setCameraEnabled(true)
         }
-        if (kind === "screen") {
-            await newRoom.localParticipant.setScreenShareEnabled(true, { audio: true })
+        if (kind === "screen" && calls.active) {
+            calls.active.isPickingScreen = true
         }
     } catch (error) {
         if (calls.active) {
@@ -181,6 +315,9 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         }
         refreshPeople()
     }
+    clearInterval(statsTimer)
+    lastSent = { packets: 0, lost: 0 }
+    statsTimer = setInterval(() => void readConnectionStats(), STATS_EVERY_MS)
     clearInterval(pingTimer)
     pingTimer = setInterval(() => {
         const active = calls.active
@@ -190,8 +327,40 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
     }, PING_EVERY_MS)
 }
 
-async function finishCall(tellServer: boolean) {
+const CALL_SOUND_ATTRIBUTE = "data-call-sound"
+
+function playRemoteSound(track: RemoteTrack) {
+    if (track.kind !== Track.Kind.Audio) {
+        return
+    }
+    const element = track.attach()
+    element.setAttribute(CALL_SOUND_ATTRIBUTE, "")
+    document.body.appendChild(element)
+}
+
+function removeCallSounds() {
+    document.querySelectorAll(`[${CALL_SOUND_ATTRIBUTE}]`).forEach((element) => element.remove())
+}
+
+export async function allowCallSound() {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    await current.startAudio().catch(() => undefined)
+    if (calls.active) {
+        calls.active.isSoundBlocked = !current.canPlaybackAudio
+    }
+}
+
+async function finishCall(tellServer: boolean, keepWindow = false) {
     const active = calls.active
+    if (nativeShare) {
+        void invoke("stop_share_capture").catch(() => undefined)
+        nativeShare.track.stop()
+        nativeShare = null
+    }
+    clearInterval(statsTimer)
     clearInterval(pingTimer)
     await blurProcessor?.destroy?.().catch(() => undefined)
     blurProcessor = null
@@ -201,12 +370,21 @@ async function finishCall(tellServer: boolean) {
     if (current) {
         await current.disconnect().catch(() => undefined)
     }
+    removeCallSounds()
     if (tellServer && active) {
         await leaveCall(active.call.ulid).catch(() => undefined)
+    }
+    if (windowRole === "call" && active && !keepWindow) {
+        await emitTo("main", "call:closed").catch(() => undefined)
+        await getCurrentWindow().destroy().catch(() => undefined)
     }
 }
 
 export async function startCallIn(conversationUlid: string, kind: CallKind) {
+    if (windowRole === "main") {
+        await openCallWindow({ type: "start", conversationUlid, kind, name: t("Call") })
+        return
+    }
     if (calls.active) {
         throw new Error(t("Leave your current call first."))
     }
@@ -218,8 +396,15 @@ export async function answerIncoming(withCamera: boolean) {
     if (!call) {
         return
     }
+    if (windowRole === "main") {
+        calls.incoming = null
+        stopRinging()
+        void closeRingWindow()
+        await openCallWindow({ type: "join", callUlid: call.ulid, kind: call.kind, withCamera, name: call.conversation_name && !call.is_direct ? call.conversation_name : call.started_by_name })
+        return
+    }
     if (calls.active) {
-        await finishCall(true)
+        await finishCall(true, true)
     }
     try {
         await connect(await joinCall(call.ulid), call.kind, withCamera)
@@ -230,16 +415,24 @@ export async function answerIncoming(withCamera: boolean) {
     }
 }
 
-export async function rejoin(callUlid: string, kind: CallKind = "voice") {
-    if (calls.active) {
-        await finishCall(true)
+export async function rejoin(callUlid: string, kind: CallKind = "voice", withCamera = kind === "video") {
+    if (windowRole === "main") {
+        await openCallWindow({ type: "join", callUlid, kind, withCamera, name: t("Call") })
+        return
     }
-    await connect(await joinCall(callUlid), kind, kind === "video")
+    if (calls.active) {
+        await finishCall(true, true)
+    }
+    await connect(await joinCall(callUlid), kind, withCamera)
 }
 
 export async function joinMeetingByCode(code: string) {
+    if (windowRole === "main") {
+        await openCallWindow({ type: "meeting", code, name: t("Meeting") })
+        return
+    }
     if (calls.active) {
-        await finishCall(true)
+        await finishCall(true, true)
     }
     await connect(await joinMeeting(code), "video", false)
 }
@@ -248,6 +441,7 @@ export async function declineIncoming() {
     const call = calls.incoming
     calls.incoming = null
     stopRinging()
+    void closeRingWindow()
     if (call) {
         await declineCall(call.ulid).catch(() => undefined)
     }
@@ -276,12 +470,112 @@ export async function toggleCamera() {
     refreshPeople()
 }
 
+export interface ShareSource {
+    id: string
+    kind: "screen" | "window"
+    name: string
+    app: string
+    width: number
+    height: number
+    is_primary: boolean
+}
+
+const SHARE_FPS = 15
+const FIRST_FRAME_WAIT_MS = 5000
+let nativeShare: { track: MediaStreamTrack } | null = null
+
+export const listShareSources = () => invoke<ShareSource[]>("list_share_sources")
+
+export async function shareSourceThumbnail(id: string): Promise<string> {
+    const bytes = await invoke<ArrayBuffer>("share_source_thumbnail", { id })
+    return URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }))
+}
+
 export async function toggleScreenShare() {
     const current = room.value
-    if (current) {
-        await current.localParticipant.setScreenShareEnabled(!current.localParticipant.isScreenShareEnabled, { audio: true })
-        refreshPeople()
+    if (!current || !calls.active) {
+        return
     }
+    if (current.localParticipant.isScreenShareEnabled) {
+        await stopScreenShare()
+    } else {
+        calls.active.isPickingScreen = true
+    }
+}
+
+export async function shareSource(sourceId: string) {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    await stopScreenShare()
+    const canvas = document.createElement("canvas")
+    const context = canvas.getContext("2d")
+    if (!context) {
+        throw new Error(t("This screen could not be shared."))
+    }
+    let isDrawing = false
+    let markFirstFrame: () => void = () => undefined
+    const firstFrame = new Promise<void>((resolve) => (markFirstFrame = resolve))
+    const frames = new Channel<ArrayBuffer>()
+    frames.onmessage = async (bytes) => {
+        if (isDrawing) {
+            return
+        }
+        isDrawing = true
+        try {
+            const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/jpeg" }))
+            if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+                canvas.width = bitmap.width
+                canvas.height = bitmap.height
+            }
+            context.drawImage(bitmap, 0, 0)
+            bitmap.close()
+            markFirstFrame()
+        } catch {
+            return
+        } finally {
+            isDrawing = false
+        }
+    }
+    await invoke("start_share_capture", { id: sourceId, fps: SHARE_FPS, onFrame: frames })
+    const arrived = await Promise.race([firstFrame.then(() => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), FIRST_FRAME_WAIT_MS))])
+    if (!arrived) {
+        await invoke("stop_share_capture").catch(() => undefined)
+        throw new Error(t("This screen could not be shared."))
+    }
+    const track = canvas.captureStream(SHARE_FPS).getVideoTracks()[0]
+    await current.localParticipant.publishTrack(track, { source: Track.Source.ScreenShare, name: "screen", simulcast: false })
+    nativeShare = { track }
+    refreshPeople()
+}
+
+export async function shareWithSystemPicker() {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    await stopScreenShare()
+    hideShareBarWhenShown()
+    await current.localParticipant.setScreenShareEnabled(true, { audio: true })
+    refreshPeople()
+}
+
+export async function stopScreenShare() {
+    const current = room.value
+    if (nativeShare) {
+        const share = nativeShare
+        nativeShare = null
+        await invoke("stop_share_capture").catch(() => undefined)
+        const publication = current?.localParticipant.getTrackPublication(Track.Source.ScreenShare)
+        if (current && publication?.track) {
+            await current.localParticipant.unpublishTrack(publication.track).catch(() => undefined)
+        }
+        share.track.stop()
+    } else if (current?.localParticipant.isScreenShareEnabled) {
+        await current.localParticipant.setScreenShareEnabled(false)
+    }
+    refreshPeople()
 }
 
 export async function applyBlur(isOn: boolean) {
@@ -331,17 +625,65 @@ export async function sendMeetingChat(text: string) {
     if (!current || !active || !text.trim()) {
         return
     }
-    await current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ m: text.trim().slice(0, 1000) })), { reliable: true, topic: CHAT_TOPIC })
-    active.chat.push({ from: t("You"), text: text.trim(), at: Date.now() })
+    const message = text.trim().slice(0, 1000)
+    await current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ m: message })), { reliable: true, topic: CHAT_TOPIC })
+    active.chat.push({ id: ++chatLineId, identity: current.localParticipant.identity, from: t("You"), text: message, at: Date.now(), isMine: true })
 }
 
-export async function sendMark(sharer: string, points: number[], isLast: boolean) {
-    const current = room.value
-    if (!current || !points.length) {
-        return
+const MARK_SEND_EVERY_MS = 50
+const MAX_POINTS_PER_MESSAGE = 64
+const unsentStrokes = new Map<string, { sharer: string, stroke: number, points: number[] }>()
+let markTimer: ReturnType<typeof setTimeout> | undefined
+let nextStroke = 0
+
+function publishMark(message: Record<string, unknown>) {
+    void room.value?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(message)), { reliable: true, topic: MARKS_TOPIC }).catch(() => undefined)
+}
+
+function sendUnsentPoints(finishedKey?: string) {
+    clearTimeout(markTimer)
+    markTimer = undefined
+    for (const [key, pending] of unsentStrokes) {
+        const isFinished = key === finishedKey
+        while (pending.points.length > MAX_POINTS_PER_MESSAGE * 2) {
+            publishMark({ t: "d", s: pending.sharer, k: pending.stroke, p: pending.points.splice(0, MAX_POINTS_PER_MESSAGE * 2) })
+        }
+        if (pending.points.length || isFinished) {
+            publishMark({ t: "d", s: pending.sharer, k: pending.stroke, p: pending.points, ...(isFinished ? { e: 1 } : {}) })
+        }
+        pending.points = []
+        if (isFinished) {
+            unsentStrokes.delete(key)
+        }
     }
-    calls.active?.marks.push({ sharer, points })
-    await current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: "d", s: sharer, k: Date.now(), p: points.slice(0, 128), e: isLast ? 1 : undefined })), { reliable: true, topic: MARKS_TOPIC })
+}
+
+export function beginMark(sharer: string, point: number[]): string {
+    const identity = room.value?.localParticipant.identity ?? String(calls.myId)
+    const stroke = nextStroke++
+    const key = `${identity}:${stroke}`
+    calls.active?.marks.push({ key, identity, name: t("You"), colour: markColour(identity), sharer, points: [...point], lastAt: Date.now(), endedAt: null })
+    unsentStrokes.set(key, { sharer, stroke, points: [...point] })
+    markTimer ??= setTimeout(() => sendUnsentPoints(), MARK_SEND_EVERY_MS)
+    return key
+}
+
+export function extendMark(key: string, point: number[]) {
+    const mark = calls.active?.marks.find((candidate) => candidate.key === key)
+    if (mark) {
+        mark.points.push(...point)
+        mark.lastAt = Date.now()
+    }
+    unsentStrokes.get(key)?.points.push(...point)
+    markTimer ??= setTimeout(() => sendUnsentPoints(), MARK_SEND_EVERY_MS)
+}
+
+export function endMark(key: string) {
+    const mark = calls.active?.marks.find((candidate) => candidate.key === key)
+    if (mark) {
+        mark.endedAt = Date.now()
+    }
+    sendUnsentPoints(key)
 }
 
 export async function clearMarks(sharer: string) {
@@ -350,6 +692,10 @@ export async function clearMarks(sharer: string) {
         calls.active.marks = []
     }
     await current?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: "c", s: sharer })), { reliable: true, topic: MARKS_TOPIC })
+}
+
+function hideShareBarWhenShown() {
+    void invoke("hide_share_bar").catch(() => undefined)
 }
 
 function stopRinging() {
@@ -369,6 +715,9 @@ function isRingingForMe(call: StaffCall): boolean {
 }
 
 export function receiveCallEvent(call: StaffCall) {
+    if (windowRole === "main") {
+        void forwardCallEvent(call)
+    }
     const active = calls.active
     if (active && active.call.ulid === call.ulid) {
         active.call = call
@@ -377,9 +726,13 @@ export function receiveCallEvent(call: StaffCall) {
         }
         return
     }
+    if (windowRole !== "main") {
+        return
+    }
     if (calls.incoming?.ulid === call.ulid && !isRingingForMe(call)) {
         calls.incoming = null
         stopRinging()
+        void closeRingWindow()
         return
     }
     if (isRingingForMe(call) && calls.incoming?.ulid !== call.ulid) {
@@ -390,14 +743,21 @@ export function receiveCallEvent(call: StaffCall) {
             if (calls.incoming?.ulid === call.ulid) {
                 calls.incoming = null
                 ringtone.stop()
+                void closeRingWindow()
             }
         }, RING_SECONDS * 1000)
-        if (devicePreferences.ringWhenHidden || isWindowFocused.value) {
-            void getCurrentWindow().show().then(() => getCurrentWindow().setFocus()).catch(() => undefined)
-        }
-        if (!isWindowFocused.value) {
-            void showPopup(t(":name is calling you", { name: call.started_by_name }), call.kind === "video" ? t("Video call") : t("Voice call"), null)
-        }
+        void openRingWindow({ callUlid: call.ulid, caller: call.started_by_name, kind: call.kind, place: call.conversation_name && !call.is_direct ? call.conversation_name : null, avatar: null })
+        setTimeout(() => {
+            if (ringWindow.isOpen || calls.incoming?.ulid !== call.ulid) {
+                return
+            }
+            if (devicePreferences.ringWhenHidden || isWindowFocused.value) {
+                void getCurrentWindow().show().then(() => getCurrentWindow().setFocus()).catch(() => undefined)
+            }
+            if (!isWindowFocused.value) {
+                void showPopup(t(":name is calling you", { name: call.started_by_name }), call.kind === "video" ? t("Video call") : t("Voice call"), null)
+            }
+        }, RING_WINDOW_GRACE_MS)
     }
 }
 
@@ -407,3 +767,16 @@ export function resetCalls(myId: number) {
     calls.myId = myId
     stopRinging()
 }
+
+watch(() => [devicePreferences.microphoneId, devicePreferences.speakerId] as const, ([microphoneId, speakerId], previous) => {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    if (microphoneId !== previous?.[0]) {
+        void current.switchActiveDevice("audioinput", microphoneId || "default").catch(() => undefined)
+    }
+    if (speakerId !== previous?.[1]) {
+        void current.switchActiveDevice("audiooutput", speakerId || "default").catch(() => undefined)
+    }
+})

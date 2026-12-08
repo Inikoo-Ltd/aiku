@@ -9,12 +9,14 @@
 namespace App\Models\Dispatching;
 
 use App\Enums\Dispatching\CrossDispatch\CrossDispatchChargeStateEnum;
+use App\Models\Accounting\Invoice;
 use App\Models\Helpers\Currency;
 use App\Models\Ordering\Order;
 use App\Models\Procurement\OrgPartner;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -41,6 +43,8 @@ use Illuminate\Support\Carbon;
  * @property list<array{delivery_note_item_id: int, org_stock_id: int, quantity: float, unit_cost: float|null, amount: float|null, cost_source: string}> $lines
  * @property Carbon|null $costed_at
  * @property Carbon|null $reversed_at
+ * @property int|null $invoice_id INI-487: the intercompany invoice that billed it; never changed again once set
+ * @property Carbon|null $invoiced_at
  */
 class CrossDispatchCharge extends Model
 {
@@ -59,6 +63,7 @@ class CrossDispatchCharge extends Model
             'lines'         => 'array',
             'costed_at'     => 'datetime',
             'reversed_at'   => 'datetime',
+            'invoiced_at'   => 'datetime',
         ];
     }
 
@@ -90,5 +95,20 @@ class CrossDispatchCharge extends Model
     public function currency(): BelongsTo
     {
         return $this->belongsTo(Currency::class);
+    }
+
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class);
+    }
+
+    public function credits(): HasMany
+    {
+        return $this->hasMany(CrossDispatchCredit::class);
+    }
+
+    public function totalAmount(): float
+    {
+        return round((float) $this->goods_amount + (float) $this->dispatch_fee + (float) $this->shipping_amount, 2);
     }
 }

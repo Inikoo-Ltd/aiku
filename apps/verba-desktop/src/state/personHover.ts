@@ -19,13 +19,13 @@ const cache = new Map<number, { card: PersonCard, loadedAt: number }>()
 let openTimer: ReturnType<typeof setTimeout> | undefined
 let closeTimer: ReturnType<typeof setTimeout> | undefined
 
-export function hoverPerson(event: MouseEvent, userId: number | null | undefined) {
+export function hoverPerson(event: MouseEvent, userId: number | null | undefined, anchor?: HTMLElement | null) {
     if (!userId) {
         return
     }
     clearTimeout(closeTimer)
     clearTimeout(openTimer)
-    const element = event.currentTarget as HTMLElement | null
+    const element = anchor ?? (event.currentTarget as HTMLElement | null)
     if (personHover.userId === userId) {
         return
     }

@@ -4,7 +4,7 @@ import { computed, ref } from "vue"
 import { openPreview, previewItemsOf, previewKindOf } from "../state/preview"
 import { acknowledgeAlert, decideApproval, firstProblemOf, resolveAlert, shareAnswer } from "../api/verba"
 import type { FileAttachment, Message } from "../api/types"
-import { t } from "../i18n"
+import { t, tp } from "../i18n"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
 import { activeConversation, discardLocalMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
@@ -19,6 +19,17 @@ import FileCard from "./FileCard.vue"
 import ImageAttachment from "./ImageAttachment.vue"
 import VoicePlayer from "./VoicePlayer.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
+import { calls, startCallIn } from "../state/calls"
+import { faDesktop, faPhone, faPhoneSlash, faVideo } from "../icons"
+
+interface CallSummary {
+    ulid?: string
+    outcome?: "answered" | "declined" | "missed" | "cancelled" | null
+    kind?: "voice" | "video" | "screen"
+    started_by_user_id?: number | null
+    duration_seconds?: number | null
+    joined?: string[]
+}
 
 const props = defineProps<{ message: Message, isBubbles: boolean, ownOnRight: boolean, isContinuation?: boolean }>()
 const isFresh = !!props.message.created_at && Date.now() - new Date(props.message.created_at).getTime() < 8000 && !props.message.local_state && props.message.user_id !== verba.myId
@@ -60,6 +71,54 @@ const reactions = computed(() => {
     }
     return Object.entries(value).map(([emoji, userIds]) => ({ emoji, count: userIds.length, isMine: userIds.includes(verba.myId) }))
 })
+
+const durationText = (seconds: number) => (seconds < 60
+    ? tp(":count second", ":count seconds", seconds)
+    : seconds < 3600
+        ? tp(":count minute", ":count minutes", Math.round(seconds / 60))
+        : t(":hours h :minutes min", { hours: Math.floor(seconds / 3600), minutes: Math.round((seconds % 3600) / 60) }))
+
+const callCard = computed(() => {
+    const summary = props.message.call as CallSummary | null | undefined
+    if (!summary) {
+        return null
+    }
+    const kind = summary.kind ?? "voice"
+    const isScreen = kind === "screen"
+    const startedByMe = summary.started_by_user_id === verba.myId
+    const outcome = summary.outcome ?? "answered"
+    const titles: Record<string, string> = isScreen
+        ? { answered: t("Screen share"), declined: t("Screen share declined"), missed: startedByMe ? t("Screen share not answered") : t("Missed screen share"), cancelled: t("Screen share cancelled") }
+        : { answered: kind === "video" ? t("Video call") : t("Voice call"), declined: t("Call declined"), missed: startedByMe ? t("No answer") : t("Missed call"), cancelled: t("Call cancelled") }
+    const detail = outcome === "answered" && summary.duration_seconds
+        ? durationText(summary.duration_seconds)
+        : startedByMe ? t("You called") : t(":name called you", { name: nicknameOf(props.message.user_id, props.message.user_name) })
+    return {
+        title: titles[outcome] ?? t("Call"),
+        detail,
+        icon: outcome === "answered" ? (isScreen ? faDesktop : kind === "video" ? faVideo : faPhone) : faPhoneSlash,
+        tone: outcome === "answered" ? "answered" : outcome === "cancelled" ? "quiet" : "missed",
+        callKind: (kind === "video" ? "video" : "voice") as "voice" | "video",
+        actionLabel: startedByMe ? t("Call again") : t("Call back"),
+    }
+})
+
+const isCallingBack = ref(false)
+
+async function callBack() {
+    if (!callCard.value || isCallingBack.value) {
+        return
+    }
+    isCallingBack.value = true
+    problem.value = null
+    try {
+        await startCallIn(props.message.conversation_ulid, callCard.value.callKind)
+    } catch (error) {
+        problem.value = firstProblemOf(error)
+    } finally {
+        isCallingBack.value = false
+    }
+}
 
 const files = computed<FileAttachment[]>(() => [...(props.message.file ? [props.message.file] : []), ...(props.message.attachments ?? [])])
 const previewItems = computed(() => previewItemsOf(files.value))
@@ -238,6 +297,14 @@ function onBodyClick(event: MouseEvent) {
                     <button type="button" class="quiet-button" @click="emit('reply', message)"><Icon :icon="faCommentDots" /> {{ t("Reply") }}</button>
                 </div>
             </div>
+            <div v-else-if="callCard" class="call-card" :class="callCard.tone">
+                <span class="call-icon"><Icon :icon="callCard.icon" /></span>
+                <span class="call-words">
+                    <strong>{{ callCard.title }}</strong>
+                    <span>{{ callCard.detail }}</span>
+                </span>
+                <button type="button" class="button call-back" :disabled="isCallingBack || !!calls.active" @click="callBack"><Icon :icon="callCard.callKind === 'video' ? faVideo : faPhone" /> {{ callCard.actionLabel }}</button>
+            </div>
             <div v-else-if="html" class="text" @click="onBodyClick" v-html="html" />
             <button v-if="translation" type="button" class="translate-toggle" @click="showOriginal = !showOriginal">{{ showOriginal ? t("Show translation") : t("Show original") }}</button>
             <img v-if="message.gif_url" :src="message.gif_url" alt="GIF" class="gif">
@@ -251,7 +318,6 @@ function onBodyClick(event: MouseEvent) {
                 <SignedMedia :url="message.voice.url" kind="audio" :duration="message.voice.duration" />
                 <p v-if="message.voice.status === 'transcribing'" class="muted-text">{{ t("Writing out what was said…") }}</p>
             </div>
-            <p v-if="message.call" class="muted-text">{{ t("Call") }}</p>
             <p v-if="message.question && message.question.status !== 'answered'" class="muted-text">{{ { waiting: t("Waiting for Aiku…"), working: t("Aiku is working on it…"), limited: t("Aiku could not finish this one."), failed: t("Aiku could not answer."), skipped: t("Aiku skipped this one.") }[message.question.status] }}</p>
             <p v-if="message.question?.is_private && message.question.asker" class="muted-text">{{ t("Answered privately to :name", { name: message.question.asker }) }}</p>
             <button v-if="message.assistant?.share" type="button" class="button small-action" @click="run(() => shareAnswer(message.assistant!.share!))">{{ t("Share where I asked") }}</button>
@@ -330,6 +396,64 @@ function onBodyClick(event: MouseEvent) {
 </template>
 
 <style scoped>
+.call-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 4px 0 2px;
+    padding: 10px 12px;
+    border: 1px solid var(--chat-line);
+    border-radius: 12px;
+    background: var(--surface-soft);
+}
+
+.call-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    font-size: 15px;
+    color: #fff;
+    background: #16a34a;
+}
+
+.call-card.missed .call-icon {
+    background: #dc2626;
+}
+
+.call-card.quiet .call-icon {
+    background: var(--chat-muted);
+}
+
+.call-card.missed strong {
+    color: #dc2626;
+}
+
+.call-words {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 1px;
+}
+
+.call-words strong {
+    font-size: 14px;
+}
+
+.call-words span {
+    font-size: 12.5px;
+    color: var(--chat-muted);
+}
+
+.call-back {
+    gap: 6px;
+    margin-left: 6px;
+}
+
 .message {
     position: relative;
     display: flex;

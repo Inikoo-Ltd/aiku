@@ -57,6 +57,8 @@ export interface CallRow {
     can_join: boolean
     participants: { id: number | string, name: string, is_guest?: boolean }[]
     summary: null | "unread" | "read" | "pending"
+    summary_preview?: string | null
+    action_items_count?: number | null
 }
 
 export interface CallRecording {
@@ -66,11 +68,30 @@ export interface CallRecording {
     started_by?: string | null
     started_at: string
     duration_seconds?: number | null
-    summary?: string | null
-    transcript?: string | null
+    summary?: CallSummaryText | null
+    transcript?: TranscriptLine[] | null
     audio?: "deleted" | "kept" | "pending" | null
     audio_url?: string | null
+    delete_audio_at?: string | null
+    people?: { id: number, name: string }[]
 }
+
+export interface CallSummaryText {
+    summary?: string | null
+    decisions?: string[] | null
+    action_items?: string[] | null
+}
+
+export interface TranscriptLine {
+    at: number
+    speaker: string
+    text: string
+}
+
+export type RecordingPart = "summary" | "decisions" | "action_items" | "transcript"
+
+export const translateRecording = (ulid: string, part: RecordingPart, language: string) =>
+    apiRequest<{ part: RecordingPart, language: string, content: string | string[] | TranscriptLine[] }>("POST", `verba/call-recordings/${ulid}/translate`, { part, language })
 
 export const startCall = (conversationUlid: string, kind: CallKind) => apiRequest<CallConnection>("POST", `verba/conversations/${conversationUlid}/calls`, { kind })
 

@@ -9,7 +9,8 @@ import {Link, router} from '@inertiajs/vue3';
 import { computed, ref } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBarcodeRead, faSeedling, faChair, faExclamationTriangle, faLaugh, faCheck, faExchange } from "@fal"
+import { faBarcodeRead, faSeedling, faChair, faExclamationTriangle, faLaugh, faCheck, faExchange, faPauseCircle } from "@fal"
+import { faTrophy as fasTrophy } from "@fas"
 import { bucketQuery } from "@/Composables/bucketQuery"
 import Table from '@/Components/Table/Table.vue';
 import Icon from "@/Components/Icon.vue"
@@ -19,17 +20,24 @@ import SupplierProductsCopyActions from "@/Components/Procurement/SupplierProduc
 import SupplierProductStateSelect from "@/Components/SupplyChain/SupplierProductStateSelect.vue"
 import SupplierProductsBulkStateButton from "@/Components/SupplyChain/SupplierProductsBulkStateButton.vue"
 import SupplierProductsMoveDialog from "@/Components/SupplyChain/SupplierProductsMoveDialog.vue"
+import SupplierProductSetPreferredButton from "@/Components/SupplyChain/SupplierProductSetPreferredButton.vue"
 import { CopyProducts, CopyTarget } from "@/types/supplier-products-copy"
 import { ctrans } from "@/Composables/useTrans"
 import {SupplierProduct} from "@/types/supplier-product";
 import { routeType } from "@/types/route"
 
-library.add(faBarcodeRead, faSeedling, faChair, faExclamationTriangle, faLaugh, faCheck, faExchange)
+library.add(faBarcodeRead, faSeedling, faChair, faExclamationTriangle, faLaugh, faCheck, faExchange, faPauseCircle, fasTrophy)
 
 type SupplierProductRow = Omit<SupplierProduct, "state"> & {
     state: { value: string, label: string, icon: object } | null
     goods_states?: { stock_code: string, state: string }[]
     stock_codes?: string[]
+    stock_ids?: number[]
+    is_preferred?: boolean
+    is_held_for_preferred?: boolean
+    preferred_in?: string[]
+    prefer_others_in?: { id: number, code: string, supplier_code: string | null, supplier_slug?: string | null, keeps_own?: boolean }[]
+    can_be_preferred?: boolean
 }
 
 const goodsStateLabels: Record<string, string> = {
@@ -60,6 +68,7 @@ const props = defineProps<{
     copyProducts?: CopyProducts | null
     copyTargets?: CopyTarget[]
     moveProducts?: { targets_route: routeType } | null
+    canSetPreferred?: boolean
 }>()
 
 const _table = ref<InstanceType<typeof Table> | null>(null)
@@ -211,6 +220,33 @@ function supplierProductRoute(supplierProduct: SupplierProduct) {
                         <FontAwesomeIcon icon="fal fa-exclamation-triangle" fixed-width aria-hidden="true" />
                         {{ ctrans("Goods: :state", { state: goodsStateLabels[mismatchedGoodsStates(supplier_product)[0].state] ?? mismatchedGoodsStates(supplier_product)[0].state }) }}
                     </Link>
+                    <span v-if="supplier_product.is_preferred" class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
+                        <FontAwesomeIcon icon="fas fa-trophy" fixed-width aria-hidden="true" />
+                        {{ ctrans("Preferred") }}
+                    </span>
+                    <span v-else-if="supplier_product.preferred_in?.length" class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
+                        <FontAwesomeIcon icon="fas fa-trophy" fixed-width aria-hidden="true" />
+                        {{ ctrans("Preferred in :organisations", { organisations: supplier_product.preferred_in.join(", ") }) }}
+                    </span>
+                    <span
+                        v-if="supplier_product.is_held_for_preferred && supplier_product.can_be_preferred"
+                        v-tooltip="ctrans('Another supplier is preferred in every organisation that buys it from this supplier: no new orders are planned.')"
+                        tabindex="0"
+                        class="inline-flex cursor-help items-center gap-1 whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-xs font-semibold text-gray-600"
+                    >
+                        <FontAwesomeIcon icon="fal fa-pause-circle" fixed-width aria-hidden="true" />
+                        {{ ctrans("On hold") }}
+                    </span>
+                    <SupplierProductSetPreferredButton
+                        v-if="canSetPreferred && supplier_product.can_be_preferred && !supplier_product.is_preferred && supplier_product.stock_ids?.length === 1"
+                        :supplierProductId="supplier_product.id"
+                        :stockId="supplier_product.stock_ids[0]"
+                        :code="supplier_product.code"
+                        :supplierName="supplier_product.supplier_name ?? null"
+                        :supplierSlug="supplier_product.supplier_slug ?? null"
+                        :preferOthersIn="supplier_product.prefer_others_in ?? []"
+                        @saved="reloadData"
+                    />
                 </div>
             </template>
         </Table>

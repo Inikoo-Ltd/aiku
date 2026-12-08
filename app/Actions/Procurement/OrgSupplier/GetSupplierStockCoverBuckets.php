@@ -8,6 +8,7 @@
 
 namespace App\Actions\Procurement\OrgSupplier;
 
+use App\Models\Inventory\OrgStockHasOrgSupplierProduct;
 use App\Actions\Procurement\GetOrganisationStockCoverBuckets;
 use App\Enums\Catalogue\HealthRankEnum;
 use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
@@ -64,7 +65,7 @@ class GetSupplierStockCoverBuckets
     }
 
     /**
-     * Everything this supplier can sell us, with the org stock it feeds alongside it when we carry it.
+     * Everything this supplier can sell us and we would still order from it (no other supplier preferred for the SKO), with the org stock it feeds alongside it when we carry it.
      */
     public function scopedQuery(OrgSupplier $orgSupplier): Builder
     {
@@ -86,7 +87,17 @@ class GetSupplierStockCoverBuckets
             ->where('p.is_available', true)
             ->where('p.state', OrgSupplierProductStateEnum::ACTIVE->value)
             ->where('sp.is_available', true)
-            ->whereNull('sp.deleted_at');
+            ->whereNull('sp.deleted_at')
+            ->whereRaw('not '.self::outrankedSql());
+    }
+
+    /**
+     * SQL true when another supplier is preferred for the SKO of a scopedQuery() row: nothing new is ordered or planned from this one.
+     */
+    public static function outrankedSql(): string
+    {
+        return 'exists (select 1 from org_stock_has_org_supplier_products link
+            where link.org_supplier_product_id = p.id and link.org_stock_id = os.id and link.status and '.OrgStockHasOrgSupplierProduct::outrankedSql('link').')';
     }
 
     /**

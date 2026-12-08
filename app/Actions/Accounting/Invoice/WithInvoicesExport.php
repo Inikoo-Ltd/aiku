@@ -261,6 +261,7 @@ trait WithInvoicesExport
      * On invoices, shipping/charges/adjustments render as their own totals rows, so their
      * transactions are excluded from the item lines. Refund totals have no such rows: every
      * refund transaction must appear as a line or the credit note doesn't say what it refunds.
+     * The invoice of an export order leaves out free lines (gold reward gifts, promotions, out of stock): customs only declare goods with a value (HELP-5152).
      */
     public function getInvoicePdfTransactions(Invoice $invoice): \Illuminate\Support\Collection
     {
@@ -270,7 +271,8 @@ trait WithInvoicesExport
             return $invoiceTransactions;
         }
 
-        return $invoiceTransactions->whereIn('model_type', ['Product', 'Service']);
+        return $invoiceTransactions->whereIn('model_type', ['Product', 'Service'])
+            ->when($invoice->order?->is_export, fn ($transactions) => $transactions->filter(fn ($transaction) => (float)$transaction->net_amount != 0));
     }
 
     /**
@@ -337,7 +339,7 @@ trait WithInvoicesExport
         $separateOutOfStock = $pdfColumns['separate_out_of_stock'];
 
         $outOfStockTransactions = collect();
-        if ($separateOutOfStock && $invoice->type == InvoiceTypeEnum::INVOICE) {
+        if ($separateOutOfStock && $invoice->type == InvoiceTypeEnum::INVOICE && !$invoice->order?->is_export) {
             [$outOfStockTransactions, $transactions] = $this->splitOutOfStockTransactions($transactions);
 
             $outOfStockTransactions = $outOfStockTransactions

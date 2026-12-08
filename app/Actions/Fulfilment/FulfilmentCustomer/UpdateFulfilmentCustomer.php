@@ -72,6 +72,8 @@ class UpdateFulfilmentCustomer extends OrgAction
             }
         }
 
+        $modelData = $this->withClickAndDropAccount($fulfilmentCustomer, $modelData);
+
         foreach ($modelData as $key => $value) {
             data_set(
                 $modelData,
@@ -127,6 +129,44 @@ class UpdateFulfilmentCustomer extends OrgAction
         return $fulfilmentCustomer;
     }
 
+    /**
+     * HELP-5054: the customer's own Click & Drop account. The edit page saves one field at a time, so each is stored on its
+     * own and the account is used only once both a service code and a key are saved. The key goes to its own encrypted
+     * column and is only replaced when a new one is typed; emptying the service code switches the account off and
+     * forgets the key.
+     */
+    private function withClickAndDropAccount(FulfilmentCustomer $fulfilmentCustomer, array $modelData): array
+    {
+        $fields = ['click_and_drop_api_key', 'click_and_drop_service_code', 'click_and_drop_shipping_account_name'];
+        if (!Arr::hasAny($modelData, $fields)) {
+            return $modelData;
+        }
+
+        if (Arr::exists($modelData, 'click_and_drop_service_code')) {
+            $serviceCode = strtoupper(trim((string) $modelData['click_and_drop_service_code']));
+            data_set($modelData, 'data.click_and_drop.service_code', $serviceCode ?: null);
+            if ($serviceCode === '') {
+                $modelData['click_and_drop_key_column'] = null;
+            }
+        }
+
+        if (Arr::exists($modelData, 'click_and_drop_shipping_account_name')) {
+            data_set($modelData, 'data.click_and_drop.shipping_account_name', trim((string) $modelData['click_and_drop_shipping_account_name']) ?: null);
+        }
+
+        if (filled(Arr::get($modelData, 'click_and_drop_api_key'))) {
+            $modelData['click_and_drop_key_column'] = trim($modelData['click_and_drop_api_key']);
+        }
+
+        Arr::forget($modelData, $fields);
+
+        if (Arr::exists($modelData, 'click_and_drop_key_column')) {
+            $modelData['click_and_drop_api_key'] = Arr::pull($modelData, 'click_and_drop_key_column');
+        }
+
+        return $modelData;
+    }
+
     public function authorize(ActionRequest $request): bool
     {
         if ($this->asAction) {
@@ -161,6 +201,9 @@ class UpdateFulfilmentCustomer extends OrgAction
             'accounting_reference'     => ['sometimes', 'nullable', 'string', 'max:255'],
             'pick_notice_senders'      => ['sometimes', 'nullable', 'string', 'max:1000'],
             'order_email_senders'      => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'click_and_drop_api_key'               => ['sometimes', 'nullable', 'string', 'max:255'],
+            'click_and_drop_service_code'          => ['sometimes', 'nullable', 'string', 'max:10', 'regex:/^[A-Za-z0-9]+$/'],
+            'click_and_drop_shipping_account_name' => ['sometimes', 'nullable', 'string', 'max:50'],
         ];
     }
 

@@ -265,7 +265,7 @@ watch(contactType, () => {
             </div>
 
             <div v-if="contactType === 'customer'" class="flex flex-col gap-1">
-                <label class="text-xs font-medium text-gray-600">{{ ctrans("Customer") }}</label>
+                <label class="text-xs font-medium text-gray-600">{{ ctrans("Customer") }} <span class="text-red-500">*</span></label>
                 <p v-if="!shopId" class="text-xs text-gray-400">
                     {{ ctrans("Choose a shop first to search its customers.") }}
                 </p>

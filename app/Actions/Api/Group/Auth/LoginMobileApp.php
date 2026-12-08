@@ -23,6 +23,7 @@ use App\Models\SysAdmin\User;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -77,7 +78,12 @@ class LoginMobileApp
             );
         }
 
-        $tokenName = 'mobile|'.Arr::get($request->validated(), 'device_name');
+        return $this->signedIn($user, Arr::get($request->validated(), 'device_name'), $request);
+    }
+
+    public function signedIn(User $user, string $deviceName, Request $request): JsonResponse
+    {
+        $tokenName = 'mobile|'.$deviceName;
         $user->tokens()->where('name', $tokenName)->delete();
         $newAccessToken = $user->createToken($tokenName, ['mobile']);
 
@@ -255,7 +261,7 @@ class LoginMobileApp
         ], 422));
     }
 
-    private function geoLocation(ActionRequest $request): array
+    private function geoLocation(Request $request): array
     {
         return [
             $request->header('CF-IPCountry') ?? 'XX',

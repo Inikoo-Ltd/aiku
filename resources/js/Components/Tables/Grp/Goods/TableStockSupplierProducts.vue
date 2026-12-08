@@ -5,9 +5,10 @@
   -->
 
 <script setup lang="ts">
-import { Link, router } from "@inertiajs/vue3"
+import { Link } from "@inertiajs/vue3"
 import Table from "@/Components/Table/Table.vue"
 import Icon from "@/Components/Icon.vue"
+import SupplierProductSetPreferredButton from "@/Components/SupplyChain/SupplierProductSetPreferredButton.vue"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -24,13 +25,6 @@ defineProps<{
 
 const locale = useLocaleStore()
 
-function setPreferred(supplierProduct: { stock_id: number, supplier_product_id: number }) {
-    router.patch(
-        route("grp.models.stock.supplier_product.set_preferred", [supplierProduct.stock_id, supplierProduct.supplier_product_id]),
-        {},
-        { preserveScroll: true }
-    )
-}
 </script>
 
 <template>
@@ -74,15 +68,15 @@ function setPreferred(supplierProduct: { stock_id: number, supplier_product_id: 
         </template>
 
         <template #cell(set_preferred)="{ item: supplierProduct }">
-            <button
-                v-if="canSetPreferred && !supplierProduct.is_preferred"
-                type="button"
-                class="inline-flex items-center gap-1 text-gray-400 hover:text-amber-500"
-                v-tooltip="ctrans('Set as preferred supplier in every organisation')"
-                @click="setPreferred(supplierProduct)">
-                <span class="text-xs whitespace-nowrap">{{ ctrans("Set as") }}</span>
-                <Icon :data="{ icon: 'fal fa-trophy' }" />
-            </button>
+            <SupplierProductSetPreferredButton
+                v-if="canSetPreferred && supplierProduct.can_be_preferred && !supplierProduct.is_preferred"
+                :supplierProductId="supplierProduct.supplier_product_id"
+                :stockId="supplierProduct.stock_id"
+                :code="supplierProduct.code"
+                :supplierName="supplierProduct.supplier_name ?? null"
+                :supplierSlug="supplierProduct.supplier_slug ?? null"
+                :preferOthersIn="supplierProduct.prefer_others_in ?? []"
+            />
         </template>
     </Table>
 </template>

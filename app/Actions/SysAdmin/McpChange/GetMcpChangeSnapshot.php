@@ -92,6 +92,7 @@ class GetMcpChangeSnapshot
             McpChangeTypeEnum::MASTER_PRE_ORDER => $this->masterPreOrder($target),
             McpChangeTypeEnum::PRODUCT_FAMILY => $this->productFamily($target),
             McpChangeTypeEnum::FAMILY_PRODUCT_ORDER => $this->familyProductOrder($target),
+            McpChangeTypeEnum::SUPPLIER_COSTS => $this->supplierCosts($target),
             McpChangeTypeEnum::STARTER_PACK => $this->starterPack($target),
             McpChangeTypeEnum::STOCK_DELIVERY_COSTS => $this->stockDeliveryCosts($target),
             McpChangeTypeEnum::CUSTOMER_SERVICE => $this->customerService($target),
@@ -433,6 +434,12 @@ class GetMcpChangeSnapshot
                 : 'no starter pack '.$target['code'];
         }
 
+        if ($type === McpChangeTypeEnum::SUPPLIER_COSTS) {
+            return collect($snapshot['supplier_products'])->map(fn (array $row) => $row['code'].' '.$row['cost'])
+                ->merge(collect($snapshot['lines'])->map(fn (array $row) => $row['purchase_order'].' '.$row['code'].' '.$row['unit_cost']))
+                ->implode(', ');
+        }
+
         if ($type === McpChangeTypeEnum::FAMILY_PRODUCT_ORDER) {
             $positions = $target['master_family_id'] ? $snapshot['master'] : $snapshot['products'];
             $codes     = $target['master_family_id'] ? MasterAsset::withTrashed()->whereIn('id', array_keys($positions))->pluck('code', 'id') : Product::withTrashed()->whereIn('id', array_keys($positions))->pluck('code', 'id');
@@ -757,6 +764,26 @@ class GetMcpChangeSnapshot
     /**
      * Every live cost row of the delivery, so a revert puts back exactly the rows and fields that were there.
      */
+    private function supplierCosts(array $target): array
+    {
+        return [
+            'supplier_products' => DB::table('supplier_products')
+                ->whereIn('id', $target['supplier_product_ids'])
+                ->orderBy('id')
+                ->get(['id', 'code', 'cost'])
+                ->mapWithKeys(fn ($row) => [$row->id => ['code' => $row->code, 'cost' => (string) (float) $row->cost]])
+                ->all(),
+            'lines'             => DB::table('purchase_order_transactions')
+                ->join('purchase_orders', 'purchase_orders.id', '=', 'purchase_order_transactions.purchase_order_id')
+                ->join('supplier_products', 'supplier_products.id', '=', 'purchase_order_transactions.supplier_product_id')
+                ->whereIn('purchase_order_transactions.id', $target['purchase_order_transaction_ids'])
+                ->orderBy('purchase_order_transactions.id')
+                ->get(['purchase_order_transactions.id', 'purchase_orders.reference', 'supplier_products.code', 'purchase_order_transactions.unit_cost'])
+                ->mapWithKeys(fn ($row) => [$row->id => ['purchase_order' => $row->reference, 'code' => $row->code, 'unit_cost' => (string) (float) $row->unit_cost]])
+                ->all(),
+        ];
+    }
+
     private function stockDeliveryCosts(array $target): array
     {
         return [

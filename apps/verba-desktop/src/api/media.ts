@@ -20,13 +20,47 @@ function mobileUrlOf(url: string): string {
     return `${mobileApiUrl}/verba/${url.slice(url.indexOf(WEB_VERBA_PREFIX) + WEB_VERBA_PREFIX.length)}`
 }
 
-async function fetchAsObjectUrl(url: string): Promise<string> {
+const MAX_DOWNLOADS_AT_ONCE = 6
+let downloadsRunning = 0
+const waitingDownloads: Array<() => void> = []
+
+async function withDownloadSlot<T>(work: () => Promise<T>): Promise<T> {
+    if (downloadsRunning >= MAX_DOWNLOADS_AT_ONCE) {
+        await new Promise<void>((resolve) => waitingDownloads.push(resolve))
+    }
+    downloadsRunning += 1
+    try {
+        return await work()
+    } finally {
+        downloadsRunning -= 1
+        waitingDownloads.shift()?.()
+    }
+}
+
+function fetchAsObjectUrl(url: string): Promise<string> {
+    return withDownloadSlot(() => downloadAsObjectUrl(url))
+}
+
+async function downloadAsObjectUrl(url: string): Promise<string> {
     const headers: Record<string, string> = { "X-Aiku-App-Key": appKey }
     const token = currentBearerToken()
     if (token) {
         headers.Authorization = `Bearer ${token}`
     }
     const response = await nativeFetch(mobileUrlOf(url), { headers })
+    if (!response.ok) {
+        throw new MediaUnavailable(response.status)
+    }
+    return URL.createObjectURL(await response.blob())
+}
+
+export async function recordingAudioUrl(recordingUlid: string): Promise<string> {
+    const headers: Record<string, string> = { "X-Aiku-App-Key": appKey }
+    const token = currentBearerToken()
+    if (token) {
+        headers.Authorization = `Bearer ${token}`
+    }
+    const response = await nativeFetch(`${mobileApiUrl}/verba/call-recordings/${recordingUlid}/audio`, { headers })
     if (!response.ok) {
         throw new MediaUnavailable(response.status)
     }

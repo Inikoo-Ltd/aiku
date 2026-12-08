@@ -629,7 +629,7 @@ onBeforeUnmount(() => {
                     </div>
                     <div class="mb-4">
                         <label class="block mb-2 text-sm font-semibold">
-                            Sales Channel
+                            Sales Channel <span class="text-red-500">*</span>
                         </label>
 
                         <Select v-model="customerChannelsId" :options="customerChannelOptions"
@@ -642,7 +642,7 @@ onBeforeUnmount(() => {
                     </div>
                     <div class="mb-4">
                         <label class="text-sm font-semibold block mb-1">
-                            Bundle Title
+                            Bundle Title <span class="text-red-500">*</span>
                         </label>
 
                         <div class="relative">
@@ -790,7 +790,7 @@ onBeforeUnmount(() => {
                     <!-- DESCRIPTION -->
                     <div class="mb-5">
                         <label class="text-sm font-semibold">
-                            {{ ctrans('Description') }}
+                            {{ ctrans('Description') }} <span class="text-red-500">*</span>
                         </label>
 
                         <Textarea v-model="bundle.description.value" rows="6" autoResize class="w-full mt-1"

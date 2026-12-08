@@ -22,7 +22,7 @@ class StoreCrossDispatchCharge
     /**
      * INI-484 C1/C2. Every dispatch of a note worked in another company's warehouse, repairs and replacements included,
      * leaves one charge for it with the pair's terms of that moment. A repair run on a note that has its charge
-     * changes nothing; any other dispatch of a note already charged (undone from the order page or the note, or moved
+     * changes nothing, and so does any dispatch of a note whose charge is invoiced (INI-487); any other dispatch of a note already charged (undone from the order page or the note, or moved
      * back by unpacking it) brings its charge back with what ships now and the terms of the new dispatch. Written whether the direction is switched on or not, since notes raised while it was
      * on still ship after it is switched off. Call it inside the dispatch transaction; the costing runs after commit.
      */
@@ -33,7 +33,7 @@ class StoreCrossDispatchCharge
         }
 
         $charge = CrossDispatchCharge::where('delivery_note_id', $deliveryNote->id)->lockForUpdate()->first();
-        if ($repair && $charge?->state === CrossDispatchChargeStateEnum::OPEN) {
+        if ($charge?->invoice_id || ($repair && $charge?->state === CrossDispatchChargeStateEnum::OPEN)) {
             return $charge;
         }
 

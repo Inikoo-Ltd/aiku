@@ -234,7 +234,7 @@ const alsoUpdateSupplierPrice = ref<Record<number, boolean>>({})
 const savingPriceId = ref<number | null>(null)
 
 function canEditPrice(item: any) {
-    return isPriceEditable.value && !isInAgentOrganisation && item.updateRoute && ['in_process', 'submitted'].includes(item.state)
+    return isPriceEditable.value && !isInAgentOrganisation && !item.is_free_replacement && item.updateRoute && ['in_process', 'submitted'].includes(item.state)
 }
 
 function isAlsoUpdatingSupplierPrice(item: any): boolean {
@@ -262,7 +262,7 @@ function differsFromSupplierPrice(item: any) {
 }
 
 function isPriceChanged(item: any) {
-    return item.supplier_unit_cost !== undefined && item.supplier_unit_cost !== null && Number(item.supplier_unit_cost) !== Number(item.unit_cost)
+    return !item.is_free_replacement && item.supplier_unit_cost !== undefined && item.supplier_unit_cost !== null && Number(item.supplier_unit_cost) !== Number(item.unit_cost)
 }
 
 async function savePrice(item: any, unitCost: number, updateSupplierCost: boolean, form?: any) {
@@ -1460,7 +1460,7 @@ function orgStockRoute(item: { org_stock_id?: number }) {
 
         <template #cell(unit_cost)="{ item }">
             <div class="flex flex-col items-end">
-                <span v-tooltip="ctrans('Cost of one unit (each), not of an SKO or a carton')" class="cursor-help whitespace-nowrap tabular-nums">{{ unitCostLabel(item) }} <span class="text-xs text-gray-500">/ {{ ctrans('each') }}</span></span>
+                <span v-tooltip="item.is_free_replacement ? ctrans('Free replacement: the supplier sends these units without charge') : ctrans('Cost of one unit (each), not of an SKO or a carton')" class="cursor-help whitespace-nowrap tabular-nums">{{ unitCostLabel(item) }} <span class="text-xs text-gray-500">/ {{ ctrans('each') }}</span></span>
                 <span
                     v-if="differsFromSupplierPrice(item)"
                     v-tooltip="ctrans('This order has :cost per unit, the supplier product now costs :supplierCost', { cost: unitCostLabel(item), supplierCost: supplierUnitCostLabel(item) })"

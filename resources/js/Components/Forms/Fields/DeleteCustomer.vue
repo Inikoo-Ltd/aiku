@@ -67,18 +67,20 @@ const submitDelete = () => {
             <span>{{ ctrans("Suspected fraud: keep their details as a record") }}</span>
         </label>
         <div v-if="suspectedFraud">
+            <p class="text-sm mb-1">{{ ctrans("What happened") }} <span class="text-red-500">*</span></p>
             <PureTextarea v-model="deleteForm.fraud_note" :placeholder="ctrans('What happened (e.g. chargeback on order ...)')" :rows="2" />
             <p v-if="deleteForm.errors.fraud_note" class="text-xs text-red-500">{{ deleteForm.errors.fraud_note }}</p>
         </div>
+        <p class="text-sm mb-1">{{ ctrans("Reason") }} <span class="text-red-500">*</span></p>
         <PureTextarea v-model="deleteForm.reason" :placeholder="ctrans('Reason (e.g. erasure request received on ...)')" :rows="3" />
         <p v-if="deleteForm.errors.reason" class="text-xs text-red-500">{{ deleteForm.errors.reason }}</p>
         <label v-if="fieldData.reference === null" class="flex items-center gap-2 text-sm">
             <Checkbox v-model="deleteForm.confirmed" binary inputId="erasure-confirmed" />
-            <span>{{ ctrans("The customer asked to delete their account") }}</span>
+            <span>{{ ctrans("The customer asked to delete their account") }} <span class="text-red-500">*</span></span>
         </label>
         <p v-if="deleteForm.errors.confirmed" class="text-xs text-red-500">{{ deleteForm.errors.confirmed }}</p>
         <div v-if="fieldData.reference !== null">
-            <p class="text-sm mb-1">{{ ctrans("Type the customer reference") }} <strong>{{ fieldData.reference }}</strong> {{ ctrans("to confirm") }}</p>
+            <p class="text-sm mb-1">{{ ctrans("Type the customer reference") }} <strong>{{ fieldData.reference }}</strong> {{ ctrans("to confirm") }} <span class="text-red-500">*</span></p>
             <PureInput v-model="deleteForm.reference" :placeholder="fieldData.reference" />
             <p v-if="deleteForm.errors.reference" class="text-xs text-red-500">{{ deleteForm.errors.reference }}</p>
             <p v-else-if="deleteForm.reference && !referenceConfirmed" class="text-xs text-red-500">{{ ctrans("This does not match :reference", { reference: fieldData.reference }) }}</p>

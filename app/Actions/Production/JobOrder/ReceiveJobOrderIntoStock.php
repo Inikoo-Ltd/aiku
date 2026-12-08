@@ -163,26 +163,41 @@ class ReceiveJobOrderIntoStock extends OrgAction
                 }
             }
 
-            $stillOut = $items->contains(fn (JobOrderItem $item) => !$item->refresh()->isFinished() || $item->receivableQuantity() > 0);
-
-            if (!$stillOut) {
-                $jobOrder->update([
-                    'state'       => JobOrderStateEnum::RECEIVED,
-                    'received_at' => now(),
-                ]);
-
-                // Our own restock and hand-made lines have no order to dispatch and no partner to
-                // pick for, so nothing else closes them: left open they vanish from the board yet
-                // keep counting and block the product from being queued again.
-                PartnerShoppingListItem::where('job_order_id', $jobOrder->id)
-                    ->whereNull('partner_organisation_id')
-                    ->whereNull('transaction_id')
-                    ->where('state', ShoppingListItemStateEnum::OPEN)
-                    ->update(['state' => ShoppingListItemStateEnum::DISMISSED]);
-            }
+            self::closeIfAllReceived($jobOrder);
         });
 
         return $jobOrder;
+    }
+
+    /**
+     * A job closes as received once every line is done and in stock, whatever brought it there: a receipt, or
+     * the last step left on lines already in stock taken off (HELP-5151).
+     */
+    public static function closeIfAllReceived(JobOrder $jobOrder): bool
+    {
+        $items = $jobOrder->jobOrderItems()->with('tasks')->get();
+        if (!in_array($jobOrder->state, JobOrderStateEnum::open())
+            || Arr::get($jobOrder->data, 'hold')
+            || $items->sum(fn (JobOrderItem $item) => (float) $item->quantity_received) <= 0
+            || $items->contains(fn (JobOrderItem $item) => !$item->isFinished() || $item->receivableQuantity() > 0)) {
+            return false;
+        }
+
+        $jobOrder->update([
+            'state'       => JobOrderStateEnum::RECEIVED,
+            'received_at' => now(),
+        ]);
+
+        // Our own restock and hand-made lines have no order to dispatch and no partner to
+        // pick for, so nothing else closes them: left open they vanish from the board yet
+        // keep counting and block the product from being queued again.
+        PartnerShoppingListItem::where('job_order_id', $jobOrder->id)
+            ->whereNull('partner_organisation_id')
+            ->whereNull('transaction_id')
+            ->where('state', ShoppingListItemStateEnum::OPEN)
+            ->update(['state' => ShoppingListItemStateEnum::DISMISSED]);
+
+        return true;
     }
 
     /**

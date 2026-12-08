@@ -113,6 +113,7 @@ class IndexSupplierPortalPriceChanges
                 'price_change.feedback as price_change_feedback',
                 'price_change.submitted_at as price_change_submitted_at',
             ])
+            ->selectRaw(IndexSupplierPortalProducts::heldForPreferredSql().' as is_held_for_preferred')
             ->with(['image', 'tradeUnits.image'])
             ->allowedSorts(['code', 'name', 'cost', 'price_change_submitted_at'])
             ->allowedFilters([$globalSearch])

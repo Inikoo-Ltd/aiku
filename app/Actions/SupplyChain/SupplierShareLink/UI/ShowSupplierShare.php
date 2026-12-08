@@ -29,7 +29,9 @@ use App\Models\SupplyChain\Supplier;
 use App\Models\SupplyChain\SupplierPortalContact;
 use App\Models\SupplyChain\SupplierShareLink;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -115,7 +117,9 @@ class ShowSupplierShare
      */
     public function portal(Supplier $supplier, ?string $token = null, string $language = 'en'): array
     {
-        $valuation = GetAgentSalesProducts::make()->valuedBy(null, null, [])->atSupplierPrices($supplier);
+        $valuation  = GetAgentSalesProducts::make()->valuedBy(null, null, [])->atSupplierPrices($supplier);
+        $orderPlan  = IndexSupplierPortalOrderPlan::make();
+        $compliance = IndexSupplierPortalCompliance::make();
 
         return [
             'needs_code'           => false,
@@ -127,14 +131,23 @@ class ShowSupplierShare
             'valuation'            => $valuation->valuation($supplier),
             'open_purchase_orders' => IndexSupplierPortalPurchaseOrders::make()->openCount($supplier),
             'purchase_order_stages' => Inertia::defer(fn () => IndexSupplierPortalPurchaseOrderStages::make()->handle($supplier), 'stages'),
-            'order_plan'           => Inertia::defer(fn () => GetSupplierPortalOrderPlan::make()->handle($supplier), 'order_plan'),
+            'order_plan'           => Inertia::defer(fn () => $orderPlan->summary($supplier), 'order_plan'),
+            'order_plan_products'  => Inertia::defer(fn () => JsonResource::collection($orderPlan->handle($supplier, 'order_plan_products'))
+                ->additional($orderPlan->facets($supplier, 'order_plan_products')), 'order_plan'),
             'order_now'            => Inertia::defer(fn () => GetSupplierPortalOrderNow::make()->handle($supplier, $token), 'order_now'),
+            'order_proposals'      => JsonResource::collection(IndexSupplierPortalOrderProposals::make()->handle($supplier, 'order_proposals'))
+                ->additional(IndexSupplierPortalOrderProposals::make()->facets($supplier, 'order_proposals')),
+            'submissions'          => JsonResource::collection(IndexSupplierPortalSubmissions::make()->handle($supplier, 'submissions'))
+                ->additional(IndexSupplierPortalSubmissions::make()->facets($supplier, 'submissions')),
             'order_proposal_route' => $token === null
                 ? route('grp.supply-chain.suppliers.portal_preview.blocked', [$supplier, 'path' => 'order-proposals'])
                 : route('grp.supplier_share.order_proposals.store', $token),
-            'compliance'           => Inertia::defer(fn () => GetSupplierPortalCompliance::make()->handle($supplier), 'compliance'),
+            'compliance'           => Inertia::defer(fn () => JsonResource::collection($compliance->handle($supplier, 'compliance'))
+                ->additional($compliance->facets($supplier, 'compliance')), 'compliance'),
             'purchase_orders'      => SupplierPortalPurchaseOrdersResource::collection(IndexSupplierPortalPurchaseOrders::make()->handle($supplier, 'purchase_orders'))
                 ->additional(IndexSupplierPortalPurchaseOrders::make()->facets($supplier, 'purchase_orders')),
+            'products'             => JsonResource::collection(IndexSupplierPortalProducts::make()->handle($supplier, $token, 'products'))
+                ->additional(IndexSupplierPortalProducts::make()->facets($supplier, 'products')),
             'price_changes'        => SupplierPortalPriceChangesResource::collection(IndexSupplierPortalPriceChanges::make()->handle($supplier, 'price_changes'))
                 ->additional(IndexSupplierPortalPriceChanges::make()->facets($supplier, 'price_changes')),
             'price_suggestions'    => Inertia::defer(fn () => GetSupplierPortalPriceSuggestions::make()->handle($supplier), 'price_suggestions'),
@@ -152,7 +165,6 @@ class ShowSupplierShare
                 $token === null ? route('grp.supply-chain.suppliers.portal_preview.blocked', [$supplier, 'agreement']) : route('grp.supplier_share.agreement.accept', $token)
             ),
             'labels_print'         => $this->labelsPrint($token),
-            'products_route'       => $token === null ? route('grp.supply-chain.suppliers.portal_preview.products', $supplier) : route('grp.supplier_share.products', $token),
             'product_websites_route' => $token === null
                 ? route('grp.supply-chain.suppliers.portal_preview.product_websites', [$supplier, 'supplierProductId' => 0])
                 : route('grp.supplier_share.product_websites', ['token' => $token, 'supplierProduct' => 0]),
@@ -178,6 +190,17 @@ class ShowSupplierShare
                 ? route('grp.supply-chain.suppliers.portal_preview.blocked', [$supplier, 'path' => 'purchase-orders/0/complete'])
                 : route('grp.supplier_share.purchase_order.complete', ['token' => $token, 'purchaseOrder' => 0]),
         ];
+    }
+
+    /**
+     * The tables of the portal pages beyond purchase orders, prices and products, the same for the supplier and staff previewing it.
+     */
+    public function portalTables(InertiaResponse $response, Supplier $supplier): InertiaResponse
+    {
+        return $response->table(IndexSupplierPortalSubmissions::make()->tableStructure($supplier, 'submissions'))
+            ->table(IndexSupplierPortalOrderProposals::make()->tableStructure($supplier, 'order_proposals'))
+            ->table(IndexSupplierPortalOrderPlan::make()->tableStructure('order_plan_products'))
+            ->table(IndexSupplierPortalCompliance::make()->tableStructure('compliance'));
     }
 
     /**
@@ -277,7 +300,9 @@ class ShowSupplierShare
                     $supplier->currency?->code
                 ),
             ])->table(IndexSupplierPortalPurchaseOrders::make()->tableStructure('purchase_orders'))
-                ->table(IndexSupplierPortalPriceChanges::make()->tableStructure($supplier, 'price_changes'));
+                ->table(IndexSupplierPortalPriceChanges::make()->tableStructure($supplier, 'price_changes'))
+                ->table(IndexSupplierPortalProducts::make()->tableStructure($supplier, 'products'));
+            $response = $this->portalTables($response, $supplier);
         }
 
         return $response->toResponse($request)->withHeaders([

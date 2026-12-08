@@ -14,6 +14,7 @@ import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import AboutVerba from "./AboutVerba.vue"
+import AudioDevices from "./AudioDevices.vue"
 import LanguageSetting from "./LanguageSetting.vue"
 
 const THEMES: [string, string, string, string][] = [
@@ -345,6 +346,7 @@ onMounted(async () => {
             <label class="toggle"><input v-model="devicePreferences.unreadOnIcon" type="checkbox"> {{ t("Show unread count on the app icon") }}</label>
             <label class="toggle"><input v-model="devicePreferences.ringWhenHidden" type="checkbox"> {{ t("Ring for calls even when Verba is hidden") }}</label>
             <p class="muted-text">{{ t("Closing the window keeps Verba in the tray. Quit from the tray menu. Ctrl+Shift+V shows Verba from anywhere.") }}</p>
+            <AudioDevices />
         </section>
         <AboutVerba v-if="category === 'about'" />
         <LanguageSetting v-if="category === 'language'" @saved="run(async () => undefined, $event)" @problem="problem = $event" />

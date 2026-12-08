@@ -385,7 +385,7 @@ const submitReject = () => {
 				{{ ctrans("This artisan was already paid for this day. The change is recorded with your reason and paid or deducted in the next pay run.") }}
 			</p>
 			<div>
-				<label for="adjustment-lock-reason" class="mb-1 block text-sm font-medium text-gray-700">{{ ctrans("Reason") }}</label>
+				<label for="adjustment-lock-reason" class="mb-1 block text-sm font-medium text-gray-700">{{ ctrans("Reason") }} <span class="text-red-500">*</span></label>
 				<Textarea v-model="approvalLockReason" id="adjustment-lock-reason" rows="2" autoResize fluid maxlength="1000" class="focus:!border-[--app-accent]" />
 			</div>
 			<div class="flex justify-end gap-2 pt-2">

@@ -27,6 +27,8 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property int|null $user_id
  * @property string|null $slack_ts
  * @property string|null $slack_user_id
+ * @property \Illuminate\Support\Carbon|null $pinned_at
+ * @property int|null $pinned_by_user_id
  * @property int|null $parent_id
  * @property string $body
  * @property array{name: string, size: int, mime: string}|null $file
@@ -51,6 +53,7 @@ class StaffMessage extends Model implements HasMedia
             'attachments' => 'array',
             'is_important' => 'boolean',
             'is_forwarded' => 'boolean',
+            'pinned_at'    => 'datetime',
         ];
     }
 

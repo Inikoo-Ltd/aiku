@@ -149,7 +149,7 @@ onUnmounted(() => stopSocketListener())
   <Head :title="title" />
   <PageHeading :data="pageHead" ignoreIsolate>
     <template #button-publish="{ action }">
-      <Button v-if="currentTab !== 'history'" v-bind="action" @click="onPublish">
+      <Button v-if="currentTab !== 'history'" :style="action.style" :label="action.label" :icon="action.icon" :iconRight="action.iconRight" :tooltip="action.tooltip" :disabled="action.disabled" @click="onPublish">
         <template #loading v-if="loadingPublish">
           <LoadingIcon /> {{ progress }}%
         </template>

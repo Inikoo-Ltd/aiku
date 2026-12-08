@@ -19,6 +19,7 @@ use App\Actions\SysAdmin\User\GetUserOrderAlerts;
 use App\Actions\Traits\UI\WithProfile;
 use App\Actions\Traits\WithActionUpdate;
 use App\Actions\UI\Grp\BreakUserUiProps;
+use App\Events\BroadcastUserOrderAlertsChanged;
 use App\Enums\Ordering\Order\OrderAlertTypeEnum;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Events\StaffPresenceChanged;
@@ -258,6 +259,10 @@ class UpdateProfile extends OrgAction
                 ['popup' => ['show' => (bool) Arr::pull($modelData, 'order_alerts_popup')]]
             );
             $user->update(['settings' => $settings]);
+        }
+
+        if ($orderAlertsWereSubmitted || $orderAlertsPopupWasSubmitted) {
+            rescue(fn () => BroadcastUserOrderAlertsChanged::dispatch($user->id));
         }
 
         if (Arr::exists($modelData, 'alert_preview_seconds')) {

@@ -18,6 +18,7 @@ enum FulfilmentTabsEnum: string
 
 
     case DASHBOARD                     = 'dashboard';
+    case CHARGES                       = 'charges';
 
     case HISTORY                       = 'history';
 
@@ -27,6 +28,11 @@ enum FulfilmentTabsEnum: string
             FulfilmentTabsEnum::DASHBOARD => [
                 'title' => __('Dashboard'),
                 'icon'  => 'fal fa-tachometer-alt',
+            ],
+
+            FulfilmentTabsEnum::CHARGES => [
+                'title' => __('Charges'),
+                'icon'  => 'fal fa-file-invoice-dollar',
             ],
 
             FulfilmentTabsEnum::HISTORY => [

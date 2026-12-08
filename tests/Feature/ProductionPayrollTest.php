@@ -1439,7 +1439,7 @@ describe('production reward pay bands', function () {
             ->and(fn () => $override($session, ['band_code' => '0', 'reason' => 'artisan_error_rework'], $operator))->toThrow(ValidationException::class)
             ->and(fn () => $override($session, ['band_code' => '0', 'reason' => 'other'], $manager))->toThrow(ValidationException::class)
             ->and(fn () => $override($session, ['band_code' => '9', 'reason' => 'quality_reject'], $manager))->toThrow(ValidationException::class, 'cannot be chosen')
-            ->and(fn () => $override($session, ['band_code' => 'D', 'reason' => 'quality_reject'], $manager))->toThrow(ValidationException::class, 'cannot be chosen');
+            ->and(fn () => $override($session, ['band_code' => 'DG', 'reason' => 'quality_reject'], $manager))->toThrow(ValidationException::class, 'cannot be chosen');
 
         $session = $override($session, ['band_code' => '0', 'reason' => 'wrong_materials_not_reported', 'note' => 'Used the HHGR-04 packaging for HHGR-06'], $manager);
         expect($session->band_code)->toBe('0')
@@ -1499,6 +1499,133 @@ describe('production reward pay bands', function () {
             ->and($adjustment->change)->toBe('band')
             ->and($adjustment->before['band_code'])->toBe('3')
             ->and($adjustment->after['band_code'])->toBe('0');
+    });
+
+    test('the production manager pays a session as development, DG for a Guru, kept through recalculations and put back on request', function () {
+        $this->travelTo(now()->startOfWeek()->addDays(2)->setTime(18, 0));
+        $this->payBandJobOrderItemTask->manufactureTask->update(['standard_rate' => 152, 'is_piece_rate' => true]);
+        $organisationId = $this->production->organisation_id;
+        $operator       = stepTestSecondOperator($this->group);
+        $manager        = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+        $manager->givePermissionTo(["org-supervisor.$organisationId"]);
+        $override = fn (ManufactureTaskSession $session, array $data) => \App\Actions\Production\ManufactureTaskSession\OverrideManufactureTaskSessionBand::make()->action($session->refresh(), $data, $manager)->refresh();
+
+        $session = \App\Actions\Production\ManufactureTaskSession\CalculateManufactureTaskSessionPay::run(timeEditSession($this->payBandJobOrderItemTask, $operator, now()->subHours(6), now()->subHours(6)->addSeconds(17760), 900));
+        expect($session->band_code)->toBe('3')
+            ->and((float) $session->pay)->toBe(74.0);
+
+        $session->update(['calculated_band_code' => null]);
+        $session = $override($session, ['band_code' => 'D', 'reason' => 'in_development']);
+        expect($session->band_code)->toBe('D')
+            ->and($session->activity_type)->toBe(\App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionActivityTypeEnum::DEVELOPMENT)
+            ->and($session->standard_rate)->toBeNull()
+            ->and($session->calculated_band_code)->toBe('3')
+            ->and((float) $session->pay)->toBe(65.61)
+            ->and((float) $session->bonus)->toBe(2.91)
+            ->and($session->band_override_reason->value)->toBe('in_development');
+
+        $session = \App\Actions\Production\ManufactureTaskSession\CalculateManufactureTaskSessionPay::run($session)->refresh();
+        expect($session->band_code)->toBe('D')
+            ->and($session->calculated_band_code)->toBe('3');
+
+        $props = get(route('grp.org.productions.show.artisans.index', [$this->organisation->slug, $this->production->slug, 'from' => now()->subDay()->toDateString(), 'to' => now()->toDateString(), 'band_overridden' => 1]))
+            ->assertOk()->original->getData()['page']['props'];
+        $shown = collect($props['artisans'])->pluck('jobs')->flatten(1)->pluck('steps')->flatten(1)->pluck('sessions')->flatten(1)->keyBy('id');
+        expect($props['override_bands'])->toContain('0', '3', 'D')
+            ->and($shown[$session->id]['band_override']['band'])->toBe('D')
+            ->and($shown[$session->id]['band_route'])->not->toBeNull();
+
+        $session = $override($session, ['band_code' => '0', 'reason' => 'quality_reject']);
+        expect($session->band_code)->toBe('0')
+            ->and($session->activity_type)->toBe(\App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionActivityTypeEnum::PRODUCTION)
+            ->and((float) $session->standard_rate)->toBe(152.0);
+
+        $session = $override($override($session, ['band_code' => 'D', 'reason' => 'in_development']), ['band_code' => null]);
+        expect($session->band_code)->toBe('3')
+            ->and($session->band_override_code)->toBeNull()
+            ->and($session->activity_type)->toBe(\App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionActivityTypeEnum::PRODUCTION)
+            ->and((float) $session->pay)->toBe(74.0);
+
+        $guru = dayPlanOperator($this->organisation);
+        $guru->update(['guru_since' => now()->subDay()->toDateString()]);
+        $guruSession = \App\Actions\Production\ManufactureTaskSession\CalculateManufactureTaskSessionPay::run(timeEditSession($this->payBandJobOrderItemTask, $operator, now()->subHours(12), now()->subHours(12)->addSeconds(17760), 900, ['employee_id' => $guru->id]));
+        $guruSession = $override($guruSession, ['band_code' => 'D', 'reason' => 'in_development']);
+        expect($guruSession->band_code)->toBe('DG')
+            ->and((float) $guruSession->pay)->toBe(74.0);
+    });
+
+    test('a product switched to development after it was worked offers its open-week sessions to be paid as development', function () {
+        $this->travelTo(now()->startOfWeek()->addDays(2)->setTime(18, 0));
+        $this->payBandJobOrderItemTask->manufactureTask->update(['standard_rate' => 152, 'is_piece_rate' => true]);
+        $organisationId = $this->production->organisation_id;
+        $operator       = stepTestSecondOperator($this->group);
+        $manager        = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+        $manager->givePermissionTo(["org-supervisor.$organisationId"]);
+        $pay = fn (\Illuminate\Support\Carbon $start, $user, array $extra = []) => \App\Actions\Production\ManufactureTaskSession\CalculateManufactureTaskSessionPay::run(timeEditSession($this->payBandJobOrderItemTask, $user, $start, $start->copy()->addSeconds(17760), 900, $extra));
+
+        $worked   = $pay(now()->subHours(6), $operator);
+        $own      = $pay(now()->subHours(12), $manager);
+        $lastWeek = $pay(now()->subWeeks(2), $operator);
+        $changed  = $pay(now()->subHours(20), $operator, ['band_override_code' => '0', 'band_override_reason' => 'quality_reject']);
+        $artefact = $this->payBandJobOrderItemTask->jobOrderItem->artefact;
+
+        $newProduct = StoreArtefact::make()->action($this->production, ['code' => 'NEW'.rand(1000, 99999), 'name' => 'Never made', 'state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value]);
+        $newProduct->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
+        $newJob = StoreJobOrder::make()->action($this->production, []);
+        StoreJobOrderItem::make()->action($newJob, ['artefact_id' => $newProduct->id, 'quantity' => 10]);
+        ConfirmJobOrder::make()->action($newJob);
+        $neverMade = collect(get(route('grp.org.productions.show.operations.job-orders.show', [$this->organisation->slug, $this->production->slug, $newJob->refresh()->slug]))
+            ->assertOk()->original->getData()['page']['props']['items'])->firstWhere('artefact_id', $newProduct->id)['first_time_made'];
+        $newTask   = $newJob->jobOrderItems()->first()->tasks()->first();
+        $hasOne    = fn (int $artefactId) => (bool) \Illuminate\Support\Facades\DB::selectOne('select '.\App\Actions\Production\Artefact\GetFirstTimeRecipeSteps::artefactHasOneSql('artefacts.id').' as yes from artefacts where id = ?', [$artefactId])->yes;
+        expect($neverMade['whole_product'])->toBeTrue()
+            ->and($neverMade['steps'])->toBe([$this->manufactureTask->name])
+            ->and($neverMade['development_route']['parameters'])->toBe([$this->production->id, $newProduct->id])
+            ->and($neverMade['step_route'])->toBeNull()
+            ->and(\App\Actions\Production\ManufactureDayPlan\GetDayPlanWork::run($this->production, now()->toDateString(), [$newTask->id])->first()['is_first_time'])->toBeTrue()
+            ->and($hasOne($newProduct->id))->toBeTrue()
+            ->and($hasOne($artefact->id))->toBeFalse();
+
+        $newProduct->recipeSteps()->update(['standard_rate' => 100]);
+        expect($hasOne($newProduct->id))->toBeFalse()
+            ->and(\App\Actions\Production\Artefact\GetFirstTimeRecipeSteps::run([$newProduct->id]))->toBeEmpty();
+        $newProduct->recipeSteps()->update(['standard_rate' => null]);
+
+        timeEditSession($newTask, $operator, now()->subHours(2), now()->subHour(), 5);
+        $afterFirstRun = collect(get(route('grp.org.productions.show.operations.job-orders.show', [$this->organisation->slug, $this->production->slug, $newJob->slug]))
+            ->assertOk()->original->getData()['page']['props']['items'])->firstWhere('artefact_id', $newProduct->id)['first_time_made'];
+        expect($afterFirstRun)->toBeNull()
+            ->and($hasOne($newProduct->id))->toBeFalse();
+
+        expect(\App\Actions\Production\Artefact\RerateArtefactSessionsAsDevelopment::candidates($artefact, $manager))->toBeEmpty();
+        $firstTime = collect(get(route('grp.org.productions.show.operations.job-orders.show', [$this->organisation->slug, $this->production->slug, $this->payBandJobOrderItemTask->jobOrder->slug]))
+            ->assertOk()->original->getData()['page']['props']['items'])->firstWhere('artefact_id', $artefact->id)['first_time_made'];
+        expect($firstTime)->toBeNull();
+
+        $artefact->update(['is_in_development' => true]);
+        $offered = \App\Actions\Production\Artefact\RerateArtefactSessionsAsDevelopment::candidates($artefact->refresh(), $manager)->pluck('id');
+        expect($offered)->toContain($worked->id)
+            ->not->toContain($own->id, $lastWeek->id, $changed->id)
+            ->and(\App\Actions\Production\Artefact\RerateArtefactSessionsAsDevelopment::make()->handle($artefact, $manager))->toBe($offered->count())
+            ->and($worked->refresh()->band_code)->toBe('D')
+            ->and($worked->band_override_reason->value)->toBe('in_development')
+            ->and($worked->band_overridden_by)->toBe($manager->id)
+            ->and($own->refresh()->band_code)->toBe('3')
+            ->and($lastWeek->refresh()->band_code)->toBe('3')
+            ->and($changed->refresh()->band_override_code)->toBe('0')
+            ->and(\App\Actions\Production\Artefact\RerateArtefactSessionsAsDevelopment::candidates($artefact, $manager))->toBeEmpty();
+        $artefact->update(['is_in_development' => false]);
+
+        $later = $pay(now()->subHours(4), $operator);
+        post(route('grp.models.production.artefacts.set_step_development', [$this->production->id]), [
+            'artefacts'           => [$artefact->id],
+            'manufacture_task_id' => $this->manufactureTask->id,
+            'is_in_development'   => true,
+            'rerate_sessions'     => true,
+        ])->assertRedirect();
+        expect($later->refresh()->band_code)->toBe('D')
+            ->and($later->band_overridden_by)->toBe($this->guest->getUser()->id);
+        \App\Actions\Production\Artefact\SetArtefactsStepDevelopment::make()->action($this->production, ['artefacts' => [$artefact->id], 'manufacture_task_id' => $this->manufactureTask->id, 'is_in_development' => false]);
     });
 
     test('times are refused when wrong, overlapping, own, in a closed pay week or with no note for other', function () {

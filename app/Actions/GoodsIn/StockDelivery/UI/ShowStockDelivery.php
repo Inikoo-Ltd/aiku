@@ -557,13 +557,16 @@ class ShowStockDelivery extends OrgAction
             ->exists();
 
         $pdfButton = [
-            'type'   => 'button',
-            'style'  => 'tertiary',
-            'label'  => 'PDF',
-            'target' => '_blank',
-            'icon'   => 'fal fa-file-pdf',
-            'key'    => 'action',
-            'route'  => [
+            'type'    => 'button',
+            'style'   => 'tertiary',
+            'label'   => 'PDF',
+            'tooltip' => PdfStockDelivery::showsCbm($stockDelivery)
+                ? __('Goods-in sheet to print: one row per product with its units, SKOs, cartons and CBM, and boxes to tick it as checked and placed')
+                : __('Goods-in sheet to print: one row per product with its units, SKOs and cartons, and boxes to tick it as checked and placed'),
+            'target'  => '_blank',
+            'icon'    => 'fal fa-file-pdf',
+            'key'     => 'action',
+            'route'   => [
                 'name'       => 'grp.org.procurement.stock_deliveries.pdf',
                 'parameters' => [
                     'organisation'  => (request()->route('organisation') ?? $stockDelivery->organisation)->slug,

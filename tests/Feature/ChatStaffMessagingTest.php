@@ -2216,7 +2216,7 @@ test('Slack mentions and channel references are named from slack_users and slack
     expect($queries)->toBe(2)
         ->and($plain(1))->toBe("@Annie please ask @Bob Example in #warehouse-news\n")
         ->and($plain(2))->toBe("@unknown wrote in #unknown and #unknown and #unknown\n")
-        ->and($formatted[2][0]['children'][0])->toEqual(['type' => 'user', 'id' => "UNOBODY$s", 'name' => null])
+        ->and($formatted[2][0]['children'][0])->toEqual(['type' => 'user', 'id' => "UNOBODY$s", 'name' => null, 'user_id' => null])
         ->and($plain(3))->toBe("@Annie see #warehouse-news@group@here\n");
 });
 
@@ -4144,9 +4144,7 @@ test('the login page takes the device off whoever was logged in on it last', fun
     $kept->delete();
 });
 
-test('the installed Verba app claims only Verba pages, so links to tickets and the rest of Aiku open in the browser', function () {
-    $manifest = json_decode(file_get_contents(public_path('verba.webmanifest')), true);
-
-    expect($manifest['scope'])->toBe('/vx')
-        ->and(str_starts_with($manifest['start_url'], $manifest['scope']))->toBeTrue();
+test('Verba Desktop is the only Verba app: the browser is never offered Verba as a web app to install', function () {
+    expect(file_exists(public_path('verba.webmanifest')))->toBeFalse()
+        ->and(file_get_contents(resource_path('views/app-grp.blade.php')))->not->toContain('verba.webmanifest');
 });

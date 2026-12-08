@@ -49,6 +49,12 @@ class SlackChannel extends Model implements Auditable
     use HasHistory;
 
     /**
+     * slack_team_id of the read-only V·Desks the Discord server's history was imported into (INI-625) before it closed
+     * (INI-626). No Slack workspace owns it, so no Slack sync touches them.
+     */
+    public const string DISCORD_ARCHIVE_TEAM_ID = 'discord';
+
+    /**
      * Only what a Verba admin changes in Settings (INI-595) is audited; the Slack sync's own changes are not history.
      */
     protected array $auditInclude = [
@@ -214,7 +220,7 @@ class SlackChannel extends Model implements Auditable
         }
 
         return $query->where(fn (Builder $query) => $query->whereNull('slack_team_id')
-            ->orWhere('slack_team_id', \App\Actions\Chat\Staff\Discord\ImportDiscordServerHistory::TEAM_ID)
+            ->orWhere('slack_team_id', self::DISCORD_ARCHIVE_TEAM_ID)
             ->orWhereIn('slack_team_id', self::linkedSlackTeams($user)));
     }
 
@@ -302,7 +308,21 @@ class SlackChannel extends Model implements Auditable
 
     public function isReadableBy(User $user): bool
     {
-        return self::readableBy($user)->whereKey($this->getKey())->exists();
+        return self::readableBy($user)->whereKey($this->getKey())->exists() || $this->isAttachedReadableBy($user);
+    }
+
+    /**
+     * Raul, 7 Dec 2026 (INI-479): being in a V·Desk lets someone read the public channel Attach gave it, also without a
+     * Slack account, and only that channel. Never a private one: those stay with their Slack members.
+     */
+    public function isAttachedReadableBy(User $user): bool
+    {
+        if (!$this->is_public || $this->is_private || $this->direct_type || $this->is_ignored || $this->deleted_in_slack_at || $this->detached_at || $this->group_id !== $user->group_id) {
+            return false;
+        }
+        $conversation = $this->staffConversation;
+
+        return $conversation !== null && $user->status && !$user->worksOnlyForAgents() && $conversation->isActiveParticipant($user);
     }
 
     /**

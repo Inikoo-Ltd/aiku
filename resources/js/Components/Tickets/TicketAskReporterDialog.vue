@@ -75,7 +75,7 @@ const askReporter = () => {
     <Dialog v-model:visible="visible" modal :header="ctrans('Ask reporter')" :style="{ width: '32rem' }">
         <div class="space-y-4 text-sm">
             <div>
-                <p class="mb-1 text-xs text-gray-500">{{ ctrans("What do we need to continue?") }}</p>
+                <p class="mb-1 text-xs text-gray-500">{{ ctrans("What do we need to continue?") }} <span class="text-red-500">*</span></p>
                 <TicketComposer v-model:body="question" v-model:images="questionImages" :mentionable="mentionable" :placeholder="ctrans('e.g. please send the order number and a screenshot of the error')" />
                 <p v-if="questionError" class="mt-1 text-xs text-red-600">{{ questionError }}</p>
             </div>

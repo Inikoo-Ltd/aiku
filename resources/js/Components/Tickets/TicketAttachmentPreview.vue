@@ -54,7 +54,7 @@ export const isPreviewableAttachment = (file: TicketAttachment) => isImageAttach
 export const attachmentIconFor = (file: TicketAttachment) => {
     if (isPdfAttachment(file)) return { icon: faFilePdf, class: "text-red-600" }
     if (isWordAttachment(file)) return { icon: faFileWord, class: "text-blue-600" }
-    if (extensionOf(file) === "csv") return { icon: faFileCsv, class: "text-emerald-600" }
+    if (extensionOf(file) === "csv") return { icon: faFileCsv, class: "text-green-600" }
     if (isSpreadsheetAttachment(file)) return { icon: faFileExcel, class: "text-green-600" }
     if (isVideoAttachment(file)) return { icon: faFileVideo, class: "text-purple-600" }
     if (isArchiveAttachment(file)) return { icon: faFileZipper, class: "text-amber-600" }

@@ -11,8 +11,8 @@ import AddressEditModal from "@/Components/Utils/AddressEditModal.vue"
 import Icon from "@/Components/Icon.vue"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faFilePdf, faIdCardAlt, faTruck, faWeight, faMapPin } from "@fal"
-import { faStar } from "@fas"
+import { faIdCardAlt, faTruck, faWeight, faMapPin } from "@fal"
+import { faStar, faFilePdf } from "@fas"
 import { faCube, faFolder } from "@far"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { notify } from "@kyvg/vue3-notification"
@@ -307,7 +307,7 @@ const onPayWithBalance = () => {
             <div v-if="summary?.invoices?.length > 0" class="mt-4 border rounded-lg p-4 pt-3 bg-white shadow-sm">
                 <!-- Section Title -->
                 <div class="flex items-center gap-2 border-b border-gray-200 pb-2 mb-3">
-                    <FontAwesomeIcon :icon="faFilePdf" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon :icon="faFilePdf" class="text-red-500" fixed-width aria-hidden="true" />
                     <div class="text-sm font-semibold text-gray-800">
                         {{ ctrans('Invoices') }}
                     </div>

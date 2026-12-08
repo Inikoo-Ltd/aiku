@@ -71,6 +71,7 @@ const warnings = computed(() => [
     props.step.not_applied,
     props.step.is_not_open ? ctrans("Its job order is on hold or no longer open") : null,
     props.step.is_excluded ? ctrans("Aiku does not suggest this artisan for this product") : null,
+    props.step.is_first_time ? ctrans("First time made in Aiku: switch it to development before it is paid by speed?") : null,
     props.step.is_late ? ctrans("Needed by :date and not finished by this plan", { date: useFormatTime(props.step.needed_by as string) }) : null,
     props.step.short_materials.length ? ctrans("Not enough in stock: :codes", { codes: props.step.short_materials.join(", ") }) : null,
     props.step.waits_for.length ? ctrans("Waits for :steps", { steps: props.step.waits_for.join(", ") }) : null,

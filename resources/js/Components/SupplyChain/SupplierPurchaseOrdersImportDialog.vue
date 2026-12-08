@@ -278,7 +278,7 @@ const needClass = (need: string) => ({
 					@select="(event) => onSelectFile(event.files?.[0])"
 				/>
 				<span v-if="file" class="flex items-center gap-1 text-xs text-gray-600">
-					<FontAwesomeIcon icon="fal fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
+					<FontAwesomeIcon icon="fas fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
 					{{ file.name }}
 				</span>
 			</div>

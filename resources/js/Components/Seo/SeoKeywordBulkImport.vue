@@ -154,7 +154,7 @@ const shownRows = computed(() => (result.value ?? preview.value)?.rows ?? [])
         <div v-else-if="!preview" class="space-y-4 text-sm">
             <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <label class="flex flex-col gap-1">
-                    <span class="font-medium text-gray-700">{{ ctrans("Countries") }}</span>
+                    <span class="font-medium text-gray-700">{{ ctrans("Countries") }} <span class="text-red-500">*</span></span>
                     <MultiSelect v-model="countryCodes" :options="options.countries" optionLabel="label" optionValue="value" :maxSelectedLabels="2" :selectedItemsLabel="ctrans('{0} countries')" :placeholder="ctrans('Select countries')" filter class="w-full" />
                 </label>
                 <label class="flex flex-col gap-1">
@@ -173,7 +173,7 @@ const shownRows = computed(() => (result.value ?? preview.value)?.rows ?? [])
 
             <label class="flex flex-col gap-1">
                 <span class="flex items-baseline justify-between gap-2">
-                    <span class="font-medium text-gray-700">{{ ctrans("Keywords, one per line") }}</span>
+                    <span class="font-medium text-gray-700">{{ ctrans("Keywords, one per line") }} <span class="text-red-500">*</span></span>
                     <span class="text-xs tabular-nums" :class="lineCount > MAX_LINES ? 'text-red-600' : 'text-gray-500'">{{ ctrans(":count of :max", { count: locale.number(lineCount), max: locale.number(MAX_LINES) }) }}</span>
                 </span>
                 <Textarea v-model="text" rows="10" class="w-full font-mono text-sm" :placeholder="ctrans('incense sticks\nsandalwood incense\nincense holder')" />

@@ -30,7 +30,6 @@ use App\Mcp\Tools\CompetitorMatchReviewTool;
 use App\Mcp\Tools\CustomerConversionTool;
 use App\Mcp\Tools\CustomerEmailPressureTool;
 use App\Mcp\Tools\CustomerNotesTool;
-use App\Mcp\Tools\DiscordMessageTool;
 use App\Mcp\Tools\DeliveryNotesSummaryTool;
 use App\Actions\SysAdmin\McpSql\GetMcpSqlConnection;
 use App\Actions\SysAdmin\McpSql\GetMcpSqlTiers;
@@ -86,7 +85,6 @@ use App\Models\SysAdmin\McpRequest;
 use App\Models\HumanResources\JobPosition;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
@@ -1542,91 +1540,6 @@ describe('payment methods tool', function () {
     });
 });
 
-describe('discord message tool', function () {
-    beforeEach(function () {
-        config()->set('services.discord.bot_token', 'bot-token');
-        $this->user->update(['settings' => array_merge($this->user->settings, ['discord_user_id' => '4242'])]);
-    });
-
-    test('sends a signed dm and returns the dm link', function () {
-        Http::fake([
-            'discord.com/api/v10/users/@me/channels' => Http::response(['id' => '777']),
-            'discord.com/api/v10/channels/777/messages' => Http::response(['id' => '1']),
-        ]);
-
-        AikuServer::actingAs($this->user)->tool(DiscordMessageTool::class, [
-            'to'      => $this->user->username,
-            'message' => "Please test HELP-3116\nhttps://app.aiku.io/x",
-        ])->assertOk()->assertSee('https://discord.com/channels/@me/777');
-
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/users/@me/channels')
-            && $request['recipient_id'] === '4242'
-            && $request->header('Authorization')[0] === 'Bot bot-token');
-
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/channels/777/messages')
-            && str_starts_with($request['content'], '**'.$this->user->contact_name.'** via aiku'."\n".'Please test HELP-3116'));
-    });
-
-    test('long messages are split on line breaks under the discord limit', function () {
-        Http::fake([
-            'discord.com/api/v10/users/@me/channels' => Http::response(['id' => '777']),
-            'discord.com/api/v10/channels/777/messages' => Http::response(['id' => '1']),
-        ]);
-
-        $lines = implode("\n", array_fill(0, 60, str_repeat('x', 50)));
-
-        AikuServer::actingAs($this->user)->tool(DiscordMessageTool::class, [
-            'to'      => $this->user->username,
-            'message' => $lines,
-        ])->assertOk();
-
-        $sent = collect(Http::recorded())
-            ->map(fn ($pair) => $pair[0])
-            ->filter(fn ($request) => str_ends_with($request->url(), '/messages'))
-            ->map(fn ($request) => $request['content']);
-
-        expect($sent->count())->toBe(2)
-            ->and($sent->every(fn ($content) => mb_strlen($content) <= 2000))->toBeTrue()
-            ->and($sent->every(fn ($content) => !str_starts_with($content, "\n")))->toBeTrue()
-            ->and(strlen(str_replace("\n", '', $sent->join(''))))->toBe(60 * 50 + strlen('**'.$this->user->contact_name.'** via aiku'));
-    });
-
-    test('a colleague without a discord id gets a clear error and nothing is sent', function () {
-        Http::fake();
-        $this->user->update(['settings' => array_diff_key($this->user->settings, ['discord_user_id' => 1])]);
-
-        AikuServer::actingAs($this->user)->tool(DiscordMessageTool::class, [
-            'to'      => $this->user->username,
-            'message' => 'hi',
-        ])->assertHasErrors(['has no Discord user id']);
-
-        Http::assertNothingSent();
-    });
-
-    test('a refused dm reports the discord reason', function () {
-        Http::fake([
-            'discord.com/api/v10/users/@me/channels' => Http::response(['id' => '777']),
-            'discord.com/api/v10/channels/777/messages' => Http::response(['message' => 'Cannot send messages to this user'], 403),
-        ]);
-
-        AikuServer::actingAs($this->user)->tool(DiscordMessageTool::class, [
-            'to'      => $this->user->username,
-            'message' => 'hi',
-        ])->assertHasErrors(['Cannot send messages to this user']);
-    });
-
-    test('unknown username is rejected before touching discord', function () {
-        Http::fake();
-
-        AikuServer::actingAs($this->user)->tool(DiscordMessageTool::class, [
-            'to'      => 'nobody-here',
-            'message' => 'hi',
-        ])->assertHasErrors(['No aiku user with username']);
-
-        Http::assertNothingSent();
-    });
-});
-
 describe('org stock discontinue tools', function () {
     beforeEach(function () {
         createStocks($this->group);
@@ -1932,6 +1845,71 @@ describe('supplier product link tool', function () {
 
         expect(App\Models\SupplyChain\SupplierProduct::where('supplier_id', $twin->id)->where('code', $this->orgStocks[0]->code)->exists())->toBeTrue()
             ->and(App\Models\SupplyChain\SupplierProduct::where('supplier_id', $this->supplier->id)->where('code', $this->orgStocks[0]->code)->exists())->toBeFalse();
+    });
+});
+
+describe('supplier cost tool', function () {
+    beforeEach(function () {
+        require_once __DIR__.'/../Support/ProcurementHelpers.php';
+        $this->stocks    = createStocks($this->group);
+        $this->orgStocks = createOrgStocks($this->organisation, $this->stocks);
+        $agent           = App\Actions\SupplyChain\Agent\StoreAgent::make()->action($this->group, App\Models\SupplyChain\Agent::factory()->definition());
+        keepAgentOnLegacyJourney($agent);
+        $this->orgAgent = App\Actions\Procurement\OrgAgent\StoreOrgAgent::make()->action($this->organisation, $agent, []);
+        $this->user->update(['can_use_mcp_procurement' => true]);
+    });
+
+    test('previews, reprices the supplier product and its open order lines, and reverts', function () {
+        [$orgSupplier, $orgSupplierProduct] = createAgentOrgSupplierWithProduct($this);
+        $supplierProduct = $orgSupplierProduct->supplierProduct;
+        $confirmedLine   = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 200)->purchaseOrderTransactions()->firstOrFail();
+        $draftOrder      = App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder::make()->action($orgSupplier, [], strict: false);
+        $draftLine       = App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransaction::make()->action($draftOrder, $supplierProduct->historicSupplierProduct, $this->orgStocks[0], array_merge(App\Models\Procurement\PurchaseOrderTransaction::factory()->definition(), ['quantity_ordered' => 100]));
+        $confirmedLine->update(['unit_cost' => 100]);
+        $draftLine->update(['unit_cost' => 100]);
+        $arguments = ['supplier' => $supplierProduct->supplier->code, 'items' => [['code' => strtolower($supplierProduct->code), 'cost' => 120]]];
+
+        $this->user->update(['can_use_mcp_procurement' => false]);
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\SupplierCostTool::class, $arguments)->assertHasErrors(['not enabled for this user']);
+        $this->user->update(['can_use_mcp_procurement' => true]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\SupplierCostTool::class, $arguments)
+            ->assertOk()
+            ->assertSee('"lines_changed":2')
+            ->assertSee('"total_amount_change":6000');
+        expect((float) $supplierProduct->refresh()->cost)->toBe(100.0);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\SupplierCostTool::class, array_merge($arguments, ['confirm' => true, 'request_text' => 'new prices from the agent']))
+            ->assertOk()
+            ->assertSee('"saved":true');
+
+        expect((float) $supplierProduct->refresh()->cost)->toBe(120.0)
+            ->and((float) $confirmedLine->refresh()->unit_cost)->toBe(120.0)
+            ->and((float) $confirmedLine->net_amount)->toBe(24000.0)
+            ->and($confirmedLine->price_query_state)->toBe(App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionPriceQueryStateEnum::ACCEPTED)
+            ->and((float) $draftLine->refresh()->unit_cost)->toBe(120.0);
+
+        $mcpChange = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::SUPPLIER_COSTS)->latest('id')->firstOrFail();
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\AiChangesTool::class, [
+            'revert_id'    => $mcpChange->id,
+            'request_text' => 'undo that',
+        ])->assertOk()->assertSee('reverted_at');
+
+        expect((float) $supplierProduct->refresh()->cost)->toBe(100.0)
+            ->and((float) $confirmedLine->refresh()->unit_cost)->toBe(100.0)
+            ->and((float) $draftLine->refresh()->unit_cost)->toBe(100.0);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\SupplierCostTool::class, array_merge($arguments, ['confirm' => true, 'request_text' => 'again']))->assertOk();
+        App\Actions\Procurement\PurchaseOrderTransaction\CancelPurchaseOrderTransaction::make()->action($confirmedLine->refresh());
+        $mcpChange = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::SUPPLIER_COSTS)->latest('id')->firstOrFail();
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\AiChangesTool::class, [
+            'revert_id'    => $mcpChange->id,
+            'request_text' => 'undo that',
+        ])->assertHasErrors(['can no longer have its price changed']);
+
+        expect((float) $confirmedLine->refresh()->net_amount)->toBe(0.0)
+            ->and((float) $draftLine->refresh()->unit_cost)->toBe(120.0)
+            ->and((float) $supplierProduct->refresh()->cost)->toBe(120.0);
     });
 });
 

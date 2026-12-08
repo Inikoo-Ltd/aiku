@@ -360,7 +360,7 @@ const needsSaveConfirmation = computed(() => {
 
                     <div v-if="reasonField" class="mt-4">
                         <label :for="`${field}-reason`" class="text-sm text-gray-500">
-                            {{ fieldData.saveConfirmation?.reasonLabel ?? ctrans("Reason") }}
+                            {{ fieldData.saveConfirmation?.reasonLabel ?? ctrans("Reason") }} <span class="text-red-500">*</span>
                         </label>
                         <textarea
                             :id="`${field}-reason`"

@@ -23,7 +23,7 @@ class EmployeeFactory extends Factory
             'contact_name'    => fake()->name,
             'date_of_birth'   => fake()->date,
             'email'           => fake()->email,
-            'worker_number'   => fake()->unique()->numberBetween(1000, 9999),
+            'worker_number'   => fake()->unique()->numberBetween(1000, 9999).'-'.uniqid(),
             'type'            => EmployeeTypeEnum::EMPLOYEE,
             'employment_type' => EmploymentTypeEnum::FULL_TIME,
         ];

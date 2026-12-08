@@ -13,12 +13,13 @@ import type { SlackMessage } from "../api/types"
 import { changeDesk, deleteSlackBookmark, loadPersonCard, saveSlackBookmark, type PersonCard } from "../api/verba"
 import PersonAvatar from "./PersonAvatar.vue"
 import { faArchive, faBookmark, faEllipsisH, faPencil, faSignOut, faThumbtack } from "../icons"
-import { directDeskIds, jumpToSlackMessage, refreshDesks, refreshSlackChannel } from "../state/verba"
+import { directDeskIds, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything } from "../state/verba"
+import { liveState } from "../live/liveConnection"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
 import type { CallKind } from "../api/calls"
 import { calls, startCallIn } from "../state/calls"
-import { faChevronDown, faClock, faCommentDots, faDesktop, faPhone, faShield, faVideo } from "../icons"
+import { faChevronDown, faClock, faCommentDots, faDesktop, faPhone, faShield, faSignal, faVideo } from "../icons"
 import { chatWallpaperStyle } from "../theme/wallpaper"
 import PromptDialog from "./PromptDialog.vue"
 import SlackEditDialogs from "./SlackEditDialogs.vue"
@@ -444,7 +445,13 @@ defineExpose({ focusComposer })
 </script>
 
 <template>
-    <main v-if="!verba.active" class="chat empty">
+    <main v-if="!verba.active && (liveState === 'offline' || verba.loadError)" class="chat empty offline" role="status">
+        <span class="offline-icon"><Icon :icon="faSignal" /></span>
+        <strong>{{ verba.loadError ? t("Verba cannot reach aiku") : t("You are offline") }}</strong>
+        <p>{{ verba.loadError ? t("Your chats could not load. Check your internet connection, then try again.") : t("New messages and calls will not arrive until Verba reconnects. It keeps trying by itself.") }}</p>
+        <button type="button" class="button" @click="reloadEverything()">{{ t("Try again") }}</button>
+    </main>
+    <main v-else-if="!verba.active" class="chat empty">
         <VerbaLogo :has-unread="true" class="empty-logo" />
         <p>{{ t("Pick a chat on the left, or press Ctrl+J to jump to one.") }}</p>
     </main>
@@ -539,6 +546,7 @@ defineExpose({ focusComposer })
                             @edit="(message) => (slackDialog = { mode: 'edit', message })"
                             @remove="(message) => (slackDialog = { mode: 'remove', message })"
                             @versions="(message) => (slackDialog = { mode: 'versions', message })"
+                            @person="(userId) => (personId = userId)"
                         />
                     </template>
                 </section>
@@ -560,6 +568,7 @@ defineExpose({ focusComposer })
             :mode="slackPanel.mode"
             :thread-ts="slackPanel.ts"
             @close="slackPanel = null"
+            @person="(userId) => (personId = userId)"
             @edit="(message) => (slackDialog = { mode: 'edit', message })"
             @remove="(message) => (slackDialog = { mode: 'remove', message })"
             @versions="(message) => (slackDialog = { mode: 'versions', message })"
@@ -619,6 +628,38 @@ defineExpose({ focusComposer })
 
 .empty-logo {
     font-size: 64px;
+}
+
+.chat.empty.offline {
+    gap: 10px;
+    padding: 24px;
+    text-align: center;
+}
+
+.offline-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, #e0a800 16%, transparent);
+    color: #c58f00;
+    font-size: 24px;
+}
+
+.chat.empty.offline strong {
+    color: var(--chat-text);
+    font-size: 18px;
+}
+
+.chat.empty.offline p {
+    max-width: 380px;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.chat.empty.offline .button {
+    margin-top: 6px;
 }
 
 .chat-head {

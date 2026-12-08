@@ -7,7 +7,7 @@ import { firstProblemOf, pinOnSlack, reactOnSlack } from "../api/verba"
 import { faCommentDots, faCopy, faEllipsisV, faHistory, faPencil, faSmilePlus, faThumbtack, faTrashAlt } from "../icons"
 import { t, tp } from "../i18n"
 import { timeOf } from "../state/messageText"
-import { renderMrkdwn, slackNodesText } from "../state/mrkdwn"
+import { mentionsIn, renderMrkdwn, slackNodesText } from "../state/mrkdwn"
 import { replaceSlackMessage, verba } from "../state/verba"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
@@ -20,7 +20,23 @@ import { hoverPerson, leavePerson } from "../state/personHover"
 
 const props = defineProps<{ message: SlackMessage, channelId: number, inThread?: boolean }>()
 const previewItems = computed(() => previewItemsOf(props.message.files ?? []))
-const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage] }>()
+const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage], person: [userId: number] }>()
+const mentions = computed(() => mentionsIn(props.message.nodes))
+const mentionsMe = computed(() => !!verba.myId && mentions.value.some((mention) => mention.userId === verba.myId))
+const mentionOf = (event: Event) => (event.target as HTMLElement).closest<HTMLElement>(".mention[data-user-id]")
+
+function onBodyOver(event: MouseEvent) {
+    const mention = mentionOf(event)
+    if (mention) {
+        hoverPerson(event, Number(mention.dataset.userId), mention)
+    }
+}
+
+function onBodyOut(event: MouseEvent) {
+    if (mentionOf(event)) {
+        leavePerson()
+    }
+}
 
 const QUICK_REACTIONS = ["✅", "👀", "🙌"]
 
@@ -86,6 +102,12 @@ function choose(action: () => void) {
 }
 
 function onBodyClick(event: MouseEvent) {
+    const mention = mentionOf(event)
+    if (mention) {
+        leavePerson()
+        emit("person", Number(mention.dataset.userId))
+        return
+    }
     const link = (event.target as HTMLElement).closest("a[data-external]") as HTMLAnchorElement | null
     if (link) {
         event.preventDefault()
@@ -96,7 +118,7 @@ function onBodyClick(event: MouseEvent) {
 
 <template>
     <article v-if="message.is_gap" class="gap">{{ t("Some messages here could not be brought over from Slack.") }}</article>
-    <article v-else class="message" :class="{ system: message.is_system, highlighted: verba.highlightedSlackTs === message.ts, 'menu-open': isMenuOpen || isPickerOpen }" :data-slack-ts="message.ts" @contextmenu="onContextMenu">
+    <article v-else class="message" :class="{ system: message.is_system, highlighted: verba.highlightedSlackTs === message.ts, 'mentions-me': mentionsMe, 'menu-open': isMenuOpen || isPickerOpen }" :data-slack-ts="message.ts" @contextmenu="onContextMenu">
         <PersonAvatar :class="{ hoverable: message.author?.user_id }" :name="authorName" :url="avatarUrl" :colour-id="message.author?.user_id ?? 0" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson" />
         <div class="body">
             <div class="meta">
@@ -107,7 +129,7 @@ function onBodyClick(event: MouseEvent) {
                 <span v-if="message.is_pinned" class="tag pinned"><Icon :icon="faThumbtack" /> {{ t("Pinned") }}</span>
             </div>
             <p v-if="message.is_deleted" class="muted-text">{{ t("This message was deleted.") }}</p>
-            <div v-else-if="text" class="text" @click="onBodyClick" v-html="renderMrkdwn(text)" />
+            <div v-else-if="text" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="renderMrkdwn(text, { mentions, myId: verba.myId })" />
             <template v-for="file in message.files ?? []" :key="file.url">
                 <ImageAttachment v-if="file.is_image" :url="file.url" :thumbnail-url="file.thumbnail_url" :name="file.name" @open="openPreview(previewItems, file.url)" />
                 <SignedMedia v-else-if="file.is_video" :url="file.url" kind="video" :name="file.name" />
@@ -173,6 +195,36 @@ function onBodyClick(event: MouseEvent) {
 
 .message.highlighted {
     background: color-mix(in srgb, #f2b705 16%, var(--surface));
+}
+
+.message.mentions-me {
+    background: color-mix(in srgb, #f2b705 9%, transparent);
+    box-shadow: inset 3px 0 0 #e0a800;
+}
+
+.text :deep(.mention) {
+    padding: 0 3px;
+    border: 0;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--desk-accent) 14%, transparent);
+    color: var(--desk-accent);
+    font: inherit;
+    font-weight: 600;
+}
+
+.text :deep(button.mention) {
+    cursor: pointer;
+    transition: background-color 0.15s var(--ease-out);
+}
+
+.text :deep(button.mention:hover) {
+    background: color-mix(in srgb, var(--desk-accent) 24%, transparent);
+    text-decoration: underline;
+}
+
+.text :deep(.mention-me) {
+    background: color-mix(in srgb, #f2b705 32%, transparent);
+    color: var(--chat-text);
 }
 
 .message.system {

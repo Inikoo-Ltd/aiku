@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Arr;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
@@ -170,10 +171,12 @@ class FulfilmentCustomer extends Model implements HasMedia
 
     protected $guarded = [];
     protected $casts   = [
-        'data'   => 'array',
-        'status' => FulfilmentCustomerStatusEnum::class
-
+        'data'                   => 'array',
+        'status'                 => FulfilmentCustomerStatusEnum::class,
+        'click_and_drop_api_key' => 'encrypted',
     ];
+
+    protected $hidden = ['click_and_drop_api_key'];
 
     protected $attributes = [
         'data' => '{}',
@@ -182,6 +185,28 @@ class FulfilmentCustomer extends Model implements HasMedia
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /**
+     * HELP-5054: the customer's own Royal Mail Click & Drop account, when their parcels go on it. The key lives in its own
+     * encrypted, hidden column so it never travels with data, which several pages (the customer portal too) send whole.
+     *
+     * @throws \Illuminate\Contracts\Encryption\DecryptException
+     *
+     * @return array{api_key: string, service_code: string, shipping_account_name: string|null}|null
+     */
+    public function clickAndDropAccount(): ?array
+    {
+        $serviceCode = Arr::get($this->data, 'click_and_drop.service_code');
+        if (blank($serviceCode) || blank($this->getRawOriginal('click_and_drop_api_key'))) {
+            return null;
+        }
+
+        return [
+            'api_key'               => $this->click_and_drop_api_key,
+            'service_code'          => $serviceCode,
+            'shipping_account_name' => Arr::get($this->data, 'click_and_drop.shipping_account_name'),
+        ];
     }
 
     /** @noinspection PhpPossiblePolymorphicInvocationInspection */

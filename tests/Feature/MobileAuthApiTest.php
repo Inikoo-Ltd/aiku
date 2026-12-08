@@ -396,3 +396,38 @@ test('mobile change password follows the web password rule', function () {
 
     expect(Hash::check('mobile-app-password', $user->refresh()->password))->toBeTrue();
 });
+
+test('Verba Desktop signs in through the browser: approved once by the signed-in person, the app collects its key once', function () {
+    $user  = createMobileAppUser($this->group);
+    $start = postMobileAuth('grp.api.mobile.verba.desktop_sign_in.store', ['device_name' => 'Verba Desktop (MacIntel)'])->assertOk();
+    $claim = ['request_id' => $start->json('request_id'), 'poll_secret' => $start->json('poll_secret')];
+
+    postMobileAuth('grp.api.mobile.verba.desktop_sign_in.claim', $claim)->assertStatus(202)->assertJson(['status' => 'pending']);
+    postMobileAuth('grp.api.mobile.verba.desktop_sign_in.claim', [...$claim, 'poll_secret' => Str::random(48)])->assertStatus(410);
+
+    $this->withoutVite();
+    config(['inertia.pages.paths' => [resource_path('js/Pages/Grp')]]);
+    $this->get($start->json('approve_url'))->assertRedirect();
+    expect(session('url.intended'))->toBe($start->json('approve_url'));
+    $this->actingAs($user)->get($start->json('approve_url'))->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Chat/VerbaDesktopSignIn')->where('state', 'pending'));
+    $this->actingAs($user)->post(route('grp.chat.staff.desktop.sign_in.approve', ['requestId' => $claim['request_id']]), ['code' => $start->json('code')])->assertSessionHasNoErrors();
+
+    $signedIn = postMobileAuth('grp.api.mobile.verba.desktop_sign_in.claim', $claim)->assertOk();
+    expect($signedIn->json('user.username'))->toBe($user->username)
+        ->and($user->tokens()->where('name', 'mobile|Verba Desktop (MacIntel)')->exists())->toBeTrue();
+
+    postMobileAuth('grp.api.mobile.verba.desktop_sign_in.claim', $claim)->assertStatus(410);
+});
+
+test('Verba Desktop browser sign-in needs the code the app shows, even from the same network', function () {
+    $user  = createMobileAppUser($this->group);
+    $start = postMobileAuth('grp.api.mobile.verba.desktop_sign_in.store', ['device_name' => 'Verba Desktop (Win32)'])->assertOk();
+    $approve = fn (?string $code) => $this->actingAs($user)->post(route('grp.chat.staff.desktop.sign_in.approve', ['requestId' => $start->json('request_id')]), ['code' => $code]);
+
+    $approve(null)->assertSessionHasErrors('code');
+    $approve('000000' === $start->json('code') ? '111111' : '000000')->assertSessionHasErrors('code');
+    $approve($start->json('code'))->assertSessionHasNoErrors();
+
+    postMobileAuth('grp.api.mobile.verba.desktop_sign_in.claim', ['request_id' => $start->json('request_id'), 'poll_secret' => $start->json('poll_secret')])->assertOk();
+});

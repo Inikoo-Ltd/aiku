@@ -368,7 +368,7 @@ class IndexArtisans extends OrgAction
                     'value' => $reason->value,
                     'label' => ManufactureTaskSessionBandOverrideReasonEnum::labels()[$reason->value],
                 ], ManufactureTaskSessionBandOverrideReasonEnum::cases()),
-                'override_bands'      => $measuredBands->pluck('code')->unique()->sortBy(fn (string $code) => array_search($code, $bandOrder, true))->values()->all(),
+                'override_bands'      => $measuredBands->pluck('code')->when($production->paysDevelopment(), fn (Collection $codes) => $codes->push(OverrideManufactureTaskSessionBand::DEVELOPMENT))->unique()->sortBy(fn (string $code) => array_search($code, $bandOrder, true))->values()->all(),
                 'time_edit_reasons'   => array_map(fn (ManufactureTaskSessionTimeEditReasonEnum $reason) => [
                     'value' => $reason->value,
                     'label' => ManufactureTaskSessionTimeEditReasonEnum::labels()[$reason->value],

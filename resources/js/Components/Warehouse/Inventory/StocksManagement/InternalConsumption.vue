@@ -79,7 +79,7 @@ const submit = () => {
 <template>
     <div class="flex flex-col gap-4">
         <div v-if="locations.length > 1" class="flex flex-col gap-1">
-            <label class="text-sm text-gray-600">{{ ctrans('Location') }}</label>
+            <label class="text-sm text-gray-600">{{ ctrans('Location') }} <span class="text-red-500">*</span></label>
             <Select
                 v-model="selectedLocationId"
                 :options="locationsWithStock"
@@ -94,7 +94,7 @@ const submit = () => {
         </div>
 
         <div class="flex flex-col gap-1">
-            <label class="text-sm text-gray-600">{{ ctrans('Quantity consumed') }}</label>
+            <label class="text-sm text-gray-600">{{ ctrans('Quantity consumed') }} <span class="text-red-500">*</span></label>
             <InputNumber
                 v-model="quantity"
                 :min="0"

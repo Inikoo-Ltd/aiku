@@ -81,4 +81,28 @@ class LeaveType extends Model
 
         return $parsedValue;
     }
+
+    public function isHalfDay(): bool
+    {
+        return $this->deductionValue() < 1;
+    }
+
+    /**
+     * A leave type takes half a day or a whole number of days, so balances stay in halves.
+     *
+     * @return array<int, mixed>
+     */
+    public static function valueRules(): array
+    {
+        return [
+            'sometimes',
+            'numeric',
+            function (string $attribute, mixed $value, \Closure $fail): void {
+                $days = (float) $value;
+                if ($days !== 0.5 && ($days < 1 || floor($days) !== $days)) {
+                    $fail(__('The value must be 0.5 or a whole number of days.'));
+                }
+            },
+        ];
+    }
 }

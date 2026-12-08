@@ -14,6 +14,7 @@ use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateServices;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Billables\Service\ServiceEditTypeEnum;
+use App\Enums\Billables\Service\ServiceChargeGroupEnum;
 use App\Enums\Billables\Service\ServiceStateEnum;
 use App\Models\Billables\Service;
 use App\Rules\AlphaDashDot;
@@ -149,6 +150,7 @@ class UpdateService extends OrgAction
             'active'                   => ['sometimes', 'boolean'],
             'is_public'                => ['sometimes', 'boolean'],
             'is_pinned'                => ['sometimes', 'boolean'],
+            'charge_group'             => ['sometimes', 'nullable', Rule::enum(ServiceChargeGroupEnum::class)],
 
         ];
     }

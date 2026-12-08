@@ -53,7 +53,7 @@ import AlertMessage from "@/Components/Utils/AlertMessage.vue"
 import TableAttachments from "@/Components/Tables/Grp/Helpers/TableAttachments.vue"
 import UploadAttachment from "@/Components/Upload/UploadAttachment.vue"
 import { faExclamationTriangle as fadExclamationTriangle } from "@fad"
-import { faExclamationTriangle, faExclamation, faUndo, faStar, faShieldAlt } from "@fas"
+import { faExclamationTriangle, faExclamation, faUndo, faStar, faShieldAlt, faFilePdf } from "@fas"
 import {
     faDollarSign,
     faIdCardAlt,
@@ -64,7 +64,6 @@ import {
     faWeight,
     faStickyNote,
     faTruck,
-    faFilePdf,
     faPaperclip,
     faMapMarkerAlt,
     faPlus,
@@ -1905,7 +1904,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                     </template>
                     <template #content="{ close: closed }">
                         <div class="w-[350px]">
-                            <span class="text-xs px-1 my-2">{{ ctrans("Select type note") }}: </span>
+                            <span class="text-xs px-1 my-2">{{ ctrans("Select type note") }} <span class="text-red-500">*</span>: </span>
                             <div class="">
                                 <PureMultiselect v-model="noteToSubmit.selectedNote"
                                     @update:modelValue="() => errorNote = ''" :placeholder="ctrans('Select type note')"
@@ -1914,16 +1913,16 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                     valueProp="value" />
                             </div>
                             <div class="mt-3">
-                                <span class="text-xs px-1 my-2">{{ ctrans("Note") }}: </span>
+                                <span class="text-xs px-1 my-2">{{ ctrans("Note") }} <span class="text-red-500">*</span>: </span>
                                 <PureTextarea v-model="noteToSubmit.value" :placeholder="ctrans('Note')"
-                                    @keydown.enter="() => onSubmitNote(closed)" />
+                                    @keydown.enter="() => noteToSubmit.selectedNote && onSubmitNote(closed)" />
                             </div>
                             <p v-if="errorNote" class="mt-2 text-sm text-red-600">
                                 *{{ errorNote }}
                             </p>
                             <div class="flex justify-end mt-3">
                                 <Button @click="() => onSubmitNote(closed)" :style="'save'"
-                                    :loading="isLoadingButton === 'submitNote'" :disabled="!noteToSubmit.value" label="Save"
+                                    :loading="isLoadingButton === 'submitNote'" :disabled="!noteToSubmit.value || !noteToSubmit.selectedNote" label="Save"
                                     full />
                             </div>
                             <div v-if="isLoadingButton === 'submitNote'"
@@ -2544,7 +2543,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                 </Link>
                                 <a :href="route('grp.pdfs.packing-lists', { deliveryNote: note?.slug })" target="_blank" rel="noopener noreferrer"
                                     class="text-gray-400 hover:text-gray-700" v-tooltip="ctrans('Packing list')">
-                                    <FontAwesomeIcon :icon="faFilePdf" fixed-width aria-hidden="true" />
+                                    <FontAwesomeIcon :icon="faFilePdf" class="text-red-500" fixed-width aria-hidden="true" />
                                 </a>
                                 <span class="ml-auto text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded">
                                     {{ ctrans(note?.state_icon?.tooltip) }}
@@ -2696,7 +2695,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                     :href="route(invoice?.routes?.download?.name, invoice?.routes?.download.parameters)"
                                     as="a" target="_blank"
                                     class="flex items-center text-gray-400 hover:text-orange-600">
-                                    <FontAwesomeIcon :icon="faFilePdf" fixed-width aria-hidden="true" />
+                                    <FontAwesomeIcon :icon="faFilePdf" class="text-red-500" fixed-width aria-hidden="true" />
                                 </a>
                             </li>
                         </ul>

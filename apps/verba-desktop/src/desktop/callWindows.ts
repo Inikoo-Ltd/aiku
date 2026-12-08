@@ -1,0 +1,127 @@
+import { emitTo, listen } from "@tauri-apps/api/event"
+import { currentMonitor, getCurrentWindow, primaryMonitor } from "@tauri-apps/api/window"
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow"
+import { reactive } from "vue"
+import type { CallKind, StaffCall } from "../api/calls"
+import { t } from "../i18n"
+
+export const CALL_WINDOW = "call"
+export const RING_WINDOW = "ring"
+
+const RING_WIDTH = 380
+const RING_HEIGHT = 128
+const RING_MARGIN = 16
+
+export type CallIntent =
+    | { type: "start", conversationUlid: string, kind: CallKind, name: string }
+    | { type: "join", callUlid: string, kind: CallKind, withCamera: boolean, name: string }
+    | { type: "meeting", code: string, name: string }
+
+export type CallSummary = { title: string, people: number, since: number }
+
+export type RingDetails = { callUlid: string, caller: string, kind: CallKind, place: string | null, avatar: string | null }
+
+export const windowRole = (new URLSearchParams(location.search).get("view") ?? "main") as "main" | "call" | "ring"
+
+export const ringWindow = reactive({ isOpen: false })
+
+export const callWindow = reactive({
+    isOpen: false,
+    summary: null as CallSummary | null,
+})
+
+export const encodeForUrl = (value: unknown) => encodeURIComponent(JSON.stringify(value))
+export const decodeFromUrl = <T>(value: string | null): T | null => {
+    if (!value) {
+        return null
+    }
+    try {
+        return JSON.parse(value) as T
+    } catch {
+        return null
+    }
+}
+
+export async function openCallWindow(intent: CallIntent) {
+    const existing = await WebviewWindow.getByLabel(CALL_WINDOW)
+    if (existing) {
+        if (intent.type === "start") {
+            await existing.setFocus().catch(() => undefined)
+            throw new Error(t("Leave your current call first."))
+        }
+        await emitTo(CALL_WINDOW, "call:intent", intent)
+        await existing.setFocus().catch(() => undefined)
+        return
+    }
+    callWindow.isOpen = true
+    callWindow.summary = { title: intent.name, people: 1, since: Date.now() }
+    const window = new WebviewWindow(CALL_WINDOW, {
+        url: `index.html?view=call&intent=${encodeForUrl(intent)}`,
+        title: t("Verba call"),
+        width: 1100,
+        height: 720,
+        minWidth: 560,
+        minHeight: 400,
+        center: true,
+        decorations: false,
+        focus: true,
+    })
+    window.once("tauri://error", () => {
+        callWindow.isOpen = false
+        callWindow.summary = null
+    })
+}
+
+export async function focusCallWindow() {
+    const existing = await WebviewWindow.getByLabel(CALL_WINDOW)
+    await existing?.unminimize().catch(() => undefined)
+    await existing?.show().catch(() => undefined)
+    await existing?.setFocus().catch(() => undefined)
+    await emitTo(CALL_WINDOW, "call:restore").catch(() => undefined)
+}
+
+export const forwardCallEvent = (call: StaffCall) => (callWindow.isOpen ? emitTo(CALL_WINDOW, "call:event", call).catch(() => undefined) : Promise.resolve())
+
+export async function openRingWindow(details: RingDetails) {
+    await closeRingWindow()
+    const monitor = (await currentMonitor().catch(() => null)) ?? (await primaryMonitor().catch(() => null))
+    const scale = monitor?.scaleFactor ?? 1
+    const area = monitor ? { x: monitor.position.x / scale, y: monitor.position.y / scale, width: monitor.size.width / scale } : { x: 0, y: 0, width: 1280 }
+    const window = new WebviewWindow(RING_WINDOW, {
+        url: `index.html?view=ring&ring=${encodeForUrl(details)}`,
+        title: t(":name is calling you", { name: details.caller }),
+        width: RING_WIDTH,
+        height: RING_HEIGHT,
+        x: area.x + area.width - RING_WIDTH - RING_MARGIN,
+        y: area.y + RING_MARGIN,
+        decorations: false,
+        resizable: false,
+        alwaysOnTop: true,
+        skipTaskbar: true,
+        focus: true,
+        shadow: true,
+    })
+    window.once("tauri://created", () => (ringWindow.isOpen = true))
+    window.once("tauri://error", () => (ringWindow.isOpen = false))
+}
+
+export async function closeRingWindow() {
+    ringWindow.isOpen = false
+    const existing = await WebviewWindow.getByLabel(RING_WINDOW)
+    await existing?.destroy().catch(() => undefined)
+}
+
+export function listenToCallWindows(handlers: { answer: (callUlid: string, withCamera: boolean) => void, decline: (callUlid: string) => void, message: (userId: number) => void }) {
+    void listen<{ userId: number }>("call:message", (event) => handlers.message(event.payload.userId))
+    void listen<{ callUlid: string, withCamera: boolean }>("ring:answer", (event) => handlers.answer(event.payload.callUlid, event.payload.withCamera))
+    void listen<{ callUlid: string }>("ring:decline", (event) => handlers.decline(event.payload.callUlid))
+    void listen<CallSummary>("call:summary", (event) => {
+        callWindow.isOpen = true
+        callWindow.summary = event.payload
+    })
+    void listen("call:closed", () => {
+        callWindow.isOpen = false
+        callWindow.summary = null
+        void getCurrentWindow().setFocus().catch(() => undefined)
+    })
+}

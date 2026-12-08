@@ -2,9 +2,15 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "What the Verba window may do",
-  "windows": ["main"],
+  "windows": ["main", "call", "ring"],
   "permissions": [
     "core:default",
+    "core:webview:allow-create-webview-window",
+    "core:window:allow-destroy",
+    "core:window:allow-close",
+    "core:window:allow-unminimize",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-set-title",
     "core:window:allow-start-dragging",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",
@@ -14,6 +20,7 @@
     "core:window:allow-is-focused",
     "core:window:allow-is-visible",
     "core:window:allow-set-size",
+    "core:window:allow-set-position",
     "core:window:allow-set-min-size",
     "core:window:allow-set-resizable",
     "core:window:allow-set-maximizable",
@@ -25,7 +32,14 @@
     "autostart:allow-enable",
     "autostart:allow-is-enabled",
     "autostart:allow-disable",
-    "opener:allow-open-url",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://*" },
+        { "url": "http://*" },
+        { "url": "mailto:*" }
+      ]
+    },
     {
       "identifier": "http:default",
       "allow": [

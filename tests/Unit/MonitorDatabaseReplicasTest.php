@@ -9,7 +9,6 @@
 use App\Actions\DevOps\MonitorDatabaseReplicas;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 
 function databaseReplica(string $slot, array $overrides = []): object
@@ -28,7 +27,7 @@ function databaseReplica(string $slot, array $overrides = []): object
 
 beforeEach(function () {
     Http::fake();
-    Config::set('services.discord.webhook_url', 'https://discord.com/api/webhooks/1/A');
+    $this->alerts = recordDeveloperAlerts();
     Cache::forget('monitor:database_replicas:alerted');
 });
 
@@ -124,7 +123,7 @@ test('an expected replica whose slot is gone is reported, and none is expected o
         ->and($monitor->report(collect()))->toBe([]);
 });
 
-test('the same problem alerts Discord once, a different one alerts again, and recovery re-arms it', function () {
+test('the same problem alerts once, a different one alerts again, and recovery re-arms it', function () {
     $disconnected = collect([databaseReplica('replica_helio_delayed', ['active' => false])]);
     $cutOff       = collect([databaseReplica('replica_helio_delayed', ['active' => false, 'wal_status' => 'lost'])]);
 
@@ -134,24 +133,24 @@ test('the same problem alerts Discord once, a different one alerts again, and re
 
     expect(MonitorDatabaseReplicas::run())->toHaveCount(1);
     MonitorDatabaseReplicas::run();
-    Http::assertSentCount(1);
-    Http::assertSent(fn ($request) => str_contains($request['content'], 'replica_helio_delayed') && str_contains($request['content'], 'disconnected'));
+    expect($this->alerts)->toHaveCount(1);
+    expect($this->alerts[0])->toContain('replica_helio_delayed')->toContain('disconnected');
 
     MonitorDatabaseReplicas::run();
-    Http::assertSentCount(2);
+    expect($this->alerts)->toHaveCount(2);
 
     expect(MonitorDatabaseReplicas::run())->toBe([]);
-    Http::assertSentCount(2);
+    expect($this->alerts)->toHaveCount(2);
 
     MonitorDatabaseReplicas::run();
-    Http::assertSentCount(3);
+    expect($this->alerts)->toHaveCount(3);
 });
 
 test('a primary whose replication state cannot be read is itself an alert', function () {
     MonitorDatabaseReplicas::partialMock()->shouldReceive('replicas')->andThrow(new RuntimeException('permission denied for view'));
 
     expect(MonitorDatabaseReplicas::run()[0])->toContain('cannot be read')->toContain('permission denied');
-    Http::assertSentCount(1);
+    expect($this->alerts)->toHaveCount(1);
 });
 
 test('WAL archiving is quiet while off or recent, and alerts when it stalls or fails', function () {
@@ -167,7 +166,7 @@ test('WAL archiving is quiet while off or recent, and alerts when it stalls or f
         ->and($monitor->archiveIssues($archiver('on', null))[0])->toContain('No WAL has reached the pgBackRest repositories ever');
 });
 
-test('a stalled WAL archive alerts Discord alongside healthy replicas', function () {
+test('a stalled WAL archive alerts alongside healthy replicas', function () {
     $mock = MonitorDatabaseReplicas::partialMock();
     $mock->shouldReceive('replicas')->andReturn(collect());
     $mock->shouldReceive('archiver')->andReturn((object) ['archive_mode' => 'on', 'last_archived_time' => now()->subHour()->toDateTimeString(), 'last_failed_time' => null, 'archived_count' => 10, 'failed_count' => 0]);
@@ -177,7 +176,8 @@ test('a stalled WAL archive alerts Discord alongside healthy replicas', function
     ]]]);
 
     expect(MonitorDatabaseReplicas::run())->toHaveCount(1);
-    Http::assertSent(fn ($request) => str_contains($request['content'], 'pgBackRest repositories'));
+    expect($this->alerts)->toHaveCount(1)
+        ->and($this->alerts[0])->toContain('pgBackRest repositories');
 });
 
 test('the backup report flags a silent litio, a missing backup and a stale one, and stays quiet while archive_mode is off', function () {

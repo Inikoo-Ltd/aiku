@@ -71,7 +71,7 @@ watch([organisation, supplier], () => {
                 @click="isImportDialogOpen = true"
             >
                 <template #icon>
-                    <FontAwesomeIcon icon="fal fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon icon="fas fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
                 </template>
             </Button>
         </template>

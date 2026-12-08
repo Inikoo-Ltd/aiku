@@ -101,6 +101,7 @@ export const faSun = icon(`<circle cx="12" cy="12" r="3.8" fill="currentColor"/>
 export const faUser = icon(`<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>`)
 export const faUserCircle = icon(`${CIRCLE}<circle cx="12" cy="10" r="3"/><path d="M6.5 18.2a6.5 6.5 0 0 1 11 0"/>`)
 export const faUserPlus = icon(`<circle cx="9.5" cy="8" r="3.5"/><path d="M3 20a6.5 6.5 0 0 1 13 0M18.5 8.5v5M16 11h5"/>`)
+export const faKey = icon(`<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2.5 2.5M14 9l2 2"/>`)
 export const faLock = icon(`<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5v-3a4 4 0 0 1 8 0v3M12 14.5v2"/>`)
 export const faUnlock = icon(`<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5v-3a4 4 0 0 1 7.7-1.5M12 14.5v2"/>`)
 export const faEye = icon(`<path d="M2.8 12C4.8 7.8 8.1 5.5 12 5.5s7.2 2.3 9.2 6.5c-2 4.2-5.3 6.5-9.2 6.5S4.8 16.2 2.8 12z"/><circle cx="12" cy="12" r="3"/>`)
@@ -163,6 +164,7 @@ export const faThLarge = icon(`<rect x="4" y="4" width="6.5" height="6.5" rx="1.
 export const faSignal = icon(`<path d="M5 19v-3M10 19v-6M15 19v-9M20 19V5"/>`)
 
 export const faFile = icon(FILE)
+export const faFileAlt = icon(`${FILE}<path d="M9 12.5h6M9 16h6M9 9h2.5"/>`)
 export const faFileExcel = icon(`${FILE}<path d="M9.5 12.5l5 5M14.5 12.5l-5 5"/>`)
 export const faFileWord = icon(`${FILE}<path d="M8.5 12.5l1.3 5 2.2-3.8 2.2 3.8 1.3-5"/>`)
 export const faFilePdf = icon(`${FILE}<path d="M10 18v-6h2a2 2 0 0 1 0 4h-2"/>`)

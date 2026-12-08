@@ -3586,6 +3586,16 @@ describe('partner shopping list', function () {
             ->and($placed->type)->toBe(App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::PLACED_ORDER)
             ->and($placed->data['after_text'])->toContain($purchaseOrder->reference.': submitted 1 lines');
 
+        $placedBy = $purchaseOrder->only(['organisation_id', 'agent_id', 'currency_id']);
+        $purchaseOrder->update(['organisation_id' => $this->agent->organisation->id, 'agent_id' => $this->agent->id, 'currency_id' => $this->agent->organisation->currency_id]);
+        $tool(['lines' => [['code' => $this->supplierProduct->code, 'quantity' => 5]]])->assertOk()->assertSee(['"units":12', '"cartons":1', '"other_clients_cartons":3']);
+        $this->supplierProduct->update(['minimum_carton_order' => 5]);
+        $tool(['lines' => [['code' => $this->supplierProduct->code, 'quantity' => 5]]])->assertOk()->assertSee(['"units":24', '"cartons":2']);
+        $this->supplierProduct->update(['minimum_carton_order' => 2]);
+        $purchaseOrder->update(['state' => PurchaseOrderStateEnum::IN_PRODUCTION]);
+        $tool(['lines' => [['code' => $this->supplierProduct->code, 'quantity' => 5]]])->assertOk()->assertSee(['"units":24', '"other_clients_cartons":0']);
+        $purchaseOrder->update([...$placedBy, 'state' => PurchaseOrderStateEnum::SUBMITTED]);
+
         $labels = fn (array $extra = []) => App\Mcp\Servers\AikuServer::actingAs($user)->tool(App\Mcp\Tools\PurchaseOrderLabelsTool::class, ['organisation' => $orgSupplier->organisation->code, 'purchase_order' => strtolower($purchaseOrder->reference), ...$extra]);
         $purchaseOrder->purchaseOrderTransactions()->sole()->historicSupplierProduct->update(['units_per_carton' => 12]);
         $labels()->assertOk()->assertSee(['"level":"carton"', '"units":36', '"labels":3', '"pages":3', 'purchase-order-labels']);

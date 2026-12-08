@@ -381,7 +381,7 @@ const pay = () => {
 				{{ ctrans("Nothing will be paid against this request. The agent gets an email with your reason and can ask again with a new request.") }}
 			</p>
 			<label class="block text-sm">
-				<span class="text-gray-600">{{ ctrans("Reason") }}</span>
+				<span class="text-gray-600">{{ ctrans("Reason") }} <span class="text-red-500">*</span></span>
 				<Textarea v-model="rejectReason" rows="3" autoResize maxlength="2000" class="mt-1 w-full" :class="fieldFocusClass" />
 			</label>
 		</div>
@@ -412,7 +412,7 @@ const pay = () => {
 			</p>
 			<div class="grid grid-cols-2 gap-3">
 				<label class="block text-sm">
-					<span class="text-gray-600">{{ ctrans("Date sent") }}</span>
+					<span class="text-gray-600">{{ ctrans("Date sent") }} <span class="text-red-500">*</span></span>
 					<DatePicker v-model="form.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
 				</label>
 				<label v-if="data.client_rate" class="block text-sm">
@@ -421,11 +421,11 @@ const pay = () => {
 				</label>
 			</div>
 			<label class="block text-sm">
-				<span class="text-gray-600">{{ ctrans("Amount the agent receives (:currency)", { currency: toPayCurrency }) }}</span>
+				<span class="text-gray-600">{{ ctrans("Amount the agent receives (:currency)", { currency: toPayCurrency }) }} <span class="text-red-500">*</span></span>
 				<InputNumber v-model="form.amount" :min="0" :max="data.to_pay.amount" :minFractionDigits="0" :maxFractionDigits="2" :prefix="`${toPayCurrency} `" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
 			</label>
 			<div class="block text-sm">
-				<span class="text-gray-600">{{ ctrans("Bank statement") }}</span>
+				<span class="text-gray-600">{{ ctrans("Bank statement") }} <span class="text-red-500">*</span></span>
 				<div class="mt-1">
 					<FileUpload mode="basic" :auto="false" customUpload accept=".pdf,image/*" :maxFileSize="20000000" :chooseLabel="ctrans('Choose file')" :pt="chooseFilePt" @select="(event: { files: File[] }) => (form.receipt = event.files[0] ?? null)">
 						<template #chooseicon>

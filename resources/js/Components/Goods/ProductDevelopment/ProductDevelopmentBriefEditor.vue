@@ -51,7 +51,7 @@ const props = defineProps<{
     editor: BriefEditor
 }>()
 
-const fileIcon = (file: BriefFile) => (file.mime ?? "").startsWith("image/") ? "fal fa-image" : (file.mime ?? "").startsWith("video/") ? "fal fa-film" : "fal fa-file-pdf"
+const fileIcon = (file: BriefFile) => (file.mime ?? "").startsWith("image/") ? "fal fa-image" : (file.mime ?? "").startsWith("video/") ? "fal fa-film" : "fas fa-file-pdf"
 const formatSize = (bytes: number | null) => !bytes ? "" : bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 const firstError = (errors: Record<string, string>) => Object.values(errors)[0]
 
@@ -202,7 +202,7 @@ function openPreview(files: BriefFile[], file: BriefFile) {
                 <h4 v-else class="text-xs font-medium text-gray-500">{{ ctrans("Attachments") }}</h4>
                 <ul v-if="editor.references.length" class="mt-2 space-y-1.5">
                     <li v-for="file in editor.references" :key="file.id" class="flex items-center gap-2 rounded-md bg-gray-50 px-2.5 py-1.5 text-sm">
-                        <FontAwesomeIcon :icon="fileIcon(file)" :class="fileIcon(file) === 'fal fa-file-pdf' ? 'text-red-500' : 'text-gray-500'" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon :icon="fileIcon(file)" :class="fileIcon(file) === 'fas fa-file-pdf' ? 'text-red-500' : 'text-gray-500'" fixed-width aria-hidden="true" />
                         <button type="button" class="min-w-0 flex-1 truncate text-left text-gray-800 hover:text-[--app-accent]" @click="openPreview(editor.references, file)">{{ file.name }}</button>
                         <span class="shrink-0 text-xs tabular-nums text-gray-400">{{ formatSize(file.size) }}</span>
                         <a v-if="file.url" :href="file.url" class="flex h-7 w-7 items-center justify-center rounded text-gray-500 hover:bg-gray-100" v-tooltip="ctrans('Download')" :aria-label="ctrans('Download')">

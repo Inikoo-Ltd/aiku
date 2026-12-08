@@ -6,8 +6,12 @@
 -->
 
 <script setup lang="ts">
+import qs from "qs"
 import { computed, ref, watch } from "vue"
 import axios from "axios"
+import { router } from "@inertiajs/vue3"
+import Table from "@/Components/Table/Table.vue"
+import PillFilterBar from "@/Components/Utils/PillFilterBar.vue"
 import Checkbox from "primevue/checkbox"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import Textarea from "primevue/textarea"
@@ -52,11 +56,16 @@ export interface OrderNowProposal {
 export interface OrderNow {
 	currency: string | null
 	lines: OrderNowLine[]
-	proposals: OrderNowProposal[]
 }
 
 const props = defineProps<{
 	data?: OrderNow
+	proposals: {
+		data?: OrderNowProposal[]
+		facets?: { state: { value: string; label: string; count: number }[] }
+		active_facets?: { state: string | null }
+	}
+	proposalsTab: string
 	submitUrl: string | null
 	accent: { colour: string; tint: string }
 }>()
@@ -80,7 +89,7 @@ const resetChoices = (lines: OrderNowLine[]) => {
 	selected.value = lines.map((line) => line.id)
 	quantities.value = Object.fromEntries(lines.map((line) => [line.id, line.quantity_units]))
 }
-watch(() => current.value?.lines, (lines) => lines && resetChoices(lines), { immediate: true })
+watch(() => current.value?.lines.map((line) => line.id).join(","), () => current.value && resetChoices(current.value.lines), { immediate: true })
 
 const money = (amount: number) => (current.value?.currency ? String(locale.currencyFormat(current.value.currency, amount)) : locale.number(amount))
 
@@ -98,6 +107,16 @@ const stateStyles: Record<OrderNowProposal["state"], { icon: object; class: stri
 	pending: { icon: faClock, class: "text-amber-600" },
 	accepted: { icon: faCheckCircle, class: "text-green-600" },
 	rejected: { icon: faTimesCircle, class: "text-red-600" },
+}
+
+const proposalCount = computed(() => (props.proposals.facets?.state ?? []).reduce((total, option) => total + option.count, 0))
+
+const selectState = (value: string | null) => {
+	const query = qs.parse(location.search.substring(1)) as Record<string, any>
+	query[`${props.proposalsTab}_facets`] = { ...(query[`${props.proposalsTab}_facets`] ?? {}), state: value }
+	delete query[`${props.proposalsTab}Page`]
+
+	router.get(location.pathname + "?" + qs.stringify(query, { skipNulls: true, encodeValuesOnly: true }), {}, { preserveState: true, preserveScroll: true, replace: true, only: [props.proposalsTab] })
 }
 
 const quantityOf = (line: OrderNowLine) => quantities.value[line.id] ?? 0
@@ -142,6 +161,7 @@ async function send() {
 		current.value = response.data.order_now
 		note.value = ""
 		sentMessage.value = ctrans(":count lines sent. The buyer accepts each one onto the next purchase order, or tells you why not, below.", { count: String(response.data.proposed) })
+		router.reload({ only: [props.proposalsTab] })
 		emit("sent")
 	} catch (exception: any) {
 		const fieldErrors = exception?.response?.data?.errors
@@ -242,48 +262,43 @@ async function send() {
 
 		<hr class="border-t border-gray-300 border-dashed pb-4 !mt-8" />
 
-		<section v-if="current?.proposals.length" class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+		<section v-if="proposalCount" class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
 			<h2 class="border-b border-gray-100 px-4 py-3 text-sm font-semibold text-gray-700">{{ ctrans("Your proposals") }}</h2>
-			<div class="overflow-x-auto">
-				<table class="min-w-full divide-y divide-gray-100 text-sm">
-					<thead class="whitespace-nowrap bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-						<tr>
-							<th class="px-4 py-2.5">{{ ctrans("Sent") }}</th>
-							<th class="px-4 py-2.5">{{ ctrans("Product") }}</th>
-							<th class="px-4 py-2.5">{{ ctrans("Company") }}</th>
-							<th class="px-4 py-2.5 text-right">{{ ctrans("Quantity (units)") }}</th>
-							<th class="px-4 py-2.5 text-right">{{ ctrans("Value at your price") }}</th>
-							<th class="px-4 py-2.5">{{ ctrans("Answer") }}</th>
-						</tr>
-					</thead>
-					<tbody class="divide-y divide-gray-100">
-						<tr v-for="proposal in current.proposals" :key="proposal.id" class="align-top">
-							<td class="whitespace-nowrap px-4 py-3 text-gray-500">{{ proposal.proposed_at ? useFormatTime(proposal.proposed_at) : "" }}</td>
-							<td class="px-4 py-3">
-								<div class="whitespace-nowrap font-medium text-gray-900">{{ proposal.code }}</div>
-								<div class="text-xs text-gray-500">{{ proposal.name }}</div>
-							</td>
-							<td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ proposal.organisation }}</td>
-							<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-700">
-								<template v-if="proposal.accepted_quantity_units !== null && proposal.accepted_quantity_units !== proposal.quantity_units">
-									<s class="text-gray-400">{{ locale.number(proposal.quantity_units) }}</s>
-									<span class="ml-1.5 font-semibold text-gray-900">{{ locale.number(proposal.accepted_quantity_units) }}</span>
-									<div class="text-xs font-normal text-gray-500">{{ ctrans("changed by the buyer") }}</div>
-								</template>
-								<template v-else>{{ locale.number(proposal.quantity_units) }}</template>
-							</td>
-							<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-700">{{ money(proposal.value) }}</td>
-							<td class="px-4 py-3">
-								<div class="flex items-center gap-1.5 whitespace-nowrap font-medium" :class="stateStyles[proposal.state].class">
-									<FontAwesomeIcon :icon="stateStyles[proposal.state].icon" fixed-width aria-hidden="true" />
-									{{ proposal.state_label }}
-								</div>
-								<p v-if="proposal.reject_reason" class="mt-1 max-w-sm whitespace-pre-line text-xs text-gray-600">{{ proposal.reject_reason }}</p>
-							</td>
-						</tr>
-					</tbody>
-				</table>
+			<div v-if="proposals.facets" class="mx-4 mt-4">
+				<PillFilterBar :label="ctrans('Answer')" :options="proposals.facets.state" :selected="proposals.active_facets?.state ?? null" @select="selectState" />
 			</div>
+			<Table :resource="proposals" :name="proposalsTab" withScrollArrows>
+				<template #cell(proposed_at)="{ item }: { item: OrderNowProposal }">
+					<span class="whitespace-nowrap text-gray-500">{{ item.proposed_at ? useFormatTime(item.proposed_at) : "" }}</span>
+				</template>
+				<template #cell(code)="{ item }: { item: OrderNowProposal }">
+					<div class="whitespace-nowrap font-medium text-gray-900">{{ item.code }}</div>
+					<div class="text-xs text-gray-500">{{ item.name }}</div>
+				</template>
+				<template #cell(organisation)="{ item }: { item: OrderNowProposal }">
+					<span class="whitespace-nowrap">{{ item.organisation }}</span>
+				</template>
+				<template #cell(quantity_units)="{ item }: { item: OrderNowProposal }">
+					<span class="whitespace-nowrap tabular-nums">
+						<template v-if="item.accepted_quantity_units !== null && item.accepted_quantity_units !== item.quantity_units">
+							<s class="text-gray-400">{{ locale.number(item.quantity_units) }}</s>
+							<span class="ml-1.5 font-semibold text-gray-900">{{ locale.number(item.accepted_quantity_units) }}</span>
+							<div class="text-xs font-normal text-gray-500">{{ ctrans("changed by the buyer") }}</div>
+						</template>
+						<template v-else>{{ locale.number(item.quantity_units) }}</template>
+					</span>
+				</template>
+				<template #cell(value)="{ item }: { item: OrderNowProposal }">
+					<span class="whitespace-nowrap tabular-nums">{{ money(item.value) }}</span>
+				</template>
+				<template #cell(state)="{ item }: { item: OrderNowProposal }">
+					<div class="flex items-center gap-1.5 whitespace-nowrap font-medium" :class="stateStyles[item.state].class">
+						<FontAwesomeIcon :icon="stateStyles[item.state].icon" fixed-width aria-hidden="true" />
+						{{ item.state_label }}
+					</div>
+					<p v-if="item.reject_reason" class="mt-1 max-w-sm whitespace-pre-line text-xs text-gray-600">{{ item.reject_reason }}</p>
+				</template>
+			</Table>
 		</section>
 	</div>
 </template>

@@ -615,6 +615,7 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
                 <p class="text-sm text-gray-600">
                     {{ task.assignee ? ctrans(":name keeps the task as it is. :requester is told why.", { name: task.assignee.name, requester: task.requester?.name ?? ctrans("The requester") }) : ctrans("Give the task to someone first, so it is not left with nobody.") }}
                 </p>
+                <label class="block text-sm text-gray-600">{{ ctrans("Reason") }} <span class="text-red-500">*</span></label>
                 <Textarea v-model="departmentRemovalReason" rows="3" maxlength="1000" autofocus autoResize fluid :placeholder="ctrans('Why is it not for this department?')" />
                 <div class="flex justify-end gap-x-2">
                     <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="departmentRemovalOpen = false" />
@@ -648,6 +649,7 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
             :style="{ width: '28rem' }"
             :breakpoints="{ '640px': '95vw' }">
             <form class="space-y-3" @submit.prevent="confirmCancel">
+                <label class="block text-sm text-gray-600">{{ ctrans("Reason") }} <span class="text-red-500">*</span></label>
                 <Textarea v-model="cancelNote" rows="3" maxlength="1000" autofocus autoResize fluid />
                 <div class="flex justify-end gap-x-2">
                     <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="cancelNoteOpen = false" />

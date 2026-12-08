@@ -181,9 +181,8 @@ test('webhook payment_captured pays and submits the order', function () {
     return [$order, $orderPaymentApiPoint, $paymentAccountShop];
 });
 
-test('a captured payment whose submit fails alerts staff on Discord and leaves the paid order in the basket', function () {
+test('a captured payment whose submit fails alerts staff and leaves the paid order in the basket', function () {
     GetCurrencyExchange::shouldRun()->andReturn(1);
-    config(['services.discord.webhook_url' => 'https://discord.test/webhook']);
     Illuminate\Support\Facades\Queue::fake();
 
     $paymentAccountShop = createCheckoutPaymentAccountShop($this->organisation, $this->shop);
@@ -942,6 +941,39 @@ test('partial card payment settles remainder with balance without float precisio
         ->and($balancePayment)->not->toBeNull()
         ->and((float)$balancePayment->amount)->toBe(0.04)
         ->and((float)$order->payment_amount)->toBe(19.88);
+});
+
+test('a card payment left short because the balance checkout counted on was spent elsewhere alerts staff', function () {
+    GetCurrencyExchange::shouldRun()->andReturn(1);
+    Illuminate\Support\Facades\Queue::fake();
+
+    $paymentAccountShop = createCheckoutPaymentAccountShop($this->organisation, $this->shop);
+    list($order, $orderPaymentApiPoint) = createOrderWithCheckoutApiPoint($this->customer, $this->product, $paymentAccountShop);
+
+    $order->update(['total_amount' => 27.35]);
+    DB::table('customers')->where('id', $this->customer->id)->update(['balance' => 0]);
+
+    ProcessCheckoutComPaymentGatewayLog::partialMock()
+        ->shouldReceive('getCheckOutPayment')
+        ->andReturn([
+            'id'     => 'pay_test_left_short',
+            'status' => 'Captured',
+            'amount' => 2218,
+            'source' => ['type' => 'card'],
+        ]);
+
+    $paymentGatewayLog = $this->group->paymentGatewayLogs()->create([
+        'payload' => fakeCheckoutComWebhookPayload('payment_captured', 'evt_test_left_short', 'pay_test_left_short', $orderPaymentApiPoint, 2218),
+        'gateway' => 'checkout-com',
+    ]);
+
+    PreProcessCheckoutComPaymentGatewayLog::run($paymentGatewayLog);
+
+    expect((float)$order->refresh()->payment_amount)->toBe(22.18)
+        ->and(Illuminate\Support\Facades\Queue::pushed(
+            Lorisleiva\Actions\Decorators\JobDecorator::class,
+            fn ($job) => $job->decorates(App\Actions\DevOps\SendDeveloperAlert::class) && $job->getParameters()[0] === '🪙 **Card paid order left short** 🪙'
+        ))->toHaveCount(1);
 });
 
 test('settling with zero balance creates no payment record', function () {
