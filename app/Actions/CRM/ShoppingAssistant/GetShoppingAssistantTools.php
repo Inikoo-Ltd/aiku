@@ -1730,7 +1730,11 @@ class GetShoppingAssistantTools
                 'items'        => $itemLines
                     ? ($sent
                         ? 'Under your reply the system lists each product of this order with the packs sent × the units in each pack = the units sent; a product sent 0 was ordered but not sent. '
-                        : 'Under your reply the system lists each product of this order with the packs ordered × the units in each pack = the units. ').'Products in it: '.implode('; ', $this->itemNames($order, $sent)).'. Say plainly whether the product they asked about is in it'.($sent ? ' and whether it was sent' : '').', pointing to the lines, without writing quantities yourself. A product not in it was not ordered in this order.'
+                        : 'Under your reply the system lists each product of this order with the packs ordered × the units in each pack = the units. ').'Products in it: '.implode('; ', $this->itemNames($order, $sent)).'. Say plainly whether the product they asked about is in it'.($sent ? ' and whether it was sent' : '').', pointing to the lines, without writing quantities yourself. '
+                        .($this->itemQuantities($order, $sent)->count() > self::MAX_BASKET_LINES
+                            ? 'The list holds only part of this order, so a product not in it may still be in the order: never say it is not; offer our team (answer_kind offer_person, offer_reason order_question).'
+                            : 'A product not in it was not ordered in this order.')
+                        .' Free gifts are not listed: for a gift, offer our team.'
                     : null,
                 'priority'     => $priority,
                 'payment'      => $this->unpaidOrderPayment($customer, $order),

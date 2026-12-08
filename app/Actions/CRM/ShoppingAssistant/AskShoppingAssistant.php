@@ -378,7 +378,7 @@ class AskShoppingAssistant
         $actedOnRequest  = collect($turn['tool_calls'])->contains(fn (array $toolCall) => in_array($toolCall['name'], ['ask_purchasing_team', 'notify_when_back_in_stock'], true) && $toolCall['error'] === null);
         $promotionAnswered   = !empty($turn['promotion_fact']) && $declaredKind === ShoppingAssistantAnswerKindEnum::SHOP_ANSWER;
         $answeredByOurFacts  = (!$askedShopInfo || $promotionAnswered) && $turn['facts'] !== [];
-        $unsourced           = !$cited && !$actedOnRequest && !$answeredByOurFacts && ($declaredKind === ShoppingAssistantAnswerKindEnum::SHOP_ANSWER || $askedShopInfo);
+        $unsourced           = !$cited && !($actedOnRequest && !$askedShopInfo) && !$answeredByOurFacts && ($declaredKind === ShoppingAssistantAnswerKindEnum::SHOP_ANSWER || $askedShopInfo);
 
         if ($answered && !$cited && $answeredByOurFacts && !$orderLooked && $declaredKind === ShoppingAssistantAnswerKindEnum::SHOP_ANSWER) {
             $reply = '';

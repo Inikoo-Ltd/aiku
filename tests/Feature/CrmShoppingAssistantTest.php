@@ -4657,12 +4657,18 @@ test('a yes to a back in stock email keeps Merlin\'s words instead of passing th
         $outbox->update(['state' => \App\Enums\Comms\Outbox\OutboxStateEnum::ACTIVE]);
         $merlin = Http::sequence()
             ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('notify_when_back_in_stock', ['query' => $missing->code, 'customer_agreed' => true])]], 'tool_calls'))
-            ->push(shoppingAssistantPresent(['reply' => $allSet, 'answer_kind' => 'shop_answer', 'sources' => [], 'language' => 'en']));
+            ->push(shoppingAssistantPresent(['reply' => $allSet, 'answer_kind' => 'shop_answer', 'sources' => [], 'language' => 'en']))
+            ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('shop_information', ['question' => 'Do you ship to Norway?']), shoppingAssistantToolCall('notify_when_back_in_stock', ['query' => $missing->code, 'customer_agreed' => true], 'call_2')]], 'tool_calls'))
+            ->push(shoppingAssistantPresent(['reply' => 'All set, and yes, we ship to Norway every day.', 'answer_kind' => 'shop_answer', 'sources' => [], 'language' => 'en']));
         Http::fake(['*chat/completions' => fn (Request $request) => $request['model'] === config('services.shopping_assistant.model') ? $merlin($request) : Http::response(shoppingAssistantModelReply(['content' => '0'], 'stop'))]);
 
-        $turn = AskShoppingAssistant::run(StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::COMMAND), 'Yes, email me when it is back in stock');
+        $conversation = StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::COMMAND);
+        $turn         = AskShoppingAssistant::run($conversation, 'Yes, email me when it is back in stock');
 
-        expect($turn['reply'])->toBe($allSet)
+        $withClaim = AskShoppingAssistant::run($conversation->fresh(), 'Email me when it is back, and do you ship to Norway?');
+
+        expect($withClaim['message']->flags)->toContain('shop_answer_without_source')
+            ->and($turn['reply'])->toBe($allSet)
             ->and($turn['message']->refresh()->hand_over_offer)->toBeNull()
             ->and($turn['message']->flags ?? [])->not->toContain('shop_answer_without_source')
             ->and(\App\Models\Comms\BackInStockReminder::where('customer_id', $customer->id)->where('product_id', $missing->id)->exists())->toBeTrue();
@@ -4850,6 +4856,8 @@ test('Merlin lists what is in a placed order when asked, and what was sent and n
         ->and($inOrder['fact'])->toContain($missing->code.' · '.$missing->name.' · 2 × 1 = 2')
         ->and($inOrder['content']['items'])->toContain($missing->name)
         ->and($inOrder['content']['items'])->not->toContain('(not sent)')
+        ->and($inOrder['content']['items'])->toContain('A product not in it was not ordered in this order.')
+        ->and($inOrder['content']['items'])->toContain('Free gifts are not listed')
         ->and($wasSent['fact'])->toContain(__('Sent in this order (packs sent × units in each pack = units):', [], 'en'))
         ->and($wasSent['fact'])->toContain($sent->code.' · '.$sent->name.' · 5 × 4 = 20')
         ->and($wasSent['fact'])->toContain($missing->code.' · '.$missing->name.' · 0 × 1 = 0')
@@ -5031,6 +5039,15 @@ test('an order waiting in the warehouse gets an estimated dispatch day range wit
         ->and($stuckPacking['team_told'])->toBeTrue()
         ->and($packingToday['fact'])->not->toContain(__('Your order has been waiting longer than it should. Our team has been told and will look into it.', [], 'en'))
         ->and($packingToday['team_told'])->toBeFalse();
+
+    foreach (\App\Actions\Dispatching\Capacity\GetWarehouseCapacity::STREAMS as $stream) {
+        \Illuminate\Support\Facades\Cache::put('dispatch-outlook-capacity:'.$warehouse->id.':'.$stream, ['out_per_day' => 0.01, 'median_hours' => 100], 900);
+    }
+    $note->update(['date' => now()->subDays(6)]);
+    $busyWeekPacking = $tools->execute($conversation, 'order_status', ['reference' => $order->reference]);
+
+    expect($busyWeekPacking['team_told'])->toBeFalse()
+        ->and($busyWeekPacking['fact'])->not->toContain(__('Your order has been waiting longer than it should. Our team has been told and will look into it.', [], 'en'));
     Carbon::setTestNow();
 });
 

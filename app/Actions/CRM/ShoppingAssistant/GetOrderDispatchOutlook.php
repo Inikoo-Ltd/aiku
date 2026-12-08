@@ -30,8 +30,8 @@ use Lorisleiva\Actions\Concerns\AsObject;
  *
  * kind: estimate (from, to), waiting_decision (items a picker could not find, waiting for customer
  * services), warehouse_hold (held on our side), overdue (waiting far longer than this week's pace,
- * or picked or being packed OVERDUE_MIN_HOURS after it was placed: INI-691, an order in packing for
- * eleven days was told it was nearly ready).
+ * or picked or being packed past the same bar: INI-691, an order in packing for eleven days was told
+ * it was nearly ready).
  */
 class GetOrderDispatchOutlook
 {
@@ -86,11 +86,8 @@ class GetOrderDispatchOutlook
             return ['kind' => 'warehouse_hold', 'delivery_note_id' => $note->id];
         }
 
-        if (in_array($note->state, GetWarehouseCapacity::WAITING_TO_BE_PACKED, true)) {
-            return Carbon::parse($note->date)->diffInHours($now) > self::OVERDUE_MIN_HOURS ? ['kind' => 'overdue', 'delivery_note_id' => $note->id] : null;
-        }
-
-        if (!in_array($note->state, GetWarehouseCapacity::WAITING_TO_BE_PICKED, true)) {
+        $beingPacked = in_array($note->state, GetWarehouseCapacity::WAITING_TO_BE_PACKED, true);
+        if (!$beingPacked && !in_array($note->state, GetWarehouseCapacity::WAITING_TO_BE_PICKED, true)) {
             return null;
         }
 
@@ -102,6 +99,10 @@ class GetOrderDispatchOutlook
 
         if ($placed->diffInHours($now) > $overdue) {
             return ['kind' => 'overdue', 'delivery_note_id' => $note->id];
+        }
+
+        if ($beingPacked) {
+            return null;
         }
 
         if ($pace <= 0) {
