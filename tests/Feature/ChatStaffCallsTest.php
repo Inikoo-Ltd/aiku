@@ -222,6 +222,23 @@ test('one call at a time: starting another call leaves the first on every device
     expect($second->refresh()->ended_at)->toBeNull();
 });
 
+test('someone rung into a direct call joins and stays: sweeps, pings and the call payload keep them in', function () {
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    JoinStaffCall::run($call, $this->callee);
+    \App\Actions\Chat\Staff\Call\InviteToStaffCall::run($call->refresh(), $this->user, [$this->outsider->id]);
+
+    $joined = actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    expect($joined->json('call.present_user_ids'))->toContain($this->outsider->id);
+
+    \App\Actions\Chat\Staff\Call\CloseStaleStaffCalls::make()->handle(null, $call->refresh());
+    \App\Actions\Chat\Staff\Call\CloseStaleStaffCalls::make()->handle($this->dm);
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.ping', $call->ulid))->assertOk();
+
+    $call->refresh();
+    expect($call->ended_at)->toBeNull()
+        ->and($call->presentUsers()->pluck('users.id')->sort()->values()->all())->toBe(collect([$this->user->id, $this->callee->id, $this->outsider->id])->sort()->values()->all());
+});
+
 test('a call whose browsers stopped pinging is closed, and the entry records duration and who joined', function () {
     $call = StartStaffCall::run($this->dm, $this->user)['call'];
     actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
