@@ -9,6 +9,7 @@
 namespace App\Actions\Fulfilment\FulfilmentCustomer;
 
 use App\Actions\Catalogue\HasRentalAgreement;
+use App\Actions\CRM\Customer\GetCustomerCommunications;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
 use App\Actions\Comms\DispatchedEmail\UI\IndexDispatchedEmails;
 use App\Actions\Fulfilment\Fulfilment\UI\ShowFulfilment;
@@ -232,6 +233,10 @@ class ShowFulfilmentCustomer extends OrgAction
                 FulfilmentCustomerTabsEnum::BALANCE->value => $this->tab == FulfilmentCustomerTabsEnum::BALANCE->value ?
                     fn () => CustomerBalanceTransactionsResource::collection(IndexCustomerBalanceTransaction::run($fulfilmentCustomer->customer, FulfilmentCustomerTabsEnum::BALANCE->value))
                     : Inertia::optional(fn () => CustomerBalanceTransactionsResource::collection(IndexCustomerBalanceTransaction::run($fulfilmentCustomer->customer, FulfilmentCustomerTabsEnum::BALANCE->value))),
+
+                FulfilmentCustomerTabsEnum::COMMUNICATIONS->value => $this->tab == FulfilmentCustomerTabsEnum::COMMUNICATIONS->value ?
+                    fn () => GetCustomerCommunications::run($fulfilmentCustomer->customer)
+                    : Inertia::optional(fn () => GetCustomerCommunications::run($fulfilmentCustomer->customer)),
 
                 FulfilmentCustomerTabsEnum::EMAIL->value => $this->tab == FulfilmentCustomerTabsEnum::EMAIL->value ?
                     fn () => DispatchedEmailsResource::collection(IndexDispatchedEmails::run($fulfilmentCustomer->customer, FulfilmentCustomerTabsEnum::EMAIL->value))
