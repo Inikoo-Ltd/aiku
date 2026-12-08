@@ -584,6 +584,15 @@ test('the mailbox archive keeps the mails of a fulfilment customer\'s order send
     expect(\App\Actions\Comms\Mailbox\ArchiveShopMailbox::topAddresses($this->shop))->toContain($sender, mb_strtolower($this->customer->email));
     \Illuminate\Support\Facades\Cache::forget('mailbox-archive-top-addresses:'.$this->shop->id);
 
+    $enquirer = 'enquiry.'.Str::lower(Str::random(6)).'@example.com';
+    $enquiry  = \App\Actions\Comms\Mailbox\ArchiveShopMailbox::make()->archive($this->shop, 'info@fulfilment.test', array_replace_recursive($raw, [
+        'id'      => 'fulfilment-enquiry-'.$enquirer,
+        'payload' => ['headers' => [0 => ['name' => 'From', 'value' => "Prospect <$enquirer>"], 2 => ['name' => 'Subject', 'value' => 'Warehouse space for 20 pallets']]],
+    ]));
+    expect($enquiry?->customer_id)->toBeNull()
+        ->and($enquiry?->counterpart_address)->toBe($enquirer);
+
+    $enquiry->delete();
     $archived->delete();
     $fulfilmentCustomer->update(['data' => $originalData]);
 });

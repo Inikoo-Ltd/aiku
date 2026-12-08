@@ -34,8 +34,9 @@ use Throwable;
 /**
  * Copies a shop mailbox's past correspondence with its customers into the email archive: what
  * they wrote and what we answered, as text, linked to the one customer the address belongs to;
- * mail with anybody else is not kept. Machine mail, our own mailshots, marketplaces, couriers,
- * staff writing to each other and anything sent automatically (our own closed-now replies
+ * mail with anybody else is not kept, except in a fulfilment shop, where the enquiries of people
+ * who never became customers are worth keeping too, without a customer. Machine mail, our own
+ * mailshots, marketplaces, couriers, staff writing to each other and anything sent automatically (our own closed-now replies
  * included) are left out, as are mails the chat inbox already holds and the part of a mail quoted
  * from earlier ones. Each mail is first fetched as its headers only, and only the few with a
  * customer are fetched whole. Already archived mails are skipped and the page reached is
@@ -51,8 +52,8 @@ use Throwable;
  *
  * With --top only the shop's best customers are read, all their mail however old: VIPs and those
  * invoiced at least TOP_MIN_INVOICES times in TOP_MONTHS who are in the shop's top TOP_SHARE by
- * sales over that time. A fulfilment shop has few customers, so there it is every one that ever
- * ordered a return, with the addresses their order emails come from. Gmail is searched by their
+ * sales over that time. A fulfilment shop has few customers, so there it is every one of them, lost
+ * and never ordered included, with the addresses their order emails come from. Gmail is searched by their
  * addresses, TOP_ADDRESSES_PER_SEARCH at a time, in a chain of its own beside the one by months;
  * running it again starts those searches over.
  *
@@ -316,11 +317,9 @@ class ArchiveShopMailbox
     {
         return Cache::remember(self::topAddressesKey($shop), now()->addDays(7), function () use ($shop) {
             if ($shop->fulfilment) {
-                $ordered = FulfilmentCustomer::where('fulfilment_id', $shop->fulfilment->id)->whereHas('palletReturns');
-
-                return self::validAddresses(Customer::whereIn('id', (clone $ordered)->select('customer_id'))->whereNotNull('email')->pluck('email')
-                    ->merge(WebUser::whereIn('customer_id', (clone $ordered)->select('customer_id'))->whereNotNull('email')->pluck('email'))
-                    ->merge($ordered->pluck('data')->flatMap(fn ($data) => [
+                return self::validAddresses(Customer::where('shop_id', $shop->id)->whereNotNull('email')->pluck('email')
+                    ->merge(WebUser::where('shop_id', $shop->id)->whereNotNull('email')->pluck('email'))
+                    ->merge(FulfilmentCustomer::where('fulfilment_id', $shop->fulfilment->id)->pluck('data')->flatMap(fn ($data) => [
                         ...(array) data_get($data, 'order_email.senders', []),
                         ...(array) data_get($data, 'ai_order_email.senders', []),
                     ])));
@@ -440,7 +439,7 @@ class ArchiveShopMailbox
 
         $customerId = $this->customerOfOrderInAnotherShop($shop, $other, $subject) ?? $this->customerId($shop, $other);
 
-        if (!$customerId || ChatMessage::where('metadata->gmail_message_id', (string) Arr::get($raw, 'id'))->exists()) {
+        if ((!$customerId && !$shop->fulfilment) || ChatMessage::where('metadata->gmail_message_id', (string) Arr::get($raw, 'id'))->exists()) {
             return null;
         }
 
