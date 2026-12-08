@@ -21,7 +21,7 @@ export type CallSummary = { title: string, people: number, since: number }
 
 export type RingDetails = { callUlid: string, caller: string, kind: CallKind, place: string | null, avatar: string | null }
 
-export const windowRole = (new URLSearchParams(location.search).get("view") ?? "main") as "main" | "call" | "ring"
+export const windowRole = (new URLSearchParams(location.search).get("view") ?? "main") as "main" | "call" | "ring" | "video"
 
 export const ringWindow = reactive({ isOpen: false, failed: false })
 

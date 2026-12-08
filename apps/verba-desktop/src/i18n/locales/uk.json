@@ -1122,5 +1122,6 @@
     "The file could not be saved.": "Не вдалося зберегти файл.",
     "You joined this call somewhere else, so it moved there.": "Ви приєдналися до цього дзвінка деінде, тож він перемістився туди.",
     "You were taken out of this call.": "Вас вилучили з цього дзвінка.",
-    "Verba could not reach the call. Check your connection, then rejoin.": "Verba не вдалося під’єднатися до дзвінка. Перевірте з’єднання й приєднайтеся знову."
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba не вдалося під’єднатися до дзвінка. Перевірте з’єднання й приєднайтеся знову.",
+    "Keep playing in a small window": "Відтворювати далі в маленькому вікні"
 }

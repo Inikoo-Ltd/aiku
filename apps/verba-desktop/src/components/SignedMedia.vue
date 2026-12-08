@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { MediaUnavailable, viewableUrl } from "../api/media"
 import { downloadFile } from "../state/downloads"
+import { openFloatingVideo } from "../desktop/videoWindow"
+import { windowRole } from "../desktop/callWindows"
 import { t } from "../i18n"
 import VideoPlayer from "./VideoPlayer.vue"
 import VoicePlayer from "./VoicePlayer.vue"
@@ -72,7 +74,7 @@ onBeforeUnmount(() => observer?.disconnect())
     <VoicePlayer v-else-if="kind === 'audio'" :src="source" :duration="duration" />
     <span v-else-if="!source" ref="placeholder" class="loading" />
     <img v-else-if="kind === 'image'" :src="source" :alt="alt ?? ''" class="image">
-    <VideoPlayer v-else :src="source" :can-download="!!name" @download="name && downloadFile(url, name)" />
+    <VideoPlayer v-else :src="source" :can-download="!!name" :can-float="windowRole === 'main'" @download="name && downloadFile(url, name)" @float="(at) => openFloatingVideo({ url, name: name || t('Video'), at })" />
 </template>
 
 <style scoped>

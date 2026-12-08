@@ -1108,5 +1108,6 @@
     "The file could not be saved.": "Datoteka se nije mogla spremiti.",
     "You joined this call somewhere else, so it moved there.": "Pridružili ste se ovom pozivu negdje drugdje, pa se premjestio tamo.",
     "You were taken out of this call.": "Uklonjeni ste iz ovog poziva.",
-    "Verba could not reach the call. Check your connection, then rejoin.": "Verba nije mogla dosegnuti poziv. Provjerite vezu pa se ponovno pridružite."
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba nije mogla dosegnuti poziv. Provjerite vezu pa se ponovno pridružite.",
+    "Keep playing in a small window": "Nastavi reprodukciju u malom prozoru"
 }

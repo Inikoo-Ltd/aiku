@@ -1094,5 +1094,6 @@
     "The file could not be saved.": "Файлът не можа да бъде запазен.",
     "You joined this call somewhere else, so it moved there.": "Присъединихте се към този разговор на друго място, затова той се премести там.",
     "You were taken out of this call.": "Бяхте извадени от този разговор.",
-    "Verba could not reach the call. Check your connection, then rejoin.": "Verba не успя да се свърже с разговора. Проверете връзката си и се присъединете отново."
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba не успя да се свърже с разговора. Проверете връзката си и се присъединете отново.",
+    "Keep playing in a small window": "Продължи в малък прозорец"
 }
