@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { downloadFile, fileBytes, viewableUrl } from "../api/media"
 import { faChevronLeft, faChevronRight, faDownload, faMinus, faPlus, faTimes } from "../icons"
@@ -175,8 +176,14 @@ function download() {
 }
 
 function keepLinksInside(event: MouseEvent) {
-    if ((event.target as HTMLElement).closest("a")) {
-        event.preventDefault()
+    const link = (event.target as HTMLElement).closest("a")
+    if (!link) {
+        return
+    }
+    event.preventDefault()
+    const href = link.getAttribute("href") ?? ""
+    if (/^(https?:|mailto:)/i.test(href)) {
+        void openUrl(href).catch(() => undefined)
     }
 }
 
@@ -262,7 +269,7 @@ onBeforeUnmount(() => {
 
                     <iframe v-else-if="item.kind === 'pdf' && pdfSource" :src="pdfSource" class="pdf" :title="item.name" />
 
-                    <div v-else-if="item.kind === 'docx'" ref="documentHost" class="document" />
+                    <div v-else-if="item.kind === 'docx'" ref="documentHost" class="document" @click="keepLinksInside" />
 
                     <div v-else-if="item.kind === 'sheet'" class="sheet">
                         <div v-if="sheetNames.length > 1" class="tabs" role="tablist">

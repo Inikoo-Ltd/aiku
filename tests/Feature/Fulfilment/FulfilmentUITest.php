@@ -559,6 +559,15 @@ test('UI show fulfilment customer', function () {
     });
 });
 
+test('UI show fulfilment customer communications tab', function () {
+    $this->withoutExceptionHandling();
+    $response = get(route('grp.org.fulfilments.show.crm.customers.show', [$this->organisation->slug, $this->fulfilment->slug, $this->customer->fulfilmentCustomer->slug, 'tab' => 'communications']));
+    $response->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Org/Fulfilment/FulfilmentCustomer')
+        ->has('tabs.navigation.communications')
+        ->has('communications.threads'));
+});
+
 test('UI show fulfilment customer web users', function () {
     $response = get(route('grp.org.fulfilments.show.crm.customers.show.web_users.index', [$this->organisation->slug, $this->fulfilment->slug, $this->customer->fulfilmentCustomer->slug]));
     $response->assertInertia(function (AssertableInertia $page) {

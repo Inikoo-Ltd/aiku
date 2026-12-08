@@ -3662,7 +3662,9 @@ test('a free text order email is read by AI into one return per email with its l
     post(route('grp.models.fulfilment-customer.pallet-return-stored-items.store', [$fulfilmentCustomer->id]), ['manual_reason' => 'short'])->assertSessionHasErrors('manual_reason');
     expect($fulfilmentCustomer->palletReturns()->count())->toBe($returnsBefore)
         ->and(ImportPalletReturnFromAiOrderEmail::manualReturnConfirmation($fulfilmentCustomer)['field'])->toBe('manual_reason')
-        ->and(ImportPalletReturnFromAiOrderEmail::manualReturnConfirmation($fulfilmentCustomer->fulfilment))->toBeNull();
+        ->and(ImportPalletReturnFromAiOrderEmail::manualReturnConfirmation($fulfilmentCustomer->fulfilment))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::isSwitchedOn($fulfilmentCustomer->replicate()->fill(['data' => ['order_email' => ['senders' => ['orders@example.com']]]])))->toBeTrue()
+        ->and(ImportPalletReturnFromAiOrderEmail::isSwitchedOn($fulfilmentCustomer->replicate()->fill(['data' => []])))->toBeFalse();
 
     post(route('grp.models.fulfilment-customer.pallet-return-stored-items.store', [$fulfilmentCustomer->id]), ['manual_reason' => 'The customer phoned this order in'])->assertSessionHasNoErrors();
     $byHand = $fulfilmentCustomer->palletReturns()->latest('id')->first();

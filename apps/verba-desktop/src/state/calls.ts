@@ -6,7 +6,7 @@ import { declineCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, typ
 import { firstProblemOf } from "../api/verba"
 import { devicePreferences, isWindowFocused, showPopup } from "../desktop/desktop"
 import { ringtone } from "./ringtone"
-import { closeRingWindow, discardPreparedCallWindow, forwardCallEvent, openCallWindow, openRingWindow, prepareCallWindow, ringWindow, windowRole } from "../desktop/callWindows"
+import { closeCallWindow, closeRingWindow, discardPreparedCallWindow, forwardCallEvent, openCallWindow, openRingWindow, prepareCallWindow, ringWindow, windowRole } from "../desktop/callWindows"
 import { emitTo } from "@tauri-apps/api/event"
 import { Channel, invoke } from "@tauri-apps/api/core"
 
@@ -233,7 +233,9 @@ function onData(payload: Uint8Array, participant?: RemoteParticipant, _kind?: un
     }
 }
 
-async function connect(connection: CallConnection, kind: CallKind, withCamera: boolean) {
+const settledCalls = new Set<string>()
+
+async function connect(connection: CallConnection, withCamera: boolean, shareScreen = false) {
     stopRinging()
     calls.incoming = null
     calls.active = {
@@ -272,7 +274,9 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
             refreshPeople()
         })
         .on(RoomEvent.TrackUnsubscribed, (track) => {
-            track.detach().forEach((element) => element.remove())
+            if (track.kind === Track.Kind.Audio) {
+                track.detach().forEach((element) => element.remove())
+            }
             refreshPeople()
         })
         .on(RoomEvent.AudioPlaybackStatusChanged, () => {
@@ -292,36 +296,46 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
             }
         })
         .on(RoomEvent.Disconnected, () => void finishCall(false))
+    const isThisCall = () => room.value === newRoom && calls.active?.call.ulid === connection.call.ulid
+    const showProblem = (message: string) => {
+        if (isThisCall() && calls.active) {
+            calls.active.problem = message
+        }
+    }
+    let isConnected = false
     try {
         if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) {
             throw new Error(t("this computer's system web engine has no support for calls. Update the system, then try again."))
         }
         await newRoom.connect(connection.url, connection.token)
+        isConnected = true
         await newRoom.startAudio().catch(() => undefined)
-        if (calls.active) {
+        if (isThisCall() && calls.active) {
             calls.active.isSoundBlocked = !newRoom.canPlaybackAudio
         }
-        await newRoom.localParticipant.setMicrophoneEnabled(true)
-        if (withCamera || kind === "video") {
-            await newRoom.localParticipant.setCameraEnabled(true)
+    } catch (error) {
+        showProblem(t("Could not connect to the call: :message", { message: (error as Error).message }))
+    }
+    if (isConnected && isThisCall()) {
+        await newRoom.localParticipant.setMicrophoneEnabled(true).catch((error: Error) => showProblem(t("Your microphone could not be turned on: :message", { message: error.message })))
+        if (withCamera && isThisCall()) {
+            await newRoom.localParticipant.setCameraEnabled(true).catch((error: Error) => showProblem(t("Your camera could not be turned on: :message", { message: error.message })))
         }
-        if (kind === "screen" && calls.active) {
+        if (shareScreen && isThisCall() && calls.active) {
             if (IS_LINUX) {
-                await shareWithSystemPicker()
+                await shareWithSystemPicker().catch((error: Error) => showProblem(t("Your screen could not be shared: :message", { message: error.message })))
             } else {
                 calls.active.isPickingScreen = true
             }
         }
-    } catch (error) {
-        if (calls.active) {
-            calls.active.problem = t("Could not connect to the call: :message", { message: (error as Error).message })
-        }
-    } finally {
-        if (calls.active) {
-            calls.active.isConnecting = false
-        }
-        refreshPeople()
     }
+    if (!isThisCall()) {
+        return
+    }
+    if (calls.active) {
+        calls.active.isConnecting = false
+    }
+    refreshPeople()
     clearInterval(statsTimer)
     lastSent = { packets: 0, lost: 0 }
     statsTimer = setInterval(() => void readConnectionStats(), STATS_EVERY_MS)
@@ -396,9 +410,9 @@ export async function startCallIn(conversationUlid: string, kind: CallKind) {
         return
     }
     if (calls.active) {
-        throw new Error(t("Leave your current call first."))
+        await finishCall(true, true)
     }
-    await connect(await startCall(conversationUlid, kind), kind, kind === "video")
+    await connect(await startCall(conversationUlid, kind), kind === "video", kind === "screen")
 }
 
 export async function answerIncoming(withCamera: boolean) {
@@ -407,6 +421,7 @@ export async function answerIncoming(withCamera: boolean) {
         return
     }
     if (windowRole === "main") {
+        settledCalls.add(call.ulid)
         calls.incoming = null
         stopRinging()
         void closeRingWindow()
@@ -417,7 +432,7 @@ export async function answerIncoming(withCamera: boolean) {
         await finishCall(true, true)
     }
     try {
-        await connect(await joinCall(call.ulid), call.kind, withCamera)
+        await connect(await joinCall(call.ulid), withCamera)
     } catch (error) {
         calls.incoming = null
         stopRinging()
@@ -433,7 +448,7 @@ export async function rejoin(callUlid: string, kind: CallKind = "voice", withCam
     if (calls.active) {
         await finishCall(true, true)
     }
-    await connect(await joinCall(callUlid), kind, withCamera)
+    await connect(await joinCall(callUlid), withCamera)
 }
 
 export async function joinMeetingByCode(code: string) {
@@ -444,11 +459,14 @@ export async function joinMeetingByCode(code: string) {
     if (calls.active) {
         await finishCall(true, true)
     }
-    await connect(await joinMeeting(code), "video", false)
+    await connect(await joinMeeting(code), true)
 }
 
 export async function declineIncoming() {
     const call = calls.incoming
+    if (call) {
+        settledCalls.add(call.ulid)
+    }
     calls.incoming = null
     stopRinging()
     void closeRingWindow()
@@ -494,7 +512,7 @@ export interface ShareSource {
 const IS_LINUX = navigator.userAgent.includes("Linux")
 const SHARE_FPS = 15
 const FIRST_FRAME_WAIT_MS = 5000
-let nativeShare: { track: MediaStreamTrack } | null = null
+let nativeShare: { track: MediaStreamTrack, token: symbol } | null = null
 
 export const listShareSources = () => invoke<ShareSource[]>("list_share_sources")
 
@@ -531,8 +549,18 @@ export async function shareSource(sourceId: string) {
     let isDrawing = false
     let markFirstFrame: () => void = () => undefined
     const firstFrame = new Promise<void>((resolve) => (markFirstFrame = resolve))
-    const frames = new Channel<ArrayBuffer>()
+    const shareToken = Symbol("share")
+    const frames = new Channel<ArrayBuffer | string>()
     frames.onmessage = async (bytes) => {
+        if (typeof bytes === "string") {
+            if (nativeShare?.token === shareToken) {
+                await stopScreenShare()
+                if (calls.active) {
+                    calls.active.problem = t("The window you shared closed, so sharing stopped.")
+                }
+            }
+            return
+        }
         if (isDrawing) {
             return
         }
@@ -559,8 +587,14 @@ export async function shareSource(sourceId: string) {
         throw new Error(t("This screen could not be shared."))
     }
     const track = canvas.captureStream(SHARE_FPS).getVideoTracks()[0]
-    await current.localParticipant.publishTrack(track, { source: Track.Source.ScreenShare, name: "screen", simulcast: false })
-    nativeShare = { track }
+    try {
+        await current.localParticipant.publishTrack(track, { source: Track.Source.ScreenShare, name: "screen", simulcast: false })
+    } catch (error) {
+        await invoke("stop_share_capture").catch(() => undefined)
+        track.stop()
+        throw error
+    }
+    nativeShare = { track, token: shareToken }
     refreshPeople()
 }
 
@@ -719,9 +753,17 @@ function stopRinging() {
 
 function isRingingForMe(call: StaffCall): boolean {
     if (call.ended_at) {
+        settledCalls.delete(call.ulid)
         return false
     }
     const myInvite = call.invites.find((invite) => invite.user_id === calls.myId)
+    if (settledCalls.has(call.ulid)) {
+        const ringingIsOver = (myInvite && myInvite.state !== "ringing") || call.present_user_ids.includes(calls.myId)
+        if (ringingIsOver) {
+            settledCalls.delete(call.ulid)
+        }
+        return false
+    }
     if (myInvite) {
         return myInvite.state === "ringing"
     }
@@ -779,10 +821,15 @@ export function receiveCallEvent(call: StaffCall) {
 }
 
 export function resetCalls(myId: number) {
+    settledCalls.clear()
     void finishCall(false)
     calls.incoming = null
     calls.myId = myId
     stopRinging()
+    if (windowRole === "main") {
+        void closeRingWindow()
+        void closeCallWindow()
+    }
 }
 
 watch(() => [devicePreferences.microphoneId, devicePreferences.speakerId] as const, ([microphoneId, speakerId], previous) => {

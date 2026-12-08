@@ -70,7 +70,8 @@ class ImportPalletReturnFromAiOrderEmail
 
     public static function isSwitchedOn(FulfilmentCustomer $fulfilmentCustomer): bool
     {
-        return Arr::get($fulfilmentCustomer->data, 'ai_order_email.senders', []) !== [];
+        return Arr::get($fulfilmentCustomer->data, 'ai_order_email.senders', []) !== []
+            || Arr::get($fulfilmentCustomer->data, 'order_email.senders', []) !== [];
     }
 
     /**

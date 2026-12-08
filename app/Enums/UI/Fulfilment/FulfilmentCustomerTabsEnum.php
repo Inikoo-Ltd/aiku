@@ -23,12 +23,17 @@ enum FulfilmentCustomerTabsEnum: string
     case WEBHOOK       = 'webhook';
     case NOTE          = 'note'; */
     case ATTACHMENTS = 'attachments';
+    case COMMUNICATIONS = 'communications';
     case EMAIL = 'email';
     case BALANCE = 'balance';
 
     public function blueprint(): array
     {
         return match ($this) {
+            FulfilmentCustomerTabsEnum::COMMUNICATIONS => [
+                'title' => __('Communications'),
+                'icon'  => 'fal fa-comments',
+            ],
             FulfilmentCustomerTabsEnum::EMAIL => [
                 'align' => 'right',
                 'title' => __('Email'),

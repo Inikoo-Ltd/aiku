@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window"
-import { LogicalPosition, LogicalSize } from "@tauri-apps/api/dpi"
-import { listen } from "@tauri-apps/api/event"
+import { getCurrentWindow } from "@tauri-apps/api/window"
+import { enterMiniWindow, isMini, leaveMiniWindow, listenForRestore } from "../desktop/miniWindow"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { callLink, decideGuest, inviteToCall, lockCall, startRecording, stopRecording } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
@@ -95,14 +94,6 @@ const isCalling = computed(() => {
 })
 const ringingNames = computed(() => (call.value?.invites ?? []).filter((invite) => invite.state === "ringing").map((invite) => invite.name))
 
-const MINI_WIDTH = 380
-const MINI_HEIGHT = 240
-const MINI_MARGIN = 16
-const MINI_PLACE_KEY = "verba.call-mini-place"
-const isMini = ref(false)
-let fullPlace: { x: number, y: number, width: number, height: number, maximised: boolean } | null = null
-let stopWatchingMove: (() => void) | null = null
-
 async function minimise() {
     if (!isOwnWindow) {
         if (active.value) {
@@ -110,52 +101,14 @@ async function minimise() {
         }
         return
     }
-    const scale = await appWindow.scaleFactor()
-    const position = (await appWindow.outerPosition()).toLogical(scale)
-    const size = (await appWindow.outerSize()).toLogical(scale)
-    fullPlace = { x: position.x, y: position.y, width: size.width, height: size.height, maximised: await appWindow.isMaximized() }
-    if (fullPlace.maximised) {
-        await appWindow.unmaximize()
-    }
-    isMini.value = true
     isMoreOpen.value = false
     isFocusMenuOpen.value = false
     isConnectionOpen.value = false
     panel.value = null
-    await appWindow.setMinSize(new LogicalSize(260, 160))
-    await appWindow.setSize(new LogicalSize(MINI_WIDTH, MINI_HEIGHT))
-    const saved = JSON.parse(localStorage.getItem(MINI_PLACE_KEY) ?? "null") as { x: number, y: number } | null
-    const monitor = await currentMonitor()
-    const area = monitor ? { x: monitor.workArea.position.x / scale, y: monitor.workArea.position.y / scale, width: monitor.workArea.size.width / scale, height: monitor.workArea.size.height / scale } : null
-    const place = saved ?? (area ? { x: area.x + area.width - MINI_WIDTH - MINI_MARGIN, y: area.y + area.height - MINI_HEIGHT - MINI_MARGIN } : { x: MINI_MARGIN, y: MINI_MARGIN })
-    await appWindow.setPosition(new LogicalPosition(place.x, place.y))
-    await appWindow.setAlwaysOnTop(true)
-    stopWatchingMove = await appWindow.onMoved(async ({ payload }) => {
-        if (isMini.value) {
-            const logical = payload.toLogical(await appWindow.scaleFactor())
-            localStorage.setItem(MINI_PLACE_KEY, JSON.stringify({ x: logical.x, y: logical.y }))
-        }
-    })
+    await enterMiniWindow()
 }
 
-async function backToFullCall() {
-    if (!isOwnWindow || !isMini.value) {
-        return
-    }
-    isMini.value = false
-    stopWatchingMove?.()
-    stopWatchingMove = null
-    await appWindow.setAlwaysOnTop(false)
-    await appWindow.setMinSize(new LogicalSize(560, 400))
-    if (fullPlace) {
-        await appWindow.setSize(new LogicalSize(fullPlace.width, fullPlace.height))
-        await appWindow.setPosition(new LogicalPosition(fullPlace.x, fullPlace.y))
-        if (fullPlace.maximised) {
-            await appWindow.toggleMaximize()
-        }
-    }
-    await appWindow.setFocus()
-}
+const backToFullCall = () => (isOwnWindow ? leaveMiniWindow() : Promise.resolve())
 interface StageTile {
     key: string
     person: CallPerson
@@ -306,7 +259,7 @@ let fadeTimer: ReturnType<typeof setInterval> | undefined
 
 onMounted(() => {
     if (isOwnWindow) {
-        void listen("call:restore", () => void backToFullCall())
+        listenForRestore()
     }
     fadeTimer = setInterval(() => {
         if (active.value?.marks.length) {
@@ -364,8 +317,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
             <span v-if="stageTile?.isScreen" class="mini-live">{{ t("LIVE") }}</span>
         </div>
         <div class="mini-controls">
-            <button type="button" :class="{ off: !active.microphoneOn }" :aria-label="active.microphoneOn ? t('Mute') : t('Unmute')" :title="active.microphoneOn ? t('Mute') : t('Unmute')" @click="toggleMicrophone()"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
-            <button type="button" :class="{ off: !active.cameraOn }" :aria-label="t('Camera')" :title="t('Camera')" :disabled="active.dataUse === 'audio'" @click="toggleCamera()"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
+            <button type="button" :class="{ off: !active.microphoneOn }" :aria-label="active.microphoneOn ? t('Mute') : t('Unmute')" :title="active.microphoneOn ? t('Mute') : t('Unmute')" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
+            <button type="button" :class="{ off: !active.cameraOn }" :aria-label="t('Camera')" :title="t('Camera')" :disabled="active.dataUse === 'audio'" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
             <button type="button" class="mini-back" :aria-label="t('Back to the call')" :title="t('Back to the call')" @click="backToFullCall"><Icon :icon="faExpandAlt" /></button>
             <button type="button" class="mini-hang-up" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><Icon :icon="faPhoneSlash" /></button>
         </div>
@@ -460,9 +413,9 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <p v-if="problem || notice" class="status-line" :class="{ problem: !!problem }">{{ problem || notice }}</p>
 
         <footer>
-            <button type="button" class="control" :class="{ off: !active.microphoneOn }" @click="toggleMicrophone()"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /><span>{{ active.microphoneOn ? t("Mute") : t("Unmute") }}</span></button>
-            <button type="button" class="control" :class="{ off: !active.cameraOn }" :disabled="active.dataUse === 'audio'" @click="toggleCamera()"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /><span>{{ t("Camera") }}</span></button>
-            <button type="button" class="control" :class="{ on: active.screenOn }" @click="toggleScreenShare()"><Icon :icon="faDesktop" /><span>{{ active.screenOn ? t("Stop sharing") : t("Share screen") }}</span></button>
+            <button type="button" class="control" :class="{ off: !active.microphoneOn }" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /><span>{{ active.microphoneOn ? t("Mute") : t("Unmute") }}</span></button>
+            <button type="button" class="control" :class="{ off: !active.cameraOn }" :disabled="active.dataUse === 'audio'" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /><span>{{ t("Camera") }}</span></button>
+            <button type="button" class="control" :class="{ on: active.screenOn }" @click="run(() => toggleScreenShare())"><Icon :icon="faDesktop" /><span>{{ active.screenOn ? t("Stop sharing") : t("Share screen") }}</span></button>
             <button v-if="sharer" type="button" class="control" :class="{ on: isDrawing }" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /><span>{{ t("Draw and point") }}</span></button>
             <button v-if="call?.can_record" type="button" class="control" :class="{ on: !!call?.recording_by }" @click="toggleRecording"><Icon :icon="faCircle" /><span>{{ call?.recording_by ? t("Stop recording") : t("Record") }}</span></button>
             <button type="button" class="control" :class="{ on: panel === 'people' }" @click="openPanel('people')"><Icon :icon="faUserPlus" /><span>{{ t("People") }}</span></button>

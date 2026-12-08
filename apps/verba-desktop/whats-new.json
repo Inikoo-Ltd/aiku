@@ -1,5 +1,41 @@
 [
     {
+        "version": "0.2.10",
+        "date": "2026-12-08",
+        "title": "Fewer surprises, steadier calls",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Messages",
+                "tone": "green",
+                "items": [
+                    { "lead": "Nothing slips through.", "text": "After any dropped connection, even a short one, Verba fetches what you missed. Messages that arrive while a chat is opening are kept too." },
+                    { "lead": "Read means seen.", "text": "Messages are only marked read when Verba is in front and you are looking at that chat, never while you are on Home, Activity or another app." },
+                    { "lead": "Voice notes stay put.", "text": "Switch chats while recording and the voice note waits in its own chat, ready to send or delete. You can also skip back and forth in voice notes and call recordings." },
+                    { "lead": "Small fixes.", "text": "Show in chat jumps to the message, links in Word previews open in your browser, reactions in threads appear straight away, and mentions in V·Desks show a badge." }
+                ]
+            },
+            {
+                "heading": "Calls",
+                "tone": "sky",
+                "items": [
+                    { "lead": "One call at a time.", "text": "Starting or joining a call leaves the one you are in, on every device." },
+                    { "lead": "Answer how you like.", "text": "Accept keeps your camera off; answer with camera to turn it on. Answering fast never loses the call, and a call you answered or declined never rings again." },
+                    { "lead": "Steadier calls.", "text": "Camera tiles no longer go black after switching data use, microphone or camera problems are named, and closing a shared window stops the share." }
+                ]
+            },
+            {
+                "heading": "App",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Updates reopen Verba.", "text": "After an update Verba opens again by itself, on Windows, Mac and Linux. The Ctrl+Shift+V shortcut is gone, so it never clashes with other apps." },
+                    { "lead": "Clean sign-out.", "text": "Signing out clears every chat, draft and call window from this computer." },
+                    { "lead": "Mac Dock.", "text": "Clicking Verba in the Dock brings the window back." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.9",
         "date": "2026-12-08",
         "title": "Answer calls without the wait",

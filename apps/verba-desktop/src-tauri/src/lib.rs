@@ -133,8 +133,16 @@ pub fn run() {
             build_tray(app.handle())?;
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("Verba could not start");
+        .build(tauri::generate_context!())
+        .expect("Verba could not start")
+        .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event {
+                show_main_window(app);
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }
 
 #[cfg(target_os = "linux")]

@@ -64,6 +64,26 @@ export async function prepareCallWindow() {
     window.once("tauri://error", () => (preparedCall.isReady = false))
 }
 
+const HANG_UP_WAIT_MS = 3000
+
+export async function hangUpCallWindow() {
+    if (!callWindow.isOpen) {
+        return
+    }
+    await emitTo(CALL_WINDOW, "call:hangup").catch(() => undefined)
+    for (let waited = 0; waited < HANG_UP_WAIT_MS && callWindow.isOpen; waited += WINDOW_WAIT_STEP_MS) {
+        await pause(WINDOW_WAIT_STEP_MS)
+    }
+}
+
+export async function closeCallWindow() {
+    callWindow.isOpen = false
+    callWindow.summary = null
+    preparedCall.isReady = false
+    const existing = await WebviewWindow.getByLabel(CALL_WINDOW)
+    await existing?.destroy().catch(() => undefined)
+}
+
 export async function discardPreparedCallWindow() {
     if (callWindow.isOpen) {
         return
@@ -73,9 +93,33 @@ export async function discardPreparedCallWindow() {
     await existing?.destroy().catch(() => undefined)
 }
 
+const WINDOW_WAIT_STEP_MS = 100
+const PREPARED_WAIT_MS = 6000
+const DESTROY_WAIT_MS = 3000
+
+const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds))
+
+async function destroyAndWait(label: string) {
+    const existing = await WebviewWindow.getByLabel(label)
+    await existing?.destroy().catch(() => undefined)
+    for (let waited = 0; waited < DESTROY_WAIT_MS && (await WebviewWindow.getByLabel(label)); waited += WINDOW_WAIT_STEP_MS) {
+        await pause(WINDOW_WAIT_STEP_MS)
+    }
+}
+
+async function waitForPreparedCall() {
+    for (let waited = 0; waited < PREPARED_WAIT_MS && !preparedCall.isReady; waited += WINDOW_WAIT_STEP_MS) {
+        if (!(await WebviewWindow.getByLabel(CALL_WINDOW))) {
+            return
+        }
+        await pause(WINDOW_WAIT_STEP_MS)
+    }
+}
+
 export async function openCallWindow(intent: CallIntent) {
     let existing = await WebviewWindow.getByLabel(CALL_WINDOW)
     if (existing && !callWindow.isOpen) {
+        await waitForPreparedCall()
         if (preparedCall.isReady) {
             preparedCall.isReady = false
             callWindow.isOpen = true
@@ -83,14 +127,10 @@ export async function openCallWindow(intent: CallIntent) {
             await emitTo(CALL_WINDOW, "call:intent", intent)
             return
         }
-        await existing.destroy().catch(() => undefined)
+        await destroyAndWait(CALL_WINDOW)
         existing = null
     }
     if (existing) {
-        if (intent.type === "start") {
-            await existing.setFocus().catch(() => undefined)
-            throw new Error(t("Leave your current call first."))
-        }
         await emitTo(CALL_WINDOW, "call:intent", intent)
         await existing.setFocus().catch(() => undefined)
         return
@@ -149,8 +189,7 @@ export async function openRingWindow(details: RingDetails) {
 
 export async function closeRingWindow() {
     ringWindow.isOpen = false
-    const existing = await WebviewWindow.getByLabel(RING_WINDOW)
-    await existing?.destroy().catch(() => undefined)
+    await destroyAndWait(RING_WINDOW)
 }
 
 export function listenToCallWindows(handlers: { answer: (callUlid: string, withCamera: boolean) => void, decline: (callUlid: string) => void, message: (userId: number) => void }) {
