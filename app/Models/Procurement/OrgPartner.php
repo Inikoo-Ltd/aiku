@@ -61,6 +61,7 @@ class OrgPartner extends Model implements Auditable
         'settlement_period'       => 'monthly',
         'allow_customs_crossing'  => false,
         'tax_treatment'           => 'origin_shop_rules',
+        'invoice_automatically'   => false,
     ];
 
     public const array CROSS_DISPATCH_OPTIONS = [
@@ -111,7 +112,7 @@ class OrgPartner extends Model implements Auditable
             Arr::only((array) Arr::get($this->data ?? [], 'cross_dispatch', []), array_keys(self::CROSS_DISPATCH_DEFAULTS))
         );
 
-        foreach (['enabled_by_origin', 'enabled_by_dispatcher', 'allow_customs_crossing'] as $flag) {
+        foreach (['enabled_by_origin', 'enabled_by_dispatcher', 'allow_customs_crossing', 'invoice_automatically'] as $flag) {
             $settings[$flag] = (bool) $settings[$flag];
         }
         $settings['dispatch_fee_per_parcel'] = (float) $settings['dispatch_fee_per_parcel'];

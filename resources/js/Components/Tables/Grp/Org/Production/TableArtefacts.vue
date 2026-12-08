@@ -21,6 +21,7 @@ import { faCheckSquare, faExclamationTriangle, faChevronDown, faTasks, faPencil,
 import Dialog from 'primevue/dialog'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
+import Checkbox from 'primevue/checkbox'
 import Modal from '@/Components/Utils/Modal.vue'
 import Popover from '@/Components/Popover.vue'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
@@ -225,6 +226,7 @@ const developmentOptions = [
     { value: 'off', label: ctrans('Normal targets') },
 ]
 const stepDevelopmentError = ref<string | null>(null)
+const rerateSessions = ref(false)
 
 const submitStepDevelopment = () => {
     if (!props.setStepDevelopment || !developmentTaskId.value) return
@@ -232,12 +234,15 @@ const submitStepDevelopment = () => {
     stepDevelopmentError.value = null
     router.post(
         route(props.setStepDevelopment.set_route.name, props.setStepDevelopment.set_route.parameters),
-        { artefacts: selectedIds.value, manufacture_task_id: developmentTaskId.value, is_in_development: developmentOn.value === 'on' },
+        { artefacts: selectedIds.value, manufacture_task_id: developmentTaskId.value, is_in_development: developmentOn.value === 'on', rerate_sessions: developmentOn.value === 'on' && rerateSessions.value },
         {
             preserveScroll: true,
             onStart: () => isMoving.value = true,
             onFinish: () => isMoving.value = false,
-            onSuccess: () => clearSelection(),
+            onSuccess: () => {
+                clearSelection()
+                rerateSessions.value = false
+            },
             onError: (errors) => stepDevelopmentError.value = Object.values(errors).join(' '),
         }
     )
@@ -417,6 +422,10 @@ function productionRoute(artefact: { slug: string }) {
                     v-model="developmentOn"
                     :ariaLabel="ctrans('Step in development')"
                     :options="developmentOptions" />
+                <label v-if="developmentOn === 'on'" class="flex items-center gap-1 text-xs text-gray-600">
+                    <Checkbox v-model="rerateSessions" binary />
+                    {{ ctrans('Also pay the sessions of weeks not yet locked as development') }}
+                </label>
                 <Button
                     type="primary"
                     size="s"

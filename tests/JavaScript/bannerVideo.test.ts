@@ -29,3 +29,8 @@ test("a direct file plays in a video tag even with a query string, anything else
 	assert.equal(bannerVideo("not a url"), null)
 	assert.equal(bannerVideo(""), null)
 })
+
+test("a lookalike domain ending in vimeo.com is not played as Vimeo", () => {
+	assert.equal(bannerVideo("https://notvimeo.com/1245756584"), null)
+	assert.equal(bannerVideo("https://vimeo.com.example.org/1245756584"), null)
+})

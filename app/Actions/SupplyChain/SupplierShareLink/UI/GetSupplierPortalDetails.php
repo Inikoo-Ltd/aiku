@@ -30,8 +30,9 @@ use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * The parts of a supplier's page about working together: the terms agreed with it that purchasing shared, the people
- * at AW who buy from it, what it sent us and how each is going, and its compliance documents with their expiry. Only the
- * supplier's own records, at its own prices. Its products table comes a page at a time from IndexSupplierPortalProducts.
+ * at AW who buy from it and its compliance documents with their expiry. Only the supplier's own records, at its own
+ * prices. Its products and what it sent us come a page at a time from IndexSupplierPortalProducts and
+ * IndexSupplierPortalSubmissions.
  */
 class GetSupplierPortalDetails
 {
@@ -63,7 +64,6 @@ class GetSupplierPortalDetails
             'products'     => $this->productOptions($supplier),
             'terms'        => $this->terms($supplier),
             'buyers'       => $this->buyers($supplier),
-            'submissions'  => $this->submissions($supplier),
             'compliance'   => $this->compliance($supplier),
             'currency'     => $supplier->currency?->code,
         ];
@@ -257,33 +257,28 @@ class GetSupplierPortalDetails
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * One row of what the supplier sent us, as its page lists it (IndexSupplierPortalSubmissions).
+     *
+     * @return array<string, mixed>
      */
-    private function submissions(Supplier $supplier): array
+    public function submissionRow(SupplierSubmission $submission): array
     {
-        $types  = SupplierSubmissionTypeEnum::labels();
-        $states = SupplierSubmissionStateEnum::labels();
+        $editable = $submission->state->isEditableBySupplier($submission->type);
 
-        return SupplierSubmission::where('supplier_id', $supplier->id)
-            ->with(['supplierProduct:id,code,name', 'attachments', 'decidedBy:id,contact_name,username'])
-            ->latest('id')
-            ->limit(100)
-            ->get()
-            ->map(fn (SupplierSubmission $submission) => [
-                'id'          => $submission->id,
-                'type'        => $submission->type->value,
-                'type_label'  => $types[$submission->type->value],
-                'state'       => $submission->state->value,
-                'state_label' => $states[$submission->state->value],
-                'summary'     => ShowSupplierSubmission::summary($submission, $submission->supplierProduct?->code),
-                'feedback'    => $submission->feedback,
-                'sent_at'     => $submission->submitted_at,
-                'created_at'  => $submission->created_at,
-                'editable'    => $submission->state->isEditableBySupplier($submission->type),
-                'data'        => $submission->state->isEditableBySupplier($submission->type) ? Arr::except($submission->data ?? [], [DecideSupplierSubmission::HISTORY_KEY]) : null,
-                'detail'      => $submission->type === SupplierSubmissionTypeEnum::COMPLIANCE_DOCUMENT ? $this->complianceDetail($submission) : null,
-            ])
-            ->all();
+        return [
+            'id'          => $submission->id,
+            'type'        => $submission->type->value,
+            'type_label'  => SupplierSubmissionTypeEnum::labels()[$submission->type->value],
+            'state'       => $submission->state->value,
+            'state_label' => SupplierSubmissionStateEnum::labels()[$submission->state->value],
+            'summary'     => ShowSupplierSubmission::summary($submission, $submission->supplierProduct?->code),
+            'feedback'    => $submission->feedback,
+            'sent_at'     => $submission->submitted_at,
+            'created_at'  => $submission->created_at,
+            'editable'    => $editable,
+            'data'        => $editable ? Arr::except($submission->data ?? [], [DecideSupplierSubmission::HISTORY_KEY]) : null,
+            'detail'      => $submission->type === SupplierSubmissionTypeEnum::COMPLIANCE_DOCUMENT ? $this->complianceDetail($submission) : null,
+        ];
     }
 
     /**

@@ -60,7 +60,7 @@ class GetSupplierPortalOrderPlan
     /**
      * Each product also says whether one of its compliance documents needs the supplier (GetSupplierPortalCompliance).
      *
-     * @return array{as_of: string|null, currency: string|null, horizon_days: int, months: array<int, array<string, mixed>>, products: array<int, array<string, mixed>>}
+     * @return array{as_of: string|null, currency: string|null, horizon_days: int, months: array<int, array<string, mixed>>, totals: array<string, int|float>, products: array<int, array<string, mixed>>}
      */
     public function handle(Supplier $supplier, bool $withCompliance = true): array
     {
@@ -94,12 +94,28 @@ class GetSupplierPortalOrderPlan
                     'value_high' => round((float) $inMonth->sum('value_high'), 2),
                 ];
             })->all(),
+            'totals'       => $this->totals($products->whereNotNull('order_month')),
             'products'     => $products->values()->all(),
         ];
     }
 
     /**
-     * One row per product of the supplier an organisation stocks and still orders.
+     * What the products expected within the months add up to, for the cards over the plan.
+     *
+     * @param  Collection<int, array<string, mixed>>  $expected
+     * @return array<string, int|float>
+     */
+    private function totals(Collection $expected): array
+    {
+        return [
+            'products'     => $expected->count(),
+            ...collect(['cartons', 'cartons_low', 'cartons_high', 'units'])->mapWithKeys(fn (string $key) => [$key => (int) $expected->sum($key)])->all(),
+            ...collect(['value', 'value_low', 'value_high'])->mapWithKeys(fn (string $key) => [$key => round((float) $expected->sum($key), 2)])->all(),
+        ];
+    }
+
+    /**
+     * One row per product of the supplier an organisation stocks and still orders from it (no other supplier preferred).
      *
      * @return Collection<int, array<string, mixed>>
      */

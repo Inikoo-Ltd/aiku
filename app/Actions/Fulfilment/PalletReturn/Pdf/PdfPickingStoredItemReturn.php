@@ -46,7 +46,7 @@ class PdfPickingStoredItemReturn
             'customer'     => $palletReturn->fulfilmentCustomer->customer,
             'deliveryAddress' => $palletReturn->deliveryAddress?->formatted_address,
             'shop'         => $palletReturn->fulfilment->shop,
-            'items'        => $palletReturn->items,
+            'items'        => $palletReturn->items->load('pallet.location')->sortBy(fn ($item) => $item->pallet?->location?->code ?? "\u{10FFFF}", SORT_NATURAL | SORT_FLAG_CASE)->values(),
         ]);
 
         return response($pdf->output(), 200)

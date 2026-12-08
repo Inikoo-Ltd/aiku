@@ -6,9 +6,9 @@ const FLUSH_WHILE_WORKING_AFTER_MS = 120_000
 const VALID_ROUTE = /^[A-Za-z0-9_.\-]{1,150}$/
 const VALID_ELEMENT = /^[A-Za-z0-9_.:\-]{1,160}$/
 
-export const actionTrack = (action?: { route?: { name?: string }; key?: string }) => {
+export const actionTrack = (action?: { route?: { name?: string }; key?: string }): string | undefined => {
 	const key = action?.route?.name ?? action?.key
-	return key ? { "data-track": `action:${key}` } : {}
+	return key ? `action:${key}` : undefined
 }
 
 let isStarted = false

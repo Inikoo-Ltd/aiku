@@ -77,9 +77,9 @@ class UpdateLeaveType extends OrgAction
             'category'            => ['sometimes', 'required', Rule::enum(LeaveCategoryEnum::class)],
             'requires_approval'              => ['sometimes', 'boolean'],
             'max_days_per_year'              => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'value'                          => ['sometimes', 'numeric', 'min:0.01'],
+            'value'                          => LeaveType::valueRules(),
             'settings'                       => ['sometimes', 'nullable', 'array'],
-            'settings.value'                 => ['sometimes', 'numeric', 'min:0.01'],
+            'settings.value'                 => LeaveType::valueRules(),
             'is_active'                      => ['sometimes', 'boolean'],
             'ignore_concurrency_leave_rules' => ['sometimes', 'boolean'],
         ];

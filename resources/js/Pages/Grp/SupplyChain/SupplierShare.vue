@@ -8,6 +8,7 @@ import SupplierPortalDetails from "@/Components/Procurement/SupplierPortalDetail
 import SupplierPortalAgreement, { type PortalAgreement } from "@/Components/Procurement/SupplierPortalAgreement.vue"
 import TableSupplierPortalPurchaseOrders from "@/Components/Tables/Grp/SupplyChain/TableSupplierPortalPurchaseOrders.vue"
 import SupplierPortalPriceChanges from "@/Components/Procurement/SupplierPortalPriceChanges.vue"
+import TableSupplierPortalProducts from "@/Components/Tables/Grp/SupplyChain/TableSupplierPortalProducts.vue"
 import SupplierPortalPurchaseOrderStages from "@/Components/Procurement/SupplierPortalPurchaseOrderStages.vue"
 import SupplierPortalLanguages from "@/Components/Procurement/SupplierPortalLanguages.vue"
 import SupplierPortalProfile, { type PortalProfile } from "@/Components/Procurement/SupplierPortalProfile.vue"
@@ -23,9 +24,9 @@ import type { PortalForms } from "@/Components/Procurement/SupplierPortalForms.v
 import type { Valuation } from "@/Components/Procurement/AgentSalesValuation.vue"
 import { ctrans } from "@/Composables/useTrans"
 import SupplierPortalPurchaseOrderDialog from "@/Components/Procurement/SupplierPortalPurchaseOrderDialog.vue"
-import SupplierPortalOrderPlan, { type OrderPlan } from "@/Components/Procurement/SupplierPortalOrderPlan.vue"
+import SupplierPortalOrderPlan, { type OrderPlan, type OrderPlanProducts } from "@/Components/Procurement/SupplierPortalOrderPlan.vue"
 import SupplierPortalOrderNow, { type OrderNow } from "@/Components/Procurement/SupplierPortalOrderNow.vue"
-import SupplierPortalCompliance, { type SupplierComplianceProduct } from "@/Components/Procurement/SupplierPortalCompliance.vue"
+import SupplierPortalCompliance, { type SupplierComplianceTable } from "@/Components/Procurement/SupplierPortalCompliance.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faHeart, faComputerClassic } from "@fas"
@@ -63,14 +64,14 @@ const props = defineProps<{
 	purchase_orders?: InstanceType<typeof TableSupplierPortalPurchaseOrders>["$props"]["data"]
 	purchase_order_stages?: InstanceType<typeof SupplierPortalPurchaseOrderStages>["$props"]["data"]
 	price_changes?: InstanceType<typeof SupplierPortalPriceChanges>["$props"]["data"]
+	products?: InstanceType<typeof TableSupplierPortalProducts>["$props"]["data"]
 	price_suggestions?: InstanceType<typeof SupplierPortalPriceChanges>["$props"]["suggestions"]
 	open_purchase_orders?: number
 	errors?: Record<string, string>
 	sales?: InstanceType<typeof SalesDashboard>["$props"]["sales"]
 	feedback?: InstanceType<typeof SalesDashboard>["$props"]["feedback"]
 	delivery_feedback?: FeedbackCard[]
-	labels_print?: InstanceType<typeof SupplierPortalDetails>["$props"]["labelsPrint"]
-	products_route?: string
+	labels_print?: InstanceType<typeof TableSupplierPortalProducts>["$props"]["labelsPrint"]
 	product_websites_route?: string
 	submission_file_route?: string | null
 	purchase_order_route?: string
@@ -81,9 +82,12 @@ const props = defineProps<{
 	purchase_order_complete_route?: string
 	agreement?: PortalAgreement | null
 	order_plan?: OrderPlan
+	order_plan_products?: OrderPlanProducts
 	order_now?: OrderNow
+	order_proposals?: InstanceType<typeof SupplierPortalOrderNow>["$props"]["proposals"]
 	order_proposal_route?: string
-	compliance?: { products: SupplierComplianceProduct[] }
+	compliance?: SupplierComplianceTable
+	submissions?: InstanceType<typeof SupplierPortalDetails>["$props"]["submissions"]
 }>()
 
 const code = ref("")
@@ -135,7 +139,7 @@ const initials = (name: string) =>
 
 type Tab = "home" | "sales" | "purchase_orders" | "purchase_order_list" | "order_now" | "order_plan" | "compliance" | "products" | "price_changes" | "feedback" | "agreement" | "grow"
 
-const fullWidthTabs: Tab[] = ["purchase_orders", "purchase_order_list", "price_changes"]
+const fullWidthTabs: Tab[] = ["purchase_orders", "purchase_order_list", "products", "price_changes"]
 
 const menu = computed<{ key: Tab; label: string; icon: string; shortcut?: boolean }[]>(() => [
 	{ key: "home", label: ctrans("Home"), icon: "fal fa-home" },
@@ -165,11 +169,14 @@ const openCompanyDetails = () => {
 	go("grow")
 }
 
-const productSearch = ref<string | undefined>(undefined)
-
 const openProduct = (code: string) => {
-	productSearch.value = code
-	go("products")
+	const url = new URL(window.location.href)
+	url.searchParams.set("tab", "products")
+	url.searchParams.set("products_filter[global]", code)
+	url.searchParams.delete("products_facets[state]")
+	url.searchParams.delete("productsPage")
+	tab.value = "products"
+	router.get(url.pathname + url.search, {}, { preserveState: true, preserveScroll: true, only: ["products"] })
 }
 
 const openPurchaseOrderId = ref<number | null>(null)
@@ -180,8 +187,14 @@ const startProduction = (purchaseOrderId: number) => {
 	openPurchaseOrderId.value = purchaseOrderId
 }
 
+const loadedOrderPlan = ref(props.order_plan)
+watch(() => props.order_plan, (orderPlan) => orderPlan && (loadedOrderPlan.value = orderPlan))
+
+const loadedCompliance = ref(props.compliance)
+watch(() => props.compliance, (compliance) => compliance && (loadedCompliance.value = compliance))
+
 const complianceSubmitUrl = computed(() => (props.preview ? null : props.forms?.submit?.compliance_document ?? null))
-const reloadCompliance = () => router.reload({ only: ["compliance", "order_plan", "details"] })
+const reloadCompliance = () => router.reload({ only: ["compliance", "order_plan", "order_plan_products", "details", "submissions"] })
 
 const reloadPurchaseOrderStages = () => {
 	if (props.purchase_order_stages) {
@@ -333,16 +346,21 @@ onMounted(() => {
 					<TableSupplierPortalPurchaseOrders v-if="purchase_orders" :data="purchase_orders" tab="purchase_orders" @open="openPurchaseOrderId = $event" />
 				</div>
 
-				<SupplierPortalOrderNow v-else-if="tab === 'order_now'" :data="order_now" :submit-url="preview ? null : order_proposal_route ?? null" :accent="accent" />
+				<SupplierPortalOrderNow v-else-if="tab === 'order_now' && order_proposals" :data="order_now" :proposals="order_proposals" proposals-tab="order_proposals" :submit-url="preview ? null : order_proposal_route ?? null" :accent="accent" />
 
-				<SupplierPortalOrderPlan v-else-if="tab === 'order_plan'" :plan="order_plan" :accent="accent" :forms="forms" @open="openPurchaseOrderId = $event" @compliance="go('compliance')" />
+				<SupplierPortalOrderPlan v-else-if="tab === 'order_plan'" :plan="loadedOrderPlan" :products="order_plan_products" tab="order_plan_products" :accent="accent" :forms="forms" @open="openPurchaseOrderId = $event" @compliance="go('compliance')" />
 
 				<section v-else-if="tab === 'compliance'" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
 					<h2 class="text-sm font-semibold text-gray-700">{{ ctrans("Compliance documents of your products") }}</h2>
 					<p class="mb-3 text-xs text-gray-500">{{ ctrans("The products on your open orders and in the plan for next orders. Click a document to see it or send a new file: AW Group reviews it before it is used.") }}</p>
-					<SupplierPortalCompliance v-if="compliance" :products="compliance.products" :submitUrl="complianceSubmitUrl" :fileRoute="submission_file_route" @sent="reloadCompliance" />
+					<SupplierPortalCompliance v-if="loadedCompliance" :data="loadedCompliance" tab="compliance" :submitUrl="complianceSubmitUrl" :fileRoute="submission_file_route" @sent="reloadCompliance" />
 					<div v-else class="skeleton h-40 rounded-lg" />
 				</section>
+
+				<div v-else-if="tab === 'products' && products" class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+					<p class="px-4 pt-4 text-sm text-gray-500">{{ ctrans("Packs sold in the last 12 whole months at your price, against the 12 months before. Click a product to see how it is shown on our websites.") }}</p>
+					<TableSupplierPortalProducts :data="products" tab="products" :currency="details?.currency ?? company?.currency ?? null" :product-websites-route="product_websites_route" :labels-print="labels_print" />
+				</div>
 
 				<SupplierPortalPriceChanges
 					v-else-if="tab === 'price_changes' && price_changes && forms"
@@ -361,7 +379,7 @@ onMounted(() => {
 
 				<template v-else>
 					<SupplierPortalAgreement v-if="tab === 'agreement' && agreement" :agreement="agreement" :preview="preview" />
-					<SupplierPortalDetails v-if="loadedDetails && forms" :details="loadedDetails" :forms="forms" :submitted="submitted ?? null" :section="tab as 'products' | 'agreement' | 'grow'" :initial-form-type="formType" :initial-search="productSearch" :labels-print="labels_print" :products-route="products_route" :product-websites-route="product_websites_route" :submission-file-route="submission_file_route" />
+					<SupplierPortalDetails v-if="loadedDetails && forms && submissions" :details="loadedDetails" :submissions="submissions" submissions-tab="submissions" :forms="forms" :submitted="submitted ?? null" :section="tab as 'agreement' | 'grow'" :initial-form-type="formType" :submission-file-route="submission_file_route" />
 					<div v-else class="skeleton h-40 rounded-lg" />
 				</template>
 

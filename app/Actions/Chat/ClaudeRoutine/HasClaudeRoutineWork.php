@@ -16,6 +16,7 @@ use App\Models\Catalogue\Shop;
 use App\Models\Chat\ChatSession;
 use App\Models\Chat\MetaChatSession;
 use App\Models\Chat\VerbaQuestion;
+use App\Models\Fulfilment\AiOrderEmail;
 use App\Models\SysAdmin\Group;
 use Illuminate\Database\Eloquent\Builder;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -41,6 +42,10 @@ class HasClaudeRoutineWork
 
         if ($job === ClaudeRoutineJobEnum::AIKU_CHAT) {
             return VerbaQuestion::waitingForAikuRoutine($group->id)->exists();
+        }
+
+        if ($job === ClaudeRoutineJobEnum::FULFILMENT_ORDER_EMAILS) {
+            return AiOrderEmail::where('group_id', $group->id)->where('state', AiOrderEmail::STATE_WAITING)->exists();
         }
 
         $shops = Shop::where('group_id', $group->id)->get();

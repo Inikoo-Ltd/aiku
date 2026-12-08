@@ -1848,6 +1848,71 @@ describe('supplier product link tool', function () {
     });
 });
 
+describe('supplier cost tool', function () {
+    beforeEach(function () {
+        require_once __DIR__.'/../Support/ProcurementHelpers.php';
+        $this->stocks    = createStocks($this->group);
+        $this->orgStocks = createOrgStocks($this->organisation, $this->stocks);
+        $agent           = App\Actions\SupplyChain\Agent\StoreAgent::make()->action($this->group, App\Models\SupplyChain\Agent::factory()->definition());
+        keepAgentOnLegacyJourney($agent);
+        $this->orgAgent = App\Actions\Procurement\OrgAgent\StoreOrgAgent::make()->action($this->organisation, $agent, []);
+        $this->user->update(['can_use_mcp_procurement' => true]);
+    });
+
+    test('previews, reprices the supplier product and its open order lines, and reverts', function () {
+        [$orgSupplier, $orgSupplierProduct] = createAgentOrgSupplierWithProduct($this);
+        $supplierProduct = $orgSupplierProduct->supplierProduct;
+        $confirmedLine   = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 200)->purchaseOrderTransactions()->firstOrFail();
+        $draftOrder      = App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder::make()->action($orgSupplier, [], strict: false);
+        $draftLine       = App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransaction::make()->action($draftOrder, $supplierProduct->historicSupplierProduct, $this->orgStocks[0], array_merge(App\Models\Procurement\PurchaseOrderTransaction::factory()->definition(), ['quantity_ordered' => 100]));
+        $confirmedLine->update(['unit_cost' => 100]);
+        $draftLine->update(['unit_cost' => 100]);
+        $arguments = ['supplier' => $supplierProduct->supplier->code, 'items' => [['code' => strtolower($supplierProduct->code), 'cost' => 120]]];
+
+        $this->user->update(['can_use_mcp_procurement' => false]);
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\SupplierCostTool::class, $arguments)->assertHasErrors(['not enabled for this user']);
+        $this->user->update(['can_use_mcp_procurement' => true]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\SupplierCostTool::class, $arguments)
+            ->assertOk()
+            ->assertSee('"lines_changed":2')
+            ->assertSee('"total_amount_change":6000');
+        expect((float) $supplierProduct->refresh()->cost)->toBe(100.0);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\SupplierCostTool::class, array_merge($arguments, ['confirm' => true, 'request_text' => 'new prices from the agent']))
+            ->assertOk()
+            ->assertSee('"saved":true');
+
+        expect((float) $supplierProduct->refresh()->cost)->toBe(120.0)
+            ->and((float) $confirmedLine->refresh()->unit_cost)->toBe(120.0)
+            ->and((float) $confirmedLine->net_amount)->toBe(24000.0)
+            ->and($confirmedLine->price_query_state)->toBe(App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionPriceQueryStateEnum::ACCEPTED)
+            ->and((float) $draftLine->refresh()->unit_cost)->toBe(120.0);
+
+        $mcpChange = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::SUPPLIER_COSTS)->latest('id')->firstOrFail();
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\AiChangesTool::class, [
+            'revert_id'    => $mcpChange->id,
+            'request_text' => 'undo that',
+        ])->assertOk()->assertSee('reverted_at');
+
+        expect((float) $supplierProduct->refresh()->cost)->toBe(100.0)
+            ->and((float) $confirmedLine->refresh()->unit_cost)->toBe(100.0)
+            ->and((float) $draftLine->refresh()->unit_cost)->toBe(100.0);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\SupplierCostTool::class, array_merge($arguments, ['confirm' => true, 'request_text' => 'again']))->assertOk();
+        App\Actions\Procurement\PurchaseOrderTransaction\CancelPurchaseOrderTransaction::make()->action($confirmedLine->refresh());
+        $mcpChange = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::SUPPLIER_COSTS)->latest('id')->firstOrFail();
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\AiChangesTool::class, [
+            'revert_id'    => $mcpChange->id,
+            'request_text' => 'undo that',
+        ])->assertHasErrors(['can no longer have its price changed']);
+
+        expect((float) $confirmedLine->refresh()->net_amount)->toBe(0.0)
+            ->and((float) $draftLine->refresh()->unit_cost)->toBe(120.0)
+            ->and((float) $supplierProduct->refresh()->cost)->toBe(120.0);
+    });
+});
+
 describe('staff task tools', function () {
     beforeEach(function () {
         $this->location   = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());

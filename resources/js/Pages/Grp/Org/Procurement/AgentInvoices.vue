@@ -109,7 +109,7 @@ const onPage = (event: { page: number }) => visit(query({ page: event.page + 1 }
 						<tr v-for="row in data.data" :key="row.id" class="hover:bg-gray-50">
 							<td class="px-4 py-2.5">
 								<a :href="route(row.pdf_route.name, row.pdf_route.parameters)" target="_blank" rel="noopener" class="inline-flex items-center gap-x-1.5 font-medium text-gray-900 hover:underline">
-									<FontAwesomeIcon icon="fal fa-file-pdf" class="text-gray-400" fixed-width aria-hidden="true" />
+									<FontAwesomeIcon icon="fas fa-file-pdf" class="text-red-500" fixed-width aria-hidden="true" />
 									{{ row.reference }}
 								</a>
 							</td>

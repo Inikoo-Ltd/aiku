@@ -817,7 +817,7 @@ function deleteItem(item: { id: number }, stopSuggesting = false) {
 				</p>
 			</div>
 			<label class="block">
-				<span class="text-gray-600">{{ ctrans("Quantity (SKO)") }}</span>
+				<span class="text-gray-600">{{ ctrans("Quantity (SKO)") }} <span class="text-red-500">*</span></span>
 				<input
 					v-model.number="breakBatchQuantity"
 					type="number"

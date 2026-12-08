@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import ActionWithReason from "@/Components/Utils/ActionWithReason.vue"
 import { Link, usePage } from "@inertiajs/vue3"
 import AgentOrganisationSelector from "@/Components/Procurement/AgentOrganisationSelector.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -410,7 +411,16 @@ const setError = (e) => {
 									<span v-if="isShowDummySlotName">{{
 										`button-group-${kebabCase(button.key ? button.key : button.label)}`
 									}}</span>
+									<ActionWithReason
+										v-if="button.requireReason && button.route?.name"
+										:key="'buttonPHReason' + index + button.label"
+										:action="button"
+										:buttonClass="[
+											'inline-flex items-center h-full rounded-none text-sm border-none font-medium shadow-sm focus:ring-transparent focus:ring-offset-transparent focus:ring-0',
+											index === 0 ? 'rounded-l-md rounded-r-none' : index === action.button?.length - 1 ? 'rounded-l-none rounded-r-md' : 'rounded-l-none rounded-r-none',
+										]" />
 									<component
+										v-else
 										:key="'buttonPH' + index + button.label"
 										:is="button.route?.name ? Link : 'div'"
 										:href="
@@ -442,7 +452,7 @@ const setError = (e) => {
 										:as="button.target ? 'a' : 'div'"
 										:target="button.target">
 										<Button
-											v-bind="actionTrack(button)"
+											:data-track="actionTrack(button)"
 											:style="button.style"
 											:label="button.label"
 											:icon="button.icon"
@@ -562,7 +572,7 @@ const setError = (e) => {
 													:as="button.target ? 'a' : 'div'"
 													:target="button.target">
 													<Button
-														v-bind="actionTrack(button)"
+														:data-track="actionTrack(button)"
 														:style="button.style"
 														:label="button.label"
 														:icon="button.icon"

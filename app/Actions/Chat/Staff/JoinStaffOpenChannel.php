@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff;
 
 use App\Http\Resources\Chat\StaffConversationResource;
+use App\Events\StaffConversationMembersChanged;
 use App\Models\Chat\StaffConversation;
 use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\ActionRequest;
@@ -21,6 +22,11 @@ class JoinStaffOpenChannel
     public function handle(StaffConversation $conversation, User $user): StaffConversation
     {
         $conversation->addParticipants([$user->id]);
+        $conversation->participants()->updateExistingPivot($user->id, [
+            'last_read_at' => now()->format(StaffConversation::PRECISE_DATE_FORMAT),
+            'created_at'   => now()->format(StaffConversation::PRECISE_DATE_FORMAT),
+        ]);
+        StaffConversationMembersChanged::dispatch($conversation, $user);
 
         return $conversation;
     }

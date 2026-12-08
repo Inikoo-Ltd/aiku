@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<{
     step?: number
     unit?: string
     stacked?: boolean
+    required?: boolean
 }>(), {
     type: 'text',
     min: 0,
@@ -49,7 +50,7 @@ const alignments = [
 
 <template>
     <div class="border-b border-gray-100 py-2.5 last:border-b-0" :class="isStacked ? 'space-y-1.5' : 'flex items-center justify-between gap-x-3'">
-        <span class="shrink-0 text-[13px] text-gray-600">{{ label }}</span>
+        <span class="shrink-0 text-[13px] text-gray-600">{{ label }} <span v-if="required" class="text-red-500">*</span></span>
 
         <button v-if="type === 'toggle'" type="button" role="switch" :aria-checked="!!model"
             class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors"

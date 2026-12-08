@@ -77,7 +77,6 @@ import { isMac } from "@/Composables/useDeskShortcuts"
 import { faEdit } from "@fal"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import { useTruncate } from "@/Composables/useTruncate"
-import { isVerbaAppWindow } from "@/Composables/useVerbaApp"
 
 library.add(faEdit, faHandsHelping, faExchange, faChevronLeft, faGoogle, faChevronDown, faTerminal, faUserAlien, faCog, faInbox, faCity, faBuilding, faNetworkWired, faUserHardHat, faCalendar, faStopwatch, faStoreAlt, faWarehouseAlt, faChartNetwork, faFolderTree, faFolderDownload, faFolder, faCube, faUserPlus,
     faBox, faBoxesAlt, faMoneyCheckAlt, faCashRegister, faCoins, faFileInvoiceDollar, faReceipt, faPersonDolly, faPeopleArrows, faStream, faAppleCrate,
@@ -171,7 +170,7 @@ const label = {
                     </button>
 
                     <!-- App Title: Image and Title -->
-                    <div v-if="!layoutStore.user?.settings?.hide_logo && !isVerbaAppWindow" class="verba-full-hidden overflow-hidden relative flex flex-1 items-center justify-center md:justify-start transition-all duration-300 ease-in-out"
+                    <div v-if="!layoutStore.user?.settings?.hide_logo" class="verba-full-hidden overflow-hidden relative flex flex-1 items-center justify-center md:justify-start transition-all duration-300 ease-in-out"
                          :class="[layoutStore.leftSidebar.show ? 'md:w-48 md:pr-4' : 'md:w-12']"
                          :style="{
                             'background-color': layoutStore.app.navigation_theme[0],

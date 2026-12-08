@@ -821,6 +821,8 @@ const bandNote = ref("")
 const bandError = ref<string | null>(null)
 const canSaveBand = computed(() => !!bandChoice.value && !!bandReason.value && (bandReason.value !== "other" || bandNote.value.trim() !== ""))
 
+const bandLabel = (code: string) => code === "D" ? ctrans("Development") : ctrans("Band") + " " + code
+
 function openBand(session: ArtisanSession, worker: string) {
     editingBand.value = session
     bandWorker.value = worker
@@ -1277,7 +1279,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                                 </tr>
                                 <tr v-if="session.band_override">
                                     <td colspan="10" class="pl-12 pb-1 text-xs text-gray-500">
-                                        {{ ctrans('Band changed from :from to :to (:reason)', { from: session.band_override.calculated_band ?? '—', to: session.band_override.band, reason: session.band_override.reason ?? '' }) }}
+                                        {{ ctrans('Band changed from :from to :to (:reason)', { from: session.band_override.calculated_band ?? '—', to: session.band_override.band === 'D' ? ctrans('Development') : session.band_override.band, reason: session.band_override.reason ?? '' }) }}
                                         <template v-if="session.band_override.note"> · {{ session.band_override.note }}</template>
                                         — {{ session.band_override.overridden_by }}, {{ clockTime(session.band_override.overridden_at) }}
                                     </td>
@@ -1637,7 +1639,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                 </div>
                 <div>
                     <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Pay at band') }} <span class="text-red-500">*</span></label>
-                    <Select v-model="bandChoice" :options="override_bands.map(code => ({ value: code, label: ctrans('Band') + ' ' + code }))" optionLabel="label" optionValue="value" :placeholder="ctrans('Choose a band')" fluid :class="fieldFocusClass" />
+                    <Select v-model="bandChoice" :options="override_bands.map(code => ({ value: code, label: bandLabel(code) }))" optionLabel="label" optionValue="value" :placeholder="ctrans('Choose a band')" fluid :class="fieldFocusClass" />
                 </div>
                 <div>
                     <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Reason') }} <span class="text-red-500">*</span></label>

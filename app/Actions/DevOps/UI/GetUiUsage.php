@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 class GetUiUsage
 {
-    public const array RANGES = [7, 30, 90];
+    public const array RANGES = [1, 7, 30, 90];
 
     public const int CACHE_SECONDS = 120;
 
@@ -123,7 +123,8 @@ class GetUiUsage
     {
         $to = today()->subDays($days * $periodsBack);
 
-        return [$to->copy()->subDays($days - 1)->toDateString(), $to->toDateString()];
+        // ponytail: ui_usage is kept per day, so the 24 h range reads today and yesterday for modules, pages, people and clicks; totals and the chart come hour by hour from ui_usage_hours
+        return [$to->copy()->subDays(max(2, $days) - 1)->toDateString(), $to->toDateString()];
     }
 
     /** @param  array{module?: string, route?: string, user_id?: int, element?: string}  $scope */
@@ -231,7 +232,7 @@ class GetUiUsage
 
         $modules         = $this->modules($from, $to);
         $dataSince       = DB::table('ui_usage')->min('date');
-        $hasPrevious     = $dataSince && $dataSince <= $previousFrom;
+        $hasPrevious     = $days > 1 && $dataSince && $dataSince <= $previousFrom;
         $previousModules = ($hasPrevious ? $this->modules($previousFrom, $previousTo) : collect())->keyBy('module');
 
         return [
@@ -241,11 +242,44 @@ class GetUiUsage
             'dataSince' => $dataSince,
             'totals'    => $this->totals($from, $to, $modules),
             'previous'  => $hasPrevious ? $this->totals($previousFrom, $previousTo, $previousModules->values()) : ['users' => 0, 'seconds' => 0, 'views' => 0, 'clicks' => 0, 'busiest_module' => null],
-            'modules'   => $modules->map(fn (array $module) => [...$module, 'previous_seconds' => $previousModules[$module['module']]['seconds'] ?? null])->all(),
+            'modules'   => [
+                ...$modules->map(fn (array $module) => [...$module, 'previous_seconds' => $previousModules[$module['module']]['seconds'] ?? null])->all(),
+                ...collect($this->appModules())->diff($modules->pluck('module'))->map(fn (string $module) => ['module' => $module, 'users' => 0, 'seconds' => 0, 'views' => 0, 'clicks' => 0, 'previous_seconds' => $previousModules[$module]['seconds'] ?? null])->values()->all(),
+            ],
             'daily'     => $this->daily($from, $to),
             'pages'     => $this->pages($from, $to, $days),
             'people'    => $this->people($from, $to),
             'elements'  => $this->elements($from, $to),
+            ...($days === 1 ? $this->lastHours($modules) : []),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $modules
+     * @return array{totals: array<string, mixed>, previous: array<string, mixed>, daily: list<array{date: string, users: int, seconds: int, clicks: int}>}
+     */
+    public function lastHours(Collection $modules): array
+    {
+        $last  = now('UTC')->startOfHour();
+        $first = $last->copy()->subHours(23);
+        $hours = fn (Carbon $from, Carbon $to) => DB::table('ui_usage_hours')->whereBetween('hour', [$from->toDateTimeString(), $to->toDateTimeString()]);
+        $sums  = fn (Carbon $from, Carbon $to) => array_map('intval', (array) $hours($from, $to)
+            ->selectRaw('count(distinct user_id) as users, coalesce(sum(seconds), 0) as seconds, coalesce(sum(views), 0) as views, coalesce(sum(clicks), 0) as clicks')->first());
+
+        $rows = $hours($first, $last)->groupBy('hour')
+            ->selectRaw('hour, count(*) as users, sum(seconds) as seconds, sum(clicks) as clicks')
+            ->get()->keyBy(fn (object $row) => Carbon::parse($row->hour, 'UTC')->toDateTimeString());
+
+        $daily = [];
+        for ($hour = $first->copy(); $hour->lte($last); $hour->addHour()) {
+            $row     = $rows[$hour->toDateTimeString()] ?? null;
+            $daily[] = ['date' => $hour->toIso8601ZuluString(), 'users' => (int) ($row->users ?? 0), 'seconds' => (int) ($row->seconds ?? 0), 'clicks' => (int) ($row->clicks ?? 0)];
+        }
+
+        return [
+            'totals'   => [...$sums($first, $last), 'busiest_module' => $modules->first()['module'] ?? null],
+            'previous' => [...$sums($first->copy()->subHours(24), $first->copy()->subHour()), 'busiest_module' => null],
+            'daily'    => $daily,
         ];
     }
 
@@ -266,6 +300,23 @@ class GetUiUsage
             'clicks'         => (int) $totals->clicks,
             'busiest_module' => $modules->first()['module'] ?? null,
         ];
+    }
+
+    public const array NOT_MODULES = ['api', 'json', 'models', 'media', 'helpers', 'show'];
+
+    /** @return list<string> */
+    public function appModules(): array
+    {
+        // ponytail: a module is any grp page route (an action with htmlResponse) grouped like MODULE; NOT_MODULES drops the non-page prefixes
+        return collect(app('router')->getRoutes()->getRoutes())
+            ->filter(fn ($route) => str_starts_with((string) $route->getName(), 'grp.') && in_array('GET', $route->methods(), true) && method_exists((string) $route->getControllerClass(), 'htmlResponse'))
+            ->map(function ($route) {
+                $parts = explode('.', $route->getName());
+
+                return $parts[1] === 'org' ? ($parts[2] ?? '') : $parts[1];
+            })
+            ->reject(fn (string $module) => $module === '' || in_array($module, self::NOT_MODULES, true))
+            ->unique()->sort()->values()->all();
     }
 
     /** @return Collection<int, array{module: string, users: int, seconds: int, views: int, clicks: int}> */
@@ -351,18 +402,23 @@ class GetUiUsage
             ->selectRaw('distinct on (user_id) user_id, '.self::MODULE.' as module')
             ->orderBy('user_id')->orderByRaw('sum(seconds) desc');
 
+        $departments = DB::table('employees')->whereNull('deleted_at')->whereNotNull('user_id')->groupBy('user_id')
+            ->selectRaw("user_id, coalesce(string_agg(distinct department, ', ') filter (where state = 'working'), string_agg(distinct department, ', ')) as department");
+
         return $this->rows($from, $to)
             ->leftJoin('users', 'users.id', '=', 'ui_usage.user_id')
             ->leftJoinSub($topModules, 'top_module', 'top_module.user_id', '=', 'ui_usage.user_id')
-            ->groupBy('ui_usage.user_id', 'users.username', 'users.contact_name', 'top_module.module')
+            ->leftJoinSub($departments, 'department', 'department.user_id', '=', 'ui_usage.user_id')
+            ->groupBy('ui_usage.user_id', 'users.username', 'users.contact_name', 'top_module.module', 'department.department')
             ->orderByRaw('sum(seconds) desc')
-            ->selectRaw("ui_usage.user_id, users.username, users.contact_name, top_module.module as top_module, sum(seconds) as seconds, sum(views) as views, coalesce(sum(clicks) filter (where element <> ''), 0) as clicks, count(distinct route) filter (where element = '') as pages, count(distinct date) as days")
+            ->selectRaw("ui_usage.user_id, users.username, users.contact_name, top_module.module as top_module, department.department, sum(seconds) as seconds, sum(views) as views, coalesce(sum(clicks) filter (where element <> ''), 0) as clicks, count(distinct route) filter (where element = '') as pages, count(distinct date) as days")
             ->get()
             ->map(fn (object $row) => [
                 'user_id'    => (int) $row->user_id,
                 'name'       => $row->contact_name ?: $row->username ?: '#'.$row->user_id,
                 'username'   => $row->username,
                 'top_module' => $row->top_module,
+                'department' => $row->department,
                 'seconds'    => (int) $row->seconds,
                 'views'      => (int) $row->views,
                 'clicks'     => (int) $row->clicks,

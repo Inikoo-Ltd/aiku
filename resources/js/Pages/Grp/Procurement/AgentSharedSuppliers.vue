@@ -84,7 +84,7 @@ const money = (amount: number) => locale.currencyFormat(props.currency_code, amo
 
 		<template #cell(actions)="{ item }">
 			<a :href="route(item.sheet_route.name, item.sheet_route.parameters)" v-tooltip="ctrans('Combined supplier sheet (Excel)')" class="whitespace-nowrap text-gray-500 hover:text-gray-800">
-				<FontAwesomeIcon icon="fal fa-file-excel" fixed-width aria-hidden="true" />
+				<FontAwesomeIcon icon="fas fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
 				<span class="ml-1 text-xs">{{ ctrans("Combined sheet") }}</span>
 			</a>
 		</template>

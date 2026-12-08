@@ -8,6 +8,7 @@
 
 namespace App\Http\Resources\Fulfilment;
 
+use App\Enums\Billables\Service\ServiceChargeGroupEnum;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -68,6 +69,7 @@ class ServicesResource extends JsonResource
             'unit'              => $this->unit,
             'is_pallet_handling' => $this->is_pallet_handling,
             'is_pinned'         => (bool) $this->is_pinned,
+            'charge_group'      => $this->chargeGroupLabel(),
             // 'unit_abbreviation'      => $this->unit ? $this->unit->abbreviations()[$this->unit->value] : 's',
             // 'unit_label'             => $this->unit ? $this->unit->labels()[$this->unit->value] : __('service'),
             'unit_abbreviation' => 's',
@@ -89,5 +91,12 @@ class ServicesResource extends JsonResource
             'shop_name'         => $this->shop_name,
             'shop_slug'         => $this->shop_slug,
         ];
+    }
+
+    private function chargeGroupLabel(): ?string
+    {
+        $chargeGroup = $this->charge_group instanceof ServiceChargeGroupEnum ? $this->charge_group->value : $this->charge_group;
+
+        return $chargeGroup ? ServiceChargeGroupEnum::labels()[$chargeGroup] ?? null : null;
     }
 }

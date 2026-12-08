@@ -243,7 +243,7 @@ const submit = () => {
             <slot name="card-header-footer" />
             <form v-if="isEditingContent" class="space-y-3" :aria-busy="isSavingContent" @submit.prevent="saveContent">
                 <div>
-                    <label for="ticket-content-subject" class="mb-1 block text-xs text-gray-500">{{ ctrans("Subject") }}</label>
+                    <label for="ticket-content-subject" class="mb-1 block text-xs text-gray-500">{{ ctrans("Subject") }} <span class="text-red-500">*</span></label>
                     <input id="ticket-content-subject" v-model="contentSubject" type="text" maxlength="255" class="w-full rounded-md border-gray-300 text-sm font-semibold focus:border-[--app-accent] focus:ring-[--app-accent]" />
                     <p v-if="contentErrors.subject" class="mt-1 text-xs text-red-600">{{ contentErrors.subject }}</p>
                 </div>

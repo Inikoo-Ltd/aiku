@@ -26,6 +26,17 @@ trait WithOvertimeSubNavigation
                     'name'       => 'grp.org.hr.overtime.index',
                     'parameters' => $request->route()->originalParameters(),
                 ],
+            [
+                'label'    => __('Report'),
+                'route'    => [
+                    'name'       => 'grp.org.hr.overtime.report',
+                    'parameters' => $request->route()->originalParameters(),
+                ],
+                'leftIcon' => [
+                    'icon'    => ['fal', 'fa-file-alt'],
+                    'tooltip' => __('Report'),
+                ],
+            ],
                 'leftIcon' => [
                     'icon'    => ['fal', 'fa-list'],
                     'tooltip' => __('Overtime list'),

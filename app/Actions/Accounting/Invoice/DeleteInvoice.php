@@ -34,8 +34,11 @@ use App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydrateInvoices;
 use App\Actions\SysAdmin\Organisation\RedoOrganisationTimeSeries;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\Accounting\Invoice;
+use App\Models\Dispatching\CrossDispatchCharge;
+use App\Models\Dispatching\CrossDispatchCredit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
@@ -59,6 +62,10 @@ class DeleteInvoice extends OrgAction
     {
         EnsureInvoiceNotSentAsEInvoice::run($invoice);
 
+        if (data_get($invoice->data, 'cross_dispatch') && ((float) $invoice->payment_amount != 0 || $invoice->refunds()->exists())) {
+            throw ValidationException::withMessages(['message' => __('This invoice between companies has payments or credit notes, so it cannot be deleted.')]);
+        }
+
         try {
             $invoice = DB::transaction(function () use ($invoice, $modelData) {
                 $invoice = $this->update($invoice, $modelData);
@@ -67,6 +74,8 @@ class DeleteInvoice extends OrgAction
                 }
 
                 $invoice->delete();
+                CrossDispatchCharge::where('invoice_id', $invoice->id)->update(['invoice_id' => null, 'invoiced_at' => null]);
+                CrossDispatchCredit::where('invoice_id', $invoice->id)->update(['invoice_id' => null, 'invoiced_at' => null]);
 
                 return $invoice;
             });

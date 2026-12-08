@@ -24,6 +24,7 @@ use App\Actions\Dispatching\Shipment\ApiCalls\CallApiGlsEsShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiGlsSkShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiItdShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiPacketaShipping;
+use App\Actions\Dispatching\Shipment\ApiCalls\CallApiRoyalMailGbShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiCttEsShipping;
 use App\Actions\Ordering\Order\Hydrators\OrderHydrateShipments;
 use App\Actions\OrgAction;
@@ -141,6 +142,7 @@ class StoreShipment extends OrgAction
                     'dpd-sk' => CallApiDpdSkShipping::run($parent, $shipper),
                     'itd' => CallApiItdShipping::run($parent, $shipper),
                     'ctt-es' => CallApiCttEsShipping::run($parent, $shipper),
+                    'royal-mail-gb' => CallApiRoyalMailGbShipping::run($parent, $shipper),
                     default => [
                         'status'    => 'error',
                         'errorData' => [

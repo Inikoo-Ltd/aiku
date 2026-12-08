@@ -910,7 +910,7 @@ function returnNoteRoute(returnDeliveryNote) {
                                     target="_blank"
                                     class="primaryLink"
                                 >
-                                    <FontAwesomeIcon icon="fal fa-file-pdf" fixed-width aria-hidden="true" />
+                                    <FontAwesomeIcon icon="fas fa-file-pdf" class="text-red-500" fixed-width aria-hidden="true" />
                                     {{ ctrans("Packing list by box") }}
                                 </a>
                                 <template v-if="boxStats.box_packing_list.missing_message && ['packing', 'packed'].includes(deliveryNote?.state)">

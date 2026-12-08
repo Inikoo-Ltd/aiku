@@ -66,6 +66,7 @@ export interface DayPlanStep extends Countable {
     is_late: boolean
     short_materials: string[]
     materials_unchecked: boolean
+    is_first_time: boolean
     waits_for: string[]
     not_applied: string | null
     share_with: { employee_id: number, name: string, quantity: number, line_quantity: number, minutes: number }[]

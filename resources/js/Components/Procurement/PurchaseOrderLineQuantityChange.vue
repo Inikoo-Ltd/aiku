@@ -292,7 +292,7 @@ function answer(answerValue: "accepted" | "rejected") {
 				<SegmentedToggle v-model="dialogLevel" :options="levelOptions" :ariaLabel="ctrans('Ask in cartons, SKOs or units')" />
 				<p class="text-gray-600">{{ ctrans("Ordered now: :quantity", { quantity: quantity(item.quantity_ordered, dialogLevel) }) }}</p>
 				<label class="block space-y-1">
-					<span class="text-xs text-gray-500">{{ ctrans("Quantity to order") }} ({{ quantityLabelOf(dialogLevel) }})</span>
+					<span class="text-xs text-gray-500">{{ ctrans("Quantity to order") }} ({{ quantityLabelOf(dialogLevel) }}) <span class="text-red-500">*</span></span>
 					<InputNumber v-model="form.quantity" @input="(event: InputNumberInputEvent) => (form.quantity = typeof event.value === 'number' ? event.value : null)" :min="0" :maxFractionDigits="3" :class="fieldFocusClass" fluid />
 				</label>
 				<div class="rounded border border-gray-200 text-xs">

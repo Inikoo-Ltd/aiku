@@ -44,7 +44,7 @@ const send = () => {
 <template>
     <div class="space-y-2">
         <div v-if="!fixedPhone" class="grid grid-cols-[3.5rem_1fr] items-center gap-2 text-sm">
-            <label class="text-gray-500">{{ ctrans("To") }}</label>
+            <label class="text-gray-500">{{ ctrans("To") }} <span class="text-red-500">*</span></label>
             <PureInput v-model="form.phone" placeholder="+86 138 0000 0000" />
         </div>
 

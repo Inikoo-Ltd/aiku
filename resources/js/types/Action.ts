@@ -15,6 +15,7 @@ export interface Action {
     target?: string  // '_blank'
     disabled?: boolean  // To open modal purpose in page heading (Fulfilment - Customer - Add delivery)
     fullLoading?: boolean   // true: make the loading endless
+    requireReason?: { title: string; message: string; field: string; min_length: number } | null  // a confirmation where a reason must be written first
     
     button?: Button[]  // The button will separate
     buttonGroup?: Button[]  // The button will in same group

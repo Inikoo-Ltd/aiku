@@ -65,11 +65,11 @@ const suggest = async () => {
         :breakpoints="{ '640px': '95vw' }">
         <form class="space-y-3" @submit.prevent="suggest">
             <div>
-                <label :for="`staff-task-eta-date-${task.reference}`" class="mb-1 block text-sm font-semibold text-gray-700">{{ ctrans("New ETA") }}</label>
+                <label :for="`staff-task-eta-date-${task.reference}`" class="mb-1 block text-sm font-semibold text-gray-700">{{ ctrans("New ETA") }} <span class="text-red-500">*</span></label>
                 <DatePicker v-model="etaDate" :input-id="`staff-task-eta-date-${task.reference}`" :minDate="today" dateFormat="dd/mm/yy" showIcon iconDisplay="input" fluid placeholder="dd/mm/yyyy" />
             </div>
             <div>
-                <label :for="`staff-task-eta-reason-${task.reference}`" class="mb-1 block text-sm font-semibold text-gray-700">{{ ctrans("Why") }}</label>
+                <label :for="`staff-task-eta-reason-${task.reference}`" class="mb-1 block text-sm font-semibold text-gray-700">{{ ctrans("Why") }} <span class="text-red-500">*</span></label>
                 <Textarea :id="`staff-task-eta-reason-${task.reference}`" v-model="etaReason" rows="3" maxlength="500" autoResize fluid :placeholder="ctrans('What changed, so :name can agree', { name: requesterName() })" />
             </div>
             <div class="flex justify-end gap-x-2">

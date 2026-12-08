@@ -235,7 +235,7 @@ function submit() {
 	>
 		<div class="space-y-4 text-sm">
 			<div class="space-y-1">
-				<span class="block text-xs text-gray-500">{{ ctrans("Shipment") }}</span>
+				<span class="block text-xs text-gray-500">{{ ctrans("Shipment") }} <span v-if="!isNewContainer" class="text-red-500">*</span></span>
 				<div v-if="isNewContainer" class="flex items-center gap-2 rounded-md border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-3 py-2">
 					<FontAwesomeIcon :icon="faPlus" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 					<span class="text-gray-700">{{ ctrans("A new shipment for :organisation will be opened", { organisation: organisationCode }) }}</span>

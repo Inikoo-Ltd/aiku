@@ -138,6 +138,8 @@ class CancelJobOrder extends OrgAction
 
             if ($totalMade == 0) {
                 ShareMixPool::make()->giveBackAll(self::sharedSteps($items));
+            } else {
+                ReceiveJobOrderIntoStock::closeIfAllReceived($lockedJobOrder);
             }
         });
 

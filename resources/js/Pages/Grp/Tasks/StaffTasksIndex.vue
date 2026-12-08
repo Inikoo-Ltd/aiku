@@ -236,6 +236,7 @@ const readOnlyCellClass = "inline-flex items-center gap-1 p-2"
         @update:visible="(visible) => !visible && (cancelNoteItem = null)">
         <form class="space-y-3" @submit.prevent="confirmCancel">
             <label v-if="noteStatus === 'done'" class="block text-sm text-gray-600">{{ cancelNoteItem?.done_note_label }} <span class="text-red-500">*</span></label>
+            <label v-else class="block text-sm text-gray-600">{{ ctrans("Reason") }} <span class="text-red-500">*</span></label>
             <Textarea v-model="cancelNote" rows="3" maxlength="1000" autofocus autoResize fluid />
             <div class="flex justify-end gap-x-2">
                 <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="cancelNoteItem = null" />

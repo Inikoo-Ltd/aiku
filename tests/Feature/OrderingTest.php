@@ -247,9 +247,11 @@ use App\Models\Ordering\Transaction;
 use App\Actions\Catalogue\Shop\CalculateShopOrderAlertSizes;
 use App\Actions\Ordering\Order\SendNewOrderAlert;
 use App\Actions\SysAdmin\User\GetUserOrderAlerts;
+use App\Actions\UI\Grp\GetFirstLoadProps;
 use App\Actions\UI\Profile\EditProfileSettings;
 use App\Enums\Ordering\Order\OrderAlertTypeEnum;
 use App\Events\BroadcastNewOrderAlert;
+use App\Events\BroadcastUserOrderAlertsChanged;
 use App\Events\RetinaBasketChangedEvent;
 use App\Models\SysAdmin\Organisation;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
@@ -7490,6 +7492,7 @@ test('order alert settings are saved on the user and reach the layout', function
     ];
     $shopState = $this->shop->state;
     $this->shop->update(['state' => ShopStateEnum::OPEN]);
+    Event::fake([BroadcastUserOrderAlertsChanged::class]);
 
     actingAs($this->user)
         ->patchJson(route('grp.models.profile.update'), ['order_alerts' => [
@@ -7510,6 +7513,9 @@ test('order alert settings are saved on the user and reach the layout', function
         ->and(GetUserOrderAlerts::run($user)['popup'])->toEqual(['show' => true])
         ->and(GetUserOrderAlerts::run($user)['sounds']['ecom_normal'])->toBe('coins');
 
+    Event::assertDispatched(BroadcastUserOrderAlertsChanged::class, fn (BroadcastUserOrderAlertsChanged $event) => $event->userId === $user->id
+        && array_keys($event->broadcastWith()['order_alerts']['shops']) === [$this->shop->id]);
+
     actingAs($this->user)
         ->patchJson(route('grp.models.profile.update'), ['order_alerts' => ['types' => ['ecom_big' => ['sound' => 'air-horn']], 'popup' => ['show' => 'maybe']]])
         ->assertUnprocessable()
@@ -7517,6 +7523,18 @@ test('order alert settings are saved on the user and reach the layout', function
 
     $user->update(['settings' => Arr::except($user->settings, 'order_alerts')]);
     $this->shop->update(['state' => $shopState]);
+});
+
+test('switched off order alerts reach the layout even while its props are cached', function () {
+    config(['ui.cache.layout' => true]);
+    $settings = $this->user->settings;
+    GetFirstLoadProps::run($this->user);
+
+    $this->user->update(['settings' => array_merge($settings ?? [], ['order_alerts' => ['shops' => [], 'types' => [], 'popup' => ['show' => false]]])]);
+
+    expect(GetFirstLoadProps::run($this->user->fresh())['order_alerts'])->toMatchArray(['shops' => [], 'popup' => ['show' => false]]);
+
+    $this->user->update(['settings' => $settings]);
 });
 
 test('order pop-ups can be switched off from the pop-up without losing the followed shops', function () {

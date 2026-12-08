@@ -73,11 +73,11 @@ watch(activeType, () => {
 })
 
 const fileIcons: Record<string, { icon: string; class: string }> = {
-    pdf: { icon: "fal fa-file-pdf", class: "text-red-500" },
+    pdf: { icon: "fas fa-file-pdf", class: "text-red-500" },
     docx: { icon: "fal fa-file-word", class: "text-blue-600" },
-    xls: { icon: "fal fa-file-excel", class: "text-green-600" },
-    xlsx: { icon: "fal fa-file-excel", class: "text-green-600" },
-    csv: { icon: "fal fa-file-csv", class: "text-emerald-600" },
+    xls: { icon: "fas fa-file-excel", class: "text-green-600" },
+    xlsx: { icon: "fas fa-file-excel", class: "text-green-600" },
+    csv: { icon: "fas fa-file-csv", class: "text-green-600" },
     zip: { icon: "fal fa-file-archive", class: "text-amber-600" },
     rar: { icon: "fal fa-file-archive", class: "text-amber-600" },
     "7z": { icon: "fal fa-file-archive", class: "text-amber-600" },

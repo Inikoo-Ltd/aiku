@@ -860,6 +860,21 @@ test('the app gets the websocket server and signs only its own channels with its
 
     wnMobile('GET', 'grp.api.mobile.realtime')->assertOk()->assertJsonPath('data.key', 'aiku-test-key');
 
+    config([
+        'broadcasting.connections.pusher.options.cluster' => 'ap1',
+        'broadcasting.connections.pusher.options.host'    => 'realtime.aiku.example',
+        'broadcasting.connections.pusher.options.port'    => 6001,
+        'broadcasting.connections.pusher.options.scheme'  => 'https',
+    ]);
+    wnMobile('GET', 'grp.api.mobile.realtime')->assertOk()
+        ->assertJsonPath('data.host', 'realtime.aiku.example')
+        ->assertJsonPath('data.port', 6001)
+        ->assertJsonPath('data.scheme', 'https');
+    config(['broadcasting.connections.pusher.options.host' => 'api-ap1.pusher.com', 'broadcasting.connections.pusher.options.port' => 443]);
+    wnMobile('GET', 'grp.api.mobile.realtime')->assertOk()
+        ->assertJsonPath('data.host', 'ws-ap1.pusher.com')
+        ->assertJsonPath('data.port', 443);
+
     expect($auth('private-grp.personal.'.$worker->id)->assertOk()->json('auth'))->toStartWith('aiku-test-key:')
         ->and($auth('private-grp.mobile.delivery_note.'.$note->id)->assertOk()->json('auth'))->toStartWith('aiku-test-key:');
     $auth('private-grp.personal.'.$other->id)->assertForbidden();

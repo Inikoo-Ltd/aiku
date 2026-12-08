@@ -2043,6 +2043,39 @@ test('shipping and charge invoice lines point to the asset of the zone and of th
         ->and($chargeLine->historic_asset_id)->toBe($charge->current_historic_asset_id);
 });
 
+test('the invoice of an export order leaves free lines such as gold reward gifts off the pdf (HELP-5152)', function () {
+    GetCurrencyExchange::shouldRun()->andReturn(1);
+    $customer      = createCustomer($this->shop);
+    [, $product]   = createProduct($this->shop);
+    $order         = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+        'reference'        => 'O'.Str::random(8),
+        'date'             => date('Y-m-d'),
+        'customer_id'      => $customer->id,
+        'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+    ]);
+    $invoice = StoreInvoice::make()->action($customer, Invoice::factory()->definition());
+    $invoice->update(['order_id' => $order->id]);
+
+    foreach ([20, 0] as $amount) {
+        StoreInvoiceTransaction::make()->action($invoice, $product->historicAsset, [
+            'date'            => now(),
+            'tax_category_id' => $invoice->tax_category_id,
+            'quantity'        => 1,
+            'gross_amount'    => $amount,
+            'net_amount'      => $amount,
+        ]);
+    }
+
+    $lineAmounts = fn () => PdfInvoice::make()->getInvoicePdfTransactions($invoice->refresh())->map(fn ($line) => (float) $line->net_amount)->values()->all();
+
+    $order->update(['is_export' => false]);
+    expect($lineAmounts())->toEqualCanonicalizing([20.0, 0.0]);
+
+    $order->update(['is_export' => true]);
+    expect($lineAmounts())->toBe([20.0]);
+});
+
 test('refunding a line already refunded in full totals the refund at zero and refuses to finalise it', function () {
     GetCurrencyExchange::shouldRun()->andReturn(1);
     $customer    = createCustomer($this->shop);

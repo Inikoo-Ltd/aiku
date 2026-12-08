@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\Video;
 
+use App\Models\Helpers\HostedVideo;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -29,19 +30,22 @@ class CopyVimeoVideos
 
     public const string MAP_FILE = 'vimeo-videos.json';
 
+    public const string ACCOUNT_CSV_FILE = 'vimeo-videos.csv';
+
     public const string VIMEO_ID_PATTERN = '#^https?://(?:player\.)?vimeo\.com/(?:video/)?(\d+)#';
 
-    public string $commandSignature = 'videos:copy-from-vimeo {--limit=0 : Copy at most this many videos}';
+    public string $commandSignature = 'videos:copy-from-vimeo {--limit=0 : Copy at most this many videos} {--all : Also copy the account videos nothing links to, and save their details to storage/app/vimeo-videos.csv}';
 
     public string $commandDescription = 'Copy the Vimeo videos the catalogue links to onto the video bucket (HELP-5131)';
 
     /**
      * @return array{copied: list<string>, failed: array<string, string>}
      */
-    public function handle(string $vimeoToken, int $limit = 0, ?callable $progress = null): array
+    public function handle(string $vimeoToken, int $limit = 0, ?callable $progress = null, bool $wholeAccount = false): array
     {
         $map    = self::map();
-        $ids    = self::linkedVimeoIds()->reject(fn (string $id) => isset($map[$id]))->values();
+        $ids    = $wholeAccount ? self::linkedVimeoIds()->merge($this->accountVideoIds($vimeoToken))->unique()->values() : self::linkedVimeoIds();
+        $ids    = $ids->reject(fn (string $id) => isset($map[$id]))->values();
         $ids    = $limit > 0 ? $ids->take($limit) : $ids;
         $copied = [];
         $failed = [];
@@ -98,11 +102,52 @@ class CopyVimeoVideos
             ->values();
     }
 
+    /**
+     * @return Collection<int, string>
+     */
+    private function accountVideoIds(string $vimeoToken): Collection
+    {
+        $rows = collect();
+        $next = '/me/videos?per_page=100&fields=uri,name,description,duration,tags.name,parent_folder.name,created_time';
+
+        while ($next) {
+            $page = Http::withToken($vimeoToken)
+                ->accept('application/vnd.vimeo.*+json;version=3.4')
+                ->get('https://api.vimeo.com'.$next)
+                ->throw()
+                ->json();
+
+            foreach ($page['data'] ?? [] as $video) {
+                $rows->push([
+                    Str::afterLast($video['uri'], '/'),
+                    $video['name'] ?? '',
+                    $video['description'] ?? '',
+                    $video['duration'] ?? '',
+                    collect($video['tags'] ?? [])->pluck('name')->implode(', '),
+                    $video['parent_folder']['name'] ?? '',
+                    $video['created_time'] ?? '',
+                ]);
+            }
+
+            $next = $page['paging']['next'] ?? null;
+        }
+
+        $csv = fopen('php://temp', 'r+');
+        fputcsv($csv, ['vimeo_id', 'title', 'description', 'duration_seconds', 'tags', 'folder', 'uploaded_at']);
+        $rows->each(fn (array $row) => fputcsv($csv, $row));
+        rewind($csv);
+        Storage::disk('local')->put(self::ACCOUNT_CSV_FILE, stream_get_contents($csv));
+
+        $rows->each(fn (array $row) => HostedVideo::where('vimeo_id', $row[0])->whereNull('title')->update(['title' => $row[1]]));
+
+        return $rows->pluck(0);
+    }
+
     private function copy(string $vimeoToken, string $id): string
     {
         $video = Http::withToken($vimeoToken)
             ->accept('application/vnd.vimeo.*+json;version=3.4')
-            ->get("https://api.vimeo.com/videos/$id", ['fields' => 'download'])
+            ->get("https://api.vimeo.com/videos/$id", ['fields' => 'name,download'])
             ->throw()
             ->json();
 
@@ -120,7 +165,10 @@ class CopyVimeoVideos
         try {
             Http::timeout(StoreHostedVideo::CONVERT_TIMEOUT_SECONDS)->sink($sourcePath)->get($download['link'])->throw();
 
-            return StoreHostedVideo::run($sourcePath);
+            $url = StoreHostedVideo::run($sourcePath);
+            HostedVideo::where('key', 'v/'.Str::afterLast($url, '/v/'))->update(['vimeo_id' => $id, 'title' => $video['name'] ?? null]);
+
+            return $url;
         } finally {
             @unlink($sourcePath);
         }
@@ -139,7 +187,7 @@ class CopyVimeoVideos
 
         $result = $this->handle($token, (int) $command->option('limit'), function (string $id, ?string $url, ?string $error = null) use ($command) {
             $error ? $command->error("$id: $error") : $command->line("$id => $url");
-        });
+        }, (bool) $command->option('all'));
 
         $command->info(count($result['copied']).' copied, '.count($result['failed']).' failed. Map: storage/app/'.self::MAP_FILE);
 

@@ -40,7 +40,7 @@ const attachmentIcons = {
     docx: { icon: faFileWord, class: "text-blue-600" },
     xls: { icon: faFileExcel, class: "text-green-600" },
     xlsx: { icon: faFileExcel, class: "text-green-600" },
-    csv: { icon: faFileCsv, class: "text-emerald-600" },
+    csv: { icon: faFileCsv, class: "text-green-600" },
     zip: { icon: faFileZipper, class: "text-amber-600" },
     rar: { icon: faFileZipper, class: "text-amber-600" },
     "7z": { icon: faFileZipper, class: "text-amber-600" },

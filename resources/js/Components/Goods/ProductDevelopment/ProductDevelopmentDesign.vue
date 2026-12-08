@@ -493,7 +493,7 @@ function startReview(section: Section, row: Row) {
                                 </td>
                                 <td class="px-2 py-2">
                                     <button v-if="row.artwork?.pdf_route" type="button" class="flex items-center gap-2 text-left" @click="previewArtwork(section, row)">
-                                        <FontAwesomeIcon icon="fal fa-file-pdf" class="text-xl text-red-500" fixed-width aria-hidden="true" />
+                                        <FontAwesomeIcon icon="fas fa-file-pdf" class="text-xl text-red-500" fixed-width aria-hidden="true" />
                                         <span class="min-w-0">
                                             <span class="block max-w-[16rem] truncate font-medium text-gray-900 hover:text-[var(--app-accent)]" v-tooltip="uploadedTooltip(row.artwork)">{{ row.artwork.file_name }}</span>
                                             <span v-if="row.artwork.update_note" class="block max-w-[16rem] truncate text-xs text-gray-600" v-tooltip="row.artwork.update_note">{{ row.artwork.update_note }}</span>

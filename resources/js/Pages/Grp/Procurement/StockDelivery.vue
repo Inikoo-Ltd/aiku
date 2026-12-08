@@ -1587,7 +1587,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 		<div class="flex flex-col gap-4">
 			<div class="flex flex-col gap-2">
 				<label for="stock-delivery-reopen-costing-reason" class="font-medium text-gray-700">
-					{{ ctrans("Why does the costing need to change?") }}
+					{{ ctrans("Why does the costing need to change?") }} <span class="text-red-500">*</span>
 				</label>
 				<Textarea id="stock-delivery-reopen-costing-reason" v-model="reopenCostingReason" rows="3" autoResize fluid />
 			</div>
@@ -1751,7 +1751,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 					@click="openImportItems"
 				>
 					<template #icon>
-						<FontAwesomeIcon icon="fal fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
+						<FontAwesomeIcon icon="fas fa-file-excel" class="text-green-600" fixed-width aria-hidden="true" />
 					</template>
 				</Button>
 			</span>
@@ -1831,7 +1831,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 				{{ ctrans("Open the Attachments tab") }}
 			</button>
 			<label class="block">
-				<span class="text-gray-600">{{ ctrans("Reason (kept in the delivery's history)") }}</span>
+				<span class="text-gray-600">{{ ctrans("Reason (kept in the delivery's history)") }} <span class="text-red-500">*</span></span>
 				<InputText v-model="dispatchReason" class="mt-1 w-full" autofocus maxlength="500" :invalid="!!dispatchReasonError" />
 			</label>
 			<p v-if="dispatchReasonError" class="text-xs text-red-600">{{ dispatchReasonError }}</p>

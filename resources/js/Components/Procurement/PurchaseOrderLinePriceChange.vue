@@ -396,7 +396,7 @@ function answer(answerValue: "accepted" | "rejected" | "adjusted") {
 					{{ ctrans("Filled in with the supplier product's current price: :price", { price: money(currentSupplierUnitCost) }) }}
 				</p>
 				<label class="block space-y-1">
-					<span class="text-xs text-gray-500">{{ dialog === "ask" && !appliesAtOnce ? ctrans("Price the supplier asks") : ctrans("Price for this line") }} ({{ costLabel }}<template v-if="item.net_currency">, {{ item.net_currency }}</template>)</span>
+					<span class="text-xs text-gray-500">{{ dialog === "ask" && !appliesAtOnce ? ctrans("Price the supplier asks") : ctrans("Price for this line") }} ({{ costLabel }}<template v-if="item.net_currency">, {{ item.net_currency }}</template>) <span v-if="dialog !== 'accept'" class="text-red-500">*</span></span>
 					<InputNumber v-model="form.price" @input="(event: InputNumberInputEvent) => (form.price = typeof event.value === 'number' ? event.value : null)" :min="0" v-bind="locale.unitCostInputOptions(item.net_currency)" :class="fieldFocusClass" fluid />
 				</label>
 				<label v-if="dialog === 'ask' && appliesAtOnce && item.can_update_supplier_cost" class="flex cursor-pointer select-none items-center gap-2 text-xs text-gray-600">

@@ -1,0 +1,104 @@
+<?php
+
+/*
+ * Author: Raul Perusquia <raul@inikoo.com>
+ * Created: Mon, 07 Dec 2026 23:55:00 Malaysia Time, Kuala Lumpur, Malaysia
+ * Copyright (c) 2026, Raul A Perusquia Flores
+ */
+
+namespace App\Actions\Helpers\Video\UI;
+
+use App\Actions\OrgAction;
+use App\Actions\Overview\ShowGroupOverviewHub;
+use App\Actions\Traits\Authorisations\Inventory\WithGroupOverviewAuthorisation;
+use App\Http\Resources\Helpers\HostedVideosResource;
+use App\InertiaTable\InertiaTable;
+use App\Models\Helpers\HostedVideo;
+use App\Services\QueryBuilder;
+use Closure;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Inertia\Inertia;
+use Inertia\Response;
+use Lorisleiva\Actions\ActionRequest;
+use Spatie\QueryBuilder\AllowedFilter;
+
+class IndexHostedVideos extends OrgAction
+{
+    use WithGroupOverviewAuthorisation;
+
+    public function handle(): LengthAwarePaginator
+    {
+        $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
+            $query->where(function ($query) use ($value) {
+                $query->where('hosted_videos.title', 'ilike', "%$value%")
+                    ->orWhere('hosted_videos.vimeo_id', $value);
+            });
+        });
+
+        return QueryBuilder::for(HostedVideo::class)
+            ->defaultSort('-created_at')
+            ->allowedSorts(['title', 'vimeo_id', 'size', 'created_at'])
+            ->allowedFilters([$globalSearch])
+            ->withPaginator(null)
+            ->withQueryString();
+    }
+
+    public function tableStructure(): Closure
+    {
+        return function (InertiaTable $table) {
+            $table
+                ->withGlobalSearch()
+                ->withEmptyState(['title' => __('No videos yet'), 'count' => 0])
+                ->column(key: 'poster', label: ['fal', 'fa-image'])
+                ->column(key: 'title', label: __('Title'), sortable: true)
+                ->column(key: 'vimeo_id', label: __('Vimeo'), sortable: true)
+                ->column(key: 'size', label: __('Size'), sortable: true, align: 'right')
+                ->column(key: 'created_at', label: __('Added'), sortable: true)
+                ->column(key: 'play', label: '')
+                ->defaultSort('-created_at');
+        };
+    }
+
+    public function asController(ActionRequest $request): LengthAwarePaginator
+    {
+        $this->initialisationFromGroup(group(), $request);
+
+        return $this->handle();
+    }
+
+    public function htmlResponse(LengthAwarePaginator $videos, ActionRequest $request): Response
+    {
+        return Inertia::render(
+            'Overview/HostedVideos',
+            [
+                'breadcrumbs' => $this->getBreadcrumbs(),
+                'title'       => __('Videos'),
+                'pageHead'    => [
+                    'title'     => __('Videos'),
+                    'iconRight' => [
+                        'title' => __('Videos'),
+                        'icon'  => 'fal fa-video'
+                    ],
+                ],
+                'data'        => HostedVideosResource::collection($videos),
+            ]
+        )->table($this->tableStructure());
+    }
+
+    public function getBreadcrumbs(): array
+    {
+        return array_merge(
+            ShowGroupOverviewHub::make()->getBreadcrumbs(),
+            [
+                [
+                    'type'   => 'simple',
+                    'simple' => [
+                        'route' => ['name' => 'grp.overview.web.videos.index'],
+                        'label' => __('Videos'),
+                        'icon'  => 'fal fa-video'
+                    ],
+                ],
+            ]
+        );
+    }
+}

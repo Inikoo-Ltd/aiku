@@ -71,6 +71,41 @@ export async function signIn(username: string, password: string, deviceName: str
     }
 }
 
+export interface BrowserSignInStart {
+    request_id: string
+    poll_secret: string
+    code: string
+    approve_url: string
+    expires_in: number
+}
+
+export type BrowserSignInCheck =
+    | { kind: "signed-in", token: string, user: SignedInUser }
+    | { kind: "pending" }
+    | { kind: "expired" }
+
+export const startBrowserSignIn = (deviceName: string) =>
+    apiRequest<BrowserSignInStart>("POST", "verba/desktop-sign-in", { device_name: deviceName })
+
+export async function checkBrowserSignIn(requestId: string, pollSecret: string): Promise<BrowserSignInCheck> {
+    try {
+        const response = await apiRequest<Partial<LoginResponse> & { status?: string }>("POST", "verba/desktop-sign-in/claim", { request_id: requestId, poll_secret: pollSecret })
+        if (!response.token || !response.user) {
+            return { kind: "pending" }
+        }
+        return {
+            kind: "signed-in",
+            token: response.token,
+            user: { id: response.user.id, username: response.user.username, name: response.user.contact_name || response.user.username },
+        }
+    } catch (error) {
+        if (error instanceof ApiError && (error.status === 410 || error.status === 404)) {
+            return { kind: "expired" }
+        }
+        throw error
+    }
+}
+
 const STATUS_PROBLEMS: Record<number, string> = {
     400: phrase("aiku could not understand that request"),
     401: phrase("Your session has ended. Sign in again"),

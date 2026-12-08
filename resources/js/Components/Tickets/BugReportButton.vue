@@ -69,6 +69,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey))
         </div>
         <div v-else class="space-y-3">
             <p class="text-base font-semibold text-gray-900">{{ ctrans("Report a bug") }}</p>
+            <label class="block text-xs text-gray-500">{{ ctrans("Subject") }} <span class="text-red-500">*</span></label>
             <input
                 v-model="form.subject"
                 type="text"

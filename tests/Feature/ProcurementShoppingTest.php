@@ -1199,11 +1199,12 @@ test('lead time of a supplier ordered from once a year is measured from its last
     $order = function (int $submittedDaysAgo, int ...$leadDaysPerDelivery) use ($orgSupplier, $supplierProduct, $orgStock): void {
         $purchaseOrder = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
         StorePurchaseOrderTransaction::make()->action($purchaseOrder, $supplierProduct->historicSupplierProduct, $orgStock, [...PurchaseOrderTransaction::factory()->definition(), 'quantity_ordered' => 10]);
-        $purchaseOrder->update(['state' => PurchaseOrderStateEnum::SUBMITTED, 'submitted_at' => now()->subDays($submittedDaysAgo)]);
+        $submittedAt = now()->subDays($submittedDaysAgo);
+        $purchaseOrder->update(['state' => PurchaseOrderStateEnum::SUBMITTED, 'submitted_at' => $submittedAt]);
 
         foreach ($leadDaysPerDelivery as $leadDays) {
             $stockDelivery = StoreStockDelivery::make()->action($orgSupplier, ['reference' => 'LEAD-'.uniqid(), 'date' => date('Y-m-d')], strict: false);
-            DB::table('stock_deliveries')->where('id', $stockDelivery->id)->update(['booked_in_at' => null, 'placed_at' => now()->subDays($submittedDaysAgo - $leadDays)]);
+            DB::table('stock_deliveries')->where('id', $stockDelivery->id)->update(['booked_in_at' => null, 'placed_at' => $submittedAt->copy()->addDays($leadDays)]);
             DB::table('purchase_order_stock_delivery')->insert(['purchase_order_id' => $purchaseOrder->id, 'stock_delivery_id' => $stockDelivery->id, 'created_at' => now(), 'updated_at' => now()]);
         }
     };
@@ -4840,7 +4841,7 @@ test('neither the agent\'s employees nor the user who asked can approve and pay 
     actingAs($this->adminGuest->getUser());
 });
 
-test('supplier prepare order puts out of stock SKOs on the supplier draft at the suggested quantity, once, skipping do-not-auto-order SKOs', function () {
+test('supplier prepare order puts out of stock SKOs on the supplier draft at the suggested quantity, once, skipping do-not-auto-order SKOs and SKOs another supplier is preferred for', function () {
     [$orgSupplier, $supplierProduct, $orgSupplierProduct] = independentOrgSupplierFixture($this);
     $supplierProduct->update(['cost' => 2, 'units_per_carton' => 100, 'estimated_lead_time_days' => 9]);
 
@@ -4872,6 +4873,17 @@ test('supplier prepare order puts out of stock SKOs on the supplier draft at the
     $orgStock->update(['is_excluded_from_auto_ordering' => true]);
     expect(collect($prepare->lines($orgSupplier))->firstWhere('org_supplier_product_id', $orgSupplierProduct->id))->toBeNull();
     $orgStock->update(['is_excluded_from_auto_ordering' => false]);
+
+    [, $rivalProduct, $rivalOrgRow] = independentOrgSupplierFixture($this);
+    $rivalLink                      = OrgStockHasOrgSupplierProduct::create([
+        'org_stock_id'                  => $orgStock->id,
+        'org_supplier_product_id'       => $rivalOrgRow->id,
+        'stock_has_supplier_product_id' => StockHasSupplierProduct::firstOrCreate(['stock_id' => $stock->id, 'supplier_product_id' => $rivalProduct->id], ['available' => true])->id,
+        'status'                        => true,
+        'local_priority'                => 2000,
+    ]);
+    expect(collect($prepare->lines($orgSupplier))->firstWhere('org_supplier_product_id', $orgSupplierProduct->id))->toBeNull();
+    $rivalLink->delete();
 
     $pastOrder = StorePurchaseOrder::make()->action($orgSupplier, []);
     StorePurchaseOrderTransaction::make()->addOrgSupplierProduct($pastOrder, $orgSupplierProduct, ['quantity_ordered' => 300]);

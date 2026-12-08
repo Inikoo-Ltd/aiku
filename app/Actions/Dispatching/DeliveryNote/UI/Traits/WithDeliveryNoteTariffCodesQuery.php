@@ -14,6 +14,8 @@ trait WithDeliveryNoteTariffCodesQuery
     }
 
     /**
+     * Free lines (gold reward gifts, promotions) are left out, as on the export invoice: customs only declare goods with a value (HELP-5152).
+     *
      * @param array<int, int> $deliveryNoteIds
      * @param string $quantity column counted: required for a note being worked on, packed for goods on a truck (HELP-4482)
      */
@@ -54,6 +56,7 @@ trait WithDeliveryNoteTariffCodesQuery
             ->leftJoin('transactions as t', 't.id', '=', 'dni.transaction_id')
             ->leftJoinSub($this->getTransactionPartsQuery($deliveryNoteIds, $quantity), 'tp', 'tp.transaction_id', '=', 'dni.transaction_id')
             ->whereIn('dni.delivery_note_id', $deliveryNoteIds)
+            ->where(fn ($query) => $query->whereNull('t.id')->orWhere('t.net_amount', '!=', 0))
             ->groupBy(
                 DB::raw("CASE WHEN $incomplete THEN NULL ELSE $tariffCode END"),
                 DB::raw("CASE WHEN $incomplete THEN NULL ELSE $origin END")

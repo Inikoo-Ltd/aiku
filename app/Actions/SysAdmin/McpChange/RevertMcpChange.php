@@ -61,6 +61,8 @@ use App\Models\Masters\MasterAsset;
 use App\Models\Masters\MasterProductCategory;
 use App\Models\Procurement\OrgSupplierProduct;
 use App\Models\Procurement\PartnerShoppingListItem;
+use App\Models\Procurement\PurchaseOrderTransaction;
+use App\Mcp\Tools\SupplierCostTool;
 use App\Models\SupplyChain\SupplierProduct;
 use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactStepTarget;
@@ -149,6 +151,7 @@ class RevertMcpChange
                 McpChangeTypeEnum::MASTER_PRE_ORDER => $this->revertMasterPreOrder($mcpChange->before),
                 McpChangeTypeEnum::PRODUCT_FAMILY => $this->revertProductFamily($target, $mcpChange->before),
                 McpChangeTypeEnum::FAMILY_PRODUCT_ORDER => $this->revertFamilyProductOrder($target, $mcpChange->before),
+                McpChangeTypeEnum::SUPPLIER_COSTS => $this->revertSupplierCosts($mcpChange->before, $user),
                 McpChangeTypeEnum::STOCK_DELIVERY_COSTS => $this->revertStockDeliveryCosts($target, $mcpChange->before),
                 McpChangeTypeEnum::TRADE_UNIT_PROPERTIES => $this->revertTradeUnitProperties($target, $mcpChange->before, $mcpChange->after),
                 McpChangeTypeEnum::WEBSITE_REDIRECTS => $this->revertWebsiteRedirects($mcpChange->before),
@@ -547,6 +550,21 @@ class RevertMcpChange
         }
 
         OrgStock::whereIn('id', $orgStockIds)->get()->each->searchable();
+    }
+
+    /**
+     * Lines go back the way the tool changed them, so a line cancelled, shipped or closed since is refused rather than
+     * given its old amount again.
+     */
+    private function revertSupplierCosts(array $before, User $user): void
+    {
+        foreach ($before['lines'] as $purchaseOrderTransactionId => $previous) {
+            SupplierCostTool::reprice(PurchaseOrderTransaction::findOrFail($purchaseOrderTransactionId), (float) $previous['unit_cost'], $user);
+        }
+
+        foreach ($before['supplier_products'] as $supplierProductId => $previous) {
+            UpdateSupplierProduct::make()->action(SupplierProduct::findOrFail($supplierProductId), ['cost' => (float) $previous['cost']]);
+        }
     }
 
     private function revertSupplierProductAvailability(array $before): void

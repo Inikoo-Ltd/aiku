@@ -9,6 +9,7 @@
 namespace App\Actions\Fulfilment\PalletReturn\UI;
 
 use App\Actions\Fulfilment\Fulfilment\UI\ShowFulfilment;
+use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
 use App\Actions\Fulfilment\FulfilmentCustomer\ShowFulfilmentCustomer;
 use App\Actions\Fulfilment\WithFulfilmentCustomerSubNavigation;
 use App\Actions\Fulfilment\WithPalletReturnSubNavigation;
@@ -335,6 +336,7 @@ class IndexPalletReturns extends OrgAction
         if ($this->parent->number_pallets_status_storing) {
             $actions[] = [
                 'type'        => 'button',
+                'requireReason' => ImportPalletReturnFromAiOrderEmail::manualReturnConfirmation($this->parent),
                 'style'       => 'create',
                 'tooltip'     => $this->parent->items_storage ? __('Create new return (whole pallet)') : __('Create new return'),
                 'label'       => $this->parent->items_storage ? __('Return (whole pallet)') : __('Return'),
@@ -349,6 +351,7 @@ class IndexPalletReturns extends OrgAction
         if ($this->parent->items_storage && $this->parent->number_pallets_with_stored_items_state_storing > 0) {
             $actions[] = [
                 'type'        => 'button',
+                'requireReason' => ImportPalletReturnFromAiOrderEmail::manualReturnConfirmation($this->parent),
                 'style'       => 'create',
                 'tooltip'     => __('Create new return (Customer SKOs)'),
                 'label'       => __('Return (Customer SKOs)'),

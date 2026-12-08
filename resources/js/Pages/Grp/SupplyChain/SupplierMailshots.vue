@@ -88,7 +88,7 @@ const stateClass = (state: string) => (state === "sent" ? "text-green-700" : sta
 	<Dialog v-model:visible="isOpen" modal dismissableMask :header="ctrans('New email to suppliers')" :style="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }">
 		<form class="space-y-4 text-sm text-gray-700" @submit.prevent="create">
 			<label class="block space-y-1">
-				<span class="text-xs font-semibold text-gray-600">{{ ctrans("Suppliers in") }}</span>
+				<span class="text-xs font-semibold text-gray-600">{{ ctrans("Suppliers in") }} <span class="text-red-500">*</span></span>
 				<MultiSelect
 					v-model="form.countries"
 					:options="countries"
@@ -109,7 +109,7 @@ const stateClass = (state: string) => (state === "sent" ? "text-green-700" : sta
 				<span v-if="form.errors.countries" class="text-xs text-red-600">{{ form.errors.countries }}</span>
 			</label>
 			<label class="block space-y-1">
-				<span class="text-xs font-semibold text-gray-600">{{ ctrans("Subject") }}</span>
+				<span class="text-xs font-semibold text-gray-600">{{ ctrans("Subject") }} <span class="text-red-500">*</span></span>
 				<InputText v-model="form.subject" class="w-full" :invalid="!!form.errors.subject" />
 				<span v-if="form.errors.subject" class="text-xs text-red-600">{{ form.errors.subject }}</span>
 			</label>

@@ -11,7 +11,7 @@ namespace App\Actions\Procurement\PurchaseOrderTransaction;
 
 use App\Actions\OrgAction;
 use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderStateToSubmitted;
-use App\Actions\Traits\Authorisations\WithProcurementEditAuthorisation;
+use App\Actions\Traits\Authorisations\WithPurchaseOrderAgentEditAuthorisation;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Models\SysAdmin\User;
@@ -27,7 +27,7 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class StorePurchaseOrderTransactionReplacements extends OrgAction
 {
-    use WithProcurementEditAuthorisation;
+    use WithPurchaseOrderAgentEditAuthorisation;
 
     /**
      * @param  array<int, array{purchase_order_transaction_id: int, quantity: float|int|string, is_free: bool}>  $lines

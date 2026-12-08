@@ -610,6 +610,7 @@ const card = "rounded-xl border border-gray-200 bg-white p-4 shadow-sm scroll-mt
                 <template v-if="canEdit">
                     <SegmentedToggle v-model="availabilityForm.status" :options="statusOptions" :ariaLabel="ctrans('Availability')" />
                     <div v-if="availabilityForm.status !== 'available'" class="mt-3 space-y-2">
+                        <span class="block text-xs text-gray-500">{{ ctrans("Reason") }} <span class="text-red-500">*</span></span>
                         <Select v-model="availabilityForm.reason" :options="toOptions(panel.availability.reason_options)" optionLabel="label" optionValue="value"
                             :placeholder="ctrans('Reason')" class="w-full" :class="fieldFocusClass" />
                         <DatePicker v-model="availableFrom" :placeholder="ctrans('Available from')" showIcon iconDisplay="input" :manualInput="false" class="w-full" :class="fieldFocusClass" />

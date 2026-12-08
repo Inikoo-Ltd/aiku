@@ -1570,7 +1570,7 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                     ? ctrans('The purchase order line has :units more units awaiting delivery, so up to :max units can go in.', { units: formatQuantity(addableUnitQuantity(itemToChangeQuantity)), max: formatQuantity(maxUnitQuantity(itemToChangeQuantity)) })
                     : ctrans('The purchase order line has no more units awaiting delivery.') }}
             </p>
-            <label class="block text-sm font-medium text-gray-700" for="new-unit-quantity">{{ ctrans('Units in the container') }}</label>
+            <label class="block text-sm font-medium text-gray-700" for="new-unit-quantity">{{ ctrans('Units in the container') }} <span class="text-red-500">*</span></label>
             <InputNumber
                 v-model="newUnitQuantity"
                 inputId="new-unit-quantity"

@@ -362,7 +362,7 @@ const replaceProps = (updatedData) => {
         v-if="currentTab === 'bulk_unit'"
         class="mt-4 mx-4 flex items-center gap-2"
     >
-        <span class="text-sm">{{ ctrans('Unit label') }}</span>
+        <span class="text-sm">{{ ctrans('Unit label') }} <span class="text-red-500">*</span></span>
         <div class="w-48">
             <PureInput v-model="form.unit" :placeholder="ctrans('e.g. piece')" />
         </div>

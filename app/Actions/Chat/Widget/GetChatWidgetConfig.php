@@ -52,13 +52,14 @@ class GetChatWidgetConfig
 
         $options = config('broadcasting.connections.pusher.options', []);
         $cluster = Arr::get($options, 'cluster');
+        $host    = (string) Arr::get($options, 'host', '');
 
         return [
             'key'     => $key,
             'cluster' => $cluster,
-            'host'    => env('PUSHER_HOST') ?: 'ws-'.($cluster ?: 'mt1').'.pusher.com',
-            'port'    => (int) env('PUSHER_PORT', 443),
-            'scheme'  => (string) env('PUSHER_SCHEME', 'https'),
+            'host'    => $host === '' || str_ends_with($host, '.pusher.com') ? 'ws-'.($cluster ?: 'mt1').'.pusher.com' : $host,
+            'port'    => (int) Arr::get($options, 'port', 443),
+            'scheme'  => (string) Arr::get($options, 'scheme', 'https'),
         ];
     }
 

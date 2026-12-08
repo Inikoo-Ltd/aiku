@@ -24,7 +24,6 @@ const props = withDefaults(defineProps<{
     tooltip?: string
     dataToSubmit?: {}
 }>(), {
-    style: "primary",
     size: "m",
     capitalize: true,
     dataToSubmit: {}
@@ -59,5 +58,15 @@ const handleClick = () => {
 </script>
 
 <template>
-    <Button v-bind="props" :loading="loadingState" @click="() => handleClick()" />
+    <Button
+        :style="style"
+        :size="size"
+        :icon="icon"
+        :iconRight="iconRight"
+        :label="label"
+        :full="full"
+        :capitalize="capitalize"
+        :tooltip="tooltip"
+        :loading="loadingState"
+        @click="() => handleClick()" />
 </template>

@@ -70,6 +70,14 @@ class EditLocation extends OrgAction
                     'information' => __('When the warehouse removes empty locations automatically, SKOs that run out here keep this location'),
                     'value'       => $location->keep_empty_org_stocks,
                 ],
+                'is_fulfilment_picking' => [
+                    'type'        => 'toggle',
+                    'label'       => __('Fulfilment picking location'),
+                    'submitOnConfirm' => true,
+                    'noSaveButton'    => true,
+                    'information' => __('Fulfilment orders take stock from pallets here before pallets in storage'),
+                    'value'       => $location->is_fulfilment_picking,
+                ],
             ],
         ];
 

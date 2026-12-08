@@ -19,7 +19,8 @@ import { useLocaleStore } from "@/Stores/locale"
 import { routeType } from "@/types/route"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faFolderOpen, faUpload, faUndo, faCheckCircle, faCircle, faMinusCircle, faFileAlt, faMagic, faBoxUsd, faCoins, faTimes, faLock, faFilePdf, faFileArchive, faPaperclip, faDownload } from "@fal"
+import { faFolderOpen, faUpload, faUndo, faCheckCircle, faCircle, faMinusCircle, faFileAlt, faMagic, faBoxUsd, faCoins, faTimes, faLock, faFileArchive, faPaperclip, faDownload } from "@fal"
+import { faFilePdf } from "@fas"
 
 library.add(faFolderOpen, faUpload, faUndo, faCheckCircle, faCircle, faMinusCircle, faFileAlt, faMagic, faBoxUsd, faCoins, faTimes, faLock, faFilePdf, faFileArchive, faPaperclip, faDownload)
 

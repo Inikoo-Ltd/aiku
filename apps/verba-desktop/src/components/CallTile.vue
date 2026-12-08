@@ -1,15 +1,32 @@
 <script setup lang="ts">
+import { emitTo } from "@tauri-apps/api/event"
 import type { Track } from "livekit-client"
-import { onBeforeUnmount, ref, watch } from "vue"
-import { faMicrophoneSlash } from "../icons"
+import { computed, onBeforeUnmount, ref, watch } from "vue"
+import { faCommentDots, faMicrophoneSlash } from "../icons"
 import { t } from "../i18n"
 import type { CallPerson } from "../state/calls"
+import { coworkerById, verba } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 
 const props = defineProps<{ person: CallPerson, showScreen?: boolean, isLarge?: boolean }>()
 
 const video = ref<HTMLVideoElement | null>(null)
+const isCardOpen = ref(false)
+
+const userId = computed(() => Number(props.person.identity) || null)
+const avatarUrl = computed(() => {
+    const avatar = coworkerById(userId.value)?.avatar ?? (userId.value ? verba.avatars[String(userId.value)] : null)
+    return avatar?.original_2x ?? avatar?.original ?? null
+})
+const canMessage = computed(() => !props.person.isLocal && !!userId.value)
+
+function messagePerson() {
+    if (userId.value) {
+        void emitTo("main", "call:message", { userId: userId.value }).catch(() => undefined)
+    }
+    isCardOpen.value = false
+}
 let attached: Track | null = null
 
 function attach() {
@@ -36,11 +53,18 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="tile" :class="{ speaking: person.isSpeaking && !showScreen, large: isLarge }">
+    <div class="tile" :class="{ speaking: person.isSpeaking && !showScreen, large: isLarge }" @mouseenter="isCardOpen = canMessage && !showScreen" @mouseleave="isCardOpen = false">
         <video v-show="showScreen ? person.screenTrack : person.cameraTrack" ref="video" autoplay playsinline :muted="person.isLocal" :class="{ mirrored: person.isLocal && !showScreen, contain: showScreen }" />
-        <PersonAvatar v-if="!(showScreen ? person.screenTrack : person.cameraTrack)" :name="person.name" :colour-id="Number(person.identity) || 0" :size="isLarge ? 96 : 56" :radius="999" />
+        <PersonAvatar v-if="!(showScreen ? person.screenTrack : person.cameraTrack)" :name="person.name" :url="avatarUrl" :colour-id="userId ?? 0" :size="isLarge ? 96 : 56" :radius="999" />
         <span class="name">{{ showScreen ? t(":name's screen", { name: person.isLocal ? t("You") : person.name }) : person.isLocal ? t("You") : person.name }}</span>
         <span v-if="person.isMuted && !showScreen" class="muted" :title="t('Muted')"><Icon :icon="faMicrophoneSlash" /></span>
+        <Transition name="card">
+            <div v-if="isCardOpen" class="person-card">
+                <PersonAvatar :name="person.name" :url="avatarUrl" :colour-id="userId ?? 0" :size="36" :radius="999" />
+                <strong>{{ person.name }}</strong>
+                <button type="button" @click.stop="messagePerson"><Icon :icon="faCommentDots" /> {{ t("Message") }}</button>
+            </div>
+        </Transition>
         <slot />
     </div>
 </template>
@@ -95,5 +119,55 @@ video.mirrored {
 
 .muted {
     right: 8px;
+}
+
+.person-card {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(20, 18, 26, 0.92);
+    border: 1px solid #3a3645;
+    color: #f2f1f5;
+    z-index: 3;
+}
+
+.person-card strong {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.person-card button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 6px 12px;
+    background: var(--desk-accent, #7c5cff);
+    color: var(--desk-accent-text, #ffffff);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.card-enter-active,
+.card-leave-active {
+    transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.card-enter-from,
+.card-leave-to {
+    opacity: 0;
+    transform: translateY(-4px);
 }
 </style>

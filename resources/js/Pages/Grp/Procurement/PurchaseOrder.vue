@@ -1592,7 +1592,7 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 							target="_blank"
 							class="flex min-w-0 items-center gap-x-1 text-xs text-[var(--app-accent)] hover:underline focus-visible:underline focus-visible:outline-none"
 						>
-							<FontAwesomeIcon :icon="faFilePdf" class="shrink-0 text-red-500" fixed-width aria-hidden="true" />
+							<FontAwesomeIcon :icon="fasFilePdf" class="shrink-0 text-red-500" fixed-width aria-hidden="true" />
 							<span class="min-w-0 truncate">{{ proforma.caption }}</span>
 							<FontAwesomeIcon :icon="faExternalLink" class="shrink-0 text-[10px] text-gray-400" fixed-width aria-hidden="true" />
 						</a>

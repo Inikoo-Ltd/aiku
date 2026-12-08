@@ -8,6 +8,7 @@
 
 namespace App\Actions\Production\PartnerShippingList\UI;
 
+use App\Actions\Production\Artefact\GetFirstTimeRecipeSteps;
 use App\Actions\Production\PartnerShippingList\GetOrdersBlockedByProduction;
 use App\Models\Inventory\OrgStock;
 use App\Actions\Procurement\PurchaseOrder\UI\GetOrgStockBuyingSignals;
@@ -231,6 +232,7 @@ class IndexPartnerShippingList extends OrgAction
                 'employees.contact_name as maker',
                 'employees.id as maker_id',
                 DB::raw("employees.id is not null and not exists(select 1 from artisan_assignments where artisanable_type = 'Artefact' and artisanable_id = artefacts.id) as maker_is_auto"),
+                DB::raw(GetFirstTimeRecipeSteps::artefactHasOneSql('artefacts.id').' as is_first_time'),
                 'organisations.code as buyer_code',
                 'customers.name as customer_name',
                 'shops.name as shop_name',
@@ -414,6 +416,7 @@ class IndexPartnerShippingList extends OrgAction
                 'employees.contact_name as maker',
                 'employees.id as maker_id',
                 DB::raw("employees.id is not null and not exists(select 1 from artisan_assignments where artisanable_type = 'Artefact' and artisanable_id = artefacts.id) as maker_is_auto"),
+                DB::raw(GetFirstTimeRecipeSteps::artefactHasOneSql('artefacts.id').' as is_first_time'),
                 DB::raw('null as buyer_code'),
                 DB::raw('null as customer_name'),
                 DB::raw('null as order_reference'),

@@ -65,16 +65,16 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
             <input v-model="verba.filter" :placeholder="t('Filter :section', { section: sectionTitle })" :aria-label="t('Filter :section', { section: sectionTitle })" @keydown.esc.stop="verba.filter = ''">
         </label>
         <div class="list themed-scroll on-dark">
-            <div v-if="!verba.hasLoadedConversations && !verba.conversations.length" class="skeleton-list" :aria-label="t('Loading chats')">
+            <div v-if="verba.loadError && !verba.conversations.length" class="notice error-box">
+                <strong>{{ t("Could not load your chats") }}</strong>
+                <span>{{ verba.loadError }}</span>
+                <button type="button" class="retry" @click="reloadEverything()">{{ t("Try again") }}</button>
+            </div>
+            <div v-else-if="!verba.hasLoadedConversations && !verba.conversations.length" class="skeleton-list" :aria-label="t('Loading chats')">
                 <div v-for="index in 12" :key="index" class="skeleton-row">
                     <span class="skeleton" style="width: 20px; height: 20px; border-radius: 6px" />
                     <span class="skeleton" :style="{ width: `${40 + ((index * 37) % 45)}%`, height: '11px' }" />
                 </div>
-            </div>
-            <div v-else-if="verba.loadError" class="notice error-box">
-                <strong>{{ t("Could not load your chats") }}</strong>
-                <span>{{ verba.loadError }}</span>
-                <button type="button" class="retry" @click="reloadEverything()">{{ t("Try again") }}</button>
             </div>
             <p v-else-if="!sidebarSections.length" class="notice">{{ verba.filter ? t("No chats match.") : t("No chats here yet.") }}</p>
             <p v-if="problem" class="notice problem-line">{{ problem }}</p>

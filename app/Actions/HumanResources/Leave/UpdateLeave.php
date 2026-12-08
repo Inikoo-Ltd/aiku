@@ -55,6 +55,17 @@ class UpdateLeave extends OrgAction
             && UpdateLeaveCover::isOnLeaveDuring((int) $this->get('cover_employee_id'), $this->get('start_date') ?? $this->leave->start_date, $this->get('end_date') ?? $this->leave->end_date)) {
             $validator->errors()->add('cover_employee_id', __('This colleague is on leave during this period.'));
         }
+
+        if ($this->isAdminRoute() && !$validator->errors()->hasAny(['start_date', 'end_date'])) {
+            $leaveType = ($this->get('type') ? LeaveTypeResolver::findForOrganisationByCode($this->leave->organisation_id, $this->get('type')) : null)
+                ?? $this->leave->leaveType;
+            $startDate = Carbon::parse($this->get('start_date') ?? $this->leave->start_date);
+            $endDate   = Carbon::parse($this->get('end_date') ?? $this->leave->end_date);
+
+            if ($leaveType?->isHalfDay() && !$startDate->isSameDay($endDate)) {
+                $validator->errors()->add('end_date', __('A half day leave is for one date only.'));
+            }
+        }
     }
 
     public function handle(Leave $leave, array $modelData): Leave

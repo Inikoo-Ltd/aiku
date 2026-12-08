@@ -61,7 +61,7 @@ function save(deliveryAddress: string | null) {
 	<Dialog v-model:visible="visible" modal :header="ctrans('Delivery address')" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
 		<div class="flex flex-col gap-3 text-sm">
 			<label class="flex flex-col gap-1">
-				<span class="font-medium text-gray-700">{{ ctrans("Deliver to") }}</span>
+				<span class="font-medium text-gray-700">{{ ctrans("Deliver to") }} <span class="text-red-500">*</span></span>
 				<Textarea v-model="address" rows="5" autoResize :disabled="isSaving" class="w-full text-sm" />
 			</label>
 

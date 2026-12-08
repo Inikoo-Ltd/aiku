@@ -342,7 +342,7 @@ test('mobile asks CRM about a note or a picking session in a staff chat, polls i
         ->assertJsonPath('data.body', 'The blue one is out of stock')
         ->assertJsonPath('data.image_url', null)
         ->json('data');
-    expect(array_keys($answer))->toBe(['id', 'user', 'is_mine', 'body', 'image_url', 'created_at']);
+    expect(array_keys($answer))->toBe(['id', 'user', 'author_name', 'is_mine', 'body', 'image_url', 'created_at']);
     postGoodsOut('grp.api.mobile.chat.messages.store', $ulid, [])->assertUnprocessable()->assertJsonValidationErrors(['body']);
 
     $messages = getGoodsOut('grp.api.mobile.chat.messages.index', $ulid)->assertOk()->assertJsonPath('has_more', false);

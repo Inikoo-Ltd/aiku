@@ -8,6 +8,7 @@
 
 namespace App\Actions\Billables\Service;
 
+use App\Enums\Billables\Service\ServiceChargeGroupEnum;
 use App\Rules\AlphaDashDot;
 use App\Rules\IUnique;
 use Illuminate\Validation\Rule;
@@ -20,6 +21,7 @@ trait WithControllerUpdateServiceRules
 
             'is_public'   => ['sometimes', 'boolean'],
             'is_pinned'   => ['sometimes', 'boolean'],
+            'charge_group' => ['sometimes', 'nullable', Rule::enum(ServiceChargeGroupEnum::class)],
             'code'        => [
                 'sometimes',
                 'required',

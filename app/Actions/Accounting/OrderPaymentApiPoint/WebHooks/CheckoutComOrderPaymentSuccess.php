@@ -13,6 +13,7 @@ use App\Actions\Accounting\Payment\StorePayment;
 use App\Actions\Accounting\WithCheckoutCom;
 use App\Actions\DevOps\SendDeveloperAlert;
 use App\Actions\IrisAction;
+use App\Actions\Ordering\PreOrder\GetOrderAmountToPayNow;
 use App\Actions\Ordering\Order\AttachPaymentToOrder;
 use App\Actions\Ordering\Order\Traits\WithPayAndSubmitOrder;
 use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
@@ -178,6 +179,29 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
     }
 
     /**
+     * The card session was priced with the customer's balance taken off, but the balance is not held:
+     * another order can spend it before the card is captured, and the paid order is left short (PRE-176).
+     * Staff settle it rather than the customer being chased for an order paid as instructed.
+     */
+    private function alertOrderLeftShort(Order $order, array $paymentData): void
+    {
+        try {
+            $shortfall = GetOrderAmountToPayNow::run($order);
+            if ($shortfall <= 0) {
+                return;
+            }
+
+            $message = 'Order '.$order->reference.' ('.$order->id.') was paid '.$paymentData['amount'].' '.$order->currency->code.' by card ('.$paymentData['reference']
+            .') as checkout asked, but is still short '.$shortfall.' '.$order->currency->code.': the balance checkout counted on was spent elsewhere before the capture. Settle it for the customer.';
+
+            Sentry::captureMessage($message);
+            SendDeveloperAlert::dispatch('🪙 **Card paid order left short** 🪙', $message)->afterCommit();
+        } catch (\Throwable $e) {
+            Sentry::captureException($e);
+        }
+    }
+
+    /**
      * @throws \Throwable
      */
     public function processSuccessfulPayment(OrderPaymentApiPoint $orderPaymentApiPoint, PaymentAccountShop $paymentAccountShop, array $checkoutComPayment): array
@@ -245,6 +269,10 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
 
         if ($paymentStored && round($order->payment_amount - $amount, 2) >= round($order->total_amount, 2)) {
             $this->alertOrderPaidTwice($order, $paymentData);
+        }
+
+        if ($paymentStored && $order->state == OrderStateEnum::CREATING) {
+            $this->alertOrderLeftShort($order, $paymentData);
         }
 
         /** Submit runs AFTER the payment transaction commits: a submit failure must never roll

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from "@inertiajs/vue3"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import ActionWithReason from "@/Components/Utils/ActionWithReason.vue"
 import { Action } from "@/types/Action"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPencil, faTrashAlt, faFileInvoice, faPlus, faEnvelope } from "@fal"
@@ -76,7 +77,7 @@ const handleClick = (action: Action|any) => {
                 :target="button.target"
             >
                 <Button
-                    v-bind="actionTrack(button.route?.name ? button : action)"
+                    :data-track="actionTrack(button.route?.name ? button : action)"
                     :style="button.style"
                     :label="button.label"
                     :size="button.size"
@@ -91,6 +92,8 @@ const handleClick = (action: Action|any) => {
         </slot>
     </div>
 
+    <ActionWithReason v-else-if="action.requireReason && action.route?.name" :action="action" />
+
     <!-- Button -->
     <span v-else-if="action.route" class="relative inline-flex">
         <a
@@ -99,7 +102,7 @@ const handleClick = (action: Action|any) => {
             @click="handleLinkClick($event, action)"
         >
             <Button
-                v-bind="actionTrack(action)"
+                :data-track="actionTrack(action)"
                 :style="action.style"
                 :type="action.type"
                 :label="action.label"
@@ -121,9 +124,20 @@ const handleClick = (action: Action|any) => {
     </span>
 
     <Button v-else
-        v-bind="{ ...action, ...actionTrack(action) }"
+        :data-track="actionTrack(action)"
+        :style="action.style"
+        :type="action.type"
+        :label="action.label"
+        :icon="action.icon"
+        :size="action.size"
+        :disabled="action.disabled"
+        :iconRight="action.iconRight"
         :key="`ActionButton${action?.key}${action.style}`"
+        :tooltip="action.tooltip"
         :loading="isLoading"
+        :full="action.full"
+        :hide_label="action.hide_label"
+        :class="action.class"
     />
 
 

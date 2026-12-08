@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { getCurrentWindow } from "@tauri-apps/api/window"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { callLink, decideGuest, inviteToCall, lockCall, startRecording, stopRecording } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
-import { t, tp } from "../i18n"
+import { localeTag, t, tp } from "../i18n"
 import {
     faCircle,
     faCommentAlt,
@@ -22,15 +23,22 @@ import {
     faUserPlus,
     faVideo,
     faVideoSlash,
+    faVolume,
 } from "../icons"
 import {
+    allowCallSound,
+    dropFadedMarks,
+    markColour,
+    markOpacity,
     answerIncoming,
     applyBlur,
     calls,
     clearMarks,
     declineIncoming,
     hangUp,
-    sendMark,
+    beginMark,
+    endMark,
+    extendMark,
     sendMeetingChat,
     setDataUse,
     toggleCamera,
@@ -39,6 +47,8 @@ import {
     type CallPerson,
 } from "../state/calls"
 import { verba } from "../state/verba"
+import { ringWindow, windowRole } from "../desktop/callWindows"
+import PersonAvatar from "./PersonAvatar.vue"
 import CallTile from "./CallTile.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -53,10 +63,35 @@ const moreButton = ref<HTMLElement | null>(null)
 const isDrawing = ref(false)
 const problem = ref<string | null>(null)
 const notice = ref<string | null>(null)
-let strokePoints: number[] = []
+let strokeId: string | null = null
+const isOwnWindow = windowRole === "call"
+const appWindow = getCurrentWindow()
 
 const call = computed(() => active.value?.call ?? null)
-const title = computed(() => call.value?.conversation_name || (call.value?.is_direct ? call.value.started_by_name : t("Call")))
+const otherPerson = computed(() => call.value?.invites.find((invite) => invite.user_id !== calls.myId)?.name ?? null)
+const title = computed(() => {
+    const current = call.value
+    if (!current) {
+        return t("Call")
+    }
+    if (current.is_direct) {
+        return current.started_by_user_id === calls.myId ? otherPerson.value ?? current.conversation_name ?? t("Call") : current.started_by_name
+    }
+    return current.conversation_name || t("Call")
+})
+const isCalling = computed(() => {
+    const current = active.value
+    return !!current && !current.isConnecting && !current.problem && current.people.filter((person) => !person.isLocal).length === 0 && current.call.started_by_user_id === calls.myId && !current.call.answered_at
+})
+const ringingNames = computed(() => (call.value?.invites ?? []).filter((invite) => invite.state === "ringing").map((invite) => invite.name))
+
+function minimise() {
+    if (isOwnWindow) {
+        void appWindow.minimize()
+    } else if (active.value) {
+        active.value.isMinimised = true
+    }
+}
 const sharer = computed(() => active.value?.people.find((person) => person.screenTrack) ?? null)
 const stagePerson = computed<CallPerson | null>(() => {
     const people = active.value?.people ?? []
@@ -122,32 +157,59 @@ function relativePoint(event: PointerEvent): [number, number] {
 }
 
 function startStroke(event: PointerEvent) {
-    if (!isDrawing.value) {
+    if (!isDrawing.value || !sharer.value) {
         return
     }
-    strokePoints = relativePoint(event)
+    strokeId = beginMark(sharer.value.identity, relativePoint(event))
     ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
 }
 
 function moveStroke(event: PointerEvent) {
-    if (isDrawing.value && strokePoints.length) {
-        strokePoints.push(...relativePoint(event))
+    if (isDrawing.value && strokeId) {
+        extendMark(strokeId, relativePoint(event))
     }
 }
 
 function endStroke() {
-    if (strokePoints.length && sharer.value) {
-        void sendMark(sharer.value.identity, strokePoints, true)
+    if (strokeId) {
+        endMark(strokeId)
     }
-    strokePoints = []
+    strokeId = null
 }
 
+const now = ref(Date.now())
+let fadeTimer: ReturnType<typeof setInterval> | undefined
+
+onMounted(() => {
+    fadeTimer = setInterval(() => {
+        if (active.value?.marks.length) {
+            now.value = Date.now()
+            dropFadedMarks(now.value)
+        }
+    }, 80)
+})
+
+onBeforeUnmount(() => clearInterval(fadeTimer))
+
 const marksFor = (identity: string) => (active.value?.marks ?? []).filter((mark) => mark.sharer === identity)
+
+const chatLines = ref<HTMLElement | null>(null)
+const chatTime = (at: number) => new Intl.DateTimeFormat(localeTag(), { hour: "2-digit", minute: "2-digit" }).format(at)
+const startsGroup = (index: number) => {
+    const lines = active.value?.chat ?? []
+    const previous = lines[index - 1]
+    return !previous || previous.identity !== lines[index].identity || lines[index].at - previous.at > 5 * 60 * 1000
+}
+
+watch(() => active.value?.chat.length, async () => {
+    await nextTick()
+    chatLines.value?.scrollTo({ top: chatLines.value.scrollHeight, behavior: "smooth" })
+})
 const polyline = (points: number[]) => points.reduce<string[]>((parts, value, index) => (index % 2 ? parts : [...parts, `${value * 100},${points[index + 1] * 100}`]), []).join(" ")
 </script>
 
 <template>
-    <div v-if="calls.incoming && !active" class="incoming" role="alertdialog" :aria-label="t('Incoming call')">
+    <div v-if="calls.incoming && !active && !ringWindow.isOpen" class="incoming" role="alertdialog" :aria-label="t('Incoming call')">
         <strong>{{ t(":name is calling you", { name: calls.incoming.started_by_name }) }}</strong>
         <span class="muted">{{ calls.incoming.kind === "video" ? t("Video call") : t("Voice call") }}{{ calls.incoming.conversation_name && !calls.incoming.is_direct ? ` · ${calls.incoming.conversation_name}` : "" }}</span>
         <div class="incoming-actions">
@@ -162,15 +224,19 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <span class="live-dot" /> {{ t(":title · :count in the call · Back to the call", { title, count: active.people.length }) }}
     </button>
 
-    <section v-if="active && !active.isMinimised" class="call" :aria-label="t('Call')">
-        <header>
+    <section v-if="active && !active.isMinimised" class="call" :class="{ own: isOwnWindow }" :aria-label="t('Call')">
+        <header :data-tauri-drag-region="isOwnWindow ? '' : undefined">
             <strong>{{ title }}</strong>
             <span v-if="call?.recording_by" class="recording"><Icon :icon="faCircle" /> {{ t("Recording") }}</span>
             <span class="quality" :class="active.quality">{{ { excellent: t("Excellent connection"), good: t("Good connection"), weak: t("Weak connection"), lost: t("Connection lost"), unknown: active.isConnecting ? t("Connecting…") : "" }[active.quality] }}</span>
             <span class="spacer" />
             <button v-if="call?.meeting_url" type="button" class="head-button" @click="copyLink"><Icon :icon="faLink" /> {{ t("Copy meeting link") }}</button>
             <button v-if="call?.meeting_url" type="button" class="head-button" @click="run(() => updateCall(lockCall(call!.ulid, !call!.meeting_locked)))"><Icon :icon="call?.meeting_locked ? faLock : faUnlock" /> {{ call?.meeting_locked ? t("Locked") : t("Lock") }}</button>
-            <button type="button" class="head-button" :title="t('Use Verba during the call')" @click="active.isMinimised = true"><Icon :icon="faCompressAlt" /> {{ t("Minimise") }}</button>
+            <button type="button" class="head-button" :title="t('Use Verba during the call')" @click="minimise"><Icon :icon="faCompressAlt" /> {{ t("Minimise") }}</button>
+            <template v-if="isOwnWindow">
+                <button type="button" class="window-button" :aria-label="t('Maximise')" :title="t('Maximise')" @click="appWindow.toggleMaximize()"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" rx="1.2" /></svg></button>
+                <button type="button" class="window-button close" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
+            </template>
         </header>
 
         <div v-if="call?.guests_waiting.length" class="guests">
@@ -184,10 +250,17 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <div class="body">
             <div class="stage-area">
                 <p v-if="active.problem" class="problem stage-problem">{{ active.problem }}</p>
+                <button v-if="active.isSoundBlocked" type="button" class="sound-blocked" @click="allowCallSound"><Icon :icon="faVolume" /> {{ t("Click to hear the call") }}</button>
+                <div v-if="isCalling" class="calling" role="status">
+                    <span class="calling-avatar"><PersonAvatar :name="title" :size="96" /></span>
+                    <strong>{{ t("Calling :name…", { name: title }) }}</strong>
+                    <span class="muted">{{ ringingNames.length ? t("Ringing…") : t("Waiting for someone to join…") }}</span>
+                    <button type="button" class="hang-up" @click="hangUp()"><Icon :icon="faPhoneSlash" /> {{ t("Cancel") }}</button>
+                </div>
                 <template v-if="active.layout === 'focus' && stagePerson">
                     <CallTile :person="stagePerson" :show-screen="!!stagePerson.screenTrack" is-large class="stage">
                         <svg v-if="stagePerson.screenTrack" class="marks" :class="{ drawing: isDrawing }" viewBox="0 0 100 100" preserveAspectRatio="none" @pointerdown="startStroke" @pointermove="moveStroke" @pointerup="endStroke">
-                            <polyline v-for="(mark, index) in marksFor(stagePerson.identity)" :key="index" :points="polyline(mark.points)" />
+                            <polyline v-for="mark in marksFor(stagePerson.identity)" :key="mark.key" :points="polyline(mark.points)" :style="{ stroke: mark.colour, opacity: markOpacity(mark, now) }" />
                         </svg>
                     </CallTile>
                     <div class="strip">
@@ -203,8 +276,15 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                 <template v-if="panel === 'chat'">
                     <strong>{{ t("Meeting chat") }}</strong>
                     <p class="muted">{{ t("Not saved after the call.") }}</p>
-                    <div class="chat-lines">
-                        <p v-for="(line, index) in active.chat" :key="index"><strong>{{ line.from }}</strong> {{ line.text }}</p>
+                    <div ref="chatLines" class="chat-lines">
+                        <p v-if="!active.chat.length" class="chat-empty">{{ t("Messages sent here are seen by everyone in the call.") }}</p>
+                        <div v-for="(line, index) in active.chat" :key="line.id" class="chat-line" :class="{ mine: line.isMine, grouped: !startsGroup(index) }">
+                            <span v-if="startsGroup(index)" class="chat-meta">
+                                <strong :style="line.isMine ? undefined : { color: markColour(line.identity) }">{{ line.from }}</strong>
+                                <time>{{ chatTime(line.at) }}</time>
+                            </span>
+                            <span class="chat-bubble">{{ line.text }}</span>
+                        </div>
                     </div>
                     <form class="chat-form" @submit.prevent="sendChat">
                         <input v-model="chatDraft" :placeholder="t('Message everyone')" :aria-label="t('Message everyone')" maxlength="1000">
@@ -339,6 +419,73 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     height: 8px;
     border-radius: 50%;
     background: #14c2a3;
+}
+
+.call.own {
+    inset: 0;
+}
+
+.call.own header {
+    padding-right: 0;
+}
+
+.window-button {
+    width: 46px;
+    height: 52px;
+    border: 0;
+    background: transparent;
+    color: #b9b5c4;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.window-button svg {
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+}
+
+.window-button:hover {
+    background: #2a2731;
+    color: #ffffff;
+}
+
+.window-button.close:hover {
+    background: #c42b1c;
+}
+
+.calling {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: #17151c;
+    text-align: center;
+}
+
+.calling strong {
+    font-size: 20px;
+}
+
+.calling-avatar {
+    border-radius: 50%;
+    animation: ringing 1.6s ease-out infinite;
+}
+
+@keyframes ringing {
+    0% { box-shadow: 0 0 0 0 rgba(124, 92, 255, 0.5); }
+    100% { box-shadow: 0 0 0 28px rgba(124, 92, 255, 0); }
+}
+
+.calling .hang-up {
+    margin: 12px 0 0;
 }
 
 .call {
@@ -479,9 +626,10 @@ header {
 }
 
 .marks polyline {
+    transition: opacity 0.08s linear;
     fill: none;
     stroke: #ff5a7a;
-    stroke-width: 0.6;
+    stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
@@ -501,11 +649,67 @@ header {
 .chat-lines {
     flex: 1;
     overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 2px;
     font-size: 14px;
 }
 
-.chat-lines p {
-    margin: 0 0 6px;
+.chat-empty {
+    margin: auto 0;
+    text-align: center;
+    color: #8f8a9b;
+    font-size: 13px;
+}
+
+.chat-line {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    margin-top: 10px;
+}
+
+.chat-line.grouped {
+    margin-top: 0;
+}
+
+.chat-line.mine {
+    align-items: flex-end;
+}
+
+.chat-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.chat-meta strong {
+    color: #f2f1f5;
+}
+
+.chat-meta time {
+    color: #8f8a9b;
+    font-size: 11px;
+}
+
+.chat-bubble {
+    max-width: 85%;
+    padding: 7px 11px;
+    border-radius: 4px 14px 14px 14px;
+    background: #2b2734;
+    color: #f2f1f5;
+    line-height: 1.35;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.chat-line.mine .chat-bubble {
+    border-radius: 14px 4px 14px 14px;
+    background: var(--desk-accent, #7c5cff);
+    color: var(--desk-accent-text, #ffffff);
 }
 
 .chat-form input,
@@ -551,28 +755,38 @@ footer {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 10px;
+    padding: 0 16px;
     border-top: 1px solid #2a2731;
     flex-wrap: wrap;
 }
 
 .control {
-    width: 72px;
-    height: 58px;
+    min-width: 72px;
+    height: 56px;
+    padding: 0 12px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 14px;
     background: #26232d;
     color: #f2f1f5;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    font-size: 11px;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    transition: background 0.12s ease;
+}
+
+.control:hover:not(:disabled) {
+    background: #312d3a;
 }
 
 .control .verba-icon {
-    font-size: 18px;
+    font-size: 16px;
 }
 
 .control.on {
@@ -590,7 +804,8 @@ footer {
 }
 
 .hang-up {
-    height: 48px;
+    height: 44px;
+    font-size: 13px;
     border: 0;
     border-radius: 24px;
     background: #e01e5a;
@@ -601,6 +816,22 @@ footer {
     display: inline-flex;
     gap: 8px;
     align-items: center;
+}
+
+.sound-blocked {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px auto 0;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #f59e0b;
+    color: #1c1917;
+    font-weight: 800;
+    position: relative;
+    z-index: 4;
 }
 
 .call-menu {

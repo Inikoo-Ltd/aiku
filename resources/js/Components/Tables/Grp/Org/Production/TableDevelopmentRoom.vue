@@ -327,7 +327,7 @@ const submitMerge = () => {
     <Dialog :visible="!!trialRunFor" modal :closable="!isBusy" :header="ctrans('Trial run of :code', { code: trialRunFor?.code ?? '' })" :style="{ width: '26rem' }" @update:visible="(visible: boolean) => { if (!visible && !isBusy) trialRunFor = null }">
         <div class="text-xs text-gray-500">{{ ctrans('The floor makes it like any job order; what is made goes to the development office, not the warehouse.') }}</div>
 
-        <label for="trialRunQuantity" class="mt-4 block text-sm font-medium">{{ ctrans('Units') }}</label>
+        <label for="trialRunQuantity" class="mt-4 block text-sm font-medium">{{ ctrans('Units') }} <span class="text-red-500">*</span></label>
         <InputNumber v-model="trialRunQuantity" inputId="trialRunQuantity" :min="1" :useGrouping="false" fluid :invalid="!!trialRunErrors.quantity" class="mt-1" />
         <div v-if="trialRunErrors.quantity" class="mt-1 text-xs text-red-600">{{ trialRunErrors.quantity }}</div>
 
@@ -390,7 +390,7 @@ const submitMerge = () => {
     <Dialog :visible="!!cancelFor" modal :closable="!isBusy" :header="ctrans('Cancel :code', { code: cancelFor?.code ?? '' })" :style="{ width: '28rem' }" @update:visible="(visible: boolean) => { if (!visible && !isBusy) cancelFor = null }">
         <div class="text-xs text-gray-500">{{ ctrans('It stays in the Development room with its recipe and trial runs as the record of what was tried, and can never be launched.') }}</div>
 
-        <label for="cancelReason" class="mt-4 block text-sm font-medium">{{ ctrans('Why') }}</label>
+        <label for="cancelReason" class="mt-4 block text-sm font-medium">{{ ctrans('Why') }} <span class="text-red-500">*</span></label>
         <Textarea v-model="cancelReason" id="cancelReason" rows="3" :maxlength="500" autoResize fluid :invalid="!!cancelErrors.reason" class="mt-1" />
         <div v-for="(error, key) in cancelErrors" :key="key" class="mt-1 text-xs text-red-600">{{ error }}</div>
 

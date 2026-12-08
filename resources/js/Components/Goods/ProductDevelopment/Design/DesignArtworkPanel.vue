@@ -312,7 +312,7 @@ watch(() => artwork.value?.comments, (count, previous) => {
                 </div>
 
                 <div v-if="artwork?.pdf_route" class="flex items-start gap-3 rounded-md border border-gray-200 px-3 py-2.5">
-                    <FontAwesomeIcon icon="fal fa-file-pdf" class="mt-0.5 text-xl text-red-500" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon icon="fas fa-file-pdf" class="mt-0.5 text-xl text-red-500" fixed-width aria-hidden="true" />
                     <div class="min-w-0 flex-1">
                         <button type="button" class="block max-w-full truncate text-left font-medium text-gray-900 hover:text-[var(--app-accent)]" @click="emit('preview')">{{ artwork.file_name }}</button>
                         <div class="text-xs text-gray-500">

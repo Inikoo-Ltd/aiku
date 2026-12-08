@@ -346,6 +346,11 @@ class ShowFulfilment extends OrgAction
                     fn () => $this->getDashboard($fulfilment)
                     : Inertia::optional(fn () => $this->getDashboard($fulfilment)),
 
+                FulfilmentTabsEnum::CHARGES->value => $this->tab == FulfilmentTabsEnum::CHARGES->value
+                    ?
+                    fn () => GetFulfilmentCharges::run($fulfilment, $request->query('charges_month'))
+                    : Inertia::optional(fn () => GetFulfilmentCharges::run($fulfilment, $request->query('charges_month'))),
+
 
             ]
         );

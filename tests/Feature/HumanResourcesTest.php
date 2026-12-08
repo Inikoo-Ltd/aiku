@@ -2379,6 +2379,93 @@ test('can update leave type', function () {
     expect($updated->name)->toBe('Updated Leave Type Name');
 });
 
+test('a leave type value is half a day or a whole number of days', function () {
+    $leaveType = StoreLeaveType::make()->action($this->organisation, [
+        'code'     => 'HV'.rand(10000, 99999),
+        'name'     => 'Half value type',
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::ANNUAL,
+        'value'    => 0.5,
+    ]);
+
+    expect($leaveType->deductionValue())->toBe(0.5)
+        ->and(UpdateLeaveType::make()->action($leaveType, ['value' => 2])->deductionValue())->toBe(2.0);
+
+    foreach ([0.324343, 1.5, 0.25] as $value) {
+        expect(fn () => UpdateLeaveType::make()->action($leaveType, ['value' => $value]))
+            ->toThrow(\Illuminate\Validation\ValidationException::class);
+    }
+});
+
+test('a half day leave type can only be requested for one date', function () {
+    Notification::fake();
+
+    $employee = Employee::factory()->create([
+        'organisation_id' => $this->organisation->id,
+        'group_id'        => $this->group->id,
+        'state'           => EmployeeStateEnum::WORKING,
+    ]);
+    $user = StoreUserFromEmployee::make()->handle($employee, [
+        'username' => 'leave-half-'.$employee->id,
+        'password' => 'secret123',
+    ]);
+    StoreEmployeeContract::make()->action($employee, [
+        'start_date'        => now()->subYear()->toDateString(),
+        'annual_leave_days' => 18,
+    ]);
+
+    $leaveType = StoreLeaveType::make()->action($this->organisation, [
+        'code'     => 'HD'.rand(10000, 99999),
+        'name'     => 'Half day '.rand(10000, 99999),
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::PERSONAL,
+        'value'    => 0.5,
+    ]);
+
+    $day = now()->addDays(10)->startOfDay();
+    while ($day->isWeekend() || $day->copy()->addDay()->isWeekend() || Holiday::where('organisation_id', $this->organisation->id)->whereDate('from', '<=', $day->copy()->addDay())->whereDate('to', '>=', $day)->exists()) {
+        $day->addDay();
+    }
+
+    actingAs($user);
+
+    post(route('grp.clocking_employees.leaves.store'), [
+        'organisation' => $this->organisation->slug,
+        'type'         => $leaveType->code,
+        'start_date'   => $day->toDateString(),
+        'end_date'     => $day->copy()->addDay()->toDateString(),
+        'reason'       => 'Doctor',
+    ])->assertSessionHasErrors('end_date');
+
+    post(route('grp.clocking_employees.leaves.store'), [
+        'organisation' => $this->organisation->slug,
+        'type'         => $leaveType->code,
+        'start_date'   => $day->toDateString(),
+        'end_date'     => $day->toDateString(),
+        'reason'       => 'Doctor',
+    ])->assertSessionHasNoErrors();
+
+    $leave = Leave::where('employee_id', $employee->id)->sole();
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $hrUser = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    $hrUser->assignRole(RolesEnum::getRoleName(RolesEnum::HUMAN_RESOURCES_SUPERVISOR->value, $this->organisation));
+    $hrUser->forgetWildcardPermissionIndex();
+    actingAs($hrUser);
+
+    post(route('grp.org.hr.leaves.store', [$this->organisation->slug, $employee->id]), [
+        'type'       => $leaveType->code,
+        'start_date' => $day->toDateString(),
+        'end_date'   => $day->copy()->addDay()->toDateString(),
+    ])->assertSessionHasErrors('end_date');
+
+    $this->patch(route('grp.org.hr.leaves.admin.update', [$this->organisation->slug, $leave->id]), [
+        'type'     => 'no-such-type',
+        'end_date' => $day->copy()->addDay()->toDateString(),
+    ])->assertSessionHasErrors('end_date');
+
+    expect(Leave::where('employee_id', $employee->id)->count())->toBe(1)
+        ->and($leave->refresh()->end_date->toDateString())->toBe($day->toDateString());
+});
+
 function createPendingLeaveFixture($organisation, $group): Leave
 {
     $employee = Employee::factory()->create([
@@ -6731,4 +6818,105 @@ test('the leave dashboard filters by the department set on the employee, shows o
             ->where('formData.blueprint.properties.fields.department.type', 'select')
             ->where('formData.blueprint.properties.fields.department.options', fn ($options) => collect($options)->pluck('value')->all() === collect(\App\Enums\HumanResources\Employee\EmployeeDepartmentEnum::cases())->pluck('value')->all())
             ->etc());
+});
+
+test('the leave and overtime reports group by staff, department or type, count only the days inside the range and download as PDF, Excel and CSV', function () {
+    $this->withoutVite();
+    \Illuminate\Support\Facades\Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $hrUser = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    $hrUser->assignRole(RolesEnum::getRoleName(RolesEnum::HUMAN_RESOURCES_SUPERVISOR->value, $this->organisation));
+    $hrUser->forgetWildcardPermissionIndex();
+    actingAs($hrUser);
+
+    $department = 'Report '.uniqid();
+    $employee   = Employee::factory()->create([
+        'organisation_id' => $this->organisation->id,
+        'group_id'        => $this->organisation->group_id,
+        'state'           => EmployeeStateEnum::WORKING,
+        'contact_name'    => "{$department} Picker",
+    ]);
+    $employee->update(['department' => $department]);
+
+    $leaveType = StoreLeaveType::make()->action($this->organisation, [
+        'code'     => 'RP'.rand(10000, 99999),
+        'name'     => 'Report Holiday '.rand(10000, 99999),
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::MEDICAL,
+    ]);
+    $leave = fn (string $from, string $to, int $days, bool $halfDay = false, LeaveStatusEnum $status = LeaveStatusEnum::APPROVED) => Leave::create([
+        'group_id'        => $employee->group_id,
+        'organisation_id' => $employee->organisation_id,
+        'employee_id'     => $employee->id,
+        'employee_name'   => $employee->contact_name,
+        'type'            => $leaveType->code,
+        'leave_type_id'   => $leaveType->id,
+        'start_date'      => $from,
+        'end_date'        => $to,
+        'duration_days'   => $days,
+        'is_half_day'     => $halfDay,
+        'session'         => $halfDay ? 'Morning' : 'Full',
+        'status'          => $status,
+    ]);
+    $leave('2031-02-27', '2031-03-04', 4);
+    $leave('2031-03-12', '2031-03-12', 1, true);
+    $leave('2031-03-13', '2031-03-13', 1, false, LeaveStatusEnum::PENDING);
+
+    $query = ['from' => '2031-03-01', 'to' => '2031-03-31', 'department' => $department];
+
+    get(route('grp.org.hr.leaves.report', [$this->organisation->slug, ...$query, 'group_by' => 'department']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Org/HumanResources/HrGroupedReport')
+            ->where('report.count', 2)
+            ->where('report.totals.days', 2.5)
+            ->where('report.groups.0.label', $department)
+            ->where('report.columns', fn ($columns) => !collect($columns)->pluck('key')->contains('department'))
+            ->etc());
+
+    get(route('grp.org.hr.leaves.report', [$this->organisation->slug, ...$query, 'status' => 'all', 'group_by' => 'type']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('report.count', 3)
+            ->where('report.groups.0.label', $leaveType->name)
+            ->where('report.groups.0.totals.days', 3.5)
+            ->etc());
+
+    $overtimeType = OvertimeType::create([
+        'group_id'          => $this->organisation->group_id,
+        'organisation_id'   => $this->organisation->id,
+        'code'              => 'RO'.rand(10000, 99999),
+        'name'              => 'Report overtime '.rand(10000, 99999),
+        'category'          => \App\Enums\HumanResources\Overtime\OvertimeCategoryEnum::OVERTIME,
+        'compensation_type' => 'paid',
+        'multiplier'        => 1.5,
+        'is_active'         => true,
+    ]);
+    foreach ([[120, 90, OvertimeRequestStatusEnum::APPROVED], [60, 0, OvertimeRequestStatusEnum::RECORDED], [30, 0, OvertimeRequestStatusEnum::PENDING]] as [$requested, $recorded, $status]) {
+        OvertimeRequest::create([
+            'group_id'                   => $this->organisation->group_id,
+            'organisation_id'            => $this->organisation->id,
+            'employee_id'                => $employee->id,
+            'overtime_type_id'           => $overtimeType->id,
+            'requested_date'             => '2031-03-10',
+            'requested_duration_minutes' => $requested,
+            'recorded_duration_minutes'  => $recorded,
+            'status'                     => $status,
+        ]);
+    }
+
+    get(route('grp.org.hr.overtime.report', [$this->organisation->slug, ...$query]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('report.count', 2)
+            ->where('report.groups.0.label', $employee->contact_name.($employee->worker_number ? " ({$employee->worker_number})" : ''))
+            ->where('report.totals.requested', 3)
+            ->where('report.totals.recorded', 1.5)
+            ->etc());
+
+    foreach (['grp.org.hr.leaves.report', 'grp.org.hr.overtime.report'] as $routeName) {
+        get(route($routeName, [$this->organisation->slug, ...$query, 'format' => 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        get(route($routeName, [$this->organisation->slug, ...$query, 'format' => 'xlsx']))->assertOk()->assertDownload();
+        get(route($routeName, [$this->organisation->slug, ...$query, 'format' => 'csv']))->assertOk()->assertDownload();
+    }
 });

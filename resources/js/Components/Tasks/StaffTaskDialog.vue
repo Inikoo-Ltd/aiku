@@ -186,7 +186,9 @@ const labelClass = "block text-sm font-semibold text-gray-700 mb-1"
             <div class="grid grid-cols-1 md:grid-cols-3">
                 <div class="space-y-3 pb-5 md:col-span-2 md:pb-0 md:pr-6">
                     <div>
+                        <label for="staff-task-subject" class="mb-1 block text-sm font-semibold text-gray-700">{{ ctrans('Subject') }} <span class="text-red-500">*</span></label>
                         <InputText
+                            id="staff-task-subject"
                             v-model="form.subject"
                             maxlength="255"
                             autofocus

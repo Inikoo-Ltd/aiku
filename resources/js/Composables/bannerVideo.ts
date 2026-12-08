@@ -13,7 +13,7 @@ const youtubeId = (url: URL): string | null => {
 }
 
 const vimeoVideo = (url: URL): { id: string, hash: string | null } | null => {
-	if (!url.hostname.replace(/^www\./, "").endsWith("vimeo.com")) {
+	if (url.hostname !== "vimeo.com" && !url.hostname.endsWith(".vimeo.com")) {
 		return null
 	}
 	const match = url.pathname.match(/\/(\d{5,})(?:\/([0-9a-f]{6,}))?/)

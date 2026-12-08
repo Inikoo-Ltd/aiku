@@ -49,6 +49,7 @@ class PdfJobOrder extends OrgAction
                 'steps'       => $this->lineSteps($itemsByLine[$item->id]),
                 'units'       => $unitsByLine[$item->id],
                 'skos'        => round($unitsByLine[$item->id] / $item->artefact->packedIn(), 2),
+                'packed_in'   => $item->artefact->packedIn(),
             ]);
 
         $pdf = PDF::loadView('production.job-order', [

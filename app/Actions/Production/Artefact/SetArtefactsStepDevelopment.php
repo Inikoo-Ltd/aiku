@@ -13,6 +13,7 @@ use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactManufactureTask;
 use App\Models\Production\ArtefactStepTarget;
 use App\Models\Production\Production;
+use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,8 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class SetArtefactsStepDevelopment extends OrgAction
 {
+    private ?User $payrollEditor = null;
+
     /**
      * @param  array{artefacts: array<int, int>, manufacture_task_id: int, label?: string|null, is_in_development: bool}  $modelData
      */
@@ -52,6 +55,11 @@ class SetArtefactsStepDevelopment extends OrgAction
             }
         });
 
+        if ($modelData['is_in_development'] && ($modelData['rerate_sessions'] ?? false) && $this->payrollEditor) {
+            $production->artefacts()->whereIn('id', $modelData['artefacts'])->get()
+                ->each(fn (Artefact $artefact) => RerateArtefactSessionsAsDevelopment::make()->handle($artefact, $this->payrollEditor));
+        }
+
         return $steps->count();
     }
 
@@ -72,6 +80,7 @@ class SetArtefactsStepDevelopment extends OrgAction
             'manufacture_task_id' => ['required', 'integer', Rule::exists('manufacture_tasks', 'id')->where('production_id', $this->production->id)->where('is_piece_rate', true)],
             'label'               => ['sometimes', 'nullable', 'string', 'max:255'],
             'is_in_development'   => ['required', 'boolean'],
+            'rerate_sessions'     => ['sometimes', 'boolean'],
         ];
     }
 
@@ -85,6 +94,7 @@ class SetArtefactsStepDevelopment extends OrgAction
 
     public function asController(Production $production, ActionRequest $request): int
     {
+        $this->payrollEditor = $request->user();
         $this->initialisationFromProduction($production, $request);
 
         return $this->handle($production, $this->validatedData);

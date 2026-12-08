@@ -1,14 +1,18 @@
 import { t } from "../i18n"
 import { getCurrentWindow } from "@tauri-apps/api/window"
-import { ConnectionQuality, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant } from "livekit-client"
-import { markRaw, reactive, shallowRef, type Raw } from "vue"
+import { ConnectionQuality, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant, type RemoteTrack } from "livekit-client"
+import { markRaw, reactive, shallowRef, watch, type Raw } from "vue"
 import { declineCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
 import { devicePreferences, isWindowFocused, showPopup } from "../desktop/desktop"
 import { ringtone } from "./ringtone"
+import { closeRingWindow, forwardCallEvent, openCallWindow, openRingWindow, ringWindow, windowRole } from "../desktop/callWindows"
+import { emitTo } from "@tauri-apps/api/event"
+import { invoke } from "@tauri-apps/api/core"
 
 const PING_EVERY_MS = 20000
 const RING_SECONDS = 30
+const RING_WINDOW_GRACE_MS = 1500
 const CHAT_TOPIC = "meeting-chat"
 const MARKS_TOPIC = "marks"
 
@@ -23,15 +27,55 @@ export interface CallPerson {
 }
 
 export interface MeetingChatLine {
+    id: number
+    identity: string
     from: string
     text: string
     at: number
+    isMine: boolean
 }
 
 export interface Mark {
+    key: string
+    identity: string
+    name: string
+    colour: string
     sharer: string
     points: number[]
+    lastAt: number
+    endedAt: number | null
 }
+
+const MARK_COLOURS = ["#ef4444", "#f59e0b", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7", "#ec4899", "#84cc16"]
+
+export function markColour(identity: string): string {
+    let hash = 0
+    for (const character of identity) {
+        hash = (hash * 31 + character.charCodeAt(0)) | 0
+    }
+    return MARK_COLOURS[Math.abs(hash) % MARK_COLOURS.length]
+}
+
+export const MARK_FADE_AFTER_MS = 3000
+export const MARK_FADE_MS = 1000
+const MARK_STALE_MS = 10000
+
+export function markOpacity(mark: Mark, now: number): number {
+    const endedAt = mark.endedAt ?? (now - mark.lastAt > MARK_STALE_MS ? mark.lastAt : null)
+    if (endedAt === null) {
+        return 1
+    }
+    return Math.max(0, Math.min(1, 1 - (now - endedAt - MARK_FADE_AFTER_MS) / MARK_FADE_MS))
+}
+
+export function dropFadedMarks(now = Date.now()) {
+    const active = calls.active
+    if (active && active.marks.some((mark) => markOpacity(mark, now) === 0)) {
+        active.marks = active.marks.filter((mark) => markOpacity(mark, now) > 0)
+    }
+}
+
+let chatLineId = 0
 
 export const calls = reactive({
     active: null as null | {
@@ -51,6 +95,7 @@ export const calls = reactive({
         marks: Mark[]
         quality: "excellent" | "good" | "weak" | "lost" | "unknown"
         problem: string | null
+        isSoundBlocked: boolean
     },
     incoming: null as StaffCall | null,
     myId: 0,
@@ -110,14 +155,26 @@ function onData(payload: Uint8Array, participant?: RemoteParticipant, _kind?: un
     } catch {
         return
     }
-    if (topic === CHAT_TOPIC && typeof message.m === "string") {
-        active.chat.push({ from: participant?.name || participant?.identity || t("Someone"), text: message.m, at: Date.now() })
+    if (topic === CHAT_TOPIC && typeof message.m === "string" && message.m.trim()) {
+        active.chat.push({ id: ++chatLineId, identity: participant?.identity ?? "", from: participant?.name || participant?.identity || t("Someone"), text: message.m.trim().slice(0, 1000), at: Date.now(), isMine: false })
         active.unreadChat += 1
-    } else if (topic === MARKS_TOPIC) {
+    } else if (topic === MARKS_TOPIC && participant) {
         if (message.t === "c") {
             active.marks = []
-        } else if (message.t === "d" && Array.isArray(message.p)) {
-            active.marks.push({ sharer: String(message.s ?? ""), points: message.p as number[] })
+        } else if (message.t === "d" && Number.isInteger(message.k) && Array.isArray(message.p)) {
+            const points = (message.p as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value)).map((value) => Math.min(1, Math.max(0, value)))
+            const key = `${participant.identity}:${message.k}`
+            const now = Date.now()
+            const existing = active.marks.find((mark) => mark.key === key)
+            const mark = existing ?? { key, identity: participant.identity, name: participant.name || participant.identity, colour: markColour(participant.identity), sharer: String(message.s ?? ""), points: [], lastAt: now, endedAt: null }
+            mark.points.push(...points.slice(0, points.length - (points.length % 2)))
+            mark.lastAt = now
+            if (message.e === 1) {
+                mark.endedAt = now
+            }
+            if (!existing) {
+                active.marks.push(mark)
+            }
         }
     }
 }
@@ -142,14 +199,31 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         marks: [],
         quality: "unknown",
         problem: null,
+        isSoundBlocked: false,
     }
-    const newRoom = new Room({ adaptiveStream: true, dynacast: true })
+    const newRoom = new Room({
+        adaptiveStream: true,
+        dynacast: true,
+        ...(devicePreferences.microphoneId ? { audioCaptureDefaults: { deviceId: devicePreferences.microphoneId } } : {}),
+        ...(devicePreferences.speakerId ? { audioOutput: { deviceId: devicePreferences.speakerId } } : {}),
+    })
     room.value = markRaw(newRoom)
     newRoom
         .on(RoomEvent.ParticipantConnected, refreshPeople)
         .on(RoomEvent.ParticipantDisconnected, refreshPeople)
-        .on(RoomEvent.TrackSubscribed, refreshPeople)
-        .on(RoomEvent.TrackUnsubscribed, refreshPeople)
+        .on(RoomEvent.TrackSubscribed, (track) => {
+            playRemoteSound(track)
+            refreshPeople()
+        })
+        .on(RoomEvent.TrackUnsubscribed, (track) => {
+            track.detach().forEach((element) => element.remove())
+            refreshPeople()
+        })
+        .on(RoomEvent.AudioPlaybackStatusChanged, () => {
+            if (calls.active) {
+                calls.active.isSoundBlocked = !newRoom.canPlaybackAudio
+            }
+        })
         .on(RoomEvent.TrackMuted, refreshPeople)
         .on(RoomEvent.TrackUnmuted, refreshPeople)
         .on(RoomEvent.LocalTrackPublished, refreshPeople)
@@ -164,11 +238,16 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         .on(RoomEvent.Disconnected, () => void finishCall(false))
     try {
         await newRoom.connect(connection.url, connection.token)
+        await newRoom.startAudio().catch(() => undefined)
+        if (calls.active) {
+            calls.active.isSoundBlocked = !newRoom.canPlaybackAudio
+        }
         await newRoom.localParticipant.setMicrophoneEnabled(true)
         if (withCamera || kind === "video") {
             await newRoom.localParticipant.setCameraEnabled(true)
         }
         if (kind === "screen") {
+            hideShareBarWhenShown()
             await newRoom.localParticipant.setScreenShareEnabled(true, { audio: true })
         }
     } catch (error) {
@@ -190,7 +269,33 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
     }, PING_EVERY_MS)
 }
 
-async function finishCall(tellServer: boolean) {
+const CALL_SOUND_ATTRIBUTE = "data-call-sound"
+
+function playRemoteSound(track: RemoteTrack) {
+    if (track.kind !== Track.Kind.Audio) {
+        return
+    }
+    const element = track.attach()
+    element.setAttribute(CALL_SOUND_ATTRIBUTE, "")
+    document.body.appendChild(element)
+}
+
+function removeCallSounds() {
+    document.querySelectorAll(`[${CALL_SOUND_ATTRIBUTE}]`).forEach((element) => element.remove())
+}
+
+export async function allowCallSound() {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    await current.startAudio().catch(() => undefined)
+    if (calls.active) {
+        calls.active.isSoundBlocked = !current.canPlaybackAudio
+    }
+}
+
+async function finishCall(tellServer: boolean, keepWindow = false) {
     const active = calls.active
     clearInterval(pingTimer)
     await blurProcessor?.destroy?.().catch(() => undefined)
@@ -201,12 +306,21 @@ async function finishCall(tellServer: boolean) {
     if (current) {
         await current.disconnect().catch(() => undefined)
     }
+    removeCallSounds()
     if (tellServer && active) {
         await leaveCall(active.call.ulid).catch(() => undefined)
+    }
+    if (windowRole === "call" && active && !keepWindow) {
+        await emitTo("main", "call:closed").catch(() => undefined)
+        await getCurrentWindow().destroy().catch(() => undefined)
     }
 }
 
 export async function startCallIn(conversationUlid: string, kind: CallKind) {
+    if (windowRole === "main") {
+        await openCallWindow({ type: "start", conversationUlid, kind, name: t("Call") })
+        return
+    }
     if (calls.active) {
         throw new Error(t("Leave your current call first."))
     }
@@ -218,8 +332,15 @@ export async function answerIncoming(withCamera: boolean) {
     if (!call) {
         return
     }
+    if (windowRole === "main") {
+        calls.incoming = null
+        stopRinging()
+        void closeRingWindow()
+        await openCallWindow({ type: "join", callUlid: call.ulid, kind: call.kind, withCamera, name: call.conversation_name && !call.is_direct ? call.conversation_name : call.started_by_name })
+        return
+    }
     if (calls.active) {
-        await finishCall(true)
+        await finishCall(true, true)
     }
     try {
         await connect(await joinCall(call.ulid), call.kind, withCamera)
@@ -230,16 +351,24 @@ export async function answerIncoming(withCamera: boolean) {
     }
 }
 
-export async function rejoin(callUlid: string, kind: CallKind = "voice") {
-    if (calls.active) {
-        await finishCall(true)
+export async function rejoin(callUlid: string, kind: CallKind = "voice", withCamera = kind === "video") {
+    if (windowRole === "main") {
+        await openCallWindow({ type: "join", callUlid, kind, withCamera, name: t("Call") })
+        return
     }
-    await connect(await joinCall(callUlid), kind, kind === "video")
+    if (calls.active) {
+        await finishCall(true, true)
+    }
+    await connect(await joinCall(callUlid), kind, withCamera)
 }
 
 export async function joinMeetingByCode(code: string) {
+    if (windowRole === "main") {
+        await openCallWindow({ type: "meeting", code, name: t("Meeting") })
+        return
+    }
     if (calls.active) {
-        await finishCall(true)
+        await finishCall(true, true)
     }
     await connect(await joinMeeting(code), "video", false)
 }
@@ -248,6 +377,7 @@ export async function declineIncoming() {
     const call = calls.incoming
     calls.incoming = null
     stopRinging()
+    void closeRingWindow()
     if (call) {
         await declineCall(call.ulid).catch(() => undefined)
     }
@@ -279,7 +409,11 @@ export async function toggleCamera() {
 export async function toggleScreenShare() {
     const current = room.value
     if (current) {
-        await current.localParticipant.setScreenShareEnabled(!current.localParticipant.isScreenShareEnabled, { audio: true })
+        const isStarting = !current.localParticipant.isScreenShareEnabled
+        if (isStarting) {
+            hideShareBarWhenShown()
+        }
+        await current.localParticipant.setScreenShareEnabled(isStarting, { audio: true })
         refreshPeople()
     }
 }
@@ -331,17 +465,65 @@ export async function sendMeetingChat(text: string) {
     if (!current || !active || !text.trim()) {
         return
     }
-    await current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ m: text.trim().slice(0, 1000) })), { reliable: true, topic: CHAT_TOPIC })
-    active.chat.push({ from: t("You"), text: text.trim(), at: Date.now() })
+    const message = text.trim().slice(0, 1000)
+    await current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ m: message })), { reliable: true, topic: CHAT_TOPIC })
+    active.chat.push({ id: ++chatLineId, identity: current.localParticipant.identity, from: t("You"), text: message, at: Date.now(), isMine: true })
 }
 
-export async function sendMark(sharer: string, points: number[], isLast: boolean) {
-    const current = room.value
-    if (!current || !points.length) {
-        return
+const MARK_SEND_EVERY_MS = 50
+const MAX_POINTS_PER_MESSAGE = 64
+const unsentStrokes = new Map<string, { sharer: string, stroke: number, points: number[] }>()
+let markTimer: ReturnType<typeof setTimeout> | undefined
+let nextStroke = 0
+
+function publishMark(message: Record<string, unknown>) {
+    void room.value?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(message)), { reliable: true, topic: MARKS_TOPIC }).catch(() => undefined)
+}
+
+function sendUnsentPoints(finishedKey?: string) {
+    clearTimeout(markTimer)
+    markTimer = undefined
+    for (const [key, pending] of unsentStrokes) {
+        const isFinished = key === finishedKey
+        while (pending.points.length > MAX_POINTS_PER_MESSAGE * 2) {
+            publishMark({ t: "d", s: pending.sharer, k: pending.stroke, p: pending.points.splice(0, MAX_POINTS_PER_MESSAGE * 2) })
+        }
+        if (pending.points.length || isFinished) {
+            publishMark({ t: "d", s: pending.sharer, k: pending.stroke, p: pending.points, ...(isFinished ? { e: 1 } : {}) })
+        }
+        pending.points = []
+        if (isFinished) {
+            unsentStrokes.delete(key)
+        }
     }
-    calls.active?.marks.push({ sharer, points })
-    await current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: "d", s: sharer, k: Date.now(), p: points.slice(0, 128), e: isLast ? 1 : undefined })), { reliable: true, topic: MARKS_TOPIC })
+}
+
+export function beginMark(sharer: string, point: number[]): string {
+    const identity = room.value?.localParticipant.identity ?? String(calls.myId)
+    const stroke = nextStroke++
+    const key = `${identity}:${stroke}`
+    calls.active?.marks.push({ key, identity, name: t("You"), colour: markColour(identity), sharer, points: [...point], lastAt: Date.now(), endedAt: null })
+    unsentStrokes.set(key, { sharer, stroke, points: [...point] })
+    markTimer ??= setTimeout(() => sendUnsentPoints(), MARK_SEND_EVERY_MS)
+    return key
+}
+
+export function extendMark(key: string, point: number[]) {
+    const mark = calls.active?.marks.find((candidate) => candidate.key === key)
+    if (mark) {
+        mark.points.push(...point)
+        mark.lastAt = Date.now()
+    }
+    unsentStrokes.get(key)?.points.push(...point)
+    markTimer ??= setTimeout(() => sendUnsentPoints(), MARK_SEND_EVERY_MS)
+}
+
+export function endMark(key: string) {
+    const mark = calls.active?.marks.find((candidate) => candidate.key === key)
+    if (mark) {
+        mark.endedAt = Date.now()
+    }
+    sendUnsentPoints(key)
 }
 
 export async function clearMarks(sharer: string) {
@@ -350,6 +532,10 @@ export async function clearMarks(sharer: string) {
         calls.active.marks = []
     }
     await current?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: "c", s: sharer })), { reliable: true, topic: MARKS_TOPIC })
+}
+
+function hideShareBarWhenShown() {
+    void invoke("hide_share_bar").catch(() => undefined)
 }
 
 function stopRinging() {
@@ -369,6 +555,9 @@ function isRingingForMe(call: StaffCall): boolean {
 }
 
 export function receiveCallEvent(call: StaffCall) {
+    if (windowRole === "main") {
+        void forwardCallEvent(call)
+    }
     const active = calls.active
     if (active && active.call.ulid === call.ulid) {
         active.call = call
@@ -377,9 +566,13 @@ export function receiveCallEvent(call: StaffCall) {
         }
         return
     }
+    if (windowRole !== "main") {
+        return
+    }
     if (calls.incoming?.ulid === call.ulid && !isRingingForMe(call)) {
         calls.incoming = null
         stopRinging()
+        void closeRingWindow()
         return
     }
     if (isRingingForMe(call) && calls.incoming?.ulid !== call.ulid) {
@@ -390,14 +583,21 @@ export function receiveCallEvent(call: StaffCall) {
             if (calls.incoming?.ulid === call.ulid) {
                 calls.incoming = null
                 ringtone.stop()
+                void closeRingWindow()
             }
         }, RING_SECONDS * 1000)
-        if (devicePreferences.ringWhenHidden || isWindowFocused.value) {
-            void getCurrentWindow().show().then(() => getCurrentWindow().setFocus()).catch(() => undefined)
-        }
-        if (!isWindowFocused.value) {
-            void showPopup(t(":name is calling you", { name: call.started_by_name }), call.kind === "video" ? t("Video call") : t("Voice call"), null)
-        }
+        void openRingWindow({ callUlid: call.ulid, caller: call.started_by_name, kind: call.kind, place: call.conversation_name && !call.is_direct ? call.conversation_name : null, avatar: null })
+        setTimeout(() => {
+            if (ringWindow.isOpen || calls.incoming?.ulid !== call.ulid) {
+                return
+            }
+            if (devicePreferences.ringWhenHidden || isWindowFocused.value) {
+                void getCurrentWindow().show().then(() => getCurrentWindow().setFocus()).catch(() => undefined)
+            }
+            if (!isWindowFocused.value) {
+                void showPopup(t(":name is calling you", { name: call.started_by_name }), call.kind === "video" ? t("Video call") : t("Voice call"), null)
+            }
+        }, RING_WINDOW_GRACE_MS)
     }
 }
 
@@ -407,3 +607,16 @@ export function resetCalls(myId: number) {
     calls.myId = myId
     stopRinging()
 }
+
+watch(() => [devicePreferences.microphoneId, devicePreferences.speakerId] as const, ([microphoneId, speakerId], previous) => {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    if (microphoneId !== previous?.[0]) {
+        void current.switchActiveDevice("audioinput", microphoneId || "default").catch(() => undefined)
+    }
+    if (speakerId !== previous?.[1]) {
+        void current.switchActiveDevice("audiooutput", speakerId || "default").catch(() => undefined)
+    }
+})

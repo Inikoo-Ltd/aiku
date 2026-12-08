@@ -1,5 +1,144 @@
 [
     {
+        "version": "0.2.6",
+        "date": "2026-12-07",
+        "title": "A roomier sign-in",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Signing in",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Everything fits.", "text": "The sign-in window is taller, so the passkey button, the language and the rest are all in view." },
+                    { "lead": "Your version at a glance.", "text": "The sign-in window shows which version of Verba you have, at the bottom." },
+                    { "lead": "Links open again.", "text": "Sign in with passkey, Forgot your password and links in chats open in your browser." },
+                    { "lead": "Already signed in to aiku?", "text": "Just type the code in your browser, there is no need to sign out first." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.5",
+        "date": "2026-12-07",
+        "title": "Sign in with your passkey",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Signing in",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Use your passkey.", "text": "Sign in with passkey opens aiku in your browser. Sign in there with your fingerprint or face, type the code Verba shows, and Verba signs itself in. No password to type." },
+                    { "lead": "Only you.", "text": "The code only shows in your Verba, so nobody can sign in as you by sending you a link." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.4",
+        "date": "2026-12-07",
+        "title": "Calls you can hear, and drawings that fade",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "green",
+                "items": [
+                    { "lead": "You hear everyone.", "text": "Voices in a call now play through the speaker you chose in Settings. If Windows holds the sound back, a button lets you switch it on." },
+                    { "lead": "Settings opens.", "text": "The Settings button in a call shows its menu again, on top of the call." },
+                    { "lead": "Roomier buttons.", "text": "The call buttons are wider and easier to read." },
+                    { "lead": "Faces, not letters.", "text": "Everyone in the call shows with their profile picture. Point at someone to message them straight away." }
+                ]
+            },
+            {
+                "heading": "Drawing and chat",
+                "tone": "sky",
+                "items": [
+                    { "lead": "A colour for each person.", "text": "Everyone draws in their own colour, the same one they have in Verba in aiku, and drawings made in either one show in both." },
+                    { "lead": "Drawings fade away.", "text": "A line fades a few seconds after you lift the pen, so the shared screen stays clear." },
+                    { "lead": "A clearer call chat.", "text": "Messages show as bubbles with the time they were sent, yours on the right and each person's name in their colour." }
+                ]
+            },
+            {
+                "heading": "Fixed",
+                "tone": "amber",
+                "items": [
+                    { "lead": "Readable pickers.", "text": "Names in the new chat and V·Desk windows are readable in light mode again, and people show with their profile pictures." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.3",
+        "date": "2026-12-07",
+        "title": "Chats stay up to date",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Fixed",
+                "tone": "green",
+                "items": [
+                    { "lead": "Calls ring even on a shaky connection.", "text": "When Verba loses its live connection to aiku, it checks for incoming calls every few seconds, so the call window still pops up when someone calls you." },
+                    { "lead": "No more missing messages.", "text": "Opening a chat fetches its newest messages, and when Verba reconnects it catches up the chat you have open, so nothing sent while you were offline is left out." },
+                    { "lead": "Read means read everywhere.", "text": "Messages that arrive in the chat you have open while Verba is in the background are marked read when you come back, so they no longer show as unread on Verba in aiku." }
+                ]
+            },
+            {
+                "heading": "Improved",
+                "tone": "accent",
+                "items": [
+                    { "lead": "A tidier taskbar badge.", "text": "The unread mark on the taskbar is now a small, smooth red badge with the number of unread messages, in the corner and clear of the Verba logo." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.2",
+        "date": "2026-12-07",
+        "title": "Calls in their own window",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "green",
+                "items": [
+                    { "lead": "Never miss a call.", "text": "When someone calls you, a small window pops up at the top of your screen, over everything else, with buttons to answer, answer with your camera on, or decline." },
+                    { "lead": "Calls get their own window.", "text": "Like a proper call app, so you can keep chatting in Verba at the same time. Minimise it and a green bar at the top of Verba takes you back." },
+                    { "lead": "You can see you are calling.", "text": "While the other person's phone rings, the call window shows who you are calling, with a button to cancel." },
+                    { "lead": "Calls stand out in the chat.", "text": "Every call shows as a card with how long it lasted, or in red when it was missed, with a button to call back." },
+                    { "lead": "Choose your microphone and speaker.", "text": "Settings has a new Sound and devices part: pick the microphone and speaker, test the microphone, and play a test sound. Change them during a call and the call switches over." }
+                ]
+            },
+            {
+                "heading": "Sharing your screen",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Drawing follows your hand.", "text": "What you draw on a shared screen appears straight away for you and for everyone in the call, even long strokes." },
+                    { "lead": "Less clutter.", "text": "The extra sharing bar at the top of your screen is gone. Stop sharing from the call controls." },
+                    { "lead": "Tidier controls.", "text": "The call buttons are smaller, so the people in the call get more room." }
+                ]
+            },
+            {
+                "heading": "Sounds and connection",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Pop-up sounds play.", "text": "New messages play the sound you chose, and the test button in Settings now makes a sound. Pick from Chime, Pop, Ding, Bubble and Knock." },
+                    { "lead": "Offline says so.", "text": "When Verba cannot reach aiku, it tells you plainly with a Try again button instead of loading forever, and catches up by itself once you are back." },
+                    { "lead": "Unread counts stay right.", "text": "Counts clear when you read a chat, even after the connection drops for a while." }
+                ]
+            },
+            {
+                "heading": "V·Desks",
+                "tone": "amber",
+                "items": [
+                    { "lead": "Mentions stand out.", "text": "A name someone tagged is highlighted. Point at it to see who it is, click it to open their card." },
+                    { "lead": "Spot when it is you.", "text": "Messages that mention you are highlighted, so you see them at a glance." },
+                    { "lead": "Pictures load faster.", "text": "Files and links shows the pictures you can see first, a few at a time, instead of waiting for all of them." },
+                    { "lead": "Pictures show in Files and links.", "text": "Pictures shared in a V·Desk appear in Files and links again, instead of empty tiles." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.1",
         "date": "2026-12-07",
         "title": "A fresh Home, and chats, calls and updates fixed",

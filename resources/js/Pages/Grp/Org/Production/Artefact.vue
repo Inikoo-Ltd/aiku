@@ -21,6 +21,7 @@ import ArtisanAssignments from "@/Components/Production/ArtisanAssignments.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faUserLock, faCodeBranch } from "@fal"
+import DevelopmentRerateOffer from "@/Components/Production/Artefact/DevelopmentRerateOffer.vue"
 import ModalAssignArtefactToCustomer from "@/Components/Production/Artefact/ModalAssignArtefactToCustomer.vue"
 
 library.add(faUserLock, faCodeBranch)
@@ -37,6 +38,7 @@ const props = defineProps<{
     compliance?: {}
     history?: {}
     artisans: {}
+    development_rerate?: { sessions: number, hours: number, route: { name: string, parameters: any } } | null
     customer_product?: { artefact_id: number, shops: Array<{ id: number, slug: string, code: string, name: string }> } | null
     exclusive_products?: Array<{ code: string, customer: string, route: { name: string, parameters: string[] } }>
 
@@ -77,6 +79,7 @@ const component = computed(() => {
         <span>{{ ctrans("Custom product :code, sold only to", { code: product.code }) }}</span>
         <Link :href="route(product.route.name, product.route.parameters)" class="font-semibold underline">{{ product.customer }}</Link>
     </div>
+    <DevelopmentRerateOffer v-if="development_rerate" :offer="development_rerate" />
     <ArtisanAssignments :data="artisans" />
     <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 

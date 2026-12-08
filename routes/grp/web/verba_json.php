@@ -24,6 +24,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/conversations/{staffConversation}/messages', \App\Actions\Chat\Staff\Json\GetStaffMessages::class)->name('conversations.messages.index');
     Route::get('/conversations/{staffConversation}/slack-messages', \App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages::class)->name('conversations.slack-messages.index');
     Route::post('/conversations/{staffConversation}/slack-direct', \App\Actions\Chat\Staff\OpenStaffConversationSlackDirect::class)->middleware('throttle:20,1,staff-slack-direct')->name('conversations.slack-direct.store');
+    Route::post('/conversations/{staffConversation}/slack-channel', \App\Actions\Chat\Staff\Slack\Write\AttachStaffConversationToSlack::class)->middleware('throttle:5,1,staff-slack-attach')->name('conversations.slack-channel.store');
     Route::get('/search', \App\Actions\Chat\Staff\Json\SearchStaffMessages::class)->middleware('throttle:120,1,verba-search')->name('search');
     Route::get('/conversations/{staffConversation}/search', \App\Actions\Chat\Staff\Json\SearchStaffConversationMessages::class)->middleware('throttle:120,1,verba-conversation-search')->name('conversations.search');
     Route::get('/conversations/{staffConversation}/files-links', \App\Actions\Chat\Staff\Json\GetStaffConversationFilesAndLinks::class)->name('conversations.files-links');
@@ -53,6 +54,9 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/approvals/{verbaApproval}', \App\Actions\Chat\Staff\Assistant\DecideVerbaApproval::class)->middleware('throttle:30,1,verba-approval')->name('approvals.decide');
     Route::post('/questions/{verbaQuestion}/share', \App\Actions\Chat\Staff\Assistant\ShareVerbaAnswer::class)->middleware('throttle:30,1,verba-answer-share')->name('questions.share');
     Route::post('/messages/{staffMessage}/reactions', \App\Actions\Chat\Staff\ToggleStaffMessageReaction::class)->name('messages.reactions.toggle');
+    Route::post('/conversations/{staffConversation}/leave', \App\Actions\Chat\Staff\LeaveStaffOpenChannel::class)->name('conversations.leave');
+    Route::post('/messages/{staffMessage}/pin', \App\Actions\Chat\Staff\ToggleStaffMessagePin::class)->middleware('throttle:60,1,staff-message-pin')->name('messages.pin.toggle');
+    Route::get('/conversations/{staffConversation}/pins', \App\Actions\Chat\Staff\Json\GetStaffConversationPins::class)->name('conversations.pins.index');
     Route::post('/messages/{staffMessage}/forward', \App\Actions\Chat\Staff\ForwardStaffMessage::class)->middleware('throttle:30,1,staff-forward')->name('messages.forward');
     Route::post('/messages/{staffMessage}/voice/listened', \App\Actions\Chat\Staff\Voice\MarkStaffVoiceMessageListened::class)->name('messages.voice.listened');
     Route::post('/voice/transcribe', \App\Actions\Chat\Staff\Voice\TranscribeVoiceNote::class)->middleware('throttle:20,1,staff-voice-transcribe')->name('voice.transcribe');

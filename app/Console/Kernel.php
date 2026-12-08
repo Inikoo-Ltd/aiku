@@ -126,6 +126,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('horizon:snapshot')->everyFiveMinutes()->onOneServer();
         $schedule->command('server-metrics:aggregate')->hourlyAt(5)->onOneServer()->withoutOverlapping();
         $schedule->command('tickets:cancel_stale')->everyFifteenMinutes()->onOneServer();
+        $schedule->command('fulfilment:confirm-ai-order-email-returns')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
         $schedule->call(fn () => StoreTicketUpload::pruneAbandoned())->name('ticket-uploads:prune')->daily()->onOneServer();
         $schedule->command('staff-tasks:nudge')->hourly()->onOneServer();
         $schedule->command('static_website:check_live_domain')->hourlyAt(35)->onOneServer()->withoutOverlapping(30);
@@ -842,7 +843,16 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
-                $schedule->command('tiktok:sync-fulfilment-orders')->dailyAt('03:30')->withoutOverlapping()->onOneServer()->sentryMonitor(
+                $schedule->command('cross-dispatch:issue-invoices')->dailyAt('04:10')->timezone('UTC')->withoutOverlapping()->onOneServer()->sentryMonitor(
+                    monitorSlug: 'IssueCrossDispatchInvoices',
+                ),
+                name: 'IssueCrossDispatchInvoices',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->command('tiktok:sync-fulfilment-orders')->everyFiveMinutes()->withoutOverlapping()->onOneServer()->sentryMonitor(
                     monitorSlug: 'SyncTiktokFulfilmentOrderStatus',
                 ),
                 name: 'SyncTiktokFulfilmentOrderStatus',
@@ -851,7 +861,7 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
-                $schedule->command('shopify:sync-fulfilment-orders')->hourlyAt(40)->withoutOverlapping()->onOneServer()->sentryMonitor(
+                $schedule->command('shopify:sync-fulfilment-orders')->everyFiveMinutes()->withoutOverlapping()->onOneServer()->sentryMonitor(
                     monitorSlug: 'SyncShopifyFulfilmentOrders',
                 ),
                 name: 'SyncShopifyFulfilmentOrders',

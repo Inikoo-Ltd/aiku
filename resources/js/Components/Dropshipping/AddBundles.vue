@@ -760,7 +760,7 @@ watch(
                     <!-- DESCRIPTION -->
                     <div class="mb-5">
                         <label class="text-sm font-semibold">
-                            {{ ctrans('Description') }}
+                            {{ ctrans('Description') }} <span class="text-red-500">*</span>
                         </label>
 
                         <Textarea v-model="bundle.description.value" rows="6" autoResize class="w-full mt-1"

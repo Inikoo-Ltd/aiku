@@ -541,7 +541,8 @@ class PurchaseOrderTransactionResource extends JsonResource
     }
 
     /**
-     * INI-615. Only the buying organisation orders a replacement, from a supplier order line whose goods were checked.
+     * INI-615. The buying organisation, or the agent of an order through an agent, orders a replacement from a supplier
+     * order line whose goods were checked.
      *
      * @return array<string, mixed>|null
      */
@@ -552,7 +553,7 @@ class PurchaseOrderTransactionResource extends JsonResource
         if ($checkedQuantity <= 0
             || $transaction->purchaseOrder?->parent_type !== 'OrgSupplier'
             || in_array($transaction->state, [PurchaseOrderTransactionStateEnum::CANCELLED, PurchaseOrderTransactionStateEnum::NOT_RECEIVED], true)
-            || !$request->user()?->authTo("procurement.$transaction->organisation_id.edit")) {
+            || !$this->canOrderReplacement($transaction, $request)) {
             return null;
         }
 
@@ -573,6 +574,18 @@ class PurchaseOrderTransactionResource extends JsonResource
             'purchase_order'   => StorePurchaseOrderTransactionReplacement::replacementReferenceOf($transaction->purchaseOrder),
             'blocked_reason'   => $maxQuantity <= 0 ? __('Every checked unit of this line already has a replacement') : null,
         ];
+    }
+
+    private function canOrderReplacement(PurchaseOrderTransaction $transaction, $request): bool
+    {
+        $user = $request->user();
+        if ($user?->authTo("procurement.$transaction->organisation_id.edit")) {
+            return true;
+        }
+
+        $agentOrganisationId = $transaction->purchaseOrder?->isAgentOrder() ? $transaction->purchaseOrder->agent?->organisation_id : null;
+
+        return $agentOrganisationId !== null && (bool) $user?->authTo("procurement.$agentOrganisationId.edit");
     }
 
     private function isCancellable(PurchaseOrderTransaction $transaction): bool

@@ -40,6 +40,7 @@ export interface StaffMessage {
     user_avatar?: string | null
     parent_id: number | null
     is_important?: boolean
+    is_pinned?: boolean
     is_forwarded?: boolean
     body: string
     mentions?: number[]
@@ -62,6 +63,13 @@ export interface StaffMessage {
     client_status?: "sending" | "failed"
     client_files?: File[]
     client_key?: string
+}
+
+export interface StaffMemberEvent {
+    user_id: number
+    name: string
+    kind: "joined" | "left"
+    at: string
 }
 
 export interface StaffParticipant {
@@ -136,6 +144,10 @@ export interface StaffConversation {
     wallpaper?: { pattern: string | null; colour: string | null } | null
     wallpaper_is_set?: boolean
     slack_direct_url?: string | null
+    slack_attached?: boolean
+    pinned_count?: number | null
+    member_events?: StaffMemberEvent[]
+    can_attach_slack?: boolean
     is_muted?: boolean
     team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null
 }
@@ -514,6 +526,13 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             }
             this.openWindows = this.openWindows.filter((w) => w.ulid !== ulid)
             this.forgetCachedChat(ulid)
+        },
+
+        handleMembers(e: { conversation_ulid: string; participants: StaffParticipant[]; member_events: StaffMemberEvent[] }) {
+            const conversation = this.conversations.find((candidate) => candidate.ulid === e.conversation_ulid)
+            if (!conversation) return
+            conversation.participants = e.participants
+            conversation.member_events = e.member_events
         },
 
         handleArchived(e: { conversation_ulid: string; user_id: number }) {

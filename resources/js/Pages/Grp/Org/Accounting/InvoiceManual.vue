@@ -353,7 +353,7 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
                     </template>
                     <template #content="{ close: closed }">
                         <div class="w-[350px]">
-                            <span class="text-xs px-1 my-2">{{ ctrans('Services') }}: </span>
+                            <span class="text-xs px-1 my-2">{{ ctrans('Services') }} <span class="text-red-500">*</span>: </span>
                             <div class="">
                                 <!-- <PureMultiselect
                                     v-model="formAddService.service_id"
@@ -393,7 +393,7 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
 
                                 <!-- Pallet -->
                                 <div v-if="dataServiceList?.find(list => list.id === formAddService.service_id)?.is_pallet_handling" class="mt-3">
-                                    <span class="text-xs px-1 my-2">{{ ctrans('Pallet to attach') }}: </span>
+                                    <span class="text-xs px-1 my-2">{{ ctrans('Pallet to attach') }} <span class="text-red-500">*</span>: </span>
                                     <PureMultiselectInfiniteScroll
                                         v-model="formAddService.pallet_id"
                                         :fetchRoute="props.pallet_list_route"
@@ -420,7 +420,7 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
                                 <Popover v-if="dataServiceList?.find(list => list.id === formAddService.service_id)?.is_pallet_handling" position="" style="z-index: 20" class="mt-3 ">
                                     <template #button>
                                         <div class="text-left">
-                                            <span class="text-xs px-1 my-2">{{ ctrans('Date') }}: </span>
+                                            <span class="text-xs px-1 my-2">{{ ctrans('Date') }} <span class="text-red-500">*</span>: </span>
                                             <div
                                                 xxv-tooltip="'useDaysLeftFromToday(dataPalletDelivery.estimated_delivery_date)'"
                                                 class="text-left border border-gray-300 py-2 text-sm rounded px-3 cursor-pointer"
@@ -448,7 +448,7 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
                                 </p>
                             </div>
                             <div class="mt-3">
-                                <span class="text-xs px-1 my-2">{{ ctrans('Quantity') }}: </span>
+                                <span class="text-xs px-1 my-2">{{ ctrans('Quantity') }} <span class="text-red-500">*</span>: </span>
                                 <PureInput
                                     v-model="formAddService.quantity"
                                     :placeholder="ctrans('Quantity')"
@@ -499,7 +499,7 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
                     </template>
                     <template #content="{ close: closed }">
                         <div class="w-[350px]">
-                            <span class="text-xs px-1 my-2">{{ ctrans('Physical Goods') }}: </span>
+                            <span class="text-xs px-1 my-2">{{ ctrans('Physical Goods') }} <span class="text-red-500">*</span>: </span>
                             <div>
                                 <!-- <PureMultiselect
                                     v-model="formAddPhysicalGood.outer_id"
@@ -533,7 +533,7 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
                                 </p>
                             </div>
                             <div class="mt-3">
-                                <span class="text-xs px-1 my-2">{{ ctrans('Quantity') }}: </span>
+                                <span class="text-xs px-1 my-2">{{ ctrans('Quantity') }} <span class="text-red-500">*</span>: </span>
                                 <PureInput
                                     v-model="formAddPhysicalGood.quantity"
                                     placeholder="Quantity"

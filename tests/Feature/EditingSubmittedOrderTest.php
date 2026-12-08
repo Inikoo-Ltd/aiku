@@ -3753,3 +3753,197 @@ test('only organisation admins set the router mode and reorder its rules, each r
         forgetWarehouseRouter($this);
     }
 });
+
+function crossDispatchInvoicingShop(\App\Models\SysAdmin\Organisation $dispatcher): \App\Models\Catalogue\Shop
+{
+    $shop = \App\Models\Catalogue\Shop::where('organisation_id', $dispatcher->id)->where('type', ShopTypeEnum::B2B)->first()
+        ?? \App\Actions\Catalogue\Shop\StoreShop::make()->action($dispatcher, array_merge(\App\Models\Catalogue\Shop::factory()->definition(), ['type' => ShopTypeEnum::B2B]));
+    $shop->updateQuietly(['currency_id' => $dispatcher->currency_id]);
+    $dispatcher->update(['settings' => array_merge($dispatcher->settings ?? [], ['procurement' => ['shop_id' => $shop->id]])]);
+
+    return $shop->refresh();
+}
+
+function costCrossDispatchCharge(\App\Models\Dispatching\DeliveryNote $deliveryNote, float $movementAmount): \App\Models\Dispatching\CrossDispatchCharge
+{
+    DB::table('org_stock_movements')->whereIn('id', $deliveryNote->pickings()->pluck('org_stock_movement_id')->filter()->all())->update(['org_amount' => -$movementAmount]);
+    $charge = \App\Models\Dispatching\CrossDispatchCharge::where('delivery_note_id', $deliveryNote->id)->sole();
+    $charge->update(['costed_at' => null]);
+    \App\Actions\Dispatching\CrossDispatch\CostCrossDispatchCharge::run($charge);
+
+    return $charge->fresh();
+}
+
+test('the dispatching company invoices the ordering company once per period for the notes it shipped, less the goods that came back, and an invoiced dispatch stays', function () {
+    giveReturnStatsTheColumnProductionHas();
+    \App\Models\Dispatching\CrossDispatchCredit::query()->delete();
+    \App\Models\Dispatching\CrossDispatchCharge::query()->delete();
+    [$order, $dispatcher, , , $orgPartner] = crossDispatchOrder($this, 10);
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['dispatch_fee_per_parcel' => 1.5]);
+    $invoicingShop = crossDispatchInvoicingShop($dispatcher);
+    $this->organisation->address ?? $this->organisation->update(['address_id' => \App\Models\Helpers\Address::factory()->create()->id]);
+
+    $firstNote  = pickPackAndDispatch(\App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::run($order, $dispatcher), $this->user);
+    [$secondOrder] = submittedOrderWithTransaction($this->customer, $this->product, 4);
+    $secondNote = pickPackAndDispatch(\App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::run($secondOrder->refresh(), $dispatcher), $this->user);
+    $firstCharge  = costCrossDispatchCharge($firstNote, 30);
+    $secondCharge = costCrossDispatchCharge($secondNote, 12);
+    $secondNote->shipments()->update(['cost' => 5.25]);
+    $secondCharge->update(['costed_at' => null]);
+    \App\Actions\Dispatching\CrossDispatch\CostCrossDispatchCharge::run($secondCharge);
+    $secondCharge = $secondCharge->fresh();
+    expect([(float) $firstCharge->goods_amount, (float) $firstCharge->dispatch_fee, $firstCharge->shipping_amount, $firstCharge->totalAmount()])->toBe([30.0, 1.5, null, 31.5])
+        ->and([(float) $secondCharge->goods_amount, (float) $secondCharge->shipping_amount, $secondCharge->totalAmount()])->toBe([12.0, 5.25, 18.75]);
+
+    $returnNote = \App\Actions\GoodsIn\ReturnDeliveryNote\ProcessReturnDeliveryNote::make()->action($firstNote->fresh());
+    $returnNote->returnDeliveryNoteItem()->update(['total_item_returned' => 2, 'total_item_damaged' => 1]);
+    $returnNote->update(['state' => \App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum::RETURNED]);
+    request()->setUserResolver(fn () => $this->user);
+    \App\Actions\GoodsIn\ReturnDeliveryNote\SetDoneReturnDeliveryNote::make()->handle($returnNote->refresh(), ['createRefund' => false, 'createReplacement' => false]);
+    $credit = \App\Models\Dispatching\CrossDispatchCredit::sole();
+    expect([$credit->cross_dispatch_charge_id, $credit->organisation_id, $credit->ordering_organisation_id, (float) $credit->goods_amount, (float) $credit->lines[0]['quantity']])
+        ->toBe([$firstCharge->id, $dispatcher->id, $this->organisation->id, 6.0, 2.0]);
+
+    $periodEnd = \App\Actions\Dispatching\CrossDispatch\GetCrossDispatchSettlement::make()->periodEnd($orgPartner);
+    expect(fn () => \App\Actions\Dispatching\CrossDispatch\IssueCrossDispatchInvoice::make()->action($orgPartner->fresh()))->toThrow(\Illuminate\Validation\ValidationException::class, 'nothing to invoice');
+
+    $lastMonth = $periodEnd->copy()->subDays(3);
+    \App\Models\Dispatching\CrossDispatchCharge::query()->update(['dispatched_at' => $lastMonth]);
+    $credit->update(['credited_at' => $lastMonth]);
+    [$thirdOrder] = submittedOrderWithTransaction($this->customer, $this->product, 1);
+    $thirdNote    = pickPackAndDispatch(\App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::run($thirdOrder->refresh(), $dispatcher), $this->user);
+    \App\Models\Dispatching\CrossDispatchCharge::where('delivery_note_id', $thirdNote->id)->update(['dispatched_at' => $lastMonth, 'costed_at' => null, 'goods_amount' => null]);
+
+    $settlement = \App\Actions\Dispatching\CrossDispatch\GetCrossDispatchSettlement::make()->handle($orgPartner->fresh());
+    expect($settlement['charges']->pluck('id')->all())->toBe([$firstCharge->id, $secondCharge->id])
+        ->and($settlement['credits']->pluck('id')->all())->toBe([$credit->id])
+        ->and($settlement['waiting_for_cost']->pluck('delivery_note_id')->all())->toBe([$thirdNote->id])
+        ->and($settlement['total'])->toBe(44.25);
+
+    $invoicesBefore = \App\Models\Accounting\Invoice::where('shop_id', $invoicingShop->id)->count();
+    $invoice = \App\Actions\Dispatching\CrossDispatch\IssueCrossDispatchInvoice::make()->action($orgPartner->fresh());
+    $customer = $invoice->customer;
+    expect([$invoice->organisation_id, $invoice->shop_id, $invoice->currency_id, $invoice->as_organisation_id, $customer->as_organisation_id])
+        ->toBe([$dispatcher->id, $invoicingShop->id, $dispatcher->currency_id, $this->organisation->id, $this->organisation->id])
+        ->and((float) $invoice->net_amount)->toBe(44.25)
+        ->and($invoice->invoiceTransactions()->orderBy('id')->get()->map(fn ($line) => [$line->model_type, (float) $line->net_amount, $line->is_partner, $line->asset_id])->all())
+        ->toBe([['Charge', 31.5, true, null], ['Charge', 18.75, true, null], ['Charge', -6.0, true, null]])
+        ->and(\App\Models\Dispatching\CrossDispatchCharge::whereNotNull('invoice_id')->pluck('invoice_id', 'id')->all())->toBe([$firstCharge->id => $invoice->id, $secondCharge->id => $invoice->id])
+        ->and($credit->fresh()->invoice_id)->toBe($invoice->id)
+        ->and($order->fresh()->invoices()->where('type', \App\Enums\Accounting\Invoice\InvoiceTypeEnum::INVOICE)->count())->toBe(1);
+
+    expect(fn () => \App\Actions\Dispatching\CrossDispatch\IssueCrossDispatchInvoice::make()->action($orgPartner->fresh()))->toThrow(\Illuminate\Validation\ValidationException::class, 'nothing to invoice')
+        ->and(fn () => \App\Actions\Dispatching\DeliveryNote\UndispatchDeliveryNote::make()->handle($secondNote->fresh()))->toThrow(\Illuminate\Validation\ValidationException::class, $invoice->reference)
+        ->and(fn () => \App\Actions\Ordering\Order\UpdateState\RollbackDispatchedOrder::make()->action($order->fresh()))->toThrow(\Illuminate\Validation\ValidationException::class, $invoice->reference)
+        ->and(fn () => \App\Actions\Dispatching\DeliveryNote\UpdateState\UnpackDeliveryNote::make()->handle($secondNote->fresh()))->toThrow(\Illuminate\Validation\ValidationException::class, $invoice->reference)
+        ->and($secondNote->fresh()->state)->toBe(DeliveryNoteStateEnum::DISPATCHED)
+        ->and($firstNote->fresh()->state)->toBe(DeliveryNoteStateEnum::DISPATCHED)
+        ->and($firstCharge->fresh()->state)->toBe(\App\Enums\Dispatching\CrossDispatch\CrossDispatchChargeStateEnum::OPEN);
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['dispatch_fee_per_parcel' => 9]);
+    \App\Actions\Dispatching\DeliveryNote\UpdateState\DispatchDeliveryNote::make()->action($firstNote->fresh(), null, true);
+    expect((float) $firstCharge->fresh()->dispatch_fee)->toBe(1.5);
+
+    expect(fn () => UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['invoice_automatically' => true]))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $this->artisan('cross-dispatch:issue-invoices')->assertSuccessful();
+    expect(\App\Models\Accounting\Invoice::where('shop_id', $invoicingShop->id)->count())->toBe($invoicesBefore + 1);
+
+    \App\Actions\Accounting\Invoice\DeleteInvoice::make()->handle($invoice->fresh(), []);
+    expect(\App\Models\Dispatching\CrossDispatchCharge::whereNotNull('invoice_id')->count())->toBe(0)
+        ->and($credit->fresh()->invoice_id)->toBeNull();
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $dispatcher, ['invoice_automatically' => true]);
+    $this->artisan('cross-dispatch:issue-invoices')->assertSuccessful();
+    expect(\App\Models\Accounting\Invoice::where('shop_id', $invoicingShop->id)->count())->toBe($invoicesBefore);
+    $reissued = \App\Actions\Dispatching\CrossDispatch\IssueCrossDispatchInvoice::make()->action($orgPartner->fresh());
+    expect((float) $reissued->net_amount)->toBe(44.25)
+        ->and($reissued->id)->not->toBe($invoice->id);
+
+    $this->get(route('grp.org.settings.cross_dispatch.statement', [$dispatcher->slug, $orgPartner->id]))
+        ->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Org/Dispatching/CrossDispatchStatement', false)
+            ->where('summary.invoiced', 44.25)
+            ->where('summary.ready.notes', 0)
+            ->where('summary.ready.waiting_for_cost', 1)
+            ->has('data.data', 3));
+});
+
+test('goods back from a cross dispatched note are credited once, never above what was charged, also when the charge is costed after the return, and the credit goes with an undone dispatch', function () {
+    giveReturnStatsTheColumnProductionHas();
+    [$order, $dispatcher, , , $orgPartner] = crossDispatchOrder($this, 10);
+    $deliveryNote = pickPackAndDispatch(\App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::run($order, $dispatcher), $this->user);
+    \App\Models\Dispatching\CrossDispatchCharge::where('delivery_note_id', $deliveryNote->id)->update(['costed_at' => null, 'goods_amount' => null]);
+    request()->setUserResolver(fn () => $this->user);
+
+    $finishReturn = function (float $returned) use ($deliveryNote) {
+        $returnNote = \App\Actions\GoodsIn\ReturnDeliveryNote\ProcessReturnDeliveryNote::make()->action($deliveryNote->fresh());
+        $returnNote->returnDeliveryNoteItem()->update(['total_item_returned' => $returned]);
+        $returnNote->update(['state' => \App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum::RETURNED]);
+
+        return \App\Actions\GoodsIn\ReturnDeliveryNote\SetDoneReturnDeliveryNote::make()->handle($returnNote->refresh(), ['createRefund' => false, 'createReplacement' => false]);
+    };
+
+    $creditsOf = fn () => \App\Models\Dispatching\CrossDispatchCredit::where('delivery_note_id', $deliveryNote->id)->orderBy('id');
+    $firstReturn = $finishReturn(7);
+    expect($creditsOf()->count())->toBe(0);
+
+    $charge = costCrossDispatchCharge($deliveryNote, 30);
+    $credit = $creditsOf()->sole();
+    expect([$credit->return_delivery_note_id, (float) $credit->lines[0]['quantity'], (float) $credit->goods_amount])->toBe([$firstReturn->id, 7.0, 21.0]);
+
+    $finishReturn(6);
+    expect($creditsOf()->get()->map(fn ($credit) => (float) $credit->goods_amount)->all())->toBe([21.0, 9.0]);
+    \App\Actions\Dispatching\CrossDispatch\StoreCrossDispatchCredit::make()->forCharge($charge->fresh());
+    expect($creditsOf()->count())->toBe(2);
+
+    [$unpackedOrder] = submittedOrderWithTransaction($this->customer, $this->product, 1);
+    $unpackedNote    = pickPackAndDispatch(\App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::run($unpackedOrder->refresh(), $dispatcher), $this->user);
+    expect(fn () => \App\Actions\Dispatching\DeliveryNote\UpdateState\UnpackDeliveryNote::make()->handle($unpackedNote->fresh()))->toThrow(\Illuminate\Validation\ValidationException::class)
+        ->and(\App\Models\Dispatching\CrossDispatchCharge::where('delivery_note_id', $unpackedNote->id)->value('state'))->toBe(\App\Enums\Dispatching\CrossDispatch\CrossDispatchChargeStateEnum::OPEN);
+    \App\Actions\Ordering\Order\UpdateOrder::make()->action($unpackedOrder->fresh(), ['state' => OrderStateEnum::PACKED]);
+    \App\Actions\Dispatching\DeliveryNote\UpdateState\UnpackDeliveryNote::make()->handle($unpackedNote->fresh());
+    expect(\App\Models\Dispatching\CrossDispatchCharge::where('delivery_note_id', $unpackedNote->id)->value('state'))->toBe(\App\Enums\Dispatching\CrossDispatch\CrossDispatchChargeStateEnum::REVERSED);
+
+    $order->invoices()->get()->each(fn ($invoice) => $invoice->forceDelete());
+    \App\Actions\Dispatching\DeliveryNote\UndispatchDeliveryNote::make()->handle($deliveryNote->fresh());
+    expect($charge->fresh()->state)->toBe(\App\Enums\Dispatching\CrossDispatch\CrossDispatchChargeStateEnum::REVERSED)
+        ->and($creditsOf()->count())->toBe(0);
+});
+
+test('an invoice between companies with a payment is never deleted, and the daily run invoices each period once', function () {
+    [$order, $dispatcher, , , $orgPartner] = crossDispatchOrder($this, 2);
+    crossDispatchInvoicingShop($dispatcher);
+    DB::table('invoices')->whereNotNull('data->cross_dispatch')->update(['data' => '{}']);
+    \App\Models\Dispatching\CrossDispatchCharge::whereNull('invoice_id')->update(['state' => \App\Enums\Dispatching\CrossDispatch\CrossDispatchChargeStateEnum::REVERSED]);
+    $this->organisation->address ?? $this->organisation->update(['address_id' => \App\Models\Helpers\Address::factory()->create()->id]);
+    $deliveryNote = pickPackAndDispatch(\App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::run($order, $dispatcher), $this->user);
+    $charge       = costCrossDispatchCharge($deliveryNote, 8);
+    $until        = \App\Actions\Dispatching\CrossDispatch\GetCrossDispatchSettlement::make()->periodEnd($orgPartner);
+    $charge->update(['dispatched_at' => $until->copy()->subDay()]);
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $dispatcher, ['invoice_automatically' => true]);
+
+    auth()->logout();
+    request()->setUserResolver(fn () => null);
+    $this->artisan('cross-dispatch:issue-invoices')->assertSuccessful();
+    $invoice = \App\Models\Accounting\Invoice::findOrFail($charge->fresh()->invoice_id);
+    expect([(float) $invoice->net_amount, (float) $invoice->charges_amount])->toBe([8.0, 8.0]);
+
+    [$lateOrder] = submittedOrderWithTransaction($this->customer, $this->product, 1);
+    $lateNote    = pickPackAndDispatch(\App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote::run($lateOrder->refresh(), $dispatcher), $this->user);
+    costCrossDispatchCharge($lateNote, 4)->update(['dispatched_at' => $until->copy()->subDay()]);
+    $this->artisan('cross-dispatch:issue-invoices')->assertSuccessful();
+    expect(\App\Models\Dispatching\CrossDispatchCharge::where('delivery_note_id', $lateNote->id)->value('invoice_id'))->toBeNull();
+
+    $pdfViewData = null;
+    \Illuminate\Support\Facades\Event::listen('composing: invoices.templates.pdf.invoice', function ($view) use (&$pdfViewData) {
+        $pdfViewData = $view->getData();
+    });
+    \App\Actions\Accounting\Invoice\PdfInvoice::make()->getInvoicePdfContent($invoice->refresh());
+    expect(view('invoices.templates.pdf.invoice', $pdfViewData)->render())->toContain($order->reference.': goods 8.00');
+
+    $invoice->update(['payment_amount' => 1]);
+    expect(fn () => \App\Actions\Accounting\Invoice\DeleteInvoice::make()->handle($invoice->fresh(), []))->toThrow(\Illuminate\Validation\ValidationException::class)
+        ->and($invoice->fresh()->trashed())->toBeFalse()
+        ->and($charge->fresh()->invoice_id)->toBe($invoice->id);
+});

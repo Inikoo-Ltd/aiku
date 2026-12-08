@@ -24,10 +24,12 @@ use App\Actions\Chat\ChatSession\GetChatCustomerSignals;
 use App\Http\Resources\CRM\Livechat\ChatSessionListResource;
 use App\Models\Catalogue\Shop;
 use App\Models\Chat\ChatAgent;
+use App\Models\SysAdmin\User;
 use App\Models\Chat\ChatPhoneCall;
 use App\Models\Chat\ChatSession;
 use App\Models\Chat\MetaChatSession;
 use App\Models\SysAdmin\Organisation;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -192,6 +194,9 @@ class ShowOrgChatInbox extends OrgAction
                 // the people holding them down the side.
                 'supervisor'           => $this->supervising,
                 'agents'               => fn () => $this->supervising ? $this->agentsCovering($inboxShops->pluck('id')->all()) : [],
+                // A supervisor who also answers mail is not always on the agents list (no chat
+                // permission of their own), so what they hold comes on its own.
+                'my_agent'             => fn () => $this->supervising ? $this->myAgentHolding($user, $inboxShops->pluck('id')->all()) : null,
                 // Why a conversation was put aside, chosen from a list: a bulk job done dozens
                 // of times an hour, and what has to be typed becomes blank within a day.
                 'ignoreReasons'        => ChatIgnoreReasonEnum::options(),
@@ -217,6 +222,33 @@ class ShowOrgChatInbox extends OrgAction
     }
 
     /**
+     * @param  array<int, int>  $shopIds
+     */
+    private function openAssignments(array $shopIds): Builder
+    {
+        return DB::table('chat_assignments')
+            ->join('chat_sessions', 'chat_sessions.id', '=', 'chat_assignments.chat_session_id')
+            ->where('chat_assignments.status', ChatAssignmentStatusEnum::ACTIVE->value)
+            ->where('chat_sessions.status', ChatSessionStatusEnum::ACTIVE->value)
+            ->whereNull('chat_sessions.deleted_at')
+            ->whereIn('chat_sessions.shop_id', $shopIds);
+    }
+
+    /**
+     * @param  array<int, int>  $shopIds
+     * @return array{id: int, open: int}|null
+     */
+    public function myAgentHolding(User $user, array $shopIds): ?array
+    {
+        $agentId = ChatAgent::where('user_id', $user->id)->value('id');
+
+        return $agentId ? [
+            'id'   => $agentId,
+            'open' => $this->openAssignments($shopIds)->where('chat_assignments.chat_agent_id', $agentId)->count(),
+        ] : null;
+    }
+
+    /**
      * Who is on these shops, whether they are there, and how much they are holding. The load is
      * counted from the conversations rather than read off the agent's own counter, which drifts.
      *
@@ -227,12 +259,7 @@ class ShowOrgChatInbox extends OrgAction
     {
         // ponytail: website and email only; WhatsApp assignments live in their own table and
         // join this count when somebody asks why an agent busy on WhatsApp reads as idle.
-        $open = DB::table('chat_assignments')
-            ->join('chat_sessions', 'chat_sessions.id', '=', 'chat_assignments.chat_session_id')
-            ->where('chat_assignments.status', ChatAssignmentStatusEnum::ACTIVE->value)
-            ->where('chat_sessions.status', ChatSessionStatusEnum::ACTIVE->value)
-            ->whereNull('chat_sessions.deleted_at')
-            ->whereIn('chat_sessions.shop_id', $shopIds)
+        $open = $this->openAssignments($shopIds)
             ->groupBy('chat_assignments.chat_agent_id')
             ->selectRaw('chat_assignments.chat_agent_id, count(*) as open')
             ->pluck('open', 'chat_agent_id');
