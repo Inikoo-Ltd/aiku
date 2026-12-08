@@ -59,7 +59,8 @@ class GetSeoAuditEstimate extends OrgAction
             ->filter()->unique()->values();
 
         $keywordsDue = $country ? $domains->reject(fn (string $domain) => SeoDomainOverview::where('domain', $domain)->where('country_code', $country)->where('language_code', $language)
-            ->where('date', '>=', today()->subDays(FetchDomainKeywords::FRESH_DAYS))->exists()) : collect();
+            ->where('date', '>=', today()->subDays(FetchDomainKeywords::FRESH_DAYS))
+            ->whereRaw('stored_keywords >= LEAST(?, organic_keywords)', [$site->keywordLimit()])->exists()) : collect();
 
         $trafficDue = $country ? $domains->reject(fn (string $domain) => SeoDomainTraffic::where('domain', $domain)->where('country_code', $country)->where('language_code', $language)
             ->where('updated_at', '>=', now()->subDays(FetchDomainTraffic::FRESH_DAYS))->exists()) : collect();
@@ -76,7 +77,7 @@ class GetSeoAuditEstimate extends OrgAction
                 'module'  => 'keywords',
                 'label'   => __('Keywords and overview'),
                 'domains' => $keywordsDue->count(),
-                'cost'    => $keywordsDue->sum(fn (string $domain) => self::KEYWORDS_TASK + self::KEYWORDS_ROW * min(FetchDomainKeywords::MAX_KEYWORDS, $this->lastKeywordCount($domain, $country, $language))),
+                'cost'    => $keywordsDue->sum(fn (string $domain) => self::KEYWORDS_TASK + self::KEYWORDS_ROW * min($site->keywordLimit(), $this->lastKeywordCount($domain, $country, $language))),
             ],
             [
                 'module'  => 'traffic',

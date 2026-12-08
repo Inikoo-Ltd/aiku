@@ -4,10 +4,13 @@
   -->
 
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
 import Select from "primevue/select"
+import Column from "primevue/column"
+import DataTable from "primevue/datatable"
+import ToggleSwitch from "primevue/toggleswitch"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { capitalize } from "@/Composables/capitalize"
@@ -33,12 +36,14 @@ type Score = {
 
 type DomainFigures = Record<string, number | string | null | Record<string, string | null>> & { domain: string }
 
+type TopKeyword = { keyword: string, position: number, search_volume: number | null, estimated_traffic: number | null, url: string | null, intent: string | null, serp_features: string[] }
+
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes
     site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
     audits: { id: number, date: string, cost: number | null }[]
-    audit: { id: number, date: string, formula_version: string | null, figures: { site: DomainFigures, competitors: DomainFigures[] } | null, scores: Record<string, Score> } | null
+    audit: { id: number, date: string, formula_version: string | null, figures: { site: DomainFigures, competitors: DomainFigures[], top_keywords?: TopKeyword[], top_pages?: { url: string, keywords: number, estimated_traffic: number }[] } | null, scores: Record<string, Score> } | null
     comparison: { previous_audit_id: number, previous_date: string | null, formula_changed: boolean, figures: Record<string, { current: number | null, previous: number | null, change: number | null }> } | null
     routes: { self: routeType, portfolio: routeType }
 }>()
@@ -102,6 +107,12 @@ const change = (current: number | null, previous: number | null) => {
 }
 
 const topLost = (score: Score) => [...score.components].sort((a, b) => b.points_lost - a.points_lost).filter((component) => component.points_lost > 0).slice(0, 5)
+
+const topTenOnly = ref(false)
+
+const topKeywords = computed(() => (props.audit?.figures?.top_keywords ?? []).filter((keyword) => !topTenOnly.value || keyword.position <= 10))
+
+const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { class: "!text-right tabular-nums" } }
 
 const componentLabel = (component: Component) => component.group ? ctrans(component.group.replaceAll("_", " ")) : (COMPONENT_LABELS[component.key ?? ""] ?? component.key)
 </script>
@@ -211,6 +222,44 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                 <p class="border-t border-gray-100 px-5 py-2 text-xs text-gray-500">
                     {{ ctrans("Source: DataForSEO. Keywords from :overview, backlinks from :backlinks, AI mentions from :ai. Figures differ from Semrush, which uses other data.", { overview: audit.figures.site.data_dates?.overview ?? "-", backlinks: audit.figures.site.data_dates?.backlinks ?? "-", ai: audit.figures.site.data_dates?.ai ?? "-" }) }}
                 </p>
+            </section>
+
+            <section v-if="audit.figures?.top_keywords?.length" class="grid gap-4 xl:grid-cols-3">
+                <article class="rounded-xl bg-white ring-1 ring-gray-200 xl:col-span-2" :aria-label="ctrans('Top keywords')">
+                    <header class="flex items-center justify-between px-5 pt-4">
+                        <h2 class="text-sm font-semibold text-gray-700">{{ ctrans("Top organic keywords") }}</h2>
+                        <label class="flex items-center gap-2 text-xs text-gray-500">
+                            <ToggleSwitch v-model="topTenOnly" />
+                            {{ ctrans("Top 10 only") }}
+                        </label>
+                    </header>
+                    <DataTable :value="topKeywords" dataKey="keyword" sortField="estimated_traffic" :sortOrder="-1" removableSort size="small" class="mt-2 text-sm" paginator :rows="20">
+                        <Column field="keyword" :header="ctrans('Keyword')" sortable>
+                            <template #body="{ data: row }">
+                                {{ row.keyword }}
+                                <span v-if="row.serp_features.includes('ai_overview')" class="ml-1 rounded bg-indigo-50 px-1 text-xs text-indigo-700" v-tooltip="ctrans('The results page shows an AI Overview')">AI</span>
+                                <a v-if="row.url" :href="row.url" target="_blank" rel="noopener" class="block truncate text-xs text-gray-500">{{ row.url }}</a>
+                            </template>
+                        </Column>
+                        <Column field="position" :header="ctrans('Position')" sortable :pt="numericPt" />
+                        <Column field="search_volume" :header="ctrans('Volume')" sortable :pt="numericPt">
+                            <template #body="{ data: row }">{{ number(row.search_volume) }}</template>
+                        </Column>
+                        <Column field="estimated_traffic" :header="ctrans('Est. traffic')" sortable :pt="numericPt">
+                            <template #body="{ data: row }">{{ number(row.estimated_traffic) }}</template>
+                        </Column>
+                    </DataTable>
+                </article>
+                <article v-if="audit.figures.top_pages?.length" class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Top pages')">
+                    <h2 class="px-5 pt-4 text-sm font-semibold text-gray-700">{{ ctrans("Top pages") }}</h2>
+                    <ul class="mt-2 divide-y divide-gray-100 text-sm">
+                        <li v-for="page in audit.figures.top_pages" :key="page.url" class="flex justify-between gap-3 px-5 py-1.5">
+                            <a :href="page.url" target="_blank" rel="noopener" class="truncate text-gray-700 hover:underline">{{ page.url.replace(/^https?:\/\/(www\.)?/, "") }}</a>
+                            <span class="shrink-0 tabular-nums text-gray-500">{{ number(page.estimated_traffic) }} · {{ ctrans(":count kw", { count: page.keywords }) }}</span>
+                        </li>
+                    </ul>
+                    <p class="px-5 py-2 text-xs text-gray-500">{{ ctrans("Estimated traffic of the stored keywords landing on each page; source: DataForSEO Labs.") }}</p>
+                </article>
             </section>
 
             <section v-if="audit.figures?.competitors?.length" class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Competitors')">

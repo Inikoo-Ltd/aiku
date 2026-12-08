@@ -51,7 +51,7 @@ class FetchCompetitorResearch
             foreach ($domains as $domain) {
                 try {
                     $before = now();
-                    $overview = FetchDomainKeywords::run($domain, $eachSite->country_code, $eachSite->language_code, $eachSite->website);
+                    $overview = FetchDomainKeywords::run($domain, $eachSite->country_code, $eachSite->language_code, $eachSite->website, limit: $eachSite->keywordLimit());
 
                     if ($overview?->updated_at?->gte($before)) {
                         $fetched++;

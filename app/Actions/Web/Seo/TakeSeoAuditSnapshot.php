@@ -9,6 +9,7 @@ namespace App\Actions\Web\Seo;
 
 use App\Models\Web\SeoAiMention;
 use App\Models\Web\SeoBacklinkSummary;
+use App\Models\Web\SeoDomainKeyword;
 use App\Models\Web\SeoDomainOverview;
 use App\Models\Web\SeoSite;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -20,6 +21,11 @@ use Lorisleiva\Actions\Concerns\AsObject;
 class TakeSeoAuditSnapshot
 {
     use AsObject;
+
+    /** Keywords and pages kept in a snapshot for the Overview (INI-681) */
+    public const int TOP_KEYWORDS = 100;
+
+    public const int TOP_PAGES = 20;
 
     /** Figures compared between snapshots; the order is the order on the page */
     public const array SITE_FIGURES = [
@@ -41,10 +47,38 @@ class TakeSeoAuditSnapshot
             'country_code'  => $site->country_code,
             'language_code' => $site->language_code,
             'site'          => $this->domain($site, $site->domain, $mentions),
+            ...$this->topKeywordsAndPages($site),
             'competitors'   => $site->competitors
                 ->map(fn ($competitor) => $this->domain($site, StoreSerpResult::normaliseDomain($competitor->domain), $mentions))
                 ->values()
                 ->all(),
+        ];
+    }
+
+    /**
+     * The site's keywords that bring the most visitors, and its pages ranked by the visitors their keywords bring.
+     */
+    private function topKeywordsAndPages(SeoSite $site): array
+    {
+        $keywords = SeoDomainKeyword::where('domain', $site->domain)
+            ->where('country_code', $site->country_code)
+            ->where('language_code', strtolower((string) $site->language_code))
+            ->orderByDesc('estimated_traffic')
+            ->get(['keyword', 'position', 'search_volume', 'estimated_traffic', 'url', 'intent', 'serp_features']);
+
+        return [
+            'top_keywords' => $keywords->take(self::TOP_KEYWORDS)->map(fn ($row) => [
+                'keyword'           => $row->keyword,
+                'position'          => $row->position,
+                'search_volume'     => $row->search_volume,
+                'estimated_traffic' => $row->estimated_traffic !== null ? round((float) $row->estimated_traffic, 2) : null,
+                'url'               => $row->url,
+                'intent'            => $row->intent,
+                'serp_features'     => $row->serp_features ?? [],
+            ])->values()->all(),
+            'top_pages'    => $keywords->whereNotNull('url')->groupBy('url')
+                ->map(fn ($rows, $url) => ['url' => $url, 'keywords' => $rows->count(), 'estimated_traffic' => round($rows->sum('estimated_traffic'), 2)])
+                ->sortByDesc('estimated_traffic')->take(self::TOP_PAGES)->values()->all(),
         ];
     }
 

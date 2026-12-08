@@ -7,6 +7,7 @@
 
 namespace App\Models\Web;
 
+use App\Actions\Web\Seo\FetchDomainKeywords;
 use App\Actions\Web\Seo\StoreSerpResult;
 use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Enums\Web\Seo\SeoSitePlanEnum;
@@ -94,6 +95,14 @@ class SeoSite extends Model
         return $query->where('ownership', SeoSiteOwnershipEnum::INTERNAL)
             ->where('status', SeoSiteStatusEnum::ACTIVE)
             ->whereNotNull('website_id');
+    }
+
+    /**
+     * Keywords an audit fetches per domain: 100 for a Free external site, 1,000 otherwise (INI-676, INI-681).
+     */
+    public function keywordLimit(): int
+    {
+        return $this->plan === SeoSitePlanEnum::FREE ? 100 : FetchDomainKeywords::MAX_KEYWORDS;
     }
 
     public function group(): BelongsTo

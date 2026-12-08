@@ -35,7 +35,7 @@ class FetchDomainKeywords
      * @throws ValidationException
      * @throws DataForSeoException
      */
-    public function handle(string $domain, string $countryCode, string $languageCode, ?Website $website = null, bool $fetchIfMissing = true): ?SeoDomainOverview
+    public function handle(string $domain, string $countryCode, string $languageCode, ?Website $website = null, bool $fetchIfMissing = true, int $limit = self::MAX_KEYWORDS): ?SeoDomainOverview
     {
         $domain       = StoreSerpResult::normaliseDomain($domain);
         $countryCode  = strtoupper($countryCode);
@@ -47,7 +47,11 @@ class FetchDomainKeywords
             ->orderByDesc('date')
             ->first();
 
-        if (($overview && $overview->date->gte(today()->subDays(self::FRESH_DAYS))) || !$fetchIfMissing || $domain === '') {
+        // Fresh, and holding as many keywords as asked for (a site moving from Free to Paid asks for more)
+        $isFresh = $overview && $overview->date->gte(today()->subDays(self::FRESH_DAYS))
+            && $overview->stored_keywords >= min($limit, $overview->organic_keywords);
+
+        if ($isFresh || !$fetchIfMissing || $domain === '') {
             return $overview;
         }
 
@@ -63,8 +67,10 @@ class FetchDomainKeywords
             'target'        => $domain,
             'location_code' => $locationCode,
             'language_code' => $labsLanguageCode,
-            'limit'         => self::MAX_KEYWORDS,
-            'order_by'      => ['keyword_data.keyword_info.search_volume,desc'],
+            'item_types'    => ['organic'],
+            'limit'         => min($limit, self::MAX_KEYWORDS),
+            // The keywords that bring the most visitors (INI-673), not the biggest ones where the domain ranks far down
+            'order_by'      => ['ranked_serp_element.serp_item.etv,desc'],
         ], $website)) ?? [];
 
         $now  = now();
@@ -80,6 +86,7 @@ class FetchDomainKeywords
                 'estimated_traffic'  => Arr::get($item, 'ranked_serp_element.serp_item.etv'),
                 'keyword_difficulty' => Arr::get($item, 'keyword_data.keyword_properties.keyword_difficulty') ?: null,
                 'intent'             => Arr::get($item, 'keyword_data.search_intent_info.main_intent'),
+                'serp_features'      => json_encode(Arr::get($item, 'keyword_data.serp_info.serp_item_types') ?? []),
                 'fetched_at'         => $now,
                 'created_at'         => $now,
                 'updated_at'         => $now,

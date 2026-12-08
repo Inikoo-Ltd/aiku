@@ -364,3 +364,26 @@ test('Site Health weighs pages by depth, its points lost add up, clearing an iss
     expect($gated->gate)->toBe('homepage_unavailable')
         ->and((float) $gated->score)->toBe(30.0);
 });
+
+test('a snapshot keeps the top keywords by estimated traffic and pages by the traffic they bring; Free sites store fewer keywords', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-top.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    App\Models\Web\SeoDomainKeyword::where('domain', 'aw-test-top.co.uk')->delete();
+    $keyword = fn (string $keyword, int $position, float $traffic, string $url, array $features = []) => App\Models\Web\SeoDomainKeyword::create([
+        'domain'            => 'aw-test-top.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'keyword' => $keyword, 'position' => $position,
+        'url'               => $url, 'search_volume' => 1000, 'estimated_traffic' => $traffic, 'serp_features' => $features, 'fetched_at' => now(),
+    ]);
+    $keyword('candles', 4, 50, 'https://aw-test-top.co.uk/candles', ['ai_overview']);
+    $keyword('soap', 1, 300, 'https://aw-test-top.co.uk/soap');
+    $keyword('soap bars', 12, 20, 'https://aw-test-top.co.uk/soap');
+
+    $figures = TakeSeoAuditSnapshot::run($site);
+
+    expect(collect($figures['top_keywords'])->pluck('keyword')->all())->toBe(['soap', 'candles', 'soap bars'])
+        ->and($figures['top_keywords'][1]['serp_features'])->toBe(['ai_overview'])
+        ->and($figures['top_pages'][0])->toEqual(['url' => 'https://aw-test-top.co.uk/soap', 'keywords' => 2, 'estimated_traffic' => 320])
+        ->and($site->keywordLimit())->toBe(100)
+        ->and(tap($site)->update(['plan' => SeoSitePlanEnum::PAID])->keywordLimit())->toBe(App\Actions\Web\Seo\FetchDomainKeywords::MAX_KEYWORDS);
+});
