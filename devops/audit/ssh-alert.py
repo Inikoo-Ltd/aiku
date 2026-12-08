@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Discord direct message to one engineer on unexpected SSH logins (INI-600), and a Pushover
-emergency for a key not allowed when PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY are set (INI-624). Deploys and
-DB tunnels log in all day, so only these are reported:
+Discord direct message to one engineer on unexpected SSH logins (INI-600), an alert in aiku's
+Verba Alerts feed through the server-alerts webhook when SERVER_ALERTS_TOKEN is set (INI-626), and a
+Pushover emergency for a key not allowed when PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY are set
+(INI-624). Deploys and DB tunnels log in all day, so only these are reported:
   - any root login
   - a key that is not allowed for that user in the config (or a login without a key)
   - an allowed key from an address its rule does not cover
@@ -14,7 +15,7 @@ Runs every minute from cron (devops/cron/ssh-alert), reading sshd's own journal 
 from where the previous run stopped. Alerts that cannot be delivered stay queued and are
 retried; the shared webhook then gets a notice without any login detail.
 
-Discord is not fully trusted: a message carries what is needed to act (server, time, reason,
+Discord and aiku are not fully trusted: a message carries what is needed to act (server, time, reason,
 address, first 8 characters of the key id) with the account and the key's owner cut to two
 letters (aiku shows as ai…), or the key's `label` from the config in place of its owner. The
 full values are written to this server's syslog.
@@ -23,7 +24,11 @@ Install: see devops/audit/README.md.
 
 Usage: ssh-alert.py [--self-test] [--dry-run] [--test] [--seed AUTH_LOG...]
   --dry-run  prints what the next run would send, changes nothing
-  --test     sends one real direct message, and one Pushover notification when configured
+  --test     sends one real direct message, one aiku alert (resolved at once) and one Pushover
+             notification, each when configured
+
+aiku reads SERVER_ALERTS_TOKEN and SERVER_ALERTS_URL (else https://APP_DOMAIN/webhooks/server-alerts)
+from /etc/aiku-alerts.env first, then the app's .env.
   --seed     learns the addresses already in these logs and starts the journal from now
 """
 
@@ -59,6 +64,8 @@ TEAM_LOGIN = 'team login'
 REPEAT_AFTER_SECONDS = 12 * 3600
 MAX_PENDING = 100
 FALLBACK_EVERY_SECONDS = 6 * 3600
+AIKU_TITLE_LIMIT = 250
+AIKU_BODY_LIMIT = 4000
 
 
 def parse_config(text):
@@ -272,6 +279,36 @@ def direct_message(discord_user, text):
     post(f'{api}/channels/{channel}/messages', {'content': text, 'allowed_mentions': {'parse': []}}, token)
 
 
+def aiku_address():
+    address = env_value('SERVER_ALERTS_URL')
+    if address:
+        return address
+    domain = env_value('APP_DOMAIN')
+    return f'https://{domain}/webhooks/server-alerts' if domain else None
+
+
+def aiku_payload(key, state, text):
+    title, _, body = text.partition('\n')
+    return {'key': key, 'state': state, 'title': title[:AIKU_TITLE_LIMIT], 'body': body[:AIKU_BODY_LIMIT]}
+
+
+def aiku_alert(key, state, text):
+    """Returns False when aiku's server-alerts webhook is not configured on this server."""
+    token, address = env_value('SERVER_ALERTS_TOKEN'), aiku_address()
+    if not token or not address:
+        return False
+    headers = {'Content-Type': 'application/json', 'Accept': 'application/json',
+               'Authorization': f'Bearer {token}', 'User-Agent': 'aiku-ssh-alert'}
+    request = urllib.request.Request(address, json.dumps(aiku_payload(key, state, text)).encode(), headers)
+    with urllib.request.urlopen(request, timeout=15):
+        return True
+
+
+def alert_key(host, lines):
+    """One open aiku alert per server, with team logins apart so they do not bury the real alerts."""
+    return f'ssh-logins:{host}' if all(line.startswith('ℹ️') for line in lines) else f'ssh:{host}'
+
+
 def plain(text):
     return text.replace('**', '').replace('`', '')
 
@@ -305,10 +342,11 @@ def push_alert(text, priority):
     return True
 
 
-def deliver(text, priority, discord_user):
+def deliver(text, priority, discord_user, key, state='firing'):
     """Returns the channels that took the message, logging the ones that failed."""
     reached = []
     for channel, send in (('Discord', lambda: direct_message(discord_user, text)),
+                          ('aiku', lambda: aiku_alert(key, state, text)),
                           ('Pushover', lambda: priority is None or push_alert(text, priority))):
         try:
             if send() is not False:
@@ -388,7 +426,8 @@ def run(dry_run):
 
     discord_failed = False
     for text, count in chunk(header(host, pending), pending):
-        reached = deliver(text, push_priority(state['pending'][:count]), config['discord_user'])
+        lines = state['pending'][:count]
+        reached = deliver(text, push_priority(lines), config['discord_user'], alert_key(host, lines))
         discord_failed = discord_failed or 'Discord' not in reached
         if not reached:
             break
@@ -398,7 +437,7 @@ def run(dry_run):
     if discord_failed:
         webhook = env_value('DISCORD_WEBHOOK_URL')
         if webhook and now - state.get('fallback_at', 0) >= FALLBACK_EVERY_SECONDS:
-            where = 'They are queued on the server' if state['pending'] else 'They reached Pushover only'
+            where = 'They are queued on the server' if state['pending'] else 'They reached aiku or Pushover only'
             post(webhook, {'content': f'⚠️ **{host}**: SSH login alerts cannot be delivered by direct message. '
                                       f'{where}; check syslog for aiku-ssh-alert.'})
             state['fallback_at'] = now
@@ -436,10 +475,14 @@ def send_test():
         print(error)
     text = (f'🧪 **SSH alert test on {host}**\n'
             f'{len(config["rules"])} allow rules loaded. This is a test, nothing is wrong.')
-    reached = deliver(text, 0, config['discord_user'])
+    reached = deliver(text, 0, config['discord_user'], f'ssh-test:{host}')
+    if 'aiku' in reached:
+        aiku_alert(f'ssh-test:{host}', 'resolved', text)
     print('sent to ' + (', '.join(reached) or 'nothing; see syslog for aiku-ssh-alert'))
-    if 'Pushover' not in reached:
-        print('Pushover: not configured or failed (PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY in ' + ' or '.join(ENV_FILES) + ')')
+    for channel, keys in (('aiku', 'SERVER_ALERTS_TOKEN, and SERVER_ALERTS_URL or APP_DOMAIN,'),
+                          ('Pushover', 'PUSHOVER_APP_TOKEN and PUSHOVER_USER_KEY')):
+        if channel not in reached:
+            print(f'{channel}: not configured or failed ({keys} in ' + ' or '.join(ENV_FILES) + ')')
     return 1 if config['errors'] or 'Discord' not in reached else 0
 
 
@@ -546,6 +589,62 @@ def self_test():
 
     chunks = chunk('head', ['x' * 900] * 5)
     assert [count for _, count in chunks] == [2, 2, 1] and all(len(text) <= 2000 for text, _ in chunks)
+
+    assert alert_key('box', ['🚨 t1 key not allowed', 'ℹ️ t2 team login']) == 'ssh:box'
+    assert alert_key('box', ['ℹ️ t1 team login']) == 'ssh-logins:box', 'team logins keep their own alert'
+    assert aiku_payload('ssh:box', 'firing', '🔐 **SSH alert on box**\n• one\n• two') == {
+        'key': 'ssh:box', 'state': 'firing', 'title': '🔐 **SSH alert on box**', 'body': '• one\n• two'}
+    assert len(aiku_payload('k', 'firing', 'x' * 300 + '\n' + 'y' * 5000)['title']) == AIKU_TITLE_LIMIT
+
+    import tempfile
+    module = globals()
+    saved_files, saved_urlopen = ENV_FILES, urllib.request.urlopen
+    sent_requests = []
+
+    class Answer:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exception):
+            return False
+
+    urllib.request.urlopen = lambda request, timeout: sent_requests.append(request) or Answer()
+    with tempfile.TemporaryDirectory() as folder:
+        alerts_env, app_env = os.path.join(folder, 'alerts.env'), os.path.join(folder, 'app.env')
+        with open(app_env, 'w') as handle:
+            handle.write('APP_DOMAIN=app.aiku.example\nSERVER_ALERTS_TOKEN=apptok\n')
+        module['ENV_FILES'] = [alerts_env, app_env]
+        assert aiku_alert('ssh:box', 'firing', 'x') is True
+        assert sent_requests[-1].full_url == 'https://app.aiku.example/webhooks/server-alerts'
+        assert sent_requests[-1].get_header('Authorization') == 'Bearer apptok'
+        with open(alerts_env, 'w') as handle:
+            handle.write('SERVER_ALERTS_TOKEN=tok\nSERVER_ALERTS_URL=https://prod.example/webhooks/server-alerts\n')
+        aiku_alert('ssh:box', 'resolved', 'title\nbody')
+        assert sent_requests[-1].full_url == 'https://prod.example/webhooks/server-alerts', 'aiku-alerts.env comes first'
+        assert sent_requests[-1].get_header('Authorization') == 'Bearer tok'
+        assert json.loads(sent_requests[-1].data) == {'key': 'ssh:box', 'state': 'resolved', 'title': 'title', 'body': 'body'}
+        module['ENV_FILES'] = [os.path.join(folder, 'none.env')]
+        assert aiku_alert('ssh:box', 'firing', 'x') is False, 'nothing is sent without a token'
+    module['ENV_FILES'], urllib.request.urlopen = saved_files, saved_urlopen
+
+    saved = {name: module[name] for name in ('direct_message', 'aiku_alert', 'push_alert')}
+    calls = []
+    module['direct_message'] = lambda user, text: calls.append(('discord', user))
+    module['aiku_alert'] = lambda key, state, text: calls.append(('aiku', key, state)) or True
+    module['push_alert'] = lambda text, priority: calls.append(('pushover', priority)) or True
+    assert deliver('x', 2, '1', 'ssh:box') == ['Discord', 'aiku', 'Pushover'], calls
+    assert calls == [('discord', '1'), ('aiku', 'ssh:box', 'firing'), ('pushover', 2)], calls
+    calls.clear()
+    assert deliver('x', None, '1', 'ssh:box') == ['Discord', 'aiku', 'Pushover'], 'a warning stays off the phones'
+    assert ('pushover', None) not in calls and ('aiku', 'ssh:box', 'firing') in calls, calls
+
+    def broken(*arguments):
+        raise RuntimeError('Discord is down')
+    module['direct_message'] = broken
+    assert deliver('x', 2, '1', 'ssh:box') == ['aiku', 'Pushover'], 'aiku still gets it when Discord fails'
+    module['aiku_alert'] = lambda key, state, text: False
+    assert deliver('x', None, '1', 'ssh:box') == ['Pushover'], 'an unconfigured aiku is not counted as reached'
+    module.update(saved)
 
     print('all checks passed')
     return 0
