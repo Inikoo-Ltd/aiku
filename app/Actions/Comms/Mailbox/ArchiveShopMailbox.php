@@ -51,8 +51,10 @@ use Throwable;
  *
  * With --top only the shop's best customers are read, all their mail however old: VIPs and those
  * invoiced at least TOP_MIN_INVOICES times in TOP_MONTHS who are in the shop's top TOP_SHARE by
- * sales over that time. Gmail is searched by their addresses, TOP_ADDRESSES_PER_SEARCH at a time,
- * in a chain of its own beside the one by months; running it again starts those searches over.
+ * sales over that time. A fulfilment shop has few customers, so there it is every one that ever
+ * ordered a return, with the addresses their order emails come from. Gmail is searched by their
+ * addresses, TOP_ADDRESSES_PER_SEARCH at a time, in a chain of its own beside the one by months;
+ * running it again starts those searches over.
  *
  * With --oldest-first the months are read one calendar month at a time from the oldest, so the
  * mail not yet archived comes first and the recent months, already read, come last.
@@ -313,6 +315,17 @@ class ArchiveShopMailbox
     public static function topAddresses(Shop $shop): array
     {
         return Cache::remember(self::topAddressesKey($shop), now()->addDays(7), function () use ($shop) {
+            if ($shop->fulfilment) {
+                $ordered = FulfilmentCustomer::where('fulfilment_id', $shop->fulfilment->id)->whereHas('palletReturns');
+
+                return self::validAddresses(Customer::whereIn('id', (clone $ordered)->select('customer_id'))->whereNotNull('email')->pluck('email')
+                    ->merge(WebUser::whereIn('customer_id', (clone $ordered)->select('customer_id'))->whereNotNull('email')->pluck('email'))
+                    ->merge($ordered->pluck('data')->flatMap(fn ($data) => [
+                        ...(array) data_get($data, 'order_email.senders', []),
+                        ...(array) data_get($data, 'ai_order_email.senders', []),
+                    ])));
+            }
+
             $buyers = Invoice::where('shop_id', $shop->id)
                 ->where('type', InvoiceTypeEnum::INVOICE)
                 ->where('date', '>=', now()->subMonths(self::TOP_MONTHS))
@@ -326,16 +339,24 @@ class ArchiveShopMailbox
                 ->where('invoices', '>=', self::TOP_MIN_INVOICES)
                 ->pluck('customer_id');
 
-            return Customer::where('shop_id', $shop->id)
+            return self::validAddresses(Customer::where('shop_id', $shop->id)
                 ->where(fn ($query) => $query->whereIn('id', $best)->orWhere('is_vip', true))
                 ->whereNotNull('email')
-                ->pluck('email')
-                ->map(fn (string $email) => mb_strtolower(trim($email)))
-                ->filter(fn (string $email) => filter_var($email, FILTER_VALIDATE_EMAIL))
-                ->unique()
-                ->values()
-                ->all();
+                ->pluck('email'));
         });
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, string>  $emails
+     * @return array<int, string>
+     */
+    private static function validAddresses(\Illuminate\Support\Collection $emails): array
+    {
+        return $emails->map(fn (string $email) => mb_strtolower(trim($email)))
+            ->filter(fn (string $email) => filter_var($email, FILTER_VALIDATE_EMAIL))
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public static function readsPerHour(): int
