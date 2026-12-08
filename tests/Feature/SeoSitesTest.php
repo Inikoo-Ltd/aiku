@@ -9,6 +9,7 @@ use App\Actions\Web\Seo\CompareSeoAudits;
 use App\Actions\Web\Seo\GetSeoPortfolio;
 use App\Actions\Web\Seo\Json\GetSeoAuditEstimate;
 use App\Actions\Web\Seo\RunSeoAudit;
+use App\Actions\Web\Seo\ScoreSeoAudit;
 use App\Actions\Web\Seo\StoreSeoCompetitor;
 use App\Actions\Web\Seo\StoreSeoSite;
 use App\Actions\Web\Seo\StoreSerpResult;
@@ -206,6 +207,7 @@ test('an audit keeps a snapshot of its figures and compares with an earlier one'
         ['domain' => 'aw-test-snapshot.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'date' => $date],
         ['organic_keywords' => $keywords, 'estimated_traffic' => $keywords * 2, 'top_3' => 1, 'top_10' => 5, 'stored_keywords' => 0]
     );
+    App\Models\Web\SeoDomainOverview::where('domain', 'aw-test-snapshot.co.uk')->delete();
     $audit = fn (string $version) => $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now(), 'formula_version' => $version, 'figures' => TakeSeoAuditSnapshot::run($site->refresh())]);
 
     $overview(100, today()->subMonth()->toDateString());
@@ -222,4 +224,59 @@ test('an audit keeps a snapshot of its figures and compares with an earlier one'
     expect($comparison['figures']['keywords'])->toMatchArray(['current' => 130, 'previous' => 100, 'change' => 30])
         ->and($comparison['formula_changed'])->toBeFalse()
         ->and(CompareSeoAudits::run($current, tap($previous)->update(['formula_version' => '0.9']))['formula_changed'])->toBeTrue();
+});
+
+test('RelLog, bands and registrable domains follow the scoring spec', function () {
+    expect(ScoreSeoAudit::relLog(10, [5, 10, 20]))->toBe(50.0)
+        ->and(round(ScoreSeoAudit::relLog(100, [10]), 2))->toBe(75.0)
+        ->and(round(ScoreSeoAudit::relLog(1, [10]), 2))->toBe(25.0)
+        ->and(ScoreSeoAudit::relLog(10000, [10]))->toBe(100.0)
+        ->and(ScoreSeoAudit::relLog(0, [10]))->toBe(0.0)
+        ->and(ScoreSeoAudit::relLog(0, [0, 0]))->toBe(50.0)
+        ->and(ScoreSeoAudit::band(89.99, ['weak' => 0, 'fair' => 40, 'good' => 70, 'excellent' => 90]))->toBe('good')
+        ->and(ScoreSeoAudit::registrableDomain('shop.example.co.uk'))->toBe('example.co.uk')
+        ->and(ScoreSeoAudit::registrableDomain('www.blog.example.com'))->toBe('example.com')
+        ->and(ScoreSeoAudit::registrableDomain('gabriella.blogspot.com'))->toBe('gabriella.blogspot.com');
+});
+
+test('Authority Rating counts strong outside links against competitors, and its points lost add up', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-authority.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $links = function (string $domain, array $ranks, int $backlinks = 100, int $broken = 0) {
+        App\Models\Web\SeoBacklinkSummary::updateOrCreate(['domain' => $domain, 'date' => today()], ['backlinks' => $backlinks, 'broken_backlinks' => $broken, 'referring_domains' => count($ranks), 'referring_main_domains' => count($ranks)]);
+        App\Models\Web\SeoReferringDomain::where('domain', $domain)->delete();
+        foreach ($ranks as $referring => $rank) {
+            App\Models\Web\SeoReferringDomain::create(['domain' => $domain, 'referring_domain' => $referring, 'rank' => $rank, 'backlinks' => 1, 'is_own_website' => false, 'dofollow_pages' => 1, 'spam_score' => 0, 'first_fetched_at' => now(), 'last_fetched_at' => now()]);
+        }
+    };
+
+    // Two subdomains of one site count once, at the higher rank; spam and group links do not count
+    $links('aw-test-authority.co.uk', ['news.example.com' => 80, 'shop.example.com' => 40, 'other.org' => 20], 100, 10);
+    App\Models\Web\SeoReferringDomain::create(['domain' => 'aw-test-authority.co.uk', 'referring_domain' => 'spammy.biz', 'rank' => 90, 'backlinks' => 1, 'is_own_website' => false, 'dofollow_pages' => 1, 'spam_score' => 80, 'first_fetched_at' => now(), 'last_fetched_at' => now()]);
+    App\Models\Web\SeoReferringDomain::create(['domain' => 'aw-test-authority.co.uk', 'referring_domain' => 'awgifts.sk', 'rank' => 90, 'backlinks' => 1, 'is_own_website' => true, 'dofollow_pages' => 1, 'spam_score' => 0, 'first_fetched_at' => now(), 'last_fetched_at' => now()]);
+
+    $site->competitors()->delete();
+    foreach (['aw-test-rival-a.com' => 50, 'aw-test-rival-b.com' => 60, 'aw-test-rival-c.com' => 70] as $rival => $rank) {
+        $site->competitors()->create(['domain' => $rival]);
+        $links($rival, ['ref.'.$rival => $rank]);
+    }
+
+    $audit = $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]);
+    $score = ScoreSeoAudit::run($audit)->scores()->where('score_key', 'authority_rating')->sole();
+    $parts = collect($score->components)->keyBy('key');
+
+    expect($score->details['link_power'])->toBe(0.68)
+        ->and($score->benchmark)->toBe(['type' => 'competitors', 'domains' => 3])
+        ->and($parts['link_power']['benchmark_median'])->toBe(0.36)
+        ->and($parts['link_health']['toxic_share'])->toBe(0.3333)
+        ->and($parts['link_health']['broken_share'])->toBe(0.1)
+        ->and(round(100 - (float) $score->score, 2))->toEqualWithDelta(collect($score->components)->sum('points_lost'), 0.01)
+        ->and($audit->refresh()->formula_version)->toBe('1.0');
+
+    $site->competitors()->delete();
+    $again = ScoreSeoAudit::run($audit)->scores()->where('score_key', 'authority_rating')->sole();
+
+    expect($again->missing)->toContain('link_power');
 });

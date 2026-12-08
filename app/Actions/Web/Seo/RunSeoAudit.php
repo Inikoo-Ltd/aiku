@@ -76,7 +76,7 @@ class RunSeoAudit
             throw $e;
         }
 
-        return $this->finish($audit, SeoAuditStateEnum::COMPLETED);
+        return ScoreSeoAudit::run($this->finish($audit, SeoAuditStateEnum::COMPLETED));
     }
 
     private function finish(SeoAudit $audit, SeoAuditStateEnum $state, ?string $error = null): SeoAudit

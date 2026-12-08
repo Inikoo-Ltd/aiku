@@ -12,6 +12,7 @@ use App\Enums\Web\Seo\SeoSitePlanEnum;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One audit run of an SEO site (INI-685).
@@ -31,6 +32,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read SeoSite $seoSite
  * @property-read User|null $user
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, SeoAuditScore> $scores
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoAudit newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoAudit newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoAudit query()
@@ -54,6 +56,11 @@ class SeoAudit extends Model
     public function seoSite(): BelongsTo
     {
         return $this->belongsTo(SeoSite::class);
+    }
+
+    public function scores(): HasMany
+    {
+        return $this->hasMany(SeoAuditScore::class);
     }
 
     public function user(): BelongsTo
