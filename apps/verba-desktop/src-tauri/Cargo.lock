@@ -5424,7 +5424,7 @@ dependencies = [
 
 [[package]]
 name = "verba-desktop"
-version = "0.2.12"
+version = "0.2.13"
 dependencies = [
  "image",
  "keyring",
