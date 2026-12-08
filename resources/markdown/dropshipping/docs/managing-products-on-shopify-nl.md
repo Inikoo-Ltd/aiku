@@ -98,6 +98,8 @@ Om te zien wat er met elke upload is gebeurd, opent u het tabblad <b>Logs</b> in
 
 **De handdruk blijft rood na "Create new product".** Open het tabblad <b>Logs</b> en lees het bericht. De meest voorkomende staan hieronder.
 
+**Het product staat in mijn Shopify-beheer maar niet in mijn webwinkel.** Wij maken het product aan in uw winkel, maar Shopify zet het niet aan voor uw verkoopkanalen. Open het product in Shopify, controleer dat <b>Status</b> op <b>Active</b> staat, selecteer daarna bij <b>Publishing</b> het kanaal <b>Online Store</b> en elk ander verkoopkanaal dat u wilt, en sla op. Voor meerdere producten vinkt u ze aan in de productlijst van Shopify en kiest u <b>Make products available</b>.
+
 **A product with the same SKU already exists in my store.** Maak het niet opnieuw aan. Gebruik in plaats daarvan <b>Match with this product</b> of <b>Match it with an existing product in your shop</b>. Of wijzig de SKU van het product in Shopify.
 
 **"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** De app is niet volledig geïnstalleerd. Open het kanaal en gebruik <b>Click here to install</b>. Zie [De AW-fulfilmentlocatie in Shopify](/docs/shopify-fulfilment-location).
