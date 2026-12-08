@@ -8,6 +8,7 @@
 
 namespace App\Actions\Fulfilment\PalletReturn;
 
+use App\Actions\Fulfilment\FulfilmentTransaction\StoreFulfilmentTransaction;
 use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
 use App\Exceptions\Fulfilment\PalletReturnStockShortException;
 use App\Models\Catalogue\Shop;
@@ -21,8 +22,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * A fulfilment customer's own system emails a "Pick Notice" listing several orders. Each order
  * becomes a stored item collection return, referenced the way staff typed them by hand:
- * "{order} {surname} {postcode}". Senders and product code aliases live on the fulfilment
- * customer: data.pick_notice = {senders: [...], aliases: {"TG46SE-2": "TG46SE"}}.
+ * "{order} {surname} {postcode}". Senders, product code aliases and lines that are a service
+ * live on the fulfilment customer: data.pick_notice = {senders: [...], aliases: {"TG46SE-2": "TG46SE"},
+ * services: {"PRE DELIVERY INSPECTION": {service: "AWF-Build", reference: "BUILD"}}}.
  */
 class ImportPalletReturnsFromPickNotice
 {
@@ -105,15 +107,47 @@ class ImportPalletReturnsFromPickNotice
             'data'          => [$source => ['order' => $order['order'], 'gmail_message_id' => $gmailMessageId]],
         ]);
 
+        $serviceLines = [];
+        foreach ($source === 'pick_notice' ? Arr::get($fulfilmentCustomer->data, 'pick_notice.services', []) : [] as $code => $service) {
+            $serviceLines[self::normaliseCode($code)] = $service;
+        }
+
+        $problems       = [];
+        $services       = [];
+        $referenceWords = [];
+        $items          = [];
+        foreach ($order['items'] as $item) {
+            $service = $serviceLines[self::normaliseCode($item['code'])] ?? null;
+            if (! $service) {
+                $items[] = $item;
+                continue;
+            }
+
+            $referenceWords[] = Arr::get($service, 'reference');
+            $asset            = $fulfilmentCustomer->fulfilment->shop->services()->where('code', Arr::get($service, 'service'))->first()?->asset;
+            if ($asset) {
+                $services[] = ['historic_asset_id' => $asset->current_historic_asset_id, 'quantity' => $item['quantity']];
+            } else {
+                $problems[] = "no service ".Arr::get($service, 'service')." for {$item['code']}";
+            }
+        }
+
+        if ($items === []) {
+            $problems[] = 'no products to send, only services';
+        }
+
         $palletReturn = UpdatePalletReturn::make()->action($palletReturn, array_filter([
-            'customer_reference' => $order['customer_reference'],
+            'customer_reference' => trim(implode(' ', array_filter([$order['customer_reference'], ...array_unique($referenceWords)]))),
             'customer_notes'     => $order['customer_notes'] ?? null,
         ]));
 
-        $problems   = [];
+        foreach ($services as $service) {
+            StoreFulfilmentTransaction::make()->action($palletReturn, $service);
+        }
+
         $quantities = [];
-        foreach ($order['items'] as $item) {
-            $storedItem = $storedItems[self::normaliseCode($item['code'])] ?? null;
+        foreach ($items as $item) {
+            $storedItem = $source === 'pick_notice' ? self::storedItemForCode($item['code'], $storedItems) : ($storedItems[self::normaliseCode($item['code'])] ?? null);
 
             if (! $storedItem) {
                 $problems[] = "product code {$item['code']} is not one of the customer's stored items";
@@ -140,6 +174,31 @@ class ImportPalletReturnsFromPickNotice
         return UpdatePalletReturn::make()->action($palletReturn->refresh(), [
             'internal_notes' => ($source === 'pick_notice' ? 'Pick notice: ' : 'Order email: ').implode('; ', $problems),
         ]);
+    }
+
+    /**
+     * Some of the customer's channels write brand, code and description in the code cell
+     * ("SPECTRUM DCT38H LAWN TRACTOR 38\" / 96CM"): then its first or second word, and only one
+     * stored item, must match. A code further on is a part or a job for that machine
+     * ("DRIVE BELT FOR DCT38H"), not the machine, and waits for a person.
+     *
+     * @param array<string, StoredItem> $storedItems
+     */
+    public static function storedItemForCode(string $code, array $storedItems): ?StoredItem
+    {
+        if (isset($storedItems[self::normaliseCode($code)])) {
+            return $storedItems[self::normaliseCode($code)];
+        }
+
+        $matches = [];
+        foreach (array_slice(preg_split('/\s+/u', trim($code)), 0, 2) as $word) {
+            $storedItem = $storedItems[self::normaliseCode(trim($word, '.,;:()'))] ?? null;
+            if ($storedItem) {
+                $matches[$storedItem->id] = $storedItem;
+            }
+        }
+
+        return count($matches) === 1 ? Arr::first($matches) : null;
     }
 
     /**

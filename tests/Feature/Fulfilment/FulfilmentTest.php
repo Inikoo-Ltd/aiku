@@ -3392,7 +3392,7 @@ test('a pick notice email becomes one stored item collection return per order', 
     $pallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
     $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
     $stock  = [];
-    foreach (['TG46SE-PN', 'KT400-3PRO-PN', 'KT560-PRO-PN'] as $reference) {
+    foreach (['TG46SE-PN', 'KT400-3PRO-PN', 'KT560-PRO-PN', 'DCT38H-PN'] as $reference) {
         $stock[StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => $reference])->id] = ['quantity' => 5];
     }
     SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => $stock]);
@@ -3463,6 +3463,21 @@ test('a pick notice email becomes one stored item collection return per order', 
     $imported = ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, $twice, 'gmail-pick-3');
     expect($imported)->toHaveCount(1)
         ->and((float) PalletReturnItem::where('pallet_return_id', $imported[0]->id)->sum('quantity_ordered'))->toBe(3.0);
+
+    StoreService::make()->action($fulfilmentCustomer->fulfilment->shop, ['price' => 30, 'unit' => 'job', 'code' => 'Build-5161', 'name' => 'Building Charge', 'state' => ServiceStateEnum::ACTIVE]);
+    $fulfilmentCustomer->update(['data' => array_merge($fulfilmentCustomer->data, ['pick_notice' => array_merge($fulfilmentCustomer->data['pick_notice'], [
+        'services' => ['PRE DELIVERY INSPECTION' => ['service' => 'Build-5161', 'reference' => 'BUILD']],
+    ])])]);
+    $build    = str_replace(['ORD632', 'A Twice'], ['ORD5161', 'A Jones'], substr($twice, 0, strpos($twice, '<tr><td>'))).$row('SPECTRUM DCT38H-PN LAWN TRACTOR 38" / 96CM', 1).$row('PRE DELIVERY INSPECTION', 1).'</table>';
+    $imported = ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, $build, 'gmail-pick-5161');
+    expect($imported)->toHaveCount(1)
+        ->and($imported[0]->state)->toBe(PalletReturnStateEnum::CONFIRMED)
+        ->and($imported[0]->customer_reference)->toBe('ORD5161 Jones AB1 2CD BUILD')
+        ->and($imported[0]->storedItems()->pluck('reference')->all())->toBe(['DCT38H-PN'])
+        ->and($imported[0]->transactions()->whereHas('asset', fn ($query) => $query->where('code', 'Build-5161'))->exists())->toBeTrue()
+        ->and(ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, str_replace(['ORD5161', $row('SPECTRUM DCT38H-PN LAWN TRACTOR 38" / 96CM', 1)], ['ORD5162', ''], $build), 'gmail-pick-5162')[0]->state)->toBe(PalletReturnStateEnum::IN_PROCESS)
+        ->and(ImportPalletReturnsFromPickNotice::storedItemForCode('DRIVE BELT FOR DCT38H-PN', ImportPalletReturnsFromPickNotice::make()->storedItemsByCode($fulfilmentCustomer)))->toBeNull()
+        ->and(ImportPalletReturnsFromPickNotice::storedItemForCode('TG46SE-PN KT560-PRO-PN MOWER', ImportPalletReturnsFromPickNotice::make()->storedItemsByCode($fulfilmentCustomer)))->toBeNull();
 })->depends('set pallet delivery as booked in');
 
 test('an order email with a PO, a send line and an items table becomes a collection return, and anything unclear stays in the inbox', function (PalletDelivery $palletDelivery) {
