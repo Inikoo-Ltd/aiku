@@ -753,7 +753,6 @@
     "Show original": "Visa original",
     "Show translation": "Visa översättning",
     "Show unread count on the app icon": "Visa antal olästa på appikonen",
-    "Show Verba from anywhere": "Visa Verba varifrån som helst",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "Visar de första :rows raderna och :columns kolumnerna. Ladda ned filen för att se allt.",
     "Shown next to your name, so people know what you are up to.": "Visas bredvid ditt namn så att andra vet vad du gör.",
     "Sidebar colour": "Sidofältets färg",
@@ -782,7 +781,6 @@
     "Starred": "Stjärnmärkta",
     "Start a call": "Starta ett samtal",
     "Start a chat": "Starta en chatt",
-    "Start chat": "Starta chatt",
     "Start group chat": "Starta gruppchatt",
     "Start meeting": "Starta möte",
     "Starting…": "Startar …",
@@ -966,7 +964,6 @@
     "Who writes most": "Vem som skriver mest",
     "Window": "Fönster",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows tillåter inte att Verba använder mikrofonen. Tillåt det under Inställningar, Sekretess och säkerhet, Mikrofon.",
-    "With :names": "Med :names",
     "With more filters": "Med fler filter",
     "With summary": "Med sammanfattning",
     "Word document": "Word-dokument",
@@ -1084,5 +1081,8 @@
         "one": "Nya missade samtal: :count",
         "other": "Nya missade samtal: :count"
     },
-    "Missed, :count new": "Missade, :count nya"
+    "Missed, :count new": "Missade, :count nya",
+    "Verb with someone": "Verb med någon",
+    "Pick one person for a Verb, or a few for a group chat.": "Välj en person för en Verb, eller några för en gruppchatt.",
+    "Start Verb": "Starta Verb"
 }

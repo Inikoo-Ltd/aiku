@@ -753,7 +753,6 @@
     "Show original": "मूल देखाउनुहोस्",
     "Show translation": "अनुवाद देखाउनुहोस्",
     "Show unread count on the app icon": "एप आइकनमा नपढिएको सङ्ख्या देखाउनुहोस्",
-    "Show Verba from anywhere": "जहाँबाट पनि Verba देखाउनुहोस्",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "पहिलो :rows पङ्क्ति र :columns स्तम्भ देखाइँदैछ। सबै हेर्न फाइल डाउनलोड गर्नुहोस्।",
     "Shown next to your name, so people know what you are up to.": "तपाईंको नामको छेउमा देखिन्छ, ताकि मानिसहरूले तपाईं के गर्दै हुनुहुन्छ थाहा पाऊन्।",
     "Sidebar colour": "साइडबारको रङ",
@@ -782,7 +781,6 @@
     "Starred": "तारा लगाइएका",
     "Start a call": "कल सुरु गर्नुहोस्",
     "Start a chat": "च्याट सुरु गर्नुहोस्",
-    "Start chat": "च्याट सुरु गर्नुहोस्",
     "Start group chat": "समूह च्याट सुरु गर्नुहोस्",
     "Start meeting": "बैठक सुरु गर्नुहोस्",
     "Starting…": "सुरु हुँदै…",
@@ -966,7 +964,6 @@
     "Who writes most": "सबैभन्दा धेरै को लेख्छ",
     "Window": "विन्डो",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows ले Verba लाई माइक्रोफोन प्रयोग गर्न दिँदैन। सेटिङहरू, गोपनीयता र सुरक्षा, माइक्रोफोनमा गएर अनुमति दिनुहोस्।",
-    "With :names": ":names सँग",
     "With more filters": "थप फिल्टरसहित",
     "With summary": "सारांशसहित",
     "Word document": "Word कागजात",
@@ -1084,5 +1081,8 @@
         "one": "नयाँ छुटेका कल: :count",
         "other": "नयाँ छुटेका कल: :count"
     },
-    "Missed, :count new": "छुटेका, :count नयाँ"
+    "Missed, :count new": "छुटेका, :count नयाँ",
+    "Verb with someone": "कसैसँग Verb",
+    "Pick one person for a Verb, or a few for a group chat.": "Verb का लागि एक जना, वा समूह च्याटका लागि केही जना छान्नुहोस्।",
+    "Start Verb": "Verb सुरु गर्नुहोस्"
 }

@@ -753,7 +753,6 @@
     "Show original": "Zobraziť originál",
     "Show translation": "Zobraziť preklad",
     "Show unread count on the app icon": "Zobrazovať počet neprečítaných na ikone aplikácie",
-    "Show Verba from anywhere": "Zobraziť Verba odkiaľkoľvek",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "Zobrazených je prvých :rows riadkov a :columns stĺpcov. Ak chcete vidieť všetko, stiahnite súbor.",
     "Shown next to your name, so people know what you are up to.": "Zobrazuje sa vedľa vášho mena, aby ľudia vedeli, čomu sa venujete.",
     "Sidebar colour": "Farba bočného panela",
@@ -782,7 +781,6 @@
     "Starred": "Obľúbené",
     "Start a call": "Začať hovor",
     "Start a chat": "Začať čet",
-    "Start chat": "Začať čet",
     "Start group chat": "Začať skupinový čet",
     "Start meeting": "Začať stretnutie",
     "Starting…": "Spúšťanie…",
@@ -966,7 +964,6 @@
     "Who writes most": "Kto píše najviac",
     "Window": "Okno",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows nedovoľuje aplikácii Verba používať mikrofón. Povoľte to v časti Nastavenia, Ochrana osobných údajov a zabezpečenie, Mikrofón.",
-    "With :names": "S: :names",
     "With more filters": "S ďalšími filtrami",
     "With summary": "So zhrnutím",
     "Word document": "Dokument Word",
@@ -1112,5 +1109,8 @@
         "many": "Nové zmeškané hovory: :count",
         "other": "Nové zmeškané hovory: :count"
     },
-    "Missed, :count new": "Zmeškané, nové: :count"
+    "Missed, :count new": "Zmeškané, nové: :count",
+    "Verb with someone": "Verb s niekým",
+    "Pick one person for a Verb, or a few for a group chat.": "Vyberte jedného človeka pre Verb alebo viacerých pre skupinový chat.",
+    "Start Verb": "Začať Verb"
 }

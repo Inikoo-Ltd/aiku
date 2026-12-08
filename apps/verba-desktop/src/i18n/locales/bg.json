@@ -753,7 +753,6 @@
     "Show original": "Покажи оригинала",
     "Show translation": "Покажи превода",
     "Show unread count on the app icon": "Показвай броя непрочетени на иконата на приложението",
-    "Show Verba from anywhere": "Показвай Verba отвсякъде",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "Показани са първите :rows реда и :columns колони. Изтеглете файла, за да видите всичко.",
     "Shown next to your name, so people know what you are up to.": "Показва се до името Ви, за да знаят хората с какво се занимавате.",
     "Sidebar colour": "Цвят на страничната лента",
@@ -782,7 +781,6 @@
     "Starred": "Отбелязани",
     "Start a call": "Започни разговор",
     "Start a chat": "Започни чат",
-    "Start chat": "Започни чат",
     "Start group chat": "Започни групов чат",
     "Start meeting": "Започни среща",
     "Starting…": "Стартиране…",
@@ -966,7 +964,6 @@
     "Who writes most": "Кой пише най-много",
     "Window": "Прозорец",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows не позволява на Verba да използва микрофона. Разрешете го в Настройки, Поверителност и сигурност, Микрофон.",
-    "With :names": "С :names",
     "With more filters": "С повече филтри",
     "With summary": "С резюме",
     "Word document": "Word документ",
@@ -1084,5 +1081,8 @@
         "one": "Нови пропуснати обаждания: :count",
         "other": "Нови пропуснати обаждания: :count"
     },
-    "Missed, :count new": "Пропуснати, :count нови"
+    "Missed, :count new": "Пропуснати, :count нови",
+    "Verb with someone": "Verb с някого",
+    "Pick one person for a Verb, or a few for a group chat.": "Изберете един човек за Verb или няколко за групов чат.",
+    "Start Verb": "Започни Verb"
 }

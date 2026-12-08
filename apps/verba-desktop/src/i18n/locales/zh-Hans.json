@@ -753,7 +753,6 @@
     "Show original": "显示原文",
     "Show translation": "显示译文",
     "Show unread count on the app icon": "在应用图标上显示未读数",
-    "Show Verba from anywhere": "在任何位置唤出 Verba",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "仅显示前 :rows 行和 :columns 列。下载文件可查看全部内容。",
     "Shown next to your name, so people know what you are up to.": "显示在您的名字旁边，让大家知道您在做什么。",
     "Sidebar colour": "侧边栏颜色",
@@ -782,7 +781,6 @@
     "Starred": "星标",
     "Start a call": "发起通话",
     "Start a chat": "发起聊天",
-    "Start chat": "开始聊天",
     "Start group chat": "发起群聊",
     "Start meeting": "开始会议",
     "Starting…": "正在开始…",
@@ -966,7 +964,6 @@
     "Who writes most": "发言最多的成员",
     "Window": "窗口",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows 不允许 Verba 使用麦克风。请在“设置”>“隐私和安全性”>“麦克风”中允许。",
-    "With :names": "与 :names",
     "With more filters": "添加更多筛选条件",
     "With summary": "含摘要",
     "Word document": "Word 文档",
@@ -1070,5 +1067,8 @@
     ":count new missed calls": {
         "other": "新的未接来电：:count"
     },
-    "Missed, :count new": "未接，:count 个新的"
+    "Missed, :count new": "未接，:count 个新的",
+    "Verb with someone": "与某人 Verb",
+    "Pick one person for a Verb, or a few for a group chat.": "选择一个人进行 Verb，或选择几个人开始群聊。",
+    "Start Verb": "开始 Verb"
 }

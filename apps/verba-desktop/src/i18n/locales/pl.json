@@ -753,7 +753,6 @@
     "Show original": "Pokaż oryginał",
     "Show translation": "Pokaż tłumaczenie",
     "Show unread count on the app icon": "Pokazuj liczbę nieprzeczytanych na ikonie aplikacji",
-    "Show Verba from anywhere": "Pokaż Verba z dowolnego miejsca",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "Wyświetlono pierwsze :rows wierszy i :columns kolumn. Pobierz plik, aby zobaczyć całość.",
     "Shown next to your name, so people know what you are up to.": "Wyświetlany obok Twojego imienia i nazwiska, aby inni wiedzieli, czym się zajmujesz.",
     "Sidebar colour": "Kolor panelu bocznego",
@@ -782,7 +781,6 @@
     "Starred": "Oznaczone gwiazdką",
     "Start a call": "Rozpocznij rozmowę",
     "Start a chat": "Rozpocznij czat",
-    "Start chat": "Rozpocznij czat",
     "Start group chat": "Rozpocznij czat grupowy",
     "Start meeting": "Rozpocznij spotkanie",
     "Starting…": "Uruchamianie…",
@@ -966,7 +964,6 @@
     "Who writes most": "Kto pisze najwięcej",
     "Window": "Okno",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows nie pozwala Verbie używać mikrofonu. Zezwól na to w Ustawienia, Prywatność i zabezpieczenia, Mikrofon.",
-    "With :names": "Z: :names",
     "With more filters": "Z większą liczbą filtrów",
     "With summary": "Z podsumowaniem",
     "Word document": "Dokument Word",
@@ -1112,5 +1109,8 @@
         "many": "Nowe nieodebrane połączenia: :count",
         "other": "Nowe nieodebrane połączenia: :count"
     },
-    "Missed, :count new": "Nieodebrane, nowe: :count"
+    "Missed, :count new": "Nieodebrane, nowe: :count",
+    "Verb with someone": "Verb z kimś",
+    "Pick one person for a Verb, or a few for a group chat.": "Wybierz jedną osobę do Verb albo kilka do czatu grupowego.",
+    "Start Verb": "Rozpocznij Verb"
 }

@@ -753,7 +753,6 @@
     "Show original": "Rādīt oriģinālu",
     "Show translation": "Rādīt tulkojumu",
     "Show unread count on the app icon": "Rādīt nelasīto skaitu uz lietotnes ikonas",
-    "Show Verba from anywhere": "Parādīt Verba no jebkuras vietas",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "Tiek rādītas pirmās :rows rindas un :columns kolonnas. Lejupielādējiet failu, lai redzētu visu.",
     "Shown next to your name, so people know what you are up to.": "Tiek rādīts blakus jūsu vārdam, lai cilvēki zinātu, ar ko jūs nodarbojaties.",
     "Sidebar colour": "Sānjoslas krāsa",
@@ -782,7 +781,6 @@
     "Starred": "Atzīmētie",
     "Start a call": "Sākt zvanu",
     "Start a chat": "Sākt sarunu",
-    "Start chat": "Sākt sarunu",
     "Start group chat": "Sākt grupas sarunu",
     "Start meeting": "Sākt sapulci",
     "Starting…": "Sāk…",
@@ -966,7 +964,6 @@
     "Who writes most": "Kas raksta visvairāk",
     "Window": "Logs",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows neļauj Verba izmantot mikrofonu. Atļaujiet to sadaļā Iestatījumi, Konfidencialitāte un drošība, Mikrofons.",
-    "With :names": "Ar :names",
     "With more filters": "Ar vairāk filtriem",
     "With summary": "Ar kopsavilkumu",
     "Word document": "Word dokuments",
@@ -1098,5 +1095,8 @@
         "one": "Jauni neatbildēti zvani: :count",
         "other": "Jauni neatbildēti zvani: :count"
     },
-    "Missed, :count new": "Neatbildēti, jauni: :count"
+    "Missed, :count new": "Neatbildēti, jauni: :count",
+    "Verb with someone": "Verb ar kādu",
+    "Pick one person for a Verb, or a few for a group chat.": "Izvēlieties vienu cilvēku Verb sarunai vai vairākus grupas tērzēšanai.",
+    "Start Verb": "Sākt Verb"
 }

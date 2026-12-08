@@ -753,7 +753,6 @@
     "Show original": "Origineel tonen",
     "Show translation": "Vertaling tonen",
     "Show unread count on the app icon": "Aantal ongelezen berichten tonen op het app-pictogram",
-    "Show Verba from anywhere": "Verba overal tevoorschijn halen",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "De eerste :rows rijen en :columns kolommen worden getoond. Download het bestand om alles te zien.",
     "Shown next to your name, so people know what you are up to.": "Wordt naast je naam getoond, zodat mensen weten waar je mee bezig bent.",
     "Sidebar colour": "Kleur van de zijbalk",
@@ -782,7 +781,6 @@
     "Starred": "Met ster",
     "Start a call": "Gesprek starten",
     "Start a chat": "Chat starten",
-    "Start chat": "Chat starten",
     "Start group chat": "Groepschat starten",
     "Start meeting": "Vergadering starten",
     "Starting…": "Starten…",
@@ -966,7 +964,6 @@
     "Who writes most": "Wie het meest schrijft",
     "Window": "Venster",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows staat niet toe dat Verba de microfoon gebruikt. Geef toestemming via Instellingen, Privacy en beveiliging, Microfoon.",
-    "With :names": "Met :names",
     "With more filters": "Met meer filters",
     "With summary": "Met samenvatting",
     "Word document": "Word-document",
@@ -1084,5 +1081,8 @@
         "one": "Nieuwe gemiste gesprekken: :count",
         "other": "Nieuwe gemiste gesprekken: :count"
     },
-    "Missed, :count new": "Gemist, :count nieuw"
+    "Missed, :count new": "Gemist, :count nieuw",
+    "Verb with someone": "Verb met iemand",
+    "Pick one person for a Verb, or a few for a group chat.": "Kies één persoon voor een Verb, of een paar voor een groepschat.",
+    "Start Verb": "Verb starten"
 }

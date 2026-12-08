@@ -753,7 +753,6 @@
     "Show original": "Показати оригінал",
     "Show translation": "Показати переклад",
     "Show unread count on the app icon": "Показувати кількість непрочитаних на значку застосунку",
-    "Show Verba from anywhere": "Показувати Verba звідусіль",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "Показано перші :rows рядків і :columns стовпців. Завантажте файл, щоб побачити все.",
     "Shown next to your name, so people know what you are up to.": "Показується поруч із вашим іменем, щоб люди знали, чим ви зайняті.",
     "Sidebar colour": "Колір бічної панелі",
@@ -782,7 +781,6 @@
     "Starred": "Вибране",
     "Start a call": "Почати дзвінок",
     "Start a chat": "Почати чат",
-    "Start chat": "Почати чат",
     "Start group chat": "Почати груповий чат",
     "Start meeting": "Почати зустріч",
     "Starting…": "Запуск…",
@@ -966,7 +964,6 @@
     "Who writes most": "Хто пише найбільше",
     "Window": "Вікно",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows не дозволяє Verba використовувати мікрофон. Дозвольте це в розділі Параметри, Конфіденційність і безпека, Мікрофон.",
-    "With :names": "З :names",
     "With more filters": "З більшою кількістю фільтрів",
     "With summary": "З підсумком",
     "Word document": "Документ Word",
@@ -1112,5 +1109,8 @@
         "many": "Нові пропущені дзвінки: :count",
         "other": "Нові пропущені дзвінки: :count"
     },
-    "Missed, :count new": "Пропущені, нових: :count"
+    "Missed, :count new": "Пропущені, нових: :count",
+    "Verb with someone": "Verb з кимось",
+    "Pick one person for a Verb, or a few for a group chat.": "Виберіть одну людину для Verb або кількох для групового чату.",
+    "Start Verb": "Почати Verb"
 }

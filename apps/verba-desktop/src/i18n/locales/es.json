@@ -753,7 +753,6 @@
     "Show original": "Mostrar original",
     "Show translation": "Mostrar traducción",
     "Show unread count on the app icon": "Mostrar los no leídos en el icono de la aplicación",
-    "Show Verba from anywhere": "Mostrar Verba desde cualquier lugar",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "Se muestran las primeras :rows filas y :columns columnas. Descargue el archivo para verlo completo.",
     "Shown next to your name, so people know what you are up to.": "Se muestra junto a su nombre para que se sepa qué está haciendo.",
     "Sidebar colour": "Color de la barra lateral",
@@ -782,7 +781,6 @@
     "Starred": "Destacadas",
     "Start a call": "Iniciar una llamada",
     "Start a chat": "Iniciar un chat",
-    "Start chat": "Iniciar chat",
     "Start group chat": "Iniciar chat de grupo",
     "Start meeting": "Iniciar reunión",
     "Starting…": "Iniciando…",
@@ -966,7 +964,6 @@
     "Who writes most": "Quién escribe más",
     "Window": "Ventana",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows no permite que Verba use el micrófono. Permítalo en Configuración, Privacidad y seguridad, Micrófono.",
-    "With :names": "Con :names",
     "With more filters": "Con más filtros",
     "With summary": "Con resumen",
     "Word document": "Documento de Word",
@@ -1098,5 +1095,8 @@
         "many": "Llamadas perdidas nuevas: :count",
         "other": "Llamadas perdidas nuevas: :count"
     },
-    "Missed, :count new": "Perdidas, :count nuevas"
+    "Missed, :count new": "Perdidas, :count nuevas",
+    "Verb with someone": "Verb con alguien",
+    "Pick one person for a Verb, or a few for a group chat.": "Elige a una persona para un Verb, o a varias para un chat de grupo.",
+    "Start Verb": "Empezar Verb"
 }

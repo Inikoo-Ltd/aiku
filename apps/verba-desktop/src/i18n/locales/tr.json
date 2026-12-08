@@ -753,7 +753,6 @@
     "Show original": "Orijinali göster",
     "Show translation": "Çeviriyi göster",
     "Show unread count on the app icon": "Okunmamış sayısını uygulama simgesinde göster",
-    "Show Verba from anywhere": "Verba'yı her yerden göster",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "İlk :rows satır ve :columns sütun gösteriliyor. Tamamını görmek için dosyayı indirin.",
     "Shown next to your name, so people know what you are up to.": "Adınızın yanında gösterilir, böylece insanlar ne yaptığınızı bilir.",
     "Sidebar colour": "Kenar çubuğu rengi",
@@ -782,7 +781,6 @@
     "Starred": "Yıldızlılar",
     "Start a call": "Arama başlat",
     "Start a chat": "Sohbet başlat",
-    "Start chat": "Sohbeti başlat",
     "Start group chat": "Grup sohbeti başlat",
     "Start meeting": "Toplantıyı başlat",
     "Starting…": "Başlatılıyor…",
@@ -966,7 +964,6 @@
     "Who writes most": "En çok kim yazıyor",
     "Window": "Pencere",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows, Verba'nın mikrofonu kullanmasına izin vermiyor. Ayarlar, Gizlilik ve güvenlik, Mikrofon bölümünden izin verin.",
-    "With :names": ":names ile",
     "With more filters": "Daha fazla filtreyle",
     "With summary": "Özetli",
     "Word document": "Word belgesi",
@@ -1084,5 +1081,8 @@
         "one": "Yeni cevapsız aramalar: :count",
         "other": "Yeni cevapsız aramalar: :count"
     },
-    "Missed, :count new": "Cevapsız, :count yeni"
+    "Missed, :count new": "Cevapsız, :count yeni",
+    "Verb with someone": "Biriyle Verb",
+    "Pick one person for a Verb, or a few for a group chat.": "Bir Verb için bir kişi, grup sohbeti için birkaç kişi seçin.",
+    "Start Verb": "Verb başlat"
 }

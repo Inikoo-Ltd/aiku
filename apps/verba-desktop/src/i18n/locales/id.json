@@ -753,7 +753,6 @@
     "Show original": "Tampilkan aslinya",
     "Show translation": "Tampilkan terjemahan",
     "Show unread count on the app icon": "Tampilkan jumlah belum dibaca di ikon aplikasi",
-    "Show Verba from anywhere": "Tampilkan Verba dari mana saja",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "Menampilkan :rows baris dan :columns kolom pertama. Unduh file untuk melihat semuanya.",
     "Shown next to your name, so people know what you are up to.": "Ditampilkan di samping nama Anda, agar orang tahu apa yang sedang Anda lakukan.",
     "Sidebar colour": "Warna bilah samping",
@@ -782,7 +781,6 @@
     "Starred": "Berbintang",
     "Start a call": "Mulai panggilan",
     "Start a chat": "Mulai obrolan",
-    "Start chat": "Mulai obrolan",
     "Start group chat": "Mulai obrolan grup",
     "Start meeting": "Mulai rapat",
     "Starting…": "Memulai…",
@@ -966,7 +964,6 @@
     "Who writes most": "Siapa yang paling banyak menulis",
     "Window": "Jendela",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows tidak mengizinkan Verba memakai mikrofon. Izinkan di Pengaturan, Privasi & keamanan, Mikrofon.",
-    "With :names": "Dengan :names",
     "With more filters": "Dengan filter tambahan",
     "With summary": "Dengan ringkasan",
     "Word document": "Dokumen Word",
@@ -1070,5 +1067,8 @@
     ":count new missed calls": {
         "other": "Panggilan tak terjawab baru: :count"
     },
-    "Missed, :count new": "Tak terjawab, :count baru"
+    "Missed, :count new": "Tak terjawab, :count baru",
+    "Verb with someone": "Verb dengan seseorang",
+    "Pick one person for a Verb, or a few for a group chat.": "Pilih satu orang untuk Verb, atau beberapa untuk obrolan grup.",
+    "Start Verb": "Mulai Verb"
 }

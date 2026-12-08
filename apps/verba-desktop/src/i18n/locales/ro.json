@@ -753,7 +753,6 @@
     "Show original": "Afișează originalul",
     "Show translation": "Afișează traducerea",
     "Show unread count on the app icon": "Afișează numărul de necitite pe pictograma aplicației",
-    "Show Verba from anywhere": "Afișează Verba de oriunde",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "Se afișează primele :rows rânduri și :columns coloane. Descărcați fișierul pentru a vedea tot conținutul.",
     "Shown next to your name, so people know what you are up to.": "Apare lângă numele dvs., ca ceilalți să știe ce faceți.",
     "Sidebar colour": "Culoarea barei laterale",
@@ -782,7 +781,6 @@
     "Starred": "Favorite",
     "Start a call": "Începe un apel",
     "Start a chat": "Începe o conversație",
-    "Start chat": "Începe conversația",
     "Start group chat": "Începe conversația de grup",
     "Start meeting": "Începe întâlnirea",
     "Starting…": "Se pornește…",
@@ -966,7 +964,6 @@
     "Who writes most": "Cine scrie cel mai mult",
     "Window": "Fereastră",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows nu permite Verba să folosească microfonul. Permiteți accesul în Setări, Confidențialitate și securitate, Microfon.",
-    "With :names": "Cu :names",
     "With more filters": "Cu mai multe filtre",
     "With summary": "Cu rezumat",
     "Word document": "Document Word",
@@ -1098,5 +1095,8 @@
         "few": "Apeluri ratate noi: :count",
         "other": "Apeluri ratate noi: :count"
     },
-    "Missed, :count new": "Ratate, :count noi"
+    "Missed, :count new": "Ratate, :count noi",
+    "Verb with someone": "Verb cu cineva",
+    "Pick one person for a Verb, or a few for a group chat.": "Alege o persoană pentru un Verb sau mai multe pentru un chat de grup.",
+    "Start Verb": "Începe Verb"
 }

@@ -753,7 +753,6 @@
     "Show original": "Prikaži izvornik",
     "Show translation": "Prikaži prijevod",
     "Show unread count on the app icon": "Prikaži broj nepročitanih na ikoni aplikacije",
-    "Show Verba from anywhere": "Prikaži Verbu odasvud",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "Prikazano je prvih :rows redaka i :columns stupaca. Preuzmite datoteku da biste vidjeli sve.",
     "Shown next to your name, so people know what you are up to.": "Prikazuje se pokraj vašeg imena kako bi ljudi znali čime se bavite.",
     "Sidebar colour": "Boja bočne trake",
@@ -782,7 +781,6 @@
     "Starred": "Označeno zvjezdicom",
     "Start a call": "Započni poziv",
     "Start a chat": "Započni razgovor",
-    "Start chat": "Započni razgovor",
     "Start group chat": "Započni grupni razgovor",
     "Start meeting": "Započni sastanak",
     "Starting…": "Pokretanje…",
@@ -966,7 +964,6 @@
     "Who writes most": "Tko najviše piše",
     "Window": "Prozor",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "Windows ne dopušta Verbi korištenje mikrofona. Dopustite ga u Postavke, Privatnost i sigurnost, Mikrofon.",
-    "With :names": "S korisnicima :names",
     "With more filters": "S više filtara",
     "With summary": "Sa sažetkom",
     "Word document": "Word dokument",
@@ -1098,5 +1095,8 @@
         "few": "Novi propušteni pozivi: :count",
         "other": "Novi propušteni pozivi: :count"
     },
-    "Missed, :count new": "Propušteni, novih: :count"
+    "Missed, :count new": "Propušteni, novih: :count",
+    "Verb with someone": "Verb s nekim",
+    "Pick one person for a Verb, or a few for a group chat.": "Odaberite jednu osobu za Verb ili nekoliko za grupni chat.",
+    "Start Verb": "Započni Verb"
 }

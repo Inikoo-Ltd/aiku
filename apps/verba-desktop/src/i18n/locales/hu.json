@@ -753,7 +753,6 @@
     "Show original": "Eredeti megjelenítése",
     "Show translation": "Fordítás megjelenítése",
     "Show unread count on the app icon": "Olvasatlanok száma az alkalmazás ikonján",
-    "Show Verba from anywhere": "Verba megjelenítése bárhonnan",
     "Showing the first :rows rows and :columns columns. Download the file to see all of it.": "Az első :rows sor és :columns oszlop látható. Töltse le a fájlt, hogy mindent lásson.",
     "Shown next to your name, so people know what you are up to.": "A neve mellett jelenik meg, hogy mások tudják, mivel foglalkozik.",
     "Sidebar colour": "Oldalsáv színe",
@@ -782,7 +781,6 @@
     "Starred": "Csillagozott",
     "Start a call": "Hívás indítása",
     "Start a chat": "Csevegés indítása",
-    "Start chat": "Csevegés indítása",
     "Start group chat": "Csoportos csevegés indítása",
     "Start meeting": "Megbeszélés indítása",
     "Starting…": "Indítás…",
@@ -966,7 +964,6 @@
     "Who writes most": "Ki ír a legtöbbet",
     "Window": "Ablak",
     "Windows does not let Verba use the microphone. Allow it in Settings, Privacy & security, Microphone.": "A Windows nem engedi, hogy a Verba használja a mikrofont. Engedélyezze a Beállítások, Adatvédelem és biztonság, Mikrofon alatt.",
-    "With :names": "Velük: :names",
     "With more filters": "További szűrőkkel",
     "With summary": "Összefoglalóval",
     "Word document": "Word-dokumentum",
@@ -1084,5 +1081,8 @@
         "one": "Új nem fogadott hívások: :count",
         "other": "Új nem fogadott hívások: :count"
     },
-    "Missed, :count new": "Nem fogadott, :count új"
+    "Missed, :count new": "Nem fogadott, :count új",
+    "Verb with someone": "Verb valakivel",
+    "Pick one person for a Verb, or a few for a group chat.": "Válasszon egy embert egy Verbhez, vagy többet egy csoportos csevegéshez.",
+    "Start Verb": "Verb indítása"
 }
