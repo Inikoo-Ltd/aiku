@@ -12,6 +12,8 @@ use App\Actions\GoodsIn\StockDelivery\StoreStockDeliveryCost;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDeliveryCost;
 use App\Actions\GoodsIn\StockDelivery\Hydrators\StockDeliveriesHydrateCosts;
 use App\Actions\GoodsIn\StockDeliveryItem\UpdateStockDeliveryItemCost;
+use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
+use App\Models\SupplyChain\AgentPayment;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryCostTypeEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
@@ -104,7 +106,7 @@ class ApplyAgentInvoiceCosting
                 ], fn ($value) => $value !== null));
             }
 
-            if ($agentInvoice->agent->chargesAgentFeeMonthly() && ($commission = SyncAgentInvoiceChargesFromLedger::monthlyCommissionOfInvoice($agentInvoice)) > 0) {
+            if ($agentInvoice->agent->chargesAgentFeeMonthly() && !AgentPayment::where('stock_delivery_id', $stockDelivery->id)->where('type', AgentPaymentTypeEnum::AGENT_FEE)->exists() && ($commission = SyncAgentInvoiceChargesFromLedger::monthlyCommissionOfInvoice($agentInvoice)) > 0) {
                 StoreStockDeliveryCost::make()->action($stockDelivery, [
                     'type'        => StockDeliveryCostTypeEnum::EXTRA->value,
                     'label'       => __('Agent commission, invoiced monthly to :organisation', ['organisation' => ($agentInvoice->agent->billsEachOrganisation() ? $stockDelivery->organisation : $agentInvoice->agent->monthlyBillingOrganisation)->name]),

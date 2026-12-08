@@ -35,7 +35,11 @@ class UpdateAgentMonthlyBilling extends OrgAction
         if (array_key_exists('agent_fee_monthly', $modelData)) {
             $modelData['agent_fee_billing'] = $modelData['agent_fee_monthly'] ? AgentFeeBillingEnum::MONTHLY->value : AgentFeeBillingEnum::CONTAINER->value;
         }
-        $agent->update(array_intersect_key($modelData, array_flip(self::FIELDS)));
+        $modelData = array_intersect_key($modelData, array_flip(self::FIELDS));
+        if (($modelData['agent_fee_billing'] ?? null) === AgentFeeBillingEnum::MONTHLY->value && !$agent->monthly_commission_from) {
+            $modelData['monthly_commission_from'] = now()->subMonthNoOverflow()->startOfMonth()->toDateString();
+        }
+        $agent->update($modelData);
 
         return $agent;
     }

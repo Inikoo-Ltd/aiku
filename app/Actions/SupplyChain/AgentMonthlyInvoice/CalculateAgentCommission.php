@@ -24,9 +24,12 @@ use Illuminate\Support\Carbon;
 use Throwable;
 
 /**
- * The commission of an agent billed monthly on the products of every purchase order shipped in a period, each order
- * at the agent fee of its supplier, else of its organisation, else 2%, as containers are. A purchase order ships on
- * its handed over date, or else on the first dispatch of a container it is in.
+ * The commission of an agent billed monthly on the products of its purchase orders, each order at the agent fee of its
+ * supplier, else of its organisation, else 2%, as containers are. A purchase order ships on its handed over date, or
+ * else on the first dispatch of a container it is in. A commission invoice charges every order shipped up to the end of
+ * its month that no commission invoice charged yet (purchase_orders.agent_monthly_invoice_id) and whose container did
+ * not charge the agent fee, so an order whose dates move is still charged once. Orders shipped before
+ * agents.monthly_commission_from count only while not settled: the settled ones paid their fee before Aiku billed it.
  */
 class CalculateAgentCommission
 {
@@ -45,8 +48,9 @@ class CalculateAgentCommission
 
     /**
      * One row per purchase order shipped from $from (included) to $to (excluded), either open, with its products,
-     * percentage and commission; orders charged 0% are left out, and so are orders whose container already charged
-     * the agent fee unless $withFeeCharged (the goods a retainer is shared by count them all).
+     * percentage and commission; orders charged 0% are left out. Unless $withFeeCharged (the goods a retainer is
+     * shared by count them all), only the orders still to charge: not on a commission invoice, not charged the agent
+     * fee on a container, and shipped since monthly_commission_from or not settled yet.
      */
     public static function query(Agent $agent, ?CarbonImmutable $from, ?CarbonImmutable $to, ?int $organisationId = null, bool $withFeeCharged = false): Builder
     {
@@ -61,7 +65,10 @@ class CalculateAgentCommission
             ->leftJoin('org_agents', fn ($join) => $join->on('org_agents.organisation_id', '=', 'purchase_orders.organisation_id')->where('org_agents.agent_id', $agent->id))
             ->where('purchase_orders.agent_id', $agent->id)
             ->when($organisationId, fn (Builder $query) => $query->where('purchase_orders.organisation_id', $organisationId))
-            ->when(!$withFeeCharged, fn (Builder $query) => $query->whereRaw('not '.self::feeChargedOnContainerSql()))
+            ->when(!$withFeeCharged, fn (Builder $query) => $query->whereRaw('not '.self::feeChargedOnContainerSql())
+                ->whereNull('purchase_orders.agent_monthly_invoice_id')
+                ->where(fn (Builder $query) => $query->where('purchase_orders.state', '!=', PurchaseOrderStateEnum::SETTLED->value)
+                    ->when($agent->monthly_commission_from, fn (Builder $query) => $query->orWhereRaw("$shippedAt >= ?", [$agent->monthly_commission_from->toDateString()]))))
             ->where('purchase_orders.state', '!=', PurchaseOrderStateEnum::CANCELLED->value)
             ->whereRaw("$shippedAt is not null")
             ->whereRaw("$percentage > 0")
@@ -75,11 +82,15 @@ class CalculateAgentCommission
     }
 
     /**
-     * @return array{left_out: list<string>, suppliers: list<array<string, mixed>>, partners: list<array{organisation_code: string, organisation: string, currency_code: string, products: float, commission: float}>, totals: list<array{currency_code: string, products: float, commission: float}>}
+     * The commission still to charge on the orders shipped up to the end of $month, and the orders of that month left
+     * out as their container charged the fee.
+     *
+     * @return array{purchase_order_ids: list<int>, left_out: list<string>, suppliers: list<array<string, mixed>>, partners: list<array{organisation_code: string, organisation: string, currency_code: string, products: float, commission: float}>, totals: list<array{currency_code: string, products: float, commission: float}>}
      */
-    public static function handle(Agent $agent, ?CarbonImmutable $from, ?CarbonImmutable $to, ?int $organisationId = null): array
+    public static function handle(Agent $agent, CarbonImmutable $month, ?int $organisationId = null): array
     {
-        $purchaseOrders = self::query($agent, $from, $to, $organisationId)
+        $month          = $month->startOfMonth();
+        $purchaseOrders = self::query($agent, null, $month->addMonthNoOverflow(), $organisationId)
             ->orderBy('suppliers.code')
             ->orderByRaw(self::shippedAtSql())
             ->orderBy('purchase_orders.reference')
@@ -109,13 +120,14 @@ class CalculateAgentCommission
             'commission'      => round($rows->sum('commission'), 2),
         ]);
 
-        $leftOut = self::query($agent, $from, $to, $organisationId, withFeeCharged: true)
+        $leftOut = self::query($agent, $month, $month->addMonthNoOverflow(), $organisationId, withFeeCharged: true)
             ->whereRaw(self::feeChargedOnContainerSql())
             ->orderBy('purchase_orders.reference')
             ->pluck('purchase_orders.reference')
             ->all();
 
         return [
+            'purchase_order_ids' => $purchaseOrders->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
             'left_out'  => $leftOut,
             'suppliers' => $suppliers->all(),
             'partners'  => $purchaseOrders->sortBy('organisation_code')->groupBy(fn ($row) => $row->organisation_code.'|'.$row->currency_code)->values()->map(fn ($rows) => [
@@ -147,7 +159,7 @@ class CalculateAgentCommission
     public static function invoiceData(Agent $agent, CarbonImmutable $month, ?int $organisationId = null): array
     {
         $month      = $month->startOfMonth();
-        $commission = self::handle($agent, $month, $month->addMonthNoOverflow(), $organisationId);
+        $commission = self::handle($agent, $month, $organisationId);
         $currency   = self::billingCurrency($agent);
         $date       = $month->endOfMonth()->startOfDay()->min(CarbonImmutable::today());
 

@@ -13,15 +13,20 @@ use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\AgentMonthlyInvoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
+use RuntimeException;
+use Throwable;
 
 /**
- * Every day, the agents whose invoice day it is issue by themselves last month's commission (that month has ended,
- * when the agent fee is invoiced monthly) and this month's retainer, or both on one invoice when set to merge. An
- * invoice already issued is left as it is, and one with nothing to invoice (nothing shipped, no exchange rate) is
- * skipped. Each one issued is sent to the payers of the invoiced organisation.
+ * Every day, each agent billed monthly whose invoice day of this month has come issues what is still due: last month's
+ * commission (when the agent fee is invoiced monthly) and this month's retainer, both on one invoice when it charges
+ * both. A day missed (the day moved earlier, the server down) is caught up the next day. A commission or retainer
+ * already invoiced this month, on its own or combined, is never issued again, whatever the settings say now. With
+ * nothing to invoice yet it tries again the next day; any other failure is reported and the other agents go on. Each
+ * one issued is sent to the payers of the invoiced organisation.
  */
 class IssueAgentsMonthlyInvoices
 {
@@ -35,33 +40,52 @@ class IssueAgentsMonthlyInvoices
     public function handle(?CarbonImmutable $date = null): array
     {
         $date   = ($date ?? CarbonImmutable::today())->startOfDay();
+        $month  = $date->startOfMonth();
         $issued = [];
 
-        foreach (Agent::whereNotNull('monthly_billing_mode')->where('monthly_invoice_day', $date->day)->get()->filter(fn (Agent $agent) => $agent->issuesMonthlyInvoices()) as $agent) {
-            $due = $agent->mergesMonthlyInvoices()
-                ? [[AgentMonthlyInvoiceTypeEnum::COMBINED, $date->startOfMonth()]]
-                : array_values(array_filter([
-                    $agent->chargesAgentFeeMonthly() ? [AgentMonthlyInvoiceTypeEnum::COMMISSION, $date->subMonthNoOverflow()->startOfMonth()] : null,
-                    $agent->chargesRetainer() ? [AgentMonthlyInvoiceTypeEnum::RETAINER, $date->startOfMonth()] : null,
-                ]));
-
-            foreach ($due as [$type, $month]) {
-                if (AgentMonthlyInvoice::where('agent_id', $agent->id)->where('type', $type)->whereDate('month', $month)->exists()) {
-                    continue;
-                }
-
+        foreach (Agent::whereNotNull('monthly_billing_mode')->where('monthly_invoice_day', '<=', $date->day)->get()->filter(fn (Agent $agent) => $agent->issuesMonthlyInvoices()) as $agent) {
+            foreach ($this->due($agent, $month) as [$type, $invoiceMonth]) {
                 try {
-                    foreach (IssueAgentMonthlyInvoice::make()->handle($agent, $type, $month) as $invoice) {
+                    foreach (IssueAgentMonthlyInvoice::make()->handle($agent, $type, $invoiceMonth) as $invoice) {
                         $issued[] = $invoice->reference;
-                        NotifyAgentMonthlyInvoiceIssued::run($invoice);
+                        try {
+                            NotifyAgentMonthlyInvoiceIssued::run($invoice);
+                        } catch (Throwable $exception) {
+                            report($exception);
+                        }
                     }
-                } catch (ValidationException) {
-                    continue;
+                } catch (ValidationException $exception) {
+                    if (!array_key_exists('nothing', $exception->errors())) {
+                        report(new RuntimeException("Agent $agent->code could not issue its {$type->value} invoice of {$invoiceMonth->format('Y-m')}: ".implode(' ', Arr::flatten($exception->errors()))));
+                    }
+                } catch (Throwable $exception) {
+                    report($exception);
                 }
             }
         }
 
         return $issued;
+    }
+
+    /**
+     * @return list<array{AgentMonthlyInvoiceTypeEnum, CarbonImmutable}>
+     */
+    private function due(Agent $agent, CarbonImmutable $month): array
+    {
+        $issued = fn (AgentMonthlyInvoiceTypeEnum $type, CarbonImmutable $invoiceMonth) => AgentMonthlyInvoice::where('agent_id', $agent->id)->where('type', $type)->whereDate('month', $invoiceMonth)->exists();
+        $combinedIssued = $issued(AgentMonthlyInvoiceTypeEnum::COMBINED, $month);
+
+        $commission = $agent->chargesAgentFeeMonthly() && !$combinedIssued && !$issued(AgentMonthlyInvoiceTypeEnum::COMMISSION, $month->subMonthNoOverflow());
+        $retainer   = $agent->chargesRetainer() && !$combinedIssued && !$issued(AgentMonthlyInvoiceTypeEnum::RETAINER, $month);
+
+        if ($commission && $retainer) {
+            return [[AgentMonthlyInvoiceTypeEnum::COMBINED, $month]];
+        }
+
+        return array_values(array_filter([
+            $commission ? [AgentMonthlyInvoiceTypeEnum::COMMISSION, $month->subMonthNoOverflow()] : null,
+            $retainer ? [AgentMonthlyInvoiceTypeEnum::RETAINER, $month] : null,
+        ]));
     }
 
     public function asCommand(Command $command): int

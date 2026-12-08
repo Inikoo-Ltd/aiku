@@ -10,19 +10,22 @@ namespace App\Actions\SupplyChain\AgentMonthlyInvoice;
 
 use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyInvoiceTypeEnum;
 use App\Models\SupplyChain\Agent;
+use App\Models\Procurement\PurchaseOrder;
 use App\Models\SupplyChain\AgentMonthlyInvoice;
 use Carbon\CarbonImmutable;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Issues the commission or retainer invoices of a month of an agent billed monthly, on its invoice day
  * (IssueAgentsMonthlyInvoices): one to the organisation set on the agent, or one to each client organisation, with the
- * commission of its own orders and its share of the retainer by its goods over the last 12 months. Issuing again
- * replaces them with what is due now, until one is paid. The commission is issued only for a month that has ended, as
- * orders shipped later in the month would change it.
+ * commission of its own orders and its share of the retainer by its goods over the last 12 months. Each order charged is
+ * marked with its invoice (purchase_orders.agent_monthly_invoice_id), so no other invoice charges it again. Issuing
+ * again replaces them with what is due now, until one is paid. The commission is issued only for a month that has
+ * ended, as orders shipped later in the month would change it.
  */
 class IssueAgentMonthlyInvoice
 {
@@ -34,6 +37,16 @@ class IssueAgentMonthlyInvoice
      * @throws ValidationException
      */
     public function handle(Agent $agent, AgentMonthlyInvoiceTypeEnum $type, CarbonImmutable $month, ?int $userId = null): Collection
+    {
+        return DB::transaction(fn () => $this->issue($agent, $type, $month, $userId));
+    }
+
+    /**
+     * @return Collection<int, AgentMonthlyInvoice>
+     *
+     * @throws ValidationException
+     */
+    private function issue(Agent $agent, AgentMonthlyInvoiceTypeEnum $type, CarbonImmutable $month, ?int $userId): Collection
     {
         $month = $month->startOfMonth();
         $applies = match ($type) {
@@ -53,6 +66,10 @@ class IssueAgentMonthlyInvoice
         if ($type !== AgentMonthlyInvoiceTypeEnum::RETAINER && $commissionMonth->gte(CarbonImmutable::now()->startOfMonth())) {
             throw ValidationException::withMessages(['month' => __('The commission is invoiced once the month has ended.')]);
         }
+        if ($type !== AgentMonthlyInvoiceTypeEnum::COMMISSION && AgentMonthlyInvoice::where('agent_id', $agent->id)->whereIn('type', [AgentMonthlyInvoiceTypeEnum::RETAINER, AgentMonthlyInvoiceTypeEnum::COMBINED])->where('type', '!=', $type)->whereDate('month', $month)->exists()) {
+            throw ValidationException::withMessages(['type' => __('The retainer of this month is already invoiced.')]);
+        }
+        PurchaseOrder::whereIn('agent_monthly_invoice_id', $existing->pluck('id'))->update(['agent_monthly_invoice_id' => null]);
 
         $currency = CalculateAgentCommission::billingCurrency($agent);
         $each     = $agent->billsEachOrganisation();
@@ -68,7 +85,7 @@ class IssueAgentMonthlyInvoice
 
         $amounts = array_filter($amounts, fn (array $due) => $due['amount'] > 0);
         if (!$amounts) {
-            throw ValidationException::withMessages(['type' => __('There is nothing to invoice for this month.')]);
+            throw ValidationException::withMessages(['nothing' => __('There is nothing to invoice for this month.')]);
         }
 
         $invoices = collect();
@@ -85,10 +102,12 @@ class IssueAgentMonthlyInvoice
                 'issued_by'   => $userId,
             ];
 
-            $invoices->push(AgentMonthlyInvoice::updateOrCreate(
+            $invoice = AgentMonthlyInvoice::updateOrCreate(
                 ['agent_id' => $agent->id, 'type' => $type, 'month' => $month->toDateString(), 'organisation_id' => $organisation->id],
                 $values
-            ));
+            );
+            PurchaseOrder::whereIn('id', $values['data']['commission']['purchase_order_ids'] ?? [])->update(['agent_monthly_invoice_id' => $invoice->id]);
+            $invoices->push($invoice);
         }
 
         $existing->reject(fn (AgentMonthlyInvoice $invoice) => $invoices->contains('id', $invoice->id))->each->delete();

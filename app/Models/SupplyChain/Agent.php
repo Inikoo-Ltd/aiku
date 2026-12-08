@@ -63,6 +63,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property int|null $monthly_billing_currency_id
  * @property string|null $monthly_retainer_amount
  * @property int|null $monthly_invoice_day day of the month its invoices are issued by themselves; null, none is issued
+ * @property \Illuminate\Support\Carbon|null $monthly_commission_from set when its commission first went monthly: orders shipped before it and already settled are not charged
  * @property AgentFeeBillingEnum $agent_fee_billing the agent fee is charged on each container invoice, or on a monthly invoice
  * @property bool $charges_retainer a fixed retainer is invoiced each month
  * @property AgentSupplierPaymentRouteEnum $supplier_payment_route who pays this agent's suppliers unless a supplier has its own route; recorded only, payments still work as via the agent
@@ -109,6 +110,7 @@ class Agent extends Model implements HasMedia, Auditable
         'agent_fee_billing'     => AgentFeeBillingEnum::class,
         'supplier_payment_route' => AgentSupplierPaymentRouteEnum::class,
         'charges_retainer'      => 'boolean',
+        'monthly_commission_from' => 'date',
         'fetched_at'      => 'datetime',
         'last_fetched_at' => 'datetime',
         'sources'         => 'array',
