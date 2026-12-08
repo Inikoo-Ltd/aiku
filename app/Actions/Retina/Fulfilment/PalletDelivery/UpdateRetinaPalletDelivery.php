@@ -49,14 +49,10 @@ class UpdateRetinaPalletDelivery extends RetinaAction
 
         return [
             'customer_reference'        => ['sometimes', 'nullable', 'string', Rule::unique('pallet_deliveries', 'customer_reference')
+                ->where('fulfilment_customer_id', $this->palletDelivery->fulfilment_customer_id)
                 ->ignore($this->palletDelivery->id)],
             'customer_notes'            => ['sometimes', 'nullable', 'string', 'max:4000'],
             'estimated_delivery_date'   => ['sometimes', 'date'],
-            'current_recurring_bill_id' => [
-                'sometimes',
-                'nullable',
-                Rule::exists('recurring_bills', 'id')->where('fulfilment_id', $this->fulfilment->id)
-            ],
             ...$rules
         ];
     }

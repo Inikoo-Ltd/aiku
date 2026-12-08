@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, ref, watch } from "vue"
 import { isVideoFile, videoPosterUrl } from "@/Composables/hostedVideo"
 
 const props = defineProps<{
@@ -9,10 +9,25 @@ const props = defineProps<{
 	autoplay?: boolean
 	muted?: boolean
 	loop?: boolean
+	fadeIn?: boolean
 }>()
 
 const isFile = computed(() => isVideoFile(props.src))
 const poster = computed(() => videoPosterUrl(props.src))
+
+const isShowing = ref(!props.fadeIn)
+
+const show = () => {
+	isShowing.value = true
+}
+
+const showIfAutoplayIsBlocked = () => {
+	setTimeout(show, 1000)
+}
+
+watch(() => props.src, () => {
+	isShowing.value = !props.fadeIn
+})
 </script>
 
 <template>
@@ -20,7 +35,8 @@ const poster = computed(() => videoPosterUrl(props.src))
 	<video v-else-if="isFile && tile" :src="`${src}#t=0.1`" preload="metadata" muted playsinline disablepictureinpicture
 		class="hosted-video-cover" />
 	<video v-else-if="isFile" :key="src" :src="src" :poster="poster || undefined" :preload="poster && !autoplay ? 'none' : 'metadata'"
-		:autoplay="autoplay" :muted="muted" :loop="loop" controls playsinline controlslist="nodownload" class="hosted-video-player" />
+		:autoplay="autoplay" :muted="muted" :loop="loop" controls playsinline controlslist="nodownload"
+		:class="['hosted-video-player', { 'hosted-video-hidden': !isShowing }]" @playing="show" @canplay="showIfAutoplayIsBlocked" @error="show" />
 	<iframe v-else :src="src" :title="title || 'Video'" frameborder="0" allow="autoplay; fullscreen" allowfullscreen
 		loading="lazy" />
 </template>
@@ -33,5 +49,10 @@ const poster = computed(() => videoPosterUrl(props.src))
 .hosted-video-player {
 	object-fit: contain;
 	background-color: #000;
+	transition: opacity 0.3s ease-in;
+}
+
+.hosted-video-hidden {
+	opacity: 0;
 }
 </style>

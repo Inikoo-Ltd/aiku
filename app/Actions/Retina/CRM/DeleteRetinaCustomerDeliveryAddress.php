@@ -32,6 +32,10 @@ class DeleteRetinaCustomerDeliveryAddress extends RetinaAction
             abort(419);
         }
 
+        if (!$this->customer->addresses()->whereKey($this->address->id)->exists()) {
+            abort(403);
+        }
+
     }
 
     public function asController(Customer $customer, Address $address, ActionRequest $request): void

@@ -9,6 +9,7 @@
 
 namespace App\Actions\Chat\Staff\Desktop;
 
+use App\Models\SysAdmin\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
@@ -39,7 +40,7 @@ class GetVerbaDesktopUpdate
      *
      * @return array{version: string, notes: string, pub_date: string|null, url: string, signature: string, is_required: bool}|null
      */
-    public function handle(string $target, string $arch, string $current): ?array
+    public function handle(string $target, string $arch, string $current, ?Group $group = null): ?array
     {
         $release = VerbaDesktopReleases::latest();
         $files   = VerbaDesktopReleases::platform($target.'-'.$arch);
@@ -53,13 +54,13 @@ class GetVerbaDesktopUpdate
             'pub_date'  => $release['pub_date'] ?? null,
             'url'       => route('grp.api.mobile.verba.staff.desktop.update_file', ['platform' => $target.'-'.$arch]),
             'signature'   => $files['signature'],
-            'is_required' => version_compare($current, VerbaDesktopReleases::minimumVersion(), '<'),
+            'is_required' => version_compare($current, VerbaDesktopReleases::minimumVersion($group), '<'),
         ];
     }
 
     public function asController(ActionRequest $request): JsonResponse|Response
     {
-        $update = $this->handle($request->validated('target'), $request->validated('arch'), $request->validated('current'));
+        $update = $this->handle($request->validated('target'), $request->validated('arch'), $request->validated('current'), $request->user()?->group);
 
         return $update ? response()->json($update) : response()->noContent();
     }

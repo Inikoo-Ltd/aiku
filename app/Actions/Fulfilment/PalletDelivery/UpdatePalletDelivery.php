@@ -83,6 +83,7 @@ class UpdatePalletDelivery extends OrgAction
 
         return [
             'customer_reference'        => ['sometimes', 'nullable', 'string', Rule::unique('pallet_deliveries', 'customer_reference')
+                ->where('fulfilment_customer_id', $this->palletDelivery->fulfilment_customer_id)
                 ->ignore($this->palletDelivery->id)],
             'customer_notes'            => ['sometimes', 'nullable', 'string', 'max:4000'],
             'received_at' => ['sometimes', 'date'],

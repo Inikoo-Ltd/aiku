@@ -98,7 +98,7 @@ class ShowDevopsDashboard extends OrgAction
                     ],
                     'telemetry' => $this->getTelemetryProps($request),
                     'usage'     => $this->getUsageProps($request),
-                    'apps'      => ['apps' => GetStaffAppsStatus::run()],
+                    'apps'      => ['apps' => GetStaffAppsStatus::run($group)],
                 },
             ]
         );

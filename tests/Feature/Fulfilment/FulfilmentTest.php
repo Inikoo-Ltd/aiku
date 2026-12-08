@@ -164,6 +164,7 @@ use App\Enums\Fulfilment\Pallet\PalletStatusEnum;
 use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Enums\Fulfilment\PalletDelivery\PalletDeliveryStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnItemStateEnum;
+use App\Enums\Fulfilment\PalletStoredItem\PalletStoredItemStateEnum;
 use App\Actions\Retina\Fulfilment\StoredItem\AttachRetinaStoredItemToReturn;
 use App\Actions\Retina\Fulfilment\PalletReturn\StoreRetinaStoredItemsToReturn;
 use App\Actions\Retina\Fulfilment\PalletReturn\UploadRetinaFulfilmentOrders;
@@ -208,6 +209,7 @@ use App\Models\Fulfilment\RentalAgreementClause;
 use App\Models\Fulfilment\RentalAgreementStats;
 use App\Models\Fulfilment\Space;
 use App\Models\Fulfilment\StoredItem;
+use App\Models\Fulfilment\StoredItemMovement;
 use App\Models\Fulfilment\StoredItemAudit;
 use App\Models\Fulfilment\StoredItemAuditDelta;
 use App\Models\Helpers\Address;
@@ -3185,6 +3187,149 @@ test('a stored item return charges a pallet it empties as a whole pallet and the
     UpdateService::make()->action($palletService, ['auto_assign' => 'none']);
 })->depends('set pallet delivery as booked in');
 
+test('a return cancelled before anything is picked is not charged, INI-632', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer->refresh();
+    $recurringBill      = $fulfilmentCustomer->currentRecurringBill;
+    $service            = $fulfilmentCustomer->fulfilment->shop->services()->firstOrFail();
+    $newChargedReturn   = function () use ($fulfilmentCustomer, $service): array {
+        $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+
+        return [$palletReturn, StoreFulfilmentTransaction::make()->action($palletReturn, ['historic_asset_id' => $service->asset->current_historic_asset_id, 'quantity' => 1])];
+    };
+
+    expect($recurringBill)->toBeInstanceOf(RecurringBill::class);
+
+    [$unpicked, $charge] = $newChargedReturn();
+    $billLineId          = $charge->recurringBillTransaction->id;
+    CancelPalletReturn::make()->action($fulfilmentCustomer, $unpicked);
+
+    expect($unpicked->refresh()->state)->toBe(PalletReturnStateEnum::CANCEL)
+        ->and(FulfilmentTransaction::find($charge->id))->toBeNull()
+        ->and(RecurringBillTransaction::find($billLineId))->toBeNull();
+
+    [$invoiced, $invoicedCharge] = $newChargedReturn();
+    $recurringBill->update(['status' => RecurringBillStatusEnum::FORMER]);
+    CancelPalletReturn::make()->action($fulfilmentCustomer, $invoiced);
+    $recurringBill->update(['status' => RecurringBillStatusEnum::CURRENT]);
+
+    expect($invoiced->refresh()->state)->toBe(PalletReturnStateEnum::CANCEL)
+        ->and(FulfilmentTransaction::find($invoicedCharge->id))->not->toBeNull();
+})->depends('set pallet delivery as booked in');
+
+test('two fulfilment customers can use the same customer reference, one customer cannot use it twice, INI-632', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $otherCustomer      = FulfilmentCustomer::where('fulfilment_id', $fulfilmentCustomer->fulfilment_id)->whereKeyNot($fulfilmentCustomer->id)->firstOrFail();
+    $newReturn          = fn () => StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+
+    $othersReturn = $newReturn()->replicate()->fill(['fulfilment_customer_id' => $otherCustomer->id, 'reference' => 'INI632-OTHER', 'slug' => 'ini632-other', 'ulid' => (string) \Illuminate\Support\Str::ulid(), 'customer_reference' => '632 smith']);
+    $othersReturn->save();
+
+    expect(UpdatePalletReturn::make()->action($newReturn(), ['customer_reference' => '632 smith'])->customer_reference)->toBe('632 smith')
+        ->and(fn () => UpdatePalletReturn::make()->action($newReturn(), ['customer_reference' => '632 smith']))->toThrow(ValidationException::class);
+
+    $othersReturn->forceDelete();
+})->depends('set pallet delivery as booked in');
+
+test('marking a return as picked leaves out what was set as not picked, and cancelling it afterwards keeps its charges, INI-632', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $pallet             = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id, 'type' => 'pallet'], Pallet::factory()->definition()));
+    $audit              = StoreStoredItemAuditFromPallet::make()->action($pallet, []);
+    StoreStoredItemAuditDelta::make()->action($audit, [
+        'pallet_id'        => $pallet->id,
+        'stored_item_id'   => StoredItem::where('fulfilment_customer_id', $fulfilmentCustomer->id)->firstOrFail()->id,
+        'audited_quantity' => 5,
+        'user_id'          => $this->user->id,
+    ]);
+    CompleteStoredItemAudit::make()->action($audit->refresh(), []);
+    $palletStoredItem = PalletStoredItem::where('pallet_id', $pallet->id)->firstOrFail();
+
+    $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    AttachStoredItemToReturn::make()->action($palletReturn, $palletStoredItem, ['quantity_ordered' => 3]);
+    SubmitAndConfirmPalletReturn::make()->action($palletReturn);
+    $palletReturn = PickingPalletReturn::make()->action($palletReturn->refresh());
+
+    $palletReturnItem = PalletReturnItem::where('pallet_return_id', $palletReturn->id)->where('pallet_stored_item_id', $palletStoredItem->id)->firstOrFail();
+    $palletReturnItem->update(['quantity_not_picked' => 1, 'state' => PalletReturnItemStateEnum::PICKING]);
+
+    $charge = StoreFulfilmentTransaction::make()->action($palletReturn, [
+        'historic_asset_id' => $fulfilmentCustomer->fulfilment->shop->services()->firstOrFail()->asset->current_historic_asset_id,
+        'quantity'          => 1,
+    ]);
+
+    PickedPalletReturnWithStoredItems::make()->handle($palletReturn->refresh());
+
+    expect((float) $palletReturnItem->refresh()->quantity_picked)->toBe(2.0)
+        ->and((float) StoredItemMovement::where('pallet_return_item_id', $palletReturnItem->id)->sum('quantity'))->toBe(-2.0)
+        ->and((float) $palletStoredItem->refresh()->quantity)->toBe(3.0);
+
+    CancelPalletReturn::make()->action($fulfilmentCustomer, $palletReturn->refresh());
+
+    expect($palletReturn->refresh()->state)->toBe(PalletReturnStateEnum::CANCEL)
+        ->and(FulfilmentTransaction::find($charge->id))->not->toBeNull()
+        ->and((float) $palletStoredItem->refresh()->quantity)->toBe(5.0);
+})->depends('set pallet delivery as booked in');
+
+test('a pallet line is marked as emptied only when its last unit is picked, INI-632', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $pallet             = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id, 'type' => 'pallet'], Pallet::factory()->definition()));
+    $audit              = StoreStoredItemAuditFromPallet::make()->action($pallet, []);
+    StoreStoredItemAuditDelta::make()->action($audit, [
+        'pallet_id'        => $pallet->id,
+        'stored_item_id'   => StoredItem::where('fulfilment_customer_id', $fulfilmentCustomer->id)->firstOrFail()->id,
+        'audited_quantity' => 3,
+        'user_id'          => $this->user->id,
+    ]);
+    CompleteStoredItemAudit::make()->action($audit->refresh(), []);
+    $palletStoredItem = PalletStoredItem::where('pallet_id', $pallet->id)->firstOrFail();
+
+    $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    AttachStoredItemToReturn::make()->action($palletReturn, $palletStoredItem, ['quantity_ordered' => 3]);
+    $pick = fn (int $quantity) => PickPalletReturnItemInPalletReturnWithStoredItem::make()->action(PalletReturnItem::where('pallet_return_id', $palletReturn->id)->firstOrFail(), ['quantity_picked' => $quantity]);
+
+    $pick(1);
+    $pick(2);
+
+    expect((float) $palletStoredItem->refresh()->quantity)->toBe(1.0)
+        ->and($palletStoredItem->state)->not->toBe(PalletStoredItemStateEnum::RETURNED);
+
+    $pick(3);
+
+    expect((float) $palletStoredItem->refresh()->quantity)->toBe(0.0)
+        ->and($palletStoredItem->state)->toBe(PalletStoredItemStateEnum::RETURNED);
+})->depends('set pallet delivery as booked in');
+
+test('a return or a pallet only takes pallets and SKOs of its own customer, INI-632', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $otherCustomer      = FulfilmentCustomer::where('fulfilment_id', $fulfilmentCustomer->fulfilment_id)->whereKeyNot($fulfilmentCustomer->id)->firstOrFail();
+    $ownPallet          = Pallet::where('fulfilment_customer_id', $fulfilmentCustomer->id)->firstOrFail();
+
+    $othersPallet = $ownPallet->replicate()->fill(['fulfilment_customer_id' => $otherCustomer->id, 'reference' => 'INI632-OTHER', 'slug' => 'ini632-other-pallet', 'customer_reference' => 'INI632-OTHER', 'pallet_return_id' => null]);
+    $othersPallet->save();
+    $othersStoredItem = StoredItem::where('fulfilment_customer_id', $fulfilmentCustomer->id)->firstOrFail()->replicate()->fill(['fulfilment_customer_id' => $otherCustomer->id, 'reference' => 'INI632-OTHER', 'slug' => 'ini632-other-sko', 'barcode' => null]);
+    $othersStoredItem->save();
+
+    $palletReturn = StorePalletReturn::make()->action($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+
+    expect(fn () => AttachPalletsToReturn::run($palletReturn, ['pallets' => [$othersPallet->id]]))->toThrow(ValidationException::class)
+        ->and($othersPallet->refresh()->pallet_return_id)->toBeNull()
+        ->and($othersPallet->status)->toBe($ownPallet->status)
+        ->and(fn () => SyncStoredItemToPallet::run($ownPallet, ['stored_item_ids' => [$othersStoredItem->id => ['quantity' => 1]]]))->toThrow(ValidationException::class)
+        ->and(PalletStoredItem::where('pallet_id', $ownPallet->id)->where('stored_item_id', $othersStoredItem->id)->exists())->toBeFalse();
+
+    $othersPallet->forceDelete();
+    $othersStoredItem->forceDelete();
+})->depends('set pallet delivery as booked in');
+
 test('a pick notice email becomes one stored item collection return per order', function (PalletDelivery $palletDelivery) {
     SendPalletReturnNotification::shouldRun()->andReturn();
 
@@ -5749,60 +5894,3 @@ test('undo not received pallet as an action checks the pallet it is given, INI-2
     expect($palletDelivery->state)->toBe(PalletDeliveryStateEnum::NOT_RECEIVED)
         ->and(fn () => UndoNotReceivedPallet::make()->action($pallet))->toThrow(ValidationException::class);
 })->depends('create pallet delivery that was not delivered by marking items 4th customer');
-
-test('a return cancelled before anything is picked is not charged, INI-632', function (PalletDelivery $palletDelivery) {
-    SendPalletReturnNotification::shouldRun()->andReturn();
-
-    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer->refresh();
-    $recurringBill      = $fulfilmentCustomer->currentRecurringBill;
-    $service            = $fulfilmentCustomer->fulfilment->shop->services()->firstOrFail();
-    $newChargedReturn   = function () use ($fulfilmentCustomer, $service): array {
-        $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
-
-        return [$palletReturn, StoreFulfilmentTransaction::make()->action($palletReturn, ['historic_asset_id' => $service->asset->current_historic_asset_id, 'quantity' => 1])];
-    };
-
-    expect($recurringBill)->toBeInstanceOf(RecurringBill::class);
-
-    [$unpicked, $charge] = $newChargedReturn();
-    $billLineId          = $charge->recurringBillTransaction->id;
-    CancelPalletReturn::make()->action($fulfilmentCustomer, $unpicked);
-
-    expect($unpicked->refresh()->state)->toBe(PalletReturnStateEnum::CANCEL)
-        ->and(FulfilmentTransaction::find($charge->id))->toBeNull()
-        ->and(RecurringBillTransaction::find($billLineId))->toBeNull();
-
-    [$invoiced, $invoicedCharge] = $newChargedReturn();
-    $recurringBill->update(['status' => RecurringBillStatusEnum::FORMER]);
-    CancelPalletReturn::make()->action($fulfilmentCustomer, $invoiced);
-    $recurringBill->update(['status' => RecurringBillStatusEnum::CURRENT]);
-
-    expect($invoiced->refresh()->state)->toBe(PalletReturnStateEnum::CANCEL)
-        ->and(FulfilmentTransaction::find($invoicedCharge->id))->not->toBeNull();
-
-    [$picked, $pickedCharge] = $newChargedReturn();
-    $palletStoredItem        = PalletStoredItem::where('quantity', '>', 1)
-        ->whereHas('pallet', fn ($query) => $query->where('fulfilment_customer_id', $fulfilmentCustomer->id)->where('state', PalletStateEnum::STORING))
-        ->firstOrFail();
-    AttachStoredItemToReturn::make()->action($picked, $palletStoredItem, ['quantity_ordered' => 1]);
-    PalletReturnItem::where('pallet_return_id', $picked->id)->update(['quantity_picked' => 1]);
-    $palletStoredItem->decrement('quantity');
-    $palletStoredItem->storedItem->decrement('total_quantity');
-    CancelPalletReturn::make()->action($fulfilmentCustomer, $picked);
-
-    expect($picked->refresh()->state)->toBe(PalletReturnStateEnum::CANCEL)
-        ->and(FulfilmentTransaction::find($pickedCharge->id))->not->toBeNull();
-})->depends('set pallet delivery as booked in');
-
-test('two fulfilment customers can use the same customer reference, one customer cannot use it twice, INI-632', function (PalletDelivery $palletDelivery) {
-    SendPalletReturnNotification::shouldRun()->andReturn();
-
-    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
-    $otherCustomer      = FulfilmentCustomer::where('fulfilment_id', $fulfilmentCustomer->fulfilment_id)->whereKeyNot($fulfilmentCustomer->id)->firstOrFail();
-    $newReturn          = fn (FulfilmentCustomer $customer) => StorePalletReturn::make()->actionWithStoredItems($customer, ['warehouse_id' => $this->warehouse->id]);
-
-    UpdatePalletReturn::make()->action($newReturn($otherCustomer), ['customer_reference' => '632 smith']);
-
-    expect(UpdatePalletReturn::make()->action($newReturn($fulfilmentCustomer), ['customer_reference' => '632 smith'])->customer_reference)->toBe('632 smith')
-        ->and(fn () => UpdatePalletReturn::make()->action($newReturn($fulfilmentCustomer), ['customer_reference' => '632 smith']))->toThrow(ValidationException::class);
-})->depends('set pallet delivery as booked in');
