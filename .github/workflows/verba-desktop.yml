@@ -124,15 +124,20 @@ jobs:
         env:
           WINDOWS_SIGN_COMMAND: ${{ steps.windows_signing.outputs.command }}
           IS_MAC: ${{ runner.os == 'macOS' }}
+          HAS_APPLE_SIGNING: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_SIGNING_IDENTITY != '' }}
         run: |
           config="$RUNNER_TEMP/verba-ci.conf.json"
           jq -n \
             --arg pubkey "$UPDATER_PUBKEY" \
             --arg signCommand "$WINDOWS_SIGN_COMMAND" \
             --argjson isMac "$IS_MAC" \
+            --argjson hasAppleSigning "$HAS_APPLE_SIGNING" \
             '{bundle: {createUpdaterArtifacts: true}, plugins: {updater: {pubkey: $pubkey}}}
              * (if $signCommand != "" then {bundle: {windows: {signCommand: $signCommand}}} else {} end)
-             * (if $isMac then {bundle: {macOS: {signingIdentity: "-"}}} else {} end)' > "$config"
+             * (if $isMac and ($hasAppleSigning | not) then {bundle: {macOS: {signingIdentity: "-"}}} else {} end)' > "$config"
+          if [[ "$IS_MAC" == "true" && "$HAS_APPLE_SIGNING" != "true" ]]; then
+            echo "::warning::No Apple Developer ID secrets, so the Mac app is only ad-hoc signed: Gatekeeper warns on first open and macOS asks for microphone, camera and keychain access again after every update."
+          fi
           echo "config=$config" >> "$GITHUB_OUTPUT"
 
       - name: Build
@@ -141,6 +146,12 @@ jobs:
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           projectPath: apps/verba-desktop
           tauriScript: npx tauri
