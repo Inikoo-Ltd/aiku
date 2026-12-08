@@ -2,7 +2,8 @@
 import { emitTo } from "@tauri-apps/api/event"
 import type { Track } from "livekit-client"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
-import { faCommentDots, faMicrophoneSlash } from "../icons"
+import { faCommentDots, faDesktop, faMicrophoneSlash } from "../icons"
+import { avatarColourFor } from "../state/messageText"
 import { t } from "../i18n"
 import type { CallPerson } from "../state/calls"
 import { avatarUrlOf } from "../state/verba"
@@ -64,7 +65,8 @@ onBeforeUnmount(() => {
             <PersonAvatar :name="person.name" :url="avatarUrl" :colour-id="userId ?? 0" :size="isLarge ? 96 : 56" :radius="999" />
         </span>
         <PersonAvatar v-else-if="!(showScreen ? person.screenTrack : person.cameraTrack)" :name="person.name" :url="avatarUrl" :colour-id="userId ?? 0" :size="isLarge ? 96 : 56" :radius="999" />
-        <span class="name">
+        <span class="name" :class="{ screen: showScreen, mine: showScreen && person.isLocal }" :style="showScreen && !person.isLocal ? { '--owner-colour': avatarColourFor(userId ?? 0) } : undefined">
+            <Icon v-if="showScreen" :icon="faDesktop" class="screen-icon" />
             <span v-if="isRinging" class="name-text">{{ t(":name · Ringing…", { name: person.name }) }}</span>
             <span v-else class="name-text">{{ showScreen ? (person.isLocal ? t("Your screen") : t(":name's screen", { name: person.name })) : person.isLocal ? t("You") : person.name }}</span>
             <SignalBars v-if="!person.isLocal && (person.quality === 'weak' || person.quality === 'lost')" :quality="person.quality" :title="person.quality === 'lost' ? t(':name has lost the connection', { name: person.name }) : t(':name has a weak connection', { name: person.name })" />
@@ -172,6 +174,22 @@ video.mirrored {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+}
+
+.name.screen {
+    padding-left: 6px;
+    border-left: 3px solid var(--owner-colour, #8f8a9b);
+}
+
+.name.mine {
+    border-left-color: transparent;
+    background: var(--desk-accent, #4f7cff);
+    color: #ffffff;
+}
+
+.screen-icon {
+    flex: none;
+    font-size: 11px;
 }
 
 .name-text {

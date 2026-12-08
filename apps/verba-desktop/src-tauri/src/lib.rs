@@ -5,10 +5,9 @@ mod share_bar;
 #[cfg_attr(target_os = "linux", path = "share_capture_linux.rs")]
 mod share_capture;
 mod unread;
-#[cfg(windows)]
-mod windows_media;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
@@ -98,6 +97,10 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .on_permission_request(|_, kind| match kind {
+            PermissionKind::Microphone | PermissionKind::Camera | PermissionKind::DisplayCapture => PermissionResponse::Allow,
+            _ => PermissionResponse::Default,
+        })
         .plugin(tauri_plugin_single_instance::init(|app, _arguments, _working_directory| {
             show_main_window(app);
         }))
@@ -152,12 +155,7 @@ fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     linux_media::init()
 }
 
-#[cfg(windows)]
-fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
-    windows_media::init()
-}
-
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(target_os = "linux"))]
 fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("media").build()
 }

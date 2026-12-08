@@ -27,6 +27,7 @@ import {
     faPhone,
     faPhoneSlash,
     faThLarge,
+    faTimes,
     faUnlock,
     faUser,
     faUserPlus,
@@ -55,6 +56,8 @@ import {
     mediaDevices,
     readMediaDevices,
     toggleScreenShare,
+    shareSomethingElse,
+    stopScreenShare,
     type CallPerson,
 } from "../state/calls"
 import { avatarUrlOf, verba } from "../state/verba"
@@ -102,6 +105,8 @@ function startSideResize(event: PointerEvent) {
     handle.addEventListener("pointercancel", stop)
 }
 const isMoreOpen = ref(false)
+const isShareMenuOpen = ref(false)
+const shareButton = ref<HTMLElement | null>(null)
 const moreButton = ref<HTMLElement | null>(null)
 const isDrawing = ref(false)
 const problem = ref<string | null>(null)
@@ -681,7 +686,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <footer>
             <button type="button" class="control" :class="{ off: !active.microphoneOn }" :title="microphoneTitle" :aria-label="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
             <button type="button" class="control" :class="{ off: !active.cameraOn }" :title="cameraTitle" :aria-label="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
-            <button type="button" class="control" :class="{ on: active.screenOn }" :title="active.screenOn ? t('Stop sharing') : t('Share screen')" :aria-label="active.screenOn ? t('Stop sharing') : t('Share screen')" @click="run(() => toggleScreenShare())"><Icon :icon="faDesktop" /></button>
+            <button ref="shareButton" type="button" class="control" :class="{ on: active.screenOn }" :title="active.screenOn ? t('Sharing: change or stop') : t('Share screen')" :aria-label="active.screenOn ? t('Sharing: change or stop') : t('Share screen')" :aria-haspopup="active.screenOn ? 'menu' : undefined" :aria-expanded="active.screenOn ? isShareMenuOpen : undefined" @click="active.screenOn ? (isShareMenuOpen = true) : run(() => toggleScreenShare())"><Icon :icon="faDesktop" /></button>
             <button v-if="call?.can_record" type="button" class="control" :class="{ recording: !!call?.recording_by }" :title="call?.recording_by ? t('Stop recording') : t('Record')" :aria-label="call?.recording_by ? t('Stop recording') : t('Record')" @click="toggleRecording"><Icon :icon="faCircle" /></button>
             <button type="button" class="control" :class="{ on: panel === 'people' }" :title="t('People')" :aria-label="t('People')" @click="openPanel('people')"><Icon :icon="faUserPlus" /></button>
             <button type="button" class="control" :class="{ on: panel === 'chat' }" :title="t('Chat')" :aria-label="active.unreadChat ? t('Chat, :count unread', { count: active.unreadChat }) : t('Chat')" @click="openPanel('chat')"><span class="control-icon"><Icon :icon="faCommentAlt" /><span v-if="active.unreadChat" class="control-badge">{{ active.unreadChat > 99 ? "99+" : active.unreadChat }}</span></span></button>
@@ -714,13 +719,19 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
             </div>
         </FloatingLayer>
 
+        <FloatingLayer v-if="isShareMenuOpen && active.screenOn" :anchor="shareButton" @close="isShareMenuOpen = false">
+            <div class="menu" role="menu">
+                <button type="button" role="menuitem" @click="isShareMenuOpen = false; run(() => shareSomethingElse())"><Icon :icon="faDesktop" /> {{ t("Share something else") }}</button>
+                <button type="button" role="menuitem" class="danger" @click="isShareMenuOpen = false; run(() => stopScreenShare())"><Icon :icon="faTimes" /> {{ t("Stop sharing") }}</button>
+            </div>
+        </FloatingLayer>
         <ScreenPicker v-if="active.isPickingScreen" @close="active.isPickingScreen = false" />
 
         <FloatingLayer v-if="isFocusMenuOpen" :anchor="focusButton" @close="isFocusMenuOpen = false">
             <div class="menu call-menu">
                 <p class="menu-label">{{ t("Show on the big screen") }}</p>
-                <button v-for="tile in tiles" :key="tile.key" type="button" :class="{ current: tile === stageTile }" @click="focusOn(tile)">
-                    <Icon :icon="tile.isScreen ? faDesktop : faUser" /> {{ tileLabel(tile) }} <span v-if="tile.isScreen" class="live">{{ t("LIVE") }}</span><span v-else-if="tile.person.isSpeaking" class="talking">{{ t("Talking") }}</span>
+                <button v-for="tile in tiles.filter((item) => !item.isRinging)" :key="tile.key" type="button" :class="{ current: tile === stageTile }" :aria-current="tile === stageTile ? 'true' : undefined" @click="focusOn(tile)">
+                    <Icon :icon="tile.isScreen ? faDesktop : faUser" /> <span class="focus-label">{{ tileLabel(tile) }}</span> <span v-if="tile.isScreen" class="live">{{ t("LIVE") }}</span><span v-else-if="tile.person.isSpeaking" class="talking">{{ t("Talking") }}</span><Icon v-if="tile === stageTile" :icon="faCheck" class="current-tick" />
                 </button>
             </div>
         </FloatingLayer>
@@ -1222,7 +1233,33 @@ header > .focus-picker {
 }
 
 .call-menu .current {
-    font-weight: 800;
+    background: color-mix(in srgb, var(--desk-accent) 16%, transparent);
+    color: var(--desk-accent);
+}
+
+.call-menu .current:hover {
+    background: color-mix(in srgb, var(--desk-accent) 24%, transparent);
+}
+
+.focus-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.current-tick {
+    flex: none;
+    margin-left: 6px;
+}
+
+.call-menu .live + .current-tick,
+.call-menu .talking + .current-tick {
+    margin-left: 6px;
+}
+
+.call-menu button:not(:has(.live)):not(:has(.talking)) .current-tick {
+    margin-left: auto;
 }
 
 .call-menu .live,
@@ -1793,6 +1830,10 @@ footer {
     font-weight: 800;
     position: relative;
     z-index: 4;
+}
+
+.menu .danger {
+    color: #f87171;
 }
 
 .call-menu {

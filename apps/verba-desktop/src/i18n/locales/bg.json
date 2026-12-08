@@ -1087,5 +1087,7 @@
     "Draw and point on the shared screen. Everyone in the call sees it.": "Рисувайте и посочвайте върху споделения екран. Всички в разговора го виждат.",
     "Stop drawing": "Спри рисуването",
     "Clear my drawings": "Изчисти моите рисунки",
-    "Resize the side panel": "Преоразмеряване на страничния панел"
+    "Resize the side panel": "Преоразмеряване на страничния панел",
+    "Share something else": "Сподели нещо друго",
+    "Sharing: change or stop": "Споделяне: смени или спри"
 }

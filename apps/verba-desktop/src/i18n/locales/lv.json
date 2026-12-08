@@ -1101,5 +1101,7 @@
     "Draw and point on the shared screen. Everyone in the call sees it.": "Zīmējiet un rādiet koplietotajā ekrānā. To redz visi zvanā.",
     "Stop drawing": "Pārtraukt zīmēšanu",
     "Clear my drawings": "Notīrīt manus zīmējumus",
-    "Resize the side panel": "Mainīt sānu paneļa platumu"
+    "Resize the side panel": "Mainīt sānu paneļa platumu",
+    "Share something else": "Kopīgot ko citu",
+    "Sharing: change or stop": "Kopīgošana: mainīt vai apturēt"
 }

@@ -527,7 +527,7 @@ export const mediaDevices = reactive({ hasCamera: true, hasMicrophone: true })
 
 export async function readMediaDevices() {
     const found = await navigator.mediaDevices?.enumerateDevices().catch(() => null)
-    if (found) {
+    if (found?.length) {
         mediaDevices.hasCamera = found.some((device) => device.kind === "videoinput")
         mediaDevices.hasMicrophone = found.some((device) => device.kind === "audioinput")
     }
@@ -537,7 +537,7 @@ export async function readMediaDevices() {
 navigator.mediaDevices?.addEventListener?.("devicechange", () => void readMediaDevices())
 const SHARE_FPS = 15
 const FIRST_FRAME_WAIT_MS = 5000
-let nativeShare: { track: MediaStreamTrack, token: symbol } | null = null
+let nativeShare: NativeShare | null = null
 
 export const listShareSources = () => invoke<ShareSource[]>("list_share_sources")
 
@@ -560,21 +560,12 @@ export async function toggleScreenShare() {
     }
 }
 
-export async function shareSource(sourceId: string) {
-    const current = room.value
-    if (!current) {
-        return
-    }
-    await stopScreenShare()
-    const canvas = document.createElement("canvas")
-    const context = canvas.getContext("2d")
-    if (!context) {
-        throw new Error(t("This screen could not be shared."))
-    }
+type NativeShare = { track: MediaStreamTrack, token: symbol, canvas: HTMLCanvasElement, context: CanvasRenderingContext2D }
+
+async function captureInto(sourceId: string, canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, shareToken: symbol): Promise<boolean> {
     let isDrawing = false
     let markFirstFrame: () => void = () => undefined
     const firstFrame = new Promise<void>((resolve) => (markFirstFrame = resolve))
-    const shareToken = Symbol("share")
     const frames = new Channel<ArrayBuffer | string>()
     frames.onmessage = async (bytes) => {
         if (typeof bytes === "string") {
@@ -586,7 +577,7 @@ export async function shareSource(sourceId: string) {
             }
             return
         }
-        if (isDrawing) {
+        if (isDrawing || (nativeShare && nativeShare.token !== shareToken)) {
             return
         }
         isDrawing = true
@@ -606,7 +597,34 @@ export async function shareSource(sourceId: string) {
         }
     }
     await invoke("start_share_capture", { id: sourceId, fps: SHARE_FPS, onFrame: frames })
-    const arrived = await Promise.race([firstFrame.then(() => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), FIRST_FRAME_WAIT_MS))])
+    return Promise.race([firstFrame.then(() => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), FIRST_FRAME_WAIT_MS))])
+}
+
+export async function shareSource(sourceId: string) {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    const sharing = nativeShare
+    if (sharing && current.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.track) {
+        const shareToken = Symbol("share")
+        sharing.token = shareToken
+        if (!(await captureInto(sourceId, sharing.canvas, sharing.context, shareToken))) {
+            await stopScreenShare()
+            throw new Error(t("This screen could not be shared."))
+        }
+        refreshPeople()
+        return
+    }
+    await stopScreenShare()
+    const canvas = document.createElement("canvas")
+    const context = canvas.getContext("2d")
+    if (!context) {
+        throw new Error(t("This screen could not be shared."))
+    }
+    const shareToken = Symbol("share")
+    nativeShare = null
+    const arrived = await captureInto(sourceId, canvas, context, shareToken)
     if (!arrived) {
         await invoke("stop_share_capture").catch(() => undefined)
         throw new Error(t("This screen could not be shared."))
@@ -619,8 +637,19 @@ export async function shareSource(sourceId: string) {
         track.stop()
         throw error
     }
-    nativeShare = { track, token: shareToken }
+    nativeShare = { track, token: shareToken, canvas, context }
     refreshPeople()
+}
+
+export async function shareSomethingElse() {
+    if (!calls.active) {
+        return
+    }
+    if (IS_LINUX) {
+        await shareWithSystemPicker()
+    } else {
+        calls.active.isPickingScreen = true
+    }
 }
 
 export async function shareWithSystemPicker() {

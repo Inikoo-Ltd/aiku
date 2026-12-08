@@ -1087,5 +1087,7 @@
     "Draw and point on the shared screen. Everyone in the call sees it.": "Rajzoljon és mutasson a megosztott képernyőn. A hívásban mindenki látja.",
     "Stop drawing": "Rajzolás befejezése",
     "Clear my drawings": "Saját rajzaim törlése",
-    "Resize the side panel": "Oldalsáv átméretezése"
+    "Resize the side panel": "Oldalsáv átméretezése",
+    "Share something else": "Valami más megosztása",
+    "Sharing: change or stop": "Megosztás: módosítás vagy leállítás"
 }

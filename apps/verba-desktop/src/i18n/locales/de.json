@@ -1087,5 +1087,7 @@
     "Draw and point on the shared screen. Everyone in the call sees it.": "Auf dem geteilten Bildschirm zeichnen und zeigen. Alle im Anruf sehen es.",
     "Stop drawing": "Zeichnen beenden",
     "Clear my drawings": "Meine Zeichnungen löschen",
-    "Resize the side panel": "Seitenleiste in der Breite ändern"
+    "Resize the side panel": "Seitenleiste in der Breite ändern",
+    "Share something else": "Etwas anderes teilen",
+    "Sharing: change or stop": "Teilen: wechseln oder beenden"
 }

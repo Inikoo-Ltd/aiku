@@ -1073,5 +1073,7 @@
     "Draw and point on the shared screen. Everyone in the call sees it.": "在共享屏幕上绘制和指示，通话中的所有人都能看到。",
     "Stop drawing": "停止绘制",
     "Clear my drawings": "清除我的绘制",
-    "Resize the side panel": "调整侧边栏宽度"
+    "Resize the side panel": "调整侧边栏宽度",
+    "Share something else": "共享其他内容",
+    "Sharing: change or stop": "正在共享：更改或停止"
 }

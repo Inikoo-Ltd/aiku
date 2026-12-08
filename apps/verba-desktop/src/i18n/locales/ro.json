@@ -1101,5 +1101,7 @@
     "Draw and point on the shared screen. Everyone in the call sees it.": "Desenează și arată pe ecranul partajat. Toți din apel îl văd.",
     "Stop drawing": "Oprește desenarea",
     "Clear my drawings": "Șterge desenele mele",
-    "Resize the side panel": "Redimensionează panoul lateral"
+    "Resize the side panel": "Redimensionează panoul lateral",
+    "Share something else": "Partajează altceva",
+    "Sharing: change or stop": "Partajare: schimbă sau oprește"
 }
