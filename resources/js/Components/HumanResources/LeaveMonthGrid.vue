@@ -32,6 +32,7 @@ export type LeaveMonthGridData = {
 const props = defineProps<{
 	grid: LeaveMonthGridData
 	surnameFirst?: boolean
+	hideDepartment?: boolean
 	clickable?: boolean
 }>()
 
@@ -92,7 +93,7 @@ const holidayLabel = (date: string): string | undefined => props.grid.days.find(
 						<div class="flex items-center gap-2">
 							<EmployeeAvatar :name="row.name" :image="row.avatar" size="xs" class="shrink-0" />
 							<span class="text-gray-900">{{ surnameFirst ? row.surname_first : row.name }}</span>
-							<span v-if="row.department" class="text-gray-400">{{ row.department }}</span>
+							<span v-if="row.department && !hideDepartment" class="text-gray-400">{{ row.department }}</span>
 						</div>
 					</td>
 					<template v-for="cell in row.cells" :key="`${row.id}-${cell.date}`">

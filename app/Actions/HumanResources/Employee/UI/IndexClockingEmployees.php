@@ -855,18 +855,17 @@ class IndexClockingEmployees extends OrgAction
                 (int) $request->input('year', now()->year),
                 $request->integer('month') ?: null
             ),
-            'team'      => $this->getTeamLeaveGrid($this->employee, $request->input('team_month'), $request->input('team_department')),
-            'leaveDays' => $this->getLeaveDays($this->employee, (int) $request->input('year', now()->year), $request->input('team_department')),
+            'team'      => $this->getTeamLeaveGrid($this->employee, $request->input('team_month'), $request->input('team_scope')),
+            'leaveDays' => $this->getLeaveDays($this->employee, (int) $request->input('year', now()->year), $request->input('team_scope')),
         ];
     }
 
-    private function teamDepartment(Employee $employee, ?string $department): ?string
+    /**
+     * The team is the employee's own department, or everyone when they ask for 'all' or have no department.
+     */
+    private function teamDepartment(Employee $employee, ?string $scope): ?string
     {
-        if ($department === null) {
-            return $employee->department ?: null;
-        }
-
-        return $department === 'all' ? null : $department;
+        return $scope === 'all' ? null : ($employee->department ?: null);
     }
 
     /**
@@ -874,7 +873,7 @@ class IndexClockingEmployees extends OrgAction
      *
      * @return array{mine: array<string, array{status: string|null, label: string}>, team: array<string, list<string>>, team_size: int}|null
      */
-    public function getLeaveDays(?Employee $employee, int $year, ?string $department): ?array
+    public function getLeaveDays(?Employee $employee, int $year, ?string $scope): ?array
     {
         if (!$employee?->organisation) {
             return null;
@@ -887,7 +886,7 @@ class IndexClockingEmployees extends OrgAction
         $colleagues = DashboardLeave::make()->employeesQuery($employee->organisation, [
             'from'       => $from,
             'to'         => $to,
-            'department' => $this->teamDepartment($employee, $department),
+            'department' => $this->teamDepartment($employee, $scope),
             'sort_by'    => 'first_name',
         ])->where('id', '!=', $employee->id)->pluck('contact_name', 'id');
 
@@ -929,11 +928,11 @@ class IndexClockingEmployees extends OrgAction
     }
 
     /**
-     * Who is off each day of the month, by colleague: the employee's own department unless another is asked for ('all' for everyone). Leave shows only as off, never its type or reason, so a colleague's sick leave stays private.
+     * Who is off each day of the month, by colleague: the employee's own department, or everyone when asked for ('all'). Leave shows only as off, never its type or reason, so a colleague's sick leave stays private.
      *
      * @return array<string, mixed>|null
      */
-    public function getTeamLeaveGrid(?Employee $employee, ?string $month, ?string $department): ?array
+    public function getTeamLeaveGrid(?Employee $employee, ?string $month, ?string $scope): ?array
     {
         if (!$employee?->organisation) {
             return null;
@@ -943,7 +942,7 @@ class IndexClockingEmployees extends OrgAction
             ? Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfDay()
             : now()->startOfMonth();
 
-        $department = $this->teamDepartment($employee, $department);
+        $department = $this->teamDepartment($employee, $scope);
 
         $grid = DashboardLeave::make()->monthGrid($employee->organisation, [
             'year'       => $monthStart->year,
@@ -972,15 +971,8 @@ class IndexClockingEmployees extends OrgAction
         return [
             ...$grid,
             'month'       => $monthStart->format('Y-m'),
-            'department'  => $department ?? 'all',
-            'departments' => DashboardLeave::make()->workedBetween($employee->organisation->employees(), $monthStart, $monthStart->copy()->endOfMonth())
-                ->whereNotNull('department')
-                ->where('department', '!=', '')
-                ->distinct()
-                ->orderBy('department')
-                ->pluck('department')
-                ->values()
-                ->all(),
+            'scope'          => $department ? 'mine' : 'all',
+            'has_department' => (bool) $employee->department,
         ];
     }
 

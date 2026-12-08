@@ -6862,9 +6862,9 @@ test('the employee calendar shows who in their department is off, any department
     $rows = collect($team['rows'])->keyBy('id');
     $leave = collect($rows->get($colleague->id)['cells'])->firstWhere('kind', 'leave')['leave'];
 
-    expect($team['department'])->toBe($warehouse)
+    expect($team['scope'])->toBe('mine')
+        ->and($team['has_department'])->toBeTrue()
         ->and($rows->keys()->sort()->values()->all())->toBe(collect([$me->id, $colleague->id])->sort()->values()->all())
-        ->and($team['departments'])->toContain($warehouse, "Office {$token}")
         ->and($team['legend'])->toBe([])
         ->and(array_keys($leave))->not->toContain('id', 'reason', 'type')
         ->and($leave['type_label'])->toBe('Off');
@@ -6882,7 +6882,12 @@ test('the employee calendar shows who in their department is off, any department
 
     $everyone = IndexClockingEmployees::make()->getTeamLeaveGrid($me->fresh(), $monthStart->format('Y-m'), 'all');
     expect(collect($everyone['rows'])->pluck('id'))->toContain($clerk->id)
-        ->and($everyone['department'])->toBe('all');
+        ->and($everyone['scope'])->toBe('all');
+
+    $clerksTeam = IndexClockingEmployees::make()->getTeamLeaveGrid(tap($clerk->fresh())->update(['department' => null]), $monthStart->format('Y-m'), null);
+    expect($clerksTeam['scope'])->toBe('all')
+        ->and($clerksTeam['has_department'])->toBeFalse()
+        ->and(collect($clerksTeam['rows'])->pluck('id'))->toContain($me->id, $colleague->id);
 
     $annualType = StoreLeaveType::make()->action($this->organisation, [
         'code'     => 'TA'.rand(10000, 99999),

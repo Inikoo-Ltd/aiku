@@ -4,6 +4,8 @@ import { ctrans } from '@/Composables/useTrans'
 import Toggle from '@/Components/Pure/Toggle.vue'
 import Select from 'primevue/select'
 import { router } from '@inertiajs/vue3'
+import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
+import Button from '@/Components/Elements/Buttons/Button.vue'
 
 type CalendarHoliday = {
   date: string
@@ -60,21 +62,21 @@ const props = defineProps<{
       team_size: number
     } | null
     team?: {
-      department: string
-      departments: string[]
+      scope: 'mine' | 'all'
+      has_department: boolean
     } | null
   }
 }>()
 
 const pendingStripes = 'repeating-linear-gradient(135deg, rgba(255,255,255,0.55) 0 3px, transparent 3px 6px)'
 
-const departmentOptions = computed(() => [
-  { value: 'all', label: ctrans('All departments') },
-  ...(props.calendar.team?.departments ?? []).map((department) => ({ value: department, label: department })),
-])
+const scopeOptions = [
+  { value: 'mine' as const, label: ctrans('My department') },
+  { value: 'all' as const, label: ctrans('Everyone') },
+]
 
-const changeDepartment = (department: string) => {
-  router.reload({ data: { team_department: department }, only: ['calendar'], preserveScroll: true } as any)
+const changeScope = (scope: string) => {
+  router.reload({ data: { team_scope: scope }, only: ['calendar'], preserveScroll: true } as any)
 }
 
 const myLeave = (date: string) => props.calendar.leaveDays?.mine[date]
@@ -109,10 +111,8 @@ const dayTooltip = (day: CalendarDay): string | undefined => {
 
 const currentYear = new Date().getFullYear()
 const displayYear = computed(() => props.calendar.year ?? currentYear)
-const initialMonth = props.calendar.month && props.calendar.month >= 1 && props.calendar.month <= 12 ? String(props.calendar.month) : ''
 
 const filterYear = ref<string>(String(displayYear.value))
-const filterMonth = ref<string>(initialMonth)
 const filterHolidayYear = ref<number | null>(props.calendar.holidayYearPeriod?.id ?? null)
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)]"
@@ -122,16 +122,11 @@ const holidayYearOptions = computed(() =>
     label: `${holidayYear.label} (${holidayYear.start_date} - ${holidayYear.end_date})`,
   }))
 )
-const yearOptions = computed(() =>
-  [-3, -2, -1, 0, 1, 2, 3].map((offset) => {
-    const year = String(Number(displayYear.value) + offset)
-    return { value: year, label: year }
-  })
-)
-const monthOptions = computed(() => [
-  { value: "", label: ctrans("All months") },
-  ...monthNames.map((name: string, index: number) => ({ value: index + 1, label: name })),
-])
+const shiftYear = (offset: number) => {
+  filterYear.value = String(Number(filterYear.value) + offset)
+  router.reload({ data: { year: filterYear.value }, only: ['calendar'], preserveScroll: true } as any)
+}
+
 const useHolidayYearPeriod = ref<boolean>(!!props.calendar.holidayYearPeriod)
 
 const holidaysMap = computed<Record<string, CalendarHoliday>>(() => {
@@ -154,17 +149,11 @@ const headerTitle = computed(() => {
     return selectedHolidayYear.value.label
   }
 
-  if (filterMonth.value) {
-    const monthIndex = Number(filterMonth.value) - 1
-    return `${monthNames[monthIndex]} ${filterYear.value}`
-  }
-
-  return `${ctrans('Year')} ${filterYear.value}`
+  return filterYear.value
 })
 
 watch(useHolidayYearPeriod, (val) => {
   if (val) {
-    filterMonth.value = ''
     if (!filterHolidayYear.value && props.calendar.allHolidayYears?.length) {
       const active = props.calendar.allHolidayYears.find(hy => hy.is_active)
       filterHolidayYear.value = active ? active.id : props.calendar.allHolidayYears[0].id
@@ -278,13 +267,7 @@ const calendarMonths = computed<CalendarMonth[]>(() => {
   return months
 })
 
-const visibleMonths = computed<CalendarMonth[]>(() => {
-  if (useHolidayYearPeriod.value || !filterMonth.value) {
-    return calendarMonths.value
-  }
-  const monthIndex = Number(filterMonth.value) - 1
-  return calendarMonths.value.filter((month) => month.month === monthIndex)
-})
+const visibleMonths = calendarMonths
 
 const holidaySummariesByMonth = computed<Record<string, { fromDay: number; toDay: number; label: string }[]>>(() => {
   const result: Record<string, { fromDay: number; toDay: number; label: string }[]> = {}
@@ -337,65 +320,37 @@ const isWeekendColumn = (index: number): boolean => index === 5 || index === 6
 
 <template>
   <div class="px-2 pt-4 px-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
-      <h2 class="text-lg font-semibold text-gray-800">
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+      <Button v-if="!useHolidayYearPeriod" type="tertiary" size="s" icon="fal fa-chevron-left" :tooltip="ctrans('Previous')" @click="shiftYear(-1)" />
+      <h2 aria-live="polite" class="min-w-[6rem] text-center text-lg font-semibold text-gray-800">
         {{ headerTitle }}
       </h2>
+      <Button v-if="!useHolidayYearPeriod" type="tertiary" size="s" icon="fal fa-chevron-right" :tooltip="ctrans('Next')" @click="shiftYear(1)" />
 
-      <div class="flex items-center gap-2 justify-end flex-wrap">
-        <template v-if="useHolidayYearPeriod && calendar.allHolidayYears && calendar.allHolidayYears.length">
-          <Select
-            v-model="filterHolidayYear"
-            :options="holidayYearOptions"
-            optionLabel="label"
-            optionValue="value"
-            size="small"
-            :aria-label="ctrans('Holiday Year')"
-            class="min-w-[220px]"
-            :class="fieldFocusClass"
-          />
-        </template>
-        <template v-else>
-          <Select
-            v-model="filterYear"
-            :options="yearOptions"
-            optionLabel="label"
-            optionValue="value"
-            size="small"
-            :aria-label="ctrans('Year')"
-            :class="fieldFocusClass"
-          />
+      <Select
+        v-if="useHolidayYearPeriod && calendar.allHolidayYears && calendar.allHolidayYears.length"
+        v-model="filterHolidayYear"
+        :options="holidayYearOptions"
+        optionLabel="label"
+        optionValue="value"
+        size="small"
+        :aria-label="ctrans('Holiday Year')"
+        class="min-w-[220px]"
+        :class="fieldFocusClass"
+      />
 
-          <Select
-            v-model="filterMonth"
-            :options="monthOptions"
-            optionLabel="label"
-            optionValue="value"
-            size="small"
-            :placeholder="ctrans('All months')"
-            :aria-label="ctrans('Month')"
-            class="min-w-[9rem]"
-            :class="fieldFocusClass"
-          />
-        </template>
+      <SegmentedToggle
+        v-if="calendar.team?.has_department"
+        class="ml-2"
+        :modelValue="calendar.team.scope"
+        :options="scopeOptions"
+        soft
+        @update:modelValue="(scope) => changeScope(scope as string)"
+      />
 
-        <Select
-          v-if="calendar.team?.departments.length"
-          :modelValue="calendar.team.department"
-          :options="departmentOptions"
-          optionLabel="label"
-          optionValue="value"
-          size="small"
-          :aria-label="ctrans('Team')"
-          class="min-w-[12rem]"
-          :class="fieldFocusClass"
-          @update:modelValue="changeDepartment"
-        />
-
-        <div v-if="calendar.allHolidayYears && calendar.allHolidayYears.length" class="flex items-center gap-2 ml-2">
-          <span class="text-sm text-gray-600">{{ ctrans('Holiday Year') }}</span>
-          <Toggle v-model="useHolidayYearPeriod" />
-        </div>
+      <div v-if="calendar.allHolidayYears && calendar.allHolidayYears.length" class="ml-auto flex items-center gap-2">
+        <span class="text-sm text-gray-600">{{ ctrans('Holiday Year') }}</span>
+        <Toggle v-model="useHolidayYearPeriod" />
       </div>
     </div>
 
