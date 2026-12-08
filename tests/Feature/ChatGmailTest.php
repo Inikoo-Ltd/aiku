@@ -1521,6 +1521,7 @@ test('the archive reads at most its hourly share of a mailbox, a hundred mails a
     $settings['gmail'] = ['email' => 'care@shop.test', 'refresh_token' => \Illuminate\Support\Facades\Crypt::encryptString('rt')];
     $this->shop->update(['settings' => $settings]);
     \Illuminate\Support\Facades\Cache::flush();
+    \Illuminate\Support\Sleep::fake();
     $this->travelTo(\Illuminate\Support\Carbon::parse('2026-10-06 10:50', 'UTC'));
 
     \Illuminate\Support\Facades\Http::fake([
@@ -1565,17 +1566,21 @@ test('the mailbox is archived a page per job, a few mails at a time, and a page 
         'payload' => ['mimeType' => 'text/plain', 'headers' => [['name' => 'From', 'value' => "page.$id@example.com"], ['name' => 'To', 'value' => 'care@shop.test'], ['name' => 'Subject', 'value' => 'Hello']],
             'body' => ['data' => rtrim(strtr(base64_encode("Question $id"), '+/', '-_'), '=')]],
     ];
-    $refuse = true;
-    $forbid = false;
+    $refuse   = true;
+    $forbid   = false;
+    $refusals = 0;
     \Illuminate\Support\Facades\Http::fake([
         'oauth2.googleapis.com/*'                       => \Illuminate\Support\Facades\Http::response(['access_token' => 'at', 'expires_in' => 3600]),
         'gmail.googleapis.com/gmail/v1/users/me/messages?*' => \Illuminate\Support\Facades\Http::response(['messages' => [['id' => 'p1'], ['id' => 'p2'], ['id' => 'p3']], 'nextPageToken' => 'page-2']),
-        'gmail.googleapis.com/gmail/v1/users/me/messages/*' => function ($request) use ($raw, &$refuse, &$forbid) {
+        'gmail.googleapis.com/gmail/v1/users/me/messages/*' => function ($request) use ($raw, &$refuse, &$forbid, &$refusals) {
             $id = basename(parse_url($request->url(), PHP_URL_PATH));
 
             return match (true) {
                 $forbid && $id === 'p2' => \Illuminate\Support\Facades\Http::response(['error' => ['code' => 403, 'errors' => [['reason' => 'insufficientPermissions']]]], 403),
                 $refuse && $id === 'p2' => \Illuminate\Support\Facades\Http::response([], 429),
+                $refusals > 0 && $id === 'p2' => tap(\Illuminate\Support\Facades\Http::response([], 429), function () use (&$refusals) {
+                    $refusals--;
+                }),
                 default                 => \Illuminate\Support\Facades\Http::response($raw($id)),
             };
         },
@@ -1619,6 +1624,12 @@ test('the mailbox is archived a page per job, a few mails at a time, and a page 
     expect($action->archivePage($this->shop, 12))->toMatchArray(['rate_limited' => false, 'failed' => 1, 'archived' => 1]);
 
     $reset();
+    $forbid   = false;
+    $refusals = 3;
+    expect($action->archivePage($this->shop, 12))->toMatchArray(['rate_limited' => false, 'failed' => 0, 'archived' => 2])
+        ->and($refusals)->toBe(0);
+
+    $reset();
     \Illuminate\Support\Facades\Cache::forget(\App\Actions\Comms\Mailbox\ArchiveShopMailbox::runKey($this->shop));
     \Illuminate\Support\Carbon::setTestNow();
 });
@@ -1642,6 +1653,7 @@ test('the archive reads more of a mailbox an hour at night and at weekends, when
 });
 
 test('oldest first reads the mailbox a calendar month at a time from the oldest, and a run whose mark left the cache carries on', function () {
+    \Illuminate\Support\Sleep::fake();
     \Illuminate\Support\Facades\Queue::fake();
     $settings          = $this->shop->settings ?? [];
     $settings['gmail'] = ['email' => 'care@shop.test', 'refresh_token' => \Illuminate\Support\Facades\Crypt::encryptString('rt')];
@@ -1672,6 +1684,7 @@ test('oldest first reads the mailbox a calendar month at a time from the oldest,
 });
 
 test('the best customers have all their mail archived, searched by their addresses with no date limit', function () {
+    \Illuminate\Support\Sleep::fake();
     \Illuminate\Support\Facades\Queue::fake();
     $settings          = $this->shop->settings ?? [];
     $settings['gmail'] = ['email' => 'care@shop.test', 'refresh_token' => \Illuminate\Support\Facades\Crypt::encryptString('rt')];
