@@ -9,14 +9,20 @@ const GAP = 4
 
 const panel = ref<HTMLElement | null>(null)
 const position = ref({ left: -9999, top: -9999 })
+const maxHeight = ref<number | null>(null)
+let resizeObserver: ResizeObserver | null = null
 
 function place() {
     const element = panel.value
     if (!element) {
         return
     }
+    const room = window.innerHeight - EDGE * 2
+    const content = element.firstElementChild as HTMLElement | null
+    const naturalHeight = Math.max(element.scrollHeight, content?.offsetHeight ?? 0)
+    maxHeight.value = naturalHeight > room ? room : null
     const width = element.offsetWidth
-    const height = element.offsetHeight
+    const height = Math.min(naturalHeight, room)
     let left: number
     let top: number
     if (props.point) {
@@ -33,7 +39,9 @@ function place() {
         left = rect.right - width
         top = rect.bottom + GAP
         if (top + height > window.innerHeight - EDGE) {
-            top = rect.top - height - GAP
+            const roomAbove = rect.top - GAP - EDGE
+            const roomBelow = window.innerHeight - EDGE - rect.bottom - GAP
+            top = height <= roomAbove || roomAbove >= roomBelow ? rect.top - height - GAP : top
         }
     } else {
         left = (window.innerWidth - width) / 2
@@ -55,11 +63,20 @@ const onKeydown = (event: KeyboardEvent) => {
 onMounted(async () => {
     await nextTick()
     place()
+    if (panel.value && typeof ResizeObserver !== "undefined") {
+        resizeObserver = new ResizeObserver(() => place())
+        resizeObserver.observe(panel.value)
+        if (panel.value.firstElementChild) {
+            resizeObserver.observe(panel.value.firstElementChild)
+        }
+    }
     window.addEventListener("resize", place)
     window.addEventListener("keydown", onKeydown, true)
 })
 
 onBeforeUnmount(() => {
+    resizeObserver?.disconnect()
+    resizeObserver = null
     window.removeEventListener("resize", place)
     window.removeEventListener("keydown", onKeydown, true)
 })
@@ -68,7 +85,7 @@ onBeforeUnmount(() => {
 <template>
     <Teleport to="body">
         <div class="click-catcher" @mousedown.self="emit('close')" @contextmenu.prevent="emit('close')" />
-        <div ref="panel" class="floating-panel" :style="{ left: `${position.left}px`, top: `${position.top}px` }" @click.stop>
+        <div ref="panel" class="floating-panel" :class="{ squeezed: maxHeight !== null }" :style="{ left: `${position.left}px`, top: `${position.top}px`, maxHeight: maxHeight === null ? undefined : `${maxHeight}px` }" @click.stop>
             <slot />
         </div>
     </Teleport>
@@ -78,6 +95,12 @@ onBeforeUnmount(() => {
 .floating-panel {
     position: fixed;
     z-index: 90;
+}
+
+.floating-panel.squeezed {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 12px;
 }
 
 .click-catcher {
