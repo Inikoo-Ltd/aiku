@@ -3880,6 +3880,12 @@ test('on a dropshipping shop Merlin reads why products do not list on the custom
         ]);
 
         $portfolio($customer, $channel, 'EB-01', true);
+        $allListed = $tools->execute($conversation, 'ebay_listing_problems', []);
+
+        expect($allListed['content']['note'])->toContain('Nothing is holding their listings back')
+            ->and($allListed['content'])->not->toHaveKey('causes')
+            ->and($allListed['fact'])->toContain('1 listed, 0 drafts not published, 0 refused by eBay, 0 not sent yet');
+
         $portfolio($customer, $channel, 'EB-02', false, null, null, ['is_platform_draft' => true]);
         $portfolio($customer, $channel, 'EB-03', false, 'A user error has occurred. This listing would cause you to exceed the number of items you can list. You can list up to 6 more items this month.');
         $portfolio($customer, $channel, 'EB-04', false, null, ['message' => 'A user error has occurred. The item specific Brand is missing. Add Brand to this listing, enter a valid value, and then try again.']);
@@ -4663,6 +4669,26 @@ test('a yes to a back in stock email keeps Merlin\'s words instead of passing th
     } finally {
         $outbox->update(['state' => $original]);
     }
+});
+
+test('a plain search whose products share no word with what was typed goes to the model, and a size heavier than gold per cm³ is not shown (INI-694)', function () {
+    $suffix = Str::lower(Str::random(5));
+    $stone  = shoppingAssistantProduct($this->product);
+    $stone->update(['name' => 'Rhodochrosite Tumble Stone '.$suffix]);
+
+    expect(AskShoppingAssistant::foundNamesShareAWord('rodhicrosite', [$stone->id]))->toBeFalse()
+        ->and(AskShoppingAssistant::foundNamesShareAWord('Rhodochrosite', [$stone->id]))->toBeTrue()
+        ->and(AskShoppingAssistant::foundNamesShareAWord('rhodochrosites tumble', [$stone->id]))->toBeTrue()
+        ->and(AskShoppingAssistant::foundNamesShareAWord('gua sha', [$stone->id]))->toBeTrue();
+
+    $tin  = (new Product())->forceFill(['marketing_weight' => 50]);
+    $inMm = ['type' => 'rectangular', 'units' => 'mm', 'l' => 0.0065, 'w' => 0.0065, 'h' => 0.007];
+    $inCm = ['type' => 'rectangular', 'units' => 'cm', 'l' => 0.065, 'w' => 0.065, 'h' => 0.07];
+
+    expect(GetShoppingAssistantTools::isDenserThanAnything($tin, $inMm))->toBeTrue()
+        ->and(GetShoppingAssistantTools::isDenserThanAnything($tin, $inCm))->toBeFalse()
+        ->and(GetShoppingAssistantTools::isDenserThanAnything((new Product())->forceFill(['marketing_weight' => null]), $inMm))->toBeFalse()
+        ->and(GetShoppingAssistantTools::isDenserThanAnything($tin, ['type' => 'string', 'units' => 'cm', 'l' => 0.5]))->toBeFalse();
 });
 
 test('a second plain search in a row goes to the model, which can explain what the first search missed', function () {

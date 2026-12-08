@@ -270,6 +270,8 @@ class GetShoppingAssistantTools
 
     private const array PROMOTION_KIND_NAMES = ['gift' => 'free_gift', 'category-offers' => 'sale'];
 
+    public const float MAX_DENSITY = 25.0;
+
     private const array SIZE_SIDES = ['rectangular' => ['l', 'w', 'h'], 'sheet' => ['l', 'w'], 'cylinder' => ['h', 'w'], 'cilinder' => ['h', 'w'], 'sphere' => ['h'], 'string' => ['l']];
 
     public const int RECENT_EMAIL_DAYS = 30;
@@ -2679,7 +2681,8 @@ class GetShoppingAssistantTools
 
         if (!$sides || !in_array($dimensions['units'] ?? null, ['mm', 'cm', 'm', 'inch'], true)
             || collect($sides)->contains(fn (string $side) => !is_numeric($dimensions[$side] ?? null) || $dimensions[$side] <= 0)
-            || !($product->is_single_trade_unit || $product->tradeUnits()->count() <= 1)) {
+            || !($product->is_single_trade_unit || $product->tradeUnits()->count() <= 1)
+            || self::isDenserThanAnything($product, $dimensions)) {
             return null;
         }
 
@@ -2688,6 +2691,27 @@ class GetShoppingAssistantTools
         return $dimensions['type'] === 'rectangular'
             ? __('Size (length × width × height): :size', ['size' => $size], $locale)
             : __('Size: :size', ['size' => $size], $locale);
+    }
+
+    /**
+     * INI-694: a size typed in the wrong unit ("6.5 x 6.5 x 7 mm" for a 50 g tea tin of 6.5 cm) is
+     * not shown. The box around the product holds it, so its weight over the box's volume is the
+     * least it can weigh per cm³; above MAX_DENSITY (gold is 19.3 g/cm³) the size cannot be right.
+     * About 62 of 16,000 sized trade units on prod, Dec 2026.
+     *
+     * @param  array<string, mixed>  $dimensions
+     */
+    public static function isDenserThanAnything(Product $product, array $dimensions): bool
+    {
+        $grams = (float) $product->marketing_weight;
+        $box   = match ($dimensions['type'] ?? '') {
+            'rectangular'          => (float) $dimensions['l'] * (float) $dimensions['w'] * (float) $dimensions['h'],
+            'cylinder', 'cilinder' => (float) $dimensions['w'] * (float) $dimensions['w'] * (float) $dimensions['h'],
+            'sphere'               => (float) $dimensions['h'] ** 3,
+            default                => 0.0,
+        };
+
+        return $grams > 0 && $box > 0 && $grams / ($box * 1_000_000) > self::MAX_DENSITY;
     }
 
     /**

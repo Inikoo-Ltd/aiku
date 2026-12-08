@@ -240,6 +240,10 @@ class AskShoppingAssistant
 
     public const int PLAIN_SEARCH_MIN_PRODUCTS = 3;
 
+    public const int PLAIN_SEARCH_WORD_LENGTH = 4;
+
+    public const int PLAIN_SEARCH_STEM_LENGTH = 5;
+
     private const string SIZE_PATTERN = '/(?<![\d.,£€$\p{L}])(\d+(?:[.,]\d+)?)[\s\x{00A0}\x{202F}\-]?(\p{L}+|%|")/u';
 
     private const string AMOUNT_PATTERN = '/\d{1,3}(?:[.,\x{00A0}\x{202F} ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/u';
@@ -1264,7 +1268,7 @@ class AskShoppingAssistant
         [$turn, $result] = $this->searchWithoutModel($conversation, $query);
         $ids             = array_column($result['content']['products'] ?? [], 'id');
 
-        if ($result['error'] !== null || count($ids) < self::PLAIN_SEARCH_MIN_PRODUCTS || !empty($result['content']['out_of_stock']) || !empty($result['content']['discontinued']) || !empty($result['content']['on_order_not_listed'])) {
+        if ($result['error'] !== null || count($ids) < self::PLAIN_SEARCH_MIN_PRODUCTS || !empty($result['content']['out_of_stock']) || !empty($result['content']['discontinued']) || !empty($result['content']['on_order_not_listed']) || !self::foundNamesShareAWord($query, $ids)) {
             return null;
         }
 
@@ -1281,6 +1285,33 @@ class AskShoppingAssistant
         $turn['tool_calls'][] = ['name' => GetShoppingAssistantTools::PRESENT_PRODUCTS, 'arguments' => $turn['answer'], 'product_ids' => [], 'error' => null, 'ms' => 0];
 
         return $turn;
+    }
+
+    /**
+     * INI-694: "rodhicrosite" was answered "Here is what we have" with products by meaning only, none
+     * of them rhodochrosite, so the customer had to type it again. When the message has words of
+     * PLAIN_SEARCH_WORD_LENGTH letters or more and no found product or family name holds the start of
+     * any of them, the model answers instead: it reads misspellings and other languages, and says
+     * when we have none.
+     *
+     * @param  array<int, int>  $productIds
+     */
+    public static function foundNamesShareAWord(string $query, array $productIds): bool
+    {
+        $comparable = fn (string $text) => mb_strtolower(Str::ascii($text));
+        $stems      = collect(preg_split('/[^\p{L}\p{N}]+/u', $comparable($query), -1, PREG_SPLIT_NO_EMPTY) ?: [])
+            ->filter(fn (string $word) => mb_strlen($word) >= self::PLAIN_SEARCH_WORD_LENGTH)
+            ->map(fn (string $word) => mb_substr($word, 0, self::PLAIN_SEARCH_STEM_LENGTH));
+
+        if ($stems->isEmpty()) {
+            return true;
+        }
+
+        $names = $comparable(Product::whereIn('id', $productIds)->with('family:id,name')->get(['id', 'name', 'family_id'])
+            ->map(fn (Product $product) => $product->name.' '.$product->family?->name)
+            ->implode(' '));
+
+        return $stems->contains(fn (string $stem) => str_contains($names, $stem));
     }
 
     /**
