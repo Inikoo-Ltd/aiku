@@ -1755,6 +1755,8 @@ test('stock, sko and trade unit showcases list their supplier products with link
         $row = collect($rows)->firstWhere('code', $supplierProduct->code);
         expect($row)->not->toBeNull()
             ->and($row['supplier_name'])->toBe($supplier->name)
+            ->and((float) $row['cost'])->toBe((float) $supplierProduct->cost)
+            ->and($row['currency_code'])->toBe($supplierProduct->currency->code)
             ->and(route($row['route']['name'], $row['route']['parameters']))->toBeString()
             ->and(route($row['supplier_route']['name'], $row['supplier_route']['parameters']))->toBeString();
     }
