@@ -9,6 +9,7 @@
 namespace App\Mcp\Tools;
 
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
+use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Models\Fulfilment\AiOrderEmail;
 use App\Models\Fulfilment\StoredItem;
 use App\Models\SysAdmin\User;
@@ -114,7 +115,12 @@ class FulfilmentOrderEmailTool extends Tool
     private function listed(AiOrderEmail $email): array
     {
         $fulfilmentCustomer = $email->fulfilmentCustomer;
-        $palletReturn       = $email->is_first_in_thread ? null : $fulfilmentCustomer->palletReturns()->where('data->ai_order_email->gmail_thread_id', $email->gmail_thread_id)->first();
+        // Only a return a reply could still change: a dispatched one in an old thread only misleads.
+        $palletReturn       = $email->is_first_in_thread ? null : $fulfilmentCustomer->palletReturns()
+            ->where('data->ai_order_email->gmail_thread_id', $email->gmail_thread_id)
+            ->whereIn('state', [PalletReturnStateEnum::IN_PROCESS, PalletReturnStateEnum::CONFIRMED])
+            ->latest('id')
+            ->first();
         $data               = $palletReturn?->data['ai_order_email'] ?? null;
 
         return [
@@ -124,14 +130,15 @@ class FulfilmentOrderEmailTool extends Tool
             'is_first_in_thread' => $email->is_first_in_thread,
             'from'               => $email->from,
             'subject'            => $email->subject,
-            'text'               => mb_substr($email->body, 0, ImportPalletReturnFromAiOrderEmail::MAX_BODY_LENGTH),
+            'text'               => mb_substr($email->is_first_in_thread ? $email->body : ImportPalletReturnFromAiOrderEmail::withoutQuotedText($email->body), 0, ImportPalletReturnFromAiOrderEmail::MAX_BODY_LENGTH),
             'files'              => array_map(fn (array $file) => $file['name'], $email->files),
-            'products'           => collect(ImportPalletReturnFromAiOrderEmail::offeredStoredItems($fulfilmentCustomer))
+            'products'           => collect($offered = ImportPalletReturnFromAiOrderEmail::offeredStoredItems($fulfilmentCustomer))
                 ->map(fn (StoredItem $storedItem) => [
                     'stored_item_id' => $storedItem->id,
                     'reference'      => $storedItem->reference,
                     'name'           => $storedItem->name,
                     'stock'          => (float) $storedItem->total_quantity,
+                    ...(ImportPalletReturnFromAiOrderEmail::countedInCartons($fulfilmentCustomer, $offered)[$storedItem->id] ? ['counted_in' => 'cartons'] : []),
                 ])->values()->all(),
             ...($data ? ['return' => [
                 'reference'        => $palletReturn->reference,

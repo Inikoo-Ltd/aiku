@@ -102,21 +102,16 @@ class ImportPalletReturnFromAiOrderEmail
     }
 
     /**
-     * Holds an order email of a switched-on customer out of the inbox for the routine: a new email,
-     * or a reply in the thread of a return Aura made. Null for anything else, which goes on as any
-     * email does.
+     * Holds an email of a switched-on customer out of the inbox for the routine, a reply included:
+     * it may be a new order, a change to one, or neither, which the routine sends to the inbox.
      *
      * @param array<string, mixed> $raw the Gmail message
      */
     public static function hold(Shop $shop, FulfilmentCustomer $fulfilmentCustomer, array $raw, string $body): ?AiOrderEmail
     {
+        // A reply too: some customers send every order as a reply in one old thread (Engine Revive).
         $isFirstInThread = self::isFirstInThread($raw);
         $threadId        = (string) Arr::get($raw, 'threadId');
-        if (! $isFirstInThread
-            && ! $fulfilmentCustomer->palletReturns()->where('data->ai_order_email->gmail_thread_id', $threadId)->exists()
-            && ! AiOrderEmail::where('gmail_thread_id', $threadId)->exists()) {
-            return null;
-        }
 
         $from       = GmailMessageParser::fromAddress($raw);
         $receivedAt = Arr::get($raw, 'internalDate');
@@ -163,6 +158,16 @@ class ImportPalletReturnFromAiOrderEmail
                 return self::result($email);
             }
 
+            // Made or changed already, then the release into the inbox failed: whatever this reading says,
+            // the return stays linked and the email goes to a person.
+            $made    = PalletReturn::where('data->ai_order_email->gmail_message_id', $email->gmail_message_id)->first();
+            $changed = $made ? null : self::returnChangedBy($email->gmail_message_id);
+            if ($made || $changed) {
+                $this->release($email, __('Aura made or changed :return from this email; the customer also asks something.', ['return' => ($made ?? $changed)->reference]), $made ? AiOrderEmail::STATE_CREATED : AiOrderEmail::STATE_CHANGED, $made ?? $changed);
+
+                return self::result($email->refresh());
+            }
+
             $client = GmailClient::forShop($email->shop);
             $raw    = $client ? rescue(fn () => $client->getMessage($email->gmail_message_id), null, false) : null;
             $files  = [];
@@ -172,8 +177,8 @@ class ImportPalletReturnFromAiOrderEmail
                 $outcome = match (true) {
                     $raw === null                                     => __('The email could not be read from Gmail.'),
                     count($files) !== count(self::attachmentsOf($raw)) => __('A file of the email could not be downloaded.'),
-                    $email->is_first_in_thread                        => $this->importNew($email, $files, $answer),
-                    default                                           => $this->importChange($email, $files, $answer),
+                    ! $email->is_first_in_thread && ($answer['kind'] ?? null) === 'change' => $this->importChange($email, $files, $answer),
+                    default                                           => $this->importNew($email, $files, $answer),
                 };
             } finally {
                 foreach ($files as $file) {
@@ -187,9 +192,13 @@ class ImportPalletReturnFromAiOrderEmail
                 return self::result($email->refresh());
             }
 
-            $state = $email->is_first_in_thread ? AiOrderEmail::STATE_CREATED : AiOrderEmail::STATE_CHANGED;
-            if (! $email->is_first_in_thread && ($answer['needs_reply'] ?? true) !== false) {
+            $isChange = ! $email->is_first_in_thread && ($answer['kind'] ?? null) === 'change';
+            $state    = $isChange ? AiOrderEmail::STATE_CHANGED : AiOrderEmail::STATE_CREATED;
+            // Something asked in it still wants a person to answer: the return is made either way.
+            if ($isChange && ($answer['needs_reply'] ?? true) !== false) {
                 $this->release($email, __('Aura changed :return as asked; the customer also asks something.', ['return' => $outcome->reference]), $state, $outcome);
+            } elseif (! $isChange && ($answer['needs_reply'] ?? false) === true) {
+                $this->release($email, __('Aura made :return from this email; the customer also asks something.', ['return' => $outcome->reference]), $state, $outcome);
             } else {
                 $email->update(['state' => $state, 'pallet_return_id' => $outcome->id, 'reason' => mb_substr((string) ($answer['reason'] ?? ''), 0, 1000) ?: null, 'read_at' => now()]);
                 $client->fileAway($email->gmail_message_id, 'aiku/email-orders', Arr::get($raw, 'labelIds', []));
@@ -197,6 +206,32 @@ class ImportPalletReturnFromAiOrderEmail
 
             return self::result($email->refresh());
         });
+    }
+
+    /**
+     * jsonb_exists, not whereJsonContainsKey: a Gmail id of digits only would be read as an array index.
+     */
+    public static function returnChangedBy(string $gmailMessageId): ?PalletReturn
+    {
+        return PalletReturn::whereRaw("jsonb_exists((data->'ai_order_email'->'changes')::jsonb, ?)", [$gmailMessageId])->first();
+    }
+
+    public static function newText(AiOrderEmail $email): string
+    {
+        return $email->is_first_in_thread ? $email->body : self::withoutQuotedText($email->body);
+    }
+
+    /**
+     * The return a reply in this thread may change: the newest made from email still not given to
+     * the pickers' hands (draft or confirmed). The tool lists the same one.
+     */
+    public static function openReturnInThread(FulfilmentCustomer $fulfilmentCustomer, string $threadId): ?PalletReturn
+    {
+        return $fulfilmentCustomer->palletReturns()
+            ->where('data->ai_order_email->gmail_thread_id', $threadId)
+            ->whereIn('state', [PalletReturnStateEnum::IN_PROCESS, PalletReturnStateEnum::CONFIRMED])
+            ->latest('id')
+            ->first();
     }
 
     /**
@@ -254,20 +289,44 @@ class ImportPalletReturnFromAiOrderEmail
             return __('Aura was not sure: :reason', ['reason' => $answer['reason'] ?? '']);
         }
 
-        // "Make it 7, not 8" written before Aura read the order: the two go to a person together.
-        if (AiOrderEmail::where('gmail_thread_id', $email->gmail_thread_id)->where('id', '!=', $email->id)->exists()) {
-            return __('The customer wrote again in this thread before Aura read the order.');
+        // "Make it 7, not 8" written before Aura read the order, or after an email of the thread went to
+        // a person in the 3 days before: they go to a person together. Not longer, or one released email
+        // would keep a thread like Engine Revive's, an order every week or two, manual for good.
+        if (AiOrderEmail::where('gmail_thread_id', $email->gmail_thread_id)->where('id', '!=', $email->id)
+            ->where(fn ($query) => $query->where('state', AiOrderEmail::STATE_WAITING)
+                ->orWhere(fn ($query) => $query->where('state', AiOrderEmail::STATE_RELEASED)
+                    ->whereBetween('created_at', [$email->created_at->copy()->subDays(3), $email->created_at])))
+            ->exists()) {
+            return __('The customer wrote again in this thread before Aura read the order, or a person has an email of this thread.');
         }
 
-        // The same order sent again as a new email, which may carry no file to give it away.
-        $resent = AiOrderEmail::where('fulfilment_customer_id', $email->fulfilment_customer_id)
+        // A reply while an order of the thread is not yet dispatched may be a change of it, even while it
+        // is picked: a person decides.
+        if (! $email->is_first_in_thread && $fulfilmentCustomer->palletReturns()
+            ->where('data->ai_order_email->gmail_thread_id', $email->gmail_thread_id)
+            ->whereNotIn('state', [PalletReturnStateEnum::DISPATCHED, PalletReturnStateEnum::CANCEL])
+            ->exists()) {
+            return __('An order made from this thread is still open: is this a change of it or a new one?');
+        }
+
+        // The same order sent again with no file to give it away. With files, the file check below
+        // tells a resend apart: Engine Revive's text is word for word the same every month.
+        $newText   = self::newText($email);
+        $fileNames = fn (AiOrderEmail $mail) => collect($mail->files)->pluck('name')->sort()->values()->all();
+        $resent    = (! $email->is_first_in_thread && $files !== []) ? null : AiOrderEmail::where('fulfilment_customer_id', $email->fulfilment_customer_id)
             ->where('id', '!=', $email->id)
             ->where('state', AiOrderEmail::STATE_CREATED)
-            ->where('body', $email->body)
             ->where('created_at', '>', now()->subDays(30))
-            ->first();
+            ->get()
+            ->first(fn (AiOrderEmail $earlier) => self::newText($earlier) === $newText && $fileNames($earlier) === $fileNames($email));
         if ($resent) {
             return __('The same email was made into :return already: a resend?', ['return' => $resent->palletReturn?->reference ?? '']);
+        }
+
+        // A reply holding an earlier email of the thread word for word, and more: a quote not cut away.
+        if (! $email->is_first_in_thread && AiOrderEmail::where('gmail_thread_id', $email->gmail_thread_id)->where('id', '!=', $email->id)->get()
+            ->contains(fn (AiOrderEmail $earlier) => ($earlierText = self::newText($earlier)) !== '' && $earlierText !== $newText && str_contains($newText, $earlierText))) {
+            return __('This reply seems to quote an earlier order of the thread.');
         }
 
         // The same file twice, in this email or on an earlier return, is a resend or a mistake.
@@ -277,7 +336,8 @@ class ImportPalletReturnFromAiOrderEmail
         }
 
         $pdfCount = count(array_filter($files, fn (UploadedFile $file) => strtolower($file->getClientOriginalExtension()) === 'pdf'));
-        $order    = $this->read($fulfilmentCustomer, $email->subject, $email->body, $pdfCount, $answer);
+        // A reply's subject is the old thread's ("Re: AMAZON ORDER ... - 4111"): only its new text is read.
+        $order    = $this->read($fulfilmentCustomer, $email->is_first_in_thread ? $email->subject : null, self::newText($email), $pdfCount, $answer);
         if ($order === null) {
             return __('What Aura read is not borne out by the email: the product, a count, the labels or a quantity.');
         }
@@ -369,13 +429,14 @@ class ImportPalletReturnFromAiOrderEmail
      */
     private function importChange(AiOrderEmail $email, array $files, array $answer): PalletReturn|string
     {
-        $palletReturn = $email->fulfilmentCustomer->palletReturns()->where('data->ai_order_email->gmail_thread_id', $email->gmail_thread_id)->first();
+        $palletReturn = self::returnChangedBy($email->gmail_message_id)
+            ?? self::openReturnInThread($email->fulfilmentCustomer, $email->gmail_thread_id);
         $data         = Arr::get($palletReturn?->data ?? [], 'ai_order_email', []);
         $storedItem   = StoredItem::find($data['stored_item_id'] ?? null);
         $reply        = self::withoutQuotedText($email->body);
 
         if (! $palletReturn || ! $storedItem) {
-            return __('Aura found no return made from this thread.');
+            return __('Aura found no open return made from this thread.');
         }
 
         if (isset($data['changes'][$email->gmail_message_id])) {
@@ -481,7 +542,7 @@ class ImportPalletReturnFromAiOrderEmail
         }
 
         $storedItems = self::offeredStoredItems($fulfilmentCustomer);
-        $order       = $storedItems === [] ? null : self::check($answer, $subject, $body, $pdfCount, $storedItems, self::productKeywords($fulfilmentCustomer, $storedItems));
+        $order       = $storedItems === [] ? null : self::check($answer, $subject, $body, $pdfCount, $storedItems, self::productKeywords($fulfilmentCustomer, $storedItems), self::countedInCartons($fulfilmentCustomer, $storedItems));
 
         // The importer finds the item again by its code, aliases included: it must be the one chosen.
         $resolved = $order ? (ImportPalletReturnsFromPickNotice::make()->storedItemsByCode($fulfilmentCustomer)[ImportPalletReturnsFromPickNotice::normaliseCode($storedItems[$order['stored_item_id']]->reference)] ?? null) : null;
@@ -535,7 +596,7 @@ class ImportPalletReturnFromAiOrderEmail
      * @param array<int, array<int, string>> $keywords the words that name each of them, by id
      * @return array{kind: string, stored_item_id: int, quantity: float, units_per_carton: int|null, customer_reference: string, customer_notes: string}|null
      */
-    public static function check(array $answer, ?string $subject, string $body, int $pdfCount, array $storedItems, array $keywords): ?array
+    public static function check(array $answer, ?string $subject, string $body, int $pdfCount, array $storedItems, array $keywords, array $countedInCartons = []): ?array
     {
         $storedItemId = $answer['stored_item_id'] ?? null;
         $storedItem   = is_int($storedItemId) ? ($storedItems[$storedItemId] ?? null) : null;
@@ -548,7 +609,7 @@ class ImportPalletReturnFromAiOrderEmail
 
         $order = match ($answer['kind'] ?? null) {
             'consumer_order'  => self::checkConsumerOrder($answer, $text, $pdfCount),
-            'carton_shipment' => self::checkCartons($answer, $text),
+            'carton_shipment' => self::checkCartons($answer, $text, (bool) ($countedInCartons[$storedItem->id] ?? false)),
             default           => null,
         };
 
@@ -620,10 +681,11 @@ class ImportPalletReturnFromAiOrderEmail
      * @param array<string, mixed> $answer
      * @return array{kind: string, quantity: float, units_per_carton: int, customer_reference: string}|null
      */
-    private static function checkCartons(array $answer, string $text): ?array
+    private static function checkCartons(array $answer, string $text, bool $isCountedInCartons): ?array
     {
         $cartons        = $answer['cartons'] ?? null;
-        $unitsPerCarton = $answer['units_per_carton'] ?? null;
+        // A product kept as whole cartons, "5 CARTONS OF RISLONE HEAD GASKET FIX": 5, whatever is inside.
+        $unitsPerCarton = $isCountedInCartons ? 1 : ($answer['units_per_carton'] ?? null);
 
         preg_match_all('/(?<![\d.,])(\d+)\s*cartons?\b/i', $text, $cartonCounts);
         preg_match_all('/(?<![\d.,])(\d+)\s*units?\b/i', $text, $unitCounts);
@@ -632,7 +694,8 @@ class ImportPalletReturnFromAiOrderEmail
         if (! is_int($cartons) || ! is_int($unitsPerCarton) || $cartons < 1 || $unitsPerCarton < 1
             || $cartonCounts === [] || max($cartonCounts) !== $cartons
             || ! in_array(array_sum(array_diff(array_unique($cartonCounts), [$cartons])), [0, $cartons], true)
-            || array_values(array_unique(array_map('intval', $unitCounts[1]))) !== [$unitsPerCarton]) {
+            || (! $isCountedInCartons && array_values(array_unique(array_map('intval', $unitCounts[1]))) !== [$unitsPerCarton])
+            || ($isCountedInCartons && $unitCounts[1] !== [])) {
             return null;
         }
 
@@ -640,7 +703,7 @@ class ImportPalletReturnFromAiOrderEmail
             'kind'               => 'carton_shipment',
             'quantity'           => (float) ($cartons * $unitsPerCarton),
             'units_per_carton'   => $unitsPerCarton,
-            'customer_reference' => "FBA $cartons cartons",
+            'customer_reference' => "Amazon $cartons cartons",
         ];
     }
 
@@ -703,16 +766,33 @@ class ImportPalletReturnFromAiOrderEmail
     }
 
     /**
+     * The words that name each listed product: products: {"Batana Hair": ["batana"]}, or for a product
+     * kept as whole cartons {"41111": {"words": ["head gasket fix"], "counted_in": "cartons"}}.
+     *
      * @param array<int, StoredItem> $storedItems keyed by id
      * @return array<int, array<int, string>>
      */
     public static function productKeywords(FulfilmentCustomer $fulfilmentCustomer, array $storedItems): array
     {
         $listed = collect(Arr::get($fulfilmentCustomer->data, 'ai_order_email.products', []))
-            ->mapWithKeys(fn ($words, $reference) => [ImportPalletReturnsFromPickNotice::normaliseCode((string) $reference) => array_values(array_filter(array_map('trim', (array) $words)))]);
+            ->mapWithKeys(fn ($product, $reference) => [ImportPalletReturnsFromPickNotice::normaliseCode((string) $reference) => array_values(array_filter(array_map('trim', (array) (is_array($product) && ! array_is_list($product) ? ($product['words'] ?? []) : $product))))]);
 
         return collect($storedItems)
             ->map(fn (StoredItem $storedItem) => $listed->get(ImportPalletReturnsFromPickNotice::normaliseCode($storedItem->reference), []))
+            ->all();
+    }
+
+    /**
+     * @param array<int, StoredItem> $storedItems keyed by id
+     * @return array<int, bool>
+     */
+    public static function countedInCartons(FulfilmentCustomer $fulfilmentCustomer, array $storedItems): array
+    {
+        $products = collect(Arr::get($fulfilmentCustomer->data, 'ai_order_email.products', []))
+            ->mapWithKeys(fn ($product, $reference) => [ImportPalletReturnsFromPickNotice::normaliseCode((string) $reference) => is_array($product) && ($product['counted_in'] ?? null) === 'cartons']);
+
+        return collect($storedItems)
+            ->map(fn (StoredItem $storedItem) => (bool) $products->get(ImportPalletReturnsFromPickNotice::normaliseCode($storedItem->reference), false))
             ->all();
     }
 
@@ -802,13 +882,38 @@ class ImportPalletReturnFromAiOrderEmail
     }
 
     /**
-     * Gmail replies quote the earlier mail under "On ... wrote:"; only the new text is the change.
+     * Only what the customer wrote now: Gmail quotes the earlier mail under "On ... wrote:", other
+     * mail programs under "Sent: ... From: ..." or "-----Original Message-----".
      */
-    private static function withoutQuotedText(string $body): string
+    public static function withoutQuotedText(string $body): string
     {
-        $body = preg_split('/^\s*On .{5,200}wrote:\s*$/m', $body)[0];
+        $lines  = explode("\n", $body);
+        $header = '/^\s*\**\s*(From|Sent|Date|To|Cc|Subject|Von|Gesendet|An|Betreff|De|Envoy\S*|Objet|Para|Enviado|Asunto|Od|Odoslan\S*|Da|Inviato|Oggetto|Van|Verzonden|Onderwerp|Aan|Wys\S*an\S*|Temat|Do)\s*:?\**\s*:/iu';
+        $from   = '/^\s*\**\s*(From|Von|De|Od|Da|Van)\s*:?\**\s*:/iu';
 
-        return trim(implode("\n", array_filter(explode("\n", $body), fn (string $line) => ! str_starts_with(ltrim($line), '>'))));
+        foreach ($lines as $index => $line) {
+            if (preg_match('/^\s*(On .{5,200}wrote:|Am .{5,200}schrieb.{0,80}:|Le .{5,200}a \S*crit\s*:|El .{5,200}escribi\S*:|Il .{5,200}ha scritto:|Op .{5,200}schreef.{0,80}:|-{2,}\s*(Original Message|Urspr\S*ngliche Nachricht|Message d.origine)\s*-{2,})\s*$/iu', $line)) {
+                return self::keptText(array_slice($lines, 0, $index));
+            }
+
+            // A quoted header is a block of header lines, one of them a From: "To: Amazon FBA UK" in an
+            // order is not one.
+            $block = [$line, ...array_slice(array_values(array_filter(array_slice($lines, $index + 1, 8), fn (string $candidate) => trim($candidate) !== '')), 0, 3)];
+            if (preg_match($header, $line) && preg_match($header, $block[1] ?? '')
+                && collect($block)->contains(fn (string $candidate) => preg_match($from, $candidate))) {
+                return self::keptText(array_slice($lines, 0, $index));
+            }
+        }
+
+        return self::keptText($lines);
+    }
+
+    /**
+     * @param array<int, string> $lines
+     */
+    private static function keptText(array $lines): string
+    {
+        return trim(implode("\n", array_filter($lines, fn (string $line) => ! str_starts_with(ltrim($line), '>'))));
     }
 
     public const string ORDER_GUIDE = <<<'TEXT'
@@ -818,7 +923,8 @@ it asks for, about ONE of the customer's products:
 - "consumer_order": ship units to consumers, one prepaid shipping label PDF attached per consumer.
   Consumers may get different quantities: give one group per quantity.
 - "carton_shipment": cartons of the product to Amazon FBA or another warehouse, with the number of
-  cartons and the units in each carton written in the email.
+  cartons written in the email, and the units in each carton unless the product is counted in
+  cartons (its listing says counted_in cartons: leave units_per_carton out).
 - "other": anything else (questions, stock arriving, collections, more than one product).
 
 - stored_item_id: the id of the product from the list given. The email may name it loosely
@@ -828,15 +934,22 @@ it asks for, about ONE of the customer's products:
   [{"consumers": 1, "units_each": 2}, {"consumers": 2, "units_each": 1}]. "this customer" is 1.
 - cartons and units_per_carton (carton_shipment): the TOTAL cartons, and the units in each.
 - Packing, labelling, barcode and courier instructions, and documents to print, go to the
-  warehouse with the order as written: they are not a reason for doubt.
+  warehouse with the order as written: they are not a reason for doubt. A count of labels,
+  barcodes or stickers to apply is an instruction, never the order quantity.
+- Many customers word every order the same way: text word for word like an earlier order is
+  not a reason for doubt. A real resend is caught by aiku itself from the attached files.
 - is_certain is false when anything is in doubt: the product, a count, a quantity, the labels not
   matching the consumers, or anything a person should read before shipping. Never guess.
+- needs_reply: true when the email also asks the warehouse something a person must answer ("can
+  this go out today?"); the order is made either way and the email goes to customer service too.
 - reason: one short sentence.
 TEXT;
 
     public const string CHANGE_GUIDE = <<<'TEXT'
-A fulfilment customer replied about an order they sent the warehouse earlier. Decide whether the
-reply changes ONE count of that order, e.g. "instead of 8 cartons, prepare 7" or "send 2x instead
+A fulfilment customer replied in the thread of an earlier email. Some customers send every new
+order as a reply in one old thread: when the reply asks for new goods, read it as a new order
+with the rules for a new email (kind consumer_order or carton_shipment), from the new text only,
+never from what it quotes. Otherwise decide whether the reply changes ONE count of the order, e.g. "instead of 8 cartons, prepare 7" or "send 2x instead
 of 1x".
 
 - change.from and change.to: the old and the new number exactly as written in the reply; counts:
