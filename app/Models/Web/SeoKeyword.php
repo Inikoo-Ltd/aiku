@@ -8,11 +8,13 @@
 namespace App\Models\Web;
 
 use App\Models\Catalogue\Shop;
+use App\Models\Traits\InSeoSite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
+ * @property int|null $seo_site_id
  * @property int $shop_id
  * @property string $keyword
  * @property string $country_code
@@ -40,6 +42,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class SeoKeyword extends Model
 {
+    use InSeoSite;
+
     public const string SOURCE_DATAFORSEO_LABS = 'dataforseo_labs';
 
     protected $guarded = [];

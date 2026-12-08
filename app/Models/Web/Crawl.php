@@ -12,12 +12,14 @@ use App\Enums\Web\Crawl\CrawlStateEnum;
 use App\Enums\Web\Crawl\CrawlTriggerEnum;
 use App\Enums\Web\Crawl\CrawlTypeEnum;
 use App\Models\SysAdmin\User;
+use App\Models\Traits\InSeoSite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
+ * @property int|null $seo_site_id
  * @property int $website_id
  * @property CrawlTriggerEnum $trigger
  * @property CrawlStateEnum $state
@@ -50,6 +52,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Crawl extends Model
 {
+    use InSeoSite;
+
     protected $casts = [
         'start_at' => 'datetime',
         'end_at'   => 'datetime',

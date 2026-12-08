@@ -23,7 +23,10 @@ class StoreSeoCompetitor extends OrgAction
     public function handle(Shop $shop, array $modelData): SeoCompetitor
     {
         /** @var SeoCompetitor $competitor */
-        $competitor = $shop->seoCompetitors()->create($modelData);
+        $competitor = $shop->seoCompetitors()->create([
+            'brand_terms' => SyncSeoSites::brandTerms($modelData['domain']),
+            ...$modelData,
+        ]);
 
         return $competitor;
     }

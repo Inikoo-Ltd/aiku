@@ -69,6 +69,18 @@ class SeoSite extends Model
             ->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))->filter()->unique()->values()->all();
     }
 
+    /**
+     * The SEO site of a shop or a website, for code that still writes shop_id / website_id.
+     */
+    public static function idFor(?int $shopId = null, ?int $websiteId = null): ?int
+    {
+        return match (true) {
+            $websiteId !== null => static::where('website_id', $websiteId)->value('id'),
+            $shopId !== null    => static::where('shop_id', $shopId)->orderBy('id')->value('id'),
+            default             => null,
+        };
+    }
+
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);

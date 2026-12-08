@@ -7,6 +7,7 @@
 
 namespace App\Models\Web;
 
+use App\Models\Traits\InSeoSite;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  * or a competitor's, for one platform and market, as fetched on one date.
  *
  * @property int $id
+ * @property int|null $seo_site_id
  * @property int $shop_id
  * @property \Illuminate\Support\Carbon $date
  * @property string $platform
@@ -32,6 +34,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class SeoAiMention extends Model
 {
+    use InSeoSite;
+
     protected $guarded = [];
 
     protected function casts(): array

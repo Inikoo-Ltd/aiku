@@ -231,12 +231,14 @@ class FetchBacklinks
 
     private function storeBacklinks(Website $website, array $items, array $webpageIdsByPath): void
     {
-        $now = now();
+        $now       = now();
+        $seoSiteId = SeoSite::idFor(websiteId: $website->id);
 
         $rows = collect($items)
             ->filter(fn (array $item) => Arr::get($item, 'url_from') && Arr::get($item, 'url_to'))
             ->map(fn (array $item) => [
                 'website_id'         => $website->id,
+                'seo_site_id'        => $seoSiteId,
                 'source_url'         => $item['url_from'],
                 'source_url_hash'    => md5($item['url_from']),
                 'source_domain'      => Str::lower((string) Arr::get($item, 'domain_from')),
@@ -268,7 +270,7 @@ class FetchBacklinks
             SeoBacklink::upsert(
                 $chunk,
                 ['website_id', 'source_url_hash', 'target_url_hash'],
-                ['source_domain', 'source_title', 'domain_rank', 'page_rank', 'is_own_website', 'target_path', 'target_webpage_id', 'anchor', 'link_type', 'is_dofollow', 'is_broken', 'target_status_code', 'first_seen', 'last_seen', 'lost_at', 'fetched_at', 'updated_at']
+                ['seo_site_id', 'source_domain', 'source_title', 'domain_rank', 'page_rank', 'is_own_website', 'target_path', 'target_webpage_id', 'anchor', 'link_type', 'is_dofollow', 'is_broken', 'target_status_code', 'first_seen', 'last_seen', 'lost_at', 'fetched_at', 'updated_at']
             );
         }
     }

@@ -8,6 +8,7 @@
 namespace App\Models\Web;
 
 use App\Models\Catalogue\Shop;
+use App\Models\Traits\InSeoSite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * ChatGPT every week to see whether the answer names or cites us.
  *
  * @property int $id
+ * @property int|null $seo_site_id
  * @property int $shop_id
  * @property string $prompt
  * @property string $country_code
@@ -35,6 +37,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class SeoAiPrompt extends Model
 {
+    use InSeoSite;
+
     protected $guarded = [];
 
     protected function casts(): array

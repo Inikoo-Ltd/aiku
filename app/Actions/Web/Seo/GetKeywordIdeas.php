@@ -11,6 +11,7 @@ namespace App\Actions\Web\Seo;
 use App\Enums\Web\Seo\SeoResearchScopeEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Web\SeoKeyword;
+use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\DataForSeoException;
 use App\Services\DataForSeo\DataForSeoLocations;
@@ -235,12 +236,14 @@ class GetKeywordIdeas
 
     public function store(Shop $shop, array $ideas, string $countryCode, string $languageCode): void
     {
-        $now = now();
+        $now       = now();
+        $seoSiteId = SeoSite::idFor($shop->id);
 
         foreach (array_chunk($ideas, 500) as $chunk) {
             SeoKeyword::upsert(
                 array_map(fn (array $idea) => [
                     'shop_id'              => $shop->id,
+                    'seo_site_id'          => $seoSiteId,
                     'keyword'              => $idea['keyword'],
                     'country_code'         => $countryCode,
                     'language_code'        => $languageCode,
@@ -261,7 +264,7 @@ class GetKeywordIdeas
                     'updated_at'           => $now,
                 ], $chunk),
                 ['shop_id', 'keyword', 'country_code', 'language_code'],
-                ['avg_monthly_searches', 'monthly_searches', 'competition', 'competition_index', 'cpc', 'low_top_of_page_bid', 'high_top_of_page_bid', 'keyword_difficulty', 'intent', 'secondary_intents', 'intent_source', 'source', 'fetched_at', 'updated_at']
+                ['seo_site_id', 'avg_monthly_searches', 'monthly_searches', 'competition', 'competition_index', 'cpc', 'low_top_of_page_bid', 'high_top_of_page_bid', 'keyword_difficulty', 'intent', 'secondary_intents', 'intent_source', 'source', 'fetched_at', 'updated_at']
             );
         }
     }

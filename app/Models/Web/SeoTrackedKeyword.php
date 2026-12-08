@@ -10,6 +10,7 @@ namespace App\Models\Web;
 use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
 use App\Enums\Web\Seo\SeoKeywordFrequencyEnum;
 use App\Models\Catalogue\Shop;
+use App\Models\Traits\InSeoSite;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
+ * @property int|null $seo_site_id
  * @property int $shop_id
  * @property string $keyword
  * @property string $country_code
@@ -52,6 +54,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class SeoTrackedKeyword extends Model
 {
+    use InSeoSite;
+
     protected $guarded = [];
 
     protected function casts(): array

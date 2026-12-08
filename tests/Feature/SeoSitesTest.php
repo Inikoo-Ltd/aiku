@@ -5,6 +5,7 @@
  * Copyright (c) 2026, Steven Wicca Alfredo
  */
 
+use App\Actions\Web\Seo\StoreSeoCompetitor;
 use App\Actions\Web\Seo\StoreSerpResult;
 use App\Actions\Web\Seo\SyncSeoSites;
 use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
@@ -50,14 +51,10 @@ test('a closed website is Inactive and stays our own', function () {
 test('group domains outside Aiku are our own, external sites are not', function () {
     SyncSeoSites::run();
 
-    SeoSite::create([
-        'group_id'     => $this->shop->group_id,
-        'domain'       => 'puckator.co.uk',
-        'ownership'    => SeoSiteOwnershipEnum::EXTERNAL,
-        'status'       => SeoSiteStatusEnum::RESEARCH,
-        'plan'         => SeoSitePlanEnum::FREE,
-        'country_code' => 'GB',
-    ]);
+    SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'puckator.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE]
+    );
 
     expect(SeoSite::ownDomains())->toContain('hatinest.co.uk', 'emmyjaneboutique.com')
         ->not->toContain('puckator.co.uk');
@@ -66,4 +63,17 @@ test('group domains outside Aiku are our own, external sites are not', function 
 test('brand terms are guessed from the domain name', function () {
     expect(SyncSeoSites::brandTerms('www.awgifts.sk'))->toBe(['awgifts'])
         ->and(SyncSeoSites::brandTerms('aw-dropship.eu'))->toBe(['aw-dropship', 'aw dropship']);
+});
+
+test('new SEO rows get the SEO site of their shop or website', function () {
+    $site = SyncSeoSites::make()->syncWebsite($this->website);
+    $this->shop->seoCompetitors()->where('domain', 'aw-test-rival.co.uk')->delete();
+    $this->website->crawlSchedule()->delete();
+
+    $competitor = StoreSeoCompetitor::make()->handle($this->shop, ['domain' => 'aw-test-rival.co.uk']);
+    $schedule   = $this->website->crawlSchedule()->create(['frequency' => 'weekly', 'hour' => 3, 'is_active' => false]);
+
+    expect($competitor->seo_site_id)->toBe($site->id)
+        ->and($competitor->brand_terms)->toBe(['aw-test-rival', 'aw test rival'])
+        ->and($schedule->seo_site_id)->toBe($site->id);
 });

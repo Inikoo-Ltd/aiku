@@ -11,6 +11,7 @@ use App\Enums\Web\Website\WebsiteStateEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Web\SeoAiMention;
 use App\Models\Web\SeoCompetitor;
+use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\DataForSeoException;
 use App\Services\DataForSeo\DataForSeoLocations;
@@ -128,11 +129,13 @@ class FetchSeoAiMentions
             ? $this->multiTarget($client, $shop, $domains, $market)
             : $this->singleTarget($client, $shop, $domains->first()['domain'], $market);
 
-        $date = today()->toDateString();
-        $now  = now();
+        $date      = today()->toDateString();
+        $now       = now();
+        $seoSiteId = SeoSite::idFor($shop->id);
 
         SeoAiMention::upsert($domains->map(fn (array $domain) => [
             'shop_id'          => $shop->id,
+            'seo_site_id'      => $seoSiteId,
             'date'             => $date,
             'platform'         => $platform,
             'location_code'    => $locationCode,
@@ -143,7 +146,7 @@ class FetchSeoAiMentions
             'ai_search_volume' => (int) ($totals[$domain['domain']]['ai_search_volume'] ?? 0),
             'created_at'       => $now,
             'updated_at'       => $now,
-        ])->all(), ['shop_id', 'platform', 'date', 'domain'], ['location_code', 'language_code', 'competitor_id', 'mentions', 'ai_search_volume', 'updated_at']);
+        ])->all(), ['shop_id', 'platform', 'date', 'domain'], ['seo_site_id', 'location_code', 'language_code', 'competitor_id', 'mentions', 'ai_search_volume', 'updated_at']);
     }
 
     /**
