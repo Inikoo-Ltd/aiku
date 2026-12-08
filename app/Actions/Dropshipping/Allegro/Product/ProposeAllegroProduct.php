@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dropshipping\Allegro\Product;
 
+use App\Actions\Dropshipping\Allegro\Traits\WithAllegroMarketplace;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\Catalogue\Product;
 use App\Models\Dropshipping\AllegroUser;
@@ -22,6 +23,7 @@ class ProposeAllegroProduct
     use AsAction;
     use WithAttributes;
     use WithActionUpdate;
+    use WithAllegroMarketplace;
 
     private const array ATTRIBUTE_UNITS = [
         'weight' => 'g',
@@ -52,7 +54,8 @@ class ProposeAllegroProduct
             ];
         }
 
-        $description = $allegroUser->sanitizeAllegroDescription($portfolio->customer_description);
+        $language    = Arr::get($attributes, 'language', 'en-US');
+        $description = $allegroUser->sanitizeAllegroDescription($portfolio->customer_description, $this->allegroOfferTextLocale($language));
 
         $productData = [
             'name'     => Str::substr($portfolio->customer_product_name, 0, 75),
@@ -61,7 +64,7 @@ class ProposeAllegroProduct
             ],
             'images'     => $productImages,
             'parameters' => $this->buildParameters($portfolio, Arr::get($attributes, 'parameters', [])),
-            'language' => Arr::get($attributes, 'language', 'en-US'),
+            'language' => $language,
             'description' => [
                 'sections' => [
                     [

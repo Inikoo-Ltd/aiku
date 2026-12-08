@@ -1,5 +1,23 @@
 [
     {
+        "version": "0.2.8",
+        "date": "2026-12-08",
+        "title": "Calls on Mac and Linux, and a truthful status",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Fixed",
+                "tone": "green",
+                "items": [
+                    { "lead": "Calls work on Linux.", "text": "Verba for Linux can now use the microphone, camera and calls. To share your screen there, pick it in your system's own window." },
+                    { "lead": "Calls work on Mac.", "text": "Verba for Mac now asks for the microphone and camera the first time you call, instead of failing to connect." },
+                    { "lead": "V·Teams in V·Desks.", "text": "Your V·Teams are listed at the top of V·Desks too, each with its team badge." },
+                    { "lead": "No false offline.", "text": "When only instant updates are slow to connect, the status says new messages may take up to a minute, instead of offline. It says offline only when Verba cannot reach aiku at all." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.7",
         "date": "2026-12-08",
         "title": "Calls you can steer, and summaries you can read",

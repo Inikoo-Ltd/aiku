@@ -1475,6 +1475,7 @@ test('stage gates ask for the sample photo, production photo and QC report', fun
 });
 
 test('a delivery ships with its packing list and bill of lading, or with a reason', function () {
+    StockDelivery::enableAuditing();
     $stockDelivery = createStockDeliveryWithItems($this, 'SHIP-DOCS-'.Str::random(6), [2]);
     $stockDelivery->updateQuietly(['data' => array_merge($stockDelivery->data ?? [], ['delivery_type' => 'container'])]);
     $route = route('grp.models.stock-delivery.dispatch', $stockDelivery->id);

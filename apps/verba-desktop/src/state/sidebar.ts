@@ -39,6 +39,8 @@ export interface SidebarSection {
     startsClosed?: boolean
 }
 
+const teamColourId = (ulid: string) => [...ulid].reduce((total, character) => total + character.charCodeAt(0), 0)
+
 function conversationRow(conversation: Conversation): SidebarRow {
     const other = conversation.type === "dm" ? otherParticipant(conversation) : undefined
     const title = conversationTitle(conversation)
@@ -46,10 +48,10 @@ function conversationRow(conversation: Conversation): SidebarRow {
         key: `dm-${conversation.ulid}`,
         target: { kind: "verba", ulid: conversation.ulid },
         title,
-        mark: conversation.is_alerts_feed ? "siren" : isOpsConversation(conversation) || conversation.team ? "#" : other ? initialsOf(title) : String(conversation.participants.length),
-        markColour: other ? avatarColourFor(other.id) : null,
-        colourId: other?.id ?? 0,
-        avatarUrl: other?.avatar?.original ?? (other ? verba.avatars[String(other.id)]?.original ?? null : null),
+        mark: conversation.is_alerts_feed ? "siren" : conversation.team ? initialsOf(title) : isOpsConversation(conversation) ? "#" : other ? initialsOf(title) : String(conversation.participants.length),
+        markColour: other ? avatarColourFor(other.id) : conversation.team ? avatarColourFor(teamColourId(conversation.ulid)) : null,
+        colourId: other?.id ?? (conversation.team ? teamColourId(conversation.ulid) : 0),
+        avatarUrl: conversation.team ? conversation.team.logo?.original_2x ?? conversation.team.logo?.original ?? null : other?.avatar?.original ?? (other ? verba.avatars[String(other.id)]?.original ?? null : null),
         unread: conversation.unread_count,
         hasMention: conversation.has_mention,
         isMuted: conversation.is_muted,
@@ -105,7 +107,9 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
         const open = deskRows.filter((row) => !allDesks.value.find((desk) => desk.id === (row.target as { id: number }).id)?.is_archived)
         const archived = deskRows.filter((row) => !open.includes(row))
         const privateIds = new Set([...(verba.desks?.slack_private_channels ?? []), ...(verba.desks?.slack_listed_channels ?? [])].map((desk) => desk.id))
+        const teamRows = verbaRows.filter((row) => row.conversation?.team && !row.conversation.team.is_archived && !row.conversation.is_alerts_feed)
         return [
+            { key: "desks-teams", title: t("V·Teams"), rows: keep(teamRows.sort(byTitle)) },
             { key: "desks-starred", title: t("Starred"), rows: keep(open.filter((row) => isStarred(row.target)).sort(byTitle)) },
             { key: "desks-general", title: t("General"), rows: keep(open.filter((row) => !isStarred(row.target) && !privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
             { key: "desks-private", title: t("Private channels"), rows: keep(open.filter((row) => !isStarred(row.target) && privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },

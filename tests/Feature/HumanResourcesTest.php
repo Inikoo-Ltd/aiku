@@ -2048,8 +2048,8 @@ test('can delete leave concurrency rule', function () {
 test('can store restricted period', function () {
     $restrictedPeriod = StoreRestrictedPeriod::make()->action($this->organisation, [
         'label' => 'Year End Freeze',
-        'start_date' => '2026-12-20',
-        'end_date' => '2026-12-31',
+        'start_date' => '2099-12-20',
+        'end_date' => '2099-12-31',
         'strictness' => 'block',
     ]);
 
@@ -2060,8 +2060,8 @@ test('can store restricted period', function () {
 test('can update restricted period', function () {
     $restrictedPeriod = StoreRestrictedPeriod::make()->action($this->organisation, [
         'label' => 'Period to update',
-        'start_date' => '2026-12-20',
-        'end_date' => '2026-12-31',
+        'start_date' => '2099-12-20',
+        'end_date' => '2099-12-31',
         'strictness' => 'block',
     ]);
 
@@ -2075,8 +2075,8 @@ test('can update restricted period', function () {
 test('can delete restricted period', function () {
     $restrictedPeriod = StoreRestrictedPeriod::make()->action($this->organisation, [
         'label' => 'Period to delete',
-        'start_date' => '2026-12-20',
-        'end_date' => '2026-12-31',
+        'start_date' => '2099-12-20',
+        'end_date' => '2099-12-31',
         'strictness' => 'block',
     ]);
 

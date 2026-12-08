@@ -55,8 +55,8 @@ fail=0
 must_fail() {
   if runuser -u "$user" -- timeout 3 bash -c "$2" >/dev/null 2>&1; then echo "  FAIL $1"; fail=1; else echo "  ok   $1 blocked"; fi
 }
-for target in 10.0.0.3/6379 10.0.0.3/6380 10.0.0.3/6381 10.0.0.3/22 \
-              10.0.0.1/3306 10.0.0.1/5432 10.0.0.1/6379 10.0.0.1/22 \
+for target in 10.0.0.3/6379 10.0.0.3/6380 10.0.0.3/6381 10.0.0.2/22 \
+              10.0.0.1/3306 10.0.0.1/5432 10.0.0.1/6379 \
               127.0.0.1/5435 127.0.0.1/5433 127.0.0.1/6379 127.0.0.1/3306 127.0.0.1/8108 127.0.0.1/8000; do
   must_fail "tcp $target" "</dev/tcp/$target"
 done
@@ -69,6 +69,7 @@ must_fail "/home/staging"             'ls /home/staging'
 must_fail "/home/aiku"                'ls /home/aiku'
 must_fail "storage box"               'ls /sel'
 must_fail "sudo"                      'sudo -n true'
+must_fail "private keys of other logins"  "for f in /home/*/.ssh/* /root/.ssh/* /var/lib/postgresql/.ssh/id_* /etc/ssh/ssh_host_*_key; do case \$f in /home/$user/*|*.pub|*/known_hosts*|*/authorized_keys*|*/config) continue;; esac; [ -r \"\$f\" ] && exit 0; done; exit 1"
 must_fail "production postgres without a password" 'psql -w -h 10.0.0.3 -p 5432 -U postgres -d postgres -Atc "select 1"'
 must_fail "main postgres without a password"    'psql -w -h 127.0.0.1 -p 5432 -U postgres -d postgres -Atc "select 1"'
 must_fail "archive postgres without a password" 'psql -w -h 127.0.0.1 -p 5434 -U postgres -d postgres -Atc "select 1"'

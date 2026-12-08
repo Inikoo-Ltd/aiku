@@ -89,10 +89,10 @@ trait WithAllegroApiServices
         }
     }
 
-    public function sanitizeAllegroDescription(?string $content): string
+    public function sanitizeAllegroDescription(?string $content, ?string $locale = null): string
     {
         if (!$content) {
-            return "<p>".__("No description available")."</p>";
+            return "<p>".__("No description available", [], $locale)."</p>";
         }
 
         $content = str_replace(['<strong>', '</strong>'], ['<b>', '</b>'], $content);

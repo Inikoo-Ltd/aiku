@@ -1,0 +1,12 @@
+[Unit]
+Description=Let the read-only Claude login (uid 2100) open no connection from this host
+After=network-pre.target
+Before=ssh.service ssh.socket
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/aiku/claude-ro-fence.nft
+
+[Install]
+WantedBy=multi-user.target

@@ -293,6 +293,9 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
         })
         .on(RoomEvent.Disconnected, () => void finishCall(false))
     try {
+        if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+            throw new Error(t("this computer's system web engine has no support for calls. Update the system, then try again."))
+        }
         await newRoom.connect(connection.url, connection.token)
         await newRoom.startAudio().catch(() => undefined)
         if (calls.active) {
@@ -303,7 +306,11 @@ async function connect(connection: CallConnection, kind: CallKind, withCamera: b
             await newRoom.localParticipant.setCameraEnabled(true)
         }
         if (kind === "screen" && calls.active) {
-            calls.active.isPickingScreen = true
+            if (IS_LINUX) {
+                await shareWithSystemPicker()
+            } else {
+                calls.active.isPickingScreen = true
+            }
         }
     } catch (error) {
         if (calls.active) {
@@ -480,6 +487,7 @@ export interface ShareSource {
     is_primary: boolean
 }
 
+const IS_LINUX = navigator.userAgent.includes("Linux")
 const SHARE_FPS = 15
 const FIRST_FRAME_WAIT_MS = 5000
 let nativeShare: { track: MediaStreamTrack } | null = null
@@ -498,6 +506,8 @@ export async function toggleScreenShare() {
     }
     if (current.localParticipant.isScreenShareEnabled) {
         await stopScreenShare()
+    } else if (IS_LINUX) {
+        await shareWithSystemPicker()
     } else {
         calls.active.isPickingScreen = true
     }

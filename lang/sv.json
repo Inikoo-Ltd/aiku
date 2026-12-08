@@ -1,5 +1,8 @@
 {
     "I still cannot answer that for sure, but our team can. Would you like to ask them?": "Det kan jag fortfarande inte svara säkert på, men vårt team kan. Vill du fråga dem?",
+    "If you need more help with this order, our team can look into it. Would you like to ask them?": "Om du behöver mer hjälp med den här beställningen kan vårt team titta på det. Vill du fråga dem?",
+    "In this order (packs ordered × units in each pack = units):": "I den här beställningen (beställda förpackningar × st per förpackning = st):",
+    "Sent in this order (packs sent × units in each pack = units):": "Skickat i den här beställningen (skickade förpackningar × st per förpackning = st):",
     "Master Products with Units not matching Trade Unit": "Masterprodukter vars enheter inte stämmer med handelsenheten",
     "Products with Units not matching Trade Unit": "Produkter vars enheter inte stämmer med handelsenheten",
     "Products with units not matching their trade unit": "Produkter vars enheter inte stämmer med deras handelsenhet",

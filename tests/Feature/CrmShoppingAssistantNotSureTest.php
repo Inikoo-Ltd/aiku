@@ -352,7 +352,7 @@ test('on WhatsApp Merlin only looks things up: no acting tools, no MER ticket an
         ->and(Ticket::where('type', TicketTypeEnum::MERLIN)->where('customer_id', $customer->id)->exists())->toBeFalse()
         ->and(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::isSendable($notSure['message'], $notSure['reply']))->toBeFalse();
 
-    $toolAnswer = new \App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage(['answer_kind' => \App\Enums\CRM\ShoppingAssistant\ShoppingAssistantAnswerKindEnum::TOOL, 'flags' => ['premium_retry']]);
+    $toolAnswer = new \App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage(['answer_kind' => \App\Enums\CRM\ShoppingAssistant\ShoppingAssistantAnswerKindEnum::TOOL, 'flags' => ['numbers_rewritten']]);
     expect(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::isSendable($toolAnswer, 'Your order was sent today.'))->toBeTrue()
         ->and(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::isSendable($toolAnswer, 'See the products below.', \App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::showedProducts(['must_haves' => collect([1]), 'add_ons' => collect()])))->toBeFalse()
         ->and(\App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin::isSendable(new \App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage(['answer_kind' => \App\Enums\CRM\ShoppingAssistant\ShoppingAssistantAnswerKindEnum::TOOL, 'flags' => ['partial_answer']]), 'Partly'))->toBeFalse()
