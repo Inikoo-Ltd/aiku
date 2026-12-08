@@ -74,7 +74,8 @@ class StoreProductToAllegro extends RetinaAction
 
             $marketplaceId = Arr::get($allegroUser->data, 'marketplace_id');
 
-            $offerLanguage = $this->getAllegroOfferLanguage($marketplaceId);
+            $offerLanguage   = $this->getAllegroOfferLanguage($marketplaceId, $customerSalesChannel->productTextsLocale());
+            $offerTextLocale = $this->allegroOfferTextLocale($offerLanguage);
 
             $catalogueProduct = null;
             if ($product->barcode) {
@@ -199,7 +200,7 @@ class StoreProductToAllegro extends RetinaAction
                         ],
                         'safetyInformation' => [
                             'type' => 'TEXT',
-                            'description' => __('This product is safe for use.')
+                            'description' => __('This product is safe for use.', [], $offerTextLocale)
                         ]
                     ]
                 ],
@@ -244,7 +245,7 @@ class StoreProductToAllegro extends RetinaAction
                             'items' => [
                                 [
                                     'type' => 'TEXT',
-                                    'content' => $allegroUser->sanitizeAllegroDescription($portfolio->customer_description)
+                                    'content' => $allegroUser->sanitizeAllegroDescription($portfolio->customer_description, $offerTextLocale)
                                 ]
                             ]
                         ]

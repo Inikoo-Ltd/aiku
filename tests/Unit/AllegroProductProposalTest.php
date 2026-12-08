@@ -468,3 +468,32 @@ test('an offer under an existing catalogue product sends the required parameters
         'offer'   => [['id' => '52', 'values' => ['NEW']]],
     ]);
 });
+
+test('an Allegro offer is declared in the channel product language, and its safety text and empty description follow it whatever the session locale', function () {
+    app()->setLocale('pl');
+
+    $storeProductToAllegro = new StoreProductToAllegro();
+
+    expect($storeProductToAllegro->getAllegroOfferLanguage('allegro-pl'))->toBe('en-US')
+        ->and($storeProductToAllegro->getAllegroOfferLanguage('allegro-pl', 'pl'))->toBe('pl-PL')
+        ->and($storeProductToAllegro->getAllegroOfferLanguage('allegro-cz', 'cs'))->toBe('cs-CZ')
+        ->and($storeProductToAllegro->getAllegroOfferLanguage('allegro-pl', 'de'))->toBe('en-US')
+        ->and($storeProductToAllegro->getAllegroOfferLanguage('allegro-hu', 'pl'))->toBe('hu-HU')
+        ->and(__('This product is safe for use.', [], $storeProductToAllegro->allegroOfferTextLocale('en-US')))->toBe('This product is safe for use.')
+        ->and(__('This product is safe for use.', [], $storeProductToAllegro->allegroOfferTextLocale('pl-PL')))->toBe('Ten produkt jest bezpieczny w użyciu.')
+        ->and(__('This product is safe for use.', [], $storeProductToAllegro->allegroOfferTextLocale('hu-HU')))->toBe('This product is safe for use.');
+
+    $product = allegroTestProduct(['code' => 'tea-01']);
+    $product->setRelation('family', null);
+    $portfolio = allegroTestPortfolio($product, ['customer_product_name' => 'Black Tea', 'customer_description' => null]);
+
+    $allegroUser = Mockery::mock(AllegroUser::class)->makePartial();
+    $allegroUser->shouldReceive('proposeProduct')->andReturnUsing(fn (array $productData) => $productData);
+
+    $englishProposal = ProposeAllegroProduct::run($allegroUser, $portfolio, ['category_id' => '1', 'parameters' => ['parameters' => []], 'language' => 'en-US']);
+    $polishProposal  = ProposeAllegroProduct::run($allegroUser, $portfolio, ['category_id' => '1', 'parameters' => ['parameters' => []], 'language' => 'pl-PL']);
+
+    expect($englishProposal['description']['sections'][0]['items'][0]['content'])->toBe('<p>No description available</p>')
+        ->and($polishProposal['language'])->toBe('pl-PL')
+        ->and($polishProposal['description']['sections'][0]['items'][0]['content'])->toBe('<p>Brak opisu</p>');
+});
