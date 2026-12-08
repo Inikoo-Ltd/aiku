@@ -559,6 +559,31 @@ test('UI show fulfilment customer', function () {
     });
 });
 
+test('the mailbox archive keeps the mails of a fulfilment customer\'s order senders', function () {
+    $fulfilmentCustomer = $this->customer->fulfilmentCustomer;
+    $sender             = 'orders.'.Str::lower(Str::random(6)).'@example.com';
+    $originalData       = $fulfilmentCustomer->data;
+    $fulfilmentCustomer->update(['data' => array_merge($originalData ?? [], ['order_email' => ['senders' => [$sender]]])]);
+    $raw = [
+        'id'           => 'fulfilment-sender-'.$sender,
+        'threadId'     => 'th-fulfilment-sender',
+        'labelIds'     => ['INBOX'],
+        'internalDate' => '1780000000000',
+        'payload'      => [
+            'mimeType' => 'text/plain',
+            'headers'  => [['name' => 'From', 'value' => "Orders <$sender>"], ['name' => 'To', 'value' => 'info@fulfilment.test'], ['name' => 'Subject', 'value' => 'Orders today']],
+            'body'     => ['data' => rtrim(strtr(base64_encode('Please send the attached orders'), '+/', '-_'), '=')],
+        ],
+    ];
+
+    $archived = \App\Actions\Comms\Mailbox\ArchiveShopMailbox::make()->archive($this->shop, 'info@fulfilment.test', $raw);
+
+    expect($archived?->customer_id)->toBe($this->customer->id);
+
+    $archived->delete();
+    $fulfilmentCustomer->update(['data' => $originalData]);
+});
+
 test('UI show fulfilment customer communications tab', function () {
     $this->withoutExceptionHandling();
     $response = get(route('grp.org.fulfilments.show.crm.customers.show', [$this->organisation->slug, $this->fulfilment->slug, $this->customer->fulfilmentCustomer->slug, 'tab' => 'communications']));
