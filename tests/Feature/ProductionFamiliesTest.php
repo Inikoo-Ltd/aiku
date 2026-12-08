@@ -613,7 +613,7 @@ test('cost completeness puts each active artefact in its first gap and the artef
 test('artefact unit cost is materials plus labour as paid or at target, and none while the recipe has a gap', function () {
     $suffix     = strtoupper(substr(uniqid(), -5));
     $production = StoreProduction::make()->action($this->organisation, ['code' => 'UC'.$suffix, 'name' => 'Unit cost production']);
-    $task       = stepTestManufactureTask($production);
+    $task       = stepTestManufactureTask($production, 'UCBOX-'.$suffix, 'Unit cost boxing');
     $tradeUnit  = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, \App\Models\Goods\TradeUnit::factory()->definition());
     $material   = StoreRawMaterial::make()->action($production, [
         'type'        => RawMaterialTypeEnum::CONSUMABLE->value,
@@ -692,7 +692,7 @@ test('artefact unit cost is materials plus labour as paid or at target, and none
         ->and($cost()['at_target']['cost'])->toBe($atTarget)
         ->and(\App\Actions\Production\Artefact\GetArtefactUnitCost::run(Artefact::find($other->id))['steps'][0]['paid'])->toBe(round(5 / 30, 6));
 
-    $mixing = stepTestManufactureTask($production, 'UCMIX', 'Unit cost mixing');
+    $mixing = stepTestManufactureTask($production, 'UCMIX-'.$suffix, 'Unit cost mixing');
     $mixing->update(['is_recorded_in_kg' => true]);
     ArtefactManufactureTask::create(['artefact_id' => $artefact->id, 'manufacture_task_id' => $mixing->id, 'position' => 2, 'units_per_artefact' => 0.075]);
 
