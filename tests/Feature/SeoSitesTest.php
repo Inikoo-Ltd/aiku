@@ -6,6 +6,7 @@
  */
 
 use App\Actions\Web\Seo\GetSeoPortfolio;
+use App\Actions\Web\Seo\Json\GetSeoAuditEstimate;
 use App\Actions\Web\Seo\RunSeoAudit;
 use App\Actions\Web\Seo\StoreSeoCompetitor;
 use App\Actions\Web\Seo\StoreSeoSite;
@@ -173,4 +174,23 @@ test('an audit is blocked when the monthly SEO API budget is spent', function ()
     expect($audit->state)->toBe(SeoAuditStateEnum::BLOCKED)
         ->and($audit->finished_at)->not->toBeNull()
         ->and((float) $audit->cost)->toBe(0.0);
+});
+
+test('the audit estimate counts only data that is not fresh', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-estimate.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+
+    $estimate = GetSeoAuditEstimate::make()->handle($site);
+    $modules  = collect($estimate['modules'])->keyBy('module');
+
+    expect($estimate['domains'])->toBe(1)
+        ->and($modules['keywords']['domains'])->toBe(1)
+        ->and($modules['ai_mentions']['cost'])->toBeGreaterThan(0)
+        ->and($estimate['total'])->toBeGreaterThan(0);
+
+    App\Models\Web\SeoBacklinkSummary::updateOrCreate(['domain' => 'aw-test-estimate.co.uk', 'date' => today()], ['backlinks' => 1, 'referring_domains' => 1, 'referring_main_domains' => 1]);
+
+    expect(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['backlinks']['cost'])->toBe(0.0);
 });

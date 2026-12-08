@@ -10,6 +10,7 @@ namespace App\Actions\Web\Seo;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Enums\Web\Crawl\CrawlTypeEnum;
 use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
+use App\Models\Web\SeoAudit;
 use App\Models\Web\SeoSite;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -48,12 +49,14 @@ class GetSeoPortfolio
         $keywords    = $this->trackedKeywords($shopIds);
         $backlinks   = $this->backlinks($sites->pluck('domain')->all());
         $ai          = $this->aiAnswers($shopIds);
+        $lastAudits  = SeoAudit::query()->distinct('seo_site_id')->orderBy('seo_site_id')->orderByDesc('id')
+            ->get(['seo_site_id', 'state', 'cost', 'started_at', 'finished_at'])->keyBy('seo_site_id');
 
         return [
             'days'      => self::DAYS,
             'traffic'   => $this->period($trafficTo),
             'search'    => $searchTo ? $this->period($searchTo) : null,
-            'websites'  => $sites->map(function (SeoSite $site) use ($visitors, $search, $audits, $keywords, $backlinks, $ai) {
+            'websites'  => $sites->map(function (SeoSite $site) use ($visitors, $search, $audits, $keywords, $backlinks, $ai, $lastAudits) {
                 $websiteId = $site->website_id;
 
                 return [
@@ -67,6 +70,16 @@ class GetSeoPortfolio
                     'country_code'      => $site->country_code,
                     'brand_terms'       => $site->brand_terms,
                     'update_route'      => ['name' => 'grp.models.group.seo_site.update', 'parameters' => [$site->id]],
+                    'audit_routes'      => [
+                        'estimate' => ['name' => 'grp.json.seo_site.audit_estimate', 'parameters' => [$site->id]],
+                        'start'    => ['name' => 'grp.models.group.seo_site.audit.store', 'parameters' => [$site->id]],
+                    ],
+                    'last_audit'        => ($audit = $lastAudits->get($site->id)) ? [
+                        'state'       => $audit->state->value,
+                        'cost'        => $audit->cost !== null ? (float) $audit->cost : null,
+                        'started_at'  => $audit->started_at,
+                        'finished_at' => $audit->finished_at,
+                    ] : null,
                     'route'             => $site->shop ? [
                         'name'       => 'grp.org.shops.show.seo.dashboard',
                         'parameters' => [$site->shop->organisation->slug, $site->shop->slug],

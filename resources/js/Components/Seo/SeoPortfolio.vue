@@ -5,7 +5,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { Link, useForm } from "@inertiajs/vue3"
+import { Link, router, useForm } from "@inertiajs/vue3"
+import axios from "axios"
 import { route } from "ziggy-js"
 import Column from "primevue/column"
 import DataTable from "primevue/datatable"
@@ -32,6 +33,8 @@ type WebsiteRow = {
     country_code: string | null
     brand_terms: string[]
     update_route: routeType
+    audit_routes: { estimate: routeType, start: routeType }
+    last_audit: { state: "running" | "completed" | "blocked" | "failed", cost: number | null, started_at: string, finished_at: string | null } | null
     route: routeType | null
     health: number | null
     previous_health: number | null
@@ -123,6 +126,52 @@ const saveEdit = () => {
             onSuccess: () => { editing.value = null },
         })
 }
+
+type AuditEstimate = {
+    domains: number
+    competitors: number
+    modules: { module: string, label: string, domains: number, cost: number }[]
+    total: number
+    budget_left: number
+    budget_spent: boolean
+}
+
+const auditing = ref<WebsiteRow | null>(null)
+const estimate = ref<AuditEstimate | null>(null)
+const auditError = ref<string | null>(null)
+const startingAudit = ref(false)
+
+const openAudit = async (row: WebsiteRow) => {
+    auditing.value = row
+    estimate.value = null
+    auditError.value = null
+
+    try {
+        estimate.value = (await axios.get(route(row.audit_routes.estimate.name, row.audit_routes.estimate.parameters))).data
+    } catch {
+        auditError.value = ctrans("The cost estimate could not be loaded.")
+    }
+}
+
+const startAudit = () => {
+    const row = auditing.value
+
+    if (!row) {
+        return
+    }
+
+    router.post(route(row.audit_routes.start.name, row.audit_routes.start.parameters), {}, {
+        preserveScroll: true,
+        onStart: () => { startingAudit.value = true },
+        onFinish: () => { startingAudit.value = false },
+        onSuccess: () => { auditing.value = null },
+        onError: (errors) => { auditError.value = Object.values(errors)[0] as string },
+    })
+}
+
+const money = (value: number) => "$" + locale.number(Math.round(value * 100) / 100)
+
+const auditClass = (state: string) => ({ completed: "text-green-700", running: "text-amber-700", blocked: "text-red-700", failed: "text-red-700" } as Record<string, string>)[state] ?? "text-gray-500"
 
 const showAddSite = ref(false)
 const siteForm = useForm({ domain: "", country_code: "GB", language_code: "en", plan: "free", status: "research" })
@@ -274,9 +323,24 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                         </div>
                     </template>
                 </Column>
-                <Column v-if="addSite" :header="ctrans('Edit')" class="w-16">
+                <Column v-if="addSite" :header="ctrans('Actions')" class="w-28">
                     <template #body="{ data: row }">
-                        <Button type="tertiary" size="xs" :label="ctrans('Edit')" @click="openEdit(row)" />
+                        <div class="flex gap-1">
+                            <Button type="tertiary" size="xs" :label="ctrans('Edit')" @click="openEdit(row)" />
+                            <Button type="tertiary" size="xs" :label="ctrans('Audit')" @click="openAudit(row)" />
+                        </div>
+                    </template>
+                </Column>
+                <Column :header="ctrans('Last audit')">
+                    <template #body="{ data: row }">
+                        <template v-if="row.last_audit">
+                            <span class="capitalize" :class="auditClass(row.last_audit.state)">{{ ctrans(row.last_audit.state) }}</span>
+                            <span class="block text-xs text-gray-500">
+                                {{ useFormatTime(row.last_audit.finished_at ?? row.last_audit.started_at) }}
+                                <template v-if="row.last_audit.cost !== null"> · {{ money(row.last_audit.cost) }}</template>
+                            </span>
+                        </template>
+                        <span v-else class="text-gray-400">-</span>
                     </template>
                 </Column>
                 <Column field="health" sortable :pt="numericPt">
@@ -342,6 +406,35 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                 </Column>
             </DataTable>
         </section>
+
+        <Dialog :visible="!!auditing" modal :header="auditing ? ctrans('Audit :domain', { domain: auditing.domain }) : ''" class="w-full max-w-md" @update:visible="(visible: boolean) => { if (!visible) auditing = null }">
+            <div v-if="auditing" class="grid gap-3 text-sm">
+                <p v-if="!estimate && !auditError" class="text-gray-500">{{ ctrans("Estimating the cost…") }}</p>
+                <template v-if="estimate">
+                    <p class="text-gray-500">{{ ctrans("Data of the site and its :count competitors; data younger than 7 days is reused for free.", { count: estimate.competitors }) }}</p>
+                    <table class="w-full">
+                        <tbody>
+                            <tr v-for="module in estimate.modules" :key="module.module" class="border-b border-gray-100">
+                                <td class="py-1">{{ module.label }}</td>
+                                <td class="py-1 text-right text-xs text-gray-500">{{ module.domains ? ctrans(":count to fetch", { count: module.domains }) : ctrans("up to date") }}</td>
+                                <td class="py-1 text-right tabular-nums">{{ money(module.cost) }}</td>
+                            </tr>
+                            <tr class="font-semibold">
+                                <td class="py-1">{{ ctrans("Estimated cost") }}</td>
+                                <td></td>
+                                <td class="py-1 text-right tabular-nums">{{ money(estimate.total) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="text-xs text-gray-500">{{ ctrans("SEO API budget left this month: :left", { left: money(estimate.budget_left) }) }}</p>
+                </template>
+                <p v-if="auditError" role="alert" class="text-red-600">{{ auditError }}</p>
+                <div class="flex items-center gap-3">
+                    <Button class="h-10" type="create" :label="ctrans('Run audit')" :loading="startingAudit" :disabled="!estimate || estimate.budget_spent" @click="startAudit" />
+                    <span v-if="auditing.last_audit?.state === 'running'" class="text-xs text-amber-700">{{ ctrans("An audit of this site is already running.") }}</span>
+                </div>
+            </div>
+        </Dialog>
 
         <Dialog :visible="!!editing" modal :header="editing ? editing.domain : ''" class="w-full max-w-md" @update:visible="(visible: boolean) => { if (!visible) editing = null }">
             <form v-if="editing && addSite" class="grid gap-3" @submit.prevent="saveEdit">
