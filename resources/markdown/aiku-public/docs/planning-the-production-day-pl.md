@@ -2,7 +2,7 @@
 title: Planowanie dnia produkcji
 summary: Dla kierownika produkcji i kierownika hali - wstawianie zadań do planu dnia bez wskazywania osoby, przydzielanie każdego kroku pracownikowi oraz co dzieje się z pracą niezakończoną w swoim dniu.
 date: 2026-10-15
-source_date: 2026-11-30
+source_date: 2026-12-02
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -196,6 +196,7 @@ Gdy gotowe zadanie jest przyjmowane na stan, jego materiały są zużywane najpi
 <ul>
 <li>Stanowiska są ustawiane na karcie pracownika w module Human Resources i niosą ze sobą uprawnienia.</li>
 <li>Planowanie dnia, przydzielanie kroków, zmiana kolejności: <b>Floor supervisor</b> dla fabryki.</li>
+<li>Proponowanie, zmienianie i zatwierdzanie planu oraz ustawienie tabletów: <b>Production manager</b>; <b>Floor supervisor</b> może go obejrzeć.</li>
 <li>Podgląd Day plan bez zmian: <b>Foreman</b>.</li>
 <li>Praca nad przydzielonym krokiem: <b>Operative</b>, na ekranie hali.</li>
 <li>Prośba do magazynu o materiały: każdy, kto widzi Operations fabryki.</li>

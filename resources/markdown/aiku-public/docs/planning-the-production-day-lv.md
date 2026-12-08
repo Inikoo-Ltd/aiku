@@ -2,7 +2,7 @@
 title: Ražošanas dienas plānošana
 summary: Ražošanas vadītājam un maiņas vadītājam - darbu ievietošana dienas plānā, nenorādot nevienu cilvēku, katra soļa nodošana strādniekam un kas notiek ar darbu, kas savā dienā nav pabeigts.
 date: 2026-10-15
-source_date: 2026-11-30
+source_date: 2026-12-02
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -196,6 +196,7 @@ Kad pabeigts darbs tiek pieņemts krājumā, tā materiāli vispirms tiek noraks
 <ul>
 <li>Amati tiek piešķirti darbinieka kartītē sadaļā Human Resources un ar sevi nes tiesības.</li>
 <li>Dienas plānošana, soļu izdalīšana, secības maiņa: <b>Floor supervisor</b> šai ražotnei.</li>
+<li>Plāna piedāvāšana, mainīšana un apstiprināšana, kā arī planšetu iestatījums: <b>Production manager</b>; <b>Floor supervisor</b> to var apskatīt.</li>
 <li>Dienas plāna skatīšana bez izmaiņām: <b>Foreman</b>.</li>
 <li>Savam vārdam nodota soļa izpilde: <b>Operative</b>, ražotnes ekrānā.</li>
 <li>Materiālu pieprasīšana noliktavai: ikviens, kas redz ražotnes Operations.</li>
