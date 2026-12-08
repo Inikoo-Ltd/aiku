@@ -4174,9 +4174,12 @@ test('a preferred supplier set on the master SKO becomes the preferred supplier 
             ->where('supplier_products.data', fn ($rows) => collect($rows)->firstWhere('supplier_product_id', $wasPreferredStockLink->supplier_product_id)['preferred_in'] === $this->organisation->code
                 && collect($rows)->every(fn ($row) => $row['is_preferred'] === false)));
 
+    $orgStock->updateQuietly(['current_supplier_sku_cost' => null]);
     $this->patch(route('grp.models.stock.supplier_product.set_preferred', [$stock->id, $backupStockLink->supplier_product_id]))->assertRedirect();
 
-    expect($backupStockLink->refresh()->priority)->toBe(10)
+    expect($orgStock->refresh()->current_supplier_sku_cost)->not->toBeNull()
+        ->and((float) $orgStock->current_supplier_sku_cost)->toBe((float) round(App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateCurrentSupplierSkuCost::make()->getSKUCost($orgStock), 2))
+        ->and($backupStockLink->refresh()->priority)->toBe(10)
         ->and($wasPreferredStockLink->refresh()->priority)->toBe(0)
         ->and($backupOrgLink->refresh()->local_priority)->toBe(10)
         ->and($wasPreferredOrgLink->refresh()->local_priority)->toBe(0);
