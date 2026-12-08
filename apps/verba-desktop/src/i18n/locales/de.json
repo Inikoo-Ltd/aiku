@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Wählen Sie mindestens :count Personen.",
     "Pick at least :count.": "Wählen Sie mindestens :count.",
     "Picking a person searches V·Desks only.": "Bei Auswahl einer Person werden nur V·Desks durchsucht.",
-    "Picture in picture": "Bild-in-Bild",
     "Pin to channel": "An Kanal anheften",
     "Pinned": "Angeheftet",
     "Pinned (:count)": "Angeheftet (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Auf Englisch verfasst",
     "Yes, it went out with the 9 o'clock van.": "Ja, sie ist mit dem 9-Uhr-Transporter raus.",
     "Yesterday": "Gestern",
-    "Yesterday :time": "Gestern :time",
     "You": "Sie",
     "You are already in a call": "Sie sind bereits in einem Anruf",
     "You are offline": "Sie sind offline",
@@ -1086,5 +1084,16 @@
     "Start Verb": "Verb starten",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Auf dem geteilten Bildschirm zeichnen und zeigen. Alle im Anruf sehen es.",
     "Stop drawing": "Zeichnen beenden",
-    "Clear my drawings": "Meine Zeichnungen löschen"
+    "Clear my drawings": "Meine Zeichnungen löschen",
+    "Resize the side panel": "Seitenleiste in der Breite ändern",
+    "Share something else": "Etwas anderes teilen",
+    "Sharing: change or stop": "Teilen: wechseln oder beenden",
+    "Save :name": ":name speichern",
+    "Show in folder": "Im Ordner anzeigen",
+    "The call dropped (:reason). Rejoin to carry on.": "Der Anruf ist abgebrochen (:reason). Treten Sie erneut bei, um weiterzumachen.",
+    "The file could not be saved.": "Die Datei konnte nicht gespeichert werden.",
+    "You joined this call somewhere else, so it moved there.": "Sie sind diesem Anruf woanders beigetreten, daher wurde er dorthin verschoben.",
+    "You were taken out of this call.": "Sie wurden aus diesem Anruf entfernt.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba konnte den Anruf nicht erreichen. Prüfen Sie Ihre Verbindung und treten Sie erneut bei.",
+    "Keep playing in a small window": "In einem kleinen Fenster weiterspielen"
 }

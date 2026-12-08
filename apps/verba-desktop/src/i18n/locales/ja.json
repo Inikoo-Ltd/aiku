@@ -589,7 +589,6 @@
     "Pick at least :count people.": ":count人以上選んでください。",
     "Pick at least :count.": ":count件以上選んでください。",
     "Picking a person searches V·Desks only.": "ユーザーを選ぶとV·Deskのみ検索します。",
-    "Picture in picture": "ピクチャー イン ピクチャー",
     "Pin to channel": "チャンネルにピン留め",
     "Pinned": "ピン留め",
     "Pinned (:count)": "ピン留め(:count)",
@@ -973,7 +972,6 @@
     "Written in English": "英語で作成",
     "Yes, it went out with the 9 o'clock van.": "はい、9時の便で出荷しました。",
     "Yesterday": "昨日",
-    "Yesterday :time": "昨日 :time",
     "You": "あなた",
     "You are already in a call": "すでに通話中です",
     "You are offline": "オフラインです",
@@ -1072,5 +1070,16 @@
     "Start Verb": "Verb を開始",
     "Draw and point on the shared screen. Everyone in the call sees it.": "共有画面に描いて指し示せます。通話の全員に表示されます。",
     "Stop drawing": "描画をやめる",
-    "Clear my drawings": "自分の描画を消去"
+    "Clear my drawings": "自分の描画を消去",
+    "Resize the side panel": "サイドパネルのサイズを変更",
+    "Share something else": "別のものを共有",
+    "Sharing: change or stop": "共有中: 変更または停止",
+    "Save :name": ":name を保存",
+    "Show in folder": "フォルダーに表示",
+    "The call dropped (:reason). Rejoin to carry on.": "通話が切断されました (:reason)。続けるには再参加してください。",
+    "The file could not be saved.": "ファイルを保存できませんでした。",
+    "You joined this call somewhere else, so it moved there.": "別の場所でこの通話に参加したため、そちらに移りました。",
+    "You were taken out of this call.": "この通話から外されました。",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba が通話に接続できませんでした。接続を確認してから再参加してください。",
+    "Keep playing in a small window": "小さなウィンドウで再生を続ける"
 }

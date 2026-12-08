@@ -22,3 +22,10 @@ export function setColourMode(mode: ColourMode) {
     root.dataset.mode = mode
     window.setTimeout(() => root.classList.remove("mode-switching"), 260)
 }
+
+window.addEventListener("storage", (event) => {
+    if (event.key === STORAGE_KEY) {
+        colourMode.value = rememberedMode()
+        applyRememberedColourMode()
+    }
+})

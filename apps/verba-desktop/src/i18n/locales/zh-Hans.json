@@ -589,7 +589,6 @@
     "Pick at least :count people.": "请至少选择 :count 位成员。",
     "Pick at least :count.": "请至少选择 :count 项。",
     "Picking a person searches V·Desks only.": "选择成员后只会搜索 V·Desk。",
-    "Picture in picture": "画中画",
     "Pin to channel": "置顶到频道",
     "Pinned": "已置顶",
     "Pinned (:count)": "已置顶（:count）",
@@ -973,7 +972,6 @@
     "Written in English": "以英文撰写",
     "Yes, it went out with the 9 o'clock van.": "好了，已经随 9 点的货车发出了。",
     "Yesterday": "昨天",
-    "Yesterday :time": "昨天 :time",
     "You": "您",
     "You are already in a call": "您已在通话中",
     "You are offline": "您已离线",
@@ -1072,5 +1070,16 @@
     "Start Verb": "开始 Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "在共享屏幕上绘制和指示，通话中的所有人都能看到。",
     "Stop drawing": "停止绘制",
-    "Clear my drawings": "清除我的绘制"
+    "Clear my drawings": "清除我的绘制",
+    "Resize the side panel": "调整侧边栏宽度",
+    "Share something else": "共享其他内容",
+    "Sharing: change or stop": "正在共享：更改或停止",
+    "Save :name": "保存 :name",
+    "Show in folder": "在文件夹中显示",
+    "The call dropped (:reason). Rejoin to carry on.": "通话已中断（:reason）。重新加入以继续。",
+    "The file could not be saved.": "无法保存文件。",
+    "You joined this call somewhere else, so it moved there.": "你在别处加入了此通话，所以通话已转到那里。",
+    "You were taken out of this call.": "你已被移出此通话。",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba 无法连接到通话。请检查网络连接，然后重新加入。",
+    "Keep playing in a small window": "在小窗口中继续播放"
 }

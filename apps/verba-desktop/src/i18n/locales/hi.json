@@ -589,7 +589,6 @@
     "Pick at least :count people.": "कम से कम :count लोग चुनें।",
     "Pick at least :count.": "कम से कम :count चुनें।",
     "Picking a person searches V·Desks only.": "किसी व्यक्ति को चुनने पर केवल V·Desks में खोज होती है।",
-    "Picture in picture": "पिक्चर इन पिक्चर",
     "Pin to channel": "चैनल में पिन करें",
     "Pinned": "पिन किया गया",
     "Pinned (:count)": "पिन किए गए (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "अंग्रेज़ी में लिखा गया",
     "Yes, it went out with the 9 o'clock van.": "हाँ, वह 9 बजे की वैन से चला गया।",
     "Yesterday": "कल",
-    "Yesterday :time": "कल :time",
     "You": "आप",
     "You are already in a call": "आप पहले से एक कॉल में हैं",
     "You are offline": "आप ऑफ़लाइन हैं",
@@ -1086,5 +1084,16 @@
     "Start Verb": "Verb शुरू करें",
     "Draw and point on the shared screen. Everyone in the call sees it.": "साझा स्क्रीन पर बनाएँ और इशारा करें। कॉल में सभी इसे देखते हैं।",
     "Stop drawing": "बनाना बंद करें",
-    "Clear my drawings": "मेरी ड्रॉइंग हटाएँ"
+    "Clear my drawings": "मेरी ड्रॉइंग हटाएँ",
+    "Resize the side panel": "साइड पैनल का आकार बदलें",
+    "Share something else": "कुछ और साझा करें",
+    "Sharing: change or stop": "साझा कर रहे हैं: बदलें या रोकें",
+    "Save :name": ":name सहेजें",
+    "Show in folder": "फ़ोल्डर में दिखाएँ",
+    "The call dropped (:reason). Rejoin to carry on.": "कॉल कट गई (:reason)। जारी रखने के लिए फिर से जुड़ें।",
+    "The file could not be saved.": "फ़ाइल सहेजी नहीं जा सकी।",
+    "You joined this call somewhere else, so it moved there.": "आप इस कॉल से कहीं और जुड़ गए, इसलिए यह वहाँ चली गई।",
+    "You were taken out of this call.": "आपको इस कॉल से हटा दिया गया।",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba कॉल तक नहीं पहुँच सका। अपना कनेक्शन जाँचें, फिर से जुड़ें।",
+    "Keep playing in a small window": "छोटी विंडो में चलाते रहें"
 }

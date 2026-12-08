@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Válasszon legalább :count személyt.",
     "Pick at least :count.": "Válasszon legalább :count elemet.",
     "Picking a person searches V·Desks only.": "Személy választásakor csak a V·Deskekben keres.",
-    "Picture in picture": "Kép a képben",
     "Pin to channel": "Kitűzés a csatornára",
     "Pinned": "Kitűzve",
     "Pinned (:count)": "Kitűzve (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Angolul írva",
     "Yes, it went out with the 9 o'clock van.": "Igen, elment a 9 órai furgonnal.",
     "Yesterday": "Tegnap",
-    "Yesterday :time": "Tegnap :time",
     "You": "Ön",
     "You are already in a call": "Már hívásban van",
     "You are offline": "Nincs internetkapcsolata",
@@ -1086,5 +1084,16 @@
     "Start Verb": "Verb indítása",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Rajzoljon és mutasson a megosztott képernyőn. A hívásban mindenki látja.",
     "Stop drawing": "Rajzolás befejezése",
-    "Clear my drawings": "Saját rajzaim törlése"
+    "Clear my drawings": "Saját rajzaim törlése",
+    "Resize the side panel": "Oldalsáv átméretezése",
+    "Share something else": "Valami más megosztása",
+    "Sharing: change or stop": "Megosztás: módosítás vagy leállítás",
+    "Save :name": ":name mentése",
+    "Show in folder": "Megjelenítés a mappában",
+    "The call dropped (:reason). Rejoin to carry on.": "A hívás megszakadt (:reason). Csatlakozzon újra a folytatáshoz.",
+    "The file could not be saved.": "A fájlt nem sikerült menteni.",
+    "You joined this call somewhere else, so it moved there.": "Máshol csatlakozott ehhez a híváshoz, ezért oda került át.",
+    "You were taken out of this call.": "Eltávolították ebből a hívásból.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "A Verba nem érte el a hívást. Ellenőrizze a kapcsolatot, majd csatlakozzon újra.",
+    "Keep playing in a small window": "Lejátszás folytatása kis ablakban"
 }

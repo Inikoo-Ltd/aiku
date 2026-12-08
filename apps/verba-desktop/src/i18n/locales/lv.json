@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Izvēlieties vismaz :count personas.",
     "Pick at least :count.": "Izvēlieties vismaz :count.",
     "Picking a person searches V·Desks only.": "Izvēloties personu, tiek meklēts tikai V·Desks.",
-    "Picture in picture": "Attēls attēlā",
     "Pin to channel": "Piespraust kanālam",
     "Pinned": "Piespraustie",
     "Pinned (:count)": "Piespraustie (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Uzrakstīts angliski",
     "Yes, it went out with the 9 o'clock van.": "Jā, tas aizgāja ar deviņu busiņu.",
     "Yesterday": "Vakar",
-    "Yesterday :time": "Vakar :time",
     "You": "Jūs",
     "You are already in a call": "Jūs jau esat zvanā",
     "You are offline": "Jūs esat bezsaistē",
@@ -1100,5 +1098,16 @@
     "Start Verb": "Sākt Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Zīmējiet un rādiet koplietotajā ekrānā. To redz visi zvanā.",
     "Stop drawing": "Pārtraukt zīmēšanu",
-    "Clear my drawings": "Notīrīt manus zīmējumus"
+    "Clear my drawings": "Notīrīt manus zīmējumus",
+    "Resize the side panel": "Mainīt sānu paneļa platumu",
+    "Share something else": "Kopīgot ko citu",
+    "Sharing: change or stop": "Kopīgošana: mainīt vai apturēt",
+    "Save :name": "Saglabāt :name",
+    "Show in folder": "Rādīt mapē",
+    "The call dropped (:reason). Rejoin to carry on.": "Zvans pārtrūka (:reason). Pievienojieties vēlreiz, lai turpinātu.",
+    "The file could not be saved.": "Failu neizdevās saglabāt.",
+    "You joined this call somewhere else, so it moved there.": "Jūs pievienojāties šim zvanam citur, tāpēc tas pārcēlās turp.",
+    "You were taken out of this call.": "Jūs tikāt izņemts no šī zvana.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba nevarēja sasniegt zvanu. Pārbaudiet savienojumu un pievienojieties vēlreiz.",
+    "Keep playing in a small window": "Turpināt atskaņot mazā logā"
 }

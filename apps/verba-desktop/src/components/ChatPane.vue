@@ -165,7 +165,7 @@ watch(() => verba.highlightedSlackTs, async (ts) => {
         if (verba.highlightedSlackTs === ts) {
             verba.highlightedSlackTs = null
         }
-    }, 2500)
+    }, 4000)
 })
 
 watch(() => verba.active, () => {
@@ -415,7 +415,7 @@ watch(() => verba.highlightedMessageId, async (messageId) => {
         if (verba.highlightedMessageId === messageId) {
             verba.highlightedMessageId = null
         }
-    }, 2500)
+    }, 4000)
 })
 
 async function onScroll() {

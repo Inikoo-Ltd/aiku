@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Odaberite najmanje :count osoba.",
     "Pick at least :count.": "Odaberite najmanje :count.",
     "Picking a person searches V·Desks only.": "Odabir osobe pretražuje samo V·Desks.",
-    "Picture in picture": "Slika u slici",
     "Pin to channel": "Prikvači na kanal",
     "Pinned": "Prikvačeno",
     "Pinned (:count)": "Prikvačeno (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Napisano na engleskom",
     "Yes, it went out with the 9 o'clock van.": "Da, otišla je s kombijem u 9 sati.",
     "Yesterday": "Jučer",
-    "Yesterday :time": "Jučer u :time",
     "You": "Vi",
     "You are already in a call": "Već ste u pozivu",
     "You are offline": "Niste na mreži",
@@ -1100,5 +1098,16 @@
     "Start Verb": "Započni Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Crtajte i pokazujte na dijeljenom zaslonu. Svi u pozivu to vide.",
     "Stop drawing": "Prestani crtati",
-    "Clear my drawings": "Obriši moje crteže"
+    "Clear my drawings": "Obriši moje crteže",
+    "Resize the side panel": "Promijeni širinu bočne ploče",
+    "Share something else": "Podijeli nešto drugo",
+    "Sharing: change or stop": "Dijeljenje: promijeni ili zaustavi",
+    "Save :name": "Spremi :name",
+    "Show in folder": "Prikaži u mapi",
+    "The call dropped (:reason). Rejoin to carry on.": "Poziv je prekinut (:reason). Ponovno se pridružite za nastavak.",
+    "The file could not be saved.": "Datoteka se nije mogla spremiti.",
+    "You joined this call somewhere else, so it moved there.": "Pridružili ste se ovom pozivu negdje drugdje, pa se premjestio tamo.",
+    "You were taken out of this call.": "Uklonjeni ste iz ovog poziva.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba nije mogla dosegnuti poziv. Provjerite vezu pa se ponovno pridružite.",
+    "Keep playing in a small window": "Nastavi reprodukciju u malom prozoru"
 }

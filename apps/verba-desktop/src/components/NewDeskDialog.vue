@@ -2,7 +2,8 @@
 import { computed, onMounted, ref } from "vue"
 import { changeDesk, createPrivateDesk, createPublicDesk, firstProblemOf, loadDeskDirectory } from "../api/verba"
 import { t, tp } from "../i18n"
-import { refreshDesks, openTarget, verba } from "../state/verba"
+import { avatarUrlOf, refreshDesks, openTarget, verba } from "../state/verba"
+import PersonAvatar from "./PersonAvatar.vue"
 
 const emit = defineEmits<{ close: [] }>()
 
@@ -116,10 +117,10 @@ const removeMember = (id: number) => (memberIds.value = memberIds.value.filter((
                 <template v-if="tab === 'private'">
                     <label>{{ t("Add people") }}<input v-model="memberQuery" :placeholder="t('Find people')"></label>
                     <div class="matches">
-                        <button v-for="coworker in memberMatches" :key="coworker.id" type="button" class="button" @click="addMember(coworker.id)">+ {{ coworker.name }}</button>
+                        <button v-for="coworker in memberMatches" :key="coworker.id" type="button" class="button member-choice" @click="addMember(coworker.id)"><PersonAvatar :name="coworker.name" :url="avatarUrlOf(coworker.id)" :colour-id="coworker.id" :size="20" :radius="999" /> {{ coworker.name }}</button>
                     </div>
                     <div v-if="members.length" class="chosen">
-                        <span v-for="member in members" :key="member.id" class="chosen-person">{{ member.name }}<button type="button" :aria-label="t('Remove :name', { name: member.name })" @click="removeMember(member.id)">×</button></span>
+                        <span v-for="member in members" :key="member.id" class="chosen-person"><PersonAvatar :name="member.name" :url="avatarUrlOf(member.id)" :colour-id="member.id" :size="18" :radius="999" />{{ member.name }}<button type="button" :aria-label="t('Remove :name', { name: member.name })" @click="removeMember(member.id)">×</button></span>
                     </div>
                     <p v-else class="muted-text">{{ t("Nobody added yet. Find people by name above.") }}</p>
                 </template>
@@ -207,11 +208,17 @@ const removeMember = (id: number) => (memberIds.value = memberIds.value.filter((
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 3px 4px 3px 10px;
+    padding: 3px 4px 3px 4px;
     border-radius: 999px;
     background: color-mix(in srgb, var(--desk-accent) 12%, var(--surface));
     font-size: 13px;
     font-weight: 700;
+}
+
+.member-choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }
 
 .chosen-person button {

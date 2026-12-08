@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Escolha pelo menos :count pessoas.",
     "Pick at least :count.": "Escolha pelo menos :count.",
     "Picking a person searches V·Desks only.": "Ao escolher uma pessoa, a pesquisa é feita só nos V·Desks.",
-    "Picture in picture": "Imagem em imagem",
     "Pin to channel": "Fixar no canal",
     "Pinned": "Fixadas",
     "Pinned (:count)": "Fixadas (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Escrito em inglês",
     "Yes, it went out with the 9 o'clock van.": "Sim, saiu com a carrinha das 9.",
     "Yesterday": "Ontem",
-    "Yesterday :time": "Ontem às :time",
     "You": "Você",
     "You are already in a call": "Já está numa chamada",
     "You are offline": "Está offline",
@@ -1100,5 +1098,16 @@
     "Start Verb": "Iniciar Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Desenhe e aponte no ecrã partilhado. Todos na chamada veem.",
     "Stop drawing": "Parar de desenhar",
-    "Clear my drawings": "Limpar os meus desenhos"
+    "Clear my drawings": "Limpar os meus desenhos",
+    "Resize the side panel": "Redimensionar o painel lateral",
+    "Share something else": "Partilhar outra coisa",
+    "Sharing: change or stop": "A partilhar: mudar ou parar",
+    "Save :name": "Guardar :name",
+    "Show in folder": "Mostrar na pasta",
+    "The call dropped (:reason). Rejoin to carry on.": "A chamada caiu (:reason). Volte a entrar para continuar.",
+    "The file could not be saved.": "Não foi possível guardar o ficheiro.",
+    "You joined this call somewhere else, so it moved there.": "Entrou nesta chamada noutro lado, por isso ela passou para lá.",
+    "You were taken out of this call.": "Foi retirado desta chamada.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "O Verba não conseguiu chegar à chamada. Verifique a ligação e volte a entrar.",
+    "Keep playing in a small window": "Continuar a reproduzir numa janela pequena"
 }

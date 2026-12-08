@@ -4,8 +4,8 @@ import { faCheck, faChevronDown, faCompressAlt, faDownload, faExpandAlt, faPause
 import { t } from "../i18n"
 import Icon from "./Icon.vue"
 
-const props = defineProps<{ src: string, canDownload?: boolean }>()
-const emit = defineEmits<{ download: [] }>()
+const props = defineProps<{ src: string, canDownload?: boolean, canFloat?: boolean, startAt?: number, autoplay?: boolean, fill?: boolean }>()
+const emit = defineEmits<{ download: [], float: [at: number] }>()
 
 const SPEEDS = [0.5, 1, 1.25, 1.5, 2]
 
@@ -24,7 +24,6 @@ const isSpeedMenuOpen = ref(false)
 const isFullscreen = ref(false)
 const isScrubbing = ref(false)
 const hoverRatio = ref<number | null>(null)
-const canPictureInPicture = "pictureInPictureEnabled" in document && document.pictureInPictureEnabled
 
 const progress = computed(() => (duration.value ? currentTime.value / duration.value : 0))
 const speedLabel = (value: number) => `${value}x`
@@ -38,6 +37,29 @@ function clock(seconds: number) {
     const minutes = Math.floor((whole % 3600) / 60)
     const rest = String(whole % 60).padStart(2, "0")
     return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`
+}
+
+let hasAppliedStart = false
+
+function onMetadataLoaded() {
+    readTimes()
+    const element = video.value
+    if (!element || hasAppliedStart) {
+        return
+    }
+    hasAppliedStart = true
+    if (props.startAt && props.startAt > 0 && Number.isFinite(element.duration)) {
+        element.currentTime = Math.min(props.startAt, Math.max(0, element.duration - 0.5))
+    }
+    if (props.autoplay) {
+        void element.play().catch(() => undefined)
+    }
+}
+
+function floatVideo() {
+    const element = video.value
+    element?.pause()
+    emit("float", element?.currentTime ?? 0)
 }
 
 function togglePlay() {
@@ -131,14 +153,6 @@ async function toggleFullscreen() {
     }
 }
 
-async function togglePictureInPicture() {
-    if (document.pictureInPictureElement) {
-        await document.exitPictureInPicture()
-    } else {
-        await video.value?.requestPictureInPicture()
-    }
-}
-
 function onKey(event: KeyboardEvent) {
     if (!video.value) {
         return
@@ -179,11 +193,12 @@ onBeforeUnmount(() => {
     <div
         ref="player"
         class="player"
-        :class="{ playing: isPlaying, started: hasStarted, fullscreen: isFullscreen, scrubbing: isScrubbing, 'menu-open': isSpeedMenuOpen }"
+        :class="{ fill, playing: isPlaying, started: hasStarted, fullscreen: isFullscreen, scrubbing: isScrubbing, 'menu-open': isSpeedMenuOpen }"
         tabindex="0"
         @keydown="onKey"
     >
         <video
+            disablepictureinpicture
             ref="video"
             :src="props.src"
             preload="metadata"
@@ -194,7 +209,7 @@ onBeforeUnmount(() => {
             @pause="isPlaying = false"
             @ended="isPlaying = false"
             @timeupdate="readTimes"
-            @loadedmetadata="readTimes"
+            @loadedmetadata="onMetadataLoaded"
             @durationchange="readTimes"
             @progress="readTimes"
             @volumechange="isMuted = video!.muted || video!.volume === 0"
@@ -203,9 +218,9 @@ onBeforeUnmount(() => {
         <button v-if="!hasStarted" type="button" class="big-play" :aria-label="t('Play')" @click="togglePlay"><Icon :icon="faPlaySolid" /></button>
 
         <div class="top">
+            <button v-if="canFloat" type="button" class="tool" :title="t('Keep playing in a small window')" :aria-label="t('Keep playing in a small window')" @click="floatVideo"><Icon :icon="faPictureInPicture" /></button>
             <button v-if="canDownload" type="button" class="tool" :title="t('Download')" :aria-label="t('Download')" @click="emit('download')"><Icon :icon="faDownload" /></button>
             <button type="button" class="tool" :title="isFullscreen ? t('Exit full screen') : t('Full screen')" :aria-label="isFullscreen ? t('Exit full screen') : t('Full screen')" @click="toggleFullscreen"><Icon :icon="isFullscreen ? faCompressAlt : faExpandAlt" /></button>
-            <button v-if="canPictureInPicture" type="button" class="tool" :title="t('Picture in picture')" :aria-label="t('Picture in picture')" @click="togglePictureInPicture"><Icon :icon="faPictureInPicture" /></button>
         </div>
 
         <div class="bar">
@@ -250,7 +265,7 @@ onBeforeUnmount(() => {
 .player {
     position: relative;
     display: inline-block;
-    max-width: min(420px, 100%);
+    max-width: min(340px, 100%);
     margin-top: 6px;
     border-radius: 10px;
     overflow: hidden;
@@ -267,10 +282,30 @@ onBeforeUnmount(() => {
 video {
     display: block;
     max-width: 100%;
-    max-height: 300px;
-    min-width: 260px;
-    min-height: 150px;
+    max-height: 220px;
+    min-width: 220px;
+    min-height: 124px;
     cursor: pointer;
+}
+
+.fill {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.fill video {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    min-width: 0;
+    min-height: 0;
+    object-fit: contain;
 }
 
 .fullscreen {

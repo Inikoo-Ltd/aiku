@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Kies minstens :count mensen.",
     "Pick at least :count.": "Kies er minstens :count.",
     "Picking a person searches V·Desks only.": "Als je een persoon kiest, wordt alleen in V·Desks gezocht.",
-    "Picture in picture": "Beeld-in-beeld",
     "Pin to channel": "Vastmaken aan kanaal",
     "Pinned": "Vastgemaakt",
     "Pinned (:count)": "Vastgemaakt (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Geschreven in het Engels",
     "Yes, it went out with the 9 o'clock van.": "Ja, die is met het busje van 9 uur mee.",
     "Yesterday": "Gisteren",
-    "Yesterday :time": "Gisteren :time",
     "You": "Jij",
     "You are already in a call": "Je zit al in een gesprek",
     "You are offline": "Je bent offline",
@@ -1086,5 +1084,16 @@
     "Start Verb": "Verb starten",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Teken en wijs aan op het gedeelde scherm. Iedereen in het gesprek ziet het.",
     "Stop drawing": "Stoppen met tekenen",
-    "Clear my drawings": "Mijn tekeningen wissen"
+    "Clear my drawings": "Mijn tekeningen wissen",
+    "Resize the side panel": "Zijpaneel breder of smaller maken",
+    "Share something else": "Iets anders delen",
+    "Sharing: change or stop": "Delen: wijzigen of stoppen",
+    "Save :name": ":name opslaan",
+    "Show in folder": "In map weergeven",
+    "The call dropped (:reason). Rejoin to carry on.": "Het gesprek is weggevallen (:reason). Doe opnieuw mee om verder te gaan.",
+    "The file could not be saved.": "Het bestand kon niet worden opgeslagen.",
+    "You joined this call somewhere else, so it moved there.": "Je bent ergens anders aan dit gesprek deelgenomen, dus het is daarheen verplaatst.",
+    "You were taken out of this call.": "Je bent uit dit gesprek gehaald.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba kon het gesprek niet bereiken. Controleer je verbinding en doe opnieuw mee.",
+    "Keep playing in a small window": "Verder afspelen in een klein venster"
 }

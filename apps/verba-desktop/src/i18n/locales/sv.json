@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Välj minst :count personer.",
     "Pick at least :count.": "Välj minst :count.",
     "Picking a person searches V·Desks only.": "Om du väljer en person söks bara i V·Desks.",
-    "Picture in picture": "Bild i bild",
     "Pin to channel": "Fäst i kanalen",
     "Pinned": "Fäst",
     "Pinned (:count)": "Fästa (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Skrivet på engelska",
     "Yes, it went out with the 9 o'clock van.": "Ja, den gick iväg med nio-bilen.",
     "Yesterday": "Igår",
-    "Yesterday :time": "Igår :time",
     "You": "Du",
     "You are already in a call": "Du är redan i ett samtal",
     "You are offline": "Du är offline",
@@ -1086,5 +1084,16 @@
     "Start Verb": "Starta Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Rita och peka på den delade skärmen. Alla i samtalet ser det.",
     "Stop drawing": "Sluta rita",
-    "Clear my drawings": "Rensa mina ritningar"
+    "Clear my drawings": "Rensa mina ritningar",
+    "Resize the side panel": "Ändra storlek på sidopanelen",
+    "Share something else": "Dela något annat",
+    "Sharing: change or stop": "Delar: byt eller sluta",
+    "Save :name": "Spara :name",
+    "Show in folder": "Visa i mapp",
+    "The call dropped (:reason). Rejoin to carry on.": "Samtalet bröts (:reason). Gå med igen för att fortsätta.",
+    "The file could not be saved.": "Filen kunde inte sparas.",
+    "You joined this call somewhere else, so it moved there.": "Du gick med i samtalet någon annanstans, så det flyttade dit.",
+    "You were taken out of this call.": "Du togs bort från samtalet.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba kunde inte nå samtalet. Kontrollera din anslutning och gå med igen.",
+    "Keep playing in a small window": "Fortsätt spela i ett litet fönster"
 }

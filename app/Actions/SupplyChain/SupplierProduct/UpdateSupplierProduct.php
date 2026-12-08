@@ -28,7 +28,9 @@ use App\Models\SupplyChain\SupplierProduct;
 use App\Rules\AlphaDashDotSpaceSlashParenthesisPlus;
 use App\Rules\IUnique;
 use App\Enums\SupplyChain\SupplierProduct\SupplierUnitEnum;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -388,6 +390,11 @@ class UpdateSupplierProduct extends OrgAction
     public function jsonResponse(SupplierProduct $supplierProduct): SupplierProductResource
     {
         return new SupplierProductResource($supplierProduct);
+    }
+
+    public function htmlResponse(): RedirectResponse
+    {
+        return Redirect::back();
     }
 
     private function parseState(mixed $state): ?SupplierProductStateEnum

@@ -22,7 +22,7 @@ closeDialogsWithEscape()
 applyRememberedSidebarTheme()
 applyRememberedColourMode()
 await startLanguage()
-const root = windowRole === "call" ? (await import("./CallApp.vue")).default : windowRole === "ring" ? (await import("./RingApp.vue")).default : (await import("./App.vue")).default
+const root = windowRole === "call" ? (await import("./CallApp.vue")).default : windowRole === "ring" ? (await import("./RingApp.vue")).default : windowRole === "video" ? (await import("./VideoApp.vue")).default : (await import("./App.vue")).default
 const app = createApp(root)
 app.config.errorHandler = (error, _instance, info) => reportProblem(`Vue (${info}): ${(error as Error)?.stack ?? String(error)}`)
 app.config.warnHandler = (message, _instance, trace) => reportProblem(`Vue warning: ${message}\n${trace}`)

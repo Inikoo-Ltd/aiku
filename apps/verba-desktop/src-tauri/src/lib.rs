@@ -1,3 +1,4 @@
+mod downloads;
 mod secrets;
 #[cfg(target_os = "linux")]
 mod linux_media;
@@ -5,10 +6,9 @@ mod share_bar;
 #[cfg_attr(target_os = "linux", path = "share_capture_linux.rs")]
 mod share_capture;
 mod unread;
-#[cfg(windows)]
-mod windows_media;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
@@ -26,8 +26,23 @@ fn show_main_window(app: &AppHandle) {
 }
 
 #[tauri::command]
-fn report_problem(message: String) {
+fn report_problem(app: tauri::AppHandle, message: String) {
     eprintln!("[verba window] {message}");
+    let Ok(folder) = app.path().app_log_dir() else {
+        return;
+    };
+    if std::fs::create_dir_all(&folder).is_err() {
+        return;
+    }
+    let file = folder.join("verba.log");
+    if std::fs::metadata(&file).map(|meta| meta.len() > 1_000_000).unwrap_or(false) {
+        let _ = std::fs::rename(&file, folder.join("verba.old.log"));
+    }
+    let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|elapsed| elapsed.as_secs()).unwrap_or(0);
+    if let Ok(mut log) = std::fs::OpenOptions::new().create(true).append(true).open(&file) {
+        use std::io::Write;
+        let _ = writeln!(log, "{seconds} {message}");
+    }
 }
 
 #[tauri::command]
@@ -98,6 +113,10 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .on_permission_request(|_, kind| match kind {
+            PermissionKind::Microphone | PermissionKind::Camera | PermissionKind::DisplayCapture => PermissionResponse::Allow,
+            _ => PermissionResponse::Default,
+        })
         .plugin(tauri_plugin_single_instance::init(|app, _arguments, _working_directory| {
             show_main_window(app);
         }))
@@ -109,9 +128,13 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
+            downloads::save_download,
+            downloads::open_download,
+            downloads::show_download,
             secrets::secret_get,
             secrets::secret_set,
             secrets::secret_delete,
@@ -152,12 +175,7 @@ fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     linux_media::init()
 }
 
-#[cfg(windows)]
-fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
-    windows_media::init()
-}
-
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(target_os = "linux"))]
 fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("media").build()
 }

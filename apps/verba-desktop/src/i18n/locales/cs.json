@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Vyberte alespoň :count osob.",
     "Pick at least :count.": "Vyberte alespoň :count.",
     "Picking a person searches V·Desks only.": "Výběr osoby prohledává jen V·Desks.",
-    "Picture in picture": "Obraz v obraze",
     "Pin to channel": "Připnout ke kanálu",
     "Pinned": "Připnuto",
     "Pinned (:count)": "Připnuto (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Napsáno anglicky",
     "Yes, it went out with the 9 o'clock van.": "Ano, odjela s devítihodinovou dodávkou.",
     "Yesterday": "Včera",
-    "Yesterday :time": "Včera v :time",
     "You": "Vy",
     "You are already in a call": "Už jste v hovoru",
     "You are offline": "Jste offline",
@@ -1114,5 +1112,16 @@
     "Start Verb": "Začít Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Kreslete a ukazujte na sdílené obrazovce. Vidí to všichni v hovoru.",
     "Stop drawing": "Přestat kreslit",
-    "Clear my drawings": "Smazat mé kresby"
+    "Clear my drawings": "Smazat mé kresby",
+    "Resize the side panel": "Změnit šířku postranního panelu",
+    "Share something else": "Sdílet něco jiného",
+    "Sharing: change or stop": "Sdílení: změnit nebo zastavit",
+    "Save :name": "Uložit :name",
+    "Show in folder": "Zobrazit ve složce",
+    "The call dropped (:reason). Rejoin to carry on.": "Hovor spadl (:reason). Připojte se znovu a pokračujte.",
+    "The file could not be saved.": "Soubor se nepodařilo uložit.",
+    "You joined this call somewhere else, so it moved there.": "Připojili jste se k tomuto hovoru jinde, takže se přesunul tam.",
+    "You were taken out of this call.": "Byli jste z tohoto hovoru odebráni.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba se nemohla k hovoru připojit. Zkontrolujte připojení a připojte se znovu.",
+    "Keep playing in a small window": "Přehrávat dál v malém okně"
 }

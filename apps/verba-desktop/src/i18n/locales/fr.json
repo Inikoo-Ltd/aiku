@@ -589,7 +589,6 @@
     "Pick at least :count people.": "Choisissez au moins :count personnes.",
     "Pick at least :count.": "Choisissez-en au moins :count.",
     "Picking a person searches V·Desks only.": "Choisir une personne ne cherche que dans les V·Desks.",
-    "Picture in picture": "Image dans l'image",
     "Pin to channel": "Épingler au canal",
     "Pinned": "Épinglé",
     "Pinned (:count)": "Épinglés (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "Rédigé en anglais",
     "Yes, it went out with the 9 o'clock van.": "Oui, elle est partie avec la camionnette de 9 h.",
     "Yesterday": "Hier",
-    "Yesterday :time": "Hier :time",
     "You": "Vous",
     "You are already in a call": "Vous êtes déjà en appel",
     "You are offline": "Vous êtes hors ligne",
@@ -1100,5 +1098,16 @@
     "Start Verb": "Démarrer le Verb",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Dessinez et pointez sur l’écran partagé. Tout le monde dans l’appel le voit.",
     "Stop drawing": "Arrêter de dessiner",
-    "Clear my drawings": "Effacer mes dessins"
+    "Clear my drawings": "Effacer mes dessins",
+    "Resize the side panel": "Redimensionner le panneau latéral",
+    "Share something else": "Partager autre chose",
+    "Sharing: change or stop": "Partage : changer ou arrêter",
+    "Save :name": "Enregistrer :name",
+    "Show in folder": "Afficher dans le dossier",
+    "The call dropped (:reason). Rejoin to carry on.": "L’appel a été coupé (:reason). Rejoignez-le à nouveau pour continuer.",
+    "The file could not be saved.": "Le fichier n’a pas pu être enregistré.",
+    "You joined this call somewhere else, so it moved there.": "Vous avez rejoint cet appel ailleurs, il s’y est donc déplacé.",
+    "You were taken out of this call.": "Vous avez été retiré de cet appel.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba n’a pas pu joindre l’appel. Vérifiez votre connexion, puis rejoignez-le.",
+    "Keep playing in a small window": "Continuer dans une petite fenêtre"
 }

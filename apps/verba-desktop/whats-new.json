@@ -1,5 +1,70 @@
 [
     {
+        "version": "0.2.13",
+        "date": "2026-12-08",
+        "title": "Calls that hold on, files you can keep",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "accent",
+                "items": [
+                    { "lead": "No more vanishing calls.", "text": "If a call cannot connect or drops, it stays open, says why, and lets you rejoin or leave." },
+                    { "lead": "Follows your theme.", "text": "The call window changes with light and dark mode straight away, and its window buttons match." },
+                    { "lead": "Easier to read.", "text": "Calls say who you are calling, long names are shortened, transcripts are grouped by speaker with pictures, and the draw tools are clear on any screen." }
+                ]
+            },
+            {
+                "heading": "Files and videos",
+                "tone": "green",
+                "items": [
+                    { "lead": "Save where you want.", "text": "Download asks where to save the file, then lets you open it or show it in its folder." },
+                    { "lead": "See what you send.", "text": "Pictures and videos show while they are sending, and video bubbles are smaller." },
+                    { "lead": "Keep watching.", "text": "Play a video in a small window that stays on top while you work." },
+                    { "lead": "In the right place.", "text": "Pictures and videos are listed under Media in Files and links." }
+                ]
+            },
+            {
+                "heading": "Everywhere else",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Find it fast.", "text": "Home highlights jump straight to their message, Activity is grouped by day, and a ready call summary opens with one click." },
+                    { "lead": "Faces everywhere.", "text": "Pictures show when forwarding, mentioning someone, picking members and in Delivered and Read." },
+                    { "lead": "Small fixes.", "text": "GIFs no longer overlap, the hang-up icon is easier to tell apart, and the screen picker no longer cuts off names." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.12",
+        "date": "2026-12-08",
+        "title": "Calls that look and feel right",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "accent",
+                "items": [
+                    { "lead": "A cleaner call.", "text": "Round icon buttons, a Call or Meeting title, signal bars in the corner, and light mode when Verba is light." },
+                    { "lead": "Who is who.", "text": "People being rung show as tiles until they answer, everyone in the call has a picture and a Message button, and anyone who did not answer can be rung again." },
+                    { "lead": "Sharing.", "text": "Switch to another window or screen without stopping, draw from the corner of the shared screen, and your own screen is easy to tell apart. A shared window keeps moving when you cover it." },
+                    { "lead": "Chat and settings.", "text": "Mention people in the call chat, resize the side panel, and pick your microphone, speaker and data use from short side menus." },
+                    { "lead": "No surprises.", "text": "Mute and Camera grey out when there is no microphone or camera, and Verba no longer asks for permission to use them." }
+                ]
+            },
+            {
+                "heading": "Chats",
+                "tone": "green",
+                "items": [
+                    { "lead": "Messages read properly.", "text": "Desk messages keep their lines, bold, lists, links and emoji, and old dates show their year." },
+                    { "lead": "Alerts has its own place.", "text": "The Alerts button opens the feed on its own, outside your Verbs." },
+                    { "lead": "Faster to reach people.", "text": "Right-click someone to call them, open a profile from any picture, and start a Verb with a cleaner picker." },
+                    { "lead": "Small fixes.", "text": "Esc closes dialogs, Recent lists each chat once, menus stay inside the window, and Missed shows only new missed calls." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.11",
         "date": "2026-12-08",
         "title": "One chat per person, and updates that arrive on time",

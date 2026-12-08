@@ -25,7 +25,7 @@ const filled = computed(() => ({ excellent: 4, good: 3, weak: 2, lost: 1, unknow
 .bar {
     flex: 1;
     border-radius: 1px;
-    background: rgba(255, 255, 255, 0.22);
+    background: var(--call-line-strong, rgba(255, 255, 255, 0.22));
 }
 
 .excellent .bar.on,

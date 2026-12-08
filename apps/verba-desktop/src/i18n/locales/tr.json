@@ -589,7 +589,6 @@
     "Pick at least :count people.": "En az :count kişi seçin.",
     "Pick at least :count.": "En az :count seçin.",
     "Picking a person searches V·Desks only.": "Kişi seçmek yalnızca V·Desk'lerde arar.",
-    "Picture in picture": "Pencere içinde pencere",
     "Pin to channel": "Kanala sabitle",
     "Pinned": "Sabitlenenler",
     "Pinned (:count)": "Sabitlenenler (:count)",
@@ -973,7 +972,6 @@
     "Written in English": "İngilizce yazıldı",
     "Yes, it went out with the 9 o'clock van.": "Evet, saat 9 aracıyla çıktı.",
     "Yesterday": "Dün",
-    "Yesterday :time": "Dün :time",
     "You": "Siz",
     "You are already in a call": "Zaten bir görüşmedesiniz",
     "You are offline": "Çevrimdışısınız",
@@ -1086,5 +1084,16 @@
     "Start Verb": "Verb başlat",
     "Draw and point on the shared screen. Everyone in the call sees it.": "Paylaşılan ekranda çizin ve gösterin. Görüşmedeki herkes görür.",
     "Stop drawing": "Çizmeyi bırak",
-    "Clear my drawings": "Çizimlerimi temizle"
+    "Clear my drawings": "Çizimlerimi temizle",
+    "Resize the side panel": "Yan paneli yeniden boyutlandır",
+    "Share something else": "Başka bir şey paylaş",
+    "Sharing: change or stop": "Paylaşılıyor: değiştir veya durdur",
+    "Save :name": ":name dosyasını kaydet",
+    "Show in folder": "Klasörde göster",
+    "The call dropped (:reason). Rejoin to carry on.": "Görüşme koptu (:reason). Devam etmek için yeniden katılın.",
+    "The file could not be saved.": "Dosya kaydedilemedi.",
+    "You joined this call somewhere else, so it moved there.": "Bu görüşmeye başka bir yerden katıldınız, bu yüzden oraya taşındı.",
+    "You were taken out of this call.": "Bu görüşmeden çıkarıldınız.",
+    "Verba could not reach the call. Check your connection, then rejoin.": "Verba görüşmeye ulaşamadı. Bağlantınızı kontrol edip yeniden katılın.",
+    "Keep playing in a small window": "Küçük bir pencerede oynatmaya devam et"
 }
