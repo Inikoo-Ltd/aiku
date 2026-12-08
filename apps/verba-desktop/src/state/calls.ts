@@ -24,6 +24,7 @@ export interface CallPerson {
     isMuted: boolean
     cameraTrack: Raw<Track> | null
     screenTrack: Raw<Track> | null
+    quality: QualityName
 }
 
 export interface MeetingChatLine {
@@ -172,6 +173,7 @@ function personFrom(participant: Participant, isLocal: boolean): CallPerson {
         isMuted: !microphone || microphone.isMuted,
         cameraTrack: camera?.track && !camera.isMuted ? markRaw(camera.track) : null,
         screenTrack: screen?.track && !screen.isMuted ? markRaw(screen.track) : null,
+        quality: qualityName(participant.connectionQuality),
     }
 }
 
@@ -214,7 +216,7 @@ function onData(payload: Uint8Array, participant?: RemoteParticipant, _kind?: un
         active.unreadChat += 1
     } else if (topic === MARKS_TOPIC && participant) {
         if (message.t === "c") {
-            active.marks = []
+            active.marks = active.marks.filter((mark) => mark.identity !== participant.identity)
         } else if (message.t === "d" && Number.isInteger(message.k) && Array.isArray(message.p)) {
             const points = (message.p as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value)).map((value) => Math.min(1, Math.max(0, value)))
             const key = `${participant.identity}:${message.k}`
@@ -294,6 +296,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
             if (participant.isLocal && calls.active) {
                 calls.active.quality = qualityName(quality)
             }
+            refreshPeople()
         })
         .on(RoomEvent.Disconnected, () => void finishCall(false))
     const isThisCall = () => room.value === newRoom && calls.active?.call.ulid === connection.call.ulid
@@ -317,8 +320,11 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
         showProblem(t("Could not connect to the call: :message", { message: (error as Error).message }))
     }
     if (isConnected && isThisCall()) {
-        await newRoom.localParticipant.setMicrophoneEnabled(true).catch((error: Error) => showProblem(t("Your microphone could not be turned on: :message", { message: error.message })))
-        if (withCamera && isThisCall()) {
+        const available = await readMediaDevices()
+        if (available.hasMicrophone) {
+            await newRoom.localParticipant.setMicrophoneEnabled(true).catch((error: Error) => showProblem(t("Your microphone could not be turned on: :message", { message: error.message })))
+        }
+        if (withCamera && available.hasCamera && isThisCall()) {
             await newRoom.localParticipant.setCameraEnabled(true).catch((error: Error) => showProblem(t("Your camera could not be turned on: :message", { message: error.message })))
         }
         if (shareScreen && isThisCall() && calls.active) {
@@ -481,6 +487,9 @@ export const hangUp = () => finishCall(true)
 export async function toggleMicrophone() {
     const current = room.value
     if (current) {
+        if (!current.localParticipant.isMicrophoneEnabled && !(await readMediaDevices()).hasMicrophone) {
+            return
+        }
         await current.localParticipant.setMicrophoneEnabled(!current.localParticipant.isMicrophoneEnabled)
         refreshPeople()
     }
@@ -490,6 +499,9 @@ export async function toggleCamera() {
     const current = room.value
     const active = calls.active
     if (!current || !active || active.dataUse === "audio") {
+        return
+    }
+    if (!current.localParticipant.isCameraEnabled && !(await readMediaDevices()).hasCamera) {
         return
     }
     await current.localParticipant.setCameraEnabled(!current.localParticipant.isCameraEnabled, { resolution: active.dataUse === "low" ? { width: 320, height: 180 } : undefined })
@@ -510,6 +522,19 @@ export interface ShareSource {
 }
 
 const IS_LINUX = navigator.userAgent.includes("Linux")
+
+export const mediaDevices = reactive({ hasCamera: true, hasMicrophone: true })
+
+export async function readMediaDevices() {
+    const found = await navigator.mediaDevices?.enumerateDevices().catch(() => null)
+    if (found) {
+        mediaDevices.hasCamera = found.some((device) => device.kind === "videoinput")
+        mediaDevices.hasMicrophone = found.some((device) => device.kind === "audioinput")
+    }
+    return mediaDevices
+}
+
+navigator.mediaDevices?.addEventListener?.("devicechange", () => void readMediaDevices())
 const SHARE_FPS = 15
 const FIRST_FRAME_WAIT_MS = 5000
 let nativeShare: { track: MediaStreamTrack, token: symbol } | null = null
@@ -736,8 +761,9 @@ export function endMark(key: string) {
 
 export async function clearMarks(sharer: string) {
     const current = room.value
+    const identity = current?.localParticipant.identity ?? String(calls.myId)
     if (calls.active) {
-        calls.active.marks = []
+        calls.active.marks = calls.active.marks.filter((mark) => mark.identity !== identity)
     }
     await current?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: "c", s: sharer })), { reliable: true, topic: MARKS_TOPIC })
 }

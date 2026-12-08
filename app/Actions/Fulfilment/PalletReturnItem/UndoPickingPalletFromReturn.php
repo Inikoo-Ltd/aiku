@@ -63,16 +63,7 @@ class UndoPickingPalletFromReturn extends OrgAction
 
             SetStoredItemReturnAutoServices::run($palletReturnItem->palletReturn, true);
         } else {
-            $storedItems = PalletReturnItem::where('pallet_return_id', $palletReturnItem->pallet_return_id)->where('stored_item_id', $palletReturnItem->stored_item_id)->get();
-            foreach ($storedItems as $storedItem) {
-                $palletReturnItem = $this->update($storedItem, [
-                    'quantity_picked' => 0,
-                    'state'           => PalletReturnItemStateEnum::PICKING,
-                    'quantity_waiting_crm' => 0,
-                    'has_waiting_crm'      => false,
-                ]);
-            }
-            SetStoredItemReturnAutoServices::run($palletReturnItem->palletReturn, true);
+            return UndoStoredItemPick::make()->handle($palletReturnItem);
         }
 
         $palletReturn = $palletReturnItem->palletReturn;

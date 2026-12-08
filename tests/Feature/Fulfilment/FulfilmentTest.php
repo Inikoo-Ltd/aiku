@@ -24,6 +24,7 @@ use App\Actions\Accounting\StandaloneFulfilmentInvoiceTransaction\UpdateStandalo
 use App\Actions\Billables\Rental\StoreRental;
 use App\Actions\Billables\Rental\UpdateRental;
 use App\Actions\Billables\Service\StoreService;
+use App\Actions\Fulfilment\PalletReturn\SetPalletReturnAutoServices;
 use App\Actions\Fulfilment\PalletReturn\SetStoredItemReturnAutoServices;
 use App\Actions\Billables\Service\UpdateService;
 use App\Actions\Catalogue\Shop\StoreShop;
@@ -105,6 +106,8 @@ use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromOrderEmail;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnsFromPickNotice;
 use App\Actions\Fulfilment\PalletReturn\UpdatePalletReturn;
 use App\Actions\Fulfilment\PalletReturnItem\PickPalletReturnItemInPalletReturnWithStoredItem;
+use App\Actions\Fulfilment\PalletReturnItem\SetNotPickedPallet;
+use App\Actions\Fulfilment\PalletReturnItem\UndoPickingPalletFromReturn;
 use App\Actions\Fulfilment\RecurringBill\ConsolidateRecurringBill;
 use App\Actions\Fulfilment\RecurringBill\HydrateRecurringBill;
 use App\Actions\Fulfilment\RecurringBill\StoreRecurringBill;
@@ -3306,6 +3309,53 @@ test('a pallet line is marked as emptied only when its last unit is picked, INI-
         ->and($palletStoredItem->state)->toBe(PalletStoredItemStateEnum::RETURNED);
 })->depends('set pallet delivery as booked in');
 
+test('a pick sent twice takes the stock once, a lower total changes nothing, and undo or not picked on an SKO line keeps stock right, INI-697', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $pallet             = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id, 'type' => 'pallet'], Pallet::factory()->definition()));
+    $audit              = StoreStoredItemAuditFromPallet::make()->action($pallet, []);
+    StoreStoredItemAuditDelta::make()->action($audit, [
+        'pallet_id'        => $pallet->id,
+        'stored_item_id'   => StoredItem::where('fulfilment_customer_id', $fulfilmentCustomer->id)->firstOrFail()->id,
+        'audited_quantity' => 5,
+        'user_id'          => $this->user->id,
+    ]);
+    CompleteStoredItemAudit::make()->action($audit->refresh(), []);
+    $palletStoredItem = PalletStoredItem::where('pallet_id', $pallet->id)->firstOrFail();
+
+    $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    AttachStoredItemToReturn::make()->action($palletReturn, $palletStoredItem, ['quantity_ordered' => 3]);
+
+    $line          = PalletReturnItem::where('pallet_return_id', $palletReturn->id)->firstOrFail();
+    $staleLine     = PalletReturnItem::findOrFail($line->id);
+    $stockTaken    = fn () => (float) -StoredItemMovement::where('pallet_return_item_id', $line->id)->sum('quantity');
+    $stockInPallet = fn () => (float) $palletStoredItem->refresh()->quantity;
+
+    PickPalletReturnItemInPalletReturnWithStoredItem::make()->action($line, ['quantity_picked' => 2]);
+    PickPalletReturnItemInPalletReturnWithStoredItem::make()->action($staleLine, ['quantity_picked' => 2]);
+
+    expect($stockTaken())->toBe(2.0)
+        ->and($stockInPallet())->toBe(3.0);
+
+    PickPalletReturnItemInPalletReturnWithStoredItem::make()->action($line->fresh(), ['quantity_picked' => 1]);
+
+    expect((float) $line->refresh()->quantity_picked)->toBe(2.0)
+        ->and($stockTaken())->toBe(2.0);
+
+    SetNotPickedPallet::run($line->fresh());
+
+    expect((float) $line->refresh()->quantity_picked)->toBe(2.0)
+        ->and((float) $line->quantity_not_picked)->toBe(1.0)
+        ->and($stockInPallet())->toBe(3.0);
+
+    UndoPickingPalletFromReturn::run($line->fresh());
+
+    expect((float) $line->refresh()->quantity_picked)->toBe(0.0)
+        ->and($stockTaken())->toBe(0.0)
+        ->and($stockInPallet())->toBe(5.0);
+})->depends('set pallet delivery as booked in');
+
 test('a return or a pallet only takes pallets and SKOs of its own customer, INI-632', function (PalletDelivery $palletDelivery) {
     SendPalletReturnNotification::shouldRun()->andReturn();
 
@@ -5053,6 +5103,42 @@ test('a current bill picks up a discount changed in the agreement before it is i
 
     $clause->update(['percentage_off' => $agreed]);
     \App\Actions\Fulfilment\RecurringBill\RecalculateRecurringBillDiscounts::run($recurringBill);
+})->depends('pay invoice (exceed)');
+
+test('a return open when its bill is invoiced keeps the invoiced charge and puts later charges on the current bill, INI-696', function ($fulfilmentCustomer) {
+    $fulfilmentCustomer->refresh();
+    $invoicedBill = $fulfilmentCustomer->currentRecurringBill;
+    $services     = $fulfilmentCustomer->fulfilment->shop->services();
+    $autoService  = (clone $services)->where('is_auto_assign', true)->where('auto_assign_trigger', 'PalletReturn')->where('auto_assign_subject', 'Pallet')->firstOrFail();
+    $otherService = (clone $services)->where('is_auto_assign', false)->firstOrFail();
+
+    $palletReturn = StorePalletReturn::make()->action($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    $charge       = StoreFulfilmentTransaction::make()->action($palletReturn, [
+        'is_auto_assign'    => true,
+        'historic_asset_id' => $autoService->asset->current_historic_asset_id,
+        'quantity'          => 1,
+    ]);
+
+    ConsolidateRecurringBill::make()->action($invoicedBill);
+    $currentBill = $fulfilmentCustomer->refresh()->currentRecurringBill;
+    $invoicedNet = $invoicedBill->refresh()->net_amount;
+
+    expect($currentBill->id)->not->toBe($invoicedBill->id)
+        ->and($charge->recurringBillTransaction->recurring_bill_id)->toBe($invoicedBill->id);
+
+    SetPalletReturnAutoServices::run($palletReturn->refresh());
+
+    expect(FulfilmentTransaction::find($charge->id))->not->toBeNull()
+        ->and(RecurringBillTransaction::where('fulfilment_transaction_id', $charge->id)->value('recurring_bill_id'))->toBe($invoicedBill->id)
+        ->and($invoicedBill->refresh()->net_amount)->toBe($invoicedNet);
+
+    $laterCharge = StoreFulfilmentTransaction::make()->action($palletReturn->refresh(), [
+        'historic_asset_id' => $otherService->asset->current_historic_asset_id,
+        'quantity'          => 1,
+    ]);
+
+    expect($palletReturn->refresh()->recurring_bill_id)->toBe($currentBill->id)
+        ->and($laterCharge->recurringBillTransaction?->recurring_bill_id)->toBe($currentBill->id);
 })->depends('pay invoice (exceed)');
 
 test('create seventh pallet delivery (pallet with stored items import test)', function ($fulfilmentCustomer) {

@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core"
 import { createApp } from "vue"
 import { windowRole } from "./desktop/callWindows"
+import { closeDialogsWithEscape } from "./desktop/escapeCloses"
 import { applyRememberedSidebarTheme } from "./theme/themes"
 import { applyRememberedColourMode } from "./theme/colourMode"
 import { startLanguage } from "./i18n"
@@ -17,6 +18,7 @@ const reportProblem = (message: string) => void invoke("report_problem", { messa
 window.addEventListener("error", (event) => reportProblem(`${event.message} at ${event.filename}:${event.lineno}:${event.colno}\n${(event.error as Error | undefined)?.stack ?? ""}`))
 window.addEventListener("unhandledrejection", (event) => reportProblem(`Unhandled: ${(event.reason as Error)?.stack ?? String(event.reason)}`))
 
+closeDialogsWithEscape()
 applyRememberedSidebarTheme()
 applyRememberedColourMode()
 await startLanguage()

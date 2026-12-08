@@ -33,7 +33,6 @@ const GROUPS: { title: string, shortcuts: Shortcut[] }[] = [
     {
         title: phrase("Verba"),
         shortcuts: [
-            { what: phrase("Show Verba from anywhere"), keys: [["Ctrl", "Shift", "V"]] },
             { what: phrase("Keyboard shortcuts"), keys: [["Ctrl", "/"]] },
         ],
     },

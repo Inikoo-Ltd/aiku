@@ -104,6 +104,14 @@ function choose(action: () => void) {
     action()
 }
 
+function openAuthor() {
+    const userId = props.message.author?.user_id
+    if (userId) {
+        leavePerson()
+        emit("person", userId)
+    }
+}
+
 function onBodyClick(event: MouseEvent) {
     const mention = mentionOf(event)
     if (mention) {
@@ -122,10 +130,10 @@ function onBodyClick(event: MouseEvent) {
 <template>
     <article v-if="message.is_gap" class="gap">{{ t("Some messages here could not be brought over from Slack.") }}</article>
     <article v-else class="message" :class="{ system: message.is_system, highlighted: verba.highlightedSlackTs === message.ts, 'mentions-me': mentionsMe, 'menu-open': isMenuOpen || isPickerOpen }" :data-slack-ts="message.ts" @contextmenu="onContextMenu">
-        <PersonAvatar :class="{ hoverable: message.author?.user_id }" :name="authorName" :url="avatarUrl" :colour-id="message.author?.user_id ?? 0" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson" />
+        <PersonAvatar :class="{ hoverable: message.author?.user_id }" :name="authorName" :url="avatarUrl" :colour-id="message.author?.user_id ?? 0" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson" @click="openAuthor" />
         <div class="body">
             <div class="meta">
-                <strong :class="{ hoverable: message.author?.user_id }" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson">{{ authorName }}</strong>
+                <strong :class="{ hoverable: message.author?.user_id }" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson" @click="openAuthor">{{ authorName }}</strong>
                 <span>{{ timeOf(sentAt) }}</span>
                 <button v-if="message.is_edited" type="button" class="edited" @click="emit('versions', message)">{{ t("(edited)") }}</button>
                 <span v-if="message.author?.is_bot" class="tag">{{ t("APP") }}</span>

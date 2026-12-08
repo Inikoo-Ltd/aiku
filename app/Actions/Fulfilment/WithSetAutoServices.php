@@ -11,6 +11,7 @@ namespace App\Actions\Fulfilment;
 use App\Actions\Fulfilment\FulfilmentTransaction\DeleteFulfilmentTransaction;
 use App\Actions\Fulfilment\FulfilmentTransaction\StoreFulfilmentTransaction;
 use App\Actions\Fulfilment\FulfilmentTransaction\UpdateFulfilmentTransaction;
+use App\Enums\Fulfilment\RecurringBill\RecurringBillStatusEnum;
 use App\Models\Billables\Service;
 use App\Models\Catalogue\Asset;
 use App\Models\Fulfilment\FulfilmentTransaction;
@@ -20,6 +21,8 @@ use App\Models\Fulfilment\PalletReturn;
 trait WithSetAutoServices
 {
     /**
+     * A charge whose bill was already invoiced stays as invoiced: it is neither changed nor removed (INI-696).
+     *
      * @throws \Throwable
      */
     public function processAutoServices(PalletDelivery|PalletReturn $model, $autoServices, $palletTypes, $debug = false): PalletReturn|PalletDelivery
@@ -34,6 +37,11 @@ trait WithSetAutoServices
         foreach ($appliedServices as $assetId => $quantity) {
             /** @var FulfilmentTransaction $transaction */
             $transaction = $model->transactions()->where('asset_id', $assetId)->first();
+
+            $recurringBill = $transaction?->recurringBillTransaction?->recurringBill;
+            if ($recurringBill && $recurringBill->status !== RecurringBillStatusEnum::CURRENT) {
+                continue;
+            }
 
             if ($transaction && $quantity == 0) {
                 DeleteFulfilmentTransaction::make()->action($transaction);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { emitTo } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { enterMiniWindow, isMini, leaveMiniWindow, listenForRestore } from "../desktop/miniWindow"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
@@ -9,6 +10,7 @@ import {
     faChevronDown,
     faCircle,
     faCommentAlt,
+    faCommentDots,
     faCompressAlt,
     faDesktop,
     faEllipsisH,
@@ -18,6 +20,7 @@ import {
     faMicrophone,
     faMicrophoneSlash,
     faPencilPaintbrush,
+    faEraser,
     faPlay,
     faPhone,
     faPhoneSlash,
@@ -47,12 +50,15 @@ import {
     setDataUse,
     toggleCamera,
     toggleMicrophone,
+    mediaDevices,
+    readMediaDevices,
     toggleScreenShare,
     type CallPerson,
 } from "../state/calls"
 import { avatarUrlOf, verba } from "../state/verba"
 import { ringWindow, windowRole } from "../desktop/callWindows"
 import PersonAvatar from "./PersonAvatar.vue"
+import SignalBars from "./SignalBars.vue"
 import CallTile from "./CallTile.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -86,7 +92,15 @@ const title = computed(() => {
     if (current.is_direct) {
         return current.started_by_user_id === calls.myId ? otherPerson.value ?? current.conversation_name ?? t("Call") : current.started_by_name
     }
-    return current.conversation_name || t("Call")
+    if (current.conversation_name) {
+        return current.conversation_name
+    }
+    const present = new Set(current.present_user_ids)
+    const names = [
+        ...(active.value?.people ?? []).filter((person) => !person.isLocal).map((person) => person.name),
+        ...current.invites.filter((invite) => invite.state === "ringing" && invite.user_id !== calls.myId && !present.has(invite.user_id)).map((invite) => invite.name),
+    ].filter((name, index, all) => name && all.indexOf(name) === index)
+    return names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3}` : names.join(", ") || t("Call")
 })
 const isCalling = computed(() => {
     const current = active.value
@@ -113,17 +127,32 @@ interface StageTile {
     key: string
     person: CallPerson
     isScreen: boolean
+    isRinging?: boolean
 }
+
+const ringingTiles = computed<StageTile[]>(() => {
+    const present = new Set(call.value?.present_user_ids ?? [])
+    const inCall = new Set((active.value?.people ?? []).map((person) => person.identity))
+    return (call.value?.invites ?? [])
+        .filter((invite) => invite.state === "ringing" && invite.user_id !== calls.myId && !present.has(invite.user_id) && !inCall.has(String(invite.user_id)))
+        .map((invite) => ({
+            key: `ringing:${invite.user_id}`,
+            person: { identity: String(invite.user_id), name: invite.name, isLocal: false, isSpeaking: false, isMuted: false, cameraTrack: null, screenTrack: null, quality: "unknown" },
+            isScreen: false,
+            isRinging: true,
+        }))
+})
 
 const tiles = computed<StageTile[]>(() => {
     const people = active.value?.people ?? []
     return [
         ...people.map((person) => ({ key: `person:${person.identity}`, person, isScreen: false })),
+        ...ringingTiles.value,
         ...people.filter((person) => person.screenTrack).map((person) => ({ key: `screen:${person.identity}`, person, isScreen: true })),
     ]
 })
 const defaultTile = computed(() => {
-    const list = tiles.value
+    const list = tiles.value.filter((tile) => !tile.isRinging)
     const screens = list.filter((tile) => tile.isScreen)
     return screens[screens.length - 1]
         ?? list.find((tile) => !tile.person.isLocal && tile.person.isSpeaking)
@@ -134,7 +163,20 @@ const defaultTile = computed(() => {
 const stageTile = computed(() => tiles.value.find((tile) => tile.key === active.value?.focusKey) ?? defaultTile.value)
 const stripTiles = computed(() => tiles.value.filter((tile) => tile !== stageTile.value))
 const sharer = computed(() => (stageTile.value?.isScreen ? stageTile.value.person : null))
+watch(sharer, (person) => {
+    if (!person) {
+        isDrawing.value = false
+    }
+})
 const tileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t("Your screen") : t(":name's screen", { name: tile.person.name })) : tile.person.isLocal ? t("You") : tile.person.name)
+const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name
+const shortTileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t("Your screen") : t(":name's screen", { name: firstNameOf(tile.person.name) })) : tile.person.isLocal ? t("You") : firstNameOf(tile.person.name))
+const qualityLabel = computed(() => ({ excellent: t("Excellent connection"), good: t("Good connection"), weak: t("Weak connection"), lost: t("Connection lost"), unknown: active.value?.isConnecting ? t("Connecting…") : t("Connection") })[active.value?.quality ?? "unknown"])
+const hasMicrophone = computed(() => mediaDevices.hasMicrophone || !!active.value?.microphoneOn)
+const hasCamera = computed(() => mediaDevices.hasCamera || !!active.value?.cameraOn)
+const isCameraUnavailable = computed(() => !hasCamera.value || active.value?.dataUse === "audio")
+const microphoneTitle = computed(() => (!hasMicrophone.value ? t("No microphone found") : active.value?.microphoneOn ? t("Mute") : t("Unmute")))
+const cameraTitle = computed(() => (!hasCamera.value ? t("No camera found") : active.value?.dataUse === "audio" ? t("Camera is off while Data use is set to audio only") : t("Camera")))
 const isFocusMenuOpen = ref(false)
 const focusButton = ref<HTMLElement | null>(null)
 const isConnectionOpen = ref(false)
@@ -180,6 +222,20 @@ const inviteMatches = computed(() => {
     const present = new Set(call.value?.present_user_ids ?? [])
     return text ? verba.coworkers.filter((coworker) => !present.has(coworker.id) && coworker.name.toLowerCase().includes(text)).slice(0, 6) : []
 })
+
+const waitingInvites = computed(() => {
+    const present = new Set(call.value?.present_user_ids ?? [])
+    const inCall = new Set((active.value?.people ?? []).map((person) => person.identity))
+    return (call.value?.invites ?? []).filter((invite) => invite.state !== "declined" && !present.has(invite.user_id) && !inCall.has(String(invite.user_id)))
+})
+
+const userIdOf = (person: { identity: string }) => Number(person.identity) || null
+
+function messagePerson(userId: number | null) {
+    if (userId) {
+        void emitTo("main", "call:message", { userId }).catch(() => undefined)
+    }
+}
 
 async function run(action: () => Promise<unknown>, done?: string) {
     problem.value = null
@@ -258,6 +314,7 @@ const now = ref(Date.now())
 let fadeTimer: ReturnType<typeof setInterval> | undefined
 
 onMounted(() => {
+    void readMediaDevices()
     if (isOwnWindow) {
         listenForRestore()
     }
@@ -305,7 +362,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     </button>
 
     <section v-if="active && isMini" class="mini" :aria-label="t('Call')" @dblclick="backToFullCall">
-        <CallTile v-if="stageTile" :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" is-large class="mini-stage">
+        <CallTile v-if="stageTile" :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="mini-stage">
             <template v-if="stageTile.isScreen">
                 <svg class="marks" viewBox="0 0 100 100" preserveAspectRatio="none">
                     <polyline v-for="mark in marksFor(stageTile.person.identity)" :key="mark.key" :points="polyline(mark.points)" :style="{ stroke: mark.colour, opacity: markOpacity(mark, now) }" />
@@ -317,8 +374,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
             <span v-if="stageTile?.isScreen" class="mini-live">{{ t("LIVE") }}</span>
         </div>
         <div class="mini-controls">
-            <button type="button" :class="{ off: !active.microphoneOn }" :aria-label="active.microphoneOn ? t('Mute') : t('Unmute')" :title="active.microphoneOn ? t('Mute') : t('Unmute')" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
-            <button type="button" :class="{ off: !active.cameraOn }" :aria-label="t('Camera')" :title="t('Camera')" :disabled="active.dataUse === 'audio'" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
+            <button type="button" :class="{ off: !active.microphoneOn }" :aria-label="microphoneTitle" :title="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
+            <button type="button" :class="{ off: !active.cameraOn }" :aria-label="cameraTitle" :title="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
             <button type="button" class="mini-back" :aria-label="t('Back to the call')" :title="t('Back to the call')" @click="backToFullCall"><Icon :icon="faExpandAlt" /></button>
             <button type="button" class="mini-hang-up" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><Icon :icon="faPhoneSlash" /></button>
         </div>
@@ -326,18 +383,18 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
 
     <section v-if="active && !active.isMinimised && !isMini" class="call" :class="{ own: isOwnWindow }" :aria-label="t('Call')">
         <header :data-tauri-drag-region="isOwnWindow ? '' : undefined">
-            <strong>{{ title }}</strong>
+            <strong class="call-title" :title="title">{{ title }}</strong>
             <span v-if="call?.recording_by" class="recording"><Icon :icon="faCircle" /> {{ t("Recording") }}</span>
-            <button ref="connectionButton" type="button" class="quality" :class="[active.quality, { open: isConnectionOpen }]" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen">{{ { excellent: t("Excellent connection"), good: t("Good connection"), weak: t("Weak connection"), lost: t("Connection lost"), unknown: active.isConnecting ? t("Connecting…") : t("Connection") }[active.quality] }}</button>
+            <button ref="connectionButton" type="button" class="quality" :class="[active.quality, { open: isConnectionOpen }]" :title="qualityLabel" :aria-label="qualityLabel" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen"><SignalBars :quality="active.quality" /></button>
             <span class="spacer" />
-            <button v-if="stageTile && active.layout === 'focus'" ref="focusButton" type="button" class="head-button focus-picker" :aria-expanded="isFocusMenuOpen" @click="isFocusMenuOpen = true"><Icon :icon="stageTile.isScreen ? faDesktop : faUser" /> <span class="muted">{{ t("Focused on") }}</span> <strong>{{ tileLabel(stageTile) }}</strong> <Icon :icon="faChevronDown" /></button>
+            <button v-if="stageTile && active.layout === 'focus'" ref="focusButton" type="button" class="head-button focus-picker" :aria-expanded="isFocusMenuOpen" @click="isFocusMenuOpen = true"><Icon :icon="stageTile.isScreen ? faDesktop : faUser" /> <strong class="focus-name" :title="t('Focused on :name', { name: tileLabel(stageTile) })">{{ shortTileLabel(stageTile) }}</strong> <Icon :icon="faChevronDown" /></button>
             <div class="layout-switch" role="group" :aria-label="t('Layout')">
                 <button type="button" :class="{ on: active.layout === 'focus' }" :aria-pressed="active.layout === 'focus'" @click="active.layout = 'focus'"><Icon :icon="faExpandAlt" /> {{ t("Focus") }}</button>
                 <button type="button" :class="{ on: active.layout === 'grid' }" :aria-pressed="active.layout === 'grid'" @click="active.layout = 'grid'"><Icon :icon="faThLarge" /> {{ t("Grid") }}</button>
             </div>
-            <button v-if="call?.meeting_url" type="button" class="head-button" @click="copyLink"><Icon :icon="faLink" /> {{ t("Copy meeting link") }}</button>
+            <button v-if="call?.meeting_url" type="button" class="head-button" :title="t('Copy meeting link')" @click="copyLink"><Icon :icon="faLink" /> {{ t("Copy") }}</button>
             <button v-if="call?.meeting_url" type="button" class="head-button" @click="run(() => updateCall(lockCall(call!.ulid, !call!.meeting_locked)))"><Icon :icon="call?.meeting_locked ? faLock : faUnlock" /> {{ call?.meeting_locked ? t("Locked") : t("Lock") }}</button>
-            <button type="button" class="head-button" :title="t('Keep the call in a small window on top while you work')" @click="minimise"><Icon :icon="faCompressAlt" /> {{ t("Minimise") }}</button>
+            <button type="button" class="head-button icon-only" :title="t('Keep the call in a small window on top while you work')" :aria-label="t('Minimise')" @click="minimise"><Icon :icon="faCompressAlt" /></button>
             <template v-if="isOwnWindow">
                 <button type="button" class="window-button" :aria-label="t('Maximise')" :title="t('Maximise')" @click="appWindow.toggleMaximize()"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" rx="1.2" /></svg></button>
                 <button type="button" class="window-button close" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
@@ -363,7 +420,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     <button type="button" class="hang-up" @click="hangUp()"><Icon :icon="faPhoneSlash" /> {{ t("Cancel") }}</button>
                 </div>
                 <template v-if="active.layout === 'focus' && stageTile">
-                    <CallTile :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" is-large class="stage">
+                    <CallTile :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="stage">
                         <template v-if="stageTile.isScreen">
                             <svg class="marks" :class="{ drawing: isDrawing }" viewBox="0 0 100 100" preserveAspectRatio="none" @pointerdown="startStroke" @pointermove="moveStroke" @pointerup="endStroke">
                                 <polyline v-for="mark in marksFor(stageTile.person.identity)" :key="mark.key" :points="polyline(mark.points)" :style="{ stroke: mark.colour, opacity: markOpacity(mark, now) }" />
@@ -371,14 +428,18 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                             <div class="mark-names" aria-hidden="true">
                                 <span v-for="label in markNames(stageTile.person.identity)" :key="label.key" class="mark-name" :style="{ left: label.left, top: label.top, background: label.colour, opacity: label.opacity }">{{ label.name }}</span>
                             </div>
+                            <div class="draw-tools" @click.stop>
+                                <button type="button" :class="{ on: isDrawing }" :aria-pressed="isDrawing" :title="isDrawing ? t('Stop drawing') : t('Draw and point on the shared screen. Everyone in the call sees it.')" :aria-label="t('Draw and point')" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /></button>
+                                <button type="button" :title="t('Clear my drawings')" :aria-label="t('Clear my drawings')" @click="clearMarks(stageTile.person.identity)"><Icon :icon="faEraser" /></button>
+                            </div>
                         </template>
                     </CallTile>
                     <div v-if="stripTiles.length" class="strip">
-                        <CallTile v-for="tile in stripTiles" :key="tile.key" :person="tile.person" :show-screen="tile.isScreen" class="strip-tile" :title="t('Show :name here', { name: tileLabel(tile) })" @click="focusOn(tile)" />
+                        <CallTile v-for="tile in stripTiles" :key="tile.key" :person="tile.person" :show-screen="tile.isScreen" :is-ringing="tile.isRinging" class="strip-tile" :title="t('Show :name here', { name: tileLabel(tile) })" @click="focusOn(tile)" />
                     </div>
                 </template>
                 <div v-else class="grid" :style="{ gridTemplateColumns: `repeat(${Math.min(4, Math.ceil(Math.sqrt(tiles.length || 1)))}, minmax(0, 1fr))` }">
-                    <CallTile v-for="tile in tiles" :key="tile.key" :person="tile.person" :show-screen="tile.isScreen" class="grid-tile" :title="t('Show :name here', { name: tileLabel(tile) })" @click="focusOn(tile)" />
+                    <CallTile v-for="tile in tiles" :key="tile.key" :person="tile.person" :show-screen="tile.isScreen" :is-ringing="tile.isRinging" class="grid-tile" :title="t('Show :name here', { name: tileLabel(tile) })" @click="focusOn(tile)" />
                 </div>
             </div>
 
@@ -401,11 +462,37 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     </form>
                 </template>
                 <template v-else>
-                    <strong>{{ t("People in the call · :count", { count: active.people.length }) }}</strong>
-                    <p v-for="person in active.people" :key="person.identity" class="person">{{ person.isLocal ? t("You") : person.name }} <Icon v-if="person.isMuted" :icon="faMicrophoneSlash" /></p>
-                    <label class="add">{{ t("Add people") }}<input v-model="inviteQuery" :placeholder="t('Find someone')"></label>
-                    <button v-for="coworker in inviteMatches" :key="coworker.id" type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [coworker.id])), t('Ringing :name.', { name: coworker.name })); inviteQuery = ''">{{ t("Ring :name", { name: coworker.name }) }}</button>
-                    <p v-for="invite in call?.invites.filter((item) => item.state !== 'declined') ?? []" :key="invite.user_id" class="muted">{{ invite.name }}: {{ invite.state === "ringing" ? t("Ringing…") : t("No answer") }}</p>
+                    <h3 class="panel-heading">{{ t("People in the call · :count", { count: active.people.length }) }}</h3>
+                    <ul class="people-list">
+                        <li v-for="person in active.people" :key="person.identity" class="person-row">
+                            <PersonAvatar :name="person.name" :url="avatarUrlOf(userIdOf(person))" :colour-id="userIdOf(person) ?? 0" :size="30" :radius="15" />
+                            <span class="person-name">{{ person.isLocal ? t("You") : person.name }}</span>
+                            <Icon v-if="person.isMuted" class="person-muted" :icon="faMicrophoneSlash" :title="t('Muted')" />
+                            <button v-if="!person.isLocal && userIdOf(person)" type="button" class="person-action" :title="t('Message :name', { name: person.name })" :aria-label="t('Message :name', { name: person.name })" @click="messagePerson(userIdOf(person))"><Icon :icon="faCommentDots" /></button>
+                        </li>
+                    </ul>
+
+                    <template v-if="waitingInvites.length">
+                        <h3 class="panel-heading">{{ t("Invited") }}</h3>
+                        <ul class="people-list">
+                            <li v-for="invite in waitingInvites" :key="invite.user_id" class="person-row">
+                                <PersonAvatar :name="invite.name" :url="avatarUrlOf(invite.user_id)" :colour-id="invite.user_id" :size="30" :radius="15" class="waiting-avatar" />
+                                <span class="person-name">{{ invite.name }}<small :class="{ ringing: invite.state === 'ringing' }">{{ invite.state === "ringing" ? t("Ringing…") : t("No answer") }}</small></span>
+                                <button v-if="invite.state === 'missed'" type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [invite.user_id])), t('Ringing :name.', { name: invite.name }))"><Icon :icon="faPhone" /> {{ t("Ring again") }}</button>
+                                <button type="button" class="person-action" :title="t('Message :name', { name: invite.name })" :aria-label="t('Message :name', { name: invite.name })" @click="messagePerson(invite.user_id)"><Icon :icon="faCommentDots" /></button>
+                            </li>
+                        </ul>
+                    </template>
+
+                    <h3 class="panel-heading">{{ t("Add people") }}</h3>
+                    <input v-model="inviteQuery" class="find-person" :placeholder="t('Find someone')" :aria-label="t('Add people')">
+                    <ul v-if="inviteMatches.length" class="people-list">
+                        <li v-for="coworker in inviteMatches" :key="coworker.id" class="person-row">
+                            <PersonAvatar :name="coworker.name" :url="avatarUrlOf(coworker.id)" :colour-id="coworker.id" :size="30" :radius="15" />
+                            <span class="person-name">{{ coworker.name }}</span>
+                            <button type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [coworker.id])), t('Ringing :name.', { name: coworker.name })); inviteQuery = ''"><Icon :icon="faPhone" /> {{ t("Ring") }}</button>
+                        </li>
+                    </ul>
                 </template>
             </aside>
         </div>
@@ -413,15 +500,14 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <p v-if="problem || notice" class="status-line" :class="{ problem: !!problem }">{{ problem || notice }}</p>
 
         <footer>
-            <button type="button" class="control" :class="{ off: !active.microphoneOn }" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /><span>{{ active.microphoneOn ? t("Mute") : t("Unmute") }}</span></button>
-            <button type="button" class="control" :class="{ off: !active.cameraOn }" :disabled="active.dataUse === 'audio'" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /><span>{{ t("Camera") }}</span></button>
-            <button type="button" class="control" :class="{ on: active.screenOn }" @click="run(() => toggleScreenShare())"><Icon :icon="faDesktop" /><span>{{ active.screenOn ? t("Stop sharing") : t("Share screen") }}</span></button>
-            <button v-if="sharer" type="button" class="control" :class="{ on: isDrawing }" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /><span>{{ t("Draw and point") }}</span></button>
-            <button v-if="call?.can_record" type="button" class="control" :class="{ on: !!call?.recording_by }" @click="toggleRecording"><Icon :icon="faCircle" /><span>{{ call?.recording_by ? t("Stop recording") : t("Record") }}</span></button>
-            <button type="button" class="control" :class="{ on: panel === 'people' }" @click="openPanel('people')"><Icon :icon="faUserPlus" /><span>{{ t("People") }}</span></button>
-            <button type="button" class="control" :class="{ on: panel === 'chat' }" @click="openPanel('chat')"><Icon :icon="faCommentAlt" /><span>{{ active.unreadChat ? t("Chat (:count)", { count: active.unreadChat }) : t("Chat") }}</span></button>
-            <button ref="moreButton" type="button" class="control" :class="{ on: isMoreOpen }" @click="openSettings"><Icon :icon="faEllipsisH" /><span>{{ t("Settings") }}</span></button>
-            <button type="button" class="hang-up" @click="hangUp()"><Icon :icon="faPhoneSlash" /> {{ t("Hang up") }}</button>
+            <button type="button" class="control" :class="{ off: !active.microphoneOn }" :title="microphoneTitle" :aria-label="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
+            <button type="button" class="control" :class="{ off: !active.cameraOn }" :title="cameraTitle" :aria-label="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
+            <button type="button" class="control" :class="{ on: active.screenOn }" :title="active.screenOn ? t('Stop sharing') : t('Share screen')" :aria-label="active.screenOn ? t('Stop sharing') : t('Share screen')" @click="run(() => toggleScreenShare())"><Icon :icon="faDesktop" /></button>
+            <button v-if="call?.can_record" type="button" class="control" :class="{ recording: !!call?.recording_by }" :title="call?.recording_by ? t('Stop recording') : t('Record')" :aria-label="call?.recording_by ? t('Stop recording') : t('Record')" @click="toggleRecording"><Icon :icon="faCircle" /></button>
+            <button type="button" class="control" :class="{ on: panel === 'people' }" :title="t('People')" :aria-label="t('People')" @click="openPanel('people')"><Icon :icon="faUserPlus" /></button>
+            <button type="button" class="control" :class="{ on: panel === 'chat' }" :title="t('Chat')" :aria-label="active.unreadChat ? t('Chat, :count unread', { count: active.unreadChat }) : t('Chat')" @click="openPanel('chat')"><span class="control-icon"><Icon :icon="faCommentAlt" /><span v-if="active.unreadChat" class="control-badge">{{ active.unreadChat > 99 ? "99+" : active.unreadChat }}</span></span></button>
+            <button ref="moreButton" type="button" class="control" :class="{ on: isMoreOpen }" :title="t('Settings')" :aria-label="t('Settings')" @click="openSettings"><Icon :icon="faEllipsisH" /></button>
+            <button type="button" class="hang-up" :title="t('Hang up')" :aria-label="t('Hang up')" @click="hangUp()"><Icon :icon="faPhoneSlash" /></button>
         </footer>
 
         <FloatingLayer v-if="isMoreOpen" :anchor="moreButton" @close="isMoreOpen = false">
@@ -438,7 +524,6 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                 <button type="button" @click="setDataUse('audio'); isMoreOpen = false">{{ t("Audio only") }} {{ active.dataUse === "audio" ? "✓" : "" }}</button>
                 <hr>
                 <button type="button" @click="run(() => applyBlur(!active!.backgroundBlur)); isMoreOpen = false">{{ active.backgroundBlur ? t("No background effect") : t("Blur background") }}</button>
-                <button v-if="sharer" type="button" @click="clearMarks(sharer.identity); isMoreOpen = false">{{ t("Clear drawings") }}</button>
                 <template v-if="call?.can_record && !call.recording_by">
                     <hr>
                     <p class="menu-label">{{ t("Recording keeps the audio") }}</p>
@@ -652,6 +737,38 @@ header {
     gap: 12px;
     padding: 0 16px;
     border-bottom: 1px solid #2a2731;
+    min-width: 0;
+    overflow: hidden;
+}
+
+header > * {
+    flex: none;
+    white-space: nowrap;
+}
+
+header > .call-title {
+    flex: 0 1 auto;
+    min-width: 40px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+header > .spacer {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+header > .focus-picker {
+    flex: 0 1 auto;
+    min-width: 120px;
+    max-width: 320px;
+    overflow: hidden;
+}
+
+.focus-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .recording {
@@ -750,12 +867,12 @@ header {
 }
 
 .quality {
-    font-size: 12.5px;
-    color: #a9a6b4;
+    display: inline-grid;
+    place-items: center;
     border: 1px solid transparent;
     background: transparent;
     border-radius: 8px;
-    padding: 4px 9px;
+    padding: 6px 8px;
     cursor: pointer;
 }
 
@@ -958,6 +1075,10 @@ header {
     flex: 1;
 }
 
+.head-button.icon-only {
+    padding: 5px 8px;
+}
+
 .head-button {
     border: 1px solid #3a3645;
     background: transparent;
@@ -1040,6 +1161,40 @@ header {
     width: 100%;
     height: 100%;
     pointer-events: none;
+}
+
+.draw-tools {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(17, 16, 20, 0.72);
+    backdrop-filter: blur(4px);
+}
+
+.draw-tools button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #f2f1f5;
+    cursor: pointer;
+}
+
+.draw-tools button:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.draw-tools button.on {
+    background: var(--desk-accent, #4f7cff);
+    color: #ffffff;
 }
 
 .marks.drawing {
@@ -1135,13 +1290,107 @@ header {
 }
 
 .chat-form input,
-.add input {
+.find-person {
     width: 100%;
     border: 1px solid #3a3645;
     background: #241f2e;
     color: #ffffff;
     border-radius: 8px;
     padding: 7px 10px;
+}
+
+.panel-heading {
+    margin: 14px 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--call-muted, rgba(255, 255, 255, 0.55));
+}
+
+.panel-heading:first-child {
+    margin-top: 0;
+}
+
+.people-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.person-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 4px 6px;
+    border-radius: 8px;
+}
+
+.person-row:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.person-name {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.person-name small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--call-muted, rgba(255, 255, 255, 0.55));
+}
+
+.person-name small.ringing {
+    color: #34d399;
+}
+
+.waiting-avatar {
+    opacity: 0.65;
+}
+
+.person-muted {
+    flex: none;
+    color: #f87171;
+}
+
+.person-action {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    opacity: 0.7;
+    cursor: pointer;
+}
+
+.person-action:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.person-row .secondary.small {
+    flex: none;
+    gap: 5px;
+}
+
+.find-person {
+    width: 100%;
 }
 
 .add {
@@ -1172,7 +1421,7 @@ header {
 }
 
 footer {
-    height: 80px;
+    height: 72px;
     flex: none;
     display: flex;
     align-items: center;
@@ -1184,23 +1433,45 @@ footer {
 }
 
 .control {
-    min-width: 72px;
-    height: 56px;
-    padding: 0 12px;
+    width: 46px;
+    height: 46px;
+    padding: 0;
     border: 0;
-    border-radius: 14px;
+    border-radius: 999px;
     background: #26232d;
     color: #f2f1f5;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    font-size: 11.5px;
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
+    display: grid;
+    place-items: center;
+    flex: none;
     transition: background 0.12s ease;
+}
+
+.control.recording {
+    background: #3a2430;
+    color: #f87171;
+}
+
+.control-icon {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+}
+
+.control-badge {
+    position: absolute;
+    top: -7px;
+    left: calc(100% - 4px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    box-shadow: 0 0 0 2px #26232d;
 }
 
 .control:hover:not(:disabled) {
@@ -1226,18 +1497,20 @@ footer {
 }
 
 .hang-up {
-    height: 44px;
-    font-size: 13px;
+    width: 58px;
+    height: 46px;
     border: 0;
-    border-radius: 24px;
+    border-radius: 999px;
     background: #e01e5a;
     color: #ffffff;
-    padding: 0 22px;
-    font-weight: 900;
-    margin-left: 12px;
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
+    margin-left: 8px;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+}
+
+.hang-up:hover {
+    background: #c81a50;
 }
 
 .sound-blocked {

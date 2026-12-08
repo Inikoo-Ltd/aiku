@@ -5,6 +5,8 @@ mod share_bar;
 #[cfg_attr(target_os = "linux", path = "share_capture_linux.rs")]
 mod share_capture;
 mod unread;
+#[cfg(windows)]
+mod windows_media;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -150,7 +152,12 @@ fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     linux_media::init()
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
+fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    windows_media::init()
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
 fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("media").build()
 }

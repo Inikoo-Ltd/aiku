@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
         <div v-else class="workspace">
             <VerbaRail />
             <template v-if="isChatSection(verba.section)">
-                <ConversationList />
+                <ConversationList v-if="verba.section !== 'alerts'" />
                 <ChatPane ref="chatPane" />
             </template>
             <HomeView v-else-if="verba.section === 'home'" />

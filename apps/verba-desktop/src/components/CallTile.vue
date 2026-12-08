@@ -8,8 +8,9 @@ import type { CallPerson } from "../state/calls"
 import { avatarUrlOf } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
+import SignalBars from "./SignalBars.vue"
 
-const props = defineProps<{ person: CallPerson, showScreen?: boolean, isLarge?: boolean }>()
+const props = defineProps<{ person: CallPerson, showScreen?: boolean, isLarge?: boolean, isRinging?: boolean }>()
 
 const video = ref<HTMLVideoElement | null>(null)
 const isCardOpen = ref(false)
@@ -55,10 +56,19 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="tile" :class="{ speaking: person.isSpeaking && !showScreen, large: isLarge }" @mouseenter="isCardOpen = canMessage && !showScreen" @mouseleave="isCardOpen = false">
-        <video v-show="showScreen ? person.screenTrack : person.cameraTrack" ref="video" autoplay playsinline :muted="person.isLocal" :class="{ mirrored: person.isLocal && !showScreen, contain: showScreen }" />
-        <PersonAvatar v-if="!(showScreen ? person.screenTrack : person.cameraTrack)" :name="person.name" :url="avatarUrl" :colour-id="userId ?? 0" :size="isLarge ? 96 : 56" :radius="999" />
-        <span class="name">{{ showScreen ? t(":name's screen", { name: person.isLocal ? t("You") : person.name }) : person.isLocal ? t("You") : person.name }}</span>
+    <div class="tile" :class="{ speaking: person.isSpeaking && !showScreen, large: isLarge, ringing: isRinging }" @mouseenter="isCardOpen = canMessage && !showScreen" @mouseleave="isCardOpen = false">
+        <video v-show="showScreen ? person.screenTrack : person.cameraTrack" ref="video" autoplay playsinline :muted="person.isLocal" :class="{ mirrored: person.isLocal && !showScreen, contain: showScreen || isLarge }" />
+        <span v-if="isRinging" class="ringing-avatar">
+            <span class="pulse" />
+            <span class="pulse later" />
+            <PersonAvatar :name="person.name" :url="avatarUrl" :colour-id="userId ?? 0" :size="isLarge ? 96 : 56" :radius="999" />
+        </span>
+        <PersonAvatar v-else-if="!(showScreen ? person.screenTrack : person.cameraTrack)" :name="person.name" :url="avatarUrl" :colour-id="userId ?? 0" :size="isLarge ? 96 : 56" :radius="999" />
+        <span class="name">
+            <span v-if="isRinging" class="name-text">{{ t(":name · Ringing…", { name: person.name }) }}</span>
+            <span v-else class="name-text">{{ showScreen ? t(":name's screen", { name: person.isLocal ? t("You") : person.name }) : person.isLocal ? t("You") : person.name }}</span>
+            <SignalBars v-if="!person.isLocal && (person.quality === 'weak' || person.quality === 'lost')" :quality="person.quality" :title="person.quality === 'lost' ? t(':name has lost the connection', { name: person.name }) : t(':name has a weak connection', { name: person.name })" />
+        </span>
         <span v-if="person.isMuted && !showScreen" class="muted" :title="t('Muted')"><Icon :icon="faMicrophoneSlash" /></span>
         <Transition name="card">
             <div v-if="isCardOpen" class="person-card">
@@ -115,8 +125,60 @@ video.mirrored {
     font-size: 12px;
 }
 
+.ringing-avatar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    opacity: 0.85;
+}
+
+.ringing-avatar .pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    border: 2px solid #34d399;
+    animation: ring-pulse 1.8s ease-out infinite;
+}
+
+.ringing-avatar .pulse.later {
+    animation-delay: 0.9s;
+}
+
+@keyframes ring-pulse {
+    from {
+        transform: scale(1);
+        opacity: 0.8;
+    }
+    to {
+        transform: scale(1.6);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ringing-avatar .pulse {
+        animation: none;
+        opacity: 0.5;
+    }
+}
+
+.tile.ringing {
+    border-style: dashed;
+}
+
 .name {
     left: 8px;
+    max-width: calc(100% - 52px);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.name-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .muted {

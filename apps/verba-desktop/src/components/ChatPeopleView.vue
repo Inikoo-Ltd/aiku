@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { coworkerById, isOnline, nicknameOf, verba } from "../state/verba"
+import { avatarUrlOf, coworkerById, isOnline, nicknameOf, startChatWith, verba } from "../state/verba"
+import { dayOf, relativeAgo } from "../state/messageText"
+import { faCommentDots } from "../icons"
+import Icon from "./Icon.vue"
 import type { Participant } from "../api/types"
 import PersonAvatar from "./PersonAvatar.vue"
 import { t, tp } from "../i18n"
@@ -11,6 +14,26 @@ const emit = defineEmits<{ person: [userId: number] }>()
 const people = computed(() =>
     [...props.participants].sort((first, second) => Number(isOnline(second.id)) - Number(isOnline(first.id)) || first.name.localeCompare(second.name)),
 )
+function activityOf(userId: number): { text: string, tone: "online" | "away" | "leave" | "call" } {
+    const coworker = coworkerById(userId)
+    if (coworker?.on_call) {
+        return { text: t("In a call"), tone: "call" }
+    }
+    if (coworker?.leave_until && new Date(coworker.leave_until).getTime() > Date.now()) {
+        return { text: t("On leave until :day", { day: dayOf(coworker.leave_until) }), tone: "leave" }
+    }
+    if (userId === verba.myId || isOnline(userId)) {
+        return { text: t("Online"), tone: "online" }
+    }
+    const lastActive = coworker?.last_active_at
+    return { text: lastActive ? t("Last seen :time", { time: relativeAgo(lastActive) }) : t("Offline"), tone: "away" }
+}
+
+const statusOf = (userId: number) => {
+    const status = coworkerById(userId)?.status
+    return status?.emoji || status?.text ? `${status.emoji ?? ""} ${status.text ?? ""}`.trim() : null
+}
+
 const onlineCount = computed(() => people.value.filter((person) => isOnline(person.id) || person.id === verba.myId).length)
 </script>
 
@@ -18,17 +41,18 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
     <section class="people-view">
         <p class="summary">{{ tp(":count person", ":count people", people.length) }} · {{ t(":count online", { count: onlineCount }) }}</p>
         <div class="grid">
-            <button v-for="person in people" :key="person.id" type="button" class="person" @click="emit('person', person.id)">
+            <div v-for="person in people" :key="person.id" class="person" role="button" tabindex="0" @click="emit('person', person.id)" @keydown.enter="emit('person', person.id)">
                 <span class="avatar-wrap">
-                    <PersonAvatar :name="person.name" :url="person.avatar?.original" :colour-id="person.id" :size="44" />
-                    <span class="presence" :class="{ online: isOnline(person.id) || person.id === verba.myId }" />
+                    <PersonAvatar :name="person.name" :url="person.avatar?.original ?? avatarUrlOf(person.id)" :colour-id="person.id" :size="44" :radius="999" />
+                    <span class="presence" :class="activityOf(person.id).tone" />
                 </span>
                 <span class="text">
                     <strong>{{ nicknameOf(person.id, person.name) }}{{ person.id === verba.myId ? ` ${t('(you)')}` : "" }}</strong>
-                    <span v-if="person.handle" class="muted-text">@{{ person.handle }}</span>
-                    <span v-if="coworkerById(person.id)?.status?.text || coworkerById(person.id)?.status?.emoji" class="status">{{ coworkerById(person.id)?.status?.emoji }} {{ coworkerById(person.id)?.status?.text }}</span>
+                    <span class="line"><span v-if="person.handle" class="muted-text">@{{ person.handle }}</span><span class="activity" :class="activityOf(person.id).tone">{{ activityOf(person.id).text }}</span></span>
+                    <span v-if="statusOf(person.id)" class="status">{{ statusOf(person.id) }}</span>
                 </span>
-            </button>
+                <button v-if="person.id !== verba.myId" type="button" class="message" :title="t('Message :name', { name: person.name })" :aria-label="t('Message :name', { name: person.name })" @click.stop="startChatWith([person.id])"><Icon :icon="faCommentDots" /></button>
+            </div>
         </div>
     </section>
 </template>
@@ -55,6 +79,7 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
 }
 
 .person {
+    cursor: pointer;
     display: flex;
     gap: 12px;
     align-items: center;
@@ -86,6 +111,62 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
 
 .presence.online {
     background: #2bac76;
+}
+
+.presence.call {
+    background: #e01e5a;
+}
+
+.presence.leave {
+    background: #e8a33d;
+}
+
+.line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    font-size: 12px;
+}
+
+.activity {
+    color: var(--chat-muted);
+}
+
+.activity.online {
+    color: #2bac76;
+}
+
+.activity.call {
+    color: #e01e5a;
+}
+
+.activity.leave {
+    color: #b7791f;
+}
+
+.message {
+    margin-left: auto;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--chat-muted);
+    opacity: 0;
+    transition: opacity 0.15s var(--ease-out);
+}
+
+.person:hover .message,
+.person:focus-within .message {
+    opacity: 1;
+}
+
+.message:hover {
+    background: color-mix(in srgb, var(--desk-accent) 14%, transparent);
+    color: var(--desk-accent);
 }
 
 .text {

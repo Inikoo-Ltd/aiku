@@ -26,6 +26,7 @@ use App\Http\Resources\Fulfilment\PalletReturnResource;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\PalletReturnItem;
+use App\Models\Fulfilment\PalletStoredItem;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -42,9 +43,10 @@ class PickedPalletReturnWithStoredItems extends OrgAction
             abort(419);
         }
 
-        $this->ensurePalletsHoldTheStockLeftToPick($palletReturn);
-
         return DB::transaction(function () use ($palletReturn, $modelData) {
+            PalletStoredItem::whereIn('id', $palletReturn->items()->whereNotNull('pallet_stored_item_id')->select('pallet_stored_item_id'))->orderBy('id')->lockForUpdate()->get();
+            $this->ensurePalletsHoldTheStockLeftToPick($palletReturn);
+
             $modelData[PalletReturnStateEnum::PICKED->value . '_at'] = now();
             $modelData['state'] = PalletReturnStateEnum::PICKED;
 

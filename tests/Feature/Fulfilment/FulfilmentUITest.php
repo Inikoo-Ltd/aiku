@@ -580,6 +580,10 @@ test('the mailbox archive keeps the mails of a fulfilment customer\'s order send
 
     expect($archived?->customer_id)->toBe($this->customer->id);
 
+    \Illuminate\Support\Facades\Cache::forget('mailbox-archive-top-addresses:'.$this->shop->id);
+    expect(\App\Actions\Comms\Mailbox\ArchiveShopMailbox::topAddresses($this->shop))->toContain($sender, mb_strtolower($this->customer->email));
+    \Illuminate\Support\Facades\Cache::forget('mailbox-archive-top-addresses:'.$this->shop->id);
+
     $archived->delete();
     $fulfilmentCustomer->update(['data' => $originalData]);
 });

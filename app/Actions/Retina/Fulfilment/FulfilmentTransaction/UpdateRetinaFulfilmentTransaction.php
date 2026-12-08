@@ -12,11 +12,14 @@ use App\Actions\Fulfilment\FulfilmentTransaction\UpdateFulfilmentTransaction;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithRetinaCustomerOwnedRouteModels;
 use App\Models\Fulfilment\FulfilmentTransaction;
+use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateRetinaFulfilmentTransaction extends RetinaAction
 {
     use WithRetinaCustomerOwnedRouteModels;
+
+    private FulfilmentTransaction $fulfilmentTransaction;
 
     public function handle(FulfilmentTransaction $fulfilmentTransaction, array $modelData): FulfilmentTransaction
     {
@@ -30,8 +33,16 @@ class UpdateRetinaFulfilmentTransaction extends RetinaAction
         ];
     }
 
+    public function afterValidator(Validator $validator): void
+    {
+        if (!$this->fulfilmentTransaction->canBeChangedByCustomer()) {
+            $validator->errors()->add('quantity', __('This charge can no longer be changed here. Please contact us.'));
+        }
+    }
+
     public function asController(FulfilmentTransaction $fulfilmentTransaction, ActionRequest $request)
     {
+        $this->fulfilmentTransaction = $fulfilmentTransaction;
         $this->initialisation($request);
 
         $this->handle($fulfilmentTransaction, $this->validatedData);
@@ -39,7 +50,8 @@ class UpdateRetinaFulfilmentTransaction extends RetinaAction
 
     public function action(FulfilmentTransaction $fulfilmentTransaction, array $modelData): FulfilmentTransaction
     {
-        $this->asAction = true;
+        $this->asAction              = true;
+        $this->fulfilmentTransaction = $fulfilmentTransaction;
         $this->initialisationFulfilmentActions($fulfilmentTransaction->fulfilmentCustomer, $modelData);
         return $this->handle($fulfilmentTransaction, $modelData);
     }

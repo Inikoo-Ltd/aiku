@@ -27,21 +27,7 @@ class SetNotPickedPallet extends OrgAction
                 'state' => PalletStateEnum::NOT_PICKED,
             ]);
         } else {
-            $storedItems = PalletReturnItem::where('pallet_return_id', $palletReturnItem->pallet_return_id)
-                ->where('stored_item_id', $palletReturnItem->stored_item_id)
-                ->get();
-
-            foreach ($storedItems as $storedItem) {
-                $palletReturnItem = $this->update($storedItem, [
-                    'quantity_picked'      => 0,
-                    'quantity_waiting_crm' => $storedItem->quantity_ordered,
-                    'has_waiting_crm'      => true,
-                ], ['data']);
-
-                UpdatePallet::run($storedItem->pallet, [
-                    'state' => PalletStateEnum::NOT_PICKED,
-                ]);
-            }
+            return NotPickedPalletFromReturn::make()->handle($palletReturnItem, []);
         }
 
         $palletReturn = $palletReturnItem->palletReturn;
