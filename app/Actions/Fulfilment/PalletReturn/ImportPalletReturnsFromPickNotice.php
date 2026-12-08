@@ -24,7 +24,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * becomes a stored item collection return, referenced the way staff typed them by hand:
  * "{order} {surname} {postcode}". Senders, product code aliases and lines that are a service
  * live on the fulfilment customer: data.pick_notice = {senders: [...], aliases: {"TG46SE-2": "TG46SE"},
- * services: {"PRE DELIVERY INSPECTION": {service: "AWF-Build", reference: "BUILD"}}}.
+ * services: {"PRE DELIVERY INSPECTION": {service: ["AWF-Build", "LargeMower"], reference: "BUILD"}}}.
  */
 class ImportPalletReturnsFromPickNotice
 {
@@ -124,11 +124,13 @@ class ImportPalletReturnsFromPickNotice
             }
 
             $referenceWords[] = Arr::get($service, 'reference');
-            $asset            = $fulfilmentCustomer->fulfilment->shop->services()->where('code', Arr::get($service, 'service'))->first()?->asset;
-            if ($asset) {
-                $services[] = ['historic_asset_id' => $asset->current_historic_asset_id, 'quantity' => $item['quantity']];
-            } else {
-                $problems[] = "no service ".Arr::get($service, 'service')." for {$item['code']}";
+            foreach (Arr::wrap(Arr::get($service, 'service')) as $serviceCode) {
+                $asset = $fulfilmentCustomer->fulfilment->shop->services()->where('code', $serviceCode)->first()?->asset;
+                if ($asset) {
+                    $services[] = ['historic_asset_id' => $asset->current_historic_asset_id, 'quantity' => $item['quantity']];
+                } else {
+                    $problems[] = "no service $serviceCode for {$item['code']}";
+                }
             }
         }
 

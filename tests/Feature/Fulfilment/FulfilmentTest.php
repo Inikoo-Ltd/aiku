@@ -3465,8 +3465,9 @@ test('a pick notice email becomes one stored item collection return per order', 
         ->and((float) PalletReturnItem::where('pallet_return_id', $imported[0]->id)->sum('quantity_ordered'))->toBe(3.0);
 
     StoreService::make()->action($fulfilmentCustomer->fulfilment->shop, ['price' => 30, 'unit' => 'job', 'code' => 'Build-5161', 'name' => 'Building Charge', 'state' => ServiceStateEnum::ACTIVE]);
+    StoreService::make()->action($fulfilmentCustomer->fulfilment->shop, ['price' => 3.85, 'unit' => 'job', 'code' => 'Mower-5161', 'name' => 'Large Mower Picking Fee', 'state' => ServiceStateEnum::ACTIVE]);
     $fulfilmentCustomer->update(['data' => array_merge($fulfilmentCustomer->data, ['pick_notice' => array_merge($fulfilmentCustomer->data['pick_notice'], [
-        'services' => ['PRE DELIVERY INSPECTION' => ['service' => 'Build-5161', 'reference' => 'BUILD']],
+        'services' => ['PRE DELIVERY INSPECTION' => ['service' => ['Build-5161', 'Mower-5161'], 'reference' => 'BUILD']],
     ])])]);
     $build    = str_replace(['ORD632', 'A Twice'], ['ORD5161', 'A Jones'], substr($twice, 0, strpos($twice, '<tr><td>'))).$row('SPECTRUM DCT38H-PN LAWN TRACTOR 38" / 96CM', 1).$row('PRE DELIVERY INSPECTION', 1).'</table>';
     $imported = ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, $build, 'gmail-pick-5161');
@@ -3474,7 +3475,7 @@ test('a pick notice email becomes one stored item collection return per order', 
         ->and($imported[0]->state)->toBe(PalletReturnStateEnum::CONFIRMED)
         ->and($imported[0]->customer_reference)->toBe('ORD5161 Jones AB1 2CD BUILD')
         ->and($imported[0]->storedItems()->pluck('reference')->all())->toBe(['DCT38H-PN'])
-        ->and($imported[0]->transactions()->whereHas('asset', fn ($query) => $query->where('code', 'Build-5161'))->exists())->toBeTrue()
+        ->and($imported[0]->transactions()->whereHas('asset', fn ($query) => $query->whereIn('code', ['Build-5161', 'Mower-5161']))->count())->toBe(2)
         ->and(ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, str_replace(['ORD5161', $row('SPECTRUM DCT38H-PN LAWN TRACTOR 38" / 96CM', 1)], ['ORD5162', ''], $build), 'gmail-pick-5162')[0]->state)->toBe(PalletReturnStateEnum::IN_PROCESS)
         ->and(ImportPalletReturnsFromPickNotice::storedItemForCode('DRIVE BELT FOR DCT38H-PN', ImportPalletReturnsFromPickNotice::make()->storedItemsByCode($fulfilmentCustomer)))->toBeNull()
         ->and(ImportPalletReturnsFromPickNotice::storedItemForCode('TG46SE-PN KT560-PRO-PN MOWER', ImportPalletReturnsFromPickNotice::make()->storedItemsByCode($fulfilmentCustomer)))->toBeNull();
@@ -5329,6 +5330,23 @@ test('import pallet with stored items (xlsx) duplicate', function (PalletDeliver
 
     return $palletDelivery;
 })->depends('import pallet with stored items (xlsx)');
+
+test('import pallet with stored items finds the SKU when the cell has a trailing space', function (PalletDelivery $palletDelivery) {
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $storedItem         = $fulfilmentCustomer->storedItems()->firstOrFail();
+    $before             = $fulfilmentCustomer->storedItems()->count();
+
+    $csv = tempnam(sys_get_temp_dir(), 'pallet').'.csv';
+    file_put_contents($csv, "pallet_type,pallet_customer_reference,pallet_notes,sku_reference,sku_quantity,sku_name\npallet,TRIM-PALLET-1,,\"{$storedItem->reference} \",5,\"{$storedItem->reference} \"\n");
+
+    $upload = ImportPalletsInPalletDeliveryWithStoredItems::run($palletDelivery, new UploadedFile($csv, 'pallets.csv', 'text/csv', null, true), []);
+
+    $pallet = $palletDelivery->pallets()->where('customer_reference', 'TRIM-PALLET-1')->firstOrFail();
+
+    expect($upload->number_success)->toBe(1)
+        ->and($fulfilmentCustomer->storedItems()->count())->toBe($before)
+        ->and($pallet->storedItems()->pluck('stored_items.id')->all())->toBe([$storedItem->id]);
+})->depends('import pallet with stored items (xlsx) duplicate');
 
 test('hydrate pallet return command', function () {
     $this->artisan('hydrate:pallet_returns  '.$this->organisation->slug)->assertExitCode(0);
