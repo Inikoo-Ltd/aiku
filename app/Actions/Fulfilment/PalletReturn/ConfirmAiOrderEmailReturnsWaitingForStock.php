@@ -48,9 +48,19 @@ class ConfirmAiOrderEmailReturnsWaitingForStock
             ->each(function (AiOrderEmail $email) {
                 try {
                     Cache::lock("ai-order-email:$email->fulfilment_customer_id", 180)->block(120, function () use ($email) {
-                        if ($email->refresh()->state === AiOrderEmail::STATE_WAITING) {
-                            ImportPalletReturnFromAiOrderEmail::make()->release($email, __('Aura did not read it within an hour.'));
+                        if ($email->refresh()->state !== AiOrderEmail::STATE_WAITING) {
+                            return;
                         }
+
+                        // Made or changed already, then the release into the inbox failed: keep the return linked.
+                        $made    = PalletReturn::where('data->ai_order_email->gmail_message_id', $email->gmail_message_id)->first();
+                        $changed = $made ? null : ImportPalletReturnFromAiOrderEmail::returnChangedBy($email->gmail_message_id);
+                        ImportPalletReturnFromAiOrderEmail::make()->release(
+                            $email,
+                            $made || $changed ? __('Aura made or changed :return from this email; the customer also asks something.', ['return' => ($made ?? $changed)->reference]) : __('Aura did not read it within an hour.'),
+                            $made ? AiOrderEmail::STATE_CREATED : ($changed ? AiOrderEmail::STATE_CHANGED : AiOrderEmail::STATE_RELEASED),
+                            $made ?? $changed
+                        );
                     });
                 } catch (Throwable $exception) {
                     Log::error('AI order email not released', ['ai_order_email' => $email->id, 'error' => $exception->getMessage()]);
