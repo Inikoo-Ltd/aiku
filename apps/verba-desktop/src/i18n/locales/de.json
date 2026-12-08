@@ -1064,5 +1064,6 @@
     "messages": {
         "one": "Nachricht",
         "other": "Nachrichten"
-    }
+    },
+    "Go to the message this replies to": "Zur beantworteten Nachricht springen"
 }

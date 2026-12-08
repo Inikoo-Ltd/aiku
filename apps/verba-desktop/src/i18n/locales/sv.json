@@ -1064,5 +1064,6 @@
     "messages": {
         "one": "meddelande",
         "other": "meddelanden"
-    }
+    },
+    "Go to the message this replies to": "Gå till meddelandet som besvaras"
 }

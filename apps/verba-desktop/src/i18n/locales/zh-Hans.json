@@ -1051,5 +1051,6 @@
     },
     "messages": {
         "other": "条消息"
-    }
+    },
+    "Go to the message this replies to": "跳转到被回复的消息"
 }

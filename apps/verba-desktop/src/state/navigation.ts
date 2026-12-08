@@ -1,6 +1,6 @@
 import { phrase, t } from "../i18n"
 import { computed, reactive, watch } from "vue"
-import { allDesks, conversationTitle, deskTitle, isChatSection, isSameTarget, openTarget, verba, type ChatTarget, type Section } from "./verba"
+import { allDesks, conversationTitle, deskTitle, directDeskIds, isChatSection, isSameTarget, openTarget, verba, verbaDmForDesk, type ChatTarget, type Section } from "./verba"
 
 export interface Place {
     section: Section
@@ -30,8 +30,17 @@ const trail = reactive({
 const samePlace = (first: Place, second: Place) =>
     first.section === second.section && (isChatSection(first.section) ? isSameTarget(first.target, second.target) || (!first.target && !second.target) : true)
 
+function asShown(place: Place): Place {
+    const target = place.target
+    if (target?.kind !== "slack" || !directDeskIds.value.has(target.id)) {
+        return place
+    }
+    const pairedChat = verbaDmForDesk(target.id)
+    return { section: "verbs", target: pairedChat ? { kind: "verba", ulid: pairedChat.ulid } : target }
+}
+
 function currentPlace(): Place {
-    return { section: verba.section, target: isChatSection(verba.section) ? verba.active : null }
+    return asShown({ section: verba.section, target: isChatSection(verba.section) ? verba.active : null })
 }
 
 watch(
@@ -93,7 +102,7 @@ export function labelOf(place: Place): string {
 export const recentPlaces = computed(() => {
     const seen: Place[] = []
     for (let index = trail.places.length - 1; index >= 0 && seen.length < MAX_RECENT; index--) {
-        const place = trail.places[index]
+        const place = asShown(trail.places[index])
         if (!seen.some((other) => samePlace(other, place))) {
             seen.push(place)
         }

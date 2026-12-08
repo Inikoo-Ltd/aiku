@@ -7,7 +7,7 @@ import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
-import { activeConversation, discardLocalMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
+import { activeConversation, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
 import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
@@ -283,7 +283,7 @@ function onBodyClick(event: MouseEvent) {
                 <button v-if="tick" ref="tickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
                 <span>{{ timeOf(message.created_at) }}</span>
             </div>
-            <blockquote v-if="message.reply_to" class="reply">{{ message.reply_to.user_name }}: {{ plainTextOf(message.reply_to.text) }}</blockquote>
+            <button v-if="message.reply_to" type="button" class="reply" :title="t('Go to the message this replies to')" @click="jumpToMessage(message.reply_to.id)">{{ message.reply_to.user_name }}: {{ plainTextOf(message.reply_to.text) }}</button>
             <div v-if="message.alert" class="alert-card" :class="message.alert.status">
                 <div class="alert-head">
                     <span class="alert-status"><Icon :icon="message.alert.status === 'resolved' ? faCheckCircle : faSiren" /> {{ alertStatusLabel }}</span>
@@ -798,12 +798,25 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .reply {
+    display: block;
+    max-width: 100%;
     margin: 4px 0;
     padding: 2px 8px;
+    border: 0;
     border-left: 3px solid var(--desk-accent);
+    border-radius: 0;
     color: var(--chat-muted);
+    font: inherit;
     font-size: 13px;
+    text-align: left;
+    overflow-wrap: anywhere;
     background: rgba(0, 0, 0, 0.03);
+    cursor: pointer;
+}
+
+.reply:hover {
+    color: var(--chat-text, inherit);
+    background: rgba(0, 0, 0, 0.06);
 }
 
 .gif {
