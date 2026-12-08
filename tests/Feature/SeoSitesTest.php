@@ -26,6 +26,7 @@ use App\Models\Web\SeoApiRequest;
 use App\Models\Web\SeoSite;
 use App\Services\SeoApi\SeoApiBudget;
 use App\Services\SeoApi\SeoApiContext;
+use Illuminate\Support\Facades\DB;
 
 beforeAll(function () {
     loadDB();
@@ -324,4 +325,42 @@ test('Visibility leaves out brand traffic, scores share of voice and AI Overview
         ->and($score->missing)->toContain('A1')
         ->and((float) $score->score)->toBe(50.0)
         ->and(round(100 - (float) $score->score, 2))->toEqualWithDelta(collect($score->components)->sum('points_lost'), 0.01);
+});
+
+test('Site Health weighs pages by depth, its points lost add up, clearing an issue restores its share, and gates cap it', function () {
+    $site  = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $crawl = App\Models\Web\Crawl::create(['website_id' => $this->website->id, 'type' => 'audit', 'state' => 'finish', 'finish_reason' => 'completed', 'trigger' => 'user', 'depth' => 0, 'concurrency' => 1, 'is_full_audit' => true]);
+
+    $page = fn (string $path, int $depth, int $status = 200) => DB::table('crawl_pages')->insertGetId(['crawl_id' => $crawl->id, 'url' => 'https://'.$site->domain.$path, 'url_hash' => md5('https://'.$site->domain.$path), 'depth' => $depth, 'status_code' => $status, 'is_indexable' => true]);
+
+    $home  = $page('/', 0);
+    $pages = collect(range(1, 59))->map(fn ($i) => $page('/p'.$i, 1));
+
+    // Half the depth-1 pages miss their meta description: share = 30 × 0.5 / (1 + 59 × 0.5)
+    foreach ($pages->take(30) as $pageId) {
+        DB::table('crawl_issues')->insert(['crawl_id' => $crawl->id, 'crawl_page_id' => $pageId, 'type' => 'missing_meta_description', 'severity' => 'warning', 'created_at' => now()]);
+    }
+
+    $audit = $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]);
+    $score = fn () => ScoreSeoAudit::run($audit)->scores()->where('score_key', 'site_health')->sole();
+
+    $health = $score();
+    $meta   = collect($health->components)->firstWhere('group', 'meta_descriptions');
+
+    expect($meta['points_lost'])->toEqual(round(5 * 15 / 30.5, 2))
+        ->and($meta['pages'])->toBe(30)
+        ->and((float) $health->score)->toBe(round(100 - 5 * 15 / 30.5, 2))
+        ->and($health->gate)->toBeNull()
+        ->and((float) $health->margin)->toBe(0.0)
+        ->and($health->details['sub_scores']['on_page'])->toEqual(round(100 - 2 * 5 * 15 / 30.5, 2))
+        ->and(round(100 - $health->details['score_before_gate'], 2))->toEqualWithDelta(collect($health->components)->sum('points_lost'), 0.01);
+
+    DB::table('crawl_issues')->where('crawl_id', $crawl->id)->delete();
+    expect((float) $score()->score)->toBe(100.0);
+
+    DB::table('crawl_pages')->where('id', $home)->update(['status_code' => 500]);
+    $gated = $score();
+
+    expect($gated->gate)->toBe('homepage_unavailable')
+        ->and((float) $gated->score)->toBe(30.0);
 });

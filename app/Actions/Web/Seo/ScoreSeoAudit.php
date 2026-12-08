@@ -7,9 +7,12 @@
 
 namespace App\Actions\Web\Seo;
 
+use App\Enums\Web\Crawl\CrawlStateEnum;
+use App\Enums\Web\Crawl\CrawlTypeEnum;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
 use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
 use App\Models\Web\SeoAudit;
+use App\Models\Web\Crawl;
 use App\Models\Web\SeoAiMention;
 use App\Models\Web\SeoAuditScore;
 use App\Models\Web\SeoBacklinkSummary;
@@ -50,6 +53,7 @@ class ScoreSeoAudit
         $site   = $audit->seoSite->loadMissing('competitors');
 
         $scores = [
+            'site_health'      => $this->siteHealth($site, $config->config),
             'visibility'       => $this->visibility($site, $config->config),
             'authority_rating' => $this->authorityRating($site, $config->config),
         ];
@@ -64,6 +68,124 @@ class ScoreSeoAudit
         $audit->update(['formula_version' => $config->formula_version]);
 
         return $audit;
+    }
+
+    /**
+     * Site Health = 100 − the weighted share of pages hit by each issue group of the latest audit crawl,
+     * pages near the homepage weighing more (1 / (1 + depth)); Technical and On-page hold 50 points
+     * each. Gates cap the score when the homepage or many URLs fail. A capped crawl shows a 95% margin.
+     */
+    private function siteHealth(SeoSite $site, array $config): array
+    {
+        $settings = $config['site_health'];
+        $crawl    = Crawl::where('seo_site_id', $site->id)
+            ->where('type', CrawlTypeEnum::AUDIT)
+            ->where('state', CrawlStateEnum::FINISH)
+            ->whereIn('finish_reason', ['completed', 'max_pages_reached'])
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$crawl) {
+            return [...$this->result($config, [], ['crawl']), 'details' => ['reason' => 'no_audit_crawl']];
+        }
+
+        $pages = DB::table('crawl_pages')->where('crawl_id', $crawl->id);
+        $count = (clone $pages)->count();
+
+        if ($count < $settings['min_pages']) {
+            return [...$this->result($config, [], ['crawl']), 'details' => ['reason' => 'too_few_pages', 'pages' => $count, 'crawl_id' => $crawl->id]];
+        }
+
+        $weight      = 'SUM(1.0 / (1 + COALESCE(crawl_pages.depth, 10)))';
+        $denominator = [
+            'all'        => fn ($query) => $query,
+            'field_data' => fn ($query) => $query->whereRaw("jsonb_exists(crawl_pages.facts, 'vitals')"),
+            'indexable'  => fn ($query) => $query->where('crawl_pages.is_indexable', true)->where('crawl_pages.status_code', 200),
+        ];
+
+        $groups = [];
+
+        foreach ($settings['groups'] as $group) {
+            $set = $denominator[$group['denominator'] ?? 'indexable'];
+            // A group with one weight is one sub-group; types listed with their own weight are each a sub-group
+            $parts = isset($group['weight']) ? [[$group['types'], $group['weight']]] : collect($group['types'])->map(fn ($v, $type) => [[$type], $v])->values()->all();
+
+            $lost = 0;
+            $hit  = 0;
+            $se   = 0;
+
+            foreach ($parts as [$types, $v]) {
+                $base   = $set((clone $pages));
+                $totals = (clone $base)->selectRaw("$weight AS w, SUM(POWER(1.0 / (1 + COALESCE(crawl_pages.depth, 10)), 2)) AS w2")->first();
+                $hits   = $base->whereExists(fn ($query) => $query->selectRaw('1')->from('crawl_issues')->whereColumn('crawl_issues.crawl_page_id', 'crawl_pages.id')->whereIn('crawl_issues.type', $types))
+                    ->selectRaw("$weight AS w, COUNT(*) AS pages")->first();
+
+                $share = $totals->w > 0 ? (float) $hits->w / (float) $totals->w : 0;
+                $nEff  = $totals->w2 > 0 ? ((float) $totals->w ** 2) / (float) $totals->w2 : 0;
+
+                $lost += $v * $share;
+                $hit  = max($hit, (int) $hits->pages);
+                $se   += $nEff > 0 ? ($v ** 2) * $share * (1 - $share) / $nEff : 0;
+            }
+
+            $groups[] = [
+                'group'       => $group['key'],
+                'pillar'      => $group['pillar'],
+                'weight'      => isset($group['weight']) ? $group['weight'] : array_sum($group['types']),
+                'share'       => round($lost / (isset($group['weight']) ? $group['weight'] : array_sum($group['types'])), 4),
+                'points_lost' => round($lost, 2),
+                'pages'       => $hit,
+                'variance'    => $se,
+            ];
+        }
+
+        $lostBy = fn (string $pillar) => collect($groups)->where('pillar', $pillar)->sum('points_lost');
+        $raw    = round(100 - collect($groups)->sum('points_lost'), 2);
+        [$gate, $cap] = $this->siteHealthGate($crawl, $pages, $count, $settings['gates']);
+        $score  = $cap === null ? $raw : min($raw, $cap);
+        $capped = $crawl->finish_reason === 'max_pages_reached';
+
+        return [
+            'score'      => $score,
+            'band'       => self::band($score, $config['bands']),
+            'gate'       => $gate,
+            'margin'     => $capped ? round(1.96 * sqrt(collect($groups)->sum('variance')), 2) : 0,
+            'components' => collect($groups)->map(fn ($group) => collect($group)->except('variance')->all())->sortByDesc('points_lost')->values()->all(),
+            'missing'    => [],
+            'benchmark'  => null,
+            'details'    => [
+                'crawl_id'        => $crawl->id,
+                'pages'           => $count,
+                'capped'          => $capped,
+                'score_before_gate' => $raw,
+                'sub_scores'      => ['technical' => round(100 - 2 * $lostBy('technical'), 2), 'on_page' => round(100 - 2 * $lostBy('on_page'), 2)],
+            ],
+        ];
+    }
+
+    /**
+     * The lowest cap that applies: homepage not served or not indexable, too many failing URLs, homepage not on HTTPS.
+     *
+     * @return array{0: string|null, 1: float|null}
+     */
+    private function siteHealthGate(Crawl $crawl, $pages, int $count, array $gates): array
+    {
+        $homepage = (clone $pages)->orderByRaw('COALESCE(depth, 10)')->orderBy('id')->first(['url', 'status_code', 'is_indexable']);
+        $failing  = (clone $pages)->where(fn ($query) => $query->where('status_code', '>=', 400)->orWhereNotNull('fetch_error'))->count();
+
+        $applies = array_filter([
+            'homepage_unavailable' => $homepage && ($homepage->status_code !== 200 || !$homepage->is_indexable) ? $gates['homepage_unavailable'] : null,
+            'error_urls'           => $failing / $count >= $gates['error_urls']['share'] ? $gates['error_urls']['cap'] : null,
+            'homepage_not_https'   => $homepage && !Str::startsWith($homepage->url, 'https://') ? $gates['homepage_not_https'] : null,
+        ], fn ($cap) => $cap !== null);
+
+        if (!$applies) {
+            return [null, null];
+        }
+
+        $gate = array_keys($applies, min($applies))[0];
+
+        return [$gate, (float) $applies[$gate]];
     }
 
     /**
