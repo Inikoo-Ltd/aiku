@@ -10,6 +10,7 @@ use App\Actions\Web\Seo\StoreSeoCompetitor;
 use App\Actions\Web\Seo\StoreSeoSite;
 use App\Actions\Web\Seo\StoreSerpResult;
 use App\Actions\Web\Seo\SyncSeoSites;
+use App\Actions\Web\Seo\UpdateSeoSite;
 use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Enums\Web\Seo\SeoSitePlanEnum;
 use App\Enums\Web\Seo\SeoSiteStatusEnum;
@@ -115,4 +116,25 @@ test('the SEO team adds an external site, listed with its labels in the portfoli
     $row = collect(GetSeoPortfolio::run()['websites'])->firstWhere('id', $site->id);
 
     expect($row)->toMatchArray(['ownership' => 'external', 'status' => 'research', 'plan' => 'free', 'visitors' => null, 'route' => null]);
+});
+
+test('the SEO team edits labels of external sites and brand terms of any site', function () {
+    $external = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'puckator.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE]
+    );
+
+    UpdateSeoSite::make()->action($external, ['status' => 'active', 'plan' => 'paid', 'brand_terms' => ' Puckator , puckator ltd,,PUCKATOR ']);
+
+    expect($external->refresh()->status)->toBe(SeoSiteStatusEnum::ACTIVE)
+        ->and($external->plan)->toBe(SeoSitePlanEnum::PAID)
+        ->and($external->brand_terms)->toBe(['puckator', 'puckator ltd']);
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+
+    UpdateSeoSite::make()->action($internal, ['brand_terms' => ['aw gifts']]);
+    expect($internal->refresh()->brand_terms)->toBe(['aw gifts']);
+
+    expect(fn () => UpdateSeoSite::make()->action($internal, ['status' => 'research']))
+        ->toThrow(Illuminate\Validation\ValidationException::class);
 });

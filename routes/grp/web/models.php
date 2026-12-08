@@ -892,6 +892,7 @@ use App\Actions\Web\Seo\StoreSeoTrackedKeyword;
 use App\Actions\Web\Seo\StoreFamilySeoReview;
 use App\Actions\Web\Seo\ImplementFamilySeoSuggestion;
 use App\Actions\Web\Seo\UndoFamilySeoSuggestion;
+use App\Actions\Web\Seo\UpdateSeoSite;
 use App\Actions\Web\Seo\ValidateFamilySeoReview;
 use App\Actions\Web\Seo\StoreProductSeoReview;
 use App\Actions\Web\Seo\ImplementProductSeoSuggestion;
@@ -2096,6 +2097,7 @@ Route::patch('/group-settings', UpdateGroupSettings::class)->name('group-setting
 Route::patch('/group/seo-api-budget', UpdateSeoApiBudget::class)->name('group.seo_api_budget.update');
 Route::post('/group/seo-report-subscription', [ToggleSeoReportSubscription::class, 'inPortfolio'])->name('group.seo_report_subscription.toggle');
 Route::post('/group/seo-sites', StoreSeoSite::class)->name('group.seo_site.store');
+Route::patch('/group/seo-sites/{seoSite:id}', UpdateSeoSite::class)->name('group.seo_site.update');
 
 Route::patch('/{mailshot:id}/mailshot', UpdateMailshot::class)->name('shop.mailshot.update');
 Route::patch('/{mailshot:id}/mailshot/url-utm', UpdateMailshotUrlUtm::class)->name('shop.mailshot.url-utm.update');

@@ -11,6 +11,7 @@ import Column from "primevue/column"
 import DataTable from "primevue/datatable"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
+import Dialog from "primevue/dialog"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import SeoExportButton from "@/Components/Seo/SeoExportButton.vue"
@@ -29,6 +30,8 @@ type WebsiteRow = {
     status: "active" | "inactive" | "research"
     plan: "paid" | "free" | null
     country_code: string | null
+    brand_terms: string[]
+    update_route: routeType
     route: routeType | null
     health: number | null
     previous_health: number | null
@@ -95,6 +98,31 @@ const rows = computed(() => (props.data?.websites ?? []).filter((row) =>
     && (status.value === "all" || row.status === status.value)
     && (plan.value === "all" || row.plan === plan.value)
 ))
+
+const editing = ref<WebsiteRow | null>(null)
+const editForm = useForm<{ status?: string, plan?: string, brand_terms: string }>({ brand_terms: "" })
+
+const openEdit = (row: WebsiteRow) => {
+    editing.value = row
+    editForm.clearErrors()
+    editForm.defaults({ status: row.status, plan: row.plan ?? "free", brand_terms: row.brand_terms.join(", ") })
+    editForm.reset()
+}
+
+const saveEdit = () => {
+    const row = editing.value
+
+    if (!row) {
+        return
+    }
+
+    editForm
+        .transform((data) => row.ownership === "internal" ? { brand_terms: data.brand_terms } : data)
+        .patch(route(row.update_route.name, row.update_route.parameters), {
+            preserveScroll: true,
+            onSuccess: () => { editing.value = null },
+        })
+}
 
 const showAddSite = ref(false)
 const siteForm = useForm({ domain: "", country_code: "GB", language_code: "en", plan: "free", status: "research" })
@@ -246,6 +274,11 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                         </div>
                     </template>
                 </Column>
+                <Column v-if="addSite" :header="ctrans('Edit')" class="w-16">
+                    <template #body="{ data: row }">
+                        <Button type="tertiary" size="xs" :label="ctrans('Edit')" @click="openEdit(row)" />
+                    </template>
+                </Column>
                 <Column field="health" sortable :pt="numericPt">
                     <template #header><span v-tooltip="ctrans('Site health of the latest audit, with the change since the audit before')">{{ ctrans("Site health") }}</span></template>
                     <template #body="{ data: row }">
@@ -309,5 +342,29 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                 </Column>
             </DataTable>
         </section>
+
+        <Dialog :visible="!!editing" modal :header="editing ? editing.domain : ''" class="w-full max-w-md" @update:visible="(visible: boolean) => { if (!visible) editing = null }">
+            <form v-if="editing && addSite" class="grid gap-3" @submit.prevent="saveEdit">
+                <template v-if="editing.ownership === 'external'">
+                    <label>
+                        <span class="text-xs text-gray-500">{{ ctrans("Status") }}</span>
+                        <Select v-model="editForm.status" class="h-10 w-full items-center" :options="addSite.options.statuses" optionLabel="label" optionValue="value" />
+                    </label>
+                    <label>
+                        <span class="text-xs text-gray-500">{{ ctrans("Plan") }}</span>
+                        <Select v-model="editForm.plan" class="h-10 w-full items-center" :options="addSite.options.plans" optionLabel="label" optionValue="value" />
+                    </label>
+                </template>
+                <p v-else class="text-sm text-gray-500">{{ ctrans("Our own sites follow their website; only their brand terms can change here.") }}</p>
+                <label>
+                    <span class="text-xs text-gray-500">{{ ctrans("Brand terms, comma separated") }}</span>
+                    <InputText v-model="editForm.brand_terms" class="h-10 w-full" :placeholder="ctrans('For example: awgifts, aw gifts')" />
+                </label>
+                <div class="flex items-center gap-3">
+                    <Button class="h-10" type="save" :label="ctrans('Save')" :loading="editForm.processing" @click="saveEdit" />
+                    <p v-if="Object.keys(editForm.errors).length" role="alert" class="text-sm text-red-600">{{ Object.values(editForm.errors)[0] }}</p>
+                </div>
+            </form>
+        </Dialog>
     </div>
 </template>

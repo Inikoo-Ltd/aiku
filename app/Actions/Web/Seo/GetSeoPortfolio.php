@@ -65,6 +65,8 @@ class GetSeoPortfolio
                     'status'            => $site->status->value,
                     'plan'              => $site->plan?->value,
                     'country_code'      => $site->country_code,
+                    'brand_terms'       => $site->brand_terms,
+                    'update_route'      => ['name' => 'grp.models.group.seo_site.update', 'parameters' => [$site->id]],
                     'route'             => $site->shop ? [
                         'name'       => 'grp.org.shops.show.seo.dashboard',
                         'parameters' => [$site->shop->organisation->slug, $site->shop->slug],
