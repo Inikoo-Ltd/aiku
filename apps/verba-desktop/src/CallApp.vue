@@ -14,6 +14,13 @@ import { reloadCoworkers, verba } from "./state/verba"
 const appWindow = getCurrentWindow()
 const problem = ref<string | null>(null)
 const isStarting = ref(true)
+const hasEnded = ref(false)
+
+watch(() => calls.active, (active, previous) => {
+    if (previous && !active) {
+        hasEnded.value = true
+    }
+})
 
 const summary = computed(() => {
     const active = calls.active
@@ -104,8 +111,8 @@ onMounted(async () => {
     <CallWindow v-if="calls.active" />
     <main v-else class="waiting" data-tauri-drag-region>
         <button type="button" class="close" :aria-label="t('Close')" :title="t('Close')" @click="closeWindow"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
-        <span v-if="isStarting" class="spinner" />
-        <strong>{{ isStarting ? t("Connecting…") : t("The call could not start") }}</strong>
+        <span v-if="isStarting && !hasEnded" class="spinner" />
+        <strong>{{ hasEnded ? t("Call ended") : isStarting ? t("Connecting…") : t("The call could not start") }}</strong>
         <p v-if="problem" class="problem">{{ problem }}</p>
         <button v-if="!isStarting" type="button" class="button" @click="closeWindow">{{ t("Close") }}</button>
     </main>

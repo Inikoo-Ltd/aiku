@@ -10,12 +10,10 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
-use tauri_plugin_global_shortcut::ShortcutState;
 
 pub const TRAY_ID: &str = "verba";
 const MAIN_WINDOW: &str = "main";
 const STARTED_HIDDEN_FLAG: &str = "--hidden";
-const SHOW_VERBA_SHORTCUT: &str = "ctrl+shift+v";
 
 fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
@@ -106,17 +104,6 @@ pub fn run() {
             MacosLauncher::LaunchAgent,
             Some(vec![STARTED_HIDDEN_FLAG]),
         ))
-        .plugin(
-            tauri_plugin_global_shortcut::Builder::new()
-                .with_shortcuts([SHOW_VERBA_SHORTCUT])
-                .expect("the show Verba shortcut is valid")
-                .with_handler(|app, _shortcut, event| {
-                    if event.state == ShortcutState::Pressed {
-                        show_main_window(app);
-                    }
-                })
-                .build(),
-        )
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())

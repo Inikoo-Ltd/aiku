@@ -362,6 +362,9 @@ export async function allowCallSound() {
 
 async function finishCall(tellServer: boolean, keepWindow = false) {
     const active = calls.active
+    if (windowRole === "call" && active && !keepWindow) {
+        void getCurrentWindow().hide().catch(() => undefined)
+    }
     if (nativeShare) {
         void invoke("stop_share_capture").catch(() => undefined)
         nativeShare.track.stop()

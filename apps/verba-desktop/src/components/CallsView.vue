@@ -141,7 +141,7 @@ onMounted(async () => {
                     <span class="page-row-actions">
                         <span class="summary-slot">
                             <button v-if="row.summary === 'pending'" type="button" class="quiet-button" disabled>{{ t("Summary being written") }}</button>
-                            <button v-else-if="row.summary" type="button" class="summary-button" :class="{ unread: row.summary === 'unread' }" @click="openSummary(row)"><Icon :icon="faFileAlt" /> {{ row.summary === "unread" ? t("New summary") : t("Summary") }}</button>
+                            <button v-else-if="row.summary" type="button" class="summary-button" :class="{ unread: row.summary === 'unread' }" :title="row.summary === 'unread' ? t('New summary') : t('Summary')" @click="openSummary(row)"><Icon :icon="faFileAlt" /> {{ t("Summary") }}</button>
                         </span>
                         <button v-if="row.can_join" type="button" class="button primary call-action" @click="run(() => rejoin(row.ulid, row.kind))">{{ t("Rejoin") }}</button>
                         <button v-else-if="row.can_call_back" type="button" class="button call-action" @click="run(() => startCallIn(row.conversation_ulid, row.kind === 'screen' ? 'voice' : row.kind))"><Icon :icon="row.kind === 'video' ? faVideo : faPhone" /> {{ isMissed(row) ? t("Call back") : t("Call again") }}</button>
@@ -217,12 +217,13 @@ onMounted(async () => {
 }
 
 .summary-slot {
-    width: 128px;
+    width: 112px;
     display: flex;
     justify-content: flex-end;
 }
 
 .summary-button {
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: 7px;

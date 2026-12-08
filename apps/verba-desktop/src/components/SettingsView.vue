@@ -345,7 +345,7 @@ onMounted(async () => {
             <label class="toggle"><input type="checkbox" :checked="autostart" @change="toggleAutostart"> {{ t("Open Verba when I sign in to this computer") }}</label>
             <label class="toggle"><input v-model="devicePreferences.unreadOnIcon" type="checkbox"> {{ t("Show unread count on the app icon") }}</label>
             <label class="toggle"><input v-model="devicePreferences.ringWhenHidden" type="checkbox"> {{ t("Ring for calls even when Verba is hidden") }}</label>
-            <p class="muted-text">{{ t("Closing the window keeps Verba in the tray. Quit from the tray menu. Ctrl+Shift+V shows Verba from anywhere.") }}</p>
+            <p class="muted-text">{{ t("Closing the window keeps Verba in the tray. Quit from the tray menu.") }}</p>
             <AudioDevices />
         </section>
         <AboutVerba v-if="category === 'about'" />

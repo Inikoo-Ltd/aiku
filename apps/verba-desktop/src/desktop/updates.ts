@@ -6,6 +6,7 @@ import { currentBearerToken } from "../api/http"
 import { appKey } from "../config"
 
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
+export const SHOW_AFTER_UPDATE_KEY = "verba.show-after-update"
 const FIRST_CHECK_AFTER_MS = 20 * 1000
 
 export const updates = reactive({
@@ -74,6 +75,7 @@ export async function installUpdate() {
     updates.downloaded = 0
     updates.total = 0
     try {
+        localStorage.setItem(SHOW_AFTER_UPDATE_KEY, "1")
         await pending.downloadAndInstall((event) => {
             if (event.event === "Started") {
                 updates.total = event.data.contentLength ?? 0
@@ -83,6 +85,7 @@ export async function installUpdate() {
         })
         await relaunch()
     } catch {
+        localStorage.removeItem(SHOW_AFTER_UPDATE_KEY)
         updates.problem = t("The update could not be installed. Try again later.")
         updates.isInstalling = false
     }
