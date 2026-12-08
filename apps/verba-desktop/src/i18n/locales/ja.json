@@ -1051,5 +1051,8 @@
     },
     "messages": {
         "other": "件のメッセージ"
-    }
+    },
+    "Go to the message this replies to": "返信元のメッセージへ移動",
+    "unknown": "不明",
+    "group": "グループ"
 }

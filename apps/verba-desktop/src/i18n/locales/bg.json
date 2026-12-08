@@ -1064,5 +1064,8 @@
     "messages": {
         "one": "съобщение",
         "other": "съобщения"
-    }
+    },
+    "Go to the message this replies to": "Към съобщението, на което е отговор",
+    "unknown": "неизвестен",
+    "group": "група"
 }

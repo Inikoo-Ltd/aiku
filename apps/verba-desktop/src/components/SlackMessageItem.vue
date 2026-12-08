@@ -14,6 +14,7 @@ import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import SignedMedia from "./SignedMedia.vue"
+import SlackNodes, { type SlackNode } from "./SlackNodes.vue"
 import FileCard from "./FileCard.vue"
 import ImageAttachment from "./ImageAttachment.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
@@ -47,6 +48,7 @@ const avatarUrl = computed(() => {
 })
 const isMine = computed(() => props.message.author?.user_id === verba.myId)
 const text = computed(() => props.message.text || slackNodesText(props.message.nodes))
+const nodes = computed(() => (Array.isArray(props.message.nodes) && props.message.nodes.length ? props.message.nodes as SlackNode[] : null))
 const sentAt = computed(() => props.message.sent_at ?? new Date(Number(props.message.ts) * 1000).toISOString())
 const canAct = computed(() => !props.message.is_deleted && !props.message.is_system && !props.message.is_gap)
 
@@ -130,6 +132,7 @@ function onBodyClick(event: MouseEvent) {
                 <span v-if="message.is_pinned" class="tag pinned"><Icon :icon="faThumbtack" /> {{ t("Pinned") }}</span>
             </div>
             <p v-if="message.is_deleted" class="muted-text">{{ t("This message was deleted.") }}</p>
+            <div v-else-if="nodes" class="text nodes" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes" :my-id="verba.myId" /></div>
             <div v-else-if="text" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="renderMrkdwn(text, { mentions, myId: verba.myId })" />
             <template v-for="file in message.files ?? []" :key="file.url">
                 <ImageAttachment v-if="file.is_image" :url="file.url" :thumbnail-url="file.thumbnail_url" :name="file.name" @open="openPreview(previewItems, file.url)" />
@@ -276,6 +279,10 @@ function onBodyClick(event: MouseEvent) {
     margin-top: 2px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+.text.nodes {
+    white-space: normal;
 }
 
 .text :deep(code) {

@@ -1077,5 +1077,8 @@
         "one": "mesaj",
         "few": "mesaje",
         "other": "mesaje"
-    }
+    },
+    "Go to the message this replies to": "Mergi la mesajul la care se răspunde",
+    "unknown": "necunoscut",
+    "group": "grup"
 }

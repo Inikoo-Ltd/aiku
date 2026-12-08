@@ -1090,5 +1090,8 @@
         "two": "sporočili",
         "few": "sporočila",
         "other": "sporočil"
-    }
+    },
+    "Go to the message this replies to": "Pojdi na sporočilo, na katero se odgovarja",
+    "unknown": "neznano",
+    "group": "skupina"
 }

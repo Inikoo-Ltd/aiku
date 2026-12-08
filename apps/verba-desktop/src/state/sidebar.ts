@@ -8,6 +8,7 @@ import {
     coworkerById,
     deskTitle,
     directDeskIds,
+    directDeskOf,
     isOnline,
     isOpsConversation,
     isStarred,
@@ -42,6 +43,7 @@ export interface SidebarSection {
 function conversationRow(conversation: Conversation): SidebarRow {
     const other = conversation.type === "dm" ? otherParticipant(conversation) : undefined
     const title = conversationTitle(conversation)
+    const pairedDesk = directDeskOf(conversation)
     return {
         key: `dm-${conversation.ulid}`,
         target: { kind: "verba", ulid: conversation.ulid },
@@ -50,11 +52,11 @@ function conversationRow(conversation: Conversation): SidebarRow {
         markColour: other ? avatarColourFor(other.id) : null,
         colourId: other?.id ?? 0,
         avatarUrl: other?.avatar?.original ?? (other ? verba.avatars[String(other.id)]?.original ?? null : null),
-        unread: conversation.unread_count,
+        unread: conversation.unread_count + (pairedDesk?.unread_count ?? 0),
         hasMention: conversation.has_mention,
         isMuted: conversation.is_muted,
         isOnline: other ? isOnline(other.id) : null,
-        lastAt: conversation.last_message_at ?? "",
+        lastAt: [conversation.last_message_at ?? "", pairedDesk?.last_message_at ?? ""].sort().at(-1) ?? "",
         conversation,
     }
 }
@@ -117,7 +119,8 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
 
     const alertRows = verbaRows.filter((row) => row.conversation?.is_alerts_feed)
     const chatRows = verbaRows.filter((row) => row.conversation && !row.conversation.is_alerts_feed && !isOpsConversation(row.conversation))
-    const directDeskRows = allDesks.value.filter((desk) => directDeskIds.value.has(desk.id)).map(deskRow)
+    const pairedDeskIds = new Set(verba.conversations.map((conversation) => directDeskOf(conversation)?.id).filter((id): id is number => id !== undefined))
+    const directDeskRows = allDesks.value.filter((desk) => directDeskIds.value.has(desk.id) && !pairedDeskIds.has(desk.id)).map(deskRow)
     const everyRow = [...chatRows, ...directDeskRows]
     const unstarred = everyRow.filter((row) => !isStarred(row.target))
     return [

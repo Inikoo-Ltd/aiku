@@ -1,5 +1,31 @@
 [
     {
+        "version": "0.2.11",
+        "date": "2026-12-08",
+        "title": "One chat per person, and updates that arrive on time",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Chats",
+                "tone": "accent",
+                "items": [
+                    { "lead": "One chat per person.", "text": "If you had two direct chats with the same person, they are now one. All the messages show together in the order they were sent, with one unread count." },
+                    { "lead": "Jump to the original.", "text": "Click the quoted message above a reply to go straight to the message it answers." },
+                    { "lead": "Recent places.", "text": "Direct chats in the Recent list are now shown under Verbs." }
+                ]
+            },
+            {
+                "heading": "Updates",
+                "tone": "green",
+                "items": [
+                    { "lead": "No more waiting.", "text": "Verba looks for a new version every half hour and when you come back to it, so you hear about updates the same day." },
+                    { "lead": "Required updates.", "text": "When a version is too old to keep working, Verba asks you to update straight away and waits until you do." },
+                    { "lead": "Mac.", "text": "The Mac apps are built again, with everything from the last release." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.10",
         "date": "2026-12-08",
         "title": "Fewer surprises, steadier calls",

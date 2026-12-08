@@ -1077,5 +1077,8 @@
         "one": "mensagem",
         "many": "mensagens",
         "other": "mensagens"
-    }
+    },
+    "Go to the message this replies to": "Ir para a mensagem respondida",
+    "unknown": "desconhecido",
+    "group": "grupo"
 }

@@ -738,6 +738,8 @@ textarea::placeholder {
     bottom: 100%;
     left: 12px;
     margin-bottom: 4px;
+    max-height: max(120px, calc(100vh - 220px));
+    overflow-y: auto;
 }
 
 .tools {

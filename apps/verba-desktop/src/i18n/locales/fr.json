@@ -1077,5 +1077,8 @@
         "one": "message",
         "many": "messages",
         "other": "messages"
-    }
+    },
+    "Go to the message this replies to": "Aller au message auquel ceci répond",
+    "unknown": "inconnu",
+    "group": "groupe"
 }

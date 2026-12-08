@@ -15,6 +15,7 @@ use App\Models\Chat\ChatMessage;
 use App\Models\Comms\EmailArchiveMessage;
 use App\Models\CRM\Customer;
 use App\Models\CRM\WebUser;
+use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Ordering\Order;
 use App\Services\Gmail\GmailClient;
 use App\Services\Gmail\GmailMessageParser;
@@ -478,14 +479,17 @@ class ArchiveShopMailbox
     }
 
     /**
-     * The one customer of the shop with this address, on their record or a web user of theirs.
-     * An address two customers share belongs to neither: their letters must never show on the
-     * wrong customer's page.
+     * The one customer of the shop with this address, on their record, a web user of theirs or,
+     * in a fulfilment shop, among the addresses their order emails come from. An address two
+     * customers share belongs to neither: their letters must never show on the wrong customer's page.
      */
     private function customerId(Shop $shop, string $address): ?int
     {
         $ids = Customer::where('shop_id', $shop->id)->where('email', $address)->pluck('id')
             ->merge(WebUser::where('shop_id', $shop->id)->where('email', $address)->pluck('customer_id'))
+            ->merge($shop->fulfilment ? FulfilmentCustomer::where('fulfilment_id', $shop->fulfilment->id)
+                ->where(fn ($query) => $query->whereJsonContains('data->order_email->senders', $address)->orWhereJsonContains('data->ai_order_email->senders', $address))
+                ->pluck('customer_id') : [])
             ->filter()
             ->unique();
 

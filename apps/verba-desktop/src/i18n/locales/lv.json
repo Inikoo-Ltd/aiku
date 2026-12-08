@@ -1077,5 +1077,8 @@
         "zero": "ziņojumu",
         "one": "ziņojums",
         "other": "ziņojumi"
-    }
+    },
+    "Go to the message this replies to": "Pāriet uz ziņu, uz kuru atbildēts",
+    "unknown": "nezināms",
+    "group": "grupa"
 }

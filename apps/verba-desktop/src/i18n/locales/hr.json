@@ -1077,5 +1077,8 @@
         "one": "poruka",
         "few": "poruke",
         "other": "poruka"
-    }
+    },
+    "Go to the message this replies to": "Idi na poruku na koju se odgovara",
+    "unknown": "nepoznato",
+    "group": "grupa"
 }

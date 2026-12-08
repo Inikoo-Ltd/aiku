@@ -1064,5 +1064,8 @@
     "messages": {
         "one": "mesaj",
         "other": "mesaj"
-    }
+    },
+    "Go to the message this replies to": "Yanıtlanan mesaja git",
+    "unknown": "bilinmiyor",
+    "group": "grup"
 }
