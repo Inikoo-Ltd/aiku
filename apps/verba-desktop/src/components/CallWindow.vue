@@ -7,7 +7,9 @@ import { callLink, decideGuest, inviteToCall, lockCall, startRecording, stopReco
 import { firstProblemOf } from "../api/verba"
 import { localeTag, t, tp } from "../i18n"
 import {
+    faCheck,
     faChevronDown,
+    faChevronRight,
     faCircle,
     faCommentAlt,
     faCommentDots,
@@ -62,7 +64,6 @@ import SignalBars from "./SignalBars.vue"
 import CallTile from "./CallTile.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
-import SelectMenu from "./SelectMenu.vue"
 import ScreenPicker from "./ScreenPicker.vue"
 import { devicePreferences } from "../desktop/desktop"
 import { playSpeakerTest } from "../desktop/sound"
@@ -207,6 +208,71 @@ const deviceOptions = (kind: MediaDeviceKind) => [
         .map((device, index) => ({ value: device.deviceId, label: device.label || (kind === "audioinput" ? t("Microphone :number", { number: index + 1 }) : t("Speaker :number", { number: index + 1 })) })),
 ]
 const microphoneOptions = computed(() => deviceOptions("audioinput"))
+const openSubmenu = ref<string | null>(null)
+const callMenu = ref<HTMLElement | null>(null)
+const flyLeft = ref(false)
+const FLYOUT_WIDTH = 300
+
+watch(isMoreOpen, async (isOpen) => {
+    openSubmenu.value = null
+    if (isOpen) {
+        await nextTick()
+        const box = callMenu.value?.getBoundingClientRect()
+        flyLeft.value = !!box && box.right + FLYOUT_WIDTH > window.innerWidth && box.left - FLYOUT_WIDTH > 0
+    }
+})
+
+const labelOf = (options: { value: string, label: string }[], value: string) => options.find((option) => option.value === value)?.label ?? options[0]?.label ?? ""
+
+const settingGroups = computed(() => {
+    const current = active.value
+    if (!current) {
+        return []
+    }
+    const pick = (action: () => unknown) => () => {
+        action()
+        isMoreOpen.value = false
+    }
+    const dataUses = [
+        { value: "auto", label: t("Auto") },
+        { value: "low", label: t("Low data") },
+        { value: "audio", label: t("Audio only") },
+    ] as const
+    const groups = [
+        {
+            key: "microphone",
+            icon: faMicrophone,
+            title: t("Microphone"),
+            current: labelOf(microphoneOptions.value, devicePreferences.microphoneId),
+            options: microphoneOptions.value.map((option) => ({ value: option.value, label: option.label, isChosen: option.value === devicePreferences.microphoneId, choose: pick(() => (devicePreferences.microphoneId = option.value)) })),
+        },
+        {
+            key: "speaker",
+            icon: faVolume,
+            title: t("Speaker"),
+            current: labelOf(speakerOptions.value, devicePreferences.speakerId),
+            options: speakerOptions.value.map((option) => ({ value: option.value, label: option.label, isChosen: option.value === devicePreferences.speakerId, choose: pick(() => (devicePreferences.speakerId = option.value)) })),
+        },
+        {
+            key: "data",
+            icon: faDesktop,
+            title: t("Data use"),
+            current: dataUses.find((option) => option.value === current.dataUse)?.label ?? "",
+            options: dataUses.map((option) => ({ value: option.value, label: option.label, isChosen: option.value === current.dataUse, choose: pick(() => setDataUse(option.value)) })),
+        },
+    ]
+    if (call.value?.can_record && !call.value.recording_by) {
+        const keepLabel = (months: number) => (months === 0 ? t("Delete the audio once the summary is written") : tp("For 1 month", "For :count months", months))
+        groups.push({
+            key: "keep",
+            icon: faCircle,
+            title: t("Recording keeps the audio"),
+            current: keepLabel(keepAudioMonths.value),
+            options: [0, 1, 3, 6, 12].map((months) => ({ value: String(months), label: keepLabel(months), isChosen: keepAudioMonths.value === months, choose: pick(() => (keepAudioMonths.value = months)) })),
+        })
+    }
+    return groups
+})
 const speakerOptions = computed(() => deviceOptions("audiooutput"))
 
 async function openSettings() {
@@ -511,24 +577,27 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         </footer>
 
         <FloatingLayer v-if="isMoreOpen" :anchor="moreButton" @close="isMoreOpen = false">
-            <div class="menu call-menu">
-                <p class="menu-label">{{ t("Sound and devices") }}</p>
-                <div class="device-field"><span>{{ t("Microphone") }}</span><SelectMenu v-model="devicePreferences.microphoneId" :label="t('Microphone')" :options="microphoneOptions" /></div>
-                <div class="device-field"><span>{{ t("Speaker") }}</span><SelectMenu v-model="devicePreferences.speakerId" :label="t('Speaker')" :options="speakerOptions" /></div>
-                <button type="button" @click="playSpeakerTest()"><Icon :icon="faPlay" /> {{ t("Play test sound") }}</button>
+            <div ref="callMenu" class="menu call-menu" :class="{ 'fly-left': flyLeft }">
+                <div v-for="group in settingGroups" :key="group.key" class="submenu-host" @mouseenter="openSubmenu = group.key" @mouseleave="openSubmenu = null">
+                    <button type="button" class="has-submenu" :class="{ open: openSubmenu === group.key }" aria-haspopup="menu" :aria-expanded="openSubmenu === group.key" @click="openSubmenu = openSubmenu === group.key ? null : group.key">
+                        <Icon :icon="group.icon" />
+                        <span class="setting-text"><span>{{ group.title }}</span><small>{{ group.current }}</small></span>
+                        <Icon :icon="faChevronRight" class="chevron" />
+                    </button>
+                    <div v-if="openSubmenu === group.key" class="menu submenu" role="menu">
+                        <button v-for="option in group.options" :key="option.value" type="button" role="menuitemradio" :aria-checked="option.isChosen" class="choice" :class="{ chosen: option.isChosen }" @click="option.choose()">
+                            <span>{{ option.label }}</span>
+                            <Icon v-if="option.isChosen" :icon="faCheck" class="tick" />
+                        </button>
+                        <template v-if="group.key === 'speaker'">
+                            <hr>
+                            <button type="button" @click="playSpeakerTest()"><Icon :icon="faPlay" /> {{ t("Play test sound") }}</button>
+                        </template>
+                    </div>
+                </div>
+                <hr>
+                <button type="button" @click="run(() => applyBlur(!active!.backgroundBlur)); isMoreOpen = false"><Icon :icon="faUser" /> {{ active.backgroundBlur ? t("No background effect") : t("Blur background") }}</button>
                 <p class="menu-hint">{{ t("Changes apply to this call straight away.") }}</p>
-                <hr>
-                <p class="menu-label">{{ t("Data use") }}</p>
-                <button type="button" @click="setDataUse('auto'); isMoreOpen = false">{{ t("Auto") }} {{ active.dataUse === "auto" ? "✓" : "" }}</button>
-                <button type="button" @click="setDataUse('low'); isMoreOpen = false">{{ t("Low data") }} {{ active.dataUse === "low" ? "✓" : "" }}</button>
-                <button type="button" @click="setDataUse('audio'); isMoreOpen = false">{{ t("Audio only") }} {{ active.dataUse === "audio" ? "✓" : "" }}</button>
-                <hr>
-                <button type="button" @click="run(() => applyBlur(!active!.backgroundBlur)); isMoreOpen = false">{{ active.backgroundBlur ? t("No background effect") : t("Blur background") }}</button>
-                <template v-if="call?.can_record && !call.recording_by">
-                    <hr>
-                    <p class="menu-label">{{ t("Recording keeps the audio") }}</p>
-                    <button v-for="months in [0, 1, 3, 6, 12]" :key="months" type="button" @click="keepAudioMonths = months; isMoreOpen = false">{{ months === 0 ? t("Delete the audio once the summary is written") : tp("For 1 month", "For :count months", months) }} {{ keepAudioMonths === months ? "✓" : "" }}</button>
-                </template>
             </div>
         </FloatingLayer>
 
@@ -1530,7 +1599,83 @@ footer {
 }
 
 .call-menu {
-    min-width: 280px;
+    min-width: 260px;
+    max-width: 300px;
+}
+
+.submenu-host {
+    position: relative;
+}
+
+.has-submenu {
+    width: 100%;
+}
+
+.has-submenu .chevron {
+    margin-left: auto;
+    flex: none;
+    font-size: 10px;
+}
+
+.has-submenu.open {
+    background: var(--surface-soft);
+}
+
+.setting-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.25;
+}
+
+.setting-text small {
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--chat-muted);
+}
+
+.call-menu .submenu {
+    position: absolute !important;
+    left: 100%;
+    bottom: -6px;
+    min-width: 220px;
+    max-width: 320px;
+    max-height: min(360px, calc(100vh - 24px));
+    overflow-y: auto;
+    animation: submenu-in 0.12s var(--ease-out);
+}
+
+.call-menu.fly-left .submenu {
+    left: auto;
+    right: 100%;
+}
+
+.choice span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.choice.chosen {
+    font-weight: 700;
+}
+
+.choice .tick {
+    margin-left: auto;
+    flex: none;
+    color: var(--desk-accent);
+}
+
+@keyframes submenu-in {
+    from {
+        opacity: 0;
+    }
 }
 
 .menu-label {

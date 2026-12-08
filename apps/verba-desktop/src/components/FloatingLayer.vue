@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue"
+import { claimLayer, releaseLayer } from "../desktop/layers"
 
 const props = defineProps<{ anchor?: HTMLElement | null, point?: { x: number, y: number } | null }>()
 const emit = defineEmits<{ close: [] }>()
 
+const layer = claimLayer()
 const EDGE = 8
 const GAP = 4
 
@@ -75,6 +77,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+    releaseLayer()
     resizeObserver?.disconnect()
     resizeObserver = null
     window.removeEventListener("resize", place)
@@ -84,8 +87,8 @@ onBeforeUnmount(() => {
 
 <template>
     <Teleport to="body">
-        <div class="click-catcher" @mousedown.self="emit('close')" @contextmenu.prevent="emit('close')" />
-        <div ref="panel" class="floating-panel" :class="{ squeezed: maxHeight !== null }" :style="{ left: `${position.left}px`, top: `${position.top}px`, maxHeight: maxHeight === null ? undefined : `${maxHeight}px` }" @click.stop>
+        <div class="click-catcher" :style="{ zIndex: layer - 1 }" @mousedown.self="emit('close')" @contextmenu.prevent="emit('close')" />
+        <div ref="panel" class="floating-panel" :class="{ squeezed: maxHeight !== null }" :style="{ zIndex: layer, left: `${position.left}px`, top: `${position.top}px`, maxHeight: maxHeight === null ? undefined : `${maxHeight}px` }" @click.stop>
             <slot />
         </div>
     </Teleport>

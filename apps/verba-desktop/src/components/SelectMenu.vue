@@ -47,7 +47,7 @@ function choose(value: string) {
 
 <template>
     <span class="select-field" :class="{ open: isOpen }">
-        <button ref="button" type="button" class="select-button" :aria-label="`${label}: ${chosen?.label ?? ''}`" aria-haspopup="listbox" :aria-expanded="isOpen" @click="open">
+        <button ref="button" type="button" class="select-button" :aria-label="`${label}: ${chosen?.label ?? ''}`" aria-haspopup="listbox" :aria-expanded="isOpen" @click="isOpen ? (isOpen = false) : open()">
             <span class="field-label">{{ label }}</span>
             <span class="field-value">{{ chosen?.label }}</span>
             <Icon :icon="faChevronDown" class="chevron" />
