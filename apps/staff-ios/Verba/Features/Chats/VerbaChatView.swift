@@ -12,6 +12,7 @@ struct VerbaChatView: View {
     @State private var replyingTo: VerbaQuote?
     @State private var sheet: VerbaChatSheet?
     @State private var showsOriginal: Set<Int> = []
+    @State private var preview: VerbaPreviewStart?
     @FocusState private var isComposing: Bool
     private let store = VerbaStore.shared
 
@@ -37,7 +38,10 @@ struct VerbaChatView: View {
                         isFocused: $isComposing,
                         onSendLater: {
                             sheet = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .scheduled : .sendLater
-                        }
+                        },
+                        onAttach: { sheet = .attach },
+                        onEmoji: { sheet = .emoji },
+                        onGif: { sheet = .gif }
                     ) {
                         store.send(draft, to: chatID, quote: replyingTo)
                         draft = ""
@@ -58,6 +62,9 @@ struct VerbaChatView: View {
         .verbaStatusBar(onDarkHeader: false)
         .verbaSheet(item: $sheet) { current in
             sheetContent(current, chat: chat)
+        }
+        .fullScreenCover(item: $preview) { start in
+            VerbaFilePreview(files: start.files, index: start.index) { preview = nil }
         }
         .onAppear {
             store.markRead(chatID)
@@ -263,6 +270,9 @@ struct VerbaChatView: View {
                             onLongPress: { sheet = .actions(message) },
                             onOpenProfile: { tabs.showProfile(message.authorID) },
                             onOpenThread: { openThread(message.id) },
+                            onOpenAttachment: { openPreview(message.id) },
+                            onDownload: { toasts.show(L10n.format("Saved %@ to the phone.", attachmentName(message))) },
+                            onAlertAction: { action in alertAction(action, on: message) },
                             replyAuthors: replyAuthors(of: message.id)
                         )
                         .id(message.id)
@@ -372,8 +382,45 @@ struct VerbaChatView: View {
                     openThread(message.id)
                 },
                 onForward: { sheet = .forward(message) },
-                onCreateTask: { sheet = .createTask(message) }
+                onCreateTask: { sheet = .createTask(message) },
+                onMoreReactions: { sheet = .reactions(message) },
+                onRaiseTicket: { sheet = .raiseTicket(message) },
+                onAddToTicket: { sheet = .addToTicket(message) },
+                onRemind: { date in remind(about: message, at: date) },
+                onRemindAtTime: { sheet = .remindAt(message) }
             )
+        case .reactions(let message):
+            VerbaEmojiPickerSheet { emoji in
+                store.toggleReaction(emoji, on: message.id, in: chatID)
+                sheet = nil
+            }
+        case .emoji:
+            VerbaEmojiPickerSheet { emoji in
+                draft += emoji
+                sheet = nil
+            }
+        case .gif:
+            VerbaGifPickerSheet { name in
+                store.send(.gif(name: name), to: chatID)
+                sheet = nil
+            }
+        case .attach:
+            VerbaAttachSheet { attachment in
+                store.send(attachment, to: chatID)
+                sheet = nil
+            }
+        case .raiseTicket(let message):
+            VerbaRaiseTicketSheet(message: message, authorName: authorName(message.authorID), onRaised: { reference in
+                sheet = nil
+                toasts.show(L10n.format("Ticket %@ raised", reference))
+            }, onClose: { sheet = nil })
+        case .addToTicket(let message):
+            VerbaAddToTicketSheet(message: message, onAdded: { reference in
+                sheet = nil
+                toasts.show(L10n.format("Added to %@", reference))
+            }, onClose: { sheet = nil })
+        case .remindAt(let message):
+            VerbaRemindSheet(onPick: { date in remind(about: message, at: date) }, onClose: { sheet = nil })
         case .forward(let message):
             VerbaForwardSheet(message: message, currentChatID: chatID, onForwarded: { place in
                 sheet = nil
@@ -393,6 +440,30 @@ struct VerbaChatView: View {
                 store.reschedule(id, to: date)
                 sheet = .scheduled
             })
+        }
+    }
+
+    private func remind(about message: VerbaMessage, at date: Date) {
+        store.remind(about: message.id, in: chatID, at: date)
+        sheet = nil
+        toasts.show(L10n.format("I'll remind you %@.", VerbaSchedule.label(date)))
+    }
+
+    private func openPreview(_ messageID: Int) {
+        let files = VerbaPickerItems.previewFiles(in: store.messages[chatID] ?? [])
+        guard let index = files.firstIndex(where: { $0.id == messageID }) else { return }
+        preview = VerbaPreviewStart(files: files, index: index)
+    }
+
+    private func attachmentName(_ message: VerbaMessage) -> String {
+        VerbaPickerItems.previewFiles(in: [message]).first?.name ?? ""
+    }
+
+    private func alertAction(_ action: VerbaAlertAction, on message: VerbaMessage) {
+        switch action {
+        case .take: store.takeAlert(message.id, in: chatID)
+        case .resolve: store.resolveAlert(message.id, in: chatID)
+        case .reply: openThread(message.id)
         }
     }
 
@@ -462,6 +533,13 @@ enum VerbaChatSheet: Identifiable {
     case sendLater
     case scheduled
     case changeTime(Int)
+    case reactions(VerbaMessage)
+    case emoji
+    case gif
+    case attach
+    case raiseTicket(VerbaMessage)
+    case addToTicket(VerbaMessage)
+    case remindAt(VerbaMessage)
 
     var id: String {
         switch self {
@@ -471,6 +549,20 @@ enum VerbaChatSheet: Identifiable {
         case .sendLater: "sendLater"
         case .scheduled: "scheduled"
         case .changeTime(let id): "changeTime-\(id)"
+        case .reactions(let message): "reactions-\(message.id)"
+        case .emoji: "emoji"
+        case .gif: "gif"
+        case .attach: "attach"
+        case .raiseTicket(let message): "raiseTicket-\(message.id)"
+        case .addToTicket(let message): "addToTicket-\(message.id)"
+        case .remindAt(let message): "remindAt-\(message.id)"
         }
     }
+}
+
+struct VerbaPreviewStart: Identifiable {
+    let files: [VerbaPreviewFile]
+    let index: Int
+
+    var id: Int { files[index].id }
 }

@@ -11,6 +11,9 @@ struct VerbaMessageRow: View {
     let onLongPress: () -> Void
     var onOpenProfile: (() -> Void)?
     var onOpenThread: (() -> Void)?
+    var onOpenAttachment: (() -> Void)?
+    var onDownload: (() -> Void)?
+    var onAlertAction: ((VerbaAlertAction) -> Void)?
     var replyAuthors: [VerbaPerson] = []
 
     private var isMine: Bool { message.authorID == VerbaStore.meID }
@@ -242,11 +245,20 @@ struct VerbaMessageRow: View {
     private func attachmentView(_ attachment: VerbaAttachment) -> some View {
         switch attachment {
         case .photo(let label):
-            RoundedRectangle(cornerRadius: 8)
-                .fill(VerbaColor.accentSoft)
-                .frame(width: 220, height: 140)
-                .overlay(Text(verbatim: "[\(label)]").font(.system(size: 12)).foregroundStyle(VerbaColor.muted))
-                .accessibilityLabel(Text(verbatim: label))
+            Button {
+                onOpenAttachment?()
+            } label: {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(VerbaColor.accentSoft)
+                    .frame(width: 220, height: 140)
+                    .overlay(Text(verbatim: "[\(label)]").font(.system(size: 12)).foregroundStyle(VerbaColor.muted))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityHint(Text(L10n.text("Opens the file")))
+        case .gif(let name):
+            VerbaGifTile(name: name)
+                .frame(width: 160, height: 160)
         case .voice(let seconds):
             HStack(spacing: 10) {
                 Image(systemName: "play.fill")
@@ -276,7 +288,16 @@ struct VerbaMessageRow: View {
             .background(VerbaColor.surfaceSoft, in: Capsule())
             .accessibilityLabel("Voice message")
         case .file(let name, let kind, let size):
-            HStack(spacing: 10) {
+            fileCard(name: name, kind: kind, size: size)
+        }
+    }
+
+    private func fileCard(name: String, kind: String, size: String) -> some View {
+        HStack(spacing: 10) {
+            Button {
+                onOpenAttachment?()
+            } label: {
+                HStack(spacing: 10) {
                 Text(verbatim: kind)
                     .font(.system(size: 10, weight: .heavy))
                     .foregroundStyle(.white)
@@ -292,17 +313,28 @@ struct VerbaMessageRow: View {
                         .foregroundStyle(VerbaColor.muted)
                 }
                 Spacer(minLength: 8)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button {
+                onDownload?()
+            } label: {
                 Image(systemName: "arrow.down.to.line")
                     .font(.system(size: 14))
                     .foregroundStyle(VerbaColor.muted)
                     .frame(width: 32, height: 32)
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
-                    .accessibilityLabel("Save to the phone")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .padding(10)
-            .frame(maxWidth: 300, alignment: .leading)
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            .buttonStyle(.plain)
+            .accessibilityLabel("Save to the phone")
         }
+        .padding(.leading, 10)
+        .padding(.vertical, 4)
+        .frame(maxWidth: 300, alignment: .leading)
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
     }
 
     private func approvalCard(_ approval: VerbaApproval) -> some View {
@@ -333,6 +365,7 @@ struct VerbaMessageRow: View {
     private func alertCard(_ alert: VerbaAlertCard) -> some View {
         let (label, tint, background): (String, Color, Color) = switch alert.state {
         case .resolved(let by): (L10n.format("Resolved by %@", by), VerbaColor.primary, VerbaColor.successSoft)
+        case .taken(let by): (L10n.format("%@ is on it", by), Color(hex: 0xB45309), VerbaColor.cautionSoft)
         case .backOn(let times): (L10n.format("Back on · Fired %lld times", times), Color(hex: 0xB45309), VerbaColor.cautionSoft)
         case .needsSomeone: (L10n.text("Needs someone"), VerbaColor.badge, VerbaColor.dangerSoft)
         }
@@ -353,10 +386,10 @@ struct VerbaMessageRow: View {
             } else {
                 HStack(spacing: 8) {
                     if case .needsSomeone = alert.state {
-                        VerbaPrimaryButton(title: "I'm on it", isCompact: true) {}
+                        VerbaPrimaryButton(title: "I'm on it", isCompact: true) { onAlertAction?(.take) }
                     }
-                    VerbaSecondaryButton(title: "Resolve", systemImage: "checkmark") {}
-                    VerbaSecondaryButton(title: "Reply", systemImage: "arrowshape.turn.up.left") {}
+                    VerbaSecondaryButton(title: "Resolve", systemImage: "checkmark") { onAlertAction?(.resolve) }
+                    VerbaSecondaryButton(title: "Reply", systemImage: "arrowshape.turn.up.left") { onAlertAction?(.reply) }
                 }
             }
         }
@@ -386,5 +419,40 @@ struct VerbaMessageRow: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+}
+
+enum VerbaAlertAction {
+    case take
+    case resolve
+    case reply
+}
+
+struct VerbaGifTile: View {
+    let name: String
+
+    private static let fills: [Color] = [Color(hex: 0xE4E0EC), Color(hex: 0xDFE8F1), Color(hex: 0xECE4DC)]
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 6)
+            .fill(Self.fills[abs(name.unicodeScalars.reduce(0) { $0 + Int($1.value) }) % Self.fills.count])
+            .overlay(alignment: .topLeading) {
+                Text(verbatim: "GIF")
+                    .font(.system(size: 9, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
+                    .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 3))
+                    .padding(5)
+            }
+            .overlay {
+                Text(verbatim: "[\(name)]")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color(hex: 0x6B6A73))
+                    .multilineTextAlignment(.center)
+                    .padding(4)
+            }
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: "GIF: \(name)"))
     }
 }

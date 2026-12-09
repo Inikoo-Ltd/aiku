@@ -311,3 +311,156 @@ struct VerbaCreateTaskSheet: View {
         onCreated()
     }
 }
+
+struct VerbaRemindSheet: View {
+    let onPick: (Date) -> Void
+    let onClose: () -> Void
+    @State private var chosen = Date.now.addingTimeInterval(7200)
+
+    var body: some View {
+        VerbaSheet(title: "Remind me at a time…") {
+            DatePicker(L10n.text("Remind me at"), selection: $chosen, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
+                .font(.system(size: 15))
+                .tint(VerbaColor.accent)
+                .environment(\.locale, L10n.formatLocale)
+                .padding(.vertical, 4)
+            HStack(spacing: 10) {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+                VerbaPrimaryButton(title: "Remind me", isCompact: true) { onPick(chosen) }
+                    .accessibilityIdentifier("verba.remind.save")
+            }
+            .padding(.top, 10)
+        }
+    }
+}
+
+struct VerbaRaiseTicketSheet: View {
+    let message: VerbaMessage
+    let authorName: String
+    let onRaised: (String) -> Void
+    let onClose: () -> Void
+    @State private var subject: String
+    @State private var details: String
+    @State private var showsSubjectError = false
+    private let store = VerbaStore.shared
+
+    init(message: VerbaMessage, authorName: String, onRaised: @escaping (String) -> Void, onClose: @escaping () -> Void) {
+        self.message = message
+        self.authorName = authorName
+        self.onRaised = onRaised
+        self.onClose = onClose
+        let firstLine = message.body.split(separator: "\n").first.map(String.init) ?? ""
+        _subject = State(initialValue: String(firstLine.prefix(80)))
+        _details = State(initialValue: L10n.format("Asked by %@ in Verba:", authorName) + "\n" + message.body)
+    }
+
+    var body: some View {
+        VerbaSheet(title: "Raise a ticket") {
+            Text("The ticket goes to the help desk with this message's words. Keep private details out of the subject.")
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.muted)
+                .padding(.bottom, 10)
+            HStack(spacing: 2) {
+                VerbaFieldLabel(title: "Subject")
+                Text(verbatim: "*").foregroundStyle(VerbaColor.badge)
+            }
+            TextField("", text: $subject)
+                .font(.system(size: 15))
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(showsSubjectError ? VerbaColor.badge : VerbaColor.lineStrong))
+                .onChange(of: subject) { showsSubjectError = false }
+                .accessibilityIdentifier("verba.ticket.subject")
+            if showsSubjectError {
+                Text("Give the ticket a subject.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.badge)
+            }
+            VerbaFieldLabel(title: "Description")
+                .padding(.top, 10)
+            TextEditor(text: $details)
+                .font(.system(size: 15))
+                .scrollContentBackground(.hidden)
+                .padding(.horizontal, 7)
+                .frame(height: 88)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            HStack(spacing: 10) {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+                VerbaPrimaryButton(title: "Raise a ticket", isCompact: true, action: raise)
+                    .accessibilityIdentifier("verba.ticket.raise")
+            }
+            .padding(.top, 14)
+        }
+    }
+
+    private func raise() {
+        let trimmed = subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            showsSubjectError = true
+            return
+        }
+        onRaised(store.raiseTicket(subject: trimmed, from: message.id))
+    }
+}
+
+struct VerbaAddToTicketSheet: View {
+    let message: VerbaMessage
+    let onAdded: (String) -> Void
+    let onClose: () -> Void
+    @State private var query = ""
+    private let store = VerbaStore.shared
+
+    private var matches: [VerbaTicket] {
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        let open = store.tickets.reversed()
+        guard !needle.isEmpty else { return Array(open) }
+        return open.filter { $0.id.localizedCaseInsensitiveContains(needle) || $0.subject.localizedCaseInsensitiveContains(needle) }
+    }
+
+    var body: some View {
+        VerbaSheet(title: "Add to ticket…") {
+            TextField(L10n.text("Find a ticket"), text: $query)
+                .font(.system(size: 15))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+                .accessibilityIdentifier("verba.ticket.search")
+                .padding(.bottom, 6)
+            if matches.isEmpty {
+                Text("No open ticket matches.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+                    .frame(minHeight: 44)
+            }
+            ForEach(matches) { ticket in
+                Button {
+                    store.addToTicket(ticket.id, messageID: message.id)
+                    onAdded(ticket.id)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: ticket.id)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(VerbaColor.muted)
+                        Text(verbatim: ticket.subject)
+                            .font(.system(size: 16))
+                            .foregroundStyle(VerbaColor.text)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            HStack {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+            }
+            .padding(.top, 8)
+        }
+    }
+}

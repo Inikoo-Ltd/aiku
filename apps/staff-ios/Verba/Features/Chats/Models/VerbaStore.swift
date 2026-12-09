@@ -19,6 +19,13 @@ final class VerbaStore {
     var stories: [VerbaStory]
     var updates: [VerbaUpdate]
     var scheduled: [VerbaScheduledMessage]
+    var reminders: [VerbaReminder] = []
+    var tickets = [
+        VerbaTicket(id: "HELP-1038", subject: "Label printer at packing 2 skips lines"),
+        VerbaTicket(id: "HELP-1041", subject: "AR24811 stuck in picking"),
+        VerbaTicket(id: "HELP-1044", subject: "Returns scanner does not pair"),
+    ]
+    private var nextTicketNumber = 1045
     var myStatusEmoji: String? = "🏡"
     var myStatusText: String? = "Working from home"
     var notificationsPausedUntil: String?
@@ -160,6 +167,45 @@ final class VerbaStore {
         nextMessageID += 1
         let message = VerbaMessage(id: nextMessageID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, quote: quote, delivery: .sent)
         messages[chatID, default: []].append(message)
+    }
+
+    func send(_ attachment: VerbaAttachment, to chatID: String) {
+        nextMessageID += 1
+        let message = VerbaMessage(id: nextMessageID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", attachment: attachment, delivery: .sent)
+        messages[chatID, default: []].append(message)
+    }
+
+    func remind(about messageID: Int, in chatID: String, at date: Date) {
+        nextMessageID += 1
+        reminders.append(VerbaReminder(id: nextMessageID, chatID: chatID, messageID: messageID, remindAt: date))
+    }
+
+    func raiseTicket(subject: String, from messageID: Int) -> String {
+        let reference = "HELP-\(nextTicketNumber)"
+        nextTicketNumber += 1
+        tickets.append(VerbaTicket(id: reference, subject: subject, messageIDs: [messageID]))
+        return reference
+    }
+
+    func addToTicket(_ reference: String, messageID: Int) {
+        guard let index = tickets.firstIndex(where: { $0.id == reference }) else { return }
+        if !tickets[index].messageIDs.contains(messageID) {
+            tickets[index].messageIDs.append(messageID)
+        }
+    }
+
+    func takeAlert(_ messageID: Int, in chatID: String) {
+        updateAlert(messageID, in: chatID, to: .taken(by: me.firstName))
+    }
+
+    func resolveAlert(_ messageID: Int, in chatID: String) {
+        updateAlert(messageID, in: chatID, to: .resolved(by: me.firstName))
+    }
+
+    private func updateAlert(_ messageID: Int, in chatID: String, to state: VerbaAlertCard.State) {
+        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }), let alert = list[index].alert else { return }
+        list[index].alert = VerbaAlertCard(state: state, lastSeen: alert.lastSeen, text: alert.text)
+        messages[chatID] = list
     }
 
     func place(of chatID: String) -> String {

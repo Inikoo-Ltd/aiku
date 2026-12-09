@@ -1,0 +1,331 @@
+import PhotosUI
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct VerbaEmojiPickerSheet: View {
+    let onPick: (String) -> Void
+    @State private var typed = ""
+
+    var body: some View {
+        VerbaSheet {
+            TextField("", text: $typed, prompt: Text("Paste or type an emoji").foregroundStyle(VerbaColor.faint))
+                .font(.system(size: 14))
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 8))
+                .onChange(of: typed) { _, newValue in
+                    if let emoji = VerbaPickerItems.firstEmoji(in: newValue) {
+                        typed = ""
+                        onPick(emoji)
+                    }
+                }
+                .accessibilityIdentifier("verba.emoji.field")
+                .padding(.bottom, 6)
+            ForEach(VerbaPickerItems.emojiGroups, id: \.title) { group in
+                Text(L10n.text(group.title).uppercased())
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(VerbaColor.muted)
+                    .padding(.horizontal, 2)
+                    .padding(.top, 6)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 8), spacing: 0) {
+                    ForEach(group.emoji, id: \.self) { emoji in
+                        Button {
+                            onPick(emoji)
+                        } label: {
+                            Text(verbatim: emoji)
+                                .font(.system(size: 24))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct VerbaGifPickerSheet: View {
+    let onPick: (String) -> Void
+    @State private var query = ""
+
+    private var matches: [String] {
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        guard !needle.isEmpty else { return VerbaPickerItems.gifs }
+        return VerbaPickerItems.gifs.filter { $0.localizedCaseInsensitiveContains(needle) }
+    }
+
+    var body: some View {
+        VerbaSheet {
+            TextField("", text: $query, prompt: Text("Search GIFs").foregroundStyle(VerbaColor.faint))
+                .font(.system(size: 14))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .padding(.horizontal, 10)
+                .frame(height: 44)
+                .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 6))
+                .accessibilityIdentifier("verba.gif.search")
+                .padding(.bottom, 8)
+            if matches.isEmpty {
+                Text("No GIFs match.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+                    .frame(maxWidth: .infinity, minHeight: 80)
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
+                ForEach(matches, id: \.self) { name in
+                    Button {
+                        onPick(name)
+                    } label: {
+                        VerbaGifTile(name: name)
+                            .aspectRatio(1, contentMode: .fit)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.text("Send GIF"))
+                    .accessibilityValue(Text(verbatim: name))
+                }
+            }
+        }
+    }
+}
+
+struct VerbaAttachSheet: View {
+    let onAttach: (VerbaAttachment) -> Void
+    @State private var photo: PhotosPickerItem?
+    @State private var importsFile = false
+
+    var body: some View {
+        VerbaSheet(title: "Add photos or files") {
+            PhotosPicker(selection: $photo, matching: .images) {
+                HStack(spacing: 14) {
+                    Image(systemName: "photo.on.rectangle")
+                        .font(.system(size: 17))
+                        .foregroundStyle(VerbaColor.muted)
+                        .frame(width: 24)
+                    Text("Photo library")
+                        .font(.system(size: 16))
+                        .foregroundStyle(VerbaColor.text)
+                    Spacer()
+                }
+                .frame(minHeight: 46)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            VerbaSheetRow(systemImage: "doc", title: "Files") { importsFile = true }
+        }
+        .onChange(of: photo) { _, item in
+            guard item != nil else { return }
+            onAttach(.photo(label: L10n.text("Photo")))
+        }
+        .fileImporter(isPresented: $importsFile, allowedContentTypes: [.item]) { result in
+            guard case .success(let url) = result else { return }
+            onAttach(Self.fileAttachment(url))
+        }
+    }
+
+    private static func fileAttachment(_ url: URL) -> VerbaAttachment {
+        let isScoped = url.startAccessingSecurityScopedResource()
+        defer {
+            if isScoped { url.stopAccessingSecurityScopedResource() }
+        }
+        let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        let kind = url.pathExtension.isEmpty ? "FILE" : url.pathExtension.uppercased()
+        return .file(name: url.lastPathComponent, kind: kind, size: ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
+    }
+}
+
+struct VerbaFilePreview: View {
+    let files: [VerbaPreviewFile]
+    @State var index: Int
+    let onClose: () -> Void
+    @State private var zoom: CGFloat = 1
+    @State private var pinch: CGFloat = 1
+    @State private var offset: CGSize = .zero
+    @State private var dragged: CGSize = .zero
+    @State private var savedName: String?
+
+    private static let zoomSteps: [CGFloat] = [0.5, 0.75, 1, 1.5, 2, 3, 4]
+    private static let dim = Color.white.opacity(0.6)
+
+    private var file: VerbaPreviewFile { files[index] }
+    private var scale: CGFloat { min(max(zoom * pinch, 0.5), 4) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            topBar
+            zoomControl
+            ZStack {
+                content
+                    .scaleEffect(scale)
+                    .offset(x: offset.width + dragged.width, y: offset.height + dragged.height)
+                    .gesture(dragGesture)
+                    .simultaneousGesture(pinchGesture)
+                    .onTapGesture(count: 2) { setZoom(zoom > 1 ? 1 : 2) }
+                HStack {
+                    if index > 0 {
+                        stepButton("chevron.left", label: "Previous file") { show(index - 1) }
+                    }
+                    Spacer()
+                    if index < files.count - 1 {
+                        stepButton("chevron.right", label: "Next file") { show(index + 1) }
+                    }
+                }
+                .padding(.horizontal, 8)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            Text(savedName.map { L10n.format("Saved %@ to the phone.", $0) } ?? L10n.text("Pinch or double-tap to zoom, drag to pan. Swipe for the next file."))
+                .font(.system(size: 12))
+                .foregroundStyle(Self.dim)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 20)
+        }
+        .background(Color(hex: 0x0C0C10).ignoresSafeArea())
+        .preferredColorScheme(.dark)
+    }
+
+    private var topBar: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: file.name)
+                    .font(.system(size: 14))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Text(verbatim: subtitle)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Self.dim)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            iconButton("arrow.down.to.line", label: "Download") {
+                withAnimation { savedName = file.name }
+            }
+            iconButton("xmark", label: "Close", action: onClose)
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 8)
+        .padding(.vertical, 10)
+    }
+
+    private var subtitle: String {
+        let kind = L10n.text(file.kind)
+        let position = L10n.format("%lld of %lld", index + 1, files.count)
+        return [kind, file.size, position].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private var zoomControl: some View {
+        HStack(spacing: 0) {
+            iconButton("minus.magnifyingglass", label: "Zoom out", size: 38) { stepZoom(by: -1) }
+                .disabled(zoom <= Self.zoomSteps.first!)
+            Text(verbatim: "\(Int((scale * 100).rounded()))%")
+                .font(.system(size: 13).monospacedDigit())
+                .foregroundStyle(.white)
+                .frame(minWidth: 44)
+            iconButton("plus.magnifyingglass", label: "Zoom in", size: 38) { stepZoom(by: 1) }
+                .disabled(zoom >= Self.zoomSteps.last!)
+        }
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if file.isImage {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color(hex: 0x3A3644))
+                .frame(height: 420)
+                .overlay(Text(verbatim: "[\(file.name)]").font(.system(size: 13)).foregroundStyle(Self.dim))
+                .padding(16)
+                .accessibilityLabel(Text(verbatim: file.name))
+        } else {
+            VStack(spacing: 12) {
+                Text(verbatim: file.kind)
+                    .font(.system(size: 22, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .frame(width: 96, height: 96)
+                    .background(Color(hex: 0xC2412D), in: RoundedRectangle(cornerRadius: 12))
+                Text(verbatim: file.name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(16)
+        }
+    }
+
+    private var dragGesture: some Gesture {
+        DragGesture(minimumDistance: 10)
+            .onChanged { value in
+                if zoom > 1 {
+                    dragged = value.translation
+                }
+            }
+            .onEnded { value in
+                if zoom > 1 {
+                    offset.width += value.translation.width
+                    offset.height += value.translation.height
+                    dragged = .zero
+                } else if value.translation.width < -60, index < files.count - 1 {
+                    show(index + 1)
+                } else if value.translation.width > 60, index > 0 {
+                    show(index - 1)
+                }
+            }
+    }
+
+    private var pinchGesture: some Gesture {
+        MagnifyGesture()
+            .onChanged { value in pinch = value.magnification }
+            .onEnded { value in
+                zoom = min(max(zoom * value.magnification, 0.5), 4)
+                pinch = 1
+                if zoom <= 1 { offset = .zero }
+            }
+    }
+
+    private func stepZoom(by direction: Int) {
+        let next = direction > 0
+            ? Self.zoomSteps.first { $0 > zoom + 0.01 }
+            : Self.zoomSteps.last { $0 < zoom - 0.01 }
+        if let next { setZoom(next) }
+    }
+
+    private func setZoom(_ value: CGFloat) {
+        withAnimation(.easeOut(duration: 0.2)) {
+            zoom = value
+            if value <= 1 { offset = .zero }
+        }
+    }
+
+    private func show(_ newIndex: Int) {
+        withAnimation(.easeOut(duration: 0.2)) {
+            index = newIndex
+            zoom = 1
+            offset = .zero
+            savedName = nil
+        }
+    }
+
+    private func iconButton(_ systemImage: String, label: String, size: CGFloat = 44, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 16))
+                .foregroundStyle(.white)
+                .frame(width: size, height: size)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.text(label))
+    }
+
+    private func stepButton(_ systemImage: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(Color.white.opacity(0.12), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.text(label))
+    }
+}

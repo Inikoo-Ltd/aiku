@@ -7,6 +7,9 @@ struct VerbaComposer: View {
     var showsPolish = false
     var isFocused: FocusState<Bool>.Binding
     var onSendLater: (() -> Void)?
+    var onAttach: (() -> Void)?
+    var onEmoji: (() -> Void)?
+    var onGif: (() -> Void)?
     let onSend: () -> Void
     @State private var showsFormatting = true
     @State private var isRecording = false
@@ -99,11 +102,13 @@ struct VerbaComposer: View {
 
     private func actionRow(showsPolishLabel: Bool) -> some View {
         HStack(spacing: 2) {
-            composerIcon("plus", label: "Add photos or files") {}
+            composerIcon("plus", label: "Add photos or files") { onAttach?() }
             composerIcon("textformat", label: "Formatting") { showsFormatting.toggle() }
-            composerIcon("face.smiling", label: "Emoji") {}
+            composerIcon("face.smiling", label: "Emoji") { onEmoji?() }
             composerIcon("at", label: "Mention someone") { draft += "@" }
-            Button {} label: {
+            Button {
+                onGif?()
+            } label: {
                 Text(verbatim: "GIF")
                     .font(.system(size: 11, weight: .heavy))
                     .foregroundStyle(VerbaColor.muted)
@@ -212,6 +217,11 @@ struct VerbaMessageActions: View {
     var onReplyInThread: (() -> Void)?
     var onForward: (() -> Void)?
     var onCreateTask: (() -> Void)?
+    var onMoreReactions: (() -> Void)?
+    var onRaiseTicket: (() -> Void)?
+    var onAddToTicket: (() -> Void)?
+    var onRemind: ((Date) -> Void)?
+    var onRemindAtTime: (() -> Void)?
 
     var body: some View {
         VerbaSheet {
@@ -227,7 +237,7 @@ struct VerbaMessageActions: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Button(action: onDismiss) {
+                Button(action: onMoreReactions ?? onDismiss) {
                     Image(systemName: "face.smiling")
                         .font(.system(size: 20))
                         .foregroundStyle(VerbaColor.muted)
@@ -249,12 +259,20 @@ struct VerbaMessageActions: View {
             }
             VerbaSheetDivider()
             VerbaSheetRow(systemImage: "checklist", title: "Create a task from this message", action: onCreateTask ?? onDismiss)
-            VerbaSheetRow(systemImage: "lifepreserver", title: "Raise a ticket", action: onDismiss)
-            VerbaSheetRow(systemImage: "plus", title: "Add to ticket…", action: onDismiss)
+            VerbaSheetRow(systemImage: "lifepreserver", title: "Raise a ticket", action: onRaiseTicket ?? onDismiss)
+            VerbaSheetRow(systemImage: "plus", title: "Add to ticket…", action: onAddToTicket ?? onDismiss)
             VerbaSheetDivider()
-            VerbaSheetRow(systemImage: "alarm", title: "Remind me in an hour", action: onDismiss)
-            VerbaSheetRow(systemImage: "alarm", title: "Remind me tomorrow at 9:00", action: onDismiss)
-            VerbaSheetRow(systemImage: "alarm", title: "Remind me at a time…", action: onDismiss)
+            VerbaSheetRow(systemImage: "alarm", title: "Remind me in an hour") { remind(at: VerbaSchedule.inAnHour()) }
+            VerbaSheetRow(systemImage: "alarm", title: "Remind me tomorrow at 9:00") { remind(at: VerbaSchedule.tomorrowAtNine()) }
+            VerbaSheetRow(systemImage: "alarm", title: "Remind me at a time…", action: onRemindAtTime ?? onDismiss)
+        }
+    }
+
+    private func remind(at date: Date) {
+        if let onRemind {
+            onRemind(date)
+        } else {
+            onDismiss()
         }
     }
 }

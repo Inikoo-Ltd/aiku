@@ -101,6 +101,7 @@ enum VerbaAttachment: Hashable, Sendable {
     case photo(label: String)
     case voice(seconds: Int)
     case file(name: String, kind: String, size: String)
+    case gif(name: String)
 }
 
 struct VerbaReaction: Hashable, Sendable {
@@ -122,6 +123,7 @@ struct VerbaApproval: Hashable, Sendable {
 struct VerbaAlertCard: Hashable, Sendable {
     enum State: Hashable, Sendable {
         case resolved(by: String)
+        case taken(by: String)
         case backOn(times: Int)
         case needsSomeone
     }

@@ -128,7 +128,14 @@ struct VerbaThreadView: View {
             onReact: { emoji in react(emoji, on: message) },
             onApprove: { store.answerApproval(of: message.id, in: chatID) },
             onLongPress: { actionsMessage = message },
-            onOpenProfile: { tabs.showProfile(message.authorID) }
+            onOpenProfile: { tabs.showProfile(message.authorID) },
+            onAlertAction: { action in
+                switch action {
+                case .take: store.takeAlert(message.id, in: chatID)
+                case .resolve: store.resolveAlert(message.id, in: chatID)
+                case .reply: break
+                }
+            }
         )
     }
 

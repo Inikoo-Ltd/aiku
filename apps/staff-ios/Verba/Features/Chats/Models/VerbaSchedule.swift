@@ -63,3 +63,16 @@ enum VerbaSchedule {
         return formatter.string(from: date)
     }
 }
+
+struct VerbaReminder: Identifiable, Hashable, Sendable {
+    let id: Int
+    let chatID: String
+    let messageID: Int
+    let remindAt: Date
+}
+
+struct VerbaTicket: Identifiable, Hashable, Sendable {
+    let id: String
+    let subject: String
+    var messageIDs: [Int] = []
+}
