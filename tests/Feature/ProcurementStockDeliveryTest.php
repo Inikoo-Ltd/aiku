@@ -1860,6 +1860,7 @@ test('an agent billed monthly invoices its commission at each supplier or organi
     actingAs($this->adminGuest->getUser());
     $this->patch(route('grp.models.agent.monthly_billing.update', $agent->id), ['monthly_billing_organisation_id' => $agentOrganisation->id])->assertSessionHasErrors('monthly_billing_organisation_id');
     $this->patch(route('grp.models.agent.monthly_billing.update', $agent->id), ['agent_fee_monthly' => true, 'monthly_billing_mode' => AgentMonthlyBillingModeEnum::ONE_ORGANISATION->value, 'monthly_billing_organisation_id' => $orgAgent->organisation_id])->assertSessionHasNoErrors();
+    $this->patch(route('grp.models.agent.monthly_billing.update', $agent->id), ['charges_retainer' => true, 'monthly_retainer_amount' => 0])->assertSessionHasErrors('monthly_retainer_amount');
     $this->patch(route('grp.models.agent.monthly_billing.update', $agent->id), ['monthly_billing_currency_id' => $handedOver->currency_id, 'charges_retainer' => true, 'monthly_retainer_amount' => 300])->assertSessionHasNoErrors();
     expect($agent->refresh()->chargesAgentFeeMonthly())->toBeTrue();
     actingAs($agentAdmin);
@@ -5397,8 +5398,8 @@ test('who pays an agent supplier is a default on the agent and a route of its ow
     $setOnAgent('agent_default')->assertSessionHasErrors('supplier_payment_route');
     $setOnAgent('direct')->assertSessionHasNoErrors();
     expect($supplier->fresh()->paymentRoute())->toBe(AgentSupplierPaymentRouteEnum::DIRECT)
-        ->and($routeOnOrder())->toBe(AgentSupplierPaymentRouteEnum::DIRECT->label());
-    expect(collect($this->get(route('grp.org.procurement.purchase_orders.show', [$order->organisation->slug, $order->slug]))->assertOk()->inertiaProps('showcase.blueprint'))->pluck('fields')->collapse()->get('supplier_payment_route')['value'])->toBe(AgentSupplierPaymentRouteEnum::DIRECT->label());
+        ->and($routeOnOrder())->toBe('Supplier paid direct by the buying company');
+    expect(collect($this->get(route('grp.org.procurement.purchase_orders.show', [$order->organisation->slug, $order->slug]))->assertOk()->inertiaProps('showcase.blueprint'))->pluck('fields')->collapse()->get('supplier_payment_route')['value'])->toBe('Supplier paid direct by the buying company');
     expect(collect($this->get(route('grp.org.procurement.purchase_orders.edit', [$order->organisation->slug, $order->slug]))->assertOk()->inertiaProps('formData.blueprint'))->pluck('fields')->collapse()->has('supplier_payment_route'))->toBeFalse();
 
     $setOnSupplier('cash')->assertSessionHasErrors('supplier_payment_route');

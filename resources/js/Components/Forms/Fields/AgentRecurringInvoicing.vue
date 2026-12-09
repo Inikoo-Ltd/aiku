@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, ref, watch } from "vue"
 import Select from "primevue/select"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import InputNumber from "primevue/inputnumber"
@@ -43,6 +43,22 @@ const currencyCode = computed(() => props.fieldData.currencies.find((currency) =
 const anyCharged = computed(() => value.value.charges_retainer || value.value.agent_fee_monthly)
 const error = (key: string) => props.form.errors?.[`${props.fieldName}.${key}`] ?? props.form.errors?.[key]
 
+watch(value, () => props.form.clearErrors(), { deep: true })
+
+const saving = ref(false)
+watch(() => props.form.processing, (processing) => {
+	if (!processing) {
+		saving.value = false
+	}
+})
+const save = () => {
+	if (saving.value || props.form.processing) {
+		return
+	}
+	saving.value = true
+	props.submit()
+}
+
 const setInvoiceDay = (day: number | null) => {
 	value.value.monthly_invoice_day = day === null ? null : Math.min(28, Math.max(1, Math.round(day)))
 }
@@ -82,10 +98,10 @@ const cardClass = (selected: boolean) => [
 				<tr>
 					<td class="px-4 py-3"><button type="button" class="rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]" :disabled="fieldData.readonly" :aria-pressed="value.charges_retainer" :aria-label="ctrans('Retainer')" @click="value.charges_retainer = !value.charges_retainer"><FontAwesomeIcon :icon="tick(value.charges_retainer)" :class="tickClass(value.charges_retainer)" class="text-lg" fixed-width aria-hidden="true" /></button></td>
 					<td class="whitespace-nowrap px-4 py-3 font-medium text-gray-800"><button type="button" class="focus:outline-none" :disabled="fieldData.readonly" @click="value.charges_retainer = !value.charges_retainer">{{ ctrans("Retainer") }}</button></td>
-					<td class="px-4 py-3">
-						<InputNumber v-model="value.monthly_retainer_amount" mode="currency" :currency="currencyCode" :min="0" :minFractionDigits="2" :maxFractionDigits="2" :disabled="fieldData.readonly || !value.charges_retainer" :class="value.charges_retainer ? '' : 'opacity-40'" :pt="{ root: { class: '!w-36' }, pcInputText: { root: { class: '!w-36' } } }" />
-						<p v-if="error('monthly_retainer_amount')" class="mt-1 text-xs text-red-600">{{ error("monthly_retainer_amount") }}</p>
-					</td>
+					<td class="px-4 py-3"><div class="flex items-center gap-2">
+						<InputNumber v-model="value.monthly_retainer_amount" @input="form.clearErrors()" mode="currency" :currency="currencyCode" :min="0" :minFractionDigits="2" :maxFractionDigits="2" :disabled="fieldData.readonly || !value.charges_retainer" :class="value.charges_retainer ? '' : 'opacity-40'" :pt="{ root: { class: '!w-36' }, pcInputText: { root: { class: '!w-36' } } }" />
+						<p v-if="error('monthly_retainer_amount')" class="text-xs leading-tight text-red-600">{{ error("monthly_retainer_amount") }}</p>
+					</div></td>
 					<td class="px-4 py-3 text-xs text-gray-500">{{ ctrans("A fixed fee each month, never in a container or its costing.") }}</td>
 				</tr>
 				<tr>
@@ -129,15 +145,19 @@ const cardClass = (selected: boolean) => [
 					{{ value.charges_retainer && value.agent_fee_monthly ? ctrans("One invoice with last month’s commission and this month’s retainer.") : ctrans("The invoices are issued that day.") }}
 				</p>
 				<p v-if="error('monthly_invoice_day')" class="mt-1 text-xs text-red-600">{{ error("monthly_invoice_day") }}</p>
-				<div v-if="fieldData.next_invoice && !form.isDirty" class="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
+				<div v-if="fieldData.next_invoice && form.isDirty" class="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
+					<div class="font-semibold text-gray-800">{{ ctrans("Next invoice") }}</div>
+					<div class="mt-0.5 text-xs text-gray-500">{{ ctrans("Save to see the estimate with these settings.") }}</div>
+				</div>
+				<div v-else-if="fieldData.next_invoice" class="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
 					<div class="font-semibold text-gray-800">
-						{{ ctrans("Next invoice on :date", { date: useFormatTime(fieldData.next_invoice.date) }) }}:
-						<template v-if="fieldData.next_invoice.total !== null">{{ ctrans("about :amount", { amount: money(fieldData.next_invoice.total) }) }}</template>
+						{{ value.monthly_billing_mode === "each_organisation" ? ctrans("Next invoices on :date", { date: useFormatTime(fieldData.next_invoice.date) }) : ctrans("Next invoice on :date", { date: useFormatTime(fieldData.next_invoice.date) }) }}:
+						<template v-if="fieldData.next_invoice.total !== null">{{ value.monthly_billing_mode === "each_organisation" ? ctrans("about :amount in total", { amount: money(fieldData.next_invoice.total) }) : ctrans("about :amount", { amount: money(fieldData.next_invoice.total) }) }}</template>
 						<template v-else>{{ ctrans("no exchange rate yet") }}</template>
 					</div>
 					<div class="mt-0.5 text-xs text-gray-500">
 						<template v-if="fieldData.next_invoice.commission_month">
-							{{ fieldData.next_invoice.partial ? ctrans("Commission for :month so far", { month: useFormatTime(fieldData.next_invoice.commission_month, { formatTime: "MMMM" }) }) : ctrans("Commission for :month", { month: useFormatTime(fieldData.next_invoice.commission_month, { formatTime: "MMMM" }) }) }}
+							{{ fieldData.next_invoice.partial ? ctrans("Commission to date") : ctrans("Commission to the end of :month", { month: useFormatTime(fieldData.next_invoice.commission_month, { formatTime: "MMMM" }) }) }}
 							{{ fieldData.next_invoice.commission !== null ? money(fieldData.next_invoice.commission) : "—" }}
 						</template>
 						<template v-if="fieldData.next_invoice.commission_month && fieldData.next_invoice.retainer"> + </template>
@@ -148,7 +168,7 @@ const cardClass = (selected: boolean) => [
 		</template>
 
 		<div v-if="!fieldData.readonly" class="flex justify-end border-t border-gray-100 pt-4">
-			<Button type="save" :label="ctrans('Save')" :disabled="!form.isDirty || form.processing" :loading="form.processing" @click="submit" />
+			<Button type="save" :label="ctrans('Save')" :disabled="!form.isDirty || form.processing" :loading="form.processing" @click="save" />
 		</div>
 	</div>
 </template>
