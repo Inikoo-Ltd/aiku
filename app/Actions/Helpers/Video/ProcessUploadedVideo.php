@@ -34,6 +34,18 @@ class ProcessUploadedVideo
      */
     public function handle(string $updateAction, Model $model, string $column, string $incomingKey): string
     {
+        $url = self::convertIncoming($incomingKey);
+
+        $updateAction::run($model, [$column => $url], true);
+
+        return $url;
+    }
+
+    /**
+     * Converts and stores the upload, returns its URL and always deletes the incoming file.
+     */
+    public static function convertIncoming(string $incomingKey): string
+    {
         $disk  = Storage::disk(StoreHostedVideo::DISK);
         $local = tempnam(sys_get_temp_dir(), 'incoming-video-');
 
@@ -44,11 +56,7 @@ class ProcessUploadedVideo
             fclose($target);
             fclose($source);
 
-            $url = StoreHostedVideo::run($local);
-
-            $updateAction::run($model, [$column => $url], true);
-
-            return $url;
+            return StoreHostedVideo::run($local);
         } finally {
             @unlink($local);
             $disk->delete($incomingKey);

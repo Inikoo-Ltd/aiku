@@ -20,7 +20,7 @@ class GetUiUsage
 
     public const int CACHE_SECONDS = 120;
 
-    public const string MODULE = "case when split_part(route, '.', 2) = 'org' then split_part(route, '.', 3) else split_part(route, '.', 2) end";
+    public const string MODULE = "case when split_part(route, '.', 2) <> 'org' then split_part(route, '.', 2) when split_part(route, '.', 4) = 'show' and split_part(route, '.', 5) <> '' then split_part(route, '.', 3) || '.' || split_part(route, '.', 5) else split_part(route, '.', 3) end";
 
     public static function range(mixed $range): int
     {
@@ -138,7 +138,7 @@ class GetUiUsage
     }
 
     public const array DETAIL_KEYS = [
-        'module'  => '/\A[A-Za-z0-9_\-]{1,60}\z/',
+        'module'  => '/\A[A-Za-z0-9_\-]{1,60}(\.[A-Za-z0-9_\-]{1,60})?\z/',
         'page'    => '/\A[A-Za-z0-9_.\-]{1,150}\z/',
         'person'  => '/\A[1-9][0-9]{0,9}\z/',
         'element' => '/\A[A-Za-z0-9_.:\-]{1,160}\z/',
@@ -307,15 +307,19 @@ class GetUiUsage
     /** @return list<string> */
     public function appModules(): array
     {
-        // ponytail: a module is any grp page route (an action with htmlResponse) grouped like MODULE; NOT_MODULES drops the non-page prefixes
+        // ponytail: a module is any grp page route (a parent-scoped org.X.show.Y route counts as the section X.Y) (an action with htmlResponse) grouped like MODULE; NOT_MODULES drops the non-page prefixes
         return collect(app('router')->getRoutes()->getRoutes())
             ->filter(fn ($route) => str_starts_with((string) $route->getName(), 'grp.') && in_array('GET', $route->methods(), true) && method_exists((string) $route->getControllerClass(), 'htmlResponse'))
             ->map(function ($route) {
                 $parts = explode('.', $route->getName());
 
-                return $parts[1] === 'org' ? ($parts[2] ?? '') : $parts[1];
+                if ($parts[1] !== 'org') {
+                    return $parts[1];
+                }
+
+                return ($parts[3] ?? '') === 'show' && ($parts[4] ?? '') !== '' ? $parts[2].'.'.$parts[4] : ($parts[2] ?? '');
             })
-            ->reject(fn (string $module) => $module === '' || in_array($module, self::NOT_MODULES, true))
+            ->reject(fn (string $module) => $module === '' || in_array(explode('.', $module)[0], self::NOT_MODULES, true))
             ->unique()->sort()->values()->all();
     }
 

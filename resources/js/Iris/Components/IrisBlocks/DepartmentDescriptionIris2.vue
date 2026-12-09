@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
+import { videoPosterUrl } from "@/Composables/hostedVideo"
 import { ref, computed, nextTick, onMounted, onUnmounted, watch, inject } from "vue"
 import { faCube, faLink, faInfoCircle } from "@fal"
 import { faStar, faCircle, faBadgePercent } from "@fas"
@@ -119,6 +120,8 @@ const embedUrl = computed(() => {
 
 	return v
 })
+
+const posterUrl = computed(() => videoPosterUrl(embedUrl.value))
 const desktopMediaRef = ref<HTMLElement | null>(null)
 const mobileMediaRef = ref<HTMLElement | null>(null)
 const desktopDescriptionRef = ref<HTMLElement | null>(null)
@@ -308,7 +311,8 @@ watch(
 								<template v-if="fieldValue.department.showcase_video && embedUrl">
 									<div
 										class="relative w-full h-[220px] md:h-[280px] lg:h-[360px] 2xl:h-[500px]">
-										<HostedOrEmbedVideo autoplay muted loop
+										<img v-if="posterUrl" :src="posterUrl" alt="" class="absolute inset-0 w-full h-full object-contain bg-black" />
+										<HostedOrEmbedVideo autoplay muted loop fade-in
 											v-if="screenType === 'desktop' && !videoDialogVisible && videoReady"
 											:src="embedUrl"
 											frameborder="0"

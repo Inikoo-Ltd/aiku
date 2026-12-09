@@ -4,6 +4,8 @@ import { liveState } from "../live/liveConnection"
 import { sidebarSections, type SidebarRow } from "../state/sidebar"
 import type { IconDefinition } from "../icons"
 import { archive, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, openTarget, reloadEverything, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
+import { faPhone, faVideo } from "../icons"
+import { startCallIn } from "../state/calls"
 import { faArchive, faBell, faBellSlash, faChevronRight, faCommentPlus, faComments, faEnvelopeOpen, faEllipsisH, faEye, faHashtag, faKeyboard, faLock, faPlus, faSearch, faSiren, faStarRegular, faStarSolid } from "../icons"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -27,6 +29,8 @@ const menuFor = ref<{ row: SidebarRow, anchor: HTMLElement | null, point: { x: n
 function openRowMenu(row: SidebarRow, event: MouseEvent, point: { x: number, y: number } | null) {
     menuFor.value = { row, anchor: event.currentTarget as HTMLElement, point }
 }
+
+const canCallRow = (row: SidebarRow) => !!verba.settings?.calls_enabled && row.conversation?.type === "dm" && !row.conversation.team && !row.conversation.is_alerts_feed && !row.conversation.context_type
 
 const markRowRead = async (row: SidebarRow) => markTargetRead(row.target)
 const isNewChatOpen = ref(false)
@@ -117,6 +121,11 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                 <button type="button" @click="act(menuFor.row, (row) => openTarget(row.target))"><Icon :icon="faComments" /> {{ t("Open") }}</button>
                 <button v-if="menuFor.row.unread > 0 || menuFor.row.hasMention" type="button" @click="act(menuFor.row, (row) => markRowRead(row))"><Icon :icon="faEnvelopeOpen" /> {{ t("Mark as read") }}</button>
                 <button type="button" @click="act(menuFor.row, (row) => toggleStar(row.target))"><Icon :icon="isStarred(menuFor.row.target) ? faStarSolid : faStarRegular" /> {{ isStarred(menuFor.row.target) ? t("Remove from Starred") : t("Add to Starred") }}</button>
+                <template v-if="canCallRow(menuFor.row)">
+                    <button type="button" @click="act(menuFor.row, (row) => startCallIn(row.conversation!.ulid, 'voice'))"><Icon :icon="faPhone" /> {{ t("Voice call") }}</button>
+                    <button type="button" @click="act(menuFor.row, (row) => startCallIn(row.conversation!.ulid, 'video'))"><Icon :icon="faVideo" /> {{ t("Video call") }}</button>
+                    <hr>
+                </template>
                 <template v-if="menuFor.row.conversation">
                     <button type="button" @click="act(menuFor.row, (row) => toggleMute(row.conversation!))"><Icon :icon="menuFor.row.conversation.is_muted ? faBell : faBellSlash" /> {{ menuFor.row.conversation.is_muted ? t("Unmute") : t("Mute") }}</button>
                     <button v-if="menuFor.row.conversation.is_watching !== undefined" type="button" @click="act(menuFor.row, (row) => toggleWatch(row.conversation!))"><Icon :icon="faEye" /> {{ menuFor.row.conversation.is_watching ? t("Stop watching") : t("Watch: always in my list") }}</button>

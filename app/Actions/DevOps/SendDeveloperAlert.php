@@ -9,6 +9,8 @@
 namespace App\Actions\DevOps;
 
 use App\Actions\Chat\Staff\Alert\RaiseStaffAlert;
+use App\Actions\Chat\Staff\Alert\ResolveStaffAlert;
+use App\Models\Chat\StaffAlert;
 use App\Models\SysAdmin\Group;
 use Illuminate\Console\Command;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -46,5 +48,18 @@ class SendDeveloperAlert
         }
 
         return $sent;
+    }
+
+    /**
+     * A monitor whose run finds nothing wrong closes its open alert itself, resolved by Aiku with the note, once the
+     * alert has been quiet for $quietMinutes so a problem hovering at the limit does not open and close it every run.
+     */
+    public static function clear(string $key, string $note, int $quietMinutes = 0): void
+    {
+        StaffAlert::where('key', $key)
+            ->where('status', '<>', StaffAlert::STATUS_RESOLVED)
+            ->where('last_seen_at', '<=', now()->subMinutes($quietMinutes))
+            ->get()
+            ->each(fn (StaffAlert $alert) => ResolveStaffAlert::run($alert, null, $note));
     }
 }

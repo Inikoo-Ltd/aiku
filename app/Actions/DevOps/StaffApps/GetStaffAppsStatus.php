@@ -9,6 +9,7 @@
 
 namespace App\Actions\DevOps\StaffApps;
 
+use App\Models\SysAdmin\Group;
 use App\Actions\Api\Group\Auth\GetMobileAppVersion;
 use App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases;
 use App\Enums\DevOps\StaffAppEnum;
@@ -33,7 +34,7 @@ class GetStaffAppsStatus
     /**
      * @return array<int, array{key: string, label: string, platform: string, folder: string, build: array|null, has_build_workflow: bool, live_version: string|null, minimum_version: string|null, last_change: array|null, whats_new: array|null}>
      */
-    public function handle(): array
+    public function handle(?Group $group = null): array
     {
         $mobile = app(GetMobileAppVersion::class)->handle();
 
@@ -45,7 +46,7 @@ class GetStaffAppsStatus
                 'folder'             => $app->folder(),
                 'has_build_workflow' => $app->buildWorkflow() !== null,
                 'build'              => $app->buildWorkflow() ? $this->lastBuild($app->buildWorkflow()) : null,
-                ...$this->versionsOf($app, $mobile),
+                ...$this->versionsOf($app, $mobile, $group),
                 'last_change'        => $this->lastChange($app->folder()),
                 'whats_new'          => $app === StaffAppEnum::VERBA_DESKTOP ? (VerbaDesktopReleases::whatsNew()[0] ?? null) : null,
             ])
@@ -57,7 +58,7 @@ class GetStaffAppsStatus
      * @param array<string, array{minimum_version_code: int, latest_version_code: int, latest_version_name: string, update_url: string|null}> $mobile
      * @return array{live_version: string|null, minimum_version: string|null}
      */
-    protected function versionsOf(StaffAppEnum $app, array $mobile): array
+    protected function versionsOf(StaffAppEnum $app, array $mobile, ?Group $group = null): array
     {
         if ($platform = $app->mobilePlatform()) {
             $versions = $mobile[$platform];
@@ -68,10 +69,48 @@ class GetStaffAppsStatus
             ];
         }
 
+        $live = VerbaDesktopReleases::latest()['version'] ?? null;
+
         return [
-            'live_version'    => VerbaDesktopReleases::latest()['version'] ?? null,
-            'minimum_version' => VerbaDesktopReleases::minimumVersion(),
+            'live_version'    => $live,
+            'minimum_version' => VerbaDesktopReleases::minimumVersion($group),
+            'lowest_version'  => VerbaDesktopReleases::minimumVersion(),
+            'version_choices' => $this->desktopVersionChoices($live),
         ];
+    }
+
+    /**
+     * The versions that can be made the oldest allowed: each one released by a build that passed, up to the live one,
+     * newest first, with its What's new.
+     *
+     * @return array<int, array{version: string, built_at: string|null, whats_new: array|null}>
+     */
+    protected function desktopVersionChoices(?string $live): array
+    {
+        $workflow = StaffAppEnum::VERBA_DESKTOP->buildWorkflow();
+        if (!$live || !$workflow) {
+            return [];
+        }
+
+        $builtAt = $this->fromGitHub("staff-apps:passed-builds:$workflow", "actions/workflows/$workflow/runs", ['status' => 'success', 'per_page' => 100], function (array $data) {
+            return collect(Arr::get($data, 'workflow_runs', []))
+                ->filter(fn (mixed $run) => is_array($run) && Arr::get($run, 'conclusion') === 'success')
+                ->mapWithKeys(function (array $run) {
+                    $matched = preg_match('/^verba-desktop-v(\d+\.\d+\.\d+)$/', (string) Arr::get($run, 'head_branch', ''), $parts);
+
+                    return $matched === 1 ? [$parts[1] => Arr::get($run, 'updated_at') ?? Arr::get($run, 'created_at')] : [];
+                })
+                ->all();
+        }) ?? [];
+
+        $whatsNew = collect(VerbaDesktopReleases::whatsNew())->keyBy('version');
+
+        return collect($builtAt)
+            ->filter(fn (?string $at, string $version) => version_compare($version, $live, '<='))
+            ->map(fn (?string $at, string $version) => ['version' => $version, 'built_at' => $at, 'whats_new' => $whatsNew->get($version)])
+            ->sortByDesc(fn (array $choice) => $choice['version'], SORT_NATURAL)
+            ->values()
+            ->all();
     }
 
     /**

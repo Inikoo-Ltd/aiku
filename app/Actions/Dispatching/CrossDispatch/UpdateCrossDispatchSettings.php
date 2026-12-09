@@ -39,7 +39,7 @@ class UpdateCrossDispatchSettings extends OrgAction
     /**
      * Each side's flag: `enabled` is the acting organisation's, whichever side of the pair it is. Only code switches it,
      * never the screen (INI-484): admins ask for it with RequestCrossDispatchSwitch and the engineers do it. The same goes
-     * for the customs border and the tax.
+     * for the customs border, wholesale orders (HELP-5173) and the tax.
      *
      * @throws \Throwable
      */
@@ -80,7 +80,7 @@ class UpdateCrossDispatchSettings extends OrgAction
 
             $orgPartner = $this->update($orgPartner, ['data' => ['cross_dispatch' => $changes]], ['data']);
 
-            if (array_intersect_key($changes, array_flip(['enabled_by_origin', 'enabled_by_dispatcher', 'allow_customs_crossing']))) {
+            if (array_intersect_key($changes, array_flip(['enabled_by_origin', 'enabled_by_dispatcher', 'allow_customs_crossing', 'allow_wholesale']))) {
                 DB::afterCommit(fn () => HydrateProductsStockFromOtherWarehouses::dispatchForShopsListing($orgPartner->organisation_id, $orgPartner->partner_id));
             }
 
@@ -99,6 +99,7 @@ class UpdateCrossDispatchSettings extends OrgAction
             'shipping_pass_through'   => ['sometimes', Rule::in($options['shipping_pass_through'])],
             'settlement_period'       => ['sometimes', Rule::in($options['settlement_period'])],
             'allow_customs_crossing'  => $this->asAction ? ['sometimes', 'boolean'] : ['missing'],
+            'allow_wholesale'         => $this->asAction ? ['sometimes', 'boolean'] : ['missing'],
             'tax_treatment'           => $this->asAction ? ['sometimes', Rule::in($options['tax_treatment'])] : ['missing'],
             'invoice_automatically'   => ['sometimes', 'boolean'],
         ];

@@ -98,6 +98,8 @@ Para ver qué pasó con cada subida, abre la pestaña <b>Logs</b> en <b>Mis prod
 
 **El apretón de manos sigue en rojo después de "Create new product".** Abre la pestaña <b>Logs</b> y lee el mensaje. Los más comunes están más abajo.
 
+**El producto está en mi panel de Shopify pero no en mi tienda online.** Creamos el producto en tu tienda, pero Shopify no lo activa en tus canales de venta. En Shopify, abre el producto, comprueba que <b>Status</b> está en <b>Active</b>, luego en <b>Publishing</b> selecciona <b>Online Store</b> y cualquier otro canal de venta que quieras, y guarda. Para varios productos, márcalos en la lista de productos de Shopify y elige <b>Make products available</b>.
+
 **A product with the same SKU already exists in my store.** No lo crees de nuevo. Usa <b>Combina con este producto</b> o <b>Combínalo con un producto existente en tu tienda.</b> en su lugar. O cambia el SKU del producto en Shopify.
 
 **"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** La aplicación no está completamente instalada. Abre el canal y usa <b>Haga clic aquí para instalar</b>. Consulta [La ubicación de logística de AW en Shopify](/docs/shopify-fulfilment-location).

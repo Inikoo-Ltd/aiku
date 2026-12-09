@@ -21,7 +21,7 @@ export type CallSummary = { title: string, people: number, since: number }
 
 export type RingDetails = { callUlid: string, caller: string, kind: CallKind, place: string | null, avatar: string | null }
 
-export const windowRole = (new URLSearchParams(location.search).get("view") ?? "main") as "main" | "call" | "ring"
+export const windowRole = (new URLSearchParams(location.search).get("view") ?? "main") as "main" | "call" | "ring" | "video"
 
 export const ringWindow = reactive({ isOpen: false, failed: false })
 
@@ -62,6 +62,18 @@ export async function prepareCallWindow() {
     preparedCall.isReady = false
     const window = new WebviewWindow(CALL_WINDOW, { ...callWindowOptions, title: t(callWindowOptions.title), url: "index.html?view=call&prepared=1", focus: false })
     window.once("tauri://error", () => (preparedCall.isReady = false))
+}
+
+const HANG_UP_WAIT_MS = 3000
+
+export async function hangUpCallWindow() {
+    if (!callWindow.isOpen) {
+        return
+    }
+    await emitTo(CALL_WINDOW, "call:hangup").catch(() => undefined)
+    for (let waited = 0; waited < HANG_UP_WAIT_MS && callWindow.isOpen; waited += WINDOW_WAIT_STEP_MS) {
+        await pause(WINDOW_WAIT_STEP_MS)
+    }
 }
 
 export async function closeCallWindow() {
@@ -111,7 +123,7 @@ export async function openCallWindow(intent: CallIntent) {
         if (preparedCall.isReady) {
             preparedCall.isReady = false
             callWindow.isOpen = true
-            callWindow.summary = { title: intent.name, people: 1, since: Date.now() }
+            callWindow.summary = { title: intent.name || t("Call"), people: 1, since: Date.now() }
             await emitTo(CALL_WINDOW, "call:intent", intent)
             return
         }
@@ -124,7 +136,7 @@ export async function openCallWindow(intent: CallIntent) {
         return
     }
     callWindow.isOpen = true
-    callWindow.summary = { title: intent.name, people: 1, since: Date.now() }
+    callWindow.summary = { title: intent.name || t("Call"), people: 1, since: Date.now() }
     const window = new WebviewWindow(CALL_WINDOW, {
         ...callWindowOptions,
         title: t(callWindowOptions.title),

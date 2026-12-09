@@ -8,6 +8,7 @@
 
 namespace App\Actions\Retina\Dropshipping\Orders;
 
+use App\Actions\Ordering\Order\UI\ClearCancelledOrderSummary;
 use App\Actions\Retina\Platform\ShowRetinaCustomerSalesChannelDashboard;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithPlatformStatusCheck;
@@ -61,7 +62,7 @@ class IndexRetinaDropshippingOrders extends RetinaAction
             'orders.customer_reference',
             'order_stats.number_item_transactions as number_item_transactions',
             'orders.date',
-            'orders.total_amount',
+            DB::raw(ClearCancelledOrderSummary::totalAmountSql().' as total_amount'),
             'orders.is_premium_dispatch',
             'orders.has_extra_packing',
             'orders.has_insurance',

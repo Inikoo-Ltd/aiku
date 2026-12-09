@@ -9,7 +9,7 @@
 namespace App\Actions\SupplyChain\Agent\UI;
 
 use App\Actions\OrgAction;
-use App\Actions\Traits\Authorisations\WithSupplyChainEditAuthorisation;
+use App\Actions\Traits\Authorisations\WithAgentsAdminAuthorisation;
 use App\Models\SupplyChain\Agent;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -18,7 +18,7 @@ use Lorisleiva\Actions\ActionRequest;
 
 class EditAgent extends OrgAction
 {
-    use WithSupplyChainEditAuthorisation;
+    use WithAgentsAdminAuthorisation;
     use WithAgentEditFields;
 
     public function handle(Agent $agent): Agent

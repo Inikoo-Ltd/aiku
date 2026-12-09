@@ -109,3 +109,42 @@ it('returns TBC when the estimated weight is above the last step', function () {
 
     expect(makeShippingCalculator()->getShippingAmountFromPriceData($order, $priceData))->toBe('TBC');
 });
+
+describe('HELP-5167 cancelled order summary', function () {
+    $summary = fn () => [
+        [['label' => 'Items', 'price_total' => '0.00']],
+        [['label' => 'Charges', 'price_total' => '0.00'], ['label' => 'Shipping', 'price_total' => '2.79', 'is_tbc' => false]],
+        [['label' => 'Net', 'price_total' => '2.79'], ['label' => 'Tax', 'price_total' => '0.56']],
+        [['label' => 'Total', 'price_total' => '3.35']],
+        'currency' => 'GBP',
+    ];
+
+    $order = function (\App\Enums\Ordering\Order\OrderStateEnum $state, string $goods): Order {
+        $order               = new Order();
+        $order->state        = $state;
+        $order->goods_amount = $goods;
+
+        return $order;
+    };
+
+    it('shows nothing charged on a cancelled order with no items left', function () use ($summary, $order) {
+        $cleared = \App\Actions\Ordering\Order\UI\ClearCancelledOrderSummary::run($order(\App\Enums\Ordering\Order\OrderStateEnum::CANCELLED, '0.00'), $summary());
+
+        expect(collect($cleared)->filter(fn ($group) => is_array($group))->flatten(1)->pluck('price_total')->unique()->all())->toBe([0])
+            ->and($cleared[0][0]['label'])->toBe('Items')
+            ->and($cleared['currency'])->toBe('GBP');
+    });
+
+    it('keeps the amounts of a cancelled order that still has items, and of a live order', function () use ($summary, $order) {
+        expect(\App\Actions\Ordering\Order\UI\ClearCancelledOrderSummary::run($order(\App\Enums\Ordering\Order\OrderStateEnum::CANCELLED, '60.47'), $summary()))->toBe($summary())
+            ->and(\App\Actions\Ordering\Order\UI\ClearCancelledOrderSummary::run($order(\App\Enums\Ordering\Order\OrderStateEnum::PICKED, '0.00'), $summary()))->toBe($summary());
+
+        $servicesOnly                  = $order(\App\Enums\Ordering\Order\OrderStateEnum::CANCELLED, '0.00');
+        $servicesOnly->services_amount = '9287.08';
+        $keptDeposit                   = $order(\App\Enums\Ordering\Order\OrderStateEnum::CANCELLED, '0.00');
+        $keptDeposit->payment_amount   = '20.00';
+
+        expect(\App\Actions\Ordering\Order\UI\ClearCancelledOrderSummary::run($servicesOnly, $summary()))->toBe($summary())
+            ->and(\App\Actions\Ordering\Order\UI\ClearCancelledOrderSummary::run($keptDeposit, $summary()))->toBe($summary());
+    });
+});

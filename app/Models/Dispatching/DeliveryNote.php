@@ -804,6 +804,20 @@ class DeliveryNote extends Model implements Auditable
         return $this->canBeWorkedOnBy($user) || $user->authTo("orders.$this->shop_id.edit");
     }
 
+    /**
+     * HELP-5165. An important shipping rule locks the shipper, and dispatch supervisors and
+     * customer services may override it: once a parcel left with another carrier, the note must
+     * still record it. Every override is audited as shipper_lock_override.
+     */
+    public function canOverrideShipperRuleBy(User $user): bool
+    {
+        return $user->authTo([
+            "supervisor-dispatching.$this->warehouse_id",
+            "org-admin.$this->organisation_id",
+            "crm.$this->shop_id.edit",
+        ]);
+    }
+
     public function canBeNotedBy(User $user): bool
     {
         return $this->canBeShippedBy($user);

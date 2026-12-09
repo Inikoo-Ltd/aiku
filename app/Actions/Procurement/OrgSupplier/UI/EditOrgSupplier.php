@@ -8,6 +8,7 @@
 
 namespace App\Actions\Procurement\OrgSupplier\UI;
 
+use App\Actions\SupplyChain\Agent\UpdateAgentMonthlyBilling;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\WithProcurementSerialReferences;
@@ -80,6 +81,7 @@ class EditOrgSupplier extends OrgAction
 
         if ($supplier->agent && $supplier->agent->organisation_id === $this->organisation->id) {
             $blueprint[] = $this->supplierAgentFeeSection($supplier);
+            $blueprint[] = $this->supplierPaymentRouteSection($supplier, UpdateAgentMonthlyBilling::canEdit($supplier->agent, $request->user()));
         }
 
         if ($request->user()->authTo('supply-chain.edit')) {

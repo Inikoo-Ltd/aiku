@@ -10,8 +10,9 @@ const percent = computed(() => (updates.total ? Math.min(100, Math.round((update
 </script>
 
 <template>
+    <div v-if="updates.available && updates.isRequired" class="update-block" aria-hidden="true" />
     <Transition name="update-card">
-        <aside v-if="updates.available && !updates.isDismissed" class="update-card" role="status">
+        <aside v-if="updates.available && !updates.isDismissed" class="update-card" :class="{ required: updates.isRequired }" :role="updates.isRequired ? 'alertdialog' : 'status'" :aria-modal="updates.isRequired ? 'true' : undefined">
             <VerbaLogo class="logo" />
             <div class="text">
                 <strong>{{ t("Verba :version is ready", { version: updates.available.version }) }}</strong>
@@ -43,6 +44,20 @@ const percent = computed(() => (updates.total ? Math.min(100, Math.round((update
     background: var(--surface);
     color: var(--chat-text);
     box-shadow: var(--shadow-pop);
+}
+
+.update-block {
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    background: rgba(15, 15, 20, 0.45);
+    backdrop-filter: blur(2px);
+}
+
+.update-card.required {
+    right: 50%;
+    bottom: 50%;
+    transform: translate(50%, 50%);
 }
 
 .update-card-enter-active,

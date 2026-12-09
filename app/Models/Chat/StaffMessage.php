@@ -234,6 +234,11 @@ class StaffMessage extends Model implements HasMedia
         return $this->hasOne(StaffAlert::class);
     }
 
+    public function resolvedAlert(): HasOne
+    {
+        return $this->hasOne(StaffAlert::class, 'resolution_message_id');
+    }
+
     public function attachment(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'media_id');

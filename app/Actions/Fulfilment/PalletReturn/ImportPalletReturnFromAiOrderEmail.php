@@ -46,6 +46,9 @@ use Throwable;
  *   orders", the labels attached as shipping labels;
  * - carton jobs, "10 Cartons (each contains 72 Units)" to Amazon FBA: "FBA 10 cartons", their files
  *   (carton labels, packing list, invoice) attached for the warehouse;
+ * - trade deliveries, "Orange Gator Gripz Large x 3 cases / Boa Pro XL x 5 cases to the following
+ *   address": one line per product, cases times the product's units_per_case, the delivery note
+ *   attached; customer service still books the delivery, so short of stock it stays a draft for them;
  * - stock not booked in yet: the return waits as a draft and confirms itself when the stock is
  *   there (ConfirmAiOrderEmailReturnsWaitingForStock);
  * - a reply in the thread of one of these returns that changes a carton count, "instead of 8,
@@ -68,9 +71,34 @@ class ImportPalletReturnFromAiOrderEmail
 
     public const int MANUAL_REASON_MIN_LENGTH = 10;
 
+    public const array ORDER_KINDS = ['consumer_order', 'carton_shipment', 'trade_delivery'];
+
+    public const array DEFAULT_ORDER_KINDS = ['consumer_order', 'carton_shipment'];
+
+    public const int MAX_TRADE_LINES = 20;
+
+    /**
+     * The kinds of order this customer sends by email (data.ai_order_email.kinds): a reading of any
+     * other kind goes to customer service. Until the customer's own are set, the kinds of the first
+     * customers (never trade_delivery); anything set that is not a list of kinds is none.
+     *
+     * @return array<int, string>
+     */
+    public static function orderKinds(FulfilmentCustomer $fulfilmentCustomer): array
+    {
+        $kinds = Arr::get($fulfilmentCustomer->data, 'ai_order_email.kinds');
+
+        return match (true) {
+            $kinds === null    => self::DEFAULT_ORDER_KINDS,
+            is_array($kinds)   => array_values(array_intersect(self::ORDER_KINDS, $kinds)),
+            default            => [],
+        };
+    }
+
     public static function isSwitchedOn(FulfilmentCustomer $fulfilmentCustomer): bool
     {
-        return Arr::get($fulfilmentCustomer->data, 'ai_order_email.senders', []) !== [];
+        return Arr::get($fulfilmentCustomer->data, 'ai_order_email.senders', []) !== []
+            || Arr::get($fulfilmentCustomer->data, 'order_email.senders', []) !== [];
     }
 
     /**
@@ -168,6 +196,13 @@ class ImportPalletReturnFromAiOrderEmail
                 return self::result($email->refresh());
             }
 
+            $kind = $answer['kind'] ?? null;
+            if (in_array($kind, self::ORDER_KINDS, true) && ! in_array($kind, self::orderKinds($email->fulfilmentCustomer), true)) {
+                $this->release($email, __('Aura read a :kind, which this customer does not send by email.', ['kind' => str_replace('_', ' ', $kind)]));
+
+                return self::result($email->refresh());
+            }
+
             $client = GmailClient::forShop($email->shop);
             $raw    = $client ? rescue(fn () => $client->getMessage($email->gmail_message_id), null, false) : null;
             $files  = [];
@@ -195,7 +230,12 @@ class ImportPalletReturnFromAiOrderEmail
             $isChange = ! $email->is_first_in_thread && ($answer['kind'] ?? null) === 'change';
             $state    = $isChange ? AiOrderEmail::STATE_CHANGED : AiOrderEmail::STATE_CREATED;
             // Something asked in it still wants a person to answer: the return is made either way.
-            if ($isChange && ($answer['needs_reply'] ?? true) !== false) {
+            // A trade delivery still wants its delivery booked by a person, whatever else the email asks.
+            if (! $isChange && ($outcome->data['ai_order_email']['kind'] ?? null) === 'trade_delivery') {
+                $this->release($email, $outcome->state === PalletReturnStateEnum::CONFIRMED
+                    ? __('Aura made :return from this email: book the delivery to the address in it.', ['return' => $outcome->reference])
+                    : __('Aura made :return from this email as a draft holding no stock: there is not the stock for all of it.', ['return' => $outcome->reference]), $state, $outcome);
+            } elseif ($isChange && ($answer['needs_reply'] ?? true) !== false) {
                 $this->release($email, __('Aura changed :return as asked; the customer also asks something.', ['return' => $outcome->reference]), $state, $outcome);
             } elseif (! $isChange && ($answer['needs_reply'] ?? false) === true) {
                 $this->release($email, __('Aura made :return from this email; the customer also asks something.', ['return' => $outcome->reference]), $state, $outcome);
@@ -354,17 +394,19 @@ class ImportPalletReturnFromAiOrderEmail
     }
 
     /**
-     * @param array{kind: string, stored_item_id: int, quantity: float, units_per_carton: int|null, customer_reference: string, customer_notes: string} $order
+     * @param array{kind: string, stored_item_id: int|null, lines?: array<int, array{stored_item_id: int, quantity: float}>, quantity: float, units_per_carton: int|null, customer_reference: string, customer_notes: string} $order
      * @param array<int, UploadedFile> $files
      */
     private function store(AiOrderEmail $email, array $order, array $files): ?PalletReturn
     {
-        $storedItem = StoredItem::findOrFail($order['stored_item_id']);
+        $isTrade    = $order['kind'] === 'trade_delivery';
+        $lines      = $isTrade ? $order['lines'] : [['stored_item_id' => $order['stored_item_id'], 'quantity' => $order['quantity']]];
+        $storedItem = $isTrade ? null : StoredItem::findOrFail($order['stored_item_id']);
         $created    = ImportPalletReturnsFromPickNotice::make()->importOrders($email->fulfilmentCustomer, [[
             'order'              => $email->gmail_message_id,
             'customer_reference' => $order['customer_reference'],
             'customer_notes'     => $order['customer_notes'],
-            'items'              => [['code' => $storedItem->reference, 'quantity' => $order['quantity']]],
+            'items'              => array_map(fn (array $line) => ['code' => StoredItem::findOrFail($line['stored_item_id'])->reference, 'quantity' => $line['quantity']], $lines),
         ]], $email->gmail_message_id, 'ai_order_email');
 
         if ($created === []) {
@@ -373,11 +415,18 @@ class ImportPalletReturnFromAiOrderEmail
 
         $palletReturn = $created[0]->refresh();
         $isConfirmed  = $palletReturn->state === PalletReturnStateEnum::CONFIRMED;
+        // A trade delivery short of stock is a draft customer service finish, as they keyed them by hand.
+        $isWaiting    = ! $isConfirmed && ! $isTrade;
 
         // A draft short of stock would still hold the stock there is, and every later order of the
-        // product would wait behind it: it holds nothing until the job confirms it.
+        // product would wait behind it: it holds nothing until the job, or a person, confirms it.
         if (! $isConfirmed) {
-            AllocateStoredItemToReturn::run($palletReturn, $storedItem, 0);
+            foreach ($lines as $line) {
+                AllocateStoredItemToReturn::run($palletReturn, StoredItem::findOrFail($line['stored_item_id']), 0);
+            }
+        }
+        if (! $isConfirmed && $isTrade) {
+            UpdatePalletReturn::make()->action($palletReturn->refresh(), ['internal_notes' => trim($palletReturn->internal_notes."\nShort of stock, asked for: ".collect($lines)->map(fn (array $line) => StoredItem::find($line['stored_item_id'])->reference.' '.$line['quantity'])->join(', '))]);
         }
 
         $palletReturn->update(['data' => array_merge($palletReturn->data ?? [], ['ai_order_email' => [
@@ -385,17 +434,18 @@ class ImportPalletReturnFromAiOrderEmail
             'gmail_message_id'  => $email->gmail_message_id,
             'gmail_thread_id'   => $email->gmail_thread_id,
             'kind'              => $order['kind'],
-            'stored_item_id'    => $storedItem->id,
+            'stored_item_id'    => $storedItem?->id,
+            'lines'             => $isTrade ? $lines : null,
             'quantity'          => $order['quantity'],
             'units_per_carton'  => $order['units_per_carton'],
-            'waiting_for_stock' => ! $isConfirmed,
+            'waiting_for_stock' => $isWaiting,
             'original_text'     => $order['customer_notes'],
             'email'             => self::emailShown($email, $email->body),
             'changes'           => [],
             'label_media_ids'   => [],
         ]])]);
 
-        if (! $isConfirmed) {
+        if ($isWaiting) {
             UpdatePalletReturn::make()->action($palletReturn, ['internal_notes' => trim(
                 $palletReturn->internal_notes."\nWaiting for stock: confirms itself when the stock is booked in."
             )]);
@@ -443,7 +493,7 @@ class ImportPalletReturnFromAiOrderEmail
             return $palletReturn;
         }
 
-        if ($files !== [] || mb_strlen($reply) > self::MAX_BODY_LENGTH || ($data['kind'] ?? null) !== 'carton_shipment' || ! self::isChangeable($palletReturn)) {
+        if ($files !== [] || mb_strlen($reply) > self::MAX_BODY_LENGTH || ($data['kind'] ?? null) !== 'carton_shipment' || ! in_array('carton_shipment', self::orderKinds($email->fulfilmentCustomer), true) || ! self::isChangeable($palletReturn)) {
             return __('Only a change of a carton count of a carton job not yet being picked, with no files, is made automatically.');
         }
 
@@ -542,18 +592,24 @@ class ImportPalletReturnFromAiOrderEmail
         }
 
         $storedItems = self::offeredStoredItems($fulfilmentCustomer);
-        $order       = $storedItems === [] ? null : self::check($answer, $subject, $body, $pdfCount, $storedItems, self::productKeywords($fulfilmentCustomer, $storedItems), self::countedInCartons($fulfilmentCustomer, $storedItems));
+        $order       = $storedItems === [] ? null : self::check($answer, $subject, $body, $pdfCount, $storedItems, self::productKeywords($fulfilmentCustomer, $storedItems), self::countedInCartons($fulfilmentCustomer, $storedItems), self::unitsPerCase($fulfilmentCustomer, $storedItems));
+        if ($order === null) {
+            return null;
+        }
 
-        // The importer finds the item again by its code, aliases included: it must be the one chosen.
-        $resolved = $order ? (ImportPalletReturnsFromPickNotice::make()->storedItemsByCode($fulfilmentCustomer)[ImportPalletReturnsFromPickNotice::normaliseCode($storedItems[$order['stored_item_id']]->reference)] ?? null) : null;
+        // The importer finds each item again by its code, aliases included: it must be the one chosen.
+        $byCode = ImportPalletReturnsFromPickNotice::make()->storedItemsByCode($fulfilmentCustomer);
+        $ids    = $order['kind'] === 'trade_delivery' ? array_column($order['lines'], 'stored_item_id') : [$order['stored_item_id']];
 
-        return $resolved && $resolved->id === $order['stored_item_id'] ? $order : null;
+        return collect($ids)->every(fn (int $id) => ($byCode[ImportPalletReturnsFromPickNotice::normaliseCode($storedItems[$id]->reference)] ?? null)?->id === $id) ? $order : null;
     }
 
     /**
      * Only when Google's own check, the topmost Authentication-Results, found the sender genuine: a
      * forged From with its own label attached would otherwise ship the customer's stock to whoever
      * sent it. Read clause by clause: the envelope sender, which anyone chooses, sits inside the spf one.
+     * Google's dara clause after the dmarc one is set aside (Tough Glove, 8 Dec 2026); one cut from a
+     * quoted envelope sender keeps its closing quote, so it never looks like Google's.
      *
      * @param array<string, mixed> $raw the Gmail message
      */
@@ -562,7 +618,10 @@ class ImportPalletReturnFromAiOrderEmail
         $authentication = (string) GmailMessageParser::header($raw, 'Authentication-Results');
         $fromDomain     = strtolower(Str::after((string) GmailMessageParser::fromAddress($raw)['address'], '@'));
         $clauses        = array_map('trim', explode(';', $authentication));
-        $dmarc          = array_values(array_filter($clauses, fn (string $clause) => str_starts_with(strtolower($clause), 'dmarc=')));
+        while (count($clauses) > 1 && preg_match('/^dara=[a-z]+ header\.i=@[a-z0-9.-]+$/i', end($clauses))) {
+            array_pop($clauses);
+        }
+        $dmarc = array_values(array_filter($clauses, fn (string $clause) => str_starts_with(strtolower($clause), 'dmarc=')));
 
         return ($clauses[0] ?? null) === 'mx.google.com'
             && count($dmarc) === 1
@@ -594,10 +653,17 @@ class ImportPalletReturnFromAiOrderEmail
      * @param array<string, mixed> $answer
      * @param array<int, StoredItem> $storedItems keyed by id
      * @param array<int, array<int, string>> $keywords the words that name each of them, by id
-     * @return array{kind: string, stored_item_id: int, quantity: float, units_per_carton: int|null, customer_reference: string, customer_notes: string}|null
+     * @param array<int, int|null> $unitsPerCase by id, for trade deliveries
+     * @return array{kind: string, stored_item_id: int|null, lines?: array<int, array{stored_item_id: int, quantity: float}>, quantity: float, units_per_carton: int|null, customer_reference: string, customer_notes: string}|null
      */
-    public static function check(array $answer, ?string $subject, string $body, int $pdfCount, array $storedItems, array $keywords, array $countedInCartons = []): ?array
+    public static function check(array $answer, ?string $subject, string $body, int $pdfCount, array $storedItems, array $keywords, array $countedInCartons = [], array $unitsPerCase = []): ?array
     {
+        if (($answer['kind'] ?? null) === 'trade_delivery') {
+            $order = ($answer['is_certain'] ?? false) === true ? self::checkTradeDelivery($answer, $subject, $body, array_intersect_key($keywords, $storedItems), $unitsPerCase) : null;
+
+            return $order === null ? null : $order + ['stored_item_id' => null, 'customer_notes' => mb_substr(trim("$subject\n\n$body"), 0, 5000)];
+        }
+
         $storedItemId = $answer['stored_item_id'] ?? null;
         $storedItem   = is_int($storedItemId) ? ($storedItems[$storedItemId] ?? null) : null;
         $text         = "$subject\n$body";
@@ -708,6 +774,98 @@ class ImportPalletReturnFromAiOrderEmail
     }
 
     /**
+     * "Orange Gator Gripz Large x 3 cases" a line each, then "to the following address:" once. Above
+     * the address every line is a product line holding only the product, one count of cases and at
+     * most "(1 pallet)", or a line with no count and no word of goods at all; below it no product and
+     * no count of goods. Anything else ("Boa Lite - 5 pairs", "+ 2 boxes", "deliver to our Leeds
+     * branch: 2 cases of ...") is not read, so the email goes to a person instead of shipping without it.
+     *
+     * @param array<string, mixed> $answer
+     * @param array<int, array<int, string>> $keywords by id
+     * @param array<int, int|null> $unitsPerCase by id
+     * @return array{kind: string, lines: array<int, array{stored_item_id: int, quantity: float}>, quantity: float, units_per_carton: null, customer_reference: string}|null
+     */
+    private static function checkTradeDelivery(array $answer, ?string $subject, string $body, array $keywords, array $unitsPerCase): ?array
+    {
+        $addressPattern = '/\b(?:following|this)\s+(?:delivery\s+)?address\b/iu';
+        $lines          = $answer['lines'] ?? null;
+        if (! is_array($lines) || $lines === [] || count($lines) > self::MAX_TRADE_LINES || preg_match_all($addressPattern, $body) !== 1) {
+            return null;
+        }
+
+        $asked = [];
+        foreach ($lines as $line) {
+            $id    = is_array($line) ? ($line['stored_item_id'] ?? null) : null;
+            $cases = is_array($line) ? ($line['cases'] ?? null) : null;
+            if (! is_int($id) || ! is_int($cases) || $cases < 1 || ! isset($keywords[$id]) || ! is_int($unitsPerCase[$id] ?? null) || isset($asked[$id])) {
+                return null;
+            }
+            $asked[$id] = $cases;
+        }
+
+        $anyGoods    = '/[\d×]|\b(?:x|cases?|pallets?|box(?:es)?|cartons?|ctns?|pairs?|packs?|sets?|units?|kits?|cdus?|cdu\'s|pcs|pieces|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|dozen)\b/iu';
+        $goodsCounts = '/×|(?<![\pL\d])(?:\d+\s*x|x\s*\d+)(?![\pL\d])|\b(?:cases?|pallets?|boxes|cartons?|ctns?|pairs?|cdus?|cdu\'s|kits?)\b/iu';
+        $phrase      = fn (string $word) => '/(?<![\pL\d])'.preg_quote(trim($word), '/').'(?![\pL\d])/iu';
+        $isAbove     = true;
+        $written     = [];
+        foreach (preg_split('/\R/u', $body) as $text) {
+            $text  = trim(preg_replace('/[\s\x{00A0}\x{2000}-\x{200B}\x{202F}\x{3000}]+/u', ' ', $text));
+            $named = array_keys(array_filter($keywords, fn (array $words) => collect($words)->contains(fn (string $word) => trim($word) !== '' && preg_match($phrase($word), $text))));
+
+            if (! $isAbove) {
+                if ($named !== [] || preg_match($goodsCounts, $text)) {
+                    return null;
+                }
+                continue;
+            }
+
+            if (preg_match($addressPattern, $text)) {
+                $isAbove = false;
+                if ($named !== [] || preg_match($goodsCounts, $text)) {
+                    return null;
+                }
+                continue;
+            }
+
+            if ($named === []) {
+                if (preg_match($anyGoods, $text)) {
+                    return null;
+                }
+                continue;
+            }
+
+            $cases = preg_match_all('/(?<![\d.,])(\d+)\s*cases?\b/iu', $text, $matches) ? array_map('intval', $matches[1]) : [];
+            if (count($named) !== 1 || count($cases) !== 1 || isset($written[$named[0]])) {
+                return null;
+            }
+
+            $rest = preg_replace(array_map($phrase, array_filter($keywords[$named[0]], fn (string $word) => trim($word) !== '')), ' ', $text);
+            $rest = preg_replace(['/(?<![\d.,])\d+\s*cases?\b/iu', '/\(\s*1\s*pallet\s*\)/iu', '/\b(?:of|x)\b/iu'], ' ', $rest);
+            if (! preg_match('/^[\s\-–—:.,*]*$/u', $rest)) {
+                return null;
+            }
+            $written[$named[0]] = $cases[0];
+        }
+
+        ksort($asked);
+        ksort($written);
+        if ($asked !== $written) {
+            return null;
+        }
+
+        $lines = array_map(fn (int $id, int $cases) => ['stored_item_id' => $id, 'quantity' => (float) ($cases * $unitsPerCase[$id])], array_keys($asked), $asked);
+
+        return [
+            'kind'               => 'trade_delivery',
+            'lines'              => $lines,
+            'quantity'           => (float) array_sum(array_column($lines, 'quantity')),
+            'units_per_carton'   => null,
+            // No run of digits the importers would read as an order number already entered.
+            'customer_reference' => mb_substr(trim(preg_replace('/\d{3,}/', '', (string) $subject)) ?: 'Trade delivery', 0, 60),
+        ];
+    }
+
+    /**
      * "Instead of 8, please prepare 7 [cartons]": both numbers in the reply, the old one in the
      * order as first asked for, counted the same way. The new quantity follows from the old one.
      *
@@ -793,6 +951,22 @@ class ImportPalletReturnFromAiOrderEmail
 
         return collect($storedItems)
             ->map(fn (StoredItem $storedItem) => (bool) $products->get(ImportPalletReturnsFromPickNotice::normaliseCode($storedItem->reference), false))
+            ->all();
+    }
+
+    /**
+     * The units in a case of each product a trade delivery may order, {"words": [...], "units_per_case": 10}.
+     *
+     * @param array<int, StoredItem> $storedItems keyed by id
+     * @return array<int, int|null>
+     */
+    public static function unitsPerCase(FulfilmentCustomer $fulfilmentCustomer, array $storedItems): array
+    {
+        $products = collect(Arr::get($fulfilmentCustomer->data, 'ai_order_email.products', []))
+            ->mapWithKeys(fn ($product, $reference) => [ImportPalletReturnsFromPickNotice::normaliseCode((string) $reference) => is_array($product) && ($product['counted_in'] ?? null) === null && is_int($product['units_per_case'] ?? null) && $product['units_per_case'] > 0 ? $product['units_per_case'] : null]);
+
+        return collect($storedItems)
+            ->map(fn (StoredItem $storedItem) => $products->get(ImportPalletReturnsFromPickNotice::normaliseCode($storedItem->reference)))
             ->all();
     }
 
@@ -918,21 +1092,28 @@ class ImportPalletReturnFromAiOrderEmail
 
     public const string ORDER_GUIDE = <<<'TEXT'
 You read an email a fulfilment customer sent to the warehouse that keeps its stock. Decide what
-it asks for, about ONE of the customer's products:
+it asks for:
 
 - "consumer_order": ship units to consumers, one prepaid shipping label PDF attached per consumer.
   Consumers may get different quantities: give one group per quantity.
 - "carton_shipment": cartons of the product to Amazon FBA or another warehouse, with the number of
   cartons written in the email, and the units in each carton unless the product is counted in
   cartons (its listing says counted_in cartons: leave units_per_carton out).
-- "other": anything else (questions, stock arriving, collections, more than one product).
+- "trade_delivery": cases of one or more products to ONE business address written in the email,
+  one line per product ("Orange Gator Gripz Large x 3 cases"). Only products listed with
+  units_per_case.
+- "other": anything else (questions, stock arriving, collections, more than one product for the
+  other kinds, a trade delivery to two addresses or with goods not in the list).
 
-- stored_item_id: the id of the product from the list given. The email may name it loosely
+- stored_item_id (consumer_order, carton_shipment): the id of the product from the list given. The email may name it loosely
   ("Batana" for "Batana Hair", "shilajit capsules" for "Shal Cap"). Null when no product, or more
   than one, fits.
 - groups (consumer_order): e.g. "2x for 1 customer, 1x each for the other 2" is
   [{"consumers": 1, "units_each": 2}, {"consumers": 2, "units_each": 1}]. "this customer" is 1.
 - cartons and units_per_carton (carton_shipment): the TOTAL cartons, and the units in each.
+- lines (trade_delivery): [{"stored_item_id": id, "cases": n}] one per product, the cases exactly
+  as written. Colour and size must match the listing: "Gator Gripz Medium" with no colour, when
+  the list has an orange and a black one, is in doubt.
 - Packing, labelling, barcode and courier instructions, and documents to print, go to the
   warehouse with the order as written: they are not a reason for doubt. A count of labels,
   barcodes or stickers to apply is an instruction, never the order quantity.

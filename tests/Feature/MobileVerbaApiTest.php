@@ -508,6 +508,13 @@ test('Verba Desktop asks for an update, gets a short link and signature for a ne
     config(['app.verba_desktop.minimum_version' => '0.1.5']);
     $update('0.1.0')->assertOk()->assertJsonPath('is_required', true);
     $update('0.2.0')->assertNoContent();
+    $update('0.1.8')->assertOk()->assertJsonPath('is_required', false);
+    \Illuminate\Support\Facades\Event::fake([\App\Events\VerbaDesktopMinimumVersionChanged::class]);
+    \App\Actions\DevOps\StaffApps\UpdateVerbaDesktopMinimumVersion::run($this->me->group, '0.1.9');
+    $update('0.1.8')->assertOk()->assertJsonPath('is_required', true);
+    $settings = $this->me->group->fresh()->settings;
+    data_forget($settings, \App\Actions\DevOps\StaffApps\UpdateVerbaDesktopMinimumVersion::SETTING);
+    $this->me->group->update(['settings' => $settings]);
     getJson(route('grp.api.mobile.verba.staff.desktop.update', ['target' => 'darwin', 'arch' => 'aarch64', 'current' => '0.1.0']), $this->headers)->assertNoContent();
     getJson(route('grp.api.mobile.verba.staff.desktop.update', ['target' => 'linux', 'arch' => 'x86_64', 'current' => '0.1.0']), $this->headers)->assertOk()
         ->assertJsonPath('signature', 'bGludXg=')

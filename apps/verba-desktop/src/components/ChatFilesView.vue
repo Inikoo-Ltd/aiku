@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, ref, watch } from "vue"
-import { downloadFile } from "../api/media"
+import { downloadFile } from "../state/downloads"
 import type { FilesLinksItem } from "../api/types"
 import { chatPathOf, firstProblemOf, loadFilesAndLinks, type ChatPlace } from "../api/verba"
 import { t, phrase } from "../i18n"

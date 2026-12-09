@@ -17,10 +17,10 @@ import { useLocaleStore } from "@/Stores/locale"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faPeopleArrows, faBoxUsd, faPersonDolly, faTruckContainer, faClipboardList, faArrowRight, faExclamationTriangle, faHourglassHalf, faComments, faMoneyCheckAlt, faClipboardCheck, faFileInvoiceDollar } from "@fal"
+import { faPeopleArrows, faBoxUsd, faPersonDolly, faTruckContainer, faClipboardList, faArrowRight, faExclamationTriangle, faHourglassHalf, faComments, faMoneyCheckAlt, faClipboardCheck, faFileInvoiceDollar, faArrowToBottom } from "@fal"
 import { faChartNetwork } from "@fal"
 
-library.add(faPeopleArrows, faBoxUsd, faPersonDolly, faTruckContainer, faClipboardList, faArrowRight, faExclamationTriangle, faHourglassHalf, faComments, faMoneyCheckAlt, faChartNetwork, faClipboardCheck, faFileInvoiceDollar)
+library.add(faPeopleArrows, faBoxUsd, faPersonDolly, faTruckContainer, faClipboardList, faArrowRight, faExclamationTriangle, faHourglassHalf, faComments, faMoneyCheckAlt, faChartNetwork, faClipboardCheck, faFileInvoiceDollar, faArrowToBottom)
 
 const props = defineProps(["title", "pageHead", "dashboardCards", "stockLevels", "stockOuts", "counterparties", "quickLinks"])
 

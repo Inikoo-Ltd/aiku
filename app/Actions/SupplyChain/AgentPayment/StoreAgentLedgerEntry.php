@@ -116,6 +116,10 @@ class StoreAgentLedgerEntry extends OrgAction
     {
         $organisationId = (int) $this->get('organisation_id');
 
+        if ($this->get('type') === AgentPaymentTypeEnum::AGENT_FEE->value && $this->agent->chargesAgentFeeMonthly()) {
+            $validator->errors()->add('type', __('This agent invoices its commission monthly: commission can not be charged on a container.'));
+        }
+
         if ($purchaseOrderId = $this->get('purchase_order_id')) {
             $belongs = PurchaseOrder::whereKey($purchaseOrderId)->where('agent_id', $this->agent->id)->where('organisation_id', $organisationId)->exists();
             if (!$belongs) {

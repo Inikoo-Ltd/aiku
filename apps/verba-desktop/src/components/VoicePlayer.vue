@@ -99,6 +99,13 @@ function toggle() {
 let isMeasured = false
 let isMeasuring = false
 
+watch(() => props.src, () => {
+    isMeasured = false
+    isMeasuring = false
+    currentTime.value = 0
+    knownDuration.value = props.duration ?? 0
+})
+
 function onMetadata() {
     const element = audio.value
     if (!element || isMeasured) {

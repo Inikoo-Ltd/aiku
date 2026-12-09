@@ -4,7 +4,7 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue"
 import type { Message } from "../api/types"
 import { firstProblemOf, type ChatPlace } from "../api/verba"
 import { inAnHour, describeDay, describeHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
-import { dayOf } from "../state/messageText"
+import { dayOf, relativeAgo } from "../state/messageText"
 import { activeConversation, activeDesk, conversationTitle, deskTitle, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, toggleMute, toggleStar, verba, coworkerById } from "../state/verba"
 import { faChartBarSolid, faCommentDotsSolid, faFolderSolid, faShieldSolid, faUsersSolid } from "../icons"
 import { faBell, faBellSlash, faChartBar, faExternalLink, faFolder, faSearch, faStarRegular, faStarSolid, faUsers } from "../icons"
@@ -14,7 +14,7 @@ import { changeDesk, deleteSlackBookmark, loadPersonCard, saveSlackBookmark, typ
 import PersonAvatar from "./PersonAvatar.vue"
 import TeamCrest from "./TeamCrest.vue"
 import { faArchive, faBookmark, faEllipsisH, faPencil, faSignOut, faThumbtack } from "../icons"
-import { directDeskIds, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything } from "../state/verba"
+import { directDeskIds, directDeskOf, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything } from "../state/verba"
 import { liveState } from "../live/liveConnection"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
@@ -52,7 +52,7 @@ const chatTabs = computed(() => [
     { id: "files" as ChatView, label: phrase("Files & links"), icon: faFolder, activeIcon: faFolderSolid },
     { id: "stats" as ChatView, label: phrase("Stats"), icon: faChartBar, activeIcon: faChartBarSolid },
     ...(activeConversation.value ? [{ id: "people" as ChatView, label: phrase("People"), icon: faUsers, activeIcon: faUsersSolid }] : []),
-    ...(activeConversation.value?.team ? [{ id: "team" as ChatView, label: phrase("V·Team"), icon: faShield, activeIcon: faShieldSolid }] : []),
+    ...(activeConversation.value?.team ? [{ id: "team" as ChatView, label: phrase("Team votes"), icon: faShield, activeIcon: faShieldSolid }] : []),
 ])
 
 const callBlockedReason = computed(() => {
@@ -85,9 +85,8 @@ function chooseCall(kind: CallKind) {
 const personId = ref<number | null>(null)
 
 function jumpInDesk(ts: string) {
-    const target = verba.active
-    if (target?.kind === "slack") {
-        void jumpToSlackMessage(target.id, ts)
+    if (slackChannelId.value) {
+        void jumpToSlackMessage(slackChannelId.value, ts)
     }
 }
 
@@ -166,7 +165,7 @@ watch(() => verba.highlightedSlackTs, async (ts) => {
         if (verba.highlightedSlackTs === ts) {
             verba.highlightedSlackTs = null
         }
-    }, 2500)
+    }, 4000)
 })
 
 watch(() => verba.active, () => {
@@ -178,6 +177,8 @@ const isBubbles = computed(() => verba.settings?.wallpaper.stored.style === "bub
 const ownOnRight = computed(() => isBubbles.value && verba.settings?.wallpaper.stored.own_side === "right")
 const title = computed(() => (activeConversation.value ? conversationTitle(activeConversation.value) : activeDesk.value ? deskTitle(activeDesk.value) : ""))
 const slackHeader = computed(() => (verba.active?.kind === "slack" ? verba.slackHeaders[verba.active.id] ?? null : null))
+const pairedDesk = computed(() => directDeskOf(activeConversation.value))
+const slackChannelId = computed(() => (verba.active?.kind === "slack" ? verba.active.id : pairedDesk.value?.id ?? null))
 
 const directPersonId = computed<number | null>(() => {
     const conversation = activeConversation.value
@@ -226,17 +227,15 @@ const outsideHoursNotice = computed(() => {
     return card?.is_outside_hours && time ? { name: card.name.split(" ")[0], time } : null
 })
 
-function relativeAgo(epochSeconds: number): string {
-    const minutes = Math.round((Date.now() / 1000 - epochSeconds) / 60)
-    if (minutes < 60) return t(":minutes min ago", { minutes: Math.max(1, minutes) })
-    const hours = Math.round(minutes / 60)
-    if (hours < 24) return t(":hours h ago", { hours })
-    return dayOf(new Date(epochSeconds * 1000).toISOString())
-}
-
 const subtitle = computed(() => {
     const conversation = activeConversation.value
     if (conversation) {
+        if (conversation.is_alerts_feed) {
+            return t("Problems Aiku found, and who is on them")
+        }
+        if (conversation.team) {
+            return t("V·Team")
+        }
         if (conversation.context_label) {
             return t("V·Ops chat")
         }
@@ -276,6 +275,10 @@ interface Row {
     slackMessage?: (typeof verba.slackMessages)[number][number]
 }
 
+type SlackRowMessage = (typeof verba.slackMessages)[number][number]
+
+const slackTimeOf = (message: SlackRowMessage) => message.sent_at ?? new Date(Number(message.ts) * 1000).toISOString()
+
 const rows = computed<Row[]>(() => {
     const target = verba.active
     let previousDay = ""
@@ -287,13 +290,44 @@ const rows = computed<Row[]>(() => {
     }
     if (target?.kind === "verba") {
         let previous: Message | null = null
-        return (verba.messages[target.ulid] ?? []).map((message) => {
+        const verbaRow = (message: Message): Row => {
             const row = { ...withDay(`m${message.id}`, message.created_at), verbaMessage: message, isContinuation: false }
             row.isContinuation = !!previous && !row.day && previous.user_id === message.user_id && !previous.call && !message.call && !message.reply_to
                 && new Date(message.created_at ?? 0).getTime() - new Date(previous.created_at ?? 0).getTime() < CONTINUATION_MS
             previous = message
             return row
-        })
+        }
+        const verbaMessages = verba.messages[target.ulid] ?? []
+        const desk = pairedDesk.value
+        const slackMessages = desk ? verba.slackMessages[desk.id] ?? [] : []
+        if (!slackMessages.length) {
+            return verbaMessages.map(verbaRow)
+        }
+        const oldestVerba = verbaMessages.find((message) => message.id > 0)
+        const horizon = Math.max(
+            verba.hasOlder[target.ulid] !== false && oldestVerba ? new Date(oldestVerba.created_at ?? 0).getTime() : -Infinity,
+            desk && verba.slackCursor[desk.id] ? new Date(slackTimeOf(slackMessages[0])).getTime() : -Infinity,
+        )
+        const timeOfVerba = (message: Message) => (message.id < 0 ? Infinity : new Date(message.created_at ?? 0).getTime())
+        const merged: Row[] = []
+        let slackIndex = 0
+        const visibleSlack = slackMessages.filter((message) => new Date(slackTimeOf(message)).getTime() >= horizon)
+        for (const message of verbaMessages) {
+            if (timeOfVerba(message) < horizon) {
+                continue
+            }
+            while (slackIndex < visibleSlack.length && new Date(slackTimeOf(visibleSlack[slackIndex])).getTime() < timeOfVerba(message)) {
+                const slackMessage = visibleSlack[slackIndex++]
+                previous = null
+                merged.push({ ...withDay(`s${slackMessage.ts}`, slackTimeOf(slackMessage)), slackMessage })
+            }
+            merged.push(verbaRow(message))
+        }
+        while (slackIndex < visibleSlack.length) {
+            const slackMessage = visibleSlack[slackIndex++]
+            merged.push({ ...withDay(`s${slackMessage.ts}`, slackTimeOf(slackMessage)), slackMessage })
+        }
+        return merged
     }
     if (target?.kind === "slack") {
         return (verba.slackMessages[target.id] ?? []).map((message) => ({ ...withDay(`s${message.ts}`, message.sent_at ?? new Date(Number(message.ts) * 1000).toISOString()), slackMessage: message }))
@@ -381,7 +415,7 @@ watch(() => verba.highlightedMessageId, async (messageId) => {
         if (verba.highlightedMessageId === messageId) {
             verba.highlightedMessageId = null
         }
-    }, 2500)
+    }, 4000)
 })
 
 async function onScroll() {
@@ -547,9 +581,9 @@ defineExpose({ focusComposer })
                             @remind="onRemind"
                         />
                         <SlackMessageItem
-                            v-else-if="row.slackMessage && verba.active.kind === 'slack'"
+                            v-else-if="row.slackMessage && slackChannelId"
                             :message="row.slackMessage"
-                            :channel-id="verba.active.id"
+                            :channel-id="slackChannelId"
                             @thread="(message) => (slackPanel = { mode: 'thread', ts: message.thread_ts || message.ts })"
                             @edit="(message) => (slackDialog = { mode: 'edit', message })"
                             @remove="(message) => (slackDialog = { mode: 'remove', message })"
@@ -571,8 +605,8 @@ defineExpose({ focusComposer })
             <div v-if="isDragging" class="drop-zone">{{ t("Drop to attach") }}</div>
         </main>
         <SlackSidePanel
-            v-if="slackPanel && verba.active.kind === 'slack'"
-            :channel-id="verba.active.id"
+            v-if="slackPanel && slackChannelId"
+            :channel-id="slackChannelId"
             :mode="slackPanel.mode"
             :thread-ts="slackPanel.ts"
             @close="slackPanel = null"
@@ -582,7 +616,7 @@ defineExpose({ focusComposer })
             @versions="(message) => (slackDialog = { mode: 'versions', message })"
             @jump="jumpInDesk"
         />
-        <SlackEditDialogs v-if="slackDialog && verba.active.kind === 'slack'" :mode="slackDialog.mode" :channel-id="verba.active.id" :message="slackDialog.message" @close="slackDialog = null" />
+        <SlackEditDialogs v-if="slackDialog && slackChannelId" :mode="slackDialog.mode" :channel-id="slackChannelId" :message="slackDialog.message" @close="slackDialog = null" />
         <FloatingLayer v-if="isCallMenuOpen" :anchor="callMenuButton" @close="isCallMenuOpen = false">
             <div class="menu call-menu" role="menu">
                 <button type="button" role="menuitem" @click="chooseCall('voice')"><Icon :icon="faPhone" /> {{ t("Voice call") }}</button>
@@ -737,6 +771,7 @@ defineExpose({ focusComposer })
 }
 
 .head-team {
+    flex: 1;
     display: flex;
     align-items: center;
     gap: 10px;

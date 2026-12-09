@@ -30,7 +30,7 @@ const items: RailItem[] = [
     { label: phrase("Calls"), short: phrase("Calls"), section: "calls", icon: faPhone, activeIcon: faPhoneSolid },
 ]
 
-const isAlertsOpen = computed(() => verba.section === "verbs" && verba.active?.kind === "verba" && verba.active.ulid === alertsFeed.value?.ulid)
+const isAlertsOpen = computed(() => verba.section === "alerts")
 const hasUnreadAlerts = computed(() => !!alertsFeed.value && alertsFeed.value.unread_count > 0)
 
 function openAlerts() {
@@ -38,7 +38,7 @@ function openAlerts() {
     if (!feed) {
         return
     }
-    verba.section = "verbs"
+    verba.section = "alerts"
     void openTarget({ kind: "verba", ulid: feed.ulid }).catch(() => undefined)
 }
 

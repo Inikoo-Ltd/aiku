@@ -106,14 +106,15 @@ class SyncAgentInvoiceChargesFromLedger
      * The agent fee of a container, each supplier's own fee percentage of its goods, else the client's (2 unless set),
      * less the client's CHO penalty on the goods of an order that missed clean hand over, written to the ledger
      * when the invoice is issued and kept in step when it is issued again. A fee the agent recorded by hand for
-     * this container stands instead.
+     * this container stands instead. An agent billed monthly charges its commission on its monthly invoice instead, so
+     * its containers get no automatic fee; one already recorded before it was billed monthly is left as it is.
      */
     public static function recordAgentFee(AgentInvoice $agentInvoice): void
     {
         $stockDelivery = $agentInvoice->stockDelivery;
         $agent         = $agentInvoice->agent;
 
-        if (!self::followsLedger($agentInvoice)) {
+        if (!self::followsLedger($agentInvoice) || $agent->chargesAgentFeeMonthly()) {
             return;
         }
 
@@ -194,7 +195,17 @@ class SyncAgentInvoiceChargesFromLedger
             __('A change applies to invoices issued after it. Reissue an existing invoice before dispatch to apply it.'),
             __('When an order passes or misses CHO after its invoice was issued, the fee is worked out again until the container is costed.'),
             __('A fee recorded by hand replaces it.'),
+            __('An agent that invoices its commission monthly charges no fee on its containers; the commission still goes into each container costing.'),
         ];
+    }
+
+    /**
+     * The commission an agent billed monthly earns on a container's goods, by the rule of its monthly invoice (supplier
+     * fee, else the client's, else 2, no CHO penalty): never charged on the container, only taken into its costing.
+     */
+    public static function monthlyCommissionOfInvoice(AgentInvoice $agentInvoice): float
+    {
+        return round(array_sum(array_map(fn (array $goods) => $goods['amount'] * $goods['percentage'] / 100, self::goodsByFeePercentage($agentInvoice, false))), 2);
     }
 
     public static function clientFeePercentage(int $agentId, int $organisationId): float
@@ -217,10 +228,10 @@ class SyncAgentInvoiceChargesFromLedger
      *
      * @return list<array{percentage: float, amount: float, missed_cho: list<string>}>
      */
-    private static function goodsByFeePercentage(AgentInvoice $agentInvoice): array
+    private static function goodsByFeePercentage(AgentInvoice $agentInvoice, bool $withChoPenalty = true): array
     {
         $clientPercentage = self::clientFeePercentage($agentInvoice->agent_id, $agentInvoice->organisation_id);
-        $penalty          = self::choPenaltyPercentage($agentInvoice->agent_id, $agentInvoice->organisation_id);
+        $penalty          = $withChoPenalty ? self::choPenaltyPercentage($agentInvoice->agent_id, $agentInvoice->organisation_id) : 0.0;
         $lines            = collect($agentInvoice->lines ?? []);
 
         $items = DB::table('stock_delivery_items')

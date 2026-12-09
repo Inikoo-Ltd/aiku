@@ -78,7 +78,16 @@ async function clearSession() {
     session.status = "signed-out"
 }
 
+const beforeSignOut: Array<() => Promise<void>> = []
+
+export function whenSigningOut(task: () => Promise<void>) {
+    beforeSignOut.push(task)
+}
+
 export async function signOut() {
+    for (const task of beforeSignOut) {
+        await task().catch(() => undefined)
+    }
     await requestSignOut().catch(() => undefined)
     await clearSession()
 }

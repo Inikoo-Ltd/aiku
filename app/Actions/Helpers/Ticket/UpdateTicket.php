@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\Ticket;
 
+use App\Actions\Chat\Staff\Alert\ResolveStaffAlert;
 use App\Actions\Chat\EndTicketConversation;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
@@ -197,6 +198,10 @@ class UpdateTicket extends OrgAction
 
         if ($ticket->wasChanged(['status', 'assignee_id'])) {
             SyncTicketSlackAlert::dispatch($ticket);
+        }
+
+        if ($ticket->wasChanged('status') && !$ticket->status->isOpen()) {
+            ResolveStaffAlert::make()->forTicket($ticket, $asker instanceof User ? $asker : null);
         }
 
         if ($ticket->wasChanged('assignee_id') && $ticket->assignee_id) {

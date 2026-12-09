@@ -3988,3 +3988,107 @@ test('videos already on the bucket are recorded once and listed in the overview 
 
     \App\Models\Helpers\HostedVideo::where('key', 'v/aaa.mp4')->delete();
 });
+
+test('posters are the first frame unless it is blank (black or one flat colour), and videos:retake-posters takes them again', function () {
+    config(['filesystems.disks.video-r2.url' => 'https://v.video-test.test']);
+    $disk  = \Illuminate\Support\Facades\Storage::fake('video-r2');
+    $frame = function (int $grey, bool $hasPicture): string {
+        $image = imagecreatetruecolor(32, 32);
+        imagefill($image, 0, 0, imagecolorallocate($image, $grey, $grey, $grey));
+        if ($hasPicture) {
+            imagefilledrectangle($image, 0, 0, 15, 31, imagecolorallocate($image, 0, 0, 0));
+        }
+        ob_start();
+        imagejpeg($image);
+
+        return ob_get_clean();
+    };
+    $firstFrames = ['plain.mp4' => [200, true], 'fades.mp4' => [0, false], 'backdrop.mp4' => [226, false]];
+    $seconds     = [];
+    \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) use ($frame, $firstFrames, &$seconds) {
+        $second    = $process->command[array_search('-ss', $process->command) + 1];
+        $video     = basename($process->command[array_search('-i', $process->command) + 1]);
+        $seconds[] = $video.'@'.$second;
+        file_put_contents(last($process->command), $second === '0' ? $frame(...$firstFrames[$video]) : $frame(120, true));
+
+        return \Illuminate\Support\Facades\Process::result();
+    });
+    \App\Models\Helpers\HostedVideo::query()->delete();
+    \App\Models\Helpers\HostedVideo::insert([
+        ['key' => 'v/plain.mp4', 'created_at' => now(), 'updated_at' => now()],
+        ['key' => 'v/fades.mp4', 'created_at' => now(), 'updated_at' => now()],
+        ['key' => 'v/backdrop.mp4', 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    $result = \App\Actions\Helpers\Video\RetakeHostedVideoPosters::run();
+    $grey   = fn (string $key) => imagecolorat(imagecreatefromstring($disk->get($key)), 24, 16) & 0xFF;
+
+    expect($result)->toBe(['retaken' => 3, 'failed' => []])
+        ->and($seconds)->toBe(['plain.mp4@0', 'fades.mp4@0', 'fades.mp4@1', 'backdrop.mp4@0', 'backdrop.mp4@1'])
+        ->and($grey('v/plain.jpg'))->toBeGreaterThan(180)
+        ->and($grey('v/fades.jpg'))->toBeBetween(100, 140)
+        ->and($grey('v/backdrop.jpg'))->toBeBetween(100, 140);
+
+    \App\Models\Helpers\HostedVideo::whereIn('key', ['v/plain.mp4', 'v/fades.mp4', 'v/backdrop.mp4'])->delete();
+});
+
+test('while Vimeo videos are switched off a new Vimeo link is refused, a saved one stays editable, and the group switch lets them in again', function () {
+    $saved = 'https://player.vimeo.com/video/111222333';
+    $this->product->update(['video_url' => $saved]);
+    \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($this->group, ['allow_vimeo_videos' => false]);
+    actingAs($this->user);
+
+    patch(route('grp.models.product.images.update_images', $this->product->id), ['video_url' => 'https://vimeo.com/444555666'])
+        ->assertSessionHasErrors(['video_url' => 'Vimeo videos are no longer used. Upload the video instead.']);
+    expect($this->product->refresh()->video_url)->toBe($saved);
+
+    patch(route('grp.models.product.images.update_images', $this->product->id), ['video_url' => $saved])->assertSessionHasNoErrors();
+    patch(route('grp.models.product.images.update_images', $this->product->id), ['video_url' => 'https://v.awreels.com/v/'.md5('x').'.mp4'])->assertSessionHasNoErrors();
+
+    \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($this->group, ['allow_vimeo_videos' => true]);
+    expect(data_get($this->group->refresh()->settings, 'videos.allow_vimeo'))->toBeTrue();
+    patch(route('grp.models.product.images.update_images', $this->product->id), ['video_url' => 'https://vimeo.com/444555666'])->assertSessionHasNoErrors();
+    expect($this->product->refresh()->video_url)->toBe('https://vimeo.com/444555666')
+        ->and(\App\Actions\Helpers\Video\VimeoVideos::ids('<iframe src="https://player.vimeo.com/video/123456789?h=1"></iframe> https://vimeo.com/channels/staff/987654321'))->toBe(['123456789', '987654321']);
+
+    \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($this->group, ['allow_vimeo_videos' => false]);
+    $this->product->update(['video_url' => null]);
+});
+
+test('a website workshop video upload is converted on the queue and its link comes back to the editor, which can also pick from our videos', function () {
+    config(['filesystems.disks.video-r2.url' => 'https://v.video-test.test']);
+    $disk = \Illuminate\Support\Facades\Storage::fake('video-r2');
+    \Illuminate\Support\Facades\Process::fake(function (\Illuminate\Process\PendingProcess $process) {
+        file_put_contents(last($process->command), 'workshop video');
+
+        return \Illuminate\Support\Facades\Process::result();
+    });
+    actingAs($this->user);
+
+    $missing = '01KCDV0000000000000000000W.mp4';
+    postJson(route('grp.models.video_uploads.store'), ['video_upload' => 'incoming/'.$missing])->assertJsonValidationErrors('video_upload');
+    postJson(route('grp.models.video_uploads.store'), ['video_upload' => 'v/elsewhere.mp4'])->assertJsonValidationErrors('video_upload');
+
+    $incoming = 'incoming/01KCDV0000000000000000000V.mp4';
+    $disk->put($incoming, 'raw upload');
+    postJson(route('grp.models.video_uploads.store'), ['video_upload' => $incoming])->assertOk()->assertJson(['key' => $incoming]);
+
+    $url = 'https://v.video-test.test/v/'.md5('workshop video').'.mp4';
+    $this->getJson(route('grp.json.video_upload_status', ['key' => $incoming]))
+        ->assertOk()
+        ->assertJson(['status' => 'ready', 'url' => $url, 'poster' => str_replace('.mp4', '.jpg', $url)]);
+    expect($disk->exists($incoming))->toBeFalse();
+    $disk->put($incoming, 'raw upload');
+    postJson(route('grp.models.video_uploads.store'), ['video_upload' => $incoming])->assertJsonValidationErrors(['video_upload' => 'This video is already being converted.']);
+    $this->getJson(route('grp.json.video_upload_status', ['key' => $incoming]))->assertJson(['status' => 'ready', 'url' => $url]);
+    $this->getJson(route('grp.json.video_upload_status', ['key' => 'incoming/01KCDV0000000000000000000X.mp4']))->assertJson(['status' => 'failed']);
+
+    \App\Models\Helpers\HostedVideo::where('key', 'v/'.md5('workshop video').'.mp4')->update(['title' => 'Workshop reel']);
+    $this->getJson(route('grp.json.hosted_videos.index', ['search' => 'shop re']))
+        ->assertOk()
+        ->assertJsonFragment(['url' => $url, 'title' => 'Workshop reel']);
+    $this->getJson(route('grp.json.hosted_videos.index', ['search' => 'nothing like it']))->assertExactJson([]);
+    $this->getJson(route('grp.json.hosted_videos.index', ['search' => '%']))->assertExactJson([]);
+
+    \App\Models\Helpers\HostedVideo::where('key', 'v/'.md5('workshop video').'.mp4')->delete();
+});

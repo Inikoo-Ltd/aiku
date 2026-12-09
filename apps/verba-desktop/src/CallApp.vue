@@ -16,6 +16,20 @@ const appWindow = getCurrentWindow()
 const problem = ref<string | null>(null)
 const isStarting = ref(true)
 const hasEnded = ref(false)
+const startingIntent = ref<CallIntent | null>(null)
+const startingText = computed(() => {
+    const intent = startingIntent.value
+    if (!intent) {
+        return t("Connecting…")
+    }
+    if (intent.type === "meeting") {
+        return t("Joining the meeting…")
+    }
+    if (!intent.name) {
+        return t("Connecting…")
+    }
+    return intent.type === "start" ? t("Calling :name…", { name: intent.name }) : t("Joining :name…", { name: intent.name })
+})
 
 watch(() => calls.active, (active, previous) => {
     if (previous && !active) {
@@ -28,10 +42,13 @@ const summary = computed(() => {
     if (!active) {
         return null
     }
-    const name = active.call.is_direct
-        ? (active.call.started_by_user_id === calls.myId ? active.call.invites.find((invite) => invite.user_id !== calls.myId)?.name : active.call.started_by_name) ?? active.call.conversation_name ?? t("Call")
-        : active.call.conversation_name ?? t("Call")
-    return { title: name, people: active.people.length, since: active.call.answered_at ? new Date(active.call.answered_at).getTime() : Date.now() }
+    const others = active.people.filter((person) => !person.isLocal).map((person) => person.name)
+    const peopleNames = others.length > 3 ? `${others.slice(0, 3).join(", ")} +${others.length - 3}` : others.join(", ")
+    const directName = active.call.is_direct
+        ? (active.call.started_by_user_id === calls.myId ? active.call.invites.find((invite) => invite.user_id !== calls.myId)?.name : active.call.started_by_name)
+        : null
+    const name = directName || active.call.conversation_name || peopleNames || null
+    return { title: name ?? t("Call"), hasName: !!name, people: active.people.length, since: active.call.answered_at ? new Date(active.call.answered_at).getTime() : Date.now() }
 })
 
 const isPrepared = new URLSearchParams(location.search).has("prepared")
@@ -43,6 +60,8 @@ async function showWindow() {
 }
 
 async function runIntent(intent: CallIntent) {
+    startingIntent.value = intent
+    hasEnded.value = false
     await leaveMiniWindow()
     void showWindow()
     problem.value = null
@@ -70,7 +89,7 @@ async function closeWindow() {
 watch(summary, (value) => {
     if (value) {
         void emitTo("main", "call:summary", value).catch(() => undefined)
-        void appWindow.setTitle(t("Call with :name", { name: value.title })).catch(() => undefined)
+        void appWindow.setTitle(value.hasName ? t("Call with :name", { name: value.title }) : t("Call")).catch(() => undefined)
     }
 }, { deep: true })
 
@@ -89,6 +108,7 @@ onMounted(async () => {
     void reloadCoworkers().catch(() => undefined)
     void listen<StaffCall>("call:event", (event) => receiveCallEvent(event.payload))
     void listen<CallIntent>("call:intent", (event) => void runIntent(event.payload))
+    void listen("call:hangup", () => void (calls.active ? hangUp() : closeWindow()))
     void appWindow.onCloseRequested(async (event) => {
         if (calls.active) {
             event.preventDefault()
@@ -114,7 +134,7 @@ onMounted(async () => {
     <main v-else class="waiting" data-tauri-drag-region>
         <button type="button" class="close" :aria-label="t('Close')" :title="t('Close')" @click="closeWindow"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
         <span v-if="isStarting && !hasEnded" class="spinner" />
-        <strong>{{ hasEnded ? t("Call ended") : isStarting ? t("Connecting…") : t("The call could not start") }}</strong>
+        <strong>{{ hasEnded ? t("Call ended") : isStarting ? startingText : t("The call could not start") }}</strong>
         <p v-if="problem" class="problem">{{ problem }}</p>
         <button v-if="!isStarting" type="button" class="button" @click="closeWindow">{{ t("Close") }}</button>
     </main>
@@ -129,8 +149,8 @@ onMounted(async () => {
     align-items: center;
     justify-content: center;
     gap: 12px;
-    background: #17151c;
-    color: #f2f1f5;
+    background: var(--call-bg);
+    color: var(--call-text);
     text-align: center;
 }
 
@@ -141,7 +161,7 @@ onMounted(async () => {
 .problem {
     max-width: 420px;
     margin: 0;
-    color: #ff9db3;
+    color: var(--call-off-text);
     font-size: 14px;
 }
 
@@ -153,7 +173,7 @@ onMounted(async () => {
     height: 40px;
     border: 0;
     background: transparent;
-    color: #b9b5c4;
+    color: var(--call-muted);
     display: grid;
     place-items: center;
     cursor: pointer;
@@ -174,10 +194,10 @@ onMounted(async () => {
 .button {
     height: 36px;
     padding: 0 16px;
-    border: 1px solid #3a3645;
+    border: 1px solid var(--call-line-strong);
     border-radius: 8px;
     background: transparent;
-    color: #f2f1f5;
+    color: var(--call-text);
     font: inherit;
     cursor: pointer;
 }

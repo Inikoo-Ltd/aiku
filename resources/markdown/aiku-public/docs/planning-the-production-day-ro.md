@@ -2,7 +2,7 @@
 title: Planificarea zilei de producție
 summary: Pentru managerul de producție și supervizorul de hală - cum pui sarcinile în planul unei zile fără să numești pe nimeni, cum dai fiecare pas unui operator și ce se întâmplă cu munca nefinalizată în ziua ei.
 date: 2026-10-15
-source_date: 2026-11-30
+source_date: 2026-12-02
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -196,6 +196,7 @@ Când o sarcină terminată este recepționată în stoc, materialele ei se cons
 <ul>
 <li>Pozițiile se setează pe fișa angajatului sub Human Resources și aduc cu ele drepturile.</li>
 <li>Planificarea unei zile, darea pașilor, schimbarea ordinii: poziția <b>Floor supervisor</b> pentru fabrică.</li>
+<li>Propunerea, modificarea și aprobarea unui plan și setarea tabletelor: <b>Production manager</b>; un <b>Floor supervisor</b> îl poate vedea.</li>
 <li>Vizualizarea Day plan fără a o modifica: <b>Foreman</b>.</li>
 <li>Lucrul la un pas dat ție: <b>Operative</b>, pe ecranul de fabrică.</li>
 <li>Cererea de materiale la depozit: oricine vede Operations din fabrică.</li>

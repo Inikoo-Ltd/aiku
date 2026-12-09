@@ -43,7 +43,8 @@ enum ClaudeRoutineJobEnum: string
      *
      * Normal CS writes drafts for staff, and nobody reads them while the offices are closed, so what
      * comes in then waits until 05:00 UTC: 2 hours before the first team opens in winter, 1 in summer.
-     * On Mondays it also starts during the 02:00 UTC hour, for the weekend's backlog.
+     * On Mondays it also starts during the 02:00 UTC hour, for the weekend's backlog. From 07:00 UTC, when
+     * staff are reading, every 5 minutes, so an email they opened gets its draft while they wait (INI-646).
      *
      * The competitor check has thousands of matches waiting and nobody waits for it: at most 2 starts a
      * day, when normal CS does not start. 61, as a gap is due 30 seconds early: 60 would fit a third in
@@ -62,7 +63,8 @@ enum ClaudeRoutineJobEnum: string
 
         return match ($this) {
             self::NORMAL               => match (true) {
-                !$weekend && $hour >= 5 && $hour <= 15 => 15,
+                !$weekend && $hour >= 7 && $hour <= 15 => 5,
+                !$weekend && $hour >= 5 && $hour < 7  => 15,
                 $at->isMonday() && $hour === 2         => 15,
                 default                                => null,
             },

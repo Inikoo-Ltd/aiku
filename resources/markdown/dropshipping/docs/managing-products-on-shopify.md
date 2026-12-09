@@ -99,6 +99,8 @@ To see what happened with each upload, open the <b>Logs</b> tab in <b>My Product
 
 **The handshake stays red after "Create new product".** Open the <b>Logs</b> tab and read the message. The most common ones are below.
 
+**The product is in my Shopify admin but not in my online store.** We create the product in your store, but Shopify does not switch it on for your sales channels. In Shopify, open the product, check that <b>Status</b> is <b>Active</b>, then in <b>Publishing</b> select <b>Online Store</b> and any other sales channel you want, and save. For several products, tick them in the Shopify product list and choose <b>Make products available</b>.
+
 **A product with the same SKU already exists in my store.** Do not create it again. Use <b>Match with this product</b> or <b>Match it with an existing product in your shop</b> instead. Or change the SKU of the product in Shopify.
 
 **"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** The app is not fully installed. Open the channel and use <b>Click here to install</b>. See [The AW fulfilment location in Shopify](/docs/shopify-fulfilment-location).

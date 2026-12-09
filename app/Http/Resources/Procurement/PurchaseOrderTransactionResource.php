@@ -163,8 +163,9 @@ class PurchaseOrderTransactionResource extends JsonResource
                 'applied_at_once'   => $this->isAppliedAtOnce($transaction->quantity_queried_at, $transaction->quantity_query_answered_at),
             ] : null,
             'quantity_changed_by_buyer' => $transaction->purchaseOrder !== null && AskPurchaseOrderTransactionQuantityChange::isChangedByBuyer($transaction->purchaseOrder),
-            'quantity_change_applies_at_once' => ($canAgentAskQuantity = $this->canAgentAskQuantity($transaction, $request)) && AskPurchaseOrderTransactionQuantityChange::isBuyerEditing($transaction->purchaseOrder, $request->user()),
-            'askQuantityRoute'     => $canAgentAskQuantity || $this->canBuyerChangeQuantity($transaction, $request) ? [
+            'quantity_change_applies_at_once' => ($canBuyerChangeQuantity = $this->canBuyerChangeQuantity($transaction, $request))
+                || (($canAgentAskQuantity = $this->canAgentAskQuantity($transaction, $request)) && AskPurchaseOrderTransactionQuantityChange::isBuyerEditing($transaction->purchaseOrder, $request->user())),
+            'askQuantityRoute'     => $canBuyerChangeQuantity || $canAgentAskQuantity ? [
                 'name'       => 'grp.models.purchase-order.transaction.quantity_change.ask',
                 'parameters' => [
                     'purchaseOrder'            => $transaction->purchase_order_id,
@@ -279,7 +280,6 @@ class PurchaseOrderTransactionResource extends JsonResource
         $purchaseOrder = $transaction->purchaseOrder;
 
         return $purchaseOrder !== null
-            && AskPurchaseOrderTransactionQuantityChange::isChangedByBuyer($purchaseOrder)
             && $this->viewingOrganisationId($request) === $purchaseOrder->organisation_id
             && $request->user()?->authTo("procurement.$purchaseOrder->organisation_id.edit")
             && AskPurchaseOrderTransactionQuantityChange::isQuantityChangeable($transaction);

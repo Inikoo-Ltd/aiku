@@ -21,6 +21,8 @@ enum GroupPermissionsEnum: string
     case GROUP_WEBMASTER = 'group-webmaster';
 
     case VERBA_ADMIN = 'verba-admin';
+
+    case AGENTS_ADMIN = 'agents-admin';
     case GROUP_WEBMASTER_EDIT = 'group-webmaster.edit';
     case GROUP_WEBMASTER_VIEW = 'group-webmaster.view';
     case GROUP_WEBMASTER_MEDIA_EDIT = 'group-webmaster.media-edit';

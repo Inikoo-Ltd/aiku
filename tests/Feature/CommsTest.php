@@ -1581,6 +1581,17 @@ test('update workshop mailshot updates unpublished snapshot', function (Mailshot
     expect($mailshot->email->refresh()->unpublishedSnapshot->layout)->toBe(['body' => 'Draft content']);
 })->depends('publish mailshot');
 
+test('while Vimeo videos are switched off the mailshot workshop refuses a new Vimeo video but saves our own', function (Mailshot $mailshot) {
+    \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($mailshot->group, ['allow_vimeo_videos' => false]);
+    $route = route('grp.models.shop.mailshot.workshop.update', [$mailshot->shop_id, $mailshot->id]);
+
+    $this->patch($route, ['layout' => ['video' => ['src' => 'https://vimeo.com/444555666']]])
+        ->assertSessionHasErrors(['layout' => 'Vimeo videos are no longer used. Upload the video instead.']);
+    $this->patch($route, ['layout' => ['video' => ['src' => 'https://v.awreels.com/v/'.md5('mailshot').'.mp4']]])->assertSessionHasNoErrors();
+
+    expect(data_get($mailshot->email->refresh()->unpublishedSnapshot->layout, 'video.src'))->toBe('https://v.awreels.com/v/'.md5('mailshot').'.mp4');
+})->depends('publish mailshot');
+
 test('set mailshot second wave status creates clone', function (Mailshot $mailshot) {
     $mailshot = SetMailshotSecondWaveStatus::make()->handle($mailshot, ['status' => true]);
 

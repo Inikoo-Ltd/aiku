@@ -72,6 +72,9 @@ function slackNodeText(node: SlackNode): string {
         return node.type && /quote|preformatted|section|list/.test(node.type) && joined ? `${joined}\n` : joined
     }
     if (node.type === "emoji") {
+        if (node.unicode && !/^[0-9a-f]+(-[0-9a-f]+)*$/i.test(node.unicode)) {
+            return node.unicode
+        }
         const codes = (node.unicode ?? "").split("-").map((code) => parseInt(code, 16))
         return codes.length && codes.every((code) => Number.isInteger(code) && code >= 0 && code <= 0x10ffff) ? String.fromCodePoint(...codes) : `:${node.name}:`
     }

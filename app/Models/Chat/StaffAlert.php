@@ -27,9 +27,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property \Illuminate\Support\Carbon|null $acknowledged_at
  * @property int|null $resolved_by_user_id
  * @property \Illuminate\Support\Carbon|null $resolved_at
+ * @property int|null $resolution_message_id
  * @property-read StaffMessage $message
  * @property-read User|null $acknowledgedBy
  * @property-read User|null $resolvedBy
+ * @property-read StaffMessage|null $resolutionMessage
  */
 class StaffAlert extends Model
 {
@@ -65,13 +67,18 @@ class StaffAlert extends Model
         return $this->belongsTo(User::class, 'resolved_by_user_id');
     }
 
+    public function resolutionMessage(): BelongsTo
+    {
+        return $this->belongsTo(StaffMessage::class, 'resolution_message_id');
+    }
+
     public function isResolved(): bool
     {
         return $this->status === self::STATUS_RESOLVED;
     }
 
     /**
-     * @return array{id: int, status: string, occurrences: int, last_seen_at: string, acknowledged_by: string|null, acknowledged_at: string|null, resolved_by: string|null, resolved_at: string|null}
+     * @return array{id: int, status: string, occurrences: int, last_seen_at: string, acknowledged_by: string|null, acknowledged_at: string|null, resolved_by: string|null, resolved_at: string|null, resolution_message_id: int|null, resolution_note: string|null}
      */
     public function summary(): array
     {
@@ -84,6 +91,8 @@ class StaffAlert extends Model
             'acknowledged_at' => $this->acknowledged_at?->toIso8601ZuluString(),
             'resolved_by'     => $this->resolved_at && !$this->resolved_by_user_id ? 'Aiku' : $this->resolvedBy?->chatName(),
             'resolved_at'     => $this->resolved_at?->toIso8601ZuluString(),
+            'resolution_message_id' => $this->resolution_message_id,
+            'resolution_note' => $this->resolutionMessage?->body,
         ];
     }
 }

@@ -38,6 +38,13 @@ enum Target {
 }
 
 impl Target {
+    fn is_waiting(&self) -> bool {
+        match self {
+            Target::Screen(_) => false,
+            Target::Window(window) => window.is_minimized().unwrap_or(false),
+        }
+    }
+
     fn capture(&self) -> Option<RgbaImage> {
         match self {
             Target::Screen(monitor) => monitor.capture_image().ok(),
@@ -91,6 +98,24 @@ fn jpeg(image: RgbaImage, max_width: u32, quality: u8) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
+fn readable_app_name(app: &str, title: &str) -> String {
+    let app = app.trim();
+    if !app.contains('\\') && !app.contains('/') {
+        return app.to_string();
+    }
+    if let Some((_, last)) = title.rsplit_once(" - ") {
+        let last = last.trim();
+        if !last.is_empty() && last.len() <= 40 {
+            return last.to_string();
+        }
+    }
+    std::path::Path::new(app)
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or_default()
+        .to_string()
+}
+
 #[tauri::command]
 pub fn list_share_sources() -> Vec<ShareSource> {
     let screens = Monitor::all().unwrap_or_default().into_iter().filter_map(|monitor| {
@@ -105,11 +130,13 @@ pub fn list_share_sources() -> Vec<ShareSource> {
         })
     });
     let windows = shareable_windows().into_iter().filter_map(|window| {
+        let title = window.title().unwrap_or_default();
+        let app = readable_app_name(&window.app_name().unwrap_or_default(), &title);
         Some(ShareSource {
             id: format!("window:{}", window.id().ok()?),
             kind: "window",
-            name: window.title().unwrap_or_default(),
-            app: window.app_name().unwrap_or_default(),
+            name: title,
+            app,
             width: window.width().unwrap_or(0),
             height: window.height().unwrap_or(0),
             is_primary: false,
@@ -154,7 +181,11 @@ pub fn start_share_capture(id: String, fps: u32, on_frame: Channel<InvokeRespons
                     }
                 }
                 None => {
-                    failures += 1;
+                    if target.is_waiting() {
+                        failures = 0;
+                    } else {
+                        failures += 1;
+                    }
                     if failures > MAX_FAILED_FRAMES {
                         let _ = on_frame.send(InvokeResponseBody::Json("\"ended\"".to_string()));
                         break;

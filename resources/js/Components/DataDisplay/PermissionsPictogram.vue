@@ -6,11 +6,11 @@ import { ctrans } from "@/Composables/useTrans"
 import Fieldset from "primevue/fieldset"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faHelmetBattle, faStar, faCheckCircle, faComputerClassic, faUserHardHat } from "@fas"
-import { faClipboardCheck, faCircle, faBan } from "@fal"
+import { faClipboardCheck, faCircle, faBan, faPeopleArrows } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import EmployeePositionPictogram from "./EmployeePositionPictogram.vue"
 
-library.add(faClipboardCheck, faHelmetBattle, faStar, faCheckCircle, faComputerClassic, faUserHardHat, faCircle, faBan)
+library.add(faClipboardCheck, faHelmetBattle, faStar, faCheckCircle, faComputerClassic, faUserHardHat, faCircle, faBan, faPeopleArrows)
 
 interface Organisation {
     slug: string
@@ -116,6 +116,18 @@ const groupPositionList = {
             }
         ]
         // value: null
+    },
+    group_agents: {
+        key: "group_agents",
+        department: ctrans("Agents"),
+        icon: "fal fa-people-arrows",
+        level: "group_supply_chain",
+        subDepartment: [
+            {
+                slug: "gp-ag", // Note, this is not slug is job position code
+                label: ctrans("Agents admin")
+            }
+        ]
     },
     group_goods: {
         key: "group_goods",

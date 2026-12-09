@@ -8,6 +8,7 @@ import {
     coworkerById,
     deskTitle,
     directDeskIds,
+    directDeskOf,
     isOnline,
     isOpsConversation,
     isStarred,
@@ -39,9 +40,10 @@ export interface SidebarSection {
     startsClosed?: boolean
 }
 
-function conversationRow(conversation: Conversation): SidebarRow {
+export function conversationRow(conversation: Conversation): SidebarRow {
     const other = conversation.type === "dm" ? otherParticipant(conversation) : undefined
     const title = conversationTitle(conversation)
+    const pairedDesk = directDeskOf(conversation)
     return {
         key: `dm-${conversation.ulid}`,
         target: { kind: "verba", ulid: conversation.ulid },
@@ -50,11 +52,11 @@ function conversationRow(conversation: Conversation): SidebarRow {
         markColour: other ? avatarColourFor(other.id) : null,
         colourId: other?.id ?? 0,
         avatarUrl: other?.avatar?.original ?? (other ? verba.avatars[String(other.id)]?.original ?? null : null),
-        unread: conversation.unread_count,
+        unread: conversation.unread_count + (pairedDesk?.unread_count ?? 0),
         hasMention: conversation.has_mention,
         isMuted: conversation.is_muted,
         isOnline: other ? isOnline(other.id) : null,
-        lastAt: conversation.last_message_at ?? "",
+        lastAt: [conversation.last_message_at ?? "", pairedDesk?.last_message_at ?? ""].sort().at(-1) ?? "",
         conversation,
     }
 }
@@ -92,8 +94,12 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
     const keep = (rows: SidebarRow[]) => rows.filter(matchesFilter)
     const verbaRows = verba.conversations.map(conversationRow)
 
+    if (verba.section === "alerts") {
+        return []
+    }
+
     if (verba.section === "ops") {
-        const opsRows = verbaRows.filter((row) => row.conversation && isOpsConversation(row.conversation))
+        const opsRows = verbaRows.filter((row) => row.conversation && !row.conversation.is_alerts_feed && isOpsConversation(row.conversation))
         return [
             { key: "ops-starred", title: t("Starred"), rows: keep(opsRows.filter((row) => isStarred(row.target))) },
             { key: "ops-chats", title: t("Chats about work"), rows: keep(opsRows.filter((row) => !isStarred(row.target)).sort(byNewest)) },
@@ -115,13 +121,12 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
         ].filter((section) => section.rows.length)
     }
 
-    const alertRows = verbaRows.filter((row) => row.conversation?.is_alerts_feed)
     const chatRows = verbaRows.filter((row) => row.conversation && !row.conversation.is_alerts_feed && !isOpsConversation(row.conversation))
-    const directDeskRows = allDesks.value.filter((desk) => directDeskIds.value.has(desk.id)).map(deskRow)
+    const pairedDeskIds = new Set(verba.conversations.map((conversation) => directDeskOf(conversation)?.id).filter((id): id is number => id !== undefined))
+    const directDeskRows = allDesks.value.filter((desk) => directDeskIds.value.has(desk.id) && !pairedDeskIds.has(desk.id)).map(deskRow)
     const everyRow = [...chatRows, ...directDeskRows]
     const unstarred = everyRow.filter((row) => !isStarred(row.target))
     return [
-        { key: "alerts", title: t("Alerts"), rows: keep(alertRows) },
         { key: "teams", title: t("V·Teams"), rows: keep(chatRows.filter((row) => !!row.conversation?.team)) },
         { key: "starred", title: t("Starred"), rows: keep(everyRow.filter((row) => isStarred(row.target)).sort(byNewest)) },
         { key: "verbs", title: t("Verbs"), rows: keep(unstarred.filter((row) => !row.conversation?.team && (row.target.kind === "slack" || row.conversation?.type === "dm")).sort(byNewest)) },

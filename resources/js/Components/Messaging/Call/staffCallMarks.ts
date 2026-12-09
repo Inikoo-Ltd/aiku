@@ -122,7 +122,8 @@ export class MarkBoard {
 
     apply(identity: string, name: string, mark: MarkMessage, now = performance.now()) {
         if (mark.t === "c") {
-            this.clear()
+            this.people.delete(identity)
+            this.onChange?.()
             return
         }
         if (mark.t === "o") return

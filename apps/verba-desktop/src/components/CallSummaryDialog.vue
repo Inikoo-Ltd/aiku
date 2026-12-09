@@ -8,6 +8,8 @@ import { LANGUAGES, locale, t, tp } from "../i18n"
 import { faLanguage, faPause, faPlay } from "../icons"
 import { dayOf, timeOf } from "../state/messageText"
 import Icon from "./Icon.vue"
+import PersonAvatar from "./PersonAvatar.vue"
+import { avatarUrlOf, verba } from "../state/verba"
 
 defineProps<{ title: string, recordings: CallRecording[] }>()
 const emit = defineEmits<{ close: [] }>()
@@ -52,6 +54,21 @@ function shown<T extends Translated>(recording: CallRecording, part: RecordingPa
     const key = keyOf(recording, part)
     return (showingTranslation[key] ? translations[key] ?? original : original) as T
 }
+
+function speakerTurns(lines: TranscriptLine[]) {
+    const turns: { speaker: string, lines: TranscriptLine[] }[] = []
+    for (const line of lines) {
+        const last = turns[turns.length - 1]
+        if (last && last.speaker === line.speaker) {
+            last.lines.push(line)
+        } else {
+            turns.push({ speaker: line.speaker, lines: [line] })
+        }
+    }
+    return turns
+}
+
+const speakerIdOf = (name: string) => verba.coworkers.find((coworker) => coworker.name === name)?.id ?? null
 
 const isShowingTranslation = (recording: CallRecording, part: RecordingPart) => !!showingTranslation[keyOf(recording, part)]
 const isTranslating = (recording: CallRecording, part: RecordingPart) => !!translating[keyOf(recording, part)]
@@ -241,22 +258,27 @@ onBeforeUnmount(() => {
                     </section>
                 </template>
 
-                <details v-if="recording.transcript?.length" class="transcript">
-                    <summary>
+                <section v-if="recording.transcript?.length" class="transcript">
+                    <div class="transcript-head">
                         <span>{{ t("Transcript") }}</span>
                         <span class="language">{{ isShowingTranslation(recording, "transcript") ? t("Translated to :language", { language: languageName }) : t("As spoken") }}</span>
-                        <button type="button" class="translate" :disabled="isTranslating(recording, 'transcript')" @click.prevent="toggleTranslation(recording, 'transcript')"><Icon :icon="faLanguage" /> {{ isTranslating(recording, "transcript") ? t("Translating…") : isShowingTranslation(recording, "transcript") ? t("Show original") : t("Translate") }}</button>
-                    </summary>
-                    <ol>
-                        <li v-for="(line, index) in shown(recording, 'transcript', recording.transcript)" :key="index">
-                            <button v-if="hasAudio(recording)" type="button" class="at" :title="t('Play from here')" @click="playFrom(recording, line.at)">{{ clock(line.at) }}</button>
-                            <span v-else class="at plain">{{ clock(line.at) }}</span>
-                            <strong>{{ line.speaker }}</strong>
-                            <span>{{ line.text }}</span>
-                        </li>
-                    </ol>
+                        <button type="button" class="translate" :disabled="isTranslating(recording, 'transcript')" @click="toggleTranslation(recording, 'transcript')"><Icon :icon="faLanguage" /> {{ isTranslating(recording, "transcript") ? t("Translating…") : isShowingTranslation(recording, "transcript") ? t("Show original") : t("Translate") }}</button>
+                    </div>
+                    <div class="turns">
+                        <div v-for="(turn, turnIndex) in speakerTurns(shown(recording, 'transcript', recording.transcript))" :key="turnIndex" class="turn">
+                            <PersonAvatar :name="turn.speaker" :url="avatarUrlOf(speakerIdOf(turn.speaker))" :colour-id="speakerIdOf(turn.speaker) ?? 0" :size="32" :radius="999" />
+                            <div class="turn-body">
+                                <strong class="speaker">{{ turn.speaker }}</strong>
+                                <p v-for="(line, lineIndex) in turn.lines" :key="lineIndex" class="said">
+                                    <button v-if="hasAudio(recording)" type="button" class="at" :title="t('Play from here')" @click="playFrom(recording, line.at)">{{ clock(line.at) }}</button>
+                                    <span v-else class="at plain">{{ clock(line.at) }}</span>
+                                    <span>{{ line.text }}</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
                     <p v-if="hasAudio(recording)" class="quiet hint">{{ t("Click a time to play the recording from there.") }}</p>
-                </details>
+                </section>
             </article>
 
             <p v-if="problem" class="problem">{{ problem }}</p>
@@ -468,15 +490,14 @@ onBeforeUnmount(() => {
     border: 1px solid var(--chat-line);
 }
 
-.transcript summary {
+.transcript-head {
     display: flex;
     align-items: center;
     gap: 10px;
     font-weight: 700;
-    cursor: pointer;
 }
 
-.transcript summary .language {
+.transcript-head .language {
     flex: 1;
     font-weight: 400;
 }
@@ -491,10 +512,43 @@ onBeforeUnmount(() => {
     font-size: 13.5px;
 }
 
-.transcript li {
+.turns {
     display: flex;
-    gap: 8px;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.turn {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.turn-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.speaker {
+    font-size: 13.5px;
+}
+
+.said {
+    display: flex;
+    gap: 10px;
     align-items: baseline;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.said .at {
+    width: 36px;
+    text-align: left;
 }
 
 .at {

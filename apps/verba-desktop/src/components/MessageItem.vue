@@ -7,7 +7,7 @@ import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
-import { activeConversation, discardLocalMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
+import { activeConversation, avatarUrlOf, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
 import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
@@ -283,7 +283,7 @@ function onBodyClick(event: MouseEvent) {
                 <button v-if="tick" ref="tickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
                 <span>{{ timeOf(message.created_at) }}</span>
             </div>
-            <blockquote v-if="message.reply_to" class="reply">{{ message.reply_to.user_name }}: {{ plainTextOf(message.reply_to.text) }}</blockquote>
+            <button v-if="message.reply_to" type="button" class="reply" :title="t('Go to the message this replies to')" @click="jumpToMessage(message.reply_to.id)">{{ message.reply_to.user_name }}: {{ plainTextOf(message.reply_to.text) }}</button>
             <div v-if="message.alert" class="alert-card" :class="message.alert.status">
                 <div class="alert-head">
                     <span class="alert-status"><Icon :icon="message.alert.status === 'resolved' ? faCheckCircle : faSiren" /> {{ alertStatusLabel }}</span>
@@ -334,7 +334,14 @@ function onBodyClick(event: MouseEvent) {
             </div>
             <VoicePlayer v-if="message.local_voice" :src="message.local_voice.url" :duration="message.local_voice.seconds" :sending="message.local_state === 'sending'" />
             <div v-if="message.local_files?.length" class="local-files">
-                <span v-for="name in message.local_files" :key="name" class="local-file"><Icon :icon="faPaperclip" /> {{ name }}</span>
+                <template v-for="file in message.local_files" :key="file.name">
+                    <span v-if="file.kind !== 'file' && file.url" class="local-media" :class="{ failed: message.local_state === 'failed' }">
+                        <img v-if="file.kind === 'image'" :src="file.url" :alt="file.name">
+                        <video v-else :src="file.url" muted playsinline preload="metadata" />
+                        <span v-if="message.local_state === 'sending'" class="local-spinner" :aria-label="t('Sending…')" />
+                    </span>
+                    <span v-else class="local-file"><Icon :icon="faPaperclip" /> <span class="local-file-name">{{ file.name }}</span><span v-if="message.local_state === 'sending'" class="local-spinner small" /></span>
+                </template>
             </div>
             <p v-if="message.local_state === 'failed'" class="local-state failed">
                 <Icon :icon="faExclamationCircle" /> {{ t("Not sent: :reason", { reason: message.local_error ?? "" }) }}
@@ -363,7 +370,7 @@ function onBodyClick(event: MouseEvent) {
                 <section v-for="group in receipts" :key="group.title" class="receipt-group">
                     <p class="receipt-label">{{ group.title }} · {{ group.people.length }}</p>
                     <div v-for="person in group.people" :key="person.id" class="receipt-person">
-                        <PersonAvatar :name="person.name" :url="person.avatar?.original" :colour-id="person.id" :size="22" :radius="6" />
+                        <PersonAvatar :name="person.name" :url="person.avatar?.original ?? avatarUrlOf(person.id)" :colour-id="person.id" :size="24" :radius="999" />
                         <span class="receipt-name">{{ nicknameOf(person.id, person.name) }}</span>
                         <span class="receipt-when">{{ receiptTime(group.when(person)) }}</span>
                     </div>
@@ -496,8 +503,9 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .message.highlighted {
-    background: color-mix(in srgb, #f2b705 16%, var(--surface));
-    transition: background 1.5s;
+    background: color-mix(in srgb, #f2b705 24%, var(--surface));
+    box-shadow: inset 3px 0 0 #e0a800;
+    transition: background 1.5s, box-shadow 1.5s;
 }
 
 .message.right {
@@ -568,6 +576,64 @@ function onBodyClick(event: MouseEvent) {
     flex-wrap: wrap;
     gap: 6px;
     margin-top: 6px;
+}
+
+.local-media {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    max-width: min(340px, 100%);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface-soft);
+}
+
+.local-media img,
+.local-media video {
+    display: block;
+    max-width: 100%;
+    max-height: 220px;
+    min-width: 120px;
+    object-fit: cover;
+    opacity: 0.6;
+}
+
+.local-media.failed img,
+.local-media.failed video {
+    opacity: 0.35;
+    filter: grayscale(1);
+}
+
+.local-spinner {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border: 3px solid rgba(255, 255, 255, 0.45);
+    border-top-color: #ffffff;
+    border-radius: 999px;
+    animation: local-spin 0.8s linear infinite;
+}
+
+.local-spinner.small {
+    position: static;
+    width: 12px;
+    height: 12px;
+    border-width: 2px;
+    border-color: var(--chat-line-strong);
+    border-top-color: var(--desk-accent);
+}
+
+.local-file-name {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@keyframes local-spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .local-file {
@@ -798,12 +864,25 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .reply {
+    display: block;
+    max-width: 100%;
     margin: 4px 0;
     padding: 2px 8px;
+    border: 0;
     border-left: 3px solid var(--desk-accent);
+    border-radius: 0;
     color: var(--chat-muted);
+    font: inherit;
     font-size: 13px;
+    text-align: left;
+    overflow-wrap: anywhere;
     background: rgba(0, 0, 0, 0.03);
+    cursor: pointer;
+}
+
+.reply:hover {
+    color: var(--chat-text, inherit);
+    background: rgba(0, 0, 0, 0.06);
 }
 
 .gif {

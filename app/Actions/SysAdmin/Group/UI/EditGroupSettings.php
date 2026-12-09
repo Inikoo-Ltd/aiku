@@ -223,6 +223,18 @@ class EditGroupSettings extends OrgAction
                         ]
                     ],
                     [
+                        'label'  => __('Videos'),
+                        'icon'   => 'fa-light fa-video',
+                        'fields' => [
+                            'allow_vimeo_videos' => [
+                                'type'        => 'toggle',
+                                'label'       => __('Allow Vimeo videos'),
+                                'information' => __('Off: staff upload videos to our own video hosting, and no new Vimeo video can be added. Vimeo videos already on the websites keep playing.'),
+                                'value'       => Arr::get($group->settings, 'videos.allow_vimeo', false),
+                            ],
+                        ]
+                    ],
+                    [
                         'label'  => __('Inventory'),
                         'icon'   => 'fa-light fa-inventory',
                         'fields' => [

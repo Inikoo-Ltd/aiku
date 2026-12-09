@@ -13,8 +13,10 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsObject;
 use RuntimeException;
+use Throwable;
 
 /**
  * Shop videos (product, trade unit, master and category videos) live on their own R2 bucket in a Cloudflare account
@@ -60,7 +62,7 @@ class StoreHostedVideo
 
             $key = 'v/'.md5_file($video);
             $this->store($key.'.mp4', $video, 'video/mp4');
-            $this->store($key.'.jpg', $poster, 'image/jpeg');
+            $this->storePoster($key.'.jpg', $poster);
             HostedVideo::updateOrCreate(['key' => $key.'.mp4'], ['size' => filesize($video)]);
 
             return self::publicUrl($key.'.mp4');
@@ -90,6 +92,25 @@ class StoreHostedVideo
             'url'          => $link['url'],
             'content_type' => $contentType,
         ];
+    }
+
+    /**
+     * The browser's upload into incoming/ must be there and within the size limit before it is converted.
+     */
+    public static function checkIncomingUpload(string $incomingKey): void
+    {
+        $disk = Storage::disk(self::DISK);
+
+        try {
+            $size = $disk->fileSize($incomingKey);
+        } catch (Throwable) {
+            throw ValidationException::withMessages(['video_upload' => __('The uploaded video was not found. Please upload it again.')]);
+        }
+
+        if ($size > self::MAX_UPLOAD_BYTES) {
+            $disk->delete($incomingKey);
+            throw ValidationException::withMessages(['video_upload' => __('The video is larger than 2 GB.')]);
+        }
     }
 
     public static function publicUrl(string $key): string
@@ -139,27 +160,76 @@ class StoreHostedVideo
     }
 
     /**
-     * One second in, past a fade from black; a clip shorter than that gets its first frame.
+     * The first frame, so the poster matches the picture the video starts on; a video that opens on a blank frame (one
+     * flat colour, black or an empty backdrop) gets the frame one second in instead. $video may be a path or a URL.
      */
-    private function takePoster(string $video, string $poster): void
+    public function takePoster(string $video, string $poster): void
     {
-        foreach (['1', '0'] as $second) {
-            Process::timeout(120)->run([
-                config('services.ffmpeg.path', 'ffmpeg'),
-                '-y',
-                '-ss', $second,
-                '-i', $video,
-                '-frames:v', '1',
-                '-q:v', '3',
-                $poster,
-            ]);
+        $this->takeFrame($video, $poster, '0');
 
-            if (is_file($poster) && filesize($poster) > 0) {
-                return;
+        if (!$this->hasFrame($poster)) {
+            throw new RuntimeException('The poster frame could not be taken.');
+        }
+
+        if (!$this->isBlank($poster)) {
+            return;
+        }
+
+        $later = $poster.'.later.jpg';
+        $this->takeFrame($video, $later, '1');
+
+        if ($this->hasFrame($later) && !$this->isBlank($later)) {
+            rename($later, $poster);
+        }
+
+        @unlink($later);
+    }
+
+    public function storePoster(string $key, string $poster): void
+    {
+        $this->store($key, $poster, 'image/jpeg');
+    }
+
+    private function takeFrame(string $video, string $frame, string $second): void
+    {
+        Process::timeout(120)->run([
+            config('services.ffmpeg.path', 'ffmpeg'),
+            '-y',
+            '-ss', $second,
+            '-i', $video,
+            '-frames:v', '1',
+            '-q:v', '3',
+            $frame,
+        ]);
+    }
+
+    private function hasFrame(string $frame): bool
+    {
+        return is_file($frame) && filesize($frame) > 0;
+    }
+
+    private function isBlank(string $frame): bool
+    {
+        $image = @imagecreatefromjpeg($frame);
+
+        if (!$image) {
+            return false;
+        }
+
+        $sample = imagescale($image, 16, 16);
+        $levels = [];
+
+        for ($x = 0; $x < 16; $x++) {
+            for ($y = 0; $y < 16; $y++) {
+                $rgb      = imagecolorat($sample, $x, $y);
+                $levels[] = ((($rgb >> 16) & 0xFF) + (($rgb >> 8) & 0xFF) + ($rgb & 0xFF)) / 3;
             }
         }
 
-        throw new RuntimeException('The poster frame could not be taken.');
+        $mean     = array_sum($levels) / count($levels);
+        $variance = array_sum(array_map(fn (float $level) => ($level - $mean) ** 2, $levels)) / count($levels);
+
+        return $mean < 20 || sqrt($variance) < 8;
     }
 
     private function store(string $key, string $path, string $contentType): void

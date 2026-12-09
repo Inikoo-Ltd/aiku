@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { downloadFile } from "../api/media"
+import { downloadFile } from "../state/downloads"
 import { faDownload } from "../icons"
 import { t } from "../i18n"
 import Icon from "./Icon.vue"

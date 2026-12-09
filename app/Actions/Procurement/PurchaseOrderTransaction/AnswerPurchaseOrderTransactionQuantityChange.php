@@ -44,9 +44,11 @@ class AnswerPurchaseOrderTransactionQuantityChange extends OrgAction
             $purchaseOrderTransaction = $this->lockAndRecheck($purchaseOrderTransaction);
 
             if ($answer === PurchaseOrderTransactionQuantityQueryStateEnum::ACCEPTED) {
-                $purchaseOrderTransaction = UpdatePurchaseOrderTransaction::make()->action($purchaseOrderTransaction, [
-                    'quantity_ordered' => $purchaseOrderTransaction->quantity_query_quantity,
-                ]);
+                $purchaseOrderTransaction = AskPurchaseOrderTransactionQuantityChange::applyQuantity(
+                    $purchaseOrderTransaction,
+                    (float) $purchaseOrderTransaction->quantity_query_quantity,
+                    $purchaseOrderTransaction->quantity_query_note
+                );
             }
 
             $purchaseOrderTransaction->update([

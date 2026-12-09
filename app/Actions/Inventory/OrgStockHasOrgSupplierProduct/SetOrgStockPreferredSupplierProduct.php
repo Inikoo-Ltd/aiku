@@ -8,6 +8,7 @@
 
 namespace App\Actions\Inventory\OrgStockHasOrgSupplierProduct;
 
+use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateCurrentSupplierSkuCost;
 use App\Actions\OrgAction;
 use App\Models\Goods\StockHasSupplierProduct;
 use App\Models\Inventory\OrgStock;
@@ -55,6 +56,8 @@ class SetOrgStockPreferredSupplierProduct extends OrgAction
                     && self::isLinked($orgStock, $groupPreferredId),
             ]);
         });
+
+        OrgStockHydrateCurrentSupplierSkuCost::dispatch($orgStock);
 
         return $orgStock;
     }

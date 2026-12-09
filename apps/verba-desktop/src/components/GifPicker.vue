@@ -61,9 +61,13 @@ input {
 }
 
 .grid {
-    overflow: auto;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 104px;
+    align-content: start;
     gap: 4px;
 }
 
@@ -73,10 +77,10 @@ input {
     background: var(--surface-soft);
     border-radius: 6px;
     overflow: hidden;
-    aspect-ratio: 1;
 }
 
 .grid img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;

@@ -112,6 +112,7 @@ use App\Actions\SupplyChain\AgentInvoice\PdfAgentInvoice;
 use App\Actions\SupplyChain\AgentInvoice\StoreAgentInvoice;
 use App\Actions\SupplyChain\AgentInvoice\UI\IndexAgentInvoices;
 use App\Actions\SupplyChain\AgentInvoice\UI\ShowAgentCommissionInvoice;
+use App\Actions\SupplyChain\AgentMonthlyInvoice\PdfAgentMonthlyInvoice;
 use App\Http\Middleware\ResolveAgentOrganisationSelection;
 use Illuminate\Support\Facades\Route;
 
@@ -219,7 +220,7 @@ Route::prefix('agent-accounting')->as('accounting.')->group(function () {
     Route::get('deposit-requests/create', CreateAgentMoneyRequest::class)->name('deposit_requests.create');
     Route::get('invoices', IndexAgentInvoices::class)->name('invoices.index');
     Route::get('commission', ShowAgentCommissionInvoice::class)->name('commission.index');
-    Route::get('commission/pdf', [ShowAgentCommissionInvoice::class, 'pdf'])->name('commission.pdf');
+    Route::get('monthly-invoices/{agentMonthlyInvoice:id}/pdf', PdfAgentMonthlyInvoice::class)->name('monthly_invoices.pdf')->withoutScopedBindings();
     Route::get('ledger', IndexAgentLedger::class)->name('ledger.index');
 });
 

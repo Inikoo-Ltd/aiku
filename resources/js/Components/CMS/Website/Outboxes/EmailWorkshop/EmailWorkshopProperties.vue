@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { usePage } from '@inertiajs/vue3'
+import HostedVideoChooser from '@/Components/Video/HostedVideoChooser.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faArrowUp, faArrowDown, faTrashAlt, faPlus, faImage, faLock } from '@fal'
@@ -179,6 +181,9 @@ const videoThumbnailSource = computed({
     },
 })
 
+const isVimeoAllowed = computed(() => Boolean(usePage().props.allow_vimeo_videos))
+const savedVideoSource = descriptor.value.video?.src ?? ''
+const isNewVimeoBlocked = computed(() => !isVimeoAllowed.value && !!vimeoVideoId(descriptor.value.video?.src ?? '') && descriptor.value.video?.src !== savedVideoSource)
 const isVimeoWithoutThumbnail = computed(() => !!vimeoVideoId(descriptor.value.video?.src ?? '') && !descriptor.value.video?.thumbSrc)
 
 const isPlayButtonVisible = computed({
@@ -654,7 +659,9 @@ const contentSectionTitle = computed(() => ({
                     <p class="my-2 rounded bg-[color-mix(in_srgb,var(--theme-color-4)_8%,white)] px-3 py-2 text-[12px] text-gray-700">
                         {{ ctrans('Email clients cannot play videos. The email shows the thumbnail with a play button that opens the video.') }}
                     </p>
-                    <EmailWorkshopField v-model="videoSource" :label="ctrans('YouTube or Vimeo URL')" />
+                    <HostedVideoChooser class="mb-2" @chosen="(url) => (videoSource = url)" />
+                    <EmailWorkshopField v-model="videoSource" :label="isVimeoAllowed ? ctrans('Or a YouTube or Vimeo URL') : ctrans('Or a YouTube URL')" />
+                    <p v-if="isNewVimeoBlocked" class="mb-1 text-[12px] text-red-600">{{ ctrans('Vimeo videos are no longer used. Upload the video or choose one of ours instead.') }}</p>
                     <div class="my-2 flex aspect-video items-center justify-center overflow-hidden rounded border border-dashed border-gray-300 bg-gray-900">
                         <img v-if="descriptor.video.thumbSrc" :src="descriptor.video.thumbSrc" :alt="descriptor.video.thumbAlt ?? ''" class="h-full w-full object-cover" />
                         <span v-else class="text-xs text-gray-400">{{ ctrans('No thumbnail') }}</span>

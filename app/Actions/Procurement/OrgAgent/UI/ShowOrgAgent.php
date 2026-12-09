@@ -20,6 +20,7 @@ use App\Actions\Helpers\Media\UI\IndexAttachments;
 use App\Enums\SupplyChain\SupplyChainAttachmentScopeEnum;
 use App\Http\Resources\Helpers\Attachment\AttachmentsResource;
 use App\Actions\OrgAction;
+use App\Actions\SupplyChain\AgentInvoice\UI\ShowAgentCommissionInvoice;
 use App\Actions\Procurement\OrgAgent\WithOrgAgentSubNavigation;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
 use App\Actions\Procurement\WithAgentOrganisation;
@@ -60,6 +61,7 @@ class ShowOrgAgent extends OrgAction
     use WithOrgAgentSubNavigation;
     use WithAgentOrganisation;
     use WithAgentEditAction;
+    public const string MONTHLY_INVOICES = 'monthly_invoices';
 
     public function handle(OrgAgent $orgAgent): OrgAgent
     {
@@ -201,6 +203,7 @@ class ShowOrgAgent extends OrgAction
             ->table(IndexHistory::make()->tableStructure(prefix: OrgAgentTabsEnum::HISTORY->value, withRecordColumn: true))
             ->table(IndexSupplierMessages::make()->tableStructure($orgAgent, prefix: OrgAgentTabsEnum::INBOX->value))
             ->table(IndexAgentMoneyRequests::make()->tableStructure($orgAgent->agent, $this->organisation, prefix: OrgAgentTabsEnum::MONEY->value, forClient: true))
+            ->table(ShowAgentCommissionInvoice::make()->tableStructure(self::MONTHLY_INVOICES))
             ->table(IndexAttachments::make()->tableStructure(prefix: OrgAgentTabsEnum::ATTACHMENTS->value));
     }
 
@@ -339,6 +342,14 @@ class ShowOrgAgent extends OrgAction
             'bank_transfers'       => $this->bankTransfers($orgAgent, $user),
             'requests'            => IndexAgentMoneyRequests::make()->handle($agent, $this->organisation, OrgAgentTabsEnum::MONEY->value)
                 ->through(fn (DepositRequest $depositRequest) => IndexAgentMoneyRequests::row($depositRequest, $user, true)),
+            'monthly_invoices_unpaid' => $agent->monthlyInvoices()->where('organisation_id', $orgAgent->organisation_id)->whereNull('paid_at')->with('currency:id,code')->get()
+                ->groupBy('currency.code')
+                ->map(fn ($invoices, $code) => ['currency_code' => $code, 'amount' => round($invoices->sum('amount'), 2), 'count' => $invoices->count()])
+                ->values()
+                ->all(),
+            'monthly_invoices'    => $agent->monthlyInvoices()->where('organisation_id', $orgAgent->organisation_id)->exists()
+                ? ShowAgentCommissionInvoice::make()->handle($agent, $user, $orgAgent, self::MONTHLY_INVOICES)
+                : null,
         ];
     }
 

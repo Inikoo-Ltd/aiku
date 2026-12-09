@@ -18,7 +18,7 @@ import TitleBar from "./components/TitleBar.vue"
 import VerbaRail from "./components/VerbaRail.vue"
 import { startDesktopIntegration, whenPopupIsFollowed } from "./desktop/desktop"
 import { useWindowLayout } from "./desktop/windowLayout"
-import { resumeSession, session } from "./session/session"
+import { resumeSession, session, whenSigningOut } from "./session/session"
 import { orderedRows } from "./state/sidebar"
 import { isChatSection, isSameTarget, markActiveRead, markEverythingRead, openTarget, startChatWith, startVerba, stopVerba, totalUnread, verba, type ChatTarget } from "./state/verba"
 import { getCurrentWindow } from "@tauri-apps/api/window"
@@ -26,12 +26,15 @@ import { searchInChat, ui } from "./state/ui"
 import { goBack, goForward } from "./state/navigation"
 import { startUpdateChecks } from "./desktop/updates"
 import UpdateCard from "./components/UpdateCard.vue"
+import DownloadCard from "./components/DownloadCard.vue"
 import FilePreview from "./components/FilePreview.vue"
 import WhatsNewDialog from "./components/WhatsNewDialog.vue"
 import CallBar from "./components/CallBar.vue"
-import { listenToCallWindows } from "./desktop/callWindows"
+import { hangUpCallWindow, listenToCallWindows } from "./desktop/callWindows"
 import { answerIncoming, declineIncoming } from "./state/calls"
 import { showWhatsNewAfterUpdate } from "./state/whatsNew"
+
+whenSigningOut(hangUpCallWindow)
 
 const hasUnread = computed(() => totalUnread.value > 0)
 const isSignedIn = computed(() => session.status === "signed-in")
@@ -157,7 +160,7 @@ onBeforeUnmount(() => {
         <div v-else class="workspace">
             <VerbaRail />
             <template v-if="isChatSection(verba.section)">
-                <ConversationList />
+                <ConversationList v-if="verba.section !== 'alerts'" />
                 <ChatPane ref="chatPane" />
             </template>
             <HomeView v-else-if="verba.section === 'home'" />
@@ -172,6 +175,7 @@ onBeforeUnmount(() => {
             <SearchPopup v-if="ui.isJumpOpen" @close="ui.isJumpOpen = false" />
             <ShortcutsDialog v-if="ui.isShortcutsOpen" @close="ui.isShortcutsOpen = false" />
             <UpdateCard />
+            <DownloadCard />
             <FilePreview />
             <WhatsNewDialog />
         </div>

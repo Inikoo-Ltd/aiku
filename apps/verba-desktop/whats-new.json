@@ -1,5 +1,132 @@
 [
     {
+        "version": "0.2.13",
+        "date": "2026-12-08",
+        "title": "Calls that hold on, files you can keep",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "accent",
+                "items": [
+                    { "lead": "No more vanishing calls.", "text": "If a call cannot connect or drops, it stays open, says why, and lets you rejoin or leave." },
+                    { "lead": "Follows your theme.", "text": "The call window changes with light and dark mode straight away, and its window buttons match." },
+                    { "lead": "Easier to read.", "text": "Calls say who you are calling, long names are shortened, transcripts are grouped by speaker with pictures, and the draw tools are clear on any screen." }
+                ]
+            },
+            {
+                "heading": "Files and videos",
+                "tone": "green",
+                "items": [
+                    { "lead": "Save where you want.", "text": "Download asks where to save the file, then lets you open it or show it in its folder." },
+                    { "lead": "See what you send.", "text": "Pictures and videos show while they are sending, and video bubbles are smaller." },
+                    { "lead": "Keep watching.", "text": "Play a video in a small window that stays on top while you work." },
+                    { "lead": "In the right place.", "text": "Pictures and videos are listed under Media in Files and links." }
+                ]
+            },
+            {
+                "heading": "Everywhere else",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Find it fast.", "text": "Home highlights jump straight to their message, Activity is grouped by day, and a ready call summary opens with one click." },
+                    { "lead": "Faces everywhere.", "text": "Pictures show when forwarding, mentioning someone, picking members and in Delivered and Read." },
+                    { "lead": "Small fixes.", "text": "GIFs no longer overlap, the hang-up icon is easier to tell apart, and the screen picker no longer cuts off names." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.12",
+        "date": "2026-12-08",
+        "title": "Calls that look and feel right",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "accent",
+                "items": [
+                    { "lead": "A cleaner call.", "text": "Round icon buttons, a Call or Meeting title, signal bars in the corner, and light mode when Verba is light." },
+                    { "lead": "Who is who.", "text": "People being rung show as tiles until they answer, everyone in the call has a picture and a Message button, and anyone who did not answer can be rung again." },
+                    { "lead": "Sharing.", "text": "Switch to another window or screen without stopping, draw from the corner of the shared screen, and your own screen is easy to tell apart. A shared window keeps moving when you cover it." },
+                    { "lead": "Chat and settings.", "text": "Mention people in the call chat, resize the side panel, and pick your microphone, speaker and data use from short side menus." },
+                    { "lead": "No surprises.", "text": "Mute and Camera grey out when there is no microphone or camera, and Verba no longer asks for permission to use them." }
+                ]
+            },
+            {
+                "heading": "Chats",
+                "tone": "green",
+                "items": [
+                    { "lead": "Messages read properly.", "text": "Desk messages keep their lines, bold, lists, links and emoji, and old dates show their year." },
+                    { "lead": "Alerts has its own place.", "text": "The Alerts button opens the feed on its own, outside your Verbs." },
+                    { "lead": "Faster to reach people.", "text": "Right-click someone to call them, open a profile from any picture, and start a Verb with a cleaner picker." },
+                    { "lead": "Small fixes.", "text": "Esc closes dialogs, Recent lists each chat once, menus stay inside the window, and Missed shows only new missed calls." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.11",
+        "date": "2026-12-08",
+        "title": "One chat per person, and updates that arrive on time",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Chats",
+                "tone": "accent",
+                "items": [
+                    { "lead": "One chat per person.", "text": "If you had two direct chats with the same person, they are now one. All the messages show together in the order they were sent, with one unread count." },
+                    { "lead": "Jump to the original.", "text": "Click the quoted message above a reply to go straight to the message it answers." },
+                    { "lead": "Recent places.", "text": "Direct chats in the Recent list are now shown under Verbs." }
+                ]
+            },
+            {
+                "heading": "Updates",
+                "tone": "green",
+                "items": [
+                    { "lead": "No more waiting.", "text": "Verba looks for a new version every half hour and when you come back to it, so you hear about updates the same day." },
+                    { "lead": "Required updates.", "text": "When a version is too old to keep working, Verba asks you to update straight away and waits until you do." },
+                    { "lead": "Mac.", "text": "The Mac apps are built again, with everything from the last release." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.10",
+        "date": "2026-12-08",
+        "title": "Fewer surprises, steadier calls",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Messages",
+                "tone": "green",
+                "items": [
+                    { "lead": "Nothing slips through.", "text": "After any dropped connection, even a short one, Verba fetches what you missed. Messages that arrive while a chat is opening are kept too." },
+                    { "lead": "Read means seen.", "text": "Messages are only marked read when Verba is in front and you are looking at that chat, never while you are on Home, Activity or another app." },
+                    { "lead": "Voice notes stay put.", "text": "Switch chats while recording and the voice note waits in its own chat, ready to send or delete. You can also skip back and forth in voice notes and call recordings." },
+                    { "lead": "Small fixes.", "text": "Show in chat jumps to the message, links in Word previews open in your browser, reactions in threads appear straight away, and mentions in V·Desks show a badge." }
+                ]
+            },
+            {
+                "heading": "Calls",
+                "tone": "sky",
+                "items": [
+                    { "lead": "One call at a time.", "text": "Starting or joining a call leaves the one you are in, on every device." },
+                    { "lead": "Answer how you like.", "text": "Accept keeps your camera off; answer with camera to turn it on. Answering fast never loses the call, and a call you answered or declined never rings again." },
+                    { "lead": "Steadier calls.", "text": "Camera tiles no longer go black after switching data use, microphone or camera problems are named, and closing a shared window stops the share." }
+                ]
+            },
+            {
+                "heading": "App",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Updates reopen Verba.", "text": "After an update Verba opens again by itself, on Windows, Mac and Linux. The Ctrl+Shift+V shortcut is gone, so it never clashes with other apps." },
+                    { "lead": "Clean sign-out.", "text": "Signing out clears every chat, draft and call window from this computer." },
+                    { "lead": "Mac Dock.", "text": "Clicking Verba in the Dock brings the window back." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.9",
         "date": "2026-12-08",
         "title": "Answer calls without the wait",

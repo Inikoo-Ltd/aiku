@@ -1,6 +1,6 @@
 [package]
 name = "verba-desktop"
-version = "0.2.9"
+version = "0.2.13"
 description = "Verba, the aiku staff chat, on the desktop"
 edition = "2021"
 
@@ -17,6 +17,7 @@ tauri-plugin-autostart = "2"
 tauri-plugin-http = { version = "2", default-features = false, features = ["rustls-tls-native-roots", "http2", "charset", "system-proxy", "cookies"] }
 tauri-plugin-notification = "2"
 tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
 keyring = { version = "3", features = ["windows-native", "apple-native", "sync-secret-service"] }
 serde = { version = "1", features = ["derive"] }
@@ -25,7 +26,7 @@ tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
-xcap = "0.9"
+xcap = { version = "0.9", features = ["wgc"] }
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]

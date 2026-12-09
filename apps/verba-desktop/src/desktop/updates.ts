@@ -5,7 +5,8 @@ import { reactive } from "vue"
 import { currentBearerToken } from "../api/http"
 import { appKey } from "../config"
 
-const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
+const CHECK_EVERY_MS = 30 * 60 * 1000
+const CHECK_ON_FOCUS_AFTER_MS = 10 * 60 * 1000
 export const SHOW_AFTER_UPDATE_KEY = "verba.show-after-update"
 const FIRST_CHECK_AFTER_MS = 20 * 1000
 
@@ -22,6 +23,8 @@ export const updates = reactive({
 
 let pending: Update | null = null
 let timer: ReturnType<typeof setInterval> | undefined
+let lastCheckStartedAt = 0
+let isListeningForFocus = false
 
 export type UpdateCheck = "available" | "current" | "unavailable" | "failed"
 
@@ -35,6 +38,7 @@ async function checkForUpdate(): Promise<UpdateCheck> {
     if (updates.isInstalling) {
         return "available"
     }
+    lastCheckStartedAt = Date.now()
     try {
         const update = await check({ headers: { "X-Aiku-App-Key": appKey, "Authorization": `Bearer ${token}`, "Accept": "application/json" }, timeout: 30_000 })
         updates.lastCheckedAt = new Date()
@@ -64,6 +68,21 @@ export function startUpdateChecks() {
     clearInterval(timer)
     setTimeout(() => void checkForUpdate(), FIRST_CHECK_AFTER_MS)
     timer = setInterval(() => void checkForUpdate(), CHECK_EVERY_MS)
+    if (!isListeningForFocus) {
+        isListeningForFocus = true
+        window.addEventListener("focus", checkIfDue)
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") {
+                checkIfDue()
+            }
+        })
+    }
+}
+
+function checkIfDue() {
+    if (lastCheckStartedAt && Date.now() - lastCheckStartedAt >= CHECK_ON_FOCUS_AFTER_MS) {
+        void checkForUpdate()
+    }
 }
 
 export async function installUpdate() {

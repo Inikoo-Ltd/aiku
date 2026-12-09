@@ -3,10 +3,12 @@ import { computed, ref } from "vue"
 import axios from "axios"
 import InputText from "primevue/inputtext"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCheck, faTimes, faUpload, faVideo } from "@fal"
+import { faCheck, faTimes, faVideo } from "@fal"
 import { faInstagram, faTiktok } from "@fortawesome/free-brands-svg-icons"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
+import HostedVideoChooser from "@/Components/Video/HostedVideoChooser.vue"
+import { videoPosterUrl } from "@/Composables/hostedVideo"
 import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 import type { VideoCarouselSource } from "@/Components/CMS/Webpage/VideoCarousel1/types"
@@ -23,7 +25,6 @@ const emits = defineEmits<{
 const link = ref("")
 const isLoading = ref(false)
 const error = ref<string | null>(null)
-const fileInput = ref<HTMLInputElement | null>(null)
 
 const platformIcon = computed(() => {
 	if (props.modelValue?.platform === "instagram") return faInstagram
@@ -63,13 +64,9 @@ const addLink = () => {
 	}
 }
 
-const onFileChosen = (event: Event) => {
-	const file = (event.target as HTMLInputElement).files?.[0]
-	if (!file) return
-	const formData = new FormData()
-	formData.append("video", file, file.name)
-	send("grp.models.model_has_web_block.videos.store", formData)
-	;(event.target as HTMLInputElement).value = ""
+const onHostedChosen = (url: string) => {
+	error.value = null
+	emits("update:modelValue", { platform: "upload", video_url: url, poster_url: videoPosterUrl(url), permalink: null })
 }
 </script>
 
@@ -104,15 +101,7 @@ const onFileChosen = (event: Event) => {
 			</Button>
 		</div>
 
-		<div class="flex items-center gap-2">
-			<Button type="tertiary" :label="ctrans('Upload video file')" :disabled="isLoading" @click="fileInput?.click()">
-				<template #icon>
-					<FontAwesomeIcon :icon="faUpload" fixed-width />
-				</template>
-			</Button>
-			<span class="text-xs text-gray-400">{{ ctrans("MP4 or WebM, up to 50 MB") }}</span>
-			<input ref="fileInput" type="file" accept="video/mp4,video/webm" class="hidden" @change="onFileChosen" />
-		</div>
+		<HostedVideoChooser @chosen="onHostedChosen" />
 
 		<div v-if="isLoading" class="flex items-center gap-2 text-xs text-gray-500">
 			<LoadingIcon />

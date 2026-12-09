@@ -98,6 +98,8 @@ Um zu sehen, was bei jedem Upload passiert ist, öffnen Sie den Tab <b>Logs</b> 
 
 **The handshake stays red after "Create new product".** Öffnen Sie den Tab <b>Logs</b> und lesen Sie die Meldung. Die häufigsten stehen unten.
 
+**Das Produkt ist in meinem Shopify-Admin, aber nicht in meinem Onlineshop.** Wir legen das Produkt in Ihrem Shop an, aber Shopify schaltet es nicht für Ihre Vertriebskanäle frei. Öffnen Sie das Produkt in Shopify, prüfen Sie, dass <b>Status</b> auf <b>Active</b> steht, wählen Sie dann unter <b>Publishing</b> den Kanal <b>Online Store</b> und alle weiteren Vertriebskanäle, die Sie möchten, und speichern Sie. Für mehrere Produkte haken Sie diese in der Shopify-Produktliste an und wählen <b>Make products available</b>.
+
 **A product with the same SKU already exists in my store.** Legen Sie es nicht erneut an. Nutzen Sie stattdessen <b>Match with this product</b> oder <b>Match it with an existing product in your shop</b>. Oder ändern Sie die SKU des Produkts in Shopify.
 
 **"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** Die App ist nicht vollständig installiert. Öffnen Sie den Kanal und nutzen Sie <b>Click here to install</b>. Siehe [The AW fulfilment location in Shopify](/docs/shopify-fulfilment-location).

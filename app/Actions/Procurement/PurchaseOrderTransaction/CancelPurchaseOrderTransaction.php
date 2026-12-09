@@ -122,15 +122,16 @@ class CancelPurchaseOrderTransaction extends OrgAction
     /**
      * Moving lines to another supplier and undoing a move settle an emptied order themselves, so they pass $cancelEmptyOrder false.
      * Pulling a line into another order passes $evenInProduction: the units it takes are ones the agent has not received.
+     * Setting a line's quantity to zero passes it too: the supplier can not make it.
      */
-    public function action(PurchaseOrderTransaction $purchaseOrderTransaction, int $hydratorsDelay = 0, bool $cancelEmptyOrder = true, bool $evenInProduction = false): PurchaseOrderTransaction
+    public function action(PurchaseOrderTransaction $purchaseOrderTransaction, int $hydratorsDelay = 0, bool $cancelEmptyOrder = true, bool $evenInProduction = false, ?string $reason = null): PurchaseOrderTransaction
     {
         $this->asAction       = true;
         $this->hydratorsDelay = $hydratorsDelay;
 
         $this->initialisation($purchaseOrderTransaction->organisation, []);
 
-        return $this->handle($purchaseOrderTransaction, cancelEmptyOrder: $cancelEmptyOrder, evenInProduction: $evenInProduction);
+        return $this->handle($purchaseOrderTransaction, $reason, cancelEmptyOrder: $cancelEmptyOrder, evenInProduction: $evenInProduction);
     }
 
     public function jsonResponse(PurchaseOrderTransaction $purchaseOrderTransaction): PurchaseOrderTransactionResource

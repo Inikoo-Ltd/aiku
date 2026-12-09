@@ -22,6 +22,7 @@ use App\Notifications\Work\WorkNotifier;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsCommand;
 
@@ -56,6 +57,12 @@ class AttachPalletsToReturn extends OrgAction
         $palletReturnPalletIds = $palletReturn->pallets()->pluck('pallets.id')->toArray();
 
         $palletsToSelect   = array_diff($selectedPalletIds, $palletReturnPalletIds);  // Pallets not yet attached
+
+        $ownPallets = Pallet::whereIn('id', $palletsToSelect)->where('fulfilment_customer_id', $palletReturn->fulfilment_customer_id)->count();
+
+        if ($ownPallets !== count(array_unique($palletsToSelect))) {
+            throw ValidationException::withMessages(['pallets' => __('Only pallets of this customer can be added to the return.')]);
+        }
         $palletsToUnselect = array_diff($palletReturnPalletIds, $selectedPalletIds); // Pallets to be unselected
 
         if (!empty($palletsToSelect)) {

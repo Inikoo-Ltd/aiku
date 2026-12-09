@@ -187,7 +187,7 @@ class IrisAuthenticatedProductsInWebpageResource extends JsonResource
             ...$this->getProductOfferPrices(),
 
             'offer_net_amount_per_quantity' => $offerNetAmountPerQuantity,
-            'offer_price_per_unit'          => $offerNetAmountPerQuantity ? $offerNetAmountPerQuantity / max(1, $units) : null,
+            'offer_price_per_unit'          => $offerNetAmountPerQuantity ? $offerNetAmountPerQuantity / ($units > 0 ? $units : 1) : null,
 
         ];
     }

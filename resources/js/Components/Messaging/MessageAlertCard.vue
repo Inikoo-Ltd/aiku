@@ -15,7 +15,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faUserCheck } from "@fal"
 import type { StaffAlert } from "@/Stores/staff-messaging"
 
-const props = defineProps<{ alert: StaffAlert }>()
+const props = defineProps<{ alert: StaffAlert; noteHtml?: string; flat?: boolean }>()
 
 const current = ref<StaffAlert>(props.alert)
 watch(() => props.alert, (alert) => (current.value = alert))
@@ -49,12 +49,13 @@ const act = async (action: "acknowledge" | "resolve") => {
 </script>
 
 <template>
-    <div class="mt-1.5 w-full max-w-xl rounded border border-gray-200 bg-white p-2 text-xs text-gray-700" aria-live="polite">
+    <div class="text-xs text-gray-700" :class="flat ? 'mt-1.5 border-l-2 border-gray-200 pl-2' : '-mx-3 -mb-2 mt-2 rounded-b-lg border-t border-black/10 bg-white/60 px-3 py-2'" aria-live="polite">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span class="h-2 w-2 shrink-0 rounded-full" :class="dotClass" aria-hidden="true" />
             <span class="font-medium">{{ stateText }}</span>
             <span v-if="current.occurrences > 1" class="text-gray-500">{{ ctrans("Seen :count times, last :time", { count: String(current.occurrences), time: timeOf(current.last_seen_at) }) }}</span>
         </div>
+        <div v-if="current.status === 'resolved' && noteHtml" class="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800" v-html="noteHtml" />
         <div v-if="current.status !== 'resolved'" class="mt-2 flex items-center gap-x-2">
             <Button v-if="current.status === 'open'" type="tertiary" size="xs" :label="ctrans('I\'m on it')" :disabled="isBusy" data-track="action:alert-acknowledge" @click.stop="act('acknowledge')">
                 <template #icon>

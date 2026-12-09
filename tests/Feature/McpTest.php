@@ -3660,6 +3660,14 @@ describe('sql tiers', function () {
             ->and($payroll->select('SELECT salary, bank_account_number FROM employees LIMIT 1'))->toBeArray();
     });
 
+    test('an org admin reads employee names, as on the HR screens, but not their pay', function () {
+        SyncMcpSqlRoles::run();
+        $orgAdmin = DB::connection(GetMcpSqlConnection::make()->forTiers(['base', ...config('mcp_sql_tiers.positions.org-admin')]));
+
+        expect($orgAdmin->select('SELECT id, contact_name, worker_number, type FROM employees LIMIT 1'))->toBeArray()
+            ->and(fn () => $orgAdmin->select('SELECT salary FROM employees LIMIT 1'))->toThrow(QueryException::class, 'permission denied');
+    });
+
     test('the sql tools show a restricted user only what their tiers reach', function () {
         config(['mcp_sql_tiers.positions' => []]);
         SyncMcpSqlRoles::run();
@@ -5511,7 +5519,7 @@ describe('customer service tools', function () {
         $this->chat->update(['last_visitor_message_at' => now()->subMinute(), 'last_agent_message_at' => null]);
         expect($listed())->toBeFalse();
 
-        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(10)]);
+        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(4)]);
         expect($listed())->toBeFalse();
         $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::WEBSITE]);
         expect($listed())->toBeTrue();
@@ -5542,7 +5550,7 @@ describe('customer service tools', function () {
         $this->chat->update(['last_visitor_message_at' => now()->subMinute()]);
         expect($listed())->toBeFalse();
 
-        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(10)]);
+        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(4)]);
         expect($listed())->toBeFalse();
         $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::WEBSITE]);
         expect($listed())->toBeTrue();

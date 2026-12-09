@@ -19,6 +19,7 @@ use App\Models\Comms\Mailshot;
 use App\Models\Helpers\Snapshot;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
+use App\Actions\Helpers\Video\VimeoVideos;
 
 class UpdateWorkshopMailShot extends OrgAction
 {
@@ -78,6 +79,7 @@ class UpdateWorkshopMailShot extends OrgAction
     public function asController(Shop $shop, Mailshot $mailshot, ActionRequest $request): Mailshot
     {
         $this->initialisationFromShop($mailshot->shop, $request);
+        VimeoVideos::rejectNew([$mailshot->email?->unpublishedSnapshot?->layout, $mailshot->email?->liveSnapshot?->layout], Arr::get($this->validatedData, 'layout'), 'layout');
 
         return $this->handle($mailshot, $this->validatedData);
     }
