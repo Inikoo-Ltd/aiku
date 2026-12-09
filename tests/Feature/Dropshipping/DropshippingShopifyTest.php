@@ -3656,3 +3656,19 @@ test('re-translate puts the texts back and says so when shopify refuses them', f
 
     UpdateShop::make()->action($this->shop, ['channel_languages' => false]);
 });
+
+test('shopify fetch_stock leaves out a portfolio taken off the channel, so its 0 does not overwrite the live product with the same sku', function () {
+    $channel = shopifyProductChannel($this, 'fetch-stock-removed')->customerSalesChannel;
+    $live    = StorePortfolio::make()->action($channel, $this->product, []);
+    $removed = StorePortfolio::make()->action($channel, \App\Actions\Catalogue\Product\StoreProduct::make()->action($this->product->family, array_merge(\App\Models\Catalogue\Product::factory()->definition(), ['trade_units' => [['id' => $this->product->tradeUnits->first()->id, 'quantity' => 1]], 'price' => 50])), []);
+    $this->product->update(['available_quantity' => 11]);
+    $removed->item->update(['available_quantity' => 0]);
+    $live->updateQuietly(['sku' => 'cus1851-sku', 'platform_sku' => null]);
+    $removed->updateQuietly(['sku' => 'cus1851-sku', 'platform_sku' => null, 'status' => false]);
+    Cache::forget('shopify:fetch_stock:channel:'.$channel->id);
+
+    $payload = \App\Actions\Dropshipping\Shopify\Fulfilment\Callback\CallbackFetchStock::make()->handle($channel->user);
+
+    expect($payload['cus1851-sku'] ?? null)->toBe(\App\Actions\Dropshipping\WooCommerce\Product\UpdateWooCustomerSalesChannelPortfolio::quantityToSend($this->product->refresh(), $channel->refresh()))
+        ->and($payload['cus1851-sku'])->toBeGreaterThan(0);
+});
