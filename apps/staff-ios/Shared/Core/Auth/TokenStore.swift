@@ -2,6 +2,7 @@ import Foundation
 import Security
 
 protocol TokenStoring: Sendable {
+    var isPersisted: Bool { get }
     func load() -> String?
     func save(_ token: String, persist: Bool)
     func clear()
@@ -57,6 +58,10 @@ final class KeychainTokenStore: TokenStoring, @unchecked Sendable {
         SecItemDelete(baseQuery as CFDictionary)
     }
 
+    var isPersisted: Bool {
+        SecItemCopyMatching(baseQuery as CFDictionary, nil) == errSecSuccess
+    }
+
     private var baseQuery: [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
@@ -74,6 +79,10 @@ final class InMemoryTokenStore: TokenStoring, @unchecked Sendable {
     init(token: String? = nil) {
         self.token = token
         persistedToken = token
+    }
+
+    var isPersisted: Bool {
+        lock.withLock { persistedToken != nil }
     }
 
     func load() -> String? {

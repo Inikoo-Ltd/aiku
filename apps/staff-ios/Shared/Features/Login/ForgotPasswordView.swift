@@ -152,12 +152,20 @@ struct ForgotPasswordView: View {
 }
 
 struct AuthFlowView: View {
+    var offersSharedSignIn = false
+
+    @Environment(AuthStore.self) private var authStore
     @State private var isRecoveringPassword = false
     @State private var notice: String?
     @State private var username = ""
+    @State private var declinedSharedSignIn = false
 
     var body: some View {
-        if isRecoveringPassword {
+        if offersSharedSignIn, !declinedSharedSignIn, let offered = authStore.offeredSignIn {
+            ContinueAsView(offered: offered) {
+                declinedSharedSignIn = true
+            }
+        } else if isRecoveringPassword {
             ForgotPasswordView(
                 onBackToSignIn: { isRecoveringPassword = false },
                 onPasswordReset: { login in

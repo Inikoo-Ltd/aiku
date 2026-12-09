@@ -47,12 +47,23 @@ final class AuthStore {
     @ObservationIgnored private let tokens: TokenStoring
     @ObservationIgnored private let deviceName: String
     @ObservationIgnored private let profileCache: ProfileCaching
+    @ObservationIgnored private let sharedSignIn: SharedSignInStoring
+    @ObservationIgnored private let appName: String
 
-    init(service: AuthService, tokens: TokenStoring, deviceName: String, profileCache: ProfileCaching = NoProfileCache()) {
+    init(
+        service: AuthService,
+        tokens: TokenStoring,
+        deviceName: String,
+        profileCache: ProfileCaching = NoProfileCache(),
+        sharedSignIn: SharedSignInStoring = NoSharedSignIn(),
+        appName: String = AppBrand.name
+    ) {
         self.service = service
         self.tokens = tokens
         self.deviceName = deviceName
         self.profileCache = profileCache
+        self.sharedSignIn = sharedSignIn
+        self.appName = appName
         isSignedIn = tokens.load() != nil
         if isSignedIn {
             mobileProfile = profileCache.load()
@@ -105,12 +116,62 @@ final class AuthStore {
             accountLanguage = AccountLanguageAnswer(code: fresh.language?.code, revision: (accountLanguage?.revision ?? 0) + 1, askedAt: askedAt)
             lastProfileError = nil
             try? profileCache.save(fresh)
+            shareSignIn(fresh)
         } catch APIError.unauthorized {
             endSession()
         } catch where error.isCancellation {
             return
         } catch {
             lastProfileError = error.localizedDescription
+        }
+    }
+
+    var offeredSignIn: SharedSignIn? {
+        guard !isSignedIn else { return nil }
+        return sharedSignIn.load()
+    }
+
+    func continueAs(_ offered: SharedSignIn) async throws(LoginFailure) {
+        guard !isSignedIn else { return }
+        tokens.save(offered.token, persist: true)
+        do {
+            let fresh = try await service.fetchProfile()
+            guard fresh.id == offered.userID else {
+                tokens.clear()
+                sharedSignIn.clear()
+                throw APIError.unauthorized
+            }
+            mobileProfile = fresh
+            profile = nil
+            lastProfileError = nil
+            try? profileCache.save(fresh)
+            isSignedIn = true
+        } catch APIError.unauthorized {
+            tokens.clear()
+            sharedSignIn.clear()
+            throw .server(message: L10n.formatInSavedLanguage("That sign-in has ended. Sign in to %@ with your username and password.", appName))
+        } catch let error as APIError {
+            tokens.clear()
+            throw LoginFailure(error)
+        } catch {
+            tokens.clear()
+            throw .server(message: error.localizedDescription)
+        }
+    }
+
+    private func shareSignIn(_ fresh: MobileProfileResponse) {
+        guard tokens.isPersisted, let token = tokens.load() else { return }
+        let current = sharedSignIn.load()
+        let source = current?.token == token ? current?.appName ?? appName : appName
+        let signIn = SharedSignIn(
+            token: token,
+            userID: fresh.id,
+            name: fresh.name ?? fresh.username,
+            organisation: fresh.organisation?.name,
+            appName: source
+        )
+        if current != signIn {
+            sharedSignIn.save(signIn)
         }
     }
 
@@ -122,6 +183,9 @@ final class AuthStore {
     }
 
     func endSession() {
+        if let token = tokens.load(), sharedSignIn.load()?.token == token {
+            sharedSignIn.clear()
+        }
         tokens.clear()
         profileCache.clear()
         profile = nil

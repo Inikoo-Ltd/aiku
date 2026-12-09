@@ -8,11 +8,17 @@ enum AuthLinks {
 
 struct AuthLayout<Card: View>: View {
     @ViewBuilder var card: Card
+    var showsLanguage = true
+    var showsQuote = true
+    var note: String?
     @State private var isLanguagePresented = false
     @State private var fullHeight: CGFloat = 0
     private let quote = AuthQuotes.line(for: .now)
 
-    init(@ViewBuilder card: () -> Card) {
+    init(showsLanguage: Bool = true, showsQuote: Bool = true, note: String? = nil, @ViewBuilder card: () -> Card) {
+        self.showsLanguage = showsLanguage
+        self.showsQuote = showsQuote
+        self.note = note
         self.card = card()
     }
 
@@ -20,12 +26,14 @@ struct AuthLayout<Card: View>: View {
         ScrollView {
                 VStack(spacing: 0) {
                     brand
-                    Text(L10n.text(quote))
-                        .font(.aiku(22))
-                        .foregroundStyle(ThemeStore.shared.isDark ? AikuColor.text3 : Color(hex: 0x4B4458))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 6)
+                    if showsQuote {
+                        Text(L10n.text(quote))
+                            .font(.aiku(22))
+                            .foregroundStyle(ThemeStore.shared.isDark ? AikuColor.text3 : Color(hex: 0x4B4458))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 6)
+                    }
                     Spacer(minLength: 24)
                     VStack(alignment: .leading, spacing: 18) {
                         card
@@ -37,7 +45,11 @@ struct AuthLayout<Card: View>: View {
                     .shadow(color: AikuColor.shadow, radius: 16, y: 12)
                     .padding(.horizontal, 16)
                     Spacer(minLength: 24)
-                    footer
+                    if let note {
+                        noteFooter(note)
+                    } else {
+                        footer
+                    }
                 }
                 .frame(minHeight: fullHeight)
         }
@@ -64,24 +76,44 @@ struct AuthLayout<Card: View>: View {
                 .font(.aikuWordmark(34))
                 .foregroundStyle(AikuColor.text)
             Spacer()
-            Button {
-                isLanguagePresented = true
-            } label: {
-                HStack(spacing: 4) {
-                    AppIcon.globe.image.font(.system(size: 14))
-                    Text(LanguageStore.shared.current.nativeName).font(.aiku(13))
-                }
-                .foregroundStyle(AikuColor.text3)
-                .padding(.horizontal, 10)
-                .frame(height: 44)
-                .contentShape(Rectangle())
+            if showsLanguage {
+                languageButton
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(L10n.text("Language")): \(LanguageStore.shared.current.nativeName)")
-            .accessibilityIdentifier("login.language")
         }
+        .frame(minHeight: 44)
         .padding(.horizontal, 24)
         .padding(.top, 12)
+    }
+
+    private var languageButton: some View {
+        Button {
+            isLanguagePresented = true
+        } label: {
+            HStack(spacing: 4) {
+                AppIcon.globe.image.font(.system(size: 14))
+                Text(LanguageStore.shared.current.nativeName).font(.aiku(13))
+            }
+            .foregroundStyle(AikuColor.text3)
+            .padding(.horizontal, 10)
+            .frame(height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(L10n.text("Language")): \(LanguageStore.shared.current.nativeName)")
+        .accessibilityIdentifier("login.language")
+    }
+
+    private func noteFooter(_ note: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "info.circle")
+                .accessibilityHidden(true)
+            Text(L10n.text(note))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(.aiku(12))
+        .foregroundStyle(AikuColor.text3)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
     }
 
     private var footer: some View {

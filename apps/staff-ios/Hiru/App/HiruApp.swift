@@ -12,7 +12,7 @@ struct HiruApp: App {
 
     var body: some Scene {
         WindowGroup {
-            StaffRootView(forgetSignedInWork: HiruApp.forgetSignedInWork) {
+            StaffRootView(offersSharedSignIn: true, forgetSignedInWork: HiruApp.forgetSignedInWork) {
                 HiruMainView()
             }
                 .environment(\.apiClient, apiClient)
@@ -35,7 +35,7 @@ struct HiruApp: App {
             systemName: UIDevice.current.systemName,
             systemVersion: UIDevice.current.systemVersion
         )
-        let store = AuthStore(service: .live(.shared), tokens: KeychainTokenStore.shared, deviceName: deviceName, profileCache: FileProfileCache.standard)
+        let store = AuthStore(service: .live(.shared), tokens: KeychainTokenStore.shared, deviceName: deviceName, profileCache: FileProfileCache.standard, sharedSignIn: KeychainSharedSignIn.shared)
         if let userID = store.userID {
             ScreenCache.shared.signedIn(userID: userID)
         }

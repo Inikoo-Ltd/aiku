@@ -18,5 +18,6 @@ Config/Secrets.xcconfig
 Pika/Resources/Info.plist
 Hiru/Resources/Info.plist
 Verba/Resources/Info.plist
+*/Resources/*.entitlements
 .DS_Store
 docs/

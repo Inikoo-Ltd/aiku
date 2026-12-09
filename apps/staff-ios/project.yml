@@ -42,6 +42,7 @@ targetTemplates:
         AikuAPIBaseURL: $(API_BASE_URL)
         AikuMobileAppKey: $(AIKU_MOBILE_APP_KEY)
         AikuSentryDSN: $(AIKU_SENTRY_DSN)
+        AikuSharedKeychainGroup: $(AppIdentifierPrefix)io.aiku.staff.shared
         UILaunchScreen:
           UIColorName: LaunchBackground
           UIImageName: LaunchLogo
@@ -49,6 +50,12 @@ targetTemplates:
         NSLocalNetworkUsageDescription: ${target_name} connects to your organisation's Aiku server on this network.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+    entitlements:
+      path: ${target_name}/Resources/${target_name}.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
+          - $(AppIdentifierPrefix)io.aiku.staff.shared
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

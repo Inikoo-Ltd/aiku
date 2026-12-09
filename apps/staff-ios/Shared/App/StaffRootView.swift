@@ -9,10 +9,16 @@ struct StaffRootView<Main: View>: View {
     private let theme = ThemeStore.shared
     private let languages = LanguageStore.shared
     private let appVersions = AppVersionStore.shared
+    let offersSharedSignIn: Bool
     let forgetSignedInWork: @MainActor () -> Void
     @ViewBuilder let main: () -> Main
 
-    init(forgetSignedInWork: @escaping @MainActor () -> Void = {}, @ViewBuilder main: @escaping () -> Main) {
+    init(
+        offersSharedSignIn: Bool = false,
+        forgetSignedInWork: @escaping @MainActor () -> Void = {},
+        @ViewBuilder main: @escaping () -> Main
+    ) {
+        self.offersSharedSignIn = offersSharedSignIn
         self.forgetSignedInWork = forgetSignedInWork
         self.main = main
     }
@@ -29,7 +35,7 @@ struct StaffRootView<Main: View>: View {
                 main()
                     .environment(\.signOut, SignOutAction { signOut() })
             } else {
-                AuthFlowView()
+                AuthFlowView(offersSharedSignIn: offersSharedSignIn)
             }
         }
         .environment(\.locale, languages.locale)

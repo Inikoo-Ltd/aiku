@@ -53,7 +53,7 @@ struct AikuApp: App {
             return AuthStore(service: .live(.shared), tokens: InMemoryTokenStore(), deviceName: deviceName)
         }
         #endif
-        let store = AuthStore(service: .live(.shared), tokens: KeychainTokenStore.shared, deviceName: deviceName, profileCache: FileProfileCache.standard)
+        let store = AuthStore(service: .live(.shared), tokens: KeychainTokenStore.shared, deviceName: deviceName, profileCache: FileProfileCache.standard, sharedSignIn: KeychainSharedSignIn.shared)
         if let userID = store.userID {
             ScreenCache.shared.signedIn(userID: userID)
             WarehouseStore.shared.restoreCached(for: userID)

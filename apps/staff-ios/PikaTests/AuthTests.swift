@@ -363,3 +363,134 @@ struct ProfileCacheTests {
         #expect(cache.load() == nil)
     }
 }
+
+@MainActor
+struct SharedSignInTests {
+    private let offered = SharedSignIn(token: "9|pika", userID: 214, name: "Artha Wayan", organisation: "AW Advantage", appName: "Pika")
+
+    @Test func aRememberedSignInIsSharedWithTheOtherAppsOnceTheProfileLoads() async {
+        let shared = InMemorySharedSignIn()
+        let store = AuthStore(
+            service: makeService(log: CallLog(), login: .failure(.offline)),
+            tokens: InMemoryTokenStore(token: "9|pika"),
+            deviceName: "iPhone",
+            sharedSignIn: shared,
+            appName: "Pika"
+        )
+
+        await store.refreshProfile()
+
+        #expect(shared.load() == SharedSignIn(token: "9|pika", userID: 214, name: "Artha", organisation: "AW Advantage", appName: "Pika"))
+    }
+
+    @Test func aSignInThatIsNotRememberedIsNotShared() async throws {
+        let shared = InMemorySharedSignIn()
+        let store = AuthStore(
+            service: makeService(log: CallLog(), login: .success(MobileLoginResponse(token: "1|abc", expiresAt: nil, user: sampleProfile))),
+            tokens: InMemoryTokenStore(),
+            deviceName: "iPhone",
+            sharedSignIn: shared,
+            appName: "Pika"
+        )
+
+        try await store.signIn(username: "alex.morgan", password: "secret", remember: false)
+        await store.refreshProfile()
+
+        #expect(shared.load() == nil)
+    }
+
+    @Test func continuingAsTheOfferedPersonSignsInWithTheirTokenAndKeepsWhereItCameFrom() async throws {
+        let shared = InMemorySharedSignIn(offered)
+        let tokens = InMemoryTokenStore()
+        let store = AuthStore(
+            service: makeService(log: CallLog(), login: .failure(.offline)),
+            tokens: tokens,
+            deviceName: "iPhone",
+            sharedSignIn: shared,
+            appName: "Hiru"
+        )
+        #expect(store.offeredSignIn == offered)
+
+        try await store.continueAs(offered)
+        await store.refreshProfile()
+
+        #expect(store.isSignedIn)
+        #expect(store.mobileProfile == sampleMobileProfile)
+        #expect(tokens.persistedToken == "9|pika")
+        #expect(store.offeredSignIn == nil)
+        #expect(shared.load()?.appName == "Pika")
+    }
+
+    @Test func anEndedSharedSignInIsForgottenAndTheFormIsOffered() async {
+        let shared = InMemorySharedSignIn(offered)
+        let tokens = InMemoryTokenStore()
+        let store = AuthStore(
+            service: makeService(log: CallLog(), login: .failure(.offline), profile: .failure(.unauthorized)),
+            tokens: tokens,
+            deviceName: "iPhone",
+            sharedSignIn: shared,
+            appName: "Hiru"
+        )
+
+        await #expect(throws: LoginFailure.self) {
+            try await store.continueAs(offered)
+        }
+
+        #expect(!store.isSignedIn)
+        #expect(tokens.load() == nil)
+        #expect(shared.load() == nil)
+        #expect(store.offeredSignIn == nil)
+    }
+
+    @Test func continuingOfflineKeepsTheOfferForLater() async {
+        let shared = InMemorySharedSignIn(offered)
+        let tokens = InMemoryTokenStore()
+        let store = AuthStore(
+            service: makeService(log: CallLog(), login: .failure(.offline), profile: .failure(.offline)),
+            tokens: tokens,
+            deviceName: "iPhone",
+            sharedSignIn: shared,
+            appName: "Hiru"
+        )
+
+        await #expect(throws: LoginFailure.offline) {
+            try await store.continueAs(offered)
+        }
+
+        #expect(!store.isSignedIn)
+        #expect(tokens.load() == nil)
+        #expect(shared.load() == offered)
+    }
+
+    @Test func signingOutForgetsTheSharedSignInItCameFrom() async {
+        let shared = InMemorySharedSignIn(offered)
+        let log = CallLog()
+        let store = AuthStore(
+            service: makeService(log: log, login: .failure(.offline)),
+            tokens: InMemoryTokenStore(token: "9|pika"),
+            deviceName: "iPhone",
+            sharedSignIn: shared,
+            appName: "Hiru"
+        )
+
+        await store.signOut()
+
+        #expect(await log.logouts == 1)
+        #expect(shared.load() == nil)
+    }
+
+    @Test func signingOutWithAnotherTokenLeavesTheSharedSignIn() async {
+        let shared = InMemorySharedSignIn(offered)
+        let store = AuthStore(
+            service: makeService(log: CallLog(), login: .failure(.offline)),
+            tokens: InMemoryTokenStore(token: "3|own"),
+            deviceName: "iPhone",
+            sharedSignIn: shared,
+            appName: "Hiru"
+        )
+
+        await store.signOut()
+
+        #expect(shared.load() == offered)
+    }
+}
