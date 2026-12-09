@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\ModelHasWebBlocks;
 
+use App\Actions\Helpers\Video\VimeoVideos;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
@@ -42,6 +43,8 @@ class UpdateModelHasWebBlocks extends OrgAction
     public function asController(ModelHasWebBlocks $modelHasWebBlocks, ActionRequest $request): ModelHasWebBlocks
     {
         $this->initialisationFromShop($modelHasWebBlocks->shop, $request);
+        VimeoVideos::rejectNewOnWebpage($modelHasWebBlocks->webpage, $this->validatedData);
+
         return $this->handle($modelHasWebBlocks, $this->validatedData);
     }
 

@@ -24,6 +24,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use App\Actions\Traits\Authorisations\WithCommsEditAuthorisation;
+use App\Actions\Helpers\Video\VimeoVideos;
 
 class PublishOutbox extends OrgAction
 {
@@ -121,6 +122,7 @@ class PublishOutbox extends OrgAction
     public function asController(Shop $shop, Outbox $outbox, ActionRequest $request): Outbox
     {
         $this->initialisationFromShop($outbox->shop, $request);
+        VimeoVideos::rejectNew([$outbox->emailOngoingRun?->email?->unpublishedSnapshot?->layout, $outbox->emailOngoingRun?->email?->liveSnapshot?->layout], Arr::get($this->validatedData, 'layout'), 'layout');
 
         return $this->handle($outbox, $this->validatedData);
     }

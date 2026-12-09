@@ -97,6 +97,10 @@ class UpdateAgentLedgerEntry extends OrgAction
     public function afterValidator(Validator $validator): void
     {
         $type = AgentPaymentTypeEnum::tryFrom((string) $this->get('type'));
+        $feeMoves = $this->agentPayment->type !== AgentPaymentTypeEnum::AGENT_FEE || (int) $this->get('stock_delivery_id') !== (int) $this->agentPayment->stock_delivery_id;
+        if ($type === AgentPaymentTypeEnum::AGENT_FEE && $feeMoves && $this->agentPayment->agent->chargesAgentFeeMonthly()) {
+            $validator->errors()->add('type', __('This agent invoices its commission monthly: commission can not be charged on a container.'));
+        }
         if ($type && $type->isMoneyIn() !== $this->agentPayment->type->isMoneyIn()) {
             $validator->errors()->add('type', __('Money in can not become money out, or the other way round: remove the line and record it again.'));
         }

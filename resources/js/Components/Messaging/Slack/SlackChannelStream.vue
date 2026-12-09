@@ -19,10 +19,10 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Functional
 import axios from "axios"
 import { Deferred, InfiniteScroll, router, usePage } from "@inertiajs/vue3"
 import { Dialog, InputText, Popover } from "primevue"
-import Toggle from "@/Components/Pure/Toggle.vue"
+import ToggleSwitch from "primevue/toggleswitch"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
-import { faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faThumbtack, faTimes, faTrashAlt, faUsers } from "@fal"
+import { faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faRobot, faThumbtack, faTimes, faTrashAlt, faUsers } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { isToday, isYesterday } from "date-fns"
 import { useTypeToFocus } from "@/Composables/useTypeToFocus"
@@ -42,6 +42,8 @@ import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
 import ChatSearchButton from "@/Components/Messaging/ChatSearchButton.vue"
 import ConversationSearch from "@/Components/Messaging/ConversationSearch.vue"
 import ChatInfoDrawer from "@/Components/Messaging/ChatInfoDrawer.vue"
+import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
+import { useStaffMessaging } from "@/Stores/staff-messaging"
 import { useIsVerbaPhone } from "@/Composables/useVerbaPhone"
 import SlackChannelMenu from "@/Components/Messaging/Slack/SlackChannelMenu.vue"
 import { hasWallpaper, useBubbles, wallpaperStyle, type ChatWallpaper } from "@/Components/Messaging/chatWallpaper"
@@ -51,7 +53,7 @@ import { useStickToBottom } from "@/Composables/useStickToBottom"
 
 export type { SlackStreamMessage }
 
-library.add(faSlack, faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faThumbtack, faTimes, faTrashAlt, faUsers)
+library.add(faSlack, faArchive, faArrowDown, faChevronDown, faChevronLeft, faCommentDots, faFolder, faHashtag, faLink, faLock, faPencil, faPlus, faRobot, faThumbtack, faTimes, faTrashAlt, faUsers)
 
 export interface SlackBookmark {
     id: number
@@ -277,6 +279,48 @@ const togglePins = async (event: Event, anchor?: HTMLElement | null) => {
     }
 }
 
+type SlackChannelMemberRow = { key: string; user_id: number | null; name: string; avatar: Record<string, string> | null; is_bot: boolean }
+const membersPopover = ref()
+const members = ref<SlackChannelMemberRow[] | null>(null)
+const membersLoading = ref(false)
+const membersError = ref<string | null>(null)
+watch(() => [props.channel.id, props.channel.member_count], () => (members.value = null))
+
+const staffMessaging = useStaffMessaging()
+const myUserId = computed(() => (usePage().props as { auth?: { user?: { id?: number } } }).auth?.user?.id)
+const openingMemberId = ref<number | null>(null)
+const canMessage = (member: SlackChannelMemberRow) => !!member.user_id && !member.is_bot && member.user_id !== myUserId.value
+
+const messageMember = async (member: SlackChannelMemberRow) => {
+    if (!member.user_id || openingMemberId.value) return
+    openingMemberId.value = member.user_id
+    membersError.value = null
+    try {
+        const conversation = await staffMessaging.openWithUser(member.user_id, { openWindow: false })
+        membersPopover.value?.hide()
+        if (conversation) router.visit(route("grp.chat.staff.show", conversation.ulid))
+    } catch {
+        membersError.value = ctrans("The chat could not be opened, try again")
+    } finally {
+        openingMemberId.value = null
+    }
+}
+
+const toggleMembers = async (event: Event) => {
+    membersPopover.value?.toggle(event)
+    if (members.value !== null || membersLoading.value) return
+    membersLoading.value = true
+    membersError.value = null
+    try {
+        const { data } = await axios.get(route("grp.chat.staff.slack.members", { slackChannel: props.channel.id }))
+        members.value = data
+    } catch {
+        membersError.value = ctrans("The members could not be loaded, try again")
+    } finally {
+        membersLoading.value = false
+    }
+}
+
 const activeTab = ref<"messages" | "files">("messages")
 const channelComposer = ref<InstanceType<typeof SlackMessageComposer> | null>(null)
 useTypeToFocus(() => channelComposer.value?.focus(), () => activeTab.value === "messages" && !!write.value)
@@ -499,9 +543,9 @@ const updateListing = (isListed: boolean) => {
                             </div>
                         </div>
                     </template>
-                    <span v-if="channel.member_count && !isVerbaPhone && !(channel.is_direct && channel.member_count <= 2)" class="inline-flex shrink-0 text-[13px] text-[var(--vx-head-muted,#616061)] items-center gap-1 whitespace-nowrap" v-tooltip="ctrans('Members in Slack')">
+                    <button v-if="channel.member_count && !isVerbaPhone && !(channel.is_direct && channel.member_count <= 2)" type="button" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded px-1 text-[13px] text-[var(--vx-head-muted,#616061)] hover:bg-black/5 hover:text-[var(--vx-head-text,#1d1c1d)]" :aria-label="ctrans(':count members', { count: String(channel.member_count) })" v-tooltip="ctrans('Members in Slack')" @click="toggleMembers">
                         <FontAwesomeIcon icon="fal fa-users" fixed-width aria-hidden="true" />{{ channel.member_count }}
-                    </span>
+                    </button>
                     <Button v-if="!isVerbaPhone && canBookmark" type="tertiary" size="xs" v-tooltip.bottom="ctrans('Add a bookmark')" class="[&>span]:max-lg:hidden shrink-0 whitespace-nowrap !border-[color:var(--vx-heat-2,#d1d5db)] !text-[color:var(--vx-head-text,#374151)] hover:!bg-[var(--vx-heat-1,#e5e7eb)]" :label="ctrans('Add a bookmark')" :aria-label="ctrans('Add a bookmark')" @click="openBookmark(null)">
                         <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[color:var(--vx-head-accent,#374151)]" fixed-width aria-hidden="true" /></template>
                     </Button>
@@ -635,7 +679,7 @@ const updateListing = (isListed: boolean) => {
                 @click="scrollToBottom" />
             <p v-if="channel.brought_by && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">{{ ctrans("This channel is now in Verba, brought by :name", { name: channel.brought_by }) }}</p>
             <div v-if="channel.is_private && !channel.is_direct && channel.is_listed !== null && channel.is_listed !== undefined && activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">
-                <Toggle id="slack-channel-listed" :model-value="!!channel.is_listed" size="md" :loading="isSavingListing" :disabled="isSavingListing" @update:model-value="updateListing" />
+                <ToggleSwitch input-id="slack-channel-listed" :model-value="!!channel.is_listed" :disabled="isSavingListing" class="shrink-0" @update:model-value="updateListing" />
                 <label for="slack-channel-listed" class="cursor-pointer">{{ channel.is_listed ? ctrans("Shown in V·Desks: everyone can see this channel's name and ask to join. Its messages stay for members only.") : ctrans("Show this channel's name in V·Desks, so others can ask to join. Its messages stay for members only.") }}</label>
             </div>
             <p v-if="channel.is_private && !channel.is_direct && !write && !channel.is_archived && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-3 text-xs text-[#616061]">{{ ctrans("You can only read this private channel here. Reply in Slack.") }}</p>
@@ -679,6 +723,34 @@ const updateListing = (isListed: boolean) => {
                 <template #icon><FontAwesomeIcon icon="fal fa-thumbtack" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
             </Button>
         </ChatInfoDrawer>
+        <Popover ref="membersPopover">
+            <div class="w-[min(18rem,calc(100vw-2rem))]">
+                <div class="mb-1 flex items-center gap-1 text-xs font-semibold text-gray-600">
+                    <FontAwesomeIcon icon="fal fa-users" fixed-width aria-hidden="true" />{{ ctrans(":count members", { count: String(members?.length ?? channel.member_count ?? 0) }) }}
+                </div>
+                <div v-if="membersLoading" class="flex justify-center py-4"><LoadingIcon /></div>
+                <p v-else-if="membersError" class="py-2 text-xs text-red-600">{{ membersError }}</p>
+                <ul v-if="members" class="max-h-80 overflow-y-auto">
+                    <li v-for="member in members" :key="member.key">
+                        <component
+                            :is="canMessage(member) ? 'button' : 'div'"
+                            :type="canMessage(member) ? 'button' : undefined"
+                            class="flex w-full items-center gap-x-2 rounded px-1 py-1.5 text-left text-sm text-gray-800"
+                            :class="canMessage(member) ? 'cursor-pointer hover:bg-[var(--app-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]' : ''"
+                            :disabled="canMessage(member) ? !!openingMemberId : undefined"
+                            v-tooltip="canMessage(member) ? ctrans('Send a message') : undefined"
+                            @click="canMessage(member) && messageMember(member)"
+                        >
+                            <TicketUserAvatar :name="member.name" :avatar="member.avatar" size="sm" square />
+                            <span class="min-w-0 flex-1 truncate">{{ member.user_id ? nameWithOriginal(member.user_id, member.name) : member.name }}</span>
+                            <LoadingIcon v-if="openingMemberId === member.user_id" class="shrink-0" />
+                            <FontAwesomeIcon v-else-if="canMessage(member)" icon="fal fa-comment-dots" class="shrink-0 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon v-else-if="member.is_bot" icon="fal fa-robot" class="shrink-0 text-gray-400" fixed-width v-tooltip="ctrans('Bot')" aria-hidden="true" />
+                        </component>
+                    </li>
+                </ul>
+            </div>
+        </Popover>
         <Popover ref="pinsPopover">
             <div class="w-[min(24rem,calc(100vw-2rem))]">
                 <div class="mb-1 flex items-center gap-1 text-xs font-semibold text-gray-600">

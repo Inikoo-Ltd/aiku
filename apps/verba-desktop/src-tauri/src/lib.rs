@@ -1,14 +1,15 @@
+mod downloads;
 mod secrets;
 #[cfg(target_os = "linux")]
 mod linux_media;
 mod share_bar;
+mod store;
 #[cfg_attr(target_os = "linux", path = "share_capture_linux.rs")]
 mod share_capture;
 mod unread;
-#[cfg(windows)]
-mod windows_media;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
@@ -26,8 +27,23 @@ fn show_main_window(app: &AppHandle) {
 }
 
 #[tauri::command]
-fn report_problem(message: String) {
+fn report_problem(app: tauri::AppHandle, message: String) {
     eprintln!("[verba window] {message}");
+    let Ok(folder) = app.path().app_log_dir() else {
+        return;
+    };
+    if std::fs::create_dir_all(&folder).is_err() {
+        return;
+    }
+    let file = folder.join("verba.log");
+    if std::fs::metadata(&file).map(|meta| meta.len() > 1_000_000).unwrap_or(false) {
+        let _ = std::fs::rename(&file, folder.join("verba.old.log"));
+    }
+    let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|elapsed| elapsed.as_secs()).unwrap_or(0);
+    if let Ok(mut log) = std::fs::OpenOptions::new().create(true).append(true).open(&file) {
+        use std::io::Write;
+        let _ = writeln!(log, "{seconds} {message}");
+    }
 }
 
 #[tauri::command]
@@ -35,33 +51,57 @@ fn was_started_hidden() -> bool {
     std::env::args().any(|argument| argument == STARTED_HIDDEN_FLAG)
 }
 
+const TRAY_SECTIONS: [(&str, &str); 6] = [
+    ("home", "Home"),
+    ("verbs", "Verbs"),
+    ("ops", "V·Ops"),
+    ("desks", "V·Desks"),
+    ("activity", "Activity"),
+    ("calls", "Calls"),
+];
+
 struct TrayItems {
     open: MenuItem<tauri::Wry>,
     pause: MenuItem<tauri::Wry>,
     quit: MenuItem<tauri::Wry>,
+    sections: Vec<MenuItem<tauri::Wry>>,
 }
 
 #[tauri::command]
-fn set_tray_labels(items: tauri::State<'_, TrayItems>, open: String, pause: String, quit: String) {
+fn set_tray_labels(items: tauri::State<'_, TrayItems>, open: String, pause: String, quit: String, sections: Option<Vec<String>>) {
     let _ = items.open.set_text(open);
     let _ = items.pause.set_text(pause);
     let _ = items.quit.set_text(quit);
+    for (item, label) in items.sections.iter().zip(sections.unwrap_or_default()) {
+        let _ = item.set_text(label);
+    }
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Verba", true, None::<&str>)?;
     let pause = MenuItem::with_id(app, "pause-popups", "Pause pop-ups for 1 hour", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Verba", true, None::<&str>)?;
-    app.manage(TrayItems { open: open.clone(), pause: pause.clone(), quit: quit.clone() });
+    let sections = TRAY_SECTIONS
+        .iter()
+        .map(|(id, label)| MenuItem::with_id(app, format!("go:{id}"), *label, true, None::<&str>))
+        .collect::<tauri::Result<Vec<_>>>()?;
+    app.manage(TrayItems { open: open.clone(), pause: pause.clone(), quit: quit.clone(), sections: sections.clone() });
+    let separator_after_open = PredefinedMenuItem::separator(app)?;
+    let separator_after_sections = PredefinedMenuItem::separator(app)?;
+    let mut entries: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = vec![&open, &separator_after_open];
+    entries.extend(sections.iter().map(|item| item as &dyn tauri::menu::IsMenuItem<tauri::Wry>));
+    entries.push(&separator_after_sections);
     let menu = Menu::with_items(
         app,
         &[
-            &open,
-            &PredefinedMenuItem::separator(app)?,
+            &entries[..],
+            &[
             &pause,
             &PredefinedMenuItem::separator(app)?,
             &quit,
-        ],
+            ],
+        ]
+        .concat(),
     )?;
 
     let mut tray = TrayIconBuilder::with_id(TRAY_ID)
@@ -74,7 +114,12 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 let _ = app.emit("pause-popups", ());
             }
             "quit" => app.exit(0),
-            _ => {}
+            other => {
+                if let Some(section) = other.strip_prefix("go:") {
+                    show_main_window(app);
+                    let _ = app.emit("go-section", section.to_string());
+                }
+            }
         })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
@@ -98,6 +143,10 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .on_permission_request(|_, kind| match kind {
+            PermissionKind::Microphone | PermissionKind::Camera | PermissionKind::DisplayCapture => PermissionResponse::Allow,
+            _ => PermissionResponse::Default,
+        })
         .plugin(tauri_plugin_single_instance::init(|app, _arguments, _working_directory| {
             show_main_window(app);
         }))
@@ -109,9 +158,20 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
+            downloads::save_download,
+            store::store_open,
+            store::store_read,
+            store::store_write,
+            store::store_forget_chat,
+            store::store_get_preference,
+            store::store_set_preference,
+            store::store_erase,
+            downloads::open_download,
+            downloads::show_download,
             secrets::secret_get,
             secrets::secret_set,
             secrets::secret_delete,
@@ -152,12 +212,7 @@ fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     linux_media::init()
 }
 
-#[cfg(windows)]
-fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
-    windows_media::init()
-}
-
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(target_os = "linux"))]
 fn media_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("media").build()
 }

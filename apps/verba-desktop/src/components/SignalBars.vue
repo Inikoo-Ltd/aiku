@@ -8,7 +8,7 @@ const filled = computed(() => ({ excellent: 4, good: 3, weak: 2, lost: 1, unknow
 
 <template>
     <span class="signal-bars" :class="quality" aria-hidden="true">
-        <span v-for="bar in 4" :key="bar" class="bar" :class="{ on: bar <= filled }" :style="{ height: `${25 * bar}%` }" />
+        <span v-for="bar in 4" :key="bar" class="bar" :class="{ on: bar <= filled }" :style="{ height: `${2 + 3 * bar}px` }" />
     </span>
 </template>
 
@@ -17,15 +17,15 @@ const filled = computed(() => ({ excellent: 4, good: 3, weak: 2, lost: 1, unknow
     display: inline-flex;
     align-items: flex-end;
     gap: 2px;
-    width: 16px;
-    height: 12px;
+    height: 14px;
     flex: none;
 }
 
 .bar {
-    flex: 1;
+    flex: none;
+    width: 3px;
     border-radius: 1px;
-    background: rgba(255, 255, 255, 0.22);
+    background: var(--call-line-strong, rgba(255, 255, 255, 0.22));
 }
 
 .excellent .bar.on,

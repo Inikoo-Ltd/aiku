@@ -106,6 +106,7 @@ const props = defineProps<{
 	wallets: Wallet[]
 	supplier_fee_options?: Record<number, SupplierFee[]> | null
 	agent_fee_explained: string[]
+	monthly_invoices: { unpaid: { currency_code: string; amount: number; count: number }[]; url: string } | null
 	form: {
 		store_route: routeType
 		agent_fee_route_name: string
@@ -416,6 +417,15 @@ const confirmRemove = (row: EntryRow) => {
 	</PageHeading>
 
 	<p v-if="removeError" class="mx-4 mt-2 text-xs text-red-600">{{ removeError }}</p>
+
+	<div v-if="monthly_invoices" class="mx-4 mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm">
+		<span class="font-semibold text-gray-700">{{ ctrans("Commission & retainer invoices") }}</span>
+		<span v-for="unpaid in monthly_invoices.unpaid" :key="unpaid.currency_code" class="font-semibold tabular-nums text-amber-600">
+			{{ ctrans(":amount unpaid (:count)", { amount: money(unpaid.currency_code, unpaid.amount), count: unpaid.count }) }}
+		</span>
+		<span v-if="!monthly_invoices.unpaid.length" class="text-green-600">{{ ctrans("All paid") }}</span>
+		<Link :href="monthly_invoices.url" class="ml-auto text-gray-600 underline hover:text-gray-900">{{ ctrans("See and mark paid") }}</Link>
+	</div>
 
 	<div class="mx-4 mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 		<div v-for="wallet in wallets" :key="`${wallet.organisation_id}-${wallet.currency_code}`" class="rounded-lg border border-gray-200 bg-white p-4">

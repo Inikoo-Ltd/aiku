@@ -41,6 +41,8 @@ import TableLeaves from "@/Components/Tables/Grp/Org/HumanResources/TableLeaves.
 import TableAttendanceAdjustments from "@/Components/Tables/Grp/Org/HumanResources/TableAttendanceAdjustments.vue"
 import TableOvertimeEmployee from "@/Components/Tables/Grp/Org/HumanResources/TableOvertimeEmployee.vue"
 import EmployeeCalendar from "@/Components/HumanResources/EmployeeCalendar.vue"
+import TeamLeaveCalendar from "@/Components/HumanResources/TeamLeaveCalendar.vue"
+import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 
 library.add(
 	faStopwatch,
@@ -75,6 +77,7 @@ type EmployeeCalendarData = {
 		to: string
 		label: string
 	}[]
+	team?: any
 }
 
 const props = defineProps<{
@@ -95,6 +98,7 @@ const props = defineProps<{
 }>()
 
 let currentTab = ref(props.tabs.current)
+const calendarView = ref<"team" | "holidays">("team")
 
 // Any clock in/out from any device (kiosk PIN/barcode, or the employee's own QR scan)
 // broadcasts here, so this page's status refreshes live without a manual reload.
@@ -178,7 +182,18 @@ const component = computed(() => {
 	</PageHeading>
 	<Tabs :current="currentTab" :navigation="tabs['navigation']" @update:tab="handleTabUpdate" />
 
-	<EmployeeCalendar v-if="currentTab === 'calendar'" :calendar="calendar" />
+	<div v-if="currentTab === 'calendar'">
+		<div v-if="calendar?.team" class="px-6 pt-4">
+			<SegmentedToggle
+				v-model="calendarView"
+				:options="[
+					{ label: ctrans('Month'), value: 'team' },
+					{ label: ctrans('Year'), value: 'holidays' },
+				]" />
+		</div>
+		<TeamLeaveCalendar v-if="calendar?.team && calendarView === 'team'" :team="calendar.team" class="px-6 pt-4" />
+		<EmployeeCalendar v-else :calendar="calendar" />
+	</div>
 
 	<component
 		v-else

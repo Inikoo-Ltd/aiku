@@ -17,6 +17,7 @@ import SlackConsentDetails from "@/Components/Forms/Fields/SlackConsentDetails.v
 import { ctrans } from "@/Composables/useTrans"
 import { joinLater, recordVerbaJoin, type VerbaSlackJoin } from "@/Composables/useVerbaJoin"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
+import { useLayoutStore } from "@/Stores/layout"
 
 const props = defineProps<{
     join: VerbaSlackJoin
@@ -25,6 +26,7 @@ const props = defineProps<{
 }>()
 
 const store = useStaffMessaging()
+const layout = useLayoutStore()
 
 const keepDraft = () => {
     if (!props.returnChat) return
@@ -120,7 +122,7 @@ const startWithoutSlack = () => {
                 <p>{{ ctrans("All your channels, direct messages and group chats in one place. Only the people in each conversation can see them.") }}</p>
                 <p v-if="error" class="text-xs text-red-600" role="alert">{{ error }}</p>
                 <div class="flex gap-2">
-                    <Button v-if="!noLater" type="tertiary" class="shrink-0" :label="ctrans('Not now')" @click="later" />
+                    <Button v-if="!noLater && !layout.user?.verba_ops_join?.closed" type="tertiary" class="shrink-0" :label="ctrans('Not now')" @click="later" />
                     <Button type="primary" full :label="ctrans('Connect')" :loading="isBusy" :disabled="isBusy" @click="agreeAndConnect">
                         <template #icon>
                             <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />

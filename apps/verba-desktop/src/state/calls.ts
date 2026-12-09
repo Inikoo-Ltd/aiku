@@ -1,6 +1,7 @@
-import { t } from "../i18n"
+import { phrase, t } from "../i18n"
+import { UserFacingError } from "../api/http"
 import { getCurrentWindow } from "@tauri-apps/api/window"
-import { ConnectionQuality, LocalAudioTrack, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant, type RemoteTrack } from "livekit-client"
+import { ConnectionQuality, DisconnectReason, LocalAudioTrack, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant, type RemoteTrack } from "livekit-client"
 import { markRaw, reactive, shallowRef, watch, type Raw } from "vue"
 import { declineCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
@@ -9,6 +10,7 @@ import { ringtone } from "./ringtone"
 import { closeCallWindow, closeRingWindow, discardPreparedCallWindow, forwardCallEvent, openCallWindow, openRingWindow, prepareCallWindow, ringWindow, windowRole } from "../desktop/callWindows"
 import { emitTo } from "@tauri-apps/api/event"
 import { Channel, invoke } from "@tauri-apps/api/core"
+import { fetch as nativeFetch } from "@tauri-apps/plugin-http"
 
 const PING_EVERY_MS = 20000
 const RING_SECONDS = 30
@@ -99,8 +101,10 @@ export const calls = reactive({
         problem: string | null
         isSoundBlocked: boolean
         isPickingScreen: boolean
+        isDropped: boolean
     },
     incoming: null as StaffCall | null,
+    callingWho: null as { name: string, userId: number | null } | null,
     myId: 0,
 })
 
@@ -260,6 +264,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
         problem: null,
         isSoundBlocked: false,
         isPickingScreen: false,
+        isDropped: false,
     }
     const newRoom = new Room({
         adaptiveStream: true,
@@ -298,7 +303,16 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
             }
             refreshPeople()
         })
-        .on(RoomEvent.Disconnected, () => void finishCall(false))
+        .on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
+            if (room.value !== newRoom) {
+                return
+            }
+            if (reason === DisconnectReason.CLIENT_INITIATED) {
+                void finishCall(false)
+                return
+            }
+            dropCall(connection.call.ulid, reason, connection.url)
+        })
     const isThisCall = () => room.value === newRoom && calls.active?.call.ulid === connection.call.ulid
     const showProblem = (message: string) => {
         if (isThisCall() && calls.active) {
@@ -308,7 +322,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
     let isConnected = false
     try {
         if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-            throw new Error(t("this computer's system web engine has no support for calls. Update the system, then try again."))
+            throw new UserFacingError(t("this computer's system web engine has no support for calls. Update the system, then try again."))
         }
         await newRoom.connect(connection.url, connection.token)
         isConnected = true
@@ -317,19 +331,20 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
             calls.active.isSoundBlocked = !newRoom.canPlaybackAudio
         }
     } catch (error) {
-        showProblem(t("Could not connect to the call: :message", { message: (error as Error).message }))
+        logCallProblem(`could not connect to ${connection.call.ulid}: ${(error as Error).message}`)
+        showProblem(error instanceof UserFacingError ? error.message : t("Could not connect to the call. Check your connection, then try again."))
     }
     if (isConnected && isThisCall()) {
         const available = await readMediaDevices()
         if (available.hasMicrophone) {
-            await newRoom.localParticipant.setMicrophoneEnabled(true).catch((error: Error) => showProblem(t("Your microphone could not be turned on: :message", { message: error.message })))
+            await newRoom.localParticipant.setMicrophoneEnabled(true).catch((error: Error) => showProblem(deviceProblemOf("microphone", error)))
         }
         if (withCamera && available.hasCamera && isThisCall()) {
-            await newRoom.localParticipant.setCameraEnabled(true).catch((error: Error) => showProblem(t("Your camera could not be turned on: :message", { message: error.message })))
+            await newRoom.localParticipant.setCameraEnabled(true).catch((error: Error) => showProblem(deviceProblemOf("camera", error)))
         }
         if (shareScreen && isThisCall() && calls.active) {
             if (IS_LINUX) {
-                await shareWithSystemPicker().catch((error: Error) => showProblem(t("Your screen could not be shared: :message", { message: error.message })))
+                await shareWithSystemPicker().catch((error: Error) => showProblem(deviceProblemOf("screen", error)))
             } else {
                 calls.active.isPickingScreen = true
             }
@@ -410,9 +425,16 @@ async function finishCall(tellServer: boolean, keepWindow = false) {
     }
 }
 
+let chatNameOf: (conversationUlid: string) => { name: string, userId: number | null } | null = () => null
+
+export function nameChatsWith(resolver: (conversationUlid: string) => { name: string, userId: number | null } | null) {
+    chatNameOf = resolver
+}
+
 export async function startCallIn(conversationUlid: string, kind: CallKind) {
     if (windowRole === "main") {
-        await openCallWindow({ type: "start", conversationUlid, kind, name: t("Call") })
+        const who = chatNameOf(conversationUlid)
+        await openCallWindow({ type: "start", conversationUlid, kind, name: who?.name ?? "", userId: who?.userId ?? null })
         return
     }
     if (calls.active) {
@@ -448,7 +470,7 @@ export async function answerIncoming(withCamera: boolean) {
 
 export async function rejoin(callUlid: string, kind: CallKind = "voice", withCamera = kind === "video") {
     if (windowRole === "main") {
-        await openCallWindow({ type: "join", callUlid, kind, withCamera, name: t("Call") })
+        await openCallWindow({ type: "join", callUlid, kind, withCamera, name: "" })
         return
     }
     if (calls.active) {
@@ -483,6 +505,101 @@ export async function declineIncoming() {
 }
 
 export const hangUp = () => finishCall(true)
+
+const webEngine = (() => {
+    const edge = /Edg\/(\d+)/.exec(navigator.userAgent)
+    if (edge) {
+        return { isWebView2: true, version: edge[1] }
+    }
+    return { isWebView2: false, version: /AppleWebKit\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? "unknown" }
+})()
+
+const DEVICE_PROBLEMS = {
+    microphone: {
+        denied: phrase("Verba may not use your microphone. Allow it in the system privacy settings, then try again."),
+        missing: phrase("No microphone was found."),
+        busy: phrase("Your microphone is in use by another app or could not be started."),
+        other: phrase("Your microphone could not be turned on."),
+    },
+    camera: {
+        denied: phrase("Verba may not use your camera. Allow it in the system privacy settings, then try again."),
+        missing: phrase("No camera was found."),
+        busy: phrase("Your camera is in use by another app or could not be started."),
+        other: phrase("Your camera could not be turned on."),
+    },
+    screen: {
+        denied: phrase("Sharing your screen was not allowed."),
+        missing: phrase("Your screen could not be shared."),
+        busy: phrase("Your screen could not be shared."),
+        other: phrase("Your screen could not be shared."),
+    },
+}
+
+function deviceProblemOf(device: keyof typeof DEVICE_PROBLEMS, error: Error) {
+    logCallProblem(`${device}: ${error?.name}: ${error?.message}`)
+    const problems = DEVICE_PROBLEMS[device]
+    const kind = error?.name === "NotAllowedError" || error?.name === "SecurityError" ? "denied" : error?.name === "NotFoundError" || error?.name === "OverconstrainedError" ? "missing" : error?.name === "NotReadableError" || error?.name === "AbortError" ? "busy" : "other"
+    return t(problems[kind])
+}
+
+export function logCallProblem(message: string) {
+    void invoke("report_problem", { message: `[call] ${message}` }).catch(() => undefined)
+}
+
+async function explainJoinFailure(signalUrl: string): Promise<string | null> {
+    const probeUrl = signalUrl.replace(/^ws(s?):\/\//, "http$1://")
+    const isReachedByWebEngine = await fetch(probeUrl, { mode: "no-cors", cache: "no-store" }).then(() => true, () => false)
+    if (isReachedByWebEngine) {
+        return null
+    }
+    const isReachedByApp = await nativeFetch(probeUrl, { method: "GET", cache: "no-store" }).then(() => true, () => false)
+    logCallProblem(`join check: ${webEngine.isWebView2 ? "WebView2" : "web engine"} ${webEngine.version} cannot reach ${probeUrl}; Verba itself ${isReachedByApp ? "can" : "cannot"}`)
+    if (!isReachedByApp) {
+        return null
+    }
+    return webEngine.isWebView2
+        ? t("This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.", { version: webEngine.version })
+        : t("This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.")
+}
+
+function dropCall(callUlid: string, reason?: DisconnectReason, signalUrl?: string) {
+    const active = calls.active
+    const reasonName = reason === undefined ? "UNKNOWN" : DisconnectReason[reason] ?? String(reason)
+    logCallProblem(`dropped from ${callUlid}: ${reasonName} (${webEngine.isWebView2 ? "WebView2" : "web engine"} ${webEngine.version})`)
+    if (reason === DisconnectReason.JOIN_FAILURE && signalUrl) {
+        void explainJoinFailure(signalUrl).then((explanation) => {
+            if (explanation && calls.active?.isDropped && calls.active.call.ulid === callUlid) {
+                calls.active.problem = explanation
+            }
+        })
+    }
+    clearInterval(statsTimer)
+    clearInterval(pingTimer)
+    room.value = null
+    if (!active || active.call.ulid !== callUlid) {
+        return
+    }
+    active.isDropped = true
+    active.isConnecting = false
+    active.people = []
+    active.problem = reason === DisconnectReason.DUPLICATE_IDENTITY
+        ? t("You joined this call somewhere else, so it moved there.")
+        : reason === DisconnectReason.PARTICIPANT_REMOVED
+            ? t("You were taken out of this call.")
+            : reason === DisconnectReason.JOIN_FAILURE
+                ? t("Verba could not reach the call. Check your connection, then rejoin.")
+            : t("The call dropped. Rejoin to carry on.")
+}
+
+export async function rejoinDroppedCall() {
+    const active = calls.active
+    if (!active?.isDropped) {
+        return
+    }
+    const kind = active.call.kind
+    calls.active = null
+    await connect(await joinCall(active.call.ulid), kind === "video")
+}
 
 export async function toggleMicrophone() {
     const current = room.value
@@ -527,7 +644,7 @@ export const mediaDevices = reactive({ hasCamera: true, hasMicrophone: true })
 
 export async function readMediaDevices() {
     const found = await navigator.mediaDevices?.enumerateDevices().catch(() => null)
-    if (found) {
+    if (found?.length) {
         mediaDevices.hasCamera = found.some((device) => device.kind === "videoinput")
         mediaDevices.hasMicrophone = found.some((device) => device.kind === "audioinput")
     }
@@ -537,7 +654,7 @@ export async function readMediaDevices() {
 navigator.mediaDevices?.addEventListener?.("devicechange", () => void readMediaDevices())
 const SHARE_FPS = 15
 const FIRST_FRAME_WAIT_MS = 5000
-let nativeShare: { track: MediaStreamTrack, token: symbol } | null = null
+let nativeShare: NativeShare | null = null
 
 export const listShareSources = () => invoke<ShareSource[]>("list_share_sources")
 
@@ -560,21 +677,12 @@ export async function toggleScreenShare() {
     }
 }
 
-export async function shareSource(sourceId: string) {
-    const current = room.value
-    if (!current) {
-        return
-    }
-    await stopScreenShare()
-    const canvas = document.createElement("canvas")
-    const context = canvas.getContext("2d")
-    if (!context) {
-        throw new Error(t("This screen could not be shared."))
-    }
+type NativeShare = { track: MediaStreamTrack, token: symbol, canvas: HTMLCanvasElement, context: CanvasRenderingContext2D }
+
+async function captureInto(sourceId: string, canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, shareToken: symbol): Promise<boolean> {
     let isDrawing = false
     let markFirstFrame: () => void = () => undefined
     const firstFrame = new Promise<void>((resolve) => (markFirstFrame = resolve))
-    const shareToken = Symbol("share")
     const frames = new Channel<ArrayBuffer | string>()
     frames.onmessage = async (bytes) => {
         if (typeof bytes === "string") {
@@ -586,7 +694,7 @@ export async function shareSource(sourceId: string) {
             }
             return
         }
-        if (isDrawing) {
+        if (isDrawing || (nativeShare && nativeShare.token !== shareToken)) {
             return
         }
         isDrawing = true
@@ -606,10 +714,37 @@ export async function shareSource(sourceId: string) {
         }
     }
     await invoke("start_share_capture", { id: sourceId, fps: SHARE_FPS, onFrame: frames })
-    const arrived = await Promise.race([firstFrame.then(() => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), FIRST_FRAME_WAIT_MS))])
+    return Promise.race([firstFrame.then(() => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), FIRST_FRAME_WAIT_MS))])
+}
+
+export async function shareSource(sourceId: string) {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    const sharing = nativeShare
+    if (sharing && current.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.track) {
+        const shareToken = Symbol("share")
+        sharing.token = shareToken
+        if (!(await captureInto(sourceId, sharing.canvas, sharing.context, shareToken))) {
+            await stopScreenShare()
+            throw new UserFacingError(t("This screen could not be shared."))
+        }
+        refreshPeople()
+        return
+    }
+    await stopScreenShare()
+    const canvas = document.createElement("canvas")
+    const context = canvas.getContext("2d")
+    if (!context) {
+        throw new UserFacingError(t("This screen could not be shared."))
+    }
+    const shareToken = Symbol("share")
+    nativeShare = null
+    const arrived = await captureInto(sourceId, canvas, context, shareToken)
     if (!arrived) {
         await invoke("stop_share_capture").catch(() => undefined)
-        throw new Error(t("This screen could not be shared."))
+        throw new UserFacingError(t("This screen could not be shared."))
     }
     const track = canvas.captureStream(SHARE_FPS).getVideoTracks()[0]
     try {
@@ -619,8 +754,19 @@ export async function shareSource(sourceId: string) {
         track.stop()
         throw error
     }
-    nativeShare = { track, token: shareToken }
+    nativeShare = { track, token: shareToken, canvas, context }
     refreshPeople()
+}
+
+export async function shareSomethingElse() {
+    if (!calls.active) {
+        return
+    }
+    if (IS_LINUX) {
+        await shareWithSystemPicker()
+    } else {
+        calls.active.isPickingScreen = true
+    }
 }
 
 export async function shareWithSystemPicker() {

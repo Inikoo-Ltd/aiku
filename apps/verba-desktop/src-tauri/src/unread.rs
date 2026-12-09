@@ -138,6 +138,10 @@ pub fn set_unread_count(app: AppHandle, window: WebviewWindow, count: u32) -> Re
         .map_err(|error| error.to_string())?;
 
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        if let Some(base) = app.default_window_icon() {
+            let icon = if count > 0 { with_dot(base) } else { base.clone().to_owned() };
+            let _ = tray.set_icon(Some(icon));
+        }
         let tooltip = if count > 0 {
             format!("Verba · {count} unread")
         } else {
@@ -147,4 +151,32 @@ pub fn set_unread_count(app: AppHandle, window: WebviewWindow, count: u32) -> Re
     }
 
     Ok(())
+}
+
+fn with_dot(base: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
+    let width = base.width();
+    let height = base.height();
+    let mut pixels = base.rgba().to_vec();
+    let size = width.min(height) as f32;
+    let radius = size * 0.24;
+    let ring = (size * 0.06).max(1.0);
+    let centre_x = width as f32 - radius - ring;
+    let centre_y = radius + ring;
+    for y in 0..height {
+        for x in 0..width {
+            let distance = ((x as f32 + 0.5 - centre_x).powi(2) + (y as f32 + 0.5 - centre_y).powi(2)).sqrt();
+            let index = ((y * width + x) * 4) as usize;
+            if distance <= radius {
+                let edge = (radius - distance).clamp(0.0, 1.0);
+                let blend = |under: u8, over: f32| (under as f32 * (1.0 - edge) + over * edge).round() as u8;
+                pixels[index] = blend(pixels[index], 225.0);
+                pixels[index + 1] = blend(pixels[index + 1], 29.0);
+                pixels[index + 2] = blend(pixels[index + 2], 72.0);
+                pixels[index + 3] = pixels[index + 3].max((edge * 255.0) as u8);
+            } else if distance <= radius + ring {
+                pixels[index + 3] = (pixels[index + 3] as f32 * ((distance - radius) / ring).clamp(0.0, 1.0)) as u8;
+            }
+        }
+    }
+    tauri::image::Image::new_owned(pixels, width, height)
 }

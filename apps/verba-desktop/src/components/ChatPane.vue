@@ -14,7 +14,7 @@ import { changeDesk, deleteSlackBookmark, loadPersonCard, saveSlackBookmark, typ
 import PersonAvatar from "./PersonAvatar.vue"
 import TeamCrest from "./TeamCrest.vue"
 import { faArchive, faBookmark, faEllipsisH, faPencil, faSignOut, faThumbtack } from "../icons"
-import { directDeskIds, directDeskOf, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything } from "../state/verba"
+import { directDeskIds, directDeskOf, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything, retryChat } from "../state/verba"
 import { liveState } from "../live/liveConnection"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
@@ -165,7 +165,7 @@ watch(() => verba.highlightedSlackTs, async (ts) => {
         if (verba.highlightedSlackTs === ts) {
             verba.highlightedSlackTs = null
         }
-    }, 2500)
+    }, 4000)
 })
 
 watch(() => verba.active, () => {
@@ -278,6 +278,34 @@ interface Row {
 type SlackRowMessage = (typeof verba.slackMessages)[number][number]
 
 const slackTimeOf = (message: SlackRowMessage) => message.sent_at ?? new Date(Number(message.ts) * 1000).toISOString()
+
+const activeLoadKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? `v:${verba.active.ulid}` : `s:${verba.active.id}`) : ""))
+const isFetchingNewerNow = computed(() => verba.active?.kind === "verba" && !!verba.fetchingNewer[verba.active.ulid])
+const isFetchingNewer = ref(false)
+let fetchingNoticeTimer: ReturnType<typeof setTimeout> | undefined
+watch(isFetchingNewerNow, (isFetching) => {
+    clearTimeout(fetchingNoticeTimer)
+    if (!isFetching) {
+        isFetchingNewer.value = false
+        return
+    }
+    fetchingNoticeTimer = setTimeout(() => (isFetchingNewer.value = isFetchingNewerNow.value), 400)
+})
+onBeforeUnmount(() => clearTimeout(fetchingNoticeTimer))
+const isActiveLoading = computed(() => !!verba.chatsLoading[activeLoadKey.value])
+const activeFailure = computed(() => (verba.active?.kind === "verba" ? verba.failedChats[verba.active.ulid] ?? null : null))
+const isActiveUnreachable = computed(() => verba.active?.kind === "verba" && !!verba.unreachableChats[verba.active.ulid])
+const loadingClock = ref(Date.now())
+let loadingClockTimer: ReturnType<typeof setInterval> | undefined
+watch(isActiveLoading, (isLoading) => {
+    clearInterval(loadingClockTimer)
+    loadingClock.value = Date.now()
+    if (isLoading) {
+        loadingClockTimer = setInterval(() => (loadingClock.value = Date.now()), 1000)
+    }
+}, { immediate: true })
+onBeforeUnmount(() => clearInterval(loadingClockTimer))
+const isLoadingSlowly = computed(() => isActiveLoading.value && loadingClock.value - (verba.chatsLoading[activeLoadKey.value] ?? loadingClock.value) > 5000)
 
 const rows = computed<Row[]>(() => {
     const target = verba.active
@@ -415,7 +443,7 @@ watch(() => verba.highlightedMessageId, async (messageId) => {
         if (verba.highlightedMessageId === messageId) {
             verba.highlightedMessageId = null
         }
-    }, 2500)
+    }, 4000)
 })
 
 async function onScroll() {
@@ -549,9 +577,19 @@ defineExpose({ focusComposer })
                 <div v-else-if="chatView === 'team' && activeConversation" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" /></div>
             </Transition>
 
+            <p v-if="chatView === 'messages' && verba.active?.kind === 'verba' && verba.savedOnly[verba.active.ulid]" class="saved-banner" role="status">{{ t("Offline. Showing saved messages; new ones appear when Verba reconnects.") }}</p>
             <div v-show="chatView === 'messages'" ref="scroller" class="messages" :style="wallpaperStyle" @scroll.passive="onScroll">
                 <p v-if="isLoadingOlder" class="notice">{{ t("Loading older messages…") }}</p>
-                <div v-if="verba.isLoadingMessages && !rows.length" class="message-skeletons" :aria-label="t('Loading messages')">
+                <div v-if="activeFailure && !isActiveLoading && !rows.length && verba.active?.kind === 'verba'" class="empty-chat">
+                    <strong>{{ t("This chat could not load") }}</strong>
+                    <span>{{ activeFailure }}</span>
+                    <button type="button" class="button retry-chat" @click="retryChat((verba.active as { ulid: string }).ulid)">{{ t("Try again") }}</button>
+                </div>
+                <div v-else-if="isActiveUnreachable && !rows.length" class="empty-chat">
+                    <strong>{{ t("You are offline") }}</strong>
+                    <span>{{ t("This chat is not saved on this computer yet. It opens when Verba reconnects.") }}</span>
+                </div>
+                <div v-else-if="isActiveLoading && !rows.length" class="message-skeletons" :aria-label="t('Loading messages')">
                     <div v-for="index in 7" :key="index" class="message-skeleton">
                         <span class="skeleton" style="width: 36px; height: 36px; border-radius: 8px; flex: none" />
                         <span class="skeleton-lines">
@@ -561,7 +599,7 @@ defineExpose({ focusComposer })
                         </span>
                     </div>
                 </div>
-                <div v-else-if="!verba.isLoadingMessages && !rows.length" class="empty-chat">
+                <div v-else-if="!rows.length" class="empty-chat">
                     <strong>{{ t("No messages yet") }}</strong>
                     <span>{{ t("Say hello to :name.", { name: title }) }}</span>
                 </div>
@@ -584,6 +622,8 @@ defineExpose({ focusComposer })
                             v-else-if="row.slackMessage && slackChannelId"
                             :message="row.slackMessage"
                             :channel-id="slackChannelId"
+                            :is-bubbles="isBubbles"
+                            :own-on-right="ownOnRight"
                             @thread="(message) => (slackPanel = { mode: 'thread', ts: message.thread_ts || message.ts })"
                             @edit="(message) => (slackDialog = { mode: 'edit', message })"
                             @remove="(message) => (slackDialog = { mode: 'remove', message })"
@@ -595,9 +635,15 @@ defineExpose({ focusComposer })
             </div>
 
             <template v-if="chatView === 'messages'">
-                <p class="typing" :class="{ visible: typists.length }" aria-live="polite">
-                    <span class="dots">•••</span> {{ typists.length === 1 ? t(":name is typing…", { name: typists[0] }) : t(":names are typing…", { names: typists.join(", ") }) }}
-                </p>
+                <div class="above-composer">
+                    <p class="typing" :class="{ visible: typists.length }" aria-live="polite">
+                        <span class="dots">•••</span> {{ typists.length === 1 ? t(":name is typing…", { name: typists[0] }) : t(":names are typing…", { names: typists.join(", ") }) }}
+                    </p>
+                    <Transition name="fetching" mode="out-in">
+                        <p v-if="isLoadingSlowly" key="slow" class="fetching-newer" role="status"><span class="fetching-dot" />{{ t("The connection is slow. Still loading this chat…") }}</p>
+                        <p v-else-if="isFetchingNewer" key="newer" class="fetching-newer" role="status"><span class="fetching-dot" />{{ t("Fetching new messages…") }}</p>
+                    </Transition>
+                </div>
                 <p v-if="outsideHoursNotice" class="outside-hours"><Icon :icon="faClock" /> {{ t("It is :time for :name. Outside their working hours, so they may answer later.", { time: outsideHoursNotice.time, name: outsideHoursNotice.name }) }}</p>
                 <Composer ref="composer" :placeholder="t('Message :name', { name: title })" :write-blocked-reason="writeBlockedReason" />
             </template>
@@ -943,6 +989,10 @@ defineExpose({ focusComposer })
     padding-top: 3px;
 }
 
+.retry-chat {
+    margin-top: 10px;
+}
+
 .empty-chat {
     margin: auto;
     display: flex;
@@ -997,6 +1047,54 @@ defineExpose({ focusComposer })
     box-shadow: 0 1px 2px rgba(17, 12, 34, 0.04);
 }
 
+.above-composer {
+    position: relative;
+}
+
+.fetching-newer {
+    position: absolute;
+    right: 24px;
+    bottom: 6px;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    font-size: 12px;
+    color: var(--chat-muted);
+    pointer-events: none;
+}
+
+.fetching-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--chat-line-strong);
+    border-top-color: var(--desk-accent);
+    animation: fetching-spin 0.8s linear infinite;
+}
+
+@keyframes fetching-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.fetching-enter-active,
+.fetching-leave-active {
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+.fetching-enter-from,
+.fetching-leave-to {
+    opacity: 0;
+    transform: translateY(4px);
+}
+
 .typing {
     margin: 0;
     padding: 0 24px 4px;
@@ -1040,5 +1138,14 @@ defineExpose({ focusComposer })
     font-weight: 900;
     color: var(--desk-accent);
     pointer-events: none;
+}
+.saved-banner {
+    flex: none;
+    margin: 0;
+    padding: 6px 20px;
+    border-bottom: 1px solid color-mix(in srgb, #e8a33d 40%, transparent);
+    background: color-mix(in srgb, #e8a33d 14%, var(--surface));
+    color: var(--chat-text);
+    font-size: 13px;
 }
 </style>

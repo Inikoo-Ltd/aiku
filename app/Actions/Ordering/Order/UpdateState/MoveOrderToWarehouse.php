@@ -16,14 +16,15 @@ use App\Actions\Dispatching\DeliveryNote\UpdateState\CancelDeliveryNote;
 use App\Actions\Dispatching\Shipment\StoreShipment;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Ordering\WithOrderingEditAuthorisation;
-use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\CrossDispatch\CrossDispatchRefusalEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\DeliveryNoteItem;
+use App\Models\Catalogue\Product;
 use App\Models\Ordering\Order;
+use App\Models\Procurement\OrgPartner;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
@@ -128,11 +129,11 @@ class MoveOrderToWarehouse extends OrgAction
      * What the order page offers: where the order ships from when that is not home, and the warehouses that can take it
      * whole now. Null when no direction is switched on and the order is at home.
      *
-     * @return array{ships_from: string|null, moves: list<array{name: string, home: bool, route: array{method: string, name: string, parameters: array<string, int>}}>}|null
+     * @return array{ships_from: string|null, moves: list<array{name: string, home: bool, route: array{method: string, name: string, parameters: array<string, int>}}>, line_moves: list<array{name: string, transaction_ids: array<int, int>, lines: list<array{id: int, code: string, name: string, quantity: float}>, route: array{method: string, name: string, parameters: array<string, int>}}>}|null
      */
     public function options(Order $order): ?array
     {
-        if ($order->shop->type !== ShopTypeEnum::DROPSHIPPING || !in_array($order->state, [OrderStateEnum::SUBMITTED, OrderStateEnum::IN_WAREHOUSE], true)) {
+        if (!ResolveCrossDispatch::shopTypeTakesPart($order->shop->type) || !in_array($order->state, [OrderStateEnum::SUBMITTED, OrderStateEnum::IN_WAREHOUSE], true)) {
             return null;
         }
 
@@ -145,7 +146,8 @@ class MoveOrderToWarehouse extends OrgAction
                 ->where('id', '!=', $crossNote?->organisation_id ?? 0)
                 ->orderBy('id')
                 ->get()
-                ->reject(fn (Organisation $organisation) => $notes->contains(fn (DeliveryNote $note) => $this->crossesForbiddenBorder($order->organisation_id, $organisation, $note->deliveryAddress?->country_code)));
+                ->reject(fn (Organisation $organisation) => $notes->contains(fn (DeliveryNote $note) => $this->crossesForbiddenBorder($order->organisation_id, $organisation, $note->deliveryAddress?->country_code)))
+                ->reject(fn (Organisation $organisation) => ResolveCrossDispatch::make()->shippingRefusal($order, $organisation));
             $moves = collect($crossNote ? [$order->organisation] : [])->concat($targets)->map(fn (Organisation $organisation) => [
                 'name'  => $organisation->name,
                 'home'  => $organisation->id === $order->organisation_id,
@@ -157,11 +159,51 @@ class MoveOrderToWarehouse extends OrgAction
             ])->all();
         }
 
-        return $crossNote || $moves ? ['ships_from' => $crossNote?->organisation->name, 'moves' => $moves] : null;
+        $lineMoves = [];
+        if (!$crossNote && $notes->isNotEmpty() && !MoveOrderLinesToOtherWarehouse::orderRefusal($order) && !$this->refusal($order, $notes)) {
+            $directions = OrgPartner::where('organisation_id', $order->organisation_id)->get()->filter(fn (OrgPartner $orgPartner) => $orgPartner->isCrossDispatchEnabled());
+            $lineMoves  = Organisation::whereIn('id', $directions->pluck('partner_id'))
+                ->orderBy('id')
+                ->get()
+                ->reject(fn (Organisation $organisation) => $notes->contains(fn (DeliveryNote $note) => $this->crossesForbiddenBorder($order->organisation_id, $organisation, $note->deliveryAddress?->country_code)))
+                ->map(fn (Organisation $organisation) => [
+                    'name'            => $organisation->name,
+                    'transaction_ids' => ResolveCrossDispatch::make()->movableLines($order, $organisation),
+                    'route'           => [
+                        'method'     => 'patch',
+                        'name'       => 'grp.models.order.state.move-lines-to-warehouse',
+                        'parameters' => ['order' => $order->id, 'organisation' => $organisation->id],
+                    ],
+                ])
+                ->filter(fn (array $move) => $move['transaction_ids'])
+                ->values()
+                ->all();
+
+            $lines = DB::table('transactions')
+                ->join('products', 'products.id', 'transactions.model_id')
+                ->whereIn('transactions.id', collect($lineMoves)->pluck('transaction_ids')->flatten()->unique())
+                ->orderBy('transactions.id')
+                ->where('transactions.is_gift', false)
+                ->get(['transactions.id', 'products.id as product_id', 'products.code', 'products.name', 'transactions.quantity_ordered', 'transactions.quantity_bonus'])
+                ->keyBy('id');
+            $images = Product::whereIn('id', $lines->pluck('product_id'))->get()->mapWithKeys(fn (Product $product) => [$product->id => $product->imageSources(48, 48)]);
+            foreach ($lineMoves as $index => $lineMove) {
+                $lineMoves[$index]['lines'] = collect($lineMove['transaction_ids'])->filter(fn (int $id) => $lines->has($id))->map(fn (int $id) => [
+                    'id'              => $id,
+                    'code'            => $lines[$id]->code,
+                    'name'            => $lines[$id]->name,
+                    'quantity'        => (float) $lines[$id]->quantity_ordered + (float) $lines[$id]->quantity_bonus,
+                    'image_thumbnail' => $images[$lines[$id]->product_id] ?? null,
+                ])->values()->all();
+            }
+            $lineMoves = array_values(array_filter($lineMoves, fn (array $lineMove) => $lineMove['lines']));
+        }
+
+        return $crossNote || $moves || $lineMoves ? ['ships_from' => $crossNote?->organisation->name, 'moves' => $moves, 'line_moves' => $lineMoves] : null;
     }
 
     /** @return Collection<int, DeliveryNote> */
-    private function liveNotes(Order $order): Collection
+    public function liveNotes(Order $order): Collection
     {
         return $order->deliveryNotes()->where('delivery_notes.state', '!=', DeliveryNoteStateEnum::CANCELLED)->orderBy('delivery_notes.id')->get();
     }
@@ -169,13 +211,13 @@ class MoveOrderToWarehouse extends OrgAction
     /**
      * @param  Collection<int, DeliveryNote>  $notes
      */
-    private function refusal(Order $order, Collection $notes): ?CrossDispatchRefusalEnum
+    public function refusal(Order $order, Collection $notes): ?CrossDispatchRefusalEnum
     {
         /** @var DeliveryNote|null $note */
         $note = $notes->first();
 
         return match (true) {
-            $order->shop->type !== ShopTypeEnum::DROPSHIPPING => CrossDispatchRefusalEnum::NOT_DROPSHIPPING,
+            !ResolveCrossDispatch::shopTypeTakesPart($order->shop->type) => CrossDispatchRefusalEnum::SHOP_TYPE,
             $notes->contains(fn (DeliveryNote $note) => $note->type === DeliveryNoteTypeEnum::REPLACEMENT) => CrossDispatchRefusalEnum::REPLACEMENT,
             $notes->count() === 1 && !in_array($note->state, [DeliveryNoteStateEnum::UNASSIGNED, DeliveryNoteStateEnum::QUEUED], true) => CrossDispatchRefusalEnum::PICKED,
             $notes->count() > 1,
@@ -194,7 +236,7 @@ class MoveOrderToWarehouse extends OrgAction
      * A correction made on the note alone is not on the order, so a note raised again from the order would ship to the
      * old address. The customs rule was checked on the order's address, so it is checked again on the one that ships.
      */
-    private function carryOver(DeliveryNote $from, DeliveryNote $to): void
+    public function carryOver(DeliveryNote $from, DeliveryNote $to): void
     {
         $address = fn (DeliveryNote $note) => Arr::only($note->deliveryAddress?->getAttributes() ?? [], self::ADDRESS_FIELDS);
         if ($from->deliveryAddress && $to->deliveryAddress && $address($from) != $address($to)) {
@@ -234,7 +276,7 @@ class MoveOrderToWarehouse extends OrgAction
         }
     }
 
-    private function plainReason(?string $reason): string
+    public function plainReason(?string $reason): string
     {
         return match ($reason) {
             'picked'            => __('The warehouse has already started this order.'),
@@ -243,6 +285,16 @@ class MoveOrderToWarehouse extends OrgAction
             'not_enough_stock'  => __('There is not enough stock there.'),
             'same_organisation' => __('This order is already there.'),
             'customs_crossing'  => __('The delivery address is across a customs border from there.'),
+            'shop_type'         => __('Orders of this shop can not be sent from there.'),
+            'shipping_over_limit' => __('Shipping from there costs more than the limit allowed for the value of these goods.'),
+            'no_carrier_rate'   => __('There is no carrier rate from there for this parcel, so the shipping limit can not be checked.'),
+            'all_lines'         => __('These are all the lines of the order: move the whole order instead.'),
+            'to_produce'        => __('A line is on the To Produce list here: it is being made for this order.'),
+            'gift'              => __('Free gifts stay with the order.'),
+            'channel_order'     => __('Orders from a sales channel or marketplace can not be sent in parts.'),
+            'shipping_tbc'      => __('Enter the shipping agreed with the customer first.'),
+            'paid_on_invoice'   => __('This order is paid when it is invoiced, so it can not be sent in parts.'),
+            'nothing_to_dispatch' => __('There is nothing on this order to send from there.'),
             default             => __('This order can not be moved.'),
         };
     }

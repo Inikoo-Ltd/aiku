@@ -26,6 +26,7 @@ import TableDispatchedEmails from "@/Components/Tables/TableDispatchedEmails.vue
 import RetinaTableApiRequests from "@/Components/Tables/Retina/RetinaTableApiRequests.vue"
 import TableCustomerFavourites from "@/Components/Tables/Grp/Org/CRM/TableCustomerFavourites.vue"
 import TableCustomerReorderProducts from "@/Components/Tables/Grp/Org/CRM/TableCustomerReorderProducts.vue"
+import TableCustomerBespokeProducts from "@/Components/Tables/Grp/Org/CRM/TableCustomerBespokeProducts.vue"
 import TableCustomerBackInStockReminders from "@/Components/Tables/Grp/Org/CRM/TableCustomerBackInStockReminders.vue"
 import TableAttachments from "@/Components/Tables/Grp/Helpers/TableAttachments.vue"
 import UploadAttachment from "@/Components/Upload/UploadAttachment.vue"
@@ -33,7 +34,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCodeCommit, faUsers, faGlobe, faGraduationCap, faMoneyBill, faPaperclip, faPaperPlane, faStickyNote, faTags, faCube, faCodeBranch, faShoppingCart, faHeart, faQuestionCircle, faLightbulbOn, faRoute, faBrowser, faHatWizard } from "@fal"
+import { faCodeCommit, faUsers, faGlobe, faGraduationCap, faMoneyBill, faPaperclip, faPaperPlane, faStickyNote, faTags, faCube, faCodeBranch, faShoppingCart, faHeart, faQuestionCircle, faLightbulbOn, faRoute, faBrowser, faHatWizard, faFingerprint } from "@fal"
 import { routeType } from "@/types/route"
 import { AddressManagement } from "@/types/PureComponent/Address"
 import TableCreditTransactions from "@/Components/Tables/Grp/Org/Accounting/TableCreditTransactions.vue"
@@ -51,7 +52,7 @@ import LoadingOverlay from "@/Components/Utils/LoadingOverlay.vue"
 import UpcomingTransactionsPanel from "@/Components/CRM/UpcomingTransactionsPanel.vue"
 import StaffTaskPanel from "@/Components/Tasks/StaffTaskPanel.vue"
 
-library.add(faStickyNote, faUsers, faGlobe, faMoneyBill, faGraduationCap, faTags, faCodeCommit, faPaperclip, faPaperPlane, faCube, faCodeBranch, faShoppingCart, faHeart, faQuestionCircle, faLightbulbOn, faRoute, faBrowser, faHatWizard)
+library.add(faStickyNote, faUsers, faGlobe, faMoneyBill, faGraduationCap, faTags, faCodeCommit, faPaperclip, faPaperPlane, faCube, faCodeBranch, faShoppingCart, faHeart, faQuestionCircle, faLightbulbOn, faRoute, faBrowser, faHatWizard, faFingerprint)
 
 const EmailCustomerDialog = defineAsyncComponent(() => import("@/Components/Chat/EmailCustomerDialog.vue"))
 
@@ -100,6 +101,7 @@ const props = defineProps<{
     attachmentRoutes?: {}
     favourites?: {}
     reorders?: {}
+    bespoke_products?: {}
     reminders?: {}
     timeline?: {}
     journey?: {}
@@ -170,6 +172,7 @@ const component = computed(() => {
         web_users: TableWebUsers,
         favourites: TableCustomerFavourites,
         reorders: TableCustomerReorderProducts,
+        bespoke_products: TableCustomerBespokeProducts,
         reminders: TableCustomerBackInStockReminders,
         attachments: TableAttachments,
         credit_transactions: TableCreditTransactions,

@@ -8,6 +8,7 @@
 
 namespace App\Actions\SupplyChain\Agent\UI;
 
+use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithSupplyChainAuthorisation;
 use App\Actions\Overview\ShowGroupOverviewHub;
@@ -94,7 +95,9 @@ class IndexAgents extends OrgAction
 
     public function tableStructure(Group $parent, $prefix = null): Closure
     {
-        return function (InertiaTable $table) use ($parent, $prefix) {
+        $canCreate = (bool) request()->user()?->authTo(GroupPermissionsEnum::AGENTS_ADMIN->value);
+
+        return function (InertiaTable $table) use ($parent, $prefix, $canCreate) {
 
             if ($prefix) {
                 $table
@@ -117,9 +120,9 @@ class IndexAgents extends OrgAction
                 ->withEmptyState(
                     [
                         'title'       => __('No Agents'),
-                        'description' => $this->canEdit ? __('Get started by creating a new agent.') : null,
+                        'description' => $canCreate ? __('Get started by creating a new agent.') : null,
                         'count'       => $parent->supplyChainStats->number_agents,
-                        'action'      => $this->canEdit ? [
+                        'action'      => $canCreate ? [
                             'type'    => 'button',
                             'style'   => 'create',
                             'tooltip' => __('New Agent'),
@@ -157,6 +160,7 @@ class IndexAgents extends OrgAction
 
     public function htmlResponse(LengthAwarePaginator $agent, ActionRequest $request): Response
     {
+        $canCreate = $request->user()->authTo(GroupPermissionsEnum::AGENTS_ADMIN->value);
 
 
         return Inertia::render(
@@ -177,7 +181,7 @@ class IndexAgents extends OrgAction
                     'subNavigation' => $request->route()->getName() == 'grp.supply-chain.agents.index' ? $this->getAgentsSubNavigation() : null,
 
                     'actions' => [
-                        $this->canEdit && $request->route()->getName() == 'grp.supply-chain.agents.index' ? [
+                        $canCreate && $request->route()->getName() == 'grp.supply-chain.agents.index' ? [
                             'type'    => 'button',
                             'style'   => 'create',
                             'tooltip' => __('New agent'),

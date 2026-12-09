@@ -13,7 +13,6 @@ import {
     faCircle,
     faCommentAlt,
     faCommentDots,
-    faCompressAlt,
     faDesktop,
     faEllipsisH,
     faExpandAlt,
@@ -27,6 +26,7 @@ import {
     faPhone,
     faPhoneSlash,
     faThLarge,
+    faTimes,
     faUnlock,
     faUser,
     faUserPlus,
@@ -52,9 +52,12 @@ import {
     setDataUse,
     toggleCamera,
     toggleMicrophone,
+    rejoinDroppedCall,
     mediaDevices,
     readMediaDevices,
     toggleScreenShare,
+    shareSomethingElse,
+    stopScreenShare,
     type CallPerson,
 } from "../state/calls"
 import { avatarUrlOf, verba } from "../state/verba"
@@ -102,6 +105,8 @@ function startSideResize(event: PointerEvent) {
     handle.addEventListener("pointercancel", stop)
 }
 const isMoreOpen = ref(false)
+const isShareMenuOpen = ref(false)
+const shareButton = ref<HTMLElement | null>(null)
 const moreButton = ref<HTMLElement | null>(null)
 const isDrawing = ref(false)
 const problem = ref<string | null>(null)
@@ -119,10 +124,13 @@ const title = computed(() => {
         return t("Call")
     }
     if (current.is_direct) {
-        return current.started_by_user_id === calls.myId ? otherPerson.value ?? current.conversation_name ?? t("Call") : current.started_by_name
+        return current.started_by_user_id === calls.myId ? otherPerson.value ?? current.conversation_name ?? calls.callingWho?.name ?? t("Call") : current.started_by_name
     }
     if (current.conversation_name) {
         return current.conversation_name
+    }
+    if (calls.callingWho?.name && !(active.value?.people ?? []).some((person) => !person.isLocal)) {
+        return calls.callingWho.name
     }
     const present = new Set(current.present_user_ids)
     const names = [
@@ -131,6 +139,7 @@ const title = computed(() => {
     ].filter((name, index, all) => name && all.indexOf(name) === index)
     return names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3}` : names.join(", ") || t("Call")
 })
+const headerTitle = computed(() => ((active.value?.people.length ?? 0) > 2 ? t("Meeting") : t("Call")))
 const isCalling = computed(() => {
     const current = active.value
     return !!current && !current.isConnecting && !current.problem && current.people.filter((person) => !person.isLocal).length === 0 && current.call.started_by_user_id === calls.myId && !current.call.answered_at
@@ -198,6 +207,14 @@ watch(sharer, (person) => {
     }
 })
 const tileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t("Your screen") : t(":name's screen", { name: tile.person.name })) : tile.person.isLocal ? t("You") : tile.person.name)
+const SHORT_NAME_LENGTH = 18
+const shortNameOf = (name: string) => {
+    const words = name.trim().split(/\s+/)
+    if (name.length <= SHORT_NAME_LENGTH || words.length <= 2) {
+        return name
+    }
+    return [...words.slice(0, 2), ...words.slice(2).map((word) => `${word[0]}.`)].join(" ")
+}
 const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name
 const shortTileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t("Your screen") : t(":name's screen", { name: firstNameOf(tile.person.name) })) : tile.person.isLocal ? t("You") : firstNameOf(tile.person.name))
 const qualityLabel = computed(() => ({ excellent: t("Excellent connection"), good: t("Good connection"), weak: t("Weak connection"), lost: t("Connection lost"), unknown: active.value?.isConnecting ? t("Connecting…") : t("Connection") })[active.value?.quality ?? "unknown"])
@@ -219,6 +236,8 @@ function focusOn(tile: StageTile) {
     active.value.layout = "focus"
     isFocusMenuOpen.value = false
 }
+
+const pingNow = computed(() => active.value?.connection.lastPing ?? active.value?.connection.averagePing ?? null)
 
 const pingChart = computed(() => {
     const pings = active.value?.connection.pings.slice(-60) ?? []
@@ -555,9 +574,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
 
     <section v-if="active && !active.isMinimised && !isMini" class="call" :class="{ own: isOwnWindow }" :aria-label="t('Call')">
         <header :data-tauri-drag-region="isOwnWindow ? '' : undefined">
-            <strong class="call-title" :title="title">{{ title }}</strong>
+            <strong class="call-title" :title="title">{{ headerTitle }}</strong>
             <span v-if="call?.recording_by" class="recording"><Icon :icon="faCircle" /> {{ t("Recording") }}</span>
-            <button ref="connectionButton" type="button" class="quality" :class="[active.quality, { open: isConnectionOpen }]" :title="qualityLabel" :aria-label="qualityLabel" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen"><SignalBars :quality="active.quality" /></button>
             <span class="spacer" />
             <button v-if="stageTile && active.layout === 'focus'" ref="focusButton" type="button" class="head-button focus-picker" :aria-expanded="isFocusMenuOpen" @click="isFocusMenuOpen = true"><Icon :icon="stageTile.isScreen ? faDesktop : faUser" /> <strong class="focus-name" :title="t('Focused on :name', { name: tileLabel(stageTile) })">{{ shortTileLabel(stageTile) }}</strong> <Icon :icon="faChevronDown" /></button>
             <div class="layout-switch" role="group" :aria-label="t('Layout')">
@@ -566,11 +584,13 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
             </div>
             <button v-if="call?.meeting_url" type="button" class="head-button" :title="t('Copy meeting link')" @click="copyLink"><Icon :icon="faLink" /> {{ t("Copy") }}</button>
             <button v-if="call?.meeting_url" type="button" class="head-button" @click="run(() => updateCall(lockCall(call!.ulid, !call!.meeting_locked)))"><Icon :icon="call?.meeting_locked ? faLock : faUnlock" /> {{ call?.meeting_locked ? t("Locked") : t("Lock") }}</button>
-            <button type="button" class="head-button icon-only" :title="t('Keep the call in a small window on top while you work')" :aria-label="t('Minimise')" @click="minimise"><Icon :icon="faCompressAlt" /></button>
-            <template v-if="isOwnWindow">
-                <button type="button" class="window-button" :aria-label="t('Maximise')" :title="t('Maximise')" @click="appWindow.toggleMaximize()"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" rx="1.2" /></svg></button>
-                <button type="button" class="window-button close" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
-            </template>
+            <div class="window-buttons" :class="{ flush: isOwnWindow }">
+                <button type="button" class="window-button" :title="t('Keep the call in a small window on top while you work')" :aria-label="t('Minimise')" @click="minimise"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.5 5h9" /></svg></button>
+                <template v-if="isOwnWindow">
+                    <button type="button" class="window-button" :aria-label="t('Maximise')" :title="t('Maximise')" @click="appWindow.toggleMaximize()"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" rx="1.2" /></svg></button>
+                    <button type="button" class="window-button close" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
+                </template>
+            </div>
         </header>
 
         <div v-if="call?.guests_waiting.length" class="guests">
@@ -583,13 +603,19 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
 
         <div class="body">
             <div class="stage-area">
-                <p v-if="active.problem" class="problem stage-problem">{{ active.problem }}</p>
+                <div v-if="active.isDropped" class="dropped" role="alert">
+                    <p class="problem">{{ active.problem }}</p>
+                    <div class="dropped-actions">
+                        <button type="button" class="button primary" @click="run(() => rejoinDroppedCall())">{{ t("Rejoin") }}</button>
+                        <button type="button" class="button" @click="hangUp()">{{ t("Leave") }}</button>
+                    </div>
+                </div>
+                <p v-else-if="active.problem" class="problem stage-problem">{{ active.problem }}</p>
                 <button v-if="active.isSoundBlocked" type="button" class="sound-blocked" @click="allowCallSound"><Icon :icon="faVolume" /> {{ t("Click to hear the call") }}</button>
                 <div v-if="isCalling" class="calling" role="status">
-                    <span class="calling-avatar"><PersonAvatar :name="title" :url="avatarUrlOf(otherInvite?.user_id)" :colour-id="otherInvite?.user_id ?? 0" :size="96" /></span>
+                    <span class="calling-avatar"><PersonAvatar :name="title" :url="avatarUrlOf(otherInvite?.user_id ?? calls.callingWho?.userId)" :colour-id="otherInvite?.user_id ?? calls.callingWho?.userId ?? 0" :size="96" :radius="999" /></span>
                     <strong>{{ t("Calling :name…", { name: title }) }}</strong>
-                    <span class="muted">{{ ringingNames.length ? t("Ringing…") : t("Waiting for someone to join…") }}</span>
-                    <button type="button" class="hang-up" @click="hangUp()"><Icon :icon="faPhoneSlash" /> {{ t("Cancel") }}</button>
+                    <span class="muted">{{ ringingNames.length ? t("Ringing…") : t("Waiting for them to join…") }}</span>
                 </div>
                 <template v-if="active.layout === 'focus' && stageTile">
                     <CallTile :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="stage">
@@ -645,7 +671,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     <ul class="people-list">
                         <li v-for="person in active.people" :key="person.identity" class="person-row">
                             <PersonAvatar :name="person.name" :url="avatarUrlOf(userIdOf(person))" :colour-id="userIdOf(person) ?? 0" :size="30" :radius="15" />
-                            <span class="person-name">{{ person.isLocal ? t("You") : person.name }}</span>
+                            <span class="person-name" :title="person.isLocal ? undefined : person.name">{{ person.isLocal ? t("You") : shortNameOf(person.name) }}</span>
                             <Icon v-if="person.isMuted" class="person-muted" :icon="faMicrophoneSlash" :title="t('Muted')" />
                             <button v-if="!person.isLocal && userIdOf(person)" type="button" class="person-action" :title="t('Message :name', { name: person.name })" :aria-label="t('Message :name', { name: person.name })" @click="messagePerson(userIdOf(person))"><Icon :icon="faCommentDots" /></button>
                         </li>
@@ -656,7 +682,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                         <ul class="people-list">
                             <li v-for="invite in waitingInvites" :key="invite.user_id" class="person-row">
                                 <PersonAvatar :name="invite.name" :url="avatarUrlOf(invite.user_id)" :colour-id="invite.user_id" :size="30" :radius="15" class="waiting-avatar" />
-                                <span class="person-name">{{ invite.name }}<small :class="{ ringing: invite.state === 'ringing' }">{{ invite.state === "ringing" ? t("Ringing…") : t("No answer") }}</small></span>
+                                <span class="person-name" :title="invite.name">{{ shortNameOf(invite.name) }}<small :class="{ ringing: invite.state === 'ringing' }">{{ invite.state === "ringing" ? t("Ringing…") : t("No answer") }}</small></span>
                                 <button v-if="invite.state === 'missed'" type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [invite.user_id])), t('Ringing :name.', { name: invite.name }))"><Icon :icon="faPhone" /> {{ t("Ring again") }}</button>
                                 <button type="button" class="person-action" :title="t('Message :name', { name: invite.name })" :aria-label="t('Message :name', { name: invite.name })" @click="messagePerson(invite.user_id)"><Icon :icon="faCommentDots" /></button>
                             </li>
@@ -668,7 +694,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     <ul v-if="inviteMatches.length" class="people-list">
                         <li v-for="coworker in inviteMatches" :key="coworker.id" class="person-row">
                             <PersonAvatar :name="coworker.name" :url="avatarUrlOf(coworker.id)" :colour-id="coworker.id" :size="30" :radius="15" />
-                            <span class="person-name">{{ coworker.name }}</span>
+                            <span class="person-name" :title="coworker.name">{{ shortNameOf(coworker.name) }}</span>
                             <button type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [coworker.id])), t('Ringing :name.', { name: coworker.name })); inviteQuery = ''"><Icon :icon="faPhone" /> {{ t("Ring") }}</button>
                         </li>
                     </ul>
@@ -679,9 +705,10 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <p v-if="problem || notice" class="status-line" :class="{ problem: !!problem }">{{ problem || notice }}</p>
 
         <footer>
+            <button ref="connectionButton" type="button" class="quality footer-quality" :class="[active.quality, { open: isConnectionOpen }]" :title="qualityLabel" :aria-label="qualityLabel" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen"><SignalBars :quality="active.quality" /><span class="ping-now">{{ pingNow === null ? "…" : t(":ms ms", { ms: pingNow }) }}</span></button>
             <button type="button" class="control" :class="{ off: !active.microphoneOn }" :title="microphoneTitle" :aria-label="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
             <button type="button" class="control" :class="{ off: !active.cameraOn }" :title="cameraTitle" :aria-label="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
-            <button type="button" class="control" :class="{ on: active.screenOn }" :title="active.screenOn ? t('Stop sharing') : t('Share screen')" :aria-label="active.screenOn ? t('Stop sharing') : t('Share screen')" @click="run(() => toggleScreenShare())"><Icon :icon="faDesktop" /></button>
+            <button ref="shareButton" type="button" class="control" :class="{ on: active.screenOn }" :title="active.screenOn ? t('Sharing: change or stop') : t('Share screen')" :aria-label="active.screenOn ? t('Sharing: change or stop') : t('Share screen')" :aria-haspopup="active.screenOn ? 'menu' : undefined" :aria-expanded="active.screenOn ? isShareMenuOpen : undefined" @click="active.screenOn ? (isShareMenuOpen = true) : run(() => toggleScreenShare())"><Icon :icon="faDesktop" /></button>
             <button v-if="call?.can_record" type="button" class="control" :class="{ recording: !!call?.recording_by }" :title="call?.recording_by ? t('Stop recording') : t('Record')" :aria-label="call?.recording_by ? t('Stop recording') : t('Record')" @click="toggleRecording"><Icon :icon="faCircle" /></button>
             <button type="button" class="control" :class="{ on: panel === 'people' }" :title="t('People')" :aria-label="t('People')" @click="openPanel('people')"><Icon :icon="faUserPlus" /></button>
             <button type="button" class="control" :class="{ on: panel === 'chat' }" :title="t('Chat')" :aria-label="active.unreadChat ? t('Chat, :count unread', { count: active.unreadChat }) : t('Chat')" @click="openPanel('chat')"><span class="control-icon"><Icon :icon="faCommentAlt" /><span v-if="active.unreadChat" class="control-badge">{{ active.unreadChat > 99 ? "99+" : active.unreadChat }}</span></span></button>
@@ -714,13 +741,19 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
             </div>
         </FloatingLayer>
 
+        <FloatingLayer v-if="isShareMenuOpen && active.screenOn" :anchor="shareButton" @close="isShareMenuOpen = false">
+            <div class="menu" role="menu">
+                <button type="button" role="menuitem" @click="isShareMenuOpen = false; run(() => shareSomethingElse())"><Icon :icon="faDesktop" /> {{ t("Share something else") }}</button>
+                <button type="button" role="menuitem" class="danger" @click="isShareMenuOpen = false; run(() => stopScreenShare())"><Icon :icon="faTimes" /> {{ t("Stop sharing") }}</button>
+            </div>
+        </FloatingLayer>
         <ScreenPicker v-if="active.isPickingScreen" @close="active.isPickingScreen = false" />
 
         <FloatingLayer v-if="isFocusMenuOpen" :anchor="focusButton" @close="isFocusMenuOpen = false">
             <div class="menu call-menu">
                 <p class="menu-label">{{ t("Show on the big screen") }}</p>
-                <button v-for="tile in tiles" :key="tile.key" type="button" :class="{ current: tile === stageTile }" @click="focusOn(tile)">
-                    <Icon :icon="tile.isScreen ? faDesktop : faUser" /> {{ tileLabel(tile) }} <span v-if="tile.isScreen" class="live">{{ t("LIVE") }}</span><span v-else-if="tile.person.isSpeaking" class="talking">{{ t("Talking") }}</span>
+                <button v-for="tile in tiles.filter((item) => !item.isRinging)" :key="tile.key" type="button" :class="{ current: tile === stageTile }" :aria-current="tile === stageTile ? 'true' : undefined" @click="focusOn(tile)">
+                    <Icon :icon="tile.isScreen ? faDesktop : faUser" /> <span class="focus-label">{{ tileLabel(tile) }}</span> <span v-if="tile.isScreen" class="live">{{ t("LIVE") }}</span><span v-else-if="tile.person.isSpeaking" class="talking">{{ t("Talking") }}</span><Icon v-if="tile === stageTile" :icon="faCheck" class="current-tick" />
                 </button>
             </div>
         </FloatingLayer>
@@ -757,8 +790,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     bottom: 20px;
     z-index: 80;
     width: 360px;
-    background: #2b2b2b;
-    color: #ffffff;
+    background: var(--call-panel);
+    color: var(--call-text);
     border-radius: 12px;
     padding: 16px;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
@@ -817,8 +850,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     z-index: 80;
     border: 0;
     border-radius: 999px;
-    background: #17151c;
-    color: #ffffff;
+    background: var(--call-bg);
+    color: var(--call-text);
     padding: 8px 16px;
     font-size: 13px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
@@ -842,12 +875,22 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     padding-right: 0;
 }
 
+.window-buttons {
+    display: flex;
+    align-self: stretch;
+    gap: 0;
+}
+
+.window-buttons.flush .window-button:last-child {
+    border-top-right-radius: 8px;
+}
+
 .window-button {
     width: 46px;
-    height: 52px;
+    height: 100%;
     border: 0;
     background: transparent;
-    color: #b9b5c4;
+    color: var(--call-muted);
     display: grid;
     place-items: center;
     cursor: pointer;
@@ -862,12 +905,13 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
 }
 
 .window-button:hover {
-    background: #2a2731;
-    color: #ffffff;
+    background: var(--call-line);
+    color: var(--call-text);
 }
 
 .window-button.close:hover {
     background: #c42b1c;
+    color: #ffffff;
 }
 
 .calling {
@@ -879,7 +923,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     align-items: center;
     justify-content: center;
     gap: 12px;
-    background: #17151c;
+    background: var(--call-bg);
     text-align: center;
 }
 
@@ -905,8 +949,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     position: fixed;
     inset: 36px 0 0 0;
     z-index: 75;
-    background: #17151c;
-    color: #f2f1f5;
+    background: var(--call-bg);
+    color: var(--call-text);
     display: flex;
     flex-direction: column;
 }
@@ -918,7 +962,7 @@ header {
     align-items: center;
     gap: 12px;
     padding: 0 16px;
-    border-bottom: 1px solid #2a2731;
+    border-bottom: 1px solid var(--call-line);
     min-width: 0;
     overflow: hidden;
 }
@@ -957,7 +1001,7 @@ header > .focus-picker {
     display: inline-flex;
     gap: 6px;
     align-items: center;
-    color: #ff9db3;
+    color: var(--call-off-text);
     font-size: 12px;
     font-weight: 700;
 }
@@ -965,8 +1009,8 @@ header > .focus-picker {
 .mini {
     position: fixed;
     inset: 0;
-    background: #141218;
-    color: #f2f1f5;
+    background: var(--call-panel);
+    color: var(--call-text);
     overflow: hidden;
     border-radius: 10px;
 }
@@ -1025,20 +1069,20 @@ header > .focus-picker {
     height: 36px;
     border: 0;
     border-radius: 10px;
-    background: #26232d;
-    color: #f2f1f5;
+    background: var(--call-tile);
+    color: var(--call-text);
     display: grid;
     place-items: center;
 }
 
 .mini-controls button.off {
-    background: #3a2430;
-    color: #ff9db3;
+    background: var(--call-off-bg);
+    color: var(--call-off-text);
 }
 
 .mini-controls .mini-back {
-    background: #3b3350;
-    color: #cbbcff;
+    background: var(--call-on-bg);
+    color: var(--call-on-text);
 }
 
 .mini-controls .mini-hang-up {
@@ -1048,9 +1092,17 @@ header > .focus-picker {
     color: #ffffff;
 }
 
+.footer-quality {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
 .quality {
-    display: inline-grid;
-    place-items: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     border: 1px solid transparent;
     background: transparent;
     border-radius: 8px;
@@ -1060,20 +1112,28 @@ header > .focus-picker {
 
 .quality:hover,
 .quality.open {
-    border-color: #3a3645;
-    background: #1d1a23;
+    border-color: var(--call-line-strong);
+    background: var(--call-panel);
+}
+
+.ping-now {
+    min-width: 42px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    color: var(--call-muted);
 }
 
 .focus-picker .muted {
-    color: #8f8a9b;
+    color: var(--call-muted);
 }
 
 .layout-switch {
     display: inline-flex;
     padding: 3px;
     border-radius: 10px;
-    background: #1d1a23;
-    border: 1px solid #3a3645;
+    background: var(--call-panel);
+    border: 1px solid var(--call-line-strong);
 }
 
 .layout-switch button {
@@ -1085,7 +1145,7 @@ header > .focus-picker {
     border: 0;
     border-radius: 7px;
     background: transparent;
-    color: #c9c4d4;
+    color: var(--call-muted);
     font-size: 13px;
     font-weight: 700;
 }
@@ -1222,7 +1282,33 @@ header > .focus-picker {
 }
 
 .call-menu .current {
-    font-weight: 800;
+    background: color-mix(in srgb, var(--desk-accent) 16%, transparent);
+    color: var(--desk-accent);
+}
+
+.call-menu .current:hover {
+    background: color-mix(in srgb, var(--desk-accent) 24%, transparent);
+}
+
+.focus-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.current-tick {
+    flex: none;
+    margin-left: 6px;
+}
+
+.call-menu .live + .current-tick,
+.call-menu .talking + .current-tick {
+    margin-left: 6px;
+}
+
+.call-menu button:not(:has(.live)):not(:has(.talking)) .current-tick {
+    margin-left: auto;
 }
 
 .call-menu .live,
@@ -1262,9 +1348,9 @@ header > .focus-picker {
 }
 
 .head-button {
-    border: 1px solid #3a3645;
+    border: 1px solid var(--call-line-strong);
     background: transparent;
-    color: #f2f1f5;
+    color: var(--call-text);
     border-radius: 8px;
     padding: 5px 12px;
     font-size: 13px;
@@ -1275,7 +1361,7 @@ header > .focus-picker {
 
 .guests {
     padding: 8px 16px;
-    border-bottom: 1px solid #2a2731;
+    border-bottom: 1px solid var(--call-line);
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -1353,9 +1439,10 @@ header > .focus-picker {
     display: flex;
     gap: 4px;
     padding: 4px;
+    border: 1px solid var(--call-line-strong);
     border-radius: 10px;
-    background: rgba(17, 16, 20, 0.72);
-    backdrop-filter: blur(4px);
+    background: var(--call-panel);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
 }
 
 .draw-tools button {
@@ -1366,12 +1453,12 @@ header > .focus-picker {
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: #f2f1f5;
+    color: var(--call-text);
     cursor: pointer;
 }
 
 .draw-tools button:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: var(--call-hover);
 }
 
 .draw-tools button.on {
@@ -1425,7 +1512,7 @@ header > .focus-picker {
     max-width: 60vw;
     min-width: 240px;
     flex: none;
-    border-left: 1px solid #2a2731;
+    border-left: 1px solid var(--call-line);
     padding: 14px;
     display: flex;
     flex-direction: column;
@@ -1446,7 +1533,7 @@ header > .focus-picker {
 .chat-empty {
     margin: auto 0;
     text-align: center;
-    color: #8f8a9b;
+    color: var(--call-muted);
     font-size: 13px;
 }
 
@@ -1474,11 +1561,11 @@ header > .focus-picker {
 }
 
 .chat-meta strong {
-    color: #f2f1f5;
+    color: var(--call-text);
 }
 
 .chat-meta time {
-    color: #8f8a9b;
+    color: var(--call-muted);
     font-size: 11px;
 }
 
@@ -1486,8 +1573,8 @@ header > .focus-picker {
     max-width: 85%;
     padding: 7px 11px;
     border-radius: 4px 14px 14px 14px;
-    background: #2b2734;
-    color: #f2f1f5;
+    background: var(--call-raised);
+    color: var(--call-text);
     line-height: 1.35;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -1496,14 +1583,14 @@ header > .focus-picker {
 .chat-mention {
     padding: 0 3px;
     border-radius: 4px;
-    background: rgba(124, 92, 255, 0.28);
-    color: #d9ceff;
+    background: var(--call-on-bg);
+    color: var(--call-on-text);
     font-weight: 700;
 }
 
 .chat-mention.me {
     background: rgba(242, 183, 5, 0.32);
-    color: #ffe08a;
+    color: var(--call-text);
 }
 
 .chat-line.mine .chat-mention {
@@ -1524,9 +1611,9 @@ header > .focus-picker {
     display: flex;
     flex-direction: column;
     padding: 4px;
-    border: 1px solid #3a3645;
+    border: 1px solid var(--call-line-strong);
     border-radius: 10px;
-    background: #1d1a23;
+    background: var(--call-panel);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
@@ -1538,7 +1625,7 @@ header > .focus-picker {
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: #f2f1f5;
+    color: var(--call-text);
     font-size: 13px;
     text-align: left;
     cursor: pointer;
@@ -1546,7 +1633,7 @@ header > .focus-picker {
 
 .mention-list button.active,
 .mention-list button:hover {
-    background: #2b2734;
+    background: var(--call-raised);
 }
 
 .chat-line.mine .chat-bubble {
@@ -1558,9 +1645,9 @@ header > .focus-picker {
 .chat-form input,
 .find-person {
     width: 100%;
-    border: 1px solid #3a3645;
-    background: #241f2e;
-    color: #ffffff;
+    border: 1px solid var(--call-line-strong);
+    background: var(--call-input);
+    color: var(--call-text);
     border-radius: 8px;
     padding: 7px 10px;
 }
@@ -1571,7 +1658,7 @@ header > .focus-picker {
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--call-muted, rgba(255, 255, 255, 0.55));
+    color: var(--call-muted);
 }
 
 .panel-heading:first-child {
@@ -1597,7 +1684,7 @@ header > .focus-picker {
 }
 
 .person-row:hover {
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--call-hover-soft);
 }
 
 .person-name {
@@ -1615,7 +1702,7 @@ header > .focus-picker {
 .person-name small {
     font-size: 12px;
     font-weight: 400;
-    color: var(--call-muted, rgba(255, 255, 255, 0.55));
+    color: var(--call-muted);
 }
 
 .person-name small.ringing {
@@ -1647,7 +1734,7 @@ header > .focus-picker {
 
 .person-action:hover {
     opacity: 1;
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--call-hover-soft);
 }
 
 .person-row .secondary.small {
@@ -1675,6 +1762,32 @@ header > .focus-picker {
     align-items: center;
 }
 
+.dropped {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    background: color-mix(in srgb, var(--call-bg) 88%, transparent);
+    text-align: center;
+}
+
+.dropped .problem {
+    max-width: 420px;
+    margin: 0;
+    color: var(--call-text);
+    font-size: 15px;
+}
+
+.dropped-actions {
+    display: flex;
+    gap: 8px;
+}
+
 .status-line {
     margin: 0;
     text-align: center;
@@ -1683,18 +1796,19 @@ header > .focus-picker {
 }
 
 .status-line.problem {
-    color: #ff9db3;
+    color: var(--call-off-text);
 }
 
 footer {
+    position: relative;
     height: 72px;
     flex: none;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    padding: 0 16px;
-    border-top: 1px solid #2a2731;
+    padding: 0 60px;
+    border-top: 1px solid var(--call-line);
     flex-wrap: wrap;
 }
 
@@ -1704,8 +1818,8 @@ footer {
     padding: 0;
     border: 0;
     border-radius: 999px;
-    background: #26232d;
-    color: #f2f1f5;
+    background: var(--call-tile);
+    color: var(--call-text);
     display: grid;
     place-items: center;
     flex: none;
@@ -1713,7 +1827,7 @@ footer {
 }
 
 .control.recording {
-    background: #3a2430;
+    background: var(--call-off-bg);
     color: #f87171;
 }
 
@@ -1737,11 +1851,11 @@ footer {
     font-weight: 700;
     line-height: 16px;
     text-align: center;
-    box-shadow: 0 0 0 2px #26232d;
+    box-shadow: 0 0 0 2px var(--call-tile);
 }
 
 .control:hover:not(:disabled) {
-    background: #312d3a;
+    background: var(--call-hover);
 }
 
 .control .verba-icon {
@@ -1749,13 +1863,13 @@ footer {
 }
 
 .control.on {
-    background: #3b3350;
-    color: #cbbcff;
+    background: var(--call-on-bg);
+    color: var(--call-on-text);
 }
 
 .control.off {
-    background: #3a2430;
-    color: #ff9db3;
+    background: var(--call-off-bg);
+    color: var(--call-off-text);
 }
 
 .control:disabled {
@@ -1793,6 +1907,10 @@ footer {
     font-weight: 800;
     position: relative;
     z-index: 4;
+}
+
+.menu .danger {
+    color: #f87171;
 }
 
 .call-menu {

@@ -98,6 +98,8 @@ Per vedere cosa è successo con ogni caricamento, apri la scheda <b>Logs</b> in 
 
 **La stretta di mano resta rossa dopo "Create new product".** Apri la scheda <b>Logs</b> e leggi il messaggio. I più comuni sono sotto.
 
+**Il prodotto è nel mio pannello Shopify ma non nel mio negozio online.** Creiamo il prodotto nel tuo negozio, ma Shopify non lo attiva sui tuoi canali di vendita. In Shopify apri il prodotto, controlla che <b>Status</b> sia <b>Active</b>, poi in <b>Publishing</b> seleziona <b>Online Store</b> e ogni altro canale di vendita che vuoi, e salva. Per più prodotti, spuntali nell'elenco prodotti di Shopify e scegli <b>Make products available</b>.
+
 **A product with the same SKU already exists in my store.** Non crearlo di nuovo. Usa invece <b>Match with this product</b> o <b>Match it with an existing product in your shop</b>. Oppure cambia lo SKU del prodotto in Shopify.
 
 **"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** L'app non è installata del tutto. Apri il canale e usa <b>Click here to install</b>. Vedi [La sede di evasione AW in Shopify](/docs/shopify-fulfilment-location).

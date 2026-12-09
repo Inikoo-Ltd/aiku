@@ -9,6 +9,8 @@
 namespace App\Actions\Dispatching\CrossDispatch;
 
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateAvailableQuantity;
+use App\Actions\Dispatching\CarrierRateCard\GetCarrierQuotes;
+use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
 use App\Actions\Helpers\Country\UI\IsEuropeanUnion;
 use App\Actions\Production\JobOrder\FillToOrder;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
@@ -27,6 +29,7 @@ use App\Models\Inventory\OrgStock;
 use App\Models\Ordering\Order;
 use App\Models\Procurement\OrgPartner;
 use App\Models\SysAdmin\Organisation;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -41,6 +44,9 @@ class ResolveCrossDispatch
 
     /** @var array<int, array<int, float>> */
     private array $preloadedTradeUnits = [];
+
+    /** @var array<int, array<int, array{home_org_stock_id: int, org_stock_id: int, quantity: float}>> every mappable line of the last handle(), refused or not */
+    private array $lastLines = [];
 
     /**
      * Maps every line of the order to the dispatching organisation's SKOs, or says why the order cannot be dispatched whole from there. Reads only.
@@ -153,9 +159,10 @@ class ResolveCrossDispatch
             ];
         }
 
-        $available = $candidates->flatten(1)->keyBy('id');
+        $minimumStock = $this->minimumStockOf($order->organisation_id, $dispatcher->id);
+        $available    = $candidates->flatten(1)->keyBy('id');
         foreach ($needed as $orgStockId => $quantity) {
-            if ((float) $available[$orgStockId]->quantity_available < $quantity) {
+            if ((float) $available[$orgStockId]->quantity_available - $minimumStock < $quantity) {
                 $refusals[] = [
                     'reason'       => CrossDispatchRefusalEnum::NOT_ENOUGH_STOCK->value,
                     'org_stock_id' => $orgStockId,
@@ -164,10 +171,106 @@ class ResolveCrossDispatch
             }
         }
 
+        $this->lastLines = $mapping;
+
         return [
             'mapping'  => $refusals ? [] : $mapping,
             'refusals' => $refusals,
         ];
+    }
+
+    /**
+     * HELP-5173. The lines of the order that could go on their own to the dispatching organisation: no refusal of the
+     * order, none of the line, not on a To Produce list at home, and enough stock there for the line alone after the
+     * pair's minimum stock. The shipping limit is for the parcel, so it is checked on the lines chosen, when they move.
+     * Reads only.
+     *
+     * @return array<int, int> transaction ids
+     */
+    public function movableLines(Order $order, Organisation $dispatcher): array
+    {
+        $result = $this->handle($order, $dispatcher);
+        $lines  = $this->lastLines;
+
+        if (collect($result['refusals'])->contains(fn (array $refusal) => !isset($refusal['transaction_id']) && !isset($refusal['org_stock_id']))) {
+            return [];
+        }
+
+        $refusedLines = array_column($result['refusals'], 'transaction_id');
+        $minimumStock = $this->minimumStockOf($order->organisation_id, $dispatcher->id);
+        $available    = DB::table('org_stocks')
+            ->whereIn('id', collect($lines)->flatten(1)->pluck('org_stock_id'))
+            ->pluck('quantity_available', 'id');
+
+        $toProduce = DB::table('partner_shopping_list_items')->whereIn('transaction_id', array_keys($lines))->whereNull('deleted_at')->pluck('transaction_id')->all();
+
+        return collect($lines)
+            ->reject(fn (array $skos, int $transactionId) => in_array($transactionId, $refusedLines, true) || in_array($transactionId, $toProduce, true))
+            ->filter(fn (array $skos) => collect($skos)->every(fn (array $sko) => (float) $available->get($sko['org_stock_id']) - $minimumStock >= $sko['quantity']))
+            ->keys()
+            ->all();
+    }
+
+    private function minimumStockOf(int $originOrganisationId, int $dispatcherOrganisationId): int
+    {
+        return self::direction($originOrganisationId, $dispatcherOrganisationId)?->crossDispatchSettings()['minimum_stock'] ?? 0;
+    }
+
+    /**
+     * HELP-5173. A wholesale parcel from another company's warehouse is worth sending only while its cheapest carrier
+     * rate there is at most the pair's limit of the goods' value, net of tax at the customer's price. No rate for the
+     * parcel refuses it too, so the limit is never skipped in silence. Dropship orders are not checked: they ship
+     * from there whole, as they always have.
+     */
+    /**
+     * The cheapest rate there for the goods as one parcel, or split evenly into as few parcels as a rate card takes,
+     * since a heavy wholesale order goes out in several boxes. Null when no card prices it.
+     */
+    private function cheapestShipping(Organisation $dispatcher, ?string $countryCode, ?string $postcode, float $weightKg): ?float
+    {
+        if (!$countryCode || $weightKg <= 0) {
+            return null;
+        }
+
+        // ponytail: equal parcels at the dispatcher's card rates, real boxes come from the packer
+        for ($parcels = 1; $parcels <= 20; $parcels++) {
+            $quotes = GetCarrierQuotes::run($dispatcher, $countryCode, $postcode, $weightKg / $parcels);
+            if ($quote = Arr::first($quotes['quotes'])) {
+                return (float) $quote['total'] * $parcels;
+            }
+            if (!$quotes['not_offered']) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    public function shippingRefusal(Order $order, Organisation $dispatcher): ?CrossDispatchRefusalEnum
+    {
+        return $this->shippingRefusalFor($order, $dispatcher, (float) $order->goods_amount, (float) $order->estimated_weight);
+    }
+
+    /**
+     * The shipping limit for a parcel of goods of this value and weight (grams) out of the order.
+     */
+    public function shippingRefusalFor(Order $order, Organisation $dispatcher, float $goodsAmount, float $weightGrams): ?CrossDispatchRefusalEnum
+    {
+        $limit = self::direction($order->organisation_id, $dispatcher->id)?->crossDispatchSettings()['max_shipping_percentage'];
+        if ($order->shop->type !== ShopTypeEnum::B2B || is_null($limit)) {
+            return null;
+        }
+
+        $shipping = $this->cheapestShipping($dispatcher, $order->deliveryAddress?->country_code, $order->deliveryAddress?->postal_code, $weightGrams / 1000);
+        if (!is_null($shipping) && $dispatcher->currency_id !== $order->currency_id) {
+            $rate     = GetCurrencyExchange::make()->cachedOrStored($dispatcher->currency, $order->currency);
+            $shipping = $rate ? $shipping * $rate : null;
+        }
+        if (is_null($shipping)) {
+            return CrossDispatchRefusalEnum::NO_CARRIER_RATE;
+        }
+
+        return $shipping > $goodsAmount * $limit / 100 ? CrossDispatchRefusalEnum::SHIPPING_OVER_LIMIT : null;
     }
 
     /**
@@ -300,7 +403,7 @@ class ResolveCrossDispatch
 
             $skosPerProduct = (float) $homeOrgStock->pivot->quantity;
             if ($skosPerProduct > 0) {
-                $available = max(0, (float) $sko->quantity_available - $safetyMargin);
+                $available = max(0, (float) $sko->quantity_available - max($safetyMargin, $this->minimumStockOf($product->organisation_id, $dispatcher->id)));
                 $whole     = ProductHydrateAvailableQuantity::wholeProducts($available, $skosPerProduct);
                 while ($whole > 0 && DeliveryNoteItem::requiredQuantity($skosPerProduct, $whole) > $available) {
                     $whole--;
@@ -338,6 +441,16 @@ class ResolveCrossDispatch
             ->whereNull('deleted_at')
             ->get(['id', 'stock_id', 'state', 'packed_in', 'quantity_available', 'sku_commercial_value'])
             ->groupBy('stock_id');
+    }
+
+    /**
+     * HELP-5173. Dropship orders, and wholesale orders a sister company's warehouse can ship when the selling company's is out of stock. Wholesale needs the pair's own allow_wholesale too, so a pair approved for dropship does not take wholesale orders with it.
+     */
+    public const array SHOP_TYPES = [ShopTypeEnum::DROPSHIPPING, ShopTypeEnum::B2B];
+
+    public static function shopTypeTakesPart(?ShopTypeEnum $type): bool
+    {
+        return in_array($type, self::SHOP_TYPES, true);
     }
 
     public static function direction(int $originOrganisationId, int $dispatcherOrganisationId): ?OrgPartner
@@ -390,8 +503,8 @@ class ResolveCrossDispatch
         if (!$evenIfSwitchedOff && !$orgPartner?->isCrossDispatchEnabled()) {
             $reasons[] = CrossDispatchRefusalEnum::NOT_ENABLED;
         }
-        if ($order->shop->type !== ShopTypeEnum::DROPSHIPPING) {
-            $reasons[] = CrossDispatchRefusalEnum::NOT_DROPSHIPPING;
+        if (!self::shopTypeTakesPart($order->shop->type) || ($order->shop->type === ShopTypeEnum::B2B && !$orgPartner?->crossDispatchSettings()['allow_wholesale'])) {
+            $reasons[] = CrossDispatchRefusalEnum::SHOP_TYPE;
         }
         if (!in_array($order->state, [OrderStateEnum::SUBMITTED, OrderStateEnum::IN_WAREHOUSE], true)) {
             $reasons[] = CrossDispatchRefusalEnum::ORDER_STATE;

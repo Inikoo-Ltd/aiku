@@ -69,7 +69,67 @@ class CallApiGlsEsShipping extends OrgAction
             ];
         }
 
-        return $this->getGlsEsLabel($shipper, $modelData);
+        $result = $this->getGlsEsLabel($shipper, $modelData);
+        if ($result['status'] === 'success' && $totalParcel > 1) {
+            $result['modelData'] = $this->withEveryParcelTrackId($result['modelData'], $totalParcel);
+        }
+
+        return $result;
+    }
+
+    /**
+     * One Envio with several Bultos to Portugal gets a GLS Track ID per box, but the booking
+     * response only gives the first (PRE-178): the others are printed on the label pages.
+     *
+     * @param  array<string, mixed>  $modelData
+     * @return array<string, mixed>
+     */
+    public function withEveryParcelTrackId(array $modelData, int $numberParcels): array
+    {
+        $modelData['number_parcels'] = $numberParcels;
+
+        $firstTrackId = (string)$modelData['tracking'];
+        if (strlen($firstTrackId) !== 8) {
+            return $modelData;
+        }
+
+        $trackIds = rescue(fn () => $this->getLabelTrackIds(base64_decode($modelData['label']), $firstTrackId), [], false);
+        if (count($trackIds) === $numberParcels) {
+            $modelData['tracking']               = implode(',', $trackIds);
+            $modelData['trackings']              = $trackIds;
+            $modelData['data']['one_expedition'] = true;
+        }
+
+        return $modelData;
+    }
+
+    /**
+     * Each label page prints its Track ID right after the destination postcode, so the text
+     * before the known first ID on page one finds the ID on every page. Any doubt returns none.
+     *
+     * @return array<int, string>
+     */
+    public function getLabelTrackIds(string $pdf, string $firstTrackId): array
+    {
+        $pages = (new \Smalot\PdfParser\Parser())->parseContent($pdf)->getPages();
+
+        if (!$pages || !preg_match('/^(.*\S.*?)'.preg_quote($firstTrackId, '/').'(?![A-Za-z0-9])/m', $pages[0]->getText(), $line)) {
+            return [];
+        }
+
+        $trackIds = [];
+        foreach ($pages as $page) {
+            if (!preg_match('/^'.preg_quote($line[1], '/').'([A-Z0-9]{8})(?![A-Za-z0-9])/m', $page->getText(), $match)) {
+                return [];
+            }
+            $trackIds[] = $match[1];
+        }
+
+        if ($trackIds[0] !== $firstTrackId || count(array_unique($trackIds)) !== count($trackIds)) {
+            return [];
+        }
+
+        return $trackIds;
     }
 
     /**

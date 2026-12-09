@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue"
 import { listShareSources, shareSource, shareSourceThumbnail, shareWithSystemPicker, type ShareSource } from "../state/calls"
 import { t } from "../i18n"
+import { UserFacingError } from "../api/http"
 import { faDesktop, faRedo } from "../icons"
 import Icon from "./Icon.vue"
 
@@ -53,7 +54,7 @@ async function share() {
         await shareSource(chosenId.value)
         emit("close")
     } catch (error) {
-        problem.value = (error as Error).message || t("This screen could not be shared.")
+        problem.value = error instanceof UserFacingError ? error.message : t("This screen could not be shared.")
     } finally {
         isSharing.value = false
     }
@@ -121,9 +122,9 @@ onBeforeUnmount(() => Object.values(thumbnails).forEach((url) => URL.revokeObjec
     gap: 12px;
     padding: 20px;
     border-radius: 16px;
-    background: #1d1a23;
-    border: 1px solid #3a3645;
-    color: #f2f1f5;
+    background: var(--call-panel);
+    border: 1px solid var(--call-line-strong);
+    color: var(--call-text);
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
 }
 
@@ -144,14 +145,14 @@ h2 {
     height: 32px;
     border: 0;
     border-radius: 8px;
-    background: #26232d;
-    color: #c9c4d4;
+    background: var(--call-tile);
+    color: var(--call-muted);
 }
 
 nav {
     display: flex;
     gap: 4px;
-    border-bottom: 1px solid #2a2731;
+    border-bottom: 1px solid var(--call-line);
 }
 
 nav button {
@@ -160,13 +161,13 @@ nav button {
     border: 0;
     border-bottom: 2px solid transparent;
     background: transparent;
-    color: #a8a3b3;
+    color: var(--call-muted);
     font-size: 13.5px;
     font-weight: 700;
 }
 
 nav button.on {
-    color: #ffffff;
+    color: var(--call-text);
     border-bottom-color: var(--desk-accent, #7c5cff);
 }
 
@@ -190,13 +191,13 @@ nav button.on {
     padding: 8px;
     border-radius: 12px;
     border: 2px solid transparent;
-    background: #26232d;
-    color: #f2f1f5;
+    background: var(--call-tile);
+    color: var(--call-text);
     text-align: left;
 }
 
 .source:hover {
-    background: #2e2a37;
+    background: var(--call-raised);
 }
 
 .source.chosen {
@@ -207,10 +208,10 @@ nav button.on {
     aspect-ratio: 16 / 10;
     border-radius: 8px;
     overflow: hidden;
-    background: #141218;
+    background: var(--call-panel);
     display: grid;
     place-items: center;
-    color: #6f6a7c;
+    color: var(--call-muted);
     font-size: 26px;
 }
 
@@ -223,15 +224,19 @@ nav button.on {
 .label {
     font-size: 13px;
     font-weight: 700;
+    line-height: 1.35;
+    padding-bottom: 1px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .app {
-    margin-top: -4px;
+    margin-top: -2px;
     font-size: 11.5px;
-    color: #8f8a9b;
+    line-height: 1.35;
+    padding-bottom: 1px;
+    color: var(--call-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -241,13 +246,13 @@ nav button.on {
     grid-column: 1 / -1;
     margin: 24px 0;
     text-align: center;
-    color: #8f8a9b;
+    color: var(--call-muted);
     font-size: 13px;
 }
 
 .problem {
     margin: 0;
-    color: #ff8fa8;
+    color: var(--call-off-text);
     font-size: 13px;
 }
 
@@ -264,7 +269,7 @@ footer {
 .system {
     border: 0;
     background: transparent;
-    color: #cbbcff;
+    color: var(--call-on-text);
     font-size: 12.5px;
     font-weight: 700;
     padding: 0;
@@ -280,9 +285,9 @@ footer {
 }
 
 .cancel {
-    border: 1px solid #3a3645;
+    border: 1px solid var(--call-line-strong);
     background: transparent;
-    color: #f2f1f5;
+    color: var(--call-text);
 }
 
 .share {

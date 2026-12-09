@@ -7,6 +7,7 @@ import { faDesktop, faFileAlt, faLink, faPhone, faPlus, faVideo } from "../icons
 import { joinMeetingByCode, rejoin, startCallIn } from "../state/calls"
 import { dayOf, timeOf } from "../state/messageText"
 import { avatarUrlOf, refreshActivityUnread, verba } from "../state/verba"
+import { ui } from "../state/ui"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import NewMeetingDialog from "./NewMeetingDialog.vue"
@@ -99,8 +100,24 @@ function showMissed() {
     }
 }
 
+async function openRequestedSummary() {
+    const callUlid = ui.openSummaryOf
+    if (!callUlid) {
+        return
+    }
+    ui.openSummaryOf = null
+    const row = rows.value.find((candidate) => candidate.ulid === callUlid)
+    await run(async () => {
+        const result = await loadCallSummary(callUlid)
+        summary.value = { title: result.call.title || row?.who || t("Call summary"), recordings: result.recordings }
+    })
+}
+
+watch(() => ui.openSummaryOf, () => void openRequestedSummary())
+
 onMounted(async () => {
     await load()
+    void openRequestedSummary()
     void markCallsSeen().then(refreshActivityUnread).catch(() => undefined)
 })
 </script>

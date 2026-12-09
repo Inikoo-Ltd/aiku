@@ -2,6 +2,7 @@
 import { Link } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
+import { useLocaleStore } from "@/Stores/locale"
 
 defineProps<{
     supplierProducts: {
@@ -9,12 +10,16 @@ defineProps<{
         code: string
         name: string | null
         supplier_name: string | null
+        cost: string | number | null
+        currency_code: string | null
         is_discontinued: boolean
         route: routeType
         supplier_route: routeType | null
     }[]
     discreet?: boolean
 }>()
+
+const locale = useLocaleStore()
 </script>
 
 <template>
@@ -47,10 +52,15 @@ defineProps<{
                     <div class="truncate text-xs text-gray-400">{{ supplierProduct.name }}</div>
                 </div>
                 <span v-if="supplierProduct.is_discontinued" class="text-xs text-red-500">{{ ctrans("Discontinued") }}</span>
-                <Link :href="route(supplierProduct.route.name, supplierProduct.route.parameters)"
-                    class="whitespace-nowrap font-mono text-xs text-gray-600 hover:underline">
-                    {{ supplierProduct.code }}
-                </Link>
+                <div class="text-right">
+                    <Link :href="route(supplierProduct.route.name, supplierProduct.route.parameters)"
+                        class="whitespace-nowrap font-mono text-xs text-gray-600 hover:underline">
+                        {{ supplierProduct.code }}
+                    </Link>
+                    <div v-if="supplierProduct.cost !== null" class="whitespace-nowrap text-sm font-medium tabular-nums text-gray-700">
+                        {{ locale.currencyFormatUnitCost(supplierProduct.currency_code, supplierProduct.cost) }}
+                    </div>
+                </div>
             </div>
         </div>
         <div v-else class="px-4 py-4 text-center text-sm text-gray-400">

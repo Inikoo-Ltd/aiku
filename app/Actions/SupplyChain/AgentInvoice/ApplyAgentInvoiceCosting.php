@@ -12,6 +12,8 @@ use App\Actions\GoodsIn\StockDelivery\StoreStockDeliveryCost;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDeliveryCost;
 use App\Actions\GoodsIn\StockDelivery\Hydrators\StockDeliveriesHydrateCosts;
 use App\Actions\GoodsIn\StockDeliveryItem\UpdateStockDeliveryItemCost;
+use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
+use App\Models\SupplyChain\AgentPayment;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryCostTypeEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
@@ -29,7 +31,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * extras, which the costing spreads over the lines; and the invoice is marked received. The costing then completes
  * by itself once our organisation has entered the customs, and the shipping when the freight was not on the invoice.
  * It goes through the costing actions, so stock is revalued by the costing and never written here; it applies once,
- * and only after the paying organisation has approved the agent's charges.
+ * and only after the paying organisation has approved the agent's charges. An agent billed monthly charges no commission
+ * on the container, so its commission on the container's goods is added here as an extra, a cost but never payable.
  */
 class ApplyAgentInvoiceCosting
 {
@@ -101,6 +104,15 @@ class ApplyAgentInvoiceCosting
                     'received_at'            => $receivedAt,
                     'stock_delivery_item_id' => $line?->id,
                 ], fn ($value) => $value !== null));
+            }
+
+            if ($agentInvoice->agent->chargesAgentFeeMonthly() && !AgentPayment::where('stock_delivery_id', $stockDelivery->id)->where('type', AgentPaymentTypeEnum::AGENT_FEE)->exists() && ($commission = SyncAgentInvoiceChargesFromLedger::monthlyCommissionOfInvoice($agentInvoice)) > 0) {
+                StoreStockDeliveryCost::make()->action($stockDelivery, [
+                    'type'        => StockDeliveryCostTypeEnum::EXTRA->value,
+                    'label'       => __('Agent commission, invoiced monthly to :organisation', ['organisation' => ($agentInvoice->agent->billsEachOrganisation() ? $stockDelivery->organisation : $agentInvoice->agent->monthlyBillingOrganisation)->name]),
+                    'amount'      => $commission,
+                    'received_at' => $receivedAt,
+                ]);
             }
 
             $invoice     = [

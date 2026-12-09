@@ -15,8 +15,19 @@ use App\Actions\Goods\Stock\SyncStockTradeUnits;
 use App\Models\Goods\TradeUnit;
 use App\Actions\Goods\TradeUnit\StoreTradeUnit;
 use App\Actions\Procurement\OrgSupplierProducts\UI\GetOrgSupplierProductShowcase;
+use App\Actions\SupplyChain\Agent\UpdateAgentMonthlyBilling;
+use App\Notifications\AgentMonthlyInvoiceIssuedNotification;
 use App\Actions\SupplyChain\AgentInvoice\StoreAgentInvoice;
-use App\Actions\SupplyChain\AgentInvoice\UI\ShowAgentCommissionInvoice;
+use App\Actions\SupplyChain\AgentInvoice\UpdateAgentInvoiceCharges;
+use App\Models\SupplyChain\AgentMonthlyInvoice;
+use App\Enums\SupplyChain\Agent\AgentSupplierPaymentRouteEnum;
+use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentFeeBillingEnum;
+use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyBillingModeEnum;
+use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyInvoiceTypeEnum;
+use App\Actions\SupplyChain\AgentMonthlyInvoice\MarkAgentMonthlyInvoicePaid;
+use App\Actions\SupplyChain\AgentMonthlyInvoice\CalculateAgentCommission;
+use App\Actions\SupplyChain\AgentMonthlyInvoice\IssueAgentMonthlyInvoice;
+use App\Actions\SupplyChain\AgentMonthlyInvoice\IssueAgentsMonthlyInvoices;
 use Carbon\CarbonImmutable;
 use App\Actions\SupplyChain\AgentPayment\StoreAgentPayment;
 use App\Models\SysAdmin\User;
@@ -1796,15 +1807,25 @@ test('an agent invoices a container from its lines, its charges are the ledger l
     $addCharge()->assertSessionHasErrors('stock_delivery_id');
 });
 
-test('agent commission invoice charges a rate on the products of the purchase orders shipped in the month, by supplier (INI-208)', function () {
+test('an agent billed monthly invoices its commission at each supplier or organisation fee with a subtotal per partner, and its retainer, never on its containers (INI-208, HELP-5162)', function () {
     $this->withoutVite();
     $orgAgent = createFreshOrgAgent($this);
     $agent    = $orgAgent->agent;
     [$orgSupplier, $orgSupplierProduct]       = createAgentOrgSupplierWithProduct($this, $orgAgent);
     [$ownOrgSupplier, $ownOrgSupplierProduct] = createAgentOrgSupplierWithProduct($this, $orgAgent);
+    $ownOrgSupplier->supplier->update(['agent_fee_percentage' => 0]);
+
+    $dispatchOn = function (PurchaseOrder $purchaseOrder, string $date) {
+        $container = createStockDeliveryWithItems($this, 'COMM-'.Str::random(6), [1]);
+        placeDeliveryUnderAgentOrder($container, $purchaseOrder);
+        $container->updateQuietly(['dispatched_at' => $date]);
+
+        return $container;
+    };
 
     $handedOver = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 10);
-    $handedOver->updateQuietly(['handed_over_at' => '2026-10-03 09:00:00']);
+    $handedOver->updateQuietly(['handed_over_at' => '2026-09-25 09:00:00']);
+    $dispatchOn($handedOver, '2026-10-03 09:00:00');
     $handedOver->purchaseOrderTransactions()->update(['unit_cost' => null, 'net_amount' => 500, 'agent_unit_expense' => 7]);
 
     $inContainer = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 1, 4);
@@ -1817,38 +1838,192 @@ test('agent commission invoice charges a rate on the products of the purchase or
     $handedOverNextMonth->updateQuietly(['handed_over_at' => '2026-11-01 00:00:00']);
     $nextMonthContainer = createStockDeliveryWithItems($this, 'COMM-'.Str::random(6), [1]);
     placeDeliveryUnderAgentOrder($nextMonthContainer, $handedOverNextMonth);
-    $nextMonthContainer->updateQuietly(['dispatched_at' => '2026-10-05 00:00:00']);
+    $nextMonthContainer->updateQuietly(['dispatched_at' => '2026-11-01 00:00:00']);
 
     createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 3);
+    createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 5)->updateQuietly(['handed_over_at' => '2026-10-15 00:00:00']);
     createConfirmedAgentOrder($this, $ownOrgSupplier, $ownOrgSupplierProduct, 0, 3)->updateQuietly(['handed_over_at' => '2026-10-10 00:00:00']);
 
-    $commission = ShowAgentCommissionInvoice::make()->handle($agent, CarbonImmutable::parse('2026-10-01'), 0.02, [$ownOrgSupplier->supplier->code]);
+    $commission = CalculateAgentCommission::handle($agent, CarbonImmutable::parse('2026-10-01'));
     $group      = $commission['suppliers'][0];
 
     expect($commission['suppliers'])->toHaveCount(1)
         ->and(collect($group['purchase_orders'])->pluck('reference')->all())->toBe([$handedOver->reference, $inContainer->reference])
         ->and(collect($group['purchase_orders'])->pluck('shipped_at')->all())->toBe(['2026-10-03', '2026-10-20'])
+        ->and(collect($group['purchase_orders'])->pluck('percentage')->all())->toBe([2.0, 2.0])
         ->and($group['products'])->toBe(600.0)
         ->and($group['commission'])->toBe(12.0)
+        ->and($commission['partners'])->toBe([['organisation_code' => $this->organisation->code, 'organisation' => $this->organisation->name, 'currency_code' => $group['currency_code'], 'products' => 600.0, 'commission' => 12.0]])
         ->and($commission['totals'])->toBe([['currency_code' => $group['currency_code'], 'products' => 600.0, 'commission' => 12.0]]);
+
+    $orgAgent->update(['agent_fee_percentage' => 3]);
+    expect(CalculateAgentCommission::handle($agent, CarbonImmutable::parse('2026-10-01'))['partners'][0]['commission'])->toBe(18.0);
+    $orgAgent->update(['agent_fee_percentage' => null]);
 
     $agentOrganisation = $agent->organisation;
     setPermissionsTeamId($this->group->id);
-    actingAs(agentOrganisationAdmin($agentOrganisation, 'agt-comm-'.Str::lower(Str::random(6))));
+    $agentAdmin = agentOrganisationAdmin($agentOrganisation, 'agt-comm-'.Str::lower(Str::random(6)));
+    actingAs($agentAdmin);
     $this->get(route('grp.org.agent.accounting.commission.index', $agentOrganisation->slug))->assertNotFound();
+    $this->patch(route('grp.models.agent.monthly_billing.update', $agent->id), ['monthly_retainer_amount' => 300])->assertForbidden();
 
-    Organisation::where('slug', 'salina')->update(['slug' => 'salina-'.Str::lower(Str::random(6))]);
-    $agentOrganisation->update(['slug' => 'salina']);
+    actingAs($this->adminGuest->getUser());
+    $this->patch(route('grp.models.agent.monthly_billing.update', $agent->id), ['monthly_billing_organisation_id' => $agentOrganisation->id])->assertSessionHasErrors('monthly_billing_organisation_id');
+    $this->patch(route('grp.models.agent.monthly_billing.update', $agent->id), ['agent_fee_monthly' => true, 'monthly_billing_mode' => AgentMonthlyBillingModeEnum::ONE_ORGANISATION->value, 'monthly_billing_organisation_id' => $orgAgent->organisation_id])->assertSessionHasNoErrors();
+    $this->patch(route('grp.models.agent.monthly_billing.update', $agent->id), ['charges_retainer' => true, 'monthly_retainer_amount' => 0])->assertSessionHasErrors('monthly_retainer_amount');
+    $this->patch(route('grp.models.agent.monthly_billing.update', $agent->id), ['monthly_billing_currency_id' => $handedOver->currency_id, 'charges_retainer' => true, 'monthly_retainer_amount' => 300])->assertSessionHasNoErrors();
+    expect($agent->refresh()->chargesAgentFeeMonthly())->toBeTrue();
+    actingAs($agentAdmin);
+    $this->get(route('grp.org.agent.settings.edit', $agentOrganisation->slug))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('formData.blueprint', fn ($sections) => collect($sections)->contains(fn ($section) => (float) ($section['fields']['recurring_invoicing']['value']['monthly_retainer_amount'] ?? 0) === 300.0 && $section['fields']['recurring_invoicing']['readonly'] === true)));
 
-    $this->get(route('grp.org.agent.accounting.commission.index', ['salina', 'month' => '2026-10']))
+    $allTime = CalculateAgentCommission::handle($agent, CarbonImmutable::parse('2026-11-01'));
+    expect($allTime['totals'][0]['commission'])->toEqual(14)
+        ->and($allTime['partners'])->toHaveCount(1)
+        ->and($allTime['left_out'])->toBe([]);
+
+    $feeContainer = createStockDeliveryWithItems($this, 'FEE-PAID-'.Str::random(6), [1]);
+    $feeContainer->purchaseOrders()->attach($handedOver->id);
+    $feeLine = AgentPayment::create(['group_id' => $agent->group_id, 'agent_id' => $agent->id, 'organisation_id' => $handedOver->organisation_id, 'stock_delivery_id' => $feeContainer->id, 'type' => AgentPaymentTypeEnum::AGENT_FEE, 'date' => now()->toDateString(), 'amount' => 1, 'currency_id' => $handedOver->currency_id]);
+    $withoutCharged = CalculateAgentCommission::handle($agent, CarbonImmutable::parse('2026-10-01'));
+    expect($withoutCharged['left_out'])->toBe([$handedOver->reference])
+        ->and($withoutCharged['totals'][0]['commission'])->toBeLessThan(12.0);
+    $feeLine->forceDelete();
+    $feeContainer->purchaseOrders()->detach($handedOver->id);
+    $this->get(route('grp.org.agent.accounting.commission.index', $agentOrganisation->slug))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Org/Procurement/AgentCommission')
-            ->where('month', '2026-10')
-            ->has('commission.suppliers', 2)
-            ->where('commission.suppliers', fn ($suppliers) => collect($suppliers)->pluck('commission')->contains(12)));
-    $this->get(route('grp.org.agent.accounting.commission.pdf', ['salina', 'month' => '2026-10']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Org/Procurement/AgentCommission')->has('data.data', 0));
+    $this->get(route('grp.org.agent.accounting.dashboard', $agentOrganisation->slug))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('data.monthly_invoices.latest', 0)->where('data.monthly_invoices.next_issue_on', null));
+
+    expect(fn () => IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::COMMISSION, CarbonImmutable::now()))->toThrow(ValidationException::class);
+    $agent->update(['monthly_invoice_day' => 20]);
+    $payer = $this->adminGuest->getUser();
+    $orgAgent->update(['settings' => [...($orgAgent->settings ?? []), 'money_requests' => ['payer_user_ids' => [$payer->id]]]]);
+    Notification::fake();
+    expect(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2026-11-19')))->toBe([])
+        ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2026-11-20')))->toBe(['INV-'.strtoupper($agent->code).'-2026-11'])
+        ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2026-10-20')))->toHaveCount(1)
+        ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2026-11-20')))->toBe([]);
+
+    $combinedNovember = AgentMonthlyInvoice::where('agent_id', $agent->id)->where('type', 'combined')->whereDate('month', '2026-11-01')->sole();
+    expect((float) $combinedNovember->amount)->toBe(312.0)
+        ->and($combinedNovember->data['notified'])->toBe([$payer->contact_name ?: $payer->username]);
+    Notification::assertSentTo($payer, AgentMonthlyInvoiceIssuedNotification::class, fn (AgentMonthlyInvoiceIssuedNotification $notification) => $notification->invoice->is($combinedNovember) && str_starts_with($notification->pdf, '%PDF'));
+    expect($handedOver->refresh()->agent_monthly_invoice_id)->toBe($combinedNovember->id)
+        ->and($inContainer->refresh()->agent_monthly_invoice_id)->toBe($combinedNovember->id)
+        ->and(fn () => IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::COMMISSION, CarbonImmutable::parse('2026-10-01')))->toThrow(ValidationException::class)
+        ->and(fn () => IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::RETAINER, CarbonImmutable::parse('2026-11-01')))->toThrow(ValidationException::class);
+
+    $handedOverLate = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 10);
+    $dispatchOn($handedOverLate, '2026-10-28 09:00:00');
+    $handedOverLate->purchaseOrderTransactions()->update(['unit_cost' => null, 'net_amount' => 600]);
+    $commissionInvoice = IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::COMMISSION, CarbonImmutable::parse('2026-10-01'))->sole();
+    $retainerInvoice   = IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::RETAINER, CarbonImmutable::parse('2026-09-01'))->sole();
+    expect((float) $commissionInvoice->amount)->toBe(12.0)
+        ->and($commissionInvoice->organisation_id)->toBe($orgAgent->organisation_id)
+        ->and($commissionInvoice->data['commission']['partners'][0]['commission'])->toEqual(12)
+        ->and($handedOverLate->refresh()->agent_monthly_invoice_id)->toBe($commissionInvoice->id)
+        ->and((float) $retainerInvoice->amount)->toBe(300.0);
+
+    $handedOver->purchaseOrderTransactions()->update(['net_amount' => 1500]);
+    foreach ([$commissionInvoice, $retainerInvoice, $combinedNovember] as $invoice) {
+        $this->get(route('grp.org.agent.accounting.monthly_invoices.pdf', [$agentOrganisation->slug, $invoice->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+    expect((float) $commissionInvoice->refresh()->amount)->toBe(12.0);
+    $this->get(route('grp.org.agent.accounting.commission.index', $agentOrganisation->slug))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('data.data', 4)->where('data.data', fn ($rows) => collect($rows)->contains(fn ($row) => $row['reference'] === $commissionInvoice->reference && $row['pay_url'] === null && $row['amount'] == 12)));
+    $this->get(route('grp.org.agent.accounting.commission.index', [$agentOrganisation->slug, 'elements' => ['type' => 'commission']]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('data.data', 1));
+    $this->get(route('grp.org.agent.accounting.dashboard', $agentOrganisation->slug))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('data.monthly_invoices.latest', 3)->where('data.monthly_invoices.unpaid.0.count', 4)->whereNot('data.monthly_invoices.next_issue_on', null));
+
+    actingAs($payer);
+    $this->get(route('grp.org.procurement.org_agents.show', [$orgAgent->organisation->slug, $orgAgent->slug, 'tab' => 'money']))
         ->assertOk()
-        ->assertHeader('Content-Type', 'application/pdf');
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('money.monthly_invoices.data', 4)->where('money.monthly_invoices.data', fn ($rows) => collect($rows)->every(fn ($row) => $row['pay_url'] !== null && str_contains($row['pdf_url'], '/procurement/agents/') || str_contains($row['pdf_url'], '/agent-accounting/'))));
+    $this->get(route('grp.org.procurement.org_agents.show.monthly_invoices.pdf', [$orgAgent->organisation->slug, $orgAgent->slug, $combinedNovember->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    actingAs($agentAdmin);
+
+    expect(MarkAgentMonthlyInvoicePaid::canPay($commissionInvoice, auth()->user()))->toBeFalse();
+    $this->post(route('grp.models.agent_monthly_invoice.paid', $commissionInvoice->id), ['paid_at' => now()->toDateString()])->assertForbidden();
+
+    $this->get(route('grp.org.agent.accounting.ledger.index', $agentOrganisation->slug))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('monthly_invoices.unpaid.0.count', 4));
+
+    MarkAgentMonthlyInvoicePaid::make()->handle($commissionInvoice, ['paid_at' => now()->toDateString()]);
+
+    $dispatchedToday = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 10);
+    $dispatchedToday->purchaseOrderTransactions()->update(['unit_cost' => null, 'net_amount' => 1000]);
+    $dispatchOn($dispatchedToday, now()->subMinute()->toDateTimeString());
+    $this->get(route('grp.org.agent.accounting.commission.index', $agentOrganisation->slug))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('commission_now.amount', 22)->whereNot('commission_now.store_route', null));
+    $this->post(route('grp.models.agent.commission_invoice.store', $agent->id))->assertSessionHasNoErrors();
+    $invoicedNow = AgentMonthlyInvoice::where('agent_id', $agent->id)->where('type', 'commission')->whereDate('month', now()->startOfMonth())->sole();
+    expect((float) $invoicedNow->amount)->toBe(22.0)
+        ->and($handedOverNextMonth->refresh()->agent_monthly_invoice_id)->toBe($invoicedNow->id)
+        ->and($invoicedNow->reference)->toBe('COM-'.strtoupper($agent->code).'-'.now()->format('Y-m'))
+        ->and($dispatchedToday->refresh()->agent_monthly_invoice_id)->toBe($invoicedNow->id);
+    $this->post(route('grp.models.agent.commission_invoice.store', $agent->id))->assertSessionHasErrors('commission');
+    expect(fn () => IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::COMMISSION, CarbonImmutable::parse('2026-10-01')))->toThrow(ValidationException::class);
+
+    $container = createStockDeliveryWithItems($this, 'COMM-FEE-'.Str::random(6), [10]);
+    $container->updateQuietly(['agent_id' => $agent->id]);
+    $agentOrganisation->update(['currency_id' => $container->currency_id]);
+    $container->items()->update(['net_amount' => 100]);
+    $containerInvoice = StoreAgentInvoice::make()->handle($agent->refresh(), $container->refresh());
+    expect(AgentPayment::where('stock_delivery_id', $container->id)->where('type', AgentPaymentTypeEnum::AGENT_FEE)->exists())->toBeFalse()
+        ->and((float) $containerInvoice->total_amount)->toBe((float) $containerInvoice->goods_amount);
+
+    expect(fn () => StoreAgentLedgerEntry::make()->action($agent, ['organisation_id' => $orgAgent->organisation_id, 'date' => date('Y-m-d'), 'type' => AgentPaymentTypeEnum::AGENT_FEE->value, 'amount' => 5]))->toThrow(ValidationException::class)
+        ->and(fn () => UpdateAgentInvoiceCharges::make()->handle($containerInvoice, ['charges' => [['description' => 'Agent commission 2%', 'amount' => 5]]]))->toThrow(ValidationException::class)
+        ->and((float) UpdateAgentInvoiceCharges::make()->handle($containerInvoice, ['charges' => [['description' => 'Freight to port', 'amount' => 5]]])->charges_amount)->toBe(5.0)
+        ->and(ImportAgentLedgerExcel::flagMonthlyFee($agent, ['type' => AgentPaymentTypeEnum::AGENT_FEE, 'date' => now()->toDateString(), 'review_reason' => null]))->toBe(['type' => AgentPaymentTypeEnum::AGENT_FEE, 'date' => now()->toDateString(), 'review_reason' => ImportAgentLedgerExcel::FEE_BILLED_MONTHLY])
+        ->and(ImportAgentLedgerExcel::flagMonthlyFee($agent, ['type' => AgentPaymentTypeEnum::AGENT_FEE, 'date' => '2020-01-01', 'review_reason' => null])['review_reason'])->toBeNull();
+    $earlierFee = AgentPayment::create(['group_id' => $agent->group_id, 'agent_id' => $agent->id, 'organisation_id' => $orgAgent->organisation_id, 'stock_delivery_id' => $nextMonthContainer->id, 'type' => AgentPaymentTypeEnum::AGENT_FEE, 'date' => '2026-10-05', 'amount' => 1, 'currency_id' => $handedOver->currency_id]);
+    $this->patch(route('grp.models.agent_payment.update', $earlierFee->id), ['type' => AgentPaymentTypeEnum::AGENT_FEE->value, 'date' => '2026-10-05', 'amount' => 1, 'stock_delivery_id' => $container->id])->assertSessionHasErrors('type');
+    $earlierFee->forceDelete();
+
+    UpdateAgentMonthlyBilling::make()->action($agent, ['monthly_billing_mode' => AgentMonthlyBillingModeEnum::EACH_ORGANISATION->value]);
+    expect($agent->refresh()->billsEachOrganisation())->toBeTrue()
+        ->and($agent->chargesAgentFeeMonthly())->toBeTrue();
+    $code              = strtoupper($orgAgent->organisation->code);
+    $dispatchOn(createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 1), '2026-11-15 00:00:00');
+    $commissionPerOrg  = IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::COMMISSION, CarbonImmutable::parse('2026-11-01'));
+    $retainerPerOrg    = IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::RETAINER, CarbonImmutable::parse('2027-01-01'));
+    expect($commissionPerOrg->pluck('reference')->all())->toBe(['COM-'.strtoupper($agent->code).'-2026-11-'.$code])
+        ->and($commissionPerOrg->first()->organisation_id)->toBe($orgAgent->organisation_id)
+        ->and($retainerPerOrg)->toHaveCount(1)
+        ->and((float) $retainerPerOrg->first()->amount)->toBe(300.0)
+        ->and($retainerPerOrg->first()->data['retainer']['share'])->toEqual(1)
+        ->and(AgentMonthlyInvoice::where('agent_id', $agent->id)->where('type', 'commission')->whereDate('month', '2026-11-01')->count())->toBe(1);
+    $this->get(route('grp.org.agent.accounting.monthly_invoices.pdf', [$agentOrganisation->slug, $retainerPerOrg->first()->id]))->assertOk();
+
+    $combined = IssueAgentMonthlyInvoice::make()->handle($agent->refresh(), AgentMonthlyInvoiceTypeEnum::COMBINED, CarbonImmutable::parse('2026-12-01'));
+    expect($agent->mergesMonthlyInvoices())->toBeTrue()
+        ->and($combined->pluck('reference')->all())->toBe(['INV-'.strtoupper($agent->code).'-2026-12-'.$code])
+        ->and((float) $combined->first()->amount)->toBe(round($combined->first()->data['commission_amount'] + 300, 2))
+        ->and($combined->first()->data['commission_month'])->toBe('2026-11-01');
+    $this->get(route('grp.org.agent.accounting.monthly_invoices.pdf', [$agentOrganisation->slug, $combined->first()->id]))->assertOk();
+
+    UpdateAgentMonthlyBilling::make()->action($agent, ['agent_fee_monthly' => false, 'charges_retainer' => false]);
+    expect($agent->refresh()->agent_fee_billing)->toBe(AgentFeeBillingEnum::CONTAINER)
+        ->and($agent->issuesMonthlyInvoices())->toBeFalse()
+        ->and($agent->chargesAgentFeeMonthly())->toBeFalse();
+    UpdateAgentMonthlyBilling::make()->action($agent, ['charges_retainer' => true]);
+    expect($agent->refresh()->chargesAgentFeeMonthly())->toBeFalse()
+        ->and($agent->mergesMonthlyInvoices())->toBeFalse()
+        ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2027-02-24')))->toBe(['RET-'.strtoupper($agent->code).'-2027-02-'.$code])
+        ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2027-02-25')))->toBe([]);
+
+    $dispatchOn(createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 2), '2026-08-10 00:00:00');
+    UpdateAgentMonthlyBilling::make()->action($agent, ['agent_fee_monthly' => true]);
+    expect($agent->refresh()->mergesMonthlyInvoices())->toBeTrue()
+        ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2026-09-26')))->toBe(['COM-'.strtoupper($agent->code).'-2026-08-'.$code])
+        ->and(AgentMonthlyInvoice::where('agent_id', $agent->id)->where('type', 'combined')->whereDate('month', '2026-09-01')->exists())->toBeFalse();
+
+    actingAs($this->adminGuest->getUser());
 });
 
 test('a buyer marks an agent container as dispatched as a fallback, once the invoice is made or entered (HELP-3947, HELP-4284)', function () {
@@ -5226,4 +5401,47 @@ test('a container step carries its items forward and back with it', function () 
     $step('previous');
     expect($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::IN_PROCESS)->and($itemStates())->toBe(['in_process'])
         ->and($stockDelivery->confirmed_at)->toBeNull();
+});
+
+test('who pays an agent supplier is a default on the agent and a route of its own on a supplier, set by agents admins only (HELP-5175)', function () {
+    $this->withoutVite();
+    $orgAgent = createFreshOrgAgent($this);
+    $agent    = $orgAgent->agent;
+    [$orgSupplier, $orgSupplierProduct] = createAgentOrgSupplierWithProduct($this, $orgAgent);
+    $supplier = $orgSupplier->supplier;
+    $order    = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 1);
+
+    $routeOnOrder = fn () => collect(\App\Actions\Procurement\PurchaseOrder\UI\GetPurchaseOrderData::run($order->fresh())['blueprint'])->pluck('fields')->collapse()->get('supplier_payment_route')['value'] ?? null;
+    $setOnAgent    = fn (string $route) => $this->patch(route('grp.models.agent.supplier_payment_route.update', $agent->id), ['supplier_payment_route' => $route]);
+    $setOnSupplier = fn (string $route) => $this->patch(route('grp.models.supplier.payment_route.update', $supplier->id), ['supplier_payment_route' => $route]);
+
+    expect($supplier->fresh()->paymentRoute())->toBe(AgentSupplierPaymentRouteEnum::VIA_AGENT)
+        ->and($routeOnOrder())->toBeNull();
+
+    actingAs($this->adminGuest->getUser());
+    $setOnAgent('agent_default')->assertSessionHasErrors('supplier_payment_route');
+    $setOnAgent('direct')->assertSessionHasNoErrors();
+    expect($supplier->fresh()->paymentRoute())->toBe(AgentSupplierPaymentRouteEnum::DIRECT)
+        ->and($routeOnOrder())->toBe('Supplier paid direct by the buying company');
+    expect(collect($this->get(route('grp.org.procurement.purchase_orders.show', [$order->organisation->slug, $order->slug]))->assertOk()->inertiaProps('showcase.blueprint'))->pluck('fields')->collapse()->get('supplier_payment_route')['value'])->toBe('Supplier paid direct by the buying company');
+    expect(collect($this->get(route('grp.org.procurement.purchase_orders.edit', [$order->organisation->slug, $order->slug]))->assertOk()->inertiaProps('formData.blueprint'))->pluck('fields')->collapse()->has('supplier_payment_route'))->toBeFalse();
+
+    $setOnSupplier('cash')->assertSessionHasErrors('supplier_payment_route');
+    $setOnSupplier('via_shipping_company')->assertSessionHasNoErrors();
+    expect($supplier->fresh()->paymentRoute())->toBe(AgentSupplierPaymentRouteEnum::VIA_SHIPPING_COMPANY);
+
+    $setOnSupplier('agent_default')->assertSessionHasNoErrors();
+    expect($supplier->fresh()->supplier_payment_route)->toBeNull()
+        ->and($supplier->fresh()->paymentRoute())->toBe(AgentSupplierPaymentRouteEnum::DIRECT);
+
+    $agentOrganisation = $agent->organisation;
+    $fieldOf = fn (string $url) => collect($this->get($url)->assertOk()->inertiaProps('formData.blueprint'))->pluck('fields')->collapse()->get('supplier_payment_route');
+    expect($fieldOf(route('grp.org.agent.settings.edit', $agentOrganisation->slug)))->toMatchArray(['value' => 'direct', 'readonly' => false])
+        ->and($fieldOf(route('grp.org.agent.org_suppliers.edit', [$agentOrganisation->slug, $supplier->slug])))->toMatchArray(['value' => 'agent_default', 'readonly' => false]);
+
+    setPermissionsTeamId($this->group->id);
+    actingAs(agentOrganisationAdmin($agentOrganisation, 'agt-route-'.Str::lower(Str::random(6))));
+    $setOnAgent('via_agent')->assertForbidden();
+    $setOnSupplier('via_agent')->assertForbidden();
+    expect($fieldOf(route('grp.org.agent.settings.edit', $agentOrganisation->slug))['readonly'])->toBeTrue();
 });

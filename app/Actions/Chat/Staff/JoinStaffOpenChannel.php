@@ -11,6 +11,7 @@ namespace App\Actions\Chat\Staff;
 use App\Http\Resources\Chat\StaffConversationResource;
 use App\Events\StaffConversationMembersChanged;
 use App\Models\Chat\StaffConversation;
+use App\Models\Chat\StaffConversationEvent;
 use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -26,6 +27,7 @@ class JoinStaffOpenChannel
             'last_read_at' => now()->format(StaffConversation::PRECISE_DATE_FORMAT),
             'created_at'   => now()->format(StaffConversation::PRECISE_DATE_FORMAT),
         ]);
+        StaffConversationEvent::record($conversation, 'joined', $user);
         StaffConversationMembersChanged::dispatch($conversation, $user);
 
         return $conversation;

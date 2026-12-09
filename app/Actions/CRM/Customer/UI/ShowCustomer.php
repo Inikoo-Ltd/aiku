@@ -29,6 +29,7 @@ use App\Actions\Ordering\Order\UI\IndexOrders;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Actions\WithActionButtons;
 use App\Actions\Traits\Authorisations\WithCRMAuthorisation;
+use App\Actions\Traits\WithMarginData;
 use App\Actions\Traits\WithWebUserMeta;
 use App\Actions\UI\Dashboards\ShowGroupDashboard;
 use App\Actions\Retina\UI\Dashboard\GetRetinaB2BDashboardInsights;
@@ -42,6 +43,7 @@ use App\Actions\CRM\Customer\GetCustomerCommunications;
 use App\Http\Resources\Accounting\CreditTransactionsResource;
 use App\Http\Resources\Accounting\PaymentsResource;
 use App\Http\Resources\CRM\CustomerBackInStockRemindersResource;
+use App\Http\Resources\CRM\CustomerBespokeProductsResource;
 use App\Http\Resources\CRM\CustomerFavouritesResource;
 use App\Http\Resources\CRM\CustomerReorderProductsResource;
 use App\Http\Resources\CRM\CustomersResource;
@@ -68,6 +70,7 @@ class ShowCustomer extends OrgAction
     use WithCRMAuthorisation;
     use HasGrData;
     use WithCustomerPagePermissions;
+    use WithMarginData;
 
     private Organisation|Shop $parent;
 
@@ -109,6 +112,13 @@ class ShowCustomer extends OrgAction
         if ($customer->shop->type != ShopTypeEnum::B2B) {
             unset($navigation[CustomerTabsEnum::RETINA_DASHBOARD->value]);
         }
+        $bespokeProducts = isset($navigation[CustomerTabsEnum::BESPOKE_PRODUCTS->value]) ? IndexCustomerBespokeProducts::exclusiveProducts($customer)->count() : 0;
+        if ($bespokeProducts) {
+            $navigation[CustomerTabsEnum::BESPOKE_PRODUCTS->value]['number'] = $bespokeProducts;
+        } else {
+            unset($navigation[CustomerTabsEnum::BESPOKE_PRODUCTS->value]);
+        }
+        $withBespokeCost = $bespokeProducts > 0 && $this->canSeeMargins($customer->shop);
         $canSeeMerlin = $tabs === CustomerTabsEnum::class && $this->canSeeMerlin($customer, $request);
         if (!$canSeeMerlin) {
             unset($navigation[CustomerTabsEnum::MERLIN->value]);
@@ -300,6 +310,9 @@ class ShowCustomer extends OrgAction
                 CustomerTabsEnum::REORDERS->value            => $this->tab == CustomerTabsEnum::REORDERS->value ?
                     fn () => CustomerReorderProductsResource::collection(IndexCustomerReorderProducts::run($customer, CustomerTabsEnum::REORDERS->value))
                     : Inertia::optional(fn () => CustomerReorderProductsResource::collection(IndexCustomerReorderProducts::run($customer, CustomerTabsEnum::REORDERS->value))),
+                CustomerTabsEnum::BESPOKE_PRODUCTS->value    => $this->tab == CustomerTabsEnum::BESPOKE_PRODUCTS->value ?
+                    fn () => CustomerBespokeProductsResource::collection(IndexCustomerBespokeProducts::run($customer, CustomerTabsEnum::BESPOKE_PRODUCTS->value, $withBespokeCost))
+                    : Inertia::optional(fn () => CustomerBespokeProductsResource::collection(IndexCustomerBespokeProducts::run($customer, CustomerTabsEnum::BESPOKE_PRODUCTS->value, $withBespokeCost))),
                 $tabs::REMINDERS->value           => $this->tab == $tabs::REMINDERS->value ?
                     fn () => CustomerBackInStockRemindersResource::collection(IndexCustomerBackInStockReminders::run($customer))
                     : Inertia::optional(fn () => CustomerBackInStockRemindersResource::collection(IndexCustomerBackInStockReminders::run($customer))),
@@ -325,6 +338,7 @@ class ShowCustomer extends OrgAction
         ->table(IndexCustomerFavourites::make()->tableStructure(parent: $customer, prefix: $tabs::FAVOURITES->value))
         ->table(IndexCustomerBackInStockReminders::make()->tableStructure($customer, $tabs::REMINDERS->value))
         ->table(IndexCustomerReorderProducts::make()->tableStructure(CustomerTabsEnum::REORDERS->value))
+        ->table(IndexCustomerBespokeProducts::make()->tableStructure(CustomerTabsEnum::BESPOKE_PRODUCTS->value, $withBespokeCost))
         ->table(IndexPayments::make()->tableStructure($customer, prefix: $tabs::PAYMENTS->value))
         ->table(IndexAttachments::make()->tableStructure($tabs::ATTACHMENTS->value))
         ->table(IndexDispatchedEmails::make()->tableStructure($customer, $tabs::DISPATCHED_EMAILS->value))

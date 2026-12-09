@@ -9,6 +9,7 @@
 namespace App\Models\SupplyChain;
 
 use App\Actions\SupplyChain\Supplier\SyncSupplierNameOnOrders;
+use App\Enums\SupplyChain\Agent\AgentSupplierPaymentRouteEnum;
 use App\Enums\Goods\TradeUnit\TradeUnitPackagingMaterialEnum;
 use App\Enums\SupplyChain\Supplier\SupplierPackingMethodEnum;
 use App\Models\GoodsIn\StockDelivery;
@@ -50,6 +51,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property int|null $agent_id
  * @property string|null $advance_percentage share of an order the agent asks the client for in advance; null is the default 30
  * @property string|null $agent_fee_percentage share of this supplier's goods the agent charges as its fee; null is the client's agent fee
+ * @property AgentSupplierPaymentRouteEnum|null $supplier_payment_route who pays this supplier; null is its agent's route
  * @property string $scope_type Group|Organisation used to indicate private org suppliers
  * @property int $scope_id
  * @property bool $status
@@ -137,6 +139,7 @@ class Supplier extends Model implements HasMedia, Auditable
         'factory_holidays' => 'array',
         'archived_at'     => 'datetime',
         'packing_method'   => SupplierPackingMethodEnum::class,
+        'supplier_payment_route' => AgentSupplierPaymentRouteEnum::class,
         'packing_material' => TradeUnitPackagingMaterialEnum::class,
         'fetched_at'      => 'datetime',
         'last_fetched_at' => 'datetime',
@@ -324,6 +327,14 @@ class Supplier extends Model implements HasMedia, Auditable
     public function agent(): BelongsTo
     {
         return $this->belongsTo(Agent::class);
+    }
+
+    /**
+     * Who pays this supplier: its own route, else its agent's; null for a supplier without an agent.
+     */
+    public function paymentRoute(): ?AgentSupplierPaymentRouteEnum
+    {
+        return $this->supplier_payment_route ?? $this->agent?->supplier_payment_route;
     }
 
     public function currency(): BelongsTo

@@ -53,6 +53,7 @@ trait WithPreparePositionsForValidation
                     'group-admin',
                     'sys-admin',
                     'gp-sc',
+                    'gp-ag',
                     'gp-g',
                 ])) {
                     $jobPosition = JobPosition::where('code', $data['code'])->where('group_id', $this->group->id)->first();

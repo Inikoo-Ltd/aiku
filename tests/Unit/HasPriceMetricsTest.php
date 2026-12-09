@@ -70,4 +70,20 @@ class HasPriceMetricsTest extends TestCase
         $this->assertEquals(0, $profitPerUnit);
         $this->assertEquals(1.34, $pricePerUnit);
     }
+
+    public function testFractionalUnitsAreKeptNotTruncatedToZero(): void
+    {
+        [, $rrpPerUnit, , , $units, $pricePerUnit] = $this->metrics(15.00, 7.50, 0.5);
+
+        $this->assertSame(0.5, $units);
+        $this->assertEquals(15.00, $pricePerUnit);
+        $this->assertEquals(30.00, $rrpPerUnit);
+    }
+
+    public function testWholeUnitsStayIntegers(): void
+    {
+        [, , , , $units] = $this->metrics(15.00, 7.50, 2.0);
+
+        $this->assertSame(2, $units);
+    }
 }

@@ -3,7 +3,7 @@ import { computed, inject } from "vue"
 import { Head, Link } from "@inertiajs/vue3"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faWallet, faMoneyCheckAlt, faExclamationTriangle, faChevronRight } from "@fal"
+import { faWallet, faMoneyCheckAlt, faExclamationTriangle, faChevronRight, faFilePdf } from "@fal"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -12,7 +12,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { routeType } from "@/types/route"
 
-library.add(faWallet, faMoneyCheckAlt, faExclamationTriangle, faChevronRight)
+library.add(faWallet, faMoneyCheckAlt, faExclamationTriangle, faChevronRight, faFilePdf)
 
 interface Money {
 	currency_code: string
@@ -35,6 +35,16 @@ const props = defineProps<{
 		open_requests: { id: number; reference: string | null; client_code: string; currency_code: string; requested_at: string; total: number; outstanding: number }[]
 		recently_settled: { id: number; reference: string | null; client_code: string; currency_code: string; settled_at: string; total: number }[]
 		recently_paid: { id: number; date: string; amount: number; currency_code: string; client_code: string; purchase_order: string | null; supplier_code: string | null }[]
+		monthly_invoices: {
+			latest: { id: number; type: string; reference: string; month: string; organisation_code: string; amount: number; currency_code: string; paid_at: string | null; pdf_url: string }[]
+			unpaid: (Money & { count: number })[]
+			next_issue_on: string | null
+			retainer: number | null
+			currency_code: string | null
+			billed_to: string | null
+			settings_url: string
+			url: string
+		} | null
 	}
 }>()
 
@@ -112,6 +122,42 @@ const toneClasses: Record<string, string> = {
 			</div>
 
 			<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+				<section v-if="data.monthly_invoices" class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm lg:col-span-2">
+					<header class="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+						<h2 class="text-sm font-semibold text-gray-700">{{ ctrans("Commission & retainer") }}</h2>
+						<Link :href="data.monthly_invoices.url" class="text-xs text-gray-500 hover:text-gray-900 hover:underline">{{ ctrans("All invoices") }}</Link>
+					</header>
+					<p v-if="!data.monthly_invoices.latest.length" class="px-4 py-6 text-center text-sm text-gray-400">{{ ctrans("No invoice issued yet") }}</p>
+					<ul v-else class="divide-y divide-gray-100">
+						<li v-for="invoice in data.monthly_invoices.latest" :key="invoice.id" class="flex items-center justify-between gap-3 px-4 py-2.5">
+							<div class="min-w-0">
+								<a :href="invoice.pdf_url" target="_blank" rel="noopener" class="truncate whitespace-nowrap text-sm font-medium text-gray-900 hover:underline">
+									<FontAwesomeIcon icon="fal fa-file-pdf" class="mr-1 text-red-500" fixed-width aria-hidden="true" />{{ invoice.reference }}
+								</a>
+								<div class="text-xs text-gray-500">{{ [invoice.type, useFormatTime(invoice.month, { formatTime: "MMM yyyy" }), invoice.organisation_code].join(" · ") }}</div>
+							</div>
+							<div class="text-right">
+								<div class="text-sm font-semibold tabular-nums text-gray-800">{{ money(invoice.currency_code, invoice.amount) }}</div>
+								<div v-if="invoice.paid_at" class="text-xs text-green-600">{{ ctrans("Paid :date", { date: useFormatTime(invoice.paid_at) }) }}</div>
+								<div v-else class="text-xs text-amber-600">{{ ctrans("Not paid") }}</div>
+							</div>
+						</li>
+					</ul>
+					<footer class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 px-4 py-2.5 text-xs text-gray-500">
+						<span v-for="unpaid in data.monthly_invoices.unpaid" :key="unpaid.currency_code" class="font-semibold text-amber-600">
+							{{ ctrans(":amount unpaid (:count)", { amount: money(unpaid.currency_code, unpaid.amount), count: unpaid.count }) }}
+						</span>
+						<span v-if="data.monthly_invoices.next_issue_on">{{ ctrans("Next invoices on :date", { date: useFormatTime(data.monthly_invoices.next_issue_on) }) }}</span>
+						<a v-else :href="data.monthly_invoices.settings_url" class="text-amber-600 underline">{{ ctrans("No invoice day set") }}</a>
+						<span>
+							{{ ctrans("Retainer") }}:
+							<template v-if="data.monthly_invoices.retainer && data.monthly_invoices.currency_code">{{ money(data.monthly_invoices.currency_code, data.monthly_invoices.retainer) }}</template>
+							<a v-else :href="data.monthly_invoices.settings_url" class="underline">{{ ctrans("not set") }}</a>
+						</span>
+						<span v-if="data.monthly_invoices.billed_to">{{ ctrans("To :organisation", { organisation: data.monthly_invoices.billed_to }) }}</span>
+					</footer>
+				</section>
+
 				<section class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
 					<header class="flex items-center justify-between border-b border-gray-200 px-4 py-3">
 						<h2 class="text-sm font-semibold text-gray-700">{{ ctrans("Balance by client") }}</h2>

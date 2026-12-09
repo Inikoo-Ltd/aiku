@@ -163,6 +163,7 @@ class HandleInertiaGrpRequests extends Middleware
                 'can_move_stock' => fn () => $this->canMoveStockInRouteWarehouse($request, $user),
                 'maintenance_notice' => fn () => AnnounceMaintenance::current(),
                 'staff_calls'    => \App\Models\Chat\StaffCall::isEnabled(),
+                'allow_vimeo_videos' => fn () => \App\Actions\Helpers\Video\VimeoVideos::areAllowed(),
                 'organisationSelector' => fn () => AgentOrganisationSelection::fromRequest($request)?->selector(),
                 'costing_reminder' => fn () => $user && !str_starts_with($routeName, 'grp.clocking_employees.') ? GetStockDeliveriesCostingReminder::run($user) : null,
                 'aiku_message' => fn () => $user && !str_starts_with($routeName, 'grp.chat.staff.') ? GetUnreadAikuMessage::run($user) : null,

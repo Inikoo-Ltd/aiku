@@ -12,6 +12,7 @@ use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Enums\Tasks\StaffTaskStatusEnum;
 use App\Models\Analytics\UserRequest;
 use App\Models\Chat\StaffConversation;
+use App\Models\Chat\StaffConversationEvent;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -23,6 +24,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class StaffConversationResource extends JsonResource
 {
+    public const int LOG_TAKES_OVER_MARGIN_SECONDS = 2;
+
     /** The conversation list sends each person's avatar once beside the list instead of in every conversation they are in. */
     public bool $avatarsApart = false;
 
@@ -208,14 +211,20 @@ class StaffConversationResource extends JsonResource
      *
      * @return list<array{user_id: int, name: string, kind: string, at: string}>
      */
+    /**
+     * The stream's member and access lines. From INI-703 they come from staff_conversation_events, which knows who did it;
+     * for the time before, joined and left still come from the membership rows (INI-479). Never from messages.
+     */
     private function memberEvents(): array
     {
         if (!$this->resource->isVerbration() || $this->resource->isTeam() || $this->resource->isAlertsFeed()) {
             return [];
         }
-        $madeAt = Carbon::parse($this->created_at)->addSeconds(10);
+        $events   = $this->resource->loadMissing(["events.actor", "events.subject"])->events;
+        $loggedAt = $events->first()?->created_at?->copy()->subSeconds(self::LOG_TAKES_OVER_MARGIN_SECONDS);
+        $madeAt   = Carbon::parse($this->created_at)->addSeconds(10);
 
-        return $this->participants
+        $before = $this->participants
             ->flatMap(function (User $user) use ($madeAt) {
                 $leftAt   = $user->pivot?->left_at ? Carbon::parse($user->pivot->left_at) : null;
                 $joinedAt = $user->pivot?->created_at ? Carbon::parse($user->pivot->created_at) : null;
@@ -224,11 +233,26 @@ class StaffConversationResource extends JsonResource
                 }
 
                 return array_filter([
-                    $joinedAt?->gt($madeAt) ? ['user_id' => $user->id, 'name' => $user->chatName(), 'kind' => 'joined', 'at' => $joinedAt->toIso8601ZuluString('microsecond')] : null,
-                    $leftAt ? ['user_id' => $user->id, 'name' => $user->chatName(), 'kind' => 'left', 'at' => $leftAt->toIso8601ZuluString('microsecond')] : null,
+                    $joinedAt?->gt($madeAt) ? ['user_id' => $user->id, 'name' => $user->chatName(), 'kind' => 'joined', 'at' => $joinedAt] : null,
+                    $leftAt ? ['user_id' => $user->id, 'name' => $user->chatName(), 'kind' => 'left', 'at' => $leftAt] : null,
                 ]);
             })
-            ->sortBy('at')->take(-50)->values()->all();
+            ->filter(fn (array $line) => !$loggedAt || $line['at']->lt($loggedAt));
+
+        $logged = $events->map(fn (StaffConversationEvent $event) => [
+            'user_id'      => $event->actor_user_id,
+            'name'         => $event->actor?->chatName(),
+            'kind'         => $event->kind,
+            'at'           => $event->created_at,
+            'subject_id'   => $event->subject_user_id,
+            'subject_name' => $event->subject?->chatName(),
+        ]);
+
+        return $before->concat($logged)
+            ->sortBy(fn (array $line) => $line['at']->getPreciseTimestamp())
+            ->take(-50)
+            ->map(fn (array $line) => [...$line, 'at' => $line['at']->toIso8601ZuluString('microsecond')])
+            ->values()->all();
     }
 
     public function toArray($request): array
@@ -278,6 +302,7 @@ class StaffConversationResource extends JsonResource
             'slack_direct_url' => $this->withoutSlackLink ? null : $this->slackDirectUrl($viewer, $request),
             'slack_attached'  => \App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages::isAttached($this->resource),
             'can_attach_slack' => $viewer && $myPivot && !$myLeftAt && $this->slack_channel_id === null && $this->resource->isVerbration() && !$this->resource->isTeam() && !$this->resource->isAlertsFeed() && $viewer->authTo(\App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value),
+            'can_invite'      => $viewer && $myPivot && !$myLeftAt && $this->slack_channel_id === null && $this->resource->isVerbration() && !$this->resource->isTeam() && !$this->resource->isAlertsFeed(),
             'is_muted'        => (bool) $myPivot?->muted_at,
             'team'            => $this->team(),
         ];

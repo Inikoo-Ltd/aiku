@@ -118,7 +118,7 @@ class SlackWriteAccess
 
     public static function joinsLater(User $user): bool
     {
-        return Arr::get($user->settings, 'verba_join_later_until', '') > now()->toDateString();
+        return !self::opsDeadlinePassed() && Arr::get($user->settings, 'verba_join_later_until', '') > now()->toDateString();
     }
 
     public static function privateOptInOpen(): bool

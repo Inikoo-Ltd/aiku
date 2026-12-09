@@ -14,6 +14,7 @@ use App\Models\Helpers\SerialReference;
 use App\Models\SupplyChain\Supplier;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
+use App\Models\SysAdmin\User;
 use App\Models\Traits\InOrganisation;
 use Eloquent;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,6 +42,10 @@ use Spatie\Sluggable\SlugOptions;
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property string|null $source_id
+ * @property int|null $buyer_user_id
+ * @property list<int> $purchasing_contact_user_ids
+ * @property-read User|null $buyer
+ * @property-read SupplierPlanReview|null $planReview
  * @property-read Group|null $group
  * @property-read \App\Models\Procurement\OrgAgent|null $orgAgent
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Procurement\OrgSupplierProduct> $orgSupplierProducts
@@ -62,6 +67,13 @@ class OrgSupplier extends Model
     protected $table = 'org_suppliers';
 
     protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return [
+            'purchasing_contact_user_ids' => 'array',
+        ];
+    }
 
     public function getSlugOptions(): SlugOptions
     {
@@ -89,6 +101,16 @@ class OrgSupplier extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    public function buyer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'buyer_user_id');
+    }
+
+    public function planReview(): HasOne
+    {
+        return $this->hasOne(SupplierPlanReview::class);
     }
 
     public function stats(): HasOne

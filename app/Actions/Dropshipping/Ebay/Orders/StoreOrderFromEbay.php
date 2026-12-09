@@ -10,15 +10,18 @@
 namespace App\Actions\Dropshipping\Ebay\Orders;
 
 use App\Actions\Dropshipping\CustomerClient\StoreCustomerClient;
+use App\Actions\Dropshipping\Ebay\Product\UpdateEbayPortfolio;
 use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Ordering\Order\Traits\WithPayAndSubmitOrder;
 use App\Actions\Ordering\Transaction\StoreTransaction;
 use App\Actions\OrgAction;
 use App\Actions\Retina\Dropshipping\Client\Traits\WithGeneratedEbayAddress;
 use App\Actions\Traits\WithActionUpdate;
+use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Models\Catalogue\Product;
 use App\Models\Dropshipping\CustomerClient;
 use App\Models\Dropshipping\EbayUser;
+use App\Models\Dropshipping\Portfolio;
 use App\Models\Helpers\Address;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -78,7 +81,59 @@ class StoreOrderFromEbay extends OrgAction
             );
         }
 
+        rescue(fn () => $this->topUpCappedListings($ebayUser, array_column($modelData['ordered_products'], 'product')));
+
         $order = $this->payAndSubmitOrder($order);
+    }
+
+    /**
+     * eBay takes each sale off the listing, while a channel with Max Quantity To Advertise keeps sending the same
+     * capped number, so the stock sweep sees nothing to send and the listing sells down to zero. The sold listings
+     * are sent again, but only while the stock still covers the cap after every order of the channel that has not
+     * reached the warehouse, this one included: a sale leaves the product's available quantity only when its
+     * delivery note exists, which is days later for an order on hold. The sale is the proof that eBay's count moved,
+     * so the quantity is sent without asking the offer first.
+     *
+     * @param  array<int, Product>  $products
+     */
+    public function topUpCappedListings(EbayUser $ebayUser, array $products): void
+    {
+        $customerSalesChannel = $ebayUser->customerSalesChannel;
+        $cap                  = (int) $customerSalesChannel->max_quantity_advertise;
+
+        if (!$customerSalesChannel->stock_update || !$customerSalesChannel->platform_status || $cap <= 0) {
+            return;
+        }
+
+        $products = collect($products)->keyBy('id');
+
+        $unitsNotInWarehouse = DB::table('transactions')
+            ->join('orders', 'orders.id', '=', 'transactions.order_id')
+            ->where('orders.customer_sales_channel_id', $customerSalesChannel->id)
+            ->whereIn('orders.state', [OrderStateEnum::CREATING, OrderStateEnum::SUBMITTED])
+            ->whereNull('orders.deleted_at')
+            ->where('transactions.model_type', 'Product')
+            ->whereIn('transactions.model_id', $products->keys())
+            ->whereNull('transactions.deleted_at')
+            ->groupBy('transactions.model_id')
+            ->selectRaw('transactions.model_id, sum(transactions.quantity_ordered) as units')
+            ->pluck('units', 'model_id');
+
+        $productIds = $products
+            ->filter(function (Product $product) use ($customerSalesChannel, $cap, $unitsNotInWarehouse): bool {
+                $stockLeft = $product->available_quantity - $unitsNotInWarehouse->get($product->id, 0);
+
+                return $stockLeft >= $cap && $stockLeft > $customerSalesChannel->stock_threshold;
+            })
+            ->keys();
+
+        Portfolio::where('customer_sales_channel_id', $customerSalesChannel->id)
+            ->where('item_type', 'Product')
+            ->whereIn('item_id', $productIds)
+            ->whereNotNull('platform_product_id')
+            ->where('platform_status', true)
+            ->pluck('id')
+            ->each(fn (int $portfolioId) => UpdateEbayPortfolio::dispatch($portfolioId, true));
     }
 
     /**
@@ -107,6 +162,7 @@ class StoreOrderFromEbay extends OrgAction
             }
 
             $orderedProducts[] = [
+                'product'                 => $product,
                 'historicAsset'           => $product->currentHistoricProduct,
                 'quantity_ordered'        => $lineItem['quantity'],
                 'platform_transaction_id' => $lineItem['lineItemId']

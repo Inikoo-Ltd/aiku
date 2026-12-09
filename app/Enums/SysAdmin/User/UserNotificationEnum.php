@@ -29,12 +29,15 @@ enum UserNotificationEnum: string
     case MONEY_REQUEST_CREATED = 'money_request_created';
     case MONEY_REQUEST_APPROVED = 'money_request_approved';
     case MONEY_REQUEST_PAID = 'money_request_paid';
+    case AGENT_MONTHLY_INVOICE_ISSUED = 'agent_monthly_invoice_issued';
     case MONEY_REQUEST_REJECTED = 'money_request_rejected';
     case MONEY_REQUEST_CANCELLED = 'money_request_cancelled';
     case MONEY_REQUEST_PAYMENT_UNDONE = 'money_request_payment_undone';
     case SUPPLIER_PRODUCT_AVAILABILITY = 'supplier_product_availability';
     case SUPPLIER_MATERIAL_PLANNING = 'supplier_material_planning';
     case SUPPLIER_PLANNING_OVERDUE = 'supplier_planning_overdue';
+    case SUPPLIER_PLAN_REVIEW_REQUESTED = 'supplier_plan_review_requested';
+    case SUPPLIER_PLAN_REVIEW_PUBLISHED = 'supplier_plan_review_published';
     case SUPPLIER_COMPLIANCE_DOCUMENT = 'supplier_compliance_document';
     case SUPPLIER_COMPLIANCE_OVERRIDDEN = 'supplier_compliance_overridden';
     case PARTNER_LINE_CANNOT_BE_MADE = 'partner_line_cannot_be_made';
@@ -73,12 +76,15 @@ enum UserNotificationEnum: string
         self::MONEY_REQUEST_CREATED,
         self::MONEY_REQUEST_APPROVED,
         self::MONEY_REQUEST_PAID,
+        self::AGENT_MONTHLY_INVOICE_ISSUED,
         self::MONEY_REQUEST_REJECTED,
         self::MONEY_REQUEST_CANCELLED,
         self::MONEY_REQUEST_PAYMENT_UNDONE,
         self::SUPPLIER_PRODUCT_AVAILABILITY,
         self::SUPPLIER_MATERIAL_PLANNING,
         self::SUPPLIER_PLANNING_OVERDUE,
+        self::SUPPLIER_PLAN_REVIEW_REQUESTED,
+        self::SUPPLIER_PLAN_REVIEW_PUBLISHED,
         self::SUPPLIER_COMPLIANCE_DOCUMENT,
         self::SUPPLIER_COMPLIANCE_OVERRIDDEN,
         self::PARTNER_LINE_CANNOT_BE_MADE,
@@ -105,12 +111,15 @@ enum UserNotificationEnum: string
             self::MONEY_REQUEST_CREATED         => __('An agent asks for money on a money request I approve, pay or am copied on'),
             self::MONEY_REQUEST_APPROVED        => __('The client approves a money request I asked for or am copied on'),
             self::MONEY_REQUEST_PAID            => __('A money request I asked for or am copied on is paid'),
+            self::AGENT_MONTHLY_INVOICE_ISSUED  => __('An agent issues its monthly commission or retainer invoice to an organisation whose money requests I pay or am copied on'),
             self::MONEY_REQUEST_REJECTED        => __('The client declines a money request I asked for or am copied on'),
             self::MONEY_REQUEST_CANCELLED       => __('An agent withdraws a money request I approve, pay or am copied on'),
             self::MONEY_REQUEST_PAYMENT_UNDONE  => __('The client undoes a payment set from its bank on a money request I asked for or am copied on'),
             self::SUPPLIER_PRODUCT_AVAILABILITY => __('An agent changes the availability of a product my organisation buys'),
             self::SUPPLIER_MATERIAL_PLANNING    => __('A supplier sends material planning notes or documents for a product my organisation buys'),
             self::SUPPLIER_PLANNING_OVERDUE     => __('A supplier material planning note is still not answered after the days set in the supplier page settings'),
+            self::SUPPLIER_PLAN_REVIEW_REQUESTED => __('A supplier asks me, as the buyer of my organisation, to review its plan for next orders'),
+            self::SUPPLIER_PLAN_REVIEW_PUBLISHED => __('A buyer of my organisation publishes a changed review of a supplier\'s plan for next orders'),
             self::SUPPLIER_COMPLIANCE_DOCUMENT  => __('A supplier sends a compliance document for a product my organisation buys, or that I review as compliance'),
             self::SUPPLIER_COMPLIANCE_OVERRIDDEN => __('The compliance team changes my decision on a supplier compliance document'),
             self::PARTNER_LINE_CANNOT_BE_MADE   => __('A partner\'s production cannot make a line I sent to it, so it leaves my Orders list'),
@@ -201,12 +210,15 @@ enum UserNotificationEnum: string
             self::MONEY_REQUEST_CREATED         => 'fal fa-money-check-alt',
             self::MONEY_REQUEST_APPROVED        => 'fal fa-thumbs-up',
             self::MONEY_REQUEST_PAID            => 'fal fa-hand-holding-usd',
+            self::AGENT_MONTHLY_INVOICE_ISSUED  => 'fal fa-file-invoice-dollar',
             self::MONEY_REQUEST_REJECTED        => 'fal fa-ban',
             self::MONEY_REQUEST_CANCELLED       => 'fal fa-times-circle',
             self::MONEY_REQUEST_PAYMENT_UNDONE  => 'fal fa-undo',
             self::SUPPLIER_PRODUCT_AVAILABILITY => 'fal fa-box-check',
             self::SUPPLIER_MATERIAL_PLANNING    => 'fal fa-tree',
             self::SUPPLIER_PLANNING_OVERDUE     => 'fal fa-hourglass-end',
+            self::SUPPLIER_PLAN_REVIEW_REQUESTED => 'fal fa-calendar-check',
+            self::SUPPLIER_PLAN_REVIEW_PUBLISHED => 'fal fa-calendar-alt',
             self::SUPPLIER_COMPLIANCE_DOCUMENT  => 'fal fa-clipboard-check',
             self::SUPPLIER_COMPLIANCE_OVERRIDDEN => 'fal fa-undo',
             self::PARTNER_LINE_CANNOT_BE_MADE   => 'fal fa-industry-alt',

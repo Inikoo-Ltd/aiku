@@ -51,7 +51,7 @@ class PalletImportWithStoredItems implements ToCollection, WithHeadingRow, Skips
             'customer_reference' => $rowData['pallet_customer_reference'],
             'notes' => $rowData['pallet_notes'],
             'type' => $rowData['pallet_type'],
-            'stored_item_reference' => $rowData['sku_reference'],
+            'stored_item_reference' => is_string($rowData['sku_reference']) ? trim($rowData['sku_reference']) : $rowData['sku_reference'],
             'quantity' => $rowData['sku_quantity'],
             'stored_item_name' => $rowData['sku_name']
         ];

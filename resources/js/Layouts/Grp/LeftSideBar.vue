@@ -81,7 +81,7 @@ const allBottomLinks = computed(() => [
     ...(isEngineer.value && layout.can_view_devops ? [aiLink.value] : []),
     { route: "grp.projects.index", parameters: {}, root: "grp.projects.", label: ctrans("Projects"), tooltip: ctrans("Projects: big pieces of work with milestones, tickets and tasks"), icon: "fal fa-project-diagram", problems: 0 },
     isEngineer.value ? devopsLink.value : tasksLink.value,
-    { route: ticketsRoute.value.name, parameters: ticketsRoute.value.parameters, root: ticketsRoute.value.root, label: ctrans("Tickets"), tooltip: ctrans("Tickets: report a problem or ask for help"), icon: "fal fa-life-ring", problems: 0 },
+    { route: ticketsRoute.value.name, parameters: ticketsRoute.value.parameters, root: ticketsRoute.value.root, label: ctrans("Tickets"), tooltip: ctrans("Tickets: report a problem or ask for help"), icon: "fal fa-life-ring", problems: 0, count: isEngineer.value ? layout.ticket_badges?.queue?.new_unassigned?.count ?? 0 : 0 },
     ...(isEngineer.value ? [] : [chatLink.value]),
     { route: "grp.chat.staff.feed", parameters: {}, root: "grp.chat.staff.", label: "Verba", tooltip: ctrans("Verba: messages, channels and calls with colleagues"), icon: "desk", problems: 0 },
 ])
@@ -184,6 +184,12 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
 							{{ link.label }}
 						</span>
                     </Transition>
+                    <span
+                        v-if="link.count && layout.leftSidebar.show"
+                        class="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-semibold leading-none tabular-nums"
+                        :style="{ color: layout.app.navigation_theme[0] }">
+                        {{ link.count }}
+                    </span>
                 </Link>
 
             </div>

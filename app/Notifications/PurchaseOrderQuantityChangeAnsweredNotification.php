@@ -8,6 +8,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Notifications\Concerns\SendsMailThroughSes;
@@ -40,6 +41,12 @@ class PurchaseOrderQuantityChangeAnsweredNotification extends Notification
 
     public function body(): string
     {
+        if ($this->purchaseOrderTransaction->state === PurchaseOrderTransactionStateEnum::CANCELLED) {
+            return __(':organisation answered. The line is cancelled.', [
+                'organisation' => $this->purchaseOrder->organisation->name,
+            ]);
+        }
+
         return __(':organisation answered. The line now orders :quantity units.', [
             'organisation' => $this->purchaseOrder->organisation->name,
             'quantity'     => trimDecimalZeros($this->purchaseOrderTransaction->quantity_ordered),

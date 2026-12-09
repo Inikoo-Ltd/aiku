@@ -43,6 +43,7 @@ use App\Actions\Procurement\OrgAgent\UI\IndexAgentCoverBucketItems;
 use App\Actions\Procurement\OrgAgent\UI\ShowAgentOrderPipeline;
 use App\Actions\Procurement\OrgAgent\UI\ShowAgentShoppingDashboard;
 use App\Actions\Procurement\OrgAgent\UI\ShowOrgAgent;
+use App\Actions\SupplyChain\AgentMonthlyInvoice\PdfAgentMonthlyInvoice;
 use App\Actions\Procurement\OrgPartner\UI\IndexOrgPartners;
 use App\Actions\Procurement\OrgPartner\UI\IndexPartnerRescueItems;
 use App\Actions\Procurement\OrgPartner\UI\IndexPartnerCoverBucketItems;
@@ -77,6 +78,9 @@ use App\Actions\Procurement\OrgSupplier\PrepareSupplierPurchaseOrder;
 use App\Actions\Procurement\OrgSupplier\RemoveMisplacedSupplierShoppingListItems;
 use App\Actions\Procurement\ShoppingListItem\StoreShoppingListItems;
 use App\Actions\Procurement\SupplierOrderProposal\AcceptSupplierOrderProposals;
+use App\Actions\Procurement\SupplierPlanReview\StoreSupplierPlanVersion;
+use App\Actions\Procurement\SupplierPlanReview\UI\IndexSupplierPlanReviews;
+use App\Actions\Procurement\SupplierPlanReview\UI\ShowSupplierPlanReview;
 use App\Actions\Procurement\SupplierOrderProposal\RejectSupplierOrderProposals;
 use App\Actions\Procurement\ShoppingListItem\SuggestSupplierShoppingList;
 use App\Actions\SupplyChain\Supplier\UI\CreateSupplier;
@@ -102,6 +106,7 @@ use App\Actions\Procurement\PurchaseOrder\UI\EditPurchaseOrder;
 use App\Actions\Procurement\PurchaseOrder\UI\IndexPurchaseOrders;
 use App\Actions\Procurement\PurchaseOrder\UI\ShowPurchaseOrder;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
+use App\Actions\Inventory\OrgStock\UI\IndexOrgStocksBelowMinimumStock;
 use App\Actions\Procurement\Settings\UI\EditProcurementSettings;
 use App\Actions\Procurement\Settings\UpdateProcurementSettings;
 use App\Actions\Chat\Whatsapp\GetWhatsappPhoneNumberStatus;
@@ -126,9 +131,12 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', ShowProcurementDashboard::class)->name('dashboard');
 Route::get('/stock-cover', IndexOrganisationStockCoverItems::class)->name('stock_cover.index');
 Route::get('/stock-cover/export', ExportOrganisationStockCoverItems::class)->name('stock_cover.export');
+Route::get('/below-minimum-stock', [IndexOrgStocksBelowMinimumStock::class, 'inProcurement'])->name('below_minimum_stock.index');
+Route::get('/below-minimum-stock/levels', [IndexOrgStocksBelowMinimumStock::class, 'levelsInProcurement'])->name('below_minimum_stock.levels');
 Route::get('/pre-orders', IndexPreOrdersBySupplier::class)->name('pre_orders.index');
 Route::get('/service-invoices', IndexStockDeliveryServiceInvoices::class)->name('service_invoices.index');
 Route::get('/supplier-incidents', IndexSupplierIncidents::class)->name('supplier_incidents.index');
+Route::get('/supplier-plan-reviews', IndexSupplierPlanReviews::class)->name('supplier_plan_reviews.index');
 Route::get('/delivery-discrepancies', IndexBuyerDeliveryDiscrepancies::class)->name('delivery_discrepancies.index');
 Route::patch('/pre-orders', UpdatePreOrdersForSupplier::class)->name('pre_orders.update');
 
@@ -163,6 +171,7 @@ Route::prefix('agents')->as('org_agents.')->group(function () {
         Route::get('purchase-orders', [IndexPurchaseOrders::class, 'inOrgAgent'])->name('.purchase-orders.index');
         Route::get('purchase-order/{purchaseOrder}', [ShowPurchaseOrder::class, 'inOrgAgent'])->name('.purchase-orders.show');
         Route::get('order-pipeline', ShowAgentOrderPipeline::class)->name('.order_pipeline');
+        Route::get('monthly-invoices/{agentMonthlyInvoice:id}/pdf', [PdfAgentMonthlyInvoice::class, 'inOrgAgent'])->name('.monthly_invoices.pdf')->withoutScopedBindings();
         Route::get('org-stocks', [IndexOrgStocks::class, 'inOrgAgent'])->name('.org-stocks.index');
         Route::get('stock-deliveries', [IndexStockDeliveries::class, 'inOrgAgent'])->name('.stock-deliveries.index');
         Route::get('suppliers/{orgSupplier}', [ShowOrgSupplier::class, 'inOrgAgent'])->name('.suppliers.show');
@@ -216,6 +225,8 @@ Route::prefix('suppliers')->as('org_suppliers.')->group(function () {
     Route::get('{orgSupplier}/stock-deliveries', [IndexStockDeliveries::class, 'inOrgSupplier'])->name('show.stock_deliveries.index');
     Route::get('{orgSupplier}/repair', IndexRepairSupplierProducts::class)->name('show.repair_supplier_products.index');
     Route::get('{orgSupplier}/shopping-list', [IndexShoppingListItems::class, 'inOrgSupplier'])->name('show.shopping_list.index');
+    Route::get('{orgSupplier}/plan-review', ShowSupplierPlanReview::class)->name('show.plan_review');
+    Route::post('{orgSupplier}/plan-review', StoreSupplierPlanVersion::class)->name('show.plan_review.store');
 
     Route::prefix('{orgSupplier}/shopping')->as('show.shopping.')->group(function () {
         Route::get('', ShowSupplierShoppingDashboard::class)->name('dashboard');

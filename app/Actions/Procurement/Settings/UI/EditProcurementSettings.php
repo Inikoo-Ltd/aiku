@@ -7,6 +7,10 @@
 
 namespace App\Actions\Procurement\Settings\UI;
 
+use App\Actions\SupplyChain\AgentMonthlyInvoice\CalculateAgentCommission;
+use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentFeeBillingEnum;
+use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyBillingModeEnum;
+use App\Actions\SupplyChain\Agent\UpdateAgentMonthlyBilling;
 use App\Actions\GoodsIn\StockDelivery\ReopenStockDeliveryCosting;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\OrgAgent\UpdateOrgAgentChoPenaltyPercentage;
@@ -15,8 +19,11 @@ use App\Actions\Procurement\UI\ShowProcurementDashboard;
 use App\Actions\SupplyChain\AgentInvoice\SyncAgentInvoiceChargesFromLedger;
 use App\Actions\SupplyChain\Supplier\UpdateSupplierAgentFeePercentage;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryTypeEnum;
+use App\Enums\SupplyChain\Agent\AgentSupplierPaymentRouteEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
+use App\Models\Helpers\Currency;
 use App\Models\Procurement\OrgAgent;
+use App\Models\SupplyChain\Agent;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\Permission;
 use App\Models\SupplyChain\Supplier;
@@ -299,6 +306,69 @@ class EditProcurementSettings extends OrgAction
                 'title'  => __('Agent fee'),
                 'icon'   => 'fal fa-percent',
                 'fields' => $fields,
+            ],
+            $this->monthlyBillingSection($agent, $orgAgents, UpdateAgentMonthlyBilling::canEdit($agent, $user)),
+            [
+                'label'  => __('Supplier payments'),
+                'title'  => __('Supplier payments'),
+                'icon'   => 'fal fa-file-invoice-dollar',
+                'fields' => [
+                    'supplier_payment_route' => [
+                        'type'        => 'select',
+                        'label'       => __('Suppliers are paid'),
+                        'information' => __('Who pays the suppliers of this agent. A supplier with its own route, set on its edit page, keeps that instead. Recorded only for now: payments still work as before. Only agents admins can change it.'),
+                        'required'    => true,
+                        'readonly'    => !UpdateAgentMonthlyBilling::canEdit($agent, $user),
+                        'options'     => AgentSupplierPaymentRouteEnum::selectOptions(),
+                        'value'       => $agent->supplier_payment_route->value,
+                        'updateRoute' => [
+                            'name'       => 'grp.models.agent.supplier_payment_route.update',
+                            'parameters' => $agent->id,
+                        ],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, OrgAgent>  $orgAgents
+     */
+    private function monthlyBillingSection(Agent $agent, \Illuminate\Support\Collection $orgAgents, bool $canEdit): array
+    {
+        return [
+            'key'    => 'monthly_invoices',
+            'label'  => __('Recurring invoicing'),
+            'title'  => __('Recurring invoicing'),
+            'icon'   => 'fal fa-file-invoice-dollar',
+            'fields' => [
+                'recurring_invoicing' => [
+                    'type'          => 'agent_recurring_invoicing',
+                    'full'          => true,
+                    'noSaveButton'  => true,
+                    'noTitle'       => true,
+                    'readonly'      => !$canEdit,
+                    'value'         => [
+                        'monthly_billing_currency_id'     => $agent->monthly_billing_currency_id,
+                        'charges_retainer'                => $agent->charges_retainer,
+                        'monthly_retainer_amount'         => $agent->monthly_retainer_amount !== null ? (float) $agent->monthly_retainer_amount : null,
+                        'agent_fee_monthly'               => $agent->agent_fee_billing === AgentFeeBillingEnum::MONTHLY,
+                        'monthly_billing_mode'            => $agent->monthly_billing_mode?->value,
+                        'monthly_billing_organisation_id' => $agent->monthly_billing_organisation_id,
+                        'monthly_invoice_day'             => $agent->monthly_invoice_day,
+                    ],
+                    'currencies'    => Currency::whereIn('code', ['USD', 'GBP', 'EUR'])->orWhere('id', $agent->organisation->currency_id)->get(['id', 'code', 'name'])
+                        ->sortBy(fn (Currency $currency) => array_search($currency->code, ['USD', 'GBP', 'EUR']) === false ? 9 : array_search($currency->code, ['USD', 'GBP', 'EUR']))
+                        ->map(fn (Currency $currency) => ['value' => $currency->id, 'code' => $currency->code, 'label' => $currency->name])->values()->all(),
+                    'organisations' => $orgAgents->map(fn (OrgAgent $orgAgent) => ['value' => $orgAgent->organisation_id, 'label' => "[{$orgAgent->organisation->code}] {$orgAgent->organisation->name}"])->values()->all(),
+                    'modes'         => [
+                        ['value' => AgentMonthlyBillingModeEnum::ONE_ORGANISATION->value, 'title' => __('A. One organisation'), 'description' => __('It gets all the invoices, with each partner’s commission listed inside, to reinvoice the partners by hand.')],
+                        ['value' => AgentMonthlyBillingModeEnum::EACH_ORGANISATION->value, 'title' => __('B. Distributed'), 'description' => __('Each organisation gets its own invoices: the commission of its orders and its share of the retainer by its goods over the last 12 months.')],
+                    ],
+                    'default_fee'   => SyncAgentInvoiceChargesFromLedger::DEFAULT_AGENT_FEE_PERCENTAGE.'%',
+                    'next_invoice'  => CalculateAgentCommission::nextInvoiceEstimate($agent),
+                    'updateRoute'   => ['name' => 'grp.models.agent.monthly_billing.update', 'parameters' => $agent->id],
+                ],
             ],
         ];
     }

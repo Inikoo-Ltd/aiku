@@ -9,7 +9,7 @@
 namespace App\Actions\SupplyChain\Agent;
 
 use App\Actions\OrgAction;
-use App\Actions\Traits\Authorisations\WithSupplyChainEditAuthorisation;
+use App\Actions\Traits\Authorisations\WithAgentsAdminAuthorisation;
 use App\Actions\Helpers\Media\SaveModelImage;
 use App\Actions\Procurement\OrgAgent\UpdateOrgAgent;
 use App\Actions\Procurement\PurchaseOrder\Hydrators\PurchaseOrderHydrateState;
@@ -34,7 +34,7 @@ use Lorisleiva\Actions\ActionRequest;
 
 class UpdateAgent extends OrgAction
 {
-    use WithSupplyChainEditAuthorisation;
+    use WithAgentsAdminAuthorisation;
     use WithActionUpdate;
     use WithNoStrictRules;
     use WithSupplierJsonColumns;

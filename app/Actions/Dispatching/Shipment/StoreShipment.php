@@ -291,10 +291,7 @@ class StoreShipment extends OrgAction
         $user = request()->user();
 
         // No user means a system flow (console, queue, external sync), which the lock does not police
-        if ($user && !$user->authTo([
-            "supervisor-dispatching.$deliveryNote->warehouse_id",
-            "org-admin.$deliveryNote->organisation_id",
-        ])) {
+        if ($user && !$deliveryNote->canOverrideShipperRuleBy($user)) {
             throw ValidationException::withMessages([
                 'shipper' => __('This shipper is locked by the shipping rules. Ask a dispatch supervisor to change it.')
             ]);

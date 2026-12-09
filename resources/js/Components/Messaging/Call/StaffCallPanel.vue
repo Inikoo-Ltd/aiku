@@ -18,6 +18,7 @@ import StaffCallTrack from "@/Components/Messaging/Call/StaffCallTrack.vue"
 import StaffCallTile from "@/Components/Messaging/Call/StaffCallTile.vue"
 import { gridPage, rememberLayout, rememberedLayout, type StaffCallLayout } from "@/Components/Messaging/Call/staffCallLayout"
 import { useElementSize } from "@vueuse/core"
+import { clampPanelOffset, isDragHandleTarget, type PanelOffset } from "@/Components/Messaging/Call/staffCallDrag"
 import StaffCallMarksCanvas from "@/Components/Messaging/Call/StaffCallMarksCanvas.vue"
 import { MarkBoard, MARKS_TOPIC, PAGE_MARKS_CHANNEL, encodeMark, markRateLimiter, pointsIn, readMark, type MarkMessage, type PageMarkEvent, type SharedSurface } from "@/Components/Messaging/Call/staffCallMarks"
 import StaffCallChat from "@/Components/Messaging/Call/StaffCallChat.vue"
@@ -541,6 +542,38 @@ const gridBox = ref<HTMLElement | null>(null)
 const { width: gridWidth, height: gridHeight } = useElementSize(gridBox)
 const isPaged = computed(() => !sharedScreen.value && !keepsPhoneDuo.value && !isFocus.value)
 const isCornerPanel = computed(() => !isPhone.value && !isExpanded.value && !props.standalone)
+
+const panelBox = ref<HTMLElement | null>(null)
+const dragOffset = reactive<PanelOffset>({ x: 0, y: 0 })
+const isDragging = ref(false)
+let dragStart: { pointerX: number, pointerY: number, offset: PanelOffset } | null = null
+const moveDragOffset = (wanted: PanelOffset) => {
+    if (!panelBox.value) return
+    const next = clampPanelOffset(wanted, dragOffset, panelBox.value.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight })
+    dragOffset.x = next.x
+    dragOffset.y = next.y
+}
+const dragStartPanel = (event: PointerEvent) => {
+    if (!isCornerPanel.value || event.button !== 0 || !isDragHandleTarget(event.target)) return
+    dragStart = { pointerX: event.clientX, pointerY: event.clientY, offset: { ...dragOffset } }
+    isDragging.value = true
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+    event.preventDefault()
+}
+const dragMovePanel = (event: PointerEvent) => {
+    if (!dragStart) return
+    moveDragOffset({ x: dragStart.offset.x + event.clientX - dragStart.pointerX, y: dragStart.offset.y + event.clientY - dragStart.pointerY })
+}
+const dragEndPanel = () => {
+    dragStart = null
+    isDragging.value = false
+}
+const keepPanelOnScreen = () => {
+    if (isCornerPanel.value && (dragOffset.x || dragOffset.y)) moveDragOffset({ ...dragOffset })
+}
+const panelStyle = computed(() => isCornerPanel.value && (dragOffset.x || dragOffset.y) ? { transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)` } : undefined)
+const { height: panelHeight } = useElementSize(panelBox)
+watch(panelHeight, keepPanelOnScreen)
 const page = computed(() => {
     const width = gridWidth.value || (isPhone.value ? 360 : 380)
     const minWidth = isPhone.value ? 140 : isCornerPanel.value ? 160 : 220
@@ -875,6 +908,7 @@ onMounted(() => {
     loadUploadedBackground()
     window.addEventListener("beforeunload", warnBeforeUnload)
     window.addEventListener("pagehide", leaveOnPageHide)
+    window.addEventListener("resize", keepPanelOnScreen)
     pingTimer = setInterval(async () => {
         const sample = sampleQuality ? await Promise.race([sampleQuality().catch(() => null), new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000))]) : null
         store.ping(sample)
@@ -891,6 +925,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
     window.removeEventListener("beforeunload", warnBeforeUnload)
     window.removeEventListener("pagehide", leaveOnPageHide)
+    window.removeEventListener("resize", keepPanelOnScreen)
     if (helpCall.panel === lentToHelp) helpCall.panel = null
     if (beatTimer) clearInterval(beatTimer)
     if (aloneTimer) clearTimeout(aloneTimer)
@@ -917,6 +952,8 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
 
 <template>
     <div
+        ref="panelBox"
+        :style="panelStyle"
         class="fixed flex flex-col overflow-hidden bg-gray-900 text-white"
         :class="isPhone ? (isMinimised ? 'call-minimised inset-x-0 top-0 z-[85]' : 'call-phone inset-0 z-[85] h-[100dvh]') : standalone ? 'inset-0 z-[70]' : ['z-[70] rounded-lg shadow-2xl ring-1 ring-black/20', isExpanded ? 'inset-2 md:inset-6' : 'bottom-3 right-3 w-[calc(100vw-1.5rem)] max-w-sm']"
         :role="isPhone ? 'region' : 'dialog'"
@@ -936,7 +973,13 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
             </button>
         </div>
 
-        <div class="flex items-center gap-2 px-3 py-2 text-sm" :class="isPhone && 'pt-[calc(0.25rem+env(safe-area-inset-top))]'">
+        <div
+            class="flex items-center gap-2 px-3 py-2 text-sm"
+            :class="[isPhone && 'pt-[calc(0.25rem+env(safe-area-inset-top))]', isCornerPanel && (isDragging ? 'cursor-grabbing select-none' : 'cursor-grab')]"
+            @pointerdown="dragStartPanel"
+            @pointermove="dragMovePanel"
+            @pointerup="dragEndPanel"
+            @pointercancel="dragEndPanel">
             <button v-if="isPhone && !isGuest" type="button" class="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center" :aria-label="ctrans('Use aiku during the call')" @click="isMinimised = true">
                 <FontAwesomeIcon icon="fal fa-chevron-down" fixed-width aria-hidden="true" />
             </button>

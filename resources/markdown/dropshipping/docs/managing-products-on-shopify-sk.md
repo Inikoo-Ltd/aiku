@@ -99,6 +99,8 @@ Ak chcete vidieť, čo sa stalo pri každom nahrávaní, otvorte kartu <b>Zázna
 
 **Podaj ruky zostáva červený po "Create new product".** Otvorte kartu <b>Záznamy</b> a prečítajte si správu. Najčastejšie sú uvedené nižšie.
 
+**Produkt je v mojej administrácii Shopify, ale nie je v mojom internetovom obchode.** Produkt vo vašom obchode vytvoríme, ale Shopify ho nezapne pre vaše predajné kanály. V Shopify otvorte produkt, skontrolujte, že <b>Status</b> je <b>Active</b>, potom v časti <b>Publishing</b> vyberte <b>Online Store</b> a ďalšie predajné kanály, ktoré chcete, a uložte. Pri viacerých produktoch ich zaškrtnite v zozname produktov v Shopify a zvoľte <b>Make products available</b>.
+
 **Produkt s rovnakým SKU už v mojom obchode existuje.** Nevytvárajte ho znova. Namiesto toho použite <b>Spárovať s týmto produktom</b> alebo <b>Priraďte ho k existujúcemu produktu vo vašom obchode</b>. Alebo zmeňte SKU produktu v Shopify.
 
 **"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** Aplikácia nie je úplne nainštalovaná. Otvorte kanál a použite <b>Kliknite sem pre inštaláciu</b>. Pozrite si [Lokalita AW na vybavovanie objednávok v Shopify](/docs/shopify-fulfilment-location).

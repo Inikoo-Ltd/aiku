@@ -381,7 +381,7 @@ class ResolveSlackEmoji
             $base = $targets[$base];
         }
 
-        $unicode = self::STANDARD[$base] ?? null;
+        $unicode = self::STANDARD[$base] ?? SlackEmojiCatalogue::UNICODE[$base] ?? null;
 
         if ($unicode === null) {
             return null;

@@ -99,6 +99,8 @@ Hogy lássa, mi történt az egyes feltöltésekkel, nyissa meg a <b>Naplók</b>
 
 **A kézfogás piros marad az "Új termék létrehozása" után.** Nyissa meg a <b>Naplók</b> lapot, és olvassa el az üzenetet. A leggyakoribbak lent találhatók.
 
+**A termék szerepel a Shopify adminomban, de nincs a webáruházamban.** A terméket létrehozzuk az áruházában, de a Shopify nem kapcsolja be az értékesítési csatornáin. A Shopifyban nyissa meg a terméket, ellenőrizze, hogy a <b>Status</b> értéke <b>Active</b>, majd a <b>Publishing</b> részben válassza ki az <b>Online Store</b> csatornát és minden más kívánt értékesítési csatornát, és mentse el. Több termék esetén jelölje be őket a Shopify terméklistájában, és válassza a <b>Make products available</b> lehetőséget.
+
 **Az áruházamban már létezik egy termék ugyanazzal az SKU-val.** Ne hozza létre újra. Használja helyette az <b>Egyezik ezzel a termékkel</b> vagy a <b>Párosítsa egy meglévő termékkel az üzletében</b> gombot. Vagy módosítsa a termék SKU-ját a Shopifyban.
 
 **"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** Az alkalmazás nincs teljesen telepítve. Nyissa meg a csatornát, és használja a <b>Kattintson ide a telepítéshez</b> hivatkozást. Lásd: [Az AW teljesítési hely a Shopifyban](/docs/shopify-fulfilment-location).

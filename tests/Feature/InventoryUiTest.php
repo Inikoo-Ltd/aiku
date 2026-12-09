@@ -688,6 +688,20 @@ test('a SKO whose stock falls below its minimum shows on the below minimum stock
         ->inertiaProps()['statsBox'])->firstWhere('key', 'below_minimum_stock');
     expect($card['value'])->toBe($baseline + 1);
 
+    $procurementRow = collect(get(route('grp.org.procurement.below_minimum_stock.index', [$this->organisation->slug, 'minimum_stocks_filter' => ['global' => $orgStock->code]]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Org/Inventory/OrgStocksBelowMinimumStock')->where('warehouse', $this->organisation->warehouses()->orderBy('id')->first()->slug))
+        ->viewData('page')['props']['orgStocks']['data'])->firstWhere('id', $orgStock->id);
+    expect($procurementRow)->toMatchArray(['minimum_stock' => 10.0, 'shortfall' => 7.0, 'on_order' => 0.0]);
+
+    get(route('grp.org.procurement.below_minimum_stock.levels', [$this->organisation->slug]))->assertOk();
+
+    $procurementCard = collect(get(route('grp.org.procurement.dashboard', [$this->organisation->slug]))
+        ->assertOk()
+        ->inertiaProps()['dashboardCards'])->firstWhere('label', 'Below minimum stock');
+    expect($procurementCard['value'])->toBe($baseline + 1)
+        ->and($procurementCard['attention'])->toBeTrue();
+
     UpdateLocationOrgStock::make()->action($locationOrgStock->refresh(), ['quantity' => 12]);
     OrgStockHydrateQuantityInLocations::run($orgStock->id);
 

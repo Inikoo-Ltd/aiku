@@ -2,7 +2,7 @@
 title: Planificar el día de producción
 summary: Para el responsable de producción y el supervisor de planta - poner trabajos en el plan de un día sin nombrar a nadie, dar cada paso a un operario, y qué pasa con el trabajo que no se terminó en su día.
 date: 2026-10-15
-source_date: 2026-11-30
+source_date: 2026-12-02
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -196,6 +196,7 @@ Cuando se recibe en stock un trabajo terminado, sus materiales se gastan primero
 <ul>
 <li>Los puestos se asignan en la ficha del empleado en Human Resources y llevan los permisos consigo.</li>
 <li>Planificar un día, dar pasos, cambiar el orden: el puesto <b>Floor supervisor</b> para la fábrica.</li>
+<li>Proponer, cambiar y aprobar un plan, y el ajuste de las tabletas: <b>Production manager</b>; un <b>Floor supervisor</b> puede verlo.</li>
 <li>Ver el Day plan sin cambiarlo: <b>Foreman</b>.</li>
 <li>Trabajar un paso que te han dado: <b>Operative</b>, en la pantalla de planta.</li>
 <li>Pedir materiales al almacén: cualquiera que vea Operations de la fábrica.</li>

@@ -84,7 +84,7 @@ Zobacz [Zarządzanie produktami i zamówieniami w eBay](/docs/managing-products-
 
 Jeśli eBay przestaje akceptować nasze połączenie, na przykład po cofnięciu naszego dostępu w eBay, kanał jest oznaczony jako niepołączony i pojawia się przycisk <b>Połącz ponownie</b>. Kliknij go i ponownie zatwierdź połączenie w eBay. Gdy zobaczysz komunikat, że sklep został uwierzytelniony, zamknij tę stronę i ponownie otwórz kanał z poziomu <b>Kanały</b>.
 
-Jeśli połączą Państwo konto eBay, które jest już połączone z jednym z otwartych kanałów, za pomocą <b>Dodaj kanał sprzedaży</b>, rozpoznamy je i nadal będziemy używać tego kanału wraz z jego produktami, zamiast tworzyć drugi. W ten sposób można ponownie otworzyć kanał zamknięty przez pomyłkę, razem z jego produktami, o ile nie mają Państwo otwartego kanału dla tego konta eBay.
+Jeśli za pomocą <b>Dodaj kanał sprzedaży</b> połączą Państwo konto eBay, które ma już tutaj kanał połączony lub ponownie połączony od października 2026 r., rozpoznamy je i nadal będziemy używać tego kanału wraz z jego produktami, zamiast tworzyć drugi. W ten sposób można ponownie otworzyć kanał zamknięty przez pomyłkę, razem z jego produktami, o ile nie mają Państwo otwartego kanału dla tego konta eBay. W przypadku kanału połączonego przed październikiem 2026 r. i od tego czasu niepołączonego ponownie <b>Dodaj kanał sprzedaży</b> tworzy drugi, pusty kanał: proszę zamiast tego kliknąć <b>Połącz ponownie</b> w pierwotnym kanale, a następnie zamknąć pusty kanał.
 
 ## Usuwanie kanału
 

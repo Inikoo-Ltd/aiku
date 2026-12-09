@@ -13,7 +13,7 @@ const RING_HEIGHT = 128
 const RING_MARGIN = 16
 
 export type CallIntent =
-    | { type: "start", conversationUlid: string, kind: CallKind, name: string }
+    | { type: "start", conversationUlid: string, kind: CallKind, name: string, userId?: number | null }
     | { type: "join", callUlid: string, kind: CallKind, withCamera: boolean, name: string }
     | { type: "meeting", code: string, name: string }
 
@@ -21,7 +21,7 @@ export type CallSummary = { title: string, people: number, since: number }
 
 export type RingDetails = { callUlid: string, caller: string, kind: CallKind, place: string | null, avatar: string | null }
 
-export const windowRole = (new URLSearchParams(location.search).get("view") ?? "main") as "main" | "call" | "ring"
+export const windowRole = (new URLSearchParams(location.search).get("view") ?? "main") as "main" | "call" | "ring" | "video"
 
 export const ringWindow = reactive({ isOpen: false, failed: false })
 
@@ -123,7 +123,7 @@ export async function openCallWindow(intent: CallIntent) {
         if (preparedCall.isReady) {
             preparedCall.isReady = false
             callWindow.isOpen = true
-            callWindow.summary = { title: intent.name, people: 1, since: Date.now() }
+            callWindow.summary = { title: intent.name || t("Call"), people: 1, since: Date.now() }
             await emitTo(CALL_WINDOW, "call:intent", intent)
             return
         }
@@ -136,7 +136,7 @@ export async function openCallWindow(intent: CallIntent) {
         return
     }
     callWindow.isOpen = true
-    callWindow.summary = { title: intent.name, people: 1, since: Date.now() }
+    callWindow.summary = { title: intent.name || t("Call"), people: 1, since: Date.now() }
     const window = new WebviewWindow(CALL_WINDOW, {
         ...callWindowOptions,
         title: t(callWindowOptions.title),
