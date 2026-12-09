@@ -10,13 +10,14 @@ namespace App\Actions\Chat\Staff;
 
 use App\Events\StaffConversationMembersChanged;
 use App\Models\Chat\StaffConversation;
+use App\Models\Chat\StaffConversationEvent;
 use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Leaving an open V·Desk (INI-479): the person keeps the messages up to then, as anyone who left does, and can join
- * again from the V·Desks tab. Invite-only V·Desks, V·Teams and task chats are left by other means, never here.
+ * Leaving a V·Desk (INI-479): the person keeps the messages up to then, as anyone who left does. An open one they can
+ * join again; a private aiku one (INI-703) only when invited again. V·Teams and task chats are left by other means, never here.
  */
 class LeaveStaffOpenChannel
 {
@@ -25,6 +26,7 @@ class LeaveStaffOpenChannel
     public function handle(StaffConversation $conversation, User $user): void
     {
         $conversation->removeParticipants([$user->id]);
+        StaffConversationEvent::record($conversation, 'left', $user);
         StaffConversationMembersChanged::dispatch($conversation, $user);
     }
 
@@ -32,7 +34,7 @@ class LeaveStaffOpenChannel
     {
         $conversation = $request->route('staffConversation');
 
-        return $conversation->is_open && $conversation->isVerbration() && !$conversation->isTeam() && $conversation->isActiveParticipant($request->user());
+        return ($conversation->is_open || AddStaffConversationMembers::allows($conversation, $request->user())) && $conversation->isVerbration() && !$conversation->isTeam() && $conversation->isActiveParticipant($request->user());
     }
 
     /**

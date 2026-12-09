@@ -242,6 +242,7 @@ test('people join and leave an open V·Desk, everyone in it gets the new members
 
     $inviteOnly = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "Closed {$this->s}", 'is_open' => false]);
     $inviteOnly->addParticipants([$this->viewer->id, $this->plain->id]);
-    actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $inviteOnly->ulid))->assertForbidden();
+    actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $inviteOnly->ulid))->assertSuccessful();
+    expect($inviteOnly->isActiveParticipant($this->plain))->toBeFalse();
     actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $this->conversation->ulid))->assertForbidden();
 });
