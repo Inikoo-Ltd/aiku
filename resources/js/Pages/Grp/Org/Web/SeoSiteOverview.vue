@@ -135,6 +135,25 @@ const SUMMARY_HINTS: Record<string, string> = {
     paid_traffic: ctrans("Monthly visits from Google Ads"),
 }
 
+type PageSpeed = { date: string, url: string, score: number | null, field_scope: string | null, lcp_ms: number | null, inp_ms: number | null, cls: number | null, lab_lcp_ms: number | null, lab_cls: number | null, lab_tbt_ms: number | null }
+
+const performance = computed(() => (props.audit?.figures as { performance?: Record<string, PageSpeed | null> } | null)?.performance ?? null)
+
+// Google's thresholds: good up to the first value, poor above the second
+const rate = (value: number | null, good: number, poor: number) => value === null ? "text-gray-400" : value <= good ? "text-green-700" : value <= poor ? "text-amber-700" : "text-red-700"
+
+const vitals = (speed: PageSpeed) => {
+    const field = speed.field_scope !== null
+    const lcp = field ? speed.lcp_ms : speed.lab_lcp_ms
+    const cls = field ? speed.cls : speed.lab_cls
+
+    return [
+        { label: "LCP", value: lcp === null ? "-" : `${locale.number(Math.round(lcp / 100) / 10)} s`, class: rate(lcp, 2500, 4000) },
+        { label: "INP", value: field && speed.inp_ms !== null ? `${locale.number(speed.inp_ms)} ms` : "-", class: rate(field ? speed.inp_ms : null, 200, 500) },
+        { label: "CLS", value: cls === null ? "-" : locale.number(cls), class: rate(cls, 0.1, 0.25) },
+    ]
+}
+
 const positions = computed(() => {
     const counts = props.audit?.figures?.site.positions as Record<string, number> | null | undefined
     if (!counts) {
@@ -243,6 +262,32 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                         <span v-if="comparison && change(comparison.figures[key]?.current ?? null, comparison.figures[key]?.previous ?? null)" class="text-sm" :class="change(comparison.figures[key]?.current ?? null, comparison.figures[key]?.previous ?? null)!.class">{{ change(comparison.figures[key]?.current ?? null, comparison.figures[key]?.previous ?? null)!.text }}</span>
                     </p>
                 </article>
+            </section>
+
+            <section v-if="performance && (performance.mobile || performance.desktop)" class="rounded-xl bg-white p-5 ring-1 ring-gray-200" :aria-label="ctrans('Performance')">
+                <h2 class="text-sm font-semibold text-gray-700">{{ ctrans("Performance of the home page") }}</h2>
+                <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                    <article v-for="device in ['mobile', 'desktop']" :key="device">
+                        <h3 class="text-xs uppercase text-gray-500">{{ device === "mobile" ? ctrans("Mobile") : ctrans("Desktop") }}</h3>
+                        <template v-if="performance[device]">
+                            <p class="mt-1 flex items-baseline gap-2">
+                                <span class="text-3xl font-semibold tabular-nums" :class="performance[device]!.score === null ? 'text-gray-400' : performance[device]!.score! >= 90 ? 'text-green-700' : performance[device]!.score! >= 50 ? 'text-amber-700' : 'text-red-700'">{{ performance[device]!.score ?? "-" }}</span>
+                                <span class="text-xs text-gray-500">{{ ctrans("PageSpeed score") }}</span>
+                            </p>
+                            <dl class="mt-2 grid grid-cols-3 gap-2 text-sm">
+                                <div v-for="vital in vitals(performance[device]!)" :key="vital.label">
+                                    <dt class="text-xs text-gray-500">{{ vital.label }}</dt>
+                                    <dd class="tabular-nums font-medium" :class="vital.class">{{ vital.value }}</dd>
+                                </div>
+                            </dl>
+                            <p class="mt-2 text-xs text-gray-500">
+                                {{ performance[device]!.field_scope === "page" ? ctrans("Core Web Vitals of real Chrome users of this page, last 28 days.") : performance[device]!.field_scope === "origin" ? ctrans("Core Web Vitals of real Chrome users of the whole site, last 28 days.") : ctrans("Chrome has too few real users here: lab measures, no INP.") }}
+                            </p>
+                        </template>
+                        <p v-else class="mt-1 text-sm text-gray-500">{{ ctrans("Not measured in this audit.") }}</p>
+                    </article>
+                </div>
+                <p class="mt-3 text-xs text-gray-500">{{ ctrans("Source: Google PageSpeed Insights, :date.", { date: performance.mobile?.date ?? performance.desktop?.date ?? "-" }) }}</p>
             </section>
 
             <section v-if="positions.length" class="rounded-xl bg-white p-5 ring-1 ring-gray-200" :aria-label="ctrans('Organic positions')">

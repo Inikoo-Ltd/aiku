@@ -11,6 +11,7 @@ use App\Models\Web\SeoAiMention;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoDomainKeyword;
 use App\Models\Web\SeoDomainOverview;
+use App\Models\Web\SeoPageSpeed;
 use App\Models\Web\SeoSite;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -50,6 +51,7 @@ class TakeSeoAuditSnapshot
             'language_code' => $site->language_code,
             'site'          => $this->domain($site, $site->domain, $mentions),
             ...$this->topKeywordsAndPages($site),
+            'performance'   => $this->performance($site),
             'competitors'   => $site->competitors
                 ->map(fn ($competitor) => $this->domain($site, StoreSerpResult::normaliseDomain($competitor->domain), $mentions))
                 ->values()
@@ -82,6 +84,29 @@ class TakeSeoAuditSnapshot
                 ->map(fn ($rows, $url) => ['url' => $url, 'keywords' => $rows->count(), 'estimated_traffic' => round($rows->sum('estimated_traffic'), 2)])
                 ->sortByDesc('estimated_traffic')->take(self::TOP_PAGES)->values()->all(),
         ];
+    }
+
+    /**
+     * The latest PageSpeed Insights of the home page per device (INI-683).
+     */
+    private function performance(SeoSite $site): array
+    {
+        return collect(FetchSeoPageSpeed::STRATEGIES)->mapWithKeys(function (string $strategy) use ($site) {
+            $speed = SeoPageSpeed::where('seo_site_id', $site->id)->where('strategy', $strategy)->orderByDesc('date')->first();
+
+            return [$strategy => $speed ? [
+                'date'        => $speed->date->toDateString(),
+                'url'         => $speed->url,
+                'score'       => $speed->performance_score,
+                'field_scope' => $speed->field_scope,
+                'lcp_ms'      => $speed->lcp_ms,
+                'inp_ms'      => $speed->inp_ms,
+                'cls'         => $this->decimal($speed->cls),
+                'lab_lcp_ms'  => $speed->lab_lcp_ms,
+                'lab_cls'     => $this->decimal($speed->lab_cls),
+                'lab_tbt_ms'  => $speed->lab_tbt_ms,
+            ] : null];
+        })->all();
     }
 
     private function decimal(?string $value): ?float

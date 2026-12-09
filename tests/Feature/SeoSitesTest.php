@@ -533,3 +533,27 @@ test('the AI review of an external crawl picks the home page and the pages its k
 
     expect(App\Actions\Web\Crawl\ReviewSiteAuditPagesWithAi::make()->pagesToReview($crawl)->pluck('url')->all())->toBe([$url('/'), $url('/candles'), $url('/soap')]);
 });
+
+test('PageSpeed of the home page keeps the score, real-user Core Web Vitals of the page or its origin and lab measures, once a week, in the snapshot', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-speed.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    App\Models\Web\SeoPageSpeed::where('seo_site_id', $site->id)->delete();
+    $field   = ['metrics' => ['LARGEST_CONTENTFUL_PAINT_MS' => ['percentile' => 2300], 'INTERACTION_TO_NEXT_PAINT' => ['percentile' => 180], 'CUMULATIVE_LAYOUT_SHIFT_SCORE' => ['percentile' => 12]]];
+    $lab     = ['finalDisplayedUrl' => 'https://www.aw-test-speed.co.uk/', 'categories' => ['performance' => ['score' => 0.67]], 'audits' => ['largest-contentful-paint' => ['numericValue' => 3120.4], 'cumulative-layout-shift' => ['numericValue' => 0.0412], 'total-blocking-time' => ['numericValue' => 410.7]]];
+    Illuminate\Support\Facades\Http::fake(function ($request) use ($field, $lab) {
+        return Illuminate\Support\Facades\Http::response($request->data()['strategy'] === 'mobile'
+            ? ['loadingExperience' => $field, 'lighthouseResult' => $lab]
+            : ['loadingExperience' => ['metrics' => []], 'originLoadingExperience' => $field, 'lighthouseResult' => $lab]);
+    });
+
+    expect(App\Actions\Web\Seo\FetchSeoPageSpeed::run($site))->toBe(['mobile' => 'stored', 'desktop' => 'stored'])
+        ->and(App\Actions\Web\Seo\FetchSeoPageSpeed::run($site))->toBe(['mobile' => 'fresh', 'desktop' => 'fresh']);
+
+    $performance = TakeSeoAuditSnapshot::run($site)['performance'];
+
+    expect($performance['mobile'])->toMatchArray(['score' => 67, 'field_scope' => 'page', 'lcp_ms' => 2300, 'inp_ms' => 180, 'cls' => 0.12, 'lab_lcp_ms' => 3120, 'lab_cls' => 0.041, 'lab_tbt_ms' => 411, 'url' => 'https://www.aw-test-speed.co.uk/'])
+        ->and($performance['desktop']['field_scope'])->toBe('origin');
+    Illuminate\Support\Facades\Http::assertSentCount(2);
+});
