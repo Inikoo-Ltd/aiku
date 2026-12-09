@@ -114,7 +114,7 @@ class ReviewSiteAuditPagesWithAi
             ->whereNotNull('url')
             ->groupBy('url')
             ->selectRaw('url, SUM(estimated_traffic) AS traffic')
-            ->orderByDesc('traffic')
+            ->orderByRaw('traffic DESC NULLS LAST')
             ->limit(self::PAGES_REVIEWED * 2)
             ->pluck('traffic', 'url');
 
@@ -253,7 +253,7 @@ TEXT;
     {
         return $this->externalKeywords($crawl)
             ->where('url', $page->url)
-            ->orderByDesc('estimated_traffic')
+            ->orderByRaw('estimated_traffic DESC NULLS LAST')
             ->limit(self::SEARCH_QUERIES)
             ->get(['keyword', 'position', 'search_volume', 'estimated_traffic'])
             ->map(fn ($keyword) => "- $keyword->keyword: position $keyword->position, $keyword->search_volume searches, about ".round((float) $keyword->estimated_traffic)." visits")

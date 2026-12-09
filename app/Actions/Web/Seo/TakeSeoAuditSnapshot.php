@@ -69,7 +69,7 @@ class TakeSeoAuditSnapshot
         $keywords = SeoDomainKeyword::where('domain', $site->domain)
             ->where('country_code', $site->country_code)
             ->where('language_code', strtolower((string) $site->language_code))
-            ->orderByDesc('estimated_traffic')
+            ->orderByRaw('estimated_traffic DESC NULLS LAST')
             ->get(['keyword', 'position', 'search_volume', 'estimated_traffic', 'url', 'intent', 'serp_features']);
 
         return [

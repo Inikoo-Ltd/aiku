@@ -45,7 +45,7 @@ const props = defineProps<{
     audits: { id: number, date: string, cost: number | null }[]
     audit: { id: number, date: string, formula_version: string | null, figures: { site: DomainFigures, competitors: DomainFigures[], top_keywords?: TopKeyword[], top_pages?: { url: string, keywords: number, estimated_traffic: number }[] } | null, scores: Record<string, Score> } | null
     comparison: { previous_audit_id: number, previous_date: string | null, formula_changed: boolean, figures: Record<string, { current: number | null, previous: number | null, change: number | null }> } | null
-    routes: { self: routeType, portfolio: routeType }
+    routes: { self: routeType, portfolio: routeType, pdf: routeType | null }
 }>()
 
 const locale = useLocaleStore()
@@ -200,6 +200,7 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                     <span class="text-xs text-gray-500">{{ ctrans("Compared with") }}</span>
                     <Select :modelValue="comparison?.previous_audit_id ?? null" :options="auditOptions.filter((option) => option.value !== audit!.id)" optionLabel="label" optionValue="value" class="h-10 w-56 items-center" @update:modelValue="(id: number) => pick(audit!.id, id)" />
                 </label>
+                <a v-if="routes.pdf" :href="route(routes.pdf.name, routes.pdf.parameters)" target="_blank" rel="noopener" class="primaryLink text-sm">{{ ctrans("Export PDF") }}</a>
             </template>
         </section>
 

@@ -381,10 +381,12 @@ test('a snapshot keeps the top keywords by estimated traffic and pages by the tr
     $keyword('candles', 4, 50, 'https://aw-test-top.co.uk/candles', ['ai_overview']);
     $keyword('soap', 1, 300, 'https://aw-test-top.co.uk/soap');
     $keyword('soap bars', 12, 20, 'https://aw-test-top.co.uk/soap');
+    // No estimated traffic: last, not first (Postgres sorts NULL first in DESC)
+    App\Models\Web\SeoDomainKeyword::create(['domain' => 'aw-test-top.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'keyword' => 'soap dish', 'position' => 40, 'url' => 'https://aw-test-top.co.uk/dish', 'fetched_at' => now()]);
 
     $figures = TakeSeoAuditSnapshot::run($site);
 
-    expect(collect($figures['top_keywords'])->pluck('keyword')->all())->toBe(['soap', 'candles', 'soap bars'])
+    expect(collect($figures['top_keywords'])->pluck('keyword')->all())->toBe(['soap', 'candles', 'soap bars', 'soap dish'])
         ->and($figures['top_keywords'][1]['serp_features'])->toBe(['ai_overview'])
         ->and($figures['top_pages'][0])->toEqual(['url' => 'https://aw-test-top.co.uk/soap', 'keywords' => 2, 'estimated_traffic' => 320])
         ->and($site->keywordLimit())->toBe(100)
@@ -585,4 +587,31 @@ test('a domain profile keeps technologies for 30 days and WHOIS for 90, and the 
     App\Models\Web\SeoDomainProfile::where('domain', 'aw-test-profile.co.uk')->update(['technologies_date' => today()->subDays(30)]);
 
     expect(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['domain_profile']['cost'])->toBe(0.01);
+});
+
+test('an audit exports as a PDF with the figures and sources of its snapshot, the same for Free and Paid', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-pdf.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $figures = [
+        'country_code' => 'GB',
+        'site'         => ['domain' => 'aw-test-pdf.co.uk', 'keywords' => 1234, 'estimated_traffic' => 5678.9, 'positions' => ['1' => 3, '2_3' => 4], 'data_dates' => ['overview' => '2026-12-01']],
+        'top_keywords' => [['keyword' => 'lavender soap', 'position' => 2, 'search_volume' => 900, 'estimated_traffic' => 120.5, 'url' => 'https://aw-test-pdf.co.uk/soap', 'intent' => null, 'serp_features' => ['ai_overview']]],
+        'competitors'  => [['domain' => 'rival-soaps.co.uk', 'keywords' => 4321]],
+    ];
+    $audit = fn (SeoSitePlanEnum $plan) => $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'plan' => $plan, 'started_at' => now(), 'finished_at' => now(), 'figures' => $figures]);
+
+    $response = App\Actions\Web\Seo\UI\ExportSeoAuditPdf::make()->handle($site, $audit(SeoSitePlanEnum::FREE));
+
+    expect($response->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and(substr($response->getContent(), 0, 4))->toBe('%PDF');
+
+    $html = fn (SeoSitePlanEnum $plan) => view('seo.audit-pdf', ['site' => $site, 'audit' => $audit($plan), 'figures' => $figures, 'scores' => collect(), 'comparison' => null, 'topKeywords' => 25])->render();
+    $free = $html(SeoSitePlanEnum::FREE);
+
+    expect($free)->toContain('1,234')->toContain('5,678.9')->toContain('lavender soap')->toContain('rival-soaps.co.uk')->toContain('4,321')
+        ->toContain('Source: DataForSEO. Keywords from 2026-12-01')
+        ->not->toContain('watermark')
+        ->and(str_replace(' · Paid</div>', ' · Free</div>', $html(SeoSitePlanEnum::PAID)))->toBe($free);
 });

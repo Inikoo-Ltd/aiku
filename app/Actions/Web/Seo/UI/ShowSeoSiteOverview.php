@@ -77,11 +77,12 @@ class ShowSeoSiteOverview extends OrgAction
             'routes'      => [
                 'self'      => ['name' => 'grp.websites.seo.sites.overview', 'parameters' => [$site->id]],
                 'portfolio' => ['name' => 'grp.websites.seo.portfolio', 'parameters' => []],
+                'pdf'       => $audit ? ['name' => 'grp.websites.seo.sites.audit_pdf', 'parameters' => array_filter(['seoSite' => $site->id, 'seoAudit' => $audit->id, 'compare' => $previous?->id])] : null,
             ],
         ]);
     }
 
-    private function score(SeoAuditScore $score, ?SeoAudit $previous): array
+    public function score(SeoAuditScore $score, ?SeoAudit $previous): array
     {
         $before = $previous?->scores->firstWhere('score_key', $score->score_key);
 
