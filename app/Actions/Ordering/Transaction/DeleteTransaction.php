@@ -93,9 +93,10 @@ class DeleteTransaction extends OrgAction
     /**
      * @throws \Throwable
      */
-    public function action(Transaction $transaction): Transaction
+    public function action(Transaction $transaction, bool $strict = true): Transaction
     {
         $this->asAction = true;
+        $this->strict   = $strict;
         $this->initialisationFromShop($transaction->shop, []);
 
         return $this->handle($transaction);
