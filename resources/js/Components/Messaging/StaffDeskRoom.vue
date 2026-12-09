@@ -14,6 +14,10 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import type { SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useVerbaRoom } from "@/Composables/useVerbaRoom"
+import { presenceOf } from "@/Composables/useStaffPresence"
+import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
+import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
+import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 
 type Member = { id: number; name: string; avatar?: object | null }
 
@@ -54,7 +58,12 @@ watch(() => props.conversation.ulid, () => {
     load()
 }, { immediate: true })
 
-const members = computed(() => [...props.conversation.participants].sort((a, b) => a.name.localeCompare(b.name)))
+const isOffline = (member: Member) => presenceOf(member.id) === "offline"
+
+const members = computed(() => [...props.conversation.participants].sort((a, b) =>
+    Number(isOffline(a)) - Number(isOffline(b)) || a.name.localeCompare(b.name)))
+
+const onlineCount = computed(() => members.value.filter((member) => !isOffline(member)).length)
 
 const titleOf = (item: SharedItem) => item.file?.name ?? item.media?.name ?? item.link?.text ?? ""
 const hrefOf = (item: SharedItem) => item.link?.url ?? item.file?.url ?? item.file?.external_url ?? item.media?.image?.original ?? item.media?.gif_url ?? undefined
@@ -88,15 +97,24 @@ const iconOf = (item: SharedItem) => item.kind === "link" ? "fal fa-link" : item
                 </section>
 
                 <section class="px-4 py-3">
-                    <h3 class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Members (:count)", { count: members.length }) }}</h3>
-                    <div v-for="member in members" :key="member.id" class="flex items-center gap-2 py-1">
-                        <span class="h-6 w-6 shrink-0 overflow-hidden rounded-full bg-gray-200">
-                            <Image v-if="member.avatar" :src="member.avatar" :alt="member.name" image-cover />
-                            <span v-else class="flex h-full items-center justify-center text-[10px] text-gray-600">{{ member.name[0] }}</span>
+                    <h3 class="mb-1.5 flex items-baseline gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        {{ ctrans("Members (:count)", { count: members.length }) }}
+                        <span class="font-normal normal-case tracking-normal text-gray-400">{{ ctrans(":count online", { count: onlineCount }) }}</span>
+                    </h3>
+                    <StaffProfileTrigger v-for="member in members" :key="member.id" :user-id="member.id" class="w-full">
+                        <span class="flex w-full items-center gap-2 rounded py-1 hover:bg-gray-50" tabindex="0">
+                            <span class="relative shrink-0">
+                                <span class="block h-6 w-6 overflow-hidden rounded-full bg-gray-200 transition" :class="{ 'opacity-50 grayscale': isOffline(member) }">
+                                    <Image v-if="member.avatar" :src="member.avatar" :alt="member.name" image-cover />
+                                    <span v-else class="flex h-full items-center justify-center text-[10px] text-gray-600">{{ member.name[0] }}</span>
+                                </span>
+                                <StaffPresenceDot :user-id="member.id" ring="ring-white ring-2" class="absolute -bottom-0.5 -right-0.5" />
+                            </span>
+                            <span class="min-w-0 truncate" :class="isOffline(member) ? 'text-gray-400' : 'text-gray-800'">{{ member.name }}</span>
+                            <StaffStatusEmoji :user-id="member.id" />
+                            <span v-if="member.id === creatorId" class="ml-auto shrink-0 rounded bg-[var(--app-accent-soft)] px-1.5 text-[10px] font-medium text-[var(--app-accent-deep)]">{{ ctrans("Creator") }}</span>
                         </span>
-                        <span class="min-w-0 truncate text-gray-800">{{ member.name }}</span>
-                        <span v-if="member.id === creatorId" class="ml-auto shrink-0 rounded bg-[var(--app-accent-soft)] px-1.5 text-[10px] font-medium text-[var(--app-accent-deep)]">{{ ctrans("Creator") }}</span>
-                    </div>
+                    </StaffProfileTrigger>
                 </section>
             </template>
         </aside>
