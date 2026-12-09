@@ -8,3 +8,15 @@ mkdir -p /etc/haproxy/certs
 cat "$RENEWED_LINEAGE/fullchain.pem" "$RENEWED_LINEAGE/privkey.pem" > /etc/haproxy/certs/calls.pem.new
 mv /etc/haproxy/certs/calls.pem.new /etc/haproxy/certs/calls.pem
 systemctl reload haproxy 2>/dev/null || true
+# INI-704: WebView2 built before Dec 2025 refuses a certificate with no RFC 6962 log stamp ("Extensions: none"; tiled logs always carry one), so ask for another, 3 times a week at most.
+tries=/var/lib/calls-cert-retries
+if openssl x509 -in "$RENEWED_LINEAGE/cert.pem" -noout -ext ct_precert_scts | grep -q 'Extensions: none'; then
+    rm -f $tries
+else
+    find $tries -mtime +7 -delete 2>/dev/null || true
+    count=$(cat $tries 2>/dev/null || echo 0)
+    if [ "$count" -lt 3 ]; then
+        echo $((count + 1)) > $tries
+        systemd-run --on-active=5min certbot renew --cert-name calls --force-renewal
+    fi
+fi
