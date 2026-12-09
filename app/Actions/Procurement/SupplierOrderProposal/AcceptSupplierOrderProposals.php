@@ -15,13 +15,17 @@ use App\Actions\Procurement\PurchaseOrder\Hydrators\PurchaseOrderHydrateTransact
 use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
 use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderTransactionQuantity;
 use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransaction;
+use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
 use App\Actions\Traits\Authorisations\WithProcurementEditAuthorisation;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
 use App\Enums\Procurement\SupplierOrderProposal\SupplierOrderProposalStateEnum;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionStateEnum;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionTypeEnum;
 use App\Models\Procurement\OrgSupplier;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\SupplierOrderProposal;
+use App\Models\SupplyChain\SupplierSubmission;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -34,6 +38,8 @@ use Lorisleiva\Actions\ActionRequest;
  * (the newest in process, or a new one), in the quantity the buyer settles, kept apart from the supplier's own so
  * the supplier sees both. When the draft already has the product,
  * the line keeps the larger of the two quantities instead of adding them, because both answer the same shortage.
+ * A line offered with another price or MOQ is accepted with them: they become the supplier product's through an
+ * accepted price change (cost history kept, open order lines of the product repriced), for every organisation.
  */
 class AcceptSupplierOrderProposals extends OrgAction
 {
@@ -137,11 +143,53 @@ class AcceptSupplierOrderProposals extends OrgAction
                 'decided_at'                    => now(),
                 'purchase_order_id'             => $purchaseOrder->id,
                 'purchase_order_transaction_id' => $transaction->id,
+                'supplier_submission_id'        => $this->acceptOfferedTerms($proposal, $userId)?->id,
             ]);
             $added++;
         }
 
         return $added;
+    }
+
+    /**
+     * The price and MOQ the supplier offered become the product's, unless they already are (another organisation's
+     * buyer accepted them first).
+     */
+    private function acceptOfferedTerms(SupplierOrderProposal $proposal, int $userId): ?SupplierSubmission
+    {
+        $product = $proposal->supplierProduct()->first();
+        if (!$product || !$proposal->offersNewTerms()) {
+            return null;
+        }
+
+        $newCost    = $proposal->proposed_unit_cost !== null && round((float) $proposal->proposed_unit_cost, 4) !== round((float) $product->cost, 4);
+        $newMinimum = $proposal->proposed_minimum_carton_order !== null && (int) $proposal->proposed_minimum_carton_order !== (int) $product->minimum_carton_order;
+        if (!$newCost && !$newMinimum) {
+            return null;
+        }
+
+        $submission = SupplierSubmission::create([
+            'group_id'                   => $proposal->group_id,
+            'supplier_id'                => $proposal->supplier_id,
+            'supplier_share_link_id'     => $proposal->supplier_share_link_id,
+            'supplier_portal_contact_id' => $proposal->supplier_portal_contact_id,
+            'supplier_product_id'        => $product->id,
+            'type'                       => SupplierSubmissionTypeEnum::PRICE_CHANGE,
+            'state'                      => SupplierSubmissionStateEnum::RECEIVED,
+            'submitted_at'               => $proposal->created_at,
+            'data'                       => array_filter([
+                'proposed_price'             => $newCost ? (float) $proposal->proposed_unit_cost : (float) $product->cost,
+                'moq'                        => $newMinimum ? (int) $proposal->proposed_minimum_carton_order : null,
+                'reason'                     => __('Offered with an order proposal'),
+                'supplier_order_proposal_id' => $proposal->id,
+            ], fn ($value) => $value !== null),
+        ]);
+
+        return DecideSupplierSubmission::make()->handle($submission, [
+            'state'                       => SupplierSubmissionStateEnum::ACCEPTED->value,
+            'decided_by_user_id'          => $userId,
+            'update_open_purchase_orders' => true,
+        ]);
     }
 
     public function rules(): array

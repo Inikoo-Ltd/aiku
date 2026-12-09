@@ -77,7 +77,7 @@ class IndexSupplierPortalOrderProposals
             ->defaultSort('-proposed_at')
             ->select('supplier_order_proposals.*')
             ->selectRaw('supplier_order_proposals.created_at as proposed_at, supplier_products.code as code')
-            ->selectRaw('coalesce(supplier_order_proposals.accepted_quantity_units, supplier_order_proposals.quantity_units) * supplier_order_proposals.unit_cost as value')
+            ->selectRaw('coalesce(supplier_order_proposals.accepted_quantity_units, supplier_order_proposals.quantity_units) * coalesce(supplier_order_proposals.proposed_unit_cost, supplier_order_proposals.unit_cost) as value')
             ->with(['organisation', 'supplierProduct'])
             ->allowedSorts(['proposed_at', 'code', 'value', AllowedSort::field('state', 'supplier_order_proposals.state')])
             ->allowedFilters([$globalSearch])
@@ -91,7 +91,10 @@ class IndexSupplierPortalOrderProposals
             'organisation'            => $proposal->organisation->name,
             'quantity_units'          => (float) $proposal->quantity_units,
             'accepted_quantity_units' => $proposal->accepted_quantity_units !== null ? (float) $proposal->accepted_quantity_units : null,
-            'value'                   => round((float) ($proposal->accepted_quantity_units ?? $proposal->quantity_units) * (float) $proposal->unit_cost, 2),
+            'value'                   => round((float) ($proposal->accepted_quantity_units ?? $proposal->quantity_units) * (float) ($proposal->proposed_unit_cost ?? $proposal->unit_cost), 2),
+            'unit_cost'               => (float) $proposal->unit_cost,
+            'proposed_unit_cost'      => $proposal->proposed_unit_cost !== null ? (float) $proposal->proposed_unit_cost : null,
+            'proposed_moq'            => $proposal->proposed_minimum_carton_order,
             'state'                   => $proposal->state->value,
             'state_label'             => $stateLabels[$proposal->state->value],
             'reject_reason'           => $proposal->reject_reason,
@@ -117,6 +120,7 @@ class IndexSupplierPortalOrderProposals
                 ->column(key: 'code', label: __('Product'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'organisation', label: __('Company'))
                 ->column(key: 'quantity_units', label: __('Quantity (units)'), align: 'right')
+                ->column(key: 'proposed_unit_cost', label: __('Your offer'), align: 'right')
                 ->column(key: 'value', label: __('Value at your price'), sortable: true, align: 'right')
                 ->column(key: 'state', label: __('Answer'), canBeHidden: false, sortable: true)
                 ->defaultSort('-proposed_at');
