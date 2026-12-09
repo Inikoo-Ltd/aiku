@@ -261,6 +261,9 @@ class UpdateTradeUnit extends OrgAction
             foreach ($tradeUnit->products as $product) {
                 ProductHydrateMarketingDimensionFromTradeUnits::dispatch($product);
             }
+            foreach ($tradeUnit->masterAssets as $masterAsset) {
+                ProductHydrateMarketingDimensionFromTradeUnits::dispatch($masterAsset);
+            }
         }
 
         if ($tradeUnit->wasChanged('gross_weight')) {
