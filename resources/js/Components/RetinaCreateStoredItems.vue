@@ -320,7 +320,7 @@
               <label class="mt-1 text-sm font-medium text-gray-700">
                   {{ ctrans("Units per carton") }} <span class="text-red-500">*</span>
               </label>
-              <div class="col-span-2">
+              <div class="col-span-2 units-per-carton">
                   <InputNumber
                       v-model="newStoredItemUnitsPerCarton"
                       @input="(event: InputNumberInputEvent) => { newStoredItemUnitsPerCarton = typeof event.value === 'number' ? event.value : null; errorNewStoredItemName = '' }"
@@ -438,5 +438,15 @@
   :deep(.p-inputtext:enabled:focus) {
       border: 1px solid transparent;
       border-bottom: 1px solid rgb(192, 192, 192);
+  }
+
+  .units-per-carton :deep(.p-inputtext),
+  .units-per-carton :deep(.p-inputtext:enabled:hover),
+  .units-per-carton :deep(.p-inputtext:enabled:focus) {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid rgb(209, 213, 219);
+      border-radius: 0.375rem;
+      text-align: left;
   }
   </style>
