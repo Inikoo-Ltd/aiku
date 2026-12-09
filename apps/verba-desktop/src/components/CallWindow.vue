@@ -879,10 +879,6 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     gap: 0;
 }
 
-.window-buttons.flush {
-    margin-right: -16px;
-}
-
 .window-buttons.flush .window-button:last-child {
     border-top-right-radius: 8px;
 }
