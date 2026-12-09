@@ -236,6 +236,7 @@ return [
             'payments', 'model_has_payments', 'payment_*', 'org_payment_service_provider*', 'credit_transactions', 'top_ups', 'top_up_*',
             'order_payment_api_points', 'adjustments', 'intrastat_*', '*_accounting_stats', 'invoice_transaction_date_repairs',
             'invoice_e_invoice_transmissions', 'received_e_invoices', 'cost_of_goods_months', 'cross_dispatch_charges', 'cross_dispatch_credits',
+            'courier_invoices', 'courier_invoice_lines',
         ],
 
         'hr' => [

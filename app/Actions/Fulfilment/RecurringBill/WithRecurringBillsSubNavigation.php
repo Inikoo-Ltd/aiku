@@ -49,6 +49,21 @@ trait WithRecurringBillsSubNavigation
             ],
 
             [
+                "label"    => __("Courier charges"),
+                "route"    => [
+                    "name"       => "grp.org.fulfilments.show.operations.recurring_bills.courier_charges.index",
+                    "parameters" => [
+                        'organisation' => $parent->organisation->slug,
+                        'fulfilment'   => $parent->slug
+                    ],
+                ],
+                "leftIcon" => [
+                    "icon"    => ["fal", "fa-truck"],
+                    "tooltip" => __("Courier charges"),
+                ],
+            ],
+
+            [
                 "number"   => $parent->stats->number_recurring_bills_status_former,
                 "label"    => __("Former"),
                 'align'  => 'right',

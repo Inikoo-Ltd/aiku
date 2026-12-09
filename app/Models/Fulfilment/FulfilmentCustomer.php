@@ -174,12 +174,14 @@ class FulfilmentCustomer extends Model implements HasMedia
         'data'                   => 'array',
         'status'                 => FulfilmentCustomerStatusEnum::class,
         'click_and_drop_api_key' => 'encrypted',
+        'courier_references'     => 'array',
     ];
 
     protected $hidden = ['click_and_drop_api_key'];
 
     protected $attributes = [
-        'data' => '{}',
+        'data'               => '{}',
+        'courier_references' => '[]',
     ];
 
     public function getRouteKeyName(): string
