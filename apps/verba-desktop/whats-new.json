@@ -1,5 +1,21 @@
 [
     {
+        "version": "0.2.15",
+        "date": "2026-12-09",
+        "title": "Deleted and edited messages",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Chats",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Deleted means gone.", "text": "When someone deletes a message it disappears from the chat at once, together with any quote of it in replies, and the chat list stops showing it." },
+                    { "lead": "Edits are marked.", "text": "A message that was changed after it was sent shows (edited) under it." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.14",
         "date": "2026-12-09",
         "title": "Readable offline, every emoji, smoother everywhere",

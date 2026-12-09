@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">Membalas %1$s</string>
     <string name="verba_chat_cancel_reply">Batalkan balasan</string>
     <string name="verba_chat_forwarded">Diteruskan</string>
+    <string name="verba_chat_edited">(diedit)</string>
     <string name="verba_chat_important">Penting</string>
     <string name="verba_chat_translated">Diterjemahkan · Tampilkan asli</string>
     <string name="verba_chat_show_translation">Tampilkan terjemahan</string>

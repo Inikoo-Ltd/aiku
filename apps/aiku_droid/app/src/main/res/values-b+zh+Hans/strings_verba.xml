@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">回复 %1$s</string>
     <string name="verba_chat_cancel_reply">取消回复</string>
     <string name="verba_chat_forwarded">已转发</string>
+    <string name="verba_chat_edited">（已编辑）</string>
     <string name="verba_chat_important">重要</string>
     <string name="verba_chat_translated">已翻译 · 显示原文</string>
     <string name="verba_chat_show_translation">显示翻译</string>

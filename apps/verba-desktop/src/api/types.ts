@@ -92,6 +92,7 @@ export interface Message {
     reply_to?: ReplyTo | null
     is_important?: boolean
     is_forwarded?: boolean
+    is_edited?: boolean
     body?: string | null
     mentions?: number[]
     mentioned_me?: boolean

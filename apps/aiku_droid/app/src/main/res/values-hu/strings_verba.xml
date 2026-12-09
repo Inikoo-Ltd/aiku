@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">Válasz neki: %1$s</string>
     <string name="verba_chat_cancel_reply">Válasz megszakítása</string>
     <string name="verba_chat_forwarded">Továbbítva</string>
+    <string name="verba_chat_edited">(szerkesztve)</string>
     <string name="verba_chat_important">Fontos</string>
     <string name="verba_chat_translated">Lefordítva · Eredeti megjelenítése</string>
     <string name="verba_chat_show_translation">Fordítás megjelenítése</string>
