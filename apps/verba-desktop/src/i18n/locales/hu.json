@@ -1096,5 +1096,13 @@
     "You were taken out of this call.": "Eltávolították ebből a hívásból.",
     "Verba could not reach the call. Check your connection, then rejoin.": "A Verba nem érte el a hívást. Ellenőrizze a kapcsolatot, majd csatlakozzon újra.",
     "Keep playing in a small window": "Lejátszás folytatása kis ablakban",
-    "Change picture in aiku": "Kép módosítása az aikuban"
+    "Change picture in aiku": "Kép módosítása az aikuban",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Ctrl+= és Ctrl+- is, a Ctrl+0 visszaállít.",
+    "Back to normal size": "Vissza a normál méretre",
+    "Make everything bigger": "Minden nagyobb",
+    "Make everything smaller": "Minden kisebb",
+    "Reset": "Visszaállítás",
+    "Text and screen size": "Szöveg és képernyő mérete",
+    "Zoom in (Ctrl+=)": "Nagyítás (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Kicsinyítés (Ctrl+-)"
 }

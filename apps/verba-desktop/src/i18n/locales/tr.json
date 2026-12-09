@@ -1096,5 +1096,13 @@
     "You were taken out of this call.": "Bu görüşmeden çıkarıldınız.",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba görüşmeye ulaşamadı. Bağlantınızı kontrol edip yeniden katılın.",
     "Keep playing in a small window": "Küçük bir pencerede oynatmaya devam et",
-    "Change picture in aiku": "aiku’da fotoğrafı değiştir"
+    "Change picture in aiku": "aiku’da fotoğrafı değiştir",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Ayrıca Ctrl+= ve Ctrl+-, sıfırlamak için Ctrl+0.",
+    "Back to normal size": "Normal boyuta dön",
+    "Make everything bigger": "Her şeyi büyüt",
+    "Make everything smaller": "Her şeyi küçült",
+    "Reset": "Sıfırla",
+    "Text and screen size": "Metin ve ekran boyutu",
+    "Zoom in (Ctrl+=)": "Yakınlaştır (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Uzaklaştır (Ctrl+-)"
 }

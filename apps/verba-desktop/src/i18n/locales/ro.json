@@ -1110,5 +1110,13 @@
     "You were taken out of this call.": "Ai fost scos din acest apel.",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba nu a putut ajunge la apel. Verifică conexiunea, apoi reintră.",
     "Keep playing in a small window": "Continuă redarea într-o fereastră mică",
-    "Change picture in aiku": "Schimbă poza în aiku"
+    "Change picture in aiku": "Schimbă poza în aiku",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Și Ctrl+= și Ctrl+-, iar Ctrl+0 pentru resetare.",
+    "Back to normal size": "Înapoi la mărimea normală",
+    "Make everything bigger": "Mărește tot",
+    "Make everything smaller": "Micșorează tot",
+    "Reset": "Resetează",
+    "Text and screen size": "Mărimea textului și a ecranului",
+    "Zoom in (Ctrl+=)": "Mărește (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Micșorează (Ctrl+-)"
 }

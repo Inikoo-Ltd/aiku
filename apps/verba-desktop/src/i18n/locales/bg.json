@@ -1096,5 +1096,13 @@
     "You were taken out of this call.": "Бяхте извадени от този разговор.",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba не успя да се свърже с разговора. Проверете връзката си и се присъединете отново.",
     "Keep playing in a small window": "Продължи в малък прозорец",
-    "Change picture in aiku": "Смени снимката в aiku"
+    "Change picture in aiku": "Смени снимката в aiku",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Също Ctrl+= и Ctrl+-, и Ctrl+0 за нулиране.",
+    "Back to normal size": "Обратно към нормален размер",
+    "Make everything bigger": "Направи всичко по-голямо",
+    "Make everything smaller": "Направи всичко по-малко",
+    "Reset": "Нулиране",
+    "Text and screen size": "Размер на текста и екрана",
+    "Zoom in (Ctrl+=)": "Увеличи (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Намали (Ctrl+-)"
 }

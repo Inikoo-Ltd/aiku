@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { createApp } from "vue"
 import { windowRole } from "./desktop/callWindows"
 import { closeDialogsWithEscape } from "./desktop/escapeCloses"
+import { startZoom } from "./desktop/zoom"
 import { applyRememberedSidebarTheme } from "./theme/themes"
 import { applyRememberedColourMode } from "./theme/colourMode"
 import { startLanguage } from "./i18n"
@@ -19,6 +20,7 @@ window.addEventListener("error", (event) => reportProblem(`${event.message} at $
 window.addEventListener("unhandledrejection", (event) => reportProblem(`Unhandled: ${(event.reason as Error)?.stack ?? String(event.reason)}`))
 
 closeDialogsWithEscape()
+startZoom()
 applyRememberedSidebarTheme()
 applyRememberedColourMode()
 await startLanguage()

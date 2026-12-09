@@ -1082,5 +1082,13 @@
     "You were taken out of this call.": "Anda dikeluarkan dari panggilan ini.",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba tidak bisa terhubung ke panggilan. Periksa koneksi Anda, lalu gabung lagi.",
     "Keep playing in a small window": "Lanjutkan di jendela kecil",
-    "Change picture in aiku": "Ganti foto di aiku"
+    "Change picture in aiku": "Ganti foto di aiku",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Juga Ctrl+= dan Ctrl+-, dan Ctrl+0 untuk mengatur ulang.",
+    "Back to normal size": "Kembali ke ukuran normal",
+    "Make everything bigger": "Perbesar semuanya",
+    "Make everything smaller": "Perkecil semuanya",
+    "Reset": "Atur ulang",
+    "Text and screen size": "Ukuran teks dan layar",
+    "Zoom in (Ctrl+=)": "Perbesar (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Perkecil (Ctrl+-)"
 }

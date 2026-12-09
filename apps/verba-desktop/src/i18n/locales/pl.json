@@ -1124,5 +1124,13 @@
     "You were taken out of this call.": "Usunięto cię z tej rozmowy.",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba nie mogła połączyć się z rozmową. Sprawdź połączenie i dołącz ponownie.",
     "Keep playing in a small window": "Odtwarzaj dalej w małym oknie",
-    "Change picture in aiku": "Zmień zdjęcie w aiku"
+    "Change picture in aiku": "Zmień zdjęcie w aiku",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Także Ctrl+= i Ctrl+-, a Ctrl+0, aby przywrócić.",
+    "Back to normal size": "Powrót do normalnego rozmiaru",
+    "Make everything bigger": "Powiększ wszystko",
+    "Make everything smaller": "Pomniejsz wszystko",
+    "Reset": "Resetuj",
+    "Text and screen size": "Rozmiar tekstu i ekranu",
+    "Zoom in (Ctrl+=)": "Powiększ (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Pomniejsz (Ctrl+-)"
 }

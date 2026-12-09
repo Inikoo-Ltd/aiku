@@ -28,6 +28,7 @@ import { goBack, goForward } from "./state/navigation"
 import { startUpdateChecks } from "./desktop/updates"
 import UpdateCard from "./components/UpdateCard.vue"
 import DownloadCard from "./components/DownloadCard.vue"
+import ZoomBubble from "./components/ZoomBubble.vue"
 import FilePreview from "./components/FilePreview.vue"
 import WhatsNewDialog from "./components/WhatsNewDialog.vue"
 import CallBar from "./components/CallBar.vue"
@@ -183,6 +184,7 @@ onBeforeUnmount(() => {
             <ShortcutsDialog v-if="ui.isShortcutsOpen" @close="ui.isShortcutsOpen = false" />
             <UpdateCard />
             <DownloadCard />
+            <ZoomBubble />
             <FilePreview />
             <WhatsNewDialog />
         </div>

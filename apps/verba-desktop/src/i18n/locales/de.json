@@ -1096,5 +1096,13 @@
     "You were taken out of this call.": "Sie wurden aus diesem Anruf entfernt.",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba konnte den Anruf nicht erreichen. Prüfen Sie Ihre Verbindung und treten Sie erneut bei.",
     "Keep playing in a small window": "In einem kleinen Fenster weiterspielen",
-    "Change picture in aiku": "Bild in aiku ändern"
+    "Change picture in aiku": "Bild in aiku ändern",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Auch Strg+= und Strg+-, und Strg+0 zum Zurücksetzen.",
+    "Back to normal size": "Zurück zur normalen Größe",
+    "Make everything bigger": "Alles vergrößern",
+    "Make everything smaller": "Alles verkleinern",
+    "Reset": "Zurücksetzen",
+    "Text and screen size": "Text- und Bildschirmgröße",
+    "Zoom in (Ctrl+=)": "Vergrößern (Strg+=)",
+    "Zoom out (Ctrl+-)": "Verkleinern (Strg+-)"
 }

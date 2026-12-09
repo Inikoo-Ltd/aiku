@@ -1124,5 +1124,13 @@
     "You were taken out of this call.": "Вас вилучили з цього дзвінка.",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba не вдалося під’єднатися до дзвінка. Перевірте з’єднання й приєднайтеся знову.",
     "Keep playing in a small window": "Відтворювати далі в маленькому вікні",
-    "Change picture in aiku": "Змінити фото в aiku"
+    "Change picture in aiku": "Змінити фото в aiku",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Також Ctrl+= і Ctrl+-, а Ctrl+0 — скинути.",
+    "Back to normal size": "Повернути звичайний розмір",
+    "Make everything bigger": "Збільшити все",
+    "Make everything smaller": "Зменшити все",
+    "Reset": "Скинути",
+    "Text and screen size": "Розмір тексту й екрана",
+    "Zoom in (Ctrl+=)": "Збільшити (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Зменшити (Ctrl+-)"
 }

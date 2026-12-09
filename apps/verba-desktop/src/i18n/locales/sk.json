@@ -1124,5 +1124,13 @@
     "You were taken out of this call.": "Boli ste z tohto hovoru odstránení.",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba sa nemohla k hovoru pripojiť. Skontrolujte pripojenie a pripojte sa znova.",
     "Keep playing in a small window": "Prehrávať ďalej v malom okne",
-    "Change picture in aiku": "Zmeniť obrázok v aiku"
+    "Change picture in aiku": "Zmeniť obrázok v aiku",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Aj Ctrl+= a Ctrl+-, a Ctrl+0 na obnovenie.",
+    "Back to normal size": "Späť na normálnu veľkosť",
+    "Make everything bigger": "Zväčšiť všetko",
+    "Make everything smaller": "Zmenšiť všetko",
+    "Reset": "Obnoviť",
+    "Text and screen size": "Veľkosť textu a obrazovky",
+    "Zoom in (Ctrl+=)": "Priblížiť (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Oddialiť (Ctrl+-)"
 }

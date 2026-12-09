@@ -1082,5 +1082,13 @@
     "You were taken out of this call.": "你已被移出此通话。",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba 无法连接到通话。请检查网络连接，然后重新加入。",
     "Keep playing in a small window": "在小窗口中继续播放",
-    "Change picture in aiku": "在 aiku 中更换头像"
+    "Change picture in aiku": "在 aiku 中更换头像",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "也可用 Ctrl+= 和 Ctrl+-，Ctrl+0 恢复默认。",
+    "Back to normal size": "恢复正常大小",
+    "Make everything bigger": "全部放大",
+    "Make everything smaller": "全部缩小",
+    "Reset": "重置",
+    "Text and screen size": "文字和屏幕大小",
+    "Zoom in (Ctrl+=)": "放大 (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "缩小 (Ctrl+-)"
 }

@@ -1096,5 +1096,13 @@
     "You were taken out of this call.": "Je bent uit dit gesprek gehaald.",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba kon het gesprek niet bereiken. Controleer je verbinding en doe opnieuw mee.",
     "Keep playing in a small window": "Verder afspelen in een klein venster",
-    "Change picture in aiku": "Foto wijzigen in aiku"
+    "Change picture in aiku": "Foto wijzigen in aiku",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Ook Ctrl+= en Ctrl+-, en Ctrl+0 om te herstellen.",
+    "Back to normal size": "Terug naar normale grootte",
+    "Make everything bigger": "Alles groter maken",
+    "Make everything smaller": "Alles kleiner maken",
+    "Reset": "Herstellen",
+    "Text and screen size": "Grootte van tekst en scherm",
+    "Zoom in (Ctrl+=)": "Inzoomen (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Uitzoomen (Ctrl+-)"
 }

@@ -1110,5 +1110,13 @@
     "You were taken out of this call.": "Uklonjeni ste iz ovog poziva.",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba nije mogla dosegnuti poziv. Provjerite vezu pa se ponovno pridružite.",
     "Keep playing in a small window": "Nastavi reprodukciju u malom prozoru",
-    "Change picture in aiku": "Promijeni sliku u aiku"
+    "Change picture in aiku": "Promijeni sliku u aiku",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Također Ctrl+= i Ctrl+-, a Ctrl+0 za vraćanje.",
+    "Back to normal size": "Natrag na normalnu veličinu",
+    "Make everything bigger": "Povećaj sve",
+    "Make everything smaller": "Smanji sve",
+    "Reset": "Vrati",
+    "Text and screen size": "Veličina teksta i zaslona",
+    "Zoom in (Ctrl+=)": "Povećaj (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Smanji (Ctrl+-)"
 }

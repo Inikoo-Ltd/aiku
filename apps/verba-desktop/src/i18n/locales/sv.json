@@ -1096,5 +1096,13 @@
     "You were taken out of this call.": "Du togs bort från samtalet.",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba kunde inte nå samtalet. Kontrollera din anslutning och gå med igen.",
     "Keep playing in a small window": "Fortsätt spela i ett litet fönster",
-    "Change picture in aiku": "Byt bild i aiku"
+    "Change picture in aiku": "Byt bild i aiku",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Även Ctrl+= och Ctrl+-, och Ctrl+0 för att återställa.",
+    "Back to normal size": "Tillbaka till normal storlek",
+    "Make everything bigger": "Gör allt större",
+    "Make everything smaller": "Gör allt mindre",
+    "Reset": "Återställ",
+    "Text and screen size": "Text- och skärmstorlek",
+    "Zoom in (Ctrl+=)": "Zooma in (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Zooma ut (Ctrl+-)"
 }

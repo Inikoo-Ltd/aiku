@@ -1096,5 +1096,13 @@
     "You were taken out of this call.": "तपाईंलाई यो कलबाट हटाइयो।",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba कलसम्म पुग्न सकेन। आफ्नो जडान जाँच गर्नुहोस्, अनि फेरि जोडिनुहोस्।",
     "Keep playing in a small window": "सानो विन्डोमा चलाइरहनुहोस्",
-    "Change picture in aiku": "aiku मा तस्बिर बदल्नुहोस्"
+    "Change picture in aiku": "aiku मा तस्बिर बदल्नुहोस्",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Ctrl+= र Ctrl+- पनि, र रिसेट गर्न Ctrl+0।",
+    "Back to normal size": "सामान्य आकारमा फर्कनुहोस्",
+    "Make everything bigger": "सबै ठूलो बनाउनुहोस्",
+    "Make everything smaller": "सबै सानो बनाउनुहोस्",
+    "Reset": "रिसेट",
+    "Text and screen size": "पाठ र स्क्रिनको आकार",
+    "Zoom in (Ctrl+=)": "ठूलो पार्नुहोस् (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "सानो पार्नुहोस् (Ctrl+-)"
 }

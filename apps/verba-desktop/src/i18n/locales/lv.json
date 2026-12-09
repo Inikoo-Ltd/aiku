@@ -1110,5 +1110,13 @@
     "You were taken out of this call.": "Jūs tikāt izņemts no šī zvana.",
     "Verba could not reach the call. Check your connection, then rejoin.": "Verba nevarēja sasniegt zvanu. Pārbaudiet savienojumu un pievienojieties vēlreiz.",
     "Keep playing in a small window": "Turpināt atskaņot mazā logā",
-    "Change picture in aiku": "Mainīt attēlu aiku"
+    "Change picture in aiku": "Mainīt attēlu aiku",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Arī Ctrl+= un Ctrl+-, un Ctrl+0, lai atiestatītu.",
+    "Back to normal size": "Atpakaļ uz parasto izmēru",
+    "Make everything bigger": "Palielināt visu",
+    "Make everything smaller": "Samazināt visu",
+    "Reset": "Atiestatīt",
+    "Text and screen size": "Teksta un ekrāna izmērs",
+    "Zoom in (Ctrl+=)": "Palielināt (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Samazināt (Ctrl+-)"
 }

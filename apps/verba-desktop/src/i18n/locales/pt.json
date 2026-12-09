@@ -1110,5 +1110,13 @@
     "You were taken out of this call.": "Foi retirado desta chamada.",
     "Verba could not reach the call. Check your connection, then rejoin.": "O Verba não conseguiu chegar à chamada. Verifique a ligação e volte a entrar.",
     "Keep playing in a small window": "Continuar a reproduzir numa janela pequena",
-    "Change picture in aiku": "Mudar a fotografia no aiku"
+    "Change picture in aiku": "Mudar a fotografia no aiku",
+    "Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.": "Também Ctrl+= e Ctrl+-, e Ctrl+0 para repor.",
+    "Back to normal size": "Voltar ao tamanho normal",
+    "Make everything bigger": "Aumentar tudo",
+    "Make everything smaller": "Diminuir tudo",
+    "Reset": "Repor",
+    "Text and screen size": "Tamanho do texto e do ecrã",
+    "Zoom in (Ctrl+=)": "Aumentar (Ctrl+=)",
+    "Zoom out (Ctrl+-)": "Diminuir (Ctrl+-)"
 }
