@@ -4793,6 +4793,39 @@ test('carrier api ctt-es success', function () {
     expect($shipment)->toBeInstanceOf(Shipment::class);
 });
 
+test('carrier api vigo books the pallet and stores the url-decoded pdf label, cancelling the booking when no label comes back', function (bool $labelComes) {
+    Config::set('app.sandbox.shipper_vigo_token', json_encode(['api_key' => 'k', 'service' => 'ND', 'unit_code' => 'K', 'item_type' => 'FULL']));
+    $pdf = '%PDF-1.4 pallet label xx'.chr(0xFB).chr(0xEF).chr(0xBE);
+    \Illuminate\Support\Facades\Http::fake([
+        'api-uat.vigocloud.com/api/v1/consignments/0015551234567/labels*' => \Illuminate\Support\Facades\Http::response($labelComes
+            ? ['Success' => true, 'TrackingCode' => '0015551234567', 'Errors' => [], 'Document' => base64_encode($pdf)]
+            : ['Success' => false, 'Errors' => [['Type' => 'DESIGN', 'Description' => 'There is no label design configured']], 'Document' => null], $labelComes ? 200 : 400),
+        'api-uat.vigocloud.com/api/v1/consignments/0015551234567*'        => \Illuminate\Support\Facades\Http::response(['Success' => true], 200),
+        'api-uat.vigocloud.com/api/v1/consignments*'                      => \Illuminate\Support\Facades\Http::response(['Success' => true, 'TrackingCode' => '0015551234567', 'ConsignmentNumber' => 'A123456', 'Warnings' => []], 200),
+    ]);
+
+    $deliveryNote = deliveryNoteForShipping($this);
+    $shipper      = apiShipper($this, 'vigo');
+
+    if (!$labelComes) {
+        expect(fn () => StoreShipment::make()->action($deliveryNote, $shipper, []))
+            ->toThrow(\Illuminate\Validation\ValidationException::class, 'There is no label design configured')
+            ->and($deliveryNote->shipments()->count())->toBe(0);
+        \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->method() === 'DELETE' && str_contains($request->url(), '/consignments/0015551234567?code=k'));
+
+        return;
+    }
+
+    $shipment = StoreShipment::make()->action($deliveryNote, $shipper, []);
+    expect($shipment->tracking)->toBe('0015551234567')
+        ->and(base64_decode($shipment->label))->toBe($pdf)
+        ->and($shipment->number_parcels)->toBe(1);
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->method() === 'POST'
+        && $request['GoodsDefinition']['Items'][0] === ['ItemType' => 'FULL', 'Quantity' => 1]
+        && $request['ServiceDefinition']['Service'] === 'ND');
+    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => $request->method() === 'DELETE');
+})->with(['label comes back' => [true], 'no label design' => [false]]);
+
 test('UI delivery note index tab variants', function () {
     $tabs = ['dispatched', 'finalised', 'handling', 'handling-blocked', 'in_warehouse', 'packed', 'packing', 'picked', 'queued', 'unassigned'];
     foreach ($tabs as $tab) {

@@ -302,6 +302,7 @@ return [
         'shipper_gls_sk_token'         => env('GLS_SK_TOKEN'),
         'shipper_gls_es_token'         => env('GLS_ES_TOKEN'),
         'shipper_packeta_access_token' => env('PACKETA_ACCESS_TOKEN'),
+        'shipper_vigo_token'           => env('VIGO_TOKEN'),
 
         'shipper_ctt_token' => json_decode(env('CTT_TOKEN', '{}'), true),
 
