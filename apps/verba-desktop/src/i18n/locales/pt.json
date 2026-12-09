@@ -1132,5 +1132,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Esta conversa ainda não está guardada neste computador. Abre quando o Verba voltar a ligar-se.",
     "The connection is slow. Still loading this chat…": "A ligação está lenta. A conversa ainda está a carregar…",
     "Fetching new messages…": "A obter novas mensagens…",
-    "This chat could not load": "Não foi possível carregar esta conversa"
+    "This chat could not load": "Não foi possível carregar esta conversa",
+    "Dark skin tone": "Tom de pele escuro",
+    "Default skin tone": "Tom de pele predefinido",
+    "Emoji categories": "Categorias de emoji",
+    "Light skin tone": "Tom de pele claro",
+    "Medium skin tone": "Tom de pele médio",
+    "Medium-dark skin tone": "Tom de pele médio-escuro",
+    "Medium-light skin tone": "Tom de pele médio-claro",
+    "Point at an emoji to see its name": "Aponte para um emoji para ver o nome",
+    "Recently used": "Usados recentemente",
+    "Skin tone": "Tom de pele",
+    "Skin tone: :name": "Tom de pele: :name"
 }

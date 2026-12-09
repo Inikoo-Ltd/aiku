@@ -1104,5 +1104,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "このチャットはまだこのコンピューターに保存されていません。Verba が再接続すると開きます。",
     "The connection is slow. Still loading this chat…": "接続が遅くなっています。チャットを読み込み中です…",
     "Fetching new messages…": "新しいメッセージを取得中…",
-    "This chat could not load": "このチャットを読み込めませんでした"
+    "This chat could not load": "このチャットを読み込めませんでした",
+    "Dark skin tone": "濃い肌色",
+    "Default skin tone": "既定の肌色",
+    "Emoji categories": "絵文字のカテゴリ",
+    "Light skin tone": "明るい肌色",
+    "Medium skin tone": "中間の肌色",
+    "Medium-dark skin tone": "やや濃い肌色",
+    "Medium-light skin tone": "やや明るい肌色",
+    "Point at an emoji to see its name": "絵文字にポインターを合わせると名前が表示されます",
+    "Recently used": "最近使った絵文字",
+    "Skin tone": "肌の色",
+    "Skin tone: :name": "肌の色: :name"
 }

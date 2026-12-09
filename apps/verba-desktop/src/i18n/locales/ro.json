@@ -1132,5 +1132,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Această conversație nu este încă salvată pe acest computer. Se deschide când Verba se reconectează.",
     "The connection is slow. Still loading this chat…": "Conexiunea este lentă. Conversația încă se încarcă…",
     "Fetching new messages…": "Se preiau mesajele noi…",
-    "This chat could not load": "Această conversație nu s-a putut încărca"
+    "This chat could not load": "Această conversație nu s-a putut încărca",
+    "Dark skin tone": "Ton închis al pielii",
+    "Default skin tone": "Ton implicit al pielii",
+    "Emoji categories": "Categorii de emoji",
+    "Light skin tone": "Ton deschis al pielii",
+    "Medium skin tone": "Ton mediu al pielii",
+    "Medium-dark skin tone": "Ton mediu-închis al pielii",
+    "Medium-light skin tone": "Ton mediu-deschis al pielii",
+    "Point at an emoji to see its name": "Indică un emoji ca să-i vezi numele",
+    "Recently used": "Folosite recent",
+    "Skin tone": "Tonul pielii",
+    "Skin tone: :name": "Tonul pielii: :name"
 }

@@ -1104,5 +1104,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Chat ini belum tersimpan di komputer ini. Chat akan terbuka saat Verba tersambung lagi.",
     "The connection is slow. Still loading this chat…": "Koneksi lambat. Chat ini masih dimuat…",
     "Fetching new messages…": "Mengambil pesan baru…",
-    "This chat could not load": "Chat ini tidak bisa dimuat"
+    "This chat could not load": "Chat ini tidak bisa dimuat",
+    "Dark skin tone": "Warna kulit gelap",
+    "Default skin tone": "Warna kulit bawaan",
+    "Emoji categories": "Kategori emoji",
+    "Light skin tone": "Warna kulit terang",
+    "Medium skin tone": "Warna kulit sedang",
+    "Medium-dark skin tone": "Warna kulit sedang-gelap",
+    "Medium-light skin tone": "Warna kulit sedang-terang",
+    "Point at an emoji to see its name": "Arahkan ke emoji untuk melihat namanya",
+    "Recently used": "Baru dipakai",
+    "Skin tone": "Warna kulit",
+    "Skin tone: :name": "Warna kulit: :name"
 }

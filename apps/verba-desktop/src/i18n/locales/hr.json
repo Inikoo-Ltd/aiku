@@ -1132,5 +1132,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Ovaj razgovor još nije spremljen na ovom računalu. Otvorit će se kad se Verba ponovno poveže.",
     "The connection is slow. Still loading this chat…": "Veza je spora. Razgovor se još učitava…",
     "Fetching new messages…": "Dohvaćanje novih poruka…",
-    "This chat could not load": "Ovaj razgovor nije se mogao učitati"
+    "This chat could not load": "Ovaj razgovor nije se mogao učitati",
+    "Dark skin tone": "Tamna boja kože",
+    "Default skin tone": "Zadana boja kože",
+    "Emoji categories": "Kategorije emojija",
+    "Light skin tone": "Svijetla boja kože",
+    "Medium skin tone": "Srednja boja kože",
+    "Medium-dark skin tone": "Srednje tamna boja kože",
+    "Medium-light skin tone": "Srednje svijetla boja kože",
+    "Point at an emoji to see its name": "Pokažite na emoji da vidite njegov naziv",
+    "Recently used": "Nedavno korišteno",
+    "Skin tone": "Boja kože",
+    "Skin tone: :name": "Boja kože: :name"
 }

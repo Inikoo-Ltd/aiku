@@ -1118,5 +1118,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Den här chatten är inte sparad på den här datorn än. Den öppnas när Verba ansluter igen.",
     "The connection is slow. Still loading this chat…": "Anslutningen är långsam. Chatten laddas fortfarande…",
     "Fetching new messages…": "Hämtar nya meddelanden…",
-    "This chat could not load": "Den här chatten kunde inte laddas"
+    "This chat could not load": "Den här chatten kunde inte laddas",
+    "Dark skin tone": "Mörk hudton",
+    "Default skin tone": "Standardhudton",
+    "Emoji categories": "Emojikategorier",
+    "Light skin tone": "Ljus hudton",
+    "Medium skin tone": "Mellanhudton",
+    "Medium-dark skin tone": "Mellanmörk hudton",
+    "Medium-light skin tone": "Mellanljus hudton",
+    "Point at an emoji to see its name": "Peka på en emoji för att se namnet",
+    "Recently used": "Senast använda",
+    "Skin tone": "Hudton",
+    "Skin tone: :name": "Hudton: :name"
 }

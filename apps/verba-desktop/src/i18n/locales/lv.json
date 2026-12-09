@@ -1132,5 +1132,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Šī tērzēšana vēl nav saglabāta šajā datorā. Tā atvērsies, kad Verba atkal savienosies.",
     "The connection is slow. Still loading this chat…": "Savienojums ir lēns. Tērzēšana joprojām ielādējas…",
     "Fetching new messages…": "Ielādē jaunās ziņas…",
-    "This chat could not load": "Šo tērzēšanu neizdevās ielādēt"
+    "This chat could not load": "Šo tērzēšanu neizdevās ielādēt",
+    "Dark skin tone": "Tumšs ādas tonis",
+    "Default skin tone": "Noklusējuma ādas tonis",
+    "Emoji categories": "Emocijzīmju kategorijas",
+    "Light skin tone": "Gaišs ādas tonis",
+    "Medium skin tone": "Vidējs ādas tonis",
+    "Medium-dark skin tone": "Vidēji tumšs ādas tonis",
+    "Medium-light skin tone": "Vidēji gaišs ādas tonis",
+    "Point at an emoji to see its name": "Norādiet uz emocijzīmi, lai redzētu tās nosaukumu",
+    "Recently used": "Nesen lietotās",
+    "Skin tone": "Ādas tonis",
+    "Skin tone: :name": "Ādas tonis: :name"
 }

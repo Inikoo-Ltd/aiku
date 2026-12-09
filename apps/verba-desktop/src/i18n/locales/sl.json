@@ -1146,5 +1146,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Ta klepet še ni shranjen v tem računalniku. Odprl se bo, ko se Verba znova poveže.",
     "The connection is slow. Still loading this chat…": "Povezava je počasna. Klepet se še nalaga…",
     "Fetching new messages…": "Pridobivanje novih sporočil…",
-    "This chat could not load": "Tega klepeta ni bilo mogoče naložiti"
+    "This chat could not load": "Tega klepeta ni bilo mogoče naložiti",
+    "Dark skin tone": "Temen odtenek kože",
+    "Default skin tone": "Privzeti odtenek kože",
+    "Emoji categories": "Kategorije čustvenčkov",
+    "Light skin tone": "Svetel odtenek kože",
+    "Medium skin tone": "Srednji odtenek kože",
+    "Medium-dark skin tone": "Srednje temen odtenek kože",
+    "Medium-light skin tone": "Srednje svetel odtenek kože",
+    "Point at an emoji to see its name": "Pokažite na čustvenček, da vidite njegovo ime",
+    "Recently used": "Nedavno uporabljeni",
+    "Skin tone": "Odtenek kože",
+    "Skin tone: :name": "Odtenek kože: :name"
 }

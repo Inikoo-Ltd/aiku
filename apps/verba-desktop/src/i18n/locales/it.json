@@ -1132,5 +1132,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Questa chat non è ancora salvata su questo computer. Si aprirà quando Verba si ricollega.",
     "The connection is slow. Still loading this chat…": "La connessione è lenta. La chat si sta ancora caricando…",
     "Fetching new messages…": "Recupero dei nuovi messaggi…",
-    "This chat could not load": "Impossibile caricare questa chat"
+    "This chat could not load": "Impossibile caricare questa chat",
+    "Dark skin tone": "Carnagione scura",
+    "Default skin tone": "Carnagione predefinita",
+    "Emoji categories": "Categorie di emoji",
+    "Light skin tone": "Carnagione chiara",
+    "Medium skin tone": "Carnagione olivastra",
+    "Medium-dark skin tone": "Carnagione abbastanza scura",
+    "Medium-light skin tone": "Carnagione abbastanza chiara",
+    "Point at an emoji to see its name": "Punta un'emoji per vederne il nome",
+    "Recently used": "Usate di recente",
+    "Skin tone": "Carnagione",
+    "Skin tone: :name": "Carnagione: :name"
 }

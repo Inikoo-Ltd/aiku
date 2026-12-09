@@ -1146,5 +1146,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Tento chat zatím není uložen v tomto počítači. Otevře se, až se Verba znovu připojí.",
     "The connection is slow. Still loading this chat…": "Připojení je pomalé. Chat se stále načítá…",
     "Fetching new messages…": "Načítání nových zpráv…",
-    "This chat could not load": "Tento chat se nepodařilo načíst"
+    "This chat could not load": "Tento chat se nepodařilo načíst",
+    "Dark skin tone": "Tmavý odstín pleti",
+    "Default skin tone": "Výchozí odstín pleti",
+    "Emoji categories": "Kategorie emoji",
+    "Light skin tone": "Světlý odstín pleti",
+    "Medium skin tone": "Střední odstín pleti",
+    "Medium-dark skin tone": "Středně tmavý odstín pleti",
+    "Medium-light skin tone": "Středně světlý odstín pleti",
+    "Point at an emoji to see its name": "Najeďte na emoji a uvidíte jeho název",
+    "Recently used": "Nedávno použité",
+    "Skin tone": "Odstín pleti",
+    "Skin tone: :name": "Odstín pleti: :name"
 }

@@ -1146,5 +1146,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Цей чат ще не збережено на цьому комп'ютері. Він відкриється, коли Verba знову під'єднається.",
     "The connection is slow. Still loading this chat…": "З'єднання повільне. Чат ще завантажується…",
     "Fetching new messages…": "Отримання нових повідомлень…",
-    "This chat could not load": "Не вдалося завантажити цей чат"
+    "This chat could not load": "Не вдалося завантажити цей чат",
+    "Dark skin tone": "Темний тон шкіри",
+    "Default skin tone": "Стандартний тон шкіри",
+    "Emoji categories": "Категорії емодзі",
+    "Light skin tone": "Світлий тон шкіри",
+    "Medium skin tone": "Середній тон шкіри",
+    "Medium-dark skin tone": "Середньо-темний тон шкіри",
+    "Medium-light skin tone": "Середньо-світлий тон шкіри",
+    "Point at an emoji to see its name": "Наведіть на емодзі, щоб побачити назву",
+    "Recently used": "Нещодавно використані",
+    "Skin tone": "Тон шкіри",
+    "Skin tone: :name": "Тон шкіри: :name"
 }

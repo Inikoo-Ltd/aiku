@@ -1118,5 +1118,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Bu sohbet henüz bu bilgisayara kaydedilmedi. Verba yeniden bağlandığında açılır.",
     "The connection is slow. Still loading this chat…": "Bağlantı yavaş. Sohbet hâlâ yükleniyor…",
     "Fetching new messages…": "Yeni mesajlar alınıyor…",
-    "This chat could not load": "Bu sohbet yüklenemedi"
+    "This chat could not load": "Bu sohbet yüklenemedi",
+    "Dark skin tone": "Koyu ten rengi",
+    "Default skin tone": "Varsayılan ten rengi",
+    "Emoji categories": "Emoji kategorileri",
+    "Light skin tone": "Açık ten rengi",
+    "Medium skin tone": "Orta ten rengi",
+    "Medium-dark skin tone": "Orta koyu ten rengi",
+    "Medium-light skin tone": "Orta açık ten rengi",
+    "Point at an emoji to see its name": "Adını görmek için bir emojinin üzerine gelin",
+    "Recently used": "Son kullanılanlar",
+    "Skin tone": "Ten rengi",
+    "Skin tone: :name": "Ten rengi: :name"
 }

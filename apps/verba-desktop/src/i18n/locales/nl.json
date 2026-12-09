@@ -1118,5 +1118,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Deze chat is nog niet op deze computer opgeslagen. Hij opent zodra Verba weer verbinding heeft.",
     "The connection is slow. Still loading this chat…": "De verbinding is traag. De chat wordt nog geladen…",
     "Fetching new messages…": "Nieuwe berichten ophalen…",
-    "This chat could not load": "Deze chat kon niet worden geladen"
+    "This chat could not load": "Deze chat kon niet worden geladen",
+    "Dark skin tone": "Donkere huidskleur",
+    "Default skin tone": "Standaardhuidskleur",
+    "Emoji categories": "Emojicategorieën",
+    "Light skin tone": "Lichte huidskleur",
+    "Medium skin tone": "Middelmatige huidskleur",
+    "Medium-dark skin tone": "Middeldonkere huidskleur",
+    "Medium-light skin tone": "Middellichte huidskleur",
+    "Point at an emoji to see its name": "Wijs een emoji aan om de naam te zien",
+    "Recently used": "Recent gebruikt",
+    "Skin tone": "Huidskleur",
+    "Skin tone: :name": "Huidskleur: :name"
 }

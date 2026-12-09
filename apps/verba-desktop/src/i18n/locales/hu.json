@@ -1118,5 +1118,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Ez a csevegés még nincs mentve ezen a számítógépen. Akkor nyílik meg, amikor a Verba újra kapcsolódik.",
     "The connection is slow. Still loading this chat…": "Lassú a kapcsolat. A csevegés még töltődik…",
     "Fetching new messages…": "Új üzenetek lekérése…",
-    "This chat could not load": "Ezt a csevegést nem sikerült betölteni"
+    "This chat could not load": "Ezt a csevegést nem sikerült betölteni",
+    "Dark skin tone": "Sötét bőrszín",
+    "Default skin tone": "Alapértelmezett bőrszín",
+    "Emoji categories": "Emojikategóriák",
+    "Light skin tone": "Világos bőrszín",
+    "Medium skin tone": "Közepes bőrszín",
+    "Medium-dark skin tone": "Közepesen sötét bőrszín",
+    "Medium-light skin tone": "Közepesen világos bőrszín",
+    "Point at an emoji to see its name": "Mutasson egy emojira a nevéhez",
+    "Recently used": "Nemrég használt",
+    "Skin tone": "Bőrszín",
+    "Skin tone: :name": "Bőrszín: :name"
 }

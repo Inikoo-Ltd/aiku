@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
-import { emojiForCode, findEmoji, loadEmoji, preloadEmojiWhenIdle, type EmojiEntry } from "../state/emojiData"
+import { entryForCode, findEmoji, loadEmoji, preloadEmojiWhenIdle, withTone, type EmojiEntry } from "../state/emojiData"
+import { emojiPreferences, loadEmojiPreferences, rememberEmoji } from "../state/emojiPreferences"
 import { fileTypeOf } from "../state/fileTypes"
 import { openPreview, previewKindOf, type PreviewKind } from "../state/preview"
 import { firstProblemOf, polishText, scheduleMessage, searchSlackPeople } from "../api/verba"
@@ -32,6 +33,7 @@ const MAX_VOICE_SECONDS = 180
 const draft = ref("")
 const files = ref<File[]>([])
 preloadEmojiWhenIdle()
+void loadEmojiPreferences()
 const localUrls = new Map<File, string>()
 
 const isLocalImage = (file: File) => file.type.startsWith("image/")
@@ -109,9 +111,11 @@ async function readEmojiQuery(beforeCaret: string) {
         emojiEntries.value = await loadEmoji().catch(() => [])
     }
     if (complete) {
-        const emoji = emojiForCode(emojiEntries.value, complete[1])
+        const entry = entryForCode(emojiEntries.value, complete[1])
         emojiQuery.value = null
-        if (emoji) {
+        if (entry) {
+            const emoji = withTone(entry, emojiPreferences.tone)
+            rememberEmoji(emoji)
             replaceBeforeCaret(complete[1].length + 2, emoji)
         }
         return
@@ -137,7 +141,9 @@ function chooseEmoji(entry: EmojiEntry) {
     if (emojiQuery.value === null) {
         return
     }
-    replaceBeforeCaret(emojiQuery.value.length + 1, entry.emoji)
+    const emoji = withTone(entry, emojiPreferences.tone)
+    rememberEmoji(emoji)
+    replaceBeforeCaret(emojiQuery.value.length + 1, emoji)
     emojiQuery.value = null
 }
 const recorder = ref<MediaRecorder | null>(null)
@@ -627,7 +633,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                 />
                 <div v-if="emojiChoices.length" class="menu mentions emoji-choices" role="listbox">
                     <button v-for="(entry, index) in emojiChoices" :key="entry.emoji" type="button" role="option" class="emoji-choice" :class="{ active: index === emojiIndex }" :aria-selected="index === emojiIndex" @mousedown.prevent="chooseEmoji(entry)" @mouseenter="emojiIndex = index">
-                        <span class="emoji-glyph">{{ entry.emoji }}</span>
+                        <span class="emoji-glyph">{{ withTone(entry, emojiPreferences.tone) }}</span>
                         <span class="emoji-code">:{{ entry.codes[0] ?? entry.name.replaceAll(" ", "_") }}:</span>
                     </button>
                 </div>

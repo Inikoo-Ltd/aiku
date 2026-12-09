@@ -1,4 +1,5 @@
 import { phrase, t } from "../i18n"
+import { slackNameOf } from "../state/emojiData"
 import { AikuUnreachable, ApiError, apiRequest } from "./http"
 import type {
     StaffAlertSummary,
@@ -469,7 +470,7 @@ export const editSlackMessage = (channelId: number, ts: string, text: string, no
 export const deleteSlackMessage = (channelId: number, ts: string) => apiRequest<{ message: SlackMessage }>("DELETE", `verba/slack/${channelId}/messages`, { ts }).then((response) => response.message)
 
 export const reactOnSlack = (channelId: number, ts: string, emoji: string, add: boolean) =>
-    apiRequest<{ message: SlackMessage }>("POST", `verba/slack/${channelId}/reactions`, { ts, emoji, add }).then((response) => response.message)
+    apiRequest<{ message: SlackMessage }>("POST", `verba/slack/${channelId}/reactions`, { ts, add, ...(slackNameOf(emoji) ? { name: slackNameOf(emoji) } : { emoji }) }).then((response) => response.message)
 
 export const pinOnSlack = (channelId: number, ts: string, pinned: boolean) =>
     apiRequest<{ message: SlackMessage, pinned_count: number }>("POST", `verba/slack/${channelId}/pin`, { ts, pinned })

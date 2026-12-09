@@ -1118,5 +1118,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "यो च्याट अझै यो कम्प्युटरमा सुरक्षित गरिएको छैन। Verba फेरि जोडिएपछि यो खुल्छ।",
     "The connection is slow. Still loading this chat…": "जडान ढिलो छ। च्याट अझै लोड हुँदैछ…",
     "Fetching new messages…": "नयाँ सन्देशहरू ल्याउँदै…",
-    "This chat could not load": "यो च्याट लोड हुन सकेन"
+    "This chat could not load": "यो च्याट लोड हुन सकेन",
+    "Dark skin tone": "गाढा छालाको रङ",
+    "Default skin tone": "पूर्वनिर्धारित छालाको रङ",
+    "Emoji categories": "इमोजी श्रेणीहरू",
+    "Light skin tone": "हल्का छालाको रङ",
+    "Medium skin tone": "मध्यम छालाको रङ",
+    "Medium-dark skin tone": "मध्यम-गाढा छालाको रङ",
+    "Medium-light skin tone": "मध्यम-हल्का छालाको रङ",
+    "Point at an emoji to see its name": "नाम हेर्न इमोजीमा पोइन्टर लैजानुहोस्",
+    "Recently used": "हालै प्रयोग गरिएका",
+    "Skin tone": "छालाको रङ",
+    "Skin tone: :name": "छालाको रङ: :name"
 }

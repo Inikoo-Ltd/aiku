@@ -1118,5 +1118,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Този чат още не е запазен на този компютър. Ще се отвори, когато Verba се свърже отново.",
     "The connection is slow. Still loading this chat…": "Връзката е бавна. Чатът още се зарежда…",
     "Fetching new messages…": "Изтегляне на нови съобщения…",
-    "This chat could not load": "Този чат не можа да се зареди"
+    "This chat could not load": "Този чат не можа да се зареди",
+    "Dark skin tone": "Тъмен тон на кожата",
+    "Default skin tone": "Тон на кожата по подразбиране",
+    "Emoji categories": "Категории емоджи",
+    "Light skin tone": "Светъл тон на кожата",
+    "Medium skin tone": "Среден тон на кожата",
+    "Medium-dark skin tone": "Средно тъмен тон на кожата",
+    "Medium-light skin tone": "Средно светъл тон на кожата",
+    "Point at an emoji to see its name": "Посочете емоджи, за да видите името му",
+    "Recently used": "Наскоро използвани",
+    "Skin tone": "Тон на кожата",
+    "Skin tone: :name": "Тон на кожата: :name"
 }

@@ -5,7 +5,7 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_VERSION: i64 = 2;
 const KEEP_PER_CHAT: i64 = 1000;
 
 struct OpenStore {
@@ -38,10 +38,13 @@ fn prepare(connection: &Connection) -> rusqlite::Result<()> {
     connection.pragma_update(None, "synchronous", "NORMAL")?;
     let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
     if version != SCHEMA_VERSION {
-        connection.execute_batch(
-            "DROP TABLE IF EXISTS messages;
-             CREATE TABLE messages (chat TEXT NOT NULL, id INTEGER NOT NULL, sealed TEXT NOT NULL, PRIMARY KEY (chat, id)) WITHOUT ROWID;",
-        )?;
+        if version != 1 {
+            connection.execute_batch(
+                "DROP TABLE IF EXISTS messages;
+                 CREATE TABLE messages (chat TEXT NOT NULL, id INTEGER NOT NULL, sealed TEXT NOT NULL, PRIMARY KEY (chat, id)) WITHOUT ROWID;",
+            )?;
+        }
+        connection.execute_batch("CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;")?;
         connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     }
     Ok(())
@@ -108,6 +111,24 @@ pub fn store_write(user_id: u64, chat: String, rows: Vec<StoredRowIn>, forget_be
             params![chat, KEEP_PER_CHAT],
         )?;
         transaction.commit()
+    })
+}
+
+#[tauri::command]
+pub fn store_get_preference(user_id: u64, key: String) -> Result<Option<String>, String> {
+    with_store(user_id, |connection| {
+        let mut statement = connection.prepare("SELECT value FROM preferences WHERE key = ?1")?;
+        let mut rows = statement.query(params![key])?;
+        rows.next()?.map(|row| row.get(0)).transpose()
+    })
+}
+
+#[tauri::command]
+pub fn store_set_preference(user_id: u64, key: String, value: String) -> Result<(), String> {
+    with_store(user_id, |connection| {
+        connection
+            .execute("INSERT INTO preferences (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = excluded.value", params![key, value])
+            .map(|_| ())
     })
 }
 

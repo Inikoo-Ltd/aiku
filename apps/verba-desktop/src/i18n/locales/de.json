@@ -1118,5 +1118,16 @@
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Dieser Chat ist noch nicht auf diesem Computer gespeichert. Er öffnet sich, sobald Verba wieder verbunden ist.",
     "The connection is slow. Still loading this chat…": "Die Verbindung ist langsam. Der Chat wird noch geladen…",
     "Fetching new messages…": "Neue Nachrichten werden geladen…",
-    "This chat could not load": "Dieser Chat konnte nicht geladen werden"
+    "This chat could not load": "Dieser Chat konnte nicht geladen werden",
+    "Dark skin tone": "Dunkler Hautton",
+    "Default skin tone": "Standard-Hautton",
+    "Emoji categories": "Emoji-Kategorien",
+    "Light skin tone": "Heller Hautton",
+    "Medium skin tone": "Mittlerer Hautton",
+    "Medium-dark skin tone": "Mitteldunkler Hautton",
+    "Medium-light skin tone": "Mittelheller Hautton",
+    "Point at an emoji to see its name": "Zeige auf ein Emoji, um seinen Namen zu sehen",
+    "Recently used": "Zuletzt verwendet",
+    "Skin tone": "Hautton",
+    "Skin tone: :name": "Hautton: :name"
 }

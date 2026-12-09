@@ -69,6 +69,26 @@ export async function storeMessages(ulid: string, messages: Message[], options: 
     }
 }
 
+export const localStoreUser = () => openFor
+
+export async function readPreference(key: string): Promise<string | null> {
+    const userId = openFor
+    if (!userId) {
+        return null
+    }
+    return invoke<string | null>("store_get_preference", { userId, key }).catch((error) => {
+        report("read preference", error)
+        return null
+    })
+}
+
+export async function writePreference(key: string, value: string) {
+    const userId = openFor
+    if (userId) {
+        await invoke("store_set_preference", { userId, key, value }).catch((error) => report("write preference", error))
+    }
+}
+
 export async function forgetStoredChat(ulid: string) {
     const userId = openFor
     if (userId) {
