@@ -187,9 +187,9 @@ class ResolveCrossDispatch
      *
      * @return array<int, int> transaction ids
      */
-    public function movableLines(Order $order, Organisation $dispatcher): array
+    public function movableLines(Order $order, Organisation $dispatcher, bool $evenIfSwitchedOff = false): array
     {
-        $result = $this->handle($order, $dispatcher);
+        $result = $this->handle($order, $dispatcher, evenIfSwitchedOff: $evenIfSwitchedOff);
         $lines  = $this->lastLines;
 
         if (collect($result['refusals'])->contains(fn (array $refusal) => !isset($refusal['transaction_id']) && !isset($refusal['org_stock_id']))) {
@@ -503,7 +503,7 @@ class ResolveCrossDispatch
         if (!$evenIfSwitchedOff && !$orgPartner?->isCrossDispatchEnabled()) {
             $reasons[] = CrossDispatchRefusalEnum::NOT_ENABLED;
         }
-        if (!self::shopTypeTakesPart($order->shop->type) || ($order->shop->type === ShopTypeEnum::B2B && !$orgPartner?->crossDispatchSettings()['allow_wholesale'])) {
+        if (!self::shopTypeTakesPart($order->shop->type) || ($order->shop->type === ShopTypeEnum::B2B && !$evenIfSwitchedOff && !$orgPartner?->crossDispatchSettings()['allow_wholesale'])) {
             $reasons[] = CrossDispatchRefusalEnum::SHOP_TYPE;
         }
         if (!in_array($order->state, [OrderStateEnum::SUBMITTED, OrderStateEnum::IN_WAREHOUSE], true)) {

@@ -102,6 +102,7 @@ class UpdateCrossDispatchSettings extends OrgAction
             'allow_wholesale'         => $this->asAction ? ['sometimes', 'boolean'] : ['missing'],
             'minimum_stock'           => $this->asAction ? ['sometimes', 'integer', 'min:0'] : ['missing'],
             'max_shipping_percentage' => $this->asAction ? ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'] : ['missing'],
+            'wholesale_routing'       => $this->asAction ? ['sometimes', Rule::in($options['wholesale_routing'])] : ['missing'],
             'tax_treatment'           => $this->asAction ? ['sometimes', Rule::in($options['tax_treatment'])] : ['missing'],
             'invoice_automatically'   => ['sometimes', 'boolean'],
         ];

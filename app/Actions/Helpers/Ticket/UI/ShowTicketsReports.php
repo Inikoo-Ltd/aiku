@@ -49,20 +49,21 @@ class ShowTicketsReports extends OrgAction
         [$from, $to] = $this->range($interval, (clone $base)->min('created_at'), $timezone);
         $days        = (int) $from->copy()->setTimezone($timezone)->startOfDay()->diffInDays($to->copy()->setTimezone($timezone)->startOfDay()) + 1;
 
-        $bucket = $days <= 62 ? 'day' : ($days <= 400 ? 'week' : 'month');
+        $bucket    = $from->diffInHours($to) <= 48 ? 'hour' : ($days <= 62 ? 'day' : ($days <= 400 ? 'week' : 'month'));
+        $sqlFormat = $bucket === 'hour' ? 'YYYY-MM-DD HH24:00' : 'YYYY-MM-DD';
 
         $createdByDay  = (clone $base)->whereBetween('created_at', [$from, $to])
-            ->selectRaw("to_char(date_trunc('$bucket', created_at at time zone $zone), 'YYYY-MM-DD') as day, count(*) as total")->groupBy('day')->pluck('total', 'day');
+            ->selectRaw("to_char(date_trunc('$bucket', created_at at time zone $zone), '$sqlFormat') as day, count(*) as total")->groupBy('day')->pluck('total', 'day');
         $resolvedByDay = (clone $base)->whereBetween('resolved_at', [$from, $to])
-            ->selectRaw("to_char(date_trunc('$bucket', resolved_at at time zone $zone), 'YYYY-MM-DD') as day, count(*) as total")->groupBy('day')->pluck('total', 'day');
+            ->selectRaw("to_char(date_trunc('$bucket', resolved_at at time zone $zone), '$sqlFormat') as day, count(*) as total")->groupBy('day')->pluck('total', 'day');
 
         $closedByDay = (clone $base)->whereBetween('closed_at', [$from, $to])
-            ->selectRaw("to_char(date_trunc('$bucket', closed_at at time zone $zone), 'YYYY-MM-DD') as day, count(*) as total")->groupBy('day')->pluck('total', 'day');
+            ->selectRaw("to_char(date_trunc('$bucket', closed_at at time zone $zone), '$sqlFormat') as day, count(*) as total")->groupBy('day')->pluck('total', 'day');
         $openTickets = (clone $base)->where('created_at', '<', $from)->count() - (clone $base)->where('closed_at', '<', $from)->count();
 
         $breakdown = (clone $base)->whereBetween('tickets.created_at', [$from, $to])
             ->selectRaw("
-                to_char(date_trunc('$bucket', tickets.created_at at time zone $zone), 'YYYY-MM-DD') as day,
+                to_char(date_trunc('$bucket', tickets.created_at at time zone $zone), '$sqlFormat') as day,
                 coalesce(tickets.module, 'none') as module,
                 coalesce(tickets.kind, 'none') as kind,
                 tickets.status as status,
@@ -78,8 +79,9 @@ class ShowTicketsReports extends OrgAction
 
         $daily  = collect();
         $cursor = $from->copy()->setTimezone($timezone)->startOf($bucket);
-        while ($cursor->lte($to)) {
-            $day         = $cursor->toDateString();
+        $until  = $bucket === 'hour' ? $to->copy()->min(now()) : $to;
+        while ($cursor->lte($until)) {
+            $day         = $bucket === 'hour' ? $cursor->format('Y-m-d H:00') : $cursor->toDateString();
             $openTickets += (int) ($createdByDay[$day] ?? 0) - (int) ($closedByDay[$day] ?? 0);
             $daily->push([
                 'date'    => $day,
