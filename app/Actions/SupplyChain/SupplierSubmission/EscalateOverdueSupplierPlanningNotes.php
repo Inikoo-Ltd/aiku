@@ -10,10 +10,13 @@
 namespace App\Actions\SupplyChain\SupplierSubmission;
 
 use App\Actions\Procurement\SupplierPlanReview\NotifyOfSupplierPlanReview;
+use App\Actions\SupplyChain\SupplierShareLink\NotifyPurchasingOfSupplierOrderProposal;
+use App\Enums\Procurement\SupplierOrderProposal\SupplierOrderProposalStateEnum;
 use App\Enums\Procurement\SupplierPlanReview\SupplierPlanReviewStateEnum;
 use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionStateEnum;
 use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionTypeEnum;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
+use App\Models\Procurement\SupplierOrderProposal;
 use App\Models\Procurement\SupplierPlanReview;
 use App\Models\SupplyChain\SupplierSubmission;
 use App\Models\SysAdmin\Group;
@@ -29,7 +32,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * because the staff form sends the earlier reply back with every decision)
  * the set number of days after the supplier sent it goes to the people chosen in the supplier page settings, once
  * per sending: data.escalated_for keeps the sending it was escalated for, so a note sent again can escalate again.
- * Nobody chosen means no escalation. A supplier's request for a buyer review of its plan escalates the same way.
+ * Nobody chosen means no escalation. A supplier's request for a buyer review of its plan escalates the same way, and
+ * so do proposed order lines offered with another price or MOQ (volume quotes), once each (escalated_at).
  */
 class EscalateOverdueSupplierPlanningNotes
 {
@@ -79,7 +83,25 @@ class EscalateOverdueSupplierPlanningNotes
                 }
             });
 
-        return $escalated + $this->escalateReviewRequests($group, $users, $settings['days']);
+        return $escalated + $this->escalateReviewRequests($group, $users, $settings['days']) + $this->escalateVolumeQuotes($group, $users, $settings['days']);
+    }
+
+    /**
+     * @param  Collection<int, User>  $users
+     */
+    private function escalateVolumeQuotes(Group $group, Collection $users, int $days): int
+    {
+        $proposals = SupplierOrderProposal::where('group_id', $group->id)
+            ->where('state', SupplierOrderProposalStateEnum::PENDING)
+            ->whereNull('escalated_at')
+            ->where(fn ($query) => $query->whereNotNull('proposed_unit_cost')->orWhereNotNull('proposed_minimum_carton_order'))
+            ->where('created_at', '<=', now()->subDays($days))
+            ->get();
+
+        $proposals->groupBy('org_supplier_id')->each(fn (Collection $proposalsOfOrgSupplier) => NotifyPurchasingOfSupplierOrderProposal::make()->overdue($proposalsOfOrgSupplier, $users));
+        SupplierOrderProposal::whereIn('id', $proposals->pluck('id'))->update(['escalated_at' => now()]);
+
+        return $proposals->groupBy('org_supplier_id')->count();
     }
 
     /**

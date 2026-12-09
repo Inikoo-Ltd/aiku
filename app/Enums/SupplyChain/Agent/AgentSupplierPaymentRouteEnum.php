@@ -11,7 +11,8 @@ namespace App\Enums\SupplyChain\Agent;
 use App\Enums\EnumHelperTrait;
 
 /**
- * Who pays an agent's supplier. Recorded only for now (HELP-5175): payments still work as via the agent.
+ * Who pays an agent's supplier (HELP-5175). Direct takes the goods of its orders out of the agent's money requests and
+ * gives the buying company the payment box on the order; via the shipping company is recorded only for now.
  */
 enum AgentSupplierPaymentRouteEnum: string
 {
@@ -25,7 +26,7 @@ enum AgentSupplierPaymentRouteEnum: string
     {
         return [
             'via_agent'            => __('Via the agent'),
-            'direct'               => __('Direct, by the buying company'),
+            'direct'               => __('Direct'),
             'via_shipping_company' => __('Via the shipping company'),
         ];
     }
@@ -35,8 +36,17 @@ enum AgentSupplierPaymentRouteEnum: string
         return self::labels()[$this->value];
     }
 
-    public static function selectOptions(): array
+    public static function descriptions(): array
     {
-        return collect(self::labels())->map(fn (string $label, string $value) => ['label' => $label, 'value' => $value])->values()->all();
+        return [
+            'via_agent'            => __('The agent pays the supplier.'),
+            'direct'               => __('The buying company pays the supplier itself and records it on the order.'),
+            'via_shipping_company' => __('The shipping company pays the supplier. Recorded only for now.'),
+        ];
+    }
+
+    public static function cardOptions(): array
+    {
+        return collect(self::labels())->map(fn (string $label, string $value) => ['value' => $value, 'title' => $label, 'description' => self::descriptions()[$value]])->values()->all();
     }
 }

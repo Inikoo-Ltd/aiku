@@ -5453,11 +5453,12 @@ test('on a fulfilment shop Merlin answers only fulfilment customers, with their 
         ->push(shoppingAssistantPresent(['reply' => 'Here is your stock of that item.', 'answer_kind' => 'products', 'language' => 'en', 'follow_ups' => ['Where is my latest order?']]))]);
 
     $conversation = StartShoppingAssistantConversation::run($mine->customer, ShoppingAssistantEntryPointEnum::COMMAND);
+    $startedIn    = $conversation->language_code;
     $result       = AskShoppingAssistant::run($conversation, 'How many '.$code.' do you have?');
 
     expect($result['reply'])->toContain('Here is your stock of that item.')
         ->toContain($code.' · Work gloves L')
-        ->toContain('1,250')
+        ->toContain(Illuminate\Support\Number::format(1250, locale: $startedIn))
         ->not->toContain('Rival gloves')
         ->and($tools->execute($conversation, 'search_products', ['query' => 'gloves'])['error'])->toContain('not available on a fulfilment shop')
         ->and($tools->execute($conversation, 'fulfilment_stock', ['query' => $code.'B'])['content']['found'])->toBeFalse();
@@ -5477,7 +5478,9 @@ test('on a fulfilment shop Merlin answers only fulfilment customers, with their 
         ->and($orders['fact'])->toContain($palletReturn->reference)->toContain('still open in your portal')
         ->and($tools->execute($conversation, 'fulfilment_orders', ['reference' => 'nothing-like-it'])['content']['found'])->toBeFalse()
         ->and($account['error'])->toBeNull()
-        ->and($account['fact'])->toContain('Items stored');
+        ->and($account['fact'])->toContain('Items stored')->not->toContain('agreed prices')
+        ->and($account['content']['agreed_prices'])->toBeFalse()
+        ->and($account['content']['note'])->toContain('no agreed prices')->not->toContain('agreed prices are listed');
 
     Http::assertSent(fn (Request $request) => str_contains($request['messages'][0]['content'], 'fulfilment warehouse') && !str_contains($request['messages'][0]['content'], 'range advisor'));
 

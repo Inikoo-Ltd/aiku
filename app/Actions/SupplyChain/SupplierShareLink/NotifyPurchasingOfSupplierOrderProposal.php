@@ -26,6 +26,8 @@ use Spatie\Permission\Models\Permission;
  * Tells the purchasing leads of the organisation, David Hardy and Tomas Belan, that the supplier proposed lines to
  * order from its portal. They open the Shopping page the lines wait on: the supplier's own, or its agent's for a
  * supplier through an agent. The portal has no signed-in user, so the permission team is set before reading roles.
+ * Lines offered with another price or MOQ are a volume quote (SUPPLIER_VOLUME_QUOTE), and one still waiting after the
+ * supplier page settings' planning escalation days goes to the people chosen there (overdue).
  */
 class NotifyPurchasingOfSupplierOrderProposal
 {
@@ -45,30 +47,47 @@ class NotifyPurchasingOfSupplierOrderProposal
 
         $orgSupplier = $first->orgSupplier()->with(['organisation', 'supplier.currency', 'orgAgent'])->first();
         $recipients  = $this->recipients($orgSupplier);
-        $route       = self::shoppingRoute($orgSupplier);
-        $value       = $proposals->sum(fn (SupplierOrderProposal $proposal) => (float) $proposal->quantity_units * (float) $proposal->unit_cost);
+        $event       = $proposals->contains(fn (SupplierOrderProposal $proposal) => $proposal->offersNewTerms())
+            ? UserNotificationEnum::SUPPLIER_VOLUME_QUOTE
+            : UserNotificationEnum::SUPPLIER_ORDER_PROPOSAL;
 
-        foreach ($recipients as $user) {
-            $this->withLocale($this->userLocale($user), function () use ($orgSupplier, $proposals, $value, $user, $route) {
-                $supplierName = $orgSupplier->supplier->officialName();
-                $title        = __(':supplier proposes :count lines to order', ['supplier' => $supplierName, 'count' => $proposals->count()]);
-                $body         = __(':supplier proposes :count lines worth :amount for :organisation: products out of stock or that will run out before a new order can arrive. Accept them onto the draft purchase order or reject them.', [
-                    'supplier'     => $supplierName,
-                    'count'        => $proposals->count(),
-                    'amount'       => $this->money($value, $orgSupplier->supplier->currency?->code ?? 'GBP'),
-                    'organisation' => $orgSupplier->organisation->name,
-                ]);
+        return $this->send($orgSupplier, $proposals, $recipients, $event, __('You get this email because you lead purchasing in this organisation.'));
+    }
+
+    /**
+     * @param  Collection<int, SupplierOrderProposal>  $proposals  lines of one org supplier offered with another price or MOQ, still waiting
+     * @param  Collection<int, User>  $users
+     */
+    public function overdue(Collection $proposals, Collection $users): int
+    {
+        /** @var SupplierOrderProposal|null $first */
+        $first = $proposals->first();
+        if (!$first) {
+            return 0;
+        }
+
+        $orgSupplier = $first->orgSupplier()->with(['organisation', 'supplier.currency', 'orgAgent'])->first();
+
+        return $this->send($orgSupplier, $proposals, $users, UserNotificationEnum::SUPPLIER_PLANNING_OVERDUE, __('You get this email because you are set to hear about supplier planning nobody has answered.'));
+    }
+
+    /**
+     * @param  Collection<int, SupplierOrderProposal>  $proposals
+     * @param  Collection<int, User>  $users
+     */
+    private function send(OrgSupplier $orgSupplier, Collection $proposals, Collection $users, UserNotificationEnum $event, string $why): int
+    {
+        $route = self::shoppingRoute($orgSupplier);
+        $value = $proposals->sum(fn (SupplierOrderProposal $proposal) => (float) $proposal->quantity_units * (float) ($proposal->proposed_unit_cost ?? $proposal->unit_cost));
+
+        foreach ($users as $user) {
+            $this->withLocale($this->userLocale($user), function () use ($orgSupplier, $proposals, $value, $user, $route, $event, $why) {
+                [$title, $body] = $this->texts($orgSupplier, $proposals, $value, $event);
 
                 NotifyUserOnChosenChannels::run(
                     $user,
-                    UserNotificationEnum::SUPPLIER_ORDER_PROPOSAL,
-                    new SupplierOrderProposalNotification(
-                        $orgSupplier,
-                        $title,
-                        $body,
-                        __('You get this email because you lead purchasing in this organisation.'),
-                        $route
-                    ),
+                    $event,
+                    new SupplierOrderProposalNotification($orgSupplier, $title, $body, $why, $route),
                     $title,
                     $body,
                     route($route['name'], $route['parameters'])
@@ -76,7 +95,39 @@ class NotifyPurchasingOfSupplierOrderProposal
             });
         }
 
-        return $recipients->count();
+        return $users->count();
+    }
+
+    /**
+     * @param  Collection<int, SupplierOrderProposal>  $proposals
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function texts(OrgSupplier $orgSupplier, Collection $proposals, float $value, UserNotificationEnum $event): array
+    {
+        $replacements = [
+            'supplier'     => $orgSupplier->supplier->officialName(),
+            'count'        => $proposals->count(),
+            'amount'       => $this->money($value, $orgSupplier->supplier->currency?->code ?? 'GBP'),
+            'organisation' => $orgSupplier->organisation->name,
+            'offers'       => $proposals->filter(fn (SupplierOrderProposal $proposal) => $proposal->offersNewTerms())->count(),
+            'date'         => $proposals->min('created_at')?->toDateString(),
+        ];
+
+        return match ($event) {
+            UserNotificationEnum::SUPPLIER_VOLUME_QUOTE => [
+                __(':supplier proposes :count lines to order, with new prices or MOQ', $replacements),
+                __(':supplier proposes :count lines worth :amount for :organisation, and offers another price or MOQ on :offers of them. Accepting a line accepts its price and MOQ for every organisation; reject it, with a reason the supplier reads, if the price is too high.', $replacements),
+            ],
+            UserNotificationEnum::SUPPLIER_PLANNING_OVERDUE => [
+                __(':supplier: price or MOQ offer for :organisation still not answered', $replacements),
+                __(':supplier offered on :date another price or MOQ with :count proposed lines for :organisation, and no buyer has accepted or rejected them yet.', $replacements),
+            ],
+            default => [
+                __(':supplier proposes :count lines to order', $replacements),
+                __(':supplier proposes :count lines worth :amount for :organisation: products that will run short before a new order can arrive or within the months it chose. Accept them onto the draft purchase order or reject them.', $replacements),
+            ],
+        };
     }
 
     /**

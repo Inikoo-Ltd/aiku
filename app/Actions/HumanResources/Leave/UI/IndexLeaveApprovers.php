@@ -5,6 +5,7 @@ namespace App\Actions\HumanResources\Leave\UI;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesAuthorisation;
 use App\Actions\UI\HumanResources\ShowHumanResourcesDashboard;
+use App\Enums\HumanResources\Employee\EmployeeDepartmentEnum;
 use App\InertiaTable\InertiaTable;
 use App\Models\HumanResources\Employee;
 use App\Models\HumanResources\LeaveApprover;
@@ -48,12 +49,13 @@ class IndexLeaveApprovers extends OrgAction
                 'leave_approvers.id',
                 'leave_approvers.user_id',
                 'leave_approvers.sequence_number',
+                'leave_approvers.department',
                 'leave_approvers.description',
                 'leave_approvers.is_active',
                 'users.contact_name as user_contact_name',
                 'users.email as user_email',
             ])
-            ->allowedSorts(['sequence_number', 'is_active', 'user_contact_name'])
+            ->allowedSorts(['sequence_number', 'is_active', 'user_contact_name', 'department'])
             ->allowedFilters([$globalSearch, 'sequence_number', 'is_active'])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
@@ -72,10 +74,9 @@ class IndexLeaveApprovers extends OrgAction
                 ->withGlobalSearch()
                 ->column(key: 'user_contact_name', label: __('Approver'), canBeHidden: false, sortable: true)
                 ->column(key: 'user_email', label: __('Email'), canBeHidden: false, sortable: true)
-                ->column(key: 'organisation', label: __('Organisation'), canBeHidden: false, sortable: true)
+                ->column(key: 'department', label: __('Department'), canBeHidden: false, sortable: true)
                 ->column(key: 'sequence_number', label: __('Level'), canBeHidden: false, sortable: true)
                 ->column(key: 'description', label: __('Description'), canBeHidden: false, sortable: true)
-                ->column(key: 'is_active', label: __('Active'), canBeHidden: true, sortable: true)
                 ->column(key: 'action', label: __('Actions'), canBeHidden: false)
                 ->defaultSort('sequence_number');
         };
@@ -86,12 +87,13 @@ class IndexLeaveApprovers extends OrgAction
         $employeeOptions = Employee::query()
             ->where('organisation_id', $this->parent->id)
             ->whereNotNull('user_id')
+            ->with('user:id,email')
             ->orderByRaw('COALESCE(contact_name, alias) asc')
-            ->get(['id', 'user_id', 'contact_name', 'alias', 'email'])
+            ->get(['id', 'user_id', 'contact_name', 'alias'])
             ->map(fn (Employee $employee) => [
                 'value' => $employee->user_id,
                 'label' => $employee->contact_name ?: $employee->alias ?: __('Employee #:id', ['id' => $employee->id]),
-                'email' => $employee->email,
+                'email' => $employee->user?->email,
                 'employee_id' => $employee->id,
             ]);
 
@@ -99,12 +101,13 @@ class IndexLeaveApprovers extends OrgAction
             ->where('group_id', $this->parent->group_id)
             ->whereNotNull('user_id')
             ->where('status', true)
+            ->with('user:id,email')
             ->orderByRaw('COALESCE(contact_name, company_name, email) asc')
             ->get(['id', 'user_id', 'contact_name', 'company_name', 'email'])
             ->map(fn (Guest $guest) => [
                 'value' => $guest->user_id,
                 'label' => $guest->contact_name ?: $guest->company_name ?: "Guest #{$guest->id}",
-                'email' => $guest->email,
+                'email' => $guest->user?->email,
                 'employee_id' => null,
             ]);
 
@@ -138,6 +141,7 @@ class IndexLeaveApprovers extends OrgAction
                 ],
                 'data' => $leaveApprovers,
                 'employeeOptions' => $employeeOptions,
+                'departmentOptions' => EmployeeDepartmentEnum::options(),
             ]
         )->table($this->tableStructure());
     }

@@ -1224,6 +1224,40 @@ test('company numbers are labelled by the customer\'s country in Slovak and Span
     }
 });
 
+test('a Romanian company not registered for VAT gets its CUI on the invoice PDF, without the RO prefix', function () {
+    $labels = \App\Actions\CRM\Customer\CompanyIdLabels::class;
+
+    expect($labels::printedTaxNumber('RO', 'RO 48199421', false))->toBe(['label' => 'CUI', 'number' => '48199421'])
+        ->and($labels::printedTaxNumber('RO', '48199421', null))->toBe(['label' => 'CUI', 'number' => '48199421'])
+        ->and($labels::printedTaxNumber('RO', 'RO 48199421', true))->toBe(['label' => null, 'number' => 'RO 48199421'])
+        ->and($labels::printedTaxNumber('RO', 'RO J2023000471069', false))->toBeNull()
+        ->and($labels::printedTaxNumber('RO', null, false))->toBeNull()
+        ->and($labels::printedTaxNumber('ES', 'ES B12345674', false))->toBe(['label' => null, 'number' => 'ES B12345674'])
+        ->and($labels::printedTaxNumber('DE', 'DE 123456789', false))->toBeNull()
+        ->and($labels::printedTaxNumber('DE', 'DE 123456789', true))->toBe(['label' => null, 'number' => 'DE 123456789']);
+
+    $address         = $this->customer->address;
+    $originalCountry = $address->only(['country_id', 'country_code']);
+
+    try {
+        $address->update(['country_id' => \App\Models\Helpers\Country::where('code', 'RO')->value('id'), 'country_code' => 'RO']);
+        $this->invoice->update(['address_id' => $address->id, 'tax_number' => 'RO 48199421', 'tax_number_status' => 'invalid', 'tax_number_valid' => false]);
+
+        $viewData = null;
+        Illuminate\Support\Facades\Event::listen('composing: invoices.templates.pdf.invoice', function ($view) use (&$viewData) {
+            $viewData ??= $view->getData();
+        });
+        \App\Actions\Accounting\Invoice\PdfInvoice::make()->getInvoicePdfContent($this->invoice->fresh());
+        $html = view('invoices.templates.pdf.invoice', $viewData)->render();
+
+        expect($html)->toContain('<span class="address_label">CUI:</span>')
+            ->and($html)->toContain('<span class="address_value">48199421</span>')
+            ->and($html)->not->toContain('RO 48199421');
+    } finally {
+        $address->update($originalCountry);
+    }
+});
+
 test('a Belgian customer\'s enterprise number is checked, stored as 10 digits and taken from its Belgian VAT number when it gave none', function () {
     $labels          = \App\Actions\CRM\Customer\CompanyIdLabels::class;
     $originalCountry = $this->customer->address->country_code;
