@@ -103,6 +103,7 @@ use App\Mcp\Servers\AikuServer;
 use App\Models\Fulfilment\AiOrderEmail;
 use App\Actions\Helpers\Media\SaveModelAttachment;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromOrderEmail;
+use App\Actions\Fulfilment\PalletReturn\ImportOrderEmailOverCancelledReturns;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnsFromPickNotice;
 use App\Actions\Fulfilment\PalletReturn\UpdatePalletReturn;
 use App\Actions\Fulfilment\PalletReturnItem\PickPalletReturnItemInPalletReturnWithStoredItem;
@@ -3583,6 +3584,67 @@ test('an order email with a PO, a send line and an items table becomes a collect
         ->and($palletReturn->customer_notes)->toContain('1 Test Street')
         ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
         ->and(ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, 'Brand 447 Shopify, PO 5051, please pick / dispatch', $html, 'oe2'))->toBeNull();
+})->depends('set pallet delivery as booked in');
+
+test('an order email whose PO is only on cancelled returns waits in the inbox with a button that makes it anyway, once', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $fulfilmentCustomer->update(['data' => array_merge($fulfilmentCustomer->data ?? [], ['order_email' => ['senders' => ['orders@pet-brand.test']]])]);
+
+    $pallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
+    SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => [StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'HELP5187-SPRAY'])->id => ['quantity' => 10]]]);
+
+    $html = '<div><p>Hi Nick,</p><p>Please can you send 2 items to Ada Cancelled as per the attached order:</p>'
+        .'<table><tr><td>AWF Code</td><td>Customer Ref Code &amp; Product Name</td><td><b>PCS ORDERED</b></td></tr>'
+        .'<tr><td>HELP5187-SPRAY</td><td>PB-12 Detangle Spray</td><td>2</td></tr><tr><td colspan="2"><b>TOTAL PCS</b></td><td>2</td></tr></table></div>';
+    $subject = 'Brand 447 Shopify, PO 5187, please pick / dispatch';
+
+    $first = ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, $subject, $html, 'oc1')[0];
+    expect(ImportPalletReturnFromOrderEmail::onCancelledReturns($fulfilmentCustomer, $subject, $html))->toBeNull();
+    $first->update(['state' => PalletReturnStateEnum::CANCEL]);
+
+    expect(ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, $subject, $html, 'oc2'))->toBeNull()
+        ->and(ImportPalletReturnFromOrderEmail::onCancelledReturns($fulfilmentCustomer, $subject, $html))->toBe(['fulfilment_customer_id' => $fulfilmentCustomer->id, 'order' => '5187', 'cancelled_returns' => [$first->reference]]);
+
+    $shop     = $fulfilmentCustomer->fulfilment->shop;
+    $settings = $shop->settings ?? [];
+    $settings['gmail'] = ['email' => 'info@fulfilment.test', 'refresh_token' => Crypt::encryptString('rt'), 'history_id' => '1'];
+    $shop->update(['settings' => $settings]);
+
+    $gmail = fn (string $id) => Http::response([
+        'id'       => $id,
+        'threadId' => "t$id",
+        'labelIds' => ['INBOX'],
+        'payload'  => [
+            'mimeType' => 'text/html',
+            'headers'  => [['name' => 'From', 'value' => 'Andy <orders@pet-brand.test>'], ['name' => 'Subject', 'value' => $subject]],
+            'body'     => ['data' => rtrim(strtr(base64_encode($html), '+/', '-_'), '=')],
+        ],
+    ]);
+    Http::fake([
+        'oauth2.googleapis.com/token'                          => Http::response(['access_token' => 'at']),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/oc3*' => $gmail('oc3'),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/oc4*' => $gmail('oc4'),
+        'gmail.googleapis.com/gmail/v1/users/me/labels'        => Http::response(['labels' => [['id' => 'LIM', 'name' => 'aiku/imported'], ['id' => 'LUN', 'name' => 'aiku/unmatched']]]),
+        'gmail.googleapis.com/*'                               => Http::response([]),
+    ]);
+
+    $message = ProcessInboundEmail::run($shop, 'oc3');
+    $resent  = ProcessInboundEmail::run($shop, 'oc4');
+    expect($message->metadata['order_email_on_cancelled_returns'])->toBe(['fulfilment_customer_id' => $fulfilmentCustomer->id, 'order' => '5187', 'cancelled_returns' => [$first->reference]]);
+
+    $user         = $this->adminGuest->getUser();
+    $palletReturn = ImportOrderEmailOverCancelledReturns::run($message, $user);
+
+    expect($palletReturn->id)->not->toBe($first->id)
+        ->and($palletReturn->state)->toBe(PalletReturnStateEnum::CONFIRMED)
+        ->and($palletReturn->customer_reference)->toBe('5187 cancelled 2')
+        ->and($palletReturn->data['order_email'])->toMatchArray(['gmail_message_id' => 'oc3', 'over_cancelled_returns' => ['returns' => [$first->reference], 'user_id' => $user->id]])
+        ->and($message->refresh()->metadata['order_email_on_cancelled_returns']['pallet_return'])->toBe($palletReturn->reference)
+        ->and(fn () => ImportOrderEmailOverCancelledReturns::run($message, $user))->toThrow(ValidationException::class)
+        ->and(fn () => ImportOrderEmailOverCancelledReturns::run($resent, $user))->toThrow(ValidationException::class, 'not cancelled');
 })->depends('set pallet delivery as booked in');
 
 test('a free text order email is read by AI into one return per email with its labels, and anything unclear stays in the inbox', function (PalletDelivery $palletDelivery) {
