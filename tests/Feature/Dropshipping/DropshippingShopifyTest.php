@@ -3672,3 +3672,25 @@ test('shopify fetch_stock leaves out a portfolio taken off the channel, so its 0
     expect($payload['cus1851-sku'] ?? null)->toBe(\App\Actions\Dropshipping\WooCommerce\Product\UpdateWooCustomerSalesChannelPortfolio::quantityToSend($this->product->refresh(), $channel->refresh()))
         ->and($payload['cus1851-sku'])->toBeGreaterThan(0);
 });
+
+test('shopify fetch_stock gives a sku shared by live portfolios the stock of the product whose code is the sku, else the lowest stock', function () {
+    $stock = \App\Actions\Dropshipping\Shopify\Fulfilment\Callback\CallbackFetchStock::stockPerSku([
+        'backf-01' => [
+            10 => ['code' => 'BackF-01', 'sku' => 'backf-01', 'quantity' => 11],
+            20 => ['code' => 'B-66217-1', 'sku' => 'backf-01', 'quantity' => 0],
+        ],
+        'shared-1' => [
+            30 => ['code' => 'A-1', 'sku' => 'shared-1', 'quantity' => 5],
+            40 => ['code' => 'B-1', 'sku' => 'shared-1', 'quantity' => 9],
+        ],
+        'shared-2' => [
+            50 => ['code' => 'A-2', 'sku' => 'shared-2', 'quantity' => 7],
+            60 => ['code' => 'B-2', 'sku' => 'shared-2', 'quantity' => 7],
+        ],
+        'alone'    => [
+            70 => ['code' => 'Other', 'sku' => 'alone', 'quantity' => 3],
+        ],
+    ]);
+
+    expect($stock)->toBe(['backf-01' => 11, 'shared-1' => 5, 'shared-2' => 7, 'alone' => 3]);
+});
