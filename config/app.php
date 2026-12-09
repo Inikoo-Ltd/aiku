@@ -231,7 +231,7 @@ return [
     ])->toArray(),
 
     'server_name' => env('SERVER_NAME'),
-    'outgoing_ips' => env('OUTGOING_IPS', '65.109.156.60, 65.109.156.41, 65.109.156.59, 157.180.99.45'),
+    'outgoing_ips' => env('OUTGOING_IPS', '65.109.156.60, 65.109.156.59, 2a01:4f9:3080:1324::2, 2a01:4f9:3080:1325::2, 65.109.156.41, 157.180.99.45'),
 
     'aurora_image_path' => env('AURORA_IMAGE_PATH'),
 
