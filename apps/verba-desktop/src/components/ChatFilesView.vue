@@ -5,13 +5,14 @@ import { downloadFile } from "../state/downloads"
 import type { FilesLinksItem } from "../api/types"
 import { chatPathOf, firstProblemOf, loadFilesAndLinks, type ChatPlace } from "../api/verba"
 import { t, phrase } from "../i18n"
-import { faDownload, faFile, faFileExcel, faFilePdf, faFileWord, faFileArchive, faFileVideo, faLink, faSearch, faTimes } from "../icons"
+import { faDownload, faFile, faFileVideo, faLink, faSearch, faTimes } from "../icons"
 import { openPreview, previewItemsOf, previewKindOf, type PreviewItem } from "../state/preview"
 import { dayOf } from "../state/messageText"
 import { jumpToMessage, jumpToSlackMessage } from "../state/verba"
 import Icon from "./Icon.vue"
 import SelectMenu from "./SelectMenu.vue"
 import SignedMedia from "./SignedMedia.vue"
+import { fileTypeOf } from "../state/fileTypes"
 import VideoThumb from "./VideoThumb.vue"
 import { openFloatingVideo } from "../desktop/videoWindow"
 
@@ -96,15 +97,7 @@ watch(query, () => {
 })
 watch(() => [chatPathOf(props.place), kind.value, sort.value], () => void load(), { immediate: true })
 
-function fileIcon(name: string) {
-    const extension = name.split(".").pop()?.toLowerCase() ?? ""
-    if (["xls", "xlsx", "csv", "ods"].includes(extension)) return faFileExcel
-    if (extension === "pdf") return faFilePdf
-    if (["doc", "docx", "odt", "rtf"].includes(extension)) return faFileWord
-    if (["zip", "rar", "7z"].includes(extension)) return faFileArchive
-    if (["mp4", "mov", "webm", "mkv", "avi", "m4v"].includes(extension)) return faFileVideo
-    return faFile
-}
+
 
 const fileSize = (bytes?: number | null) => (bytes ? (bytes > 1048576 ? t(":size MB", { size: (bytes / 1048576).toFixed(1) }) : t(":size KB", { size: Math.max(1, Math.round(bytes / 1024)) })) : "")
 const domainOf = (url: string) => {
@@ -158,7 +151,7 @@ async function showInChat(item: FilesLinksItem) {
                 <h3 v-if="kind === 'all'">{{ t("Files") }}</h3>
                 <div class="list">
                     <div v-for="item in files" :key="item.key" class="row">
-                        <span class="file-icon"><Icon :icon="fileIcon(item.file?.name ?? '')" /></span>
+                        <span class="file-icon" :style="{ '--file-colour': fileTypeOf(item.file?.name ?? '').colour }" :title="t(fileTypeOf(item.file?.name ?? '').label)"><Icon :icon="fileTypeOf(item.file?.name ?? '').icon" /></span>
                         <button type="button" class="row-main" :title="item.file && previewKindOf(item.file) ? t('Preview') : t('Download')" @click="openFile(item)">
                             <strong>{{ item.file?.name }}</strong>
                             <span class="meta">{{ item.shared_by }} · {{ dayOf(item.sent_at) }}{{ item.file?.size ? ` · ${fileSize(item.file.size)}` : "" }}</span>
@@ -435,8 +428,8 @@ h3 {
     height: 36px;
     flex: none;
     border-radius: 8px;
-    background: #eef1f6;
-    color: #4a5a78;
+    background: color-mix(in srgb, var(--file-colour, #5b6b84) 15%, transparent);
+    color: var(--file-colour, #5b6b84);
     display: grid;
     place-items: center;
     font-size: 18px;

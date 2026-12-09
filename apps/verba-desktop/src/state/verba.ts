@@ -219,7 +219,11 @@ export function verbaDmForDesk(channelId: number): Conversation | undefined {
 
 nameChatsWith((conversationUlid) => {
     const conversation = verba.conversations.find((candidate) => candidate.ulid === conversationUlid)
-    return conversation ? conversationTitle(conversation) : null
+    if (!conversation) {
+        return null
+    }
+    const other = conversation.type === "dm" && !conversation.team ? otherParticipant(conversation) : undefined
+    return { name: conversationTitle(conversation), userId: other?.id ?? null }
 })
 
 export function conversationTitle(conversation: Conversation): string {

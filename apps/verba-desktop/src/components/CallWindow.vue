@@ -124,10 +124,13 @@ const title = computed(() => {
         return t("Call")
     }
     if (current.is_direct) {
-        return current.started_by_user_id === calls.myId ? otherPerson.value ?? current.conversation_name ?? t("Call") : current.started_by_name
+        return current.started_by_user_id === calls.myId ? otherPerson.value ?? current.conversation_name ?? calls.callingWho?.name ?? t("Call") : current.started_by_name
     }
     if (current.conversation_name) {
         return current.conversation_name
+    }
+    if (calls.callingWho?.name && !(active.value?.people ?? []).some((person) => !person.isLocal)) {
+        return calls.callingWho.name
     }
     const present = new Set(current.present_user_ids)
     const names = [
@@ -608,10 +611,9 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                 <p v-else-if="active.problem" class="problem stage-problem">{{ active.problem }}</p>
                 <button v-if="active.isSoundBlocked" type="button" class="sound-blocked" @click="allowCallSound"><Icon :icon="faVolume" /> {{ t("Click to hear the call") }}</button>
                 <div v-if="isCalling" class="calling" role="status">
-                    <span class="calling-avatar"><PersonAvatar :name="title" :url="avatarUrlOf(otherInvite?.user_id)" :colour-id="otherInvite?.user_id ?? 0" :size="96" /></span>
+                    <span class="calling-avatar"><PersonAvatar :name="title" :url="avatarUrlOf(otherInvite?.user_id ?? calls.callingWho?.userId)" :colour-id="otherInvite?.user_id ?? calls.callingWho?.userId ?? 0" :size="96" :radius="999" /></span>
                     <strong>{{ t("Calling :name…", { name: title }) }}</strong>
                     <span class="muted">{{ ringingNames.length ? t("Ringing…") : t("Waiting for someone to join…") }}</span>
-                    <button type="button" class="hang-up" @click="hangUp()"><Icon :icon="faPhoneSlash" /> {{ t("Cancel") }}</button>
                 </div>
                 <template v-if="active.layout === 'focus' && stageTile">
                     <CallTile :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="stage">

@@ -102,6 +102,7 @@ export const calls = reactive({
         isDropped: boolean
     },
     incoming: null as StaffCall | null,
+    callingWho: null as { name: string, userId: number | null } | null,
     myId: 0,
 })
 
@@ -422,15 +423,16 @@ async function finishCall(tellServer: boolean, keepWindow = false) {
     }
 }
 
-let chatNameOf: (conversationUlid: string) => string | null = () => null
+let chatNameOf: (conversationUlid: string) => { name: string, userId: number | null } | null = () => null
 
-export function nameChatsWith(resolver: (conversationUlid: string) => string | null) {
+export function nameChatsWith(resolver: (conversationUlid: string) => { name: string, userId: number | null } | null) {
     chatNameOf = resolver
 }
 
 export async function startCallIn(conversationUlid: string, kind: CallKind) {
     if (windowRole === "main") {
-        await openCallWindow({ type: "start", conversationUlid, kind, name: chatNameOf(conversationUlid) ?? "" })
+        const who = chatNameOf(conversationUlid)
+        await openCallWindow({ type: "start", conversationUlid, kind, name: who?.name ?? "", userId: who?.userId ?? null })
         return
     }
     if (calls.active) {
