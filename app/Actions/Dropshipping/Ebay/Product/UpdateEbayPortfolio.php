@@ -113,7 +113,7 @@ class UpdateEbayPortfolio implements ShouldBeUnique
                 return;
             }
 
-            if (!$force && (int) Arr::get($offer, 'availableQuantity') === $availableQuantity) {
+            if (!$force && !self::mustWriteWithoutComparing($portfolio, $availableQuantity) && (int) Arr::get($offer, 'availableQuantity') === $availableQuantity) {
                 $this->markUpdated($portfolio, $customerSalesChannel, $platformPortfolioLog, $availableQuantity);
 
                 return;
@@ -176,6 +176,21 @@ class UpdateEbayPortfolio implements ShouldBeUnique
                 'ban_stock_update_util' => now()->addSeconds(10)
             ]);
         }
+    }
+
+    /**
+     * getOffer's quantity is wrong on sold-out and ended listings, so a zero and the first push after a refused one
+     * are always written (PRE-184): the sweep never re-sends a listing once it is marked synced at that quantity.
+     */
+    public static function mustWriteWithoutComparing(Portfolio $portfolio, int $availableQuantity): bool
+    {
+        if ($availableQuantity === 0) {
+            return true;
+        }
+
+        $lastFailAt = $portfolio->stock_last_fail_updated_at;
+
+        return $lastFailAt && (!$portfolio->stock_last_updated_at || $lastFailAt->gt($portfolio->stock_last_updated_at));
     }
 
     public function markBrokenIfListingEnded(Portfolio $portfolio, mixed $errors): bool
