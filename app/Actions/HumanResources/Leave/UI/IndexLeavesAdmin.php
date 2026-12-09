@@ -4,6 +4,7 @@ namespace App\Actions\HumanResources\Leave\UI;
 
 use App\Actions\HumanResources\Leave\UpdateLeaveCover;
 use App\Actions\HumanResources\WithHrRequestStatusCounts;
+use App\Actions\Dashboard\ShowOrganisationDashboard;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesAuthorisation;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
@@ -39,22 +40,39 @@ class IndexLeavesAdmin extends OrgAction
         authorize as authorizeHumanResources;
     }
 
+    /**
+     * The departments an approver without human resources access is limited to; null = every department.
+     *
+     * @var array<int, string>|null
+     */
+    private ?array $onlyDepartments = null;
+
+    /**
+     * False for a leave approver let in without human resources access: the page then links to no other HR page.
+     */
+    private bool $canViewHumanResources = true;
+
     public function authorize(ActionRequest $request): bool
     {
-        if ($this->isActiveLeaveApprover($request)) {
+        if ($this->authorizeHumanResources($request)) {
             return true;
         }
 
-        return $this->authorizeHumanResources($request);
-    }
+        $this->canViewHumanResources = false;
 
-    private function isActiveLeaveApprover(ActionRequest $request): bool
-    {
-        return LeaveApprover::query()
+        $departments = LeaveApprover::query()
             ->where('organisation_id', $this->organisation->id)
             ->where('user_id', $request->user()->permissionsHolder()->id)
             ->where('is_active', true)
-            ->exists();
+            ->pluck('department');
+
+        if ($departments->isEmpty()) {
+            return false;
+        }
+
+        $this->onlyDepartments = $departments->contains(null) ? null : $departments->unique()->values()->all();
+
+        return true;
     }
 
     /**
@@ -103,6 +121,7 @@ class IndexLeavesAdmin extends OrgAction
 
         return QueryBuilder::for(Leave::class)
             ->where('leaves.organisation_id', $organisation->id)
+            ->when($this->onlyDepartments !== null, fn ($query) => $query->whereHas('employee', fn ($query) => $query->whereIn('department', $this->onlyDepartments)))
             ->when($status, fn ($query) => $query->where('leaves.status', $status))
             ->when($type, fn ($query) => $query->where('leaves.type', $type))
             ->when($to, fn ($query) => $query->whereDate('leaves.start_date', '<=', $to))
@@ -180,9 +199,11 @@ class IndexLeavesAdmin extends OrgAction
                         'title' => __('Human resources')
                     ],
                     'title'         => __('Leave Requests'),
-                    'subNavigation' => $this->getLeaveSubNavigation($request),
+                    'subNavigation' => $this->canViewHumanResources ? $this->getLeaveSubNavigation($request) : [],
                 ],
-                'leaves' => $leaves->through(fn (Leave $leave) => LeaveResource::make($leave)->resolve($request)),
+                'leaves' => $leaves->through(fn (Leave $leave) => $this->canViewHumanResources
+                    ? LeaveResource::make($leave)->resolve($request)
+                    : [...LeaveResource::make($leave)->resolve($request), 'employee_slug' => null]),
                 'filters' => [
                     'search' => (string) $request->input('filter.global', ''),
                     ...$this->resolveFilters($request),
@@ -353,7 +374,9 @@ class IndexLeavesAdmin extends OrgAction
         return match ($routeName) {
             'grp.org.hr.leaves.index' =>
             array_merge(
-                ShowHumanResourcesDashboard::make()->getBreadcrumbs($routeParameters),
+                $this->canViewHumanResources
+                    ? ShowHumanResourcesDashboard::make()->getBreadcrumbs($routeParameters)
+                    : ShowOrganisationDashboard::make()->getBreadcrumbs($routeParameters),
                 $headCrumb($routeName, $routeParameters)
             ),
             default => [],

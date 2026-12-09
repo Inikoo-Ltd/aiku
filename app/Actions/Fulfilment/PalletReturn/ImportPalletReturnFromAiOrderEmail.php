@@ -26,6 +26,7 @@ use App\Models\SysAdmin\User;
 use App\Services\Gmail\GmailClient;
 use App\Services\Gmail\GmailMessageParser;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -154,7 +155,7 @@ class ImportPalletReturnFromAiOrderEmail
             'subject'                => mb_substr((string) GmailMessageParser::header($raw, 'Subject'), 0, 255) ?: null,
             'body'                   => mb_substr(trim($body), 0, 20000),
             'files'                  => array_map(fn (array $file) => ['name' => $file['filename'], 'type' => $file['mimeType'], 'size' => $file['size']], self::attachmentsOf($raw)),
-            'received_at'            => is_numeric($receivedAt) ? now()->setTimestampMs((int) $receivedAt) : now(),
+            'received_at'            => is_numeric($receivedAt) ? Carbon::createFromTimestampMs((int) $receivedAt) : now(),
             'state'                  => AiOrderEmail::STATE_WAITING,
         ]);
     }

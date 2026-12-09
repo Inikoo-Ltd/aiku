@@ -5445,3 +5445,40 @@ test('who pays an agent supplier is a default on the agent and a route of its ow
     $setOnSupplier('via_agent')->assertForbidden();
     expect($fieldOf(route('grp.org.agent.settings.edit', $agentOrganisation->slug))['readonly'])->toBeTrue();
 });
+
+test('an order whose supplier is paid direct is left out of the agent money requests and gets the buyer payment box, unless the agent already paid or asked for it (HELP-5175)', function () {
+    $this->withoutVite();
+    $orgAgent = createFreshOrgAgent($this);
+    $agent    = $orgAgent->agent;
+    [$orgSupplier, $orgSupplierProduct] = createAgentOrgSupplierWithProduct($this, $orgAgent);
+    $supplier = $orgSupplier->supplier;
+    $order    = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 1);
+    $client   = $order->organisation;
+    $agent->organisation->update(['currency_id' => $order->currency_id]);
+    $ledgerOrder = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 1);
+    \App\Actions\SupplyChain\AgentPayment\StoreAgentLedgerEntry::make()->action($agent, ['organisation_id' => $client->id, 'type' => 'supplier_deposit', 'date' => date('Y-m-d'), 'amount' => 5, 'purchase_order_id' => $ledgerOrder->id]);
+
+    $line     = fn () => collect(\App\Actions\SupplyChain\DepositRequest\GetAgentMoneyRequestLines::run($agent->refresh(), $client)['orders'])->firstWhere('purchase_order_id', $order->id);
+    $askFor   = fn (float $amount) => $this->post(route('grp.models.agent.money_request.store', $agent->id), ['organisation_id' => $client->id, 'lines' => [['kind' => 'advance', 'purchase_order_id' => $order->id, 'amount' => $amount]]]);
+    $showPage = fn () => $this->get(route('grp.org.procurement.purchase_orders.show', [$client->slug, $order->slug]))->assertOk();
+
+    $advance = $line()['advance_due'];
+    expect($advance)->toBeGreaterThan(0);
+    $showPage()->assertInertia(fn (AssertableInertia $page) => $page->where('payments', null)->whereNot('agent_money', null));
+
+    $supplier->update(['supplier_payment_route' => AgentSupplierPaymentRouteEnum::DIRECT]);
+    expect($line())->toBeNull();
+    $askFor($advance)->assertSessionHasErrors();
+    $showPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agent_money', null)->where('payments.can_confirm', true));
+
+    \App\Actions\SupplyChain\AgentPayment\StoreAgentLedgerEntry::make()->action($agent, ['organisation_id' => $client->id, 'type' => 'supplier_deposit', 'date' => date('Y-m-d'), 'amount' => 30, 'purchase_order_id' => $order->id]);
+    expect($line())->toMatchArray(['advance_due' => 0.0, 'balance_due' => 30.0]);
+    $showPage()->assertInertia(fn (AssertableInertia $page) => $page->where('payments', null)->where('agent_money.paid_to_suppliers', fn ($amount) => (float) $amount === 30.0));
+
+    $supplier->update(['supplier_payment_route' => null]);
+    $agent->update(['supplier_payment_route' => AgentSupplierPaymentRouteEnum::DIRECT]);
+    expect($line())->toMatchArray(['advance_due' => 0.0, 'balance_due' => 30.0]);
+
+    $agent->update(['supplier_payment_route' => AgentSupplierPaymentRouteEnum::VIA_AGENT]);
+    expect($line()['advance_due'])->toBeGreaterThan(0);
+});

@@ -6884,6 +6884,16 @@ test('the leave dashboard filters by the department set on the employee, shows o
             ->where('formData.blueprint.properties.fields.department.type', 'select')
             ->where('formData.blueprint.properties.fields.department.options', fn ($options) => collect($options)->pluck('value')->all() === collect(\App\Enums\HumanResources\Employee\EmployeeDepartmentEnum::cases())->pluck('value')->all())
             ->etc());
+
+    $picker->update(['department' => \App\Enums\HumanResources\Employee\EmployeeDepartmentEnum::WAREHOUSE->value]);
+    $hrUser->update(['language_id' => \App\Models\Helpers\Language::where('code', 'sk')->firstOrFail()->id]);
+    $hrUser->unsetRelation('language');
+    get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$query, 'department' => 'Warehouse']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('departmentOptions', fn ($options) => collect($options)->firstWhere('value', 'Warehouse')['label'] === 'Sklad')
+            ->where('monthGrid.rows', fn ($rows) => collect($rows)->firstWhere('id', $picker->id)['department'] === 'Sklad')
+            ->etc());
 });
 
 test('the employee calendar shows who in their department is off, any department on request, without the leave type', function () {
@@ -7083,4 +7093,94 @@ test('the leave and overtime reports group by staff, department or type, count o
         get(route($routeName, [$this->organisation->slug, ...$query, 'format' => 'xlsx']))->assertOk()->assertDownload();
         get(route($routeName, [$this->organisation->slug, ...$query, 'format' => 'csv']))->assertOk()->assertDownload();
     }
+});
+
+test('a department leave approver decides and sees only the leave of that department', function () {
+    $warehouseLeave = createPendingLeaveFixture($this->organisation, $this->group);
+    $warehouseLeave->employee->update(['department' => 'Warehouse']);
+    $officeLeave = createPendingLeaveFixture($this->organisation, $this->group);
+    $officeLeave->employee->update(['department' => 'Office']);
+
+    $warehouseApprover = createLeaveApproverFixture($this->organisation, 1);
+    $warehouseApprover->update(['department' => 'Warehouse']);
+    $warehouseApprover->user->update(['status' => true]);
+    setPermissionsTeamId($this->organisation->group_id);
+    $warehouseApprover->user->assignRole(RolesEnum::getRoleName(RolesEnum::PROCUREMENT_VIEWER->value, $this->organisation));
+    \App\Actions\SysAdmin\User\SetUserAuthorisedModels::run($warehouseApprover->user);
+    $generalApprover = createLeaveApproverFixture($this->organisation, 1);
+
+    expect($warehouseLeave->canBeApprovedBy($warehouseApprover->user))->toBeTrue()
+        ->and($officeLeave->canBeApprovedBy($warehouseApprover->user))->toBeFalse()
+        ->and($warehouseLeave->canBeApprovedBy($generalApprover->user))->toBeTrue()
+        ->and($officeLeave->canBeApprovedBy($generalApprover->user))->toBeTrue();
+
+    actingAs($warehouseApprover->user);
+
+    expect(fn () => ApproveLeave::make()->handle($officeLeave))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class)
+        ->and($officeLeave->refresh()->status)->toBe(LeaveStatusEnum::PENDING);
+
+    get(route('grp.org.hr.leaves.index', ['organisation' => $this->organisation->slug, 'status' => 'pending']))
+        ->assertOk()
+        ->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->where('leaves.data', fn ($rows) => collect($rows)->pluck('id')->contains($warehouseLeave->id) && !collect($rows)->pluck('id')->contains($officeLeave->id))
+                ->where('leaves.data', fn ($rows) => collect($rows)->pluck('employee_slug')->filter()->isEmpty())
+                ->where('breadcrumbs', fn ($crumbs) => collect($crumbs)->pluck('simple.route.name')->all() === ['grp.org.dashboard.show', 'grp.org.hr.leaves.index'])
+                ->where('pageHead.subNavigation', [])
+                ->etc()
+        );
+
+    $this->get(route('grp.org.dashboard.show', $this->organisation->slug))->assertOk();
+    foreach (['grp.org.hr.leaves.dashboard', 'grp.org.hr.leaves.report', 'grp.org.hr.overtime.dashboard', 'grp.org.hr.adjustments.dashboard'] as $humanResourcesOnlyRoute) {
+        $this->get(route($humanResourcesOnlyRoute, $this->organisation->slug))->assertForbidden();
+    }
+
+    $menu = \App\Actions\UI\Grp\Layout\GetOrganisationNavigation::make()->getHumanResourcesNavs($warehouseApprover->user, $this->organisation, []);
+    expect(data_get($menu, 'hr.route.name'))->toBe('grp.org.hr.leaves.index')
+        ->and(data_get($menu, 'hr.topMenu'))->toBeNull()
+        ->and(\App\Actions\UI\Grp\Layout\GetOrganisationNavigation::make()->getHumanResourcesNavs($generalApprover->user->fresh(), $this->organisation, []))->toHaveKey('hr')
+        ->and(\App\Actions\UI\Grp\Layout\GetOrganisationNavigation::make()->getHumanResourcesNavs(User::factory()->create(['group_id' => $this->organisation->group_id]), $this->organisation, []))->toBe([]);
+
+    $this->patch(route('grp.org.hr.leaves.admin.update', [$this->organisation->slug, $officeLeave->id]), ['reason' => 'Read by the wrong approver'])->assertForbidden();
+
+    $this->get(route('grp.media.download', createAttachedMedia($warehouseLeave->getMorphClass(), $warehouseLeave->id, 'WarehouseSickNote')->ulid))->assertOk();
+    $this->get(route('grp.media.download', createAttachedMedia($officeLeave->getMorphClass(), $officeLeave->id, 'OfficeSickNote')->ulid))->assertNotFound();
+});
+
+test('a leave request is sent to the approver of the department, and to the approvers of every department only when that one cannot take it', function () {
+    Notification::fake();
+
+    $leave = createPendingLeaveFixture($this->organisation, $this->group);
+    $leave->employee->update(['department' => 'Production']);
+
+    $generalApprover = createLeaveApproverFixture($this->organisation, 1);
+    $generalApprover->user->update(['status' => true]);
+    $manager = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true, 'contact_name' => 'Production Manager']);
+    $departmentApprover = StoreLeaveApprover::make()->action($this->organisation, ['user_id' => $manager->id, 'sequence_number' => 1, 'department' => 'Production']);
+
+    expect($departmentApprover->department)->toBe('Production')
+        ->and(fn () => StoreLeaveApprover::make()->action($this->organisation, ['user_id' => $manager->id, 'sequence_number' => 1, 'department' => 'Not a department']))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    $asked = \App\Notifications\LeaveRequestedNotification::sendToApprovers($leave)->pluck('user_id');
+
+    expect($asked)->toContain($manager->id)->not->toContain($generalApprover->user_id);
+    Notification::assertSentTo($manager, \App\Notifications\LeaveRequestedNotification::class);
+    Notification::assertNotSentTo($generalApprover->user, \App\Notifications\LeaveRequestedNotification::class);
+
+    $managerEmployee = Employee::factory()->create(['organisation_id' => $this->organisation->id, 'group_id' => $this->group->id, 'user_id' => $manager->id, 'department' => 'Production']);
+    $ownLeave = Leave::create([
+        ...$leave->only(['group_id', 'organisation_id', 'type', 'duration_days', 'is_half_day', 'session']),
+        'employee_id'   => $managerEmployee->id,
+        'employee_name' => $managerEmployee->contact_name,
+        'start_date'    => today()->addMonth()->toDateString(),
+        'end_date'      => today()->addMonth()->toDateString(),
+        'status'        => LeaveStatusEnum::PENDING,
+    ]);
+
+    expect($ownLeave->approversToAsk()->pluck('user_id'))->toContain($generalApprover->user_id)->not->toContain($manager->id);
+
+    $ownLeave->update(['status' => LeaveStatusEnum::APPROVED, 'start_date' => today()->toDateString(), 'end_date' => today()->toDateString()]);
+
+    expect($leave->approversToAsk()->pluck('user_id'))->toContain($generalApprover->user_id)->not->toContain($manager->id);
 });

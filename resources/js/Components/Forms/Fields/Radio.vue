@@ -56,13 +56,16 @@ const gridClass = computed(() => {
 
             <!-- Mode: Card -->
             <div v-else-if="fieldData.mode === 'card'">
-                <RadioGroup v-model="form[fieldName]">
+                <RadioGroup v-model="form[fieldName]" :disabled="fieldData.readonly">
                     <RadioGroupLabel class="sr-only">Select the radio</RadioGroupLabel>
                     <div :class="['grid gap-1', gridClass]">
-                        <RadioGroupOption as="template" v-for="option in fieldData.options" :key="option.value"
+                        <template v-for="option in fieldData.options" :key="option.value">
+                        <p v-if="option.heading" class="col-span-full mt-2 text-xs text-gray-500">{{ option.heading }}</p>
+                        <RadioGroupOption as="template"
                             :value="fieldData.valueProp ? option[fieldData.valueProp] : option" v-slot="{ active, checked }">
                             <div :class="[
-                                'relative flex cursor-pointer rounded-lg border p-3 shadow-sm focus:outline-none transition-all',
+                                'relative flex rounded-lg border p-3 shadow-sm focus:outline-none transition-all',
+                                fieldData.readonly ? 'cursor-default' : 'cursor-pointer',
                                 checked ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] ring-1 ring-[var(--app-accent)]' : 'border-gray-300 hover:bg-gray-50',
                                 active && !checked ? 'ring-2 ring-[var(--app-accent-muted)]' : ''
                             ]">
@@ -80,6 +83,7 @@ const gridClass = computed(() => {
                                 <FontAwesomeIcon v-if="checked" icon="fas fa-check-circle" class="absolute right-2.5 top-2.5 text-green-500" fixed-width aria-hidden="true" />
                             </div>
                         </RadioGroupOption>
+                        </template>
                     </div>
                 </RadioGroup>
             </div>

@@ -5,6 +5,7 @@ namespace App\Models\HumanResources;
 use App\Enums\HumanResources\Leave\LeaveStatusEnum;
 use App\Models\SysAdmin\User;
 use App\Models\Traits\InOrganisation;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -224,6 +225,7 @@ class Leave extends Model implements HasMedia
         return LeaveApprover::query()
             ->where('organisation_id', $this->organisation_id)
             ->where('is_active', true)
+            ->forDepartment($this->employee?->department)
             ->orderBy('sequence_number')
             ->pluck('sequence_number')
             ->map(fn ($level) => (int) $level)
@@ -237,6 +239,7 @@ class Leave extends Model implements HasMedia
         return LeaveApprover::query()
             ->where('organisation_id', $this->organisation_id)
             ->where('is_active', true)
+            ->forDepartment($this->employee?->department)
             ->where('user_id', $user->id)
             ->orderBy('sequence_number')
             ->pluck('sequence_number')
@@ -244,6 +247,41 @@ class Leave extends Model implements HasMedia
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * Who is asked to decide the level this leave waits on: the approvers of the employee's department, or, when it has
+     * none, they are on leave today or the only one is the employee, the approvers of every department.
+     *
+     * @return Collection<int, LeaveApprover>
+     */
+    public function approversToAsk(): Collection
+    {
+        if ($this->approvalLevels() === []) {
+            return new Collection();
+        }
+
+        $approvers = LeaveApprover::query()
+            ->where('organisation_id', $this->organisation_id)
+            ->where('is_active', true)
+            ->forDepartment($this->employee?->department)
+            ->where('sequence_number', $this->currentApprovalLevel())
+            ->where('user_id', '!=', (int) $this->employee?->user_id)
+            ->whereHas('user', fn ($query) => $query->where('status', true))
+            ->with('user')
+            ->get();
+
+        $onLeaveUserIds = self::query()
+            ->join('employees', 'employees.id', 'leaves.employee_id')
+            ->whereIn('employees.user_id', $approvers->whereNotNull('department')->pluck('user_id'))
+            ->where('leaves.status', LeaveStatusEnum::APPROVED)
+            ->whereDate('leaves.start_date', '<=', today())
+            ->whereDate('leaves.end_date', '>=', today())
+            ->pluck('employees.user_id');
+
+        $ofDepartment = $approvers->whereNotNull('department')->whereNotIn('user_id', $onLeaveUserIds);
+
+        return ($ofDepartment->isNotEmpty() ? $ofDepartment : $approvers->whereNull('department'))->unique('user_id')->values();
     }
 
     public function isPendingApproval(): bool

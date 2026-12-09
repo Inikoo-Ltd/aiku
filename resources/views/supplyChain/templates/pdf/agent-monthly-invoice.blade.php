@@ -56,6 +56,7 @@
         $isCommission = $type === \App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyInvoiceTypeEnum::COMMISSION;
         $isCombined   = $type === \App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyInvoiceTypeEnum::COMBINED;
         $commissionMonth = $isCombined && $invoice ? \Carbon\Carbon::parse($invoice->data['commission_month']) : $month;
+        $commissionUpTo  = \Carbon\Carbon::parse($invoice?->data['up_to'] ?? $commissionMonth->copy()->endOfMonth());
         $money = function (string $currencyCode, float $amount) use ($currencySymbols): string {
             $symbol = $currencySymbols[$currencyCode] ?? $currencyCode;
 
@@ -137,10 +138,15 @@
                 <div class="label">{{ __("Covering") }}</div>
                 @if($isCombined)
                     <div class="party-name">{{ __("Commission and retainer") }}</div>
-                    {{ __("Commission") }} {{ $commissionMonth->format('F Y') }} · {{ __("Retainer") }} {{ $month->format('F Y') }}
+                    {{ __("Commission up to :date", ['date' => $commissionUpTo->format('j M Y')]) }} · {{ __("Retainer") }} {{ $month->format('F Y') }}
                 @else
-                    <div class="party-name">{{ $isCommission ? __("Purchase orders shipped") : __("Monthly retainer") }}</div>
-                    {{ $month->startOfMonth()->format('j M Y') }} – {{ $month->endOfMonth()->format('j M Y') }}
+                    @if($isCommission)
+                        <div class="party-name">{{ __("Purchase orders dispatched") }}</div>
+                        {{ __("Up to :date, not invoiced before", ['date' => $commissionUpTo->format('j M Y')]) }}
+                    @else
+                        <div class="party-name">{{ __("Monthly retainer") }}</div>
+                        {{ $month->copy()->startOfMonth()->format('j M Y') }} – {{ $month->copy()->endOfMonth()->format('j M Y') }}
+                    @endif
                 @endif
                 <br><br>
                 <div class="label">{{ __("Amount due") }}</div>
@@ -178,7 +184,7 @@
             </tr>
         </table>
         <div style="clear: both"></div>
-        <h3>{{ __("Commission details") }} · {{ $commissionMonth->format('F Y') }}</h3>
+        <h3>{{ __("Commission details") }} · {{ __("up to :date", ['date' => $commissionUpTo->format('j M Y')]) }}</h3>
     @endif
 
     @if(($isCommission || $isCombined) && $commission)
@@ -187,7 +193,7 @@
                 <tr>
                     <td width="26%">{{ __("Purchase order") }}</td>
                     <td width="22%">{{ __("Organisation") }}</td>
-                    <td width="12%">{{ __("Shipped") }}</td>
+                    <td width="12%">{{ __("Dispatched") }}</td>
                     <td width="16%" class="num">{{ __("Products") }}</td>
                     <td width="8%" class="num">{{ __("Rate") }}</td>
                     <td width="16%" class="num">{{ __("Commission") }}</td>
@@ -216,7 +222,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="muted">{{ __("No purchase orders shipped this month") }}</td>
+                        <td colspan="6" class="muted">{{ __("No purchase orders dispatched to invoice") }}</td>
                     </tr>
                 @endforelse
             </tbody>

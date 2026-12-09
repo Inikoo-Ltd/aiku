@@ -92,7 +92,7 @@ const save = () => {
 							<FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" />
 						</template>
 					</Button>
-					<Button type="primary" full :label="ctrans('Mark paid')" :loading="saving" @click="save">
+					<Button type="tertiary" full :label="ctrans('Mark paid')" :loading="saving" @click="save">
 						<template #icon>
 							<FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" />
 						</template>

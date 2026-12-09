@@ -52,14 +52,16 @@ class FulfillOrderToWooCommerce extends OrgAction
 
             $shipments = [];
             foreach ($deliveryNote->shipments as $shipment) {
+                $trackingUrl = Arr::first($shipment->tracking_urls ?? []) ?: ($shipment->shipper?->tracking_url ?: null);
+
                 $shipments[] = [
                     'tracking_provider'    => $shipment->trade_as,
                     'tracking_number'      => $shipment->tracking,
-                    'custom_tracking_link' => $shipment->combined_label_url,
+                    'custom_tracking_link' => $trackingUrl,
                     'date_shipped'         => now()->timestamp // current timestamp
                 ];
 
-                $shippingNote = __("Shipping Tracking (:shipmentTracking): :shipmentTradeAs :shipmentLabelUrl", ['shipmentTracking' => $shipment->tracking, 'shipmentTradeAs' => $shipment->trade_as, 'shipmentLabelUrl' => $shipment->combined_label_url]);
+                $shippingNote = __("Shipping Tracking (:shipmentTracking): :shipmentTradeAs :shipmentLabelUrl", ['shipmentTracking' => $shipment->tracking, 'shipmentTradeAs' => $shipment->trade_as, 'shipmentLabelUrl' => $trackingUrl]);
                 $wooCommerceUser->createCustomerOrderNote($fulfillOrderId, $shippingNote, $isCustomerNote);
             }
 

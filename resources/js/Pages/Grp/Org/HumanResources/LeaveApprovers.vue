@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { Head, useForm } from "@inertiajs/vue3"
-import { computed, ref } from "vue"
+import { ref } from "vue"
+import Dialog from "primevue/dialog"
+import Select from "primevue/select"
+import Textarea from "primevue/textarea"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
-import Modal from "@/Components/Utils/Modal.vue"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import PureMultiselect from "@/Components/Pure/PureMultiselect.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { ctrans } from "@/Composables/useTrans"
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faTrash, faUserShield, faPencil, faPlus } from "@fal"
+import { faTrash, faUserShield, faPlus, faCheck, faTimes } from "@fal"
 
-library.add(faTrash, faUserShield, faPencil, faPlus)
+library.add(faTrash, faUserShield, faPlus)
 
 const props = defineProps<{
 	pageHead: PageHeadingTypes
@@ -25,20 +27,26 @@ const props = defineProps<{
 		email?: string | null
 		employee_id: number
 	}[]
+	departmentOptions: { label: string; value: string }[]
 }>()
 
 const showCreateModal = ref(false)
 
+const levelOptions = [1, 2, 3, 4, 5].map((level) => ({ value: level, label: ctrans("Level :level", { level }) }))
+
+const departmentLabel = (department: string | null) =>
+	props.departmentOptions.find((option) => option.value === department)?.label ?? department
+
 const form = useForm<{
 	user_id: number | null
 	sequence_number: number
+	department: string | null
 	description: string | null
-	is_active: boolean
 }>({
 	user_id: null,
 	sequence_number: 1,
+	department: null,
 	description: null,
-	is_active: true,
 })
 
 const resetForm = () => {
@@ -51,11 +59,6 @@ const openModal = () => {
 	showCreateModal.value = true
 }
 
-const closeModal = () => {
-	showCreateModal.value = false
-	resetForm()
-}
-
 const submit = () => {
 	form.post(route("grp.org.hr.leave_approvers.store", route().params), {
 		preserveScroll: true,
@@ -65,8 +68,6 @@ const submit = () => {
 		},
 	})
 }
-
-const modalTitle = computed(() => ctrans("Create Leave Approver"))
 </script>
 
 <template>
@@ -91,27 +92,17 @@ const modalTitle = computed(() => ctrans("Create Leave Approver"))
 			<span class="text-gray-600">{{ item.user_email || "-" }}</span>
 		</template>
 
-		<template #cell(sequence_number)="{ item }">
-			<span
-				class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-				:class="{
-					'bg-[--app-accent-soft] text-[--app-accent-deep]': item.sequence_number === 1,
-					'bg-blue-100 text-blue-800': item.sequence_number === 2,
-					'bg-green-100 text-green-800': item.sequence_number === 3,
-					'bg-purple-100 text-purple-800': item.sequence_number > 3,
-				}">
-				{{ ctrans("Level :level", { level: item.sequence_number }) }}
-			</span>
+		<template #cell(department)="{ item }">
+			<span v-if="item.department">{{ departmentLabel(item.department) }}</span>
+			<span v-else class="text-gray-500">{{ ctrans("All departments") }}</span>
 		</template>
 
-		<template #cell(is_active)="{ item }">
-			<span
-				class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-				:class="
-					item.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-				">
-				{{ item.is_active ? ctrans("Active") : ctrans("Inactive") }}
-			</span>
+		<template #cell(sequence_number)="{ item }">
+			<div class="flex justify-end">
+				<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 whitespace-nowrap">
+					{{ ctrans("Level :level", { level: item.sequence_number }) }}
+				</span>
+			</div>
 		</template>
 
 		<template #cell(action)="{ item }">
@@ -126,120 +117,89 @@ const modalTitle = computed(() => ctrans("Create Leave Approver"))
 					}"
 					:isFullLoading="false"
 					:title="ctrans('Are you sure you want to delete this leave approver?')"
+					:description="ctrans('They will no longer be asked about leave requests. You can add them again later.')"
 					:noLabel="ctrans('Delete')"
 					noIcon="fal fa-trash">
 					<template #default="{ changeModel }">
-						<Button
-							type="negative"
-							label="Delete"
-							:icon="faTrash"
-							size="xs"
-							v-tooltip="ctrans('Delete leave approver')"
-							@click="changeModel()" />
+						<Button type="tertiary" size="xs" :label="ctrans('Delete')" @click="changeModel()">
+							<template #icon>
+								<FontAwesomeIcon :icon="faTrash" class="text-red-500" fixed-width aria-hidden="true" />
+							</template>
+						</Button>
 					</template>
 				</ModalConfirmationDelete>
 			</div>
 		</template>
 	</Table>
 
-	<Modal :isOpen="showCreateModal" @onClose="closeModal" width="w-full max-w-2xl">
-		<h2 class="text-lg font-semibold text-gray-800 mb-4">
-			{{ modalTitle }}
-		</h2>
-
+	<Dialog v-model:visible="showCreateModal" modal :header="ctrans('New leave approver')" :style="{ width: '36rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
 		<form class="space-y-4" @submit.prevent="submit">
-			<!-- User + Level -->
 			<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 				<div>
 					<label class="block text-sm font-medium text-gray-700">
-						{{ ctrans("Employee") }}
+						{{ ctrans("Employee") }} <span class="text-red-500">*</span>
 					</label>
-					<PureMultiselect
-						v-model="form.user_id"
-						:options="employeeOptions"
-						placeholder="Select employee..."
-						:valueProp="'value'"
-						:label="'label'"
-						:required="true"
-						:searchable="true"
-						@update:modelValue="() => (form.errors.user_id = null)">
-						<template #label="{ value }">
-							<div class="w-full text-left pl-4 truncate">
-								{{ value.label }}
-								<span v-if="value.email" class="text-sm text-gray-400">
-									({{ value.email }})
-								</span>
-							</div>
-						</template>
-
+					<Select v-model="form.user_id" :options="employeeOptions" optionLabel="label" optionValue="value" filter autoFilterFocus :filterFields="['label', 'email']" :placeholder="ctrans('Select employee...')" class="mt-1 w-full" @update:modelValue="() => form.clearErrors('user_id')">
 						<template #option="{ option }">
 							<div class="truncate">
 								{{ option.label }}
-								<span v-if="option.email" class="text-sm text-gray-400">
-									({{ option.email }})
-								</span>
+								<span v-if="option.email" class="text-sm text-gray-400">({{ option.email }})</span>
 							</div>
 						</template>
-					</PureMultiselect>
-					<div v-if="form.errors.user_id" class="mt-1 text-sm text-red-600">
+					</Select>
+					<div v-if="form.errors.user_id" class="mt-1 text-xs text-red-600">
 						{{ form.errors.user_id }}
 					</div>
 				</div>
 
 				<div>
 					<label class="block text-sm font-medium text-gray-700">
-						{{ ctrans("Level") }}
+						{{ ctrans("Level") }} <span class="text-red-500">*</span>
 					</label>
-					<select
-						v-model.number="form.sequence_number"
-						class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:border-[--app-accent] focus:ring-[--app-accent]">
-						<option :value="1">{{ ctrans("Level 1") }}</option>
-						<option :value="2">{{ ctrans("Level 2") }}</option>
-						<option :value="3">{{ ctrans("Level 3") }}</option>
-						<option :value="4">{{ ctrans("Level 4") }}</option>
-						<option :value="5">{{ ctrans("Level 5") }}</option>
-					</select>
-					<div v-if="form.errors.sequence_number" class="mt-1 text-sm text-red-600">
+					<Select v-model="form.sequence_number" :options="levelOptions" optionLabel="label" optionValue="value" class="mt-1 w-full" />
+					<div v-if="form.errors.sequence_number" class="mt-1 text-xs text-red-600">
 						{{ form.errors.sequence_number }}
 					</div>
 				</div>
 			</div>
 
-			<!-- Description -->
+			<div>
+				<label class="block text-sm font-medium text-gray-700">
+					{{ ctrans("Department") }}
+				</label>
+				<Select v-model="form.department" :options="departmentOptions" optionLabel="label" optionValue="value" showClear filter autoFilterFocus :placeholder="ctrans('All departments')" class="mt-1 w-full" />
+				<p class="mt-1 text-xs text-gray-500">
+					{{ ctrans("Requests go to the approver of the employee's department. Leave it empty for someone who can approve every department: they are only told when a department has no approver of its own, or that approver is on leave.") }}
+				</p>
+				<div v-if="form.errors.department" class="mt-1 text-xs text-red-600">
+					{{ form.errors.department }}
+				</div>
+			</div>
+
 			<div>
 				<label class="block text-sm font-medium text-gray-700">
 					{{ ctrans("Description") }}
 				</label>
-				<textarea
-					v-model="form.description"
-					rows="3"
-					class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[--app-accent] focus:ring-[--app-accent]" />
-				<div v-if="form.errors.description" class="mt-1 text-sm text-red-600">
+				<Textarea v-model="form.description" rows="3" class="mt-1 w-full" />
+				<div v-if="form.errors.description" class="mt-1 text-xs text-red-600">
 					{{ form.errors.description }}
 				</div>
 			</div>
-
-			<!-- Active -->
-			<div class="flex items-center mt-6">
-				<input
-					id="is_active"
-					v-model="form.is_active"
-					type="checkbox"
-					class="h-4 w-4 rounded border-gray-300 text-[--app-accent] focus:ring-[--app-accent]" />
-				<label for="is_active" class="ml-2 block text-sm text-gray-700">
-					{{ ctrans("Active") }}
-				</label>
-			</div>
-
-			<!-- Buttons -->
-			<div class="mt-6 flex justify-end gap-2">
-				<Button type="tertiary" @click="closeModal">
-					{{ ctrans("Cancel") }}
-				</Button>
-				<Button type="save" :loading="form.processing" @click="submit">
-					{{ ctrans("Save") }}
-				</Button>
-			</div>
 		</form>
-	</Modal>
+
+		<template #footer>
+			<div class="flex w-full gap-2">
+				<Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="showCreateModal = false">
+					<template #icon>
+						<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
+				<Button type="primary" full :label="ctrans('Save')" :loading="form.processing" :disabled="!form.user_id" @click="submit">
+					<template #icon>
+						<FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
+					</template>
+				</Button>
+			</div>
+		</template>
+	</Dialog>
 </template>
