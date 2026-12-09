@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { getCurrentWindow } from "@tauri-apps/api/window"
-import { onBeforeUnmount, onMounted, ref } from "vue"
+import { onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { faArrowLeft, faArrowRight, faHistory, faSearch } from "../icons"
 import { t } from "../i18n"
 import { canGoBack, canGoForward, goBack, goForward, recentPlaces, revisit, type Place } from "../state/navigation"
+import { loadOnlinePanel, onlinePanel, onlinePeople, setOnlinePanelOpen } from "../state/onlinePeople"
 import { ui } from "../state/ui"
+import { verba } from "../state/verba"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import VerbaLogo from "./VerbaLogo.vue"
@@ -27,6 +29,8 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => stopWatchingSize?.())
+
+watch(() => verba.coworkers.length > 0, (loaded) => loaded && void loadOnlinePanel(), { immediate: true })
 
 function openPlace(place: Place) {
     isHistoryOpen.value = false
@@ -53,6 +57,10 @@ function openPlace(place: Place) {
                 <Icon :icon="faSearch" />
                 <span class="search-text">{{ t("Search Verba") }}</span>
                 <kbd>Ctrl J</kbd>
+            </button>
+            <button type="button" class="online" :class="{ open: onlinePanel.isOpen }" :aria-pressed="onlinePanel.isOpen" :title="t('People online now')" data-online-toggle @click="setOnlinePanelOpen(!onlinePanel.isOpen)">
+                <span class="online-dot" />
+                <span>{{ t(":count online", { count: onlinePeople.length }) }}</span>
             </button>
         </div>
 
@@ -194,6 +202,39 @@ function openPlace(place: Place) {
     border-radius: 4px;
     background: var(--desk-chip);
     opacity: 0.85;
+}
+
+.online {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 10px;
+    border: 1px solid var(--desk-border);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--desk-text);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.online:hover {
+    background: var(--desk-chip);
+    color: var(--desk-strong);
+}
+
+.online.open {
+    background: var(--desk-chip-strong);
+    color: var(--desk-strong);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.online-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
 }
 
 .controls {

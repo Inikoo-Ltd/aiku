@@ -1,4 +1,15 @@
 {
+    ":count of :total online match": "オンラインの :total 人中 :count 人が一致",
+    ":people in :organisations": ":organisations・:people",
+    "Find a person or organisation": "人または組織を探す",
+    "No organisation": "組織なし",
+    "Nobody else is online right now.": "今オンラインの人はほかにいません。",
+    "Nobody online matches. People who are away or offline are not listed here; use Search Verba to find them.": "一致するオンラインの人はいません。離席中やオフラインの人はここに表示されません。Verba を検索で探してください。",
+    "Online now": "オンライン中",
+    "People online now": "今オンラインの人",
+    ":count organisations": {
+        "other": ":count 組織"
+    },
     ":amount ahead of you": "あなたより:amount先",
     ":amount behind you": "あなたより:amount前",
     ":author · :place · in a thread": ":author · :place · スレッド内",

@@ -31,6 +31,8 @@ import DownloadCard from "./components/DownloadCard.vue"
 import ZoomBubble from "./components/ZoomBubble.vue"
 import FilePreview from "./components/FilePreview.vue"
 import WhatsNewDialog from "./components/WhatsNewDialog.vue"
+import OnlinePanel from "./components/OnlinePanel.vue"
+import { onlinePanel } from "./state/onlinePeople"
 import CallBar from "./components/CallBar.vue"
 import { hangUpCallWindow, listenToCallWindows } from "./desktop/callWindows"
 import { answerIncoming, declineIncoming } from "./state/calls"
@@ -42,6 +44,12 @@ const hasUnread = computed(() => totalUnread.value > 0)
 const isSignedIn = computed(() => session.status === "signed-in")
 
 const chatPane = ref<InstanceType<typeof ChatPane> | null>(null)
+
+const NARROW_WINDOW = 1100
+const isNarrowWindow = ref(window.innerWidth < NARROW_WINDOW)
+const followWindowWidth = () => (isNarrowWindow.value = window.innerWidth < NARROW_WINDOW)
+onMounted(() => window.addEventListener("resize", followWindowWidth))
+onBeforeUnmount(() => window.removeEventListener("resize", followWindowWidth))
 
 watch(
     () => session.status,
@@ -176,6 +184,7 @@ onBeforeUnmount(() => {
             <SlackSearchView v-else-if="verba.section === 'search'" />
             <CallsView v-else-if="verba.section === 'calls'" />
             <SettingsView v-else-if="verba.section === 'settings'" />
+            <OnlinePanel v-if="onlinePanel.isOpen" :floating="isNarrowWindow" />
             <CallWindow v-if="calls.active || calls.incoming" />
             <CallBar />
             <StatusDialog v-if="verba.isStatusDialogOpen" @close="verba.isStatusDialogOpen = false" />
@@ -205,6 +214,7 @@ onBeforeUnmount(() => {
 }
 
 .workspace {
+    position: relative;
     flex: 1;
     min-height: 0;
     display: flex;

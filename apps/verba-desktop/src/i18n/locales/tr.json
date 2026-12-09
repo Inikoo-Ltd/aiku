@@ -1,4 +1,16 @@
 {
+    ":count of :total online match": ":total çevrimiçi kişiden :count eşleşiyor",
+    ":people in :organisations": ":organisations içinde :people",
+    "Find a person or organisation": "Kişi veya kuruluş bul",
+    "No organisation": "Kuruluş yok",
+    "Nobody else is online right now.": "Şu anda başka kimse çevrimiçi değil.",
+    "Nobody online matches. People who are away or offline are not listed here; use Search Verba to find them.": "Eşleşen çevrimiçi kimse yok. Uzakta ya da çevrimdışı olanlar burada listelenmez; onları bulmak için Verba'da Ara'yı kullanın.",
+    "Online now": "Şimdi çevrimiçi",
+    "People online now": "Şimdi çevrimiçi olanlar",
+    ":count organisations": {
+        "one": ":count kuruluş",
+        "other": ":count kuruluş"
+    },
     ":amount ahead of you": "Sizden :amount ileride",
     ":amount behind you": "Sizden :amount geride",
     ":author · :place · in a thread": ":author · :place · bir konuda",

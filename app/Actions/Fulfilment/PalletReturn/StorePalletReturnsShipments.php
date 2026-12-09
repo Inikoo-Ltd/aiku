@@ -10,6 +10,7 @@ namespace App\Actions\Fulfilment\PalletReturn;
 
 use App\Actions\Dispatching\Shipment\FetchShipmentLabel;
 use App\Actions\Dispatching\Shipment\StoreShipment;
+use App\Actions\Fulfilment\PalletReturn\Json\GetPalletReturnsShipperPlan;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Inventory\WithFulfilmentWarehouseEditAuthorisation;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnAttachmentScopeEnum;
@@ -19,13 +20,15 @@ use App\Models\Dispatching\Shipper;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Inventory\Warehouse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
- * HELP-5055. Labels for a batch of fulfilment orders with one API shipper. Each return gets its own result, so one
- * refused by the carrier never stops the others, and a return that already has a label is never labelled again.
+ * HELP-5055. Labels for a batch of fulfilment orders. Each return goes with the API shipper staff confirmed for it, else
+ * the one GetPalletReturnsShipperPlan suggests, else the batch shipper. Each return gets its own result, so one refused by
+ * the carrier never stops the others, and a return that already has a label is never labelled again.
  */
 class StorePalletReturnsShipments extends OrgAction
 {
@@ -41,21 +44,47 @@ class StorePalletReturnsShipments extends OrgAction
 
     /**
      * @param  array<int, int>  $palletReturnIds
-     * @return array<int, array{id: int, reference: string, status: string, message: string|null}>
+     * @param  array<int|string, int>  $shipperIdsByReturn
+     * @return array<int, array{id: int, reference: string, shipper: string|null, status: string, message: string|null}>
      */
-    public function handle(Warehouse $warehouse, Shipper $shipper, array $palletReturnIds, float $weight): array
+    public function handle(Warehouse $warehouse, Shipper $batchShipper, array $palletReturnIds, float $weight, array $shipperIdsByReturn = []): array
     {
+        $plan        = GetPalletReturnsShipperPlan::make();
+        $apiShippers = $plan->apiShippers($warehouse->organisation_id);
+
         return PalletReturn::query()
             ->where('warehouse_id', $warehouse->id)
             ->whereIn('id', $palletReturnIds)
+            ->with(['deliveryAddress', 'fulfilment'])
             ->orderBy('id')
             ->get()
-            ->map(fn (PalletReturn $palletReturn) => [
-                'id'        => $palletReturn->id,
-                'reference' => $palletReturn->reference,
-                ...$this->label($palletReturn, $shipper, $weight),
-            ])
+            ->map(function (PalletReturn $palletReturn) use ($plan, $apiShippers, $batchShipper, $weight, $shipperIdsByReturn) {
+                $shipper = $this->shipperFor($palletReturn, $plan, $apiShippers, $batchShipper, $weight, $shipperIdsByReturn);
+
+                return [
+                    'id'        => $palletReturn->id,
+                    'reference' => $palletReturn->reference,
+                    'shipper'   => $shipper->name,
+                    ...$this->label($palletReturn, $shipper, $weight),
+                ];
+            })
             ->all();
+    }
+
+    /**
+     * @param  Collection<int, Shipper>  $apiShippers
+     * @param  array<int|string, int>  $shipperIdsByReturn
+     */
+    private function shipperFor(PalletReturn $palletReturn, GetPalletReturnsShipperPlan $plan, Collection $apiShippers, Shipper $batchShipper, float $weight, array $shipperIdsByReturn): Shipper
+    {
+        $chosenShipperId = Arr::get($shipperIdsByReturn, $palletReturn->id);
+        if ($chosenShipperId && $apiShippers->has($chosenShipperId)) {
+            return $apiShippers->get($chosenShipperId);
+        }
+
+        $suggestedShipperId = $plan->suggestShipper($palletReturn, $apiShippers, $weight)['shipper_id'];
+
+        return $suggestedShipperId ? $apiShippers->get($suggestedShipperId) : $batchShipper;
     }
 
     /**
@@ -128,11 +157,19 @@ class StorePalletReturnsShipments extends OrgAction
                     ->where('status', true)
                     ->whereNotNull('api_shipper'),
             ],
+            'shippers'   => ['sometimes', 'array'],
+            'shippers.*' => [
+                'integer',
+                Rule::exists(Shipper::class, 'id')
+                    ->where('organisation_id', $this->organisation->id)
+                    ->where('status', true)
+                    ->whereNotNull('api_shipper'),
+            ],
         ];
     }
 
     /**
-     * @return array<int, array{id: int, reference: string, status: string, message: string|null}>
+     * @return array<int, array{id: int, reference: string, shipper: string|null, status: string, message: string|null}>
      */
     public function asController(Warehouse $warehouse, ActionRequest $request): array
     {
@@ -142,13 +179,14 @@ class StorePalletReturnsShipments extends OrgAction
             $warehouse,
             Shipper::find($this->validatedData['shipper_id']),
             $this->validatedData['pallet_returns'],
-            (float) $this->validatedData['weight']
+            (float) $this->validatedData['weight'],
+            $this->validatedData['shippers'] ?? []
         );
     }
 
     /**
-     * @param  array<int, array{id: int, reference: string, status: string, message: string|null}>  $results
-     * @return array{results: array<int, array{id: int, reference: string, status: string, message: string|null}>}
+     * @param  array<int, array{id: int, reference: string, shipper: string|null, status: string, message: string|null}>  $results
+     * @return array{results: array<int, array{id: int, reference: string, shipper: string|null, status: string, message: string|null}>}
      */
     public function jsonResponse(array $results): array
     {

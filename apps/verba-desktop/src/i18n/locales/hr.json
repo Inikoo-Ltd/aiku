@@ -1,4 +1,17 @@
 {
+    ":count of :total online match": ":count od :total na mreži odgovara",
+    ":people in :organisations": ":people u :organisations",
+    "Find a person or organisation": "Pronađite osobu ili organizaciju",
+    "No organisation": "Bez organizacije",
+    "Nobody else is online right now.": "Trenutno nitko drugi nije na mreži.",
+    "Nobody online matches. People who are away or offline are not listed here; use Search Verba to find them.": "Nitko na mreži ne odgovara. Osobe koje su odsutne ili izvan mreže nisu ovdje; pronađite ih putem Pretraži Verbu.",
+    "Online now": "Sada na mreži",
+    "People online now": "Osobe sada na mreži",
+    ":count organisations": {
+        "one": ":count organizacija",
+        "few": ":count organizacije",
+        "other": ":count organizacija"
+    },
     ":amount ahead of you": ":amount ispred vas",
     ":amount behind you": ":amount iza vas",
     ":author · :place · in a thread": ":author · :place · u niti",
