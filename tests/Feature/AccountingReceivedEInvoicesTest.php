@@ -243,3 +243,158 @@ test('a document whose PDF never comes is acknowledged a day later without it', 
         ->and($received->hasPdf())->toBeFalse()
         ->and($this->acknowledged)->toBe([$this->transactionId]);
 });
+
+function connectAccountsPayableMailbox($organisation): void
+{
+    $settings = $organisation->settings;
+    data_set($settings, 'accounts_payable.gmail', ['email' => 'ap@org.test', 'refresh_token' => \Illuminate\Support\Facades\Crypt::encryptString('rt'), 'connected_at' => now()->toIso8601String()]);
+    $organisation->update(['settings' => $settings]);
+    config(['services.stock_delivery_documents.readers' => ['anthropic/reader']]);
+}
+
+/**
+ * @param  array{reads: int, ai_failures: int, ai_bad?: int}  $state
+ */
+function fakeAccountsPayableGmail(string $messageId, string $invoice, string $statement, array &$state): void
+{
+    $encode = fn (string $bytes) => rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+
+    Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::preventStrayRequests();
+    Http::fake(function (Request $request) use ($messageId, $invoice, $statement, $encode, &$state) {
+        $url = $request->url();
+
+        return match (true) {
+            str_contains($url, 'oauth2.googleapis.com/token') => Http::response(['access_token' => 'at', 'expires_in' => 3600]),
+            str_contains($url, 'users/me/profile') => Http::response(['emailAddress' => 'ap@org.test', 'historyId' => '500']),
+            str_contains($url, 'users/me/history') => Http::response(['history' => [['messagesAdded' => [['message' => ['id' => $messageId, 'labelIds' => ['INBOX']]]]]], 'historyId' => '501']),
+            str_contains($url, "messages/$messageId/attachments/att-invoice") => Http::response(['data' => $encode($invoice)]),
+            str_contains($url, "messages/$messageId/attachments/att-statement") => Http::response(['data' => $encode($statement)]),
+            str_contains($url, "messages/$messageId") => Http::response([
+                'id'           => $messageId,
+                'threadId'     => 't1',
+                'labelIds'     => ['INBOX', 'UNREAD'],
+                'internalDate' => (string)now()->getTimestampMs(),
+                'payload'      => [
+                    'mimeType' => 'multipart/mixed',
+                    'headers'  => [['name' => 'From', 'value' => 'Acme Billing <billing@acme.test>'], ['name' => 'Subject', 'value' => 'Invoice 4711']],
+                    'parts'    => [
+                        ['mimeType' => 'text/plain', 'filename' => '', 'body' => ['data' => $encode('Please find attached')]],
+                        ['mimeType' => 'application/pdf', 'filename' => 'INV-4711.pdf', 'body' => ['attachmentId' => 'att-invoice', 'size' => strlen($invoice)]],
+                        ['mimeType' => 'application/octet-stream', 'filename' => 'statement.PDF', 'body' => ['attachmentId' => 'att-statement', 'size' => strlen($statement)]],
+                    ],
+                ],
+            ]),
+            str_contains($url, 'users/me/messages') => Http::response(['messages' => [['id' => $messageId]]]),
+            str_contains($url, 'chat/completions') => (function () use ($request, &$state) {
+                $state['reads']++;
+                if ($state['ai_failures'] > 0) {
+                    $state['ai_failures']--;
+
+                    return Http::response(['error' => 'overloaded'], 529);
+                }
+                if (($state['ai_bad'] ?? 0) > 0) {
+                    return Http::response(['choices' => [['message' => ['content' => '{"nonsense": true}']]]]);
+                }
+                $isInvoice = str_contains(json_encode($request->data()), 'INV-4711.pdf');
+
+                return Http::response(['choices' => [['message' => ['content' => json_encode([
+                    'is_invoice'              => $isInvoice,
+                    'is_credit_note'          => false,
+                    'invoice_number'          => $isInvoice ? 'INV-4711' : null,
+                    'issue_date'              => '2026-02-30',
+                    'due_date'                => 'net 30',
+                    'currency'                => 'eur',
+                    'net_total'               => 100,
+                    'vat_total'               => 20,
+                    'total_payable'           => '120.00',
+                    'supplier_name'           => 'Acme Ltd',
+                    'supplier_vat_number'     => 'SK2022405020',
+                    'supplier_company_number' => null,
+                    'order_reference'         => null,
+                ])]]]]);
+            })(),
+            default => Http::response('not found', 404),
+        };
+    });
+}
+
+test('pdfs mailed to the accounts payable mailbox are filed once, read, and set aside when they are not invoices', function () {
+    connectAccountsPayableMailbox($this->organisation);
+    $messageId = 'msg'.random_int(1_000_000, 9_000_000);
+    $invoice   = "%PDF-1.7\ninvoice $messageId\n%%EOF";
+    $state     = ['reads' => 0, 'ai_failures' => 0];
+    fakeAccountsPayableGmail($messageId, $invoice, "%PDF-1.7\nstatement $messageId\n%%EOF", $state);
+
+    \App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::run($this->organisation, $messageId);
+    \App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::run($this->organisation, $messageId);
+
+    $rows = ReceivedEInvoice::where('provider', 'gmail')->where('provider_transaction_id', 'like', "$messageId:%")->get()->keyBy(fn ($row) => $row->match_data['email']['file_name']);
+
+    expect($rows)->toHaveCount(2)
+        ->and($state['reads'])->toBe(2)
+        ->and($rows['INV-4711.pdf']->organisation_id)->toBe($this->organisation->id)
+        ->and($rows['INV-4711.pdf']->pdfContent())->toBe($invoice)
+        ->and($rows['INV-4711.pdf']->document_number)->toBe('INV-4711')
+        ->and($rows['INV-4711.pdf']->due_date)->toBeNull()
+        ->and($rows['INV-4711.pdf']->issue_date)->toBeNull()
+        ->and($rows['INV-4711.pdf']->currency_code)->toBe('EUR')
+        ->and((float)$rows['INV-4711.pdf']->total_amount)->toBe(120.0)
+        ->and($rows['INV-4711.pdf']->match_state)->toBe(ReceivedEInvoiceMatchStateEnum::UNMATCHED)
+        ->and($rows['INV-4711.pdf']->match_data['email']['from'])->toBe('billing@acme.test')
+        ->and($rows['INV-4711.pdf']->match_data)->toHaveKey('suggestion')
+        ->and($rows['statement.PDF']->match_state)->toBe(ReceivedEInvoiceMatchStateEnum::IGNORED)
+        ->and($rows['statement.PDF']->document_number)->toBeNull();
+
+    $reminder = 'msg'.random_int(1_000_000, 9_000_000);
+    fakeAccountsPayableGmail($reminder, $invoice, "%PDF-1.7\nstatement $messageId\n%%EOF", $state);
+    \App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::run($this->organisation, $reminder);
+    expect(ReceivedEInvoice::where('provider_transaction_id', 'like', "$reminder:%")->count())->toBe(0);
+
+    actingAs(createAdminGuest($this->organisation->group)->getUser());
+    get(route('grp.org.accounting.received_e_invoices.index', [$this->organisation->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('data.data', fn ($rows) => collect($rows)->contains(fn ($row) => $row['document_number'] === 'INV-4711' && $row['sender_peppol_id'] === 'billing@acme.test' && $row['pdf_url'] !== null)));
+});
+
+test('the accounts payable mailbox fetch hands each message over until its pdfs are read; an AI outage is retried, a bad reading up to three times', function () {
+    connectAccountsPayableMailbox($this->organisation);
+    \Illuminate\Support\Facades\Queue::fake();
+    $messageId = 'msg'.random_int(1_000_000, 9_000_000);
+    $state     = ['reads' => 0, 'ai_failures' => 1];
+    fakeAccountsPayableGmail($messageId, "%PDF-1.7\ninvoice $messageId\n%%EOF", "%PDF-1.7\nstatement $messageId\n%%EOF", $state);
+    $fetch = \App\Actions\Accounting\EInvoice\FetchAccountsPayableMailbox::make();
+
+    expect($fetch->handle($this->organisation))->toBe(1)
+        ->and($fetch->handle($this->organisation->fresh()))->toBe(0)
+        ->and(\Illuminate\Support\Arr::get($this->organisation->fresh()->settings, 'accounts_payable.gmail.history_id'))->toBe('501')
+        ->and(\Illuminate\Support\Arr::get($this->organisation->fresh()->settings, 'accounts_payable.gmail.email'))->toBe('ap@org.test')
+        ->and(\Illuminate\Support\Arr::get($this->organisation->fresh()->settings, 'e_invoicing.countries'))->toBe(['SK']);
+
+    \App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::run($this->organisation, $messageId);
+    $invoice = ReceivedEInvoice::where('provider_transaction_id', 'like', "$messageId:%")->get()->first(fn ($row) => $row->match_data['email']['file_name'] === 'INV-4711.pdf');
+    expect($invoice->parse_error)->not->toBeNull()
+        ->and(\Illuminate\Support\Facades\Cache::has(\App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::settledKey($this->organisation, $messageId)))->toBeFalse();
+
+    \Illuminate\Support\Facades\Cache::forget("accounts-payable-gmail-dispatched:{$this->organisation->id}:$messageId");
+    expect($fetch->handle($this->organisation->fresh()))->toBe(1);
+
+    \App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::run($this->organisation, $messageId);
+    expect($invoice->fresh()->document_number)->toBe('INV-4711')
+        ->and($invoice->fresh()->parse_error)->toBeNull()
+        ->and(\Illuminate\Support\Facades\Cache::has(\App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::settledKey($this->organisation, $messageId)))->toBeTrue();
+
+    \Illuminate\Support\Facades\Cache::forget("accounts-payable-gmail-dispatched:{$this->organisation->id}:$messageId");
+    expect($fetch->handle($this->organisation->fresh()))->toBe(0);
+
+    $state['ai_bad'] = 99;
+    $stubborn             = 'msg'.random_int(1_000_000, 9_000_000);
+    fakeAccountsPayableGmail($stubborn, "%PDF-1.7\nstubborn $stubborn\n%%EOF", "%PDF-1.7\nother $stubborn\n%%EOF", $state);
+    $readsBefore = $state['reads'];
+    foreach (range(1, 5) as $run) {
+        \App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::run($this->organisation, $stubborn);
+    }
+    expect($state['reads'] - $readsBefore)->toBe(6)
+        ->and(\Illuminate\Support\Facades\Cache::has(\App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::settledKey($this->organisation, $stubborn)))->toBeTrue();
+});

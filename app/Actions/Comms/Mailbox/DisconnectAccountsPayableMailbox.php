@@ -12,6 +12,7 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redirect;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -28,6 +29,8 @@ class DisconnectAccountsPayableMailbox extends OrgAction
     {
         $settings = $organisation->settings ?? [];
         Arr::forget($settings, 'accounts_payable.gmail');
+
+        Cache::forget("gmail-access-token:accounts-payable-$organisation->id");
 
         return $this->update($organisation, ['settings' => $settings]);
     }

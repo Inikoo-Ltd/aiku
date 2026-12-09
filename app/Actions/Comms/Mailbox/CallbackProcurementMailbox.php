@@ -53,11 +53,12 @@ class CallbackProcurementMailbox extends OrgAction
         }
 
         $settings = $organisation->settings ?? [];
+        $previous = Arr::get($settings, "$purpose.gmail", []);
         data_set($settings, "$purpose.gmail", [
             'email'                => $mailbox,
             'refresh_token'        => Crypt::encryptString($refreshToken),
             'history_id'           => Arr::get($profile, 'historyId'),
-            'connected_at'         => now()->toIso8601String(),
+            'connected_at'         => Arr::get($previous, 'email') === $mailbox ? Arr::get($previous, 'connected_at', now()->toIso8601String()) : now()->toIso8601String(),
             'connected_by_user_id' => $state['user_id'],
         ]);
 
