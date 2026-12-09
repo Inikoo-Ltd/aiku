@@ -12,10 +12,10 @@ import Checkbox from "primevue/checkbox"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes } from "@fal"
 import JobArtisanSuggestions, { type SuggestionJob } from "@/Components/Production/JobArtisanSuggestions.vue"
-import { ctrans } from "@/Composables/useTrans"
+import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 
-type ArtefactOption = { id: number, code: string, name: string, artefact_department_id: number | null, packed_in: number | null, stock_available: number | null, gross_weight: number | null, on_board: number, run_sources?: string[], shelf_life?: RunShelfLife | null, org_stock_id?: number, steps?: { id: number, name: string }[] }
+type ArtefactOption = { id: number, code: string, name: string, artefact_department_id: number | null, packed_in: number | null, stock_available: number | null, gross_weight: number | null, on_board: number, run_sources?: string[], shelf_life?: RunShelfLife | null, org_stock_id?: number, recommended_batch_size?: number | null, steps?: { id: number, name: string, mix?: { kg_per_piece: number, mix_kg: number, shared: boolean } | null }[] }
 type Line = { artefact: ArtefactOption, quantity: number, batch_code: string, expiry_date: string, period_after_opening: string | null, repack: boolean, steps: number[], repack_sources: RepackSource[] }
 type RepackSource = { org_stock_id: number | null, quantity: number }
 
@@ -120,6 +120,27 @@ const artisanOptions = computed(() => {
         { label: ctrans("Everyone else"), items: props.artisans.filter(artisan => !worksOnTheseProducts(artisan)).map(toOption) },
     ]
 })
+
+const round6 = (value: number) => Math.round(value * 1e6) / 1e6
+const wholeMixes = (line: Line) => {
+    const isRepack = line.repack && (line.steps.length < (line.artefact.steps?.length ?? 0) || chosenSources(line).length > 0)
+    const mixes = (line.artefact.steps ?? []).filter(step => step.mix && (!isRepack || line.steps.includes(step.id))).map(step => step.mix!)
+    if (!mixes.length || !(line.quantity > 0)) {
+        return null
+    }
+    const packedIn = Math.max(1, line.artefact.packed_in ?? 1)
+    const batch = isRepack ? 0 : line.artefact.recommended_batch_size ?? 0
+    const jobUnits = (skos: number) => batch > 0 ? Math.ceil(Math.ceil(skos) * packedIn / batch) * batch : Math.ceil(skos) * packedIn
+    const made = mixes.map(mix => {
+        const count = Math.ceil(round6(jobUnits(line.quantity) * mix.kg_per_piece / mix.mix_kg))
+
+        return { count, mix_kg: mix.mix_kg, pieces: Math.floor(round6(count * mix.mix_kg / mix.kg_per_piece)) }
+    }).sort((a, b) => a.pieces - b.pieces)[0]
+    const suggested = Math.floor(made.pieces / packedIn)
+    const canRaise = suggested > line.quantity && jobUnits(suggested) <= made.pieces && !mixes.some(mix => mix.shared)
+
+    return { ...made, suggested: canRaise ? suggested : null }
+}
 
 const units = (line: Line) => line.artefact.packed_in ? line.quantity * line.artefact.packed_in : null
 const totalUnits = computed(() => form.lines.reduce((total, line) => total + (units(line) ?? 0), 0))
@@ -255,6 +276,12 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                                 <button type="button" class="text-gray-400 hover:text-red-600" :title="ctrans('Remove')" @click="form.lines.splice(index, 1)">
                                     <FontAwesomeIcon :icon="faTimes" fixed-width aria-hidden="true" />
                                 </button>
+                            </td>
+                        </tr>
+                        <tr v-if="wholeMixes(line)">
+                            <td colspan="4" class="pt-1 text-xs text-gray-500">
+                                {{ ctransChoice("One mix of :kg kg makes :pieces|:count mixes of :kg kg make :pieces", wholeMixes(line)!.count, { kg: wholeMixes(line)!.mix_kg, pieces: useLocaleStore().number(wholeMixes(line)!.pieces) }) }}
+                                <Button v-if="wholeMixes(line)!.suggested" type="tertiary" size="xs" class="ml-2" :label="ctrans('Raise to :quantity', { quantity: wholeMixes(line)!.suggested! })" @click="line.quantity = wholeMixes(line)!.suggested!" />
                             </td>
                         </tr>
                         <tr>

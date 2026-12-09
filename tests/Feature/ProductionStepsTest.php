@@ -1314,8 +1314,15 @@ test('a mix with a batch size is asked and recorded in whole batches, rounded on
 
     $jobOrderLine = collect(get(route('grp.org.productions.show.operations.job-orders.show', [$this->organisation->slug, $this->production->slug, $mixA->jobOrder->slug]))
         ->viewData('page')['props']['items'])->first();
-    expect($jobOrderLine['tasks'][0])->toMatchArray(['quantity_required' => 54.1, 'unit' => 'kg', 'mix_batch_kg' => 50])
+    expect($jobOrderLine['tasks'][0])->toMatchArray(['quantity_required' => 54.1, 'unit' => 'kg', 'mix_batch_kg' => 50, 'shared_mix' => ['lines' => 2, 'mixes' => 2, 'kg' => 100.0]])
         ->and($jobOrderLine['whole_mixes'])->toBe(['mix_kg' => 50.0, 'pieces_per_mix' => 500, 'suggested_quantity' => null, 'shared' => true]);
+
+    $boardUrl = route('grp.org.productions.show.to_produce.index', [$this->organisation->slug, $this->production->slug]);
+    $board    = get($boardUrl)->viewData('page');
+    $options  = get($boardUrl, ['X-Inertia' => 'true', 'X-Inertia-Version' => $board['version'], 'X-Inertia-Partial-Component' => $board['component'], 'X-Inertia-Partial-Data' => 'manualJobOrder'])
+        ->assertOk()->json('props.manualJobOrder.artefacts');
+    expect($options)->toBeArray()
+        ->and(collect($options)->flatMap(fn (array $option) => $option['steps'])->every(fn (array $step) => array_key_exists('mix', $step)))->toBeTrue();
 
     $session = StartManufactureTaskSession::make()->action($user, $mixA->refresh());
     expect(fn () => CloseManufactureTaskSession::make()->action($session, ['quantity_made' => 94.1]))->toThrow(ValidationException::class, 'whole batches of 50 kg');
