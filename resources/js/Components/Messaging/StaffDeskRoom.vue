@@ -31,6 +31,7 @@ const { isRoomCollapsed } = useVerbaRoom("desk")
 
 const week = ref<{ messages: number; people: number } | null>(null)
 const latestFiles = ref<SharedItem[]>([])
+const creatorId = ref<number | null>(null)
 
 const load = async () => {
     const ulid = props.conversation.ulid
@@ -42,12 +43,14 @@ const load = async () => {
         return
     }
     week.value = room.status === "fulfilled" ? room.value.data.week : { messages: 0, people: 0 }
+    creatorId.value = room.status === "fulfilled" ? room.value.data.creator_id ?? null : null
     latestFiles.value = files.status === "fulfilled" ? files.value.data.items.slice(0, FILES_SHOWN) : []
 }
 
 watch(() => props.conversation.ulid, () => {
     week.value = null
     latestFiles.value = []
+    creatorId.value = null
     load()
 }, { immediate: true })
 
@@ -92,6 +95,7 @@ const iconOf = (item: SharedItem) => item.kind === "link" ? "fal fa-link" : item
                             <span v-else class="flex h-full items-center justify-center text-[10px] text-gray-600">{{ member.name[0] }}</span>
                         </span>
                         <span class="min-w-0 truncate text-gray-800">{{ member.name }}</span>
+                        <span v-if="member.id === creatorId" class="ml-auto shrink-0 rounded bg-[var(--app-accent-soft)] px-1.5 text-[10px] font-medium text-[var(--app-accent-deep)]">{{ ctrans("Creator") }}</span>
                     </div>
                 </section>
             </template>
