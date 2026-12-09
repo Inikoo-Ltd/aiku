@@ -2414,7 +2414,7 @@ test('custom Slack emoji are kept with a copy of each image, aliases without one
         ->and($resolve('v::skin-tone-5'))->toBe(['unicode' => "✌\u{1F3FE}"])
         ->and($resolve('white_check_mark'))->toBe(['unicode' => '✅'])
         ->and($resolve('rocket'))->toBe(['unicode' => '🚀'])
-        ->and($resolve('pig'))->toBeNull()
+        ->and($resolve('pig'))->toBe(['unicode' => "\u{1F437}"])
         ->and($resolve("no-such-emoji-$s"))->toBeNull();
 
     $post(['type' => 'emoji_changed', 'subtype' => 'add', 'name' => "parrot-$s", 'value' => "https://emoji.slack-edge.com/T1/parrot-$s/def.png", 'event_ts' => '1789700000.000100'])->assertOk();
@@ -2439,6 +2439,22 @@ test('custom Slack emoji are kept with a copy of each image, aliases without one
     $nightly = collect($schedule->events())->filter(fn ($event) => str_contains((string) $event->command, 'slack:sync-emojis') || str_contains((string) $event->command, 'slack:sync-pins-and-bookmarks'));
     expect($nightly)->toHaveCount(2)
         ->and($nightly->every(fn ($event) => $event->onOneServer && $event->withoutOverlapping))->toBeTrue();
+});
+
+test('Slack emoji names beyond the common list resolve, and any standard emoji or skin tone gets its Slack name', function () {
+    $resolve = fn (string $name) => \App\Actions\Chat\Staff\Slack\ResolveSlackEmoji::run($name);
+    $nameOf  = fn (string $emoji) => \App\Actions\Chat\Staff\Slack\Write\ToggleSlackMessageReaction::nameOf($emoji);
+
+    expect($resolve('crying_cat_face'))->toBe(['unicode' => "\u{1F63F}"])
+        ->and($resolve(':flag-bb:'))->toBe(['unicode' => "\u{1F1E7}\u{1F1E7}"])
+        ->and($resolve('raised_back_of_hand::skin-tone-4'))->toBe(['unicode' => "\u{1F91A}\u{1F3FD}"])
+        ->and($resolve('white_check_mark'))->toBe(['unicode' => '✅'])
+        ->and($resolve('+1::skin-tone-2'))->toBe(['unicode' => "👍\u{1F3FB}"])
+        ->and($nameOf("\u{1F63F}"))->toBe('crying_cat_face')
+        ->and($nameOf("\u{1F44D}\u{FE0F}"))->toBe(\App\Actions\Chat\Staff\Slack\Write\ToggleSlackMessageReaction::nameOf('👍'))
+        ->and($nameOf("\u{1F91A}\u{1F3FD}"))->toBe('raised_back_of_hand::skin-tone-4')
+        ->and($nameOf("\u{1F1E7}\u{1F1E7}"))->toBe('flag-bb')
+        ->and($nameOf('not an emoji'))->toBeNull();
 });
 
 test('pins and bookmarks of public Slack channels are kept from Slack lists and pin events, a pin of something not kept is skipped and a missing scope fails loudly, INI-424', function () {
