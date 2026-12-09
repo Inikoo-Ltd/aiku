@@ -879,6 +879,25 @@ describe('staff messaging team', function () {
             ->and($this->user->teamMembers()->count())->toBe(0);
     });
 
+    test('the coworkers list names the organisation each person is employed in, for grouping people online by organisation', function () {
+        $employee = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($this->organisation, array_merge(\App\Models\HumanResources\Employee::factory()->definition(), [
+            'alias'         => 'ON'.\Illuminate\Support\Str::random(8),
+            'worker_number' => 'ON'.\Illuminate\Support\Str::random(8),
+            'state'         => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
+            'username'      => 'onlinenow'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(10)),
+            'password'      => 'online-now-password',
+        ]));
+        $employed = $employee->getUser();
+        $loose    = User::factory()->create(['group_id' => $this->user->group_id, 'status' => true]);
+        \Illuminate\Support\Facades\Cache::forget('staff-coworkers:'.$this->user->group_id);
+
+        $rows = collect(actingAs($this->user)->getJson(route('grp.chat.staff.coworkers.index'))->assertOk()->json('data'));
+
+        expect($rows->firstWhere('id', $employed->id)['employer'])->toBe(['id' => $this->organisation->id, 'name' => $this->organisation->name])
+            ->and($rows->firstWhere('id', $loose->id)['employer'])->toBeNull()
+            ->and($rows->firstWhere('id', $employed->id)['is_bot'])->toBeFalse();
+    });
+
     test('the coworkers poll shares the group list between viewers but keeps team and closeness per viewer', function () {
         $other = User::where('group_id', $this->user->group_id)->where('id', '!=', $this->user->id)->first()
             ?? User::factory()->create(['group_id' => $this->user->group_id]);

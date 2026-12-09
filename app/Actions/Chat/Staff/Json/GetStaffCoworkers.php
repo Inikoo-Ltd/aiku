@@ -88,6 +88,26 @@ class GetStaffCoworkers
     }
 
     /**
+     * The organisation each person is employed in, with its name, for grouping people by organisation (Online now).
+     * Someone employed in several takes the first employment.
+     *
+     * @return array<int, array{id: int, name: string}> user id => organisation
+     */
+    protected function employersByUser(array $userIds): array
+    {
+        return DB::table('user_has_models')
+            ->join('employees', 'employees.id', '=', 'user_has_models.model_id')
+            ->join('organisations', 'organisations.id', '=', 'employees.organisation_id')
+            ->where('user_has_models.model_type', 'Employee')
+            ->whereIn('user_has_models.user_id', $userIds)
+            ->orderBy('employees.id')
+            ->get(['user_has_models.user_id', 'organisations.id as organisation_id', 'organisations.name as organisation_name'])
+            ->unique('user_id')
+            ->mapWithKeys(fn ($row) => [(int) $row->user_id => ['id' => (int) $row->organisation_id, 'name' => (string) $row->organisation_name]])
+            ->all();
+    }
+
+    /**
      * @param Collection<int, User> $users
      * @return array<int, array|null> user id => picture sources
      */
@@ -114,7 +134,7 @@ class GetStaffCoworkers
     }
 
     /**
-     * @return array<int, array{id: int, name: string, avatar: array|null, organisation_ids: int[]}>
+     * @return array<int, array{id: int, name: string, avatar: array|null, organisation_ids: int[], employer: array{id: int, name: string}|null, is_bot: bool}>
      */
     protected function coworkerRows(int $groupId, string $query): array
     {
@@ -126,9 +146,10 @@ class GetStaffCoworkers
                     ->orWhereRaw('lower(username) like ?', ['%'.$query.'%'])
                     ->orWhereRaw('lower(nickname) like ?', ['%'.$query.'%']);
             }))
-            ->get(['id', 'username', 'contact_name', 'nickname', 'image_id', 'language_id']);
+            ->get(['id', 'username', 'contact_name', 'nickname', 'image_id', 'language_id', 'is_bot']);
 
-        $orgIds  = $this->organisationIdsByUser($users->pluck('id')->all());
+        $orgIds    = $this->organisationIdsByUser($users->pluck('id')->all());
+        $employers = $this->employersByUser($users->pluck('id')->all());
         $avatars = $this->avatarsByUser($users);
 
         return $users->map(fn (User $user) => [
@@ -136,6 +157,8 @@ class GetStaffCoworkers
             'name'             => $user->chatName(),
             'avatar'           => $avatars[$user->id] ?? null,
             'organisation_ids' => $orgIds[$user->id] ?? [],
+            'employer'         => $employers[$user->id] ?? null,
+            'is_bot'           => (bool) $user->is_bot,
         ])->all();
     }
 

@@ -13,8 +13,10 @@ use App\Models\SysAdmin\Group;
 use App\Actions\Api\Group\Auth\GetMobileAppVersion;
 use App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases;
 use App\Enums\DevOps\StaffAppEnum;
+use App\Models\DevOps\StaffAppDevice;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -22,8 +24,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
 /**
- * Where each staff app stands: its last GitHub build, the version staff have, the oldest version still allowed,
- * and the last change made to its code, so Devops can follow Pika for Android, Pika for iPhone and Verba Desktop on one page.
+ * Where each staff app stands, split into mobile (Pika, Hiru, Verba) and desktop (Verba): live or in development,
+ * its last GitHub build, the version staff have, the oldest version still allowed, the last change made to its code,
+ * and per platform who uses it, on which device, system, version and IP.
  */
 class GetStaffAppsStatus
 {
@@ -31,52 +34,191 @@ class GetStaffAppsStatus
 
     public const int GITHUB_CACHE_SECONDS = 120;
 
+    public const int ACTIVE_DAYS = 30;
+
+    public const int WEEK_DAYS = 7;
+
+    public const int SHOWN_DAYS = 90;
+
+    public const int SHOWN_DEVICES = 50;
+
     /**
-     * @return array<int, array{key: string, label: string, platform: string, folder: string, build: array|null, has_build_workflow: bool, live_version: string|null, minimum_version: string|null, last_change: array|null, whats_new: array|null}>
+     * @return array{mobile: array<int, array<string, mixed>>, desktop: array<int, array<string, mixed>>}
      */
     public function handle(?Group $group = null): array
     {
-        $mobile = app(GetMobileAppVersion::class)->handle();
+        $mobile  = app(GetMobileAppVersion::class)->handle();
+        $devices = StaffAppDevice::query()
+            ->with('user:id,username,contact_name')
+            ->when($group, fn ($query) => $query->where('group_id', $group->id))
+            ->where('last_seen_at', '>=', now()->subDays(self::SHOWN_DAYS))
+            ->orderByDesc('last_seen_at')
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy(fn (StaffAppDevice $device) => $device->app.':'.$device->platform);
+        $modules = collect(StaffAppEnum::cases())->map(fn (StaffAppEnum $app) => $this->module($app, $mobile, $devices, $group));
 
-        return collect(StaffAppEnum::cases())
-            ->map(fn (StaffAppEnum $app) => [
-                'key'                => $app->value,
-                'label'              => StaffAppEnum::labels()[$app->value],
-                'platform'           => $app->platform(),
-                'folder'             => $app->folder(),
-                'has_build_workflow' => $app->buildWorkflow() !== null,
-                'build'              => $app->buildWorkflow() ? $this->lastBuild($app->buildWorkflow()) : null,
-                ...$this->versionsOf($app, $mobile, $group),
-                'last_change'        => $this->lastChange($app->folder()),
-                'whats_new'          => $app === StaffAppEnum::VERBA_DESKTOP ? (VerbaDesktopReleases::whatsNew()[0] ?? null) : null,
-            ])
-            ->values()
-            ->all();
+        return [
+            'mobile'  => $modules->where('kind', 'mobile')->values()->all(),
+            'desktop' => $modules->where('kind', 'desktop')->values()->all(),
+        ];
     }
 
     /**
      * @param array<string, array{minimum_version_code: int, latest_version_code: int, latest_version_name: string, update_url: string|null}> $mobile
-     * @return array{live_version: string|null, minimum_version: string|null}
+     * @param Collection<string, Collection<int, StaffAppDevice>> $devices
+     * @return array<string, mixed>
      */
-    protected function versionsOf(StaffAppEnum $app, array $mobile, ?Group $group = null): array
+    protected function module(StaffAppEnum $app, array $mobile, Collection $devices, ?Group $group): array
     {
-        if ($platform = $app->mobilePlatform()) {
-            $versions = $mobile[$platform];
+        $isDesktop = $app === StaffAppEnum::VERBA_DESKTOP;
+        $release   = $isDesktop ? VerbaDesktopReleases::latest() : null;
+        $live      = $release['version'] ?? null;
+        $minimum   = $isDesktop ? VerbaDesktopReleases::minimumVersion($group) : null;
+
+        return [
+            'key'                => $app->value,
+            'label'              => StaffAppEnum::labels()[$app->value],
+            'description'        => $app->description(),
+            'kind'               => $app->kind(),
+            'status'             => $app->isLive() ? 'live' : 'in_development',
+            'has_build_workflow' => $app->buildWorkflow() !== null,
+            'build'              => $app->buildWorkflow() ? $this->lastBuild($app->buildWorkflow()) : null,
+            'live_version'       => $live,
+            'released_at'        => $release['pub_date'] ?? null,
+            'minimum_version'    => $minimum,
+            'lowest_version'     => $isDesktop ? VerbaDesktopReleases::minimumVersion() : null,
+            'version_choices'    => $isDesktop ? $this->desktopVersionChoices($live) : [],
+            'whats_new'          => $isDesktop ? (VerbaDesktopReleases::whatsNew()[0] ?? null) : null,
+            'last_change'        => $isDesktop ? $this->lastChange((string) $app->folder('windows')) : null,
+            'folder_url'         => $isDesktop ? $this->folderUrl($app->folder('windows')) : null,
+            'platforms'          => collect($app->platforms())->map(function (string $platform) use ($app, $mobile, $devices, $isDesktop, $release, $live, $minimum) {
+                $versions = $this->platformVersions($app, $platform, $mobile, $release);
+                $judge    = $isDesktop
+                    ? fn (?string $version) => $this->desktopVersionStatus($version, $live, $minimum)
+                    : fn (?string $version) => $this->mobileVersionStatus($version, $app === StaffAppEnum::PIKA ? ($mobile[$platform] ?? null) : null);
+
+                return [
+                    'key'            => $platform,
+                    'label'          => StaffAppEnum::PLATFORM_LABELS[$platform],
+                    'folder'         => $app->folder($platform),
+                    'folder_url'     => $this->folderUrl($app->folder($platform)),
+                    ...$versions,
+                    'distribution'   => $app->distribution($platform),
+                    'identifier'     => $app->identifier($platform),
+                    'minimum_system' => $app->minimumSystem($platform),
+                    'last_change'    => !$isDesktop && $app->folder($platform) ? $this->lastChange($app->folder($platform)) : null,
+                    'userbase'       => $this->userbase($devices->get($app->appCode().':'.$platform, collect()), $judge),
+                ];
+            })->values()->all(),
+        ];
+    }
+
+    /**
+     * @param array<string, array{minimum_version_code: int, latest_version_code: int, latest_version_name: string, update_url: string|null}> $mobile
+     * @param array<string, mixed>|null $release
+     * @return array{availability: string, live_version: string|null, released_at: string|null, minimum_version: string|null, file: string|null}
+     */
+    protected function platformVersions(StaffAppEnum $app, string $platform, array $mobile, ?array $release): array
+    {
+        if ($app === StaffAppEnum::VERBA_DESKTOP) {
+            $files = collect(StaffAppEnum::desktopDownloads($platform))->map(fn (string $download) => VerbaDesktopReleases::platform($download))->filter()->first();
 
             return [
-                'live_version'    => $versions['latest_version_name'].' ('.$versions['latest_version_code'].')',
-                'minimum_version' => __('Build :code', ['code' => $versions['minimum_version_code']]),
+                'availability'    => $files ? 'released' : 'not_released',
+                'live_version'    => $files ? ($release['version'] ?? null) : null,
+                'released_at'     => $files ? ($release['pub_date'] ?? null) : null,
+                'minimum_version' => null,
+                'file'            => $files ? basename((string) $files['installer']) : null,
             ];
         }
 
-        $live = VerbaDesktopReleases::latest()['version'] ?? null;
+        if ($app !== StaffAppEnum::PIKA || !isset($mobile[$platform])) {
+            return ['availability' => 'not_started', 'live_version' => null, 'released_at' => null, 'minimum_version' => null, 'file' => null];
+        }
+
+        $versions = $mobile[$platform];
 
         return [
-            'live_version'    => $live,
-            'minimum_version' => VerbaDesktopReleases::minimumVersion($group),
-            'lowest_version'  => VerbaDesktopReleases::minimumVersion(),
-            'version_choices' => $this->desktopVersionChoices($live),
+            'availability'    => $app->isLive() ? 'released' : 'not_released',
+            'live_version'    => $versions['latest_version_name'].' ('.$versions['latest_version_code'].')',
+            'released_at'     => null,
+            'minimum_version' => __('Build :code', ['code' => $versions['minimum_version_code']]),
+            'file'            => null,
         ];
+    }
+
+    protected function desktopVersionStatus(?string $version, ?string $live, ?string $minimum): string
+    {
+        if (!$version || !preg_match('/^\d+\.\d+\.\d+$/', $version)) {
+            return 'unknown';
+        }
+        if ($minimum && version_compare($version, $minimum, '<')) {
+            return 'blocked';
+        }
+
+        return !$live || version_compare($version, $live, '>=') ? 'latest' : 'outdated';
+    }
+
+    /**
+     * @param array{minimum_version_code: int, latest_version_code: int}|null $versions
+     */
+    protected function mobileVersionStatus(?string $version, ?array $versions): string
+    {
+        if (!$version || !$versions || !preg_match('/\((\d+)\)\s*$/', $version, $parts)) {
+            return 'unknown';
+        }
+        $code = (int) $parts[1];
+        if ($code < $versions['minimum_version_code']) {
+            return 'blocked';
+        }
+
+        return $code >= $versions['latest_version_code'] ? 'latest' : 'outdated';
+    }
+
+    /**
+     * Who uses the app on one platform: people seen in the last ACTIVE_DAYS and WEEK_DAYS, their devices, how many
+     * run each version and whether it is the latest, and the devices seen in the last SHOWN_DAYS, most recent first.
+     *
+     * @param Collection<int, StaffAppDevice> $devices
+     * @param callable(string|null): string $judge
+     * @return array<string, mixed>
+     */
+    protected function userbase(Collection $devices, callable $judge): array
+    {
+        $month  = $devices->filter(fn (StaffAppDevice $device) => $device->last_seen_at->gte(now()->subDays(self::ACTIVE_DAYS)));
+        $week   = $devices->filter(fn (StaffAppDevice $device) => $device->last_seen_at->gte(now()->subDays(self::WEEK_DAYS)));
+        $latest = $month->groupBy('user_id')->map(fn (Collection $userDevices) => $userDevices->first());
+
+        return [
+            'people'           => $latest->count(),
+            'people_this_week' => $week->pluck('user_id')->unique()->count(),
+            'devices'          => $month->count(),
+            'on_latest'        => $latest->filter(fn (StaffAppDevice $device) => $judge($device->app_version) === 'latest')->count(),
+            'versions'         => $latest
+                ->groupBy(fn (StaffAppDevice $device) => $device->app_version ?? '')
+                ->map(fn (Collection $group, string $version) => ['version' => $version === '' ? null : $version, 'people' => $group->count(), 'status' => $judge($version === '' ? null : $version)])
+                ->sortByDesc('people')
+                ->values()
+                ->all(),
+            'list'             => $devices->take(self::SHOWN_DEVICES)->map(fn (StaffAppDevice $device) => [
+                'user'           => $device->user?->contact_name ?: ($device->user?->username ?? '-'),
+                'device'         => $device->device_name,
+                'os'             => $device->os,
+                'version'        => $device->app_version,
+                'version_status' => $judge($device->app_version),
+                'ip'             => $device->ip_address,
+                'first_seen_at'  => $device->first_seen_at->toIso8601String(),
+                'last_seen_at'   => $device->last_seen_at->toIso8601String(),
+            ])->values()->all(),
+        ];
+    }
+
+    protected function folderUrl(?string $folder): ?string
+    {
+        $repo = config('services.github.repo');
+
+        return $folder && $repo ? "https://github.com/$repo/tree/main/$folder" : null;
     }
 
     /**
