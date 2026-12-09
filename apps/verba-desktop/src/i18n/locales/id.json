@@ -941,7 +941,6 @@
     "Vote": "Pilih",
     "Voting": "Pemungutan suara",
     "Waiting for Aiku…": "Menunggu Aiku…",
-    "Waiting for someone to join…": "Menunggu seseorang bergabung…",
     "Waiting for your browser…": "Menunggu browser Anda…",
     "Wallpaper colour": "Warna wallpaper",
     "Wallpaper pattern": "Pola wallpaper",
@@ -1098,5 +1097,6 @@
     "Smileys and emotions": "Wajah dan emosi",
     "Symbols": "Simbol",
     "Travel and places": "Perjalanan dan tempat",
-    "Preview :name": "Pratinjau :name"
+    "Preview :name": "Pratinjau :name",
+    "Waiting for them to join…": "Menunggu mereka bergabung…"
 }

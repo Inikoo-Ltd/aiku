@@ -941,7 +941,6 @@
     "Vote": "Гласувай",
     "Voting": "Гласуване",
     "Waiting for Aiku…": "Изчакване на Aiku…",
-    "Waiting for someone to join…": "Изчакване някой да се присъедини…",
     "Waiting for your browser…": "Изчакване на браузъра…",
     "Wallpaper colour": "Цвят на фона",
     "Wallpaper pattern": "Шарка на фона",
@@ -1112,5 +1111,6 @@
     "Smileys and emotions": "Усмивки и емоции",
     "Symbols": "Символи",
     "Travel and places": "Пътуване и места",
-    "Preview :name": "Преглед на :name"
+    "Preview :name": "Преглед на :name",
+    "Waiting for them to join…": "Изчакване да се присъединят…"
 }

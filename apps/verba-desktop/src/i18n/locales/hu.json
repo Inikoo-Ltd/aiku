@@ -941,7 +941,6 @@
     "Vote": "Szavazás",
     "Voting": "Szavazás folyamatban",
     "Waiting for Aiku…": "Várakozás az Aikura…",
-    "Waiting for someone to join…": "Várakozás valakire…",
     "Waiting for your browser…": "Várakozás a böngészőre…",
     "Wallpaper colour": "Háttérkép színe",
     "Wallpaper pattern": "Háttérkép mintája",
@@ -1112,5 +1111,6 @@
     "Smileys and emotions": "Hangulatjelek és érzelmek",
     "Symbols": "Szimbólumok",
     "Travel and places": "Utazás és helyek",
-    "Preview :name": ":name előnézete"
+    "Preview :name": ":name előnézete",
+    "Waiting for them to join…": "Várakozás a csatlakozásukra…"
 }

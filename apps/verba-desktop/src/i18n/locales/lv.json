@@ -941,7 +941,6 @@
     "Vote": "Balsot",
     "Voting": "Balsošana",
     "Waiting for Aiku…": "Gaida Aiku…",
-    "Waiting for someone to join…": "Gaida, kamēr kāds pievienosies…",
     "Waiting for your browser…": "Gaida pārlūku…",
     "Wallpaper colour": "Fona tapetes krāsa",
     "Wallpaper pattern": "Fona tapetes raksts",
@@ -1126,5 +1125,6 @@
     "Smileys and emotions": "Smaidiņi un emocijas",
     "Symbols": "Simboli",
     "Travel and places": "Ceļojumi un vietas",
-    "Preview :name": "Priekšskatīt :name"
+    "Preview :name": "Priekšskatīt :name",
+    "Waiting for them to join…": "Gaida, kad viņi pievienosies…"
 }

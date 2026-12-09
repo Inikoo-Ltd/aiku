@@ -941,7 +941,6 @@
     "Vote": "投票",
     "Voting": "投票中",
     "Waiting for Aiku…": "正在等待 Aiku…",
-    "Waiting for someone to join…": "正在等待其他人加入…",
     "Waiting for your browser…": "正在等待浏览器…",
     "Wallpaper colour": "壁纸颜色",
     "Wallpaper pattern": "壁纸图案",
@@ -1098,5 +1097,6 @@
     "Smileys and emotions": "笑脸与情感",
     "Symbols": "符号",
     "Travel and places": "旅行与地点",
-    "Preview :name": "预览 :name"
+    "Preview :name": "预览 :name",
+    "Waiting for them to join…": "正在等待对方加入…"
 }

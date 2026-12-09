@@ -941,7 +941,6 @@
     "Vote": "Stemmen",
     "Voting": "Stemming",
     "Waiting for Aiku…": "Wachten op Aiku…",
-    "Waiting for someone to join…": "Wachten tot er iemand meedoet…",
     "Waiting for your browser…": "Wachten op je browser…",
     "Wallpaper colour": "Achtergrondkleur",
     "Wallpaper pattern": "Achtergrondpatroon",
@@ -1112,5 +1111,6 @@
     "Smileys and emotions": "Smileys en emoties",
     "Symbols": "Symbolen",
     "Travel and places": "Reizen en plaatsen",
-    "Preview :name": "Voorbeeld van :name"
+    "Preview :name": "Voorbeeld van :name",
+    "Waiting for them to join…": "Wachten tot ze deelnemen…"
 }

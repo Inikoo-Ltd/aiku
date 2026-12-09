@@ -941,7 +941,6 @@
     "Vote": "Hlasovat",
     "Voting": "Hlasování",
     "Waiting for Aiku…": "Čekání na Aiku…",
-    "Waiting for someone to join…": "Čekání, až se někdo připojí…",
     "Waiting for your browser…": "Čekání na prohlížeč…",
     "Wallpaper colour": "Barva tapety",
     "Wallpaper pattern": "Vzor tapety",
@@ -1140,5 +1139,6 @@
     "Smileys and emotions": "Smajlíky a emoce",
     "Symbols": "Symboly",
     "Travel and places": "Cestování a místa",
-    "Preview :name": "Náhled :name"
+    "Preview :name": "Náhled :name",
+    "Waiting for them to join…": "Čeká se, až se připojí…"
 }

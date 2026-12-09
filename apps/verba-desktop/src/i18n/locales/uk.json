@@ -941,7 +941,6 @@
     "Vote": "Голосувати",
     "Voting": "Голосування",
     "Waiting for Aiku…": "Очікування на Aiku…",
-    "Waiting for someone to join…": "Очікування, поки хтось приєднається…",
     "Waiting for your browser…": "Очікування браузера…",
     "Wallpaper colour": "Колір шпалер",
     "Wallpaper pattern": "Візерунок шпалер",
@@ -1140,5 +1139,6 @@
     "Smileys and emotions": "Смайлики й емоції",
     "Symbols": "Символи",
     "Travel and places": "Подорожі й місця",
-    "Preview :name": "Переглянути :name"
+    "Preview :name": "Переглянути :name",
+    "Waiting for them to join…": "Очікуємо, поки вони приєднаються…"
 }

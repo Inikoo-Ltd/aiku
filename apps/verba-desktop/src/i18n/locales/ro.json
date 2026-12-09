@@ -941,7 +941,6 @@
     "Vote": "Votează",
     "Voting": "Votare",
     "Waiting for Aiku…": "Se așteaptă Aiku…",
-    "Waiting for someone to join…": "Se așteaptă să se alăture cineva…",
     "Waiting for your browser…": "Se așteaptă browserul…",
     "Wallpaper colour": "Culoarea fundalului",
     "Wallpaper pattern": "Modelul fundalului",
@@ -1126,5 +1125,6 @@
     "Smileys and emotions": "Fețe și emoții",
     "Symbols": "Simboluri",
     "Travel and places": "Călătorii și locuri",
-    "Preview :name": "Previzualizează :name"
+    "Preview :name": "Previzualizează :name",
+    "Waiting for them to join…": "Se așteaptă să se alăture…"
 }

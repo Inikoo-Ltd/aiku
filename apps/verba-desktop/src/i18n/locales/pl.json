@@ -941,7 +941,6 @@
     "Vote": "Zagłosuj",
     "Voting": "Głosowanie",
     "Waiting for Aiku…": "Oczekiwanie na Aiku…",
-    "Waiting for someone to join…": "Oczekiwanie na dołączenie kogoś…",
     "Waiting for your browser…": "Czekam na przeglądarkę…",
     "Wallpaper colour": "Kolor tapety",
     "Wallpaper pattern": "Wzór tapety",
@@ -1140,5 +1139,6 @@
     "Smileys and emotions": "Buźki i emocje",
     "Symbols": "Symbole",
     "Travel and places": "Podróże i miejsca",
-    "Preview :name": "Podgląd :name"
+    "Preview :name": "Podgląd :name",
+    "Waiting for them to join…": "Czekanie, aż dołączą…"
 }

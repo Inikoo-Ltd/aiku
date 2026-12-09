@@ -941,7 +941,6 @@
     "Vote": "投票",
     "Voting": "投票中",
     "Waiting for Aiku…": "Aikuの応答を待っています…",
-    "Waiting for someone to join…": "参加者を待っています…",
     "Waiting for your browser…": "ブラウザを待っています…",
     "Wallpaper colour": "壁紙の色",
     "Wallpaper pattern": "壁紙の柄",
@@ -1098,5 +1097,6 @@
     "Smileys and emotions": "顔と感情",
     "Symbols": "記号",
     "Travel and places": "旅行と場所",
-    "Preview :name": ":name をプレビュー"
+    "Preview :name": ":name をプレビュー",
+    "Waiting for them to join…": "相手の参加を待っています…"
 }

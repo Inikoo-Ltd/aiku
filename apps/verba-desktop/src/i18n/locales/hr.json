@@ -941,7 +941,6 @@
     "Vote": "Glasaj",
     "Voting": "Glasanje",
     "Waiting for Aiku…": "Čekanje na Aiku…",
-    "Waiting for someone to join…": "Čekanje da se netko pridruži…",
     "Waiting for your browser…": "Čeka se preglednik…",
     "Wallpaper colour": "Boja pozadine",
     "Wallpaper pattern": "Uzorak pozadine",
@@ -1126,5 +1125,6 @@
     "Smileys and emotions": "Smajlići i emocije",
     "Symbols": "Simboli",
     "Travel and places": "Putovanja i mjesta",
-    "Preview :name": "Pregled :name"
+    "Preview :name": "Pregled :name",
+    "Waiting for them to join…": "Čeka se da se pridruže…"
 }

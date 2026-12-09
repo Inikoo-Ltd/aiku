@@ -941,7 +941,6 @@
     "Vote": "Rösta",
     "Voting": "Omröstning",
     "Waiting for Aiku…": "Väntar på Aiku …",
-    "Waiting for someone to join…": "Väntar på att någon ska ansluta …",
     "Waiting for your browser…": "Väntar på webbläsaren…",
     "Wallpaper colour": "Bakgrundsfärg",
     "Wallpaper pattern": "Bakgrundsmönster",
@@ -1112,5 +1111,6 @@
     "Smileys and emotions": "Smileys och känslor",
     "Symbols": "Symboler",
     "Travel and places": "Resor och platser",
-    "Preview :name": "Förhandsvisa :name"
+    "Preview :name": "Förhandsvisa :name",
+    "Waiting for them to join…": "Väntar på att de ansluter…"
 }

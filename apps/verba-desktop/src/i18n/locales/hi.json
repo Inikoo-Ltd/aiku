@@ -941,7 +941,6 @@
     "Vote": "वोट करें",
     "Voting": "वोटिंग",
     "Waiting for Aiku…": "Aiku का इंतज़ार है…",
-    "Waiting for someone to join…": "किसी के जुड़ने की प्रतीक्षा है…",
     "Waiting for your browser…": "आपके ब्राउज़र की प्रतीक्षा…",
     "Wallpaper colour": "वॉलपेपर का रंग",
     "Wallpaper pattern": "वॉलपेपर का पैटर्न",
@@ -1112,5 +1111,6 @@
     "Smileys and emotions": "स्माइली और भावनाएँ",
     "Symbols": "चिह्न",
     "Travel and places": "यात्रा और स्थान",
-    "Preview :name": ":name का पूर्वावलोकन"
+    "Preview :name": ":name का पूर्वावलोकन",
+    "Waiting for them to join…": "उनके जुड़ने का इंतज़ार…"
 }

@@ -613,7 +613,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                 <div v-if="isCalling" class="calling" role="status">
                     <span class="calling-avatar"><PersonAvatar :name="title" :url="avatarUrlOf(otherInvite?.user_id ?? calls.callingWho?.userId)" :colour-id="otherInvite?.user_id ?? calls.callingWho?.userId ?? 0" :size="96" :radius="999" /></span>
                     <strong>{{ t("Calling :name…", { name: title }) }}</strong>
-                    <span class="muted">{{ ringingNames.length ? t("Ringing…") : t("Waiting for someone to join…") }}</span>
+                    <span class="muted">{{ ringingNames.length ? t("Ringing…") : t("Waiting for them to join…") }}</span>
                 </div>
                 <template v-if="active.layout === 'focus' && stageTile">
                     <CallTile :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="stage">

@@ -941,7 +941,6 @@
     "Vote": "Oy ver",
     "Voting": "Oylama",
     "Waiting for Aiku…": "Aiku bekleniyor…",
-    "Waiting for someone to join…": "Birinin katılması bekleniyor…",
     "Waiting for your browser…": "Tarayıcınız bekleniyor…",
     "Wallpaper colour": "Duvar kâğıdı rengi",
     "Wallpaper pattern": "Duvar kâğıdı deseni",
@@ -1112,5 +1111,6 @@
     "Smileys and emotions": "Yüzler ve duygular",
     "Symbols": "Semboller",
     "Travel and places": "Seyahat ve yerler",
-    "Preview :name": ":name önizlemesi"
+    "Preview :name": ":name önizlemesi",
+    "Waiting for them to join…": "Katılmaları bekleniyor…"
 }

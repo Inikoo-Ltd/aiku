@@ -941,7 +941,6 @@
     "Vote": "Votar",
     "Voting": "Votación",
     "Waiting for Aiku…": "Esperando a Aiku…",
-    "Waiting for someone to join…": "Esperando a que alguien se una…",
     "Waiting for your browser…": "Esperando a tu navegador…",
     "Wallpaper colour": "Color del fondo",
     "Wallpaper pattern": "Patrón del fondo",
@@ -1126,5 +1125,6 @@
     "Smileys and emotions": "Caras y emociones",
     "Symbols": "Símbolos",
     "Travel and places": "Viajes y lugares",
-    "Preview :name": "Vista previa de :name"
+    "Preview :name": "Vista previa de :name",
+    "Waiting for them to join…": "Esperando a que se unan…"
 }
