@@ -425,6 +425,21 @@ test('annual leave rules in organisation settings set the minimum days of a cont
         ->and($organisation->annualLeaveDaysFor($turns33ThisYear)['days'])->toBe(25)
         ->and($organisation->annualLeaveDaysFor($noBirthDate)['days'])->toBe(20);
 
+    $turns33NextYear = Employee::factory()->create([
+        'organisation_id' => $organisation->id,
+        'group_id'        => $this->group->id,
+        'date_of_birth'   => now()->startOfYear()->subYears(32)->toDateString(),
+    ]);
+    $nextYear      = now()->year + 1;
+    $rulesByYear   = $organisation->annualLeaveRulesByYear($turns33NextYear);
+    $nextYearStart = now()->addYear()->startOfYear()->toDateString();
+    expect($rulesByYear[now()->year]['days'])->toBe(20)
+        ->and($rulesByYear[$nextYear]['days'])->toBe(25)
+        ->and($rulesByYear[$nextYear]['hint'])->toContain('25')->toContain((string) $nextYear)
+        ->and(fn () => StoreEmployeeContract::make()->action($turns33NextYear, ['start_date' => $nextYearStart, 'annual_leave_days' => 20]))
+        ->toThrow(\Illuminate\Validation\ValidationException::class)
+        ->and(StoreEmployeeContract::make()->action($turns33NextYear, ['start_date' => $nextYearStart, 'annual_leave_days' => $rulesByYear[$nextYear]['days']])->annual_leave_days)->toBe(25.0);
+
     UpdateEmployee::make()->action($young, ['cares_for_child' => true]);
     expect($organisation->annualLeaveDaysFor($young->refresh())['days'])->toBe(25);
 
