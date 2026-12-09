@@ -13820,7 +13820,7 @@
     "One :kg kg mix makes :pieces": "Jedna mieszanka :kg kg daje :pieces",
     ":made / :required mix · :kg kg|:made / :required mixes · :kg kg": ":made / :required mieszanka · :kg kg|:made / :required mieszanki · :kg kg|:made / :required mieszanek · :kg kg",
     "Mix shared by :lines open lines: :mixes mix · :kg kg left in all|Mix shared by :lines open lines: :mixes mixes · :kg kg left in all": "Mieszanka wspólna dla :lines otwartych pozycji: :mixes mieszanka · razem :kg kg|Mieszanka wspólna dla :lines otwartych pozycji: :mixes mieszanki · razem :kg kg|Mieszanka wspólna dla :lines otwartych pozycji: :mixes mieszanek · razem :kg kg",
-    "One mix of :kg kg makes :pieces|:count mixes of :kg kg make :pieces": "Jedna mieszanka :kg kg daje :pieces|:count mieszanki po :kg kg dają :pieces|:count mieszanek po :kg kg daje :pieces",
+    "One mix of :kg kg makes :pieces units|:count mixes of :kg kg make :pieces units": "Jedna mieszanka :kg kg daje :pieces jednostek|:count mieszanki po :kg kg dają :pieces jednostek|:count mieszanek po :kg kg daje :pieces jednostek",
     "1 mix = :kg kg": "1 mieszanka = :kg kg",
     "Other work for this job": "Inna praca dla tego zlecenia",
     "Print packing slips": "Wydrukuj listy pakowania",

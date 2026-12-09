@@ -18326,7 +18326,7 @@
     "One :kg kg mix makes :pieces": "Una mezcla de :kg kg da :pieces",
     ":made / :required mix · :kg kg|:made / :required mixes · :kg kg": ":made / :required mezcla · :kg kg|:made / :required mezclas · :kg kg",
     "Mix shared by :lines open lines: :mixes mix · :kg kg left in all|Mix shared by :lines open lines: :mixes mixes · :kg kg left in all": "Mezcla compartida por :lines líneas abiertas: :mixes mezcla · :kg kg en total|Mezcla compartida por :lines líneas abiertas: :mixes mezclas · :kg kg en total",
-    "One mix of :kg kg makes :pieces|:count mixes of :kg kg make :pieces": "Una mezcla de :kg kg da :pieces|:count mezclas de :kg kg dan :pieces",
+    "One mix of :kg kg makes :pieces units|:count mixes of :kg kg make :pieces units": "Una mezcla de :kg kg da :pieces unidades|:count mezclas de :kg kg dan :pieces unidades",
     "1 mix = :kg kg": "1 mezcla = :kg kg",
     "Other work for this job": "Otros trabajos de esta orden de trabajo",
     "Print packing slips": "Imprimir listas de contenido",

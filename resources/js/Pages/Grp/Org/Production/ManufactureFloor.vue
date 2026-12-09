@@ -577,7 +577,7 @@ function startTask(task: FloorTask) {
                     </div>
                     <div class="text-xs text-gray-500 mt-0.5 flex justify-between">
                         <span>{{ task.task_name }} · {{ task.job_order_reference }}<template v-if="task.order_reference"> · {{ ctrans('Order :reference', { reference: task.order_reference }) }}</template></span>
-                        <span class="tabular-nums">{{ progressLabel(task.quantity_made, task.quantity_required, task) }}</span>
+                        <span class="whitespace-nowrap tabular-nums">{{ progressLabel(task.quantity_made, task.quantity_required, task) }}</span>
                     </div>
                     <div v-if="task.split" class="text-xs text-gray-500 truncate">
                         <FontAwesomeIcon :icon="['fal', 'users']" fixed-width aria-hidden="true" />

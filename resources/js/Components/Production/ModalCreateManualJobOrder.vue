@@ -280,7 +280,7 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                         </tr>
                         <tr v-if="wholeMixes(line)">
                             <td colspan="4" class="pt-1 text-xs text-gray-500">
-                                {{ ctransChoice("One mix of :kg kg makes :pieces|:count mixes of :kg kg make :pieces", wholeMixes(line)!.count, { kg: wholeMixes(line)!.mix_kg, pieces: useLocaleStore().number(wholeMixes(line)!.pieces) }) }}
+                                {{ ctransChoice("One mix of :kg kg makes :pieces units|:count mixes of :kg kg make :pieces units", wholeMixes(line)!.count, { kg: wholeMixes(line)!.mix_kg, pieces: useLocaleStore().number(wholeMixes(line)!.pieces) }) }}
                                 <Button v-if="wholeMixes(line)!.suggested" type="tertiary" size="xs" class="ml-2" :label="ctrans('Raise to :quantity', { quantity: wholeMixes(line)!.suggested! })" @click="line.quantity = wholeMixes(line)!.suggested!" />
                             </td>
                         </tr>

@@ -18256,7 +18256,7 @@
     "One :kg kg mix makes :pieces": "Jedna zmes :kg kg dá :pieces",
     ":made / :required mix · :kg kg|:made / :required mixes · :kg kg": ":made / :required zmes · :kg kg|:made / :required zmesi · :kg kg|:made / :required zmesí · :kg kg",
     "Mix shared by :lines open lines: :mixes mix · :kg kg left in all|Mix shared by :lines open lines: :mixes mixes · :kg kg left in all": "Zmes zdieľaná :lines otvorenými riadkami: :mixes zmes · spolu :kg kg|Zmes zdieľaná :lines otvorenými riadkami: :mixes zmesi · spolu :kg kg|Zmes zdieľaná :lines otvorenými riadkami: :mixes zmesí · spolu :kg kg",
-    "One mix of :kg kg makes :pieces|:count mixes of :kg kg make :pieces": "Jedna zmes :kg kg dá :pieces|:count zmesi po :kg kg dajú :pieces|:count zmesí po :kg kg dá :pieces",
+    "One mix of :kg kg makes :pieces units|:count mixes of :kg kg make :pieces units": "Jedna zmes :kg kg dá :pieces jednotiek|:count zmesi po :kg kg dajú :pieces jednotiek|:count zmesí po :kg kg dá :pieces jednotiek",
     "1 mix = :kg kg": "1 zmes = :kg kg",
     "Other work for this job": "Iná práca pre tento pracovný príkaz",
     "Print packing slips": "Tlačiť baliace listy",

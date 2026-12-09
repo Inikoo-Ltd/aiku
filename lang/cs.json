@@ -27657,7 +27657,7 @@
     "This product has no SKO yet": "Tento produkt zatím nemá SKO",
     ":made / :required mix · :kg kg|:made / :required mixes · :kg kg": ":made / :required směs · :kg kg|:made / :required směsi · :kg kg|:made / :required směsí · :kg kg",
     "Mix shared by :lines open lines: :mixes mix · :kg kg left in all|Mix shared by :lines open lines: :mixes mixes · :kg kg left in all": "Směs sdílená :lines otevřenými řádky: :mixes směs · celkem :kg kg|Směs sdílená :lines otevřenými řádky: :mixes směsi · celkem :kg kg|Směs sdílená :lines otevřenými řádky: :mixes směsí · celkem :kg kg",
-    "One mix of :kg kg makes :pieces|:count mixes of :kg kg make :pieces": "Jedna směs :kg kg dá :pieces|:count směsi po :kg kg dají :pieces|:count směsí po :kg kg dá :pieces",
+    "One mix of :kg kg makes :pieces units|:count mixes of :kg kg make :pieces units": "Jedna směs :kg kg dá :pieces jednotek|:count směsi po :kg kg dají :pieces jednotek|:count směsí po :kg kg dá :pieces jednotek",
     "1 mix = :kg kg": "1 směs = :kg kg",
     "Raise to :quantity": "Zvýšit na :quantity",
     "This product has no units per carton, so its cartons cannot be counted": "Tento produkt nemá počet kusů v kartonu, takže jeho kartony nelze spočítat"
