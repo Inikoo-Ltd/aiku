@@ -80,16 +80,37 @@ class ShowStaffMessageFile
         $isVideo  = StaffMessage::isVideo(pathinfo($name, PATHINFO_EXTENSION), $media->mime_type) && !$download;
         $fallback = Str::ascii($name) ?: 'file';
         $headers  = ($isPdf ? Arr::except(ShowSlackMessageFile::SAFE_HEADERS, 'Content-Security-Policy') : ShowSlackMessageFile::SAFE_HEADERS) + [
-            'Content-Type'        => $isPdf || $isImage || $isVideo ? $media->mime_type : 'application/octet-stream',
+            'Content-Type'        => match (true) {
+                $isVideo && $media->mime_type === 'video/quicktime' => 'video/mp4',
+                $isPdf || $isImage || $isVideo                       => $media->mime_type,
+                default                                              => 'application/octet-stream',
+            },
             'Content-Disposition' => HeaderUtils::makeDisposition($isPdf || $isImage || $isVideo ? 'inline' : 'attachment', $name, preg_replace('/[^\x20-\x7e]|[%\/\\\\]/', '_', $fallback)),
             'Cache-Control'       => 'private, max-age=86400',
         ];
 
         if (config("filesystems.disks.$media->disk.driver") === 'local') {
+            if ($accelLocation = config("filesystems.disks.$media->disk.accel_location")) {
+                return $this->servedByNginx($accelLocation, $path, $headers);
+            }
+
             return $this->servedInRanges($disk->path($path), $headers);
         }
 
         return $disk->response($path, null, $headers);
+    }
+
+    /**
+     * Octane would read the whole file into the worker for every play or seek, so nginx sends the bytes (and the ranges)
+     * from its internal location over the media disk, after aiku has checked who may see the file.
+     *
+     * @param  array<string, string>  $headers
+     */
+    private function servedByNginx(string $accelLocation, string $path, array $headers): Response
+    {
+        $location = rtrim($accelLocation, '/').'/'.implode('/', array_map('rawurlencode', explode('/', ltrim($path, '/'))));
+
+        return new Response('', 200, $headers + ['X-Accel-Redirect' => $location]);
     }
 
     /**
