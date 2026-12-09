@@ -24,6 +24,7 @@ class RaiseCrossDispatchDeliveryNote
 
     /**
      * Raises the delivery note of a submitted order in another company's warehouse: the whole order or nothing.
+     * A wholesale order must also pass the pair's shipping limit (HELP-5173).
      * Reached from SendOrderToWarehouse's routing (INI-485) and from staff through SendOrderToOtherWarehouse, which
      * checks the shop's list and the office holds first. An order that already has a live note is refused here;
      * MoveOrderToWarehouse cancels it first, and a moved order sends no second confirmation.
@@ -37,6 +38,10 @@ class RaiseCrossDispatchDeliveryNote
             $order = Order::lockForUpdate()->findOrFail($order->id);
 
             $refusals = ResolveCrossDispatch::run($order, $dispatcher)['refusals'];
+
+            if ($shippingRefusal = ResolveCrossDispatch::make()->shippingRefusal($order, $dispatcher)) {
+                $refusals[] = ['reason' => $shippingRefusal->value];
+            }
 
             if (
                 $order->state !== OrderStateEnum::SUBMITTED
