@@ -227,6 +227,9 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
             .listen('.staff-message-updated', (message) => {
                 useStaffMessaging().replaceMessage(message)
             })
+            .listen('.staff-message-deleted', (e: { id: number; conversation_ulid: string }) => {
+                useStaffMessaging().removeMessage(e.conversation_ulid, e.id)
+            })
             .listen('.staff-message-reaction', (message) => {
                 useStaffMessaging().applyReactionBroadcast(message)
             })
