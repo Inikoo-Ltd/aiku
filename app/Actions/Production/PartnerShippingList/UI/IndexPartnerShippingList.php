@@ -134,10 +134,11 @@ class IndexPartnerShippingList extends OrgAction
                 (select employee_id from artisan_assignments where artisanable_type = 'Artefact' and artisanable_id = artefacts.id order by position limit 1),
                 ".$this->departmentMakerSql()."
             )"))
-            ->leftJoin('organisations', function ($join) {
-                $join->on('organisations.id', 'partner_shopping_list_items.organisation_id')
-                    ->whereNotNull('partner_shopping_list_items.partner_organisation_id');
-            })
+            ->leftJoin('partner_shopping_list_items as shortfall_source', 'shortfall_source.id', 'partner_shopping_list_items.shortfall_of_id')
+            ->leftJoin('organisations', 'organisations.id', DB::raw('coalesce(
+                case when partner_shopping_list_items.partner_organisation_id is not null then partner_shopping_list_items.organisation_id end,
+                case when shortfall_source.partner_organisation_id is not null then shortfall_source.organisation_id end
+            )'))
             ->leftJoinSub(
                 DB::table('partner_shopping_list_items')
                     ->where('state', ShoppingListItemStateEnum::OPEN)
