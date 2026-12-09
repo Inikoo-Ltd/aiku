@@ -5446,7 +5446,7 @@ test('who pays an agent supplier is a default on the agent and a route of its ow
     expect($fieldOf(route('grp.org.agent.settings.edit', $agentOrganisation->slug))['readonly'])->toBeTrue();
 });
 
-test('an order whose supplier is paid direct is left out of the agent money requests and gets the buyer payment box, unless the agent already paid or asked for it (HELP-5175)', function () {
+test('an order whose supplier is paid direct or via the shipping company is left out of the agent money requests and gets the buyer payment box, unless the agent already paid or asked for it (HELP-5175)', function () {
     $this->withoutVite();
     $orgAgent = createFreshOrgAgent($this);
     $agent    = $orgAgent->agent;
@@ -5466,10 +5466,12 @@ test('an order whose supplier is paid direct is left out of the agent money requ
     expect($advance)->toBeGreaterThan(0);
     $showPage()->assertInertia(fn (AssertableInertia $page) => $page->where('payments', null)->whereNot('agent_money', null));
 
-    $supplier->update(['supplier_payment_route' => AgentSupplierPaymentRouteEnum::DIRECT]);
-    expect($line())->toBeNull();
-    $askFor($advance)->assertSessionHasErrors();
-    $showPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agent_money', null)->where('payments.can_confirm', true));
+    foreach ([AgentSupplierPaymentRouteEnum::DIRECT, AgentSupplierPaymentRouteEnum::VIA_SHIPPING_COMPANY] as $routePaidByBuyingCompany) {
+        $supplier->update(['supplier_payment_route' => $routePaidByBuyingCompany]);
+        expect($line())->toBeNull();
+        $askFor($advance)->assertSessionHasErrors();
+        $showPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agent_money', null)->where('payments.can_confirm', true));
+    }
 
     \App\Actions\SupplyChain\AgentPayment\StoreAgentLedgerEntry::make()->action($agent, ['organisation_id' => $client->id, 'type' => 'supplier_deposit', 'date' => date('Y-m-d'), 'amount' => 30, 'purchase_order_id' => $order->id]);
     expect($line())->toMatchArray(['advance_due' => 0.0, 'balance_due' => 30.0]);

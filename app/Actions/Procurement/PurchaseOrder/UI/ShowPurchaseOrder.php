@@ -57,7 +57,6 @@ use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderDeliveryStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStageEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
-use App\Enums\SupplyChain\Agent\AgentSupplierPaymentRouteEnum;
 use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
 use App\Enums\UI\Procurement\PurchaseOrderTabsEnum;
@@ -1304,7 +1303,7 @@ class ShowPurchaseOrder extends OrgAction
             return null;
         }
 
-        if ($purchaseOrder->parent?->supplier?->paymentRoute() === AgentSupplierPaymentRouteEnum::DIRECT
+        if ($purchaseOrder->parent?->supplier?->paymentRoute()?->paidByBuyingCompany()
             && !$purchaseOrder->agentSupplierPayments()->exists()
             && !DB::table('deposit_request_items')->where('purchase_order_id', $purchaseOrder->id)->exists()) {
             return null;
