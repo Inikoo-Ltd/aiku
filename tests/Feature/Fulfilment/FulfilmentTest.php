@@ -3671,15 +3671,16 @@ test('a free text order email is read by AI into one return per email with its l
     $file    = fn (string $name, string $content) => ['filename' => $name, 'mimeType' => str_ends_with($name, '.pdf') ? 'application/pdf' : 'application/octet-stream', 'headers' => [], 'body' => ['size' => strlen($content), 'data' => $encode($content)]];
     $message = fn (string $id, string $subject, string $text, array $files = [], string $thread = '', string $dmarc = 'pass') => Http::response([
         'id'       => $id,
-        'threadId' => $thread ?: $id,
-        'labelIds' => ['INBOX'],
-        'payload'  => [
+        'threadId'     => $thread ?: $id,
+        'labelIds'     => ['INBOX'],
+        'internalDate' => '1765219588000',
+        'payload'      => [
             'mimeType' => 'multipart/mixed',
             'headers'  => [
                 ['name' => 'From', 'value' => 'Hair Oil Amazon <orders@hair-oil.test>'],
                 ['name' => 'Subject', 'value' => $subject],
                 ...($thread ? [['name' => 'In-Reply-To', 'value' => "<$thread@mail>"]] : []),
-                ['name' => 'Authentication-Results', 'value' => "mx.google.com; dkim=pass header.i=@hair-oil.test; spf=pass; dmarc=$dmarc (p=NONE) header.from=hair-oil.test"],
+                ['name' => 'Authentication-Results', 'value' => "mx.google.com; dkim=pass header.i=@hair-oil.test; spf=pass; dmarc=$dmarc (p=NONE) header.from=hair-oil.test; dara=neutral header.i=@aw-fulfilment.test"],
             ],
             'parts'    => [['mimeType' => 'text/plain', 'headers' => [], 'body' => ['data' => $encode($text)]], ...array_map(fn (array $pair) => $file(...$pair), $files)],
         ],

@@ -128,6 +128,30 @@ class CompanyIdLabels
     }
 
     /**
+     * PRE-183. The tax number line of an invoice or proforma, null when it prints none: a VAT number that passed its
+     * check, or a Spanish one as typed, under the caller's own label (label null). A Romanian number that did not pass
+     * is still the company's CUI, whether it is not registered for VAT or only missing from the EU register: it prints
+     * as "CUI" without the RO prefix, which in Romania marks a VAT payer, and only when it is 2 to 10 digits, as trade
+     * register numbers get typed there too.
+     *
+     * @return array{label: string|null, number: string}|null
+     */
+    public static function printedTaxNumber(?string $countryCode, ?string $number, ?bool $valid): ?array
+    {
+        if (blank($number)) {
+            return null;
+        }
+        if ($valid || $countryCode === 'ES') {
+            return ['label' => null, 'number' => $number];
+        }
+        if ($countryCode === 'RO' && preg_match('/^(?:RO)?\s*(\d{2,10})$/i', trim($number), $cui)) {
+            return ['label' => 'CUI', 'number' => $cui[1]];
+        }
+
+        return null;
+    }
+
+    /**
      * INI-591. A Belgian enterprise number (KBO/BCE) as 10 digits, or null when it is not one: dots, spaces and a BE
      * prefix are dropped, an old 9-digit number gets its leading 0, and the last two digits must be 97 minus the first
      * eight mod 97. The VAT number is the same digits, so it gives the enterprise number too.

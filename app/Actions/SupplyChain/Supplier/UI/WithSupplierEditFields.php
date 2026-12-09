@@ -349,6 +349,8 @@ trait WithSupplierEditFields
     protected function supplierPaymentRouteSection(Supplier $supplier, bool $canEdit): array
     {
         $agentRoute = $supplier->agent->supplier_payment_route;
+        $ownRoutes  = AgentSupplierPaymentRouteEnum::cardOptions();
+        $ownRoutes[0]['heading'] = __('Or its own route, whatever the agent default is:');
 
         return [
             'label'  => __('Supplier payment'),
@@ -356,14 +358,17 @@ trait WithSupplierEditFields
             'icon'   => 'fal fa-money-bill-wave',
             'fields' => [
                 'supplier_payment_route' => [
-                    'type'        => 'select',
+                    'type'        => 'radio',
+                    'mode'        => 'card',
+                    'columns'     => 1,
+                    'valueProp'   => 'value',
                     'label'       => __('Supplier is paid'),
-                    'information' => __('Who pays this supplier. Recorded only for now: payments on its orders still work as before. Only agents admins can change it.'),
+                    'information' => __('Who pays this supplier. With Direct the agent no longer asks for the goods of its orders, and the buying company records its payments on each order. Only agents admins can change it.'),
                     'required'    => true,
                     'readonly'    => !$canEdit,
                     'options'     => [
-                        ['label' => __('Agent default (:route)', ['route' => $agentRoute->label()]), 'value' => UpdateSupplierPaymentRoute::AGENT_DEFAULT],
-                        ...AgentSupplierPaymentRouteEnum::selectOptions(),
+                        ['value' => UpdateSupplierPaymentRoute::AGENT_DEFAULT, 'title' => __('Agent default'), 'description' => __('Currently: :route', ['route' => $agentRoute->label()])],
+                        ...$ownRoutes,
                     ],
                     'value'       => $supplier->supplier_payment_route->value ?? UpdateSupplierPaymentRoute::AGENT_DEFAULT,
                     'updateRoute' => [

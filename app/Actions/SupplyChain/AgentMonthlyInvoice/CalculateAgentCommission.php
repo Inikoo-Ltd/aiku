@@ -165,6 +165,7 @@ class CalculateAgentCommission
 
         return [
             'commission'    => $commission,
+            'up_to'         => ($upTo ?? $month->endOfMonth())->toDateString(),
             'currency_code' => $currency?->code,
             'converted'     => $currency ? self::totalsIn($commission['totals'], $currency, $date) : null,
         ];

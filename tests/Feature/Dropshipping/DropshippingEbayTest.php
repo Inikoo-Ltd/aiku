@@ -1928,6 +1928,29 @@ test('stock push is skipped while the channel is banned and when eBay already ho
     expect(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0]['availableQuantity'])->toBe(3);
 });
 
+test('stock push writes zero, and the first push after a refused one, even when eBay reports that quantity', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $routes    = [
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 200, 'offerId' => 'offer-1', 'sku' => 'sku-on-ebay']]],
+    ];
+
+    $this->product->update(['available_quantity' => 0]);
+    fakeEbay($this, $routes + ['/sell/inventory/v1/offer' => ebayOfferRoutes(offerById: ['availableQuantity' => 0])]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    expect(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0]['availableQuantity'])->toBe(0);
+
+    $this->product->update(['available_quantity' => 3]);
+    $portfolio->update(['stock_last_updated_at' => now()->subDays(2), 'stock_last_fail_updated_at' => now()->subDay()]);
+    fakeEbay($this, $routes + ['/sell/inventory/v1/offer' => ebayOfferRoutes()]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    expect(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0]['availableQuantity'])->toBe(3);
+
+    fakeEbay($this, ['/sell/inventory/v1/offer' => ebayOfferRoutes()]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/bulk_update_price_quantity'));
+});
+
 test('stock push to an offer eBay no longer knows logs the failure without banning the channel', function () {
     $ebayUser  = ebayChannel($this);
     $portfolio = listedEbayPortfolio($this, $ebayUser);

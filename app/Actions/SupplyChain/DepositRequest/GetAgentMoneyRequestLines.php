@@ -10,6 +10,7 @@ namespace App\Actions\SupplyChain\DepositRequest;
 
 use App\Actions\SupplyChain\AgentPayment\UI\IndexAgentLedger;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
+use App\Enums\SupplyChain\Agent\AgentSupplierPaymentRouteEnum;
 use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
 use App\Enums\SupplyChain\DepositRequest\DepositRequestItemKindEnum;
 use App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum;
@@ -22,7 +23,8 @@ use Lorisleiva\Actions\Concerns\AsObject;
 /**
  * What an agent can still ask a client for, every amount on its own line: on each open supplier order the advance
  * (the supplier's advance %, 30 when not set) and the rest of the order less what was already asked for it, on an
- * order no longer open what the agent paid its supplier beyond what was asked, the charges the agent paid for each
+ * order no longer open, or whose supplier the client pays direct, what the agent paid its supplier beyond what was
+ * asked, the charges the agent paid for each
  * shipment, and each expense of the ledger that belongs to no shipment (supplier payments without an order among
  * them). The client's money the agent holds and was never asked for (transfers outside a request, supplier
  * refunds) is the credit, which the request takes off its lines. Wallet lines of older requests asked for these
@@ -221,17 +223,19 @@ class GetAgentMoneyRequestLines
                 'buyers.contact_name as buyer_name',
                 'buyers.username as buyer_username',
                 'suppliers.advance_percentage',
+                'suppliers.supplier_payment_route',
                 'requested.amount as requested',
                 'paid_to_suppliers.amount as paid_to_supplier',
             ])
-            ->map(function (PurchaseOrder $purchaseOrder) use ($openStates, $currencyId) {
+            ->map(function (PurchaseOrder $purchaseOrder) use ($openStates, $currencyId, $agent) {
                 $isOpen     = in_array($purchaseOrder->state->value, $openStates, true) && (int) $purchaseOrder->currency_id === $currencyId;
+                $asksAhead  = $isOpen && ($purchaseOrder->supplier_payment_route ?? $agent->supplier_payment_route->value) !== AgentSupplierPaymentRouteEnum::DIRECT->value;
                 $paid       = round((float) $purchaseOrder->paid_to_supplier, 2);
-                $total      = $isOpen ? round((float) $purchaseOrder->cost_items, 2) : $paid;
+                $total      = $asksAhead ? round((float) $purchaseOrder->cost_items, 2) : $paid;
                 $requested  = round((float) $purchaseOrder->requested, 2);
                 $percentage = $purchaseOrder->advance_percentage !== null ? (float) $purchaseOrder->advance_percentage : self::DEFAULT_ADVANCE_PERCENTAGE;
                 $toCover    = max($total, $paid);
-                $advanceDue = $isOpen ? max(0, round($toCover * $percentage / 100 - $requested, 2)) : 0;
+                $advanceDue = $asksAhead ? max(0, round($toCover * $percentage / 100 - $requested, 2)) : 0;
                 $company    = $purchaseOrder->supplier_company_name ?: $purchaseOrder->supplier_name;
 
                 return [
