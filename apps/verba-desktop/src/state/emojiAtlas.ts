@@ -1,7 +1,9 @@
+import { whenFlagFontReady } from "../desktop/flagEmoji"
+
 const CELL = 32
 const FONT_SIZE = 24
 const COLUMNS = 32
-const FONT_FAMILY = "\"Segoe UI Emoji\", \"Apple Color Emoji\", \"Noto Color Emoji\", sans-serif"
+const FONT_FAMILY = "\"Twemoji Country Flags\", \"Segoe UI Emoji\", \"Apple Color Emoji\", \"Noto Color Emoji\", sans-serif"
 
 let atlas: HTMLCanvasElement | null = null
 let context: CanvasRenderingContext2D | null = null
@@ -87,12 +89,40 @@ export function paintGlyphs(canvas: HTMLCanvasElement, glyphs: string[], cellWid
     })
 }
 
+let areFlagsReady = false
+const isFlag = (glyph: string) => /[\u{1F1E6}-\u{1F1FF}\u{E0062}-\u{E007F}]/u.test(glyph)
+
+function redrawFlags() {
+    if (!atlas || !context) {
+        return
+    }
+    const size = CELL * scale
+    for (const [glyph, index] of cells) {
+        if (isFlag(glyph)) {
+            const x = (index % COLUMNS) * size
+            const y = Math.floor(index / COLUMNS) * size
+            context.clearRect(x, y, size, size)
+            context.fillText(glyph, x + size / 2, y + size / 2 + scale)
+        }
+    }
+}
+
 export function prefillGlyphs(glyphs: string[]) {
     waiting.push(...glyphs)
     if (isFilling) {
         return
     }
     isFilling = true
+    void whenFlagFontReady().then(() => {
+        if (!areFlagsReady) {
+            areFlagsReady = true
+            redrawFlags()
+        }
+        startFilling()
+    })
+}
+
+function startFilling() {
     const step = () => {
         let drawn = 0
         while (waiting.length && drawn < GLYPHS_PER_SLICE) {

@@ -13,6 +13,9 @@ import "@fontsource/lato/700.css"
 import "@fontsource/lato/900.css"
 import "@fontsource/lobster/400.css"
 import "./styles.css"
+import { useFlagEmojiFont } from "./desktop/flagEmoji"
+
+useFlagEmojiFont()
 
 const reportProblem = (message: string) => void invoke("report_problem", { message: message.slice(0, 4000) }).catch(() => undefined)
 

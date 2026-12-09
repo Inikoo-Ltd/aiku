@@ -44,6 +44,13 @@ export function preloadEmojiWhenIdle() {
     }
 }
 
+const VARIATION = "\uFE0F"
+
+export function standardForm(emoji: string) {
+    const bare = emoji.replaceAll(VARIATION, "")
+    return [...bare].length === 1 && /^\p{Emoji_Presentation}$/u.test(bare) ? bare : emoji
+}
+
 const asList = (value: string | string[] | undefined) => (Array.isArray(value) ? value : value ? [value] : [])
 const withoutVariation = (emoji: string) => emoji.replaceAll("️", "")
 
@@ -70,7 +77,7 @@ export function loadEmoji(): Promise<EmojiEntry[]> {
         const entries = (compact.default as CompactEmoji[])
             .filter((entry) => entry.group !== undefined && entry.group !== 2)
             .map((entry) => ({
-                emoji: entry.unicode,
+                emoji: standardForm(entry.unicode),
                 name: entry.label,
                 codes: [...new Set([...asList(slack[entry.hexcode]), ...asList(github[entry.hexcode])])],
                 slackName: asList(slack[entry.hexcode])[0] ?? null,
