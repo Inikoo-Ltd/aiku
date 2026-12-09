@@ -36,6 +36,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/js/Components/Iris/** | .ai/rules/iris.md |
 | resources/js/** | .ai/rules/js.md |
 | lang/** | .ai/rules/lang.md |
+| app/Actions/HumanResources/Leave/** | .ai/rules/leave.md |
 | app/Actions/Comms/Mailshot/** | .ai/rules/mailshot.md |
 | app/Actions/Production/ManufactureArtisanDay/**, app/Actions/Production/ManufactureTaskSession/GetManufacturePayroll.php | .ai/rules/manufacture-artisan-day.md |
 | app/Actions/Production/ManufactureOvertime/** | .ai/rules/manufacture-overtime.md |

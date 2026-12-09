@@ -31,6 +31,8 @@ class DashboardLeave extends OrgAction
      */
     public function handle(Organisation $organisation, ActionRequest $request): Response
     {
+        $this->initialisation($organisation, $request);
+
         $year = (int)$request->input('year', now()->year);
         $month = (int)$request->input('month', now()->month);
         $employeeId = $request->input('employee_id');

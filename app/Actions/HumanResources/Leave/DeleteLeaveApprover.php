@@ -4,6 +4,7 @@ namespace App\Actions\HumanResources\Leave;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
+use App\Actions\UI\Grp\BreakUserUiProps;
 use App\Models\HumanResources\LeaveApprover;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +17,12 @@ class DeleteLeaveApprover extends OrgAction
 
     public function handle(LeaveApprover $leaveApprover): bool
     {
-        return (bool) $leaveApprover->delete();
+        $deleted = (bool) $leaveApprover->delete();
+        if ($leaveApprover->user) {
+            BreakUserUiProps::dispatch($leaveApprover->user);
+        }
+
+        return $deleted;
     }
 
     public function action(LeaveApprover $leaveApprover): bool
@@ -34,11 +40,6 @@ class DeleteLeaveApprover extends OrgAction
 
     public function htmlResponse(): RedirectResponse
     {
-        return Redirect::back()
-            ->with('notification', [
-                'status' => 'success',
-                'title' => __('Success!'),
-                'description' => __('Leave approver successfully deleted.'),
-            ]);
+        return Redirect::back();
     }
 }

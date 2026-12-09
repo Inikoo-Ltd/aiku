@@ -11,6 +11,7 @@ use App\Models\HumanResources\LeaveApprovalRecord;
 use App\Models\SysAdmin\Organisation;
 use App\Notifications\LeaveApprovedNotification;
 use App\Notifications\LeaveDecisionNotification;
+use App\Notifications\LeaveRequestedNotification;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -81,6 +82,8 @@ class ApproveLeave extends OrgAction
             }
 
             LeaveDecisionNotification::sendToEmployee($leave);
+        } else {
+            LeaveRequestedNotification::sendToApprovers($leave);
         }
 
         return $leave;

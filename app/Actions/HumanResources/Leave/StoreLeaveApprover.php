@@ -4,11 +4,14 @@ namespace App\Actions\HumanResources\Leave;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
+use App\Actions\UI\Grp\BreakUserUiProps;
+use App\Enums\HumanResources\Employee\EmployeeDepartmentEnum;
 use App\Models\HumanResources\LeaveApprover;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 
 class StoreLeaveApprover extends OrgAction
@@ -20,9 +23,12 @@ class StoreLeaveApprover extends OrgAction
         $user = User::findOrFail($modelData['user_id']);
 
         $modelData['organisation_id'] = $organisation->id;
-        $modelData['name'] = $user->contact_name;
+        $modelData['name'] = $user->contact_name ?: $user->username;
 
-        return LeaveApprover::query()->create($modelData);
+        $leaveApprover = LeaveApprover::query()->create($modelData);
+        BreakUserUiProps::dispatch($user);
+
+        return $leaveApprover;
     }
 
     public function rules(): array
@@ -30,6 +36,7 @@ class StoreLeaveApprover extends OrgAction
         return [
             'user_id' => ['required', 'exists:users,id'],
             'sequence_number' => ['required', 'integer', 'min:1', 'max:5'],
+            'department' => ['sometimes', 'nullable', Rule::enum(EmployeeDepartmentEnum::class)],
             'description' => ['sometimes', 'nullable', 'string'],
             'is_active' => ['sometimes', 'boolean'],
         ];
@@ -52,11 +59,6 @@ class StoreLeaveApprover extends OrgAction
 
     public function htmlResponse(LeaveApprover $leaveApprover): RedirectResponse
     {
-        return Redirect::back()
-            ->with('notification', [
-                'status' => 'success',
-                'title' => __('Success!'),
-                'description' => __('Leave approver successfully created.'),
-            ]);
+        return Redirect::back();
     }
 }
