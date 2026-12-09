@@ -478,3 +478,40 @@ test('an external crawl stops as Blocked by site when refused, and as blocked af
     expect($audit->scores()->where('score_key', 'site_health')->first()->details['reason'])->toBe('blocked')
         ->and($audit->scores()->count())->toBe(1);
 });
+
+test('a page linking to a broken page of the site gets broken_internal_link, and robots.txt blocking the homepage caps Site Health', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-derived.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en']
+    );
+    App\Models\Web\Crawl::where('seo_site_id', $site->id)->delete();
+    $crawl = App\Models\Web\Crawl::create(['seo_site_id' => $site->id, 'type' => 'audit', 'state' => 'finish', 'finish_reason' => 'completed', 'trigger' => 'user', 'depth' => 0, 'concurrency' => 1, 'is_full_audit' => true]);
+    $url   = fn (string $path) => 'https://www.aw-test-derived.co.uk'.$path;
+    $page  = fn (string $path, int $depth, int $status = 200) => DB::table('crawl_pages')->insertGetId([
+        'crawl_id' => $crawl->id, 'url' => $url($path), 'url_hash' => md5($url($path)), 'depth' => $depth, 'link_depth' => $depth, 'status_code' => $status, 'is_indexable' => $status === 200,
+        'content_type' => 'text/html', 'title' => 'Page '.$path, 'canonical' => $url($path),
+    ]);
+    $link = fn (string $from, string $to) => DB::table('crawl_links')->insert(['crawl_id' => $crawl->id, 'from_url_hash' => md5($url($from)), 'to_url' => $url($to), 'to_url_hash' => md5($url($to)), 'kind' => 'hyperlink', 'is_internal' => true]);
+
+    $home = $page('/', 0);
+    $page('/gone', 1, 404);
+    collect(range(1, 55))->each(fn ($i) => $page('/p'.$i, 1));
+    $link('/', '/gone');
+    $link('/', '/p1');
+    $link('/p1', '/p2');
+
+    App\Actions\Web\Crawl\DetectCrawlIssues::run($crawl);
+    $broken = DB::table('crawl_issues')->where('crawl_id', $crawl->id)->where('type', 'broken_internal_link')->get();
+
+    expect($broken)->toHaveCount(1)
+        ->and($broken->first()->crawl_page_id)->toBe($home)
+        ->and(json_decode($broken->first()->details, true))->toMatchArray(['count' => 1, 'links' => [$url('/gone')]]);
+
+    DB::table('crawl_resources')->insert(['crawl_id' => $crawl->id, 'kind' => AuditWebsite::BLOCKED_BY_ROBOTS, 'url' => $url('/'), 'url_hash' => md5('robots'.$crawl->id), 'fetch_error' => 'Blocked by robots.txt', 'created_at' => now()]);
+    $audit = $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]);
+    $health = ScoreSeoAudit::make()->handle($audit, 'site_health')->scores()->where('score_key', 'site_health')->sole();
+
+    expect($health->gate)->toBe('homepage_blocked_by_robots')
+        ->and((float) $health->score)->toBe(30.0)
+        ->and(collect($health->components)->firstWhere('group', 'broken_internal_links')['pages'])->toBe(1);
+});

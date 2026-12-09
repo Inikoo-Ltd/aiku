@@ -95,9 +95,11 @@ const REASONS: Record<string, string> = {
     no_audit_crawl: ctrans("Not shown yet: the site has not been crawled. An audit of an external site starts its crawl, which takes a while."),
     blocked_by_site: ctrans("Blocked by site: it refused our crawler (401/403 or a firewall). We don't try again as a browser."),
     blocked: ctrans("Blocked: the site kept answering 429 or 503, so the crawl stopped."),
+    blocked_by_robots: ctrans("Not shown: robots.txt does not let our crawler open any page."),
 }
 
 const GATES: Record<string, string> = {
+    homepage_blocked_by_robots: ctrans("robots.txt blocks the homepage"),
     homepage_unavailable: ctrans("The homepage does not answer 200 or is not indexable"),
     error_urls: ctrans("A fifth or more of the crawled URLs fail"),
     homepage_not_https: ctrans("The homepage is not served over HTTPS"),

@@ -7,6 +7,7 @@
 
 namespace App\Actions\Web\Seo;
 
+use App\Actions\Web\Crawl\AuditWebsite;
 use App\Enums\Web\Crawl\CrawlStateEnum;
 use App\Enums\Web\Crawl\CrawlTypeEnum;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
@@ -85,8 +86,8 @@ class ScoreSeoAudit
         $settings = $config['site_health'];
         $latest   = Crawl::where('seo_site_id', $site->id)->where('type', CrawlTypeEnum::AUDIT)->where('state', CrawlStateEnum::FINISH)->orderByDesc('id')->first();
 
-        // The site refused the crawler or kept answering 429/503 (INI-679): no Site Health, the rest of the audit stands
-        if (in_array($latest?->finish_reason, ['blocked', 'blocked_by_site'], true)) {
+        // The site refused the crawler, kept answering 429/503 or its robots.txt blocks every page (INI-679): no Site Health, the rest of the audit stands
+        if (in_array($latest?->finish_reason, ['blocked', 'blocked_by_site', 'blocked_by_robots'], true)) {
             return [...$this->result($config, [], ['crawl']), 'details' => ['reason' => $latest->finish_reason, 'crawl_id' => $latest->id]];
         }
 
@@ -185,7 +186,12 @@ class ScoreSeoAudit
         $homepage = (clone $pages)->orderByRaw('COALESCE(depth, 10)')->orderBy('id')->first(['url', 'status_code', 'is_indexable']);
         $failing  = (clone $pages)->where(fn ($query) => $query->where('status_code', '>=', 400)->orWhereNotNull('fetch_error'))->count();
 
+        // robots.txt blocks the home page (INI-679): the crawler found it only through links it may not follow
+        $homepageBlocked = DB::table('crawl_resources')->where('crawl_id', $crawl->id)->where('kind', AuditWebsite::BLOCKED_BY_ROBOTS)
+            ->whereRaw("url ~ '^https?://[^/]+/?$'")->exists();
+
         $applies = array_filter([
+            'homepage_blocked_by_robots' => $homepageBlocked ? $gates['homepage_unavailable'] : null,
             'homepage_unavailable' => $homepage && ($homepage->status_code !== 200 || !$homepage->is_indexable) ? $gates['homepage_unavailable'] : null,
             'error_urls'           => $failing / $count >= $gates['error_urls']['share'] ? $gates['error_urls']['cap'] : null,
             'homepage_not_https'   => $homepage && !Str::startsWith($homepage->url, 'https://') ? $gates['homepage_not_https'] : null,

@@ -73,13 +73,15 @@ return new class () extends Migration {
         'site_health'      => [
             'min_pages' => 50,
             'gates'     => ['homepage_unavailable' => 30, 'error_urls' => ['share' => 0.20, 'cap' => 40], 'homepage_not_https' => 60],
-            // weight: one sub-group; types with their own weight: each type is its own sub-group
+            // weight: one sub-group; types with their own weight: each type is its own sub-group.
+            // The spec's derived checks (INI-679) use the crawler's issue types: indexable_blocked = noindex_in_sitemap,
+            // canonical_to_non_200 = canonical_to_broken, hreflang_error = the hreflang errors; broken_internal_link is new
             'groups'    => [
                 ['key' => 'page_errors', 'pillar' => 'technical', 'denominator' => 'all', 'weight' => 10, 'types' => ['http_4xx', 'http_5xx', 'fetch_failed', 'ssr_fallback']],
-                ['key' => 'indexability', 'pillar' => 'technical', 'denominator' => 'all', 'weight' => 6, 'types' => ['non_indexable_with_clicks', 'indexable_blocked']],
+                ['key' => 'indexability', 'pillar' => 'technical', 'denominator' => 'all', 'weight' => 6, 'types' => ['non_indexable_with_clicks', 'noindex_in_sitemap']],
                 ['key' => 'core_web_vitals', 'pillar' => 'technical', 'denominator' => 'field_data', 'types' => ['poor_lcp' => 2, 'poor_inp' => 2, 'poor_cls' => 2]],
                 ['key' => 'broken_internal_links', 'pillar' => 'technical', 'weight' => 5, 'types' => ['broken_internal_link']],
-                ['key' => 'canonical_errors', 'pillar' => 'technical', 'weight' => 4, 'types' => ['missing_canonical', 'conflicting_canonicals', 'canonical_to_non_200']],
+                ['key' => 'canonical_errors', 'pillar' => 'technical', 'weight' => 4, 'types' => ['missing_canonical', 'conflicting_canonicals', 'canonical_to_broken']],
                 ['key' => 'slow_response', 'pillar' => 'technical', 'weight' => 3, 'types' => ['slow_response']],
                 ['key' => 'redirect_chains', 'pillar' => 'technical', 'weight' => 3, 'types' => ['redirect_chain']],
                 ['key' => 'http_mixed_content', 'pillar' => 'technical', 'weight' => 3, 'types' => ['mixed_content', 'internal_http_links']],
@@ -94,7 +96,7 @@ return new class () extends Migration {
                 ['key' => 'headings', 'pillar' => 'on_page', 'types' => ['missing_h1' => 4, 'multiple_h1' => 2]],
                 ['key' => 'structured_data', 'pillar' => 'on_page', 'types' => ['invalid_structured_data' => 2, 'missing_product_structured_data' => 2]],
                 ['key' => 'image_alt_text', 'pillar' => 'on_page', 'weight' => 3, 'types' => ['images_without_alt']],
-                ['key' => 'hreflang', 'pillar' => 'on_page', 'weight' => 3, 'types' => ['hreflang_error']],
+                ['key' => 'hreflang', 'pillar' => 'on_page', 'weight' => 3, 'types' => ['hreflang_to_broken', 'hreflang_invalid_code', 'hreflang_conflicting_code', 'hreflang_missing_self', 'hreflang_missing_return']],
                 ['key' => 'open_graph', 'pillar' => 'on_page', 'weight' => 1, 'types' => ['open_graph_missing']],
                 ['key' => 'placeholder_text', 'pillar' => 'on_page', 'weight' => 1, 'types' => ['lorem_ipsum']],
                 ['key' => 'length', 'pillar' => 'on_page', 'weight' => 1, 'types' => ['title_too_long', 'title_too_short', 'meta_description_too_long', 'meta_description_too_short']],

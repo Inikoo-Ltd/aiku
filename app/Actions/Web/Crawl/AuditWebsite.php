@@ -63,6 +63,9 @@ class AuditWebsite implements ShouldBeUnique
 
     public const int FREE_MAX_PAGES = 500;
 
+    /** External links and images checked per external crawl */
+    public const int EXTERNAL_RESOURCES_MAX = 1000;
+
     /** Batches answered 429 or 503 in a row before an external crawl stops as blocked */
     private const int RATE_LIMITED_BATCHES_MAX = 5;
 
@@ -1269,6 +1272,11 @@ class AuditWebsite implements ShouldBeUnique
         }
 
         if (($kind === 'link' && !$this->config['check_external_links']) || ($kind === 'image' && !$this->config['check_images'])) {
+            return;
+        }
+
+        // One request at a time, so an external site gets the first EXTERNAL_RESOURCES_MAX links and images checked, not hours of them
+        if ($this->isExternal() && count($this->resourcesSeen) >= self::EXTERNAL_RESOURCES_MAX) {
             return;
         }
 
