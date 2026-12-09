@@ -184,7 +184,7 @@ class ShowCrawlStructure extends OrgAction
                     'meta'  => [
                         [
                             'key'   => 'website',
-                            'label' => $crawl->website->domain,
+                            'label' => $crawl->domain(),
                         ],
                     ],
                 ],

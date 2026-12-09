@@ -40,7 +40,7 @@ class ExportCrawlTab extends OrgAction
 
         return Excel::download(
             new CrawlTabSheet($crawl, $tab, $filter, $title, $segment),
-            now()->format('Y-m-d').'-crawl-'.$crawl->website->slug.'-'.Str::slug($title).'.xlsx'
+            now()->format('Y-m-d').'-crawl-'.$crawl->fileSlug().'-'.Str::slug($title).'.xlsx'
         );
     }
 

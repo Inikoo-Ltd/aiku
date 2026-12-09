@@ -62,8 +62,11 @@ trait WithSiteCrawlerAuthorisation
         return $websiteIds === null || $websiteIds !== [];
     }
 
-    public function canViewCrawlsOf(User $user, Website $website): bool
+    /**
+     * A crawl of an external SEO site has no website: the group SEO team sees it.
+     */
+    public function canViewCrawlsOf(User $user, ?Website $website): bool
     {
-        return $this->canViewGroupSeo($user) || ($website->shop && $this->canViewSeo($user, $website->shop));
+        return $this->canViewGroupSeo($user) || ($website?->shop && $this->canViewSeo($user, $website->shop));
     }
 }

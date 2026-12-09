@@ -155,7 +155,11 @@ class CompareCrawls extends OrgAction
      */
     private function finishedCrawls(Crawl $crawl): Collection
     {
-        return Crawl::where('website_id', $crawl->website_id)
+        $sameSite = $crawl->website_id
+            ? Crawl::where('website_id', $crawl->website_id)
+            : Crawl::whereNull('website_id')->where('seo_site_id', $crawl->seo_site_id);
+
+        return $sameSite
             ->where('type', CrawlTypeEnum::AUDIT)
             ->where('state', CrawlStateEnum::FINISH)
             ->whereNotNull('health_score')
@@ -194,7 +198,7 @@ class CompareCrawls extends OrgAction
                     'meta'  => [
                         [
                             'key'   => 'website',
-                            'label' => $crawl->website->domain,
+                            'label' => $crawl->domain(),
                         ],
                     ],
                 ],

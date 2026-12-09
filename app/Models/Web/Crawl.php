@@ -73,6 +73,19 @@ class Crawl extends Model
         return $this->belongsTo(Website::class);
     }
 
+    /**
+     * The host crawled: the website's domain, or for an external SEO site the host its domain redirects to (INI-679).
+     */
+    public function domain(): string
+    {
+        return $this->website?->domain ?? (parse_url((string) $this->base_url, PHP_URL_HOST) ?: (string) $this->seoSite?->domain);
+    }
+
+    public function fileSlug(): string
+    {
+        return $this->website?->slug ?? \Illuminate\Support\Str::slug($this->domain());
+    }
+
     public function pages(): HasMany
     {
         return $this->hasMany(CrawlPage::class);

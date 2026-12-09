@@ -515,3 +515,21 @@ test('a page linking to a broken page of the site gets broken_internal_link, and
         ->and((float) $health->score)->toBe(30.0)
         ->and(collect($health->components)->firstWhere('group', 'broken_internal_links')['pages'])->toBe(1);
 });
+
+test('the AI review of an external crawl picks the home page and the pages its keywords bring most traffic to', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-review.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en']
+    );
+    App\Models\Web\SeoDomainKeyword::where('domain', 'aw-test-review.co.uk')->delete();
+    $crawl = App\Models\Web\Crawl::create(['seo_site_id' => $site->id, 'type' => 'audit', 'state' => 'finish', 'finish_reason' => 'completed', 'trigger' => 'user', 'depth' => 0, 'concurrency' => 1, 'is_full_audit' => true]);
+    $url   = fn (string $path) => 'https://www.aw-test-review.co.uk'.$path;
+    foreach (['/' => 0, '/soap' => 1, '/candles' => 1, '/quiet' => 1] as $path => $depth) {
+        DB::table('crawl_pages')->insert(['crawl_id' => $crawl->id, 'url' => $url($path), 'url_hash' => md5($url($path)), 'depth' => $depth, 'link_depth' => $depth, 'status_code' => 200, 'is_indexable' => true]);
+    }
+    foreach ([['soap', '/soap', 50], ['candles', '/candles', 200], ['candle gifts', '/candles', 30]] as [$keyword, $path, $traffic]) {
+        App\Models\Web\SeoDomainKeyword::create(['domain' => 'aw-test-review.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'keyword' => $keyword, 'position' => 3, 'url' => $url($path), 'search_volume' => 100, 'estimated_traffic' => $traffic, 'fetched_at' => now()]);
+    }
+
+    expect(App\Actions\Web\Crawl\ReviewSiteAuditPagesWithAi::make()->pagesToReview($crawl)->pluck('url')->all())->toBe([$url('/'), $url('/candles'), $url('/soap')]);
+});

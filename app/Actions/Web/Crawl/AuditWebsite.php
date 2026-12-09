@@ -385,9 +385,15 @@ class AuditWebsite implements ShouldBeUnique
 
         Cache::forget(self::progressKey($this->crawl));
 
-        if ($finishReason === 'completed' && $this->crawl->is_full_audit && $this->crawl->website_id) {
-            AskWebmastersToFixSiteAuditIssue::closeFixed($this->crawl);
-            ReviewSiteAuditPagesWithAi::dispatch($this->crawl);
+        if ($finishReason === 'completed' && $this->crawl->is_full_audit) {
+            if ($this->crawl->website_id) {
+                AskWebmastersToFixSiteAuditIssue::closeFixed($this->crawl);
+            }
+
+            // External sites: AI page review is Paid only (INI-679)
+            if ($this->crawl->website_id || $this->crawl->seoSite?->plan === SeoSitePlanEnum::PAID) {
+                ReviewSiteAuditPagesWithAi::dispatch($this->crawl);
+            }
         }
 
         $this->pruneOldAudits($this->crawl);
@@ -1196,7 +1202,12 @@ class AuditWebsite implements ShouldBeUnique
         $config = array_replace(self::DEFAULT_CONFIG, array_intersect_key($crawl->config ?? [], self::DEFAULT_CONFIG));
 
         // A site that is not ours: robots.txt can't be switched off, and the crawl stays on its exact host (INI-669, INI-670)
-        return $crawl->website_id === null ? [...$config, 'respect_robots_txt' => true, 'crawl_subdomains' => false] : $config;
+        if ($crawl->website_id === null) {
+            $config['respect_robots_txt'] = true;
+            $config['crawl_subdomains']   = false;
+        }
+
+        return $config;
     }
 
     /**

@@ -58,8 +58,8 @@ class ShowCrawl extends OrgAction
         $segment  = is_string($request->query('segment')) && array_key_exists($request->query('segment'), GetCrawlTabRows::segments()) ? $request->query('segment') : null;
         $rows     = GetCrawlTabRows::make();
         $website  = $crawl->website;
-        $title    = $crawl->name ?: $website->domain;
-        $canEdit  = $website->shop && $this->canEditSeo($request->user(), $website->shop);
+        $title    = $crawl->name ?: $crawl->domain();
+        $canEdit  = $website?->shop && $this->canEditSeo($request->user(), $website->shop);
 
         return Inertia::render(
             'Org/Web/Crawler/Crawl',
@@ -75,7 +75,7 @@ class ShowCrawl extends OrgAction
                     'meta'  => [
                         [
                             'key'   => 'website',
-                            'label' => $website->domain,
+                            'label' => $crawl->domain(),
                         ],
                     ],
                 ],
@@ -98,7 +98,9 @@ class ShowCrawl extends OrgAction
                     'compare'   => ['name' => 'grp.websites.crawler.compare', 'parameters' => ['crawl' => $crawl->id]],
                     'structure' => ['name' => 'grp.websites.crawler.structure', 'parameters' => ['crawl' => $crawl->id]],
                     'stop'    => $canEdit ? ['name' => 'grp.models.crawl.stop', 'parameters' => [$crawl->id], 'method' => 'patch'] : null,
-                    'index'   => ['name' => 'grp.websites.crawler.index', 'parameters' => ['website' => $website->slug]],
+                    'index'   => $website
+                        ? ['name' => 'grp.websites.crawler.index', 'parameters' => ['website' => $website->slug]]
+                        : ['name' => 'grp.websites.seo.sites.overview', 'parameters' => [$crawl->seo_site_id]],
                 ],
             ]
         )->table($rows->tableStructure($crawl, $this->crawlTab, $filter, $this->emptyText($crawl, $filter)));
@@ -118,7 +120,8 @@ class ShowCrawl extends OrgAction
         return [
             'id'             => $crawl->id,
             'name'           => $crawl->name,
-            'website'        => $crawl->website->domain,
+            'website'        => $crawl->domain(),
+            'is_external'    => $crawl->website_id === null,
             'state'          => $crawl->state->value,
             'is_running'     => $crawl->state !== CrawlStateEnum::FINISH,
             'should_stop'    => (bool) $crawl->should_stop,
@@ -148,7 +151,7 @@ class ShowCrawl extends OrgAction
                 'type'   => 'simple',
                 'simple' => [
                     'route' => ['name' => 'grp.websites.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
-                    'label' => $crawl->name ?: $crawl->website->domain.' #'.$crawl->id,
+                    'label' => $crawl->name ?: $crawl->domain().' #'.$crawl->id,
                 ],
             ],
         ];
