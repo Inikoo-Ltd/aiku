@@ -11,6 +11,7 @@ namespace App\Actions\Procurement\UI;
 use App\Actions\Inventory\OrgStock\UI\IndexOrgStocksBelowMinimumStock;
 use App\Actions\Inventory\Warehouse\Hydrators\WarehouseHydrateOrgStocksBelowMinimumStock;
 use App\Models\Inventory\OrgStock;
+use App\Actions\Procurement\SupplierPlanReview\UI\IndexSupplierPlanReviews;
 use App\Enums\Ordering\PreOrder\PreOrderStateEnum;
 use App\Models\Ordering\PreOrder;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
@@ -104,6 +105,7 @@ class ShowProcurementDashboard extends OrgAction
                 $this->dashboardCard(__('Supplier Products'), __('Products we can buy from our suppliers'), 'fal fa-box-usd', $numbers['supplier_products'], 'amber', 'grp.org.procurement.org_supplier_products.index'),
                 $this->dashboardCard(__('Purchase Orders'), __('Orders we place with suppliers and agents'), 'fal fa-clipboard-list', $numbers['purchase_orders'], 'indigo', 'grp.org.procurement.purchase_orders.index'),
                 $this->dashboardCard(__('Stock Deliveries'), __('Incoming goods from suppliers and agents'), 'fal fa-truck-container', $numbers['stock_deliveries'], 'sky', 'grp.org.procurement.stock_deliveries.index'),
+                $this->supplierPlanningRequestsCard(),
             ];
         }
 
@@ -172,6 +174,7 @@ class ShowProcurementDashboard extends OrgAction
                 [],
                 ['paid' => 'unpaid']
             ),
+            $this->supplierPlanningRequestsCard(),
             $this->dashboardCard(
                 __('Supplier incidents'),
                 __('Open incidents per supplier, with what was disputed and recovered'),
@@ -181,6 +184,18 @@ class ShowProcurementDashboard extends OrgAction
                 'grp.org.procurement.supplier_incidents.index'
             ),
         ]);
+    }
+
+    private function supplierPlanningRequestsCard(): array
+    {
+        return $this->dashboardCard(
+            __('Supplier planning requests'),
+            __('Suppliers waiting for a buyer to review their plan for next orders'),
+            'fal fa-calendar-check',
+            IndexSupplierPlanReviews::awaitingCount($this->organisation),
+            'amber',
+            'grp.org.procurement.supplier_plan_reviews.index'
+        );
     }
 
     private function getStockLevels(?string $source): array

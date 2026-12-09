@@ -14,8 +14,10 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\WithProcurementSerialReferences;
 use App\Actions\SupplyChain\Supplier\UI\WithSupplierEditFields;
 use App\Models\Procurement\OrgAgent;
+use App\Actions\Procurement\OrgSupplier\UpdateOrgSupplier;
 use App\Models\Procurement\OrgSupplier;
 use App\Models\SysAdmin\Organisation;
+use App\Models\SysAdmin\User;
 use Inertia\Inertia;
 use Inertia\Response;
 use App\Support\AgentOrganisationSelection;
@@ -71,9 +73,47 @@ class EditOrgSupplier extends OrgAction
             ],
         ];
 
+        $buyerOptions = UpdateOrgSupplier::buyerOptions($orgSupplier)
+            ->concat(User::whereIn('id', $orgSupplier->purchasing_contact_user_ids ?? [])->get(['id', 'username', 'contact_name']))
+            ->unique('id')
+            ->map(fn (User $user) => ['value' => $user->id, 'label' => $user->contact_name ?: $user->username])
+            ->values()
+            ->all();
+
+        $buyerSection = [
+            'key' => 'buyer',
+            'label' => __('Buyer'),
+            'title' => __('Buyer'),
+            'icon' => 'fa-light fa-user-circle',
+            'fields' => [
+                'buyer_user_id' => [
+                    'type' => 'select',
+                    'label' => __('Buyer'),
+                    'information' => __('Reviews the plan for next orders when the supplier asks for it, and is the purchasing contact the supplier sees for this organisation'),
+                    'placeholder' => __('Select the buyer'),
+                    'options' => $buyerOptions,
+                    'value' => $orgSupplier->buyer_user_id,
+                    'searchable' => true,
+                    'mode' => 'single',
+                    'updateRoute' => $orgSupplierUpdateRoute,
+                ],
+                'purchasing_contact_user_ids' => [
+                    'type' => 'select',
+                    'label' => __('Purchasing contacts on the supplier portal'),
+                    'information' => __('Listed to the supplier with the buyer as the people to write to for this organisation'),
+                    'placeholder' => __('Select the contacts'),
+                    'options' => $buyerOptions,
+                    'value' => $orgSupplier->purchasing_contact_user_ids ?? [],
+                    'searchable' => true,
+                    'mode' => 'multiple',
+                    'updateRoute' => $orgSupplierUpdateRoute,
+                ],
+            ],
+        ];
+
         $selection           = AgentOrganisationSelection::fromRequest($request, 'supplier');
         $editsOrganisation   = !$selection || $request->user()->authTo("procurement.$orgSupplier->organisation_id.edit");
-        $blueprint           = [...$this->supplierEditSections($supplier), ...($editsOrganisation ? $this->labelOrganisationSections($selection, [$statusSection]) : [])];
+        $blueprint           = [...$this->supplierEditSections($supplier), ...($editsOrganisation ? $this->labelOrganisationSections($selection, [$statusSection, $buyerSection]) : [])];
         $updateRoute = [
             'name' => 'grp.models.supplier.update',
             'parameters' => $supplier->id,
