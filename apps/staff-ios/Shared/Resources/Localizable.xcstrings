@@ -120897,6 +120897,143 @@
         }
       }
     },
+    "Continue as %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Продължи като %@"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pokračovat jako %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Weiter als %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Continuar como %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Continuer en tant que %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ के रूप में जारी रखें"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nastavi kao %@"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Folytatás mint %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lanjutkan sebagai %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Continua come %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ として続行"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Turpināt kā %@"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ को रूपमा जारी राख्नुहोस्"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Doorgaan als %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kontynuuj jako %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Continuar como %@"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Continuă ca %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pokračovať ako %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fortsätt som %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ olarak devam et"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Продовжити як %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "以 %@ 身份继续"
+          }
+        }
+      }
+    },
     "Continue audit": {
       "extractionState": "manual",
       "localizations": {
@@ -283766,6 +283903,143 @@
         }
       }
     },
+    "Pika, Hiru and Verba share one sign-in. Signing out in any of the three signs you out of all three.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru и Verba използват един общ вход. Изходът от едното приложение ви изписва от трите."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru a Verba sdílejí jedno přihlášení. Odhlášením v kterékoli z nich se odhlásíte ze všech tří."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru und Verba teilen sich eine Anmeldung. Wenn Sie sich in einer der drei Apps abmelden, werden Sie in allen dreien abgemeldet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru y Verba comparten un mismo inicio de sesión. Si cierras sesión en cualquiera de las tres, se cierra en las tres."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru et Verba partagent une même connexion. Vous déconnecter de l'une des trois vous déconnecte des trois."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru और Verba एक ही साइन-इन साझा करते हैं। तीनों में से किसी एक से साइन आउट करने पर आप तीनों से साइन आउट हो जाते हैं।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru i Verba dijele jednu prijavu. Odjava iz bilo koje od njih odjavljuje vas iz sve tri."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A Pika, a Hiru és a Verba közös bejelentkezést használ. Ha bármelyikből kijelentkezik, mindháromból kijelentkezik."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru, dan Verba memakai satu login yang sama. Keluar dari salah satunya akan mengeluarkan Anda dari ketiganya."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru e Verba condividono un unico accesso. Uscendo da una delle tre esci da tutte e tre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika、Hiru、Verba は同じサインインを共有します。どれか 1 つでサインアウトすると、3 つすべてからサインアウトされます。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru un Verba izmanto vienu pieteikšanos. Izrakstoties no jebkuras no tām, jūs tiekat izrakstīts no visām trim."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru र Verba ले एउटै साइन-इन साझा गर्छन्। तीनमध्ये कुनै एकबाट साइन आउट गर्दा तीनवटैबाट साइन आउट हुन्छ।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru en Verba delen één aanmelding. Als je je in een van de drie afmeldt, ben je in alle drie afgemeld."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru i Verba korzystają z jednego logowania. Wylogowanie w dowolnej z nich wylogowuje ze wszystkich trzech."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru e Verba partilham um único início de sessão. Terminar sessão em qualquer uma delas termina a sessão nas três."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru și Verba folosesc o singură conectare. Deconectarea din oricare dintre ele te deconectează din toate trei."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru a Verba zdieľajú jedno prihlásenie. Odhlásením v ktorejkoľvek z nich sa odhlásite zo všetkých troch."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru och Verba delar en inloggning. Loggar du ut i någon av dem loggas du ut i alla tre."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru ve Verba tek bir oturum açmayı paylaşır. Herhangi birinden çıkış yapmak üçünden de çıkış yapmanızı sağlar."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika, Hiru і Verba мають спільний вхід. Вихід з будь-якого з них виходить з усіх трьох."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pika、Hiru 和 Verba 共用一个登录。在其中任何一个退出登录，三个都会退出登录。"
+          }
+        }
+      }
+    },
     "Place": {
       "extractionState": "manual",
       "localizations": {
@@ -344650,6 +344924,143 @@
         }
       }
     },
+    "Sign in as someone else": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Вход като друг потребител"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Přihlásit se jako někdo jiný"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Als jemand anderes anmelden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Iniciar sesión como otra persona"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Se connecter avec un autre compte"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "किसी और के रूप में साइन इन करें"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Prijavi se kao netko drugi"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bejelentkezés más felhasználóként"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Masuk sebagai orang lain"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Accedi come un'altra persona"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "別のユーザーでサインイン"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pieteikties kā citam lietotājam"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अरू कोही भएर साइन इन गर्नुहोस्"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Inloggen als iemand anders"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zaloguj się jako ktoś inny"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Entrar como outra pessoa"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Conectează-te ca altă persoană"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Prihlásiť sa ako niekto iný"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Logga in som någon annan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Başka biri olarak giriş yap"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Увійти як інша особа"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "以其他用户身份登录"
+          }
+        }
+      }
+    },
     "Sign in needs internet — check Wi-Fi and try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -362226,6 +362637,143 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "该设置已过期，这是新的密钥。请将其添加到身份验证器应用，然后输入显示的验证码。"
+          }
+        }
+      }
+    },
+    "That sign-in has ended. Sign in to %@ with your username and password.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Този вход е изтекъл. Влезте в %@ с потребителското си име и парола."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Toto přihlášení skončilo. Přihlaste se do %@ uživatelským jménem a heslem."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Diese Anmeldung ist abgelaufen. Melden Sie sich mit Benutzername und Passwort bei %@ an."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ese inicio de sesión ha terminado. Inicia sesión en %@ con tu usuario y contraseña."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cette connexion a pris fin. Connectez-vous à %@ avec votre identifiant et votre mot de passe."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "वह साइन-इन समाप्त हो गया है। अपने यूज़रनेम और पासवर्ड से %@ में साइन इन करें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ta je prijava istekla. Prijavite se u %@ korisničkim imenom i lozinkom."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ez a bejelentkezés lejárt. Jelentkezzen be a(z) %@ alkalmazásba felhasználónevével és jelszavával."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Login tersebut sudah berakhir. Masuk ke %@ dengan nama pengguna dan kata sandi Anda."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Quell'accesso è scaduto. Accedi a %@ con nome utente e password."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "そのサインインは終了しました。ユーザー名とパスワードで %@ にサインインしてください。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Šī pieteikšanās ir beigusies. Piesakieties %@ ar savu lietotājvārdu un paroli."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "त्यो साइन-इन सकिएको छ। आफ्नो प्रयोगकर्ता नाम र पासवर्डले %@ मा साइन इन गर्नुहोस्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Die aanmelding is verlopen. Meld je aan bij %@ met je gebruikersnaam en wachtwoord."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "To logowanie wygasło. Zaloguj się do %@, używając nazwy użytkownika i hasła."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Essa sessão terminou. Inicie sessão em %@ com o seu nome de utilizador e palavra-passe."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Acea conectare a expirat. Conectează-te la %@ cu numele de utilizator și parola."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Toto prihlásenie skončilo. Prihláste sa do %@ používateľským menom a heslom."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Den inloggningen har upphört. Logga in i %@ med ditt användarnamn och lösenord."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bu oturum sona erdi. Kullanıcı adınız ve şifrenizle %@ uygulamasına giriş yapın."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Цей вхід завершився. Увійдіть у %@ за допомогою імені користувача та пароля."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "该登录已失效。请使用用户名和密码登录 %@。"
           }
         }
       }
@@ -395959,6 +396507,143 @@
         }
       }
     },
+    "Verba is on its way": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba идва скоро"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba je na cestě"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba ist unterwegs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba está en camino"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba arrive bientôt"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba जल्द आ रहा है"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba stiže uskoro"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A Verba hamarosan érkezik"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba segera hadir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba sta arrivando"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba はまもなく登場します"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba drīzumā būs pieejama"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba चाँडै आउँदैछ"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba komt eraan"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba już wkrótce"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O Verba está a chegar"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba sosește în curând"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba je na ceste"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba är på väg"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba yolda"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba вже незабаром"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba 即将推出"
+          }
+        }
+      }
+    },
     "Verify": {
       "extractionState": "manual",
       "localizations": {
@@ -409929,6 +410614,143 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "分配给你的工作在“我的工作”中。"
+          }
+        }
+      }
+    },
+    "Your chats, V·Ops, V·Desks, activity and calls come to this app next.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Вашите чатове, V·Ops, V·Desks, активността и разговорите идват следващи в това приложение."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vaše chaty, V·Ops, V·Desks, aktivita a hovory přibudou v této aplikaci jako další."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ihre Chats, V·Ops, V·Desks, Aktivitäten und Anrufe kommen als Nächstes in diese App."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tus chats, V·Ops, V·Desks, actividad y llamadas llegarán pronto a esta app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vos discussions, V·Ops, V·Desks, votre activité et vos appels arrivent prochainement dans cette application."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपकी चैट, V·Ops, V·Desks, गतिविधि और कॉल आगे इस ऐप में आएँगी।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vaši razgovori, V·Ops, V·Desks, aktivnosti i pozivi uskoro stižu u ovu aplikaciju."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A csevegései, a V·Ops, a V·Desks, a tevékenységek és a hívások következnek ebben az alkalmazásban."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Chat, V·Ops, V·Desks, aktivitas, dan panggilan Anda akan hadir di aplikasi ini berikutnya."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Le tue chat, V·Ops, V·Desks, attività e chiamate arriveranno presto in questa app."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "チャット、V·Ops、V·Desks、アクティビティ、通話は、次にこのアプリに登場します。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jūsu tērzēšanas, V·Ops, V·Desks, aktivitāte un zvani drīzumā būs šajā lietotnē."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "तपाईंका च्याट, V·Ops, V·Desks, गतिविधि र कलहरू अब यो एपमा आउँदैछन्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Je chats, V·Ops, V·Desks, activiteit en gesprekken komen hierna naar deze app."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Twoje czaty, V·Ops, V·Desks, aktywność i połączenia pojawią się wkrótce w tej aplikacji."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "As suas conversas, V·Ops, V·Desks, atividade e chamadas chegam a seguir a esta app."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Conversațiile, V·Ops, V·Desks, activitatea și apelurile tale vin în curând în această aplicație."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vaše chaty, V·Ops, V·Desks, aktivita a hovory pribudnú v tejto aplikácii ako ďalšie."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dina chattar, V·Ops, V·Desks, aktivitet och samtal kommer härnäst till den här appen."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sohbetleriniz, V·Ops, V·Desks, etkinlikleriniz ve aramalarınız sırada bu uygulamaya geliyor."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ваші чати, V·Ops, V·Desks, активність і дзвінки з'являться в цьому застосунку наступними."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "你的聊天、V·Ops、V·Desks、动态和通话接下来会加入此应用。"
           }
         }
       }
@@ -425827,6 +426649,143 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "版本已更改"
+          }
+        }
+      }
+    },
+    "via %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "чрез %@"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "přes %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "über %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "a través de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "via %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ के माध्यम से"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "putem %@"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ által"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "melalui %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "tramite %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ 経由"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ar %@"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ मार्फत"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "via %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "przez %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "via %@"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "prin %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "cez %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "via %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ üzerinden"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "через %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "通过 %@"
           }
         }
       }
