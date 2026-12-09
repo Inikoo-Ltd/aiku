@@ -43,6 +43,7 @@ import ChatSearchButton from "@/Components/Messaging/ChatSearchButton.vue"
 import ConversationSearch from "@/Components/Messaging/ConversationSearch.vue"
 import ChatInfoDrawer from "@/Components/Messaging/ChatInfoDrawer.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
+import { useStaffMessaging } from "@/Stores/staff-messaging"
 import { useIsVerbaPhone } from "@/Composables/useVerbaPhone"
 import SlackChannelMenu from "@/Components/Messaging/Slack/SlackChannelMenu.vue"
 import { hasWallpaper, useBubbles, wallpaperStyle, type ChatWallpaper } from "@/Components/Messaging/chatWallpaper"
@@ -284,6 +285,26 @@ const members = ref<SlackChannelMemberRow[] | null>(null)
 const membersLoading = ref(false)
 const membersError = ref<string | null>(null)
 watch(() => [props.channel.id, props.channel.member_count], () => (members.value = null))
+
+const staffMessaging = useStaffMessaging()
+const myUserId = computed(() => (usePage().props as { auth?: { user?: { id?: number } } }).auth?.user?.id)
+const openingMemberId = ref<number | null>(null)
+const canMessage = (member: SlackChannelMemberRow) => !!member.user_id && !member.is_bot && member.user_id !== myUserId.value
+
+const messageMember = async (member: SlackChannelMemberRow) => {
+    if (!member.user_id || openingMemberId.value) return
+    openingMemberId.value = member.user_id
+    membersError.value = null
+    try {
+        const conversation = await staffMessaging.openWithUser(member.user_id, { openWindow: false })
+        membersPopover.value?.hide()
+        if (conversation) router.visit(route("grp.chat.staff.show", conversation.ulid))
+    } catch {
+        membersError.value = ctrans("The chat could not be opened, try again")
+    } finally {
+        openingMemberId.value = null
+    }
+}
 
 const toggleMembers = async (event: Event) => {
     membersPopover.value?.toggle(event)
@@ -709,11 +730,23 @@ const updateListing = (isListed: boolean) => {
                 </div>
                 <div v-if="membersLoading" class="flex justify-center py-4"><LoadingIcon /></div>
                 <p v-else-if="membersError" class="py-2 text-xs text-red-600">{{ membersError }}</p>
-                <ul v-else class="max-h-80 overflow-y-auto">
-                    <li v-for="member in members ?? []" :key="member.key" class="flex items-center gap-x-2 px-1 py-1.5 text-sm text-gray-800">
-                        <TicketUserAvatar :name="member.name" :avatar="member.avatar" size="sm" square />
-                        <span class="min-w-0 flex-1 truncate">{{ member.user_id ? nameWithOriginal(member.user_id, member.name) : member.name }}</span>
-                        <FontAwesomeIcon v-if="member.is_bot" icon="fal fa-robot" class="shrink-0 text-gray-400" fixed-width v-tooltip="ctrans('Bot')" aria-hidden="true" />
+                <ul v-if="members" class="max-h-80 overflow-y-auto">
+                    <li v-for="member in members" :key="member.key">
+                        <component
+                            :is="canMessage(member) ? 'button' : 'div'"
+                            :type="canMessage(member) ? 'button' : undefined"
+                            class="flex w-full items-center gap-x-2 rounded px-1 py-1.5 text-left text-sm text-gray-800"
+                            :class="canMessage(member) ? 'cursor-pointer hover:bg-[var(--app-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]' : ''"
+                            :disabled="canMessage(member) ? !!openingMemberId : undefined"
+                            v-tooltip="canMessage(member) ? ctrans('Send a message') : undefined"
+                            @click="canMessage(member) && messageMember(member)"
+                        >
+                            <TicketUserAvatar :name="member.name" :avatar="member.avatar" size="sm" square />
+                            <span class="min-w-0 flex-1 truncate">{{ member.user_id ? nameWithOriginal(member.user_id, member.name) : member.name }}</span>
+                            <LoadingIcon v-if="openingMemberId === member.user_id" class="shrink-0" />
+                            <FontAwesomeIcon v-else-if="canMessage(member)" icon="fal fa-comment-dots" class="shrink-0 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon v-else-if="member.is_bot" icon="fal fa-robot" class="shrink-0 text-gray-400" fixed-width v-tooltip="ctrans('Bot')" aria-hidden="true" />
+                        </component>
                     </li>
                 </ul>
             </div>
