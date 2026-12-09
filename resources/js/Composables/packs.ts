@@ -70,7 +70,7 @@ const mixProgressLabel = (made: number, required: number, mixKg: number): string
 	const requiredMixes = wholeMixes(required, mixKg)
 	const madeMixes = made >= required - 1e-9 ? Math.max(requiredMixes, Math.floor(made / mixKg + 1e-9)) : Math.floor(made / mixKg + 1e-9)
 
-	return ctrans(":made / :required mixes · :kg kg", { made: madeMixes, required: requiredMixes, kg: formatNumber(Math.round(requiredMixes * mixKg * 1000) / 1000) })
+	return ctransChoice(":made / :required mix · :kg kg|:made / :required mixes · :kg kg", requiredMixes, { made: madeMixes, required: requiredMixes, kg: formatNumber(Math.round(requiredMixes * mixKg * 1000) / 1000) })
 }
 
 export const progressLabel = (made: number, required: number, step: Countable): string => {

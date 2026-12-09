@@ -832,7 +832,7 @@ function receiveIntoStock() {
                         <span v-if="task.quantity_rejected" class="text-red-500 ml-1">({{ task.quantity_rejected }} {{ ctrans('rejected') }})</span>
                     </div>
                 </div>
-                <div v-if="task.shared_mix" class="text-xs text-gray-500">{{ ctrans("Mix shared by :lines open lines: :mixes mixes · :kg kg left in all", { lines: task.shared_mix.lines, mixes: task.shared_mix.mixes, kg: task.shared_mix.kg }) }}</div>
+                <div v-if="task.shared_mix" class="text-xs text-gray-500">{{ ctransChoice("Mix shared by :lines open lines: :mixes mix · :kg kg left in all|Mix shared by :lines open lines: :mixes mixes · :kg kg left in all", task.shared_mix.mixes, { lines: task.shared_mix.lines, mixes: task.shared_mix.mixes, kg: task.shared_mix.kg }) }}</div>
                 <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
                     <div v-for="owner in task.owners" :key="owner.id" class="flex flex-wrap items-center gap-2">
                         <span v-if="owner.sub_job" class="whitespace-nowrap">{{ owner.sub_job }}</span>
