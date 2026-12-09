@@ -4533,6 +4533,22 @@ test('each apc-gb shipper books with its own account login in production', funct
     expect($tokensSent)->toBe(['Basic aw-token', 'Basic fulfilment-token']);
 });
 
+test('a shipper kept for fulfilment shops is not offered to, nor books for, other shops, HELP-5195', function () {
+    $fulfilmentOnly = apiShipper($this, 'apc-gb');
+    UpdateShipper::make()->action($fulfilmentOnly, ['shop_types' => ['fulfilment']]);
+    $everyShop = apiShipper($this, 'apc-gb');
+
+    $deliveryNote = deliveryNoteForShipping($this);
+    expect($deliveryNote->shop->type)->not->toBe(\App\Enums\Catalogue\Shop\ShopTypeEnum::FULFILMENT)
+        ->and($fulfilmentOnly->refresh()->settings['shop_types'])->toBe(['fulfilment'])
+        ->and(Shipper::servingShopType($deliveryNote->shop->type)->pluck('id')->all())->toContain($everyShop->id)->not->toContain($fulfilmentOnly->id)
+        ->and(Shipper::servingShopType(\App\Enums\Catalogue\Shop\ShopTypeEnum::FULFILMENT)->pluck('id')->all())->toContain($everyShop->id, $fulfilmentOnly->id)
+        ->and(fn () => StoreShipment::make()->action($deliveryNote, $fulfilmentOnly, []))->toThrow(\Illuminate\Validation\ValidationException::class, 'is not used for');
+
+    UpdateShipper::make()->action($fulfilmentOnly, ['shop_types' => []]);
+    expect($fulfilmentOnly->refresh()->servesShopType($deliveryNote->shop->type))->toBeTrue();
+});
+
 function royalMailShipperForTest($ctx): \App\Models\Dispatching\Shipper
 {
     Config::set('app.sandbox.shipper_royal_mail_token', 'test-token');

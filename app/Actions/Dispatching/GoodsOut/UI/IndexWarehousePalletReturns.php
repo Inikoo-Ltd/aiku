@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\GoodsOut\UI;
 
+use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Actions\Fulfilment\WithPalletReturnSubNavigation;
 use App\Actions\Inventory\Warehouse\UI\ShowWarehouse;
 use App\Actions\OrgAction;
@@ -580,6 +581,7 @@ class IndexWarehousePalletReturns extends OrgAction
             ->where('organisation_id', $warehouse->organisation_id)
             ->where('status', true)
             ->whereNotNull('api_shipper')
+            ->servingShopType(ShopTypeEnum::FULFILMENT)
             ->orderBy('name')
             ->get(['id', 'name'])
             ->map(fn (Shipper $shipper) => ['id' => $shipper->id, 'name' => $shipper->name])

@@ -36,6 +36,7 @@ class IndexMobileShippers
             ->orderBy('code')
             ->get()
             ->reject(fn (Shipper $shipper) => $shipper->isSupervisorOnly() && !$canOverrideLock)
+            ->filter(fn (Shipper $shipper) => $shipper->servesShopType($deliveryNote->shop?->type))
             ->map(fn (Shipper $shipper) => [
                 'id'             => $shipper->id,
                 'code'           => $shipper->code,

@@ -91,6 +91,13 @@ class StoreShipment extends OrgAction
     {
         $isCrossDispatch = $parent instanceof DeliveryNote && $parent->isCrossDispatch();
 
+        $shopType = $parent instanceof PalletReturn ? ShopTypeEnum::FULFILMENT : $parent->shop?->type;
+        if (!$shipper->servesShopType($shopType)) {
+            throw ValidationException::withMessages([
+                'shipper' => __(':shipper is not used for :shop_type shops.', ['shipper' => $shipper->name, 'shop_type' => ShopTypeEnum::labels()[$shopType?->value] ?? ''])
+            ]);
+        }
+
         if ($parent instanceof DeliveryNote) {
             if ($isCrossDispatch) {
                 $this->guardCrossDispatch($parent, $shipper);

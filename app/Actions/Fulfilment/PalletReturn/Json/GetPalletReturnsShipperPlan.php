@@ -104,6 +104,7 @@ class GetPalletReturnsShipperPlan extends OrgAction
             ->where('organisation_id', $organisationId)
             ->where('status', true)
             ->whereNotNull('api_shipper')
+            ->servingShopType(ShopTypeEnum::FULFILMENT)
             ->orderBy('name')
             ->get()
             ->keyBy('id');
