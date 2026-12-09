@@ -4150,8 +4150,26 @@ describe('customer service tools', function () {
         ]);
         $palletReturn = App\Actions\Fulfilment\PalletReturn\StorePalletReturn::make()->action($fulfilmentCustomer->refresh(), ['warehouse_id' => $warehouse->id]);
         $palletReturn->update(['customer_reference' => 'PO 2071 Baker']);
+        $otherCustomer = App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer::make()->action($fulfilment, [
+            'state'           => App\Enums\CRM\Customer\CustomerStateEnum::ACTIVE,
+            'status'          => App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED,
+            'contact_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'company_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'interest'        => ['items_storage'],
+            'contact_address' => App\Models\Helpers\Address::factory()->definition(),
+        ]);
+        foreach (['ORDER', 'collection', 'Green parts', 'PO 3388 Moss', '5'] as $genericReference) {
+            App\Actions\Fulfilment\PalletReturn\StorePalletReturn::make()->action($otherCustomer->refresh(), ['warehouse_id' => $warehouse->id])->update(['customer_reference' => $genericReference]);
+        }
         $shop = $fulfilment->shop;
-        $refused = fn (string $text) => App\Mcp\Tools\CustomerServiceChatWriteTool::promisedWorkOnOrderNotEntered($shop, $text);
+        $refused = fn (string $text) => App\Mcp\Tools\CustomerServiceChatWriteTool::promisedWorkOnOrderNotEntered($shop, $text, $fulfilmentCustomer->id);
+
+        expect($refused("We'll pick the 4 cartons and have them packed and ready for collection today."))->not->toBeNull()
+            ->and($refused('Order received, I will get that sent out to the address provided.'))->not->toBeNull()
+            ->and($refused("Green Parts Salvage: we'll get these picked and sent."))->not->toBeNull()
+            ->and($refused("PO 3388 Moss: we'll get it picked and sent."))->not->toBeNull()
+            ->and($refused("{$palletReturn->reference}9 will be picked and sent."))->not->toBeNull()
+            ->and(App\Mcp\Tools\CustomerServiceChatWriteTool::promisedWorkOnOrderNotEntered($shop, "Green Parts Salvage: we'll get these 5 boxes picked and sent."))->not->toBeNull();
 
         expect($refused("Received, we will get 1 x soap dispatched to each of these 3 customers.\n\nThanks"))->toBe('Received, we will get 1 x soap dispatched to each of these 3 customers.')
             ->and($refused("Got this. We'll pick the 4 cartons and aim to have them packed and ready for collection today."))->not->toBeNull()
