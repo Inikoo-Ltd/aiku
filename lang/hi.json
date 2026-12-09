@@ -23041,5 +23041,12 @@
     "No reason recorded (Aurora)": "कोई कारण दर्ज नहीं (Aurora)",
     "Nothing recorded": "कुछ दर्ज नहीं",
     "Auditor": "ऑडिटर",
-    "No reason recorded": "कोई कारण दर्ज नहीं"
+    "No reason recorded": "कोई कारण दर्ज नहीं",
+    "Products with labels on the next pages: :count": "अगले पृष्ठों पर लेबल वाले उत्पाद: :count",
+    "No labels for these products:": "इन उत्पादों के लेबल नहीं हैं:",
+    "No SKO barcode yet, please contact the buyer": "अभी तक SKO बारकोड नहीं है, कृपया खरीदार से संपर्क करें",
+    "This SKO has no barcode yet": "इस SKO का अभी तक बारकोड नहीं है",
+    "This product has no carton barcode nor units per carton": "इस उत्पाद का न तो कार्टन बारकोड है, न ही प्रति कार्टन इकाइयाँ",
+    "This product has no SKO yet": "इस उत्पाद का अभी तक SKO नहीं है",
+    "This product has no units per carton, so its cartons cannot be counted": "इस उत्पाद की प्रति कार्टन इकाइयाँ नहीं हैं, इसलिए इसके कार्टन गिने नहीं जा सकते"
 }

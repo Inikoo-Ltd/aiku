@@ -37646,5 +37646,8 @@
     "Changed by you": "Zmenené vami",
     "The carriers could not be suggested. Try again.": "Prepravcov sa nepodarilo navrhnúť. Skúste to znova.",
     "Carrier per return": "Prepravca pre každé vrátenie",
-    "Choosing carriers…": "Vyberám prepravcov…"
+    "Choosing carriers…": "Vyberám prepravcov…",
+    "Products with labels on the next pages: :count": "Produkty so štítkami na ďalších stranách: :count",
+    "No labels for these products:": "Pre tieto produkty nie sú štítky:",
+    "No SKO barcode yet, please contact the buyer": "Zatiaľ bez čiarového kódu SKO, kontaktujte prosím nákupcu"
 }

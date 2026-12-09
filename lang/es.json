@@ -37629,5 +37629,8 @@
     "Changed by you": "Cambiado por usted",
     "The carriers could not be suggested. Try again.": "No se pudieron sugerir los transportistas. Inténtelo de nuevo.",
     "Carrier per return": "Transportista por devolución",
-    "Choosing carriers…": "Eligiendo transportistas…"
+    "Choosing carriers…": "Eligiendo transportistas…",
+    "Products with labels on the next pages: :count": "Productos con etiquetas en las páginas siguientes: :count",
+    "No labels for these products:": "No hay etiquetas para estos productos:",
+    "No SKO barcode yet, please contact the buyer": "Todavía no hay código de barras SKO, contacte con el comprador"
 }

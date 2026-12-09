@@ -37785,5 +37785,8 @@
     "Changed by you": "已由您更改",
     "The carriers could not be suggested. Try again.": "无法建议承运商。请重试。",
     "Carrier per return": "每个退货单的承运商",
-    "Choosing carriers…": "正在选择承运商…"
+    "Choosing carriers…": "正在选择承运商…",
+    "Products with labels on the next pages: :count": "后续页面中有标签的产品：:count",
+    "No labels for these products:": "以下产品没有标签：",
+    "No SKO barcode yet, please contact the buyer": "尚无 SKO 条码，请联系采购员"
 }
