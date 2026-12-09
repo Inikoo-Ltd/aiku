@@ -1145,5 +1145,6 @@
     "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Системний веб-рушій цього комп'ютера застарів і відхиляє сертифікат сервера дзвінків, тому дзвінки не можуть з'єднатися. Встановіть оновлення системи, перезапустіть Verba і приєднайтеся знову.",
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Цей чат ще не збережено на цьому комп'ютері. Він відкриється, коли Verba знову під'єднається.",
     "The connection is slow. Still loading this chat…": "З'єднання повільне. Чат ще завантажується…",
-    "Fetching new messages…": "Отримання нових повідомлень…"
+    "Fetching new messages…": "Отримання нових повідомлень…",
+    "This chat could not load": "Не вдалося завантажити цей чат"
 }

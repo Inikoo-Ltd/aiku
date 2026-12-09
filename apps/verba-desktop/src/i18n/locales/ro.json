@@ -1131,5 +1131,6 @@
     "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Motorul web al sistemului de pe acest computer este învechit și respinge certificatul serverului de apeluri, așa că apelurile nu se pot conecta. Instalează actualizările de sistem, repornește Verba, apoi intră din nou.",
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Această conversație nu este încă salvată pe acest computer. Se deschide când Verba se reconectează.",
     "The connection is slow. Still loading this chat…": "Conexiunea este lentă. Conversația încă se încarcă…",
-    "Fetching new messages…": "Se preiau mesajele noi…"
+    "Fetching new messages…": "Se preiau mesajele noi…",
+    "This chat could not load": "Această conversație nu s-a putut încărca"
 }

@@ -900,6 +900,7 @@
     "This :type could not be shown here. Download it to open it.": "This :type could not be shown here. Download it to open it.",
     "This call could not be opened.": "This call could not be opened.",
     "This chat could not be opened. It may have been archived, or you are no longer in it.": "This chat could not be opened. It may have been archived, or you are no longer in it.",
+    "This chat could not load": "This chat could not load",
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "This chat is not saved on this computer yet. It opens when Verba reconnects.",
     "This computer": "This computer",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.",

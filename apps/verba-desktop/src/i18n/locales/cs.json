@@ -1145,5 +1145,6 @@
     "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Systémový webový modul v tomto počítači je zastaralý a odmítá certifikát serveru hovorů, takže se hovory nepřipojí. Nainstalujte systémové aktualizace, restartujte Verbu a znovu se připojte.",
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Tento chat zatím není uložen v tomto počítači. Otevře se, až se Verba znovu připojí.",
     "The connection is slow. Still loading this chat…": "Připojení je pomalé. Chat se stále načítá…",
-    "Fetching new messages…": "Načítání nových zpráv…"
+    "Fetching new messages…": "Načítání nových zpráv…",
+    "This chat could not load": "Tento chat se nepodařilo načíst"
 }

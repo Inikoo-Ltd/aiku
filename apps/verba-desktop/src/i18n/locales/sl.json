@@ -1145,5 +1145,6 @@
     "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Sistemski spletni pogon tega računalnika je zastarel in zavrača potrdilo strežnika za klice, zato se klici ne morejo povezati. Namestite sistemske posodobitve, znova zaženite Verbo in se znova pridružite.",
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Ta klepet še ni shranjen v tem računalniku. Odprl se bo, ko se Verba znova poveže.",
     "The connection is slow. Still loading this chat…": "Povezava je počasna. Klepet se še nalaga…",
-    "Fetching new messages…": "Pridobivanje novih sporočil…"
+    "Fetching new messages…": "Pridobivanje novih sporočil…",
+    "This chat could not load": "Tega klepeta ni bilo mogoče naložiti"
 }

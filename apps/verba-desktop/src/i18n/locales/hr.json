@@ -1131,5 +1131,6 @@
     "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Sustavski web pogon ovog računala je zastario i odbija certifikat poslužitelja poziva, pa se pozivi ne mogu spojiti. Instalirajte ažuriranja sustava, ponovno pokrenite Verbu i ponovno se pridružite.",
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Ovaj razgovor još nije spremljen na ovom računalu. Otvorit će se kad se Verba ponovno poveže.",
     "The connection is slow. Still loading this chat…": "Veza je spora. Razgovor se još učitava…",
-    "Fetching new messages…": "Dohvaćanje novih poruka…"
+    "Fetching new messages…": "Dohvaćanje novih poruka…",
+    "This chat could not load": "Ovaj razgovor nije se mogao učitati"
 }

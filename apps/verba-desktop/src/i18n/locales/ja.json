@@ -1103,5 +1103,6 @@
     "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "このコンピューターのシステム Web エンジンは古く、通話サーバーの証明書を拒否するため通話に接続できません。システムの更新をインストールし、Verba を再起動してから再参加してください。",
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "このチャットはまだこのコンピューターに保存されていません。Verba が再接続すると開きます。",
     "The connection is slow. Still loading this chat…": "接続が遅くなっています。チャットを読み込み中です…",
-    "Fetching new messages…": "新しいメッセージを取得中…"
+    "Fetching new messages…": "新しいメッセージを取得中…",
+    "This chat could not load": "このチャットを読み込めませんでした"
 }

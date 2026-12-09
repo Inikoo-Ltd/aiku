@@ -1117,5 +1117,6 @@
     "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Bu bilgisayarın sistem web motoru eski ve arama sunucusunun sertifikasını reddediyor, bu yüzden aramalar bağlanamıyor. Sistem güncellemelerini yükleyin, Verba'yı yeniden başlatın ve yeniden katılın.",
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Bu sohbet henüz bu bilgisayara kaydedilmedi. Verba yeniden bağlandığında açılır.",
     "The connection is slow. Still loading this chat…": "Bağlantı yavaş. Sohbet hâlâ yükleniyor…",
-    "Fetching new messages…": "Yeni mesajlar alınıyor…"
+    "Fetching new messages…": "Yeni mesajlar alınıyor…",
+    "This chat could not load": "Bu sohbet yüklenemedi"
 }

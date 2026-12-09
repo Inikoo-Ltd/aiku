@@ -1103,5 +1103,6 @@
     "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Mesin web sistem di komputer ini sudah usang dan menolak sertifikat server panggilan, sehingga panggilan tidak bisa tersambung. Pasang pembaruan sistem, mulai ulang Verba, lalu bergabung lagi.",
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Chat ini belum tersimpan di komputer ini. Chat akan terbuka saat Verba tersambung lagi.",
     "The connection is slow. Still loading this chat…": "Koneksi lambat. Chat ini masih dimuat…",
-    "Fetching new messages…": "Mengambil pesan baru…"
+    "Fetching new messages…": "Mengambil pesan baru…",
+    "This chat could not load": "Chat ini tidak bisa dimuat"
 }

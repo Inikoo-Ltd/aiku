@@ -1117,5 +1117,6 @@
     "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "De systeemwebengine van deze computer is verouderd en weigert het certificaat van de belserver, dus gesprekken kunnen niet verbinden. Installeer de systeemupdates, start Verba opnieuw en neem opnieuw deel.",
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Deze chat is nog niet op deze computer opgeslagen. Hij opent zodra Verba weer verbinding heeft.",
     "The connection is slow. Still loading this chat…": "De verbinding is traag. De chat wordt nog geladen…",
-    "Fetching new messages…": "Nieuwe berichten ophalen…"
+    "Fetching new messages…": "Nieuwe berichten ophalen…",
+    "This chat could not load": "Deze chat kon niet worden geladen"
 }

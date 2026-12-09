@@ -14,7 +14,7 @@ import { changeDesk, deleteSlackBookmark, loadPersonCard, saveSlackBookmark, typ
 import PersonAvatar from "./PersonAvatar.vue"
 import TeamCrest from "./TeamCrest.vue"
 import { faArchive, faBookmark, faEllipsisH, faPencil, faSignOut, faThumbtack } from "../icons"
-import { directDeskIds, directDeskOf, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything } from "../state/verba"
+import { directDeskIds, directDeskOf, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything, retryChat } from "../state/verba"
 import { liveState } from "../live/liveConnection"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
@@ -293,6 +293,7 @@ watch(isFetchingNewerNow, (isFetching) => {
 })
 onBeforeUnmount(() => clearTimeout(fetchingNoticeTimer))
 const isActiveLoading = computed(() => !!verba.chatsLoading[activeLoadKey.value])
+const activeFailure = computed(() => (verba.active?.kind === "verba" ? verba.failedChats[verba.active.ulid] ?? null : null))
 const isActiveUnreachable = computed(() => verba.active?.kind === "verba" && !!verba.unreachableChats[verba.active.ulid])
 const loadingClock = ref(Date.now())
 let loadingClockTimer: ReturnType<typeof setInterval> | undefined
@@ -579,12 +580,16 @@ defineExpose({ focusComposer })
             <p v-if="chatView === 'messages' && verba.active?.kind === 'verba' && verba.savedOnly[verba.active.ulid]" class="saved-banner" role="status">{{ t("Offline. Showing saved messages; new ones appear when Verba reconnects.") }}</p>
             <div v-show="chatView === 'messages'" ref="scroller" class="messages" :style="wallpaperStyle" @scroll.passive="onScroll">
                 <p v-if="isLoadingOlder" class="notice">{{ t("Loading older messages…") }}</p>
-                <div v-if="isActiveUnreachable && !rows.length" class="empty-chat">
+                <div v-if="activeFailure && !isActiveLoading && !rows.length && verba.active?.kind === 'verba'" class="empty-chat">
+                    <strong>{{ t("This chat could not load") }}</strong>
+                    <span>{{ activeFailure }}</span>
+                    <button type="button" class="button retry-chat" @click="retryChat((verba.active as { ulid: string }).ulid)">{{ t("Try again") }}</button>
+                </div>
+                <div v-else-if="isActiveUnreachable && !rows.length" class="empty-chat">
                     <strong>{{ t("You are offline") }}</strong>
                     <span>{{ t("This chat is not saved on this computer yet. It opens when Verba reconnects.") }}</span>
                 </div>
                 <div v-else-if="isActiveLoading && !rows.length" class="message-skeletons" :aria-label="t('Loading messages')">
-                    <p v-if="isLoadingSlowly" class="slow-note" role="status">{{ t("The connection is slow. Still loading this chat…") }}</p>
                     <div v-for="index in 7" :key="index" class="message-skeleton">
                         <span class="skeleton" style="width: 36px; height: 36px; border-radius: 8px; flex: none" />
                         <span class="skeleton-lines">
@@ -634,8 +639,9 @@ defineExpose({ focusComposer })
                     <p class="typing" :class="{ visible: typists.length }" aria-live="polite">
                         <span class="dots">•••</span> {{ typists.length === 1 ? t(":name is typing…", { name: typists[0] }) : t(":names are typing…", { names: typists.join(", ") }) }}
                     </p>
-                    <Transition name="fetching">
-                        <p v-if="isFetchingNewer" class="fetching-newer" role="status"><span class="fetching-dot" />{{ t("Fetching new messages…") }}</p>
+                    <Transition name="fetching" mode="out-in">
+                        <p v-if="isLoadingSlowly" key="slow" class="fetching-newer" role="status"><span class="fetching-dot" />{{ t("The connection is slow. Still loading this chat…") }}</p>
+                        <p v-else-if="isFetchingNewer" key="newer" class="fetching-newer" role="status"><span class="fetching-dot" />{{ t("Fetching new messages…") }}</p>
                     </Transition>
                 </div>
                 <p v-if="outsideHoursNotice" class="outside-hours"><Icon :icon="faClock" /> {{ t("It is :time for :name. Outside their working hours, so they may answer later.", { time: outsideHoursNotice.time, name: outsideHoursNotice.name }) }}</p>
@@ -983,10 +989,8 @@ defineExpose({ focusComposer })
     padding-top: 3px;
 }
 
-.slow-note {
-    margin: 0 0 4px;
-    font-size: 13px;
-    color: var(--chat-muted);
+.retry-chat {
+    margin-top: 10px;
 }
 
 .empty-chat {

@@ -96,6 +96,7 @@ export const verba = reactive({
     hasLoadedConversations: false,
     chatsLoading: {} as Record<string, number>,
     unreachableChats: {} as Record<string, boolean>,
+    failedChats: {} as Record<string, string>,
     fetchingNewer: {} as Record<string, number>,
     loadError: null as string | null,
 })
@@ -847,12 +848,17 @@ async function openConversation(requestedUlid: string) {
     }
 }
 
+export function retryChat(ulid: string) {
+    return loadFirstPage(ulid)
+}
+
 async function loadFirstPage(ulid: string) {
     if (loadingChats.has(ulid)) {
         return
     }
     loadingChats.add(ulid)
     verba.chatsLoading[`v:${ulid}`] = Date.now()
+    delete verba.failedChats[ulid]
     try {
         const page = await loadMessages(ulid)
         const waiting = [...((verba.messages[ulid] as Message[] | undefined) ?? []).filter((message: Message) => message.id < 0), ...(earlyMessages[ulid] ?? [])]
@@ -863,9 +869,10 @@ async function loadFirstPage(ulid: string) {
         storeChatSoon(ulid)
     } catch (error) {
         if (liveState.value === "connected") {
-            throw error
+            verba.failedChats[ulid] = firstProblemOf(error)
+        } else {
+            verba.unreachableChats[ulid] = true
         }
-        verba.unreachableChats[ulid] = true
     } finally {
         loadingChats.delete(ulid)
         delete earlyMessages[ulid]

@@ -1131,5 +1131,6 @@
     "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Šī datora sistēmas tīmekļa dzinējs ir novecojis un noraida zvanu servera sertifikātu, tāpēc zvani nevar savienoties. Instalējiet sistēmas atjauninājumus, restartējiet Verba un pievienojieties vēlreiz.",
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Šī tērzēšana vēl nav saglabāta šajā datorā. Tā atvērsies, kad Verba atkal savienosies.",
     "The connection is slow. Still loading this chat…": "Savienojums ir lēns. Tērzēšana joprojām ielādējas…",
-    "Fetching new messages…": "Ielādē jaunās ziņas…"
+    "Fetching new messages…": "Ielādē jaunās ziņas…",
+    "This chat could not load": "Šo tērzēšanu neizdevās ielādēt"
 }

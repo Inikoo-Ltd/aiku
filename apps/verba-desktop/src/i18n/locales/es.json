@@ -1131,5 +1131,6 @@
     "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "El motor web del sistema de este equipo está desactualizado y rechaza el certificado del servidor de llamadas, así que las llamadas no pueden conectarse. Instala las actualizaciones del sistema, reinicia Verba y vuelve a unirte.",
     "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Este chat aún no está guardado en este equipo. Se abrirá cuando Verba vuelva a conectarse.",
     "The connection is slow. Still loading this chat…": "La conexión es lenta. Todavía se está cargando este chat…",
-    "Fetching new messages…": "Obteniendo mensajes nuevos…"
+    "Fetching new messages…": "Obteniendo mensajes nuevos…",
+    "This chat could not load": "No se pudo cargar este chat"
 }
