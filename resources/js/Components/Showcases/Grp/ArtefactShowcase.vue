@@ -319,7 +319,7 @@ const onToggleInDevelopment = async (value: boolean) => {
                             <th scope="col" class="pb-2">{{ ctrans('Sold as') }}</th>
                             <th scope="col" class="pb-2">{{ ctrans('Shop') }}</th>
                             <th scope="col" class="pb-2 text-right">{{ ctrans('Price per unit') }}</th>
-                            <th scope="col" class="pb-2 text-right">{{ ctrans('Margin') }}</th>
+                            <th scope="col" class="pb-2 text-right">{{ ctrans('Profit margin') }}</th>
                         </tr>
                     </thead>
                     <tbody>

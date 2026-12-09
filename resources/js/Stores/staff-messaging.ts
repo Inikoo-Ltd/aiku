@@ -44,6 +44,7 @@ export interface StaffMessage {
     is_important?: boolean
     is_pinned?: boolean
     is_forwarded?: boolean
+    is_edited?: boolean
     body: string
     mentions?: number[]
     mentioned_me?: boolean
@@ -1004,7 +1005,14 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
         replaceMessage(message: StaffMessage) {
             const list = this.messagesByUlid[message.conversation_ulid]
-            if (!list) return
+            if (!list) {
+                const conversation = this.conversationByUlid(message.conversation_ulid)
+                if (conversation && conversation.last_message_at === message.created_at) conversation.last_message = previewOf(message)
+                return
+            }
+            list.forEach((m) => {
+                if (m.reply_to?.id === message.id) m.reply_to = { ...m.reply_to, text: message.body.slice(0, 140) }
+            })
             const index = list.findIndex((m) => m.id === message.id)
             if (index !== -1) {
                 list[index] = message
@@ -1012,6 +1020,23 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 const conversation = this.conversationByUlid(message.conversation_ulid)
                 if (conversation && index === list.length - 1) conversation.last_message = previewOf(message)
             }
+        },
+
+        removeMessage(ulid: string, id: number) {
+            const list = this.messagesByUlid[ulid]
+            if (!list) {
+                this.fetchConversations().catch(() => {})
+                return
+            }
+            list.forEach((m) => {
+                if (m.reply_to?.id === id) m.reply_to = null
+            })
+            const index = list.findIndex((m) => m.id === id)
+            if (index === -1) return
+            list.splice(index, 1)
+            this.cacheChatSoon(ulid)
+            const conversation = this.conversationByUlid(ulid)
+            if (conversation && index === list.length) conversation.last_message = list.length ? previewOf(list[list.length - 1]) : null
         },
 
         handleIncoming(message: StaffMessage) {

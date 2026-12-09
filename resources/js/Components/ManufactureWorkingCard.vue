@@ -17,8 +17,8 @@ import TappableArtefactImage from '@/Components/Production/TappableArtefactImage
 import { QrcodeStream } from 'vue-qrcode-reader'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faPause, faShare, faCheck, faTimes, faExclamationTriangle, faPlay } from '@fal'
-library.add(faPause, faShare, faCheck, faTimes, faExclamationTriangle, faPlay)
+import { faPause, faShare, faCheck, faTimes, faExclamationTriangle, faPlay, faUsers } from '@fal'
+library.add(faPause, faShare, faCheck, faTimes, faExclamationTriangle, faPlay, faUsers)
 
 type RawMaterialBatch = { raw_material_id: number, code: string, name: string, batch_code: string | null, expiry_date: string | null }
 
@@ -47,6 +47,7 @@ const props = defineProps<{
             mix_batch_kg?: number | null
             continued_from?: string | null
             is_quantity_only?: boolean
+            split?: null | { others_left: number, step_left: number, step_made: number, artisans: { name: string | null, quantity: number, made: number, is_mine: boolean }[] }
         }
         carry?: null | { reference: string, units_per_artefact: number, quantity: number }
         raw_material_batches?: null | RawMaterialBatch[]
@@ -175,7 +176,7 @@ const nextBand = computed(() => {
 
 const askOutcome = ref(false)
 const confirmingMove = ref(false)
-const closedAt = computed(() => props.session.carry ? Math.floor((props.session.task.quantity_made + (quantityMade.value ?? 0)) / props.session.carry.units_per_artefact + 1e-6) : 0)
+const closedAt = computed(() => props.session.carry ? Math.floor(((props.session.task.split?.step_made ?? props.session.task.quantity_made) + (quantityMade.value ?? 0)) / props.session.carry.units_per_artefact + 1e-6) : 0)
 const looseWarning = ref<string | null>(null)
 const looseConfirmed = ref(false)
 const rateCheck = ref<string | null>(null)
@@ -190,7 +191,8 @@ const movedOn = computed(() => props.session.carry ? Math.max(0, props.session.c
 const canMove = computed(() => !props.session.carry || (closedAt.value >= 1 && movedOn.value > 0))
 const confirming = ref(false)
 const isShort = computed(() => quantityMade.value !== null && quantityMade.value < remaining.value)
-const surplus = computed(() => quantityMade.value === null || unit.value ? 0 : Math.max(0, quantityMade.value - remaining.value))
+const surplus = computed(() => quantityMade.value === null || unit.value ? 0 : Math.max(0, quantityMade.value - (props.session.task.split ? props.session.task.split.step_left : remaining.value)))
+const othersStillWorking = computed(() => (props.session.task.split?.others_left ?? 0) > 0)
 
 const askManager = ref(false)
 const usePin = ref(false)
@@ -394,6 +396,10 @@ function closeSession(outcome: 'complete' | 'carry_over' | null = null, manager:
                     <span v-else class="text-7xl font-semibold tabular-nums text-[var(--app-accent-strong)]">{{ packCount(remaining, packSize) }}</span>
                     <span class="ml-3 text-xl text-gray-500">{{ ctrans(':unit to do', { unit: unitWord(session.task) }) }} · {{ packCount(session.task.quantity_made, packSize) }} / {{ packCount(session.task.quantity_required, packSize) }}</span>
                 </button>
+                <div v-if="session.task.split" class="mt-2 text-xl text-gray-600">
+                    <FontAwesomeIcon :icon="['fal', 'users']" fixed-width class="text-gray-400" aria-hidden="true" />
+                    {{ ctrans('Your share. Also on this step: :others', { others: session.task.split.artisans.filter((artisan) => !artisan.is_mine).map((artisan) => `${artisan.name} ${artisan.made}/${artisan.quantity}`).join(', ') }) }}
+                </div>
                 <div v-if="packSize" class="mt-2 text-2xl font-semibold text-amber-700">
                     {{ ctrans('Counted in :unit (1 = :size :pieces of :code)', { unit: unitWord(session.task), size: packSize, pieces: pieceWord(session.task), code: session.task.artefact_code ?? '' }) }}
                 </div>
@@ -609,6 +615,25 @@ function closeSession(outcome: 'complete' | 'carry_over' | null = null, manager:
                         {{ ctrans('Yes, close and move') }}
                     </button>
                 </div>
+            </div>
+            <div v-else-if="othersStillWorking" class="mt-3 grid gap-3 sm:grid-cols-2">
+                <button type="button" class="rounded-lg border border-gray-300 bg-white text-gray-700 text-xl font-semibold py-4 px-3 disabled:opacity-40"
+                    :disabled="processing" @click="closeSession()">
+                    <FontAwesomeIcon :icon="['fal', 'pause']" fixed-width class="text-amber-500" aria-hidden="true" />
+                    {{ ctrans('Pause') }}
+                    <div class="text-sm font-normal text-gray-500">{{ ctrans('Carry on with your part later') }}</div>
+                </button>
+                <button type="button" class="rounded-lg border border-gray-300 bg-white text-gray-700 text-xl font-semibold py-4 px-3 disabled:opacity-40"
+                    :disabled="processing" @click="closeSession('complete')">
+                    <FontAwesomeIcon :icon="['fal', 'check']" fixed-width class="text-green-600" aria-hidden="true" />
+                    {{ ctrans('My part is finished') }}
+                    <div class="text-sm font-normal text-gray-500">{{ ctrans('The :left left go to the others working on this step', { left: Math.max(0, remaining - (quantityMade ?? 0)) }) }}</div>
+                </button>
+                <button type="button" class="rounded-lg border border-gray-300 bg-white text-gray-700 text-xl font-semibold py-4 px-3"
+                    @click="askOutcome = false">
+                    <FontAwesomeIcon :icon="['fal', 'times']" fixed-width class="text-red-500" aria-hidden="true" />
+                    {{ ctrans('Back') }}
+                </button>
             </div>
             <div v-else class="mt-3 grid gap-3 sm:grid-cols-2">
                 <button type="button" class="rounded-lg border border-gray-300 bg-white text-gray-700 text-xl font-semibold py-4 px-3 disabled:opacity-40"

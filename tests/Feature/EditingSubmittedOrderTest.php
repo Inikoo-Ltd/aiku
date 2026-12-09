@@ -4027,3 +4027,57 @@ test('staff send some lines of a wholesale order to another company\'s warehouse
         ->and($splitOrder->internal_notes)->toContain($order->reference)
         ->and($this->customer->fresh()->current_order_in_basket_id)->not->toBe($splitOrder->id);
 });
+
+test('a wholesale order sent to the warehouse goes whole to the sister company when only that ships it in one parcel, or sends on just the lines home is out of', function () {
+    [$products, $skos, $dispatcher] = otherWarehouseStockFixture($this, 'none');
+    $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B]);
+    $orgPartner = ResolveCrossDispatch::direction($this->organisation->id, $dispatcher->id);
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['allow_wholesale' => true, 'max_shipping_percentage' => null]);
+    foreach (['in_stock', 'at_zero'] as $key) {
+        $theirSko = OrgStock::where('organisation_id', $dispatcher->id)->where('stock_id', $skos[$key]->stock_id)->sole();
+        $location = \App\Actions\Inventory\Location\StoreLocation::make()->action($dispatcher->warehouses()->first(), \App\Models\Inventory\Location::factory()->definition());
+        \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action(orgStock: $theirSko, location: $location, modelData: ['quantity' => 1000, 'type' => \App\Enums\Inventory\LocationStock\LocationStockTypeEnum::PICKING, 'fetched_at' => now()], strict: false);
+    }
+    $submit = function (array $lines): \App\Models\Ordering\Order {
+        $order = StoreOrder::make()->action($this->customer, []);
+        foreach ($lines as [$product, $quantity]) {
+            StoreTransaction::make()->action($order, $product->historicAsset, ['quantity_ordered' => $quantity]);
+        }
+
+        return SubmitOrder::make()->action($order->refresh())->fresh();
+    };
+    $productsOf = fn (\App\Models\Ordering\Order $order) => $order->fresh()->transactions()->where('model_type', 'Product')->pluck('model_id')->all();
+    $splitOf    = fn (\App\Models\Ordering\Order $order) => \App\Models\Ordering\Order::find($order->fresh()->data['split_order_ids'][0] ?? 0);
+
+    $covered = SendOrderToWarehouse::make()->action($submit([[$products['in_stock'], 2]]), []);
+    expect($covered->organisation_id)->toBe($this->organisation->id);
+
+    $onlyThere = $submit([[$products['at_zero'], 3]]);
+    expect(SendOrderToWarehouse::make()->action($onlyThere, [])->organisation_id)->toBe($dispatcher->id)
+        ->and($splitOf($onlyThere))->toBeNull();
+
+    $bothThere = $submit([[$products['in_stock'], 1], [$products['at_zero'], 1]]);
+    expect(SendOrderToWarehouse::make()->action($bothThere, [])->organisation_id)->toBe($dispatcher->id)
+        ->and($splitOf($bothThere))->toBeNull();
+
+    OrgStock::where('organisation_id', $dispatcher->id)->where('stock_id', $skos['in_stock']->stock_id)->delete();
+    $mixed    = $submit([[$products['in_stock'], 2], [$products['at_zero'], 3]]);
+    $homeNote = SendOrderToWarehouse::make()->action($mixed, []);
+    $split    = $splitOf($mixed);
+    expect($homeNote->organisation_id)->toBe($this->organisation->id)
+        ->and($productsOf($mixed))->toBe([$products['in_stock']->id])
+        ->and($split)->not->toBeNull()
+        ->and($productsOf($split))->toBe([$products['at_zero']->id])
+        ->and($split->deliveryNotes()->sole()->organisation_id)->toBe($dispatcher->id)
+        ->and((float) $split->shipping_amount)->toBe(0.0);
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['max_shipping_percentage' => 7]);
+    $overLimit = $submit([[$products['in_stock'], 2], [$products['at_zero'], 3]]);
+    expect(SendOrderToWarehouse::make()->action($overLimit, [])->organisation_id)->toBe($this->organisation->id)
+        ->and($productsOf($overLimit))->toEqualCanonicalizing([$products['in_stock']->id, $products['at_zero']->id])
+        ->and($splitOf($overLimit))->toBeNull();
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['allow_wholesale' => false, 'max_shipping_percentage' => null]);
+    $switchedOff = $submit([[$products['at_zero'], 3]]);
+    expect(SendOrderToWarehouse::make()->action($switchedOff, [])->organisation_id)->toBe($this->organisation->id);
+});

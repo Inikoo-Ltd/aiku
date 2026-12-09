@@ -290,9 +290,9 @@ const markAsValid = () => {
 <template>
     <div class="relative">
         <div class="relative">
-            <div class="flex gap-x-2">
+            <div class="flex flex-col gap-2 sm:flex-row">
                 <Multiselect
-                    class="w-44"
+                    class="sm:!w-56 sm:shrink-0"
                     searchable
                     :options="countryOptions"
                     :model-value="countryCode"

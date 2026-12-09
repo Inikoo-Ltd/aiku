@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">Réponse à %1$s</string>
     <string name="verba_chat_cancel_reply">Annuler la réponse</string>
     <string name="verba_chat_forwarded">Transféré</string>
+    <string name="verba_chat_edited">(modifié)</string>
     <string name="verba_chat_important">Important</string>
     <string name="verba_chat_translated">Traduit · Voir l\'original</string>
     <string name="verba_chat_show_translation">Voir la traduction</string>

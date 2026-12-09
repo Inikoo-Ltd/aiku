@@ -353,7 +353,7 @@ watch(text, (value) => {
 
 const polishSend = ref<InstanceType<typeof PolishMessageButton> | null>(null)
 const polishAndSendOnShortcut = (event: KeyboardEvent) => {
-    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || !polishSend.value) return
+    if (event.key !== "Enter" || !event.shiftKey || !(event.ctrlKey || event.metaKey) || !polishSend.value) return
     event.preventDefault()
     event.stopPropagation()
     polishSend.value.polishAndSend()

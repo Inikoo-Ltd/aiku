@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">Отговор на %1$s</string>
     <string name="verba_chat_cancel_reply">Отказ от отговора</string>
     <string name="verba_chat_forwarded">Препратено</string>
+    <string name="verba_chat_edited">(редактирано)</string>
     <string name="verba_chat_important">Важно</string>
     <string name="verba_chat_translated">Преведено · Покажи оригинала</string>
     <string name="verba_chat_show_translation">Покажи превода</string>

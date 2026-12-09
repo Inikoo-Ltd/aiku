@@ -47,7 +47,7 @@ class SendStaffMessage
             'parent_id'   => $modelData['parent_id'] ?? null,
             'body'        => $body,
             'language_id' => $modelData['language_id'] ?? $sender->language_id,
-            'mentions'    => isset($modelData['verba_question_id']) || $forwardOf || ($conversation->isAlertsFeed() && $sender->username === GetAikuAssistant::USERNAME) ? [] : $this->resolveMentions($conversation, $body),
+            'mentions'    => isset($modelData['verba_question_id']) || $forwardOf || ($conversation->isAlertsFeed() && $sender->username === GetAikuAssistant::USERNAME) ? [] : self::resolveMentions($conversation, $body),
             'verba_question_id' => $modelData['verba_question_id'] ?? null,
             'is_important'      => (bool) ($modelData['is_important'] ?? false),
             'is_forwarded'      => $forwardOf !== null,
@@ -174,7 +174,7 @@ class SendStaffMessage
     /**
      * @return array<int, int>
      */
-    private function resolveMentions(StaffConversation $conversation, string $body): array
+    public static function resolveMentions(StaffConversation $conversation, string $body): array
     {
         if (!preg_match_all('/@([\pL\pN._-]+)/u', $body, $matches)) {
             return [];

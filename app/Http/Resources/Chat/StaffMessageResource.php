@@ -60,6 +60,7 @@ class StaffMessageResource extends JsonResource
             'is_important'      => (bool) $this->is_important,
             'is_pinned'         => $this->pinned_at !== null,
             'is_forwarded'      => (bool) $this->is_forwarded,
+            'is_edited'         => $this->edited_at !== null,
             'body'              => $this->staff_call_id ? \App\Models\Chat\StaffCall::entryText($this->body) : $this->body,
             'mentions'          => $this->mentions ?? [],
             'mentioned_me'      => in_array($request?->user()?->id ?? auth()->id(), $this->mentions ?? []),

@@ -2,7 +2,7 @@
 title: Kto co wykonuje
 summary: Naucz aiku, którzy rzemieślnicy zwykle wykonują daną kategorię lub wyrób, aby lista To produce sama się sortowała na stosy dla poszczególnych osób. Rekomendacja, nigdy blokada.
 date: 2026-09-08
-source_date: 2026-11-12
+source_date: 2026-12-09
 tags: production, crafts, hr
 category: production
 series: Ordering from partners
@@ -45,6 +45,17 @@ Dużą pozycję można podzielić. Na zleceniu produkcyjnym, obok ilości w pozy
 - Pozycja pokazuje łączny postęp wszystkich części oraz tabelę podzleceń z celem każdego rzemieślnika, wykonanymi sztukami, statusem, czasem i wynagrodzeniem.
 - Otwórz ten sam przycisk ponownie, aby przenieść sztuki lub zmienić osoby. Części, którą ktoś już rozpoczął, nie można usunąć ani ustawić poniżej tego, co już wykonano. Pierwszy wiersz zawsze zostaje.
 - Gdy cokolwiek z pozycji zostało już przyjęte na magazyn, nie można jej już dzielić.
+
+### Podział tylko jednego kroku
+
+Gdy tylko jeden krok potrzebuje więcej rąk do pracy, na przykład Wykonanie 1128 parowników albo Pakowanie, podziel ten krok zamiast całego zlecenia. W tym samym oknie **Split / Assign multiple artisans** (Podziel / Przypisz wielu rzemieślników) wybierz krok w polu **What to split** (Co podzielić). Wpisz każdemu rzemieślnikowi jego ilość albo naciśnij **Split evenly** (Podziel równo). Wiersze muszą sumować się do całości kroku. Potem **Save assignments** (Zapisz przydziały).
+
+- Pozostałe kroki, mieszanki i przyjęcie na magazyn zostają jednym zleceniem: nie powstają dodatkowe zlecenia produkcyjne.
+- Na tablecie każdy rzemieślnik widzi tylko swoją część i wszyscy mogą pracować jednocześnie. Ich sesje, cele, pasma i wynagrodzenie są zapisywane jak zawsze.
+- Krok jest skończony, gdy skończone są wszystkie części. Kolejne kroki mogą ruszyć z tym, co jest już gotowe, jak zawsze.
+- Jeśli rzemieślnik wykona więcej niż jego część, nadwyżka jest odejmowana od tego, co mają jeszcze do zrobienia pozostali. Jeśli naciśnie **My part is finished** (Moja część jest skończona), a coś jeszcze zostało, reszta trafia do tego, kto ma najwięcej do zrobienia.
+- Na zleceniu produkcyjnym krok pokazuje postęp każdego rzemieślnika. **Change split** (Zmień podział) przenosi sztuki między osobami albo dodaje kogoś, a **Back to one artisan** (Z powrotem do jednego rzemieślnika) zwraca krok jednej osobie. Część nie może spaść poniżej tego, co ten rzemieślnik już wykonał.
+- Kroków ważonych w kg, mieszanek dzielonych między linie i kroków połączonych w jedną partię nie można w ten sposób dzielić. Zlecenia z podzielonym krokiem nie można podzielić na podzlecenia, dopóki krok nie wróci do jednego rzemieślnika.
 
 ## Kroki, które same przypisują swoje zlecenia na zamówienie
 

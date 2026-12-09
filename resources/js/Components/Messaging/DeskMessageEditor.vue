@@ -146,14 +146,16 @@ const DeskKeys = Extension.create({
             send()
             return true
         }
+        const newLine = () => (this.editor.isActive("codeBlock") || this.editor.isActive("listItem") ? false : this.editor.commands.splitBlock())
         return {
             Enter: () => {
                 if (this.editor.isActive("codeBlock") || this.editor.isActive("listItem")) return false
                 if (isVerbaPhone.value) return listOpen.value ? false : this.editor.commands.splitBlock()
                 return submit()
             },
-            "Mod-Enter": submit,
-            "Shift-Enter": () => (this.editor.isActive("codeBlock") || this.editor.isActive("listItem") ? false : this.editor.commands.splitBlock()),
+            "Mod-Enter": newLine,
+            "Ctrl-Enter": newLine,
+            "Shift-Enter": newLine,
             ArrowUp: () => {
                 if (!props.canEditLast || listOpen.value || !this.editor.isEmpty) return false
                 emit("editLast")
