@@ -4,11 +4,12 @@ struct HiruHomeView: View {
     @Environment(AppRouter.self) private var router
     @Environment(Session.self) private var session
     @Environment(AuthStore.self) private var authStore
+    @Environment(HiruTabs.self) private var tabs
     private let clocking = ClockingStore.shared
     private let appVersions = AppVersionStore.shared
 
     var body: some View {
-        ScreenScaffold(showsTabBar: false, spacing: 20) {
+        ScreenScaffold(spacing: 20) {
             HeaderContainer {
                 header
             }
@@ -19,21 +20,8 @@ struct HiruHomeView: View {
                 }
             }
             clockingCard
-            VStack(alignment: .leading, spacing: 10) {
-                SectionHeading(ClockingModuleText.module)
-                CardList(HiruHomeContent.items(clocking: clocking)) { item in
-                    ListRow(
-                        item.title,
-                        subtitle: item.subtitle,
-                        icon: item.icon,
-                        iconTone: item.isClockedIn ? .success : .info,
-                        showsChevron: true
-                    ) {
-                        router.open(item.route)
-                    }
-                    .accessibilityIdentifier("hiru.home.\(item.id)")
-                }
-            }
+            ProfileSettingsLink()
+                .accessibilityIdentifier("hiru.home.profileSettings")
         } footer: {
             EmptyView()
         }
@@ -132,7 +120,7 @@ struct HiruHomeView: View {
 
     private var clockingButton: some View {
         AikuButton("Clocking", size: .small) {
-            router.open(ClockingRoute.clocking)
+            tabs.select(.clocking, router: router)
         }
         .accessibilityIdentifier("hiru.home.clocking")
     }

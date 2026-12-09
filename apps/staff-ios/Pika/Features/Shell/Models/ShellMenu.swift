@@ -24,11 +24,6 @@ enum ShellAccessRequirement: Hashable, Sendable {
     }
 }
 
-enum ShellMenuBadge: Hashable, Sendable {
-    case pill(Chip)
-    case fulfilmentTag
-}
-
 struct ShellMenuItem: Identifiable, Hashable, Sendable {
     let id: String
     let title: String

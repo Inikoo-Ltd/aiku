@@ -27,6 +27,7 @@ struct HiruApp: App {
         LeaveStore.shared.reset()
         OvertimeStore.shared.reset()
         CalendarStore.shared.reset()
+        ShellInboxStore.shared.reset()
     }
 
     private static func makeAuthStore() -> AuthStore {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct InboxView: View {
-    @Environment(AppRouter.self) private var router
+    var openRecord: ((MobileInboxTarget) -> Void)?
     @Environment(Session.self) private var session
     @Environment(ToastCenter.self) private var toasts
     @Environment(AuthStore.self) private var authStore
@@ -88,7 +88,7 @@ struct InboxView: View {
     private func row(_ notification: MobileInboxNotification, now: Date) -> some View {
         let look = InboxFormat.look(kind: notification.kind, event: notification.event)
         let detail = InboxFormat.detail(notification)
-        let elapsed = MyWorkText.since(notification.createdAt, now: now)
+        let elapsed = ElapsedText.since(notification.createdAt, now: now)
         let toggleTitle = notification.isUnread ? "Mark as read" : "Mark as unread"
         return Button {
             open(notification)
@@ -162,6 +162,13 @@ struct InboxView: View {
     }
 
     private func open(_ notification: MobileInboxNotification) {
+        if let openRecord {
+            openTarget(of: notification, with: openRecord)
+        }
+        Task { await inbox.markRead(notification.id) }
+    }
+
+    private func openTarget(of notification: MobileInboxNotification, with openRecord: (MobileInboxTarget) -> Void) {
         let opening = InboxFormat.opening(for: notification, currentWarehouseID: warehouseStore.selectedID, warehouses: warehouseStore.warehouses)
         switch opening {
         case .textOnly:
@@ -175,16 +182,6 @@ struct InboxView: View {
                 toasts.show(InboxFormat.switchedText(warehouse), tone: .info)
             }
             openRecord(target)
-        }
-        Task { await inbox.markRead(notification.id) }
-    }
-
-    private func openRecord(_ target: MobileInboxTarget) {
-        switch target.kind {
-        case .deliveryNote: router.open(GoodsOutRoute.deliveryNoteID(id: target.id))
-        case .pickingSession: router.open(DispatchRoute.pickingSessionID(id: target.id))
-        case .customerReturn: router.open(GoodsInRoute.returnDetail(id: target.id, reference: target.reference))
-        case .palletReturn: router.open(FulfilmentRoute.palletReturn(id: target.id, reference: target.reference))
         }
     }
 

@@ -71,14 +71,16 @@ struct ShellRadioDot: View {
 
 struct ShellGroupHeading: View {
     let title: String
-    let icon: AppIcon
+    var icon: AppIcon?
     var note: String?
 
     var body: some View {
         HStack(spacing: 8) {
-            icon.image
-                .font(.system(size: 14))
-                .accessibilityHidden(true)
+            if let icon {
+                icon.image
+                    .font(.system(size: 14))
+                    .accessibilityHidden(true)
+            }
             Text(L10n.text(title).uppercased(with: LanguageStore.shared.locale))
                 .font(.aiku(12, .bold))
                 .tracking(0.7)

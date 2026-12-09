@@ -33,7 +33,7 @@ struct HomeView: View {
                 shortcuts
             }
             modules
-            profileLink
+            ProfileSettingsLink()
         } footer: {
             EmptyView()
         }
@@ -219,27 +219,5 @@ struct HomeView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("shell.home.module.\(module.id)")
-    }
-
-    private var profileLink: some View {
-        Button {
-            router.open(ShellRoute.profile)
-        } label: {
-            HStack(spacing: 12) {
-                Text("Profile & settings")
-                    .font(.aiku(15, .semibold))
-                    .foregroundStyle(AikuColor.text)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                AppIcon.chevronRight.image
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(AikuColor.faint)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 56)
-            .cardSurface()
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }

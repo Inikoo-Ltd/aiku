@@ -196,9 +196,9 @@ final class ShellInboxStore {
             guard generation == self.generation else { return }
             loadingPage = nil
             if requested == 1 {
-                loadError = LoadProblem(error, PickingSessionErrorText.message(error, offline: "The inbox needs internet. Check Wi-Fi and try again."))
+                loadError = LoadProblem(error, RequestErrorText.message(error, offline: "The inbox needs internet. Check Wi-Fi and try again."))
             } else {
-                loadMoreError = LoadProblem(error, PickingSessionErrorText.message(error))
+                loadMoreError = LoadProblem(error, RequestErrorText.message(error))
             }
         }
     }

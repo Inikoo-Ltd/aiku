@@ -57,7 +57,7 @@ struct MainView: View {
         case .home: HomeView()
         case .work: MyWorkView()
         case .scan: ScanTabView()
-        case .inbox: InboxView()
+        case .inbox: InboxView(openRecord: router.openInboxRecord)
         case .menu: MenuView()
         }
     }

@@ -10,7 +10,7 @@ struct ClockingView: View {
     @State private var isAdjusting = false
 
     var body: some View {
-        AppScreen(title: "Clocking", kicker: kicker) {
+        AppScreen(title: "Clocking", kicker: kicker, back: router.path.isEmpty ? .none : .pop) {
             ClockingSectionTabs(current: .clock) { isAdjusting = true }
         } content: {
             if let error = store.loadError {

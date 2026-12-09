@@ -14,4 +14,13 @@ extension AppRouter {
         case .tab(let tab): select(tab)
         }
     }
+
+    func openInboxRecord(_ target: MobileInboxTarget) {
+        switch target.kind {
+        case .deliveryNote: open(GoodsOutRoute.deliveryNoteID(id: target.id))
+        case .pickingSession: open(DispatchRoute.pickingSessionID(id: target.id))
+        case .customerReturn: open(GoodsInRoute.returnDetail(id: target.id, reference: target.reference))
+        case .palletReturn: open(FulfilmentRoute.palletReturn(id: target.id, reference: target.reference))
+        }
+    }
 }
