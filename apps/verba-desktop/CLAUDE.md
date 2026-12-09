@@ -30,6 +30,15 @@ Tauri 2 app with its own Vue 3 UI. It talks to aiku only through the mobile API 
 - A store failure never stops the app: every call is caught on both sides, and `localStorage` `verba.store.off = "1"` switches the store off.
 - `store::tests` proves this (new file, first schema, a newer build's file, opening again, damaged file). A schema change adds a test for its step and must pass `cargo test --lib store::tests`.
 
+## People never see error details
+
+No server, database, system or library error text ever reaches the screen: not SQL, hosts, paths, class names, stack traces, exception text or LiveKit/device error codes.
+
+- Show errors through `firstProblemOf` (`src/api/verba.ts`). It shows aiku's message only for 4xx answers that read as plain sentences (`isPlainForPeople`), a fixed sentence for 5xx and everything else, and logs the hidden detail to `verba.log`.
+- A sentence the app writes for people is thrown as `UserFacingError` (`src/api/http.ts`); a plain `Error`'s message is never shown.
+- Device and call failures map the error name to a fixed sentence (`deviceProblemOf` in `src/state/calls.ts`); the raw text goes to the log.
+- Never interpolate `error.message`, `String(error)` or a server field into visible text without these checks.
+
 ## Conventions
 
 - No code comments; clear code instead.
