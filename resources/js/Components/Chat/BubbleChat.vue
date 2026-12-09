@@ -780,6 +780,9 @@ const viewerReadsOriginal = computed(() => {
 const latestTranslation = computed<Translation | null>(() => {
     const list = activeMessage.value.translations
     if (!Array.isArray(list) || list.length === 0) return null
+    if (canTranslate.value && selectedLanguageId.value) {
+        return list.find((translation) => translation.language_id === selectedLanguageId.value) ?? null
+    }
     return list[list.length - 1]
 })
 
