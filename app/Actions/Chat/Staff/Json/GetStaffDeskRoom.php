@@ -22,14 +22,17 @@ class GetStaffDeskRoom
     use AsAction;
 
     /**
-     * @return array{week: array{messages: int, people: int}}
+     * @return array{week: array{messages: int, people: int}, creator_id: int|null}
      */
     public function handle(StaffConversation $desk): array
     {
         $week = DB::table('staff_messages')->where('staff_conversation_id', $desk->id)->whereNull('deleted_at')->where('created_at', '>=', now()->subWeek())
             ->selectRaw('count(*)::int as messages, count(distinct user_id)::int as people')->first();
 
-        return ['week' => ['messages' => (int) $week->messages, 'people' => (int) $week->people]];
+        return [
+            'week'       => ['messages' => (int) $week->messages, 'people' => (int) $week->people],
+            'creator_id' => $desk->created_by_user_id,
+        ];
     }
 
     public function authorize(ActionRequest $request): bool
@@ -40,7 +43,7 @@ class GetStaffDeskRoom
     }
 
     /**
-     * @return array{week: array{messages: int, people: int}}
+     * @return array{week: array{messages: int, people: int}, creator_id: int|null}
      */
     public function asController(StaffConversation $staffConversation): array
     {

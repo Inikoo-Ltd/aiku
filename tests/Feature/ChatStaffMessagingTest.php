@@ -3668,6 +3668,7 @@ test('a private V·Desk side panel shows its members the week in messages and pe
     \App\Actions\Chat\Staff\SendStaffMessage::run($desk, $member, ['body' => 'two']);
 
     expect(actingAs($member)->getJson(route('grp.chat.staff.conversations.desk-room', $desk->ulid))->assertOk()->json('week'))->toBe(['messages' => 2, 'people' => 2]);
+    expect(actingAs($member)->getJson(route('grp.chat.staff.conversations.desk-room', $desk->ulid))->json('creator_id'))->toBe($this->user->id);
     actingAs($outsider)->getJson(route('grp.chat.staff.conversations.desk-room', $desk->ulid))->assertForbidden();
 });
 
