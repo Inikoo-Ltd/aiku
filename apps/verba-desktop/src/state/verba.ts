@@ -1,4 +1,5 @@
 import { t } from "../i18n"
+import { UserFacingError } from "../api/http"
 import { computed, reactive, watch } from "vue"
 import type { Avatar, Conversation, Coworker, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings } from "../api/types"
 import {
@@ -828,7 +829,7 @@ async function openConversation(requestedUlid: string) {
     }
     if (!conversation) {
         verba.active = null
-        throw new Error(t("This chat could not be opened. It may have been archived, or you are no longer in it."))
+        throw new UserFacingError(t("This chat could not be opened. It may have been archived, or you are no longer in it."))
     }
     const ulid = conversation.ulid
     verba.active = { kind: "verba", ulid }

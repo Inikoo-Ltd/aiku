@@ -1,6 +1,7 @@
 import { phrase, t } from "../i18n"
 import { slackNameOf } from "../state/emojiData"
-import { AikuUnreachable, ApiError, apiRequest } from "./http"
+import { AikuUnreachable, ApiError, UserFacingError, apiRequest } from "./http"
+import { invoke } from "@tauri-apps/api/core"
 import type {
     StaffAlertSummary,
     Avatar,
@@ -221,22 +222,40 @@ function plainFieldProblem(field: string, message: string): string {
     return message
 }
 
+const TECHNICAL_TEXT = /SQLSTATE|Exception|member function|on null|Undefined (array key|variable|index|offset|property)|Attempt to read property|Class "|Stack trace|Connection:|SQL:|\.php\b|vendor\/|\b(select|insert into|update|delete from)\b .+\b(from|set|where|values)\b|\bline \d+\b|#\d+ \//i
+const GENERIC_SERVER_TEXT = /^(Server Error|Unauthenticated\.|Forbidden|Not Found|Too Many Attempts\.)$/i
+
+export const isPlainForPeople = (text: string) => text.length <= 240 && !TECHNICAL_TEXT.test(text)
+
+function logHiddenProblem(error: unknown) {
+    const detail = error instanceof ApiError ? `${error.status} ${String(error.body.message ?? "")}` : `${(error as Error)?.name ?? "Error"}: ${(error as Error)?.message ?? String(error)}`
+    void invoke("report_problem", { message: `[hidden from the user] ${detail}`.slice(0, 2000) }).catch(() => undefined)
+}
+
 export function firstProblemOf(error: unknown): string {
+    if (error instanceof UserFacingError) {
+        return error.message
+    }
     if (error instanceof AikuUnreachable) {
         return t("aiku cannot be reached. Check your connection")
     }
     if (error instanceof ApiError) {
         const fieldErrors = error.body.errors as Record<string, string[]> | undefined
         const firstField = fieldErrors ? Object.entries(fieldErrors).find(([, messages]) => messages?.length) : undefined
-        if (firstField) {
+        if (firstField && isPlainForPeople(firstField[1][0])) {
             return plainFieldProblem(firstField[0], firstField[1][0])
         }
-        const serverMessage = typeof error.body.message === "string" && error.body.message && !/^(Server Error|Unauthenticated\.|Forbidden|Not Found|Too Many Attempts\.)$/i.test(error.body.message) ? error.body.message : null
+        const message = typeof error.body.message === "string" ? error.body.message : ""
+        const serverMessage = error.status >= 400 && error.status < 500 && message && !GENERIC_SERVER_TEXT.test(message) && isPlainForPeople(message) ? message : null
+        if (!serverMessage) {
+            logHiddenProblem(error)
+        }
         const knownProblem = STATUS_PROBLEMS[error.status] ?? (error.status >= 500 ? STATUS_PROBLEMS[500] : null)
         const known = knownProblem ? t(knownProblem) : null
         return t(":message (error :status)", { message: serverMessage ?? known ?? t("Something went wrong"), status: error.status })
     }
-    return (error as Error)?.message || t("Something went wrong")
+    logHiddenProblem(error)
+    return t("Something went wrong")
 }
 
 export const signOut = () => apiRequest<unknown>("POST", "logout", {})
