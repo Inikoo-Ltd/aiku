@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { listen } from "@tauri-apps/api/event"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import ActivityView from "./components/ActivityView.vue"
 import CallsView from "./components/CallsView.vue"
@@ -141,6 +142,12 @@ onMounted(async () => {
             void getCurrentWindow().unminimize().then(() => getCurrentWindow().show()).then(() => getCurrentWindow().setFocus()).catch(() => undefined)
             void startChatWith([userId]).catch(() => undefined)
         },
+    })
+    void listen<string>("go-section", (event) => {
+        const section = event.payload
+        if (["home", "verbs", "ops", "desks", "activity", "calls"].includes(section)) {
+            verba.section = section as typeof verba.section
+        }
     })
     await startDesktopIntegration().catch(() => undefined)
     await resumeSession()

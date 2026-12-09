@@ -881,10 +881,13 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     margin-right: -16px;
 }
 
+.window-buttons.flush .window-button:last-child {
+    border-top-right-radius: 8px;
+}
+
 .window-button {
     width: 46px;
     height: 100%;
-    min-height: 52px;
     border: 0;
     background: transparent;
     color: var(--call-muted);

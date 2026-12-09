@@ -4,7 +4,7 @@ import { apiRequest, useAcceptLanguage } from "../api/http"
 import { LANGUAGES, locale, t, useLanguage, type LanguageCode } from "./index"
 
 watch(locale, () => {
-    void invoke("set_tray_labels", { open: t("Open Verba"), pause: t("Pause pop-ups for 1 hour"), quit: t("Quit Verba") }).catch(() => undefined)
+    void invoke("set_tray_labels", { open: t("Open Verba"), pause: t("Pause pop-ups for 1 hour"), quit: t("Quit Verba"), sections: [t("Home"), t("Verbs"), "V·Ops", "V·Desks", t("Activity"), t("Calls")] }).catch(() => undefined)
 }, { immediate: true })
 
 const supported = (code: string | null | undefined): LanguageCode | null => LANGUAGES.find((language) => language.code.toLowerCase() === (code ?? "").toLowerCase())?.code ?? null
