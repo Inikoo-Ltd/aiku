@@ -3,6 +3,7 @@ mod secrets;
 #[cfg(target_os = "linux")]
 mod linux_media;
 mod share_bar;
+mod store;
 #[cfg_attr(target_os = "linux", path = "share_capture_linux.rs")]
 mod share_capture;
 mod unread;
@@ -162,6 +163,11 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             downloads::save_download,
+            store::store_open,
+            store::store_read,
+            store::store_write,
+            store::store_forget_chat,
+            store::store_erase,
             downloads::open_download,
             downloads::show_download,
             secrets::secret_get,

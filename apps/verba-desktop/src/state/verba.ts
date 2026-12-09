@@ -35,6 +35,7 @@ import {
     type OutgoingMessage,
 } from "../api/verba"
 import { forgetLoadedMedia } from "../api/media"
+import { eraseLocalStore, openLocalStore, readStoredMessages, storeMessages } from "./localStore"
 import { checkForUpdatesNow } from "../desktop/updates"
 import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
 import { connectLive, liveState, type LiveConnection } from "../live/liveConnection"
@@ -317,6 +318,34 @@ async function refreshPeriodically() {
     await Promise.all([reloadCoworkers(), refreshActivityUnread(), ...(isLive ? [] : [reloadConversations(), reloadDesks(), catchUpActiveChat()])])
 }
 
+const STORE_AFTER_MS = 600
+const storeTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+function storeChatSoon(ulid: string) {
+    clearTimeout(storeTimers.get(ulid))
+    storeTimers.set(ulid, setTimeout(() => {
+        storeTimers.delete(ulid)
+        const loaded = (verba.messages[ulid] ?? []).filter((message) => message.id > 0 && !message.local_state)
+        if (!loaded.length) {
+            return
+        }
+        const ids = loaded.map((message) => message.id)
+        void storeMessages(ulid, loaded, { forgetBetween: [Math.min(...ids), Math.max(...ids)] })
+    }, STORE_AFTER_MS))
+}
+
+function dropMissingFromPage(ulid: string, page: Message[]) {
+    const loaded = verba.messages[ulid]
+    const pageIds = page.map((message) => message.id).filter((id) => id > 0)
+    if (!loaded || !pageIds.length) {
+        return
+    }
+    const from = Math.min(...pageIds)
+    const to = Math.max(...pageIds)
+    const present = new Set(pageIds)
+    verba.messages[ulid] = loaded.filter((message) => message.id < from || message.id > to || message.id < 0 || present.has(message.id))
+}
+
 async function refreshNewestVerbaPage(ulid: string) {
     if (!verba.messages[ulid]) {
         return
@@ -331,9 +360,12 @@ async function refreshNewestVerbaPage(ulid: string) {
     if (!connects) {
         verba.messages[ulid] = [...page, ...loaded.filter((message) => message.id < 0)]
         verba.hasOlder[ulid] = true
+        void storeMessages(ulid, page, { forgetAll: true })
         return
     }
     page.forEach(mergeMessage)
+    dropMissingFromPage(ulid, page)
+    storeChatSoon(ulid)
 }
 
 async function catchUpActiveChat() {
@@ -433,6 +465,9 @@ function mergeMessage(message: Message) {
     } else {
         loaded.push(message)
         loaded.sort(byIdWithLocalLast)
+    }
+    if (message.id > 0) {
+        storeChatSoon(message.conversation_ulid)
     }
 }
 
@@ -608,6 +643,7 @@ export async function startVerba(myId: number) {
     const isCurrent = () => run === sessionRun
     verba.myId = myId
     resetCalls(myId)
+    await openLocalStore(myId)
     const cached = await readEncrypted<{ data: Conversation[], avatars: Record<string, Avatar | null> }>("conversations")
     if (!isCurrent()) {
         return
@@ -661,6 +697,10 @@ export async function reloadEverything() {
 }
 
 export function stopVerba() {
+    const signedOutId = verba.myId
+    storeTimers.forEach((timer) => clearTimeout(timer))
+    storeTimers.clear()
+    void eraseLocalStore(signedOutId)
     sessionRun++
     hasBeenConnected = false
     live?.disconnect()
@@ -710,7 +750,18 @@ async function openConversation(requestedUlid: string) {
     const ulid = conversation.ulid
     verba.active = { kind: "verba", ulid }
     verba.section = conversation.is_alerts_feed ? "alerts" : isOpsConversation(conversation) ? "ops" : conversation.team && verba.section === "desks" ? "desks" : "verbs"
+    let isShowingStored = false
     if (!verba.messages[ulid]) {
+        const stored = await readStoredMessages(ulid)
+        if (stored.length && !verba.messages[ulid] && verba.active?.kind === "verba" && verba.active.ulid === ulid) {
+            verba.messages[ulid] = stored
+            verba.hasOlder[ulid] = true
+            isShowingStored = true
+        }
+    }
+    if (isShowingStored) {
+        await refreshNewestVerbaPage(ulid).catch(() => undefined)
+    } else if (!verba.messages[ulid]) {
         verba.isLoadingMessages = true
         loadingChats.add(ulid)
         try {
@@ -719,6 +770,7 @@ async function openConversation(requestedUlid: string) {
             verba.messages[ulid] = page.sort((first, second) => first.id - second.id)
             verba.hasOlder[ulid] = page.length >= 50
             waiting.forEach(mergeMessage)
+            storeChatSoon(ulid)
         } finally {
             loadingChats.delete(ulid)
             delete earlyMessages[ulid]
@@ -805,6 +857,7 @@ export async function loadOlderMessages(): Promise<boolean> {
         verba.hasOlder[target.ulid] = older.length >= 50
         const known = new Set(loaded.map((message) => message.id))
         loaded.unshift(...older.filter((message) => !known.has(message.id)).sort((first, second) => first.id - second.id))
+        storeChatSoon(target.ulid)
         return older.length > 0
     }
     const cursor = verba.slackCursor[target.id]
