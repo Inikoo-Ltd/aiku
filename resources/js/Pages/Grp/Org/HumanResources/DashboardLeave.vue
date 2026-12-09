@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm, usePage } from "@inertiajs/vue3"
+import { Head, router, useForm } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Modal from "@/Components/Utils/Modal.vue"
@@ -10,6 +10,7 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { useLayoutStore } from "@/Stores/layout"
+import { useLocaleStore } from "@/Stores/locale"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { isoToDate, dateToIso, fieldFocusClass, checkboxAccentClass } from "@/Composables/useHrFormControls"
@@ -299,8 +300,8 @@ const hasPendingLeaves = computed(() =>
 	props.calendarData.some((employee) => Object.values(employee.leaves ?? {}).some((leave) => leave.status === "pending"))
 )
 
-const page = usePage()
-const locale = computed(() => page.props.localeData?.language?.code ?? "en")
+const localeStore = useLocaleStore()
+const locale = computed(() => localeStore.language?.code ?? "en")
 
 const monthOptions = computed(() => {
 	return Array.from({ length: 12 }, (_, i) => {
