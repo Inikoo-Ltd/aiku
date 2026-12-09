@@ -140,7 +140,7 @@ const initials = (name: string) =>
 
 type Tab = "home" | "sales" | "purchase_orders" | "purchase_order_list" | "order_now" | "order_plan" | "compliance" | "products" | "price_changes" | "feedback" | "agreement" | "grow"
 
-const fullWidthTabs: Tab[] = ["purchase_orders", "purchase_order_list", "products", "price_changes"]
+const fullWidthTabs: Tab[] = ["purchase_orders", "purchase_order_list", "order_now", "products", "price_changes"]
 
 const menu = computed<{ key: Tab; label: string; icon: string; shortcut?: boolean }[]>(() => [
 	{ key: "home", label: ctrans("Home"), icon: "fal fa-home" },

@@ -35,6 +35,10 @@ export interface SupplierOrderProposalLine {
 	quantity_units: number
 	units_per_carton: number | null
 	unit_cost: number
+	proposed_unit_cost: number | null
+	minimum_carton_order: number | null
+	proposed_minimum_carton_order: number | null
+	horizon_months: number | null
 	supplier_note: string | null
 	proposed_by: string | null
 	proposed_at: string | null
@@ -73,9 +77,16 @@ const allSelected = computed({
 	set: (value: boolean) => (selected.value = value ? lines.value.map((line) => line.id) : []),
 })
 
+const HIGH_PRICE_TOLERANCE = 0.05
+
 const quantityOf = (line: SupplierOrderProposalLine) => quantities.value[line.id] ?? 0
+const priceOf = (line: SupplierOrderProposalLine) => line.proposed_unit_cost ?? line.unit_cost
 const money = (line: SupplierOrderProposalLine, amount: number) => (line.currency ? String(locale.currencyFormat(line.currency, amount)) : locale.number(amount))
-const bucketClass = (bucket: string | null) => (bucket === "out" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800")
+const unitCost = (line: SupplierOrderProposalLine, amount: number) => (line.currency ? String(locale.currencyFormatUnitCost(line.currency, amount)) : locale.number(amount))
+const priceChangePercent = (line: SupplierOrderProposalLine) => (line.proposed_unit_cost !== null && line.unit_cost > 0 ? Math.round(((line.proposed_unit_cost - line.unit_cost) / line.unit_cost) * 1000) / 10 : 0)
+const isPriceTooHigh = (line: SupplierOrderProposalLine) => line.proposed_unit_cost !== null && line.unit_cost > 0 && line.proposed_unit_cost > line.unit_cost * (1 + HIGH_PRICE_TOLERANCE)
+const bucketClass = (bucket: string | null) => ({ out: "bg-red-50 text-red-700", w1: "bg-amber-50 text-amber-800" })[bucket ?? ""] ?? "bg-gray-100 text-gray-700"
+const offersNewTerms = computed(() => lines.value.some((line) => line.proposed_unit_cost !== null || line.proposed_minimum_carton_order !== null))
 
 const isAccepting = ref(false)
 const acceptError = ref<string | null>(null)
@@ -152,7 +163,10 @@ async function reject() {
 					<span class="rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--app-accent-strong)]">{{ lines.length }}</span>
 				</h2>
 				<p class="mt-0.5 text-xs text-gray-500">
-					{{ ctrans("Sent from the supplier portal for products we are out of, or will run out of before a new order can arrive. Accept puts the lines on the draft purchase order; a product already on it keeps the larger quantity. Lines you leave keep waiting here.") }}
+					{{ ctrans("Sent from the supplier portal for products we will run short of before a new order can arrive or within the months the supplier chose. Accept puts the lines on the draft purchase order; a product already on it keeps the larger quantity. Lines you leave keep waiting here.") }}
+				</p>
+				<p v-if="offersNewTerms" class="mt-1 text-xs text-amber-700">
+					{{ ctrans("Some lines come with another price or MOQ. Accepting such a line accepts its price and MOQ for the product, for every organisation, and reprices its open order lines. Reject it with a reason if the price is too high.") }}
 				</p>
 			</div>
 			<div v-if="canDecide" class="flex shrink-0 items-center gap-2">
@@ -188,6 +202,8 @@ async function reject() {
 						<th class="px-4 py-2">{{ ctrans("Stock when proposed") }}</th>
 						<th class="px-4 py-2 text-right">{{ ctrans("Suggested") }}</th>
 						<th class="px-4 py-2 text-right">{{ ctrans("Quantity (units)") }}</th>
+						<th class="px-4 py-2 text-right">{{ ctrans("Unit price") }}</th>
+						<th class="px-4 py-2 text-right">{{ ctrans("MOQ (cartons)") }}</th>
 						<th class="px-4 py-2 text-right">{{ ctrans("Value") }}</th>
 						<th class="px-4 py-2">{{ ctrans("Proposed") }}</th>
 					</tr>
@@ -228,7 +244,27 @@ async function reject() {
 							</div>
 							<div v-if="quantityOf(line) !== line.quantity_units" class="mt-0.5 whitespace-nowrap text-xs text-gray-400">{{ ctrans("supplier proposed :units", { units: locale.number(line.quantity_units) }) }}</div>
 						</td>
-						<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-800">{{ money(line, quantityOf(line) * line.unit_cost) }}</td>
+						<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+							<template v-if="line.proposed_unit_cost !== null">
+								<div class="font-medium" :class="isPriceTooHigh(line) ? 'text-amber-700' : 'text-gray-900'">
+									<FontAwesomeIcon v-if="isPriceTooHigh(line)" :icon="faExclamationTriangle" fixed-width aria-hidden="true" />
+									{{ unitCost(line, line.proposed_unit_cost) }}
+								</div>
+								<div class="text-xs text-gray-500">
+									<s>{{ unitCost(line, line.unit_cost) }}</s>
+									({{ priceChangePercent(line) > 0 ? "+" : "" }}{{ locale.number(priceChangePercent(line)) }}%)
+								</div>
+							</template>
+							<span v-else class="text-gray-700">{{ unitCost(line, line.unit_cost) }}</span>
+						</td>
+						<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+							<template v-if="line.proposed_minimum_carton_order !== null">
+								<div class="font-medium text-gray-900">{{ locale.number(line.proposed_minimum_carton_order) }}</div>
+								<div class="text-xs text-gray-500"><s>{{ line.minimum_carton_order ? locale.number(line.minimum_carton_order) : "—" }}</s></div>
+							</template>
+							<span v-else class="text-gray-700">{{ line.minimum_carton_order ? locale.number(line.minimum_carton_order) : "—" }}</span>
+						</td>
+						<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-800">{{ money(line, quantityOf(line) * priceOf(line)) }}</td>
 						<td class="px-4 py-3 text-xs text-gray-500">
 							<div class="whitespace-nowrap">{{ line.proposed_at ? useFormatTime(line.proposed_at) : "" }}<template v-if="line.proposed_by"> · {{ line.proposed_by }}</template></div>
 							<p v-if="line.supplier_note" class="mt-1 max-w-xs whitespace-pre-line text-gray-700">{{ line.supplier_note }}</p>

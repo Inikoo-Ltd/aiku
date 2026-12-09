@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $user_id
  * @property int $sequence_number Level approval: 1, 2, 3
  * @property string|null $description
+ * @property string|null $department The only department whose leave this approver decides; null = every department
  * @property bool $is_active
  * @property int $organisation_id
  * @property \Illuminate\Support\Carbon|null $created_at
@@ -68,5 +69,13 @@ class LeaveApprover extends Model
     public function scopeBySequence($query, int $sequence)
     {
         return $query->where('sequence_number', $sequence);
+    }
+
+    /**
+     * The approvers who may decide the leave of someone in this department: those of that department and those of every department.
+     */
+    public function scopeForDepartment($query, ?string $department)
+    {
+        return $query->where(fn ($query) => $query->whereNull('department')->when($department, fn ($query) => $query->orWhere('department', $department)));
     }
 }

@@ -20,6 +20,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faExclamationTriangle, faShoppingCart } from "@fal"
 import ModalAutoFillSupplierShoppingList from "@/Components/Procurement/ModalAutoFillSupplierShoppingList.vue"
 import SupplierOrderProposals, { type SupplierOrderProposalsData } from "@/Components/Procurement/SupplierOrderProposals.vue"
+import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 
 library.add(faExclamationTriangle, faShoppingCart)
 
@@ -89,11 +90,21 @@ const removeMisplaced = (bucket: string) => {
 const isPreparingOrder = ref(false)
 const prepareOrderError = ref<string | null>(null)
 
+const STANDARD_HORIZON = "standard"
+const prepareHorizon = ref<string>(STANDARD_HORIZON)
+const prepareHorizonOptions = computed(() => [
+    { label: ctrans("Until next delivery"), value: STANDARD_HORIZON },
+    { label: ctrans("1 month"), value: "1" },
+    { label: ctrans(":count months", { count: "2" }), value: "2" },
+    { label: ctrans(":count months", { count: "3" }), value: "3" },
+])
+const isStandardHorizon = computed(() => prepareHorizon.value === STANDARD_HORIZON)
+
 const submitPrepareOrder = () => {
     prepareOrderError.value = null
     router.post(
         route("grp.org.procurement.org_suppliers.show.shopping.prepare", [route().params.organisation, props.orgSupplier.slug]),
-        {},
+        isStandardHorizon.value ? {} : { horizon_months: Number(prepareHorizon.value) },
         {
             onStart: () => { isPreparingOrder.value = true },
             onFinish: () => { isPreparingOrder.value = false },
@@ -153,13 +164,17 @@ const rankClasses: Record<string, string> = {
             type="tertiary"
             :label="ctrans('Prepare order')"
             :loading="isPreparingOrder"
-            :disabled="!prepareOrder.lines"
+            :disabled="isStandardHorizon && !prepareOrder.lines"
             @click="submitPrepareOrder">
             <template #icon>
                 <FontAwesomeIcon :icon="faShoppingCart" class="text-green-600" fixed-width aria-hidden="true" />
             </template>
         </Button>
-        <span v-if="prepareOrder.lines" class="text-sm text-gray-600">
+        <SegmentedToggle v-model="prepareHorizon" :options="prepareHorizonOptions" :aria-label="ctrans('Order enough for')" data-track="filter:prepare-order-horizon" />
+        <span v-if="!isStandardHorizon" class="text-sm text-gray-600">
+            {{ ctrans("Everything that will not last the delivery time plus :months, enough to last it, never more than our largest order of it in the last year", { months: prepareHorizonOptions.find((option) => option.value === prepareHorizon)?.label ?? "" }) }}
+        </span>
+        <span v-else-if="prepareOrder.lines" class="text-sm text-gray-600">
             {{ ctrans(":lines lines, :amount: what is out of stock, doomed or critical, enough to last until the next delivery, never more than our largest order of it in the last year", { lines: prepareOrder.lines, amount: useLocaleStore().currencyFormat(orgSupplier.currency, prepareOrder.cost) }) }}
         </span>
         <span v-else class="text-sm text-gray-400">{{ ctrans("Nothing out of stock, doomed or critical needs ordering") }}</span>

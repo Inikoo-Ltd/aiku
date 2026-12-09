@@ -23,7 +23,6 @@ return new class () extends Migration {
             $table->boolean('charges_retainer')->default(false);
             $table->decimal('monthly_retainer_amount', 16, 2)->nullable();
             $table->unsignedSmallInteger('monthly_invoice_day')->nullable();
-            $table->date('monthly_commission_from')->nullable();
         });
 
         Schema::create('agent_monthly_invoices', function (Blueprint $table) {
@@ -36,7 +35,7 @@ return new class () extends Migration {
             $table->foreign('organisation_id')->references('id')->on('organisations');
             $table->string('type');
             $table->date('month');
-            $table->string('reference')->unique();
+            $table->string('reference');
             $table->unsignedSmallInteger('currency_id');
             $table->foreign('currency_id')->references('id')->on('currencies');
             $table->decimal('amount', 16, 2);
@@ -49,28 +48,18 @@ return new class () extends Migration {
             $table->unsignedInteger('payment_media_id')->nullable();
             $table->foreign('payment_media_id')->references('id')->on('media')->nullOnDelete();
             $table->timestampsTz();
-            $table->index(['agent_id', 'type', 'month']);
-        });
-
-        Schema::table('purchase_orders', function (Blueprint $table) {
-            $table->unsignedBigInteger('agent_monthly_invoice_id')->nullable()->index();
-            $table->foreign('agent_monthly_invoice_id')->references('id')->on('agent_monthly_invoices')->nullOnDelete();
+            $table->unique(['agent_id', 'type', 'month', 'organisation_id']);
         });
     }
 
     public function down(): void
     {
-        Schema::table('purchase_orders', function (Blueprint $table) {
-            $table->dropForeign(['agent_monthly_invoice_id']);
-            $table->dropColumn('agent_monthly_invoice_id');
-        });
-
         Schema::dropIfExists('agent_monthly_invoices');
 
         Schema::table('agents', function (Blueprint $table) {
             $table->dropForeign(['monthly_billing_organisation_id']);
             $table->dropForeign(['monthly_billing_currency_id']);
-            $table->dropColumn(['monthly_billing_organisation_id', 'agent_fee_billing', 'monthly_billing_mode', 'monthly_billing_currency_id', 'charges_retainer', 'monthly_retainer_amount', 'monthly_invoice_day', 'monthly_commission_from']);
+            $table->dropColumn(['monthly_billing_organisation_id', 'agent_fee_billing', 'monthly_billing_mode', 'monthly_billing_currency_id', 'charges_retainer', 'monthly_retainer_amount', 'monthly_invoice_day']);
         });
     }
 };
