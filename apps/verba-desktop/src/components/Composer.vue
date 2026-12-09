@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue"
 import { entryForCode, findEmoji, loadEmoji, preloadEmojiWhenIdle, withTone, type EmojiEntry } from "../state/emojiData"
 import { emojiPreferences, loadEmojiPreferences, rememberEmoji } from "../state/emojiPreferences"
 import { fileTypeOf } from "../state/fileTypes"
@@ -95,7 +95,7 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const mentionQuery = ref<string | null>(null)
 const emojiQuery = ref<string | null>(null)
 const emojiIndex = ref(0)
-const emojiEntries = ref<EmojiEntry[]>([])
+const emojiEntries = shallowRef<EmojiEntry[]>([])
 const emojiChoices = computed(() => (emojiQuery.value ? findEmoji(emojiEntries.value, emojiQuery.value) : []))
 const EMOJI_QUERY = /(?:^|\s):([a-z0-9_+-]{2,30})$/i
 const EMOJI_COMPLETE = /(?:^|\s):([a-z0-9_+-]{2,30}):$/i

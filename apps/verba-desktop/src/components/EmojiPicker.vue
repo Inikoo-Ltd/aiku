@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from "vue"
 import { phrase, t } from "../i18n"
 import { EMOJI_GROUPS, findEmoji, loadEmoji, loadedEmoji, lookUpEmoji, withTone, type EmojiEntry } from "../state/emojiData"
 import { SKIN_TONES, emojiPreferences, loadEmojiPreferences, rememberEmoji, setSkinTone } from "../state/emojiPreferences"
@@ -21,11 +21,28 @@ const GROUP_LABELS: Record<number, string> = {
 
 type Section = { key: string, name: string, icon: string, entries: EmojiEntry[] }
 
-const entries = ref<EmojiEntry[]>(loadedEmoji())
+const entries = shallowRef<EmojiEntry[]>(loadedEmoji())
 const filter = ref("")
 const scroller = ref<HTMLElement | null>(null)
 const activeKey = ref("recent")
-const hovered = ref<EmojiEntry | null>(null)
+const hovered = shallowRef<EmojiEntry | null>(null)
+const renderedCount = ref(2)
+let growFrame = 0
+let scrollFrame = 0
+
+function growSections() {
+    growFrame = requestAnimationFrame(() => {
+        renderedCount.value += 1
+        if (renderedCount.value < sections.value.length) {
+            growSections()
+        }
+    })
+}
+
+onBeforeUnmount(() => {
+    cancelAnimationFrame(growFrame)
+    cancelAnimationFrame(scrollFrame)
+})
 const isToneOpen = ref(false)
 
 onMounted(async () => {
@@ -33,6 +50,7 @@ onMounted(async () => {
     if (!entries.value.length) {
         entries.value = await loadEmoji().catch(() => [])
     }
+    growSections()
 })
 
 const entriesOf = (emojis: string[]) => emojis.flatMap((emoji) => {
@@ -65,7 +83,28 @@ const results = computed(() => {
     return found ? [found.entry] : []
 })
 
-const visibleSections = computed<Section[]>(() => (results.value ? [{ key: "results", name: phrase("Results"), icon: "", entries: results.value }] : sections.value))
+const visibleSections = computed<Section[]>(() => (results.value ? [{ key: "results", name: phrase("Results"), icon: "", entries: results.value }] : sections.value.slice(0, renderedCount.value)))
+
+function entryAt(event: Event): EmojiEntry | null {
+    const button = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-index]")
+    const key = button?.closest<HTMLElement>("[data-section]")?.dataset.section
+    const section = visibleSections.value.find((candidate) => candidate.key === key)
+    return section?.entries[Number(button?.dataset.index)] ?? null
+}
+
+function onGridClick(event: Event) {
+    const entry = entryAt(event)
+    if (entry) {
+        pick(entry)
+    }
+}
+
+function onGridPoint(event: Event) {
+    const entry = entryAt(event)
+    if (entry && entry !== hovered.value) {
+        hovered.value = entry
+    }
+}
 
 const currentTone = computed(() => SKIN_TONES[emojiPreferences.tone] ?? SKIN_TONES[0])
 const shown = (entry: EmojiEntry) => withTone(entry, emojiPreferences.tone)
@@ -84,6 +123,7 @@ function chooseTone(tone: number) {
 
 async function showSection(key: string) {
     filter.value = ""
+    renderedCount.value = sections.value.length
     await nextTick()
     const target = scroller.value?.querySelector<HTMLElement>(`[data-section="${key}"]`)
     if (scroller.value && target) {
@@ -93,6 +133,11 @@ async function showSection(key: string) {
 }
 
 function onScroll() {
+    cancelAnimationFrame(scrollFrame)
+    scrollFrame = requestAnimationFrame(markActiveSection)
+}
+
+function markActiveSection() {
     const box = scroller.value
     if (!box || results.value) {
         return
@@ -131,11 +176,11 @@ function onEscape() {
             <nav class="rail" :aria-label="t('Emoji categories')">
                 <button v-for="section in sections" :key="section.key" type="button" :class="{ on: !results && activeKey === section.key }" :title="t(section.name)" :aria-label="t(section.name)" @click="showSection(section.key)">{{ section.icon }}</button>
             </nav>
-            <div ref="scroller" class="groups" @scroll.passive="onScroll">
-                <section v-for="section in visibleSections" :key="section.key" :data-section="section.key">
+            <div ref="scroller" class="groups" @scroll.passive="onScroll" @click="onGridClick" @mouseover="onGridPoint" @focusin="onGridPoint">
+                <section v-for="section in visibleSections" :key="section.key" v-memo="[section.entries, emojiPreferences.tone]" :data-section="section.key">
                     <p class="heading">{{ t(section.name) }}</p>
                     <div class="grid">
-                        <button v-for="entry in section.entries" :key="entry.emoji" type="button" :aria-label="entry.name" @click="pick(entry)" @mouseenter="hovered = entry" @focus="hovered = entry">{{ shown(entry) }}</button>
+                        <button v-for="(entry, index) in section.entries" :key="entry.emoji" type="button" :data-index="index" :aria-label="entry.name">{{ shown(entry) }}</button>
                     </div>
                 </section>
                 <p v-if="results && !results.length" class="none">{{ t("No emoji found") }}</p>
