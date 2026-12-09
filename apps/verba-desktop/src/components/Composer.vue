@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { emojiForCode, findEmoji, loadEmoji, type EmojiEntry } from "../state/emojiData"
+import { fileTypeOf } from "../state/fileTypes"
+import { openPreview, previewKindOf, type PreviewKind } from "../state/preview"
 import { firstProblemOf, polishText, scheduleMessage, searchSlackPeople } from "../api/verba"
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
 import { activeConversation, announceTyping, avatarUrlOf, sendToActiveChat, verba } from "../state/verba"
 import PersonAvatar from "./PersonAvatar.vue"
-import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faStrikethrough, faTimes } from "../icons"
+import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faPlaySolid, faStrikethrough, faTimes } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -29,6 +31,50 @@ const MAX_VOICE_SECONDS = 180
 
 const draft = ref("")
 const files = ref<File[]>([])
+const localUrls = new Map<File, string>()
+
+const isLocalImage = (file: File) => file.type.startsWith("image/")
+const isLocalVideo = (file: File) => file.type.startsWith("video/")
+
+function localUrlOf(file: File) {
+    let url = localUrls.get(file)
+    if (!url) {
+        url = URL.createObjectURL(file)
+        localUrls.set(file, url)
+    }
+    return url
+}
+
+function previewKindOfLocal(file: File): PreviewKind | null {
+    if (isLocalVideo(file)) {
+        return "video"
+    }
+    return previewKindOf({ url: "", name: file.name, mime: file.type, is_image: isLocalImage(file) })
+}
+
+function previewLocal(file: File) {
+    const items = files.value.flatMap((candidate) => {
+        const kind = previewKindOfLocal(candidate)
+        return kind ? [{ url: localUrlOf(candidate), name: candidate.name, size: candidate.size, kind }] : []
+    })
+    if (previewKindOfLocal(file)) {
+        openPreview(items, localUrlOf(file))
+    }
+}
+
+const localSizeOf = (file: File) => (file.size > 1_048_576 ? t(":size MB", { size: (file.size / 1_048_576).toFixed(1) }) : t(":size KB", { size: Math.max(1, Math.round(file.size / 1024)) }))
+
+watch(files, (current) => {
+    const kept = new Set(current)
+    for (const [file, url] of localUrls) {
+        if (!kept.has(file)) {
+            setTimeout(() => URL.revokeObjectURL(url), 10_000)
+            localUrls.delete(file)
+        }
+    }
+}, { deep: true })
+
+onBeforeUnmount(() => localUrls.forEach((url) => URL.revokeObjectURL(url)))
 const isSending = ref(false)
 const problem = ref<string | null>(null)
 const openPanel = ref<"emoji" | "gif" | "format" | "later" | null>(null)
@@ -531,9 +577,14 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                 <button type="button" class="icon-button" :aria-label="t('Cancel reply')" @click="verba.replyTo = null"><Icon :icon="faTimes" /></button>
             </div>
             <div v-if="files.length" class="files">
-                <span v-for="(file, index) in files" :key="file.name + index" class="file-chip">
-                    {{ file.name }}
-                    <button type="button" :aria-label="t('Remove :name', { name: file.name })" @click="files.splice(index, 1)"><Icon :icon="faTimes" /></button>
+                <span v-for="(file, index) in files" :key="file.name + index" class="file-chip" :class="{ previewable: !!previewKindOfLocal(file) }">
+                    <button type="button" class="file-chip-open" :title="previewKindOfLocal(file) ? t('Preview :name', { name: file.name }) : file.name" :disabled="!previewKindOfLocal(file)" @click="previewLocal(file)">
+                        <img v-if="isLocalImage(file)" :src="localUrlOf(file)" alt="" class="file-chip-thumb">
+                        <span v-else-if="isLocalVideo(file)" class="file-chip-thumb video"><video :src="`${localUrlOf(file)}#t=0.1`" muted preload="metadata" disablepictureinpicture /><Icon :icon="faPlaySolid" class="file-chip-play" /></span>
+                        <span v-else class="file-chip-thumb icon" :style="{ '--file-colour': fileTypeOf(file.name).colour }"><Icon :icon="fileTypeOf(file.name).icon" /></span>
+                        <span class="file-chip-text"><strong>{{ file.name }}</strong><small>{{ localSizeOf(file) }}</small></span>
+                    </button>
+                    <button type="button" class="file-chip-remove" :aria-label="t('Remove :name', { name: file.name })" :title="t('Remove :name', { name: file.name })" @click="files.splice(index, 1)"><Icon :icon="faTimes" /></button>
                 </span>
             </div>
             <div v-if="recorder" class="recording-bar">
@@ -774,20 +825,110 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
 }
 
 .file-chip {
+    position: relative;
     display: inline-flex;
-    gap: 6px;
     align-items: center;
+    max-width: 260px;
     border: 1px solid var(--chat-line-strong);
     background: var(--surface-soft);
-    border-radius: 6px;
-    padding: 3px 8px;
+    border-radius: 10px;
+}
+
+.file-chip-open {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 5px 26px 5px 5px;
+    border: 0;
+    background: transparent;
+    color: var(--chat-text);
+    text-align: left;
+    cursor: default;
+}
+
+.file-chip.previewable .file-chip-open {
+    cursor: zoom-in;
+}
+
+.file-chip.previewable:hover {
+    border-color: var(--desk-accent);
+}
+
+.file-chip-thumb {
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 7px;
+    object-fit: cover;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+}
+
+.file-chip-thumb.icon {
+    background: color-mix(in srgb, var(--file-colour) 15%, transparent);
+    color: var(--file-colour);
+    font-size: 18px;
+}
+
+.file-chip-thumb.video {
+    background: #111014;
+}
+
+.file-chip-thumb video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.file-chip-play {
+    position: relative;
+    color: #ffffff;
+    font-size: 12px;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+}
+
+.file-chip-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.file-chip-text strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 13px;
 }
 
-.file-chip button {
+.file-chip-text small {
+    font-size: 11.5px;
+    color: var(--chat-muted);
+}
+
+.file-chip-remove {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
     border: 0;
+    border-radius: 999px;
     background: transparent;
     color: var(--chat-muted);
+    font-size: 10px;
+}
+
+.file-chip-remove:hover {
+    background: var(--surface);
+    color: var(--chat-text);
 }
 
 textarea {
