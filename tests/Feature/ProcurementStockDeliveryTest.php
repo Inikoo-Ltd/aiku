@@ -1815,8 +1815,17 @@ test('an agent billed monthly invoices its commission at each supplier or organi
     [$ownOrgSupplier, $ownOrgSupplierProduct] = createAgentOrgSupplierWithProduct($this, $orgAgent);
     $ownOrgSupplier->supplier->update(['agent_fee_percentage' => 0]);
 
+    $dispatchOn = function (PurchaseOrder $purchaseOrder, string $date) {
+        $container = createStockDeliveryWithItems($this, 'COMM-'.Str::random(6), [1]);
+        placeDeliveryUnderAgentOrder($container, $purchaseOrder);
+        $container->updateQuietly(['dispatched_at' => $date]);
+
+        return $container;
+    };
+
     $handedOver = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 10);
-    $handedOver->updateQuietly(['handed_over_at' => '2026-10-03 09:00:00']);
+    $handedOver->updateQuietly(['handed_over_at' => '2026-09-25 09:00:00']);
+    $dispatchOn($handedOver, '2026-10-03 09:00:00');
     $handedOver->purchaseOrderTransactions()->update(['unit_cost' => null, 'net_amount' => 500, 'agent_unit_expense' => 7]);
 
     $inContainer = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 1, 4);
@@ -1829,9 +1838,10 @@ test('an agent billed monthly invoices its commission at each supplier or organi
     $handedOverNextMonth->updateQuietly(['handed_over_at' => '2026-11-01 00:00:00']);
     $nextMonthContainer = createStockDeliveryWithItems($this, 'COMM-'.Str::random(6), [1]);
     placeDeliveryUnderAgentOrder($nextMonthContainer, $handedOverNextMonth);
-    $nextMonthContainer->updateQuietly(['dispatched_at' => '2026-10-05 00:00:00']);
+    $nextMonthContainer->updateQuietly(['dispatched_at' => '2026-11-01 00:00:00']);
 
     createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 3);
+    createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 5)->updateQuietly(['handed_over_at' => '2026-10-15 00:00:00']);
     createConfirmedAgentOrder($this, $ownOrgSupplier, $ownOrgSupplierProduct, 0, 3)->updateQuietly(['handed_over_at' => '2026-10-10 00:00:00']);
 
     $commission = CalculateAgentCommission::handle($agent, CarbonImmutable::parse('2026-10-01'));
@@ -1907,7 +1917,7 @@ test('an agent billed monthly invoices its commission at each supplier or organi
         ->and(fn () => IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::RETAINER, CarbonImmutable::parse('2026-11-01')))->toThrow(ValidationException::class);
 
     $handedOverLate = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 10);
-    $handedOverLate->updateQuietly(['handed_over_at' => '2026-10-28 09:00:00']);
+    $dispatchOn($handedOverLate, '2026-10-28 09:00:00');
     $handedOverLate->purchaseOrderTransactions()->update(['unit_cost' => null, 'net_amount' => 600]);
     $commissionInvoice = IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::COMMISSION, CarbonImmutable::parse('2026-10-01'))->sole();
     $retainerInvoice   = IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::RETAINER, CarbonImmutable::parse('2026-09-01'))->sole();
@@ -1943,6 +1953,19 @@ test('an agent billed monthly invoices its commission at each supplier or organi
         ->assertInertia(fn (AssertableInertia $page) => $page->where('monthly_invoices.unpaid.0.count', 4));
 
     MarkAgentMonthlyInvoicePaid::make()->handle($commissionInvoice, ['paid_at' => now()->toDateString()]);
+
+    $dispatchedToday = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 10);
+    $dispatchedToday->purchaseOrderTransactions()->update(['unit_cost' => null, 'net_amount' => 1000]);
+    $dispatchOn($dispatchedToday, now()->subMinute()->toDateTimeString());
+    $this->get(route('grp.org.agent.accounting.commission.index', $agentOrganisation->slug))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('commission_now.amount', 22)->whereNot('commission_now.store_route', null));
+    $this->post(route('grp.models.agent.commission_invoice.store', $agent->id))->assertSessionHasNoErrors();
+    $invoicedNow = AgentMonthlyInvoice::where('agent_id', $agent->id)->where('type', 'commission')->whereDate('month', now()->startOfMonth())->sole();
+    expect((float) $invoicedNow->amount)->toBe(22.0)
+        ->and($handedOverNextMonth->refresh()->agent_monthly_invoice_id)->toBe($invoicedNow->id)
+        ->and($invoicedNow->reference)->toBe('COM-'.strtoupper($agent->code).'-'.now()->format('Y-m'))
+        ->and($dispatchedToday->refresh()->agent_monthly_invoice_id)->toBe($invoicedNow->id);
+    $this->post(route('grp.models.agent.commission_invoice.store', $agent->id))->assertSessionHasErrors('commission');
     expect(fn () => IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::COMMISSION, CarbonImmutable::parse('2026-10-01')))->toThrow(ValidationException::class);
 
     $container = createStockDeliveryWithItems($this, 'COMM-FEE-'.Str::random(6), [10]);
@@ -1966,6 +1989,7 @@ test('an agent billed monthly invoices its commission at each supplier or organi
     expect($agent->refresh()->billsEachOrganisation())->toBeTrue()
         ->and($agent->chargesAgentFeeMonthly())->toBeTrue();
     $code              = strtoupper($orgAgent->organisation->code);
+    $dispatchOn(createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 1), '2026-11-15 00:00:00');
     $commissionPerOrg  = IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::COMMISSION, CarbonImmutable::parse('2026-11-01'));
     $retainerPerOrg    = IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::RETAINER, CarbonImmutable::parse('2027-01-01'));
     expect($commissionPerOrg->pluck('reference')->all())->toBe(['COM-'.strtoupper($agent->code).'-2026-11-'.$code])
@@ -1993,7 +2017,7 @@ test('an agent billed monthly invoices its commission at each supplier or organi
         ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2027-02-24')))->toBe(['RET-'.strtoupper($agent->code).'-2027-02-'.$code])
         ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2027-02-25')))->toBe([]);
 
-    createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 2)->updateQuietly(['handed_over_at' => '2026-08-10 00:00:00']);
+    $dispatchOn(createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 2), '2026-08-10 00:00:00');
     UpdateAgentMonthlyBilling::make()->action($agent, ['agent_fee_monthly' => true]);
     expect($agent->refresh()->mergesMonthlyInvoices())->toBeTrue()
         ->and(IssueAgentsMonthlyInvoices::make()->handle(CarbonImmutable::parse('2026-09-26')))->toBe(['COM-'.strtoupper($agent->code).'-2026-08-'.$code])

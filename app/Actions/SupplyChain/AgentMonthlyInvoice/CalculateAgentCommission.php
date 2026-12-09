@@ -25,8 +25,8 @@ use Throwable;
 
 /**
  * The commission of an agent billed monthly on the products of its purchase orders, each order at the agent fee of its
- * supplier, else of its organisation, else 2%, as containers are. A purchase order ships on its handed over date, or
- * else on the first dispatch of a container it is in. A commission invoice charges every order shipped up to the end of
+ * supplier, else of its organisation, else 2%, as containers are. A purchase order ships on the first dispatch of a
+ * container it is in, when the agent's work on it is done (Raul, 9 Dec 2026), not when handed over. A commission invoice charges every order shipped up to the end of
  * its month that no commission invoice charged yet (purchase_orders.agent_monthly_invoice_id) and whose container did
  * not charge the agent fee, so an order whose dates move is still charged once. Orders shipped before
  * agents.monthly_commission_from count only while not settled: the settled ones paid their fee before Aiku billed it.
@@ -35,7 +35,7 @@ class CalculateAgentCommission
 {
     public static function shippedAtSql(): string
     {
-        return 'coalesce(purchase_orders.handed_over_at, (select min(stock_deliveries.dispatched_at) from purchase_order_stock_delivery join stock_deliveries on stock_deliveries.id = purchase_order_stock_delivery.stock_delivery_id where purchase_order_stock_delivery.purchase_order_id = purchase_orders.id and stock_deliveries.deleted_at is null and stock_deliveries.state != \''.StockDeliveryStateEnum::CANCELLED->value.'\'))';
+        return '(select min(stock_deliveries.dispatched_at) from purchase_order_stock_delivery join stock_deliveries on stock_deliveries.id = purchase_order_stock_delivery.stock_delivery_id where purchase_order_stock_delivery.purchase_order_id = purchase_orders.id and stock_deliveries.deleted_at is null and stock_deliveries.state != \''.StockDeliveryStateEnum::CANCELLED->value.'\')';
     }
 
     /**
@@ -82,15 +82,15 @@ class CalculateAgentCommission
     }
 
     /**
-     * The commission still to charge on the orders shipped up to the end of $month, and the orders of that month left
-     * out as their container charged the fee.
+     * The commission still to charge on the orders shipped up to the end of $month (or up to $upTo, when the agent
+     * invoices it straight after a dispatch), and the orders of that month left out as their container charged the fee.
      *
      * @return array{purchase_order_ids: list<int>, left_out: list<string>, suppliers: list<array<string, mixed>>, partners: list<array{organisation_code: string, organisation: string, currency_code: string, products: float, commission: float}>, totals: list<array{currency_code: string, products: float, commission: float}>}
      */
-    public static function handle(Agent $agent, CarbonImmutable $month, ?int $organisationId = null): array
+    public static function handle(Agent $agent, CarbonImmutable $month, ?int $organisationId = null, ?CarbonImmutable $upTo = null): array
     {
         $month          = $month->startOfMonth();
-        $purchaseOrders = self::query($agent, null, $month->addMonthNoOverflow(), $organisationId)
+        $purchaseOrders = self::query($agent, null, $upTo ?? $month->addMonthNoOverflow(), $organisationId)
             ->orderBy('suppliers.code')
             ->orderByRaw(self::shippedAtSql())
             ->orderBy('purchase_orders.reference')
@@ -156,10 +156,10 @@ class CalculateAgentCommission
      *
      * @return array<string, mixed>
      */
-    public static function invoiceData(Agent $agent, CarbonImmutable $month, ?int $organisationId = null): array
+    public static function invoiceData(Agent $agent, CarbonImmutable $month, ?int $organisationId = null, ?CarbonImmutable $upTo = null): array
     {
         $month      = $month->startOfMonth();
-        $commission = self::handle($agent, $month, $organisationId);
+        $commission = self::handle($agent, $month, $organisationId, $upTo);
         $currency   = self::billingCurrency($agent);
         $date       = $month->endOfMonth()->startOfDay()->min(CarbonImmutable::today());
 

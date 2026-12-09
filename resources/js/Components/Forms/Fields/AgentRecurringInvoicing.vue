@@ -110,7 +110,7 @@ const cardClass = (selected: boolean) => [
 					<td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ ctrans("Agent fee rates (:fee if not set)", { fee: fieldData.default_fee }) }}</td>
 					<td class="px-4 py-3 text-xs text-gray-500">
 						{{ value.agent_fee_monthly
-							? ctrans("On the goods of the orders shipped each month; containers carry no agent fee, their costing still includes it.")
+							? ctrans("On the goods of the orders in the containers dispatched each month; containers carry no agent fee, their costing still includes it.")
 							: ctrans("Off: the agent fee stays on each container invoice.") }}
 					</td>
 				</tr>

@@ -819,6 +819,7 @@ use App\Actions\SupplyChain\DepositRequest\StoreAgentMoneyRequestExpense;
 use App\Actions\SupplyChain\DepositRequest\SkipAgentMoneyRequestLine;
 use App\Actions\Procurement\OrgAgent\UpdateOrgAgentFeePercentage;
 use App\Actions\SupplyChain\Agent\UpdateAgentMonthlyBilling;
+use App\Actions\SupplyChain\AgentMonthlyInvoice\IssueAgentCommissionInvoiceNow;
 use App\Actions\SupplyChain\AgentMonthlyInvoice\MarkAgentMonthlyInvoicePaid;
 use App\Actions\Procurement\OrgAgent\UpdateOrgAgentChoPenaltyPercentage;
 use App\Actions\SupplyChain\DepositRequest\CancelAgentMoneyRequest;
@@ -2143,6 +2144,7 @@ Route::post('agent/{agent:id}/money-request-expense', StoreAgentMoneyRequestExpe
 Route::patch('agent/{agent:id}/money-request-skip', SkipAgentMoneyRequestLine::class)->name('agent.money_request_line.skip');
 Route::patch('org-agent/{orgAgent:id}/agent-fee', UpdateOrgAgentFeePercentage::class)->name('org_agent.agent_fee.update');
 Route::patch('agent/{agent:id}/monthly-billing', UpdateAgentMonthlyBilling::class)->name('agent.monthly_billing.update');
+Route::post('agent/{agent:id}/commission-invoice', IssueAgentCommissionInvoiceNow::class)->name('agent.commission_invoice.store');
 Route::post('agent-monthly-invoice/{agentMonthlyInvoice:id}/paid', MarkAgentMonthlyInvoicePaid::class)->name('agent_monthly_invoice.paid');
 Route::patch('org-agent/{orgAgent:id}/cho-penalty', UpdateOrgAgentChoPenaltyPercentage::class)->name('org_agent.cho_penalty.update');
 Route::patch('deposit-request/{depositRequest:id}/cancel', CancelAgentMoneyRequest::class)->name('deposit_request.cancel');

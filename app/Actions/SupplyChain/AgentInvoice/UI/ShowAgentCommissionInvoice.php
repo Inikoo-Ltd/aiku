@@ -10,6 +10,7 @@ namespace App\Actions\SupplyChain\AgentInvoice\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Procurement\WithAgentOrganisation;
+use App\Actions\SupplyChain\AgentMonthlyInvoice\CalculateAgentCommission;
 use App\Actions\SupplyChain\AgentMonthlyInvoice\MarkAgentMonthlyInvoicePaid;
 use App\Actions\SupplyChain\AgentPayment\UI\ShowAgentAccountingDashboard;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
@@ -21,6 +22,7 @@ use App\Models\SupplyChain\AgentMonthlyInvoice;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use App\Services\QueryBuilder;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
@@ -37,11 +39,14 @@ class ShowAgentCommissionInvoice extends OrgAction
     use WithAgentOrganisation;
     use WithProcurementAuthorisation;
 
+    private Agent $agent;
+
     public function asController(Organisation $organisation, ActionRequest $request): LengthAwarePaginator
     {
         $this->initialisation($organisation, $request);
         $agent = $this->getOrganisationAgent($organisation);
         abort_unless($agent?->issuesMonthlyInvoices() || $agent?->monthlyInvoices()->exists(), 404);
+        $this->agent = $agent;
 
         return $this->handle($agent, $request->user());
     }
@@ -139,7 +144,28 @@ class ShowAgentCommissionInvoice extends OrgAction
                     'title' => $title,
                 ],
                 'data'        => $invoices,
+                'commission_now' => $this->commissionNow($this->agent, $request),
             ]
         )->table($this->tableStructure());
+    }
+
+    /**
+     * The commission of the orders dispatched so far that no invoice charged yet, which the agent can invoice now
+     * instead of waiting for its invoice day.
+     *
+     * @return array{amount: float|null, currency_code: string|null, store_route: array{name: string, parameters: array<int, int>}|null}|null
+     */
+    private function commissionNow(Agent $agent, ActionRequest $request): ?array
+    {
+        if (!$agent->chargesAgentFeeMonthly()) {
+            return null;
+        }
+        $data = CalculateAgentCommission::invoiceData($agent, CarbonImmutable::now(), null, CarbonImmutable::now());
+
+        return [
+            'amount'        => $data['converted']['commission'] ?? null,
+            'currency_code' => $data['currency_code'],
+            'store_route'   => $request->user()->authTo("procurement.{$agent->organisation_id}.edit") ? ['name' => 'grp.models.agent.commission_invoice.store', 'parameters' => [$agent->id]] : null,
+        ];
     }
 }
