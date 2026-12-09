@@ -6884,6 +6884,16 @@ test('the leave dashboard filters by the department set on the employee, shows o
             ->where('formData.blueprint.properties.fields.department.type', 'select')
             ->where('formData.blueprint.properties.fields.department.options', fn ($options) => collect($options)->pluck('value')->all() === collect(\App\Enums\HumanResources\Employee\EmployeeDepartmentEnum::cases())->pluck('value')->all())
             ->etc());
+
+    $picker->update(['department' => \App\Enums\HumanResources\Employee\EmployeeDepartmentEnum::WAREHOUSE->value]);
+    $hrUser->update(['language_id' => \App\Models\Helpers\Language::where('code', 'sk')->firstOrFail()->id]);
+    $hrUser->unsetRelation('language');
+    get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$query, 'department' => 'Warehouse']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('departmentOptions', fn ($options) => collect($options)->firstWhere('value', 'Warehouse')['label'] === 'Sklad')
+            ->where('monthGrid.rows', fn ($rows) => collect($rows)->firstWhere('id', $picker->id)['department'] === 'Sklad')
+            ->etc());
 });
 
 test('the employee calendar shows who in their department is off, any department on request, without the leave type', function () {

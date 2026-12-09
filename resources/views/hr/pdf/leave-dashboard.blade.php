@@ -19,7 +19,7 @@
 </head>
 <body>
 <h1>{{ $grid['title'] }}</h1>
-<div class="sub">{{ __(count($grid['rows']) === 1 ? ':count employee' : ':count employees', ['count' => count($grid['rows'])]) }}@if ($department) · {{ __('Department') }}: {{ $department }}@endif</div>
+<div class="sub">{{ __(count($grid['rows']) === 1 ? ':count employee' : ':count employees', ['count' => count($grid['rows'])]) }}@if ($department) · {{ __('Department') }}: {{ __($department) }}@endif</div>
 <table>
     <thead>
     <tr>
