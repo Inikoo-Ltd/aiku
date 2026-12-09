@@ -154,6 +154,14 @@ const vitals = (speed: PageSpeed) => {
     ]
 }
 
+type DomainProfile = { technologies: Record<string, Record<string, string[]>> | null, technologies_date: string | null, registrar: string | null, registered_at: string | null, expires_at: string | null, whois_date: string | null }
+
+const profile = computed(() => (props.audit?.figures as { profile?: DomainProfile | null } | null)?.profile ?? null)
+
+// "web_development" > "javascript_frameworks": ["React"] becomes one row per kind of technology
+const technologies = computed(() => Object.values(profile.value?.technologies ?? {})
+    .flatMap((kinds) => Object.entries(kinds).map(([kind, names]) => ({ kind: kind.replaceAll("_", " "), names: names.join(", ") }))))
+
 const positions = computed(() => {
     const counts = props.audit?.figures?.site.positions as Record<string, number> | null | undefined
     if (!counts) {
@@ -288,6 +296,32 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                     </article>
                 </div>
                 <p class="mt-3 text-xs text-gray-500">{{ ctrans("Source: Google PageSpeed Insights, :date.", { date: performance.mobile?.date ?? performance.desktop?.date ?? "-" }) }}</p>
+            </section>
+
+            <section v-if="profile" class="grid gap-4 rounded-xl bg-white p-5 ring-1 ring-gray-200 md:grid-cols-3" :aria-label="ctrans('Domain')">
+                <div>
+                    <h2 class="text-sm font-semibold text-gray-700">{{ ctrans("Domain") }}</h2>
+                    <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                        <dt class="text-gray-500">{{ ctrans("Registrar") }}</dt>
+                        <dd>{{ profile.registrar ?? "-" }}</dd>
+                        <dt class="text-gray-500">{{ ctrans("Registered") }}</dt>
+                        <dd>{{ profile.registered_at ? useFormatTime(profile.registered_at) : "-" }}</dd>
+                        <dt class="text-gray-500">{{ ctrans("Expires") }}</dt>
+                        <dd>{{ profile.expires_at ? useFormatTime(profile.expires_at) : "-" }}</dd>
+                    </dl>
+                    <p class="mt-2 text-xs text-gray-500">{{ ctrans("WHOIS from DataForSEO, :date.", { date: profile.whois_date ?? "-" }) }}</p>
+                </div>
+                <div class="md:col-span-2">
+                    <h2 class="text-sm font-semibold text-gray-700">{{ ctrans("Technologies") }}</h2>
+                    <dl v-if="technologies.length" class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                        <template v-for="row in technologies" :key="row.kind">
+                            <dt class="capitalize text-gray-500">{{ row.kind }}</dt>
+                            <dd>{{ row.names }}</dd>
+                        </template>
+                    </dl>
+                    <p v-else class="mt-2 text-sm text-gray-500">{{ ctrans("DataForSEO has not detected the technologies of this site.") }}</p>
+                    <p class="mt-2 text-xs text-gray-500">{{ ctrans("Source: DataForSEO Domain Analytics, :date.", { date: profile.technologies_date ?? "-" }) }}</p>
+                </div>
             </section>
 
             <section v-if="positions.length" class="rounded-xl bg-white p-5 ring-1 ring-gray-200" :aria-label="ctrans('Organic positions')">

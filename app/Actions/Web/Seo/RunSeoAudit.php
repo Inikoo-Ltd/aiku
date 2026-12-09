@@ -73,6 +73,7 @@ class RunSeoAudit
                 FetchCompetitorTraffic::run($site);
                 FetchBacklinks::make()->handle($site, false, self::FRESH_DAYS);
                 FetchSeoAiMentions::run($site, today()->subDays(self::FRESH_DAYS - 1));
+                FetchDomainProfile::run($site->domain);
                 // Free Google request; a failure leaves the Performance card empty, not the audit
                 FetchSeoPageSpeed::run($site);
             });

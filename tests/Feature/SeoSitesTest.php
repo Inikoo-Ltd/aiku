@@ -557,3 +557,32 @@ test('PageSpeed of the home page keeps the score, real-user Core Web Vitals of t
         ->and($performance['desktop']['field_scope'])->toBe('origin');
     Illuminate\Support\Facades\Http::assertSentCount(2);
 });
+
+test('a domain profile keeps technologies for 30 days and WHOIS for 90, and the snapshot and estimate use it', function () {
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-profile.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    App\Models\Web\SeoDomainProfile::where('domain', 'aw-test-profile.co.uk')->delete();
+    $task = fn (array $result) => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'cost' => 0.01, 'tasks' => [['status_code' => 20000, 'result' => [$result]]]]);
+    Illuminate\Support\Facades\Http::fake([
+        '*domain_technologies*' => $task(['technologies' => ['web_development' => ['javascript_frameworks' => ['Vue.js']]]]),
+        '*whois*'               => $task(['items' => [['registrar' => 'Tucows Domains Inc.', 'created_datetime' => '2001-11-23 16:06:29 +00:00', 'expiration_datetime' => '2027-11-22 23:59:59 +00:00']]]),
+    ]);
+
+    expect(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['domain_profile']['cost'])->toBe(0.13);
+
+    App\Actions\Web\Seo\FetchDomainProfile::run('aw-test-profile.co.uk');
+    App\Actions\Web\Seo\FetchDomainProfile::run('aw-test-profile.co.uk');
+
+    Illuminate\Support\Facades\Http::assertSentCount(2);
+    expect(TakeSeoAuditSnapshot::run($site)['profile'])->toMatchArray([
+        'technologies' => ['web_development' => ['javascript_frameworks' => ['Vue.js']]],
+        'registrar'    => 'Tucows Domains Inc.', 'registered_at' => '2001-11-23', 'expires_at' => '2027-11-22',
+    ])->and(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['domain_profile']['cost'])->toEqual(0);
+
+    App\Models\Web\SeoDomainProfile::where('domain', 'aw-test-profile.co.uk')->update(['technologies_date' => today()->subDays(30)]);
+
+    expect(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['domain_profile']['cost'])->toBe(0.01);
+});

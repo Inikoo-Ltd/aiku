@@ -11,6 +11,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Seo\FetchBacklinks;
 use App\Actions\Web\Seo\FetchDomainKeywords;
+use App\Actions\Web\Seo\FetchDomainProfile;
 use App\Actions\Web\Seo\FetchDomainTraffic;
 use App\Actions\Web\Seo\RunSeoAudit;
 use App\Actions\Web\Seo\StoreSerpResult;
@@ -18,6 +19,7 @@ use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Models\Web\SeoAiMention;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoDomainOverview;
+use App\Models\Web\SeoDomainProfile;
 use App\Models\Web\SeoDomainTraffic;
 use App\Models\Web\SeoSite;
 use App\Services\SeoApi\SeoApiBudget;
@@ -45,6 +47,10 @@ class GetSeoAuditEstimate extends OrgAction
     private const float REFERRING_DOMAINS_PAGE = 0.06;
 
     private const float AI_MENTIONS_PLATFORM = 0.101;
+
+    private const float TECHNOLOGIES = 0.012;
+
+    private const float WHOIS = 0.121;
 
     public function authorize(ActionRequest $request): bool
     {
@@ -74,6 +80,8 @@ class GetSeoAuditEstimate extends OrgAction
             ? 0
             : 1 + ($language === 'en' ? 1 : 0);
 
+        $profile = SeoDomainProfile::where('domain', $site->domain)->first();
+
         $modules = [
             [
                 'module'  => 'keywords',
@@ -92,6 +100,13 @@ class GetSeoAuditEstimate extends OrgAction
                 'label'   => __('Backlinks and referring domains'),
                 'domains' => $backlinksDue->count(),
                 'cost'    => $backlinksDue->sum(fn (string $domain) => self::BACKLINK_SUMMARY + self::REFERRING_DOMAINS_PAGE * $this->referringPages($domain, $domain === $site->domain && $site->ownership === SeoSiteOwnershipEnum::INTERNAL)),
+            ],
+            [
+                'module'  => 'domain_profile',
+                'label'   => __('Technologies and WHOIS'),
+                'domains' => (int) (FetchDomainProfile::isDue($profile?->technologies_date, FetchDomainProfile::TECHNOLOGIES_FRESH_DAYS) || FetchDomainProfile::isDue($profile?->whois_date, FetchDomainProfile::WHOIS_FRESH_DAYS)),
+                'cost'    => (FetchDomainProfile::isDue($profile?->technologies_date, FetchDomainProfile::TECHNOLOGIES_FRESH_DAYS) ? self::TECHNOLOGIES : 0)
+                    + (FetchDomainProfile::isDue($profile?->whois_date, FetchDomainProfile::WHOIS_FRESH_DAYS) ? self::WHOIS : 0),
             ],
             [
                 'module'  => 'ai_mentions',

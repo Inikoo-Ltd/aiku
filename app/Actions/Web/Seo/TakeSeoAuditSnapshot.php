@@ -11,6 +11,7 @@ use App\Models\Web\SeoAiMention;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoDomainKeyword;
 use App\Models\Web\SeoDomainOverview;
+use App\Models\Web\SeoDomainProfile;
 use App\Models\Web\SeoPageSpeed;
 use App\Models\Web\SeoSite;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -52,6 +53,7 @@ class TakeSeoAuditSnapshot
             'site'          => $this->domain($site, $site->domain, $mentions),
             ...$this->topKeywordsAndPages($site),
             'performance'   => $this->performance($site),
+            'profile'       => $this->profile($site),
             'competitors'   => $site->competitors
                 ->map(fn ($competitor) => $this->domain($site, StoreSerpResult::normaliseDomain($competitor->domain), $mentions))
                 ->values()
@@ -107,6 +109,23 @@ class TakeSeoAuditSnapshot
                 'lab_tbt_ms'  => $speed->lab_tbt_ms,
             ] : null];
         })->all();
+    }
+
+    /**
+     * Technologies and WHOIS of the site's domain (INI-682).
+     */
+    private function profile(SeoSite $site): ?array
+    {
+        $profile = SeoDomainProfile::where('domain', $site->domain)->first();
+
+        return $profile ? [
+            'technologies'      => $profile->technologies,
+            'technologies_date' => $profile->technologies_date?->toDateString(),
+            'registrar'         => $profile->registrar,
+            'registered_at'     => $profile->registered_at?->toDateString(),
+            'expires_at'        => $profile->expires_at?->toDateString(),
+            'whois_date'        => $profile->whois_date?->toDateString(),
+        ] : null;
     }
 
     private function decimal(?string $value): ?float
