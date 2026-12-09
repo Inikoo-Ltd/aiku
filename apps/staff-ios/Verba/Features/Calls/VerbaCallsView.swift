@@ -4,7 +4,10 @@ struct VerbaCallsView: View {
     @Environment(ToastCenter.self) private var toasts
     @State private var showsMissedOnly = false
     @State private var summaryCall: VerbaCallEntry?
+    @State private var showsNewMeeting = false
+    @State private var showsJoinMeeting = false
     private let store = VerbaStore.shared
+    private let calls = VerbaCallCenter.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -16,11 +19,13 @@ struct VerbaCallsView: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 VerbaIconButton(systemName: "link", label: "Join a meeting", tint: VerbaColor.muted) {
-                    toasts.show("Meetings come in a later version of this preview")
+                    showsJoinMeeting = true
                 }
+                .accessibilityIdentifier("verba.calls.join")
                 VerbaPrimaryButton(title: "New meeting", systemImage: "plus", isCompact: true) {
-                    toasts.show("Meetings come in a later version of this preview")
+                    showsNewMeeting = true
                 }
+                .accessibilityIdentifier("verba.calls.newMeeting")
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 56)
@@ -59,26 +64,14 @@ struct VerbaCallsView: View {
         .background(VerbaColor.surface)
         .verbaStatusBar(onDarkHeader: false)
         .verbaSheet(item: $summaryCall) { call in
-            VerbaSheet(title: call.title) {
-                Text(verbatim: call.time)
-                    .font(.system(size: 13))
-                    .foregroundStyle(VerbaColor.muted)
-                Text("Summary")
-                    .font(.system(size: 14, weight: .bold))
-                    .padding(.top, 8)
-                Text(verbatim: call.summary ?? "")
-                    .font(.system(size: 14))
-                    .foregroundStyle(VerbaColor.text)
-                Label("Transcript", systemImage: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(VerbaColor.textSoft)
-                    .padding(.top, 8)
-                HStack {
-                    Spacer()
-                    VerbaSecondaryButton(title: "Close") { summaryCall = nil }
-                }
-                .padding(.top, 8)
-            }
+            VerbaCallSummarySheet(call: call) { summaryCall = nil }
+        }
+        .verbaSheet(isPresented: $showsNewMeeting) {
+            VerbaNewMeetingSheet { showsNewMeeting = false }
+                .environment(toasts)
+        }
+        .verbaSheet(isPresented: $showsJoinMeeting) {
+            VerbaJoinMeetingSheet { showsJoinMeeting = false }
         }
     }
 
@@ -129,11 +122,11 @@ struct VerbaCallsView: View {
                     switch call.outcome {
                     case .live:
                         VerbaPrimaryButton(title: "Rejoin", isCompact: true) {
-                            toasts.show("Calls come in a later version of this preview")
+                            calls.joinSampleMeeting(title: call.title, people: [2, 3, 4])
                         }
                     case .missed, .noAnswer:
                         VerbaSecondaryButton(title: "Call back", systemImage: "phone") {
-                            toasts.show("Calls come in a later version of this preview")
+                            calls.callBack(call)
                         }
                     case .answered:
                         if call.summary != nil {
@@ -143,7 +136,7 @@ struct VerbaCallsView: View {
                                 .font(.system(size: 12))
                                 .foregroundStyle(VerbaColor.faint)
                             VerbaSecondaryButton(title: "Call back", systemImage: "phone") {
-                                toasts.show("Calls come in a later version of this preview")
+                                calls.callBack(call)
                             }
                         }
                     }

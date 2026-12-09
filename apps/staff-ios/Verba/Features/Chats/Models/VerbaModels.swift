@@ -188,6 +188,13 @@ struct VerbaCallEntry: Identifiable, Hashable, Sendable {
     var people: String?
     var summary: String?
     var isSummaryPending = false
+    var transcript: [VerbaTranscriptLine] = []
+}
+
+struct VerbaTranscriptLine: Hashable, Sendable {
+    let speaker: String
+    let time: String
+    let text: String
 }
 
 struct VerbaStory: Identifiable, Hashable, Sendable {

@@ -90,7 +90,11 @@ enum VerbaSample {
         VerbaCallEntry(id: 1, title: "Dispatch stand-up", initials: "DS", colourSeed: 2, isVideo: true, outcome: .live, time: "Today 10:30", people: "Rina B., Marco T., Joe O."),
         VerbaCallEntry(id: 2, title: "inikoo", initials: "IN", colourSeed: 7, isVideo: false, outcome: .noAnswer, time: "Today 11:37"),
         VerbaCallEntry(id: 3, title: "Marco T.", initials: "MT", colourSeed: 1, isVideo: false, outcome: .missed, time: "Today 10:02"),
-        VerbaCallEntry(id: 4, title: "Testing meeting", initials: "TM", colourSeed: 5, isVideo: true, outcome: .answered(minutes: 95), time: "Thursday, 3 December 15:25", people: "Artha, Andi, Dava Moreno, Steven Wicca Alfredo, Sefti, Aditya Rizky", summary: "Appointments setup works for two shops. Andi moves the Google Calendar guide to the help centre; Dava tests the reminder emails before Friday."),
+        VerbaCallEntry(id: 4, title: "Testing meeting", initials: "TM", colourSeed: 5, isVideo: true, outcome: .answered(minutes: 95), time: "Thursday, 3 December 15:25", people: "Artha, Andi, Dava Moreno, Steven Wicca Alfredo, Sefti, Aditya Rizky", summary: "Appointments setup works for two shops. Andi moves the Google Calendar guide to the help centre; Dava tests the reminder emails before Friday.", transcript: [
+            VerbaTranscriptLine(speaker: "Artha", time: "15:26", text: "Both shops can take appointments now."),
+            VerbaTranscriptLine(speaker: "Andi", time: "15:31", text: "I'll move the Google Calendar guide to the help centre."),
+            VerbaTranscriptLine(speaker: "Dava Moreno", time: "15:44", text: "I'll test the reminder emails before Friday."),
+        ]),
         VerbaCallEntry(id: 5, title: "Sarah K.", initials: "SK", colourSeed: 0, isVideo: false, outcome: .answered(minutes: 12), time: "Thursday, 3 December 09:20", isSummaryPending: true),
     ]
 

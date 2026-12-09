@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct VerbaProfileSheet: View {
     let personID: Int
@@ -97,7 +98,7 @@ struct VerbaProfileSheet: View {
             .buttonStyle(.plain)
             HStack(spacing: 0) {
                 Button {
-                    startCall()
+                    startCall(isVideo: false)
                 } label: {
                     Label("Call", systemImage: "phone")
                         .font(.system(size: 15, weight: .semibold))
@@ -108,11 +109,12 @@ struct VerbaProfileSheet: View {
                 .buttonStyle(.plain)
                 Rectangle().fill(VerbaColor.lineStrong).frame(width: 1, height: 44)
                 Menu {
-                    Button("Voice call", systemImage: "phone") { startCall() }
-                    Button("Video call", systemImage: "video") { startCall() }
+                    Button("Voice call", systemImage: "phone") { startCall(isVideo: false) }
+                    Button("Video call", systemImage: "video") { startCall(isVideo: true) }
                     Button("Copy call link", systemImage: "link") {
+                        UIPasteboard.general.string = "https://aiku.io/vx/meet/\(person.handle)"
                         tabs.profile = nil
-                        toasts.show("Copied")
+                        toasts.show("Link copied")
                     }
                 } label: {
                     Image(systemName: "chevron.down")
@@ -193,9 +195,9 @@ struct VerbaProfileSheet: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func startCall() {
+    private func startCall(isVideo: Bool) {
         tabs.profile = nil
-        toasts.show("Calls come in a later version of this preview")
+        VerbaCallCenter.shared.call(personID, isVideo: isVideo)
     }
 
     private func localTime(offsetHours: Int) -> String {

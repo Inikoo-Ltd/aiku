@@ -197,20 +197,21 @@ struct VerbaSheetDivider: View {
 }
 
 extension View {
-    func verbaSheet<SheetContent: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> SheetContent) -> some View {
+    func verbaSheet<SheetContent: View>(isPresented: Binding<Bool>, isDark: Bool = false, @ViewBuilder content: @escaping () -> SheetContent) -> some View {
         sheet(isPresented: isPresented) {
-            VerbaFittedSheet { content() }
+            VerbaFittedSheet(isDark: isDark) { content() }
         }
     }
 
-    func verbaSheet<Item: Identifiable, SheetContent: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> SheetContent) -> some View {
+    func verbaSheet<Item: Identifiable, SheetContent: View>(item: Binding<Item?>, isDark: Bool = false, @ViewBuilder content: @escaping (Item) -> SheetContent) -> some View {
         sheet(item: item) { value in
-            VerbaFittedSheet { content(value) }
+            VerbaFittedSheet(isDark: isDark) { content(value) }
         }
     }
 }
 
 private struct VerbaFittedSheet<SheetContent: View>: View {
+    var isDark = false
     @ViewBuilder var content: SheetContent
     @State private var height: CGFloat = 320
 
@@ -226,7 +227,10 @@ private struct VerbaFittedSheet<SheetContent: View>: View {
         .scrollBounceBehavior(.basedOnSize)
         .presentationDetents([.height(min(max(height, 160), 720))])
         .presentationDragIndicator(.visible)
-        .presentationBackground(VerbaColor.surface)
+        .presentationBackground(isDark ? VerbaColor.callSheet : VerbaColor.surface)
         .presentationCornerRadius(16)
+        .environment(\.colorScheme, isDark ? .dark : colorScheme)
     }
+
+    @Environment(\.colorScheme) private var colorScheme
 }

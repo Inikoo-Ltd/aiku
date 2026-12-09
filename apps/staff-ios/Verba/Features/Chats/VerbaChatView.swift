@@ -114,7 +114,7 @@ struct VerbaChatView: View {
                 .frame(width: 34)
                 if chat.directPersonID != nil || chat.kind == .group || chat.kind == .team {
                     VerbaIconButton(systemName: "phone", label: "Call", tint: VerbaColor.muted) {
-                        toasts.show("Calls come in a later version of this preview")
+                        startCall(in: chat)
                     }
                     .frame(width: 34)
                 }
@@ -157,6 +157,15 @@ struct VerbaChatView: View {
             .accessibilityHint(Text(L10n.text("Opens the profile")))
         } else {
             content
+        }
+    }
+
+    private func startCall(in chat: VerbaChat) {
+        let calls = VerbaCallCenter.shared
+        if let personID = chat.directPersonID {
+            calls.call(personID, isVideo: false)
+        } else {
+            calls.startMeeting(title: store.title(of: chat), ringing: chat.memberIDs.filter { $0 != store.me.id && store.person($0)?.isApp == false })
         }
     }
 

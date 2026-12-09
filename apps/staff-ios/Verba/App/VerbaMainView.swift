@@ -6,6 +6,7 @@ struct VerbaMainView: View {
     @State private var tabs = VerbaTabs()
     @Environment(Session.self) private var session
     private let store = VerbaStore.shared
+    private let calls = VerbaCallCenter.shared
 
     var body: some View {
         @Bindable var tabs = tabs
@@ -22,6 +23,10 @@ struct VerbaMainView: View {
                     AccountDestination(route: route)
                         .onAppear { CurrentScreen.name = String(describing: route) }
                 }
+        }
+        .overlay(alignment: .top) {
+            VerbaMinimisedCallBar()
+                .padding(.top, 58)
         }
         .overlay(alignment: .top) {
             if let toast = toasts.current {
@@ -49,6 +54,10 @@ struct VerbaMainView: View {
                 .environment(tabs)
                 .environment(toasts)
         }
+        .fullScreenCover(isPresented: callScreenShown) {
+            VerbaCallScreen()
+                .environment(toasts)
+        }
         .onDisappear { VerbaStatusBar.show(onDarkHeader: false) }
         .onChange(of: session.profile.name, initial: true) { _, name in
             store.setMe(name: name)
@@ -56,6 +65,19 @@ struct VerbaMainView: View {
         .onChange(of: router.path.isEmpty ? tabs.selected : nil, initial: true) { _, section in
             if let section {
                 CurrentScreen.name = "verba.\(section.rawValue)"
+            }
+        }
+    }
+
+    private var callScreenShown: Binding<Bool> {
+        Binding {
+            calls.isShowingCallScreen
+        } set: { isShown in
+            guard !isShown else { return }
+            if calls.incoming != nil {
+                calls.decline()
+            } else if calls.active != nil {
+                calls.minimise()
             }
         }
     }

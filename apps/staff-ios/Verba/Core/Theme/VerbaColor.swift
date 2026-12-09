@@ -34,6 +34,12 @@ enum VerbaColor {
     static let dangerSoft = dynamic(light: 0xFDECEF, dark: 0x3A2430)
     static let successSoft = dynamic(light: 0xE6F4EE, dark: 0x1D3329)
     static let callBackground = Color(hex: 0x2A2A2E)
+    static let callStage = Color(hex: 0x1B1A20)
+    static let callTile = Color(hex: 0x2B2A33)
+    static let callSheet = Color(hex: 0x24232B)
+    static let callControl = Color.white.opacity(0.08)
+    static let callPositive = Color(hex: 0x6EDDB0)
+    static let callRecording = Color(hex: 0xF07A98)
 
     static let avatarColours: [Color] = [
         Color(hex: 0x7AA6D8), Color(hex: 0xB07CC6), Color(hex: 0x6AA57C), Color(hex: 0xD97757),

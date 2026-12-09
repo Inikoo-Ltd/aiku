@@ -53391,6 +53391,29 @@
         }
       }
     },
+    "%lld people will be rung when the meeting starts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld person will be rung when the meeting starts."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld people will be rung when the meeting starts."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld percent": {
       "extractionState": "manual",
       "localizations": {
