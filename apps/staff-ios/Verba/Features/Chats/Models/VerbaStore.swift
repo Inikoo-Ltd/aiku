@@ -18,6 +18,7 @@ final class VerbaStore {
     var calls: [VerbaCallEntry]
     var stories: [VerbaStory]
     var updates: [VerbaUpdate]
+    var scheduled: [VerbaScheduledMessage]
     var myStatusEmoji: String? = "🏡"
     var myStatusText: String? = "Working from home"
     var notificationsPausedUntil: String?
@@ -32,6 +33,10 @@ final class VerbaStore {
         calls = VerbaSample.calls
         stories = VerbaSample.stories
         updates = VerbaSample.updates
+        scheduled = [
+            VerbaScheduledMessage(id: 1, chatID: "dm-sarah", body: "Reminder: pickup moved to 15:30.", sendAt: VerbaSchedule.tomorrowAtNine()),
+            VerbaScheduledMessage(id: 2, chatID: "warehouse", body: "Last pickup today is 17:30.", sendAt: VerbaSchedule.todayAt(hour: 17), failure: "Not sent: the V·Desk is archived"),
+        ]
     }
 
     func setMe(name: String) {
@@ -155,6 +160,60 @@ final class VerbaStore {
         nextMessageID += 1
         let message = VerbaMessage(id: nextMessageID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, quote: quote, delivery: .sent)
         messages[chatID, default: []].append(message)
+    }
+
+    func place(of chatID: String) -> String {
+        guard let chat = chat(chatID) else { return "" }
+        return chat.isDesk ? "#\(chat.title)" : title(of: chat)
+    }
+
+    private static let recentChatIDs = ["dm-rina", "dispatch-team", "returns-team", "warehouse", "dm-marco", "ar24811", "dm-sarah"]
+
+    var forwardTargets: [VerbaChat] {
+        let recent = Self.recentChatIDs.compactMap(chat)
+        let rest = chats.filter { $0.kind != .alerts && !Self.recentChatIDs.contains($0.id) }
+        return recent + rest
+    }
+
+    func forward(_ message: VerbaMessage, to chatID: String) {
+        nextMessageID += 1
+        let copy = VerbaMessage(id: nextMessageID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: message.body, attachment: message.attachment, isForwarded: true, delivery: .sent)
+        messages[chatID, default: []].append(copy)
+    }
+
+    func schedule(_ text: String, to chatID: String, at date: Date) {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return }
+        nextMessageID += 1
+        scheduled.append(VerbaScheduledMessage(id: nextMessageID, chatID: chatID, body: body, sendAt: date))
+    }
+
+    func scheduledMessage(_ id: Int) -> VerbaScheduledMessage? {
+        scheduled.first { $0.id == id }
+    }
+
+    var scheduledByTime: [VerbaScheduledMessage] {
+        scheduled.sorted { $0.sendAt < $1.sendAt }
+    }
+
+    func nextScheduled(in chatID: String) -> VerbaScheduledMessage? {
+        scheduledByTime.first { $0.chatID == chatID && $0.failure == nil }
+    }
+
+    func sendScheduledNow(_ id: Int) {
+        guard let item = scheduledMessage(id) else { return }
+        scheduled.removeAll { $0.id == id }
+        send(item.body, to: item.chatID, quote: nil)
+    }
+
+    func reschedule(_ id: Int, to date: Date) {
+        guard let index = scheduled.firstIndex(where: { $0.id == id }) else { return }
+        scheduled[index].sendAt = date
+        scheduled[index].failure = nil
+    }
+
+    func deleteScheduled(_ id: Int) {
+        scheduled.removeAll { $0.id == id }
     }
 
     func message(_ messageID: Int, in chatID: String) -> VerbaMessage? {

@@ -6,6 +6,7 @@ struct VerbaComposer: View {
     @Binding var replyingTo: VerbaQuote?
     var showsPolish = false
     var isFocused: FocusState<Bool>.Binding
+    var onSendLater: (() -> Void)?
     let onSend: () -> Void
     @State private var showsFormatting = true
     @State private var isRecording = false
@@ -116,18 +117,33 @@ struct VerbaComposer: View {
             if showsPolish {
                 polishButton(showsLabel: showsPolishLabel)
             }
-            Button(action: onSend) {
-                Image(systemName: "paperplane.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(canSend ? .white : VerbaColor.faint)
-                    .frame(width: 38, height: 32)
-                    .background(canSend ? VerbaColor.primary : .clear, in: RoundedRectangle(cornerRadius: 6))
-            }
-            .buttonStyle(.plain)
-            .disabled(!canSend)
-            .accessibilityLabel("Send")
-            .accessibilityIdentifier("verba.send")
+            sendButton
         }
+    }
+
+    private var sendButton: some View {
+        Image(systemName: "paperplane.fill")
+            .font(.system(size: 14))
+            .foregroundStyle(canSend ? .white : VerbaColor.faint)
+            .frame(width: 38, height: 32)
+            .background(canSend ? VerbaColor.primary : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if canSend {
+                    onSend()
+                }
+            }
+            .onLongPressGesture(minimumDuration: 0.4) {
+                onSendLater?()
+            }
+            .accessibilityElement()
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(L10n.text("Send"))
+            .accessibilityHint(onSendLater == nil ? "" : L10n.text("Touch and hold to send later"))
+            .accessibilityAction(named: L10n.text("Send later")) {
+                onSendLater?()
+            }
+            .accessibilityIdentifier("verba.send")
     }
 
     private func polishButton(showsLabel: Bool) -> some View {
@@ -194,6 +210,8 @@ struct VerbaMessageActions: View {
     let onTranslate: () -> Void
     let onDismiss: () -> Void
     var onReplyInThread: (() -> Void)?
+    var onForward: (() -> Void)?
+    var onCreateTask: (() -> Void)?
 
     var body: some View {
         VerbaSheet {
@@ -225,12 +243,12 @@ struct VerbaMessageActions: View {
                 VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread)
             }
             VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
-            VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onDismiss)
+            VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward ?? onDismiss)
             if hasTranslation {
                 VerbaSheetRow(systemImage: "character.bubble", title: "Show translation", action: onTranslate)
             }
             VerbaSheetDivider()
-            VerbaSheetRow(systemImage: "checklist", title: "Create a task from this message", action: onDismiss)
+            VerbaSheetRow(systemImage: "checklist", title: "Create a task from this message", action: onCreateTask ?? onDismiss)
             VerbaSheetRow(systemImage: "lifepreserver", title: "Raise a ticket", action: onDismiss)
             VerbaSheetRow(systemImage: "plus", title: "Add to ticket…", action: onDismiss)
             VerbaSheetDivider()

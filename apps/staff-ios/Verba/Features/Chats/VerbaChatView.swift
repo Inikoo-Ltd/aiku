@@ -10,7 +10,7 @@ struct VerbaChatView: View {
     @State private var tab: VerbaChatTab = .messages
     @State private var draft = ""
     @State private var replyingTo: VerbaQuote?
-    @State private var actionsMessage: VerbaMessage?
+    @State private var sheet: VerbaChatSheet?
     @State private var showsOriginal: Set<Int> = []
     @FocusState private var isComposing: Bool
     private let store = VerbaStore.shared
@@ -34,7 +34,10 @@ struct VerbaChatView: View {
                         draft: $draft,
                         replyingTo: $replyingTo,
                         showsPolish: chat?.kind == .ops,
-                        isFocused: $isComposing
+                        isFocused: $isComposing,
+                        onSendLater: {
+                            sheet = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .scheduled : .sendLater
+                        }
                     ) {
                         store.send(draft, to: chatID, quote: replyingTo)
                         draft = ""
@@ -53,34 +56,8 @@ struct VerbaChatView: View {
         }
         .background(VerbaColor.surface)
         .verbaStatusBar(onDarkHeader: false)
-        .verbaSheet(item: $actionsMessage) { message in
-            VerbaMessageActions(
-                message: message,
-                hasTranslation: message.translation != nil,
-                onReact: { emoji in
-                    store.toggleReaction(emoji, on: message.id, in: chatID)
-                    actionsMessage = nil
-                },
-                onReply: {
-                    replyingTo = VerbaQuote(author: authorName(message.authorID), text: message.body)
-                    actionsMessage = nil
-                    isComposing = true
-                },
-                onCopy: {
-                    UIPasteboard.general.string = message.body
-                    actionsMessage = nil
-                    toasts.show("Copied")
-                },
-                onTranslate: {
-                    toggleOriginal(message.id)
-                    actionsMessage = nil
-                },
-                onDismiss: { actionsMessage = nil },
-                onReplyInThread: chat?.kind == .alerts ? nil : {
-                    actionsMessage = nil
-                    openThread(message.id)
-                }
-            )
+        .verbaSheet(item: $sheet) { current in
+            sheetContent(current, chat: chat)
         }
         .onAppear {
             store.markRead(chatID)
@@ -283,7 +260,7 @@ struct VerbaChatView: View {
                             onToggleOriginal: { toggleOriginal(message.id) },
                             onReact: { emoji in store.toggleReaction(emoji, on: message.id, in: chatID) },
                             onApprove: { store.answerApproval(of: message.id, in: chatID) },
-                            onLongPress: { actionsMessage = message },
+                            onLongPress: { sheet = .actions(message) },
                             onOpenProfile: { tabs.showProfile(message.authorID) },
                             onOpenThread: { openThread(message.id) },
                             replyAuthors: replyAuthors(of: message.id)
@@ -364,6 +341,69 @@ struct VerbaChatView: View {
             .padding(12)
     }
 
+    @ViewBuilder
+    private func sheetContent(_ current: VerbaChatSheet, chat: VerbaChat?) -> some View {
+        switch current {
+        case .actions(let message):
+            VerbaMessageActions(
+                message: message,
+                hasTranslation: message.translation != nil,
+                onReact: { emoji in
+                    store.toggleReaction(emoji, on: message.id, in: chatID)
+                    sheet = nil
+                },
+                onReply: {
+                    replyingTo = VerbaQuote(author: authorName(message.authorID), text: message.body)
+                    sheet = nil
+                    isComposing = true
+                },
+                onCopy: {
+                    UIPasteboard.general.string = message.body
+                    sheet = nil
+                    toasts.show("Copied")
+                },
+                onTranslate: {
+                    toggleOriginal(message.id)
+                    sheet = nil
+                },
+                onDismiss: { sheet = nil },
+                onReplyInThread: chat?.kind == .alerts ? nil : {
+                    sheet = nil
+                    openThread(message.id)
+                },
+                onForward: { sheet = .forward(message) },
+                onCreateTask: { sheet = .createTask(message) }
+            )
+        case .forward(let message):
+            VerbaForwardSheet(message: message, currentChatID: chatID, onForwarded: { place in
+                sheet = nil
+                toasts.show(L10n.format("Forwarded to %@", place))
+            }, onClose: { sheet = nil })
+        case .createTask(let message):
+            VerbaCreateTaskSheet(message: message, authorName: authorName(message.authorID), onCreated: {
+                sheet = nil
+                toasts.show("Task created")
+            }, onClose: { sheet = nil })
+        case .sendLater:
+            VerbaSendLaterSheet(chatID: chatID, onPick: scheduleDraft, onShowScheduled: { sheet = .scheduled })
+        case .scheduled:
+            VerbaScheduledMessagesSheet(onChangeTime: { sheet = .changeTime($0) }, onClose: { sheet = nil })
+        case .changeTime(let id):
+            VerbaSendLaterSheet(chatID: chatID, title: "Change time", onPick: { date in
+                store.reschedule(id, to: date)
+                sheet = .scheduled
+            })
+        }
+    }
+
+    private func scheduleDraft(at date: Date) {
+        store.schedule(draft, to: chatID, at: date)
+        draft = ""
+        replyingTo = nil
+        sheet = nil
+        toasts.show(L10n.format("Scheduled for %@.", VerbaSchedule.label(date)))
+    }
+
     private func composerName(_ chat: VerbaChat?) -> String {
         guard let chat else { return "" }
         return chat.isDesk ? "#\(chat.title)" : store.title(of: chat)
@@ -411,6 +451,26 @@ enum VerbaChatTab: CaseIterable, Hashable {
         case .files: "folder"
         case .stats: "chart.bar"
         case .people: "person.2"
+        }
+    }
+}
+
+enum VerbaChatSheet: Identifiable {
+    case actions(VerbaMessage)
+    case forward(VerbaMessage)
+    case createTask(VerbaMessage)
+    case sendLater
+    case scheduled
+    case changeTime(Int)
+
+    var id: String {
+        switch self {
+        case .actions(let message): "actions-\(message.id)"
+        case .forward(let message): "forward-\(message.id)"
+        case .createTask(let message): "task-\(message.id)"
+        case .sendLater: "sendLater"
+        case .scheduled: "scheduled"
+        case .changeTime(let id): "changeTime-\(id)"
         }
     }
 }
