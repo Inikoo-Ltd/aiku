@@ -36,6 +36,8 @@ class GetSeoAuditEstimate extends OrgAction
 
     private const float KEYWORDS_ROW = 0.00012;
 
+    private const float RANK_OVERVIEW_TASK = 0.012;
+
     private const float TRAFFIC_TASK = 0.12;
 
     private const float BACKLINK_SUMMARY = 0.024;
@@ -77,7 +79,7 @@ class GetSeoAuditEstimate extends OrgAction
                 'module'  => 'keywords',
                 'label'   => __('Keywords and overview'),
                 'domains' => $keywordsDue->count(),
-                'cost'    => $keywordsDue->sum(fn (string $domain) => self::KEYWORDS_TASK + self::KEYWORDS_ROW * min($site->keywordLimit(), $this->lastKeywordCount($domain, $country, $language))),
+                'cost'    => $keywordsDue->sum(fn (string $domain) => self::KEYWORDS_TASK + self::RANK_OVERVIEW_TASK + self::KEYWORDS_ROW * min($site->keywordLimit(), $this->lastKeywordCount($domain, $country, $language))),
             ],
             [
                 'module'  => 'traffic',

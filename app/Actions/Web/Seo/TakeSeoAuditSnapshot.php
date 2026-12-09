@@ -29,7 +29,9 @@ class TakeSeoAuditSnapshot
 
     /** Figures compared between snapshots; the order is the order on the page */
     public const array SITE_FIGURES = [
-        'keywords', 'estimated_traffic', 'top_3', 'top_10',
+        'keywords', 'estimated_traffic', 'traffic_value', 'top_3', 'top_10',
+        'new_keywords', 'up_keywords', 'down_keywords', 'lost_keywords',
+        'paid_keywords', 'paid_traffic', 'paid_traffic_value',
         'rank', 'backlinks', 'referring_domains', 'referring_main_domains', 'broken_backlinks', 'spam_score',
         'ai_mentions', 'ai_search_volume',
     ];
@@ -82,6 +84,11 @@ class TakeSeoAuditSnapshot
         ];
     }
 
+    private function decimal(?string $value): ?float
+    {
+        return $value !== null ? (float) $value : null;
+    }
+
     private function domain(SeoSite $site, string $domain, $mentions): array
     {
         $overview = SeoDomainOverview::where('domain', $domain)
@@ -99,6 +106,15 @@ class TakeSeoAuditSnapshot
             'estimated_traffic'      => $overview !== null ? (float) $overview->estimated_traffic : null,
             'top_3'                  => $overview?->top_3,
             'top_10'                 => $overview?->top_10,
+            'traffic_value'          => $this->decimal($overview?->traffic_value),
+            'positions'              => $overview?->positions,
+            'new_keywords'           => $overview?->new_keywords,
+            'up_keywords'            => $overview?->up_keywords,
+            'down_keywords'          => $overview?->down_keywords,
+            'lost_keywords'          => $overview?->lost_keywords,
+            'paid_keywords'          => $overview?->paid_keywords,
+            'paid_traffic'           => $this->decimal($overview?->paid_traffic),
+            'paid_traffic_value'     => $this->decimal($overview?->paid_traffic_value),
             'rank'                   => $backlinks?->rank,
             'backlinks'              => $backlinks?->backlinks,
             'referring_domains'      => $backlinks?->referring_domains,

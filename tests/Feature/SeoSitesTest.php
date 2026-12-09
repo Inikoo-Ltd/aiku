@@ -370,6 +370,7 @@ test('a snapshot keeps the top keywords by estimated traffic and pages by the tr
         ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-top.co.uk', 'country_code' => 'GB'],
         ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
     );
+    $site->update(['plan' => SeoSitePlanEnum::FREE]);
     App\Models\Web\SeoDomainKeyword::where('domain', 'aw-test-top.co.uk')->delete();
     $keyword = fn (string $keyword, int $position, float $traffic, string $url, array $features = []) => App\Models\Web\SeoDomainKeyword::create([
         'domain'            => 'aw-test-top.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'keyword' => $keyword, 'position' => $position,
@@ -386,4 +387,29 @@ test('a snapshot keeps the top keywords by estimated traffic and pages by the tr
         ->and($figures['top_pages'][0])->toEqual(['url' => 'https://aw-test-top.co.uk/soap', 'keywords' => 2, 'estimated_traffic' => 320])
         ->and($site->keywordLimit())->toBe(100)
         ->and(tap($site)->update(['plan' => SeoSitePlanEnum::PAID])->keywordLimit())->toBe(App\Actions\Web\Seo\FetchDomainKeywords::MAX_KEYWORDS);
+});
+
+test('a domain overview keeps traffic value, all positions, keyword movement and paid search, and ranked keywords are asked by estimated traffic', function () {
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    App\Models\Web\SeoDomainOverview::where('domain', 'aw-test-overview.co.uk')->delete();
+    $task = fn (array $result) => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'cost' => 0.01, 'tasks' => [['status_code' => 20000, 'result' => [$result]]]]);
+    Illuminate\Support\Facades\Http::fake([
+        '*locations_and_languages*' => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'tasks' => [['status_code' => 20000, 'result' => [['location_code' => 2826, 'location_type' => 'Country', 'country_iso_code' => 'GB', 'available_languages' => [['language_code' => 'en']]]]]]]),
+        '*ranked_keywords*'         => $task(['items_count' => 1, 'metrics' => ['organic' => [
+            'pos_1'  => 2, 'pos_2_3' => 3, 'pos_4_10' => 5, 'pos_11_20' => 10, 'etv' => 120.5, 'count' => 20,
+            'estimated_paid_traffic_cost' => 88.4, 'is_new' => 4, 'is_up' => 3, 'is_down' => 2, 'is_lost' => 1,
+        ]], 'items' => [['keyword_data' => ['keyword' => 'soap', 'keyword_info' => ['search_volume' => 500]], 'ranked_serp_element' => ['serp_item' => ['rank_group' => 1, 'etv' => 90, 'url' => 'https://aw-test-overview.co.uk/soap']]]]]),
+        '*domain_rank_overview*'    => $task(['items' => [['metrics' => ['paid' => ['count' => 7, 'etv' => 30.2, 'estimated_paid_traffic_cost' => 12.6]]]]]),
+    ]);
+
+    $overview = App\Actions\Web\Seo\FetchDomainKeywords::run('aw-test-overview.co.uk', 'GB', 'en', null, true, 100);
+
+    expect($overview->only(['organic_keywords', 'top_3', 'top_10', 'new_keywords', 'up_keywords', 'down_keywords', 'lost_keywords', 'paid_keywords', 'stored_keywords']))
+        ->toEqual(['organic_keywords' => 20, 'top_3' => 5, 'top_10' => 10, 'new_keywords' => 4, 'up_keywords' => 3, 'down_keywords' => 2, 'lost_keywords' => 1, 'paid_keywords' => 7, 'stored_keywords' => 1])
+        ->and((float) $overview->traffic_value)->toBe(88.4)
+        ->and((float) $overview->paid_traffic)->toBe(30.2)
+        ->and($overview->refresh()->positions)->toBe(['1' => 2, '2_3' => 3, '4_10' => 5, '11_20' => 10]);
+
+    Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), 'ranked_keywords')
+        && $request->data()[0]['order_by'] === ['ranked_serp_element.serp_item.etv,desc'] && $request->data()[0]['limit'] === 100);
 });

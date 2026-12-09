@@ -59,8 +59,16 @@ const SCORES = [
 const FIGURES: Record<string, string> = {
     keywords: ctrans("Organic keywords"),
     estimated_traffic: ctrans("Estimated traffic"),
+    traffic_value: ctrans("Traffic value (USD)"),
     top_3: ctrans("Keywords in the top 3"),
     top_10: ctrans("Keywords in the top 10"),
+    new_keywords: ctrans("New keywords"),
+    up_keywords: ctrans("Keywords moved up"),
+    down_keywords: ctrans("Keywords moved down"),
+    lost_keywords: ctrans("Lost keywords"),
+    paid_keywords: ctrans("Paid keywords"),
+    paid_traffic: ctrans("Paid traffic"),
+    paid_traffic_value: ctrans("Paid traffic cost (USD)"),
     rank: ctrans("DataForSEO rank (includes group links)"),
     backlinks: ctrans("Backlinks"),
     referring_domains: ctrans("Referring domains"),
@@ -109,6 +117,24 @@ const change = (current: number | null, previous: number | null) => {
 const topLost = (score: Score) => [...score.components].sort((a, b) => b.points_lost - a.points_lost).filter((component) => component.points_lost > 0).slice(0, 5)
 
 const topTenOnly = ref(false)
+
+const SUMMARY = ["keywords", "estimated_traffic", "traffic_value", "paid_traffic"]
+
+const SUMMARY_HINTS: Record<string, string> = {
+    estimated_traffic: ctrans("Monthly visits from Google, estimated from positions and search volume"),
+    traffic_value: ctrans("What the estimated traffic would cost in Google Ads"),
+    paid_traffic: ctrans("Monthly visits from Google Ads"),
+}
+
+const positions = computed(() => {
+    const counts = props.audit?.figures?.site.positions as Record<string, number> | null | undefined
+    if (!counts) {
+        return []
+    }
+    const max = Math.max(...Object.values(counts), 1)
+
+    return Object.entries(counts).map(([range, count]) => ({ label: range.replace("_", "–"), count, width: `${(count / max) * 100}%` }))
+})
 
 const topKeywords = computed(() => (props.audit?.figures?.top_keywords ?? []).filter((keyword) => !topTenOnly.value || keyword.position <= 10))
 
@@ -198,6 +224,30 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                         <Link v-if="audit.scores[meta.key].issues_route" :href="route(audit.scores[meta.key].issues_route!.name, audit.scores[meta.key].issues_route!.parameters)" class="primaryLink mt-3 inline-block text-xs">{{ ctrans("See the issues of the audit crawl") }}</Link>
                     </template>
                 </article>
+            </section>
+
+            <section v-if="audit.figures" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" :aria-label="ctrans('Summary')">
+                <article v-for="key in SUMMARY" :key="key" class="rounded-xl bg-white p-4 ring-1 ring-gray-200">
+                    <h2 class="text-xs text-gray-500" v-tooltip="SUMMARY_HINTS[key]">{{ FIGURES[key] }}</h2>
+                    <p class="mt-1 flex items-baseline gap-2">
+                        <span class="text-2xl font-semibold tabular-nums">{{ key.endsWith("value") ? "$" : "" }}{{ number(audit.figures.site[key]) }}</span>
+                        <span v-if="comparison && change(comparison.figures[key]?.current ?? null, comparison.figures[key]?.previous ?? null)" class="text-sm" :class="change(comparison.figures[key]?.current ?? null, comparison.figures[key]?.previous ?? null)!.class">{{ change(comparison.figures[key]?.current ?? null, comparison.figures[key]?.previous ?? null)!.text }}</span>
+                    </p>
+                </article>
+            </section>
+
+            <section v-if="positions.length" class="rounded-xl bg-white p-5 ring-1 ring-gray-200" :aria-label="ctrans('Organic positions')">
+                <h2 class="text-sm font-semibold text-gray-700">{{ ctrans("Organic positions") }}</h2>
+                <ul class="mt-3 grid gap-1 text-xs">
+                    <li v-for="row in positions" :key="row.label" class="grid grid-cols-[4rem_1fr_4rem] items-center gap-2">
+                        <span class="text-gray-500">{{ row.label }}</span>
+                        <span class="h-3 rounded bg-gray-100"><span class="block h-3 rounded bg-indigo-400" :style="{ width: row.width }" /></span>
+                        <span class="text-right tabular-nums">{{ number(row.count) }}</span>
+                    </li>
+                </ul>
+                <p class="mt-3 text-xs text-gray-500">
+                    {{ ctrans("Since the previous DataForSEO update: :new new, :up up, :down down, :lost lost.", { new: number(audit.figures.site.new_keywords), up: number(audit.figures.site.up_keywords), down: number(audit.figures.site.down_keywords), lost: number(audit.figures.site.lost_keywords) }) }}
+                </p>
             </section>
 
             <section v-if="audit.figures" class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Figures')">
