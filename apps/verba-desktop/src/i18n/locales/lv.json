@@ -1,4 +1,17 @@
 {
+    ":count of :total online match": ":count no :total tiešsaistē atbilst",
+    ":people in :organisations": ":people :organisations",
+    "Find a person or organisation": "Meklēt personu vai organizāciju",
+    "No organisation": "Bez organizācijas",
+    "Nobody else is online right now.": "Pašlaik neviens cits nav tiešsaistē.",
+    "Nobody online matches. People who are away or offline are not listed here; use Search Verba to find them.": "Neviens tiešsaistē neatbilst. Prombūtnē vai bezsaistē esošie šeit nav redzami; atrodiet viņus ar Meklēt Verbā.",
+    "Online now": "Tiešsaistē tagad",
+    "People online now": "Cilvēki tiešsaistē tagad",
+    ":count organisations": {
+        "zero": ":count organizācijās",
+        "one": ":count organizācijā",
+        "other": ":count organizācijās"
+    },
     ":amount ahead of you": "Pirms jums: :amount",
     ":amount behind you": "Aiz jums: :amount",
     ":author · :place · in a thread": ":author · :place · pavedienā",

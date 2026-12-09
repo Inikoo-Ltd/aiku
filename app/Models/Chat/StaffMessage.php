@@ -54,6 +54,8 @@ class StaffMessage extends Model implements HasMedia
             'is_important' => 'boolean',
             'is_forwarded' => 'boolean',
             'pinned_at'    => 'datetime',
+            'edited_at'    => 'datetime',
+            'previous_bodies' => 'array',
         ];
     }
 
@@ -103,6 +105,24 @@ class StaffMessage extends Model implements HasMedia
     public function hasImage(): bool
     {
         return $this->media_id !== null && !$this->isVoice() && !$this->isFile();
+    }
+
+    /**
+     * Only its author edits or deletes a message, while they may still write in the conversation (HELP-5179). Calls,
+     * voice messages (their text is a transcript), questions to Aiku, alert resolution notes and every message of a
+     * task or other context conversation, where status lines are written in the person's name, stay as they are.
+     */
+    public function isChangeableBy(User $user): bool
+    {
+        return $this->user_id === $user->id
+            && !$this->trashed()
+            && $this->staff_call_id === null
+            && !$this->isVoice()
+            && !$this->question()->exists()
+            && !$this->resolvedAlert()->exists()
+            && $this->conversation->context_type === null
+            && $this->conversation->canBeWrittenToBy($user)
+            && !$this->conversation->isWriteClosedTo($user);
     }
 
     /**

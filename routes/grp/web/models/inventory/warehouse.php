@@ -29,6 +29,7 @@ use App\Actions\Dispatching\Trolley\DeleteTrolley;
 use App\Actions\Dispatching\Trolley\StoreTrolley;
 use App\Actions\Fulfilment\PickingSession\StoreFulfilmentPickingSession;
 use App\Actions\Fulfilment\PalletReturn\StorePalletReturnsShipments;
+use App\Actions\Fulfilment\PalletReturn\Json\GetPalletReturnsShipperPlan;
 use App\Actions\Fulfilment\PalletReturn\Pdf\PdfPalletReturnsBatchLabels;
 use App\Actions\Dispatching\Trolley\AttachTrolleyToPickingSession;
 use App\Actions\Dispatching\Trolley\DetachTrolleyFromPickingSession;
@@ -66,6 +67,7 @@ Route::name('warehouse.')->prefix('warehouse/{warehouse:id}')->group(function ()
     Route::post('fulfilment-picking-session', StoreFulfilmentPickingSession::class)->name('fulfilment_picking_session.store');
     Route::patch('fulfilment-picking-session/{pickingSession:id}/start-picking', StartPickFulfilmentPickingSession::class)->name('fulfilment_picking_session.start_picking')->withoutScopedBindings();
     Route::post('pallet-returns/shipments', StorePalletReturnsShipments::class)->name('pallet_returns.shipments.store');
+    Route::get('pallet-returns/shipper-plan', GetPalletReturnsShipperPlan::class)->name('pallet_returns.shipper_plan');
     Route::get('pallet-returns/labels-pdf', PdfPalletReturnsBatchLabels::class)->name('pallet_returns.labels.pdf');
 
     Route::post('trolleys', StoreTrolley::class)->name('trolleys.store');

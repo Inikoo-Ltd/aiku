@@ -84,7 +84,7 @@ const menuModel = () => props.menu.map((item) => ({ label: item.label, icon: ite
         </button>
         <Menu ref="moreMenu" :model="menuModel()" popup class="font-desk">
             <template #item="{ item, props: itemProps }">
-                <a v-bind="itemProps.action" class="flex items-center gap-x-2 px-3 py-1.5 text-[15px]" :class="item.danger ? 'text-[#e01e5a]' : 'text-[#1d1c1d]'">
+                <a v-bind="itemProps.action" class="flex items-center gap-x-2 px-3 py-1.5 text-[15px]" :class="item.danger ? '!text-[#e01e5a]' : '!text-[#1d1c1d]'">
                     <FontAwesomeIcon :icon="item.icon" fixed-width aria-hidden="true" />
                     <span>{{ item.label }}</span>
                 </a>

@@ -45,6 +45,9 @@ class TranslateStaffMessage
             if ($translated === $message->body) {
                 continue;
             }
+            if (StaffMessage::whereKey($message->id)->value('body') !== $message->body) {
+                return;
+            }
             StaffMessageTranslation::upsert(
                 [['staff_message_id' => $message->id, 'language_id' => $languageId, 'body' => $translated, 'created_at' => now(), 'updated_at' => now()]],
                 ['staff_message_id', 'language_id'],

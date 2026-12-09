@@ -1,4 +1,15 @@
 {
+    ":count of :total online match": ":count dari :total yang online cocok",
+    ":people in :organisations": ":people di :organisations",
+    "Find a person or organisation": "Cari orang atau organisasi",
+    "No organisation": "Tanpa organisasi",
+    "Nobody else is online right now.": "Tidak ada orang lain yang online sekarang.",
+    "Nobody online matches. People who are away or offline are not listed here; use Search Verba to find them.": "Tidak ada yang online cocok. Orang yang sedang pergi atau offline tidak tercantum di sini; gunakan Cari di Verba untuk menemukan mereka.",
+    "Online now": "Online sekarang",
+    "People online now": "Orang yang online sekarang",
+    ":count organisations": {
+        "other": ":count organisasi"
+    },
     ":amount ahead of you": ":amount di depan Anda",
     ":amount behind you": ":amount di belakang Anda",
     ":author · :place · in a thread": ":author · :place · di utas",

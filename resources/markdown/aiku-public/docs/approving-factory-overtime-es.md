@@ -19,8 +19,8 @@ Hora extra es el tiempo que un artesano ha fichado por encima de su turno de ese
 
 1. Abre **Factory → Artisans → Daily hours** y pulsa **Plan overtime**.
 2. Elige el **Day** (día) y los **Artisans** (puedes elegir varios a la vez).
-3. Indica **Planned from** (previsto desde) y **Planned to** (previsto hasta), por ejemplo 07:00 y 12:00.
-4. Elige **Approve overtime** (aprobar horas extra) y luego **Paid** o **Time off in lieu**.
+3. Elige **Approve overtime** (aprobar horas extra) y luego **Paid** o **Time off in lieu**.
+4. Indica **Planned from** (previsto desde) y **Planned to** (previsto hasta), por ejemplo 07:00 y 08:00. Si el artesano también se queda más tarde, pulsa **Add another time** e indícalo también, por ejemplo 16:00 y 19:00. Si se pagan, elige para cada franja **Normal rate** (tarifa normal) o **1.5 × Band 0**.
 5. Pulsa **Save** (guardar).
 
 Cada artesano recibe su propio registro con quién lo aprobó, cuándo y las horas previstas. Cuando ya han fichado, **Daily hours** muestra las horas previstas junto a las fichadas. Si alguien ficha la entrada antes, o la salida después, de las horas previstas y del turno por más de la tolerancia, el día muestra **Outside planned times** (fuera de lo previsto) y vuelve a quedar señalado hasta que lo revises y guardes de nuevo las horas extra. Solo las horas previstas se pagan como horas extra o se suman como TOIL: el tiempo fichado por encima se paga como horas normales hasta que vuelvas a guardar las horas extra después del día.
@@ -37,6 +37,7 @@ Elige **Do not authorise** (no autorizar) e indica el motivo. Las horas no se de
 
 - **Paid, sábado o domingo**: cada hora extra se paga a 1.5 × la tarifa de Band 0 (1.5 × £12.71 = £19.07 la hora), sea cual sea el destajo. Estas horas no llevan pago por bandas ni bonus Guru. Cuando cambia la tarifa de Band 0, la tarifa de fin de semana la sigue desde la misma fecha.
 - **Paid, entre semana**: se pagan como horas fichadas normales, con las bandas del destajo como siempre.
+- **Cada franja prevista tiene su tarifa**: una franja a **1.5 × Band 0** se paga a la tarifa de fin de semana cualquier día, y una franja a **Normal rate** se paga como horas normales, también en fin de semana. Solo el tiempo fichado dentro de una franja a 1.5 × y fuera del turno se paga a 1.5 ×: con un turno de 08:00–16:00 y las franjas 07:00–08:00 a tarifa normal y 16:00–19:00 a 1.5 ×, la hora temprana se paga normal y las tres horas tras el turno a 1.5 ×. Las horas extra aprobadas sin franjas previstas siguen el día: 1.5 × sábado y domingo, normal entre semana.
 - **Time off in lieu (TOIL)**: las horas extra no se pagan. Se suman al saldo TOIL del artesano, multiplicadas por la proporción TOIL.
 
 ## El saldo TOIL
@@ -45,7 +46,7 @@ Pulsa **Time off in lieu** en Daily hours para ver lo que se le debe a cada arte
 
 ## Qué ve el contable en Payroll
 
-- **Weekend overtime** (horas extra de fin de semana): las horas y el importe a 1.5 × Band 0, incluidos en el total. El CSV también da la tarifa y el reparto por bandas de esas horas, solo a título informativo.
+- **Overtime at 1.5x** (horas extra a 1.5x): las horas y el importe a 1.5 × Band 0 (fin de semana y franjas a 1.5 ×), incluidos en el total. **Daily hours** muestra cada franja prevista, marcada **1.5×** cuando se paga a esa tarifa. El CSV también da la tarifa y el reparto por bandas de esas horas, solo a título informativo.
 - **TOIL hours (not paid)** y **TOIL balance**: el CSV añade las horas debidas, el TOIL disfrutado en el periodo y el saldo al final.
 - **Overtime not authorised** y **Overtime awaiting decision** (pendientes de decisión) junto al nombre del artesano, y como horas en el CSV.
 

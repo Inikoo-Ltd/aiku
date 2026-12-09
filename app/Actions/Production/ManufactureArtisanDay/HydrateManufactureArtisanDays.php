@@ -132,7 +132,7 @@ class HydrateManufactureArtisanDays
      * @param  Collection<string, Timesheet>  $clockings  keyed by employee id|date
      * @param  Collection<string, ManufactureOvertime>|null  $overtimes  every decision of the period, keyed by employee id|date
      * @param  Collection<string, ManufactureArtisanDay>|null  $days  the day rows of the period, keyed by employee id|date
-     * @return array<string, array{paid: int, outside: int, overtime: int, shift: array}> seconds and the shift they were limited to, keyed by employee id|date
+     * @return array<string, array{paid: int, outside: int, overtime: int, time_and_half: int, shift: array}> seconds and the shift they were limited to, keyed by employee id|date
      */
     public function paidTime(Production $production, Collection $clockings, ?Collection $overtimes = null, ?Collection $days = null): array
     {
@@ -178,7 +178,7 @@ class HydrateManufactureArtisanDays
             $overtime = $overtimes->get($key);
             $rule     = ManufacturePaidTimeRule::limitingOn($rules, $date);
 
-            $paidTime[$key] = self::paidSeconds($pairs, (int) $timesheet->working_duration, $shift, $rule->rounding_minutes, $overtime?->isApproved() ? (int) $overtime->approved_minutes : 0)
+            $paidTime[$key] = self::paidSeconds($pairs, (int) $timesheet->working_duration, $shift, $rule->rounding_minutes, $overtime?->isApproved() ? (int) $overtime->approved_minutes : 0, $overtime ? $overtime->timeAndHalfSlots() : [])
                 + ['shift' => $shift];
         }
 
@@ -188,31 +188,41 @@ class HydrateManufactureArtisanDays
     /**
      * @param  array<int, array{0: Carbon, 1: Carbon}>  $pairs  closed clock in and out pairs, earliest first
      * @param  array{start: Carbon, end: Carbon, unpaid_break_minutes: int}|array{}  $shift  empty on a day off
-     * @return array{paid: int, outside: int, overtime: int} seconds: the time paid, the time clocked outside the shift, and the part of it the approved overtime covers
+     * @param  list<array{start: Carbon, end: Carbon}>|null  $timeAndHalfSlots  where overtime is paid at 1.5 x: null for all of it, empty for none
+     * @return array{paid: int, outside: int, overtime: int, time_and_half: int} seconds: the time paid, the time clocked outside the shift, the part of it the approved overtime covers, and the part of that clocked inside a 1.5 x slot
      */
-    public static function paidSeconds(array $pairs, int $clockedSeconds, array $shift, int $roundingMinutes, int $approvedOvertimeMinutes): array
+    public static function paidSeconds(array $pairs, int $clockedSeconds, array $shift, int $roundingMinutes, int $approvedOvertimeMinutes, ?array $timeAndHalfSlots = []): array
     {
+        $overlap = fn (Carbon $from, Carbon $to, Carbon $start, Carbon $end) => max(0, (int) $from->copy()->max($start)->diffInSeconds($to->copy()->min($end), false));
+
+        $inSlotsOutsideShift = fn () => array_sum(array_map(fn (array $slot) => array_sum(array_map(
+            fn (array $pair) => $overlap($pair[0], $pair[1], $slot['start'], $slot['end'])
+                - ($shift ? $overlap($pair[0]->copy()->max($slot['start']), $pair[1]->copy()->min($slot['end']), $shift['start'], $shift['end']) : 0),
+            $pairs
+        )), $timeAndHalfSlots ?? []));
+
         if (!$shift) {
             $overtime = min($clockedSeconds, $approvedOvertimeMinutes * 60);
 
-            return ['paid' => $overtime, 'outside' => $clockedSeconds, 'overtime' => $overtime];
+            return ['paid' => $overtime, 'outside' => $clockedSeconds, 'overtime' => $overtime, 'time_and_half' => $timeAndHalfSlots === null ? $overtime : min($overtime, $inSlotsOutsideShift())];
         }
 
-        $overlap = fn (Carbon $from, Carbon $to) => max(0, (int) $from->copy()->max($shift['start'])->diffInSeconds($to->copy()->min($shift['end']), false));
+        $insideShift = fn (Carbon $from, Carbon $to) => $overlap($from, $to, $shift['start'], $shift['end']);
 
-        $insideAsClocked = array_sum(array_map(fn (array $pair) => $overlap($pair[0], $pair[1]), $pairs));
+        $insideAsClocked = array_sum(array_map(fn (array $pair) => $insideShift($pair[0], $pair[1]), $pairs));
         $outside         = max(0, $clockedSeconds - $insideAsClocked);
+        $timeAndHalf     = $timeAndHalfSlots ? $inSlotsOutsideShift() : 0;
 
         $firstIn = $pairs[0][0];
         if ($firstIn->greaterThan($shift['start'])) {
             $step        = max(1, $roundingMinutes) * 60;
             $pairs[0][0] = $shift['start']->copy()->addSeconds((int) (floor($shift['start']->diffInSeconds($firstIn) / $step + 0.5) * $step));
         }
-        $inside = array_sum(array_map(fn (array $pair) => $overlap($pair[0], $pair[1]), $pairs));
+        $inside = array_sum(array_map(fn (array $pair) => $insideShift($pair[0], $pair[1]), $pairs));
 
         $overtime = min($outside, $approvedOvertimeMinutes * 60);
 
-        return ['paid' => $inside + $overtime, 'outside' => $outside, 'overtime' => $overtime];
+        return ['paid' => $inside + $overtime, 'outside' => $outside, 'overtime' => $overtime, 'time_and_half' => $timeAndHalfSlots === null ? $overtime : min($overtime, $timeAndHalf)];
     }
 
     /**

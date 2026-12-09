@@ -99,7 +99,7 @@ const money = (amount: number) => `£${amount.toFixed(2)}`
         </template>
         <template #cell(step)="{ item }">
             {{ item.step }}
-            <span v-if="item.pay === 'weekend_overtime'" class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600">{{ ctrans('Weekend overtime: 1.5 × Band 0') }}</span>
+            <span v-if="item.pay === 'weekend_overtime'" class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600">{{ ctrans('Overtime: 1.5 × Band 0') }}</span>
             <span v-if="item.pay === 'toil'" class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600">{{ ctrans('Time off in lieu: not paid') }}</span>
             <span v-if="item.is_tablet_info" class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600">{{ ctrans('Hourly: tablet time for information') }}</span>
             <span v-if="item.not_paid_hours" class="ml-1 rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800">{{ ctrans(':hours h over the clocked time not paid', { hours: item.not_paid_hours.toFixed(2) }) }}</span>

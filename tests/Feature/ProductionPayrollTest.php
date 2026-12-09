@@ -2600,6 +2600,110 @@ describe('production reward pay bands', function () {
         expect(\App\Actions\Production\ManufactureTaskSession\GetManufacturePayroll::run($this->production->refresh(), $monday->copy()->addWeek(), $monday->copy()->addDays(8), $operator->id)[0]['working_hours'])->toBe(8.33);
     });
 
+    test('HELP-5180 planned overtime in several slots, each at the normal rate or at 1.5 x band 0, only the time clocked in a 1.5 x slot outside the shift at 1.5 x', function () {
+        $monday   = now()->addYears(11)->addWeeks(rand(0, 40))->startOfWeek(\Illuminate\Support\Carbon::MONDAY);
+        $timezone = $this->organisation->timezone?->name ?? config('app.timezone');
+        $at       = fn (int $weekday, string $time) => \Illuminate\Support\Carbon::parse($monday->copy()->addDays($weekday)->toDateString().' '.$time, $timezone)->utc();
+        $date     = fn (int $weekday) => $monday->copy()->addDays($weekday)->toDateString();
+        $this->travelTo($at(6, '20:00'));
+
+        // shift 08:00-16:00 with a 30 minute unpaid break: 7 h 30 expected
+        $employee = employeeOnDayShift($this->organisation);
+        $operator = stepTestSecondOperator($this->group);
+        $employee->update(['user_id' => $operator->id]);
+        $manager  = $this->guest->getUser();
+
+        $setRule = \App\Actions\Production\ManufactureArtisanDay\SetManufacturePaidTimeRule::make();
+        $setRule->action($this->production, $manager, ['inside_shift_only' => false, 'rounding_minutes' => 5, 'effective_from' => $date(0)]);
+        $setRule->action($this->production, $manager, ['inside_shift_only' => true, 'rounding_minutes' => 5, 'effective_from' => $date(1)]);
+
+        // Monday (paid as clocked) and Tuesday (paid inside the shift only), both in 07:30-12:00 and 12:30-19:00: 11 h clocked,
+        // 30 minutes before the shift and 3 h after it. Planned 07:30-08:00 at the normal rate and 15:00-19:00 at 1.5 x
+        $setOvertime = \App\Actions\Production\ManufactureOvertime\SetManufactureOvertime::make();
+        $slots       = [['start' => '15:00', 'end' => '19:00', 'rate' => 'time_and_half'], ['start' => '07:30', 'end' => '08:00', 'rate' => 'normal']];
+        foreach ([0, 1] as $weekday) {
+            clockedPairs($employee, $date($weekday), [[$at($weekday, '07:30'), $at($weekday, '12:00')], [$at($weekday, '12:30'), $at($weekday, '19:00')]]);
+            timeEditSession($this->payBandJobOrderItemTask, $operator, $at($weekday, '09:00'), $at($weekday, '10:00'), 10, ['employee_id' => $employee->id, 'hours' => 1, 'band_code' => '0']);
+            $overtime = $setOvertime->action($this->production, $employee, $date($weekday), $manager, ['decision' => 'approved', 'compensation' => 'paid', 'slots' => $slots]);
+            // 270 minutes planned: 30 + 240, not the 11 h 30 from 07:30 to 19:00
+            expect($overtime->approved_minutes)->toBe(270)
+                ->and($overtime->planned_start->equalTo($at($weekday, '07:30')))->toBeTrue()
+                ->and($overtime->planned_end->equalTo($at($weekday, '19:00')))->toBeTrue()
+                ->and(array_column($overtime->slots, 'rate'))->toBe(['normal', 'time_and_half']);
+        }
+
+        // each day 11 h paid: 16:00-19:00 = 3 h at round(1.5 x 12.71, 2) = 19.07 -> 57.21 (15:00-16:00 is in the shift, so normal);
+        // 8 h at band 0: 07:30-08:00, 08:00-12:00, 12:30-16:00 -> 8 x 12.71 = 101.68; 158.89 a day
+        $days = collect(\App\Actions\Production\ManufactureTaskSession\GetManufacturePayroll::run($this->production->refresh(), $monday, $monday->copy()->addDays(1), $operator->id)[0]['days'])->keyBy('date');
+        foreach ([0, 1] as $weekday) {
+            expect($days[$date($weekday)]['working_hours'])->toBe(8.0)
+                ->and($days[$date($weekday)]['working_amount'])->toBe(101.68)
+                ->and($days[$date($weekday)]['weekend_overtime_hours'])->toBe(3.0)
+                ->and($days[$date($weekday)]['weekend_overtime_amount'])->toBe(57.21)
+                ->and($days[$date($weekday)]['total'])->toBe(158.89);
+        }
+
+        // Monday was paid as clocked, Tuesday inside the shift only: both pricing paths
+        expect(\App\Models\Production\ManufactureArtisanDay::where('employee_id', $employee->id)->where('date', $date(0))->value('paid_seconds'))->toBeNull()
+            ->and(\App\Models\Production\ManufactureArtisanDay::where('employee_id', $employee->id)->where('date', $date(1))->value('paid_seconds'))->toBe(39600);
+
+        // a weekday with only a 16:00-19:00 slot at 1.5 x: the unplanned half hour before the shift is approved but paid as normal,
+        // 3 h at 1.5 x and 8 h at band 0 as before, 158.89
+        $setOvertime->action($this->production, $employee, $date(1), $manager, ['decision' => 'approved', 'compensation' => 'paid', 'slots' => [['start' => '16:00', 'end' => '19:00', 'rate' => 'time_and_half']]]);
+        $tuesday = collect(\App\Actions\Production\ManufactureTaskSession\GetManufacturePayroll::run($this->production->refresh(), $monday, $monday->copy()->addDays(1), $operator->id)[0]['days'])->keyBy('date')[$date(1)];
+        expect($tuesday['weekend_overtime_hours'])->toBe(3.0)
+            ->and($tuesday['working_hours'])->toBe(8.0)
+            ->and($tuesday['total'])->toBe(158.89);
+
+        // decisions saved before slots (planned times, slots null) price as they always did: a weekday all at the normal rate,
+        // Wednesday 11 h x 12.71 = 139.81; a Saturday at 1.5 x, in 07:00-12:00 on an 08:00-16:00 shift: the hour before the
+        // shift at 19.07 and 4 h at band 0 = 50.84, 69.91
+        clockedPairs($employee, $date(2), [[$at(2, '07:30'), $at(2, '12:00')], [$at(2, '12:30'), $at(2, '19:00')]]);
+        clockedPairs($employee, $date(5), [[$at(5, '07:00'), $at(5, '12:00')]]);
+        foreach ([2 => ['07:30', '19:00'], 5 => ['07:00', '12:00']] as $weekday => [$from, $to]) {
+            timeEditSession($this->payBandJobOrderItemTask, $operator, $at($weekday, '09:00'), $at($weekday, '10:00'), 10, ['employee_id' => $employee->id, 'hours' => 1, 'band_code' => '0']);
+            $setOvertime->action($this->production, $employee, $date($weekday), $manager, ['decision' => 'approved', 'compensation' => 'paid', 'planned_start' => $from, 'planned_end' => $to])
+                ->forceFill(['slots' => null])->saveQuietly();
+        }
+        $legacy = collect(\App\Actions\Production\ManufactureTaskSession\GetManufacturePayroll::run($this->production->refresh(), $monday, $monday->copy()->addDays(6), $operator->id)[0]['days'])->keyBy('date');
+        expect($legacy[$date(2)]['weekend_overtime_hours'])->toBe(0.0)
+            ->and($legacy[$date(2)]['total'])->toBe(139.81)
+            ->and($legacy[$date(5)]['weekend_overtime_hours'])->toBe(1.0)
+            ->and($legacy[$date(5)]['working_hours'])->toBe(4.0)
+            ->and($legacy[$date(5)]['total'])->toBe(69.91);
+
+        // the same times all at the normal rate: 11 h x 12.71 = 139.81, nothing at 1.5 x
+        $setOvertime->action($this->production, $employee, $date(1), $manager, ['decision' => 'approved', 'compensation' => 'paid', 'slots' => array_map(fn (array $slot) => ['rate' => 'normal'] + $slot, $slots)]);
+        $tuesday = collect(\App\Actions\Production\ManufactureTaskSession\GetManufacturePayroll::run($this->production->refresh(), $monday, $monday->copy()->addDays(1), $operator->id)[0]['days'])->keyBy('date')[$date(1)];
+        expect($tuesday['working_hours'])->toBe(11.0)
+            ->and($tuesday['weekend_overtime_hours'])->toBe(0.0)
+            ->and($tuesday['total'])->toBe(139.81);
+
+        get(route('grp.org.productions.show.artisans.daily_hours', [$this->organisation->slug, $this->production->slug, 'from' => $date(0), 'to' => $date(0)]))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('data.data', fn ($rows) => collect($rows)->firstWhere('employee_id', $employee->id)['overtime']['slots'] == [
+                ['start' => '07:30', 'end' => '08:00', 'rate' => 'normal'],
+                ['start' => '15:00', 'end' => '19:00', 'rate' => 'time_and_half'],
+            ]));
+
+        expect(fn () => $setOvertime->action($this->production, $employee, $date(0), $manager, ['decision' => 'approved', 'compensation' => 'paid', 'slots' => [['start' => '07:00', 'end' => '09:00', 'rate' => 'normal'], ['start' => '08:30', 'end' => '10:00', 'rate' => 'normal']]]))
+            ->toThrow(ValidationException::class);
+        // several times never run past midnight (00:00-02:00 would land on the morning of the day), and none is empty
+        expect(fn () => $setOvertime->action($this->production, $employee, $date(0), $manager, ['decision' => 'approved', 'compensation' => 'paid', 'slots' => [['start' => '22:00', 'end' => '00:00', 'rate' => 'normal'], ['start' => '00:00', 'end' => '02:00', 'rate' => 'time_and_half']]]))
+            ->toThrow(ValidationException::class)
+            ->and(fn () => $setOvertime->action($this->production, $employee, $date(0), $manager, ['decision' => 'approved', 'compensation' => 'paid', 'slots' => [['start' => '17:00', 'end' => '17:00', 'rate' => 'time_and_half']]]))
+            ->toThrow(ValidationException::class);
+
+        // answering several days at once with no times keeps each day's own times and rates
+        post(route('grp.org.productions.show.artisans.daily_hours.overtime', [$this->organisation->slug, $this->production->slug]), [
+            'days'         => [['employee_id' => $employee->id, 'date' => $date(0)], ['employee_id' => $employee->id, 'date' => $date(1)]],
+            'decision'     => 'approved',
+            'compensation' => 'paid',
+        ])->assertSessionHasNoErrors();
+        $kept = \App\Models\Production\ManufactureOvertime::where('employee_id', $employee->id)->whereIn('date', [$date(0), $date(1)])->orderBy('date')->get();
+        expect(array_column($kept[0]->slots, 'rate'))->toBe(['normal', 'time_and_half'])
+            ->and(array_column($kept[1]->slots, 'rate'))->toBe(['normal', 'normal']);
+    });
+
     /**
      * Two artefacts of one family on a step with targets of 100 and 108 per hour, and a job on the first one.
      * With this file's multipliers a target of 100 calculates band 1 at 102.28, band 2 at 110.15 and band 3 at 118.02.

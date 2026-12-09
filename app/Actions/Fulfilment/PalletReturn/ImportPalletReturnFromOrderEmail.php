@@ -98,7 +98,7 @@ class ImportPalletReturnFromOrderEmail
                 $text .= " $next";
             }
 
-            if (! preg_match('/send\s+(\d+)\s*(?:x\s*)?[\w-]+\s+to\s+(.+?)(?:\s+as per\b.*|\s+[-\x{2013}\x{2014}]\s.*)?$/iu', $text, $match)) {
+            if (! preg_match('/send\s+(\d+)\s*(?:x\s*)?[\w-]+\s+to\s+(.+?)(?:\s+as per\b.*|\s+[-\x{2013}\x{2014}].*|[-\x{2013}\x{2014}]\s.*)?$/iu', $text, $match)) {
                 return null;
             }
             $sentence = ['index' => $index, 'announced' => (int) $match[1], 'name' => trim($match[2], " .,:")];
