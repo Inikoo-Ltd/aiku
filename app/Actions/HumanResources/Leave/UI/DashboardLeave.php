@@ -119,7 +119,7 @@ class DashboardLeave extends OrgAction
                 'name' => $employee->contact_name,
                 'avatar' => $employee->avatarUrl(),
                 'job_title' => $employee->job_title,
-                'department' => $employee->department,
+                'department' => $employee->department ? __($employee->department) : null,
                 'leaves' => $visibleLeaves->map(function ($leave) {
                     return [
                         'id' => $leave->id,
@@ -153,7 +153,7 @@ class DashboardLeave extends OrgAction
             ->pluck('department')
             ->map(fn ($dept) => [
                 'value' => $dept,
-                'label' => $dept,
+                'label' => __($dept),
             ]);
 
         $typeCapsules = Leave::query()
@@ -223,7 +223,7 @@ class DashboardLeave extends OrgAction
                 'end' => $visibleEnd->toDateString(),
             ],
             'daysInMonth' => $startOfMonth->daysInMonth,
-            'monthName' => $startOfMonth->format('F'),
+            'monthName' => $startOfMonth->translatedFormat('F'),
             'typeOptions' => collect(LeaveTypeResolver::optionsForOrganisation($organisation->id, false))
                 ->map(function (array $data, string $value) {
                     return [
@@ -386,7 +386,7 @@ class DashboardLeave extends OrgAction
                 'surname_first' => $this->surnameFirst((string)$employee->contact_name),
                 'avatar' => $employee->avatarUrl(),
                 'job_title' => $employee->job_title,
-                'department' => $employee->department,
+                'department' => $employee->department ? __($employee->department) : null,
                 'cells' => $cells,
             ];
         })->values()->all();
