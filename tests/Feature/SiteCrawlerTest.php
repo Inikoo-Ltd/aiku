@@ -72,7 +72,7 @@ test('pruning keeps the links of the latest full audit when limited crawls follo
     }
 
     $prune = new ReflectionMethod(AuditWebsite::class, 'pruneOldAudits');
-    $prune->invoke(AuditWebsite::make(), $this->website);
+    $prune->invoke(AuditWebsite::make(), $full);
 
     expect(DB::table('crawl_links')->where('crawl_id', $full->id)->count())->toBe(1);
 });

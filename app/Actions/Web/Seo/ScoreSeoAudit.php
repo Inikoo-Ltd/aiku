@@ -47,16 +47,21 @@ class ScoreSeoAudit
     /** Second-level labels under a two-letter country code that are a public suffix (co.uk, com.au…) */
     private const array SECOND_LEVELS = ['co', 'com', 'org', 'net', 'ac', 'gov', 'edu', 'ltd', 'plc', 'me', 'or', 'ne', 'gob', 'nic'];
 
-    public function handle(SeoAudit $audit): SeoAudit
+    /**
+     * @param  string|null  $only  one score to compute again, e.g. site_health when the audit crawl of an external site finishes
+     */
+    public function handle(SeoAudit $audit, ?string $only = null): SeoAudit
     {
         $config = SeoScoreConfig::current();
         $site   = $audit->seoSite->loadMissing('competitors');
 
-        $scores = [
-            'site_health'      => $this->siteHealth($site, $config->config),
-            'visibility'       => $this->visibility($site, $config->config),
-            'authority_rating' => $this->authorityRating($site, $config->config),
-        ];
+        $scores = array_filter([
+            'site_health'      => fn () => $this->siteHealth($site, $config->config),
+            'visibility'       => fn () => $this->visibility($site, $config->config),
+            'authority_rating' => fn () => $this->authorityRating($site, $config->config),
+        ], fn ($score, string $key) => $only === null || $key === $only, ARRAY_FILTER_USE_BOTH);
+
+        $scores = array_map(fn (callable $score) => $score(), $scores);
 
         foreach ($scores as $key => $score) {
             SeoAuditScore::updateOrCreate(
@@ -78,6 +83,13 @@ class ScoreSeoAudit
     private function siteHealth(SeoSite $site, array $config): array
     {
         $settings = $config['site_health'];
+        $latest   = Crawl::where('seo_site_id', $site->id)->where('type', CrawlTypeEnum::AUDIT)->where('state', CrawlStateEnum::FINISH)->orderByDesc('id')->first();
+
+        // The site refused the crawler or kept answering 429/503 (INI-679): no Site Health, the rest of the audit stands
+        if (in_array($latest?->finish_reason, ['blocked', 'blocked_by_site'], true)) {
+            return [...$this->result($config, [], ['crawl']), 'details' => ['reason' => $latest->finish_reason, 'crawl_id' => $latest->id]];
+        }
+
         $crawl    = Crawl::where('seo_site_id', $site->id)
             ->where('type', CrawlTypeEnum::AUDIT)
             ->where('state', CrawlStateEnum::FINISH)

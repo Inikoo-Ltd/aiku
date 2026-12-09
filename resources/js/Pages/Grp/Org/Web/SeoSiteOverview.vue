@@ -90,6 +90,13 @@ const COMPONENT_LABELS: Record<string, string> = {
     crawl: ctrans("Audit crawl"),
 }
 
+const REASONS: Record<string, string> = {
+    too_few_pages: ctrans("Not shown: fewer than 50 pages were crawled."),
+    no_audit_crawl: ctrans("Not shown yet: the site has not been crawled. An audit of an external site starts its crawl, which takes a while."),
+    blocked_by_site: ctrans("Blocked by site: it refused our crawler (401/403 or a firewall). We don't try again as a browser."),
+    blocked: ctrans("Blocked: the site kept answering 429 or 503, so the crawl stopped."),
+}
+
 const GATES: Record<string, string> = {
     homepage_unavailable: ctrans("The homepage does not answer 200 or is not indexable"),
     error_urls: ctrans("A fifth or more of the crawled URLs fail"),
@@ -194,7 +201,7 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                             <span v-if="change(audit.scores[meta.key].score, audit.scores[meta.key].previous_score)" class="text-sm" :class="change(audit.scores[meta.key].score, audit.scores[meta.key].previous_score)!.class">{{ change(audit.scores[meta.key].score, audit.scores[meta.key].previous_score)!.text }}</span>
                         </div>
                         <p v-else class="mt-2 text-sm text-gray-500">
-                            {{ audit.scores[meta.key].details?.reason === "too_few_pages" ? ctrans("Not shown: fewer than 50 pages were crawled.") : ctrans("Not available for this audit.") }}
+                            {{ REASONS[audit.scores[meta.key].details?.reason ?? ""] ?? ctrans("Not available for this audit.") }}
                         </p>
 
                         <p v-if="audit.scores[meta.key].details?.sub_scores" class="mt-1 text-xs text-gray-500">

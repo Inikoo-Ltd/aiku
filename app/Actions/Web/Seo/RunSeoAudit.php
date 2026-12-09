@@ -7,7 +7,13 @@
 
 namespace App\Actions\Web\Seo;
 
+use App\Actions\Web\Crawl\AuditWebsite;
+use App\Enums\Web\Crawl\CrawlStateEnum;
+use App\Enums\Web\Crawl\CrawlTriggerEnum;
+use App\Enums\Web\Crawl\CrawlTypeEnum;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
+use App\Models\Web\Crawl;
 use App\Models\SysAdmin\User;
 use App\Models\Web\SeoApiRequest;
 use App\Models\Web\SeoAudit;
@@ -76,7 +82,28 @@ class RunSeoAudit
             throw $e;
         }
 
+        $this->crawlExternalSite($site, $user);
+
         return ScoreSeoAudit::run($this->finish($audit, SeoAuditStateEnum::COMPLETED));
+    }
+
+    /**
+     * An external site has no scheduled crawl, so its audit starts one (INI-679) unless one ran this
+     * week or is running. It ends after the audit and scores Site Health then.
+     */
+    private function crawlExternalSite(SeoSite $site, ?User $user): void
+    {
+        if ($site->ownership !== SeoSiteOwnershipEnum::EXTERNAL) {
+            return;
+        }
+
+        $recent = Crawl::where('seo_site_id', $site->id)->whereNull('website_id')->where('type', CrawlTypeEnum::AUDIT)
+            ->where(fn ($query) => $query->where('state', '!=', CrawlStateEnum::FINISH)->orWhere('end_at', '>=', now()->subDays(self::FRESH_DAYS)))
+            ->exists();
+
+        if (!$recent) {
+            AuditWebsite::dispatch(AuditWebsite::startForSeoSite($site, CrawlTriggerEnum::USER, $user));
+        }
     }
 
     private function finish(SeoAudit $audit, SeoAuditStateEnum $state, ?string $error = null): SeoAudit

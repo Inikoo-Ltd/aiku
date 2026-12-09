@@ -5,6 +5,7 @@
  * Copyright (c) 2026, Steven Wicca Alfredo
  */
 
+use App\Actions\Web\Crawl\AuditWebsite;
 use App\Actions\Web\Seo\CompareSeoAudits;
 use App\Actions\Web\Seo\GetSeoPortfolio;
 use App\Actions\Web\Seo\Json\GetSeoAuditEstimate;
@@ -17,6 +18,7 @@ use App\Actions\Web\Seo\SyncSeoSites;
 use App\Actions\Web\Seo\TakeSeoAuditSnapshot;
 use App\Actions\Web\Seo\UpdateSeoApiBudget;
 use App\Actions\Web\Seo\UpdateSeoSite;
+use App\Enums\Web\Crawl\CrawlTriggerEnum;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
 use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Enums\Web\Seo\SeoSitePlanEnum;
@@ -412,4 +414,67 @@ test('a domain overview keeps traffic value, all positions, keyword movement and
 
     Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), 'ranked_keywords')
         && $request->data()[0]['order_by'] === ['ranked_serp_element.serp_item.etv,desc'] && $request->data()[0]['limit'] === 100);
+});
+
+test('an external site is crawled from the host it redirects to, as our bot, within robots.txt, on that host only', function () {
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    Illuminate\Support\Sleep::fake();
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-crawl.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $html = fn (string $body) => Illuminate\Support\Facades\Http::response("<html><head><title>Test</title></head><body>$body</body></html>", 200, ['Content-Type' => 'text/html']);
+    Illuminate\Support\Facades\Http::fake([
+        'https://aw-test-crawl.co.uk/'            => Illuminate\Support\Facades\Http::response('', 301, ['Location' => 'https://www.aw-test-crawl.co.uk/']),
+        'https://www.aw-test-crawl.co.uk/robots.txt' => Illuminate\Support\Facades\Http::response("User-agent: *\nDisallow: /private\nCrawl-delay: 3"),
+        'https://www.aw-test-crawl.co.uk/sitemap.xml' => Illuminate\Support\Facades\Http::response('', 404),
+        'https://www.aw-test-crawl.co.uk/a'       => $html('<p>A</p>'),
+        'https://www.aw-test-crawl.co.uk/'        => $html('<a href="/a">A</a><a href="/private/x">X</a><a href="https://shop.aw-test-crawl.co.uk/b">B</a>'),
+        '*'                                       => Illuminate\Support\Facades\Http::response('', 404),
+    ]);
+
+    $crawl = AuditWebsite::startForSeoSite($site, CrawlTriggerEnum::USER);
+
+    expect($crawl->base_url)->toBe('https://www.aw-test-crawl.co.uk')
+        ->and($crawl->website_id)->toBeNull()
+        ->and($crawl->concurrency)->toBe(1)
+        ->and($crawl->max_pages)->toBe(AuditWebsite::FREE_MAX_PAGES)
+        ->and(AuditWebsite::config(tap($crawl)->update(['config' => ['respect_robots_txt' => false, 'crawl_subdomains' => true]]))['respect_robots_txt'])->toBeTrue();
+
+    $crawl = AuditWebsite::make()->handle($crawl->refresh(), 0, true);
+
+    expect($crawl->finish_reason)->toBe('completed')
+        ->and(DB::table('crawl_pages')->where('crawl_id', $crawl->id)->orderBy('url')->pluck('url')->all())->toBe(['https://www.aw-test-crawl.co.uk/', 'https://www.aw-test-crawl.co.uk/a'])
+        ->and(App\Services\SiteAudit\RobotsTxt::parse("User-agent: *\nCrawl-delay: 3", 'AikuSiteAuditBot')->crawlDelay())->toBe(3.0);
+
+    Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->url() === 'https://www.aw-test-crawl.co.uk/a' && $request->header('User-Agent')[0] === AuditWebsite::EXTERNAL_USER_AGENT);
+    Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => str_contains($request->url(), '/private'));
+    // Crawl-delay of 3 seconds: two pages, one at a time
+    Illuminate\Support\Sleep::assertSlept(fn ($duration) => $duration->totalMicroseconds > 2_000_000, 2);
+});
+
+test('an external crawl stops as Blocked by site when refused, and as blocked after repeated 429s; Site Health then says so', function () {
+    Illuminate\Support\Sleep::fake();
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-blocked.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en']
+    );
+    $status = 403;
+    Illuminate\Support\Facades\Http::fake(function ($request) use (&$status) {
+        return Illuminate\Support\Facades\Http::response('', $request->url() === 'https://aw-test-blocked.co.uk/' ? $status : 404);
+    });
+    $crawlWith = function (int $answer) use ($site, &$status) {
+        $status = $answer;
+
+        return AuditWebsite::make()->handle(AuditWebsite::startForSeoSite($site, CrawlTriggerEnum::USER), 0, true);
+    };
+
+    expect($crawlWith(403)->finish_reason)->toBe('blocked_by_site')
+        ->and($crawlWith(429)->finish_reason)->toBe('blocked');
+
+    $audit = $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]);
+    ScoreSeoAudit::make()->handle($audit, 'site_health');
+
+    expect($audit->scores()->where('score_key', 'site_health')->first()->details['reason'])->toBe('blocked')
+        ->and($audit->scores()->count())->toBe(1);
 });

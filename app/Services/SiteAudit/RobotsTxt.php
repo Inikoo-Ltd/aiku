@@ -10,6 +10,9 @@ namespace App\Services\SiteAudit;
 
 class RobotsTxt
 {
+    /** Seconds between requests the site asks for (Crawl-delay), null when it asks for none */
+    private ?float $crawlDelay = null;
+
     /**
      * @param  array<int, array{allow: bool, pattern: string}>  $rules
      * @param  array<int, string>  $sitemaps
@@ -20,6 +23,11 @@ class RobotsTxt
     ) {
     }
 
+    public function crawlDelay(): ?float
+    {
+        return $this->crawlDelay;
+    }
+
     public static function allowAll(): self
     {
         return new self([], []);
@@ -28,6 +36,7 @@ class RobotsTxt
     public static function parse(string $content, string $userAgentToken): self
     {
         $groups         = [];
+        $delays         = [];
         $sitemaps       = [];
         $currentAgents  = [];
         $isReadingRules = false;
@@ -60,6 +69,16 @@ class RobotsTxt
                 continue;
             }
 
+            if ($field === 'crawl-delay' && $currentAgents !== [] && is_numeric($value)) {
+                $isReadingRules = true;
+
+                foreach ($currentAgents as $agent) {
+                    $delays[$agent] = (float) $value;
+                }
+
+                continue;
+            }
+
             if (!in_array($field, ['allow', 'disallow'], true) || $currentAgents === []) {
                 continue;
             }
@@ -76,17 +95,12 @@ class RobotsTxt
         }
 
         $token = strtolower($userAgentToken);
-        $rules = null;
+        $agent = array_key_exists($token, $groups) ? $token : '*';
 
-        foreach ($groups as $agent => $agentRules) {
-            if ($agent === $token) {
-                $rules = $agentRules;
+        $robotsTxt             = new self($groups[$agent] ?? [], $sitemaps);
+        $robotsTxt->crawlDelay = $delays[$agent] ?? null;
 
-                break;
-            }
-        }
-
-        return new self($rules ?? $groups['*'] ?? [], $sitemaps);
+        return $robotsTxt;
     }
 
     public function isAllowed(string $path): bool

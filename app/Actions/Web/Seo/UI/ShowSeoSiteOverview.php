@@ -11,6 +11,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Seo\CompareSeoAudits;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
+use App\Models\Web\Crawl;
 use App\Models\Web\SeoAudit;
 use App\Models\Web\SeoAuditScore;
 use App\Models\Web\SeoSite;
@@ -95,7 +96,9 @@ class ShowSeoSiteOverview extends OrgAction
             'missing'        => $score->missing,
             'benchmark'      => $score->benchmark,
             'details'        => $score->details,
-            'issues_route'   => isset($score->details['crawl_id']) ? ['name' => 'grp.websites.crawler.show', 'parameters' => [$score->details['crawl_id']]] : null,
+            // Crawls of external sites have no website, so no crawler page yet
+            'issues_route'   => isset($score->details['crawl_id']) && Crawl::whereKey($score->details['crawl_id'])->whereNotNull('website_id')->exists()
+                ? ['name' => 'grp.websites.crawler.show', 'parameters' => [$score->details['crawl_id']]] : null,
         ];
     }
 
