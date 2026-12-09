@@ -59,6 +59,16 @@ struct ClockingTimesheetResponse: Codable, Equatable, Sendable {
     let workingSeconds: Int
     let breaksSeconds: Int
     var sessions: [ClockingSessionResponse]? = nil
+    var hasPendingAdjustment: Bool? = nil
+}
+
+struct ClockingStatistics: Codable, Equatable, Sendable {
+    var onTime = 0
+    var lateClockIn = 0
+    var earlyClockOut = 0
+    var noClockOut = 0
+    var invalid = 0
+    var total = 0
 }
 
 struct ClockingTimesheetsResponse: Decodable, Sendable {
@@ -66,7 +76,40 @@ struct ClockingTimesheetsResponse: Decodable, Sendable {
     let to: String
     let timezone: String?
     let targetSeconds: Int?
+    var statistics: ClockingStatistics? = nil
     let timesheets: [ClockingTimesheetResponse]
+}
+
+extension ClockingTimesheetsResponse {
+    private enum CodingKeys: String, CodingKey {
+        case from, to, timezone, targetSeconds, statistics, timesheets
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        from = try container.decode(String.self, forKey: .from)
+        to = try container.decode(String.self, forKey: .to)
+        timezone = try container.decodeIfPresent(String.self, forKey: .timezone)
+        targetSeconds = try container.decodeIfPresent(Int.self, forKey: .targetSeconds)
+        statistics = try? container.decodeIfPresent(ClockingStatistics.self, forKey: .statistics)
+        timesheets = try container.decode([ClockingTimesheetResponse].self, forKey: .timesheets)
+    }
+}
+
+extension ClockingStatistics {
+    private enum CodingKeys: String, CodingKey {
+        case onTime, lateClockIn, earlyClockOut, noClockOut, invalid, total
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        onTime = try container.decodeIfPresent(Int.self, forKey: .onTime) ?? 0
+        lateClockIn = try container.decodeIfPresent(Int.self, forKey: .lateClockIn) ?? 0
+        earlyClockOut = try container.decodeIfPresent(Int.self, forKey: .earlyClockOut) ?? 0
+        noClockOut = try container.decodeIfPresent(Int.self, forKey: .noClockOut) ?? 0
+        invalid = try container.decodeIfPresent(Int.self, forKey: .invalid) ?? 0
+        total = try container.decodeIfPresent(Int.self, forKey: .total) ?? 0
+    }
 }
 
 struct ClockingShiftResponse: Decodable, Equatable, Sendable {
@@ -135,6 +178,7 @@ struct ClockingAdjustmentResponse: Decodable, Equatable, Identifiable, Sendable 
 
 struct ClockingAdjustmentsResponse: Decodable, Sendable {
     let adjustments: [ClockingAdjustmentResponse]
+    var pagination: HrPagination? = nil
 }
 
 private struct ClockingNotesBody: Encodable, Sendable {
@@ -185,8 +229,8 @@ extension APIClient {
         _ = try await send(Endpoint(path: "mobile/clocking/adjustments/\(id)", method: .delete))
     }
 
-    func clockingAdjustments() async throws -> [ClockingAdjustmentResponse] {
-        try await send(Endpoint(path: "mobile/clocking/adjustments", queryItems: [URLQueryItem(name: "per_page", value: "100")]), as: DataEnvelope<ClockingAdjustmentsResponse>.self).value.adjustments
+    func clockingAdjustments(page: Int = 1) async throws -> ClockingAdjustmentsResponse {
+        try await send(Endpoint(path: "mobile/clocking/adjustments", queryItems: HrPaging.queryItems(page: page)), as: DataEnvelope<ClockingAdjustmentsResponse>.self).value
     }
 
     func updateClockingNotes(clockingID: Int, notes: String?) async throws {

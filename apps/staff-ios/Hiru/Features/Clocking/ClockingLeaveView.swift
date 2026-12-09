@@ -22,6 +22,7 @@ struct ClockingLeaveView: View {
                 SkeletonRow().cardSurface()
             } else {
                 balanceCard
+                monthCards
                 AikuButton("Request leave", icon: .plus) { isRequesting = true }
                     .accessibilityIdentifier("leave.request")
                 section("Waiting for approval", store.pending)
@@ -30,6 +31,7 @@ struct ClockingLeaveView: View {
                     EmptyState(icon: .history, title: "No leave yet", message: "Your leave requests and approved leave show here.")
                 }
                 section("Past", store.past)
+                HrLoadMoreFooter(pagination: store.pagination, problem: store.moreError) { await store.loadMore() }
                 if !store.upcomingHolidays.isEmpty {
                     SectionHeading("Public holidays")
                     Card {
@@ -100,6 +102,35 @@ struct ClockingLeaveView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var monthCards: some View {
+        if store.medicalDaysThisMonth != nil || store.unpaidDaysThisMonth != nil {
+            HStack(spacing: 12) {
+                monthCard("Medical", store.medicalDaysThisMonth ?? 0)
+                monthCard("Unpaid", store.unpaidDaysThisMonth ?? 0)
+            }
+            .accessibilityIdentifier("leave.thisMonth")
+        }
+    }
+
+    private func monthCard(_ label: String, _ days: Double) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(L10n.text(label))
+                .font(.aiku(13))
+                .foregroundStyle(AikuColor.text3)
+            Text(LeaveCalculator.daysLabel(days))
+                .font(.aiku(20, .bold))
+                .foregroundStyle(AikuColor.text)
+            Text("Days this month")
+                .font(.aiku(12))
+                .foregroundStyle(AikuColor.text4)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface()
+        .accessibilityElement(children: .combine)
     }
 
     private func stat(_ value: String, _ label: String) -> some View {

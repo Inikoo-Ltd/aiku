@@ -34,6 +34,8 @@ struct StaffRootView<Main: View>: View {
             } else if authStore.isSignedIn {
                 main()
                     .environment(\.signOut, SignOutAction { signOut() })
+            } else if authStore.sessionExpired {
+                SessionExpiredView { authStore.dismissSessionExpired() }
             } else {
                 AuthFlowView(offersSharedSignIn: offersSharedSignIn)
             }

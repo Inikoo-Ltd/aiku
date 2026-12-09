@@ -170,6 +170,10 @@ struct ClockingView: View {
         Task {
             do {
                 store.setLocation(try await LocationProvider.shared.currentCoordinate())
+            } catch LocationError.unavailable {
+                store.locationFailed(.unavailable)
+            } catch LocationError.notFound {
+                store.locationFailed(.notFound)
             } catch {
                 store.setLocation(nil)
                 openError(.locationBlocked)

@@ -37,10 +37,22 @@ struct ClockingDayView: View {
                 KeyValueRow("Shift", day.shift)
             }
         } footer: {
-            AikuButton("Request clocking adjustment", icon: .bell, kind: .secondary) {
-                isAdjusting = true
+            if day.hasPendingAdjustment {
+                HStack(spacing: 8) {
+                    StatusChip(Chip("Correction pending", .warn))
+                    Text("HR checks it before it changes your timesheet.")
+                        .font(.aiku(12))
+                        .foregroundStyle(AikuColor.text3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.vertical, 4)
+                .accessibilityIdentifier("clocking.day.correctionPending")
+            } else {
+                AikuButton("Request clocking adjustment", icon: .bell, kind: .secondary) {
+                    isAdjusting = true
+                }
+                .accessibilityIdentifier("clocking.day.adjust")
             }
-            .accessibilityIdentifier("clocking.day.adjust")
             AikuButton("Back to history", kind: .tertiary, size: .small) {
                 router.back()
             }

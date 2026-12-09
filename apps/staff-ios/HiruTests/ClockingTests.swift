@@ -77,7 +77,7 @@ private func service(
             if let adjustment { throw adjustment }
             return ClockingAdjustmentResponse(id: 50, date: body.date, timesheetId: body.timesheetId, originalStartTimeLocal: nil, originalEndTimeLocal: nil, requestedStartTimeLocal: body.requestedStartAt, requestedEndTimeLocal: body.requestedEndAt, reason: body.reason, status: "pending", statusLabel: "Pending", approvalComment: nil)
         },
-        adjustments: { [ClockingAdjustmentResponse(id: 40, date: "2026-11-03", timesheetId: 2, originalStartTimeLocal: "08:00", originalEndTimeLocal: "16:30", requestedStartTimeLocal: nil, requestedEndTimeLocal: "17:00", reason: "Stayed late", status: "pending", statusLabel: "Pending", approvalComment: nil)] },
+        adjustments: { _ in ClockingAdjustmentsResponse(adjustments: [ClockingAdjustmentResponse(id: 40, date: "2026-11-03", timesheetId: 2, originalStartTimeLocal: "08:00", originalEndTimeLocal: "16:30", requestedStartTimeLocal: nil, requestedEndTimeLocal: "17:00", reason: "Stayed late", status: "pending", statusLabel: "Pending", approvalComment: nil)]) },
         updateNotes: { id, notes in await calls.recordNotes(id, notes) }
     )
 }
@@ -86,6 +86,24 @@ private let nowAt1415 = ClockingMapper.date(fromISO: "2026-11-11T14:15:40+00:00"
 
 @MainActor
 struct ClockingTests {
+    @Test("Timesheets decode the statistics, the target and a pending correction, and an empty statistics list is ignored")
+    func timesheetStatisticsDecode() throws {
+        let json = ##"{"data":{"from":"2026-11-02","to":"2026-11-08","timezone":"Europe/London","target_seconds":135000,"statistics":{"on_time":3,"late_clock_in":1,"early_clock_out":0,"no_clock_out":1,"invalid":0,"absent":0,"total":5},"timesheets":[{"id":2,"date":"2026-11-03","working_seconds":0,"breaks_seconds":0,"has_pending_adjustment":true,"sessions":[]}]}}"##
+        let empty = ##"{"data":{"from":"2026-11-02","to":"2026-11-08","timezone":"Europe/London","statistics":[],"timesheets":[]}}"##
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+
+        let week = try decoder.decode(DataEnvelope<ClockingTimesheetsResponse>.self, from: Data(json.utf8)).value
+        let none = try decoder.decode(DataEnvelope<ClockingTimesheetsResponse>.self, from: Data(empty.utf8)).value
+
+        #expect(week.targetSeconds == 135000)
+        #expect(week.statistics?.onTime == 3)
+        #expect(week.statistics?.noClockOut == 1)
+        #expect(week.statistics?.total == 5)
+        #expect(week.timesheets.first?.hasPendingAdjustment == true)
+        #expect(none.statistics == nil)
+    }
+
     @Test("Durations read as hours and two-digit minutes")
     func durationsAreFormatted() {
         #expect(ClockingFormat.duration(ClockingFormat.seconds(4, 27, 51)) == "4h 27m")
@@ -482,11 +500,11 @@ struct ClockingSavedCopyTests {
             if await attempts.next() == 1 { throw APIError.offline }
             return status()
         }
-        flaky.adjustments = {
+        flaky.adjustments = { _ in
             await MainActor.run {
                 if probe.store?.hasStatus == false { probe.sawUnavailable = true }
             }
-            return []
+            return ClockingAdjustmentsResponse(adjustments: [])
         }
         let store = ClockingStore(service: flaky, clock: { nowAt1415 }, cache: cache)
         probe.store = store
@@ -556,9 +574,9 @@ struct ClockingLoadTests {
             if request == .timesheets { await held.hold() }
             return try await answers.timesheets(from, to)
         }
-        holding.adjustments = {
+        holding.adjustments = { page in
             if request == .adjustments { await held.hold() }
-            return try await answers.adjustments()
+            return try await answers.adjustments(page)
         }
         holding.shifts = {
             if request == .shifts { await held.hold() }

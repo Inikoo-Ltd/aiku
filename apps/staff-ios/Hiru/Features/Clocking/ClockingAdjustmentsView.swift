@@ -31,6 +31,7 @@ struct ClockingAdjustmentsView: View {
                 CardList(store.adjustmentRequests) { request in
                     row(request)
                 }
+                HrLoadMoreFooter(pagination: store.adjustmentsPagination, problem: store.moreAdjustmentsError) { await store.loadMoreAdjustments() }
             }
         }
         .aikuSheet(isPresented: $isRequesting) {

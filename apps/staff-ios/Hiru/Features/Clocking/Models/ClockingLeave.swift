@@ -68,13 +68,13 @@ enum LeaveCalculator {
 }
 
 struct LeaveService: Sendable {
-    var list: @Sendable () async throws -> LeavesResponse
+    var list: @Sendable (Int) async throws -> LeavesResponse
     var request: @Sendable (LeaveRequestBody, [UploadFile]) async throws -> LeaveResponse
     var replaceAttachments: @Sendable (Int, [UploadFile]) async throws -> LeaveResponse = { _, _ in throw APIError.unexpectedBody }
 
     static func live(_ client: APIClient) -> LeaveService {
         LeaveService(
-            list: { try await client.leaves() },
+            list: { try await client.leaves(page: $0) },
             request: { try await client.requestLeave($0, attachments: $1) },
             replaceAttachments: { try await client.replaceLeaveAttachments(leaveID: $0, attachments: $1) }
         )
@@ -91,6 +91,11 @@ final class LeaveStore {
     private(set) var remainingAfterSubmission: Double?
     private(set) var typeOptions: [LeavesResponse.TypeOption] = []
     private(set) var holidays: [LeavesResponse.Holiday] = []
+    private(set) var medicalDaysThisMonth: Double?
+    private(set) var unpaidDaysThisMonth: Double?
+    private(set) var pagination: HrPagination?
+    private(set) var isLoadingMore = false
+    private(set) var moreError: LoadProblem?
     private(set) var hasLoaded = false
     private(set) var loadError: LoadProblem?
 
@@ -130,9 +135,13 @@ final class LeaveStore {
 
     private func performLoad() async {
         do {
-            let response = try await service.list()
+            let response = try await service.list(1)
             try Task.checkCancellation()
             leaves = response.leaves
+            pagination = response.pagination
+            moreError = nil
+            medicalDaysThisMonth = response.medicalRequestCount
+            unpaidDaysThisMonth = response.unpaidRequestCount
             balance = response.balance
             remainingAfterSubmission = response.annualRemainingAfterSubmission
             typeOptions = response.typeOptions
@@ -146,9 +155,31 @@ final class LeaveStore {
         }
     }
 
+    var hasMore: Bool { pagination?.hasMore == true }
+
+    func loadMore() async {
+        guard let pagination, pagination.hasMore, !isLoadingMore else { return }
+        isLoadingMore = true
+        defer { isLoadingMore = false }
+        do {
+            let response = try await service.list(pagination.nextPage)
+            leaves = HrPaging.appending(response.leaves, to: leaves)
+            self.pagination = response.pagination
+            moreError = nil
+        } catch where error.isCancellation {
+            return
+        } catch {
+            moreError = LoadProblem(error, error.localizedDescription)
+        }
+    }
+
     func reset() {
         loadTask?.cancel()
         leaves = []
+        pagination = nil
+        moreError = nil
+        medicalDaysThisMonth = nil
+        unpaidDaysThisMonth = nil
         balance = nil
         remainingAfterSubmission = nil
         typeOptions = []

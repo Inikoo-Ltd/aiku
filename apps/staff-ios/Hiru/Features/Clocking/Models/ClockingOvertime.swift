@@ -93,13 +93,13 @@ enum OvertimeCalculator {
 }
 
 struct OvertimeService: Sendable {
-    var list: @Sendable () async throws -> OvertimeRequestsResponse
+    var list: @Sendable (Int) async throws -> OvertimeRequestsResponse
     var request: @Sendable (OvertimeRequestBody) async throws -> OvertimeRequestResponse
     var update: @Sendable (Int, OvertimeRequestBody) async throws -> OvertimeRequestResponse
 
     static func live(_ client: APIClient) -> OvertimeService {
         OvertimeService(
-            list: { try await client.overtimeRequests() },
+            list: { try await client.overtimeRequests(page: $0) },
             request: { try await client.requestOvertime($0) },
             update: { try await client.updateOvertime(id: $0, $1) }
         )
@@ -113,6 +113,9 @@ final class OvertimeStore {
 
     private(set) var requests: [OvertimeRequestResponse] = []
     private(set) var typeOptions: [OvertimeRequestsResponse.TypeOption] = []
+    private(set) var pagination: HrPagination?
+    private(set) var isLoadingMore = false
+    private(set) var moreError: LoadProblem?
     private(set) var hasLoaded = false
     private(set) var loadError: LoadProblem?
 
@@ -173,9 +176,11 @@ final class OvertimeStore {
 
     private func performLoad() async {
         do {
-            let response = try await service.list()
+            let response = try await service.list(1)
             try Task.checkCancellation()
             requests = response.overtimeRequests
+            pagination = response.pagination
+            moreError = nil
             typeOptions = response.typeOptions
             loadError = nil
             hasLoaded = true
@@ -186,9 +191,29 @@ final class OvertimeStore {
         }
     }
 
+    var hasMore: Bool { pagination?.hasMore == true }
+
+    func loadMore() async {
+        guard let pagination, pagination.hasMore, !isLoadingMore else { return }
+        isLoadingMore = true
+        defer { isLoadingMore = false }
+        do {
+            let response = try await service.list(pagination.nextPage)
+            requests = HrPaging.appending(response.overtimeRequests, to: requests)
+            self.pagination = response.pagination
+            moreError = nil
+        } catch where error.isCancellation {
+            return
+        } catch {
+            moreError = LoadProblem(error, error.localizedDescription)
+        }
+    }
+
     func reset() {
         loadTask?.cancel()
         requests = []
+        pagination = nil
+        moreError = nil
         typeOptions = []
         hasLoaded = false
         loadError = nil

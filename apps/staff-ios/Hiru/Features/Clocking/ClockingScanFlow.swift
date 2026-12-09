@@ -12,6 +12,7 @@ struct ClockingScanFlow: View {
     @State private var cameraAllowed: Bool?
     @State private var isTypingCode = false
     @State private var typedCode = ""
+    @State private var usesCamera = !ExternalScanner.isConnected
 
     var body: some View {
         if let event {
@@ -26,7 +27,7 @@ struct ClockingScanFlow: View {
 
     private var scanner: some View {
         ZStack {
-            if cameraAllowed == true, QRCodeScanner.isAvailable {
+            if usesCamera, cameraAllowed == true, QRCodeScanner.isAvailable {
                 QRCodeScanner { code in handle(code) }
                     .ignoresSafeArea()
             } else {
@@ -36,14 +37,18 @@ struct ClockingScanFlow: View {
             VStack(spacing: 16) {
                 topBar
                 Spacer(minLength: 0)
-                ScanViewfinder()
-                Text(hint)
-                    .font(.aiku(14))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-                if cameraAllowed == false {
-                    ErrorHelp(code: .cameraBlocked, alignment: .center, isOnDark: true)
+                if usesCamera {
+                    ScanViewfinder()
+                    Text(hint)
+                        .font(.aiku(14))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
+                    if cameraAllowed == false {
+                        ErrorHelp(code: .cameraBlocked, alignment: .center, isOnDark: true)
+                    }
+                } else {
+                    scannerReady
                 }
                 Spacer(minLength: 0)
                 Button {
@@ -75,8 +80,9 @@ struct ClockingScanFlow: View {
             }
         }
         .accessibilityIdentifier("scan.camera")
-        .task {
-            if cameraAllowed == nil {
+        .hardwareScanner(isEnabled: !isSending && !isTypingCode) { code in handle(code) }
+        .task(id: usesCamera) {
+            if usesCamera, cameraAllowed == nil {
                 cameraAllowed = await CameraPermission.request()
             }
         }
@@ -89,6 +95,40 @@ struct ClockingScanFlow: View {
         } message: {
             Text("Use this when the QR code can’t be scanned.")
         }
+    }
+
+    private var scannerReady: some View {
+        VStack(spacing: 12) {
+            AppIcon.scannerDevice.image
+                .font(.system(size: 40))
+                .foregroundStyle(.white)
+                .accessibilityHidden(true)
+            Text("Ready — scan with your scanner")
+                .font(.aiku(17, .bold))
+                .foregroundStyle(.white)
+            Text("A scanner is connected, so the camera stays off.")
+                .font(.aiku(14))
+                .foregroundStyle(Color(hex: 0xD1D5DB))
+                .multilineTextAlignment(.center)
+            Button {
+                usesCamera = true
+            } label: {
+                HStack(spacing: 8) {
+                    AppIcon.camera.image
+                    Text("Use the camera this time")
+                }
+                .font(.aiku(15, .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 44)
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.6)))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("clocking.scan.useCamera")
+        }
+        .padding(.horizontal, 24)
+        .accessibilityIdentifier("clocking.scan.scannerReady")
     }
 
     private var hint: String {

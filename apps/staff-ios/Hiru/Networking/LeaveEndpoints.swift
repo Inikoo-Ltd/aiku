@@ -28,6 +28,9 @@ struct LeavesResponse: Decodable, Sendable {
     let annualRemainingAfterSubmission: Double?
     let typeOptions: [TypeOption]
     let holidays: [Holiday]
+    var medicalRequestCount: Double? = nil
+    var unpaidRequestCount: Double? = nil
+    var pagination: HrPagination? = nil
 }
 
 struct LeaveResponse: Decodable, Equatable, Identifiable, Sendable {
@@ -56,8 +59,8 @@ struct LeaveRequestBody: Encodable, Sendable {
 }
 
 extension APIClient {
-    func leaves() async throws -> LeavesResponse {
-        try await send(Endpoint(path: "mobile/clocking/leaves", queryItems: [URLQueryItem(name: "per_page", value: "100")]), as: DataEnvelope<LeavesResponse>.self).value
+    func leaves(page: Int = 1) async throws -> LeavesResponse {
+        try await send(Endpoint(path: "mobile/clocking/leaves", queryItems: HrPaging.queryItems(page: page)), as: DataEnvelope<LeavesResponse>.self).value
     }
 
     func requestLeave(_ body: LeaveRequestBody, attachments: [UploadFile] = []) async throws -> LeaveResponse {

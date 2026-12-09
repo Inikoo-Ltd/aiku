@@ -4,6 +4,7 @@ import Foundation
 enum LocationError: Error, Equatable {
     case denied
     case unavailable
+    case notFound
 }
 
 @MainActor
@@ -25,8 +26,11 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         guard status == .authorizedWhenInUse || status == .authorizedAlways else {
             throw LocationError.denied
         }
+        guard await Self.servicesEnabled() else {
+            throw LocationError.unavailable
+        }
         let location = try await withCheckedThrowingContinuation { continuation in
-            locationContinuation?.resume(throwing: LocationError.unavailable)
+            locationContinuation?.resume(throwing: LocationError.notFound)
             locationContinuation = continuation
             manager.requestLocation()
         }
@@ -61,8 +65,12 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor in
-            locationContinuation?.resume(throwing: LocationError.unavailable)
+            locationContinuation?.resume(throwing: LocationError.notFound)
             locationContinuation = nil
         }
+    }
+
+    private nonisolated static func servicesEnabled() async -> Bool {
+        await Task.detached { CLLocationManager.locationServicesEnabled() }.value
     }
 }

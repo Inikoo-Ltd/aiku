@@ -71,6 +71,24 @@ struct AccountTests {
         #expect(session.warehouseLabel == "Main Warehouse · WH1")
     }
 
+    @Test("A 401 on the profile shows Session expired until Sign in again, and a sign out does not")
+    func expiredSessionIsShown() async {
+        var expiring = accountService(calls: AccountCalls())
+        expiring.fetchProfile = { throw APIError.unauthorized }
+        let store = AuthStore(service: expiring, tokens: InMemoryTokenStore(token: "1|t"), deviceName: "iPhone")
+
+        await store.refreshProfile()
+        #expect(!store.isSignedIn)
+        #expect(store.sessionExpired)
+
+        store.dismissSessionExpired()
+        #expect(!store.sessionExpired)
+
+        let signingOut = AuthStore(service: accountService(calls: AccountCalls()), tokens: InMemoryTokenStore(token: "1|t"), deviceName: "iPhone")
+        await signingOut.signOut()
+        #expect(!signingOut.sessionExpired)
+    }
+
     @Test("Change password checks the three fields before calling the API")
     func changePasswordIsValidated() async {
         let calls = AccountCalls()

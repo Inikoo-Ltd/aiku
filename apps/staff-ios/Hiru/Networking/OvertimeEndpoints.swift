@@ -8,6 +8,7 @@ struct OvertimeRequestsResponse: Decodable, Sendable {
 
     let overtimeRequests: [OvertimeRequestResponse]
     let typeOptions: [TypeOption]
+    var pagination: HrPagination? = nil
 }
 
 struct OvertimeRequestResponse: Decodable, Equatable, Identifiable, Sendable {
@@ -39,8 +40,8 @@ struct OvertimeRequestBody: Encodable, Equatable, Sendable {
 }
 
 extension APIClient {
-    func overtimeRequests() async throws -> OvertimeRequestsResponse {
-        try await send(Endpoint(path: "mobile/clocking/overtime-requests", queryItems: [URLQueryItem(name: "per_page", value: "100")]), as: DataEnvelope<OvertimeRequestsResponse>.self).value
+    func overtimeRequests(page: Int = 1) async throws -> OvertimeRequestsResponse {
+        try await send(Endpoint(path: "mobile/clocking/overtime-requests", queryItems: HrPaging.queryItems(page: page)), as: DataEnvelope<OvertimeRequestsResponse>.self).value
     }
 
     func requestOvertime(_ body: OvertimeRequestBody) async throws -> OvertimeRequestResponse {

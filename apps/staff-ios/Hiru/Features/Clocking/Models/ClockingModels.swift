@@ -89,6 +89,7 @@ struct ClockingDay: Identifiable, Hashable, Sendable {
     var note: String?
     var isToday = false
     var timesheetID: Int?
+    var hasPendingAdjustment = false
 
     var id: String { date }
     var title: String { formatted("EEE dd MMM yyyy") ?? "\(weekday) \(dayOfMonth) \(monthYear)" }
@@ -165,7 +166,13 @@ struct ClockingDay: Identifiable, Hashable, Sendable {
     }
 }
 
+struct ClockingWeekPeriod: Equatable, Sendable {
+    let statistics: ClockingStatistics?
+    let targetSeconds: Int?
+}
+
 struct ClockingWeek: Identifiable, Hashable, Sendable {
+    var start = ""
     let label: String
     let range: String
     var days: [ClockingDay]
@@ -173,7 +180,6 @@ struct ClockingWeek: Identifiable, Hashable, Sendable {
 
     static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     static let workingDays = 5
-    static let targetSeconds = ClockingFormat.seconds(37, 30)
 
     var id: String { label }
 
@@ -205,6 +211,15 @@ enum ClockingLocationState: Hashable, Sendable {
     case needed
     case detecting
     case found
+    case unavailable
+    case notFound
+
+    var allowsScanning: Bool {
+        switch self {
+        case .found, .unavailable, .notFound: true
+        case .needed, .detecting: false
+        }
+    }
 }
 
 enum ClockingScanOutcome: Hashable, Sendable {

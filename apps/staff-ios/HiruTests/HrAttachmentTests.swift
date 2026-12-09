@@ -69,7 +69,7 @@ struct HrAttachmentTests {
     func medicalLeaveAttachments() async throws {
         let calls = UploadCalls()
         let store = LeaveStore(service: LeaveService(
-            list: { leaveTypes },
+            list: { _ in leaveTypes },
             request: { body, files in
                 await calls.recordLeave(files)
                 return leave(9, type: body.type, status: "pending")
@@ -105,7 +105,7 @@ struct HrAttachmentTests {
                 await calls.recordAdjustment(files)
                 return adjustment(8, status: "pending")
             },
-            adjustments: { [adjustment(7, status: "pending")] },
+            adjustments: { _ in ClockingAdjustmentsResponse(adjustments: [adjustment(7, status: "pending")]) },
             cancelAdjustment: { id in await calls.recordCancel(id) },
             updateNotes: { _, _ in }
         ))

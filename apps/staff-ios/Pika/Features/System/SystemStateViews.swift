@@ -74,18 +74,7 @@ struct SystemSessionExpiredView: View {
     @Environment(\.signOut) private var signOut
 
     var body: some View {
-        SystemStateScreen {
-            SystemStateBody(
-                icon: SystemStateIcon(icon: .lock, foreground: AikuColor.link, background: AikuColor.soft),
-                title: "Session expired",
-                message: Text("For security you were signed out after a long time without activity. Sign in again to continue. Nothing you saved is lost.")
-            ) {
-                ErrorHelp(code: .sessionExpired, alignment: .center)
-            }
-        } actions: {
-            AikuButton("Sign in again", icon: .next) { signOut() }
-                .accessibilityIdentifier("system.session.signIn")
-        }
+        SessionExpiredView { signOut() }
     }
 }
 

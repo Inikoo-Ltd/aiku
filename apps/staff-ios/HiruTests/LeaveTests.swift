@@ -30,7 +30,7 @@ private func response(leaves: [LeaveResponse] = []) -> LeavesResponse {
 
 private func service(calls: LeaveCalls = LeaveCalls(), list: LeavesResponse = response(), refuse: APIError? = nil) -> LeaveService {
     LeaveService(
-        list: { list },
+        list: { _ in list },
         request: { body, _ in
             await calls.record(body)
             if let refuse { throw refuse }
@@ -127,13 +127,56 @@ struct LeaveTests {
         #expect(leaves.typeOptions.first?.value == 0.5)
     }
 
+    @Test("The leave list pages on, adding only rows it does not have, and keeps this month's medical and unpaid days")
+    func leavePaging() async {
+        var first = response(leaves: [leave(1, status: "approved", start: "2026-10-01", end: "2026-10-01")])
+        first.pagination = HrPagination(currentPage: 1, lastPage: 2)
+        first.medicalRequestCount = 2
+        first.unpaidRequestCount = 0.5
+        var second = response(leaves: [leave(1, status: "approved", start: "2026-10-01", end: "2026-10-01"), leave(2, status: "approved", start: "2026-09-01", end: "2026-09-01")])
+        second.pagination = HrPagination(currentPage: 2, lastPage: 2)
+        var paged = service()
+        let pages = [first, second]
+        paged.list = { page in pages[page - 1] }
+        let store = LeaveStore(service: paged, today: { "2026-11-11" })
+
+        await store.load()
+        #expect(store.hasMore)
+        #expect(store.medicalDaysThisMonth == 2)
+        #expect(store.unpaidDaysThisMonth == 0.5)
+
+        await store.loadMore()
+        #expect(store.leaves.map(\.id) == [1, 2])
+        #expect(!store.hasMore)
+    }
+
+    @Test("A page that fails to load keeps the rows and says so")
+    func leavePagingFailure() async {
+        var first = response(leaves: [leave(1, status: "approved", start: "2026-10-01", end: "2026-10-01")])
+        first.pagination = HrPagination(currentPage: 1, lastPage: 3)
+        var paged = service()
+        let firstPage = first
+        paged.list = { page in
+            if page == 1 { return firstPage }
+            throw APIError.offline
+        }
+        let store = LeaveStore(service: paged, today: { "2026-11-11" })
+
+        await store.load()
+        await store.loadMore()
+
+        #expect(store.leaves.map(\.id) == [1])
+        #expect(store.moreError != nil)
+        #expect(store.hasMore)
+    }
+
     @Test("Signing out forgets the leave, and an answer still on its way is dropped")
     func signingOutForgetsTheLeave() async {
         let held = HeldAnswer()
         let mine = response(leaves: [leave(1, status: "pending", start: "2026-12-01", end: "2026-12-02")])
         let loaded = LeaveStore(service: service(list: mine), today: { "2026-11-11" })
         var slow = service(list: mine)
-        slow.list = {
+        slow.list = { _ in
             await held.hold()
             return mine
         }

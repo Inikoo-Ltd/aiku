@@ -59,7 +59,7 @@ enum ClockingMapper {
     }
 
     @MainActor
-    static func day(date: String, sessions: [ClockingSessionResponse], in timeZone: TimeZone, isToday: Bool, timesheetID: Int? = nil) -> ClockingDay {
+    static func day(date: String, sessions: [ClockingSessionResponse], in timeZone: TimeZone, isToday: Bool, timesheetID: Int? = nil, hasPendingAdjustment: Bool = false) -> ClockingDay {
         let utc = TimeZone(identifier: "UTC")!
         let parsed = parseDay(date) ?? .now
         let events = events(from: sessions, in: timeZone)
@@ -73,6 +73,7 @@ enum ClockingMapper {
         )
         day.shift = ""
         day.timesheetID = timesheetID
+        day.hasPendingAdjustment = hasPendingAdjustment
         day.workplace = sessions.compactMap { $0.clockIn?.workplace?.name ?? $0.clockIn?.clockingMachine?.name }.first ?? ""
         return day
     }
@@ -82,6 +83,7 @@ enum ClockingMapper {
         let thisWeekStart = weekStart(of: today) ?? today
         return grouped.keys.sorted(by: >).map { start in
             ClockingWeek(
+                start: start,
                 label: weekLabel(start: start, thisWeekStart: thisWeekStart),
                 range: weekRange(start: start),
                 days: (grouped[start] ?? []).sorted { $0.date > $1.date },
@@ -96,6 +98,19 @@ enum ClockingMapper {
         calendar.timeZone = TimeZone(identifier: "UTC")!
         guard let start = calendar.dateInterval(of: .weekOfYear, for: parsed)?.start else { return nil }
         return formatter("yyyy-MM-dd", calendar.timeZone).string(from: start)
+    }
+
+    static func weekStarts(from earliest: String, to latest: String) -> [String] {
+        guard let first = weekStart(of: earliest).flatMap(parseDay), let last = weekStart(of: latest).flatMap(parseDay) else { return [] }
+        let utc = TimeZone(identifier: "UTC")!
+        return stride(from: last.timeIntervalSince1970, through: first.timeIntervalSince1970, by: -7 * 86_400).map {
+            dayString(Date(timeIntervalSince1970: $0), in: utc)
+        }
+    }
+
+    static func weekEnd(of start: String) -> String {
+        guard let first = parseDay(start) else { return start }
+        return dayString(first.addingTimeInterval(6 * 86_400), in: TimeZone(identifier: "UTC")!)
     }
 
     static func weeksAgo(start: String, thisWeekStart: String) -> Int? {

@@ -37,6 +37,7 @@ struct AccountLanguageAnswer: Equatable, Sendable {
 @Observable
 final class AuthStore {
     private(set) var isSignedIn: Bool
+    private(set) var sessionExpired = false
     private(set) var profile: ProfileResponse?
     private(set) var mobileProfile: MobileProfileResponse?
     private(set) var isRefreshingProfile = false
@@ -96,6 +97,7 @@ final class AuthStore {
             profile = response.user
             lastProfileError = nil
             isSignedIn = true
+            sessionExpired = false
         } catch let rejection as LoginRejection {
             throw LoginFailure(rejection)
         } catch let error as APIError {
@@ -118,7 +120,7 @@ final class AuthStore {
             try? profileCache.save(fresh)
             shareSignIn(fresh)
         } catch APIError.unauthorized {
-            endSession()
+            endSession(expired: true)
         } catch where error.isCancellation {
             return
         } catch {
@@ -146,6 +148,7 @@ final class AuthStore {
             lastProfileError = nil
             try? profileCache.save(fresh)
             isSignedIn = true
+            sessionExpired = false
         } catch APIError.unauthorized {
             tokens.clear()
             sharedSignIn.clear()
@@ -182,7 +185,12 @@ final class AuthStore {
         endSession()
     }
 
-    func endSession() {
+    func dismissSessionExpired() {
+        sessionExpired = false
+    }
+
+    func endSession(expired: Bool = false) {
+        sessionExpired = expired && isSignedIn
         if let token = tokens.load(), sharedSignIn.load()?.token == token {
             sharedSignIn.clear()
         }
@@ -205,7 +213,7 @@ final class AuthStore {
             try await service.changePassword(PasswordChangeBody(currentPassword: current, password: password, passwordConfirmation: confirmation))
             return nil
         } catch APIError.unauthorized {
-            endSession()
+            endSession(expired: true)
             return PasswordFormError(message: "Your session has ended. Sign in again.")
         } catch {
             return PasswordFormError(error, offlineMessage: "Changing your password needs internet — check Wi-Fi and try again.")

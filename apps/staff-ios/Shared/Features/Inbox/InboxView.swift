@@ -42,7 +42,7 @@ struct InboxView: View {
                         .padding(.top, 6)
                     }
                 } else if inbox.canLoadMore || inbox.isLoadingMore {
-                    InboxLoadMoreRow(page: inbox.page) { await inbox.loadMore() }
+                    LoadMoreRow(page: inbox.page, accessibilityText: "Loading more notifications") { await inbox.loadMore() }
                 }
             } else if inbox.isEmpty {
                 EmptyState(icon: .bell, title: "No notifications", message: "When work is assigned to you, taken over, cancelled or changed, you’ll see it here.")
@@ -198,38 +198,5 @@ struct InboxView: View {
                 toasts.show(isUnread ? "Couldn’t mark it as read. Try again." : "Couldn’t mark it as unread. Try again.", tone: .danger)
             }
         }
-    }
-}
-
-private struct InboxLoadMoreRow: View {
-    let page: Int
-    let loadMore: () async -> Void
-    @State private var isNearScreen = false
-
-    var body: some View {
-        let triggerLine = UIScreen.main.bounds.height + 240
-        HStack(spacing: 8) {
-            ProgressView()
-            Text("Loading more…")
-                .font(.aiku(13))
-                .foregroundStyle(AikuColor.text3)
-        }
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .onGeometryChange(for: Bool.self) { proxy in
-            proxy.frame(in: .global).minY < triggerLine
-        } action: { isNear in
-            isNearScreen = isNear
-        }
-        .task(id: LoadTrigger(isNearScreen: isNearScreen, page: page)) {
-            guard isNearScreen else { return }
-            await loadMore()
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Loading more notifications")
-    }
-
-    private struct LoadTrigger: Hashable {
-        let isNearScreen: Bool
-        let page: Int
     }
 }

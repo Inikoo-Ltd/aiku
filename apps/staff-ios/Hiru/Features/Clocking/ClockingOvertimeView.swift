@@ -42,6 +42,7 @@ struct ClockingOvertimeView: View {
                         ClockingOvertimeRow(request: request, timeZone: store.timeZone, isEditable: false)
                     }
                 }
+                HrLoadMoreFooter(pagination: store.pagination, problem: store.moreError) { await store.loadMore() }
             }
         }
         .aikuSheet(item: $form) { mode in

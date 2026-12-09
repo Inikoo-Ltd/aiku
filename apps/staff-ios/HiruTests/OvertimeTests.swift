@@ -23,7 +23,7 @@ private func overtime(_ id: Int, status: String, date: String, start: String? = 
 
 private func service(calls: OvertimeCalls = OvertimeCalls(), requests: [OvertimeRequestResponse] = [], refuse: APIError? = nil) -> OvertimeService {
     OvertimeService(
-        list: { OvertimeRequestsResponse(overtimeRequests: requests, typeOptions: [.init(value: 1, label: "Overtime"), .init(value: 2, label: "Weekend")]) },
+        list: { _ in OvertimeRequestsResponse(overtimeRequests: requests, typeOptions: [.init(value: 1, label: "Overtime"), .init(value: 2, label: "Weekend")]) },
         request: { body in
             await calls.create(body)
             if let refuse { throw refuse }
@@ -151,7 +151,7 @@ struct OvertimeTests {
     @Test("A new draft picks the only type and today's date")
     func newDraft() async {
         let overtimeStore = OvertimeStore(service: OvertimeService(
-            list: { OvertimeRequestsResponse(overtimeRequests: [], typeOptions: [.init(value: 1, label: "Overtime")]) },
+            list: { _ in OvertimeRequestsResponse(overtimeRequests: [], typeOptions: [.init(value: 1, label: "Overtime")]) },
             request: { _ in throw APIError.offline },
             update: { _, _ in throw APIError.offline }
         ), timeZone: { makassar }, clock: { fixedNow })
@@ -181,9 +181,9 @@ struct OvertimeTests {
         let answers = service(requests: [overtime(1, status: "pending", date: "2026-11-03")])
         let loaded = store(answers)
         var slow = answers
-        slow.list = {
+        slow.list = { page in
             await held.hold()
-            return try await answers.list()
+            return try await answers.list(page)
         }
         let loading = store(slow)
 

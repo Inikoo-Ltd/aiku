@@ -24,6 +24,9 @@ struct ClockingTimesheetsView: View {
             }
             weekSwitcher(week, count: weeks.count)
             summary(week)
+            if let statistics = store.period(for: week)?.statistics {
+                ClockingStatisticsGrid(statistics: statistics)
+            }
             if week.days.isEmpty {
                 EmptyState(icon: .clock, title: "No clockings this week", message: "Clock in to start this week’s timesheet.")
             } else {
@@ -45,7 +48,11 @@ struct ClockingTimesheetsView: View {
             }
         }
         .task { if !store.hasLoaded { await store.load() } }
-        .screenRefreshable { await store.load() }
+        .task(id: WeekLoad(start: week.start, loadedAt: store.loadedAt)) { await store.loadWeek(week) }
+        .screenRefreshable {
+            await store.load()
+            await store.loadWeek(week)
+        }
     }
 
     private func weekSwitcher(_ week: ClockingWeek, count: Int) -> some View {
@@ -95,7 +102,9 @@ struct ClockingTimesheetsView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Working time")
                 Spacer()
-                Text("Target \(ClockingFormat.duration(ClockingWeek.targetSeconds))")
+                if let target = store.period(for: week)?.targetSeconds {
+                    Text(L10n.format("Target %@", ClockingFormat.duration(target)))
+                }
             }
             .font(.aiku(13))
             .foregroundStyle(AikuColor.text3)
@@ -171,6 +180,10 @@ struct ClockingTimesheetsView: View {
                     Text(day.summary)
                         .font(.aiku(12))
                         .foregroundStyle(summaryColor(day))
+                    if day.hasPendingAdjustment {
+                        StatusChip(Chip("Correction pending", .warn))
+                            .padding(.top, 2)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(ClockingFormat.duration(day.working(now: store.now)))
@@ -195,4 +208,54 @@ struct ClockingTimesheetsView: View {
         case .ok: AikuColor.text3
         }
     }
+}
+
+struct ClockingStatisticsGrid: View {
+    let statistics: ClockingStatistics
+
+    private var figures: [(label: String, count: Int, tone: Tone)] {
+        [
+            ("On time", statistics.onTime, .success),
+            ("Late clock in", statistics.lateClockIn, .warn),
+            ("Early clock out", statistics.earlyClockOut, .warn),
+            ("No clock out", statistics.noClockOut, .warn),
+            ("Invalid", statistics.invalid, .danger),
+            ("Total logs", statistics.total, .neutral),
+        ]
+    }
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+            ForEach(figures, id: \.label) { figure in
+                tile(figure)
+            }
+        }
+        .accessibilityIdentifier("clocking.timesheets.statistics")
+    }
+
+    private func tile(_ figure: (label: String, count: Int, tone: Tone)) -> some View {
+        let isHighlighted = figure.count > 0 && figure.tone != .neutral
+        return VStack(spacing: 2) {
+            Text("\(figure.count)")
+                .font(.aiku(18, .bold))
+                .monospacedDigit()
+                .foregroundStyle(isHighlighted ? figure.tone.foreground : AikuColor.text)
+            Text(L10n.text(figure.label))
+                .font(.aiku(11))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(AikuColor.text3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(isHighlighted ? figure.tone.background : AikuColor.surface, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(AikuColor.border))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct WeekLoad: Hashable {
+    let start: String
+    let loadedAt: Date?
 }

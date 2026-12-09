@@ -26,6 +26,9 @@ final class ClockingStore {
     private(set) var adjustmentRequests: [ClockingAdjustmentResponse] = []
     private(set) var adjustmentsError: LoadProblem?
     private(set) var hasLoadedAdjustments = false
+    private(set) var adjustmentsPagination: HrPagination?
+    private(set) var isLoadingMoreAdjustments = false
+    private(set) var moreAdjustmentsError: LoadProblem?
     private(set) var hasLoaded = false
     private(set) var loadError: LoadProblem?
     private(set) var loadedAt: Date?
@@ -34,6 +37,7 @@ final class ClockingStore {
     var isShowingDetails = true
     private(set) var timeZone: TimeZone = .current
     private(set) var savedAt: Date?
+    private(set) var weekPeriods: [String: ClockingWeekPeriod] = [:]
 
     @ObservationIgnored private let service: ClockingService
     @ObservationIgnored private let clock: @Sendable () -> Date
@@ -71,9 +75,47 @@ final class ClockingStore {
 
     var weeks: [ClockingWeek] {
         let days = today.events.isEmpty ? pastDays : [today] + pastDays
-        let weeks = ClockingMapper.weeks(from: days, today: today.date)
-        if weeks.first?.label == "This week" { return weeks }
-        return [ClockingWeek(label: "This week", range: ClockingMapper.weekRange(start: ClockingMapper.weekStart(of: today.date) ?? today.date), days: [], weeksAgo: 0)] + weeks
+        let filled = Dictionary(uniqueKeysWithValues: ClockingMapper.weeks(from: days, today: today.date).map { ($0.start, $0) })
+        let thisWeekStart = ClockingMapper.weekStart(of: today.date) ?? today.date
+        return ClockingMapper.weekStarts(from: historyStart, to: today.date).map { start in
+            filled[start] ?? ClockingWeek(
+                start: start,
+                label: ClockingMapper.weekLabel(start: start, thisWeekStart: thisWeekStart),
+                range: ClockingMapper.weekRange(start: start),
+                days: [],
+                weeksAgo: ClockingMapper.weeksAgo(start: start, thisWeekStart: thisWeekStart)
+            )
+        }
+    }
+
+    var historyStart: String {
+        ClockingMapper.parseDay(today.date).map { ClockingMapper.dayString($0.addingTimeInterval(-Double(Self.historyDays - 1) * 86_400), in: TimeZone(identifier: "UTC")!) } ?? today.date
+    }
+
+    func period(for week: ClockingWeek) -> ClockingWeekPeriod? {
+        weekPeriods[week.start]
+    }
+
+    func loadWeek(_ week: ClockingWeek) async {
+        guard let sessionToken = service.sessionToken(), !week.start.isEmpty else { return }
+        do {
+            let response = try await service.timesheets(week.start, ClockingMapper.weekEnd(of: week.start))
+            try checkStillCurrent(sessionToken)
+            weekPeriods[week.start] = ClockingWeekPeriod(statistics: response.statistics, targetSeconds: response.targetSeconds)
+            mergePendingAdjustments(response.timesheets)
+        } catch {
+            return
+        }
+    }
+
+    private func mergePendingAdjustments(_ timesheets: [ClockingTimesheetResponse]) {
+        let pending = Dictionary(timesheets.map { ($0.date, $0.hasPendingAdjustment == true) }, uniquingKeysWith: { first, _ in first })
+        if let flag = pending[today.date] { today.hasPendingAdjustment = flag }
+        pastDays = pastDays.map { day in
+            var updated = day
+            if let flag = pending[day.date] { updated.hasPendingAdjustment = flag }
+            return updated
+        }
     }
 
     var statusSince: String {
@@ -130,16 +172,18 @@ final class ClockingStore {
             let status = try await service.status()
             try checkStillCurrent(sessionToken)
             apply(status)
-            let to = today.date
-            let from = ClockingMapper.parseDay(to).map { ClockingMapper.dayString($0.addingTimeInterval(-Double(Self.historyDays - 1) * 86_400), in: TimeZone(identifier: "UTC")!) } ?? to
-            let history = try await service.timesheets(from, to)
+            let history = try await service.timesheets(historyStart, today.date)
             try checkStillCurrent(sessionToken)
             today.timesheetID = history.timesheets.first { $0.date == today.date }?.id
+            today.hasPendingAdjustment = history.timesheets.first { $0.date == today.date }?.hasPendingAdjustment == true
             applyPastDays(history.timesheets)
             cache?.save(ClockingSavedCopy(status: status, timesheets: history.timesheets, today: today.date), key: ScreenCacheKey.clocking)
-            let adjustments = try? await service.adjustments()
+            let adjustments = try? await service.adjustments(1)
             try checkStillCurrent(sessionToken)
-            adjustmentRequests = adjustments ?? adjustmentRequests
+            if let adjustments {
+                adjustmentRequests = adjustments.adjustments
+                adjustmentsPagination = adjustments.pagination
+            }
             if hasActiveShifts {
                 let available = (try? await service.shifts()) ?? []
                 try checkStillCurrent(sessionToken)
@@ -170,7 +214,7 @@ final class ClockingStore {
     private func applyPastDays(_ timesheets: [ClockingTimesheetResponse]) {
         pastDays = timesheets
             .filter { $0.date != today.date }
-            .map { ClockingMapper.day(date: $0.date, sessions: $0.sessions ?? [], in: timeZone, isToday: false, timesheetID: $0.id) }
+            .map { ClockingMapper.day(date: $0.date, sessions: $0.sessions ?? [], in: timeZone, isToday: false, timesheetID: $0.id, hasPendingAdjustment: $0.hasPendingAdjustment == true) }
             .sorted { $0.date > $1.date }
     }
 
@@ -214,6 +258,7 @@ final class ClockingStore {
         publishOrganisationTimeZone(nil)
         today = ClockingMapper.day(date: ClockingMapper.dayString(clock(), in: .current), sessions: [], in: .current, isToday: true)
         pastDays = []
+        weekPeriods = [:]
         enabledMethods = []
         pin = nil
         employeeCode = nil
@@ -225,6 +270,8 @@ final class ClockingStore {
         adjustmentRequests = []
         adjustmentsError = nil
         hasLoadedAdjustments = false
+        adjustmentsPagination = nil
+        moreAdjustmentsError = nil
         hasLoaded = false
         loadError = nil
         loadedAt = nil
@@ -238,6 +285,11 @@ final class ClockingStore {
 
     func startDetectingLocation() {
         location = .detecting
+    }
+
+    func locationFailed(_ state: ClockingLocationState) {
+        coordinate = nil
+        location = state
     }
 
     func clock(code: String) async -> ClockingScanOutcome {
@@ -320,13 +372,34 @@ final class ClockingStore {
 
     func loadAdjustments() async {
         do {
-            adjustmentRequests = try await service.adjustments()
+            let response = try await service.adjustments(1)
+            adjustmentRequests = response.adjustments
+            adjustmentsPagination = response.pagination
+            moreAdjustmentsError = nil
             adjustmentsError = nil
             hasLoadedAdjustments = true
         } catch where error.isCancellation {
             return
         } catch {
             adjustmentsError = LoadProblem(error, error.localizedDescription)
+        }
+    }
+
+    var hasMoreAdjustments: Bool { adjustmentsPagination?.hasMore == true }
+
+    func loadMoreAdjustments() async {
+        guard let pagination = adjustmentsPagination, pagination.hasMore, !isLoadingMoreAdjustments else { return }
+        isLoadingMoreAdjustments = true
+        defer { isLoadingMoreAdjustments = false }
+        do {
+            let response = try await service.adjustments(pagination.nextPage)
+            adjustmentRequests = HrPaging.appending(response.adjustments, to: adjustmentRequests)
+            adjustmentsPagination = response.pagination
+            moreAdjustmentsError = nil
+        } catch where error.isCancellation {
+            return
+        } catch {
+            moreAdjustmentsError = LoadProblem(error, error.localizedDescription)
         }
     }
 
