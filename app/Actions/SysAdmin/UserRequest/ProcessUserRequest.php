@@ -23,7 +23,7 @@ class ProcessUserRequest extends OrgAction
     /**
      * @throws \Throwable
      */
-    public function handle(User $user, Carbon $datetime, array $routeData, string $ip, string $userAgent, array $geoLocation = []): UserRequest|null
+    public function handle(User $user, Carbon $datetime, array $routeData, string $ip, string $userAgent, array $geoLocation = [], ?string $deviceId = null): UserRequest|null
     {
         if ($routeData['name'] == 'grp.search.index') {
             return null;
@@ -45,6 +45,7 @@ class ProcessUserRequest extends OrgAction
             'browser'                => $browserData['browser'],
             'ip_address'             => $ip,
             'location'               => json_encode($geoLocation),
+            'device_id'              => $deviceId,
         ];
 
 
