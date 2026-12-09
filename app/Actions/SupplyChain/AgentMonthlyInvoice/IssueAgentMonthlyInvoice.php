@@ -100,7 +100,7 @@ class IssueAgentMonthlyInvoice
             }
             $values = [
                 'group_id'    => $agent->group_id,
-                'reference'   => $this->reference($type->referencePrefix().'-'.strtoupper($agent->code).'-'.$month->format('Y-m').($each ? '-'.strtoupper($organisation->code) : '')),
+                'reference'   => $this->reference($agent, $type->referencePrefix().'-'.strtoupper($agent->code).'-'.$month->format('Y-m').($each ? '-'.strtoupper($organisation->code) : '')),
                 'currency_id' => $currency->id,
                 'amount'      => $amounts[$organisation->id]['amount'],
                 'data'        => $amounts[$organisation->id]['data'],
@@ -118,9 +118,9 @@ class IssueAgentMonthlyInvoice
     /**
      * The reference of the month, numbered -2, -3… when the agent invoiced its commission more than once that month.
      */
-    private function reference(string $base): string
+    private function reference(Agent $agent, string $base): string
     {
-        $issued = AgentMonthlyInvoice::where('reference', $base)->orWhere('reference', 'like', $base.'-%')->pluck('reference')
+        $issued = AgentMonthlyInvoice::where('agent_id', $agent->id)->where(fn ($query) => $query->where('reference', $base)->orWhere('reference', 'like', $base.'-%'))->pluck('reference')
             ->filter(fn (string $reference) => $reference === $base || preg_match('/^'.preg_quote($base, '/').'-\d+$/', $reference))
             ->count();
 
