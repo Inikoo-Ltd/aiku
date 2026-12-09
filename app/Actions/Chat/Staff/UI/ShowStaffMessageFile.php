@@ -77,10 +77,11 @@ class ShowStaffMessageFile
 
         $isPdf    = $media->mime_type === ShowSlackMessageFile::PDF && !$download;
         $isImage  = in_array($media->mime_type, self::INLINE_IMAGE_TYPES, true) && !$download;
+        $isVideo  = StaffMessage::isVideo(pathinfo($name, PATHINFO_EXTENSION), $media->mime_type) && !$download;
         $fallback = Str::ascii($name) ?: 'file';
         $headers  = ($isPdf ? Arr::except(ShowSlackMessageFile::SAFE_HEADERS, 'Content-Security-Policy') : ShowSlackMessageFile::SAFE_HEADERS) + [
-            'Content-Type'        => $isPdf || $isImage ? $media->mime_type : 'application/octet-stream',
-            'Content-Disposition' => HeaderUtils::makeDisposition($isPdf || $isImage ? 'inline' : 'attachment', $name, preg_replace('/[^\x20-\x7e]|[%\/\\\\]/', '_', $fallback)),
+            'Content-Type'        => $isPdf || $isImage || $isVideo ? $media->mime_type : 'application/octet-stream',
+            'Content-Disposition' => HeaderUtils::makeDisposition($isPdf || $isImage || $isVideo ? 'inline' : 'attachment', $name, preg_replace('/[^\x20-\x7e]|[%\/\\\\]/', '_', $fallback)),
             'Cache-Control'       => 'private, max-age=86400',
         ];
 

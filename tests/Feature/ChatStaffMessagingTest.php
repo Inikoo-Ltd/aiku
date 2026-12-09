@@ -472,8 +472,9 @@ describe('staff messaging', function () {
             ->and($sent->json('data.attachments.0.is_video'))->toBeTrue();
         $url = route('grp.chat.staff.messages.attachments.show', [$sent->json('data.id'), 0]);
 
-        $whole = actingAs($this->otherUser)->get($url)->assertOk()->assertHeader('Accept-Ranges', 'bytes');
-        expect($whole->headers->get('Content-Disposition'))->toStartWith('attachment');
+        $whole = actingAs($this->otherUser)->get($url)->assertOk()->assertHeader('Accept-Ranges', 'bytes')->assertHeader('Content-Type', 'video/mp4');
+        expect($whole->headers->get('Content-Disposition'))->toStartWith('inline');
+        expect(actingAs($this->otherUser)->get($url.'?download=1')->headers->get('Content-Disposition'))->toStartWith('attachment');
 
         $part = actingAs($this->otherUser)->get($url, ['Range' => 'bytes=4-11'])->assertStatus(206)->assertHeader('Content-Range', 'bytes 4-11/'.strlen($videoBytes));
         expect($part->streamedContent())->toBe('ftypmp42');

@@ -602,9 +602,13 @@ const renderBody = (message: StaffMessage, text: string) => {
         .join("")
 }
 const ATTACHABLE_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "csv", "ppt", "pptx", "odt", "ods", "odp", "rtf", "txt", "zip"]
-const ATTACH_ACCEPT = ["image/*", ...ATTACHABLE_EXTENSIONS.map((extension) => "." + extension)].join(",")
+const VIDEO_EXTENSIONS = ["mp4", "m4v", "mov", "webm"]
+const ATTACH_ACCEPT = ["image/*", ...[...ATTACHABLE_EXTENSIONS, ...VIDEO_EXTENSIONS].map((extension) => "." + extension)].join(",")
 const FILE_MAX_BYTES = 25 * 1024 * 1024
-const isAttachable = (file: File) => file.type.startsWith("image/") || ATTACHABLE_EXTENSIONS.includes((file.name.split(".").pop() ?? "").toLowerCase())
+const VIDEO_MAX_BYTES = 100 * 1024 * 1024
+const extensionOfFile = (file: File) => (file.name.split(".").pop() ?? "").toLowerCase()
+const isVideoFile = (file: File) => VIDEO_EXTENSIONS.includes(extensionOfFile(file))
+const isAttachable = (file: File) => file.type.startsWith("image/") || isVideoFile(file) || ATTACHABLE_EXTENSIONS.includes(extensionOfFile(file))
 const MAX_ATTACHMENTS = 5
 const pendingFiles = ref<{ file: File; preview: string | null }[]>([])
 const pendingImage = computed(() => pendingFiles.value[0]?.file ?? null)
@@ -647,8 +651,10 @@ const addPendingFiles = (files: File[]) => {
     let leftOut = 0
     for (const file of files) {
         if (!isAttachable(file)) {
-            problems.push(ctrans(":name cannot be sent. Send pictures, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.", { name: file.name }))
-        } else if (file.size > FILE_MAX_BYTES) {
+            problems.push(ctrans(":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.", { name: file.name }))
+        } else if (isVideoFile(file) && file.size > VIDEO_MAX_BYTES) {
+            problems.push(ctrans(":name is over 100 MB.", { name: file.name }))
+        } else if (!isVideoFile(file) && file.size > FILE_MAX_BYTES) {
             problems.push(ctrans(":name is over 25 MB.", { name: file.name }))
         } else if (pendingFiles.value.length >= MAX_ATTACHMENTS) {
             leftOut++
