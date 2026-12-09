@@ -621,7 +621,7 @@ test('a cross dispatch is refused for the orders the first version leaves at hom
     $orgPartner = ResolveCrossDispatch::direction($order->organisation_id, $dispatcher->id);
     expect(crossDispatchRefusals($order, $dispatcher))->toBe(['shop_type'])
         ->and(MoveOrderToWarehouse::make()->options($order->fresh()))->toBeNull();
-    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['allow_wholesale' => true]);
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['allow_wholesale' => true, 'max_shipping_percentage' => null]);
     expect(crossDispatchRefusals($order, $dispatcher))->toBe([])
         ->and(MoveOrderToWarehouse::make()->options($order->fresh())['moves'] ?? [])->not->toBeEmpty()
         ->and(IndexCrossDispatchSettings::directionsQuery($this->organisation)->exists())->toBeTrue();
@@ -3957,4 +3957,73 @@ test('an invoice between companies with a payment is never deleted, and the dail
     expect(fn () => \App\Actions\Accounting\Invoice\DeleteInvoice::make()->handle($invoice->fresh(), []))->toThrow(\Illuminate\Validation\ValidationException::class)
         ->and($invoice->fresh()->trashed())->toBeFalse()
         ->and($charge->fresh()->invoice_id)->toBe($invoice->id);
+});
+
+test('staff send some lines of a wholesale order to another company\'s warehouse on a linked order with no shipping, within the pair\'s shipping limit and minimum stock', function () {
+    [, $dispatcher, $sko, , $orgPartner] = crossDispatchOrder($this, 4);
+    $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B]);
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['allow_wholesale' => true]);
+    $other = productAddedLater($this->product);
+
+    $order = StoreOrder::make()->action($this->customer, []);
+    $kept  = StoreTransaction::make()->action($order, $this->product->historicAsset, ['quantity_ordered' => 3]);
+    $moved = StoreTransaction::make()->action($order, $other->historicAsset, ['quantity_ordered' => 2]);
+    $moved->updateQuietly(['estimated_weight' => 450]);
+    $order    = SubmitOrder::make()->action($order->refresh());
+    $homeNote = SendOrderToWarehouse::make()->action($order->fresh(), []);
+    $order    = $order->fresh();
+    $before   = [(float) $order->total_amount, (float) $order->shipping_amount];
+
+    $move      = fn (array $ids) => \App\Actions\Ordering\Order\UpdateState\MoveOrderLinesToOtherWarehouse::make()->handle($order->fresh(), $dispatcher, $ids);
+    $lineMoves = fn () => \App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse::make()->options($order->fresh())['line_moves'] ?? [];
+    $state     = fn () => [
+        $order->fresh()->transactions()->where('model_type', 'Product')->pluck('id')->sort()->values()->all(),
+        $homeNote->fresh()->deliveryNoteItems()->pluck('transaction_id')->sort()->values()->all(),
+        \App\Models\Ordering\Order::where('customer_id', $this->customer->id)->count(),
+    ];
+    $refused = function (array $ids, string $reason) use ($move, $state) {
+        $snapshot = $state();
+        expect(fn () => $move($ids))->toThrow(\Illuminate\Validation\ValidationException::class, $reason)
+            ->and($state())->toBe($snapshot);
+    };
+    $addCard = fn (float $price) => \App\Models\Dispatching\CarrierRateCard::create([
+        'group_id' => $dispatcher->group_id, 'organisation_id' => $dispatcher->id, 'carrier' => 'HELP5173', 'service' => 'Test '.$price,
+        'valid_from' => now()->subDay(), 'volumetric_kg_per_m3' => 200, 'max_kg' => 30, 'surcharge_percent' => 0,
+        'zones' => [['name' => 'All', 'match' => [['country' => $order->deliveryAddress->country_code]], 'bands' => ['0.5' => $price, '5' => $price * 10], 'extra_kg' => null]],
+    ]);
+
+    expect($lineMoves())->toHaveCount(1)
+        ->and($lineMoves()[0]['name'])->toBe($dispatcher->name)
+        ->and($lineMoves()[0]['transaction_ids'])->toEqualCanonicalizing([$kept->id, $moved->id]);
+
+    $refused([$kept->id, $moved->id], 'all_lines');
+    $refused([$moved->id], 'no_carrier_rate');
+    \Illuminate\Support\Facades\Cache::put('current-currency-exchange:'.$dispatcher->currency->code.'-'.$order->currency->code, 1.0);
+    $goodsValue = (float) $moved->fresh()->net_amount;
+    $addCard(round($goodsValue * 0.08, 2));
+    $refused([$moved->id], 'shipping_over_limit');
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['minimum_stock' => 1000]);
+    expect($lineMoves())->toBe([]);
+    $refused([$moved->id], 'not_enough_stock');
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['minimum_stock' => 0]);
+
+    $addCard(round($goodsValue * 0.05, 2));
+    $splitOrder = $move([$moved->id]);
+    $order      = $order->fresh();
+    $crossNote  = $splitOrder->deliveryNotes()->sole();
+
+    expect($order->transactions()->where('model_type', 'Product')->pluck('id')->all())->toBe([$kept->id])
+        ->and($homeNote->fresh()->deliveryNoteItems()->pluck('transaction_id')->unique()->values()->all())->toBe([$kept->id])
+        ->and($splitOrder->transactions()->where('model_type', 'Product')->pluck('id')->all())->toBe([$moved->id])
+        ->and([$crossNote->organisation_id, $crossNote->deliveryNoteItems()->pluck('org_stock_id')->unique()->values()->all()])->toBe([$dispatcher->id, [$sko->id]])
+        ->and([$splitOrder->state, $splitOrder->customer_id, (float) $splitOrder->shipping_amount])->toBe([OrderStateEnum::IN_WAREHOUSE, $this->customer->id, 0.0])
+        ->and((float) $order->shipping_amount)->toBe($before[1])
+        ->and(round((float) $order->total_amount + (float) $splitOrder->total_amount, 2))->toBe($before[0])
+        ->and($order->data['split_order_ids'])->toBe([$splitOrder->id])
+        ->and($splitOrder->data['split_from_order_id'])->toBe($order->id)
+        ->and($splitOrder->status)->toBe(\App\Enums\Ordering\Order\OrderStatusEnum::PROCESSING)
+        ->and($order->internal_notes)->toContain($splitOrder->reference)
+        ->and($splitOrder->internal_notes)->toContain($order->reference)
+        ->and($this->customer->fresh()->current_order_in_basket_id)->not->toBe($splitOrder->id);
 });

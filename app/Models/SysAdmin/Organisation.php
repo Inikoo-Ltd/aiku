@@ -8,6 +8,7 @@
 
 namespace App\Models\SysAdmin;
 
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use App\Enums\Accounting\PaymentServiceProvider\PaymentServiceProviderTypeEnum;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
@@ -975,7 +976,9 @@ class Organisation extends Model implements HasMedia, Auditable
         if (filled($quota['from_age'] ?? null) && filled($quota['days_from_age'] ?? null) && $employee->date_of_birth
             && $year - $employee->date_of_birth->year >= (int) $quota['from_age'] && (int) $quota['days_from_age'] > $days) {
             $days   = (int) $quota['days_from_age'];
-            $reason = __('Aged :age or older this year', ['age' => (int) $quota['from_age']]);
+            $reason = $year > now()->year
+                ? __('Aged :age or older in :year', ['age' => (int) $quota['from_age'], 'year' => $year])
+                : __('Aged :age or older this year', ['age' => (int) $quota['from_age']]);
         }
 
         if (filled($quota['from_age'] ?? null) && !$employee->date_of_birth) {
@@ -990,15 +993,39 @@ class Organisation extends Model implements HasMedia, Auditable
         return ['days' => $days, 'reason' => $reason];
     }
 
-    public function annualLeaveRuleHint(Employee $employee): ?string
+    public function annualLeaveRuleHint(Employee $employee, ?CarbonInterface $on = null): ?string
     {
         if (!$this->hasAnnualLeaveRules()) {
             return null;
         }
 
-        $minimum = $this->annualLeaveDaysFor($employee);
+        $year    = ($on ?? now())->max(now())->year;
+        $minimum = $this->annualLeaveDaysFor($employee, Carbon::create($year));
+
+        if ($year > now()->year) {
+            return __('At least :days days in :year: :reason (annual leave rules in organisation settings).', ['days' => $minimum['days'], 'year' => $year, 'reason' => $minimum['reason']]);
+        }
 
         return __('At least :days days this year: :reason (annual leave rules in organisation settings).', ['days' => $minimum['days'], 'reason' => $minimum['reason']]);
+    }
+
+    /**
+     * Minimum annual leave days and hint for contracts starting this year and next year, keyed by year.
+     *
+     * @return array<int, array{days: int, hint: ?string}>
+     */
+    public function annualLeaveRulesByYear(Employee $employee): array
+    {
+        $rules = [];
+        foreach ([now()->year, now()->year + 1] as $year) {
+            $on           = Carbon::create($year)->max(now());
+            $rules[$year] = [
+                'days' => $this->annualLeaveDaysFor($employee, $on)['days'],
+                'hint' => $this->annualLeaveRuleHint($employee, $on),
+            ];
+        }
+
+        return $rules;
     }
 
     public function getDefaultProbationDays(): int

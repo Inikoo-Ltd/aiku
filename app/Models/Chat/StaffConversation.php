@@ -90,6 +90,11 @@ class StaffConversation extends Model implements HasMedia
             ->withTimestamps();
     }
 
+    public function events(): HasMany
+    {
+        return $this->hasMany(StaffConversationEvent::class)->orderBy('created_at')->orderBy('id');
+    }
+
     public function activeParticipants(): BelongsToMany
     {
         return $this->participants()->wherePivotNull('left_at');
@@ -267,6 +272,16 @@ class StaffConversation extends Model implements HasMedia
             ->whereNull('team_job_position_codes')
             ->whereNotNull('name')
             ->whereDoesntHave('participants', fn (Builder $participants) => $participants->where('users.id', $user->id)->whereNull('staff_conversation_participants.left_at'));
+    }
+
+    /**
+     * Who may be invited to a V·Desk (INI-703): anyone in aiku with no Slack account, and Slack people only once they have
+     * opted in to Verba, so the invite is a reason to opt in rather than a desk they never see.
+     */
+    public static function isInvitable(User $user): bool
+    {
+        return SlackChannel::linkedSlackIds($user) === []
+            || SlackConnection::where('user_id', $user->id)->whereNotNull('private_consented_at')->whereNull('revoked_at')->exists();
     }
 
     public static function mayJoinOpenChannels(User $user): bool
