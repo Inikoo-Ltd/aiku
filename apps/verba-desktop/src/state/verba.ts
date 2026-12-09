@@ -46,7 +46,7 @@ import { nameChatsWith, receiveCallEvent, resetCalls } from "./calls"
 import { mentionsIn, slackNodesText } from "./mrkdwn"
 import { clearDrafts } from "./drafts"
 import { session } from "../session/session"
-import { plainTextOf } from "./messageText"
+import { notificationTextOf, plainTextOf } from "./messageText"
 
 export type ChatSection = "verbs" | "ops" | "desks" | "alerts"
 export type Section = ChatSection | "home" | "activity" | "search" | "calls" | "settings"
@@ -510,7 +510,7 @@ function receiveMessage(message: Message) {
     if (!conversation.is_muted) {
         const sender = nicknameOf(message.user_id, message.user_name)
         const title = conversation.type === "dm" ? sender : t(":sender in :chat", { sender, chat: conversationTitle(conversation) })
-        void showPopup(title, previewOf(message) || t("New message"), { kind: "verba", ulid: conversation.ulid })
+        void showPopup(title, notificationTextOf(previewOf(message)) || t("New message"), { kind: "verba", ulid: conversation.ulid })
     }
 }
 
@@ -586,7 +586,7 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     }
     if (isDirect || mentionsMe) {
         const sender = message?.author?.name ?? deskTitle(desk)
-        void showPopup(sender, message ? slackNodesText(message.nodes) || t("New message") : t("New message"), target)
+        void showPopup(sender, message ? notificationTextOf(slackNodesText(message.nodes)) || t("New message") : t("New message"), target)
     }
 }
 

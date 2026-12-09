@@ -584,6 +584,8 @@ defineExpose({ focusComposer })
                             v-else-if="row.slackMessage && slackChannelId"
                             :message="row.slackMessage"
                             :channel-id="slackChannelId"
+                            :is-bubbles="isBubbles"
+                            :own-on-right="ownOnRight"
                             @thread="(message) => (slackPanel = { mode: 'thread', ts: message.thread_ts || message.ts })"
                             @edit="(message) => (slackDialog = { mode: 'edit', message })"
                             @remove="(message) => (slackDialog = { mode: 'remove', message })"

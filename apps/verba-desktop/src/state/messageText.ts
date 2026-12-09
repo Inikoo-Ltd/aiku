@@ -61,3 +61,17 @@ export function relativeAgo(epochSeconds: number): string {
     }
     return dayOf(new Date(epochSeconds * 1000).toISOString())
 }
+
+const NOTIFICATION_LENGTH = 160
+
+export function notificationTextOf(text: string | null | undefined): string {
+    const plain = plainTextOf(text)
+        .replace(/```[a-z0-9_-]*\n?/gi, "")
+        .replace(/`([^`]*)`/g, "$1")
+        .replace(/^\s{0,3}>\s?/gm, "")
+        .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, "")
+        .replace(/(^|[\s(])[*_~]+([^*_~\n]+?)[*_~]+(?=[\s).,!?:;]|$)/g, "$1$2")
+        .replace(/\s+/g, " ")
+        .trim()
+    return plain.length > NOTIFICATION_LENGTH ? `${plain.slice(0, NOTIFICATION_LENGTH - 1).trimEnd()}…` : plain
+}
