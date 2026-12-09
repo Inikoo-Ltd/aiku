@@ -22,6 +22,8 @@ class CallbackProcurementMailbox extends OrgAction
 {
     use WithActionUpdate;
 
+    public const array ORGANISATION_MAILBOXES = ['procurement', 'accounts_payable'];
+
     public function handle(Organisation $organisation, string $code, array $state): RedirectResponse
     {
         $tokens = GmailClient::exchangeCode($code, route('grp.gmail.callback'));
@@ -38,9 +40,10 @@ class CallbackProcurementMailbox extends OrgAction
             ->json();
 
         $mailbox = Arr::get($profile, 'emailAddress');
+        $purpose = $state['mailbox'] ?? 'procurement';
 
         $takenBy = Shop::where('settings->gmail->email', $mailbox)->value('name')
-            ?? self::procurementMailboxOwner($mailbox, $organisation->id)?->name;
+            ?? self::organisationMailboxOwner($mailbox, $organisation->id, $purpose)?->name;
 
         if ($takenBy) {
             return $this->refuse($state, __(':mailbox is already connected to :owner. Disconnect it there first, or connect a mailbox of its own.', [
@@ -50,7 +53,7 @@ class CallbackProcurementMailbox extends OrgAction
         }
 
         $settings = $organisation->settings ?? [];
-        data_set($settings, 'procurement.gmail', [
+        data_set($settings, "$purpose.gmail", [
             'email'                => $mailbox,
             'refresh_token'        => Crypt::encryptString($refreshToken),
             'history_id'           => Arr::get($profile, 'historyId'),
@@ -63,15 +66,27 @@ class CallbackProcurementMailbox extends OrgAction
         return Redirect::to($state['return'])->with('notification', [
             'status'      => 'success',
             'title'       => __('Gmail connected'),
-            'description' => __('The procurement mailbox is now connected.'),
+            'description' => $purpose === 'accounts_payable' ? __('The accounts payable mailbox is now connected.') : __('The procurement mailbox is now connected.'),
         ]);
     }
 
-    public static function procurementMailboxOwner(string $mailbox, ?int $exceptOrganisationId = null): ?Organisation
+    /**
+     * A mailbox is read for one purpose only: the same inbox as procurement and accounts payable mailbox
+     * would have its invoices taken in as supplier messages too.
+     */
+    public static function organisationMailboxOwner(string $mailbox, ?int $exceptOrganisationId = null, ?string $exceptPurpose = null): ?Organisation
     {
-        return Organisation::where('settings->procurement->gmail->email', $mailbox)
-            ->when($exceptOrganisationId, fn ($query) => $query->where('id', '!=', $exceptOrganisationId))
-            ->first();
+        foreach (self::ORGANISATION_MAILBOXES as $purpose) {
+            $owner = Organisation::where('settings->'.$purpose.'->gmail->email', $mailbox)
+                ->when($exceptOrganisationId && $purpose === $exceptPurpose, fn ($query) => $query->where('id', '!=', $exceptOrganisationId))
+                ->first();
+
+            if ($owner) {
+                return $owner;
+            }
+        }
+
+        return null;
     }
 
     private function refuse(array $state, string $description): RedirectResponse

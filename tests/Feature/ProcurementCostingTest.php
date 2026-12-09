@@ -2046,6 +2046,51 @@ test('a mailbox already connected to a shop is refused as the procurement mailbo
     $shop->update(['settings' => $originalSettings]);
 });
 
+test('organisation settings connect an accounts payable mailbox of its own, never one already read as procurement mailbox', function () {
+    $originalSettings = $this->organisation->settings;
+
+    $this->get(route('grp.org.settings.edit', [$this->organisation->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formData.blueprint', fn ($blueprint) => collect($blueprint)->contains(fn ($section) => data_get($section, 'fields.accounts_payable_mailbox.value.connected') === false)));
+
+    \Illuminate\Support\Facades\Http::fake([
+        'oauth2.googleapis.com/token'                    => \Illuminate\Support\Facades\Http::response(['access_token' => 'at', 'refresh_token' => 'rt']),
+        'gmail.googleapis.com/gmail/v1/users/me/profile' => \Illuminate\Support\Facades\Http::sequence()
+            ->push(['emailAddress' => 'buying@org.test', 'historyId' => '9'])
+            ->push(['emailAddress' => 'buying@org.test', 'historyId' => '9'])
+            ->push(['emailAddress' => 'invoices@org.test', 'historyId' => '9']),
+    ]);
+
+    $settings = $this->organisation->settings ?? [];
+    data_set($settings, 'procurement.gmail.email', 'buying@org.test');
+    $this->organisation->update(['settings' => $settings]);
+
+    $state = ['mailbox_organisation_id' => $this->organisation->id, 'mailbox' => 'accounts_payable', 'user_id' => 1, 'return' => '/back'];
+
+    \App\Actions\Comms\Mailbox\CallbackProcurementMailbox::make()->handle($this->organisation, 'code', $state);
+
+    expect(session('notification')['status'])->toBe('error')
+        ->and(Arr::get($this->organisation->fresh()->settings, 'accounts_payable.gmail'))->toBeNull();
+
+    $procurementState = ['procurement_organisation_id' => $this->organisation->id, 'user_id' => 1, 'return' => '/back'];
+    \App\Actions\Comms\Mailbox\CallbackProcurementMailbox::make()->handle($this->organisation->fresh(), 'code', $procurementState);
+
+    expect(session('notification')['status'])->toBe('success');
+
+    \App\Actions\Comms\Mailbox\CallbackProcurementMailbox::make()->handle($this->organisation->fresh(), 'code', $state);
+
+    expect(session('notification')['status'])->toBe('success')
+        ->and(Arr::get($this->organisation->fresh()->settings, 'accounts_payable.gmail.email'))->toBe('invoices@org.test')
+        ->and(Arr::get($this->organisation->fresh()->settings, 'procurement.gmail.email'))->toBe('buying@org.test');
+
+    $this->post(route('grp.org.settings.accounts_payable_mailbox.disconnect', [$this->organisation->slug]))->assertRedirect();
+
+    expect(Arr::get($this->organisation->fresh()->settings, 'accounts_payable.gmail'))->toBeNull()
+        ->and(Arr::get($this->organisation->fresh()->settings, 'procurement.gmail.email'))->toBe('buying@org.test');
+
+    $this->organisation->update(['settings' => $originalSettings]);
+});
+
 test('procurement mailbox emails are routed to their supplier by address, thread, learned address and domain', function () {
     $originalSettings = $this->organisation->settings;
     $token            = Str::lower(Str::random(8));
