@@ -24,6 +24,7 @@ class ShowSitemap
             ['loc' => route('aiku-public.docs.index'), 'lastmod' => BlogPosts::all('docs')->first()['date'] ?? now()],
             ['loc' => route('aiku-public.privacy'), 'lastmod' => Carbon::parse('2026-10-22')],
             ['loc' => route('aiku-public.terms'), 'lastmod' => Carbon::parse('2026-10-22')],
+            ['loc' => route('aiku-public.bot'), 'lastmod' => Carbon::parse('2026-12-09')],
         ])->concat(
             BlogPosts::all()->map(fn (array $post) => [
                 'loc' => route('aiku-public.blog.show', $post['slug']),
