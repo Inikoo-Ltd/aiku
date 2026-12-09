@@ -26,7 +26,7 @@ use Symfony\Component\Console\Helper\ProgressBar;
  * without a SKO barcode whose org stocks are all packed in ones, it copies the unit EAN up: the
  * outer and the unit are the same physical thing there, so the EAN is the scannable SKO barcode.
  * Discontinued stocks are left out: nobody picks them, and an EAN parked on one would block the
- * live stock that answers to it. New products keep needing their SKO barcode set by hand.
+ * live stock that answers to it. New products get unit EAN + "N" from FillStockSkoAndCartonBarcodes.
  *
  * Either phase leaves a stock alone (and reports it) when the barcode it would write is already
  * held by a different stock in the same group: a scan has to name exactly one stock.
