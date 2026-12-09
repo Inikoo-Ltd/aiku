@@ -1,11 +1,16 @@
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, ErrorCode};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
 const SCHEMA_VERSION: i64 = 2;
+
+const SCHEMA_STEPS: &[&str] = &[
+    "CREATE TABLE IF NOT EXISTS messages (chat TEXT NOT NULL, id INTEGER NOT NULL, sealed TEXT NOT NULL, PRIMARY KEY (chat, id)) WITHOUT ROWID",
+    "CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID",
+];
 const KEEP_PER_CHAT: i64 = 1000;
 
 struct OpenStore {
@@ -33,21 +38,23 @@ fn file_for(app: &AppHandle, user_id: u64) -> Result<PathBuf, String> {
     Ok(folder.join(format!("verba-store-{user_id}.sqlite")))
 }
 
-fn prepare(connection: &Connection) -> rusqlite::Result<()> {
+fn prepare(connection: &mut Connection) -> rusqlite::Result<()> {
     connection.pragma_update(None, "journal_mode", "WAL")?;
     connection.pragma_update(None, "synchronous", "NORMAL")?;
-    let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if version != SCHEMA_VERSION {
-        if version != 1 {
-            connection.execute_batch(
-                "DROP TABLE IF EXISTS messages;
-                 CREATE TABLE messages (chat TEXT NOT NULL, id INTEGER NOT NULL, sealed TEXT NOT NULL, PRIMARY KEY (chat, id)) WITHOUT ROWID;",
-            )?;
-        }
-        connection.execute_batch("CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;")?;
-        connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+    connection.busy_timeout(std::time::Duration::from_secs(5))?;
+    let transaction = connection.transaction()?;
+    for step in SCHEMA_STEPS {
+        transaction.execute_batch(step)?;
     }
-    Ok(())
+    let version: i64 = transaction.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if version < SCHEMA_VERSION {
+        transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+    }
+    transaction.commit()
+}
+
+fn is_unreadable(error: &rusqlite::Error) -> bool {
+    matches!(error.sqlite_error_code(), Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase))
 }
 
 fn with_store<T>(user_id: u64, work: impl FnOnce(&mut Connection) -> rusqlite::Result<T>) -> Result<T, String> {
@@ -65,18 +72,19 @@ pub fn store_open(app: AppHandle, user_id: u64) -> Result<(), String> {
     *guard = None;
     let file = file_for(&app, user_id)?;
     let open = |path: &PathBuf| -> rusqlite::Result<Connection> {
-        let connection = Connection::open(path)?;
-        prepare(&connection)?;
+        let mut connection = Connection::open(path)?;
+        prepare(&mut connection)?;
         Ok(connection)
     };
     let connection = match open(&file) {
         Ok(connection) => connection,
-        Err(_) => {
+        Err(error) if is_unreadable(&error) => {
             let _ = std::fs::remove_file(&file);
             let _ = std::fs::remove_file(file.with_extension("sqlite-wal"));
             let _ = std::fs::remove_file(file.with_extension("sqlite-shm"));
             open(&file).map_err(|error| error.to_string())?
         }
+        Err(error) => return Err(error.to_string()),
     };
     *guard = Some(OpenStore { user_id, connection });
     Ok(())
@@ -151,4 +159,82 @@ pub fn store_erase(app: AppHandle, user_id: u64) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn version_of(connection: &Connection) -> i64 {
+        connection.pragma_query_value(None, "user_version", |row| row.get(0)).unwrap()
+    }
+
+    fn count(connection: &Connection, table: &str) -> i64 {
+        connection.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| row.get(0)).unwrap()
+    }
+
+    #[test]
+    fn a_new_file_gets_every_table_and_the_current_version() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        prepare(&mut connection).unwrap();
+        assert_eq!(version_of(&connection), SCHEMA_VERSION);
+        assert_eq!(count(&connection, "messages"), 0);
+        assert_eq!(count(&connection, "preferences"), 0);
+    }
+
+    #[test]
+    fn a_file_from_the_first_schema_keeps_its_messages() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        connection.execute_batch("CREATE TABLE messages (chat TEXT NOT NULL, id INTEGER NOT NULL, sealed TEXT NOT NULL, PRIMARY KEY (chat, id)) WITHOUT ROWID; INSERT INTO messages VALUES ('chat', 1, 'sealed'); PRAGMA user_version = 1;").unwrap();
+        prepare(&mut connection).unwrap();
+        assert_eq!(count(&connection, "messages"), 1);
+        assert_eq!(count(&connection, "preferences"), 0);
+        assert_eq!(version_of(&connection), SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn a_file_from_a_newer_app_is_used_as_it_is() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE messages (chat TEXT NOT NULL, id INTEGER NOT NULL, sealed TEXT NOT NULL, edited_at INTEGER, PRIMARY KEY (chat, id)) WITHOUT ROWID;
+                 CREATE TABLE preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+                 CREATE TABLE outbox (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
+                 INSERT INTO messages VALUES ('chat', 1, 'sealed', 5);
+                 INSERT INTO preferences VALUES ('emoji.tone', '3');
+                 INSERT INTO outbox VALUES (1, 'waiting');
+                 PRAGMA user_version = 9;",
+            )
+            .unwrap();
+        prepare(&mut connection).unwrap();
+        assert_eq!(version_of(&connection), 9);
+        assert_eq!(count(&connection, "messages"), 1);
+        assert_eq!(count(&connection, "outbox"), 1);
+        let sealed: String = connection.query_row("SELECT sealed FROM messages WHERE chat = 'chat' AND id = 1", [], |row| row.get(0)).unwrap();
+        assert_eq!(sealed, "sealed");
+        connection.execute("INSERT INTO messages (chat, id, sealed) VALUES ('chat', 2, 'newer') ON CONFLICT (chat, id) DO UPDATE SET sealed = excluded.sealed", []).unwrap();
+        let tone: String = connection.query_row("SELECT value FROM preferences WHERE key = 'emoji.tone'", [], |row| row.get(0)).unwrap();
+        assert_eq!(tone, "3");
+    }
+
+    #[test]
+    fn opening_again_changes_nothing() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        prepare(&mut connection).unwrap();
+        connection.execute("INSERT INTO messages (chat, id, sealed) VALUES ('chat', 1, 'sealed')", []).unwrap();
+        connection.execute("INSERT INTO preferences (key, value) VALUES ('emoji.tone', '2')", []).unwrap();
+        prepare(&mut connection).unwrap();
+        prepare(&mut connection).unwrap();
+        assert_eq!(count(&connection, "messages"), 1);
+        assert_eq!(count(&connection, "preferences"), 1);
+        assert_eq!(version_of(&connection), SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn only_a_damaged_file_counts_as_unreadable() {
+        let damaged = rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_NOTADB), None);
+        let busy = rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY), None);
+        assert!(is_unreadable(&damaged));
+        assert!(!is_unreadable(&busy));
+    }
 }

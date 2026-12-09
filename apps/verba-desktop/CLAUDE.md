@@ -17,6 +17,19 @@ Tauri 2 app with its own Vue 3 UI. It talks to aiku only through the mobile API 
 - After adding or changing text: `npm run i18n:extract` (rewrites `src/i18n/locales/en.json`), add the new keys to every other locale file, then `npm run i18n:check` must report no problems.
 - The chosen language is kept on the device (no flash of English at start) and saved to the aiku account; a change made elsewhere is followed after sign-in.
 
+## The local SQLite store never breaks
+
+`src-tauri/src/store.rs` keeps one SQLite file per user on the device (`verba-store-<user>.sqlite`). People update, roll back, and run older and newer builds against the same file, so every build must open every file any other build wrote, without losing data or failing. No exceptions.
+
+- Changes are additive only. Add a step to the end of `SCHEMA_STEPS`: `CREATE TABLE IF NOT EXISTS`, or a new column added only when `pragma table_info` shows it missing, with a default or allowing NULL. Never drop, rename or retype a table or column, never reorder or edit an existing step, never `DROP` anything.
+- Every step must be safe to run again on every open; all of them run each time, in one transaction.
+- `user_version` only goes up. A file with a higher version than this build knows was written by a newer build: use it as it is, never lower the version, never touch what this build does not know.
+- Queries name their columns (no `SELECT *`, no `INSERT` without a column list), so extra columns from newer builds are ignored, and rows written by older builds read fine.
+- The file is only deleted when SQLite reports it corrupt or not a database (`is_unreadable`). Any other error leaves it alone; Verba runs without saved chats for that session.
+- Stored values are read defensively: sealed rows that cannot be opened are forgotten for that chat, preference values are checked and fall back to defaults. A changed value format gets a new key; old keys are never reused for another meaning.
+- A store failure never stops the app: every call is caught on both sides, and `localStorage` `verba.store.off = "1"` switches the store off.
+- `store::tests` proves this (new file, first schema, a newer build's file, opening again, damaged file). A schema change adds a test for its step and must pass `cargo test --lib store::tests`.
+
 ## Conventions
 
 - No code comments; clear code instead.
