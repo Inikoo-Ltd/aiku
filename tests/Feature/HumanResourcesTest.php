@@ -4601,6 +4601,57 @@ test('a job position whose roles are reseeded passes them to the people already 
     expect($user->refresh()->hasRole($roleName))->toBeTrue();
 });
 
+test('the hr dashboard shows today in the organisation timezone before utc midnight', function () {
+    setPermissionsTeamId($this->organisation->group_id);
+
+    $user = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    $user->assignRole(RolesEnum::getRoleName(RolesEnum::HUMAN_RESOURCES_SUPERVISOR->value, $this->organisation));
+    $user->forgetWildcardPermissionIndex();
+    actingAs($user);
+
+    $originalTimezoneId = $this->organisation->timezone_id;
+    $makassarTimezone   = \App\Models\Helpers\Timezone::where('name', 'Asia/Makassar')->firstOrFail();
+    $this->organisation->update(['timezone_id' => $makassarTimezone->id]);
+
+    try {
+        $employee = Employee::factory()->create([
+            'organisation_id' => $this->organisation->id,
+            'group_id'        => $this->group->id,
+        ]);
+
+        $workplace = StoreWorkplace::make()->action($this->organisation, [
+            'name'        => 'Makassar Workplace '.rand(10000, 99999),
+            'type'        => \App\Enums\HumanResources\Workplace\WorkplaceTypeEnum::HQ,
+            'timezone_id' => $makassarTimezone->id,
+        ]);
+
+        $localMorning = \Illuminate\Support\Carbon::parse('2026-12-09 07:30:00', 'Asia/Makassar');
+        $this->travelTo($localMorning);
+
+        $clocking = StoreClocking::make()->action($this->organisation, $workplace, $employee, [
+            'type'       => 'in',
+            'clocked_at' => $localMorning->copy()->subMinutes(30),
+        ], 0, true);
+
+        expect(now()->utc()->toDateString())->toBe('2026-12-08')
+            ->and($clocking->timesheet->date->toDateString())->toBe('2026-12-09');
+
+        get(route('grp.org.hr.dashboard', $this->organisation->slug))
+            ->assertOk()
+            ->assertInertia(
+                fn (AssertableInertia $page) => $page
+                    ->where('attendanceDate.date', '2026-12-09')
+                    ->where('attendanceDate.max_date', '2026-12-09')
+                    ->where('attendanceDate.is_today', true)
+                    ->where('attendance', fn ($rows) => collect($rows)->contains('id', $clocking->timesheet_id))
+                    ->etc()
+            );
+    } finally {
+        $this->travelBack();
+        $this->organisation->update(['timezone_id' => $originalTimezoneId]);
+    }
+});
+
 test('the hr dashboard leave cards state their period and link to matching leave pages, and absence cover rows carry status and type colour', function () {
     setPermissionsTeamId($this->organisation->group_id);
 
