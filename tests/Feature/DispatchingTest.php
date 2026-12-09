@@ -4496,6 +4496,43 @@ test('carrier api apc-gb success', function () {
         ->and($shipment->number_parcels)->toBe(2);
 });
 
+test('each apc-gb shipper books with its own account login in production', function () {
+    \Illuminate\Support\Facades\Http::fake([
+        '*' => \Illuminate\Support\Facades\Http::response([
+            'Orders' => [
+                'Messages' => ['Code' => 'SUCCESS'],
+                'Order'    => [
+                    'OrderNumber'     => 'APC123',
+                    'WayBill'         => 'WB1',
+                    'Label'           => ['Content' => base64_encode('label')],
+                    'ShipmentDetails' => ['NumberOfPieces' => 1],
+                ],
+            ],
+        ], 200),
+    ]);
+
+    $awShipper = apiShipper($this, 'apc-gb');
+    $awShipper->update(['settings' => ['access_token' => 'aw-token']]);
+    $fulfilmentShipper = apiShipper($this, 'apc-gb');
+    $fulfilmentShipper->update(['settings' => ['access_token' => 'fulfilment-token']]);
+
+    app()->detectEnvironment(fn () => 'production');
+    try {
+        StoreShipment::make()->action(deliveryNoteForShipping($this), $awShipper->refresh(), []);
+        StoreShipment::make()->action(deliveryNoteForShipping($this), $fulfilmentShipper->refresh(), []);
+    } finally {
+        app()->detectEnvironment(fn () => 'testing');
+    }
+
+    $tokensSent = \Illuminate\Support\Facades\Http::recorded()
+        ->filter(fn ($pair) => $pair[0]->method() === 'POST')
+        ->map(fn ($pair) => $pair[0]->header('remote-user')[0])
+        ->values()
+        ->all();
+
+    expect($tokensSent)->toBe(['Basic aw-token', 'Basic fulfilment-token']);
+});
+
 function royalMailShipperForTest($ctx): \App\Models\Dispatching\Shipper
 {
     Config::set('app.sandbox.shipper_royal_mail_token', 'test-token');
