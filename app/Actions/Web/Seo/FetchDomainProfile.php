@@ -17,7 +17,8 @@ use Lorisleiva\Actions\Concerns\AsObject;
 /**
  * The technologies a domain's site is built with and its WHOIS record (registrar, registered and
  * expiry dates), from DataForSEO Domain Analytics (INI-682). Both change rarely and WHOIS costs ten
- * times the technologies, so each is fetched again only after its own number of days.
+ * times the technologies, so each is fetched again only after its own number of days. WHOIS is
+ * Paid only (INI-676).
  */
 class FetchDomainProfile
 {
@@ -30,7 +31,7 @@ class FetchDomainProfile
     /**
      * @throws DataForSeoException
      */
-    public function handle(string $domain): ?SeoDomainProfile
+    public function handle(string $domain, bool $withWhois = true): ?SeoDomainProfile
     {
         $domain  = StoreSerpResult::normaliseDomain($domain);
         $profile = SeoDomainProfile::firstOrNew(['domain' => $domain]);
@@ -48,7 +49,7 @@ class FetchDomainProfile
             $profile->technologies_date = today();
         }
 
-        if (self::isDue($profile->whois_date, self::WHOIS_FRESH_DAYS)) {
+        if ($withWhois && self::isDue($profile->whois_date, self::WHOIS_FRESH_DAYS)) {
             $result = Arr::first($client->live('domain_analytics/whois/overview/live', ['filters' => [['domain', '=', $domain]], 'limit' => 1])) ?? [];
             $whois  = Arr::get($result, 'items.0') ?? [];
             $date   = fn (string $key) => Arr::get($whois, $key) ? Carbon::parse(Arr::get($whois, $key)) : null;

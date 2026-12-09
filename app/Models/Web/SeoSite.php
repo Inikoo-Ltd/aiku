@@ -100,9 +100,17 @@ class SeoSite extends Model
     /**
      * Keywords an audit fetches per domain: 100 for a Free external site, 1,000 otherwise (INI-676, INI-681).
      */
+    /**
+     * Paid-only modules (INI-676): our own sites get everything, external sites on the Paid plan.
+     */
+    public function hasPaidFeatures(): bool
+    {
+        return $this->ownership === SeoSiteOwnershipEnum::INTERNAL || $this->plan === SeoSitePlanEnum::PAID;
+    }
+
     public function keywordLimit(): int
     {
-        return $this->plan === SeoSitePlanEnum::FREE ? 100 : FetchDomainKeywords::MAX_KEYWORDS;
+        return $this->hasPaidFeatures() ? FetchDomainKeywords::MAX_KEYWORDS : 100;
     }
 
     public function group(): BelongsTo

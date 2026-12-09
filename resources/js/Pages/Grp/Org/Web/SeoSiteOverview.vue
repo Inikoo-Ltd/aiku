@@ -154,7 +154,7 @@ const vitals = (speed: PageSpeed) => {
     ]
 }
 
-type DomainProfile = { technologies: Record<string, Record<string, string[]>> | null, technologies_date: string | null, registrar: string | null, registered_at: string | null, expires_at: string | null, whois_date: string | null }
+type DomainProfile = { technologies: Record<string, Record<string, string[]>> | null, technologies_date: string | null, whois_included?: boolean, registrar: string | null, registered_at: string | null, expires_at: string | null, whois_date: string | null }
 
 const profile = computed(() => (props.audit?.figures as { profile?: DomainProfile | null } | null)?.profile ?? null)
 
@@ -302,7 +302,8 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
             <section v-if="profile" class="grid gap-4 rounded-xl bg-white p-5 ring-1 ring-gray-200 md:grid-cols-3" :aria-label="ctrans('Domain')">
                 <div>
                     <h2 class="text-sm font-semibold text-gray-700">{{ ctrans("Domain") }}</h2>
-                    <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                    <p v-if="profile.whois_included === false" class="mt-2 text-sm text-gray-500">{{ ctrans("WHOIS is included in the Paid plan.") }}</p>
+                    <dl v-else class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                         <dt class="text-gray-500">{{ ctrans("Registrar") }}</dt>
                         <dd>{{ profile.registrar ?? "-" }}</dd>
                         <dt class="text-gray-500">{{ ctrans("Registered") }}</dt>
@@ -310,7 +311,7 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                         <dt class="text-gray-500">{{ ctrans("Expires") }}</dt>
                         <dd>{{ profile.expires_at ? useFormatTime(profile.expires_at) : "-" }}</dd>
                     </dl>
-                    <p class="mt-2 text-xs text-gray-500">{{ ctrans("WHOIS from DataForSEO, :date.", { date: profile.whois_date ?? "-" }) }}</p>
+                    <p v-if="profile.whois_included !== false" class="mt-2 text-xs text-gray-500">{{ ctrans("WHOIS from DataForSEO, :date.", { date: profile.whois_date ?? "-" }) }}</p>
                 </div>
                 <div class="md:col-span-2">
                     <h2 class="text-sm font-semibold text-gray-700">{{ ctrans("Technologies") }}</h2>

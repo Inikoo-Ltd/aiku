@@ -80,7 +80,10 @@ class GetSeoAuditEstimate extends OrgAction
             ? 0
             : 1 + ($language === 'en' ? 1 : 0);
 
-        $profile = SeoDomainProfile::where('domain', $site->domain)->first();
+        $profile         = SeoDomainProfile::where('domain', $site->domain)->first();
+        $technologiesDue = FetchDomainProfile::isDue($profile?->technologies_date, FetchDomainProfile::TECHNOLOGIES_FRESH_DAYS);
+        // WHOIS is Paid only (INI-676)
+        $whoisDue = $site->hasPaidFeatures() && FetchDomainProfile::isDue($profile?->whois_date, FetchDomainProfile::WHOIS_FRESH_DAYS);
 
         $modules = [
             [
@@ -104,9 +107,8 @@ class GetSeoAuditEstimate extends OrgAction
             [
                 'module'  => 'domain_profile',
                 'label'   => __('Technologies and WHOIS'),
-                'domains' => (int) (FetchDomainProfile::isDue($profile?->technologies_date, FetchDomainProfile::TECHNOLOGIES_FRESH_DAYS) || FetchDomainProfile::isDue($profile?->whois_date, FetchDomainProfile::WHOIS_FRESH_DAYS)),
-                'cost'    => (FetchDomainProfile::isDue($profile?->technologies_date, FetchDomainProfile::TECHNOLOGIES_FRESH_DAYS) ? self::TECHNOLOGIES : 0)
-                    + (FetchDomainProfile::isDue($profile?->whois_date, FetchDomainProfile::WHOIS_FRESH_DAYS) ? self::WHOIS : 0),
+                'domains' => (int) ($technologiesDue || $whoisDue),
+                'cost'    => ($technologiesDue ? self::TECHNOLOGIES : 0) + ($whoisDue ? self::WHOIS : 0),
             ],
             [
                 'module'  => 'ai_mentions',

@@ -117,14 +117,17 @@ class TakeSeoAuditSnapshot
     private function profile(SeoSite $site): ?array
     {
         $profile = SeoDomainProfile::where('domain', $site->domain)->first();
+        // WHOIS is Paid only (INI-676): a Free site leaves it out even when the domain's WHOIS is stored
+        $whois = $site->hasPaidFeatures() ? $profile : null;
 
         return $profile ? [
             'technologies'      => $profile->technologies,
             'technologies_date' => $profile->technologies_date?->toDateString(),
-            'registrar'         => $profile->registrar,
-            'registered_at'     => $profile->registered_at?->toDateString(),
-            'expires_at'        => $profile->expires_at?->toDateString(),
-            'whois_date'        => $profile->whois_date?->toDateString(),
+            'whois_included'    => $site->hasPaidFeatures(),
+            'registrar'         => $whois?->registrar,
+            'registered_at'     => $whois?->registered_at?->toDateString(),
+            'expires_at'        => $whois?->expires_at?->toDateString(),
+            'whois_date'        => $whois?->whois_date?->toDateString(),
         ] : null;
     }
 

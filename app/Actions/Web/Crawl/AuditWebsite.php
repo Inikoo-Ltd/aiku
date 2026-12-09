@@ -391,7 +391,7 @@ class AuditWebsite implements ShouldBeUnique
             }
 
             // External sites: AI page review is Paid only (INI-679)
-            if ($this->crawl->website_id || $this->crawl->seoSite?->plan === SeoSitePlanEnum::PAID) {
+            if ($this->crawl->website_id || $this->crawl->seoSite?->hasPaidFeatures()) {
                 ReviewSiteAuditPagesWithAi::dispatch($this->crawl);
             }
         }

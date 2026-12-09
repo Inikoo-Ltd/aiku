@@ -182,10 +182,14 @@
         <table>
             <tr>
                 <td class="card" style="width:35%">
-                    <span class="muted">{{ __('Registrar') }}</span> {{ $profile['registrar'] ?? '-' }}<br>
-                    <span class="muted">{{ __('Registered') }}</span> {{ $date($profile['registered_at']) }}<br>
-                    <span class="muted">{{ __('Expires') }}</span> {{ $date($profile['expires_at']) }}
-                    <div class="source">{{ __('WHOIS from DataForSEO, :date.', ['date' => $profile['whois_date'] ?? '-']) }}</div>
+                    @if (($profile['whois_included'] ?? true) === false)
+                        <span class="muted">{{ __('WHOIS is included in the Paid plan.') }}</span>
+                    @else
+                        <span class="muted">{{ __('Registrar') }}</span> {{ $profile['registrar'] ?? '-' }}<br>
+                        <span class="muted">{{ __('Registered') }}</span> {{ $date($profile['registered_at']) }}<br>
+                        <span class="muted">{{ __('Expires') }}</span> {{ $date($profile['expires_at']) }}
+                        <div class="source">{{ __('WHOIS from DataForSEO, :date.', ['date' => $profile['whois_date'] ?? '-']) }}</div>
+                    @endif
                 </td>
                 <td class="card">
                     <strong>{{ __('Technologies') }}</strong><br>

@@ -560,12 +560,13 @@ test('PageSpeed of the home page keeps the score, real-user Core Web Vitals of t
     Illuminate\Support\Facades\Http::assertSentCount(2);
 });
 
-test('a domain profile keeps technologies for 30 days and WHOIS for 90, and the snapshot and estimate use it', function () {
+test('a domain profile keeps technologies for 30 days and WHOIS for 90, WHOIS only on Paid, and the snapshot and estimate use it', function () {
     config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
     $site = SeoSite::firstOrCreate(
         ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-profile.co.uk', 'country_code' => 'GB'],
         ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
     );
+    $site->update(['plan' => SeoSitePlanEnum::FREE]);
     App\Models\Web\SeoDomainProfile::where('domain', 'aw-test-profile.co.uk')->delete();
     $task = fn (array $result) => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'cost' => 0.01, 'tasks' => [['status_code' => 20000, 'result' => [$result]]]]);
     Illuminate\Support\Facades\Http::fake([
@@ -573,20 +574,30 @@ test('a domain profile keeps technologies for 30 days and WHOIS for 90, and the 
         '*whois*'               => $task(['items' => [['registrar' => 'Tucows Domains Inc.', 'created_datetime' => '2001-11-23 16:06:29 +00:00', 'expiration_datetime' => '2027-11-22 23:59:59 +00:00']]]),
     ]);
 
-    expect(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['domain_profile']['cost'])->toBe(0.13);
+    $estimate = fn () => collect(GetSeoAuditEstimate::make()->handle($site->refresh())['modules'])->keyBy('module')['domain_profile']['cost'];
 
-    App\Actions\Web\Seo\FetchDomainProfile::run('aw-test-profile.co.uk');
-    App\Actions\Web\Seo\FetchDomainProfile::run('aw-test-profile.co.uk');
+    // Free: technologies only, WHOIS left out
+    expect($estimate())->toBe(0.01);
+    App\Actions\Web\Seo\FetchDomainProfile::run('aw-test-profile.co.uk', withWhois: $site->hasPaidFeatures());
+    Illuminate\Support\Facades\Http::assertSentCount(1);
+    expect(TakeSeoAuditSnapshot::run($site)['profile'])->toMatchArray(['whois_included' => false, 'registrar' => null])
+        ->and($estimate())->toEqual(0);
+
+    // Switched to Paid: WHOIS on the next audit
+    $site->update(['plan' => SeoSitePlanEnum::PAID]);
+    expect($estimate())->toBe(0.12);
+    App\Actions\Web\Seo\FetchDomainProfile::run('aw-test-profile.co.uk', withWhois: $site->hasPaidFeatures());
+    App\Actions\Web\Seo\FetchDomainProfile::run('aw-test-profile.co.uk', withWhois: $site->hasPaidFeatures());
 
     Illuminate\Support\Facades\Http::assertSentCount(2);
     expect(TakeSeoAuditSnapshot::run($site)['profile'])->toMatchArray([
         'technologies' => ['web_development' => ['javascript_frameworks' => ['Vue.js']]],
         'registrar'    => 'Tucows Domains Inc.', 'registered_at' => '2001-11-23', 'expires_at' => '2027-11-22',
-    ])->and(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['domain_profile']['cost'])->toEqual(0);
+    ])->and($estimate())->toEqual(0);
 
     App\Models\Web\SeoDomainProfile::where('domain', 'aw-test-profile.co.uk')->update(['technologies_date' => today()->subDays(30)]);
 
-    expect(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['domain_profile']['cost'])->toBe(0.01);
+    expect($estimate())->toBe(0.01);
 });
 
 test('an audit exports as a PDF with the figures and sources of its snapshot, the same for Free and Paid', function () {
