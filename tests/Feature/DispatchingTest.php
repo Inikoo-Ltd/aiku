@@ -2910,6 +2910,7 @@ test('packeta sends the delivery to the Packeta point or Z-BOX written in the no
     'point name and street only' => ['CZ', ['address_line_1' => 'Budovatelská 726', 'locality' => 'Chrast', 'postal_code' => '538 51'], ['shipping_notes' => 'Zásilkovna – Chrast, U Pošty 395'], 14137],
     'full name picks the z-box'  => ['CZ', ['address_line_1' => 'Semice 156', 'locality' => 'Semice', 'postal_code' => '294 21'], ['shipping_notes' => 'Z-BOX Mladá Boleslav, Jana Palacha 1297'], 35338],
     'number alone from staff'    => ['CZ', ['address_line_1' => 'Husova 8', 'locality' => 'Tábor', 'postal_code' => '390 01'], ['shipping_notes' => ' Z-BOX 50002 ', 'customer_notes' => 'Z-BOX Tábor, Husova 1'], 50002],
+    'shopify pickup point id'    => ['CZ', ['address_line_1' => 'Pavlovská 15', 'locality' => 'Brno', 'postal_code' => '623 00'], ['shipping_notes' => "PickupPointId\n38321"], 38321],
 ]);
 
 test('packeta refuses a Packeta point it cannot be sure of or that cannot take the parcel', function (string $countryCode, array $address, array $noteAttributes, bool $listLoaded, string $expectedMessage) {
@@ -2932,6 +2933,7 @@ test('packeta refuses a Packeta point it cannot be sure of or that cannot take t
     'point not in the list'    => ['CZ', ['address_line_1' => 'Husova 8', 'locality' => 'Tábor', 'postal_code' => '390 01'], ['shipping_notes' => 'Z-BOX Tábor, Nádražní 9'], true, 'cannot find in the Packeta list'],
     'postcode is not a point'  => ['CZ', ['address_line_1' => 'Vltavská 3', 'locality' => 'Praha', 'postal_code' => '155 00'], ['shipping_notes' => 'Z-BOX, 155 00 Praha 5'], true, 'cannot find in the Packeta list'],
     'staff number of another country' => ['SK', ['address_line_1' => 'Hlavná 5', 'locality' => 'Bratislava', 'postal_code' => '811 01'], ['shipping_notes' => 'Z-BOX 38321'], true, 'cannot find in the Packeta list'],
+    'pickup point id of another country' => ['SK', ['address_line_1' => 'Hlavná 5', 'locality' => 'Bratislava', 'postal_code' => '811 01'], ['shipping_notes' => "PickupPointId\n38321"], true, 'cannot find in the Packeta list'],
     'point list not loaded'    => ['SK', ['address_line_1' => 'Hronské predmestie 12', 'locality' => 'Banská Bystrica', 'postal_code' => '974 01'], ['shipping_notes' => 'Banská Bystrica [31693] - Z-BOX'], false, 'not loaded yet'],
 ]);
 
