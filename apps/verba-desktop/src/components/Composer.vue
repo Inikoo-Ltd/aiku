@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
+import { emojiForCode, findEmoji, loadEmoji, type EmojiEntry } from "../state/emojiData"
 import { firstProblemOf, polishText, scheduleMessage, searchSlackPeople } from "../api/verba"
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
@@ -43,6 +44,55 @@ function togglePanel(panel: "emoji" | "gif" | "format" | "later", event: MouseEv
 }
 const fileInput = ref<HTMLInputElement | null>(null)
 const mentionQuery = ref<string | null>(null)
+const emojiQuery = ref<string | null>(null)
+const emojiIndex = ref(0)
+const emojiEntries = ref<EmojiEntry[]>([])
+const emojiChoices = computed(() => (emojiQuery.value ? findEmoji(emojiEntries.value, emojiQuery.value) : []))
+const EMOJI_QUERY = /(?:^|\s):([a-z0-9_+-]{2,30})$/i
+const EMOJI_COMPLETE = /(?:^|\s):([a-z0-9_+-]{2,30}):$/i
+
+async function readEmojiQuery(beforeCaret: string) {
+    const complete = EMOJI_COMPLETE.exec(beforeCaret)
+    const partial = complete ? null : EMOJI_QUERY.exec(beforeCaret)
+    if (!complete && !partial) {
+        emojiQuery.value = null
+        return
+    }
+    if (!emojiEntries.value.length) {
+        emojiEntries.value = await loadEmoji().catch(() => [])
+    }
+    if (complete) {
+        const emoji = emojiForCode(emojiEntries.value, complete[1])
+        emojiQuery.value = null
+        if (emoji) {
+            replaceBeforeCaret(complete[1].length + 2, emoji)
+        }
+        return
+    }
+    if (partial && emojiQuery.value !== partial[1]) {
+        emojiIndex.value = 0
+    }
+    emojiQuery.value = partial ? partial[1] : null
+}
+
+function replaceBeforeCaret(length: number, text: string) {
+    const element = textarea.value
+    const caret = element?.selectionStart ?? draft.value.length
+    const start = caret - length
+    draft.value = draft.value.slice(0, start) + text + draft.value.slice(caret)
+    void nextTick(() => {
+        element?.focus()
+        element?.setSelectionRange(start + text.length, start + text.length)
+    })
+}
+
+function chooseEmoji(entry: EmojiEntry) {
+    if (emojiQuery.value === null) {
+        return
+    }
+    replaceBeforeCaret(emojiQuery.value.length + 1, entry.emoji)
+    emojiQuery.value = null
+}
 const recorder = ref<MediaRecorder | null>(null)
 const recordedSeconds = ref(0)
 let recordingChunks: Blob[] = []
@@ -192,6 +242,7 @@ function onInput() {
     const beforeCaret = draft.value.slice(0, element?.selectionStart ?? draft.value.length)
     const match = /(?:^|\s)@([\p{L}\p{N}._-]*)$/u.exec(beforeCaret)
     mentionQuery.value = match ? match[1] : null
+    void readEmojiQuery(beforeCaret)
 }
 
 let insertedMention: { at: number, text: string } | null = null
@@ -323,6 +374,24 @@ async function polish(alsoSend = verba.settings?.polish_button !== "polish") {
 function onKeydown(event: KeyboardEvent) {
     if (event.isComposing || event.keyCode === 229) {
         return
+    }
+    if (emojiChoices.value.length) {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault()
+            const count = emojiChoices.value.length
+            emojiIndex.value = (emojiIndex.value + (event.key === "ArrowDown" ? 1 : count - 1)) % count
+            return
+        }
+        if (event.key === "Enter" || event.key === "Tab") {
+            event.preventDefault()
+            chooseEmoji(emojiChoices.value[Math.min(emojiIndex.value, emojiChoices.value.length - 1)])
+            return
+        }
+        if (event.key === "Escape") {
+            event.stopPropagation()
+            emojiQuery.value = null
+            return
+        }
     }
     if (mentionChoices.value.length && (event.key === "Enter" || event.key === "Tab")) {
         event.preventDefault()
@@ -504,7 +573,13 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                     @keydown="onKeydown"
                     @paste="onPaste"
                 />
-                <div v-if="mentionChoices.length" class="menu mentions">
+                <div v-if="emojiChoices.length" class="menu mentions emoji-choices" role="listbox">
+                    <button v-for="(entry, index) in emojiChoices" :key="entry.emoji" type="button" role="option" class="emoji-choice" :class="{ active: index === emojiIndex }" :aria-selected="index === emojiIndex" @mousedown.prevent="chooseEmoji(entry)" @mouseenter="emojiIndex = index">
+                        <span class="emoji-glyph">{{ entry.emoji }}</span>
+                        <span class="emoji-code">:{{ entry.codes[0] ?? entry.name.replaceAll(" ", "_") }}:</span>
+                    </button>
+                </div>
+                <div v-else-if="mentionChoices.length" class="menu mentions">
                     <button v-for="participant in mentionChoices" :key="participant.id" type="button" class="mention-choice" @click="chooseMention(participant.handle!, participant.slackId)"><PersonAvatar :name="participant.name" :url="typeof participant.id === 'number' ? avatarUrlOf(participant.id) : null" :colour-id="typeof participant.id === 'number' ? participant.id : 0" :size="22" :radius="999" /><span class="mention-name">{{ participant.name }}</span> <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}</span></button>
                 </div>
                 <div class="tools">
@@ -733,6 +808,28 @@ textarea {
 
 textarea::placeholder {
     color: var(--chat-faint);
+}
+
+.emoji-choice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.emoji-choice.active {
+    background: var(--desk-accent);
+    color: var(--desk-accent-text, #ffffff);
+}
+
+.emoji-glyph {
+    width: 22px;
+    font-size: 18px;
+    line-height: 1;
+    text-align: center;
+}
+
+.emoji-code {
+    font-size: 13.5px;
 }
 
 .mention-choice {

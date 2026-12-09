@@ -25,6 +25,7 @@
     "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
     "docx-preview": "^0.4.1",
+    "emojibase-data": "^16.0.3",
     "livekit-client": "^2.26.2",
     "pusher-js": "^8",
     "vue": "^3.5",

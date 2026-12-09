@@ -1,36 +1,56 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, onMounted, ref } from "vue"
 import { phrase, t } from "../i18n"
+import { EMOJI_GROUPS, findEmoji, loadEmoji, type EmojiEntry } from "../state/emojiData"
 
 const emit = defineEmits<{ pick: [emoji: string], close: [] }>()
 
-interface EmojiGroup {
-    name: string
-    emojis: string[]
+const OFTEN_USED = ["✅", "👀", "🙌", "👍", "👎", "🙏", "❤️", "😂", "🎉", "🔥", "💯", "👏", "😊", "🤔", "😅", "😮"]
+const GROUP_LABELS: Record<number, string> = {
+    0: phrase("Smileys and emotions"),
+    1: phrase("People and body"),
+    3: phrase("Animals and nature"),
+    4: phrase("Food and drink"),
+    5: phrase("Travel and places"),
+    6: phrase("Activities"),
+    7: phrase("Objects"),
+    8: phrase("Symbols"),
+    9: phrase("Flags"),
 }
 
-const groups: EmojiGroup[] = [
-    { name: phrase("Often used"), emojis: ["✅", "👀", "🙌", "👍", "👎", "🙏", "❤️", "😂", "🎉", "🔥", "💯", "👏", "😊", "🤔", "😅", "😮"] },
-    { name: phrase("Faces"), emojis: ["😀", "😃", "😄", "😁", "😆", "🥹", "🤣", "🙂", "😉", "😍", "🥰", "😘", "😋", "😎", "🤓", "🥳", "😏", "😒", "🙄", "😬", "😴", "🤒", "🤯", "😱", "😢", "😭", "😤", "😡", "🤗", "🤫", "🤐", "😐", "😑", "🫡", "🫠", "🥲"] },
-    { name: phrase("Hands"), emojis: ["👋", "🤚", "✋", "🖐️", "👌", "🤌", "✌️", "🤞", "🫶", "🤝", "👊", "✊", "💪", "☝️", "👆", "👇", "👉", "👈"] },
-    { name: phrase("Work"), emojis: ["📦", "🚚", "🏷️", "🧾", "📋", "📌", "📎", "🗂️", "📅", "⏰", "⏳", "📞", "💬", "📧", "💻", "🖨️", "🔧", "⚠️", "❗", "❓", "🚫", "✔️", "❌", "🆗"] },
-    { name: phrase("Things"), emojis: ["☕", "🍕", "🍰", "🎂", "🎁", "🌟", "⭐", "🌈", "☀️", "🌧️", "❄️", "🌙", "🏠", "🚗", "✈️", "⚽", "🎵", "🐶", "🐱", "🌻"] },
-]
-
+const entries = ref<EmojiEntry[]>([])
 const filter = ref("")
-const visibleGroups = computed(() => (filter.value ? groups.map((group) => ({ ...group, emojis: group.emojis.filter((emoji) => emoji.includes(filter.value)) })).filter((group) => group.emojis.length) : groups))
+
+onMounted(async () => {
+    entries.value = await loadEmoji().catch(() => [])
+})
+
+const visibleGroups = computed(() => {
+    const text = filter.value.trim()
+    if (text) {
+        const found = /^[\p{L}\p{N}:_+ -]+$/u.test(text) ? findEmoji(entries.value, text, 160).map((entry) => entry.emoji) : entries.value.filter((entry) => entry.emoji.includes(text)).map((entry) => entry.emoji)
+        return found.length ? [{ name: phrase("Results"), emojis: found }] : []
+    }
+    return [
+        { name: phrase("Often used"), emojis: OFTEN_USED },
+        ...EMOJI_GROUPS.map((group) => ({ name: GROUP_LABELS[group.id], emojis: entries.value.filter((entry) => entry.group === group.id).map((entry) => entry.emoji) })).filter((group) => group.emojis.length),
+    ]
+})
+
+const nameOf = (emoji: string) => entries.value.find((entry) => entry.emoji === emoji)?.name ?? emoji
 </script>
 
 <template>
     <div class="picker" role="dialog" :aria-label="t('Emoji')" @keydown.esc.stop="emit('close')">
-        <input v-model="filter" class="filter" :placeholder="t('Paste or type an emoji')" :aria-label="t('Find an emoji')" autofocus>
+        <input v-model="filter" class="filter" :placeholder="t('Find an emoji')" :aria-label="t('Find an emoji')" autofocus>
         <div class="groups">
             <section v-for="group in visibleGroups" :key="group.name">
                 <p>{{ t(group.name) }}</p>
                 <div class="grid">
-                    <button v-for="emoji in group.emojis" :key="emoji" type="button" :aria-label="emoji" @click="emit('pick', emoji)">{{ emoji }}</button>
+                    <button v-for="emoji in group.emojis" :key="emoji" type="button" :aria-label="nameOf(emoji)" :title="nameOf(emoji)" @click="emit('pick', emoji)">{{ emoji }}</button>
                 </div>
             </section>
+            <p v-if="filter.trim() && !visibleGroups.length" class="none">{{ t("No emoji found") }}</p>
         </div>
     </div>
 </template>
@@ -38,7 +58,7 @@ const visibleGroups = computed(() => (filter.value ? groups.map((group) => ({ ..
 <style scoped>
 .picker {
     width: 328px;
-    max-height: 360px;
+    max-height: 380px;
     display: flex;
     flex-direction: column;
     background: var(--surface);
