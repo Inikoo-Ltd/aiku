@@ -12,6 +12,7 @@ use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\GoodsIn\StockDeliveryItem;
 use App\Models\SysAdmin\Organisation;
+use App\Transfers\AuroraOrganisationService;
 use Closure;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
