@@ -42,12 +42,25 @@ class StoredItemsImport implements ToCollection, WithHeadingRow, SkipsOnFailure,
         $rowData = $row->only($fields)->all();
 
         $modelData = [
-            'reference' => $rowData['reference_do_not_modify'],
             'name' => $rowData['name']
         ];
 
+        $unitsPerCarton = $rowData['units_per_carton_0_not_in_cartons'] ?? null;
+        if ($unitsPerCarton !== null && $unitsPerCarton !== '') {
+            $modelData['units_per_carton'] = (int) $unitsPerCarton;
+        }
+
         try {
-            $storedItem = StoredItem::where('reference', $modelData['reference'])->first();
+            $storedItem = StoredItem::where('fulfilment_customer_id', $this->upload->parent_id)
+                ->where('reference', $rowData['reference_do_not_modify'])
+                ->first();
+
+            if (! $storedItem) {
+                $this->setRecordAsFailed($uploadRecord, [__('No SKO with reference :reference.', ['reference' => $rowData['reference_do_not_modify']])]);
+
+                return;
+            }
+
             UpdateStoredItem::run($storedItem, $modelData);
 
             $this->setRecordAsCompleted($uploadRecord);
@@ -65,9 +78,9 @@ class StoredItemsImport implements ToCollection, WithHeadingRow, SkipsOnFailure,
                 'max:64',
                 'string',
                 Rule::notIn(['export', 'create', 'upload']),
-                Rule::exists('stored_items', 'reference')
             ],
-            'name'                    => ['nullable']
+            'name'                    => ['nullable'],
+            'units_per_carton_0_not_in_cartons' => ['nullable', 'integer', 'min:0'],
         ];
     }
 }

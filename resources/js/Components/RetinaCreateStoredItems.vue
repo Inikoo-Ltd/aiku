@@ -8,7 +8,6 @@
   import Button from "@/Components/Elements/Buttons/Button.vue"
   import { ctrans } from "@/Composables/useTrans"
   import SelectQuery from "@/Components/SelectQuery.vue"
-  import { notify } from "@kyvg/vue3-notification"
   import axios from "axios"
   import { get } from 'lodash-es'
   import { routeType } from "@/types/route"
@@ -19,7 +18,7 @@
   import { faTrashAlt, faExclamationTriangle } from "@far"
   import { faAsterisk } from "@fas"
   import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-  import InputNumber from "primevue/inputnumber"
+  import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
   import LoadingIcon from "./Utils/LoadingIcon.vue"
   import PureInput from "@/Components/Pure/PureInput.vue"
 
@@ -74,14 +73,9 @@
           _selectQuery.value._multiselectRef.close()
           loadingAddStoredItem.value = false
       } catch (error: any) {
-          props.form.errors.id = error.response.data.message
+          props.form.errors.id = error?.response?.data?.message ?? ctrans("Failed to create the SKO")
           _selectQuery.value._multiselectRef.close()
           loadingAddStoredItem.value = false
-          notify({
-              title: "Failed to add new stored items",
-              text: error.message ? error.message : 'failed to create stored item',
-              type: "error",
-          })
           return false
       }
   }
@@ -101,13 +95,8 @@
           if(closeModal) emits('closeModal')
           else disabledSelect.value.disabled = false
       } catch (error: any) {
-          props.form.errors.id = error?.response?.data?.message
+          props.form.errors.id = error?.response?.data?.message ?? ctrans("Failed to delete the SKO")
           isDeleteStoredItem.value = false
-          notify({
-              title: "Failed to add new stored items",
-              text: error.message ? error.message : 'failed to create stored item',
-              type: "error",
-          })
           return false
       }
   }
@@ -175,7 +164,9 @@
   }
 
   const onSaved = async () => {
-      await onSaveNameForNewStoredItem()
+      if (!(await onSaveNameForNewStoredItem())) {
+          return
+      }
       let newData = []
 
       if (props.form.oldData) {
@@ -199,25 +190,22 @@
 
   // Section: save name for new stored item
   const newStoredItemName = ref('')
+  const newStoredItemUnitsPerCarton = ref<number | null>(null)
   const errorNewStoredItemName = ref('')
-  const onSaveNameForNewStoredItem = async () => {
-      if (!newStoredItem.value?.id || !newStoredItemName.value) {
-          return
+  const onSaveNameForNewStoredItem = async (): Promise<boolean> => {
+      if (!newStoredItem.value?.id) {
+          return true
       }
 
       try {
-          const response: any = await axios.patch(
+          await axios.patch(
               route('retina.models.stored-items.update', [newStoredItem.value?.id]),
-              { name: newStoredItemName.value }
+              { name: newStoredItemName.value, units_per_carton: newStoredItemUnitsPerCarton.value }
           )
+          return true
       } catch (error: any) {
-          errorNewStoredItemName.value = error?.response?.data?.message
-
-          notify({
-              title: ctrans("Something went wrong."),
-              text: error.message ? error.message : ctrans('Failed to set name for new stored item'),
-              type: "error",
-          })
+          errorNewStoredItemName.value = error?.response?.data?.message ?? ctrans("Failed to save the new SKO")
+          return false
       }
   }
   </script>
@@ -262,7 +250,7 @@
                           <!-- {{ options }} -->
                           <div v-if="search && options?.length" class="border-t border-gray-300">
                               <!-- {{ [...options.options.map(options => options.reference)] }} === -->
-                              <div v-if="!options?.some(option => option.reference === search)" class="bg-indigo-100 hover:bg-indigo-200 px-2 py-3" @click="() => createStoredItems({ id: search, reference: search }, [])">
+                              <div v-if="!options?.some(option => option.reference === search)" class="bg-[var(--app-accent-soft)] hover:bg-[var(--app-accent-muted)] px-2 py-3" @click="() => createStoredItems({ id: search, reference: search }, [])">
                                   <font-awesome-icon :icon="['fas', 'plus']" class="mr-3" fixed-width />
                                   {{ `${ctrans(`Create`)}: ` }} <Tag :label="search" no-hover-color /> <br>
                               </div>
@@ -327,6 +315,21 @@
                   class="col-span-2"
                   :placeholder="ctrans(`Customer's SKO name`)"
               />
+          </div>
+          <div v-if="form.id && newStoredItem" class="mt-4 grid grid-cols-3 gap-x-4">
+              <label class="mt-1 text-sm font-medium text-gray-700">
+                  {{ ctrans("Units per carton") }} <span class="text-red-500">*</span>
+              </label>
+              <div class="col-span-2">
+                  <InputNumber
+                      v-model="newStoredItemUnitsPerCarton"
+                      @input="(event: InputNumberInputEvent) => { newStoredItemUnitsPerCarton = typeof event.value === 'number' ? event.value : null; errorNewStoredItemName = '' }"
+                      :min="0"
+                      :useGrouping="false"
+                      class="w-full"
+                  />
+                  <p class="mt-1 text-xs text-gray-500">{{ ctrans("Units in one full carton. 0 if it is not stored in cartons.") }}</p>
+              </div>
           </div>
           <p v-if="errorNewStoredItemName" class="mt-2 text-sm text-red-500">
               {{ errorNewStoredItemName }}
@@ -400,8 +403,7 @@
               @click="onSaved"
               type="save"
               :loading="props.form.processing"
-              :disabled="!(props.form.id || props.form.oldData?.id) || (newStoredItem ? !newStoredItemName : false)"
-              v-tooltip="(newStoredItem && !newStoredItemName ? 'Complete name to save' : '')"
+              :disabled="!(props.form.id || props.form.oldData?.id) || (newStoredItem ? !newStoredItemName || newStoredItemUnitsPerCarton === null : false)"
           />
       </div>
 

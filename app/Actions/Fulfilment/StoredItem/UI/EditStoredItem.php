@@ -72,7 +72,7 @@ class EditStoredItem extends OrgAction
             'units_per_carton' => [
                 'type'        => 'input_number',
                 'label'       => __('Units per carton'),
-                'information' => __('Pieces in a full carton. When a return picks a full carton it is charged per carton instead of per piece. Leave empty to always charge per piece.'),
+                'information' => __('Pieces in a full carton. When a return picks a full carton it is charged per carton instead of per piece. 0 when it is not stored in cartons: every pick is then charged per piece.'),
                 'value'       => $storedItem->units_per_carton,
             ],
         ];
