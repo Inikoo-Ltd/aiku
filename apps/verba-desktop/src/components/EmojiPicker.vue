@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { phrase, t } from "../i18n"
+import { prefillGlyphs } from "../state/emojiAtlas"
 import { EMOJI_GROUPS, findEmoji, loadEmoji, loadedEmoji, lookUpEmoji, withTone, type EmojiEntry } from "../state/emojiData"
 import { SKIN_TONES, emojiPreferences, loadEmojiPreferences, rememberEmoji, setSkinTone } from "../state/emojiPreferences"
+import EmojiRowArt from "./EmojiRowArt.vue"
 
 const emit = defineEmits<{ pick: [emoji: string], close: [] }>()
 
@@ -18,45 +20,48 @@ const GROUP_LABELS: Record<number, string> = {
     8: phrase("Symbols"),
     9: phrase("Flags"),
 }
+const COLUMNS = 8
+const CELL_WIDTH = 40
+const ROW_HEIGHT = 38
+const HEADING_HEIGHT = 28
+const OVERSCAN = 160
+const PREVIEW_DELAY_MS = 120
 
 type Section = { key: string, name: string, icon: string, entries: EmojiEntry[] }
+type Line =
+    | { kind: "heading", id: string, top: number, section: Section }
+    | { kind: "row", id: string, top: number, section: Section, start: number, entries: EmojiEntry[], glyphs: string[] }
 
 const entries = shallowRef<EmojiEntry[]>(loadedEmoji())
 const filter = ref("")
 const scroller = ref<HTMLElement | null>(null)
-const activeKey = ref("recent")
+const scrollTop = ref(0)
+const viewHeight = ref(320)
 const hovered = shallowRef<EmojiEntry | null>(null)
-const renderedCount = ref(2)
-let growFrame = 0
-let scrollFrame = 0
-
-function growSections() {
-    growFrame = requestAnimationFrame(() => {
-        renderedCount.value += 1
-        if (renderedCount.value < sections.value.length) {
-            growSections()
-        }
-    })
-}
-
-onBeforeUnmount(() => {
-    cancelAnimationFrame(growFrame)
-    cancelAnimationFrame(scrollFrame)
-})
+const previewEmoji = ref("")
 const isToneOpen = ref(false)
+let scrollFrame = 0
+let previewTimer: ReturnType<typeof setTimeout> | undefined
 
 onMounted(async () => {
     void loadEmojiPreferences()
     if (!entries.value.length) {
         entries.value = await loadEmoji().catch(() => [])
     }
-    growSections()
+    viewHeight.value = scroller.value?.clientHeight ?? viewHeight.value
+})
+
+onBeforeUnmount(() => {
+    cancelAnimationFrame(scrollFrame)
+    clearTimeout(previewTimer)
 })
 
 const entriesOf = (emojis: string[]) => emojis.flatMap((emoji) => {
     const found = lookUpEmoji(emoji)
     return found ? [found.entry] : []
 })
+
+const shown = (entry: EmojiEntry) => withTone(entry, emojiPreferences.tone)
 
 const sections = computed<Section[]>(() => {
     if (!entries.value.length) {
@@ -83,13 +88,68 @@ const results = computed(() => {
     return found ? [found.entry] : []
 })
 
-const visibleSections = computed<Section[]>(() => (results.value ? [{ key: "results", name: phrase("Results"), icon: "", entries: results.value }] : sections.value.slice(0, renderedCount.value)))
+const listedSections = computed<Section[]>(() => (results.value ? [{ key: "results", name: phrase("Results"), icon: "", entries: results.value }] : sections.value))
+
+const layout = computed(() => {
+    const lines: Line[] = []
+    let top = 0
+    for (const section of listedSections.value) {
+        lines.push({ kind: "heading", id: `${section.key}-heading`, top, section })
+        top += HEADING_HEIGHT
+        for (let start = 0; start < section.entries.length; start += COLUMNS) {
+            const rowEntries = section.entries.slice(start, start + COLUMNS)
+            lines.push({ kind: "row", id: `${section.key}-${start}`, top, section, start, entries: rowEntries, glyphs: rowEntries.map(shown) })
+            top += ROW_HEIGHT
+        }
+    }
+    return { lines, height: top }
+})
+
+const visibleLines = computed(() => {
+    const from = scrollTop.value - OVERSCAN
+    const to = scrollTop.value + viewHeight.value + OVERSCAN
+    return layout.value.lines.filter((line) => line.top + (line.kind === "row" ? ROW_HEIGHT : HEADING_HEIGHT) >= from && line.top <= to)
+})
+
+const currentSection = computed(() => {
+    let current: Section | null = null
+    for (const line of layout.value.lines) {
+        if (line.kind === "heading" && line.top <= scrollTop.value + 1) {
+            current = line.section
+        }
+    }
+    return current
+})
+
+watch(entries, (loaded) => {
+    if (loaded.length) {
+        prefillGlyphs(layout.value.lines.flatMap((line) => (line.kind === "row" ? line.glyphs : [])))
+    }
+}, { immediate: true })
+
+watch(() => emojiPreferences.tone, () => prefillGlyphs(entries.value.filter((entry) => entry.skins.length).map(shown)))
+
+watch(filter, () => {
+    if (scroller.value) {
+        scroller.value.scrollTop = 0
+    }
+    scrollTop.value = 0
+})
+
+const currentTone = computed(() => SKIN_TONES[emojiPreferences.tone] ?? SKIN_TONES[0])
+const codeOf = (entry: EmojiEntry) => (entry.codes[0] ? `:${entry.codes[0]}:` : entry.name)
 
 function entryAt(event: Event): EmojiEntry | null {
     const button = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-index]")
     const key = button?.closest<HTMLElement>("[data-section]")?.dataset.section
-    const section = visibleSections.value.find((candidate) => candidate.key === key)
+    const section = listedSections.value.find((candidate) => candidate.key === key)
     return section?.entries[Number(button?.dataset.index)] ?? null
+}
+
+function pick(entry: EmojiEntry) {
+    const emoji = shown(entry)
+    rememberEmoji(emoji)
+    emit("pick", emoji)
 }
 
 function onGridClick(event: Event) {
@@ -101,19 +161,12 @@ function onGridClick(event: Event) {
 
 function onGridPoint(event: Event) {
     const entry = entryAt(event)
-    if (entry && entry !== hovered.value) {
-        hovered.value = entry
+    if (!entry || entry === hovered.value) {
+        return
     }
-}
-
-const currentTone = computed(() => SKIN_TONES[emojiPreferences.tone] ?? SKIN_TONES[0])
-const shown = (entry: EmojiEntry) => withTone(entry, emojiPreferences.tone)
-const codeOf = (entry: EmojiEntry) => (entry.codes[0] ? `:${entry.codes[0]}:` : entry.name)
-
-function pick(entry: EmojiEntry) {
-    const emoji = shown(entry)
-    rememberEmoji(emoji)
-    emit("pick", emoji)
+    hovered.value = entry
+    clearTimeout(previewTimer)
+    previewTimer = setTimeout(() => (previewEmoji.value = hovered.value ? shown(hovered.value) : ""), PREVIEW_DELAY_MS)
 }
 
 function chooseTone(tone: number) {
@@ -123,33 +176,20 @@ function chooseTone(tone: number) {
 
 async function showSection(key: string) {
     filter.value = ""
-    renderedCount.value = sections.value.length
     await nextTick()
-    const target = scroller.value?.querySelector<HTMLElement>(`[data-section="${key}"]`)
-    if (scroller.value && target) {
-        scroller.value.scrollTop = target.offsetTop
-        activeKey.value = key
+    const heading = layout.value.lines.find((line) => line.kind === "heading" && line.section.key === key)
+    if (scroller.value && heading) {
+        scroller.value.scrollTop = heading.top
+        scrollTop.value = heading.top
     }
 }
 
 function onScroll() {
     cancelAnimationFrame(scrollFrame)
-    scrollFrame = requestAnimationFrame(markActiveSection)
-}
-
-function markActiveSection() {
-    const box = scroller.value
-    if (!box || results.value) {
-        return
-    }
-    const top = box.scrollTop + 8
-    let current = sections.value[0]?.key ?? "recent"
-    box.querySelectorAll<HTMLElement>("[data-section]").forEach((section) => {
-        if (section.offsetTop <= top) {
-            current = section.dataset.section ?? current
-        }
+    scrollFrame = requestAnimationFrame(() => {
+        scrollTop.value = scroller.value?.scrollTop ?? 0
+        viewHeight.value = scroller.value?.clientHeight ?? viewHeight.value
     })
-    activeKey.value = current
 }
 
 function onEscape() {
@@ -174,21 +214,27 @@ function onEscape() {
         </div>
         <div class="body">
             <nav class="rail" :aria-label="t('Emoji categories')">
-                <button v-for="section in sections" :key="section.key" type="button" :class="{ on: !results && activeKey === section.key }" :title="t(section.name)" :aria-label="t(section.name)" @click="showSection(section.key)">{{ section.icon }}</button>
+                <button v-for="section in sections" :key="section.key" type="button" :class="{ on: !results && currentSection?.key === section.key }" :title="t(section.name)" :aria-label="t(section.name)" @click="showSection(section.key)">{{ section.icon }}</button>
             </nav>
-            <div ref="scroller" class="groups" @scroll.passive="onScroll" @click="onGridClick" @mouseover="onGridPoint" @focusin="onGridPoint">
-                <section v-for="section in visibleSections" :key="section.key" v-memo="[section.entries, emojiPreferences.tone]" :data-section="section.key">
-                    <p class="heading">{{ t(section.name) }}</p>
-                    <div class="grid">
-                        <button v-for="(entry, index) in section.entries" :key="entry.emoji" type="button" :data-index="index" :aria-label="entry.name">{{ shown(entry) }}</button>
+            <div class="list">
+                <p v-if="currentSection && scrollTop > 0" class="heading pinned">{{ t(currentSection.name) }}</p>
+                <div ref="scroller" class="groups" @scroll.passive="onScroll" @click="onGridClick" @mouseover="onGridPoint" @focusin="onGridPoint">
+                    <div class="space" :style="{ height: `${layout.height}px` }">
+                        <template v-for="line in visibleLines" :key="line.id">
+                            <p v-if="line.kind === 'heading'" class="heading" :style="{ top: `${line.top}px` }">{{ t(line.section.name) }}</p>
+                            <div v-else class="row" :data-section="line.section.key" :style="{ top: `${line.top}px` }">
+                                <button v-for="(entry, offset) in line.entries" :key="entry.emoji" type="button" :data-index="line.start + offset" :aria-label="entry.name" />
+                                <EmojiRowArt :glyphs="line.glyphs" :cell-width="CELL_WIDTH" :height="ROW_HEIGHT" />
+                            </div>
+                        </template>
                     </div>
-                </section>
-                <p v-if="results && !results.length" class="none">{{ t("No emoji found") }}</p>
+                    <p v-if="results && !results.length" class="none">{{ t("No emoji found") }}</p>
+                </div>
             </div>
         </div>
         <div class="preview" aria-live="polite">
             <template v-if="hovered">
-                <span class="preview-emoji">{{ shown(hovered) }}</span>
+                <span class="preview-emoji">{{ previewEmoji }}</span>
                 <span class="preview-text"><strong>{{ codeOf(hovered) }}</strong><small>{{ hovered.name }}</small></span>
             </template>
             <span v-else class="preview-hint">{{ t("Point at an emoji to see its name") }}</span>
@@ -262,7 +308,7 @@ function onEscape() {
     position: absolute;
     top: calc(100% + 4px);
     right: 0;
-    z-index: 2;
+    z-index: 3;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -328,66 +374,80 @@ function onEscape() {
     box-shadow: inset 0 0 0 1px var(--chat-line-strong);
 }
 
-.groups {
+.list {
     position: relative;
     flex: 1;
     min-width: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    padding: 0 6px 6px;
 }
 
-section {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 300px;
+.groups {
+    position: absolute;
+    inset: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0 6px;
+}
+
+.space {
+    position: relative;
+    width: 320px;
+    margin: 0 auto;
 }
 
 .heading {
-    position: sticky;
-    top: 0;
-    z-index: 1;
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 28px;
     margin: 0;
-    padding: 8px 4px 4px;
-    background: var(--surface);
+    padding: 9px 4px 0;
+    box-sizing: border-box;
     font-size: 11px;
     font-weight: 700;
     color: var(--chat-muted);
+}
+
+.heading.pinned {
+    top: 0;
+    left: 6px;
+    right: 14px;
+    z-index: 2;
+    background: var(--surface);
+}
+
+.row {
+    position: absolute;
+    left: 0;
+    width: 320px;
+    height: 38px;
+    display: flex;
+}
+
+.row button {
+    flex: none;
+    width: 40px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.row button:hover,
+.row button:focus-visible {
+    background: var(--surface-soft);
+    outline: none;
+}
+
+.row button:active {
+    background: var(--chat-line-strong);
 }
 
 .none {
     margin: 16px 4px;
     font-size: 13px;
     color: var(--chat-muted);
-}
-
-.grid {
-    display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-}
-
-.grid button {
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    font-size: 22px;
-    line-height: 1;
-    height: 38px;
-    border-radius: 6px;
-    display: grid;
-    place-items: center;
-    transition: background 0.1s, transform 0.1s;
-    cursor: pointer;
-}
-
-.grid button:active {
-    transform: scale(0.9);
-}
-
-.grid button:hover,
-.grid button:focus-visible {
-    background: var(--surface-soft);
-    outline: none;
 }
 
 .preview {
@@ -399,9 +459,11 @@ section {
     padding: 0 12px;
     border-top: 1px solid var(--chat-line);
     background: var(--surface-soft);
+    contain: strict;
 }
 
 .preview-emoji {
+    width: 28px;
     font-size: 26px;
     line-height: 1;
 }

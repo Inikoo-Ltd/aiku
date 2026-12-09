@@ -1,3 +1,5 @@
+import { prefillGlyphs } from "./emojiAtlas"
+
 export interface EmojiEntry {
     emoji: string
     name: string
@@ -34,7 +36,7 @@ const byEmoji = new Map<string, { entry: EmojiEntry, tone: number }>()
 export const loadedEmoji = () => loaded
 
 export function preloadEmojiWhenIdle() {
-    const start = () => void loadEmoji().catch(() => undefined)
+    const start = () => void loadEmoji().then((entries) => prefillGlyphs(entries.map((entry) => entry.emoji))).catch(() => undefined)
     if ("requestIdleCallback" in window) {
         window.requestIdleCallback(start, { timeout: 5000 })
     } else {
