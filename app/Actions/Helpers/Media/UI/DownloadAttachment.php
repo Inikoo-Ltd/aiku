@@ -103,7 +103,7 @@ class DownloadAttachment
                 || $this->isOwnEmployee($user, $owner->id),
             $owner instanceof Leave, $owner instanceof AttendanceAdjustment => $this->isHumanResources($user, $owner->organisation_id)
                 || $this->isOwnEmployee($user, $owner->employee_id)
-                || $this->isLeaveApprover($user, $owner->organisation_id),
+                || $this->isLeaveApprover($user, $owner->organisation_id, $owner->employee?->department),
             $owner instanceof Clocking => $this->isHumanResources($user, $owner->organisation_id),
             $owner instanceof Customer => $user->authTo(array_filter([
                 "crm.$owner->shop_id.view",
@@ -173,11 +173,12 @@ class DownloadAttachment
         return $user->employees()->whereKey($employeeId)->exists();
     }
 
-    private function isLeaveApprover(User $user, int $organisationId): bool
+    private function isLeaveApprover(User $user, int $organisationId, ?string $department): bool
     {
         return LeaveApprover::where('organisation_id', $organisationId)
             ->where('user_id', $user->permissionsHolder()->id)
             ->where('is_active', true)
+            ->forDepartment($department)
             ->exists();
     }
 }

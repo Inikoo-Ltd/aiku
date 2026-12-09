@@ -55,6 +55,7 @@ enum UserNotificationEnum: string
     case SLACK_MENTION = 'slack_mention';
     case E_INVOICE_PROBLEM = 'e_invoice_problem';
     case IMPLAUSIBLE_STOCK_COUNT = 'implausible_stock_count';
+    case LEAVE_REQUEST = 'leave_request';
 
     public const array PRODUCT_DEVELOPMENT_EVENTS = [
         self::PRODUCT_DEVELOPMENT_TASK,
@@ -138,6 +139,7 @@ enum UserNotificationEnum: string
             self::SLACK_MENTION                 => __('Someone @mentions me in a Slack channel (off until you pick a channel; the notification inside Aiku comes with it)'),
             self::E_INVOICE_PROBLEM             => __('An invoice of my organisation could not be sent as an e-invoice, or the customer\'s system refused it'),
             self::IMPLAUSIBLE_STOCK_COUNT       => __('A stock count changes the stock of an SKO by an implausible amount in an organisation whose stock I can see (off until you pick a channel; the notification inside Aiku comes with it)'),
+            self::LEAVE_REQUEST                 => __('Someone asks for leave that I approve'),
         };
     }
 
@@ -176,7 +178,7 @@ enum UserNotificationEnum: string
             return ['email', 'browser'];
         }
 
-        if ($this === self::SALES_LEAD || $this === self::RESTOCK_QUESTION) {
+        if ($this === self::SALES_LEAD || $this === self::RESTOCK_QUESTION || $this === self::LEAVE_REQUEST) {
             return self::CHANNELS;
         }
 
@@ -237,6 +239,7 @@ enum UserNotificationEnum: string
             self::SLACK_MENTION                 => 'fal fa-at',
             self::E_INVOICE_PROBLEM             => 'fal fa-file-invoice',
             self::IMPLAUSIBLE_STOCK_COUNT       => 'fal fa-exclamation-triangle',
+            self::LEAVE_REQUEST                 => 'fal fa-user-clock',
         };
     }
 
