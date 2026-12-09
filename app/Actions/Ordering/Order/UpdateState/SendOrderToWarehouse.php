@@ -22,6 +22,7 @@ use App\Actions\Dispatching\CrossDispatch\ChooseWarehouseForOrder;
 use App\Actions\Dispatching\CrossDispatch\RaiseCrossDispatchDeliveryNote;
 use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
 use App\Actions\Dispatching\CrossDispatch\RouteOrderToOtherWarehouse;
+use App\Actions\Dispatching\CrossDispatch\RouteWholesaleOrderToOtherWarehouse;
 use App\Actions\Dispatching\DeliveryNote\StoreDeliveryNote;
 use App\Actions\Dispatching\FulfilmentGate\GetGateCoverage;
 use App\Actions\Dispatching\DeliveryNoteItem\StoreDeliveryNoteItem;
@@ -521,6 +522,11 @@ class SendOrderToWarehouse extends OrgAction
             }
         }
 
+        $wholesaleRoute = !$this->dispatcher && !$this->moved && !$this->sentDespiteHold($order) ? $this->routeWholesaleOrder($order) : null;
+        if ($wholesaleRoute instanceof DeliveryNote || $wholesaleRoute === false) {
+            return $wholesaleRoute ?: null;
+        }
+
         /** Released: the warning goes, so it is not copied onto the delivery note the picker reads */
         if (str_contains((string)$order->private_warehouse_note, self::HELD_MARKER)) {
             $this->update($order, ['private_warehouse_note' => self::withoutHeldNote($order->private_warehouse_note)]);
@@ -642,7 +648,44 @@ class SendOrderToWarehouse extends OrgAction
             $this->dispatcher ? DB::afterCommit($sendConfirmations) : $sendConfirmations();
         }
 
+        if ($wholesaleRoute) {
+            RouteWholesaleOrderToOtherWarehouse::make()->sendShortLines($order, $wholesaleRoute);
+        }
+
         return $deliveryNote;
+    }
+
+    /**
+     * HELP-5173. A wholesale order goes whole to a sister company's warehouse when that is the one parcel that ships it,
+     * or comes back with the lines to send from there once its home note is raised. Anything going wrong leaves it to
+     * home as today and never reaches the payment that sent it here. A note: sent there; false: another send took the
+     * order meanwhile; an array: the lines to send on; null: home as today.
+     *
+     * @return DeliveryNote|false|array{lines: array<int, int>, from: Organisation}|null
+     */
+    private function routeWholesaleOrder(Order $order): DeliveryNote|false|array|null
+    {
+        $route = rescue(fn () => DB::transaction(fn () => RouteWholesaleOrderToOtherWarehouse::run($order)));
+        if (!isset($route['whole'])) {
+            return $route;
+        }
+
+        try {
+            $deliveryNote = RaiseCrossDispatchDeliveryNote::run($order, $route['whole']);
+            if ($order->refresh()->at_gate_at) {
+                $this->update($order, ['at_gate_at' => null]);
+            }
+
+            return $deliveryNote;
+        } catch (Throwable $exception) {
+            if (!$exception instanceof ValidationException) {
+                report($exception);
+            }
+        }
+
+        $order->refresh();
+
+        return $order->state !== OrderStateEnum::SUBMITTED || $order->deliveryNotes()->where('delivery_notes.state', '!=', DeliveryNoteStateEnum::CANCELLED)->exists() ? false : null;
     }
 
     /**
