@@ -61,6 +61,7 @@ struct VerbaForwardSheet: View {
 struct VerbaSendLaterSheet: View {
     let chatID: String
     var title = "Send later"
+    var changingID: Int?
     let onPick: (Date) -> Void
     var onShowScheduled: (() -> Void)?
     @State private var choosesTime = false
@@ -97,13 +98,22 @@ struct VerbaSendLaterSheet: View {
                 VerbaSheetDivider()
                 VerbaSheetRow(systemImage: "paperplane", title: "Scheduled messages", action: onShowScheduled)
             }
-            if let next = store.nextScheduled(in: chatID) {
-                Text(L10n.format("Scheduled for %@.", VerbaSchedule.label(next.sendAt)))
+            if let current = currentSchedule {
+                Text(L10n.format("Scheduled for %@.", VerbaSchedule.label(current)))
                     .font(.system(size: 13))
                     .foregroundStyle(VerbaColor.muted)
                     .padding(.top, 6)
             }
         }
+    }
+}
+
+private extension VerbaSendLaterSheet {
+    var currentSchedule: Date? {
+        if let changingID {
+            return store.scheduledMessage(changingID)?.sendAt
+        }
+        return store.nextScheduled(in: chatID)?.sendAt
     }
 }
 

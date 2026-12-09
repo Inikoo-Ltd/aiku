@@ -389,7 +389,7 @@ struct VerbaChatView: View {
         case .scheduled:
             VerbaScheduledMessagesSheet(onChangeTime: { sheet = .changeTime($0) }, onClose: { sheet = nil })
         case .changeTime(let id):
-            VerbaSendLaterSheet(chatID: chatID, title: "Change time", onPick: { date in
+            VerbaSendLaterSheet(chatID: chatID, title: "Change time", changingID: id, onPick: { date in
                 store.reschedule(id, to: date)
                 sheet = .scheduled
             })
