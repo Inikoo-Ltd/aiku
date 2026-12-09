@@ -320,7 +320,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             return Response::error("Write the draft in {$language->name}, the language of this conversation. Nothing was saved.");
         }
 
-        if ($chatSession->shop->type === ShopTypeEnum::FULFILMENT && $promise = self::promisedWorkOnOrderNotEntered($chatSession->shop, $text)) {
+        if ($chatSession->shop->type === ShopTypeEnum::FULFILMENT && $promise = self::promisedWorkOnOrderNotEntered($chatSession->shop, $text, $this->customerOf($chatSession)?->fulfilmentCustomer?->id)) {
             return Response::error("This sentence promises warehouse work for an order the draft does not show is in Aiku: \"{$promise}\". On a fulfilment shop an order is in only when its pallet return is in fulfilment.recent_orders or pallet_returns: then name its reference in that sentence and say it is in. When no pallet return has it, write that we will enter it, never that it will be picked, packed, sent or got ready. Nothing was saved.");
         }
 
@@ -387,7 +387,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
      * picked and sent\" for order emails nobody had entered). Promising to send tracking, an invoice
      * or a quote is not warehouse work.
      */
-    public static function promisedWorkOnOrderNotEntered(Shop $shop, string $text): ?string
+    public static function promisedWorkOnOrderNotEntered(Shop $shop, string $text, ?int $fulfilmentCustomerId = null): ?string
     {
         // ponytail: English patterns only, euf drafts in other languages pass; add their verbs when euf gets drafts
         $weWill   = '/\b(?:we|i)(?:\s+will|\s+shall|[\'’]ll|\s+are\s+going\s+to|[\'’]re\s+going\s+to)\b/iu';
@@ -400,7 +400,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             $promises = preg_match($work, $sentence) && (preg_match($weWill, $sentence) || preg_match('/\bwill\s+(?:be\s+|go\s+)/iu', $sentence))
                 || (preg_match($weWill, $sentence) && preg_match($send, $sentence) && !preg_match($infoOnly, $sentence));
 
-            if ($promises && !self::namesPalletReturn($shop, $sentence)) {
+            if ($promises && !self::namesPalletReturn($shop, $sentence, $fulfilmentCustomerId)) {
                 return $sentence;
             }
         }
@@ -408,14 +408,32 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
         return null;
     }
 
-    private static function namesPalletReturn(Shop $shop, string $sentence): bool
+    /**
+     * Only a reference with a digit, as a whole word, of the chat's own customer when the chat is
+     * linked: old generic customer references such as "ORDER", "collection" or "Green parts" of
+     * other customers let promises through (INI-659 QA, 9 Dec).
+     */
+    private static function namesPalletReturn(Shop $shop, string $sentence, ?int $fulfilmentCustomerId): bool
     {
-        return PalletReturn::where('fulfilment_id', $shop->fulfilment?->id)
+        $candidates = PalletReturn::where('fulfilment_id', $shop->fulfilment?->id)
+            ->when($fulfilmentCustomerId, fn ($query) => $query->where('fulfilment_customer_id', $fulfilmentCustomerId))
             ->where(fn ($query) => $query
-                ->whereRaw("length(reference) >= 4 and ? ilike '%' || reference || '%'", [$sentence])
-                ->orWhereRaw("length(customer_reference) >= 4 and ? ilike '%' || customer_reference || '%'", [$sentence])
-                ->orWhereRaw("length(platform_order_id) >= 4 and ? ilike '%' || platform_order_id || '%'", [$sentence]))
-            ->exists();
+                ->whereRaw("length(reference) >= 4 and reference ~ '[0-9]' and ? ilike '%' || reference || '%'", [$sentence])
+                ->orWhereRaw("length(customer_reference) >= 4 and customer_reference ~ '[0-9]' and ? ilike '%' || customer_reference || '%'", [$sentence])
+                ->orWhereRaw("length(platform_order_id) >= 4 and platform_order_id ~ '[0-9]' and ? ilike '%' || platform_order_id || '%'", [$sentence]))
+            ->limit(20)
+            ->get(['reference', 'customer_reference', 'platform_order_id']);
+
+        foreach ($candidates as $palletReturn) {
+            foreach ([$palletReturn->reference, $palletReturn->customer_reference, $palletReturn->platform_order_id] as $value) {
+                $value = trim((string) $value);
+                if (mb_strlen($value) >= 4 && preg_match('/\d/', $value) && preg_match('/(?<![\p{L}\p{N}])'.preg_quote($value, '/').'(?![\p{L}\p{N}])/iu', $sentence)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

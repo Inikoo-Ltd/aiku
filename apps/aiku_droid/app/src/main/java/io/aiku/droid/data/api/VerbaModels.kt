@@ -116,6 +116,7 @@ data class VerbaMessage(
     @SerialName("reply_to") val replyTo: VerbaReplyTo? = null,
     @SerialName("is_important") val isImportant: Boolean = false,
     @SerialName("is_forwarded") val isForwarded: Boolean = false,
+    @SerialName("is_edited") val isEdited: Boolean = false,
     val body: String? = null,
     val mentions: List<Long> = emptyList(),
     @SerialName("mentioned_me") val mentionedMe: Boolean = false,

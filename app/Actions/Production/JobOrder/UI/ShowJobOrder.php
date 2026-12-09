@@ -30,6 +30,7 @@ use App\Models\Production\JobOrderItem;
 use Illuminate\Support\Arr;
 use App\Actions\Production\JobOrder\BatchedUnitsForDemand;
 use App\Models\Production\JobOrderItemTask;
+use App\Models\Production\JobOrderItemTaskAllotment;
 use App\Models\Production\ManufactureTaskSession;
 use App\Models\Production\ManufactureTaskSessionShare;
 use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
@@ -96,7 +97,7 @@ class ShowJobOrder extends OrgAction
         $isOpen          = in_array($jobOrder->state, JobOrderStateEnum::open());
         $currencySymbol  = $this->organisation->currency->symbol;
         $allItems        = $jobOrder->jobOrderItems()
-            ->with(['artefact.orgStock', 'artefact.artefactFamily', 'artefact.manufactureTasks', 'tasks.recipeStep', 'tasks.manufactureTask.artisans', 'tasks.sessions.user', 'tasks.sessionShares.session.user', 'employee', 'tasks.employee'])
+            ->with(['artefact.orgStock', 'artefact.artefactFamily', 'artefact.manufactureTasks', 'tasks.recipeStep', 'tasks.manufactureTask.artisans', 'tasks.sessions.user', 'tasks.sessionShares.session.user', 'employee', 'tasks.employee', 'tasks.allotments.employee'])
             ->orderBy('id')
             ->get();
         $allItems->each(function (JobOrderItem $item) use ($jobOrder) {
@@ -271,6 +272,25 @@ class ShowJobOrder extends OrgAction
         );
     }
 
+    /**
+     * @return array<int, array{employee_id: int, name: string|null, quantity: float, made: float}>
+     */
+    private function stepSplit(JobOrderItemTask $task): array
+    {
+        if ($task->allotments->isEmpty()) {
+            return [];
+        }
+
+        $made = $task->madeByEmployee();
+
+        return $task->allotments->map(fn (JobOrderItemTaskAllotment $allotment) => [
+            'employee_id' => $allotment->employee_id,
+            'name'        => $allotment->employee?->contact_name,
+            'quantity'    => (float) $allotment->quantity,
+            'made'        => (float) $made->get($allotment->employee_id, 0),
+        ])->values()->all();
+    }
+
     private function cancellationWithLabel(?array $cancellation): ?array
     {
         return $cancellation ? array_merge($cancellation, ['kind_label' => CancelJobOrder::kindLabels()[$cancellation['kind'] ?? 'other'] ?? null]) : null;
@@ -325,6 +345,12 @@ class ShowJobOrder extends OrgAction
                         'only_for'    => $stepTask->manufactureTask->artisans->pluck('id')->all(),
                         'can_assign'  => $canAssign && $stepTask->state != JobOrderItemTaskStateEnum::DONE,
                         'suggestions' => $suggestions[$stepTask->id] ?? [],
+                        'quantity_required' => (float) $stepTask->quantity_required,
+                        'split'       => $this->stepSplit($stepTask),
+                        'split_route' => $canAssign && $subJobs->count() == 1 && $stepTask->state != JobOrderItemTaskStateEnum::DONE && $stepTask->canBeShared() ? [
+                            'name'       => 'grp.models.job-order-item-task.split',
+                            'parameters' => ['jobOrderItemTask' => $stepTask->id],
+                        ] : null,
                     ])->values()->all(),
                 ];
             })

@@ -139,7 +139,7 @@ class IndexCustomerBespokeProducts extends OrgAction
             if ($withCost) {
                 $table
                     ->column(key: 'cost', label: __('Cost to make'), tooltip: __('Recipe materials plus labour as paid in the last :days days, before overheads', ['days' => GetArtefactUnitCost::PAID_LOOK_BACK_DAYS]), canBeHidden: false, align: 'right')
-                    ->column(key: 'margin', label: __('Margin'), tooltip: __('On the invoiced price, or the price when nothing was invoiced'), canBeHidden: false, align: 'right');
+                    ->column(key: 'margin', label: __('Profit margin'), tooltip: __('On the invoiced price, or the price when nothing was invoiced'), canBeHidden: false, align: 'right');
             }
         };
     }

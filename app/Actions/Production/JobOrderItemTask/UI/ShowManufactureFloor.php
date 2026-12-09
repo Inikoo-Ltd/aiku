@@ -31,6 +31,7 @@ use App\Models\HumanResources\Employee;
 use App\Models\Production\ArtefactManufactureTask;
 use App\Models\Production\JobOrder;
 use App\Models\Production\JobOrderItemTask;
+use App\Models\Production\JobOrderItemTaskAllotment;
 use App\Models\Production\ManufacturePayBand;
 use App\Models\Production\ManufacturePayrollAdjustment;
 use App\Models\Production\ManufacturePreparationReason;
@@ -78,6 +79,9 @@ class ShowManufactureFloor extends OrgAction
     private ?Collection $packSizes = null;
 
     private bool $canCombine = false;
+
+    /** @var array<int, array<string, mixed>|null> by task id */
+    private array $splits = [];
 
     /** @var array<int, string|null> reference of the job order a job's remainder was carried to, by its id */
     private array $carriedToReferences = [];
@@ -147,7 +151,7 @@ class ShowManufactureFloor extends OrgAction
 
         $openTasks = JobOrderItemTask::where('job_order_item_tasks.production_id', $production->id)
             ->where('job_order_item_tasks.state', '!=', JobOrderItemTaskStateEnum::DONE)
-            ->with(['recipeStep.rawMaterials', 'recipeStep.artefact.recipeSteps.manufactureTask', 'recipeStep.artefact.recipeSteps.rawMaterials', 'jobOrderItem.artefact.manufactureTasks', 'jobOrderItem.artefact.artefactFamily', 'jobOrderItem.artefact.tradeUnit.image', 'jobOrderItem.artefact.tradeUnit.images' => self::orderedImagesQuery(...), 'jobOrderItem.employee', 'jobOrder.employee', 'manufactureTask.artisans', 'employee'])
+            ->with(['recipeStep.rawMaterials', 'recipeStep.artefact.recipeSteps.manufactureTask', 'recipeStep.artefact.recipeSteps.rawMaterials', 'jobOrderItem.artefact.manufactureTasks', 'jobOrderItem.artefact.artefactFamily', 'jobOrderItem.artefact.tradeUnit.image', 'jobOrderItem.artefact.tradeUnit.images' => self::orderedImagesQuery(...), 'jobOrderItem.employee', 'jobOrder.employee', 'manufactureTask.artisans', 'employee', 'allotments'])
             ->join('job_orders', 'job_orders.id', '=', 'job_order_item_tasks.job_order_id')
             ->join('job_order_items', 'job_order_items.id', '=', 'job_order_item_tasks.job_order_item_id')
             ->live()
@@ -160,14 +164,18 @@ class ShowManufactureFloor extends OrgAction
                         $query->where('job_orders.state', JobOrderStateEnum::IN_PROCESS)
                             ->whereRaw('not '.JobOrder::REQUESTED_BY_DEVELOPMENT_SQL)
                             ->where(fn ($query) => $query
-                                ->whereRaw(JobOrderItemTask::ASSIGNEE_SQL.' = ?', [$this->employee?->id ?? 0])
-                                ->orWhereRaw('(job_order_item_tasks.employee_id is null and '.self::ALLOWED_SQL.')', [$this->employee?->id ?? 0]));
+                                ->where(fn ($query) => $query->whereRaw('not '.JobOrderItemTask::IS_SPLIT_SQL)->where(fn ($query) => $query
+                                    ->whereRaw(JobOrderItemTask::ASSIGNEE_SQL.' = ?', [$this->employee?->id ?? 0])
+                                    ->orWhereRaw('(job_order_item_tasks.employee_id is null and '.self::ALLOWED_SQL.')', [$this->employee?->id ?? 0])))
+                                ->orWhereRaw(JobOrderItemTask::SPLIT_TO_SQL, [$this->employee?->id ?? 0]));
                     });
             })
             ->when(!$canPickOpenJobs, fn ($query) => $query->where(function ($query) {
-                $query->whereRaw(JobOrderItemTask::ASSIGNEE_SQL.' = ?', [$this->employee?->id ?? 0])
+                $query->where(fn ($query) => $query->whereRaw('not '.JobOrderItemTask::IS_SPLIT_SQL)->where(fn ($query) => $query
+                    ->whereRaw(JobOrderItemTask::ASSIGNEE_SQL.' = ?', [$this->employee?->id ?? 0])
                     ->orWhereRaw('(job_order_item_tasks.employee_id is null and '.self::ALLOWED_SQL.')', [$this->employee?->id ?? 0])
-                    ->orWhereIn('job_order_item_tasks.combined_task_id', $this->combinedTaskIdsOf($this->employee));
+                    ->orWhereIn('job_order_item_tasks.combined_task_id', $this->combinedTaskIdsOf($this->employee))))
+                    ->orWhereRaw(JobOrderItemTask::SPLIT_TO_SQL, [$this->employee?->id ?? 0]);
             }))
             ->orderByRaw(JobOrderItemTask::DAY_PLAN_POSITION_SQL.' nulls last', [IndexJobOrderPlan::today($production), $this->employee?->id ?? 0])
             ->orderByRaw('job_orders.planned_for nulls last')
@@ -180,6 +188,7 @@ class ShowManufactureFloor extends OrgAction
             ->each(fn (JobOrderItemTask $task) => $task->jobOrderItem->setRelation('jobOrder', $task->jobOrder));
 
         $openTasksByJobOrderItem = $openTasks->groupBy('job_order_item_id');
+        $openTasks               = $openTasks->reject(fn (JobOrderItemTask $task) => ($share = $this->split($task)) && $share['mine'] && $share['mine']['made'] >= $share['mine']['quantity'])->values();
 
         $this->trialRunsNeedingFormulation = RecordTrialRunFormulation::jobOrdersNeedingFormulation($openTasks->pluck('jobOrder')->push($openSession?->jobOrderItemTask?->jobOrder)->filter());
 
@@ -225,7 +234,7 @@ class ShowManufactureFloor extends OrgAction
                 return $this->serializeTask($task) + [
                     'working_on_by'   => $workingOn,
                     'blocked_by_step' => $blockingStep?->stepName(),
-                    'can_start'       => !$blockingStep && !$workingOn && $task->isAllowedFor($this->employee),
+                    'can_start'       => !$blockingStep && (!$workingOn || ($this->split($task)['mine'] ?? null)) && $task->isAllowedFor($this->employee),
                     'steps'           => $serializedSteps[$task->job_order_item_id] ??= $this->serializeSteps($stepsByJobOrderItem->get($task->job_order_item_id), $task),
                 ];
             })
@@ -605,6 +614,42 @@ class ShowManufactureFloor extends OrgAction
     }
 
     /**
+     * A step split between artisans (HELP-5178): each artisan's share and what they made of it, and the
+     * viewer's own share, which is what their card asks for.
+     *
+     * @return array{artisans: array<int, array{name: string|null, quantity: float, made: float, is_mine: bool}>, mine: array{quantity: float, made: float}|null, others_left: float, step_left: float, step_made: float}|null
+     */
+    protected function split(JobOrderItemTask $task): ?array
+    {
+        if (array_key_exists($task->id, $this->splits)) {
+            return $this->splits[$task->id];
+        }
+
+        $allotments = $task->allotments->loadMissing('employee');
+        if ($allotments->isEmpty()) {
+            return $this->splits[$task->id] = null;
+        }
+
+        $made     = $task->madeByEmployee();
+        $artisans = $allotments->map(fn (JobOrderItemTaskAllotment $allotment) => [
+            'employee_id' => $allotment->employee_id,
+            'name'        => $allotment->employee?->contact_name,
+            'quantity'    => (float) $allotment->quantity,
+            'made'        => (float) $made->get($allotment->employee_id, 0),
+            'is_mine'     => $allotment->employee_id == $this->employee?->id,
+        ]);
+        $mine = $artisans->firstWhere('is_mine', true);
+
+        return $this->splits[$task->id] = [
+            'artisans'    => $artisans->map(fn (array $artisan) => Arr::except($artisan, 'employee_id'))->values()->all(),
+            'mine'        => $mine ? ['quantity' => $mine['quantity'], 'made' => $mine['made']] : null,
+            'others_left' => (float) $artisans->reject(fn (array $artisan) => $artisan['is_mine'])->sum(fn (array $artisan) => max(0, $artisan['quantity'] - $artisan['made'])),
+            'step_left'   => max(0, (float) $task->quantity_required - (float) $task->quantity_made),
+            'step_made'   => (float) $task->quantity_made,
+        ];
+    }
+
+    /**
      * @param Collection<int, JobOrderItemTask>|null $group the steps combined with this one, itself included
      */
     protected function serializeTask(JobOrderItemTask $task, ?Collection $group = null): array
@@ -634,11 +679,12 @@ class ShowManufactureFloor extends OrgAction
             'packing_slips_url'   => !$isCombined && Arr::has($task->jobOrderItem->data, 'fill') ? route('grp.org.productions.show.operations.job-orders.packing_slips', ['organisation' => $this->organisation->slug, 'production' => $this->production->slug, 'jobOrder' => $task->jobOrder->slug]) : null,
             'continued_from'      => Arr::has($task->jobOrder->data, 'carried_from') ? SettleShortJobOrderItemTask::baseReference($task->jobOrder) : null,
             'continued_in'        => $this->continuedIn($task),
-            'artisan'             => $task->assignee()?->contact_name,
+            'artisan'             => !$isCombined && $this->split($task) ? collect($this->split($task)['artisans'])->pluck('name')->implode(', ') : $task->assignee()?->contact_name,
             'is_mine'             => $members->contains(fn (JobOrderItemTask $member) => $member->isFor($this->employee)),
             'waiting_for'         => $members->flatMap(fn (JobOrderItemTask $member) => $this->missingMixes[$member->job_order_item_id] ??= array_column(GetJobOrderItemMissingMixes::run($member->jobOrderItem), 'code'))->unique()->values()->all(),
-            'quantity_required'   => (float)$members->sum('quantity_required'),
-            'quantity_made'       => (float)$members->sum('quantity_made'),
+            'quantity_required'   => $isCombined || !($mine = $this->split($task)['mine'] ?? null) ? (float)$members->sum('quantity_required') : $mine['quantity'],
+            'quantity_made'       => $isCombined || !$mine ? (float)$members->sum('quantity_made') : $mine['made'],
+            'split'               => $isCombined ? null : $this->split($task),
             'pack_size'           => $this->packSize($members),
             'unit'                => $task->unit(),
             'unit_name'           => $this->sameFor($members, fn (JobOrderItemTask $member) => $member->unitName()),

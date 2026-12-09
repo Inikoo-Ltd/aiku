@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">Replying to %1$s</string>
     <string name="verba_chat_cancel_reply">Cancel reply</string>
     <string name="verba_chat_forwarded">Forwarded</string>
+    <string name="verba_chat_edited">(edited)</string>
     <string name="verba_chat_important">Important</string>
     <string name="verba_chat_translated">Translated · Show original</string>
     <string name="verba_chat_show_translation">Show translation</string>

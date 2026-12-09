@@ -766,6 +766,7 @@ use App\Actions\Production\ManufactureBreak\EndManufactureBreak;
 use App\Actions\Production\ManufactureBreak\CorrectManufactureBreakEnd;
 use App\Actions\Production\ManufactureTaskSession\StartManufactureTaskSession;
 use App\Actions\Production\JobOrderItemTask\AssignJobOrderItemTask;
+use App\Actions\Production\JobOrderItemTask\SplitJobOrderItemTask;
 use App\Actions\Production\MaterialRequest\AssignMaterialsChecker;
 use App\Actions\Production\MaterialRequest\SubmitMaterialsCheck;
 use App\Actions\Production\MaterialRequest\CancelProductionMaterialRequestItem;
@@ -2042,6 +2043,7 @@ Route::patch('/production/{production:id}/drop-points/{productionDropPoint:id}',
 Route::patch('/production/{production:id}/drop-points-order', ReorderProductionDropPoints::class)->name('production.drop_points.reorder')->withoutScopedBindings();
 Route::delete('/production/{production:id}/drop-points/{productionDropPoint:id}', DeleteProductionDropPoint::class)->name('production.drop_points.delete')->withoutScopedBindings();
 Route::patch('/job-order-item-task/{jobOrderItemTask:id}/assign', AssignJobOrderItemTask::class)->name('job-order-item-task.assign')->withoutScopedBindings();
+Route::patch('/job-order-item-task/{jobOrderItemTask:id}/split', SplitJobOrderItemTask::class)->name('job-order-item-task.split')->withoutScopedBindings();
 Route::patch('/job-order-item-task/{jobOrderItemTask:id}/separate', SeparateJobOrderItemTasks::class)->name('job-order-item-task.separate')->withoutScopedBindings();
 Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/close', CloseManufactureTaskSession::class)->name('manufacture-task-session.close')->withoutScopedBindings();
 Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/continue-after-shift', ContinueManufactureTaskSessionAfterShift::class)->name('manufacture-task-session.continue_after_shift')->withoutScopedBindings();

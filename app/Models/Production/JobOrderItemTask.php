@@ -42,6 +42,7 @@ use Illuminate\Support\Collection;
  * @property int|null $employee_id
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Production\JobOrderItemTaskAllotment> $allotments
  * @property-read Group|null $group
  * @property-read \App\Models\Production\JobOrder|null $jobOrder
  * @property-read \App\Models\Production\JobOrderItem|null $jobOrderItem
@@ -65,6 +66,13 @@ class JobOrderItemTask extends Model
      */
     public const string ASSIGNEE_SQL = 'coalesce(job_order_item_tasks.employee_id, job_order_items.employee_id, job_orders.employee_id)';
 
+    /**
+     * A step split between artisans (HELP-5178) is for those artisans only.
+     */
+    public const string IS_SPLIT_SQL = 'exists (select 1 from job_order_item_task_allotments allotments where allotments.job_order_item_task_id = job_order_item_tasks.id)';
+
+    public const string SPLIT_TO_SQL = 'exists (select 1 from job_order_item_task_allotments allotments where allotments.job_order_item_task_id = job_order_item_tasks.id and allotments.employee_id = ?)';
+
     private const string APPROVED_PLAN_STEPS_SQL = "from manufacture_day_plan_steps plan_steps
         join manufacture_day_plans plans on plans.id = plan_steps.manufacture_day_plan_id
         where plan_steps.job_order_item_task_id = job_order_item_tasks.id and plans.state = 'approved'";
@@ -73,7 +81,7 @@ class JobOrderItemTask extends Model
      * Where a production releases work by day plan (HELP-5028), what artisans can see and start: a started step, a
      * trial run, or a step its latest approved plan up to the day (the binding) has on. Needs job_orders joined.
      */
-    public const string RELEASED_BY_DAY_PLAN_SQL = "(job_order_item_tasks.state = 'in_progress' or not (".JobOrder::NOT_TRIAL_RUN_SQL.") or coalesce((
+    public const string RELEASED_BY_DAY_PLAN_SQL = "(job_order_item_tasks.state = 'in_progress' or ".self::IS_SPLIT_SQL." or not (".JobOrder::NOT_TRIAL_RUN_SQL.") or coalesce((
         select plan_steps.unplaced_reason is null and not jsonb_exists(plan_steps.data, 'not_applied') ".self::APPROVED_PLAN_STEPS_SQL."
         and plans.date <= ? order by plans.date desc limit 1), false))";
 
@@ -162,6 +170,7 @@ class JobOrderItemTask extends Model
     public function setRequiredQuantity(float $quantity, bool $givesBack = true): self
     {
         $this->update(['quantity_required' => $quantity]);
+        $this->fitAllotmentsToRequired();
         $task = CalculateJobOrderItemTaskQuantities::run($this);
         if (!ShareMixPool::poolKey($task)) {
             return $task;
@@ -308,13 +317,17 @@ class JobOrderItemTask extends Model
     }
 
     /**
-     * Addressed to this employee: named on the step or inherited from the job, or one of the
-     * allowed artisans of a restricted step nobody has been given yet.
+     * Addressed to this employee: one of the artisans it is split between, else named on the step or
+     * inherited from the job, or one of the allowed artisans of a restricted step nobody has been given yet.
      */
     public function isFor(?Employee $employee): bool
     {
         if (!$employee) {
             return false;
+        }
+
+        if ($this->allotments->isNotEmpty()) {
+            return $this->allotments->contains('employee_id', $employee->id);
         }
 
         return $this->assigneeId() == $employee->id
@@ -413,6 +426,77 @@ class JobOrderItemTask extends Model
     public function sessionShares(): HasMany
     {
         return $this->hasMany(ManufactureTaskSessionShare::class);
+    }
+
+    public function allotments(): HasMany
+    {
+        return $this->hasMany(JobOrderItemTaskAllotment::class)->orderBy('id');
+    }
+
+    /**
+     * What each artisan made on this step, by employee id, from their closed sessions.
+     *
+     * @return Collection<int, float>
+     */
+    public function madeByEmployee(): Collection
+    {
+        return $this->sessions()
+            ->where('state', ManufactureTaskSessionStateEnum::CLOSED)
+            ->where('is_combined', false)
+            ->whereNotNull('employee_id')
+            ->groupBy('employee_id')
+            ->selectRaw('employee_id, sum(quantity_made) as made')
+            ->pluck('made', 'employee_id')
+            ->map(fn ($made) => (float) $made);
+    }
+
+    /**
+     * The shares of a split step always add up to the step: more goes to whoever has most left, less
+     * comes off whoever has most left, never below what an artisan already made.
+     */
+    public function fitAllotmentsToRequired(): void
+    {
+        $allotments = $this->allotments()->get();
+        if ($allotments->isEmpty()) {
+            return;
+        }
+
+        $made  = $this->madeByEmployee();
+        $diff  = round((float) $this->quantity_required - (float) $allotments->sum('quantity'), 3);
+        $rooms = $allotments->sortByDesc(fn (JobOrderItemTaskAllotment $allotment) => (float) $allotment->quantity - $made->get($allotment->employee_id, 0));
+
+        if ($diff > 0) {
+            $rooms->first()->update(['quantity' => round((float) $rooms->first()->quantity + $diff, 3)]);
+        }
+
+        foreach ($diff < 0 ? $rooms : [] as $allotment) {
+            $taken = min(-$diff, max(0, round((float) $allotment->quantity - $made->get($allotment->employee_id, 0), 3)));
+            if ($taken <= 0) {
+                break;
+            }
+            $allotment->update(['quantity' => round((float) $allotment->quantity - $taken, 3)]);
+            $diff = round($diff + $taken, 3);
+        }
+
+        $this->unsetRelation('allotments');
+    }
+
+    public function allotmentFor(?Employee $employee): ?JobOrderItemTaskAllotment
+    {
+        return $employee ? $this->allotments->firstWhere('employee_id', $employee->id) : null;
+    }
+
+    /**
+     * A step is shared between artisans only when it counts pieces on its own: a step in kg, a mix
+     * shared between lines or a step combined with other lines is worked whole.
+     */
+    public function canBeShared(): bool
+    {
+        return !$this->isRecordedInKg()
+            && !ShareMixPool::poolKey($this)
+            && $this->combined_task_id === null
+            && !$this->jobOrderItem->repackSources($this->jobOrderItem->data)
+            && !isset($this->jobOrderItem->data['fill']);
     }
 
     public function combinedMembers(): HasMany

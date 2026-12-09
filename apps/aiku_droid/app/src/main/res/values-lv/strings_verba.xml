@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">Atbilde: %1$s</string>
     <string name="verba_chat_cancel_reply">Atcelt atbildi</string>
     <string name="verba_chat_forwarded">Pārsūtīts</string>
+    <string name="verba_chat_edited">(rediģēts)</string>
     <string name="verba_chat_important">Svarīgi</string>
     <string name="verba_chat_translated">Tulkots · Rādīt oriģinālu</string>
     <string name="verba_chat_show_translation">Rādīt tulkojumu</string>
