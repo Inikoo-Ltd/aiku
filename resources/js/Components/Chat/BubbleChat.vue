@@ -822,11 +822,12 @@ const translateMessage = async () => {
         const translations = data?.data?.translations
         if (!Array.isArray(translations) || translations.length === 0) return
 
-        const lastTranslation = translations[translations.length - 1]
+        const requestedTranslation = translations.find((translation: Translation) => translation.language_id === selectedLanguageId.value)
+            ?? translations[translations.length - 1]
 
         localMessage.value = {
             ...props.message,
-            translations: [lastTranslation],
+            translations: [requestedTranslation],
         }
 
         showTranslation.value = true
