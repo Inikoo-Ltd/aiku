@@ -3245,6 +3245,32 @@ test('a placed stock delivery costed in Aurora is marked as costed, one costed i
         ->and($deliveries['aiku']->fresh()->is_costed)->toBeFalse();
 });
 
+test('the empty line costs of a stock delivery costed in Aurora are filled from Aurora, lines costed in aiku are left alone', function () {
+    $repair = \App\Actions\Transfers\Aurora\RepairAuroraStockDeliveryItemCosting::make();
+    $token  = random_int(100000, 999999);
+
+    $stockDelivery = createStockDeliveryWithItems($this, "AuLine-$token", [5, 3]);
+    $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::PLACED, 'is_costed' => true, 'source_id' => $this->organisation->id.':'.$token]);
+    [$empty, $costedInAiku] = $stockDelivery->items()->orderBy('id')->get()->all();
+    $empty->updateQuietly(['source_id' => $this->organisation->id.':'.($token * 10 + 1), 'org_exchange' => 2, 'cost_items' => null, 'cost_extra' => null, 'cost_shipping' => null, 'cost_duties' => null, 'cost_tax' => 0, 'cost_total' => 0]);
+    $costedInAiku->updateQuietly(['source_id' => $this->organisation->id.':'.($token * 10 + 2), 'cost_items' => 7, 'cost_extra' => null, 'cost_shipping' => null, 'cost_duties' => null, 'cost_tax' => 0, 'cost_total' => 7]);
+
+    $auroraLines = fn (array $deliveryKeys) => collect(in_array((string) $token, $deliveryKeys, true) ? [
+        $token * 10 + 1 => (object) ['items' => '100.004', 'extra' => '25.50'],
+        $token * 10 + 2 => (object) ['items' => '80.00', 'extra' => '9.00'],
+    ] : []);
+
+    expect($repair->fillFromAurora($this->organisation, $auroraLines, true))->toBe(['deliveries' => 1, 'lines' => 1, 'org_items' => 200.0, 'org_extra' => 51.0])
+        ->and($empty->fresh()->cost_items)->toBeNull()
+        ->and($repair->fillFromAurora($this->organisation, $auroraLines)['lines'])->toBe(1)
+        ->and((float) $empty->fresh()->cost_items)->toBe(100.0)
+        ->and((float) $empty->fresh()->cost_extra)->toBe(25.5)
+        ->and((float) $empty->fresh()->cost_total)->toBe(125.5)
+        ->and((float) $costedInAiku->fresh()->cost_items)->toBe(7.0)
+        ->and($costedInAiku->fresh()->cost_extra)->toBeNull()
+        ->and($repair->fillFromAurora($this->organisation, $auroraLines)['lines'])->toBe(0);
+});
+
 test('the purchase order PDF prints cancelled lines only on a cancelled order', function () {
     $orgAgent           = createFreshOrgAgent($this);
     [$live, $cancelled] = createAgentPurchaseOrders($this, $orgAgent, 2);
