@@ -666,6 +666,11 @@ class SendOrderToWarehouse extends OrgAction
     private function routeWholesaleOrder(Order $order): DeliveryNote|false|array|null
     {
         $route = rescue(fn () => DB::transaction(fn () => RouteWholesaleOrderToOtherWarehouse::run($order)));
+        if ($route && array_key_exists('shadow', $route)) {
+            rescue(fn () => DB::transaction(fn () => RouteWholesaleOrderToOtherWarehouse::make()->recordShadow($order, $route)));
+
+            return null;
+        }
         if (!isset($route['whole'])) {
             return $route;
         }
