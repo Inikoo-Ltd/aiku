@@ -12,6 +12,8 @@ import { jumpToMessage, jumpToSlackMessage } from "../state/verba"
 import Icon from "./Icon.vue"
 import SelectMenu from "./SelectMenu.vue"
 import SignedMedia from "./SignedMedia.vue"
+import VideoThumb from "./VideoThumb.vue"
+import { openFloatingVideo } from "../desktop/videoWindow"
 
 const props = defineProps<{ place: ChatPlace }>()
 const emit = defineEmits<{ openMessages: [] }>()
@@ -50,6 +52,10 @@ const mediaPreviews = computed<PreviewItem[]>(() => media.value.flatMap((item) =
 const filePreviews = computed(() => previewItemsOf(files.value.flatMap((item) => (item.file ? [item.file] : []))))
 
 function openMedia(item: FilesLinksItem) {
+    if (isVideo(item) && item.file?.url) {
+        void openFloatingVideo({ url: item.file.url, name: mediaNameOf(item), at: 0 })
+        return
+    }
     const url = mediaUrlOf(item)
     if (url) {
         openPreview(mediaPreviews.value, url)
@@ -139,7 +145,8 @@ async function showInChat(item: FilesLinksItem) {
                 <div class="media-grid">
                     <div v-for="item in media" :key="item.key" class="media-cell">
                         <button type="button" class="media-tile" :title="`${item.shared_by} · ${dayOf(item.sent_at)}`" @click="openMedia(item)">
-                            <SignedMedia v-if="tileUrlOf(item)" :url="tileUrlOf(item)!" kind="image" :alt="mediaNameOf(item)" />
+                            <VideoThumb v-if="isVideo(item) && item.file?.url" :url="item.file.url" :name="mediaNameOf(item)" :size="item.file.size" />
+                            <SignedMedia v-else-if="tileUrlOf(item)" :url="tileUrlOf(item)!" kind="image" :alt="mediaNameOf(item)" />
                             <span v-else class="media-name"><Icon :icon="isVideo(item) ? faFileVideo : faFile" /> {{ mediaNameOf(item) }}</span>
                         </button>
                         <button type="button" class="media-jump" @click="showInChat(item)">{{ t("Show in chat") }}</button>
