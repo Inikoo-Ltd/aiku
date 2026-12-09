@@ -54,6 +54,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/approvals/{verbaApproval}', \App\Actions\Chat\Staff\Assistant\DecideVerbaApproval::class)->middleware('throttle:30,1,verba-approval')->name('approvals.decide');
     Route::post('/questions/{verbaQuestion}/share', \App\Actions\Chat\Staff\Assistant\ShareVerbaAnswer::class)->middleware('throttle:30,1,verba-answer-share')->name('questions.share');
     Route::post('/messages/{staffMessage}/reactions', \App\Actions\Chat\Staff\ToggleStaffMessageReaction::class)->name('messages.reactions.toggle');
+    Route::post('/conversations/{staffConversation}/members', \App\Actions\Chat\Staff\AddStaffConversationMembers::class)->middleware('throttle:20,1,staff-desk-invite')->name('conversations.members.store');
+    Route::patch('/conversations/{staffConversation}/access', \App\Actions\Chat\Staff\UpdateStaffConversationAccess::class)->middleware('throttle:20,1,staff-desk-access')->name('conversations.access.update');
     Route::post('/conversations/{staffConversation}/leave', \App\Actions\Chat\Staff\LeaveStaffOpenChannel::class)->name('conversations.leave');
     Route::post('/messages/{staffMessage}/pin', \App\Actions\Chat\Staff\ToggleStaffMessagePin::class)->middleware('throttle:60,1,staff-message-pin')->name('messages.pin.toggle');
     Route::get('/conversations/{staffConversation}/pins', \App\Actions\Chat\Staff\Json\GetStaffConversationPins::class)->name('conversations.pins.index');
@@ -93,6 +95,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/slack/{slackChannel}/thread', \App\Actions\Chat\Staff\Json\GetSlackThread::class)->name('slack.thread');
     Route::get('/slack/{slackChannel}/live-message', \App\Actions\Chat\Staff\Json\GetSlackLiveMessage::class)->name('slack.live-message');
     Route::get('/slack/{slackChannel}/versions', \App\Actions\Chat\Staff\Json\GetSlackMessageVersions::class)->name('slack.versions');
+    Route::get('/slack/{slackChannel}/members', \App\Actions\Chat\Staff\Json\GetSlackChannelMembers::class)->name('slack.members');
     Route::get('/slack/{slackChannel}/pins', \App\Actions\Chat\Staff\Json\GetSlackChannelPins::class)->name('slack.pins');
     Route::get('/slack/{slackChannel}/files-links', \App\Actions\Chat\Staff\Json\GetSlackChannelFilesAndLinks::class)->name('slack.files-links');
     Route::get('/slack/{slackChannel}/stats', [\App\Actions\Chat\Staff\Json\GetChatStats::class, 'inSlackChannel'])->middleware('throttle:30,1,verba-stats')->name('slack.stats');

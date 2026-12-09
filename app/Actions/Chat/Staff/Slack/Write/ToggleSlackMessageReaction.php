@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Slack\Write;
 
 use App\Actions\Chat\Staff\Slack\ResolveSlackEmoji;
+use App\Actions\Chat\Staff\Slack\SlackEmojiCatalogue;
 use App\Actions\Chat\Staff\Slack\StoreSlackMessageReaction;
 use App\Models\Chat\SlackChannel;
 use App\Models\SysAdmin\User;
@@ -92,7 +93,18 @@ class ToggleSlackMessageReaction
             }
         }
 
-        return null;
+        $bare = $strip($emoji);
+        if (isset(SlackEmojiCatalogue::CANONICAL[$bare])) {
+            return SlackEmojiCatalogue::CANONICAL[$bare];
+        }
+
+        $tone = array_search(mb_substr($bare, -1), ResolveSlackEmoji::SKIN_TONES, true);
+        if ($tone === false || mb_strlen($bare) < 2) {
+            return null;
+        }
+        $base = self::nameOf(mb_substr($bare, 0, -1));
+
+        return $base && !str_contains($base, '::') ? $base.'::'.$tone : null;
     }
 
     public function asController(SlackChannel $slackChannel, ActionRequest $request): array

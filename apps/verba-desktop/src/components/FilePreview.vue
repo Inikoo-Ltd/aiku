@@ -7,6 +7,7 @@ import { faChevronLeft, faChevronRight, faDownload, faMinus, faPlus, faTimes } f
 import { localeTag, t } from "../i18n"
 import { closePreview, extensionOf, preview, stepPreview, type PreviewItem } from "../state/preview"
 import Icon from "./Icon.vue"
+import VideoPlayer from "./VideoPlayer.vue"
 
 const MAX_SCALE = 8
 const SHEET_ROWS = 2000
@@ -34,7 +35,7 @@ const drag = ref<{ x: number, y: number, startX: number, startY: number } | null
 
 const zoomPercent = computed(() => Math.round(scale.value * fitRatio.value * 100))
 const imageStyle = computed(() => ({ transform: `translate(${offset.value.x}px, ${offset.value.y}px) scale(${scale.value})` }))
-const kindLabel = computed(() => (item.value ? { image: t("Image"), pdf: t("PDF"), docx: t("Word document"), sheet: t("Spreadsheet") }[item.value.kind] : ""))
+const kindLabel = computed(() => (item.value ? { image: t("Image"), pdf: t("PDF"), docx: t("Word document"), sheet: t("Spreadsheet"), video: t("Video") }[item.value.kind] : ""))
 
 function fileSize(size?: number | null) {
     if (!size) {
@@ -267,6 +268,8 @@ onBeforeUnmount(() => {
                             @pointercancel="endDrag"
                         >
                     </div>
+
+                    <div v-else-if="item.kind === 'video'" class="video-stage"><VideoPlayer :key="item.url" :src="item.url" autoplay fill /></div>
 
                     <iframe v-else-if="item.kind === 'pdf' && pdfSource" :src="pdfSource" class="pdf" :title="item.name" />
 
@@ -616,5 +619,11 @@ onBeforeUnmount(() => {
 
 .next {
     right: 12px;
+}
+.video-stage {
+    width: min(960px, 92vw);
+    height: min(560px, 70vh);
+    display: grid;
+    place-items: center;
 }
 </style>

@@ -77,6 +77,22 @@ test('the staff app reads and writes Verba through the mobile API with the same 
     getJson(route('grp.api.mobile.verba.staff.people.show', $this->other->id), $this->headers)->assertOk();
 });
 
+test('the desktop catches up a saved chat with only the messages after the newest one it has, oldest first, without marking it read', function () {
+    $conversation = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id]]);
+    $first        = SendStaffMessage::run($conversation, $this->other, ['body' => 'First']);
+    SendStaffMessage::run($conversation, $this->other, ['body' => 'Second']);
+    SendStaffMessage::run($conversation, $this->other, ['body' => 'Third']);
+    Sanctum::actingAs($this->me, ['mobile']);
+
+    $newer = getJson(route('grp.api.mobile.verba.staff.conversations.messages.index', [$conversation->ulid, 'after_id' => $first->id]), $this->headers)->assertOk()->json('data');
+
+    expect(array_column($newer, 'body'))->toBe(['Second', 'Third'])
+        ->and(getJson(route('grp.api.mobile.verba.staff.conversations.index'), $this->headers)->json('data.0.unread_count'))->toBe(3);
+
+    getJson(route('grp.api.mobile.verba.staff.conversations.messages.index', [$conversation->ulid, 'after_id' => 'x']), $this->headers)->assertUnprocessable();
+    expect(getJson(route('grp.api.mobile.verba.staff.conversations.messages.index', [$conversation->ulid, 'after_id' => end($newer)['id']]), $this->headers)->json('data'))->toBe([]);
+});
+
 test('Verba on the mobile API needs the app key and a mobile token, and keeps other people\'s chats closed', function () {
     $conversation = StoreStaffConversation::run($this->other, ['user_ids' => [$this->user->id]]);
 

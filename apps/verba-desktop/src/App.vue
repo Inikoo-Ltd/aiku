@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { listen } from "@tauri-apps/api/event"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import ActivityView from "./components/ActivityView.vue"
 import CallsView from "./components/CallsView.vue"
@@ -27,6 +28,7 @@ import { goBack, goForward } from "./state/navigation"
 import { startUpdateChecks } from "./desktop/updates"
 import UpdateCard from "./components/UpdateCard.vue"
 import DownloadCard from "./components/DownloadCard.vue"
+import ZoomBubble from "./components/ZoomBubble.vue"
 import FilePreview from "./components/FilePreview.vue"
 import WhatsNewDialog from "./components/WhatsNewDialog.vue"
 import CallBar from "./components/CallBar.vue"
@@ -142,6 +144,12 @@ onMounted(async () => {
             void startChatWith([userId]).catch(() => undefined)
         },
     })
+    void listen<string>("go-section", (event) => {
+        const section = event.payload
+        if (["home", "verbs", "ops", "desks", "activity", "calls"].includes(section)) {
+            verba.section = section as typeof verba.section
+        }
+    })
     await startDesktopIntegration().catch(() => undefined)
     await resumeSession()
 })
@@ -176,6 +184,7 @@ onBeforeUnmount(() => {
             <ShortcutsDialog v-if="ui.isShortcutsOpen" @close="ui.isShortcutsOpen = false" />
             <UpdateCard />
             <DownloadCard />
+            <ZoomBubble />
             <FilePreview />
             <WhatsNewDialog />
         </div>

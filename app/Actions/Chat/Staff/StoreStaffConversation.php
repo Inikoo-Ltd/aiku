@@ -17,6 +17,7 @@ use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackConnection;
 use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Models\Chat\StaffConversation;
+use App\Models\Chat\StaffConversationEvent;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -37,12 +38,15 @@ class StoreStaffConversation
     public const int SLACK_OPENS_PER_MINUTE = 20;
 
     /**
-     * @param array{user_ids: int[], name?: string, purpose?: string, is_open?: bool, context_type?: string, context_id?: int} $modelData
+     * @param array{user_ids: int[], name?: string, purpose?: string, context_type?: string, context_id?: int} $modelData
      */
     public function handle(User $creator, array $modelData): StaffConversation
     {
         if (!empty($modelData['name']) && empty($modelData['context_type']) && !$creator->authTo(GroupPermissionsEnum::VERBA_ADMIN->value)) {
             throw ValidationException::withMessages(['name' => __('Only Verba admins create V·Desks. Start a group chat instead.')]);
+        }
+        if (!empty($modelData['name']) && empty($modelData['context_type'])) {
+            AddStaffConversationMembers::ensureInvitable(User::whereIn('id', $modelData['user_ids'])->whereKeyNot($creator->id)->get());
         }
         $userIds = array_values(array_unique(array_merge([$creator->id], $modelData['user_ids'])));
         $isDm    = count($userIds) === 2 && empty($modelData['context_type']) && empty($modelData['name']);
@@ -60,13 +64,15 @@ class StoreStaffConversation
                     'type'               => $isDm ? 'dm' : 'group',
                     'name'               => $modelData['name'] ?? null,
                     'purpose'            => $modelData['purpose'] ?? null,
-                    'is_open'            => !$isDm && empty($modelData['context_type']) && filled($modelData['name'] ?? null) && ($modelData['is_open'] ?? false),
                     'dm_key'             => $dmKey,
                     'context_type'       => $modelData['context_type'] ?? null,
                     'context_id'         => $modelData['context_id'] ?? null,
                     'created_by_user_id' => $creator->id,
                 ]);
                 $conversation->participants()->attach($userIds);
+                if ($conversation->isVerbration()) {
+                    StaffConversationEvent::record($conversation, 'created', $creator);
+                }
 
                 return $conversation;
             });
@@ -159,22 +165,14 @@ class StoreStaffConversation
     public function rules(): array
     {
         return [
-            'user_ids'     => [request()->boolean('is_open') ? 'present' : 'required', 'array', function (string $attribute, mixed $value, \Closure $fail): void {
-                if (request()->boolean('is_open')) {
-                    return;
-                }
+            'user_ids'     => ['required', 'array', function (string $attribute, mixed $value, \Closure $fail): void {
                 if (collect($value)->map(fn ($userId) => (int) $userId)->reject(fn (int $userId) => $userId === request()->user()->id)->isEmpty()) {
                     $fail(__('You cannot start a conversation with only yourself.'));
                 }
             }],
             'user_ids.*'   => ['integer', Rule::exists('users', 'id')->where('group_id', request()->user()->group_id)],
-            'name'         => ['required_if_accepted:is_open', 'nullable', 'string', 'max:255'],
+            'name'         => ['nullable', 'string', 'max:255'],
             'purpose'      => ['sometimes', 'nullable', 'string', 'max:500'],
-            'is_open'      => ['sometimes', 'boolean', function (string $attribute, mixed $value, \Closure $fail): void {
-                if ($value && !request()->user()->authTo(GroupPermissionsEnum::VERBA_ADMIN->value)) {
-                    $fail(__('You cannot create an open channel.'));
-                }
-            }],
             'prefer_slack' => ['sometimes', 'boolean'],
         ];
     }

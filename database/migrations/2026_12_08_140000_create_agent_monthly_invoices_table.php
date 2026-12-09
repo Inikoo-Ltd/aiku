@@ -36,7 +36,7 @@ return new class () extends Migration {
             $table->foreign('organisation_id')->references('id')->on('organisations');
             $table->string('type');
             $table->date('month');
-            $table->string('reference');
+            $table->string('reference')->unique();
             $table->unsignedSmallInteger('currency_id');
             $table->foreign('currency_id')->references('id')->on('currencies');
             $table->decimal('amount', 16, 2);
@@ -49,7 +49,7 @@ return new class () extends Migration {
             $table->unsignedInteger('payment_media_id')->nullable();
             $table->foreign('payment_media_id')->references('id')->on('media')->nullOnDelete();
             $table->timestampsTz();
-            $table->unique(['agent_id', 'type', 'month', 'organisation_id']);
+            $table->index(['agent_id', 'type', 'month']);
         });
 
         Schema::table('purchase_orders', function (Blueprint $table) {

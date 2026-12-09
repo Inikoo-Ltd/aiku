@@ -28,6 +28,8 @@ import { reloadOnNewBuild } from "@/Composables/reloadOnNewBuild";
 import { cancelPageLoadsOnLeave } from "@/Composables/cancelPageLoadsOnLeave";
 import { ctrans } from "@/Composables/useTrans";
 import { skipUnchangedTooltips } from "@/Composables/skipUnchangedTooltips";
+import { useFlagEmojiFont } from "@/Composables/flagEmojiFont";
+import flagFontUrl from "country-flag-emoji-polyfill/dist/TwemojiCountryFlags.woff2?url";
 import { sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
 import { trackVisitStarts } from "@/Composables/visitTiming";
 import { prefetchInboxListOnVisit } from "@/Composables/inboxListPrefetch";
@@ -92,6 +94,8 @@ reloadOnNewBuild(router);
 cancelPageLoadsOnLeave(router);
 trackVisitStarts(router);
 prefetchInboxListOnVisit(router);
+
+useFlagEmojiFont(flagFontUrl);
 
 createInertiaApp(
   {

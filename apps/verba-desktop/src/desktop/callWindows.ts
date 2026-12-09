@@ -13,7 +13,7 @@ const RING_HEIGHT = 128
 const RING_MARGIN = 16
 
 export type CallIntent =
-    | { type: "start", conversationUlid: string, kind: CallKind, name: string }
+    | { type: "start", conversationUlid: string, kind: CallKind, name: string, userId?: number | null }
     | { type: "join", callUlid: string, kind: CallKind, withCamera: boolean, name: string }
     | { type: "meeting", code: string, name: string }
 

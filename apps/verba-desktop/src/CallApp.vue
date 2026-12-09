@@ -61,6 +61,7 @@ async function showWindow() {
 
 async function runIntent(intent: CallIntent) {
     startingIntent.value = intent
+    calls.callingWho = intent.type === "start" && intent.name ? { name: intent.name, userId: intent.userId ?? null } : null
     hasEnded.value = false
     await leaveMiniWindow()
     void showWindow()

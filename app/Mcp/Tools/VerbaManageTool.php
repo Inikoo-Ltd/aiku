@@ -158,6 +158,7 @@ class VerbaManageTool extends Tool
                 $this->refuseUnlessVerbaAdmin($user);
                 $this->need($data, 'name');
                 $people = $this->people($user, $data['people'] ?? []);
+                \App\Actions\Chat\Staff\AddStaffConversationMembers::ensureInvitable($people);
 
                 return [
                     ['name' => $data['name'], 'people' => $people->map(fn (User $person) => $person->chatName())->values()->all()],

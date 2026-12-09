@@ -78,6 +78,9 @@ use App\Actions\Procurement\OrgSupplier\PrepareSupplierPurchaseOrder;
 use App\Actions\Procurement\OrgSupplier\RemoveMisplacedSupplierShoppingListItems;
 use App\Actions\Procurement\ShoppingListItem\StoreShoppingListItems;
 use App\Actions\Procurement\SupplierOrderProposal\AcceptSupplierOrderProposals;
+use App\Actions\Procurement\SupplierPlanReview\StoreSupplierPlanVersion;
+use App\Actions\Procurement\SupplierPlanReview\UI\IndexSupplierPlanReviews;
+use App\Actions\Procurement\SupplierPlanReview\UI\ShowSupplierPlanReview;
 use App\Actions\Procurement\SupplierOrderProposal\RejectSupplierOrderProposals;
 use App\Actions\Procurement\ShoppingListItem\SuggestSupplierShoppingList;
 use App\Actions\SupplyChain\Supplier\UI\CreateSupplier;
@@ -133,6 +136,7 @@ Route::get('/below-minimum-stock/levels', [IndexOrgStocksBelowMinimumStock::clas
 Route::get('/pre-orders', IndexPreOrdersBySupplier::class)->name('pre_orders.index');
 Route::get('/service-invoices', IndexStockDeliveryServiceInvoices::class)->name('service_invoices.index');
 Route::get('/supplier-incidents', IndexSupplierIncidents::class)->name('supplier_incidents.index');
+Route::get('/supplier-plan-reviews', IndexSupplierPlanReviews::class)->name('supplier_plan_reviews.index');
 Route::get('/delivery-discrepancies', IndexBuyerDeliveryDiscrepancies::class)->name('delivery_discrepancies.index');
 Route::patch('/pre-orders', UpdatePreOrdersForSupplier::class)->name('pre_orders.update');
 
@@ -221,6 +225,8 @@ Route::prefix('suppliers')->as('org_suppliers.')->group(function () {
     Route::get('{orgSupplier}/stock-deliveries', [IndexStockDeliveries::class, 'inOrgSupplier'])->name('show.stock_deliveries.index');
     Route::get('{orgSupplier}/repair', IndexRepairSupplierProducts::class)->name('show.repair_supplier_products.index');
     Route::get('{orgSupplier}/shopping-list', [IndexShoppingListItems::class, 'inOrgSupplier'])->name('show.shopping_list.index');
+    Route::get('{orgSupplier}/plan-review', ShowSupplierPlanReview::class)->name('show.plan_review');
+    Route::post('{orgSupplier}/plan-review', StoreSupplierPlanVersion::class)->name('show.plan_review.store');
 
     Route::prefix('{orgSupplier}/shopping')->as('show.shopping.')->group(function () {
         Route::get('', ShowSupplierShoppingDashboard::class)->name('dashboard');

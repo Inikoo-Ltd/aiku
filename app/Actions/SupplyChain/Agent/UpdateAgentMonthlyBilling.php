@@ -62,7 +62,7 @@ class UpdateAgentMonthlyBilling extends OrgAction
             'charges_retainer'                => ['sometimes', 'boolean'],
             'monthly_billing_organisation_id' => ['sometimes', Rule::requiredIf(fn () => $charges() && $this->get('monthly_billing_mode') === AgentMonthlyBillingModeEnum::ONE_ORGANISATION->value), 'nullable', 'integer', Rule::in(OrgAgent::where('agent_id', $this->agent->id)->where('organisation_id', '!=', $this->agent->organisation_id)->pluck('organisation_id')->all())],
             'monthly_billing_currency_id'     => ['sometimes', 'nullable', 'integer', Rule::exists('currencies', 'id')],
-            'monthly_retainer_amount'         => ['sometimes', Rule::requiredIf(fn () => (bool) $this->get('charges_retainer')), 'nullable', 'numeric', 'min:0', 'max:999999999'],
+            'monthly_retainer_amount'         => ['sometimes', Rule::requiredIf(fn () => (bool) $this->get('charges_retainer')), 'nullable', 'numeric', $this->get('charges_retainer') ? 'gt:0' : 'min:0', 'max:999999999'],
             'monthly_invoice_day'             => ['sometimes', Rule::requiredIf($charges), 'nullable', 'integer', 'min:1', 'max:28'],
         ];
     }
@@ -74,6 +74,7 @@ class UpdateAgentMonthlyBilling extends OrgAction
             'monthly_billing_mode.required'            => __('Choose who gets the invoices.'),
             'monthly_billing_organisation_id.required' => __('Choose the organisation that gets the invoices.'),
             'monthly_retainer_amount.required'         => __('Enter the retainer amount.'),
+            'monthly_retainer_amount.gt'               => __('Enter a retainer above 0, or untick it.'),
         ];
     }
 

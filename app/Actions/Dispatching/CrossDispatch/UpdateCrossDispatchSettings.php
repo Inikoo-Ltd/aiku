@@ -70,7 +70,7 @@ class UpdateCrossDispatchSettings extends OrgAction
             $current = $orgPartner->crossDispatchSettings();
             $changes = array_filter(
                 $modelData,
-                fn ($value, $key) => $value != $current[$key],
+                fn ($value, $key) => is_null($value) !== is_null($current[$key]) || $value != $current[$key],
                 ARRAY_FILTER_USE_BOTH
             );
 
@@ -100,6 +100,8 @@ class UpdateCrossDispatchSettings extends OrgAction
             'settlement_period'       => ['sometimes', Rule::in($options['settlement_period'])],
             'allow_customs_crossing'  => $this->asAction ? ['sometimes', 'boolean'] : ['missing'],
             'allow_wholesale'         => $this->asAction ? ['sometimes', 'boolean'] : ['missing'],
+            'minimum_stock'           => $this->asAction ? ['sometimes', 'integer', 'min:0'] : ['missing'],
+            'max_shipping_percentage' => $this->asAction ? ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'] : ['missing'],
             'tax_treatment'           => $this->asAction ? ['sometimes', Rule::in($options['tax_treatment'])] : ['missing'],
             'invoice_automatically'   => ['sometimes', 'boolean'],
         ];

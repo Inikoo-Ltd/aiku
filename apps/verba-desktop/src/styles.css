@@ -46,7 +46,7 @@
     --shadow-pop: 0 4px 12px rgba(17, 12, 34, 0.08), 0 16px 40px rgba(17, 12, 34, 0.12);
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     color-scheme: light;
-    font-family: "Lato", "Segoe UI", system-ui, sans-serif;
+    font-family: "Twemoji Country Flags", "Lato", "Segoe UI", system-ui, sans-serif;
     font-size: 15px;
     line-height: 1.46;
     color: var(--chat-text);

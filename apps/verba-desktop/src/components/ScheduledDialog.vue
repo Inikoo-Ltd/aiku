@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue"
 import type { ScheduledMessage } from "../api/types"
-import { cancelScheduled, firstProblemOf, loadScheduled, rescheduleMessage, sendScheduledNow } from "../api/verba"
+import { cancelScheduled, firstProblemOf, loadScheduled, rescheduleMessage, sendScheduledNow, isPlainForPeople } from "../api/verba"
 import { t } from "../i18n"
 import { serverDateTime } from "../state/localTime"
 import TimeDialog from "./TimeDialog.vue"
@@ -53,7 +53,7 @@ onMounted(load)
             <article v-for="item in scheduled" :key="item.id" class="item">
                 <div><strong>{{ item.target.name }}</strong> · <span class="muted-text">{{ item.send_at_local }}</span></div>
                 <p class="text">{{ item.text }}</p>
-                <p v-if="item.state === 'failed'" class="problem">{{ t("Not sent: :reason", { reason: item.failure_reason ?? "" }) }}</p>
+                <p v-if="item.state === 'failed'" class="problem">{{ t("Not sent: :reason", { reason: item.failure_reason && isPlainForPeople(item.failure_reason) ? item.failure_reason : t("Something went wrong") }) }}</p>
                 <div class="actions">
                     <button type="button" class="button" @click="run(() => sendScheduledNow(item.id))">{{ t("Send now") }}</button>
                     <button type="button" class="button" @click="rescheduling = item">{{ t("Change time") }}</button>
