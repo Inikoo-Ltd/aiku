@@ -355,6 +355,8 @@ export interface Coworker {
     quiet_until?: string | null
     leave_until?: string | null
     on_call?: boolean
+    employer?: { id: number, name: string } | null
+    is_bot?: boolean
 }
 
 export interface SearchHit {

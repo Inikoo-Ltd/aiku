@@ -1,4 +1,16 @@
 {
+    ":count of :total online match": ":total online személyből :count egyezik",
+    ":people in :organisations": ":people, :organisations",
+    "Find a person or organisation": "Személy vagy szervezet keresése",
+    "No organisation": "Nincs szervezet",
+    "Nobody else is online right now.": "Most senki más nincs online.",
+    "Nobody online matches. People who are away or offline are not listed here; use Search Verba to find them.": "Egy online személy sem egyezik. A távol lévők és az offline személyek nem szerepelnek itt; a Keresés a Verbában segít megtalálni őket.",
+    "Online now": "Most online",
+    "People online now": "Most online lévő személyek",
+    ":count organisations": {
+        "one": ":count szervezetben",
+        "other": ":count szervezetben"
+    },
     ":amount ahead of you": "Önhöz képest előrébb: :amount",
     ":amount behind you": "Önhöz képest hátrébb: :amount",
     ":author · :place · in a thread": ":author · :place · szálban",

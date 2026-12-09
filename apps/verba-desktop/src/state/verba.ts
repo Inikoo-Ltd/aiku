@@ -194,10 +194,11 @@ watch(() => (verba.myId ? coworkerById(verba.myId)?.avatar ?? verba.avatars[Stri
 
 export function isOnline(userId: number | null | undefined): boolean {
     const coworker = coworkerById(userId)
-    if (!coworker) {
-        return false
-    }
-    return !!coworker.slack_active || (!!coworker.last_active_at && Date.now() / 1000 - coworker.last_active_at < ONLINE_WINDOW_SECONDS)
+    return !!coworker && isCoworkerOnline(coworker)
+}
+
+export function isCoworkerOnline(coworker: Coworker, now = Date.now()): boolean {
+    return !!coworker.slack_active || (!!coworker.last_active_at && now / 1000 - coworker.last_active_at < ONLINE_WINDOW_SECONDS)
 }
 
 export function nicknameOf(userId: number, fallback: string): string {

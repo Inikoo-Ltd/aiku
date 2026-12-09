@@ -1,4 +1,16 @@
 {
+    ":count of :total online match": ":total अनलाइनमध्ये :count मिल्छन्",
+    ":people in :organisations": ":organisations मा :people",
+    "Find a person or organisation": "व्यक्ति वा संस्था खोज्नुहोस्",
+    "No organisation": "संस्था छैन",
+    "Nobody else is online right now.": "अहिले अरू कोही अनलाइन छैन।",
+    "Nobody online matches. People who are away or offline are not listed here; use Search Verba to find them.": "अनलाइनमा कोही मिलेन। टाढा वा अफलाइन भएका मानिसहरू यहाँ देखिँदैनन्; उनीहरूलाई भेट्न Verba मा खोज्नुहोस् प्रयोग गर्नुहोस्।",
+    "Online now": "अहिले अनलाइन",
+    "People online now": "अहिले अनलाइन मानिसहरू",
+    ":count organisations": {
+        "one": ":count संस्था",
+        "other": ":count संस्था"
+    },
     ":amount ahead of you": "तपाईंभन्दा :amount अगाडि",
     ":amount behind you": "तपाईंभन्दा :amount पछाडि",
     ":author · :place · in a thread": ":author · :place · थ्रेडमा",
