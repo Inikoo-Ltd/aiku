@@ -26,8 +26,8 @@ import { mixBatchesLabel } from '@/Composables/mixBatches'
 import { packCount, pieceWord, progressLabel, unitWord } from '@/Composables/packs'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCheck, faFlask, faIndustry, faLink, faPrint, faTasks, faTimes } from "@fal"
-library.add(faIndustry, faLink, faPrint, faTimes)
+import { faCheck, faFlask, faIndustry, faLink, faPrint, faTasks, faTimes, faUsers } from "@fal"
+library.add(faIndustry, faLink, faPrint, faTimes, faUsers)
 
 interface NonProductiveActivity {
     value: string
@@ -111,6 +111,7 @@ interface FloorTask {
     is_mine: boolean
     waiting_for: string[]
     working_on_by: string[]
+    split?: null | { others_left: number, step_left: number, step_made: number, artisans: { name: string | null, quantity: number, made: number, is_mine: boolean }[] }
     blocked_by_step: string | null
     can_start: boolean
     steps: FloorStep[]
@@ -303,6 +304,7 @@ const artisanFilter = ref<string | null>(savedFloorFilters.artisan ?? null)
 watch([stepFilter, artisanFilter], ([step, artisan]) => localStorage.setItem(floorFiltersKey, JSON.stringify({ step, artisan })))
 
 function artisansFor(task: FloorTask): string[] {
+    if (task.split) return task.split.artisans.map(artisan => artisan.name ?? '')
     return task.artisan ? [task.artisan] : task.only_for
 }
 
@@ -395,10 +397,11 @@ const combining = ref(false)
 const combineWith = ref<number[]>([])
 const combineCandidates = computed(() => {
     const task = selectedTask.value
-    if (!task || task.combined || task.blocked_by_step) return []
+    if (!task || task.combined || task.split || task.blocked_by_step) return []
     return props.tasks.filter(other => other.id != task.id
         && other.manufacture_task_id == task.manufacture_task_id
         && !other.combined
+        && !other.split
         && !other.blocked_by_step
         && !other.working_on_by.length
         && props.open_session?.task.id != other.id)
@@ -580,6 +583,10 @@ function startTask(task: FloorTask) {
                     <div class="text-xs text-gray-500 mt-0.5 flex justify-between">
                         <span>{{ task.task_name }} · {{ task.job_order_reference }}<template v-if="task.order_reference"> · {{ ctrans('Order :reference', { reference: task.order_reference }) }}</template></span>
                         <span class="tabular-nums">{{ progressLabel(task.quantity_made, task.quantity_required, task) }}<template v-if="mixBatches(task)"> · {{ mixBatches(task) }}</template></span>
+                    </div>
+                    <div v-if="task.split" class="text-xs text-gray-500 truncate">
+                        <FontAwesomeIcon :icon="['fal', 'users']" fixed-width aria-hidden="true" />
+                        {{ task.split.artisans.map((artisan) => `${artisan.name} ${progressLabel(artisan.made, artisan.quantity, task)}`).join(' · ') }}
                     </div>
                     <div v-if="(task.order_waiting_days ?? 0) >= 2" class="mt-1 inline-flex rounded bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-700">{{ ctransChoice("Customer order waiting :count day|Customer order waiting :count days", task.order_waiting_days, { count: task.order_waiting_days }) }}</div>
                     <div v-if="task.in_development?.length" class="text-xs font-medium text-violet-700 truncate">{{ ctrans('In development') }}</div>

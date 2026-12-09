@@ -2,7 +2,7 @@
 title: Quién hace qué
 summary: Enseña a aiku qué artesanos hacen normalmente cada categoría o artefacto, para que la lista To produce se reparta sola en montones por persona. Una recomendación, nunca un candado.
 date: 2026-09-08
-source_date: 2026-11-12
+source_date: 2026-12-09
 tags: production, crafts, hr
 category: production
 series: Ordering from partners
@@ -45,6 +45,17 @@ Una línea grande se puede repartir. En la orden de trabajo, junto a la cantidad
 - La línea muestra el progreso total de todas sus partes, y una tabla de subtrabajos con el objetivo de cada artesano, las unidades hechas, el estado, el tiempo y la recompensa.
 - Abre el mismo botón otra vez para mover unidades o cambiar nombres. Una parte que alguien ya empezó no se puede quitar ni bajar por debajo de lo ya fabricado. La primera fila siempre se queda.
 - Cuando algo de la línea ya se ha recibido en stock, ya no se puede dividir.
+
+### Repartir solo un paso
+
+Cuando solo un paso necesita más manos, como Hacer 1.128 vaporizadores o Empaquetar, divide ese paso en vez de todo el trabajo. En la misma ventana de **Split / Assign multiple artisans** (Dividir / Asignar varios artesanos), elige el paso en **What to split** (Qué dividir). Da a cada artesano su cantidad, o pulsa **Split evenly** (Dividir a partes iguales). Las filas deben sumar el total del paso. Pulsa **Save assignments** (Guardar asignaciones).
+
+- Los otros pasos, las mezclas y la entrada en stock siguen como un solo trabajo: no se crean órdenes de trabajo extra.
+- En la tableta cada artesano ve solo su parte, y todos pueden trabajar en ella al mismo tiempo. Sus sesiones, objetivos, bandas y pago se registran como siempre.
+- El paso está terminado cuando todas las partes están terminadas. Los pasos siguientes pueden empezar con lo que ya está terminado, como siempre.
+- Si un artesano hace más que su parte, lo de más se descuenta de lo que les falta por hacer a los demás. Si pulsa **My part is finished** (Mi parte está terminada) cuando aún le queda algo, el resto pasa a quien tenga más pendiente.
+- En la orden de trabajo, el paso muestra el progreso de cada artesano. **Change split** (Cambiar el reparto) mueve unidades entre ellos, añade a alguien, o **Back to one artisan** (Volver a un solo artesano) devuelve el paso a una sola persona. Una parte no puede bajar por debajo de lo que ese artesano ya ha hecho.
+- Los pasos que se pesan en kg, las mezclas compartidas entre líneas y los pasos combinados en un solo lote no se pueden dividir de esta manera. Un trabajo con un paso dividido no se puede dividir en subtrabajos hasta que el paso vuelva a un solo artesano.
 
 ## Pasos que asignan solos sus trabajos por pedido
 
