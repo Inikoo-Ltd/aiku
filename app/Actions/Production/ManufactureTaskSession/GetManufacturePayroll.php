@@ -35,7 +35,8 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * clocked hours.
  *
  * Overtime a manager approved (HELP-4597), the clocked time beyond the shift as it was when decided, up to the minutes
- * approved (more clocked than approved is paid as normal hours and flagged): on a Saturday or Sunday approved as paid it is
+ * approved (more clocked than approved is paid as normal hours and flagged): on a Saturday or Sunday approved as paid, or
+ * clocked inside a slot the manager set at 1.5 x (HELP-5180, any day; a weekend slot can be set at the normal rate), it is
  * paid at 1.5 x band 0 (the rate rounded to the penny) with no band or Guru bonus; approved as time off in lieu it is not
  * paid and is owed as TOIL. Those hours are taken off the day's lines in proportion, so their band split is still shown.
  */
@@ -57,7 +58,7 @@ class GetManufacturePayroll
     /** @var Collection<string, ManufactureOvertime> keyed by employee id|date */
     private Collection $overtimes;
 
-    /** @var array<string, array{paid: int, outside: int, overtime: int, shift: array}> the days a paid time rule limits to the shift, keyed by employee id|date */
+    /** @var array<string, array{paid: int, outside: int, overtime: int, time_and_half: int, shift: array}> the days a paid time rule limits to the shift, keyed by employee id|date */
     private array $paidTime = [];
 
     /**
@@ -70,7 +71,7 @@ class GetManufacturePayroll
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
             ->get()
             ->keyBy(fn (ManufactureOvertime $overtime) => $overtime->employee_id.'|'.$overtime->date->toDateString());
-        $this->overtimes = $overtimes->filter(fn (ManufactureOvertime $overtime) => $overtime->isPaidAtWeekendRate() || $overtime->isToil());
+        $this->overtimes = $overtimes->filter(fn (ManufactureOvertime $overtime) => $overtime->paysTimeAndHalf() || $overtime->isToil());
 
         $sessions = HydrateManufactureArtisanDays::artisanSessions($production)
             ->where('state', ManufactureTaskSessionStateEnum::CLOSED)
@@ -361,7 +362,7 @@ class GetManufacturePayroll
     }
 
     /**
-     * Overtime approved as paid on a weekend, or as TOIL, comes off each paid line of the day in proportion: the clocked time
+     * Overtime paid at 1.5 x (a weekend, or a slot set at 1.5 x), or approved as TOIL, comes off each paid line of the day in proportion: the clocked time
      * beyond the shift as it was when decided, up to the minutes approved. Where a paid time rule limits the day to its
      * shift, it is the time clocked outside the shift that the approval covers, so somebody in early and out early still
      * has the early time at the weekend rate or as TOIL.
@@ -377,7 +378,11 @@ class GetManufacturePayroll
 
         $paidHours     = $dayLines->where('counted', true)->sum('hours');
         $paidTime      = $this->paidTime[$overtime->employee_id.'|'.$date] ?? null;
-        $overtimeHours = min($paidHours, $paidTime ? $paidTime['overtime'] / 3600 : $overtime->coveredMinutes((int) round($clocked * 60)) / 60);
+        $overtimeHours = min($paidHours, match (true) {
+            $overtime->isToil() => $paidTime ? $paidTime['overtime'] / 3600 : $overtime->coveredMinutes((int) round($clocked * 60)) / 60,
+            $paidTime !== null  => $paidTime['time_and_half'] / 3600,
+            default             => $this->timeAndHalfMinutes($overtime, $overtime->coveredMinutes((int) round($clocked * 60))) / 60,
+        });
         if ($overtimeHours <= 0.000001) {
             return $dayLines;
         }
@@ -398,6 +403,24 @@ class GetManufacturePayroll
                 'toil_ratio'     => $overtime->isToil() ? (float) $overtime->toil_ratio : 0.0,
             ]),
         ])->filter(fn (array $line) => !$line['counted'] || $line['hours'] > 0.000001)->values();
+    }
+
+    /**
+     * Without clock in and out times to set against the slots (no paid time rule on the day, or no closed clockings), the
+     * overtime covered is at 1.5 x up to the length of the 1.5 x slots, after the normal-rate slots are counted in full.
+     */
+    private function timeAndHalfMinutes(ManufactureOvertime $overtime, int $coveredMinutes): int
+    {
+        $slots = $overtime->timeAndHalfSlots();
+        if ($slots === null) {
+            return $coveredMinutes;
+        }
+
+        $length        = fn (array $slots) => (int) array_sum(array_map(fn (array $slot) => $slot['start']->diffInMinutes($slot['end']), $slots));
+        $normalMinutes = $length(array_filter($overtime->plannedSlots(), fn (array $slot) => $slot['rate'] == ManufactureOvertime::RATE_NORMAL));
+
+        // ponytail: slot lengths, not the clocked overlap; read the time trackers here if a factory without a paid time rule mixes rates
+        return max(0, min($coveredMinutes - $normalMinutes, $length($slots)));
     }
 
     /**

@@ -1,6 +1,6 @@
 ---
 title: Approving factory overtime
-summary: How the production manager plans and approves overtime on Daily hours, for one artisan or several at once, chooses pay or time off in lieu, and how weekend overtime, TOIL and refused overtime show on Payroll.
+summary: How the production manager plans and approves overtime on Daily hours, for one artisan or several at once, in one or several times a day, chooses pay or time off in lieu and the rate of each time, and how weekend overtime, TOIL and refused overtime show on Payroll.
 date: 2026-11-10
 tags: production, payroll, overtime, artisan
 category: production
@@ -19,8 +19,8 @@ Overtime is the time an artisan clocked beyond their shift for that day (the shi
 
 1. Open **Factory → Artisans → Daily hours** and press **Plan overtime**.
 2. Pick the **Day** and the **Artisans** (several at once is fine).
-3. Enter **Planned from** and **Planned to**, for example 07:00 and 12:00.
-4. Choose **Approve overtime**, then **Paid** or **Time off in lieu**.
+3. Choose **Approve overtime**, then **Paid** or **Time off in lieu**.
+4. Enter **Planned from** and **Planned to**, for example 07:00 and 08:00. If the artisan also stays late, press **Add another time** and enter it too, for example 16:00 and 19:00. When paid, choose for each time **Normal rate** or **1.5 × Band 0**.
 5. Press **Save**.
 
 Each artisan gets their own record of who approved it, when, and the planned times. Once they have clocked, **Daily hours** shows the planned times beside the clocked times. If someone clocks in before or out after the planned times and the shift by more than the tolerance, the day shows **Outside planned times** and is flagged again until you check it and save the overtime again. Only the planned hours are paid as overtime or added as TOIL: time clocked beyond them is paid as normal hours until you save the overtime again after the day.
@@ -37,6 +37,7 @@ Choose **Do not authorise** and give the reason. The hours are not taken off the
 
 - **Paid, Saturday or Sunday**: every overtime hour is paid at 1.5 × the Band 0 rate (1.5 × £12.71 = £19.07 an hour), whatever the piece work. There is no band pay and no Guru bonus on these hours. When the Band 0 rate changes, the weekend rate follows it from the same date.
 - **Paid, weekday**: paid as normal clocked hours, with the bands from the piece work as usual.
+- **Each planned time has its own rate**: a time set at **1.5 × Band 0** is paid at the weekend rate on any day, and a time set at **Normal rate** is paid as normal hours, also on a weekend. Only the time clocked inside a 1.5 × time and outside the shift is paid at 1.5 ×: with a shift of 08:00–16:00 and the times 07:00–08:00 at the normal rate and 16:00–19:00 at 1.5 ×, the early hour is paid as normal and the three hours after the shift at 1.5 ×. Overtime approved with no planned times follows the day: 1.5 × on Saturday and Sunday, normal on weekdays.
 - **Time off in lieu (TOIL)**: the overtime hours are not paid. They are added to the artisan's TOIL balance, times the TOIL ratio.
 
 ## The TOIL balance
@@ -45,7 +46,7 @@ Press **Time off in lieu** on Daily hours to see what each artisan is owed and t
 
 ## What the accountant sees on Payroll
 
-- **Weekend overtime**: the hours and the amount at 1.5 × Band 0, included in the total. The CSV also gives the rate and the band split of those hours, for information only.
+- **Overtime at 1.5x**: the hours and the amount at 1.5 × Band 0 (weekend overtime and the times set at 1.5 ×), included in the total. **Daily hours** shows each planned time, marked **1.5×** when it is paid at that rate. The CSV also gives the rate and the band split of those hours, for information only.
 - **TOIL hours (not paid)** and **TOIL balance**: the CSV adds the hours owed, the TOIL taken in the period and the balance at its end.
 - **Overtime not authorised** and **Overtime awaiting decision** next to the artisan's name, and as hours in the CSV.
 

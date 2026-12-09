@@ -223,7 +223,7 @@ class ShowManufacturePayroll extends OrgAction
             'band_d'  => __('Development'),
             'band_dg' => __('Guru Dev'),
             'guru'       => __('Guru bonus'),
-            'weekend_overtime' => __('Weekend overtime'),
+            'weekend_overtime' => __('Overtime at 1.5x'),
             'adjustment' => __('Adjustments to earlier weeks'),
         ];
     }
