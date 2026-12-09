@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue"
+import { entryForCode, findEmoji, loadEmoji, preloadEmojiWhenIdle, withTone, type EmojiEntry } from "../state/emojiData"
+import { emojiPreferences, loadEmojiPreferences, rememberEmoji } from "../state/emojiPreferences"
+import { fileTypeOf } from "../state/fileTypes"
+import { openPreview, previewKindOf, type PreviewKind } from "../state/preview"
 import { firstProblemOf, polishText, scheduleMessage, searchSlackPeople } from "../api/verba"
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
 import { activeConversation, announceTyping, avatarUrlOf, sendToActiveChat, verba } from "../state/verba"
 import PersonAvatar from "./PersonAvatar.vue"
-import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faStrikethrough, faTimes } from "../icons"
+import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faPlaySolid, faStrikethrough, faTimes } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -28,6 +32,52 @@ const MAX_VOICE_SECONDS = 180
 
 const draft = ref("")
 const files = ref<File[]>([])
+preloadEmojiWhenIdle()
+void loadEmojiPreferences()
+const localUrls = new Map<File, string>()
+
+const isLocalImage = (file: File) => file.type.startsWith("image/")
+const isLocalVideo = (file: File) => file.type.startsWith("video/")
+
+function localUrlOf(file: File) {
+    let url = localUrls.get(file)
+    if (!url) {
+        url = URL.createObjectURL(file)
+        localUrls.set(file, url)
+    }
+    return url
+}
+
+function previewKindOfLocal(file: File): PreviewKind | null {
+    if (isLocalVideo(file)) {
+        return "video"
+    }
+    return previewKindOf({ url: "", name: file.name, mime: file.type, is_image: isLocalImage(file) })
+}
+
+function previewLocal(file: File) {
+    const items = files.value.flatMap((candidate) => {
+        const kind = previewKindOfLocal(candidate)
+        return kind ? [{ url: localUrlOf(candidate), name: candidate.name, size: candidate.size, kind }] : []
+    })
+    if (previewKindOfLocal(file)) {
+        openPreview(items, localUrlOf(file))
+    }
+}
+
+const localSizeOf = (file: File) => (file.size > 1_048_576 ? t(":size MB", { size: (file.size / 1_048_576).toFixed(1) }) : t(":size KB", { size: Math.max(1, Math.round(file.size / 1024)) }))
+
+watch(files, (current) => {
+    const kept = new Set(current)
+    for (const [file, url] of localUrls) {
+        if (!kept.has(file)) {
+            setTimeout(() => URL.revokeObjectURL(url), 10_000)
+            localUrls.delete(file)
+        }
+    }
+}, { deep: true })
+
+onBeforeUnmount(() => localUrls.forEach((url) => URL.revokeObjectURL(url)))
 const isSending = ref(false)
 const problem = ref<string | null>(null)
 const openPanel = ref<"emoji" | "gif" | "format" | "later" | null>(null)
@@ -43,6 +93,59 @@ function togglePanel(panel: "emoji" | "gif" | "format" | "later", event: MouseEv
 }
 const fileInput = ref<HTMLInputElement | null>(null)
 const mentionQuery = ref<string | null>(null)
+const emojiQuery = ref<string | null>(null)
+const emojiIndex = ref(0)
+const emojiEntries = shallowRef<EmojiEntry[]>([])
+const emojiChoices = computed(() => (emojiQuery.value ? findEmoji(emojiEntries.value, emojiQuery.value) : []))
+const EMOJI_QUERY = /(?:^|\s):([a-z0-9_+-]{2,30})$/i
+const EMOJI_COMPLETE = /(?:^|\s):([a-z0-9_+-]{2,30}):$/i
+
+async function readEmojiQuery(beforeCaret: string) {
+    const complete = EMOJI_COMPLETE.exec(beforeCaret)
+    const partial = complete ? null : EMOJI_QUERY.exec(beforeCaret)
+    if (!complete && !partial) {
+        emojiQuery.value = null
+        return
+    }
+    if (!emojiEntries.value.length) {
+        emojiEntries.value = await loadEmoji().catch(() => [])
+    }
+    if (complete) {
+        const entry = entryForCode(emojiEntries.value, complete[1])
+        emojiQuery.value = null
+        if (entry) {
+            const emoji = withTone(entry, emojiPreferences.tone)
+            rememberEmoji(emoji)
+            replaceBeforeCaret(complete[1].length + 2, emoji)
+        }
+        return
+    }
+    if (partial && emojiQuery.value !== partial[1]) {
+        emojiIndex.value = 0
+    }
+    emojiQuery.value = partial ? partial[1] : null
+}
+
+function replaceBeforeCaret(length: number, text: string) {
+    const element = textarea.value
+    const caret = element?.selectionStart ?? draft.value.length
+    const start = caret - length
+    draft.value = draft.value.slice(0, start) + text + draft.value.slice(caret)
+    void nextTick(() => {
+        element?.focus()
+        element?.setSelectionRange(start + text.length, start + text.length)
+    })
+}
+
+function chooseEmoji(entry: EmojiEntry) {
+    if (emojiQuery.value === null) {
+        return
+    }
+    const emoji = withTone(entry, emojiPreferences.tone)
+    rememberEmoji(emoji)
+    replaceBeforeCaret(emojiQuery.value.length + 1, emoji)
+    emojiQuery.value = null
+}
 const recorder = ref<MediaRecorder | null>(null)
 const recordedSeconds = ref(0)
 let recordingChunks: Blob[] = []
@@ -192,6 +295,7 @@ function onInput() {
     const beforeCaret = draft.value.slice(0, element?.selectionStart ?? draft.value.length)
     const match = /(?:^|\s)@([\p{L}\p{N}._-]*)$/u.exec(beforeCaret)
     mentionQuery.value = match ? match[1] : null
+    void readEmojiQuery(beforeCaret)
 }
 
 let insertedMention: { at: number, text: string } | null = null
@@ -323,6 +427,24 @@ async function polish(alsoSend = verba.settings?.polish_button !== "polish") {
 function onKeydown(event: KeyboardEvent) {
     if (event.isComposing || event.keyCode === 229) {
         return
+    }
+    if (emojiChoices.value.length) {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault()
+            const count = emojiChoices.value.length
+            emojiIndex.value = (emojiIndex.value + (event.key === "ArrowDown" ? 1 : count - 1)) % count
+            return
+        }
+        if (event.key === "Enter" || event.key === "Tab") {
+            event.preventDefault()
+            chooseEmoji(emojiChoices.value[Math.min(emojiIndex.value, emojiChoices.value.length - 1)])
+            return
+        }
+        if (event.key === "Escape") {
+            event.stopPropagation()
+            emojiQuery.value = null
+            return
+        }
     }
     if (mentionChoices.value.length && (event.key === "Enter" || event.key === "Tab")) {
         event.preventDefault()
@@ -462,9 +584,14 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                 <button type="button" class="icon-button" :aria-label="t('Cancel reply')" @click="verba.replyTo = null"><Icon :icon="faTimes" /></button>
             </div>
             <div v-if="files.length" class="files">
-                <span v-for="(file, index) in files" :key="file.name + index" class="file-chip">
-                    {{ file.name }}
-                    <button type="button" :aria-label="t('Remove :name', { name: file.name })" @click="files.splice(index, 1)"><Icon :icon="faTimes" /></button>
+                <span v-for="(file, index) in files" :key="file.name + index" class="file-chip" :class="{ previewable: !!previewKindOfLocal(file) }">
+                    <button type="button" class="file-chip-open" :title="previewKindOfLocal(file) ? t('Preview :name', { name: file.name }) : file.name" :disabled="!previewKindOfLocal(file)" @click="previewLocal(file)">
+                        <img v-if="isLocalImage(file)" :src="localUrlOf(file)" alt="" class="file-chip-thumb">
+                        <span v-else-if="isLocalVideo(file)" class="file-chip-thumb video"><video :src="`${localUrlOf(file)}#t=0.1`" muted preload="metadata" disablepictureinpicture /><Icon :icon="faPlaySolid" class="file-chip-play" /></span>
+                        <span v-else class="file-chip-thumb icon" :style="{ '--file-colour': fileTypeOf(file.name).colour }"><Icon :icon="fileTypeOf(file.name).icon" /></span>
+                        <span class="file-chip-text"><strong>{{ file.name }}</strong><small>{{ localSizeOf(file) }}</small></span>
+                    </button>
+                    <button type="button" class="file-chip-remove" :aria-label="t('Remove :name', { name: file.name })" :title="t('Remove :name', { name: file.name })" @click="files.splice(index, 1)"><Icon :icon="faTimes" /></button>
                 </span>
             </div>
             <div v-if="recorder" class="recording-bar">
@@ -504,7 +631,13 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                     @keydown="onKeydown"
                     @paste="onPaste"
                 />
-                <div v-if="mentionChoices.length" class="menu mentions">
+                <div v-if="emojiChoices.length" class="menu mentions emoji-choices" role="listbox">
+                    <button v-for="(entry, index) in emojiChoices" :key="entry.emoji" type="button" role="option" class="emoji-choice" :class="{ active: index === emojiIndex }" :aria-selected="index === emojiIndex" @mousedown.prevent="chooseEmoji(entry)" @mouseenter="emojiIndex = index">
+                        <span class="emoji-glyph">{{ withTone(entry, emojiPreferences.tone) }}</span>
+                        <span class="emoji-code">:{{ entry.codes[0] ?? entry.name.replaceAll(" ", "_") }}:</span>
+                    </button>
+                </div>
+                <div v-else-if="mentionChoices.length" class="menu mentions">
                     <button v-for="participant in mentionChoices" :key="participant.id" type="button" class="mention-choice" @click="chooseMention(participant.handle!, participant.slackId)"><PersonAvatar :name="participant.name" :url="typeof participant.id === 'number' ? avatarUrlOf(participant.id) : null" :colour-id="typeof participant.id === 'number' ? participant.id : 0" :size="22" :radius="999" /><span class="mention-name">{{ participant.name }}</span> <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}</span></button>
                 </div>
                 <div class="tools">
@@ -699,20 +832,110 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
 }
 
 .file-chip {
+    position: relative;
     display: inline-flex;
-    gap: 6px;
     align-items: center;
+    max-width: 260px;
     border: 1px solid var(--chat-line-strong);
     background: var(--surface-soft);
-    border-radius: 6px;
-    padding: 3px 8px;
+    border-radius: 10px;
+}
+
+.file-chip-open {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 5px 26px 5px 5px;
+    border: 0;
+    background: transparent;
+    color: var(--chat-text);
+    text-align: left;
+    cursor: default;
+}
+
+.file-chip.previewable .file-chip-open {
+    cursor: zoom-in;
+}
+
+.file-chip.previewable:hover {
+    border-color: var(--desk-accent);
+}
+
+.file-chip-thumb {
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 7px;
+    object-fit: cover;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+}
+
+.file-chip-thumb.icon {
+    background: color-mix(in srgb, var(--file-colour) 15%, transparent);
+    color: var(--file-colour);
+    font-size: 18px;
+}
+
+.file-chip-thumb.video {
+    background: #111014;
+}
+
+.file-chip-thumb video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.file-chip-play {
+    position: relative;
+    color: #ffffff;
+    font-size: 12px;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+}
+
+.file-chip-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.file-chip-text strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 13px;
 }
 
-.file-chip button {
+.file-chip-text small {
+    font-size: 11.5px;
+    color: var(--chat-muted);
+}
+
+.file-chip-remove {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
     border: 0;
+    border-radius: 999px;
     background: transparent;
     color: var(--chat-muted);
+    font-size: 10px;
+}
+
+.file-chip-remove:hover {
+    background: var(--surface);
+    color: var(--chat-text);
 }
 
 textarea {
@@ -733,6 +956,28 @@ textarea {
 
 textarea::placeholder {
     color: var(--chat-faint);
+}
+
+.emoji-choice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.emoji-choice.active {
+    background: var(--desk-accent);
+    color: var(--desk-accent-text, #ffffff);
+}
+
+.emoji-glyph {
+    width: 22px;
+    font-size: 18px;
+    line-height: 1;
+    text-align: center;
+}
+
+.emoji-code {
+    font-size: 13.5px;
 }
 
 .mention-choice {

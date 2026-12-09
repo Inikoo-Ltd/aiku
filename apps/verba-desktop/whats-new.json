@@ -1,5 +1,52 @@
 [
     {
+        "version": "0.2.14",
+        "date": "2026-12-09",
+        "title": "Readable offline, every emoji, smoother everywhere",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Chats",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Read while offline.", "text": "Chats you have opened are kept on this computer, so they open at once and stay readable without a connection. New messages arrive by themselves once Verba reconnects." },
+                    { "lead": "Clear when it is slow.", "text": "A slow chat no longer holds up the others, a small note says when new messages are being fetched, and a chat that cannot load says so with Try again." },
+                    { "lead": "See before you send.", "text": "Attached files show a picture or video preview, or a coloured icon and their size, and open in the preview before you send." },
+                    { "lead": "Easier to tell apart.", "text": "Files are coloured by type everywhere, and videos under Media show their first frame and length." }
+                ]
+            },
+            {
+                "heading": "Emoji",
+                "tone": "pink",
+                "items": [
+                    { "lead": "Every emoji.", "text": "The emoji picker has every standard emoji, with categories down the side, Recently used at the top, search by name, and the name of the one you point at." },
+                    { "lead": "Your skin tone.", "text": "Pick a skin tone next to the search, and every emoji, suggestion and reaction follows it." },
+                    { "lead": "Type to find.", "text": "Type a colon and a few letters in a message to get matching emoji, or a full short name to turn it into its emoji." },
+                    { "lead": "Flags look like flags.", "text": "Country flags show as flags on Windows instead of two letters." }
+                ]
+            },
+            {
+                "heading": "Calls",
+                "tone": "green",
+                "items": [
+                    { "lead": "Know who you are calling.", "text": "Calls show the person's name and picture while ringing, and the window buttons fit properly." },
+                    { "lead": "Connection at a glance.", "text": "The signal bars are even and show your ping beside them." },
+                    { "lead": "Plain explanations.", "text": "When a call cannot connect because this computer's web component is out of date, Verba says so and how to update it." }
+                ]
+            },
+            {
+                "heading": "Everywhere else",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Your size.", "text": "Make everything bigger or smaller with Ctrl and plus or minus, or in Settings." },
+                    { "lead": "Quick links in the tray.", "text": "Open Home, Chats or Calls straight from the tray icon, which shows a red dot when something is unread." },
+                    { "lead": "Your picture.", "text": "Your own picture shows in the menu, with a link to change it, and light or dark mode switches with one click above it." },
+                    { "lead": "Plain messages.", "text": "Problems are explained in plain words, never in technical error text." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.13",
         "date": "2026-12-08",
         "title": "Calls that hold on, files you can keep",

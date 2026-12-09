@@ -35,8 +35,7 @@ interface UnlinkedBalance {
 const props = defineProps<{
 	employeeId: number
 	contract?: ContractRow | null
-	defaultAnnualLeaveDays?: number
-	annualLeaveRule?: string | null
+	annualLeaveRules?: Record<string, { days: number; hint: string | null }>
 	unlinkedBalances?: UnlinkedBalance[]
 }>()
 
@@ -89,6 +88,23 @@ const endDate = computed<Date | null>({
 	},
 })
 
+const annualLeaveRule = computed(() => {
+	const rules = props.annualLeaveRules ?? {}
+	const years = Object.keys(rules).map(Number).sort()
+	const startYear = form.start_date ? Number(form.start_date.slice(0, 4)) : years[0]
+
+	return rules[Math.min(Math.max(startYear, years[0]), years[years.length - 1])] ?? null
+})
+
+watch(
+	() => annualLeaveRule.value?.days,
+	(days, previousDays) => {
+		if (!isEditing.value && days !== undefined && form.annual_leave_days === previousDays) {
+			form.annual_leave_days = days
+		}
+	}
+)
+
 const linkOptions = computed(() =>
 	(props.unlinkedBalances ?? []).map((balance) => ({
 		value: balance.id,
@@ -109,7 +125,7 @@ watch(visible, (isVisible) => {
 	preview.reset()
 	form.start_date = props.contract?.start_date ?? ""
 	form.end_date = props.contract?.end_date ?? ""
-	form.annual_leave_days = Number(props.contract?.annual_leave_days ?? props.defaultAnnualLeaveDays ?? 0)
+	form.annual_leave_days = Number(props.contract?.annual_leave_days ?? annualLeaveRule.value?.days ?? 0)
 	form.notes = props.contract?.notes ?? ""
 	form.link_balance_id = null
 })
@@ -232,7 +248,7 @@ watch(
 					:class="fieldFocusClass"
 					@input="(event: InputNumberInputEvent) => (form.annual_leave_days = typeof event.value === 'number' ? event.value : null)" />
 				<p v-if="errors.annual_leave_days" class="mt-1 text-sm text-red-500">{{ errors.annual_leave_days }}</p>
-				<p v-else-if="annualLeaveRule" class="mt-1 text-xs text-gray-500">{{ annualLeaveRule }}</p>
+				<p v-else-if="annualLeaveRule?.hint" class="mt-1 text-xs text-gray-500">{{ annualLeaveRule.hint }}</p>
 			</div>
 
 			<div v-if="linkOptions.length">

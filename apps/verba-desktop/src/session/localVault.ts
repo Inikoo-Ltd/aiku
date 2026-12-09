@@ -71,3 +71,23 @@ export async function emptyVault() {
     vaultKey = null
     await forgetSecret("local-data-key")
 }
+
+export async function seal(value: unknown): Promise<string> {
+    const nonce = crypto.getRandomValues(new Uint8Array(NONCE_BYTES))
+    const plaintext = new TextEncoder().encode(JSON.stringify(value))
+    const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, await currentVaultKey(), plaintext))
+    const sealed = new Uint8Array(nonce.length + ciphertext.length)
+    sealed.set(nonce)
+    sealed.set(ciphertext, nonce.length)
+    return toBase64(sealed)
+}
+
+export async function unseal<T>(text: string): Promise<T | null> {
+    try {
+        const sealed = fromBase64(text)
+        const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: sealed.slice(0, NONCE_BYTES) }, await currentVaultKey(), sealed.slice(NONCE_BYTES))
+        return JSON.parse(new TextDecoder().decode(plaintext)) as T
+    } catch {
+        return null
+    }
+}

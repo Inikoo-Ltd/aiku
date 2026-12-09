@@ -124,10 +124,13 @@ const title = computed(() => {
         return t("Call")
     }
     if (current.is_direct) {
-        return current.started_by_user_id === calls.myId ? otherPerson.value ?? current.conversation_name ?? t("Call") : current.started_by_name
+        return current.started_by_user_id === calls.myId ? otherPerson.value ?? current.conversation_name ?? calls.callingWho?.name ?? t("Call") : current.started_by_name
     }
     if (current.conversation_name) {
         return current.conversation_name
+    }
+    if (calls.callingWho?.name && !(active.value?.people ?? []).some((person) => !person.isLocal)) {
+        return calls.callingWho.name
     }
     const present = new Set(current.present_user_ids)
     const names = [
@@ -233,6 +236,8 @@ function focusOn(tile: StageTile) {
     active.value.layout = "focus"
     isFocusMenuOpen.value = false
 }
+
+const pingNow = computed(() => active.value?.connection.lastPing ?? active.value?.connection.averagePing ?? null)
 
 const pingChart = computed(() => {
     const pings = active.value?.connection.pings.slice(-60) ?? []
@@ -608,10 +613,9 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                 <p v-else-if="active.problem" class="problem stage-problem">{{ active.problem }}</p>
                 <button v-if="active.isSoundBlocked" type="button" class="sound-blocked" @click="allowCallSound"><Icon :icon="faVolume" /> {{ t("Click to hear the call") }}</button>
                 <div v-if="isCalling" class="calling" role="status">
-                    <span class="calling-avatar"><PersonAvatar :name="title" :url="avatarUrlOf(otherInvite?.user_id)" :colour-id="otherInvite?.user_id ?? 0" :size="96" /></span>
+                    <span class="calling-avatar"><PersonAvatar :name="title" :url="avatarUrlOf(otherInvite?.user_id ?? calls.callingWho?.userId)" :colour-id="otherInvite?.user_id ?? calls.callingWho?.userId ?? 0" :size="96" :radius="999" /></span>
                     <strong>{{ t("Calling :name…", { name: title }) }}</strong>
-                    <span class="muted">{{ ringingNames.length ? t("Ringing…") : t("Waiting for someone to join…") }}</span>
-                    <button type="button" class="hang-up" @click="hangUp()"><Icon :icon="faPhoneSlash" /> {{ t("Cancel") }}</button>
+                    <span class="muted">{{ ringingNames.length ? t("Ringing…") : t("Waiting for them to join…") }}</span>
                 </div>
                 <template v-if="active.layout === 'focus' && stageTile">
                     <CallTile :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="stage">
@@ -701,7 +705,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <p v-if="problem || notice" class="status-line" :class="{ problem: !!problem }">{{ problem || notice }}</p>
 
         <footer>
-            <button ref="connectionButton" type="button" class="quality footer-quality" :class="[active.quality, { open: isConnectionOpen }]" :title="qualityLabel" :aria-label="qualityLabel" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen"><SignalBars :quality="active.quality" /></button>
+            <button ref="connectionButton" type="button" class="quality footer-quality" :class="[active.quality, { open: isConnectionOpen }]" :title="qualityLabel" :aria-label="qualityLabel" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen"><SignalBars :quality="active.quality" /><span class="ping-now">{{ pingNow === null ? "…" : t(":ms ms", { ms: pingNow }) }}</span></button>
             <button type="button" class="control" :class="{ off: !active.microphoneOn }" :title="microphoneTitle" :aria-label="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
             <button type="button" class="control" :class="{ off: !active.cameraOn }" :title="cameraTitle" :aria-label="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
             <button ref="shareButton" type="button" class="control" :class="{ on: active.screenOn }" :title="active.screenOn ? t('Sharing: change or stop') : t('Share screen')" :aria-label="active.screenOn ? t('Sharing: change or stop') : t('Share screen')" :aria-haspopup="active.screenOn ? 'menu' : undefined" :aria-expanded="active.screenOn ? isShareMenuOpen : undefined" @click="active.screenOn ? (isShareMenuOpen = true) : run(() => toggleScreenShare())"><Icon :icon="faDesktop" /></button>
@@ -877,14 +881,13 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     gap: 0;
 }
 
-.window-buttons.flush {
-    margin-right: -16px;
+.window-buttons.flush .window-button:last-child {
+    border-top-right-radius: 8px;
 }
 
 .window-button {
     width: 46px;
     height: 100%;
-    min-height: 52px;
     border: 0;
     background: transparent;
     color: var(--call-muted);
@@ -1097,8 +1100,9 @@ header > .focus-picker {
 }
 
 .quality {
-    display: inline-grid;
-    place-items: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     border: 1px solid transparent;
     background: transparent;
     border-radius: 8px;
@@ -1110,6 +1114,14 @@ header > .focus-picker {
 .quality.open {
     border-color: var(--call-line-strong);
     background: var(--call-panel);
+}
+
+.ping-now {
+    min-width: 42px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    color: var(--call-muted);
 }
 
 .focus-picker .muted {

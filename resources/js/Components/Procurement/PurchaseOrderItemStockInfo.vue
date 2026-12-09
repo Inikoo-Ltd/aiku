@@ -156,6 +156,14 @@ const verdict = computed(() => {
 	}
 })
 
+const withThisOrderBoxClass = computed(
+	() =>
+		({
+			"text-red-600": "border-red-200 bg-red-50",
+			"text-amber-600": "border-amber-200 bg-amber-50",
+			"text-green-600": "border-green-200 bg-green-50",
+		})[verdict.value.class] ?? "border-gray-200 bg-gray-50"
+)
 
 const scaleDays = computed(() => Math.max(overstockDays.value * 1.25, leadDays.value * 1.5))
 const percent = (days: number) => Math.min(100, (Math.max(0, days) / scaleDays.value) * 100)
@@ -510,9 +518,18 @@ function purchaseOrderRoute(slug: string) {
 			</Popover>
 		</div>
 
-		<div v-if="thisOrder > 0 && hasHistory && !isOrderLocked" class="flex items-center gap-x-2 text-gray-500">
-			<span>{{ ctrans("With this order: lasts :time", { time: weeksLabel(daysAfter) }) }}</span>
-			<span v-tooltip="verdict.tooltip" class="cursor-help font-semibold uppercase tracking-wide" :class="verdict.class">{{ verdict.label }}</span>
+		<div v-if="thisOrder > 0 && hasHistory && !isOrderLocked" class="w-fit rounded-md border px-2.5 py-1.5" :class="withThisOrderBoxClass">
+			<div class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("With this order") }}</div>
+			<div class="flex flex-wrap items-center gap-x-2 text-gray-700">
+				<span>
+					<span v-tooltip="inCartons ? formatSkos(thisOrder) : undefined" class="cursor-help font-semibold text-gray-800">+{{ inCartons ? ctrans(":quantityC", { quantity: formatSales(thisOrder) }) : ctrans(":quantity SKOs", { quantity: formatSales(thisOrder) }) }}</span>
+					·
+					<span v-tooltip="ctrans('With this order, the stock of this product will sell out in about :time', { time: weeksLabel(daysAfter) })" class="cursor-help">
+						{{ ctrans("lasts") }} <span class="font-semibold text-gray-800">{{ weeksLabel(daysAfter) }}</span>
+					</span>
+				</span>
+				<span v-tooltip="verdict.tooltip" class="cursor-help font-semibold uppercase tracking-wide" :class="verdict.class">{{ verdict.label }}</span>
+			</div>
 		</div>
 
 		<template v-if="!hideComing">

@@ -35,7 +35,7 @@ class MoveOrderExcessPaymentToPreOrder
     /**
      * @throws \Throwable
      */
-    public function handle(Order $order, Order $preOrderOrder): float
+    public function handle(Order $order, Order $preOrderOrder, ?string $notes = null): float
     {
         $order         = UpdateOrderPaymentsStatus::run($order);
         $preOrderOrder = UpdateOrderPaymentsStatus::run($preOrderOrder);
@@ -54,11 +54,11 @@ class MoveOrderExcessPaymentToPreOrder
             ->where('state', 'active')
             ->firstOrFail();
 
-        DB::transaction(function () use ($order, $preOrderOrder, $amount, $paymentAccountShop) {
+        DB::transaction(function () use ($order, $preOrderOrder, $amount, $paymentAccountShop, $notes) {
             $customer = $order->customer;
 
             $moneyBack = StorePayment::make()->action($customer, $paymentAccountShop->paymentAccount, [
-                'reference'               => 'cu-'.$customer->id.'-pre-order-'.Str::random(10),
+                'reference'               => 'cu-'.$customer->id.($notes ? '-split-' : '-pre-order-').Str::random(10),
                 'amount'                  => -$amount,
                 'status'                  => PaymentStatusEnum::SUCCESS,
                 'state'                   => PaymentStateEnum::COMPLETED,
@@ -70,7 +70,7 @@ class MoveOrderExcessPaymentToPreOrder
                 'amount'     => $amount,
                 'type'       => CreditTransactionTypeEnum::FROM_EXCESS,
                 'payment_id' => $moneyBack->id,
-                'notes'      => __('Paid at checkout for pre-order :reference', ['reference' => $preOrderOrder->reference]),
+                'notes'      => $notes ?? __('Paid at checkout for pre-order :reference', ['reference' => $preOrderOrder->reference]),
             ], notifyCustomer: false);
 
             $payment = StorePayment::make()->action($customer, $paymentAccountShop->paymentAccount, [

@@ -60,7 +60,7 @@ class SplitOrderPreOrders
                 return $this->storePreOrder($order, null, $basketPreOrders);
             }
 
-            $preOrderOrder = $this->storePreOrderOrder($order);
+            $preOrderOrder = $this->storeSiblingOrder($order);
 
             foreach ($basketPreOrders['lines'] as $line) {
                 $this->moveLine(Transaction::find($line['transaction_id']), $preOrderOrder, $line);
@@ -74,9 +74,11 @@ class SplitOrderPreOrders
     }
 
     /**
+     * A new order of the same customer, channel, tax, notes and delivery address, for lines that leave this one.
+     *
      * @throws \Throwable
      */
-    private function storePreOrderOrder(Order $order): Order
+    public function storeSiblingOrder(Order $order): Order
     {
         $preOrderOrder = StoreOrder::make()->action($order->customerClient ?? $order->customer, array_filter([
             'sales_channel_id' => $order->sales_channel_id,

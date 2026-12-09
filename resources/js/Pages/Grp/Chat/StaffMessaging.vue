@@ -193,7 +193,6 @@ const channelShowRoute = (channelId: number) => route(isDirectChannel(channelId)
 watch(() => props.slack_live_channel, (channel) => {
     if (channel !== undefined) knownSlackLiveChannel.value = channel
 })
-const isSlackLoading = computed(() => knownSlackChannels.value === null)
 const hasSlack = computed(() => (knownSlackChannels.value?.length ?? 0) > 0)
 const isSlackIndexWithoutAccess = computed(() => knownSlackChannels.value?.length === 0 && route().current("grp.chat.staff.slack.index"))
 const SECTIONS_KEY = "desk.collapsed-sections"
@@ -1405,7 +1404,7 @@ onUnmounted(() => {
             :start-route="slack_private_opt_in.start_route"
             :workspace="slack_private_opt_in.workspace"
             :unavailable-reason="slack_private_opt_in.unavailable_reason" />
-        <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" :slack="hasSlack" :slack-loading="isSlackLoading" :can-open="!!is_verba_admin" @created="(url) => router.visit(url)" @conversation="openNewConversation" />
+        <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" @conversation="openNewConversation" />
         <SlackChannelDirectoryDialog :can-create="!!is_verba_admin" :visible="directoryMode !== null" :start-creating="directoryMode === 'create'" @update:visible="(open) => !open && (directoryMode = null)" @created="(url) => router.visit(url)" @joined="router.reload({ only: ['slack_channel'] })" />
         <StaffProfileCard />
 

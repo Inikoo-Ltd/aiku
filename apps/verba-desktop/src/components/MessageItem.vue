@@ -62,7 +62,15 @@ const translation = computed(() => {
 })
 
 const shownText = computed(() => plainTextOf(translation.value && !showOriginal.value ? translation.value : props.message.body))
-const html = computed(() => (props.message.gif_url && shownText.value === props.message.gif_url ? "" : renderMrkdwn(shownText.value)))
+const chatOfMessage = computed(() => verba.conversations.find((conversation) => conversation.ulid === props.message.conversation_ulid) ?? activeConversation.value)
+const isOneToOne = computed(() => chatOfMessage.value?.type === "dm" && !chatOfMessage.value.team && !chatOfMessage.value.context_type)
+const mentionable = computed(() => (chatOfMessage.value?.participants ?? []).flatMap((participant) => [
+    ...(participant.handle ? [{ name: participant.handle, userId: participant.id }] : []),
+    { name: participant.name, userId: participant.id },
+]))
+const html = computed(() => (props.message.gif_url && shownText.value === props.message.gif_url
+    ? ""
+    : renderMrkdwn(shownText.value, isOneToOne.value ? { plainMentions: true } : { mentions: mentionable.value, myId: verba.myId })))
 
 const reactions = computed(() => {
     const value = props.message.reactions
@@ -262,7 +270,28 @@ async function run(action: () => Promise<unknown>) {
     }
 }
 
+const mentionOf = (event: Event) => (event.target as HTMLElement).closest<HTMLElement>(".mention[data-user-id]")
+
+function onBodyOver(event: MouseEvent) {
+    const mention = mentionOf(event)
+    if (mention) {
+        hoverPerson(event, Number(mention.dataset.userId), mention)
+    }
+}
+
+function onBodyOut(event: MouseEvent) {
+    if (mentionOf(event)) {
+        leavePerson()
+    }
+}
+
 function onBodyClick(event: MouseEvent) {
+    const mention = mentionOf(event)
+    if (mention) {
+        leavePerson()
+        emit("person", Number(mention.dataset.userId))
+        return
+    }
     const link = (event.target as HTMLElement).closest("a[data-external]") as HTMLAnchorElement | null
     if (link) {
         event.preventDefault()
@@ -290,7 +319,7 @@ function onBodyClick(event: MouseEvent) {
                     <span v-if="message.alert.occurrences > 1" class="alert-chip">{{ t("Fired :count times", { count: message.alert.occurrences }) }}</span>
                     <span class="alert-seen">{{ t("Last seen :when", { when: agoText(message.alert.last_seen_at) }) }}</span>
                 </div>
-                <div v-if="html" class="text" @click="onBodyClick" v-html="html" />
+                <div v-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
                 <div v-if="message.alert.status !== 'resolved'" class="alert-actions">
                     <button v-if="message.alert.status === 'open'" type="button" class="button primary" :disabled="isAlertBusy" @click="actOnAlert('acknowledge')">{{ t("I'm on it") }}</button>
                     <button type="button" class="button" :disabled="isAlertBusy" @click="actOnAlert('resolve')"><Icon :icon="faCheck" /> {{ t("Resolve") }}</button>
@@ -305,7 +334,7 @@ function onBodyClick(event: MouseEvent) {
                 </span>
                 <button type="button" class="button call-back" :disabled="isCallingBack || !!calls.active" @click="callBack"><Icon :icon="callCard.callKind === 'video' ? faVideo : faPhone" /> {{ callCard.actionLabel }}</button>
             </div>
-            <div v-else-if="html" class="text" @click="onBodyClick" v-html="html" />
+            <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
             <button v-if="translation" type="button" class="translate-toggle" @click="showOriginal = !showOriginal">{{ showOriginal ? t("Show translation") : t("Show original") }}</button>
             <img v-if="message.gif_url" :src="message.gif_url" alt="GIF" class="gif">
             <img v-if="message.image?.original" :src="message.image.original_2x ?? message.image.original" alt="" class="gif">
@@ -848,10 +877,27 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .text :deep(.mention) {
-    background: #e8f1fb;
-    color: var(--link);
+    padding: 0 3px;
+    border: 0;
     border-radius: 4px;
-    padding: 0 2px;
+    background: color-mix(in srgb, var(--desk-accent) 14%, transparent);
+    color: var(--desk-accent);
+    font: inherit;
+    font-weight: 600;
+}
+
+.text :deep(button.mention) {
+    cursor: pointer;
+}
+
+.text :deep(button.mention:hover) {
+    background: color-mix(in srgb, var(--desk-accent) 24%, transparent);
+    text-decoration: underline;
+}
+
+.text :deep(.mention-me) {
+    background: color-mix(in srgb, #f2b705 32%, transparent);
+    color: var(--chat-text);
 }
 
 .translate-toggle {
