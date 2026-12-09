@@ -12,6 +12,8 @@
 namespace Tests\Feature;
 
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiApcGbShipping;
+use App\Actions\Dispatching\Shipment\ApiCalls\CallApiDpdGbShipping;
+use App\Actions\Fulfilment\PalletReturn\Json\GetPalletReturnsShipperPlan;
 use App\Actions\Dispatching\Shipment\DetachShipmentFromPalletReturn;
 use App\Actions\Fulfilment\PalletReturn\Pdf\PdfPalletReturnsBatchLabels;
 use App\Actions\Fulfilment\PalletReturn\StorePalletReturnsShipments;
@@ -935,4 +937,43 @@ test('a customer click and drop key that cannot be read fails only that return i
     expect($result['status'])->toBe('error')
         ->and($result['message'])->toContain('cannot be read');
     \Illuminate\Support\Facades\Http::assertNothingSent();
+});
+
+test('batch labels choose the carrier per return: staff choice, then the preferred shipping rule, then the customer\'s last carrier, then the batch carrier', function () {
+    $apc   = StoreShipper::make()->action($this->organisation, ['code' => 'MFA'.Str::upper(Str::random(4)), 'name' => 'APC batch', 'trade_as' => 'apc', 'api_shipper' => 'apc-gb']);
+    $dpd   = StoreShipper::make()->action($this->organisation, ['code' => 'MFD'.Str::upper(Str::random(4)), 'name' => 'DPD batch', 'trade_as' => 'dpd', 'api_shipper' => 'dpd-gb']);
+    $stock = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse)), mfoStoredItem($this->customer), 10);
+    $newReturn = function () use ($stock) {
+        $palletReturn = mfoItemsReturn($this->customer, $this->warehouse, [[$stock, 1]]);
+        $palletReturn->deliveryAddress->update(['country_code' => 'GB', 'country_id' => \App\Models\Helpers\Country::where('code', 'GB')->value('id'), 'postal_code' => 'ZZ1 1AA']);
+
+        return $palletReturn;
+    };
+    $label = fn ($palletReturn) => ['status' => 'success', 'modelData' => ['tracking' => 'T'.$palletReturn->id, 'trackings' => ['T'.$palletReturn->id], 'tracking_urls' => [], 'label' => base64_encode('%PDF-1.4'), 'label_type' => 'pdf']];
+
+    $first = $newReturn();
+    $plan  = fn (array $ids) => collect(GetPalletReturnsShipperPlan::run($this->warehouse, $ids, 1))->keyBy('id');
+    expect($plan([$first->id])[$first->id])->toMatchArray(['shipper_id' => null, 'reason' => 'batch']);
+
+    CallApiDpdGbShipping::shouldRun()->once()->andReturnUsing($label);
+    $results = collect(StorePalletReturnsShipments::run($this->warehouse, $apc, [$first->id], 1, [$first->id => $dpd->id]))->keyBy('id');
+    expect($results[$first->id])->toMatchArray(['status' => 'created', 'shipper' => 'DPD batch']);
+
+    $second = $newReturn();
+    expect($plan([$second->id])[$second->id])->toMatchArray(['shipper_id' => $dpd->id, 'reason' => 'customer']);
+
+    \App\Models\Catalogue\PreferredShipping::create([
+        'group_id'        => $this->organisation->group_id,
+        'organisation_id' => $this->organisation->id,
+        'shipper_id'      => $apc->id,
+        'country_id'      => $second->deliveryAddress->country_id,
+        'postcode'        => 'ZZ1',
+        'trade_scope'     => 'b2c',
+    ]);
+    expect($plan([$second->id])[$second->id])->toMatchArray(['shipper_id' => $apc->id, 'reason' => 'rule']);
+
+    CallApiApcGbShipping::shouldRun()->once()->andReturnUsing($label);
+    $results = collect(StorePalletReturnsShipments::run($this->warehouse, $dpd, [$second->id], 1))->keyBy('id');
+    expect($results[$second->id])->toMatchArray(['status' => 'created', 'shipper' => 'APC batch'])
+        ->and($second->shipments()->value('shipper_id'))->toBe($apc->id);
 });

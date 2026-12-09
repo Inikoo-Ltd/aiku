@@ -564,7 +564,7 @@ class IndexWarehousePalletReturns extends OrgAction
     /**
      * HELP-5055. Parcel labels in batch for the DS returns waiting to go out; whole pallets keep their manual tracking.
      *
-     * @return array{shippers: array<int, array{id: int, name: string}>, store_route: array, pdf_route: array}|null
+     * @return array{shippers: array<int, array{id: int, name: string}>, plan_route: array, store_route: array, pdf_route: array}|null
      */
     private function batchLabels(Warehouse $warehouse): ?array
     {
@@ -589,6 +589,7 @@ class IndexWarehousePalletReturns extends OrgAction
 
         return [
             'shippers'    => $shippers,
+            'plan_route'  => ['name' => 'grp.models.warehouse.pallet_returns.shipper_plan', 'parameters' => ['warehouse' => $warehouse->id]],
             'store_route' => ['name' => 'grp.models.warehouse.pallet_returns.shipments.store', 'parameters' => ['warehouse' => $warehouse->id]],
             'pdf_route'   => ['name' => 'grp.models.warehouse.pallet_returns.labels.pdf', 'parameters' => ['warehouse' => $warehouse->id]],
         ];
