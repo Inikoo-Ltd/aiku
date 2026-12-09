@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Actions\Helpers\MessageForPeople;
 use App\Actions\Retina\UI\GetRetinaFirstLoadProps;
 use App\Actions\SysAdmin\User\UI\GetLoggedUser;
 use App\Actions\UI\Grp\GetFirstLoadProps;
@@ -129,7 +130,7 @@ class Handler extends ExceptionHandler
                     $route = $request->route();
                     if ($route && (str_starts_with($route->getName(), 'grp.models') || str_starts_with($route->getName(), 'retina.models'))) {
                         return back()->withErrors([
-                            'error_in_models' => $response->getStatusCode().': '.$e->getMessage()
+                            'error_in_models' => $response->getStatusCode().': '.MessageForPeople::of($e)
                         ]);
                     }
 

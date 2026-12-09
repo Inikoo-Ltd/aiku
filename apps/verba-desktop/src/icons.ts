@@ -171,6 +171,9 @@ export const faFileWord = icon(`${FILE}<path d="M8.5 12.5l1.3 5 2.2-3.8 2.2 3.8 
 export const faFilePdf = icon(`${FILE}<path d="M10 18v-6h2a2 2 0 0 1 0 4h-2"/>`)
 export const faFileArchive = icon(`${FILE}<path d="M10 3.5v1.5M11.5 6.5H10M10 8h1.5M11.5 9.5H10"/><rect x="9.25" y="11.5" width="3" height="3.5" rx=".6"/>`)
 export const faFileVideo = icon(`${FILE}<path d="M10.5 12v5l4-2.5z"/>`)
+export const faFileSlides = icon(`${FILE}<rect x="8.5" y="11.5" width="7" height="5" rx=".8"/><path d="M12 16.5V18.5"/>`)
+export const faFileImage = icon(`${FILE}<circle cx="10" cy="12.5" r="1"/><path d="M8.5 18l2.6-3 1.9 1.9 1.4-1.4 1.6 2.5"/>`)
+export const faFileAudio = icon(`${FILE}<path d="M11 17.5v-5l4-1v5"/><circle cx="10" cy="17.5" r="1"/><circle cx="14" cy="16.5" r="1"/>`)
 
 export const faHeadset = icon(`<path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3.5" y="13" width="4" height="6" rx="1.5"/><rect x="16.5" y="13" width="4" height="6" rx="1.5"/><path d="M18.5 19c0 1.5-2 2.5-5 2.5"/>`)
 export const faTruck = icon(`<path d="M2.5 6.5h11v9.5h-11zM13.5 10h4l3 3.2V16h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>`)

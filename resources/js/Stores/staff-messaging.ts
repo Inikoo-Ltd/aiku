@@ -69,10 +69,24 @@ export interface StaffMessage {
 }
 
 export interface StaffMemberEvent {
-    user_id: number
-    name: string
-    kind: "joined" | "left"
+    user_id: number | null
+    name: string | null
+    kind: "created" | "invited" | "joined" | "left" | "opened" | "made_private"
     at: string
+    subject_id?: number | null
+    subject_name?: string | null
+}
+
+export const memberEventText = (event: StaffMemberEvent, nameOf: (userId: number | null, name: string | null) => string = (_, name) => name ?? ctrans("Someone")) => {
+    const name = nameOf(event.user_id, event.name)
+    switch (event.kind) {
+        case "created": return ctrans(":name created this V·Desk", { name })
+        case "invited": return ctrans(":name invited :person", { name, person: nameOf(event.subject_id ?? null, event.subject_name ?? null) })
+        case "joined": return ctrans(":name joined", { name })
+        case "left": return ctrans(":name left", { name })
+        case "opened": return ctrans(":name made this V·Desk open: anyone in aiku can join", { name })
+        case "made_private": return ctrans(":name made this V·Desk private", { name })
+    }
 }
 
 export interface StaffParticipant {
@@ -151,6 +165,7 @@ export interface StaffConversation {
     pinned_count?: number | null
     member_events?: StaffMemberEvent[]
     can_attach_slack?: boolean
+    can_invite?: boolean
     is_muted?: boolean
     team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null
 }
@@ -531,9 +546,10 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             this.forgetCachedChat(ulid)
         },
 
-        handleMembers(e: { conversation_ulid: string; participants: StaffParticipant[]; member_events: StaffMemberEvent[] }) {
+        handleMembers(e: { conversation_ulid: string; is_open: boolean; participants: StaffParticipant[]; member_events: StaffMemberEvent[] }) {
             const conversation = this.conversations.find((candidate) => candidate.ulid === e.conversation_ulid)
             if (!conversation) return
+            conversation.is_open = e.is_open
             conversation.participants = e.participants
             conversation.member_events = e.member_events
         },

@@ -1,4 +1,5 @@
-import { t } from "../i18n"
+import { phrase, t } from "../i18n"
+import { UserFacingError } from "../api/http"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { ConnectionQuality, DisconnectReason, LocalAudioTrack, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant, type RemoteTrack } from "livekit-client"
 import { markRaw, reactive, shallowRef, watch, type Raw } from "vue"
@@ -9,6 +10,7 @@ import { ringtone } from "./ringtone"
 import { closeCallWindow, closeRingWindow, discardPreparedCallWindow, forwardCallEvent, openCallWindow, openRingWindow, prepareCallWindow, ringWindow, windowRole } from "../desktop/callWindows"
 import { emitTo } from "@tauri-apps/api/event"
 import { Channel, invoke } from "@tauri-apps/api/core"
+import { fetch as nativeFetch } from "@tauri-apps/plugin-http"
 
 const PING_EVERY_MS = 20000
 const RING_SECONDS = 30
@@ -102,6 +104,7 @@ export const calls = reactive({
         isDropped: boolean
     },
     incoming: null as StaffCall | null,
+    callingWho: null as { name: string, userId: number | null } | null,
     myId: 0,
 })
 
@@ -308,7 +311,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
                 void finishCall(false)
                 return
             }
-            dropCall(connection.call.ulid, reason)
+            dropCall(connection.call.ulid, reason, connection.url)
         })
     const isThisCall = () => room.value === newRoom && calls.active?.call.ulid === connection.call.ulid
     const showProblem = (message: string) => {
@@ -319,7 +322,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
     let isConnected = false
     try {
         if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-            throw new Error(t("this computer's system web engine has no support for calls. Update the system, then try again."))
+            throw new UserFacingError(t("this computer's system web engine has no support for calls. Update the system, then try again."))
         }
         await newRoom.connect(connection.url, connection.token)
         isConnected = true
@@ -329,19 +332,19 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
         }
     } catch (error) {
         logCallProblem(`could not connect to ${connection.call.ulid}: ${(error as Error).message}`)
-        showProblem(t("Could not connect to the call: :message", { message: (error as Error).message }))
+        showProblem(error instanceof UserFacingError ? error.message : t("Could not connect to the call. Check your connection, then try again."))
     }
     if (isConnected && isThisCall()) {
         const available = await readMediaDevices()
         if (available.hasMicrophone) {
-            await newRoom.localParticipant.setMicrophoneEnabled(true).catch((error: Error) => showProblem(t("Your microphone could not be turned on: :message", { message: error.message })))
+            await newRoom.localParticipant.setMicrophoneEnabled(true).catch((error: Error) => showProblem(deviceProblemOf("microphone", error)))
         }
         if (withCamera && available.hasCamera && isThisCall()) {
-            await newRoom.localParticipant.setCameraEnabled(true).catch((error: Error) => showProblem(t("Your camera could not be turned on: :message", { message: error.message })))
+            await newRoom.localParticipant.setCameraEnabled(true).catch((error: Error) => showProblem(deviceProblemOf("camera", error)))
         }
         if (shareScreen && isThisCall() && calls.active) {
             if (IS_LINUX) {
-                await shareWithSystemPicker().catch((error: Error) => showProblem(t("Your screen could not be shared: :message", { message: error.message })))
+                await shareWithSystemPicker().catch((error: Error) => showProblem(deviceProblemOf("screen", error)))
             } else {
                 calls.active.isPickingScreen = true
             }
@@ -422,15 +425,16 @@ async function finishCall(tellServer: boolean, keepWindow = false) {
     }
 }
 
-let chatNameOf: (conversationUlid: string) => string | null = () => null
+let chatNameOf: (conversationUlid: string) => { name: string, userId: number | null } | null = () => null
 
-export function nameChatsWith(resolver: (conversationUlid: string) => string | null) {
+export function nameChatsWith(resolver: (conversationUlid: string) => { name: string, userId: number | null } | null) {
     chatNameOf = resolver
 }
 
 export async function startCallIn(conversationUlid: string, kind: CallKind) {
     if (windowRole === "main") {
-        await openCallWindow({ type: "start", conversationUlid, kind, name: chatNameOf(conversationUlid) ?? "" })
+        const who = chatNameOf(conversationUlid)
+        await openCallWindow({ type: "start", conversationUlid, kind, name: who?.name ?? "", userId: who?.userId ?? null })
         return
     }
     if (calls.active) {
@@ -502,14 +506,73 @@ export async function declineIncoming() {
 
 export const hangUp = () => finishCall(true)
 
+const webEngine = (() => {
+    const edge = /Edg\/(\d+)/.exec(navigator.userAgent)
+    if (edge) {
+        return { isWebView2: true, version: edge[1] }
+    }
+    return { isWebView2: false, version: /AppleWebKit\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? "unknown" }
+})()
+
+const DEVICE_PROBLEMS = {
+    microphone: {
+        denied: phrase("Verba may not use your microphone. Allow it in the system privacy settings, then try again."),
+        missing: phrase("No microphone was found."),
+        busy: phrase("Your microphone is in use by another app or could not be started."),
+        other: phrase("Your microphone could not be turned on."),
+    },
+    camera: {
+        denied: phrase("Verba may not use your camera. Allow it in the system privacy settings, then try again."),
+        missing: phrase("No camera was found."),
+        busy: phrase("Your camera is in use by another app or could not be started."),
+        other: phrase("Your camera could not be turned on."),
+    },
+    screen: {
+        denied: phrase("Sharing your screen was not allowed."),
+        missing: phrase("Your screen could not be shared."),
+        busy: phrase("Your screen could not be shared."),
+        other: phrase("Your screen could not be shared."),
+    },
+}
+
+function deviceProblemOf(device: keyof typeof DEVICE_PROBLEMS, error: Error) {
+    logCallProblem(`${device}: ${error?.name}: ${error?.message}`)
+    const problems = DEVICE_PROBLEMS[device]
+    const kind = error?.name === "NotAllowedError" || error?.name === "SecurityError" ? "denied" : error?.name === "NotFoundError" || error?.name === "OverconstrainedError" ? "missing" : error?.name === "NotReadableError" || error?.name === "AbortError" ? "busy" : "other"
+    return t(problems[kind])
+}
+
 export function logCallProblem(message: string) {
     void invoke("report_problem", { message: `[call] ${message}` }).catch(() => undefined)
 }
 
-function dropCall(callUlid: string, reason?: DisconnectReason) {
+async function explainJoinFailure(signalUrl: string): Promise<string | null> {
+    const probeUrl = signalUrl.replace(/^ws(s?):\/\//, "http$1://")
+    const isReachedByWebEngine = await fetch(probeUrl, { mode: "no-cors", cache: "no-store" }).then(() => true, () => false)
+    if (isReachedByWebEngine) {
+        return null
+    }
+    const isReachedByApp = await nativeFetch(probeUrl, { method: "GET", cache: "no-store" }).then(() => true, () => false)
+    logCallProblem(`join check: ${webEngine.isWebView2 ? "WebView2" : "web engine"} ${webEngine.version} cannot reach ${probeUrl}; Verba itself ${isReachedByApp ? "can" : "cannot"}`)
+    if (!isReachedByApp) {
+        return null
+    }
+    return webEngine.isWebView2
+        ? t("This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.", { version: webEngine.version })
+        : t("This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.")
+}
+
+function dropCall(callUlid: string, reason?: DisconnectReason, signalUrl?: string) {
     const active = calls.active
     const reasonName = reason === undefined ? "UNKNOWN" : DisconnectReason[reason] ?? String(reason)
-    logCallProblem(`dropped from ${callUlid}: ${reasonName}`)
+    logCallProblem(`dropped from ${callUlid}: ${reasonName} (${webEngine.isWebView2 ? "WebView2" : "web engine"} ${webEngine.version})`)
+    if (reason === DisconnectReason.JOIN_FAILURE && signalUrl) {
+        void explainJoinFailure(signalUrl).then((explanation) => {
+            if (explanation && calls.active?.isDropped && calls.active.call.ulid === callUlid) {
+                calls.active.problem = explanation
+            }
+        })
+    }
     clearInterval(statsTimer)
     clearInterval(pingTimer)
     room.value = null
@@ -525,7 +588,7 @@ function dropCall(callUlid: string, reason?: DisconnectReason) {
             ? t("You were taken out of this call.")
             : reason === DisconnectReason.JOIN_FAILURE
                 ? t("Verba could not reach the call. Check your connection, then rejoin.")
-            : t("The call dropped (:reason). Rejoin to carry on.", { reason: reasonName })
+            : t("The call dropped. Rejoin to carry on.")
 }
 
 export async function rejoinDroppedCall() {
@@ -665,7 +728,7 @@ export async function shareSource(sourceId: string) {
         sharing.token = shareToken
         if (!(await captureInto(sourceId, sharing.canvas, sharing.context, shareToken))) {
             await stopScreenShare()
-            throw new Error(t("This screen could not be shared."))
+            throw new UserFacingError(t("This screen could not be shared."))
         }
         refreshPeople()
         return
@@ -674,14 +737,14 @@ export async function shareSource(sourceId: string) {
     const canvas = document.createElement("canvas")
     const context = canvas.getContext("2d")
     if (!context) {
-        throw new Error(t("This screen could not be shared."))
+        throw new UserFacingError(t("This screen could not be shared."))
     }
     const shareToken = Symbol("share")
     nativeShare = null
     const arrived = await captureInto(sourceId, canvas, context, shareToken)
     if (!arrived) {
         await invoke("stop_share_capture").catch(() => undefined)
-        throw new Error(t("This screen could not be shared."))
+        throw new UserFacingError(t("This screen could not be shared."))
     }
     const track = canvas.captureStream(SHARE_FPS).getVideoTracks()[0]
     try {

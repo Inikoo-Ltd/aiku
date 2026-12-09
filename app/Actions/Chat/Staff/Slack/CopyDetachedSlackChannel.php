@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Actions\Helpers\MessageForPeople;
 use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
 use App\Actions\Chat\Staff\Slack\Write\UpdateSlackPublicChannel;
 use App\Enums\CRM\Livechat\SlackFileStateEnum;
@@ -22,7 +23,6 @@ use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
@@ -71,7 +71,7 @@ class CopyDetachedSlackChannel
                 self::dispatch($conversationId);
             }
         } catch (Throwable $exception) {
-            $this->report($conversation->slackChannel, ['state' => self::STATE_FAILED, 'reason' => $exception instanceof ValidationException ? collect($exception->errors())->flatten()->first() : $exception->getMessage()]);
+            $this->report($conversation->slackChannel, ['state' => self::STATE_FAILED, 'reason' => MessageForPeople::of($exception)]);
 
             throw $exception;
         }

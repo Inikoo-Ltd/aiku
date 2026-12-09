@@ -8,6 +8,7 @@
 
 namespace App\Actions\Api\Retina\Dropshipping\Order;
 
+use App\Actions\Helpers\MessageForPeople;
 use App\Actions\Api\Retina\Dropshipping\Resource\OrderApiResource;
 use App\Actions\Dispatching\DeliveryNote\DispatchTestOrder;
 use App\Actions\Ordering\Order\UpdateState\CancelOrder;
@@ -69,7 +70,7 @@ class DispatchApiTestOrder extends RetinaApiAction
                 throw $e;
             }
 
-            return response()->json(['message' => $e->getMessage()], 422);
+            return response()->json(['message' => MessageForPeople::of($e, report: true)], 422);
         } finally {
             request()->setUserResolver($userResolver);
             $lock->release();

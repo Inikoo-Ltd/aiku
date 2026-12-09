@@ -751,6 +751,10 @@ h2 {
     gap: 12px;
 }
 
+.search ~ .skeletons {
+    margin-top: 12px;
+}
+
 .skeletons .skeleton {
     display: block;
     border-radius: 12px;

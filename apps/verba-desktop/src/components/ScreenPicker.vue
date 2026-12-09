@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue"
 import { listShareSources, shareSource, shareSourceThumbnail, shareWithSystemPicker, type ShareSource } from "../state/calls"
 import { t } from "../i18n"
+import { UserFacingError } from "../api/http"
 import { faDesktop, faRedo } from "../icons"
 import Icon from "./Icon.vue"
 
@@ -53,7 +54,7 @@ async function share() {
         await shareSource(chosenId.value)
         emit("close")
     } catch (error) {
-        problem.value = (error as Error).message || t("This screen could not be shared.")
+        problem.value = error instanceof UserFacingError ? error.message : t("This screen could not be shared.")
     } finally {
         isSharing.value = false
     }

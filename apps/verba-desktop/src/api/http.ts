@@ -11,6 +11,8 @@ export class ApiError extends Error {
     }
 }
 
+export class UserFacingError extends Error {}
+
 export class AikuUnreachable extends Error {
     constructor() {
         super("aiku could not be reached")

@@ -2118,7 +2118,8 @@ test('checking a fully provisioned channel completes it and records the seller r
         ->and($channel->exist_in_platform)->toBeTrue()
         ->and($channel->state)->toBe(CustomerSalesChannelStateEnum::AUTHENTICATED)
         ->and($ebayUser->refresh()->step)->toBe(EbayUserStepEnum::COMPLETED)
-        ->and(Arr::get($ebayUser->data, 'seller_registration_completed'))->toBeFalse();
+        ->and(Arr::get($ebayUser->data, 'seller_registration_completed'))->toBeFalse()
+        ->and(Arr::get($ebayUser->data, 'ebay_user'))->toBe(['userId' => 'u-1', 'username' => 'aw_seller']);
 
     fakeEbay($this, ebayAccountRoutes(['/sell/account/v1/privilege' => fn () => Http::response(['errors' => [['errorId' => 2003, 'message' => 'Internal error']]], 500)]));
     CheckEbayChannel::run($ebayUser);
