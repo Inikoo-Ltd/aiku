@@ -1098,5 +1098,7 @@
     "Symbols": "符号",
     "Travel and places": "旅行与地点",
     "Preview :name": "预览 :name",
-    "Waiting for them to join…": "正在等待对方加入…"
+    "Waiting for them to join…": "正在等待对方加入…",
+    "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "这台电脑的 Microsoft Edge WebView2（版本 :version）已过时，会拒绝通话服务器的证书，因此通话无法连接。请在 edge://settings/help 更新 Microsoft Edge，重启 Verba，然后重新加入。如果 Edge 无法更新，请索取 WebView2 修复步骤。",
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "这台电脑的系统网页引擎已过时，会拒绝通话服务器的证书，因此通话无法连接。请安装系统更新，重启 Verba，然后重新加入。"
 }

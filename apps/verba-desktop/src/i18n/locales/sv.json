@@ -1112,5 +1112,7 @@
     "Symbols": "Symboler",
     "Travel and places": "Resor och platser",
     "Preview :name": "Förhandsvisa :name",
-    "Waiting for them to join…": "Väntar på att de ansluter…"
+    "Waiting for them to join…": "Väntar på att de ansluter…",
+    "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 på den här datorn (version :version) är föråldrad och avvisar samtalsserverns certifikat, så samtal kan inte anslutas. Uppdatera Microsoft Edge via edge://settings/help, starta om Verba och anslut igen. Om Edge inte uppdateras, be om stegen för att reparera WebView2.",
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Systemets webbmotor på den här datorn är föråldrad och avvisar samtalsserverns certifikat, så samtal kan inte anslutas. Installera systemuppdateringarna, starta om Verba och anslut igen."
 }

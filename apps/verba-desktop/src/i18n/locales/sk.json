@@ -1140,5 +1140,7 @@
     "Symbols": "Symboly",
     "Travel and places": "Cestovanie a miesta",
     "Preview :name": "Náhľad :name",
-    "Waiting for them to join…": "Čaká sa, kým sa pripoja…"
+    "Waiting for them to join…": "Čaká sa, kým sa pripoja…",
+    "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 v tomto počítači (verzia :version) je zastaraný a odmieta certifikát servera hovorov, takže sa hovory nepripoja. Aktualizujte Microsoft Edge na edge://settings/help, reštartujte Verbu a znova sa pripojte. Ak sa Edge neaktualizuje, požiadajte o postup opravy WebView2.",
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Systémový webový modul v tomto počítači je zastaraný a odmieta certifikát servera hovorov, takže sa hovory nepripoja. Nainštalujte systémové aktualizácie, reštartujte Verbu a znova sa pripojte."
 }

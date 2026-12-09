@@ -1112,5 +1112,7 @@
     "Symbols": "Szimbólumok",
     "Travel and places": "Utazás és helyek",
     "Preview :name": ":name előnézete",
-    "Waiting for them to join…": "Várakozás a csatlakozásukra…"
+    "Waiting for them to join…": "Várakozás a csatlakozásukra…",
+    "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "A számítógép Microsoft Edge WebView2-je (:version verzió) elavult, és elutasítja a hívásszerver tanúsítványát, ezért a hívások nem tudnak kapcsolódni. Frissítse a Microsoft Edge-et az edge://settings/help oldalon, indítsa újra a Verbát, majd csatlakozzon újra. Ha az Edge nem frissül, kérje el a WebView2 javításának lépéseit.",
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "A számítógép rendszerszintű webmotorja elavult, és elutasítja a hívásszerver tanúsítványát, ezért a hívások nem tudnak kapcsolódni. Telepítse a rendszerfrissítéseket, indítsa újra a Verbát, majd csatlakozzon újra."
 }

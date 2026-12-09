@@ -1112,5 +1112,7 @@
     "Symbols": "Символи",
     "Travel and places": "Пътуване и места",
     "Preview :name": "Преглед на :name",
-    "Waiting for them to join…": "Изчакване да се присъединят…"
+    "Waiting for them to join…": "Изчакване да се присъединят…",
+    "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 на този компютър (версия :version) е остарял и отхвърля сертификата на сървъра за разговори, затова разговорите не могат да се свържат. Обновете Microsoft Edge от edge://settings/help, рестартирайте Verba и се присъединете отново. Ако Edge не се обновява, поискайте стъпките за поправка на WebView2.",
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Системният уеб двигател на този компютър е остарял и отхвърля сертификата на сървъра за разговори, затова разговорите не могат да се свържат. Инсталирайте системните обновления, рестартирайте Verba и се присъединете отново."
 }

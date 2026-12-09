@@ -46,7 +46,9 @@
       "identifier": "http:default",
       "allow": [
         { "url": "https://app.aiku.io/*" },
-        { "url": "https://app.aiku.test/*" }
+        { "url": "https://app.aiku.test/*" },
+        { "url": "https://calls.aiku.io/*" },
+        { "url": "http://localhost:7880/*" }
       ]
     }
   ]

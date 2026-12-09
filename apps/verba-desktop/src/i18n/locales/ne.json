@@ -1112,5 +1112,7 @@
     "Symbols": "चिन्हहरू",
     "Travel and places": "यात्रा र ठाउँ",
     "Preview :name": ":name को पूर्वावलोकन",
-    "Waiting for them to join…": "उहाँहरू जोडिन पर्खँदै…"
+    "Waiting for them to join…": "उहाँहरू जोडिन पर्खँदै…",
+    "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "यो कम्प्युटरको Microsoft Edge WebView2 (संस्करण :version) पुरानो छ र कल सर्भरको प्रमाणपत्र अस्वीकार गर्छ, त्यसैले कल जोडिन सक्दैनन्। edge://settings/help बाट Microsoft Edge अद्यावधिक गर्नुहोस्, Verba पुनः सुरु गर्नुहोस्, अनि फेरि जोडिनुहोस्। Edge अद्यावधिक भएन भने WebView2 मर्मतका चरणहरू माग्नुहोस्।",
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "यो कम्प्युटरको प्रणाली वेब इन्जिन पुरानो छ र कल सर्भरको प्रमाणपत्र अस्वीकार गर्छ, त्यसैले कल जोडिन सक्दैनन्। प्रणाली अद्यावधिकहरू स्थापना गर्नुहोस्, Verba पुनः सुरु गर्नुहोस्, अनि फेरि जोडिनुहोस्।"
 }

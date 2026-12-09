@@ -1126,5 +1126,7 @@
     "Symbols": "Simboli",
     "Travel and places": "Ceļojumi un vietas",
     "Preview :name": "Priekšskatīt :name",
-    "Waiting for them to join…": "Gaida, kad viņi pievienosies…"
+    "Waiting for them to join…": "Gaida, kad viņi pievienosies…",
+    "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Šī datora Microsoft Edge WebView2 (versija :version) ir novecojis un noraida zvanu servera sertifikātu, tāpēc zvani nevar savienoties. Atjauniniet Microsoft Edge vietnē edge://settings/help, restartējiet Verba un pievienojieties vēlreiz. Ja Edge neatjauninās, palūdziet WebView2 labošanas soļus.",
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Šī datora sistēmas tīmekļa dzinējs ir novecojis un noraida zvanu servera sertifikātu, tāpēc zvani nevar savienoties. Instalējiet sistēmas atjauninājumus, restartējiet Verba un pievienojieties vēlreiz."
 }

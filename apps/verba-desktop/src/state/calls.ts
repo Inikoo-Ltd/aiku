@@ -9,6 +9,7 @@ import { ringtone } from "./ringtone"
 import { closeCallWindow, closeRingWindow, discardPreparedCallWindow, forwardCallEvent, openCallWindow, openRingWindow, prepareCallWindow, ringWindow, windowRole } from "../desktop/callWindows"
 import { emitTo } from "@tauri-apps/api/event"
 import { Channel, invoke } from "@tauri-apps/api/core"
+import { fetch as nativeFetch } from "@tauri-apps/plugin-http"
 
 const PING_EVERY_MS = 20000
 const RING_SECONDS = 30
@@ -309,7 +310,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
                 void finishCall(false)
                 return
             }
-            dropCall(connection.call.ulid, reason)
+            dropCall(connection.call.ulid, reason, connection.url)
         })
     const isThisCall = () => room.value === newRoom && calls.active?.call.ulid === connection.call.ulid
     const showProblem = (message: string) => {
@@ -504,14 +505,45 @@ export async function declineIncoming() {
 
 export const hangUp = () => finishCall(true)
 
+const webEngine = (() => {
+    const edge = /Edg\/(\d+)/.exec(navigator.userAgent)
+    if (edge) {
+        return { isWebView2: true, version: edge[1] }
+    }
+    return { isWebView2: false, version: /AppleWebKit\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? "unknown" }
+})()
+
 export function logCallProblem(message: string) {
     void invoke("report_problem", { message: `[call] ${message}` }).catch(() => undefined)
 }
 
-function dropCall(callUlid: string, reason?: DisconnectReason) {
+async function explainJoinFailure(signalUrl: string): Promise<string | null> {
+    const probeUrl = signalUrl.replace(/^ws(s?):\/\//, "http$1://")
+    const isReachedByWebEngine = await fetch(probeUrl, { mode: "no-cors", cache: "no-store" }).then(() => true, () => false)
+    if (isReachedByWebEngine) {
+        return null
+    }
+    const isReachedByApp = await nativeFetch(probeUrl, { method: "GET", cache: "no-store" }).then(() => true, () => false)
+    logCallProblem(`join check: ${webEngine.isWebView2 ? "WebView2" : "web engine"} ${webEngine.version} cannot reach ${probeUrl}; Verba itself ${isReachedByApp ? "can" : "cannot"}`)
+    if (!isReachedByApp) {
+        return null
+    }
+    return webEngine.isWebView2
+        ? t("This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.", { version: webEngine.version })
+        : t("This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.")
+}
+
+function dropCall(callUlid: string, reason?: DisconnectReason, signalUrl?: string) {
     const active = calls.active
     const reasonName = reason === undefined ? "UNKNOWN" : DisconnectReason[reason] ?? String(reason)
-    logCallProblem(`dropped from ${callUlid}: ${reasonName}`)
+    logCallProblem(`dropped from ${callUlid}: ${reasonName} (${webEngine.isWebView2 ? "WebView2" : "web engine"} ${webEngine.version})`)
+    if (reason === DisconnectReason.JOIN_FAILURE && signalUrl) {
+        void explainJoinFailure(signalUrl).then((explanation) => {
+            if (explanation && calls.active?.isDropped && calls.active.call.ulid === callUlid) {
+                calls.active.problem = explanation
+            }
+        })
+    }
     clearInterval(statsTimer)
     clearInterval(pingTimer)
     room.value = null

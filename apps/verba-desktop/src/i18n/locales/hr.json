@@ -1126,5 +1126,7 @@
     "Symbols": "Simboli",
     "Travel and places": "Putovanja i mjesta",
     "Preview :name": "Pregled :name",
-    "Waiting for them to join…": "Čeka se da se pridruže…"
+    "Waiting for them to join…": "Čeka se da se pridruže…",
+    "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 na ovom računalu (verzija :version) je zastario i odbija certifikat poslužitelja poziva, pa se pozivi ne mogu spojiti. Ažurirajte Microsoft Edge na edge://settings/help, ponovno pokrenite Verbu i ponovno se pridružite. Ako se Edge ne ažurira, zatražite korake za popravak WebView2.",
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Sustavski web pogon ovog računala je zastario i odbija certifikat poslužitelja poziva, pa se pozivi ne mogu spojiti. Instalirajte ažuriranja sustava, ponovno pokrenite Verbu i ponovno se pridružite."
 }

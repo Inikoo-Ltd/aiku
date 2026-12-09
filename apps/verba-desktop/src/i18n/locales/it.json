@@ -1126,5 +1126,7 @@
     "Symbols": "Simboli",
     "Travel and places": "Viaggi e luoghi",
     "Preview :name": "Anteprima di :name",
-    "Waiting for them to join…": "In attesa che si uniscano…"
+    "Waiting for them to join…": "In attesa che si uniscano…",
+    "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 su questo computer (versione :version) è obsoleto e rifiuta il certificato del server delle chiamate, quindi le chiamate non possono connettersi. Aggiorna Microsoft Edge da edge://settings/help, riavvia Verba e rientra. Se Edge non si aggiorna, chiedi i passaggi per riparare WebView2.",
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Il motore web di sistema di questo computer è obsoleto e rifiuta il certificato del server delle chiamate, quindi le chiamate non possono connettersi. Installa gli aggiornamenti di sistema, riavvia Verba e rientra."
 }
