@@ -1538,7 +1538,7 @@ it('adds up what the Claude runs used per day, job and account, and never takes 
     $run(['tokens' => [$row(['input' => 5]), $row(['model' => 'claude-unknown-9', 'input' => 5])]]);
     $run(['kind' => 'manual', 'tokens' => [$row(['input' => 5])]]);
     $run(['kind' => 'competitor_matches', 'counts' => ['checked' => ['match' => 50]]]);
-    $run(['started_at' => now()->subDays(15)]);
+    $run(['started_at' => now()->subDays(App\Actions\Chat\ClaudeRoutine\GetClaudeRunStats::DAYS + 1)]);
 
     $stats = App\Actions\Chat\ClaudeRoutine\GetClaudeRunStats::run($group);
     $rows  = collect($stats['rows'])->keyBy('job');
