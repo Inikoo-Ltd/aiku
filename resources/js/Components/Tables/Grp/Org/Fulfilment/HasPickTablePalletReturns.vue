@@ -12,6 +12,7 @@ import TagPallet from '@/Components/TagPallet.vue'
 import { PalletDelivery } from "@/types/pallet-delivery"
 import Icon from "@/Components/Icon.vue"
 import { inject } from "vue"
+import AuraOrderEmailMark from "@/Components/Pallet/AuraOrderEmailMark.vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import AddressLocation from "@/Components/Elements/Info/AddressLocation.vue"
@@ -260,6 +261,7 @@ function pickingSessionRoute(palletReturn: any) {
                 <div v-else>
                     {{ palletReturn.reference }}
                 </div>
+                <AuraOrderEmailMark v-if="palletReturn.from_order_email" />
             </div>
 
             <template v-if="pickingSessionRoute(palletReturn)">

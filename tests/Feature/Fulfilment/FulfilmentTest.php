@@ -190,6 +190,7 @@ use App\Models\Billables\Rental;
 use App\Models\Billables\Service;
 use App\Models\Catalogue\Asset;
 use App\Models\Catalogue\Shop;
+use App\Models\Comms\EmailArchiveMessage;
 use App\Models\Comms\Outbox;
 use App\Models\Comms\PostRoom;
 use App\Models\CRM\Customer;
@@ -199,6 +200,7 @@ use App\Models\Fulfilment\FulfilmentTransaction;
 use App\Models\Fulfilment\Pallet;
 use App\Models\Fulfilment\PalletDelivery;
 use App\Models\Fulfilment\PalletReturn;
+use Illuminate\Support\Facades\DB;
 use App\Actions\Fulfilment\Pallet\ExportPalletsInCustomer;
 use App\Enums\UI\Fulfilment\FulfilmentCustomerPalletsTabsEnum;
 use App\Exports\Pallets\PalletsInCustomerExport;
@@ -245,6 +247,8 @@ use App\Actions\Fulfilment\PalletReturn\Pdf\PdfPalletReturnParcelDocuments;
 use App\Actions\Fulfilment\PalletReturn\Pdf\PdfPalletReturnShippingLabel;
 use App\Actions\Fulfilment\PalletReturn\UI\GetPalletReturnActions;
 use App\Actions\Fulfilment\PalletReturn\UI\GetPalletReturnBoxStats;
+use App\Actions\Fulfilment\PalletReturn\UI\IndexPalletReturns;
+use App\Http\Resources\Fulfilment\PalletReturnsResource;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnAttachmentScopeEnum;
 use App\Enums\Fulfilment\StoredItem\StoredItemAttachmentScopeEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnCourierEnum;
@@ -3583,7 +3587,13 @@ test('an order email with a PO, a send line and an items table becomes a collect
         ->and($palletReturn->is_collection)->toBeTrue()
         ->and($palletReturn->customer_notes)->toContain('1 Test Street')
         ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
-        ->and(ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, 'Brand 447 Shopify, PO 5051, please pick / dispatch', $html, 'oe2'))->toBeNull();
+        ->and(ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, 'Brand 447 Shopify, PO 5051, please pick / dispatch', $html, 'oe2'))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::auraSection($palletReturn, $this->adminGuest->getUser()))->toBeNull();
+
+    EmailArchiveMessage::create(['group_id' => $shop->group_id, 'organisation_id' => $shop->organisation_id, 'shop_id' => $shop->id, 'gmail_message_id' => 'oe1', 'gmail_thread_id' => 'toe1', 'is_outbound' => false, 'from_address' => 'orders@pet-brand.test', 'subject' => 'Brand 447 Shopify, PO 5051', 'text' => 'Please send 3 items to Ada Testperson', 'sent_at' => now()]);
+    expect(ImportPalletReturnFromAiOrderEmail::auraSection($palletReturn, $this->adminGuest->getUser())['email'])->toMatchArray(['from' => 'orders@pet-brand.test', 'subject' => 'Brand 447 Shopify, PO 5051', 'text' => 'Please send 3 items to Ada Testperson'])
+        ->and((new PalletReturnsResource(PalletReturn::select('pallet_returns.*', DB::raw(IndexPalletReturns::FROM_ORDER_EMAIL))->find($palletReturn->id)))->resolve()['from_order_email'])->toBeTrue()
+        ->and((new PalletReturnsResource(PalletReturn::select('pallet_returns.*', DB::raw(IndexPalletReturns::FROM_ORDER_EMAIL))->where('id', '!=', $palletReturn->id)->whereNull('data->order_email')->whereNull('data->ai_order_email')->first()))->resolve()['from_order_email'])->toBeFalse();
 })->depends('set pallet delivery as booked in');
 
 test('an order email whose PO is only on cancelled returns waits in the inbox with a button that makes it anyway, once', function (PalletDelivery $palletDelivery) {
