@@ -55,13 +55,12 @@ struct AuthLayout<Card: View>: View {
 
     private var brand: some View {
         HStack(spacing: 12) {
-            Image("AikuLogo")
+            Image(AppBrand.logoImageName)
                 .resizable()
-                .interpolation(.none)
                 .scaledToFit()
                 .frame(width: 40, height: 40)
                 .accessibilityHidden(true)
-            Text("aiku")
+            Text(verbatim: AppBrand.name)
                 .font(.aikuWordmark(34))
                 .foregroundStyle(AikuColor.text)
             Spacer()
