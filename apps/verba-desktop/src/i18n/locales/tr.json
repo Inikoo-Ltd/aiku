@@ -1104,5 +1104,6 @@
     "Reset": "Sıfırla",
     "Text and screen size": "Metin ve ekran boyutu",
     "Zoom in (Ctrl+=)": "Yakınlaştır (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Uzaklaştır (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Uzaklaştır (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Çevrimdışı. Kaydedilmiş mesajlar gösteriliyor; yeniler Verba yeniden bağlandığında görünecek."
 }

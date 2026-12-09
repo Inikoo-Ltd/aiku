@@ -1118,5 +1118,6 @@
     "Reset": "Vrati",
     "Text and screen size": "Veličina teksta i zaslona",
     "Zoom in (Ctrl+=)": "Povećaj (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Smanji (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Smanji (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Izvan mreže. Prikazuju se spremljene poruke; nove će se pojaviti kad se Verba ponovno poveže."
 }

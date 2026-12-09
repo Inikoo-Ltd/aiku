@@ -1132,5 +1132,6 @@
     "Reset": "Скинути",
     "Text and screen size": "Розмір тексту й екрана",
     "Zoom in (Ctrl+=)": "Збільшити (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Зменшити (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Зменшити (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Немає з’єднання. Показано збережені повідомлення; нові з’являться, коли Verba знову під’єднається."
 }

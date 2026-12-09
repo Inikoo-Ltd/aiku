@@ -1104,5 +1104,6 @@
     "Reset": "Herstellen",
     "Text and screen size": "Grootte van tekst en scherm",
     "Zoom in (Ctrl+=)": "Inzoomen (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Uitzoomen (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Uitzoomen (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Offline. Opgeslagen berichten worden getoond; nieuwe verschijnen zodra Verba weer verbinding heeft."
 }

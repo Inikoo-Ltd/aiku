@@ -33,6 +33,8 @@ import {
     toggleReaction,
     updateVerbaSettings,
     type OutgoingMessage,
+    CATCH_UP_LIMIT,
+    loadMessagesAfter,
 } from "../api/verba"
 import { forgetLoadedMedia } from "../api/media"
 import { eraseLocalStore, openLocalStore, readStoredMessages, storeMessages } from "./localStore"
@@ -78,6 +80,7 @@ export const verba = reactive({
     active: null as ChatTarget | null,
     messages: {} as Record<string, Message[]>,
     hasOlder: {} as Record<string, boolean>,
+    savedOnly: {} as Record<string, boolean>,
     slackMessages: {} as Record<number, SlackMessage[]>,
     slackCursor: {} as Record<number, string | null>,
     slackHeaders: {} as Record<number, SlackChannelHeader>,
@@ -346,6 +349,26 @@ function dropMissingFromPage(ulid: string, page: Message[]) {
     verba.messages[ulid] = loaded.filter((message) => message.id < from || message.id > to || message.id < 0 || present.has(message.id))
 }
 
+async function catchUpSavedChat(ulid: string) {
+    const loaded = verba.messages[ulid] ?? []
+    const newestSaved = Math.max(0, ...loaded.filter((message) => message.id > 0).map((message) => message.id))
+    try {
+        if (!newestSaved) {
+            await refreshNewestVerbaPage(ulid)
+        } else {
+            const newer = await loadMessagesAfter(ulid, newestSaved)
+            if (newer.length >= CATCH_UP_LIMIT) {
+                await refreshNewestVerbaPage(ulid)
+            } else {
+                newer.forEach(mergeMessage)
+            }
+        }
+        delete verba.savedOnly[ulid]
+    } catch {
+        verba.savedOnly[ulid] = true
+    }
+}
+
 async function refreshNewestVerbaPage(ulid: string) {
     if (!verba.messages[ulid]) {
         return
@@ -375,7 +398,11 @@ async function catchUpActiveChat() {
         if (pairedDesk && verba.slackMessages[pairedDesk.id]) {
             void refreshNewestSlackPage(pairedDesk.id).catch(() => undefined)
         }
-        await refreshNewestVerbaPage(target.ulid)
+        if (verba.savedOnly[target.ulid]) {
+            await catchUpSavedChat(target.ulid)
+        } else {
+            await refreshNewestVerbaPage(target.ulid)
+        }
     } else if (target?.kind === "slack") {
         await refreshNewestSlackPage(target.id)
     }
@@ -399,6 +426,13 @@ watch(liveState, (state, previous) => {
         void catchUpActiveChat().catch(() => undefined)
     }
     hasBeenConnected = true
+})
+
+watch(liveState, (state) => {
+    const target = verba.active
+    if (state === "connected" && target?.kind === "verba" && verba.savedOnly[target.ulid]) {
+        void catchUpSavedChat(target.ulid)
+    }
 })
 
 const isChatVisible = () => isWindowFocused.value && document.visibilityState === "visible" && isChatSection(verba.section)
@@ -760,7 +794,7 @@ async function openConversation(requestedUlid: string) {
         }
     }
     if (isShowingStored) {
-        await refreshNewestVerbaPage(ulid).catch(() => undefined)
+        await catchUpSavedChat(ulid)
     } else if (!verba.messages[ulid]) {
         verba.isLoadingMessages = true
         loadingChats.add(ulid)

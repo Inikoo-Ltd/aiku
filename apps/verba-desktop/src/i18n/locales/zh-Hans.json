@@ -1090,5 +1090,6 @@
     "Reset": "重置",
     "Text and screen size": "文字和屏幕大小",
     "Zoom in (Ctrl+=)": "放大 (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "缩小 (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "缩小 (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "离线中。正在显示已保存的消息；Verba 重新连接后会显示新消息。"
 }

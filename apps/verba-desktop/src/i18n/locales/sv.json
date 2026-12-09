@@ -1104,5 +1104,6 @@
     "Reset": "Återställ",
     "Text and screen size": "Text- och skärmstorlek",
     "Zoom in (Ctrl+=)": "Zooma in (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Zooma ut (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Zooma ut (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Offline. Sparade meddelanden visas; nya visas när Verba ansluter igen."
 }

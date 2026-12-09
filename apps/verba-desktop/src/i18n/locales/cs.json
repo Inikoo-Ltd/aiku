@@ -1132,5 +1132,6 @@
     "Reset": "Obnovit",
     "Text and screen size": "Velikost textu a obrazovky",
     "Zoom in (Ctrl+=)": "Přiblížit (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Oddálit (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Oddálit (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Offline. Zobrazují se uložené zprávy; nové se objeví, až se Verba znovu připojí."
 }

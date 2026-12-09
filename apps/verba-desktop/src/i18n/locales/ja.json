@@ -1090,5 +1090,6 @@
     "Reset": "リセット",
     "Text and screen size": "文字と画面のサイズ",
     "Zoom in (Ctrl+=)": "拡大 (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "縮小 (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "縮小 (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "オフラインです。保存済みのメッセージを表示しています。Verba が再接続すると新しいメッセージが表示されます。"
 }

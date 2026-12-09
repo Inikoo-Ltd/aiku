@@ -1118,5 +1118,6 @@
     "Reset": "Atiestatīt",
     "Text and screen size": "Teksta un ekrāna izmērs",
     "Zoom in (Ctrl+=)": "Palielināt (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Samazināt (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Samazināt (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Bezsaistē. Tiek rādītas saglabātās ziņas; jaunās parādīsies, kad Verba atkal savienosies."
 }

@@ -1118,5 +1118,6 @@
     "Reset": "Réinitialiser",
     "Text and screen size": "Taille du texte et de l’écran",
     "Zoom in (Ctrl+=)": "Agrandir (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Réduire (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Réduire (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Hors ligne. Messages enregistrés affichés ; les nouveaux arriveront quand Verba sera reconnecté."
 }

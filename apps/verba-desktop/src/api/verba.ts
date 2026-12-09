@@ -257,6 +257,11 @@ export const loadConversations = () => apiRequest<ConversationList>("GET", "verb
 export const loadMessages = (ulid: string, beforeId?: number) =>
     apiRequest<{ data: Message[] }>("GET", `verba/conversations/${ulid}/messages${beforeId ? `?before_id=${beforeId}` : ""}`).then((response) => response.data)
 
+export const CATCH_UP_LIMIT = 100
+
+export const loadMessagesAfter = (ulid: string, afterId: number) =>
+    apiRequest<{ data: Message[] }>("GET", `verba/conversations/${ulid}/messages?after_id=${afterId}`).then((response) => response.data)
+
 export interface OutgoingMessage {
     body?: string
     parentId?: number | null

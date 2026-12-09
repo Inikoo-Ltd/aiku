@@ -1104,5 +1104,6 @@
     "Reset": "Нулиране",
     "Text and screen size": "Размер на текста и екрана",
     "Zoom in (Ctrl+=)": "Увеличи (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Намали (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Намали (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Няма връзка. Показват се запазени съобщения; новите ще се появят, когато Verba се свърже отново."
 }

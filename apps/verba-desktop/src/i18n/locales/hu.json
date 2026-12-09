@@ -1104,5 +1104,6 @@
     "Reset": "Visszaállítás",
     "Text and screen size": "Szöveg és képernyő mérete",
     "Zoom in (Ctrl+=)": "Nagyítás (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Kicsinyítés (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Kicsinyítés (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Offline. Mentett üzenetek láthatók; az újak akkor jelennek meg, amikor a Verba újra csatlakozik."
 }

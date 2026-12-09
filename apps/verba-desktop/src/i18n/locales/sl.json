@@ -1132,5 +1132,6 @@
     "Reset": "Ponastavi",
     "Text and screen size": "Velikost besedila in zaslona",
     "Zoom in (Ctrl+=)": "Povečaj (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Pomanjšaj (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Pomanjšaj (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Brez povezave. Prikazana so shranjena sporočila; nova se prikažejo, ko se Verba znova poveže."
 }

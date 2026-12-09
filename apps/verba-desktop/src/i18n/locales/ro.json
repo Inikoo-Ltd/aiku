@@ -1118,5 +1118,6 @@
     "Reset": "Resetează",
     "Text and screen size": "Mărimea textului și a ecranului",
     "Zoom in (Ctrl+=)": "Mărește (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Micșorează (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Micșorează (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Offline. Se afișează mesajele salvate; cele noi apar când Verba se reconectează."
 }

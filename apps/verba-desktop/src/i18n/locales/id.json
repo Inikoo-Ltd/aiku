@@ -1090,5 +1090,6 @@
     "Reset": "Atur ulang",
     "Text and screen size": "Ukuran teks dan layar",
     "Zoom in (Ctrl+=)": "Perbesar (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "Perkecil (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "Perkecil (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "Offline. Menampilkan pesan tersimpan; pesan baru muncul saat Verba terhubung lagi."
 }

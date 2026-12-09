@@ -549,6 +549,7 @@ defineExpose({ focusComposer })
                 <div v-else-if="chatView === 'team' && activeConversation" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" /></div>
             </Transition>
 
+            <p v-if="chatView === 'messages' && verba.active?.kind === 'verba' && verba.savedOnly[verba.active.ulid]" class="saved-banner" role="status">{{ t("Offline. Showing saved messages; new ones appear when Verba reconnects.") }}</p>
             <div v-show="chatView === 'messages'" ref="scroller" class="messages" :style="wallpaperStyle" @scroll.passive="onScroll">
                 <p v-if="isLoadingOlder" class="notice">{{ t("Loading older messages…") }}</p>
                 <div v-if="verba.isLoadingMessages && !rows.length" class="message-skeletons" :aria-label="t('Loading messages')">
@@ -1042,5 +1043,14 @@ defineExpose({ focusComposer })
     font-weight: 900;
     color: var(--desk-accent);
     pointer-events: none;
+}
+.saved-banner {
+    flex: none;
+    margin: 0;
+    padding: 6px 20px;
+    border-bottom: 1px solid color-mix(in srgb, #e8a33d 40%, transparent);
+    background: color-mix(in srgb, #e8a33d 14%, var(--surface));
+    color: var(--chat-text);
+    font-size: 13px;
 }
 </style>

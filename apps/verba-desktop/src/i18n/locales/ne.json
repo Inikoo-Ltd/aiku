@@ -1104,5 +1104,6 @@
     "Reset": "रिसेट",
     "Text and screen size": "पाठ र स्क्रिनको आकार",
     "Zoom in (Ctrl+=)": "ठूलो पार्नुहोस् (Ctrl+=)",
-    "Zoom out (Ctrl+-)": "सानो पार्नुहोस् (Ctrl+-)"
+    "Zoom out (Ctrl+-)": "सानो पार्नुहोस् (Ctrl+-)",
+    "Offline. Showing saved messages; new ones appear when Verba reconnects.": "अफलाइन। सुरक्षित सन्देश देखाइँदै; Verba फेरि जोडिएपछि नयाँ देखिनेछन्।"
 }
