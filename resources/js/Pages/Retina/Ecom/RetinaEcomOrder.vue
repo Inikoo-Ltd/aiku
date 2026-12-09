@@ -165,7 +165,7 @@ const debounceDeliveryInstructions = debounce(() => onSubmitNote("shipping_notes
     <PageHeading :data="pageHead">
         <template #other>
             <ReportOrderProblem v-if="claim" :claim="claim" />
-            <a v-if="['submitted', 'in_warehouse', 'handling', 'handling_blocked', 'packed'].includes(props.data?.data?.state || 'vcxzvcx')"
+            <a v-if="['submitted', 'in_warehouse', 'handling', 'handling_blocked', 'picked', 'packing', 'packed'].includes(props.data?.data?.state || 'vcxzvcx')"
                :href="route('retina.ecom.orders.proforma_invoice.download', {
                     order: props.data?.data?.slug
                 })"
