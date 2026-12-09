@@ -2205,6 +2205,35 @@ it('raises the oldest Verba Desktop version allowed for the group, never above t
     $group->update(['settings' => $settings]);
 });
 
+it('shows and enforces a new oldest Verba Desktop version at once, even where the group is a copy cached before the change', function () {
+    $user = createAdminGuest(createGroup())->getUser();
+    $this->actingAs($user);
+    config(['app.verba_desktop.minimum_version' => '0.1.0']);
+    App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+    Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.14', 'platforms' => ['windows-x86_64' => ['installer' => 'verba-desktop/releases/0.2.14/Verba_0.2.14_x64-setup.exe', 'updater' => 'verba-desktop/releases/0.2.14/Verba_0.2.14_x64-setup.exe', 'signature' => 'c2lnbmF0dXJl']]]));
+    Illuminate\Support\Facades\Event::fake([App\Events\VerbaDesktopMinimumVersionChanged::class]);
+
+    $settings = $user->group->settings ?? [];
+    data_forget($settings, App\Actions\DevOps\StaffApps\UpdateVerbaDesktopMinimumVersion::SETTING);
+    $user->group->update(['settings' => $settings]);
+    $cachedBefore = $user->group->fresh();
+    Illuminate\Support\Facades\Cache::put('bound-group-'.$user->id, $cachedBefore, 3600);
+
+    $this->patch(route('grp.devops.apps.verba_desktop.minimum_version'), ['version' => '0.2.4'])->assertRedirect();
+
+    expect(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::minimumVersion($cachedBefore))->toBe('0.2.4')
+        ->and(app(App\Actions\Chat\Staff\Desktop\GetVerbaDesktopUpdate::class)->handle('windows', 'x86_64', '0.2.3', $cachedBefore)['is_required'])->toBeTrue();
+
+    $this->get(route('grp.devops.apps'))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('apps.2.minimum_version', '0.2.4'));
+
+    $settings = $user->group->fresh()->settings;
+    data_forget($settings, App\Actions\DevOps\StaffApps\UpdateVerbaDesktopMinimumVersion::SETTING);
+    $user->group->update(['settings' => $settings]);
+    Illuminate\Support\Facades\Cache::forget('bound-group-'.$user->id);
+});
+
 it('shows each staff app with its last build, live and oldest allowed version, last change and what is new', function () {
     $user = createAdminGuest(createGroup())->getUser();
     $this->actingAs($user);
