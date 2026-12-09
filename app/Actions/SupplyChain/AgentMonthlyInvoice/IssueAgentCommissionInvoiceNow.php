@@ -17,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
+use Throwable;
 
 /**
  * The agent invoices its commission as soon as a container is dispatched, instead of waiting for its invoice day: every
@@ -43,7 +44,13 @@ class IssueAgentCommissionInvoiceNow extends OrgAction
             throw ValidationException::withMessages(['commission' => collect($exception->errors())->flatten()->first()]);
         }
 
-        $invoices->each(fn (AgentMonthlyInvoice $invoice) => NotifyAgentMonthlyInvoiceIssued::run($invoice));
+        foreach ($invoices as $invoice) {
+            try {
+                NotifyAgentMonthlyInvoiceIssued::run($invoice);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
 
         return $invoices;
     }

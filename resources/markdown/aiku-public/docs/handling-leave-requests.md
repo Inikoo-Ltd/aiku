@@ -1,7 +1,7 @@
 ---
 title: Handling leave requests
 summary: One page for every leave request in the organisation — find a request, record leave on someone's behalf, approve, reject, edit or delete it — plus the leave calendar and the Leave tab on each employee.
-date: 2026-10-12
+date: 2026-12-09
 tags: hr, leave
 category: hr
 help_routes: grp.org.hr.leaves.
@@ -42,6 +42,8 @@ Leave recorded this way is approved immediately. It does not wait for an approve
 ## Approving and rejecting
 
 A pending card shows **Approve** and **Reject** to the people who are approvers for that request. Approvers are set on the **Leave Approval** tab of the same page.
+
+Each approver has a **Department**. A request goes to the approver of the employee's department: they get a notification inside Aiku and, as they chose on their profile, by email or in the browser, and it is the only department whose requests they see and decide. An approver left on **All departments** can decide any request, but is only told about one when the employee's department has no approver of its own, when that approver is on leave that day, or when the request is the approver's own. Two approvers of the same department at the same level can each decide its requests.
 
 - **Approve** opens **Approve leave**, where you can also choose the cover, then **Yes, approve**.
 - **Reject** asks for a **Rejection Reason**. The employee sees it, and it stays on the card.
@@ -97,8 +99,8 @@ Open an employee and choose the **Leave** tab.
 
 <aside class="wayfinder"><strong>Permissions you need</strong>
 <ul>
-<li>Opening Leave Requests needs <b>HR view</b> rights in the organisation, or being an active leave approver. A section supervisor sees the requests of their own section only.</li>
-<li><b>Approve</b> and <b>Reject</b> are for the approvers of that request. <b>Edit</b> is for active leave approvers.</li>
+<li>Opening Leave Requests needs <b>HR view</b> rights in the organisation, or being an active leave approver. A section supervisor sees the requests of their own section only. An approver of one department who has no HR rights sees the requests of that department only.</li>
+<li><b>Approve</b> and <b>Reject</b> are for the approvers of that request. <b>Edit</b> is for the active leave approvers of that employee's department, or of all departments.</li>
 <li><b>Record leave</b> and <b>Delete</b> need <b>HR edit</b> rights.</li>
 <li>The leave calendar needs <b>HR view</b> rights.</li>
 </ul>
