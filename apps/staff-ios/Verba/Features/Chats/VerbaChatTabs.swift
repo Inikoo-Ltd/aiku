@@ -154,6 +154,7 @@ struct VerbaChatStatsView: View {
 
 struct VerbaChatPeopleView: View {
     let people: [VerbaPerson]
+    let onOpen: (VerbaPerson) -> Void
 
     var body: some View {
         ScrollView {
@@ -162,26 +163,37 @@ struct VerbaChatPeopleView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(VerbaColor.muted)
                 ForEach(people) { person in
-                    HStack(spacing: 12) {
-                        VerbaAvatar(person, size: 40)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: person.id == VerbaStore.meID ? "\(person.name) (\(L10n.text("you")))" : person.name)
-                                .font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(VerbaColor.text)
-                            Text(verbatim: "@\(person.handle)")
-                                .font(.system(size: 12))
-                                .foregroundStyle(VerbaColor.muted)
-                            if let status = person.status {
-                                Text(verbatim: status).font(.system(size: 12)).foregroundStyle(VerbaColor.textSoft)
-                            }
-                        }
-                        Spacer()
+                    Button {
+                        onOpen(person)
+                    } label: {
+                        row(person)
                     }
-                    .padding(12)
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+                    .buttonStyle(.plain)
+                    .disabled(person.isApp)
                 }
             }
             .padding(16)
         }
+    }
+
+    private func row(_ person: VerbaPerson) -> some View {
+        HStack(spacing: 12) {
+            VerbaAvatar(person, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: person.id == VerbaStore.meID ? "\(person.name) (\(L10n.text("you")))" : person.name)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+                Text(verbatim: "@\(person.handle)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                if let status = person.status {
+                    Text(verbatim: status).font(.system(size: 12)).foregroundStyle(VerbaColor.textSoft)
+                }
+            }
+            Spacer()
+        }
+        .padding(12)
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+        .contentShape(Rectangle())
     }
 }

@@ -9,13 +9,18 @@ struct VerbaMessageRow: View {
     let onReact: (String) -> Void
     let onApprove: () -> Void
     let onLongPress: () -> Void
+    var onOpenProfile: (() -> Void)?
+    var onOpenThread: (() -> Void)?
+    var replyAuthors: [VerbaPerson] = []
 
     private var isMine: Bool { message.authorID == VerbaStore.meID }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             if startsRun, let author {
-                VerbaAvatar(author, size: 36, showsPresence: false)
+                profileButton {
+                    VerbaAvatar(author, size: 36, showsPresence: false)
+                }
             } else {
                 Color.clear.frame(width: 36, height: 1)
             }
@@ -45,9 +50,11 @@ struct VerbaMessageRow: View {
 
     private var nameLine: some View {
         HStack(spacing: 6) {
-            Text(verbatim: author?.name ?? "")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(VerbaColor.text)
+            profileButton {
+                Text(verbatim: author?.name ?? "")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+            }
             if author?.isApp == true, author?.id != VerbaStore.aikuID {
                 Text(verbatim: "APP")
                     .font(.system(size: 9, weight: .bold))
@@ -143,14 +150,53 @@ struct VerbaMessageRow: View {
                 .font(.system(size: 12))
             }
             if message.replyCount > 0 {
-                Text(L10n.format("%lld replies", message.replyCount))
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(VerbaColor.link)
+                threadLink
             }
             if !message.reactions.isEmpty {
                 reactions
             }
         }
+    }
+
+    @ViewBuilder
+    private func profileButton<Label: View>(@ViewBuilder label: () -> Label) -> some View {
+        if let onOpenProfile, author?.isApp == false {
+            Button(action: onOpenProfile) {
+                label()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.format("Open %@'s profile", author?.name ?? ""))
+        } else {
+            label()
+        }
+    }
+
+    private var threadLink: some View {
+        Button {
+            onOpenThread?()
+        } label: {
+            HStack(spacing: 6) {
+                HStack(spacing: -4) {
+                    ForEach(replyAuthors.prefix(3)) { person in
+                        VerbaAvatar(person, size: 20, showsPresence: false)
+                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(VerbaColor.surface, lineWidth: 1.5))
+                    }
+                }
+                Text(L10n.format("%lld replies", message.replyCount))
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(VerbaColor.link)
+                if onOpenThread != nil {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(VerbaColor.faint)
+                }
+            }
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(onOpenThread == nil)
+        .accessibilityIdentifier("verba.thread.open")
     }
 
     private var bodyText: some View {

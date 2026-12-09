@@ -43,6 +43,12 @@ struct VerbaMainView: View {
             VerbaStatusSheet()
                 .environment(tabs)
         }
+        .verbaSheet(item: $tabs.profile) { target in
+            VerbaProfileSheet(personID: target.id)
+                .environment(router)
+                .environment(tabs)
+                .environment(toasts)
+        }
         .onDisappear { VerbaStatusBar.show(onDarkHeader: false) }
         .onChange(of: session.profile.name, initial: true) { _, name in
             store.setMe(name: name)
@@ -69,6 +75,7 @@ struct VerbaMainView: View {
     private func destination(_ route: VerbaRoute) -> some View {
         switch route {
         case .chat(let id): VerbaChatView(chatID: id)
+        case .thread(let chatID, let messageID): VerbaThreadView(chatID: chatID, messageID: messageID)
         case .search: VerbaSearchView()
         }
     }

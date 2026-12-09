@@ -2,12 +2,18 @@ import Foundation
 
 struct VerbaPerson: Identifiable, Hashable, Sendable {
     let id: Int
-    let name: String
+    var name: String
     let handle: String
     var statusEmoji: String?
     var statusText: String?
     var isOnline: Bool
     var isApp = false
+    var organisationCode = "AW"
+    var organisationName = "Ancient Wisdom"
+    var officeCity: String?
+    var officeCountry: String?
+    var utcOffsetHours: Int?
+    var onLeaveUntil: String?
 
     var initials: String {
         let words = name.split(separator: " ").prefix(2)

@@ -193,6 +193,7 @@ struct VerbaMessageActions: View {
     let onCopy: () -> Void
     let onTranslate: () -> Void
     let onDismiss: () -> Void
+    var onReplyInThread: (() -> Void)?
 
     var body: some View {
         VerbaSheet {
@@ -220,6 +221,9 @@ struct VerbaMessageActions: View {
             }
             VerbaSheetDivider()
             VerbaSheetRow(systemImage: "bubble.left", title: "Reply", action: onReply)
+            if let onReplyInThread {
+                VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread)
+            }
             VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
             VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onDismiss)
             if hasTranslation {

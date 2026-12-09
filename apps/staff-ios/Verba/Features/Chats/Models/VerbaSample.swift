@@ -2,15 +2,23 @@ import Foundation
 
 enum VerbaSample {
     static let people: [VerbaPerson] = [
-        VerbaPerson(id: 0, name: "Louis Perez", handle: "louis", statusEmoji: "🏡", statusText: "Working from home", isOnline: true),
-        VerbaPerson(id: 1, name: "Sarah K.", handle: "sarah", statusEmoji: "🏡", statusText: "At home", isOnline: true),
-        VerbaPerson(id: 2, name: "Rina B.", handle: "rina", statusEmoji: "📅", statusText: "In a meeting", isOnline: true),
-        VerbaPerson(id: 3, name: "Marco T.", handle: "marco", statusEmoji: "🌴", statusText: "On holiday", isOnline: false),
-        VerbaPerson(id: 4, name: "Joe O.", handle: "joe", isOnline: true),
-        VerbaPerson(id: 5, name: "Dava", handle: "dava", isOnline: true),
-        VerbaPerson(id: 6, name: "Raul", handle: "raul", isOnline: false),
+        VerbaPerson(id: 0, name: "Louis Perez", handle: "louis", statusEmoji: "🏡", statusText: "Working from home", isOnline: true, officeCity: "Sheffield", officeCountry: "United Kingdom", utcOffsetHours: 0),
+        VerbaPerson(id: 1, name: "Sarah K.", handle: "sarah", statusEmoji: "🏡", statusText: "Working from home", isOnline: true, officeCity: "Sheffield", officeCountry: "United Kingdom", utcOffsetHours: 0, onLeaveUntil: "9 Jan"),
+        VerbaPerson(id: 2, name: "Rina B.", handle: "rina", statusEmoji: "📅", statusText: "In a meeting", isOnline: true, officeCity: "Bali", officeCountry: "Indonesia", utcOffsetHours: 8),
+        VerbaPerson(id: 3, name: "Marco T.", handle: "marco", statusEmoji: "🌴", statusText: "On holiday", isOnline: false, officeCity: "Bratislava", officeCountry: "Slovakia", utcOffsetHours: 1, onLeaveUntil: "12 Dec"),
+        VerbaPerson(id: 4, name: "Joe O.", handle: "joe", isOnline: true, officeCity: "Sheffield", officeCountry: "United Kingdom", utcOffsetHours: 0),
+        VerbaPerson(id: 5, name: "Dava", handle: "dava", isOnline: true, officeCity: "Bali", officeCountry: "Indonesia", utcOffsetHours: 8),
+        VerbaPerson(id: 6, name: "Raul", handle: "raul", isOnline: false, officeCity: "Málaga", officeCountry: "Spain", utcOffsetHours: 1),
         VerbaPerson(id: 90, name: "Aiku", handle: "aiku", isOnline: true, isApp: true),
         VerbaPerson(id: 91, name: "aiku-notify", handle: "aiku-notify", isOnline: true, isApp: true),
+    ]
+
+    static let threadReplies: [Int: [VerbaMessage]] = [
+        40: [
+            VerbaMessage(id: 401, authorID: 0, day: "Today", time: "08:10", body: "Noted, AR24811 goes on it."),
+            VerbaMessage(id: 402, authorID: 1, day: "Today", time: "08:14", body: "I'll tell the customers."),
+            VerbaMessage(id: 403, authorID: 3, day: "Today", time: "08:20", body: "Bay C-07 first then."),
+        ],
     ]
 
     static let chats: [VerbaChat] = [

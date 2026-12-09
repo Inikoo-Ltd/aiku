@@ -6,6 +6,7 @@ struct VerbaChatView: View {
     var isTabRoot = false
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
+    @Environment(VerbaTabs.self) private var tabs
     @State private var tab: VerbaChatTab = .messages
     @State private var draft = ""
     @State private var replyingTo: VerbaQuote?
@@ -45,7 +46,9 @@ struct VerbaChatView: View {
             case .stats:
                 VerbaChatStatsView()
             case .people:
-                VerbaChatPeopleView(people: (chat?.memberIDs ?? []).compactMap(store.person))
+                VerbaChatPeopleView(people: (chat?.memberIDs ?? []).compactMap(store.person)) { person in
+                    tabs.showProfile(person.id)
+                }
             }
         }
         .background(VerbaColor.surface)
@@ -72,10 +75,22 @@ struct VerbaChatView: View {
                     toggleOriginal(message.id)
                     actionsMessage = nil
                 },
-                onDismiss: { actionsMessage = nil }
+                onDismiss: { actionsMessage = nil },
+                onReplyInThread: chat?.kind == .alerts ? nil : {
+                    actionsMessage = nil
+                    openThread(message.id)
+                }
             )
         }
-        .onAppear { store.markRead(chatID) }
+        .onAppear {
+            store.markRead(chatID)
+            tabs.visibleChatID = chatID
+        }
+        .onDisappear {
+            if tabs.visibleChatID == chatID {
+                tabs.visibleChatID = nil
+            }
+        }
     }
 
     private func header(_ chat: VerbaChat?) -> some View {
@@ -89,18 +104,8 @@ struct VerbaChatView: View {
                 }
                 .padding(.leading, -8)
             }
-            if let personID = chat?.directPersonID, let person = store.person(personID) {
-                VerbaAvatar(person, size: 34, showsPresence: false)
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: chat.map(titleText) ?? "")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(VerbaColor.text)
-                    .lineLimit(1)
-                kicker(chat)
-                    .lineLimit(1)
-            }
-            .layoutPriority(1)
+            titleBlock(chat)
+                .layoutPriority(1)
             Spacer(minLength: 0)
             if let chat, chat.kind != .alerts {
                 VerbaIconButton(systemName: chat.isStarred ? "star.fill" : "star", label: chat.isStarred ? "Remove from Starred" : "Add to Starred", tint: chat.isStarred ? VerbaColor.star : VerbaColor.muted) {
@@ -125,6 +130,38 @@ struct VerbaChatView: View {
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 56)
+    }
+
+    @ViewBuilder
+    private func titleBlock(_ chat: VerbaChat?) -> some View {
+        let content = HStack(spacing: 10) {
+            if let personID = chat?.directPersonID, let person = store.person(personID) {
+                VerbaAvatar(person, size: 34, showsPresence: false)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: chat.map(titleText) ?? "")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+                    .lineLimit(1)
+                kicker(chat)
+                    .lineLimit(1)
+            }
+        }
+        if let personID = chat?.directPersonID {
+            Button {
+                tabs.showProfile(personID)
+            } label: {
+                content.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text(L10n.text("Opens the profile")))
+        } else {
+            content
+        }
+    }
+
+    private func openThread(_ messageID: Int) {
+        router.open(VerbaRoute.thread(chatID: chatID, messageID: messageID))
     }
 
     private func titleText(_ chat: VerbaChat) -> String {
@@ -237,7 +274,10 @@ struct VerbaChatView: View {
                             onToggleOriginal: { toggleOriginal(message.id) },
                             onReact: { emoji in store.toggleReaction(emoji, on: message.id, in: chatID) },
                             onApprove: { store.answerApproval(of: message.id, in: chatID) },
-                            onLongPress: { actionsMessage = message }
+                            onLongPress: { actionsMessage = message },
+                            onOpenProfile: { tabs.showProfile(message.authorID) },
+                            onOpenThread: { openThread(message.id) },
+                            replyAuthors: replyAuthors(of: message.id)
                         )
                         .id(message.id)
                     }
@@ -318,6 +358,14 @@ struct VerbaChatView: View {
     private func composerName(_ chat: VerbaChat?) -> String {
         guard let chat else { return "" }
         return chat.isDesk ? "#\(chat.title)" : store.title(of: chat)
+    }
+
+    private func replyAuthors(of messageID: Int) -> [VerbaPerson] {
+        var seen: [Int] = []
+        for reply in store.replies(to: messageID).reversed() where !seen.contains(reply.authorID) {
+            seen.append(reply.authorID)
+        }
+        return seen.compactMap(store.person)
     }
 
     private func authorName(_ id: Int) -> String {

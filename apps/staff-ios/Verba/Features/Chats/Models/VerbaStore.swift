@@ -13,6 +13,7 @@ final class VerbaStore {
     var people: [VerbaPerson]
     var chats: [VerbaChat]
     var messages: [String: [VerbaMessage]]
+    var threadReplies: [Int: [VerbaMessage]]
     var activity: [VerbaActivityItem]
     var calls: [VerbaCallEntry]
     var stories: [VerbaStory]
@@ -26,6 +27,7 @@ final class VerbaStore {
         people = VerbaSample.people
         chats = VerbaSample.chats
         messages = VerbaSample.messages
+        threadReplies = VerbaSample.threadReplies
         activity = VerbaSample.activity
         calls = VerbaSample.calls
         stories = VerbaSample.stories
@@ -34,7 +36,9 @@ final class VerbaStore {
 
     func setMe(name: String) {
         guard !name.isEmpty, let index = people.firstIndex(where: { $0.id == Self.meID }) else { return }
-        people[index] = VerbaPerson(id: Self.meID, name: name, handle: people[index].handle, statusEmoji: myStatusEmoji, statusText: myStatusText, isOnline: true)
+        people[index].name = name
+        people[index].statusEmoji = myStatusEmoji
+        people[index].statusText = myStatusText
     }
 
     func person(_ id: Int) -> VerbaPerson? {
@@ -149,14 +153,59 @@ final class VerbaStore {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !body.isEmpty else { return }
         nextMessageID += 1
-        let time = Date.now.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-        let message = VerbaMessage(id: nextMessageID, authorID: Self.meID, day: "Today", time: time, body: body, quote: quote, delivery: .sent)
+        let message = VerbaMessage(id: nextMessageID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, quote: quote, delivery: .sent)
         messages[chatID, default: []].append(message)
+    }
+
+    func message(_ messageID: Int, in chatID: String) -> VerbaMessage? {
+        messages[chatID]?.first { $0.id == messageID }
+    }
+
+    func replies(to messageID: Int) -> [VerbaMessage] {
+        threadReplies[messageID] ?? []
+    }
+
+    func reply(_ text: String, to messageID: Int, in chatID: String, alsoSendToChannel: Bool) {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty, var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
+        nextMessageID += 1
+        let reply = VerbaMessage(id: nextMessageID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, delivery: .sent)
+        threadReplies[messageID, default: []].append(reply)
+        list[index].replyCount += 1
+        messages[chatID] = list
+        if alsoSendToChannel {
+            let parent = list[index]
+            send(body, to: chatID, quote: VerbaQuote(author: person(parent.authorID)?.name ?? "", text: parent.body))
+        }
+    }
+
+    func directChatID(with personID: Int) -> String {
+        if let existing = chats.first(where: { $0.directPersonID == personID }) {
+            return existing.id
+        }
+        let id = "dm-\(personID)"
+        chats.append(VerbaChat(id: id, title: person(personID)?.name ?? "", kind: .direct(personID: personID), memberIDs: [Self.meID, personID], memberCount: 2))
+        return id
+    }
+
+    private static func nowTime() -> String {
+        Date.now.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 
     func toggleReaction(_ emoji: String, on messageID: Int, in chatID: String) {
         guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
-        var reactions = list[index].reactions
+        list[index].reactions = Self.toggled(emoji, in: list[index].reactions)
+        messages[chatID] = list
+    }
+
+    func toggleReplyReaction(_ emoji: String, on replyID: Int, parentID: Int) {
+        guard var list = threadReplies[parentID], let index = list.firstIndex(where: { $0.id == replyID }) else { return }
+        list[index].reactions = Self.toggled(emoji, in: list[index].reactions)
+        threadReplies[parentID] = list
+    }
+
+    private static func toggled(_ emoji: String, in current: [VerbaReaction]) -> [VerbaReaction] {
+        var reactions = current
         if let existing = reactions.firstIndex(where: { $0.emoji == emoji }) {
             if reactions[existing].isMine {
                 reactions[existing].count -= 1
@@ -171,8 +220,7 @@ final class VerbaStore {
         } else {
             reactions.append(VerbaReaction(emoji: emoji, count: 1, isMine: true))
         }
-        list[index].reactions = reactions
-        messages[chatID] = list
+        return reactions
     }
 
     func answerApproval(of messageID: Int, in chatID: String) {

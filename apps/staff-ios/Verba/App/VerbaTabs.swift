@@ -3,7 +3,12 @@ import SwiftUI
 
 enum VerbaRoute: Hashable, Sendable {
     case chat(id: String)
+    case thread(chatID: String, messageID: Int)
     case search
+}
+
+struct VerbaProfileTarget: Identifiable, Hashable {
+    let id: Int
 }
 
 @MainActor
@@ -12,6 +17,13 @@ final class VerbaTabs {
     var selected: VerbaSection = .home
     var showsMeMenu = false
     var showsStatus = false
+    var profile: VerbaProfileTarget?
+    var visibleChatID: String?
+
+    func showProfile(_ personID: Int) {
+        guard VerbaStore.shared.person(personID)?.isApp == false else { return }
+        profile = VerbaProfileTarget(id: personID)
+    }
 
     func select(_ section: VerbaSection, router: AppRouter) {
         router.backToRoot()
