@@ -573,6 +573,8 @@ test('dispatch from other warehouses is off by default, with the default terms a
             'settlement_period'       => 'monthly',
             'allow_customs_crossing'  => false,
             'allow_wholesale'         => false,
+            'minimum_stock'           => 0,
+            'max_shipping_percentage' => 7.0,
             'tax_treatment'           => 'origin_shop_rules',
             'invoice_automatically'   => false,
         ]);

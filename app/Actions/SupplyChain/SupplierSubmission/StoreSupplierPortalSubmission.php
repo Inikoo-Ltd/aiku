@@ -161,7 +161,7 @@ class StoreSupplierPortalSubmission
 
         return [
             'as_of' => now()->toDateString(),
-            ...Arr::only($product, ['status', 'reason', 'order_from', 'order_to', 'arrive_from', 'arrive_to', 'units_low', 'units_high', 'cartons_low', 'cartons_high']),
+            ...Arr::only($product, ['status', 'reason', 'order_from', 'order_to', 'arrive_from', 'arrive_to', 'units_low', 'units_high', 'cartons_low', 'cartons_high', 'reviewed_units', 'reviewed_from', 'reviewed_to']),
         ];
     }
 

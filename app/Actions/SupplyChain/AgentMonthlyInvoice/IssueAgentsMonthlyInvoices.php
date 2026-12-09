@@ -23,9 +23,10 @@ use Throwable;
 /**
  * Every day, each agent billed monthly whose invoice day of this month has come issues what is still due: last month's
  * commission (when the agent fee is invoiced monthly) and this month's retainer, both on one invoice when it charges
- * both. A day missed (the day moved earlier, the server down) is caught up the next day. A commission or retainer
- * already invoiced this month, on its own or combined, is never issued again, whatever the settings say now. With
- * nothing to invoice yet it tries again the next day; any other failure is reported and the other agents go on. Each
+ * both. A day missed (the day moved earlier, the server down) is caught up the next day. The retainer is issued once a
+ * month, on its own or combined. The commission takes the orders shipped up to the end of last month that no invoice
+ * charged yet, so whatever the agent invoiced straight after a dispatch is not charged again. With nothing to invoice
+ * yet it tries again the next day; any other failure is reported and the other agents go on. Each
  * one issued is sent to the payers of the invoiced organisation.
  */
 class IssueAgentsMonthlyInvoices
@@ -75,7 +76,7 @@ class IssueAgentsMonthlyInvoices
         $issued = fn (AgentMonthlyInvoiceTypeEnum $type, CarbonImmutable $invoiceMonth) => AgentMonthlyInvoice::where('agent_id', $agent->id)->where('type', $type)->whereDate('month', $invoiceMonth)->exists();
         $combinedIssued = $issued(AgentMonthlyInvoiceTypeEnum::COMBINED, $month);
 
-        $commission = $agent->chargesAgentFeeMonthly() && !$combinedIssued && !$issued(AgentMonthlyInvoiceTypeEnum::COMMISSION, $month->subMonthNoOverflow());
+        $commission = $agent->chargesAgentFeeMonthly();
         $retainer   = $agent->chargesRetainer() && !$combinedIssued && !$issued(AgentMonthlyInvoiceTypeEnum::RETAINER, $month);
 
         if ($commission && $retainer) {

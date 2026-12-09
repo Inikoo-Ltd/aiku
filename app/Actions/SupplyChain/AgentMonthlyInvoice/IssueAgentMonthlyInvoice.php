@@ -23,22 +23,32 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * Issues the commission or retainer invoices of a month of an agent billed monthly, on its invoice day
  * (IssueAgentsMonthlyInvoices): one to the organisation set on the agent, or one to each client organisation, with the
  * commission of its own orders and its share of the retainer by its goods over the last 12 months. Each order charged is
- * marked with its invoice (purchase_orders.agent_monthly_invoice_id), so no other invoice charges it again. Issuing
- * again replaces them with what is due now, until one is paid. The commission is issued only for a month that has
- * ended, as orders shipped later in the month would change it.
+ * marked with its invoice (purchase_orders.agent_monthly_invoice_id), so no other invoice charges it again, and each
+ * issue is a new invoice. The commission is issued for a month that has ended, or up to $upTo when the agent invoices
+ * it straight after a dispatch (IssueAgentCommissionInvoiceNow); the retainer once a month.
  */
 class IssueAgentMonthlyInvoice
 {
     use AsAction;
 
     /**
+     * One issue at a time per agent: the job on the invoice day and the agent's own "invoice now" in the same second
+     * wait for each other, and the second one finds the orders already charged.
+     */
+    public const int LOCK_NAMESPACE = 5162;
+
+    /**
      * @return Collection<int, AgentMonthlyInvoice>
      *
      * @throws ValidationException
      */
-    public function handle(Agent $agent, AgentMonthlyInvoiceTypeEnum $type, CarbonImmutable $month, ?int $userId = null): Collection
+    public function handle(Agent $agent, AgentMonthlyInvoiceTypeEnum $type, CarbonImmutable $month, ?int $userId = null, ?CarbonImmutable $upTo = null): Collection
     {
-        return DB::transaction(fn () => $this->issue($agent, $type, $month, $userId));
+        return DB::transaction(function () use ($agent, $type, $month, $userId, $upTo) {
+            DB::select('select pg_advisory_xact_lock(?, ?)', [self::LOCK_NAMESPACE, $agent->id]);
+
+            return $this->issue($agent, $type, $month, $userId, $upTo);
+        });
     }
 
     /**
@@ -46,7 +56,7 @@ class IssueAgentMonthlyInvoice
      *
      * @throws ValidationException
      */
-    private function issue(Agent $agent, AgentMonthlyInvoiceTypeEnum $type, CarbonImmutable $month, ?int $userId): Collection
+    private function issue(Agent $agent, AgentMonthlyInvoiceTypeEnum $type, CarbonImmutable $month, ?int $userId, ?CarbonImmutable $upTo): Collection
     {
         $month = $month->startOfMonth();
         $applies = match ($type) {
@@ -59,17 +69,12 @@ class IssueAgentMonthlyInvoice
         }
         $commissionMonth = $type === AgentMonthlyInvoiceTypeEnum::COMBINED ? $month->subMonthNoOverflow() : $month;
 
-        $existing = AgentMonthlyInvoice::where('agent_id', $agent->id)->where('type', $type)->whereDate('month', $month)->get();
-        if ($existing->contains(fn (AgentMonthlyInvoice $invoice) => $invoice->paid_at !== null)) {
-            throw ValidationException::withMessages(['type' => __('This invoice is already paid.')]);
-        }
-        if ($type !== AgentMonthlyInvoiceTypeEnum::RETAINER && $commissionMonth->gte(CarbonImmutable::now()->startOfMonth())) {
+        if (!$upTo && $type !== AgentMonthlyInvoiceTypeEnum::RETAINER && $commissionMonth->gte(CarbonImmutable::now()->startOfMonth())) {
             throw ValidationException::withMessages(['month' => __('The commission is invoiced once the month has ended.')]);
         }
-        if ($type !== AgentMonthlyInvoiceTypeEnum::COMMISSION && AgentMonthlyInvoice::where('agent_id', $agent->id)->whereIn('type', [AgentMonthlyInvoiceTypeEnum::RETAINER, AgentMonthlyInvoiceTypeEnum::COMBINED])->where('type', '!=', $type)->whereDate('month', $month)->exists()) {
+        if ($type !== AgentMonthlyInvoiceTypeEnum::COMMISSION && AgentMonthlyInvoice::where('agent_id', $agent->id)->whereIn('type', [AgentMonthlyInvoiceTypeEnum::RETAINER, AgentMonthlyInvoiceTypeEnum::COMBINED])->whereDate('month', $month)->exists()) {
             throw ValidationException::withMessages(['type' => __('The retainer of this month is already invoiced.')]);
         }
-        PurchaseOrder::whereIn('agent_monthly_invoice_id', $existing->pluck('id'))->update(['agent_monthly_invoice_id' => null]);
 
         $currency = CalculateAgentCommission::billingCurrency($agent);
         $each     = $agent->billsEachOrganisation();
@@ -78,7 +83,7 @@ class IssueAgentMonthlyInvoice
             : Organisation::whereKey($agent->monthly_billing_organisation_id)->get(['id', 'code']);
 
         $amounts = match ($type) {
-            AgentMonthlyInvoiceTypeEnum::COMMISSION => $this->commissions($agent, $month, $targets, $each),
+            AgentMonthlyInvoiceTypeEnum::COMMISSION => $this->commissions($agent, $month, $targets, $each, $upTo),
             AgentMonthlyInvoiceTypeEnum::RETAINER   => $this->retainers($agent, $month, $targets, $each),
             AgentMonthlyInvoiceTypeEnum::COMBINED   => $this->combined($this->commissions($agent, $commissionMonth, $targets, $each), $this->retainers($agent, $month, $targets, $each), $commissionMonth),
         };
@@ -95,35 +100,42 @@ class IssueAgentMonthlyInvoice
             }
             $values = [
                 'group_id'    => $agent->group_id,
-                'reference'   => $type->referencePrefix().'-'.strtoupper($agent->code).'-'.$month->format('Y-m').($each ? '-'.strtoupper($organisation->code) : ''),
+                'reference'   => $this->reference($type->referencePrefix().'-'.strtoupper($agent->code).'-'.$month->format('Y-m').($each ? '-'.strtoupper($organisation->code) : '')),
                 'currency_id' => $currency->id,
                 'amount'      => $amounts[$organisation->id]['amount'],
                 'data'        => $amounts[$organisation->id]['data'],
                 'issued_by'   => $userId,
             ];
 
-            $invoice = AgentMonthlyInvoice::updateOrCreate(
-                ['agent_id' => $agent->id, 'type' => $type, 'month' => $month->toDateString(), 'organisation_id' => $organisation->id],
-                $values
-            );
+            $invoice = AgentMonthlyInvoice::create(['agent_id' => $agent->id, 'type' => $type, 'month' => $month->toDateString(), 'organisation_id' => $organisation->id, ...$values]);
             PurchaseOrder::whereIn('id', $values['data']['commission']['purchase_order_ids'] ?? [])->update(['agent_monthly_invoice_id' => $invoice->id]);
             $invoices->push($invoice);
         }
 
-        $existing->reject(fn (AgentMonthlyInvoice $invoice) => $invoices->contains('id', $invoice->id))->each->delete();
-
         return $invoices;
+    }
+
+    /**
+     * The reference of the month, numbered -2, -3… when the agent invoiced its commission more than once that month.
+     */
+    private function reference(string $base): string
+    {
+        $issued = AgentMonthlyInvoice::where('reference', $base)->orWhere('reference', 'like', $base.'-%')->pluck('reference')
+            ->filter(fn (string $reference) => $reference === $base || preg_match('/^'.preg_quote($base, '/').'-\d+$/', $reference))
+            ->count();
+
+        return $issued ? $base.'-'.($issued + 1) : $base;
     }
 
     /**
      * @param  Collection<int, Organisation>  $targets
      * @return array<int, array{amount: float, data: array<string, mixed>}>
      */
-    private function commissions(Agent $agent, CarbonImmutable $month, Collection $targets, bool $each): array
+    private function commissions(Agent $agent, CarbonImmutable $month, Collection $targets, bool $each, ?CarbonImmutable $upTo = null): array
     {
         $amounts = [];
         foreach ($targets as $organisation) {
-            $data   = CalculateAgentCommission::invoiceData($agent, $month, $each ? $organisation->id : null);
+            $data   = CalculateAgentCommission::invoiceData($agent, $month, $each ? $organisation->id : null, $upTo);
             $amount = $data['converted']['commission'] ?? null;
             if ($amount === null) {
                 throw ValidationException::withMessages(['type' => __('No exchange rate to :currency is available for this month.', ['currency' => $data['currency_code']])]);

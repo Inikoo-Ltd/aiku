@@ -40,4 +40,12 @@ enum CrossDispatchRefusalEnum: string
     case NOT_ENOUGH_STOCK = 'not_enough_stock';
     case SHIPPER_OF_ANOTHER_COMPANY = 'shipper_of_another_company';
     case WAREHOUSE_WITHOUT_ADDRESS = 'warehouse_without_address';
+    case SHIPPING_OVER_LIMIT = 'shipping_over_limit';
+    case NO_CARRIER_RATE = 'no_carrier_rate';
+    case ALL_LINES = 'all_lines';
+    case TO_PRODUCE = 'to_produce';
+    case GIFT = 'gift';
+    case CHANNEL_ORDER = 'channel_order';
+    case SHIPPING_TBC = 'shipping_tbc';
+    case PAID_ON_INVOICE = 'paid_on_invoice';
 }

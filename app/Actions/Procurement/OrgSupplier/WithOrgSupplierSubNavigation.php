@@ -225,6 +225,19 @@ trait WithOrgSupplierSubNavigation
                 ],
                 'number'   => $agentNumbers['stock_deliveries'] ?? $parent->stats->number_stock_deliveries,
             ],
+            ...($orgAgent ? [] : [
+                [
+                    'label'    => __('Plan review'),
+                    'route'    => [
+                        'name'       => 'grp.org.procurement.org_suppliers.show.plan_review',
+                        'parameters' => $routeParameters,
+                    ],
+                    'leftIcon' => [
+                        'icon'    => ['fal', 'fa-calendar-check'],
+                        'tooltip' => __('Review the plan for next orders the supplier sees'),
+                    ],
+                ],
+            ]),
             ...(!$orgAgent && in_array($parent->supplier->code, RepairSupplierProductsSupplier::REPAIRABLE_SUPPLIER_CODES, true) ? [
                 [
                     'label'    => __('Repair'),

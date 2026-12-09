@@ -139,6 +139,9 @@ class ShowSupplierShare
                 ->additional(IndexSupplierPortalOrderProposals::make()->facets($supplier, 'order_proposals')),
             'submissions'          => JsonResource::collection(IndexSupplierPortalSubmissions::make()->handle($supplier, 'submissions'))
                 ->additional(IndexSupplierPortalSubmissions::make()->facets($supplier, 'submissions')),
+            'order_plan_review_route' => $token === null
+                ? route('grp.supply-chain.suppliers.portal_preview.blocked', [$supplier, 'path' => 'order-plan/review-request'])
+                : route('grp.supplier_share.order_plan.review_request', $token),
             'order_proposal_route' => $token === null
                 ? route('grp.supply-chain.suppliers.portal_preview.blocked', [$supplier, 'path' => 'order-proposals'])
                 : route('grp.supplier_share.order_proposals.store', $token),
