@@ -294,21 +294,21 @@ async function send() {
 					<table class="min-w-full divide-y divide-gray-100 text-sm">
 						<thead class="whitespace-nowrap bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
 							<tr>
-								<th class="w-10 px-4 py-2.5"><Checkbox v-model="allSelected" binary :aria-label="ctrans('Select all')" /></th>
-								<th class="px-4 py-2.5">{{ ctrans("Product") }}</th>
-								<th class="px-4 py-2.5">{{ ctrans("Company") }}</th>
-								<th class="px-4 py-2.5">{{ ctrans("Stock") }}</th>
-								<th class="px-4 py-2.5 text-right">{{ ctrans("Quantity (units)") }}</th>
-								<th class="px-4 py-2.5 text-right">{{ ctrans("Your unit price") }}</th>
-								<th class="px-4 py-2.5 text-right">{{ ctrans("MOQ (cartons)") }}</th>
-								<th class="px-4 py-2.5 text-right">{{ ctrans("Value at your price") }}</th>
+								<th class="w-10 py-2.5 pl-4 pr-2"><Checkbox v-model="allSelected" binary :aria-label="ctrans('Select all')" /></th>
+								<th class="px-3 py-2.5">{{ ctrans("Product") }}</th>
+								<th class="px-3 py-2.5">{{ ctrans("Company") }}</th>
+								<th class="px-3 py-2.5">{{ ctrans("Stock") }}</th>
+								<th class="px-3 py-2.5 text-right"><span v-tooltip="ctrans('Quantity in units')">{{ ctrans("Units") }}</span></th>
+								<th class="px-3 py-2.5 text-right"><span v-tooltip="ctrans('Your unit price')">{{ ctrans("Your price") }}</span></th>
+								<th class="px-3 py-2.5 text-right"><span v-tooltip="ctrans('Minimum order quantity, in cartons')">{{ ctrans("MOQ") }}</span></th>
+								<th class="py-2.5 pl-3 pr-4 text-right"><span v-tooltip="ctrans('Value at your price')">{{ ctrans("Value") }}</span></th>
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-gray-100">
 							<tr v-for="line in visibleLines" :key="line.id" class="align-top" :class="selected.includes(line.id) ? '' : 'opacity-60'">
-								<td class="px-4 py-3"><Checkbox v-model="selected" :value="line.id" :aria-label="line.code ?? ''" /></td>
-								<td class="px-4 py-3">
-									<div class="flex min-w-[14rem] items-start gap-3">
+								<td class="py-3 pl-4 pr-2"><Checkbox v-model="selected" :value="line.id" :aria-label="line.code ?? ''" /></td>
+								<td class="px-3 py-3">
+									<div class="flex min-w-[13rem] items-start gap-3">
 										<ZoomableImage v-if="line.image" :src="line.image" :full="line.image_full" :alt="line.code" class="h-10 w-10 shrink-0 bg-gray-50" />
 										<div v-else class="h-10 w-10 shrink-0 rounded border border-gray-100 bg-gray-50" />
 										<div class="min-w-0">
@@ -317,31 +317,31 @@ async function send() {
 										</div>
 									</div>
 								</td>
-								<td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ line.organisation }}</td>
-								<td class="px-4 py-3">
-									<span class="inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium" :class="bucketClass(line.bucket)">{{ bucketLabel(line.bucket) }}</span>
+								<td class="whitespace-nowrap px-3 py-3 text-gray-700"><span v-tooltip="line.organisation">{{ line.organisation_code }}</span></td>
+								<td class="px-3 py-3">
+									<span class="inline-block max-w-[10rem] rounded px-1.5 py-0.5 text-xs font-medium" :class="bucketClass(line.bucket)">{{ bucketLabel(line.bucket) }}</span>
 								</td>
-								<td class="px-4 py-3 text-right">
+								<td class="px-3 py-3 text-right">
 									<InputNumber
 										:modelValue="quantities[line.id]"
 										:min="0"
 										:maxFractionDigits="3"
 										size="small"
-										inputClass="w-28 text-right"
+										inputClass="w-24 text-right"
 										@update:modelValue="(value: number | null) => (quantities[line.id] = value)"
 										@input="(event: InputNumberInputEvent) => (quantities[line.id] = typeof event.value === 'number' ? event.value : null)"
 									/>
 									<div v-if="cartonsOf(line) !== null" class="mt-1 whitespace-nowrap text-xs text-gray-500">{{ ctrans(":cartons cartons of :per", { cartons: locale.number(cartonsOf(line) ?? 0), per: locale.number(line.units_per_carton ?? 0) }) }}</div>
 									<div class="mt-0.5 whitespace-nowrap text-xs text-gray-400">{{ ctrans("we suggest :units", { units: locale.number(line.quantity_units) }) }}</div>
 								</td>
-								<td class="px-4 py-3 text-right">
+								<td class="px-3 py-3 text-right">
 									<InputNumber
 										v-if="line.supplier_product_id"
 										:modelValue="prices[line.supplier_product_id]"
 										:min="0"
 										v-bind="locale.unitCostInputOptions(current.currency)"
 										size="small"
-										inputClass="w-32 text-right"
+										inputClass="w-28 text-right"
 										:invalid="isPriceTooHigh(line)"
 										@update:modelValue="(value: number | null) => (prices[line.supplier_product_id!] = value)"
 										@input="(event: InputNumberInputEvent) => (prices[line.supplier_product_id!] = typeof event.value === 'number' ? event.value : null)"
@@ -351,20 +351,20 @@ async function send() {
 										{{ ctrans("now :price (:change%)", { price: money(line.unit_cost), change: (priceChangePercent(line) > 0 ? "+" : "") + locale.number(priceChangePercent(line)) }) }}
 									</div>
 								</td>
-								<td class="px-4 py-3 text-right">
+								<td class="px-3 py-3 text-right">
 									<InputNumber
 										v-if="line.supplier_product_id"
 										:modelValue="minimums[line.supplier_product_id]"
 										:min="1"
 										:maxFractionDigits="0"
 										size="small"
-										inputClass="w-20 text-right"
+										inputClass="w-16 text-right"
 										@update:modelValue="(value: number | null) => (minimums[line.supplier_product_id!] = value)"
 										@input="(event: InputNumberInputEvent) => (minimums[line.supplier_product_id!] = typeof event.value === 'number' ? event.value : null)"
 									/>
 									<div v-if="isMinimumChanged(line)" class="mt-1 whitespace-nowrap text-xs text-gray-500">{{ ctrans("now :moq", { moq: line.minimum_carton_order ? locale.number(line.minimum_carton_order) : "—" }) }}</div>
 								</td>
-								<td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-800">{{ total(lineValue(line)) }}</td>
+								<td class="whitespace-nowrap py-3 pl-3 pr-4 text-right tabular-nums text-gray-800">{{ total(lineValue(line)) }}</td>
 							</tr>
 						</tbody>
 					</table>
