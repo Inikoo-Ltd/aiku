@@ -11,7 +11,7 @@ namespace App\Actions\SupplyChain\Agent\UI;
 use App\Actions\Helpers\Country\UI\GetCountriesOptions;
 use App\Actions\Helpers\Currency\UI\GetCurrenciesOptions;
 use App\Actions\OrgAction;
-use App\Actions\Traits\Authorisations\WithSupplyChainEditAuthorisation;
+use App\Actions\Traits\Authorisations\WithAgentsAdminAuthorisation;
 use App\Http\Resources\Helpers\AddressFormFieldsResource;
 use App\Models\Helpers\Address;
 use Inertia\Inertia;
@@ -20,7 +20,7 @@ use Lorisleiva\Actions\ActionRequest;
 
 class CreateAgent extends OrgAction
 {
-    use WithSupplyChainEditAuthorisation;
+    use WithAgentsAdminAuthorisation;
 
     public function asController(ActionRequest $request): ActionRequest
     {

@@ -2376,7 +2376,7 @@ test('an opened email says when Aura\'s draft is due, and she drafts it after 5 
         'facts' => ['mode' => \App\Actions\Chat\ChatSession\DraftChatReply::ASSISTANT],
         'status' => \App\Enums\CRM\Livechat\ChatAiDraftStatusEnum::PENDING,
     ]);
-    $listed = collect(GetChatSessions::make()->handle(['shop_id' => $this->shop->id, 'limit' => 100])->items())->keyBy('id');
+    $listed = collect(GetChatSessions::make()->handle(['shop_id' => $this->shop->id, 'limit' => 1000])->items())->keyBy('id');
     expect((bool) $listed[$answered->id]->has_aura_draft)->toBeTrue()
         ->and((bool) $listed[$email->id]->has_aura_draft)->toBeFalse();
 
@@ -2386,7 +2386,7 @@ test('an opened email says when Aura\'s draft is due, and she drafts it after 5 
         'chat_session_id' => $settled->id, 'channel' => 'email', 'outcome' => \App\Enums\CRM\Livechat\ChatAiOutcomeEnum::OPENED,
         'trigger_message_id' => $settled->messages()->max('id'),
     ]);
-    $listed = collect(GetChatSessions::make()->handle(['shop_id' => $this->shop->id, 'limit' => 100])->items())->keyBy('id');
+    $listed = collect(GetChatSessions::make()->handle(['shop_id' => $this->shop->id, 'limit' => 1000])->items())->keyBy('id');
     expect($listed[$settled->id]->auraDraftExpectedAt())->toBeNull()
         ->and($listed[$email->id]->auraDraftExpectedAt())->not->toBeNull();
 

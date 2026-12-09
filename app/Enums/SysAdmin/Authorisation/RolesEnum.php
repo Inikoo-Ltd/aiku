@@ -31,6 +31,7 @@ enum RolesEnum: string
 
     case GROUP_WEBMASTER = 'group-webmaster';
     case VERBA_ADMIN = 'verba-admin';
+    case AGENTS_ADMIN = 'agents-admin';
 
     case HELP_DESK_CLERK = 'help-desk-clerk';
     case HELP_DESK_SUPERVISOR = 'help-desk-supervisor';
@@ -147,6 +148,7 @@ enum RolesEnum: string
             RolesEnum::SYSTEM_ADMIN => __('System admin'),
             RolesEnum::GROUP_WEBMASTER => __('Group webmaster'),
             RolesEnum::VERBA_ADMIN => __('Verba admin'),
+            RolesEnum::AGENTS_ADMIN => __('Agents admin'),
             RolesEnum::HELP_DESK_CLERK => __('Engineer'),
             RolesEnum::HELP_DESK_SUPERVISOR => __('Lead engineer'),
             RolesEnum::QA => __('QA'),
@@ -242,6 +244,7 @@ enum RolesEnum: string
             GroupPermissionsEnum::COMPLIANCE,
             GroupPermissionsEnum::GROUP_WEBMASTER,
             GroupPermissionsEnum::VERBA_ADMIN,
+            GroupPermissionsEnum::AGENTS_ADMIN,
         ];
     }
 
@@ -257,6 +260,9 @@ enum RolesEnum: string
             ],
             RolesEnum::VERBA_ADMIN => [
                 GroupPermissionsEnum::VERBA_ADMIN
+            ],
+            RolesEnum::AGENTS_ADMIN => [
+                GroupPermissionsEnum::AGENTS_ADMIN
             ],
             RolesEnum::HELP_DESK_CLERK => [...self::groupAdminPermissions(), GroupPermissionsEnum::HELP_DESK_RESOLVE],
             RolesEnum::QA => [...self::groupAdminPermissions(), GroupPermissionsEnum::HELP_DESK_QA],
@@ -671,6 +677,7 @@ enum RolesEnum: string
             RolesEnum::SYSTEM_ADMIN,
             RolesEnum::GROUP_WEBMASTER,
             RolesEnum::VERBA_ADMIN,
+            RolesEnum::AGENTS_ADMIN,
             RolesEnum::HELP_DESK_CLERK,
             RolesEnum::HELP_DESK_SUPERVISOR,
             RolesEnum::QA,

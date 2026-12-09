@@ -95,6 +95,16 @@ return [
             ],
             'organisation_types' => []
         ],
+        'gp-ag'       => [
+            'code'               => 'gp-ag',
+            'name'               => 'Agents admin',
+            'department'         => 'group procurement',
+            'scope'              => JobPositionScopeEnum::GROUP,
+            'roles'              => [
+                RolesEnum::AGENTS_ADMIN
+            ],
+            'organisation_types' => []
+        ],
         'gp-sc-w'     => [
             'code'               => 'gp-sc-w',
             'name'               => 'Supply Chain Worker',

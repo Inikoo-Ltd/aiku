@@ -16,7 +16,6 @@ use App\Actions\Dispatching\DeliveryNote\UpdateState\CancelDeliveryNote;
 use App\Actions\Dispatching\Shipment\StoreShipment;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Ordering\WithOrderingEditAuthorisation;
-use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\CrossDispatch\CrossDispatchRefusalEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
@@ -132,7 +131,7 @@ class MoveOrderToWarehouse extends OrgAction
      */
     public function options(Order $order): ?array
     {
-        if ($order->shop->type !== ShopTypeEnum::DROPSHIPPING || !in_array($order->state, [OrderStateEnum::SUBMITTED, OrderStateEnum::IN_WAREHOUSE], true)) {
+        if (!ResolveCrossDispatch::shopTypeTakesPart($order->shop->type) || !in_array($order->state, [OrderStateEnum::SUBMITTED, OrderStateEnum::IN_WAREHOUSE], true)) {
             return null;
         }
 
@@ -175,7 +174,7 @@ class MoveOrderToWarehouse extends OrgAction
         $note = $notes->first();
 
         return match (true) {
-            $order->shop->type !== ShopTypeEnum::DROPSHIPPING => CrossDispatchRefusalEnum::NOT_DROPSHIPPING,
+            !ResolveCrossDispatch::shopTypeTakesPart($order->shop->type) => CrossDispatchRefusalEnum::SHOP_TYPE,
             $notes->contains(fn (DeliveryNote $note) => $note->type === DeliveryNoteTypeEnum::REPLACEMENT) => CrossDispatchRefusalEnum::REPLACEMENT,
             $notes->count() === 1 && !in_array($note->state, [DeliveryNoteStateEnum::UNASSIGNED, DeliveryNoteStateEnum::QUEUED], true) => CrossDispatchRefusalEnum::PICKED,
             $notes->count() > 1,

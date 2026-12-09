@@ -9,7 +9,7 @@
 namespace App\Actions\SupplyChain\Agent;
 
 use App\Actions\OrgAction;
-use App\Actions\Traits\Authorisations\WithSupplyChainEditAuthorisation;
+use App\Actions\Traits\Authorisations\WithAgentsAdminAuthorisation;
 use App\Models\SupplyChain\Agent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Redirect;
@@ -19,7 +19,7 @@ use Lorisleiva\Actions\Concerns\WithAttributes;
 
 class DeleteAgent extends OrgAction
 {
-    use WithSupplyChainEditAuthorisation;
+    use WithAgentsAdminAuthorisation;
     use AsController;
     use WithAttributes;
 

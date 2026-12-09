@@ -93,6 +93,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/slack/{slackChannel}/thread', \App\Actions\Chat\Staff\Json\GetSlackThread::class)->name('slack.thread');
     Route::get('/slack/{slackChannel}/live-message', \App\Actions\Chat\Staff\Json\GetSlackLiveMessage::class)->name('slack.live-message');
     Route::get('/slack/{slackChannel}/versions', \App\Actions\Chat\Staff\Json\GetSlackMessageVersions::class)->name('slack.versions');
+    Route::get('/slack/{slackChannel}/members', \App\Actions\Chat\Staff\Json\GetSlackChannelMembers::class)->name('slack.members');
     Route::get('/slack/{slackChannel}/pins', \App\Actions\Chat\Staff\Json\GetSlackChannelPins::class)->name('slack.pins');
     Route::get('/slack/{slackChannel}/files-links', \App\Actions\Chat\Staff\Json\GetSlackChannelFilesAndLinks::class)->name('slack.files-links');
     Route::get('/slack/{slackChannel}/stats', [\App\Actions\Chat\Staff\Json\GetChatStats::class, 'inSlackChannel'])->middleware('throttle:30,1,verba-stats')->name('slack.stats');

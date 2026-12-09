@@ -1184,8 +1184,11 @@ test('after the V·Ops deadline someone who has not opted in cannot write in tas
     $send = fn (User $user) => actingAs($user)->postJson(route('grp.chat.staff.conversations.messages.store', $chat->ulid), ['body' => 'hello']);
 
     $send($notJoined)->assertSuccessful();
+    $notJoined->update(['settings' => [...($notJoined->settings ?? []), 'verba_join_later_until' => now()->addDay()->toDateString()]]);
+    expect(SlackWriteAccess::joinsLater($notJoined))->toBeTrue();
 
     SlackWriteAccess::$opsDeadlineOverride = '2020-01-01 00:00:00';
+    expect(SlackWriteAccess::joinsLater($notJoined))->toBeFalse();
     $send($notJoined)->assertForbidden();
     expect(fn () => ScheduleStaffMessage::ensureSendable($notJoined, null, $chat, 'later', false))->toThrow(ValidationException::class)
         ->and(GetLoggedUser::run($notJoined)['verba_ops_join'])->toMatchArray(['closed' => true, 'ask_today' => false])

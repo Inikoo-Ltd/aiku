@@ -88,6 +88,7 @@ import SelectPrinter from '@/Components/Forms/Fields/SelectPrinter.vue'
 import PreferredShippingModal from '@/Components/Forms/Fields/PreferredShippingModal.vue'
 import OrderReleaseCountries from '@/Components/Forms/Fields/OrderReleaseCountries.vue'
 import BoxPackingListDestinations from '@/Components/Forms/Fields/BoxPackingListDestinations.vue'
+import AgentRecurringInvoicing from '@/Components/Forms/Fields/AgentRecurringInvoicing.vue'
 import ListSelectorFrom from '@/Components/Forms/Fields/ListSelectorFrom.vue'
 import BrandsTradeUnit from '@/Components/Forms/Fields/BrandsTradeUnit.vue'
 import MultiselectTagsInfiniteScroll from '@/Components/Forms/Fields/MultiselectTagsInfiniteScroll.vue'
@@ -186,6 +187,7 @@ export const componentsList: { [key: string]: Component } = {
     'preferred_shipping': PreferredShippingModal,
     'order_release': OrderReleaseCountries,
     'box_packing_list_destinations': BoxPackingListDestinations,
+    'agent_recurring_invoicing': AgentRecurringInvoicing,
 
     'action': Action,
     'mailbox_connect': MailboxConnect,

@@ -577,7 +577,7 @@ describe('staff messaging', function () {
     });
 
     test('files and links are found by the name of a sent file or of any attachment, not only by the words', function () {
-        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['name' => 'Names '.\Illuminate\Support\Str::random(8), 'user_ids' => [$this->otherUser->id]]);
         $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'file' => ['name' => 'verba_70mb.mp4', 'size' => 70_100_000, 'mime' => 'video/mp4']]);
         $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'attachments' => [['media_id' => 1, 'name' => 'notes.txt', 'size' => 10, 'mime' => 'text/plain', 'is_image' => false], ['media_id' => 2, 'name' => 'Verba-plan.pdf', 'size' => 20, 'mime' => 'application/pdf', 'is_image' => false]]]);
         $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'file' => ['name' => 'invoice.pdf', 'size' => 10, 'mime' => 'application/pdf']]);

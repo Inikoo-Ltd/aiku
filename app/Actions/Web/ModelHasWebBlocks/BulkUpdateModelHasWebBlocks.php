@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\ModelHasWebBlocks;
 
+use App\Actions\Helpers\Video\VimeoVideos;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
@@ -34,10 +35,12 @@ class BulkUpdateModelHasWebBlocks extends OrgAction
     public function asController(ActionRequest $request): void
     {
         foreach (Arr::get($request->all(), 'web_blocks', []) as $modelHasWebBlock) {
-            $webpage = ModelHasWebBlocks::find(Arr::get($modelHasWebBlock, 'id'))?->webpage;
+            $block   = ModelHasWebBlocks::find(Arr::get($modelHasWebBlock, 'id'));
+            $webpage = $block?->webpage;
             if ($webpage && !$webpage->canBeEditedBy($request->user())) {
                 throw ValidationException::withMessages(['message' => $webpage->lockMessage()]);
             }
+            VimeoVideos::rejectNewOnWebpage($webpage, $modelHasWebBlock);
         }
         $this->handle($request->all());
     }

@@ -219,6 +219,14 @@ class UpdateLeave extends OrgAction
         $this->leave = $leave;
         $this->initialisation($leave->organisation, $request);
 
+        if (!$this->isAdminRoute()) {
+            $user = $request->user();
+
+            if (!$user || !$user->employees()->where('employees.id', $leave->employee_id)->exists()) {
+                abort(403, __('You can only edit your own leave requests.'));
+            }
+        }
+
         if ($leave->status !== LeaveStatusEnum::PENDING) {
             abort(403, __('Only pending leaves can be edited.'));
         }
@@ -238,12 +246,6 @@ class UpdateLeave extends OrgAction
 
             if (!LeaveTypeResolver::isMedical($leave->leaveType, $leave->type)) {
                 abort(403, __('Only medical leave can be edited.'));
-            }
-
-            $user = $request->user();
-
-            if (!$user || !$user->employees()->where('employees.id', $leave->employee_id)->exists()) {
-                abort(403, __('You can only edit your own leave requests.'));
             }
         }
 

@@ -136,6 +136,18 @@ const groupPositionList = {
         ]
         // value: null
     },
+    group_agents: {
+        key: "group_agents",
+        department: ctrans("Agents"),
+        icon: "fal fa-people-arrows",
+        level: "group_supply_chain",
+        subDepartment: [
+            {
+                slug: "gp-ag", // Note, this is not slug is job position code
+                label: ctrans("Agents admin")
+            }
+        ]
+    },
     group_goods: {
         key: "group_goods",
         department: ctrans("Goods"),

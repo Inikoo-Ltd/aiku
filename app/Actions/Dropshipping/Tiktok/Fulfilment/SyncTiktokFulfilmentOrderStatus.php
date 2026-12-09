@@ -122,11 +122,12 @@ class SyncTiktokFulfilmentOrderStatus
      */
     private function cancel(PalletReturn $palletReturn, array $order): void
     {
-        if ($palletReturn->is_shipping_by_external && (int) Arr::get($order, 'rts_time') > 0) {
+        $packedOutsideAiku = $palletReturn->is_shipping_by_external && (int) Arr::get($order, 'rts_time') > 0;
+        if ($packedOutsideAiku) {
             $this->charge($palletReturn, $order, cancelled: true);
         }
 
-        CancelPalletReturn::make()->action($palletReturn->fulfilmentCustomer, $palletReturn);
+        CancelPalletReturn::make()->action($palletReturn->fulfilmentCustomer, $palletReturn, keepCharges: $packedOutsideAiku);
     }
 
     /**

@@ -9,6 +9,8 @@ use App\Actions\Helpers\Currency\UI\GetCurrenciesOptions;
 use App\Http\Resources\Helpers\AddressResource;
 use App\Actions\SupplyChain\AgentInvoice\SyncAgentInvoiceChargesFromLedger;
 use App\Actions\SupplyChain\Supplier\SetSuppliersRelationshipContact;
+use App\Actions\SupplyChain\Supplier\UpdateSupplierPaymentRoute;
+use App\Enums\SupplyChain\Agent\AgentSupplierPaymentRouteEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryTypeEnum;
 use App\Models\Procurement\OrgAgent;
 use App\Models\SupplyChain\Agent;
@@ -334,6 +336,38 @@ trait WithSupplierEditFields
                     'options'     => ['inputType' => 'number'],
                     'updateRoute' => [
                         'name'       => 'grp.models.supplier.agent_fee.update',
+                        'parameters' => $supplier->id,
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function supplierPaymentRouteSection(Supplier $supplier, bool $canEdit): array
+    {
+        $agentRoute = $supplier->agent->supplier_payment_route;
+
+        return [
+            'label'  => __('Supplier payment'),
+            'title'  => __('Supplier payment'),
+            'icon'   => 'fal fa-money-bill-wave',
+            'fields' => [
+                'supplier_payment_route' => [
+                    'type'        => 'select',
+                    'label'       => __('Supplier is paid'),
+                    'information' => __('Who pays this supplier. Recorded only for now: payments on its orders still work as before. Only agents admins can change it.'),
+                    'required'    => true,
+                    'readonly'    => !$canEdit,
+                    'options'     => [
+                        ['label' => __('Agent default (:route)', ['route' => $agentRoute->label()]), 'value' => UpdateSupplierPaymentRoute::AGENT_DEFAULT],
+                        ...AgentSupplierPaymentRouteEnum::selectOptions(),
+                    ],
+                    'value'       => $supplier->supplier_payment_route->value ?? UpdateSupplierPaymentRoute::AGENT_DEFAULT,
+                    'updateRoute' => [
+                        'name'       => 'grp.models.supplier.payment_route.update',
                         'parameters' => $supplier->id,
                     ],
                 ],

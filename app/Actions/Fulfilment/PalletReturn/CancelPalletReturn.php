@@ -44,7 +44,10 @@ class CancelPalletReturn extends OrgAction
     use WithActionUpdate;
 
 
-    public function handle(PalletReturn $palletReturn, array $modelData): PalletReturn
+    /**
+     * $keepCharges: the return was picked and packed outside aiku, so it is charged although nothing is picked here.
+     */
+    public function handle(PalletReturn $palletReturn, array $modelData, bool $keepCharges = false): PalletReturn
     {
         if (in_array($palletReturn->state, [PalletReturnStateEnum::CANCEL, PalletReturnStateEnum::DISPATCHED])) {
             throw ValidationException::withMessages([
@@ -52,7 +55,7 @@ class CancelPalletReturn extends OrgAction
             ]);
         }
 
-        $palletReturn = DB::transaction(function () use ($palletReturn, $modelData) {
+        $palletReturn = DB::transaction(function () use ($palletReturn, $modelData, $keepCharges) {
 
             $modelData[PalletReturnStateEnum::CANCEL->value.'_at']    = now();
             $modelData['state']                                       = PalletReturnStateEnum::CANCEL;
@@ -97,7 +100,7 @@ class CancelPalletReturn extends OrgAction
                 'incident_report'   => [],
             ]);
             $palletReturn = $this->update($palletReturn, $modelData);
-            if ($nothingPicked) {
+            if ($nothingPicked && !$keepCharges) {
                 $this->removeChargesNotYetInvoiced($palletReturn);
             }
             $palletReturn->pallets()->updateExistingPivot($palletReturn->pallets->pluck('id'), [
@@ -167,11 +170,11 @@ class CancelPalletReturn extends OrgAction
         return $this->handle($palletReturn, $this->validatedData);
     }
 
-    public function action(FulfilmentCustomer $fulfilmentCustomer, PalletReturn $palletReturn): PalletReturn
+    public function action(FulfilmentCustomer $fulfilmentCustomer, PalletReturn $palletReturn, bool $keepCharges = false): PalletReturn
     {
         $this->asAction = true;
         $this->initialisationFromFulfilment($fulfilmentCustomer->fulfilment, []);
 
-        return $this->handle($palletReturn, $this->validatedData);
+        return $this->handle($palletReturn, $this->validatedData, $keepCharges);
     }
 }

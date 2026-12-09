@@ -98,6 +98,8 @@ Para veres o que aconteceu com cada carregamento, abre a aba <b>Logs</b> em <b>M
 
 **O aperto de mão continua vermelho depois de "Create new product".** Abre a aba <b>Logs</b> e lê a mensagem. As mais comuns estão abaixo.
 
+**O produto está no meu painel Shopify mas não na minha loja online.** Criamos o produto na tua loja, mas o Shopify não o ativa nos teus canais de venda. No Shopify, abre o produto, confirma que <b>Status</b> está em <b>Active</b>, depois em <b>Publishing</b> seleciona <b>Online Store</b> e qualquer outro canal de venda que queiras, e guarda. Para vários produtos, assinala-os na lista de produtos do Shopify e escolhe <b>Make products available</b>.
+
 **Já existe um produto com o mesmo SKU na minha loja.** Não o cries de novo. Usa antes <b>Match with this product</b> ou <b>Match it with an existing product in your shop</b>. Ou muda o SKU do produto no Shopify.
 
 **"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** ("Não há local Shopify, o serviço de expedição AW não está instalado nesta loja, por isso o stock não pode ser enviado.") A aplicação não está totalmente instalada. Abre o canal e usa <b>Click here to install</b>. Vê [O local de expedição AW no Shopify](/docs/shopify-fulfilment-location).

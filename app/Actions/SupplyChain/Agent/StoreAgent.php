@@ -9,7 +9,7 @@
 namespace App\Actions\SupplyChain\Agent;
 
 use App\Actions\OrgAction;
-use App\Actions\Traits\Authorisations\WithSupplyChainEditAuthorisation;
+use App\Actions\Traits\Authorisations\WithAgentsAdminAuthorisation;
 use App\Actions\SysAdmin\Group\Hydrators\GroupHydrateAgents;
 use App\Actions\SysAdmin\Organisation\StoreOrganisation;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
@@ -27,7 +27,7 @@ use Lorisleiva\Actions\ActionRequest;
 
 class StoreAgent extends OrgAction
 {
-    use WithSupplyChainEditAuthorisation;
+    use WithAgentsAdminAuthorisation;
     /**
      * @throws \Throwable
      */

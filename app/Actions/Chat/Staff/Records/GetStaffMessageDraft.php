@@ -35,10 +35,11 @@ class GetStaffMessageDraft
     {
         $text      = StaffMessageSource::text($message);
         $isPrivate = StaffMessageSource::isPrivate($message);
+        $isAlert   = $message instanceof StaffMessage && $message->alert()->exists();
         $options   = fn (array $labels) => collect($labels)->map(fn ($label, $value) => ['label' => $label, 'value' => $value])->values();
 
         return [
-            'subject'     => $isPrivate ? '' : Str::limit(Str::before($text, "\n"), 250),
+            'subject'     => $isPrivate && !$isAlert ? '' : Str::limit(trim(str_replace('**', '', Str::before($text, "\n"))), 250),
             'description' => $text,
             'author'      => StaffMessageSource::authorName($message),
             'is_private'  => $isPrivate,

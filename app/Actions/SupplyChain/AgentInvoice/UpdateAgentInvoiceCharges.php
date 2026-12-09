@@ -60,6 +60,10 @@ class UpdateAgentInvoiceCharges extends OrgAction
             ->values()
             ->all();
 
+        if ($agentInvoice->agent->chargesAgentFeeMonthly() && collect($charges)->contains(fn (array $charge) => preg_match('/commission|agent(\'s)? fee|agency fee/i', $charge['description']))) {
+            throw ValidationException::withMessages(['charges' => __('This agent invoices its commission monthly: commission can not be charged on a container.')]);
+        }
+
         $chargesAmount = round(array_sum(array_column($charges, 'amount')), 2);
 
         if ($charges !== ($agentInvoice->charges ?? [])) {

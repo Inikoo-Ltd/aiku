@@ -99,6 +99,8 @@ Co se u každého nahrávání stalo, zjistíte na kartě <b>Protokoly</b> v č�
 
 **Podání ruky zůstává červené po "Create new product".** Otevřete kartu <b>Protokoly</b> a přečtěte si zprávu. Nejčastější jsou uvedeny níže.
 
+**Produkt je v mé administraci Shopify, ale není v mém internetovém obchodě.** Produkt ve vašem obchodě vytvoříme, ale Shopify ho nezapne pro vaše prodejní kanály. Ve Shopify otevřete produkt, zkontrolujte, že <b>Status</b> je <b>Active</b>, potom v části <b>Publishing</b> vyberte <b>Online Store</b> a další prodejní kanály, které chcete, a uložte. U více produktů je zaškrtněte v seznamu produktů ve Shopify a zvolte <b>Make products available</b>.
+
 **Produkt se stejným SKU už v mém obchodě existuje.** Nevytvářejte ho znovu. Použijte místo toho <b>Shoda s tímto produktem</b> nebo <b>Přiřaďte to k existujícímu produktu ve vašem obchodě</b>. Nebo změňte SKU produktu ve Shopify.
 
 **"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** Aplikace není plně nainstalována. Otevřete kanál a použijte <b>Klikněte zde pro instalaci</b>. Viz [Místo vyřízení AW v Shopify](/docs/shopify-fulfilment-location).

@@ -3392,7 +3392,7 @@ test('a pick notice email becomes one stored item collection return per order', 
     $pallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
     $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
     $stock  = [];
-    foreach (['TG46SE-PN', 'KT400-3PRO-PN', 'KT560-PRO-PN'] as $reference) {
+    foreach (['TG46SE-PN', 'KT400-3PRO-PN', 'KT560-PRO-PN', 'DCT38H-PN'] as $reference) {
         $stock[StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => $reference])->id] = ['quantity' => 5];
     }
     SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => $stock]);
@@ -3463,6 +3463,22 @@ test('a pick notice email becomes one stored item collection return per order', 
     $imported = ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, $twice, 'gmail-pick-3');
     expect($imported)->toHaveCount(1)
         ->and((float) PalletReturnItem::where('pallet_return_id', $imported[0]->id)->sum('quantity_ordered'))->toBe(3.0);
+
+    StoreService::make()->action($fulfilmentCustomer->fulfilment->shop, ['price' => 30, 'unit' => 'job', 'code' => 'Build-5161', 'name' => 'Building Charge', 'state' => ServiceStateEnum::ACTIVE]);
+    StoreService::make()->action($fulfilmentCustomer->fulfilment->shop, ['price' => 3.85, 'unit' => 'job', 'code' => 'Mower-5161', 'name' => 'Large Mower Picking Fee', 'state' => ServiceStateEnum::ACTIVE]);
+    $fulfilmentCustomer->update(['data' => array_merge($fulfilmentCustomer->data, ['pick_notice' => array_merge($fulfilmentCustomer->data['pick_notice'], [
+        'services' => ['PRE DELIVERY INSPECTION' => ['service' => ['Build-5161', 'Mower-5161'], 'reference' => 'BUILD']],
+    ])])]);
+    $build    = str_replace(['ORD632', 'A Twice'], ['ORD5161', 'A Jones'], substr($twice, 0, strpos($twice, '<tr><td>'))).$row('SPECTRUM DCT38H-PN LAWN TRACTOR 38" / 96CM', 1).$row('PRE DELIVERY INSPECTION', 1).'</table>';
+    $imported = ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, $build, 'gmail-pick-5161');
+    expect($imported)->toHaveCount(1)
+        ->and($imported[0]->state)->toBe(PalletReturnStateEnum::CONFIRMED)
+        ->and($imported[0]->customer_reference)->toBe('ORD5161 Jones AB1 2CD BUILD')
+        ->and($imported[0]->storedItems()->pluck('reference')->all())->toBe(['DCT38H-PN'])
+        ->and($imported[0]->transactions()->whereHas('asset', fn ($query) => $query->whereIn('code', ['Build-5161', 'Mower-5161']))->count())->toBe(2)
+        ->and(ImportPalletReturnsFromPickNotice::run($fulfilmentCustomer, str_replace(['ORD5161', $row('SPECTRUM DCT38H-PN LAWN TRACTOR 38" / 96CM', 1)], ['ORD5162', ''], $build), 'gmail-pick-5162')[0]->state)->toBe(PalletReturnStateEnum::IN_PROCESS)
+        ->and(ImportPalletReturnsFromPickNotice::storedItemForCode('DRIVE BELT FOR DCT38H-PN', ImportPalletReturnsFromPickNotice::make()->storedItemsByCode($fulfilmentCustomer)))->toBeNull()
+        ->and(ImportPalletReturnsFromPickNotice::storedItemForCode('TG46SE-PN KT560-PRO-PN MOWER', ImportPalletReturnsFromPickNotice::make()->storedItemsByCode($fulfilmentCustomer)))->toBeNull();
 })->depends('set pallet delivery as booked in');
 
 test('an order email with a PO, a send line and an items table becomes a collection return, and anything unclear stays in the inbox', function (PalletDelivery $palletDelivery) {
@@ -3634,6 +3650,8 @@ test('a free text order email is read by AI into one return per email with its l
     $mail = fn (array $headers, string $thread = 'm1') => ['id' => 'm1', 'threadId' => $thread, 'payload' => ['headers' => [['name' => 'From', 'value' => 'Shop <shop.orders@gmail.com>'], ...$headers]]];
     $pass = ['name' => 'Authentication-Results', 'value' => 'mx.google.com; dkim=pass header.i=@gmail.com header.s=20230601 header.b=abc; spf=pass (google.com: domain of shop.orders@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=shop.orders@gmail.com; dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com'];
     expect(ImportPalletReturnFromAiOrderEmail::isAuthenticated($mail([$pass])))->toBeTrue()
+        ->and(ImportPalletReturnFromAiOrderEmail::isAuthenticated($mail([['name' => 'Authentication-Results', 'value' => $pass['value'].';       dara=neutral header.i=@aw-fulfilment.co.uk']])))->toBeTrue()
+        ->and(ImportPalletReturnFromAiOrderEmail::isAuthenticated($mail([['name' => 'Authentication-Results', 'value' => 'mx.google.com; spf=pass smtp.mailfrom="x;dmarc=pass (p=NONE) header.from=gmail.com;dara=neutral header.i=@evil.test"@evil.test']])))->toBeFalse()
         ->and(ImportPalletReturnFromAiOrderEmail::isFirstInThread($mail([$pass])))->toBeTrue()
         ->and(ImportPalletReturnFromAiOrderEmail::isFirstInThread($mail([$pass], 'other-thread')))->toBeFalse()
         ->and(ImportPalletReturnFromAiOrderEmail::isFirstInThread($mail([$pass, ['name' => 'In-Reply-To', 'value' => '<x@mail>']])))->toBeFalse()
@@ -3669,6 +3687,7 @@ test('a free text order email is read by AI into one return per email with its l
     $capsText   = 'Need to dispatch 3x shilajit capsules to this customer';
     $replyText  = "Dear Nick\n\n$changeText.\n\nOn Thu, 27 Nov 2026 at 10:44, Wiofeey wrote:\n> 8 Cartons";
 
+    $tradeText  = "Hi Team\n\nPlease can we send the following:\nOrange Gator Gripz Large x 3 cases\nOrange Gator Gripz Extra Large x 5 cases\nto the following address:\nMills Ltd\nUnit 2\nUxbridge, Hillingdon UB8 2GU\n\nI attach the delivery note. Please let me know the delivery date so I can let the customer know\n\nThanks\nSaiqa\nT: 02082260131";
     $gasketText = "Hi Nick,\n\nCould you please send 5 CARTONS OF RISLONE HEAD GASKET FIX (4111) TO AMAZON.\n\nATTACHED IS AMAZON LABEL AND 20 BAR CODES.\n\nCOULD YOU PLEASE APPLY THE ATTACHED BAR CODES - 1 PER BOTTLE.\n\nThanks.\n\nIlyas Mulla (Mr)\n\nSent: Tuesday, August 25, 2026 at 1:20 PM\n\nFrom: \"AW Fulfilment\" <info@fulfilment.test>\n\nSubject: Re: URGENT AMAZON ORDER TO SEND OUT - 4111\n\nYes, will do. 8 cartons left";
     Http::fake([
         'oauth2.googleapis.com/token'                          => Http::response(['access_token' => 'at']),
@@ -3686,6 +3705,8 @@ test('a free text order email is read by AI into one return per email with its l
         'gmail.googleapis.com/gmail/v1/users/me/messages/ai3*' => $message('ai3', 'Order', 'Please ship our order'),
         'gmail.googleapis.com/gmail/v1/users/me/messages/ai7*' => Http::response('', 500),
         'gmail.googleapis.com/gmail/v1/users/me/messages/ai9*' => $message('ai9', $subject, $body, [['label-nine.pdf', '%PDF label nine']], '', 'fail'),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/td1*' => $message('td1', 'Mills Ltd order', $tradeText, [['delivery-note-6041.pdf', '%PDF delivery note 6041']]),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/td2*' => $message('td2', 'PML Order', "Please send:\nOrange Gator Gripz Large x 20 cases\nto the following address:\nP M L Ltd, Romford RM4 1AA", [['delivery-note-6042.pdf', '%PDF delivery note 6042']]),
         'gmail.googleapis.com/gmail/v1/users/me/labels'        => Http::response(['labels' => [['id' => 'LAO', 'name' => 'aiku/aura-orders'], ['id' => 'LAI', 'name' => 'aiku/email-orders'], ['id' => 'LIM', 'name' => 'aiku/imported'], ['id' => 'LUN', 'name' => 'aiku/unmatched'], ['id' => 'LFI', 'name' => 'aiku/filtered']]]),
         'gmail.googleapis.com/*'                               => Http::response([]),
     ]);
@@ -3760,6 +3781,20 @@ test('a free text order email is read by AI into one return per email with its l
         ->and($waiting->data['ai_order_email']['waiting_for_stock'])->toBeFalse()
         ->and($waiting->attachments()->wherePivot('scope', PalletReturnAttachmentScopeEnum::SHIPPING_LABEL->value)->count())->toBe(1)
         ->and($waiting->attachments()->wherePivot('scope', PalletReturnAttachmentScopeEnum::OTHER->value)->count())->toBe(1);
+
+    $kindsBefore = $fulfilmentCustomer->data;
+    $fulfilmentCustomer->update(['data' => array_merge($kindsBefore, ['ai_order_email' => array_merge($kindsBefore['ai_order_email'], ['kinds' => ['consumer_order']])])]);
+    $notTheirKind = AiOrderEmail::create(['group_id' => $shop->group_id, 'shop_id' => $shop->id, 'fulfilment_customer_id' => $fulfilmentCustomer->id, 'gmail_message_id' => 'ai-kind', 'gmail_thread_id' => 'ai-kind', 'is_first_in_thread' => true, 'body' => 'Please send 10 cartons of batana to Amazon', 'files' => [], 'state' => AiOrderEmail::STATE_WAITING]);
+    expect(ImportPalletReturnFromAiOrderEmail::orderKinds($fulfilmentCustomer))->toBe(['consumer_order'])
+        ->and(ImportPalletReturnFromAiOrderEmail::run($notTheirKind, $carton()))->toMatchArray(['state' => AiOrderEmail::STATE_RELEASED])
+        ->and($notTheirKind->refresh()->reason)->toContain('does not send by email')
+        ->and($notTheirKind->pallet_return_id)->toBeNull();
+    $fulfilmentCustomer->update(['data' => $kindsBefore]);
+    $withKinds = fn (mixed $kinds) => ImportPalletReturnFromAiOrderEmail::orderKinds($fulfilmentCustomer->replicate()->fill(['data' => ['ai_order_email' => ['kinds' => $kinds]]]));
+    expect(ImportPalletReturnFromAiOrderEmail::orderKinds($fulfilmentCustomer->refresh()))->toBe(ImportPalletReturnFromAiOrderEmail::DEFAULT_ORDER_KINDS)
+        ->and($withKinds([]))->toBe([])
+        ->and($withKinds('consumer_order'))->toBe([])
+        ->and($withKinds(['Consumer_Order', 'carton_shipment']))->toBe(['carton_shipment']);
 
     $fbaEmail  = $held('ai5');
     ImportPalletReturnFromAiOrderEmail::run($fbaEmail, $carton());
@@ -3866,6 +3901,80 @@ test('a free text order email is read by AI into one return per email with its l
     expect($fulfilmentCustomer->palletReturns()->count())->toBe($returnsBefore + 1)
         ->and($byHand->internal_notes)->toContain('The customer phoned this order in')
         ->and($byHand->data['manual_reason']['reason'])->toBe('The customer phoned this order in');
+
+    $tradePallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $tradePallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
+    $large = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'TG-ORG-L', 'name' => 'Orange Gator Gripz Large']);
+    $extra = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'TG-ORG-XL', 'name' => 'Orange Gator Gripz XL']);
+    SyncStoredItemToPallet::make()->action($tradePallet, ['stored_item_ids' => [$large->id => ['quantity' => 100], $extra->id => ['quantity' => 100]]]);
+    $large->refresh()->update(['state' => StoredItemStateEnum::ACTIVE]);
+    $extra->refresh()->update(['state' => StoredItemStateEnum::ACTIVE]);
+    $aiOrderEmail = $fulfilmentCustomer->refresh()->data['ai_order_email'];
+    $fulfilmentCustomer->update(['data' => array_merge($fulfilmentCustomer->data, ['ai_order_email' => array_merge($aiOrderEmail, [
+        'products' => $aiOrderEmail['products'] + [
+            'TG-ORG-L'  => ['words' => ['orange gator gripz large', 'gator gripz orange large'], 'units_per_case' => 10],
+            'TG-ORG-XL' => ['words' => ['orange gator gripz xl', 'orange gator gripz extra large'], 'units_per_case' => 10],
+        ],
+    ])])]);
+
+    $offered    = ImportPalletReturnFromAiOrderEmail::offeredStoredItems($fulfilmentCustomer);
+    $tradeCheck = fn (array $lines, string $text, array $changes = [], ?array $perCase = null) => ImportPalletReturnFromAiOrderEmail::check(array_merge(['kind' => 'trade_delivery', 'is_certain' => true, 'lines' => array_map(fn (int $id, int $cases) => ['stored_item_id' => $id, 'cases' => $cases], array_keys($lines), $lines), 'reason' => 'ok'], $changes), 'Mills Ltd order', $text, 1, $offered, ImportPalletReturnFromAiOrderEmail::productKeywords($fulfilmentCustomer, $offered), [], $perCase ?? ImportPalletReturnFromAiOrderEmail::unitsPerCase($fulfilmentCustomer, $offered));
+    $twoPlaces  = "Please send:\nOrange Gator Gripz Large x 6 cases\nto the following address:\nHamza Khan, HP13 6AQ\nPlease can you also send:\nOrange Gator Gripz XL x 1 case\nto the following address:\nBlackstone Motors, NW10 6RA";
+    expect($tradeCheck([$large->id => 3, $extra->id => 5], $tradeText))->toMatchArray(['kind' => 'trade_delivery', 'quantity' => 80.0, 'customer_reference' => 'Mills Ltd order', 'lines' => [['stored_item_id' => $large->id, 'quantity' => 30.0], ['stored_item_id' => $extra->id, 'quantity' => 50.0]]])
+        ->and($tradeCheck([$large->id => 3, $extra->id => 4], $tradeText))->toBeNull()
+        ->and($tradeCheck([$large->id => 3], $tradeText))->toBeNull()
+        ->and($tradeCheck([$large->id => 3, $extra->id => 5], $tradeText, ['is_certain' => false]))->toBeNull()
+        ->and($tradeCheck([$large->id => 3, $extra->id => 5], $tradeText, [], [$large->id => 10, $extra->id => null]))->toBeNull()
+        ->and($tradeCheck([$large->id => 3, $extra->id => 5], str_replace('to the following address:', 'to us:', $tradeText)))->toBeNull()
+        ->and($tradeCheck([$large->id => 3, $extra->id => 5], str_replace('Thanks', 'Can we please send 20 CDUs complete sets?', $tradeText)))->toBeNull()
+        ->and($tradeCheck([$large->id => 3, $extra->id => 5], str_replace('Large x 3 cases', 'Large x 3', $tradeText)))->toBeNull()
+        ->and($tradeCheck([$large->id => 6, $extra->id => 1], $twoPlaces))->toBeNull()
+        ->and($tradeCheck([$large->id => 5], "Please send:\nBlack Gator Gripz Large x 5 cases\nto the following address:\nEurocell, DE55 2DT"))->toBeNull()
+        ->and($tradeCheck([$large->id => 60], "Please send:\n60 cases of Orange gator Gripz Large (1 pallet)\nto the following address:\nP M L Ltd, 158 Ongar Road, RM4 1AA\nT: 01708-688-222"))->toMatchArray(['quantity' => 600.0]);
+    $withExtra = fn (string $goods, string $where = 'Orange Gator Gripz Extra Large x 5 cases') => str_replace($where, $where."\n".$goods, $tradeText);
+    foreach (['Boa Lite - 5 pairs', 'Boa Lite: 5 cartons', '2 pallets of Boa Lite', 'Boa Lite 5', 'Boa Lite ×5', "Boa Lite x\u{00A0}5", 'Boa Lite x five cases'] as $goods) {
+        expect($tradeCheck([$large->id => 3, $extra->id => 5], $withExtra($goods)))->toBeNull();
+    }
+    foreach (['Orange Gator Gripz Large x 3 cases + 2 boxes Boa Lite', 'Orange Gator Gripz Large and Boa Lite x 3 cases', 'Orange Gator Gripz Large x 2 x 3 cases'] as $line) {
+        expect($tradeCheck([$large->id => 3, $extra->id => 5], str_replace('Orange Gator Gripz Large x 3 cases', $line, $tradeText)))->toBeNull();
+    }
+    expect($tradeCheck([$large->id => 3, $extra->id => 5], $withExtra("Also deliver to our Leeds branch:\n2 cases of Boa Lite", 'Uxbridge, Hillingdon UB8 2GU')))->toBeNull()
+        ->and($tradeCheck([$large->id => 3, $extra->id => 5], $withExtra('Orange Gator Gripz Large x 1 case', 'Uxbridge, Hillingdon UB8 2GU')))->toBeNull()
+        ->and(ImportPalletReturnFromAiOrderEmail::check(['kind' => 'trade_delivery', 'is_certain' => true, 'lines' => [['stored_item_id' => $large->id, 'cases' => 3], ['stored_item_id' => $extra->id, 'cases' => 5]]], 'Order 10522', $tradeText, 1, $offered, ImportPalletReturnFromAiOrderEmail::productKeywords($fulfilmentCustomer, $offered), [], ImportPalletReturnFromAiOrderEmail::unitsPerCase($fulfilmentCustomer, $offered))['customer_reference'])->toBe('Order');
+
+    $fulfilmentCustomer->update(['data' => array_merge($fulfilmentCustomer->data, ['ai_order_email' => array_merge($fulfilmentCustomer->data['ai_order_email'], ['kinds' => ['consumer_order', 'carton_shipment']])])]);
+    $notTrade = $held('td1');
+    expect(ImportPalletReturnFromAiOrderEmail::run($notTrade, ['kind' => 'trade_delivery', 'is_certain' => true, 'lines' => [['stored_item_id' => $large->id, 'cases' => 3], ['stored_item_id' => $extra->id, 'cases' => 5]], 'needs_reply' => true, 'reason' => 'ok'])['state'])->toBe(AiOrderEmail::STATE_RELEASED)
+        ->and($notTrade->refresh()->reason)->toContain('trade delivery');
+    $notTrade->delete();
+    ChatMessage::where('metadata->gmail_message_id', 'td1')->delete();
+
+    $fulfilmentCustomer->update(['data' => array_merge($fulfilmentCustomer->data, ['ai_order_email' => array_merge($fulfilmentCustomer->data['ai_order_email'], ['kinds' => ['trade_delivery']])])]);
+    Cache::forget(ProcessInboundEmail::claimKey('td1'));
+    $trade = $held('td1');
+    AikuServer::actingAs($user)->tool(FulfilmentOrderEmailTool::class, [])->assertOk()->assertSee(['"units_per_case":10', 'trade_delivery']);
+    AikuServer::actingAs($user)->tool(FulfilmentOrderEmailTool::class, ['email' => $trade->id, 'kind' => 'trade_delivery', 'is_certain' => true, 'lines' => [['stored_item_id' => $large->id, 'cases' => 3], ['stored_item_id' => $extra->id, 'cases' => 5]], 'needs_reply' => false, 'reason' => 'Two products in cases to Mills Ltd'])->assertOk();
+    $tradeReturn = $trade->refresh()->palletReturn;
+    expect($trade->state)->toBe(AiOrderEmail::STATE_CREATED)
+        ->and($tradeReturn->state)->toBe(PalletReturnStateEnum::CONFIRMED)
+        ->and($tradeReturn->items()->where('stored_item_id', $large->id)->sum('quantity_ordered'))->toEqual(30)
+        ->and($tradeReturn->items()->where('stored_item_id', $extra->id)->sum('quantity_ordered'))->toEqual(50)
+        ->and($tradeReturn->customer_reference)->toStartWith('Mills Ltd order ')
+        ->and($tradeReturn->data['ai_order_email']['kind'])->toBe('trade_delivery')
+        ->and($tradeReturn->data['ai_order_email']['waiting_for_stock'])->toBeFalse()
+        ->and($tradeReturn->attachments()->wherePivot('scope', PalletReturnAttachmentScopeEnum::OTHER->value)->count())->toBe(1)
+        ->and($trade->reason)->toContain('book the delivery')
+        ->and(ChatMessage::where('metadata->gmail_message_id', 'td1')->exists())->toBeTrue();
+
+    $short = $held('td2');
+    ImportPalletReturnFromAiOrderEmail::run($short, ['kind' => 'trade_delivery', 'is_certain' => true, 'lines' => [['stored_item_id' => $large->id, 'cases' => 20]], 'needs_reply' => false, 'reason' => 'ok']);
+    expect($short->refresh()->state)->toBe(AiOrderEmail::STATE_CREATED)
+        ->and($short->reason)->toContain('draft')
+        ->and($short->palletReturn->state)->toBe(PalletReturnStateEnum::IN_PROCESS)
+        ->and($short->palletReturn->data['ai_order_email']['waiting_for_stock'])->toBeFalse()
+        ->and((float) $short->palletReturn->items()->sum('quantity_ordered'))->toBe(0.0)
+        ->and($short->palletReturn->internal_notes)->toContain('TG-ORG-L 200')
+        ->and(ChatMessage::where('metadata->gmail_message_id', 'td2')->exists())->toBeTrue();
 })->depends('set pallet delivery as booked in');
 
 test('a portal upload of orders is checked line by line and only orders without problems are created', function (PalletDelivery $palletDelivery) {
@@ -4938,7 +5047,7 @@ test('update third rental agreement cause', function ($fulfilmentCustomer) {
 })->depends('consolidate recurring bill');
 
 test('pay invoice (full)', function ($fulfilmentCustomer) {
-    $oldRecurringBill = $fulfilmentCustomer->recurringBills->first();
+    $oldRecurringBill = $fulfilmentCustomer->recurringBills()->oldest('id')->first();
     $invoice          = $oldRecurringBill->invoices;
 
     $paymentAccountShop = $invoice->shop->paymentAccountShops()->first();
@@ -5223,6 +5332,23 @@ test('import pallet with stored items (xlsx) duplicate', function (PalletDeliver
 
     return $palletDelivery;
 })->depends('import pallet with stored items (xlsx)');
+
+test('import pallet with stored items finds the SKU when the cell has a trailing space', function (PalletDelivery $palletDelivery) {
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $storedItem         = $fulfilmentCustomer->storedItems()->firstOrFail();
+    $before             = $fulfilmentCustomer->storedItems()->count();
+
+    $csv = tempnam(sys_get_temp_dir(), 'pallet').'.csv';
+    file_put_contents($csv, "pallet_type,pallet_customer_reference,pallet_notes,sku_reference,sku_quantity,sku_name\npallet,TRIM-PALLET-1,,\"{$storedItem->reference} \",5,\"{$storedItem->reference} \"\n");
+
+    $upload = ImportPalletsInPalletDeliveryWithStoredItems::run($palletDelivery, new UploadedFile($csv, 'pallets.csv', 'text/csv', null, true), []);
+
+    $pallet = $palletDelivery->pallets()->where('customer_reference', 'TRIM-PALLET-1')->firstOrFail();
+
+    expect($upload->number_success)->toBe(1)
+        ->and($fulfilmentCustomer->storedItems()->count())->toBe($before)
+        ->and($pallet->storedItems()->pluck('stored_items.id')->all())->toBe([$storedItem->id]);
+})->depends('import pallet with stored items (xlsx) duplicate');
 
 test('hydrate pallet return command', function () {
     $this->artisan('hydrate:pallet_returns  '.$this->organisation->slug)->assertExitCode(0);

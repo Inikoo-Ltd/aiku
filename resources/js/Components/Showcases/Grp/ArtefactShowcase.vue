@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue"
+import { computed, ref } from "vue"
 import axios from "axios"
 import { Link, router } from "@inertiajs/vue3"
 import { notify } from "@kyvg/vue3-notification"
@@ -7,6 +7,7 @@ import ToggleSwitch from "primevue/toggleswitch"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
+import { useLocaleStore } from "@/Stores/locale"
 
 interface ArtefactBatch {
     id: number
@@ -20,6 +21,12 @@ interface ArtefactBatch {
     quantity_received: number
     number_tasks: number
     number_tasks_done: number
+}
+
+interface ArtefactCostTotal {
+    labour: number
+    cost: number | null
+    gaps: string[]
 }
 
 interface ArtefactShowcaseData {
@@ -46,6 +53,17 @@ interface ArtefactShowcaseData {
     recent_batches: ArtefactBatch[]
     todo_batches: ArtefactBatch[]
     partners: { code: string, name: string, ordered: number, in_bay: number }[]
+    cost: {
+        currency_code: string
+        materials: number
+        number_materials: number
+        paid_days: number
+        with_pay: boolean
+        steps: { name: string, target: number | null, paid: number | null, paid_quantity: number | null }[]
+        as_paid: ArtefactCostTotal
+        at_target: ArtefactCostTotal
+        products: { code: string, shop: string, currency_code: string, price: number, margin: number | null }[]
+    }
     manufacture_tasks: {
         id: number
         code: string
@@ -64,6 +82,10 @@ const batchSections = [
     { key: "todo_batches", title: ctrans("To do"), empty: ctrans("Nothing on open job orders") },
     { key: "recent_batches", title: ctrans("Last batches produced"), empty: ctrans("No batches produced yet") },
 ] as const
+
+const locale = useLocaleStore()
+const unitCost = (amount: number | null) => amount === null ? "-" : locale.currencyFormatUnitCost(props.data.cost.currency_code, amount)
+const targetOnlyGaps = computed(() => props.data.cost.at_target.gaps.filter((gap) => !props.data.cost.as_paid.gaps.includes(gap)))
 
 const batchSize = ref<number | string>(props.data.recommended_batch_size ?? '')
 const isSavingBatchSize = ref(false)
@@ -242,6 +264,76 @@ const onToggleInDevelopment = async (value: boolean) => {
                     <dd class="text-sm">{{ data.org_stock ? data.org_stock.quantity_in_locations : '-' }}</dd>
                 </div>
             </dl>
+
+            <section class="mt-8" aria-labelledby="artefact-cost-title">
+                <h3 id="artefact-cost-title" class="text-sm font-semibold mb-3">{{ ctrans('Cost to make one unit') }}</h3>
+                <table class="w-full max-w-2xl text-sm" aria-labelledby="artefact-cost-title">
+                    <thead class="whitespace-nowrap">
+                        <tr class="text-left text-xs text-gray-500 uppercase tracking-wide">
+                            <th scope="col" class="pb-2"></th>
+                            <th scope="col" class="pb-2 text-right">{{ ctrans('As paid, last :days days', { days: data.cost.paid_days }) }}</th>
+                            <th scope="col" class="pb-2 text-right">{{ ctrans('At target') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-t border-gray-100">
+                            <td class="py-2">{{ ctrans('Materials') }} <span class="text-xs text-gray-500">({{ data.cost.number_materials }})</span></td>
+                            <td class="py-2 text-right tabular-nums">{{ unitCost(data.cost.materials) }}</td>
+                            <td class="py-2 text-right tabular-nums">{{ unitCost(data.cost.materials) }}</td>
+                        </tr>
+                        <tr v-for="step in data.cost.steps" :key="step.name" class="border-t border-gray-100">
+                            <td class="py-2 pl-4 text-gray-600">
+                                {{ step.name }}
+                                <span v-if="step.paid !== null" class="text-xs text-gray-400">{{ ctrans(':quantity recorded', { quantity: locale.number(Math.round(step.paid_quantity ?? 0)) }) }}</span>
+                            </td>
+                            <td class="py-2 text-right tabular-nums text-gray-600">
+                                <template v-if="data.cost.with_pay">
+                                    {{ unitCost(step.paid ?? step.target) }}
+                                    <span v-if="step.paid === null && step.target !== null" class="text-xs text-gray-400">{{ ctrans('target') }}</span>
+                                </template>
+                            </td>
+                            <td class="py-2 text-right tabular-nums text-gray-600">{{ unitCost(step.target) }}</td>
+                        </tr>
+                        <tr v-if="data.cost.steps.length" class="border-t border-gray-100">
+                            <td class="py-2">{{ ctrans('Labour') }}</td>
+                            <td class="py-2 text-right tabular-nums">{{ unitCost(data.cost.as_paid.labour) }}</td>
+                            <td class="py-2 text-right tabular-nums">{{ unitCost(data.cost.at_target.labour) }}</td>
+                        </tr>
+                        <tr class="border-t border-gray-300 font-semibold">
+                            <td class="py-2">{{ ctrans('Cost to make') }}</td>
+                            <td class="py-2 text-right tabular-nums">{{ unitCost(data.cost.as_paid.cost) }}</td>
+                            <td class="py-2 text-right tabular-nums">{{ unitCost(data.cost.at_target.cost) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <ul v-if="data.cost.as_paid.gaps.length" class="mt-3 max-w-2xl rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    <li class="font-medium">{{ ctrans('This product cannot be costed yet') }}</li>
+                    <li v-for="gap in data.cost.as_paid.gaps" :key="gap">{{ gap }}</li>
+                </ul>
+                <p v-for="gap in targetOnlyGaps" :key="gap" class="mt-2 max-w-2xl text-xs text-gray-500">{{ ctrans('At target') }}: {{ gap }}</p>
+                <p class="mt-2 max-w-2xl text-xs text-gray-500">{{ ctrans('As paid is real data: what the tablets recorded as paid on this product in the last :days days, divided by the quantity recorded. At target is what it would cost with every step at its target speed.', { days: data.cost.paid_days }) }}</p>
+                <p class="mt-1 max-w-2xl text-xs text-gray-500">{{ ctrans('Before overheads. Margin is on the list price.') }}</p>
+                <table v-if="data.cost.products.length" class="mt-4 w-full max-w-2xl text-sm" :aria-label="ctrans('Sold as')">
+                    <thead class="whitespace-nowrap">
+                        <tr class="text-left text-xs text-gray-500 uppercase tracking-wide">
+                            <th scope="col" class="pb-2">{{ ctrans('Sold as') }}</th>
+                            <th scope="col" class="pb-2">{{ ctrans('Shop') }}</th>
+                            <th scope="col" class="pb-2 text-right">{{ ctrans('Price per unit') }}</th>
+                            <th scope="col" class="pb-2 text-right">{{ ctrans('Margin') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="product in data.cost.products" :key="`${product.shop}-${product.code}`" class="border-t border-gray-100">
+                            <td class="py-2 whitespace-nowrap">{{ product.code }}</td>
+                            <td class="py-2">{{ product.shop }}</td>
+                            <td class="py-2 text-right tabular-nums">{{ locale.currencyFormatUnitCost(product.currency_code, product.price) }}</td>
+                            <td class="py-2 text-right tabular-nums" :class="product.margin !== null && product.margin < 0 ? 'text-red-600' : ''">
+                                {{ product.margin === null ? '-' : `${(product.margin * 100).toFixed(1)}%` }}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
 
             <section v-if="data.partners.length" class="mt-8" aria-labelledby="artefact-partners-title">
                 <h3 id="artefact-partners-title" class="text-sm font-semibold mb-3">{{ ctrans('Partners') }}</h3>

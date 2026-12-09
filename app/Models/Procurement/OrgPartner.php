@@ -60,6 +60,7 @@ class OrgPartner extends Model implements Auditable
         'shipping_pass_through'   => 'at_cost',
         'settlement_period'       => 'monthly',
         'allow_customs_crossing'  => false,
+        'allow_wholesale'         => false,
         'tax_treatment'           => 'origin_shop_rules',
         'invoice_automatically'   => false,
     ];
@@ -103,7 +104,7 @@ class OrgPartner extends Model implements Auditable
     /**
      * Terms for orders of this row's organisation dispatched by its partner's warehouse; a missing key reads as its default.
      *
-     * @return array{enabled_by_origin: bool, enabled_by_dispatcher: bool, goods_price_basis: string, dispatch_fee_per_parcel: float, shipping_pass_through: string, settlement_period: string, allow_customs_crossing: bool, tax_treatment: string}
+     * @return array{enabled_by_origin: bool, enabled_by_dispatcher: bool, goods_price_basis: string, dispatch_fee_per_parcel: float, shipping_pass_through: string, settlement_period: string, allow_customs_crossing: bool, allow_wholesale: bool, tax_treatment: string}
      */
     public function crossDispatchSettings(): array
     {
@@ -112,7 +113,7 @@ class OrgPartner extends Model implements Auditable
             Arr::only((array) Arr::get($this->data ?? [], 'cross_dispatch', []), array_keys(self::CROSS_DISPATCH_DEFAULTS))
         );
 
-        foreach (['enabled_by_origin', 'enabled_by_dispatcher', 'allow_customs_crossing', 'invoice_automatically'] as $flag) {
+        foreach (['enabled_by_origin', 'enabled_by_dispatcher', 'allow_customs_crossing', 'allow_wholesale', 'invoice_automatically'] as $flag) {
             $settings[$flag] = (bool) $settings[$flag];
         }
         $settings['dispatch_fee_per_parcel'] = (float) $settings['dispatch_fee_per_parcel'];

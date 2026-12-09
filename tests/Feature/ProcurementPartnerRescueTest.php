@@ -572,6 +572,7 @@ test('dispatch from other warehouses is off by default, with the default terms a
             'shipping_pass_through'   => 'at_cost',
             'settlement_period'       => 'monthly',
             'allow_customs_crossing'  => false,
+            'allow_wholesale'         => false,
             'tax_treatment'           => 'origin_shop_rules',
             'invoice_automatically'   => false,
         ]);

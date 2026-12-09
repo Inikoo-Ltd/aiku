@@ -20,11 +20,13 @@ defineProps<{
     pageHead: PageHeadingTypes
     orgStocks: {}
     canEdit: boolean
+    warehouse?: string
+    canViewSkos?: boolean
 }>()
 </script>
 
 <template>
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
-    <TableOrgStocksMinimumStock :data="orgStocks" :canEdit="canEdit" tab="minimum_stocks" class="mt-5" />
+    <TableOrgStocksMinimumStock :data="orgStocks" :canEdit="canEdit" :warehouse="warehouse" :canViewSkos="canViewSkos ?? true" tab="minimum_stocks" class="mt-5" />
 </template>

@@ -16,6 +16,7 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionQuantityQueryStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
+use App\Models\Procurement\AgentWarehouseStock;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Models\SysAdmin\User;
@@ -86,6 +87,16 @@ class AskPurchaseOrderTransactionQuantityChange extends OrgAction
             ->value('units_in_containers');
     }
 
+    /**
+     * Units the agent booked in for the line, as the pull caps them: goods that exist can not be ordered away.
+     */
+    public static function receivedAtAgent(PurchaseOrderTransaction $purchaseOrderTransaction): float
+    {
+        return (float) AgentWarehouseStock::where('purchase_order_transaction_id', $purchaseOrderTransaction->id)
+            ->where('quantity', '>', 0)
+            ->sum('quantity');
+    }
+
     public static function addQuantityErrors(Validator $validator, PurchaseOrderTransaction $purchaseOrderTransaction, float $quantity, string $key): void
     {
         if (!self::isQuantityChangeable($purchaseOrderTransaction)) {
@@ -99,7 +110,31 @@ class AskPurchaseOrderTransactionQuantityChange extends OrgAction
             $validator->errors()->add($key, __(':units units of this line are already in a container, take them out first to order fewer', [
                 'units' => trimDecimalZeros($unitsInContainers),
             ]));
+
+            return;
         }
+
+        $receivedAtAgent = self::receivedAtAgent($purchaseOrderTransaction);
+        if ($quantity < $receivedAtAgent) {
+            $validator->errors()->add($key, __('The agent already received :units units of this line, it can not order fewer', [
+                'units' => trimDecimalZeros($receivedAtAgent),
+            ]));
+        }
+    }
+
+    /**
+     * Zero is what the supplier can not make: the line is cancelled with the note as its reason, even once production
+     * started, since nobody is making it.
+     */
+    public static function applyQuantity(PurchaseOrderTransaction $purchaseOrderTransaction, float $quantity, ?string $note): PurchaseOrderTransaction
+    {
+        if ($quantity == 0) {
+            return CancelPurchaseOrderTransaction::make()->action($purchaseOrderTransaction, evenInProduction: true, reason: $note);
+        }
+
+        return UpdatePurchaseOrderTransaction::make()->action($purchaseOrderTransaction, [
+            'quantity_ordered' => $quantity,
+        ]);
     }
 
     public function handle(PurchaseOrderTransaction $purchaseOrderTransaction, array $modelData, ?User $user = null): PurchaseOrderTransaction
@@ -137,9 +172,7 @@ class AskPurchaseOrderTransactionQuantityChange extends OrgAction
             }
 
             $previousQuantity         = $purchaseOrderTransaction->quantity_ordered;
-            $purchaseOrderTransaction = UpdatePurchaseOrderTransaction::make()->action($purchaseOrderTransaction, [
-                'quantity_ordered' => $quantity,
-            ]);
+            $purchaseOrderTransaction = self::applyQuantity($purchaseOrderTransaction, $quantity, $modelData['note'] ?? null);
             $changedAt                = now();
 
             return $this->update($purchaseOrderTransaction, [
@@ -161,10 +194,9 @@ class AskPurchaseOrderTransactionQuantityChange extends OrgAction
         }
 
         $purchaseOrder = $this->purchaseOrderTransaction->purchaseOrder;
-        if (self::isChangedByBuyer($purchaseOrder)) {
-            return $request->user()->authTo("procurement.$purchaseOrder->organisation_id.edit");
+        if (self::isBuyerEditing($purchaseOrder, $request->user())) {
+            return true;
         }
-
 
         $agentOrganisationId = $purchaseOrder->isAgentOrder() ? $purchaseOrder->agent?->organisation_id : null;
 
@@ -183,7 +215,7 @@ class AskPurchaseOrderTransactionQuantityChange extends OrgAction
     public function rules(): array
     {
         return [
-            'quantity_ordered' => ['required', 'numeric', 'gt:0'],
+            'quantity_ordered' => ['required', 'numeric', 'gte:0'],
             'note'             => ['sometimes', 'nullable', 'string', 'max:1000'],
         ];
     }

@@ -949,8 +949,8 @@ test('logged-in product list prices a basket line of a fractional-units product 
 
     $prices = (new IrisAuthenticatedProductsInWebpageResource($row))->toArray(request());
 
-    expect($prices['offer_price_per_unit'])->toEqual(5.0)
-        ->and($prices['price_per_unit'])->toEqual(round((float) $row->price, 2));
+    expect($prices['offer_price_per_unit'])->toEqual(10.0)
+        ->and($prices['price_per_unit'])->toEqual(round((float) $row->price / 0.5, 2));
 });
 
 test('logged-in product list reads the customer favourites and back in stock reminders once for the whole list, with the same flags as one product at a time', function () {

@@ -44,7 +44,7 @@ class ShowHumanResourcesDashboard extends OrgAction
     public function htmlResponse(ActionRequest $request): Response
     {
         $title = __('Human Resources');
-        $today = Carbon::now()->startOfDay();
+        $today = Carbon::now($this->organisation->timezone->name ?? config('app.timezone'))->startOfDay();
 
         $routeParameters = $request->route()->originalParameters();
         $hrStats         = $this->organisation->humanResourcesStats;
@@ -513,7 +513,7 @@ class ShowHumanResourcesDashboard extends OrgAction
         }
 
         try {
-            $parsed = Carbon::parse($date)->startOfDay();
+            $parsed = Carbon::parse($date, $today->timezone)->startOfDay();
         } catch (\Throwable) {
             return $today;
         }

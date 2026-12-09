@@ -99,6 +99,8 @@ Aby zobaczyć, co się stało przy każdym przesyłaniu, otwórz zakładkę <b>L
 
 **Uścisk dłoni pozostaje czerwony po "Create new product".** Otwórz zakładkę <b>Logi</b> i przeczytaj komunikat. Najczęstsze są opisane poniżej.
 
+**Produkt jest w moim panelu Shopify, ale nie ma go w moim sklepie internetowym.** Tworzymy produkt w Twoim sklepie, ale Shopify nie włącza go w Twoich kanałach sprzedaży. W Shopify otwórz produkt, sprawdź, czy <b>Status</b> to <b>Active</b>, następnie w sekcji <b>Publishing</b> zaznacz <b>Online Store</b> i każdy inny kanał sprzedaży, który chcesz, i zapisz. Dla wielu produktów zaznacz je na liście produktów w Shopify i wybierz <b>Make products available</b>.
+
 **Produkt z takim samym SKU już istnieje w moim sklepie.** Nie twórz go ponownie. Użyj zamiast tego <b>Dopasuj do tego produktu</b> lub <b>Dopasuj do istniejącego produktu w swoim sklepie</b>. Albo zmień SKU produktu w Shopify.
 
 **"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** Aplikacja nie jest w pełni zainstalowana. Otwórz kanał i użyj <b>Kliknij tutaj, aby zainstalować</b>. Zobacz [Lokalizacja realizacji AW w Shopify](/docs/shopify-fulfilment-location).

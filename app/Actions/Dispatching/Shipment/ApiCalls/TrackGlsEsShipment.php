@@ -22,7 +22,9 @@ use SimpleXMLElement;
 
 /**
  * Asks GLS Spain where each parcel of the shipment is (GetExpCli, the same client uid that prints
- * the labels). The shipment counts as delivered once every parcel is, at the time the last one was.
+ * the labels). A one_expedition shipment (one booking, every box's Track ID read from the label)
+ * is asked by its first code only: GLS's answer for the other boxes' IDs is unverified.
+ * The shipment counts as delivered once every parcel is, at the time the last one was.
  * Only a delivery from the last day reaches the store: an older one, such as the backlog the first
  * run finds, is recorded here but would make Shopify email shoppers about long-delivered orders.
  */
@@ -37,6 +39,9 @@ class TrackGlsEsShipment
         $gls         = CallApiGlsEsShipping::make();
         $uid         = $gls->getAccessToken($shipment->shipper);
         $codes       = array_values(array_filter($shipment->trackings ?: [$shipment->tracking]));
+        if (Arr::get($shipment->data, 'one_expedition')) {
+            $codes = array_slice($codes, 0, 1);
+        }
         $statuses    = [];
         $deliveredAt = [];
 

@@ -45,9 +45,11 @@ use Throwable;
  * at a time. Gmail's allowance is per mailbox and the fetch of new customer mail needs it too, so
  * the archive reads at most MAX_READS_PER_HOUR mails of a mailbox an hour, PAGE_SIZE at a time
  * (QUIET_READS_PER_HOUR at night and at weekends, QUIET_FROM to QUIET_UNTIL UTC, when customer
- * service is not answering), and stands down while the fetch of that mailbox is being refused. A page Gmail refuses is read
- * again a minute later, then two, four and so on up to LONG_PAUSE, so Gmail holding a mailbox
- * back for a while never ends the run. Starting the command again replaces
+ * service is not answering), spread evenly over the hour rather than in bursts, since Gmail also
+ * limits what a mailbox may spend a minute, and stands down while the fetch of that mailbox is
+ * being refused. Mails Gmail refuses are asked for again after REFUSAL_WAITS seconds, which
+ * outlasts its minute; a page it still refuses is read again a minute later, then two, four and so
+ * on up to LONG_PAUSE, so Gmail holding a mailbox back for a while never ends the run. Starting the command again replaces
  * the chain of jobs a mailbox already has, so two never read the same mailbox.
  *
  * With --top only the shop's best customers are read, all their mail however old: VIPs and those
@@ -75,6 +77,8 @@ class ArchiveShopMailbox
 
     private const int RATE_LIMIT_PAUSE = 60;
 
+    private const array REFUSAL_WAITS = [2, 4, 8, 16, 32];
+
     private const int LONG_PAUSE = 1800;
 
     private const int STAND_DOWN_PAUSE = 900;
@@ -85,7 +89,7 @@ class ArchiveShopMailbox
 
     private const int QUIET_READS_PER_HOUR = 6000;
 
-    private const int QUIET_FROM = 18;
+    private const int QUIET_FROM = 16;
 
     private const int QUIET_UNTIL = 5;
 
@@ -396,15 +400,24 @@ class ArchiveShopMailbox
      */
     private function fetch(Shop $shop, GmailClient $client, array $ids, array $onlyHeaders = []): ?array
     {
-        Cache::add(self::readsKey($shop), 0, now()->addHours(2));
-        Cache::increment(self::readsKey($shop), count($ids));
+        $evenPace = (int) ceil(count($ids) * 3_600_000 / self::readsPerHour());
+        $started  = now();
+        $messages = array_fill_keys($ids, 'rate_limited');
 
-        $messages = $client->getMessages($ids, $onlyHeaders);
+        foreach ([0, ...self::REFUSAL_WAITS] as $wait) {
+            $refused = array_map('strval', array_keys(array_filter($messages, fn ($raw) => $raw === 'rate_limited')));
 
-        if (in_array('rate_limited', $messages, true)) {
-            Sleep::for(20)->seconds();
-            $messages = array_merge($messages, $client->getMessages(array_keys(array_filter($messages, fn ($raw) => $raw === 'rate_limited')), $onlyHeaders));
+            if ($refused === []) {
+                break;
+            }
+
+            Sleep::for($wait)->seconds();
+            Cache::add(self::readsKey($shop), 0, now()->addHours(2));
+            Cache::increment(self::readsKey($shop), count($refused));
+            $messages = array_replace($messages, $client->getMessages($refused, $onlyHeaders));
         }
+
+        Sleep::for(max(0, $evenPace - (int) $started->diffInMilliseconds(now())))->milliseconds();
 
         return in_array('rate_limited', $messages, true) ? null : $messages;
     }

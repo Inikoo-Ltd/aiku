@@ -4,6 +4,12 @@
   - Copyright (c) 2026, Raul A Perusquia Flores
   -->
 
+<script lang="ts">
+import { ref as sharedRef } from "vue"
+
+const lastNote = sharedRef<string | null>(null)
+</script>
+
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
@@ -79,6 +85,13 @@ const stateStyles: Record<QuantityQuery["state"], { icon: typeof faBoxes; iconCl
 
 const stateStyle = computed(() => (query.value ? stateStyles[query.value.state] : null))
 
+const quickNotes = [
+	ctrans("Supplier can not make it"),
+	ctrans("Supplier short of stock"),
+	ctrans("Supplier confirmed this quantity"),
+	ctrans("To fill the container"),
+]
+
 const isDialogOpen = ref(false)
 const dialogLevel = ref<OrderingLevel>("cartons")
 const answeringWith = ref<"accepted" | "rejected" | null>(null)
@@ -98,7 +111,7 @@ function openDialog() {
 	form.clearErrors()
 	dialogLevel.value = levels.some((level) => level.key === props.level) ? props.level : "cartons"
 	form.quantity = atLevel(startUnits(), dialogLevel.value)
-	form.note = isPending.value ? query.value?.note ?? null : null
+	form.note = isPending.value ? query.value?.note ?? null : lastNote.value
 	isDialogOpen.value = true
 }
 
@@ -122,7 +135,7 @@ function unitsToAsk() {
 	return unitsAt(form.quantity, dialogLevel.value)
 }
 
-const askedUnits = computed(() => (form.quantity ? unitsToAsk() : null))
+const askedUnits = computed(() => (form.quantity === null ? null : unitsToAsk()))
 
 const preview = computed(() =>
 	levels.map((level) => {
@@ -140,12 +153,19 @@ const preview = computed(() =>
 
 const changeInUnits = computed(() => (askedUnits.value === null ? null : Math.round((askedUnits.value - Number(props.item.quantity_ordered)) * 1000) / 1000))
 
+const canSave = computed(() => changeInUnits.value !== null && (changeInUnits.value !== 0 || isPending.value))
+
 function ask() {
 	const askRoute = props.item.askQuantityRoute
 	if (!askRoute) {
 		return
 	}
 
+	if (!canSave.value) {
+		return
+	}
+
+	lastNote.value = form.note || null
 	form
 		.transform(() => ({ quantity_ordered: unitsToAsk(), note: form.note || null }))
 		.post(route(askRoute.name, askRoute.parameters), {
@@ -293,7 +313,7 @@ function answer(answerValue: "accepted" | "rejected") {
 				<p class="text-gray-600">{{ ctrans("Ordered now: :quantity", { quantity: quantity(item.quantity_ordered, dialogLevel) }) }}</p>
 				<label class="block space-y-1">
 					<span class="text-xs text-gray-500">{{ ctrans("Quantity to order") }} ({{ quantityLabelOf(dialogLevel) }}) <span class="text-red-500">*</span></span>
-					<InputNumber v-model="form.quantity" @input="(event: InputNumberInputEvent) => (form.quantity = typeof event.value === 'number' ? event.value : null)" :min="0" :maxFractionDigits="3" :class="fieldFocusClass" fluid />
+					<InputNumber v-model="form.quantity" @input="(event: InputNumberInputEvent) => (form.quantity = typeof event.value === 'number' ? event.value : null)" :min="0" :maxFractionDigits="3" :class="fieldFocusClass" fluid @keydown.enter="ask" />
 				</label>
 				<div class="rounded border border-gray-200 text-xs">
 					<table class="w-full tabular-nums">
@@ -322,16 +342,32 @@ function answer(answerValue: "accepted" | "rejected") {
 							</tr>
 						</tbody>
 					</table>
-					<p v-if="changeInUnits" class="border-t border-gray-100 px-2 py-1 text-gray-500">
-						{{ changeInUnits > 0
-							? ctrans(":count more units than ordered now", { count: locale.number(changeInUnits) })
-							: ctrans(":count fewer units than ordered now", { count: locale.number(-changeInUnits) }) }}
+					<p class="border-t border-gray-100 px-2 py-1" :class="askedUnits === 0 ? 'text-amber-700' : 'text-gray-500'">
+						{{ askedUnits === 0
+							? ctrans("Zero cancels this line")
+							: !changeInUnits
+							? ctrans("No change yet")
+							: changeInUnits > 0
+								? ctrans(":count more units than ordered now", { count: locale.number(changeInUnits) })
+								: ctrans(":count fewer units than ordered now", { count: locale.number(-changeInUnits) }) }}
 					</p>
 				</div>
-				<label class="block space-y-1">
+				<div class="space-y-1">
 					<span class="text-xs text-gray-500">{{ appliesAtOnce ? ctrans("Note (optional)") : ctrans("Note for the organisation (optional)") }}</span>
-					<Textarea v-model="form.note" rows="2" autoResize fluid :class="fieldFocusClass" />
-				</label>
+					<div class="flex flex-wrap gap-1">
+						<button
+							v-for="quickNote in quickNotes"
+							:key="quickNote"
+							type="button"
+							class="inline-flex h-6 items-center whitespace-nowrap rounded-full border px-2.5 text-xs leading-none"
+							:class="form.note === quickNote ? 'border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]' : 'border-gray-300 text-gray-700 hover:bg-gray-100'"
+							@click="form.note = quickNote"
+						>
+							{{ quickNote }}
+						</button>
+					</div>
+					<Textarea v-model="form.note" rows="2" autoResize fluid :class="fieldFocusClass" :aria-label="ctrans('Note')" />
+				</div>
 				<p v-if="formError" class="text-xs text-red-600">{{ formError }}</p>
 			</div>
 			<template #footer>
@@ -346,7 +382,7 @@ function answer(answerValue: "accepted" | "rejected") {
 						full
 						:label="appliesAtOnce ? ctrans('Change quantity') : ctrans('Ask the organisation')"
 						:loading="form.processing"
-						:disabled="!form.quantity"
+						:disabled="!canSave"
 						@click="ask"
 					>
 						<template #icon>

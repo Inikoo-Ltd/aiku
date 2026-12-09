@@ -1717,6 +1717,20 @@ describe('Alerts feed in Verba, INI-665', function () {
             ->and(App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk filling', 'Used: 86%', $key)->id)->not->toBe($first->id);
     });
 
+    test('a monitor that finds nothing wrong clears its own open alert as Aiku, once it has been quiet', function () {
+        $alert = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Queue Backlog Alert', 'Stalled', App\Actions\DevOps\MonitorQueueBacklogs::ALERT_KEY);
+
+        App\Actions\DevOps\SendDeveloperAlert::clear(App\Actions\DevOps\MonitorQueueBacklogs::ALERT_KEY, 'All queues healthy again', 10);
+        expect($alert->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
+
+        $alert->update(['last_seen_at' => now()->subMinutes(11)]);
+        App\Actions\DevOps\SendDeveloperAlert::clear(App\Actions\DevOps\MonitorQueueBacklogs::ALERT_KEY, 'All queues healthy again', 10);
+
+        expect($alert->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($alert->resolved_by_user_id)->toBeNull()
+            ->and(App\Models\Chat\StaffMessage::find($alert->resolution_message_id)->body)->toContain('All queues healthy again');
+    });
+
     test('an open alert nobody resolved and that stopped firing does not swallow the next incident', function () {
         $key       = 'test:'.Str::uuid();
         $forgotten = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Website Down Alert', 'URL: https://down.example.test', $key);
@@ -1875,6 +1889,38 @@ describe('Alerts feed in Verba, INI-665', function () {
 
         DB::table('staff_conversation_participants')->where('staff_conversation_id', $this->feed->id)->where('user_id', $this->engineer->id)->update(['left_at' => now()]);
         $this->actingAs($this->engineer)->get(route('grp.devops.servers.index'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('alerts', null));
+    });
+
+    test('a ticket raised from an alert starts with its title, and closing either one closes the other, INI-701', function () {
+        $raise = function (string $title) {
+            $alert = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, '🧨 **'.$title.'** 🧨', 'Backlog: 58947 jobs', 'test:'.Str::uuid());
+            $draft = App\Actions\Chat\Staff\Records\GetStaffMessageDraft::run($this->colleague, $alert->message);
+            $this->actingAs($this->colleague);
+
+            return [$alert, App\Actions\Chat\Staff\Records\RaiseTicketFromStaffMessage::make()->handle($this->colleague, $alert->message, ['subject' => $draft['subject'], 'type' => 'engineer']), $draft];
+        };
+
+        [$alert, $ticket, $draft] = $raise('Queue Backlog Alert');
+        expect($draft['subject'])->toBe('🧨 Queue Backlog Alert 🧨');
+
+        App\Actions\Helpers\Ticket\UpdateTicket::make()->action($ticket, ['status' => 'cancelled']);
+        expect($alert->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($alert->resolved_by_user_id)->toBe($this->colleague->id)
+            ->and($alert->resolutionMessage->body)->toBe($ticket->reference.' Cancelled');
+
+        [$alert, $ticket] = $raise('Disk filling');
+        App\Actions\Chat\Staff\Alert\ResolveStaffAlert::run($alert, $this->colleague, 'Freed the WAL');
+        expect($ticket->refresh()->status)->toBe(App\Enums\Helpers\Ticket\TicketStatusEnum::RESOLVED);
+
+        [$alert, $ticket] = $raise('Orders nobody can see');
+        $this->actingAs($this->outsider);
+        App\Actions\Helpers\Ticket\UpdateTicket::make()->action($ticket, ['status' => 'resolved']);
+        expect($alert->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($alert->resolved_by_user_id)->toBeNull();
+
+        [$alert, $ticket] = $raise('Website down');
+        App\Actions\Chat\Staff\Alert\ResolveStaffAlert::run($alert, null, 'Back up');
+        expect($ticket->refresh()->status->isOpen())->toBeTrue();
     });
 });
 
@@ -2214,4 +2260,20 @@ it('shows each staff app with its last build, live and oldest allowed version, l
         ->where('apps.2.whats_new.title', 'Files open inside Verba'));
 
     Http::assertSent(fn (Illuminate\Http\Client\Request $request) => str_contains($request->url(), 'commits') && str_contains(urldecode($request->url()), 'path=apps/verba-desktop'));
+});
+
+it('splits a parent scoped module into its sections in ui usage', function () {
+    $usage  = app(App\Actions\DevOps\UI\GetUiUsage::class);
+    $userId = createAdminGuest(createGroup())->getUser()->id;
+    DB::table('ui_usage')->insert([
+        ['date' => today()->toDateString(), 'user_id' => $userId, 'route' => 'grp.org.uttsections.show.ordering.orders.index', 'element' => '', 'views' => 1, 'seconds' => 120, 'clicks' => 0],
+        ['date' => today()->toDateString(), 'user_id' => $userId, 'route' => 'grp.org.uttsections.show', 'element' => '', 'views' => 1, 'seconds' => 60, 'clicks' => 0],
+    ]);
+
+    $modules = $usage->modules(today()->toDateString(), today()->toDateString())->keyBy('module');
+
+    expect($modules['uttsections.ordering']['seconds'])->toBe(120)
+        ->and($modules['uttsections']['seconds'])->toBe(60)
+        ->and($usage->detail('module', 'uttsections.ordering', 7)['totals']['seconds'])->toBe(120)
+        ->and($usage->appModules())->toContain('warehouses.dispatching', 'shops.ordering');
 });

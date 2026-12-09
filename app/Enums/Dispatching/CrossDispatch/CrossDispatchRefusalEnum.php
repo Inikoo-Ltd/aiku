@@ -16,7 +16,7 @@ enum CrossDispatchRefusalEnum: string
 
     case SAME_ORGANISATION = 'same_organisation';
     case NOT_ENABLED = 'not_enabled';
-    case NOT_DROPSHIPPING = 'not_dropshipping';
+    case SHOP_TYPE = 'shop_type';
     case ORDER_STATE = 'order_state';
     case ORDER_HELD = 'order_held';
     case REFERENCE_TAKEN = 'reference_taken';

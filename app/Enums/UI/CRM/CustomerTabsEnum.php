@@ -22,6 +22,7 @@ enum CustomerTabsEnum: string
     case JOURNEY             = 'journey';
     case RETINA_DASHBOARD    = 'retina_dashboard';
     case REORDERS            = 'reorders';
+    case BESPOKE_PRODUCTS    = 'bespoke_products';
     case MERLIN              = 'merlin';
 
     case HISTORY             = 'history';
@@ -94,6 +95,10 @@ enum CustomerTabsEnum: string
             CustomerTabsEnum::REORDERS => [
                 'title' => __('Reorders'),
                 'icon'  => 'fal fa-repeat',
+            ],
+            CustomerTabsEnum::BESPOKE_PRODUCTS => [
+                'title' => __('Bespoke products'),
+                'icon'  => 'fal fa-fingerprint',
             ],
             CustomerTabsEnum::MERLIN => [
                 'title' => __('Merlin'),

@@ -8,7 +8,13 @@
 
 namespace App\Actions\Production\Artefact\UI;
 
+use App\Actions\Production\Artefact\GetArtefactUnitCost;
 use App\Actions\Production\Artefact\RerateArtefactSessionsAsDevelopment;
+use App\Actions\Production\Production\UI\ShowArtisansDashboard;
+use App\Actions\Traits\WithMarginData;
+use App\Enums\Catalogue\Product\ProductStateEnum;
+use App\Models\Catalogue\Product;
+use App\Models\Goods\TradeUnit;
 use App\Actions\Production\JobOrderItem\GetOpenJobOrderItemsOffBatch;
 use App\Actions\Production\Artefact\GetArtefactComplianceStatus;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
@@ -26,6 +32,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
 class GetArtefactShowcase
 {
     use AsObject;
+    use WithMarginData;
 
     public function handle(Artefact $artefact): array
     {
@@ -53,6 +60,7 @@ class GetArtefactShowcase
             'todo_batches'      => ArtefactBatchesResource::collection(IndexArtefactBatches::make()->toDo($artefact)->get())->resolve(),
             'partners'          => $this->getPartners($artefact),
             'shelf_life_days'   => $artefact->shelf_life_days,
+            'cost'              => $this->getCost($artefact),
             'update_route'      => [
                 'name'       => 'grp.models.production.artefacts.update',
                 'parameters' => [$artefact->production_id, $artefact->id]
@@ -86,6 +94,61 @@ class GetArtefactShowcase
                 'units_per_artefact' => $task->pivot->units_per_artefact,
                 'standard_rate'      => $task->pivot->standard_rate ?? $task->standard_rate,
             ]),
+        ];
+    }
+
+    /**
+     * HELP-5159: what one unit costs to make, beside what it sells for. Everyone gets the total with labour as paid,
+     * as the customer's bespoke products tab does; what each step was paid goes only to who may see artisan pay.
+     * Margins follow the shop's own rule. Products come through the trade unit, or the stock item when it holds one.
+     *
+     * @return array<string, mixed>
+     */
+    private function getCost(Artefact $artefact): array
+    {
+        $user    = request()->user();
+        $withPay = $user !== null && ShowArtisansDashboard::canSeeArtisanPay($user, $artefact->production);
+        $cost    = GetArtefactUnitCost::run($artefact);
+        $total   = $cost['as_paid'];
+        $currency = $artefact->organisation->currency->code;
+        $soldAs   = $artefact->tradeUnit ?? ((float) $artefact->orgStock?->tradeUnits()->sum('model_has_trade_units.quantity') === 1.0 ? $artefact->orgStock : null);
+
+        return [
+            'currency_code'    => $currency,
+            'materials'        => $cost['materials'],
+            'number_materials' => $cost['number_materials'],
+            'paid_days'        => GetArtefactUnitCost::PAID_LOOK_BACK_DAYS,
+            'with_pay'         => $withPay,
+            'steps'            => array_map(fn (array $step) => [
+                'name'          => $step['name'],
+                'target'        => $step['target'],
+                'paid'          => $withPay ? $step['paid'] : null,
+                'paid_quantity' => $withPay ? $step['paid_quantity'] : null,
+            ], $cost['steps']),
+            'as_paid'          => $cost['as_paid'],
+            'at_target'        => $cost['at_target'],
+            'products'         => $soldAs ? $soldAs->products()
+                ->where('products.organisation_id', $artefact->organisation_id)
+                ->whereIn('products.state', [ProductStateEnum::ACTIVE, ProductStateEnum::DISCONTINUING])
+                ->has($soldAs instanceof TradeUnit ? 'tradeUnits' : 'orgStocks', '=', 1)
+                ->with('shop.currency')
+                ->orderBy('products.code')
+                ->limit(8)
+                ->get()
+                ->map(function (Product $product) use ($total, $currency) {
+                    $price = (float) $product->pivot->quantity > 0 ? (float) $product->price / (float) $product->pivot->quantity : 0.0;
+
+                    return [
+                        'code'          => $product->code,
+                        'shop'          => $product->shop->code,
+                        'currency_code' => $product->shop->currency->code,
+                        'price'         => round($price, 6),
+                        'margin'        => $total['cost'] !== null && $price > 0 && $product->shop->currency->code === $currency && $this->canSeeMargins($product->shop)
+                            ? round(1 - $total['cost'] / $price, 4)
+                            : null,
+                    ];
+                })
+                ->all() : [],
         ];
     }
 

@@ -172,7 +172,7 @@ class EditPurchaseOrder extends OrgAction
                 'label'  => $section['title'],
                 'title'  => $section['title'],
                 'icon'   => $icons[array_key_first($section['fields'])] ?? 'fal fa-info-circle',
-                'fields' => Arr::except($section['fields'], ['reference', 'delivery_address']),
+                'fields' => Arr::except($section['fields'], ['reference', 'delivery_address', 'supplier_payment_route']),
             ])
             ->filter(fn (array $section) => $section['fields'])
             ->values()
