@@ -140,7 +140,7 @@ class GetStaffAppsStatus
         $versions = $mobile[$platform];
 
         return [
-            'availability'    => $platform === 'android' ? 'released' : 'not_released',
+            'availability'    => $app->isLive() ? 'released' : 'not_released',
             'live_version'    => $versions['latest_version_name'].' ('.$versions['latest_version_code'].')',
             'released_at'     => null,
             'minimum_version' => __('Build :code', ['code' => $versions['minimum_version_code']]),

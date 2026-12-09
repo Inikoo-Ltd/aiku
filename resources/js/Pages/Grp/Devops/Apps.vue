@@ -279,7 +279,7 @@ const barWidth = (people: number, userbase: Userbase) => `${userbase.people ? Ma
 
                     <dl class="mt-3 divide-y divide-gray-100 border-y border-gray-100 text-sm">
                         <div class="flex items-center justify-between gap-3 px-5 py-2">
-                            <dt class="text-gray-500">{{ ctrans("Live version") }}</dt>
+                            <dt class="text-gray-500">{{ app.status === "live" ? ctrans("Live version") : ctrans("Latest build") }}</dt>
                             <dd class="font-mono text-gray-900">{{ platform.live_version ?? "-" }}</dd>
                         </div>
                         <div v-if="platform.released_at" class="flex items-center justify-between gap-3 px-5 py-2">

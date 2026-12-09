@@ -2358,7 +2358,7 @@ it('keeps who uses each staff app, on which device, system, version and IP, and 
         ->where('apps.mobile.0.platforms.0.userbase.people', 1)
         ->where('apps.mobile.0.platforms.0.userbase.devices', 2)
         ->where('apps.mobile.0.platforms.0.userbase.on_latest', 1)
-        ->where('apps.mobile.0.platforms.0.availability', 'released')
+        ->where('apps.mobile.0.platforms.0.availability', 'not_released')
         ->has('apps.mobile.0.platforms.0.userbase.list', 2)
         ->where('apps.mobile.0.platforms.0.userbase.list.0.version', '1.4.0 (14)')
         ->where('apps.mobile.0.platforms.0.userbase.list.0.version_status', 'latest')
