@@ -491,7 +491,6 @@ fun MainBar(active: MainTab?, modifier: Modifier = Modifier) {
     }
 }
 
-/** Pika: Home · My work · Scan · Inbox · Menu. Inbox took the slot back from Verba; the bell in Home's header stays. */
 @Composable
 private fun RowScope.PikaBarTabs(active: MainTab?) {
     val navigator = LocalAppNavigator.current
@@ -509,7 +508,6 @@ private fun RowScope.PikaBarTabs(active: MainTab?) {
     BarTab(BarItem(MainTab.Menu, R.string.tab_menu, R.drawable.ic_ui_menu), isActive = active == MainTab.Menu, onClick = { navigator.openTab(MainTab.Menu) })
 }
 
-/** Hiru: Home · Clocking · Inbox · Menu. No warehouse work, so My work and Scan go and Clocking takes a slot. */
 @Composable
 private fun RowScope.HiruBarTabs(active: MainTab?) {
     val navigator = LocalAppNavigator.current
@@ -521,10 +519,6 @@ private fun RowScope.HiruBarTabs(active: MainTab?) {
     BarTab(BarItem(MainTab.Menu, R.string.tab_menu, R.drawable.ic_ui_menu), isActive = active == MainTab.Menu, onClick = { navigator.openTab(MainTab.Menu) })
 }
 
-/**
- * Verba: Home · V·Ops · Verbs · Desks · Activity · Calls, Verba Desktop's rail as a bottom bar, same order,
- * labels and badges. Calls shows only when calls are on for the account, as on the desktop.
- */
 @Composable
 private fun RowScope.VerbaBarTabs(active: MainTab?) {
     val navigator = LocalAppNavigator.current

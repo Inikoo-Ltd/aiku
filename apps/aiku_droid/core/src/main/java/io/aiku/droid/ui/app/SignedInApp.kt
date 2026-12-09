@@ -385,8 +385,6 @@ private fun WarehouseApp(
     onSignInAgain: () -> Unit,
 ) {
     val app = container.app
-    // Every app keeps the clocking status: its organisation day and time zone date the warehouse lists in Pika.
-    // Leave, adjustments, overtime and the calendar are Hiru's alone.
     val clockingViewModel: ClockingViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
@@ -544,7 +542,6 @@ private fun WarehouseApp(
         }
     }
 
-    // Hiru and Verba have no warehouse work: they show the staff variant of shared screens (no warehouse parts).
     val shownWarehouse = (if (app.hasWarehouseWork) selected else null) ?: NoWarehouseAccess
     val shownWarehouses = if (app.hasWarehouseWork) warehouses else emptyList()
     val appProvided = listOfNotNull(
@@ -647,7 +644,6 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
             val update by container.appVersions.banner.collectAsStateWithLifecycle()
             HomeScreen(update = update, onDismissUpdate = container.appVersions::dismissBanner)
         }
-        // Pika: warehouse work
         if (app.hasWarehouseWork) {
             composable<MyWorkRoute> {
                 val work: MyWorkViewModel = viewModel(
@@ -672,7 +668,6 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
             InboxScreen(inbox = inbox)
         }
         composable<MenuRoute> { MenuScreen() }
-        // Verba: chats, desks, calls and the record chats Pika opens (Ask CRM / V·Ops)
         if (app.hasVerba) {
             verbaDestinations(container)
             composable<AskCrmRoute> { entry ->
@@ -681,7 +676,6 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
                 VerbaContextChatScreen(container = container, contextType = contextType, contextId = route.id, reference = route.reference)
             }
         }
-        // Pika: search and the warehouse dashboard
         if (app.hasWarehouseWork) {
             composable<SearchRoute> {
                 val search: SearchViewModel = viewModel(
@@ -728,7 +722,6 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
             val changePasswordState by changePasswordViewModel.state.collectAsStateWithLifecycle()
             ChangePasswordScreen(state = changePasswordState, actions = changePasswordViewModel)
         }
-        // Pika: the offline queue and conflicts
         if (app.hasWarehouseWork) {
             composable<SyncQueueRoute> {
                 SyncQueueScreen(viewModel(factory = viewModelFactory { initializer { SyncQueueViewModel(container.offlineWork, container.offlineOperationsApi, container.sessions) } }))
@@ -757,7 +750,6 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
             composable<OnlineOnlyRoute> { entry -> entry.toRoute<OnlineOnlyRoute>().let { route -> OnlineOnlyScreen(route.reference, container.offlineWork) } }
         }
         composable<StatePreviewRoute> { entry -> entry.toRoute<StatePreviewRoute>().let { route -> StatePreviewScreen(route.kind) } }
-        // Pika: inventory, locations, goods in, goods out and fulfilment
         if (app.hasWarehouseWork) {
             composable<InventoryDashboardRoute> {
                 val dashboard: InventoryDashboardViewModel = viewModel(
@@ -1051,7 +1043,6 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
             composable<ReturnShipmentRoute> { entry -> entry.toRoute<ReturnShipmentRoute>().let { route -> ReturnShipmentScreen(container = container, warehouseId = currentWarehouseId, id = route.id, reference = route.reference) } }
             composable<ReturnDispatchedRoute> { entry -> entry.toRoute<ReturnDispatchedRoute>().let { route -> ReturnDispatchedScreen(container = container, warehouseId = currentWarehouseId, id = route.id, reference = route.reference) } }
         }
-        // Hiru: Clocking & HR
         if (app.hasClocking) {
             composable<ClockingRoute> { ClockingScreen() }
             composable<ClockScanQrRoute> { ClockScanQrScreen() }
@@ -1066,10 +1057,8 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
     }
 }
 
-/** Pika and Hiru open on Home; Verba opens on its own Home section. */
 private fun startRouteOf(app: AikuApp): Any = if (app == AikuApp.Verba) VerbaRoute(VerbaSections.HOME) else HomeRoute
 
-/** Verba's bottom bar tab for one of its sections. */
 fun verbaTabOf(section: String): MainTab = when (section) {
     VerbaSections.OPS -> MainTab.VerbaOps
     VerbaSections.VERBS -> MainTab.VerbaVerbs
@@ -1140,7 +1129,6 @@ private class NavControllerNavigator(
 
     private val startRoute: Any = startRouteOf(app)
 
-    /** A screen of another app (a record chat from Pika, a delivery note from Verba, clocking) opens in that app. */
     override fun open(route: Any) {
         if (app == AikuApp.Verba && route == HomeRoute) {
             openTab(MainTab.Home)
@@ -1160,7 +1148,6 @@ private class NavControllerNavigator(
             siblingApps.open(owner, route)
             return
         }
-        // Verba's sections are its bottom bar's tabs: switching section is switching tab.
         if (app == AikuApp.Verba && route is VerbaRoute) {
             openTab(verbaTabOf(route.section))
             return
@@ -1194,15 +1181,20 @@ private class NavControllerNavigator(
             siblingApps.open(owner, route)
             return
         }
-        val startId = navController.graph.startDestinationId
+        popToStart()
         if (route == startRoute) {
-            navController.popBackStack(startId, inclusive = false)
             return
         }
         navController.navigate(route) {
-            popUpTo(startId) { inclusive = false }
-            // Verba's sections are one destination with different arguments: never reuse the start entry for them.
             launchSingleTop = route !is VerbaRoute
+        }
+    }
+
+    private fun popToStart() {
+        while (navController.previousBackStackEntry != null) {
+            if (!navController.popBackStack()) {
+                return
+            }
         }
     }
 

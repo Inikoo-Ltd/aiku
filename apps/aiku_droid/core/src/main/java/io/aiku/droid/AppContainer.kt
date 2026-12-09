@@ -234,10 +234,8 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
 
     val pushInbox = PushInbox(inboxApi, sessions, applicationScope)
 
-    /** Opens a screen in Pika, Hiru or Verba (or aiku web when that app is missing). */
     val siblingApps = SiblingApps(context.applicationContext, BuildConfig.AIKU_API_BASE_URL)
 
-    /** Screens a sibling app asked this one to open. */
     val appLinks = AppLinkInbox()
 
     val notificationPrompt = NotificationPrompt(context.getSharedPreferences(PUSH_PREFERENCES, Context.MODE_PRIVATE), pushTokens)

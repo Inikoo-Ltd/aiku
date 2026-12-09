@@ -87,8 +87,6 @@ fun VerbaScreen(section: String) {
         SectionTabItem(label = if (count > 0) "$label $count" else label, isActive = key == current, onClick = { navigator.switchSection(VerbaRoute(key)) })
     }
 
-    // In the Verba app the sections are the bottom bar (Verba Desktop's rail), so the header names the section
-    // and carries the me button; inside another app's single Verba tab they stay as header tabs.
     val isVerbaApp = LocalAikuApp.current == AikuApp.Verba
 
     AppScreen(

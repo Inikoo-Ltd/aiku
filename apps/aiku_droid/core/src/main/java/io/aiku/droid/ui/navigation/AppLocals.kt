@@ -18,12 +18,6 @@ interface AppNavigator {
     fun signOut()
 }
 
-/**
- * The bottom bar's slots. Each app shows its own set (`MainBar`):
- * Pika: Home · My work · Scan · Inbox · Menu. Hiru: Home · Clocking · Inbox · Menu.
- * Verba: Home · V·Ops · Verbs · Desks · Activity · Calls (its Home is Verba's own Home section).
- * [Verba] marks a Verba screen that is not one of those sections (a chat, settings, search).
- */
 enum class MainTab { Home, MyWork, Scan, Inbox, Clocking, Menu, Verba, VerbaOps, VerbaVerbs, VerbaDesks, VerbaActivity, VerbaCalls }
 
 interface AppearanceController {

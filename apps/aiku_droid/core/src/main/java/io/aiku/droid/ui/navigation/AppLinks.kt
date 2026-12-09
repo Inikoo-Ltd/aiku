@@ -13,11 +13,6 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
-/**
- * Which app shows a screen. Verba's screens (and Ask CRM / V·Ops, which opens a record's chat) are Verba's,
- * Clocking & HR is Hiru's, the account screens every app has (Home, Inbox, Menu, Profile and its pages)
- * belong to none, and everything else is warehouse work, Pika's.
- */
 object RouteOwners {
     private const val VERBA_PACKAGE = "io.aiku.droid.ui.verba."
     private const val CLOCKING_PACKAGE = "io.aiku.droid.ui.clocking."
@@ -49,10 +44,6 @@ object RouteOwners {
     fun isShownIn(app: AikuApp, route: Any): Boolean = ownerOf(route).let { it == null || it == app }
 }
 
-/**
- * A route sent to a sibling app as two intent extras: its class name and its JSON. Only the app's own
- * route classes are accepted back, so another app cannot make one open anything else.
- */
 object RouteLinks {
     const val EXTRA_ROUTE_CLASS = "io.aiku.open.route"
     const val EXTRA_ROUTE_JSON = "io.aiku.open.json"
@@ -78,7 +69,6 @@ object RouteLinks {
     fun isAllowed(className: String): Boolean = className.endsWith("Route") && allowedPackages.any { className.startsWith(it) && className.indexOf('.', it.length) < 0 }
 }
 
-/** Opens a screen in Pika, Hiru or Verba. When that app is not on the phone, aiku web opens instead (there is no store listing yet). */
 class SiblingApps(private val context: Context, private val webBaseUrl: String) {
 
     fun isInstalled(app: AikuApp): Boolean = context.packageManager.getLaunchIntentForPackage(app.packageName) != null
@@ -106,7 +96,6 @@ class SiblingApps(private val context: Context, private val webBaseUrl: String) 
     }
 }
 
-/** A screen another app asked this one to open, waiting until the signed-in shell can show it. */
 class AppLinkInbox {
     private val pendingRoute = MutableStateFlow<Any?>(null)
 
