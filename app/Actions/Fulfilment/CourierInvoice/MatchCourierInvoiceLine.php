@@ -30,6 +30,12 @@ class MatchCourierInvoiceLine
 {
     use AsAction;
 
+    /**
+     * Consignments sent before this day were recharged by hand on the AWF-DEL invoices (Raul, 10 Dec 2026, HELP-5058).
+     * ponytail: one date for every fulfilment, a fulfilment setting if a second one starts on another day.
+     */
+    public const string CHARGE_FROM = '2026-12-01';
+
     /** Extras that are part of an ordinary delivery: HD is the home delivery surcharge. */
     public const array ORDINARY_EXTRAS = ['HD'];
 
@@ -43,7 +49,7 @@ class MatchCourierInvoiceLine
 
         $line->update($this->match($line));
 
-        return $line;
+        return ChargeCourierInvoiceLine::run($line);
     }
 
     /**
@@ -51,6 +57,10 @@ class MatchCourierInvoiceLine
      */
     private function match(CourierInvoiceLine $line): array
     {
+        if ($line->sent_on && $line->sent_on->toDateString() < self::CHARGE_FROM) {
+            return self::result(CourierInvoiceLineStateEnum::NOT_RECHARGED, __('Sent before :date, billed by hand', ['date' => self::CHARGE_FROM]));
+        }
+
         if ($line->kind === 'extra') {
             return $this->matchExtra($line);
         }
@@ -114,7 +124,7 @@ class MatchCourierInvoiceLine
 
         $consignment = $this->handle($consignment);
 
-        if ($consignment->state !== CourierInvoiceLineStateEnum::TO_CHARGE) {
+        if (!in_array($consignment->state, [CourierInvoiceLineStateEnum::TO_CHARGE, CourierInvoiceLineStateEnum::CHARGED], true)) {
             return [
                 'state'                  => $consignment->state === CourierInvoiceLineStateEnum::NOT_RECHARGED ? CourierInvoiceLineStateEnum::NOT_RECHARGED : CourierInvoiceLineStateEnum::UNMATCHED,
                 'review_reason'          => $consignment->review_reason,

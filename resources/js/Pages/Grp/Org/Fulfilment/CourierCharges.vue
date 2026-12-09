@@ -177,6 +177,12 @@ const needsDecision = (line: { state: string }) => ["review", "unmatched"].inclu
 				<p v-if="lineErrors[line.id]" class="text-xs text-red-600">{{ lineErrors[line.id] }}</p>
 			</div>
 			<Button v-else-if="line.state === 'to_charge'" type="tertiary" size="xs" :label="ctrans('Review')" @click="updateLine(line.id, { state: 'review' })" />
+			<template v-else-if="line.state === 'charged'">
+				<Button type="tertiary" size="xs" :label="ctrans('Remove charge')" @click="updateLine(line.id, { state: 'review' })">
+					<template #icon><FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width /></template>
+				</Button>
+				<p v-if="lineErrors[line.id]" class="mt-1 text-xs text-red-600">{{ lineErrors[line.id] }}</p>
+			</template>
 			<Button v-else-if="['disputed', 'skipped'].includes(line.state)" type="tertiary" size="xs" :label="ctrans('Back to review')" @click="updateLine(line.id, { state: 'review' })" />
 		</template>
 	</Table>

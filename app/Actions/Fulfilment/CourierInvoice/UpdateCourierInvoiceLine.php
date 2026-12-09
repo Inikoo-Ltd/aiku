@@ -23,7 +23,7 @@ use Lorisleiva\Actions\ActionRequest;
 /**
  * What staff decide about a courier line: which order it is (given by the order's reference, which also says whose
  * it is), and whether it is charged, disputed with the courier or not charged. Placing a line can teach the customer
- * the first word of its Your Ref, which places the other lines waiting with that word and those of later invoices. A line already charged is not changed here.
+ * the first word of its Your Ref, which places the other lines waiting with that word and those of later invoices. A charged line can only be sent back to review, which takes the charge off its bill while that is not invoiced.
  */
 class UpdateCourierInvoiceLine extends OrgAction
 {
@@ -38,7 +38,11 @@ class UpdateCourierInvoiceLine extends OrgAction
     public function handle(CourierInvoiceLine $courierInvoiceLine, array $modelData): CourierInvoiceLine
     {
         if ($courierInvoiceLine->state === CourierInvoiceLineStateEnum::CHARGED) {
-            throw ValidationException::withMessages(['state' => __('This line is already charged.')]);
+            if (Arr::get($modelData, 'state') !== CourierInvoiceLineStateEnum::REVIEW->value) {
+                throw ValidationException::withMessages(['state' => __('This line is already charged: remove the charge first.')]);
+            }
+
+            return ChargeCourierInvoiceLine::undo($courierInvoiceLine);
         }
 
         $changes = [];
@@ -72,7 +76,7 @@ class UpdateCourierInvoiceLine extends OrgAction
 
         $courierInvoiceLine->update($changes);
 
-        return $courierInvoiceLine;
+        return ChargeCourierInvoiceLine::run($courierInvoiceLine);
     }
 
     private function rememberReference(PalletReturn $palletReturn, string $yourRef): void
