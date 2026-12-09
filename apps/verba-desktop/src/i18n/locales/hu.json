@@ -968,7 +968,7 @@
     "Yesterday": "Tegnap",
     "You": "Ön",
     "You are already in a call": "Már hívásban van",
-    "You are offline": "Nincs internetkapcsolata",
+    "You are offline": "Nincs kapcsolat",
     "You called": "Ön hívta",
     "You cannot call in this chat": "Ebben a csevegésben nem hívhat",
     "You cannot write here.": "Ide nem írhat.",
@@ -1114,5 +1114,8 @@
     "Preview :name": ":name előnézete",
     "Waiting for them to join…": "Várakozás a csatlakozásukra…",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "A számítógép Microsoft Edge WebView2-je (:version verzió) elavult, és elutasítja a hívásszerver tanúsítványát, ezért a hívások nem tudnak kapcsolódni. Frissítse a Microsoft Edge-et az edge://settings/help oldalon, indítsa újra a Verbát, majd csatlakozzon újra. Ha az Edge nem frissül, kérje el a WebView2 javításának lépéseit.",
-    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "A számítógép rendszerszintű webmotorja elavult, és elutasítja a hívásszerver tanúsítványát, ezért a hívások nem tudnak kapcsolódni. Telepítse a rendszerfrissítéseket, indítsa újra a Verbát, majd csatlakozzon újra."
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "A számítógép rendszerszintű webmotorja elavult, és elutasítja a hívásszerver tanúsítványát, ezért a hívások nem tudnak kapcsolódni. Telepítse a rendszerfrissítéseket, indítsa újra a Verbát, majd csatlakozzon újra.",
+    "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Ez a csevegés még nincs mentve ezen a számítógépen. Akkor nyílik meg, amikor a Verba újra kapcsolódik.",
+    "The connection is slow. Still loading this chat…": "Lassú a kapcsolat. A csevegés még töltődik…",
+    "Fetching new messages…": "Új üzenetek lekérése…"
 }

@@ -968,7 +968,7 @@
     "Yesterday": "Вчора",
     "You": "Ви",
     "You are already in a call": "Ви вже в дзвінку",
-    "You are offline": "Ви не в мережі",
+    "You are offline": "Ви офлайн",
     "You called": "Ви телефонували",
     "You cannot call in this chat": "У цьому чаті не можна телефонувати",
     "You cannot write here.": "Ви не можете тут писати.",
@@ -1142,5 +1142,8 @@
     "Preview :name": "Переглянути :name",
     "Waiting for them to join…": "Очікуємо, поки вони приєднаються…",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 на цьому комп'ютері (версія :version) застарів і відхиляє сертифікат сервера дзвінків, тому дзвінки не можуть з'єднатися. Оновіть Microsoft Edge на edge://settings/help, перезапустіть Verba і приєднайтеся знову. Якщо Edge не оновлюється, попросіть кроки відновлення WebView2.",
-    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Системний веб-рушій цього комп'ютера застарів і відхиляє сертифікат сервера дзвінків, тому дзвінки не можуть з'єднатися. Встановіть оновлення системи, перезапустіть Verba і приєднайтеся знову."
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Системний веб-рушій цього комп'ютера застарів і відхиляє сертифікат сервера дзвінків, тому дзвінки не можуть з'єднатися. Встановіть оновлення системи, перезапустіть Verba і приєднайтеся знову.",
+    "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Цей чат ще не збережено на цьому комп'ютері. Він відкриється, коли Verba знову під'єднається.",
+    "The connection is slow. Still loading this chat…": "З'єднання повільне. Чат ще завантажується…",
+    "Fetching new messages…": "Отримання нових повідомлень…"
 }

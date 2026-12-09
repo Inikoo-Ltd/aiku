@@ -1114,5 +1114,8 @@
     "Preview :name": "Voorbeeld van :name",
     "Waiting for them to join…": "Wachten tot ze deelnemen…",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 op deze computer (versie :version) is verouderd en weigert het certificaat van de belserver, dus gesprekken kunnen niet verbinden. Werk Microsoft Edge bij via edge://settings/help, start Verba opnieuw en neem opnieuw deel. Als Edge niet wil bijwerken, vraag dan om de herstelstappen voor WebView2.",
-    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "De systeemwebengine van deze computer is verouderd en weigert het certificaat van de belserver, dus gesprekken kunnen niet verbinden. Installeer de systeemupdates, start Verba opnieuw en neem opnieuw deel."
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "De systeemwebengine van deze computer is verouderd en weigert het certificaat van de belserver, dus gesprekken kunnen niet verbinden. Installeer de systeemupdates, start Verba opnieuw en neem opnieuw deel.",
+    "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Deze chat is nog niet op deze computer opgeslagen. Hij opent zodra Verba weer verbinding heeft.",
+    "The connection is slow. Still loading this chat…": "De verbinding is traag. De chat wordt nog geladen…",
+    "Fetching new messages…": "Nieuwe berichten ophalen…"
 }

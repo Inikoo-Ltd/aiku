@@ -1142,5 +1142,8 @@
     "Preview :name": "Podgląd :name",
     "Waiting for them to join…": "Czekanie, aż dołączą…",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 na tym komputerze (wersja :version) jest nieaktualny i odrzuca certyfikat serwera rozmów, więc rozmowy nie mogą się połączyć. Zaktualizuj Microsoft Edge w edge://settings/help, uruchom ponownie Verbę i dołącz ponownie. Jeśli Edge się nie aktualizuje, poproś o kroki naprawy WebView2.",
-    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Systemowy silnik WWW tego komputera jest nieaktualny i odrzuca certyfikat serwera rozmów, więc rozmowy nie mogą się połączyć. Zainstaluj aktualizacje systemu, uruchom ponownie Verbę i dołącz ponownie."
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Systemowy silnik WWW tego komputera jest nieaktualny i odrzuca certyfikat serwera rozmów, więc rozmowy nie mogą się połączyć. Zainstaluj aktualizacje systemu, uruchom ponownie Verbę i dołącz ponownie.",
+    "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Ten czat nie jest jeszcze zapisany na tym komputerze. Otworzy się, gdy Verba ponownie się połączy.",
+    "The connection is slow. Still loading this chat…": "Połączenie jest wolne. Czat wciąż się wczytuje…",
+    "Fetching new messages…": "Pobieranie nowych wiadomości…"
 }

@@ -1114,5 +1114,8 @@
     "Preview :name": ":name önizlemesi",
     "Waiting for them to join…": "Katılmaları bekleniyor…",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Bu bilgisayardaki Microsoft Edge WebView2 (sürüm :version) eski ve arama sunucusunun sertifikasını reddediyor, bu yüzden aramalar bağlanamıyor. Microsoft Edge'i edge://settings/help adresinden güncelleyin, Verba'yı yeniden başlatın ve yeniden katılın. Edge güncellenmezse WebView2 onarım adımlarını isteyin.",
-    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Bu bilgisayarın sistem web motoru eski ve arama sunucusunun sertifikasını reddediyor, bu yüzden aramalar bağlanamıyor. Sistem güncellemelerini yükleyin, Verba'yı yeniden başlatın ve yeniden katılın."
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Bu bilgisayarın sistem web motoru eski ve arama sunucusunun sertifikasını reddediyor, bu yüzden aramalar bağlanamıyor. Sistem güncellemelerini yükleyin, Verba'yı yeniden başlatın ve yeniden katılın.",
+    "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Bu sohbet henüz bu bilgisayara kaydedilmedi. Verba yeniden bağlandığında açılır.",
+    "The connection is slow. Still loading this chat…": "Bağlantı yavaş. Sohbet hâlâ yükleniyor…",
+    "Fetching new messages…": "Yeni mesajlar alınıyor…"
 }

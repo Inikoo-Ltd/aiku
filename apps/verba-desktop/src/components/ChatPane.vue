@@ -279,6 +279,33 @@ type SlackRowMessage = (typeof verba.slackMessages)[number][number]
 
 const slackTimeOf = (message: SlackRowMessage) => message.sent_at ?? new Date(Number(message.ts) * 1000).toISOString()
 
+const activeLoadKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? `v:${verba.active.ulid}` : `s:${verba.active.id}`) : ""))
+const isFetchingNewerNow = computed(() => verba.active?.kind === "verba" && !!verba.fetchingNewer[verba.active.ulid])
+const isFetchingNewer = ref(false)
+let fetchingNoticeTimer: ReturnType<typeof setTimeout> | undefined
+watch(isFetchingNewerNow, (isFetching) => {
+    clearTimeout(fetchingNoticeTimer)
+    if (!isFetching) {
+        isFetchingNewer.value = false
+        return
+    }
+    fetchingNoticeTimer = setTimeout(() => (isFetchingNewer.value = isFetchingNewerNow.value), 400)
+})
+onBeforeUnmount(() => clearTimeout(fetchingNoticeTimer))
+const isActiveLoading = computed(() => !!verba.chatsLoading[activeLoadKey.value])
+const isActiveUnreachable = computed(() => verba.active?.kind === "verba" && !!verba.unreachableChats[verba.active.ulid])
+const loadingClock = ref(Date.now())
+let loadingClockTimer: ReturnType<typeof setInterval> | undefined
+watch(isActiveLoading, (isLoading) => {
+    clearInterval(loadingClockTimer)
+    loadingClock.value = Date.now()
+    if (isLoading) {
+        loadingClockTimer = setInterval(() => (loadingClock.value = Date.now()), 1000)
+    }
+}, { immediate: true })
+onBeforeUnmount(() => clearInterval(loadingClockTimer))
+const isLoadingSlowly = computed(() => isActiveLoading.value && loadingClock.value - (verba.chatsLoading[activeLoadKey.value] ?? loadingClock.value) > 5000)
+
 const rows = computed<Row[]>(() => {
     const target = verba.active
     let previousDay = ""
@@ -552,7 +579,12 @@ defineExpose({ focusComposer })
             <p v-if="chatView === 'messages' && verba.active?.kind === 'verba' && verba.savedOnly[verba.active.ulid]" class="saved-banner" role="status">{{ t("Offline. Showing saved messages; new ones appear when Verba reconnects.") }}</p>
             <div v-show="chatView === 'messages'" ref="scroller" class="messages" :style="wallpaperStyle" @scroll.passive="onScroll">
                 <p v-if="isLoadingOlder" class="notice">{{ t("Loading older messages…") }}</p>
-                <div v-if="verba.isLoadingMessages && !rows.length" class="message-skeletons" :aria-label="t('Loading messages')">
+                <div v-if="isActiveUnreachable && !rows.length" class="empty-chat">
+                    <strong>{{ t("You are offline") }}</strong>
+                    <span>{{ t("This chat is not saved on this computer yet. It opens when Verba reconnects.") }}</span>
+                </div>
+                <div v-else-if="isActiveLoading && !rows.length" class="message-skeletons" :aria-label="t('Loading messages')">
+                    <p v-if="isLoadingSlowly" class="slow-note" role="status">{{ t("The connection is slow. Still loading this chat…") }}</p>
                     <div v-for="index in 7" :key="index" class="message-skeleton">
                         <span class="skeleton" style="width: 36px; height: 36px; border-radius: 8px; flex: none" />
                         <span class="skeleton-lines">
@@ -562,7 +594,7 @@ defineExpose({ focusComposer })
                         </span>
                     </div>
                 </div>
-                <div v-else-if="!verba.isLoadingMessages && !rows.length" class="empty-chat">
+                <div v-else-if="!rows.length" class="empty-chat">
                     <strong>{{ t("No messages yet") }}</strong>
                     <span>{{ t("Say hello to :name.", { name: title }) }}</span>
                 </div>
@@ -598,9 +630,14 @@ defineExpose({ focusComposer })
             </div>
 
             <template v-if="chatView === 'messages'">
-                <p class="typing" :class="{ visible: typists.length }" aria-live="polite">
-                    <span class="dots">•••</span> {{ typists.length === 1 ? t(":name is typing…", { name: typists[0] }) : t(":names are typing…", { names: typists.join(", ") }) }}
-                </p>
+                <div class="above-composer">
+                    <p class="typing" :class="{ visible: typists.length }" aria-live="polite">
+                        <span class="dots">•••</span> {{ typists.length === 1 ? t(":name is typing…", { name: typists[0] }) : t(":names are typing…", { names: typists.join(", ") }) }}
+                    </p>
+                    <Transition name="fetching">
+                        <p v-if="isFetchingNewer" class="fetching-newer" role="status"><span class="fetching-dot" />{{ t("Fetching new messages…") }}</p>
+                    </Transition>
+                </div>
                 <p v-if="outsideHoursNotice" class="outside-hours"><Icon :icon="faClock" /> {{ t("It is :time for :name. Outside their working hours, so they may answer later.", { time: outsideHoursNotice.time, name: outsideHoursNotice.name }) }}</p>
                 <Composer ref="composer" :placeholder="t('Message :name', { name: title })" :write-blocked-reason="writeBlockedReason" />
             </template>
@@ -946,6 +983,12 @@ defineExpose({ focusComposer })
     padding-top: 3px;
 }
 
+.slow-note {
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: var(--chat-muted);
+}
+
 .empty-chat {
     margin: auto;
     display: flex;
@@ -998,6 +1041,54 @@ defineExpose({ focusComposer })
     padding: 3px 14px;
     background: var(--surface);
     box-shadow: 0 1px 2px rgba(17, 12, 34, 0.04);
+}
+
+.above-composer {
+    position: relative;
+}
+
+.fetching-newer {
+    position: absolute;
+    right: 24px;
+    bottom: 6px;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    font-size: 12px;
+    color: var(--chat-muted);
+    pointer-events: none;
+}
+
+.fetching-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--chat-line-strong);
+    border-top-color: var(--desk-accent);
+    animation: fetching-spin 0.8s linear infinite;
+}
+
+@keyframes fetching-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.fetching-enter-active,
+.fetching-leave-active {
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+.fetching-enter-from,
+.fetching-leave-to {
+    opacity: 0;
+    transform: translateY(4px);
 }
 
 .typing {

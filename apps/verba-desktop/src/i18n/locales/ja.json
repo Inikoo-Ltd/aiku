@@ -1100,5 +1100,8 @@
     "Preview :name": ":name をプレビュー",
     "Waiting for them to join…": "相手の参加を待っています…",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "このコンピューターの Microsoft Edge WebView2（バージョン :version）は古く、通話サーバーの証明書を拒否するため通話に接続できません。edge://settings/help で Microsoft Edge を更新し、Verba を再起動してから再参加してください。Edge が更新できない場合は、WebView2 の修復手順を問い合わせてください。",
-    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "このコンピューターのシステム Web エンジンは古く、通話サーバーの証明書を拒否するため通話に接続できません。システムの更新をインストールし、Verba を再起動してから再参加してください。"
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "このコンピューターのシステム Web エンジンは古く、通話サーバーの証明書を拒否するため通話に接続できません。システムの更新をインストールし、Verba を再起動してから再参加してください。",
+    "This chat is not saved on this computer yet. It opens when Verba reconnects.": "このチャットはまだこのコンピューターに保存されていません。Verba が再接続すると開きます。",
+    "The connection is slow. Still loading this chat…": "接続が遅くなっています。チャットを読み込み中です…",
+    "Fetching new messages…": "新しいメッセージを取得中…"
 }

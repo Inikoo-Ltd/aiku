@@ -1128,5 +1128,8 @@
     "Preview :name": "Aperçu de :name",
     "Waiting for them to join…": "En attente de leur arrivée…",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 sur cet ordinateur (version :version) est obsolète et rejette le certificat du serveur d'appels, les appels ne peuvent donc pas se connecter. Mettez à jour Microsoft Edge depuis edge://settings/help, redémarrez Verba, puis rejoignez l'appel. Si Edge ne se met pas à jour, demandez la procédure de réparation de WebView2.",
-    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Le moteur web du système de cet ordinateur est obsolète et rejette le certificat du serveur d'appels, les appels ne peuvent donc pas se connecter. Installez les mises à jour du système, redémarrez Verba, puis rejoignez l'appel."
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Le moteur web du système de cet ordinateur est obsolète et rejette le certificat du serveur d'appels, les appels ne peuvent donc pas se connecter. Installez les mises à jour du système, redémarrez Verba, puis rejoignez l'appel.",
+    "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Cette discussion n'est pas encore enregistrée sur cet ordinateur. Elle s'ouvrira quand Verba sera reconnecté.",
+    "The connection is slow. Still loading this chat…": "La connexion est lente. Chargement de la discussion en cours…",
+    "Fetching new messages…": "Récupération des nouveaux messages…"
 }

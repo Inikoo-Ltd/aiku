@@ -968,7 +968,7 @@
     "Yesterday": "Ieri",
     "You": "Lei",
     "You are already in a call": "È già in una chiamata",
-    "You are offline": "È offline",
+    "You are offline": "Sei offline",
     "You called": "Ha chiamato",
     "You cannot call in this chat": "Non può chiamare in questa chat",
     "You cannot write here.": "Non può scrivere qui.",
@@ -1128,5 +1128,8 @@
     "Preview :name": "Anteprima di :name",
     "Waiting for them to join…": "In attesa che si uniscano…",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 su questo computer (versione :version) è obsoleto e rifiuta il certificato del server delle chiamate, quindi le chiamate non possono connettersi. Aggiorna Microsoft Edge da edge://settings/help, riavvia Verba e rientra. Se Edge non si aggiorna, chiedi i passaggi per riparare WebView2.",
-    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Il motore web di sistema di questo computer è obsoleto e rifiuta il certificato del server delle chiamate, quindi le chiamate non possono connettersi. Installa gli aggiornamenti di sistema, riavvia Verba e rientra."
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Il motore web di sistema di questo computer è obsoleto e rifiuta il certificato del server delle chiamate, quindi le chiamate non possono connettersi. Installa gli aggiornamenti di sistema, riavvia Verba e rientra.",
+    "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Questa chat non è ancora salvata su questo computer. Si aprirà quando Verba si ricollega.",
+    "The connection is slow. Still loading this chat…": "La connessione è lenta. La chat si sta ancora caricando…",
+    "Fetching new messages…": "Recupero dei nuovi messaggi…"
 }

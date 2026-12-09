@@ -968,7 +968,7 @@
     "Yesterday": "Вчера",
     "You": "Вие",
     "You are already in a call": "Вече сте в разговор",
-    "You are offline": "Нямате връзка с интернет",
+    "You are offline": "Няма връзка",
     "You called": "Вие се обадихте",
     "You cannot call in this chat": "Не можете да се обаждате в този чат",
     "You cannot write here.": "Не можете да пишете тук.",
@@ -1114,5 +1114,8 @@
     "Preview :name": "Преглед на :name",
     "Waiting for them to join…": "Изчакване да се присъединят…",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 на този компютър (версия :version) е остарял и отхвърля сертификата на сървъра за разговори, затова разговорите не могат да се свържат. Обновете Microsoft Edge от edge://settings/help, рестартирайте Verba и се присъединете отново. Ако Edge не се обновява, поискайте стъпките за поправка на WebView2.",
-    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Системният уеб двигател на този компютър е остарял и отхвърля сертификата на сървъра за разговори, затова разговорите не могат да се свържат. Инсталирайте системните обновления, рестартирайте Verba и се присъединете отново."
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Системният уеб двигател на този компютър е остарял и отхвърля сертификата на сървъра за разговори, затова разговорите не могат да се свържат. Инсталирайте системните обновления, рестартирайте Verba и се присъединете отново.",
+    "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Този чат още не е запазен на този компютър. Ще се отвори, когато Verba се свърже отново.",
+    "The connection is slow. Still loading this chat…": "Връзката е бавна. Чатът още се зарежда…",
+    "Fetching new messages…": "Изтегляне на нови съобщения…"
 }

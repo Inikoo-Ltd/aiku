@@ -1128,5 +1128,8 @@
     "Preview :name": "Pregled :name",
     "Waiting for them to join…": "Čeka se da se pridruže…",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 na ovom računalu (verzija :version) je zastario i odbija certifikat poslužitelja poziva, pa se pozivi ne mogu spojiti. Ažurirajte Microsoft Edge na edge://settings/help, ponovno pokrenite Verbu i ponovno se pridružite. Ako se Edge ne ažurira, zatražite korake za popravak WebView2.",
-    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Sustavski web pogon ovog računala je zastario i odbija certifikat poslužitelja poziva, pa se pozivi ne mogu spojiti. Instalirajte ažuriranja sustava, ponovno pokrenite Verbu i ponovno se pridružite."
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Sustavski web pogon ovog računala je zastario i odbija certifikat poslužitelja poziva, pa se pozivi ne mogu spojiti. Instalirajte ažuriranja sustava, ponovno pokrenite Verbu i ponovno se pridružite.",
+    "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Ovaj razgovor još nije spremljen na ovom računalu. Otvorit će se kad se Verba ponovno poveže.",
+    "The connection is slow. Still loading this chat…": "Veza je spora. Razgovor se još učitava…",
+    "Fetching new messages…": "Dohvaćanje novih poruka…"
 }

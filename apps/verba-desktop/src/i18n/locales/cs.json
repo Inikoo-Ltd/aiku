@@ -1142,5 +1142,8 @@
     "Preview :name": "Náhled :name",
     "Waiting for them to join…": "Čeká se, až se připojí…",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 v tomto počítači (verze :version) je zastaralý a odmítá certifikát serveru hovorů, takže se hovory nepřipojí. Aktualizujte Microsoft Edge na edge://settings/help, restartujte Verbu a znovu se připojte. Pokud se Edge neaktualizuje, požádejte o postup opravy WebView2.",
-    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Systémový webový modul v tomto počítači je zastaralý a odmítá certifikát serveru hovorů, takže se hovory nepřipojí. Nainstalujte systémové aktualizace, restartujte Verbu a znovu se připojte."
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Systémový webový modul v tomto počítači je zastaralý a odmítá certifikát serveru hovorů, takže se hovory nepřipojí. Nainstalujte systémové aktualizace, restartujte Verbu a znovu se připojte.",
+    "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Tento chat zatím není uložen v tomto počítači. Otevře se, až se Verba znovu připojí.",
+    "The connection is slow. Still loading this chat…": "Připojení je pomalé. Chat se stále načítá…",
+    "Fetching new messages…": "Načítání nových zpráv…"
 }

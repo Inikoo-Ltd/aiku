@@ -1100,5 +1100,8 @@
     "Preview :name": "Pratinjau :name",
     "Waiting for them to join…": "Menunggu mereka bergabung…",
     "This computer's Microsoft Edge WebView2 (version :version) is out of date and rejects the call server's certificate, so calls cannot connect. Update Microsoft Edge from edge://settings/help, restart Verba, then rejoin. If Edge will not update, ask for the WebView2 repair steps.": "Microsoft Edge WebView2 di komputer ini (versi :version) sudah usang dan menolak sertifikat server panggilan, sehingga panggilan tidak bisa tersambung. Perbarui Microsoft Edge dari edge://settings/help, mulai ulang Verba, lalu bergabung lagi. Jika Edge tidak mau diperbarui, minta langkah perbaikan WebView2.",
-    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Mesin web sistem di komputer ini sudah usang dan menolak sertifikat server panggilan, sehingga panggilan tidak bisa tersambung. Pasang pembaruan sistem, mulai ulang Verba, lalu bergabung lagi."
+    "This computer's system web engine is out of date and rejects the call server's certificate, so calls cannot connect. Install the system updates, restart Verba, then rejoin.": "Mesin web sistem di komputer ini sudah usang dan menolak sertifikat server panggilan, sehingga panggilan tidak bisa tersambung. Pasang pembaruan sistem, mulai ulang Verba, lalu bergabung lagi.",
+    "This chat is not saved on this computer yet. It opens when Verba reconnects.": "Chat ini belum tersimpan di komputer ini. Chat akan terbuka saat Verba tersambung lagi.",
+    "The connection is slow. Still loading this chat…": "Koneksi lambat. Chat ini masih dimuat…",
+    "Fetching new messages…": "Mengambil pesan baru…"
 }
