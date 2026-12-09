@@ -1,0 +1,359 @@
+import SwiftUI
+import UIKit
+
+struct VerbaChatView: View {
+    let chatID: String
+    var isTabRoot = false
+    @Environment(AppRouter.self) private var router
+    @Environment(ToastCenter.self) private var toasts
+    @State private var tab: VerbaChatTab = .messages
+    @State private var draft = ""
+    @State private var replyingTo: VerbaQuote?
+    @State private var actionsMessage: VerbaMessage?
+    @State private var showsOriginal: Set<Int> = []
+    @FocusState private var isComposing: Bool
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        let chat = store.chat(chatID)
+        VStack(spacing: 0) {
+            header(chat)
+            if let chat, !chat.bookmarks.isEmpty {
+                bookmarks(chat.bookmarks)
+            }
+            tabs(chat)
+            switch tab {
+            case .messages:
+                messageList(chat)
+                if chat?.kind == .alerts {
+                    alertsFooter
+                } else {
+                    VerbaComposer(
+                        placeholder: L10n.format("Message %@", composerName(chat)),
+                        draft: $draft,
+                        replyingTo: $replyingTo,
+                        showsPolish: chat?.kind == .ops,
+                        isFocused: $isComposing
+                    ) {
+                        store.send(draft, to: chatID, quote: replyingTo)
+                        draft = ""
+                        replyingTo = nil
+                    }
+                }
+            case .files:
+                VerbaChatFilesView()
+            case .stats:
+                VerbaChatStatsView()
+            case .people:
+                VerbaChatPeopleView(people: (chat?.memberIDs ?? []).compactMap(store.person))
+            }
+        }
+        .background(VerbaColor.surface)
+        .verbaStatusBar(onDarkHeader: false)
+        .verbaSheet(item: $actionsMessage) { message in
+            VerbaMessageActions(
+                message: message,
+                hasTranslation: message.translation != nil,
+                onReact: { emoji in
+                    store.toggleReaction(emoji, on: message.id, in: chatID)
+                    actionsMessage = nil
+                },
+                onReply: {
+                    replyingTo = VerbaQuote(author: authorName(message.authorID), text: message.body)
+                    actionsMessage = nil
+                    isComposing = true
+                },
+                onCopy: {
+                    UIPasteboard.general.string = message.body
+                    actionsMessage = nil
+                    toasts.show("Copied")
+                },
+                onTranslate: {
+                    toggleOriginal(message.id)
+                    actionsMessage = nil
+                },
+                onDismiss: { actionsMessage = nil }
+            )
+        }
+        .onAppear { store.markRead(chatID) }
+    }
+
+    private func header(_ chat: VerbaChat?) -> some View {
+        HStack(spacing: 10) {
+            if isTabRoot {
+                VerbaMeButton(isOnDark: false)
+                    .padding(.leading, -8)
+            } else {
+                VerbaIconButton(systemName: "arrow.left", label: "Back", tint: VerbaColor.text) {
+                    router.back()
+                }
+                .padding(.leading, -8)
+            }
+            if let personID = chat?.directPersonID, let person = store.person(personID) {
+                VerbaAvatar(person, size: 34, showsPresence: false)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: chat.map(titleText) ?? "")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+                    .lineLimit(1)
+                kicker(chat)
+                    .lineLimit(1)
+            }
+            .layoutPriority(1)
+            Spacer(minLength: 0)
+            if let chat, chat.kind != .alerts {
+                VerbaIconButton(systemName: chat.isStarred ? "star.fill" : "star", label: chat.isStarred ? "Remove from Starred" : "Add to Starred", tint: chat.isStarred ? VerbaColor.star : VerbaColor.muted) {
+                    store.toggleStar(chat.id)
+                }
+                .frame(width: 34)
+                if chat.directPersonID != nil || chat.kind == .group || chat.kind == .team {
+                    VerbaIconButton(systemName: "phone", label: "Call", tint: VerbaColor.muted) {
+                        toasts.show("Calls come in a later version of this preview")
+                    }
+                    .frame(width: 34)
+                }
+            }
+            VerbaIconButton(systemName: "magnifyingglass", label: "Search in chat", tint: VerbaColor.muted) {
+                router.open(VerbaRoute.search)
+            }
+            .frame(width: 34)
+            VerbaIconButton(systemName: chat?.isMuted == true ? "bell.slash" : "bell", label: "Notifications for this chat", tint: VerbaColor.muted) {
+                store.toggleMute(chatID)
+            }
+            .frame(width: 34)
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 56)
+    }
+
+    private func titleText(_ chat: VerbaChat) -> String {
+        chat.isDesk ? "# \(chat.title)" : store.title(of: chat)
+    }
+
+    @ViewBuilder
+    private func kicker(_ chat: VerbaChat?) -> some View {
+        if let chat {
+            switch chat.kind {
+            case .direct(let personID):
+                if let person = store.person(personID) {
+                    HStack(spacing: 4) {
+                        Circle().fill(person.isOnline ? VerbaColor.online : VerbaColor.faint).frame(width: 7, height: 7)
+                        Text(verbatim: [L10n.text(person.isOnline ? "Online" : "Away"), person.status].compactMap { $0 }.joined(separator: " · "))
+                            .truncationMode(.tail)
+                    }
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                }
+            case .ops:
+                Text("V·Ops chat").font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+            case .alerts:
+                Text("V·Ops chat").font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+            case .desk:
+                Text(L10n.format("V-Desk · %lld members", chat.memberCount)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+            case .group, .team:
+                Text(L10n.format("%lld people", chat.memberCount)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+            }
+        }
+    }
+
+    private func bookmarks(_ names: [String]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(names, id: \.self) { name in
+                    Label {
+                        Text(verbatim: name)
+                    } icon: {
+                        Image(systemName: "bookmark")
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(VerbaColor.textSoft)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 28)
+                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
+                }
+            }
+            .padding(.horizontal, 14)
+        }
+        .padding(.bottom, 6)
+    }
+
+    private func tabs(_ chat: VerbaChat?) -> some View {
+        let shown = VerbaChatTab.allCases.filter { $0 != .people || !(chat?.isDesk ?? false) }
+        return HStack(spacing: 0) {
+            ForEach(shown, id: \.self) { item in
+                Button {
+                    tab = item
+                } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: item.systemImage).font(.system(size: 14))
+                        Text(L10n.text(item.title)).font(.system(size: 11, weight: tab == item ? .bold : .regular))
+                    }
+                    .foregroundStyle(tab == item ? VerbaColor.text : VerbaColor.muted)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(tab == item ? VerbaColor.accent : .clear).frame(height: 2)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(tab == item ? .isSelected : [])
+            }
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(VerbaColor.line).frame(height: 1)
+        }
+    }
+
+    private func messageList(_ chat: VerbaChat?) -> some View {
+        let list = store.messages[chatID] ?? []
+        return ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if chat?.isDesk == true {
+                        Text("Some messages here could not be brought over from Slack.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(VerbaColor.muted)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                    }
+                    if list.isEmpty {
+                        Text("No messages yet. Say hello.")
+                            .font(.system(size: 14))
+                            .foregroundStyle(VerbaColor.muted)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 60)
+                    }
+                    ForEach(Array(list.enumerated()), id: \.element.id) { index, message in
+                        let previous = index > 0 ? list[index - 1] : nil
+                        if previous?.day != message.day {
+                            daySeparator(message.day)
+                        }
+                        VerbaMessageRow(
+                            message: message,
+                            author: store.person(message.authorID),
+                            startsRun: previous == nil || previous?.authorID != message.authorID || previous?.day != message.day || message.alert != nil,
+                            showsOriginal: showsOriginal.contains(message.id),
+                            onToggleOriginal: { toggleOriginal(message.id) },
+                            onReact: { emoji in store.toggleReaction(emoji, on: message.id, in: chatID) },
+                            onApprove: { store.answerApproval(of: message.id, in: chatID) },
+                            onLongPress: { actionsMessage = message }
+                        )
+                        .id(message.id)
+                    }
+                    if chat?.directPersonID != nil, let other = chat?.directPersonID.flatMap(store.person) {
+                        typingLine(L10n.format("%@ is typing…", other.firstName))
+                        quickReplies
+                    } else if chat?.kind == .ops {
+                        typingLine(L10n.text("Sarah, Rina are typing…"))
+                    }
+                }
+                .padding(.bottom, 8)
+            }
+            .defaultScrollAnchor(.bottom)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: list.count) { _, _ in
+                if let last = list.last {
+                    withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                }
+            }
+        }
+    }
+
+    private func daySeparator(_ day: String) -> some View {
+        ZStack {
+            Rectangle().fill(VerbaColor.line).frame(height: 1)
+            Text(L10n.text(day))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(VerbaColor.text)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 24)
+                .background(VerbaColor.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(VerbaColor.lineStrong))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    private func typingLine(_ text: String) -> some View {
+        HStack(spacing: 4) {
+            Text(verbatim: "•••").font(.system(size: 11, weight: .bold))
+            Text(verbatim: text).font(.system(size: 12))
+        }
+        .foregroundStyle(VerbaColor.muted)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+    }
+
+    private var quickReplies: some View {
+        HStack(spacing: 6) {
+            ForEach(VerbaSample.quickReplies, id: \.self) { reply in
+                Button {
+                    store.send(L10n.text(reply), to: chatID, quote: nil)
+                } label: {
+                    Text(L10n.text(reply))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(VerbaColor.text)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 30)
+                        .overlay(Capsule().strokeBorder(VerbaColor.lineStrong))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 6)
+    }
+
+    private var alertsFooter: some View {
+        Text("Only Aiku posts new messages in Alerts. Press Reply on an alert to talk about it.")
+            .font(.system(size: 13))
+            .foregroundStyle(VerbaColor.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 8))
+            .padding(12)
+    }
+
+    private func composerName(_ chat: VerbaChat?) -> String {
+        guard let chat else { return "" }
+        return chat.isDesk ? "#\(chat.title)" : store.title(of: chat)
+    }
+
+    private func authorName(_ id: Int) -> String {
+        store.person(id)?.name ?? ""
+    }
+
+    private func toggleOriginal(_ id: Int) {
+        if showsOriginal.contains(id) {
+            showsOriginal.remove(id)
+        } else {
+            showsOriginal.insert(id)
+        }
+    }
+}
+
+enum VerbaChatTab: CaseIterable, Hashable {
+    case messages
+    case files
+    case stats
+    case people
+
+    var title: String {
+        switch self {
+        case .messages: "Messages"
+        case .files: "Files & links"
+        case .stats: "Stats"
+        case .people: "People"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .messages: "text.bubble"
+        case .files: "folder"
+        case .stats: "chart.bar"
+        case .people: "person.2"
+        }
+    }
+}

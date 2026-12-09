@@ -1,0 +1,232 @@
+import SwiftUI
+
+struct VerbaAvatar: View {
+    let initials: String
+    let colour: Color
+    var size: CGFloat = 36
+    var isOnline: Bool?
+    var ringColour: Color = VerbaColor.surface
+
+    init(_ person: VerbaPerson, size: CGFloat = 36, showsPresence: Bool = true, ringColour: Color = VerbaColor.surface) {
+        initials = person.initials
+        colour = VerbaColor.avatarColour(for: person.id)
+        self.size = size
+        isOnline = showsPresence ? person.isOnline : nil
+        self.ringColour = ringColour
+    }
+
+    init(initials: String, colourSeed: Int, size: CGFloat = 36, isOnline: Bool? = nil, ringColour: Color = VerbaColor.surface) {
+        self.initials = initials
+        colour = VerbaColor.avatarColour(for: colourSeed)
+        self.size = size
+        self.isOnline = isOnline
+        self.ringColour = ringColour
+    }
+
+    var body: some View {
+        Text(verbatim: initials)
+            .font(.system(size: size * 0.36, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(colour, in: RoundedRectangle(cornerRadius: size * 0.22))
+            .overlay(alignment: .bottomTrailing) {
+                if let isOnline {
+                    Circle()
+                        .fill(isOnline ? VerbaColor.online : VerbaColor.faint)
+                        .frame(width: max(8, size * 0.26), height: max(8, size * 0.26))
+                        .overlay(Circle().strokeBorder(ringColour, lineWidth: 2))
+                        .offset(x: 3, y: 3)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+struct VerbaCountBadge: View {
+    let count: Int
+    var isMention = false
+
+    var body: some View {
+        Text(verbatim: isMention ? "@" : "\(count)")
+            .font(.system(size: 11, weight: .bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 18, minHeight: 18)
+            .background(VerbaColor.badge, in: Capsule())
+    }
+}
+
+struct VerbaHeaderBar<Leading: View, Trailing: View>: View {
+    var isDark = true
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: 12) {
+            leading
+            Spacer(minLength: 8)
+            trailing
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 52)
+        .background(isDark ? VerbaColor.sidebar : VerbaColor.surface)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(isDark ? VerbaColor.sidebarBorder : VerbaColor.line).frame(height: 1)
+        }
+    }
+}
+
+struct VerbaIconButton: View {
+    let systemName: String
+    let label: String
+    var tint: Color = VerbaColor.sidebarText
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(tint)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.text(label))
+    }
+}
+
+struct VerbaPrimaryButton: View {
+    let title: String
+    var systemImage: String?
+    var isCompact = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                }
+                Text(L10n.text(title))
+            }
+            .font(.system(size: isCompact ? 14 : 15, weight: .bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, isCompact ? 12 : 16)
+            .frame(minHeight: isCompact ? 34 : 44)
+            .background(VerbaColor.primary, in: RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct VerbaSecondaryButton: View {
+    let title: String
+    var systemImage: String?
+    var tint: Color = VerbaColor.text
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                }
+                Text(L10n.text(title))
+            }
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 34)
+            .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct VerbaSheetRow: View {
+    let systemImage: String
+    let title: String
+    var tint: Color = VerbaColor.text
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 17))
+                    .foregroundStyle(tint == VerbaColor.text ? VerbaColor.muted : tint)
+                    .frame(width: 24)
+                Text(L10n.text(title))
+                    .font(.system(size: 16))
+                    .foregroundStyle(tint)
+                Spacer()
+            }
+            .frame(minHeight: 46)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct VerbaSheet<Content: View>: View {
+    var title: String?
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let title {
+                Text(L10n.text(title))
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+                    .padding(.bottom, 8)
+            }
+            content
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct VerbaSheetDivider: View {
+    var body: some View {
+        Rectangle().fill(VerbaColor.line).frame(height: 1).padding(.vertical, 6)
+    }
+}
+
+extension View {
+    func verbaSheet<SheetContent: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> SheetContent) -> some View {
+        sheet(isPresented: isPresented) {
+            VerbaFittedSheet { content() }
+        }
+    }
+
+    func verbaSheet<Item: Identifiable, SheetContent: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> SheetContent) -> some View {
+        sheet(item: item) { value in
+            VerbaFittedSheet { content(value) }
+        }
+    }
+}
+
+private struct VerbaFittedSheet<SheetContent: View>: View {
+    @ViewBuilder var content: SheetContent
+    @State private var height: CGFloat = 320
+
+    var body: some View {
+        ScrollView {
+            content
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { newValue in
+                    height = newValue
+                }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.height(min(max(height, 160), 720))])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(VerbaColor.surface)
+        .presentationCornerRadius(16)
+    }
+}

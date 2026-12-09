@@ -1,0 +1,212 @@
+import Foundation
+
+struct VerbaPerson: Identifiable, Hashable, Sendable {
+    let id: Int
+    let name: String
+    let handle: String
+    var statusEmoji: String?
+    var statusText: String?
+    var isOnline: Bool
+    var isApp = false
+
+    var initials: String {
+        let words = name.split(separator: " ").prefix(2)
+        return words.compactMap { $0.first.map(String.init) }.joined().uppercased()
+    }
+
+    var firstName: String {
+        name.split(separator: " ").first.map(String.init) ?? name
+    }
+
+    var status: String? {
+        let parts = [statusEmoji, statusText].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+}
+
+enum VerbaSection: String, CaseIterable, Hashable, Sendable {
+    case home
+    case ops
+    case verbs
+    case desks
+    case activity
+    case calls
+    case alerts
+}
+
+enum VerbaChatKind: Hashable, Sendable {
+    case ops
+    case direct(personID: Int)
+    case group
+    case team
+    case desk(isPrivate: Bool)
+    case alerts
+}
+
+enum VerbaListGroup: String, Hashable, Sendable {
+    case alerts
+    case teams
+    case starred
+    case work
+    case verbs
+    case groups
+    case general
+    case privateDesks
+}
+
+struct VerbaChat: Identifiable, Hashable, Sendable {
+    let id: String
+    var title: String
+    let kind: VerbaChatKind
+    var unread: Int = 0
+    var hasMention = false
+    var isMuted = false
+    var isStarred = false
+    var memberIDs: [Int] = []
+    var memberCount: Int = 0
+    var topic: String?
+    var bookmarks: [String] = []
+
+    var isDesk: Bool {
+        if case .desk = kind { return true }
+        return false
+    }
+
+    var isPrivateDesk: Bool {
+        if case .desk(let isPrivate) = kind { return isPrivate }
+        return false
+    }
+
+    var directPersonID: Int? {
+        if case .direct(let personID) = kind { return personID }
+        return nil
+    }
+}
+
+enum VerbaDelivery: Hashable, Sendable {
+    case sending
+    case sent
+    case delivered
+    case read
+    case failed
+}
+
+enum VerbaAttachment: Hashable, Sendable {
+    case photo(label: String)
+    case voice(seconds: Int)
+    case file(name: String, kind: String, size: String)
+}
+
+struct VerbaReaction: Hashable, Sendable {
+    let emoji: String
+    var count: Int
+    var isMine: Bool
+}
+
+struct VerbaQuote: Hashable, Sendable {
+    let author: String
+    let text: String
+}
+
+struct VerbaApproval: Hashable, Sendable {
+    let instruction: String
+    var isAnswered = false
+}
+
+struct VerbaAlertCard: Hashable, Sendable {
+    enum State: Hashable, Sendable {
+        case resolved(by: String)
+        case backOn(times: Int)
+        case needsSomeone
+    }
+
+    let state: State
+    let lastSeen: String
+    let text: String
+}
+
+struct VerbaMessage: Identifiable, Hashable, Sendable {
+    let id: Int
+    let authorID: Int
+    let day: String
+    let time: String
+    var body: String
+    var quote: VerbaQuote?
+    var attachment: VerbaAttachment?
+    var reactions: [VerbaReaction] = []
+    var isForwarded = false
+    var translation: String?
+    var delivery: VerbaDelivery = .sent
+    var note: String?
+    var approval: VerbaApproval?
+    var alert: VerbaAlertCard?
+    var replyCount = 0
+    var isPinned = false
+    var isEdited = false
+    var isDeleted = false
+}
+
+enum VerbaActivityKind: Hashable, Sendable {
+    case direct
+    case mention
+    case thread(replies: Int)
+    case callSummary
+}
+
+struct VerbaActivityItem: Identifiable, Hashable, Sendable {
+    let id: Int
+    let personID: Int
+    let kind: VerbaActivityKind
+    let place: String?
+    let time: String
+    let text: String
+    var isUnread: Bool
+    let chatID: String
+}
+
+enum VerbaCallOutcome: Hashable, Sendable {
+    case live
+    case noAnswer
+    case missed
+    case answered(minutes: Int)
+}
+
+struct VerbaCallEntry: Identifiable, Hashable, Sendable {
+    let id: Int
+    let title: String
+    let initials: String
+    let colourSeed: Int
+    let isVideo: Bool
+    let outcome: VerbaCallOutcome
+    let time: String
+    var people: String?
+    var summary: String?
+    var isSummaryPending = false
+}
+
+struct VerbaStory: Identifiable, Hashable, Sendable {
+    let id: Int
+    let category: String
+    let day: String
+    let headline: String
+    let blurb: String
+    let author: String
+    let place: String
+    var hasPicture = false
+}
+
+struct VerbaUpdate: Identifiable, Hashable, Sendable {
+    let id: Int
+    let initials: String
+    let colourSeed: Int
+    let lead: String
+    let rest: String
+    let day: String
+}
+
+struct VerbaStatusPreset: Identifiable, Hashable, Sendable {
+    var id: String { text }
+    let emoji: String
+    let text: String
+    let clearsAfter: String
+}

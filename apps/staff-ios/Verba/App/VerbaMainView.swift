@@ -3,21 +3,73 @@ import SwiftUI
 struct VerbaMainView: View {
     @State private var router = AppRouter()
     @State private var toasts = ToastCenter()
+    @State private var tabs = VerbaTabs()
+    @Environment(Session.self) private var session
+    private let store = VerbaStore.shared
 
     var body: some View {
+        @Bindable var tabs = tabs
         NavigationStack(path: $router.path) {
-            VerbaHomeView()
+            tabRoot
+                .safeAreaInset(edge: .bottom, spacing: 0) { VerbaTabBar() }
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: VerbaRoute.self) { route in
+                    destination(route)
+                        .toolbar(.hidden, for: .navigationBar)
+                        .onAppear { CurrentScreen.name = String(describing: route) }
+                }
                 .navigationDestination(for: ShellRoute.self) { route in
                     AccountDestination(route: route)
                         .onAppear { CurrentScreen.name = String(describing: route) }
                 }
         }
+        .overlay(alignment: .top) {
+            if let toast = toasts.current {
+                ToastView(message: toast, onAction: toasts.performAction, onDismiss: toasts.dismiss)
+                    .padding(.horizontal, 16)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: toasts.current)
         .environment(router)
         .environment(toasts)
-        .onChange(of: router.path.isEmpty, initial: true) { _, isHome in
-            if isHome {
-                CurrentScreen.name = "home"
+        .environment(tabs)
+        .verbaSheet(isPresented: $tabs.showsMeMenu) {
+            VerbaMeMenu()
+                .environment(router)
+                .environment(tabs)
+        }
+        .verbaSheet(isPresented: $tabs.showsStatus) {
+            VerbaStatusSheet()
+                .environment(tabs)
+        }
+        .onDisappear { VerbaStatusBar.show(onDarkHeader: false) }
+        .onChange(of: session.profile.name, initial: true) { _, name in
+            store.setMe(name: name)
+        }
+        .onChange(of: router.path.isEmpty ? tabs.selected : nil, initial: true) { _, section in
+            if let section {
+                CurrentScreen.name = "verba.\(section.rawValue)"
             }
+        }
+    }
+
+    @ViewBuilder
+    private var tabRoot: some View {
+        switch tabs.selected {
+        case .home: VerbaHomeView()
+        case .ops, .verbs, .desks: VerbaChatListView(section: tabs.selected)
+        case .activity: VerbaActivityView()
+        case .calls: VerbaCallsView()
+        case .alerts: VerbaChatView(chatID: VerbaStore.alertsChatID, isTabRoot: true)
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ route: VerbaRoute) -> some View {
+        switch route {
+        case .chat(let id): VerbaChatView(chatID: id)
+        case .search: VerbaSearchView()
         }
     }
 }
