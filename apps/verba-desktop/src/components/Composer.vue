@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
-import { emojiForCode, findEmoji, loadEmoji, type EmojiEntry } from "../state/emojiData"
+import { emojiForCode, findEmoji, loadEmoji, preloadEmojiWhenIdle, type EmojiEntry } from "../state/emojiData"
 import { fileTypeOf } from "../state/fileTypes"
 import { openPreview, previewKindOf, type PreviewKind } from "../state/preview"
 import { firstProblemOf, polishText, scheduleMessage, searchSlackPeople } from "../api/verba"
@@ -31,6 +31,7 @@ const MAX_VOICE_SECONDS = 180
 
 const draft = ref("")
 const files = ref<File[]>([])
+preloadEmojiWhenIdle()
 const localUrls = new Map<File, string>()
 
 const isLocalImage = (file: File) => file.type.startsWith("image/")

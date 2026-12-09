@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue"
 import { phrase, t } from "../i18n"
-import { EMOJI_GROUPS, findEmoji, loadEmoji, type EmojiEntry } from "../state/emojiData"
+import { EMOJI_GROUPS, findEmoji, loadEmoji, loadedEmoji, type EmojiEntry } from "../state/emojiData"
 
 const emit = defineEmits<{ pick: [emoji: string], close: [] }>()
 
@@ -18,11 +18,13 @@ const GROUP_LABELS: Record<number, string> = {
     9: phrase("Flags"),
 }
 
-const entries = ref<EmojiEntry[]>([])
+const entries = ref<EmojiEntry[]>(loadedEmoji())
 const filter = ref("")
 
 onMounted(async () => {
-    entries.value = await loadEmoji().catch(() => [])
+    if (!entries.value.length) {
+        entries.value = await loadEmoji().catch(() => [])
+    }
 })
 
 const visibleGroups = computed(() => {
@@ -37,7 +39,8 @@ const visibleGroups = computed(() => {
     ]
 })
 
-const nameOf = (emoji: string) => entries.value.find((entry) => entry.emoji === emoji)?.name ?? emoji
+const namesByEmoji = computed(() => new Map(entries.value.map((entry) => [entry.emoji, entry.name])))
+const nameOf = (emoji: string) => namesByEmoji.value.get(emoji) ?? emoji
 </script>
 
 <template>
@@ -88,6 +91,11 @@ const nameOf = (emoji: string) => entries.value.find((entry) => entry.emoji === 
     overflow-y: auto;
     margin-right: -4px;
     padding-right: 4px;
+}
+
+section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 300px;
 }
 
 p {

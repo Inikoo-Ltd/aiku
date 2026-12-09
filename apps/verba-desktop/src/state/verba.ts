@@ -123,11 +123,14 @@ let callCheckTimer: ReturnType<typeof setInterval> | undefined
 
 const CALL_CHECK_EVERY_MS = 4000
 
+let isCheckingCalls = false
+
 function checkCallsWhileOffline() {
-    if (liveState.value === "connected" || !verba.myId) {
+    if (liveState.value === "connected" || !verba.myId || isCheckingCalls) {
         return
     }
-    void loadLiveCalls().then((live) => live.data.forEach(receiveCallEvent)).catch(() => undefined)
+    isCheckingCalls = true
+    void loadLiveCalls().then((live) => live.data.forEach(receiveCallEvent)).catch(() => undefined).finally(() => (isCheckingCalls = false))
 }
 let lastTypingSentAt = 0
 
@@ -323,7 +326,21 @@ function refreshActivityUnreadSoon() {
     activityRefreshTimer = setTimeout(() => void refreshActivityUnread().catch(() => undefined), 500)
 }
 
+let isRefreshingPeriodically = false
+
 async function refreshPeriodically() {
+    if (isRefreshingPeriodically) {
+        return
+    }
+    isRefreshingPeriodically = true
+    try {
+        await refreshPeriodicallyNow()
+    } finally {
+        isRefreshingPeriodically = false
+    }
+}
+
+async function refreshPeriodicallyNow() {
     const isLive = liveState.value === "connected"
     await Promise.all([reloadCoworkers(), refreshActivityUnread(), ...(isLive ? [] : [reloadConversations(), reloadDesks(), catchUpActiveChat()])])
 }

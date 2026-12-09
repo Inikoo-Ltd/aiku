@@ -23,6 +23,18 @@ type CompactEmoji = { group?: number, hexcode: string, label: string, order?: nu
 type Shortcodes = Record<string, string | string[]>
 
 let loading: Promise<EmojiEntry[]> | null = null
+let loaded: EmojiEntry[] = []
+
+export const loadedEmoji = () => loaded
+
+export function preloadEmojiWhenIdle() {
+    const start = () => void loadEmoji().catch(() => undefined)
+    if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(start, { timeout: 5000 })
+    } else {
+        setTimeout(start, 2000)
+    }
+}
 
 const asList = (value: string | string[] | undefined) => (Array.isArray(value) ? value : value ? [value] : [])
 
@@ -42,7 +54,8 @@ export function loadEmoji(): Promise<EmojiEntry[]> {
                 group: entry.group ?? 8,
                 order: entry.order ?? 0,
             }))
-        return entries.sort((first, second) => first.order - second.order)
+        loaded = entries.sort((first, second) => first.order - second.order)
+        return loaded
     })
     return loading
 }
