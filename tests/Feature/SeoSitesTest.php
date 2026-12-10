@@ -907,3 +907,32 @@ test('our own SEO site has Search Console, Page speed, Missing pages and Content
 
     expect($suggestion->refresh()->state)->toBe(App\Enums\Web\Seo\SeoContentSuggestionStateEnum::DISMISSED);
 });
+
+test('SEO > Site crawler lists the audit crawls of every SEO site, external ones included, and WebOps only the cache warming crawls, INI-716', function () {
+    Pest\Laravel\actingAs($this->user);
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $external = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-crawler-split.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $crawl = fn (array $attributes) => App\Models\Web\Crawl::create([
+        'base_url' => 'https://example.test', 'state' => App\Enums\Web\Crawl\CrawlStateEnum::FINISH, 'trigger' => CrawlTriggerEnum::USER, 'depth' => 0, 'concurrency' => 1, ...$attributes,
+    ]);
+
+    $externalAudit = $crawl(['seo_site_id' => $external->id, 'type' => App\Enums\Web\Crawl\CrawlTypeEnum::AUDIT, 'name' => 'split external']);
+    $internalAudit = $crawl(['website_id' => $this->website->id, 'type' => App\Enums\Web\Crawl\CrawlTypeEnum::AUDIT, 'name' => 'split internal']);
+    $cacheWarming  = $crawl(['website_id' => $this->website->id, 'type' => App\Enums\Web\Crawl\CrawlTypeEnum::HTML, 'name' => 'split warming']);
+
+    $listed = fn (array $query = []) => collect(json_decode(json_encode(Pest\Laravel\get(route('grp.seo.crawler.index', [...$query, 'filter' => ['global' => 'split']]))->assertOk()->viewData('page')['props']['data']), true)['data']);
+
+    expect($listed()->pluck('id')->sort()->values()->all())->toBe(collect([$externalAudit->id, $internalAudit->id])->sort()->values()->all())
+        ->and($listed()->firstWhere('id', $externalAudit->id)['website_domain'])->toBe('aw-test-crawler-split.co.uk')
+        ->and($listed(['site' => $external->id])->pluck('id')->all())->toBe([$externalAudit->id])
+        ->and($listed(['site' => $internal->id])->pluck('id')->all())->toBe([$internalAudit->id]);
+
+    app()->instance('request', Illuminate\Http\Request::create('/'));
+    expect(App\Actions\Web\Crawl\UI\IndexCrawls::make()->handle($this->website)->getCollection()->pluck('id')->all())->toContain($cacheWarming->id)->not->toContain($internalAudit->id);
+
+    App\Models\Web\Crawl::whereKey([$externalAudit->id, $internalAudit->id, $cacheWarming->id])->delete();
+});

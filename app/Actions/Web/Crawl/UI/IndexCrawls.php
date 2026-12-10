@@ -14,6 +14,7 @@ use App\Enums\Web\Crawl\CrawlStateEnum;
 use App\Http\Resources\Web\CrawlsResource;
 use App\InertiaTable\InertiaTable;
 use App\Models\Fulfilment\Fulfilment;
+use App\Enums\Web\Crawl\CrawlTypeEnum;
 use App\Models\Web\Crawl;
 use App\Models\Web\Website;
 use App\Models\Catalogue\Shop;
@@ -62,7 +63,8 @@ class IndexCrawls extends OrgAction
             InertiaTable::updateQueryBuilderParameters($prefix);
         }
 
-        $queryBuilder = QueryBuilder::for(Crawl::class);
+        // Audit crawls are SEO, in SEO > Site crawler; WebOps lists the cache warming ones (INI-716)
+        $queryBuilder = QueryBuilder::for(Crawl::class)->where('crawls.type', '!=', CrawlTypeEnum::AUDIT);
 
         if ($parent instanceof Group) {
             $queryBuilder->whereIn('crawls.website_id', $parent->websites()->pluck('websites.id'));

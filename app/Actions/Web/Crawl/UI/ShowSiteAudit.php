@@ -187,6 +187,7 @@ class ShowSiteAudit extends OrgAction
                     'pages'  => ['name' => 'grp.seo.sites.site_audit.pages', 'parameters' => [$site->id]],
                     'issue'  => ['name' => 'grp.seo.sites.site_audit.issue', 'parameters' => [$site->id]],
                     'export' => ['name' => 'grp.seo.sites.site_audit.export', 'parameters' => [$site->id]],
+                    'crawls' => ['name' => 'grp.seo.crawler.index', 'parameters' => ['site' => $site->id]],
                 ],
                 'severities'  => CrawlIssueSeverityEnum::labels(),
                 'audit'       => fn () => $this->handle($site),

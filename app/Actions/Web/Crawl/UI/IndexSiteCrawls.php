@@ -19,10 +19,12 @@ use App\InertiaTable\InertiaTable;
 use App\Models\SysAdmin\User;
 use App\Models\Web\Crawl;
 use App\Models\Web\CrawlSchedule;
+use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -30,8 +32,9 @@ use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedSort;
 
 /**
- * Every crawl of the group's websites made by the site crawler or the scheduled site audit, newest
- * first, with the websites a new crawl can be started on.
+ * Every audit crawl of the group's SEO sites, external ones included, made by the site crawler or
+ * the scheduled site audit, newest first, with the websites a new crawl can be started on. Cache
+ * warming crawls are listed in WebOps (INI-716).
  */
 class IndexSiteCrawls extends OrgAction
 {
@@ -39,20 +42,26 @@ class IndexSiteCrawls extends OrgAction
 
     private ?Website $website = null;
 
+    private ?SeoSite $site = null;
+
     public function authorize(ActionRequest $request): bool
     {
         if ($this->website) {
             return $this->canViewCrawlsOf($request->user(), $this->website);
         }
 
+        if ($this->site) {
+            return $this->canViewCrawlsOf($request->user(), $this->site->website);
+        }
+
         return $this->canViewSiteCrawler($request->user());
     }
 
-    public function handle(?Website $website = null, ?array $websiteIds = null, ?string $prefix = null): LengthAwarePaginator
+    public function handle(?Website $website = null, ?array $websiteIds = null, ?string $prefix = null, ?SeoSite $site = null): LengthAwarePaginator
     {
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $search = '%'.addcslashes(strip_tags($value), '%_\\').'%';
-            $query->where(fn ($query) => $query->where('crawls.name', 'ilike', $search)->orWhere('websites.domain', 'ilike', $search));
+            $query->where(fn ($query) => $query->where('crawls.name', 'ilike', $search)->orWhere('seo_sites.domain', 'ilike', $search)->orWhere('websites.domain', 'ilike', $search));
         });
 
         if ($prefix) {
@@ -60,10 +69,13 @@ class IndexSiteCrawls extends OrgAction
         }
 
         return QueryBuilder::for(Crawl::class)
-            ->join('websites', 'websites.id', '=', 'crawls.website_id')
+            // External SEO sites have audit crawls without a website (INI-679, INI-716)
+            ->leftJoin('seo_sites', 'seo_sites.id', '=', 'crawls.seo_site_id')
+            ->leftJoin('websites', 'websites.id', '=', 'crawls.website_id')
             ->leftJoin('users', 'users.id', '=', 'crawls.user_id')
             ->where('crawls.type', CrawlTypeEnum::AUDIT)
             ->when($website, fn ($query) => $query->where('crawls.website_id', $website->id))
+            ->when($site, fn ($query) => $query->where('crawls.seo_site_id', $site->id))
             ->when($websiteIds !== null, fn ($query) => $query->whereIn('crawls.website_id', $websiteIds))
             ->defaultSort(AllowedSort::field('-id', 'crawls.id'))
             ->select([
@@ -81,7 +93,7 @@ class IndexSiteCrawls extends OrgAction
                 'crawls.number_warnings',
                 'crawls.number_notices',
                 'crawls.is_full_audit',
-                'websites.domain as website_domain',
+                DB::raw('COALESCE(seo_sites.domain, websites.domain) AS website_domain'),
                 'websites.slug as website_slug',
                 'users.contact_name as user_name',
             ])
@@ -90,7 +102,7 @@ class IndexSiteCrawls extends OrgAction
                 AllowedSort::field('start_at', 'crawls.start_at'),
                 AllowedSort::field('urls_processed', 'crawls.urls_processed'),
                 AllowedSort::field('health_score', 'crawls.health_score'),
-                AllowedSort::field('website_domain', 'websites.domain'),
+                AllowedSort::callback('website_domain', fn ($query, bool $descending) => $query->orderByRaw('COALESCE(seo_sites.domain, websites.domain) '.($descending ? 'DESC' : 'ASC'))),
             ])
             ->allowedFilters([$globalSearch])
             ->withPaginator($prefix, tableName: request()->route()->getName())
@@ -128,6 +140,13 @@ class IndexSiteCrawls extends OrgAction
     {
         $websiteSlug   = $request->query('website');
         $this->website = is_string($websiteSlug) ? Website::where('slug', $websiteSlug)->firstOrFail() : null;
+        $this->site    = !$this->website && is_numeric($request->query('site')) ? SeoSite::findOrFail((int) $request->query('site')) : null;
+
+        // Our own site is filtered by its website, which also picks its schedule and new crawls
+        if ($this->site?->website) {
+            $this->website = $this->site->website;
+            $this->site    = null;
+        }
 
         $this->initialisationFromGroup(group(), $request);
 
@@ -149,10 +168,10 @@ class IndexSiteCrawls extends OrgAction
                         'icon'  => ['fal', 'fa-spider'],
                         'title' => $title,
                     ],
-                    'meta'  => $website ? [
+                    'meta'  => $website || $this->site ? [
                         [
                             'key'   => 'website',
-                            'label' => $website->domain,
+                            'label' => $website->domain ?? $this->site->domain,
                         ],
                     ] : [],
                 ],
@@ -178,7 +197,7 @@ class IndexSiteCrawls extends OrgAction
                     'saveRoute'   => ['name' => 'grp.models.website.crawl_schedule.save', 'method' => 'post'],
                     'deleteRoute' => ['name' => 'grp.models.website.crawl_schedule.delete', 'method' => 'delete'],
                 ],
-                'data'        => SiteCrawlsResource::collection($this->handle($website, $this->viewableWebsiteIds($request->user()))),
+                'data'        => SiteCrawlsResource::collection($this->handle($website, $this->viewableWebsiteIds($request->user()), site: $this->site)),
             ]
         )->table($this->tableStructure());
     }

@@ -65,7 +65,7 @@ const props = defineProps<{
     pageHead: PageHeadingTypes
     site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
     workspace: { current: string, navigation: Navigation, routes: Record<string, routeType> }
-    routes: { pages: routeType, issue: routeType, export: routeType }
+    routes: { pages: routeType, issue: routeType, export: routeType, crawls: routeType }
     website: { domain: string }
     canRunAudit: boolean
     runRoute: routeType & { method: string }
@@ -205,6 +205,9 @@ const finishReasonText = computed(() => reasonText(props.audit.latest?.finish_re
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead">
         <template #other>
+            <Link :href="route(routes.crawls.name, routes.crawls.parameters)">
+                <Button type="tertiary" icon="fal fa-spider" :label="ctrans('All crawls')" v-tooltip="ctrans('Every audit crawl of this site in the Site crawler')" />
+            </Link>
             <SeoExportButton
                 v-if="audit.latest"
                 :routeName="routes.export.name"
