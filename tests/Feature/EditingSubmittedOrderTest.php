@@ -11,6 +11,7 @@ use App\Actions\Catalogue\Product\StoreProduct;
 use App\Actions\Catalogue\Shop\External\Faire\UpdateFaireOrder;
 use App\Actions\Dispatching\CrossDispatch\GetCrossDispatchCoverage;
 use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
+use App\Actions\Dispatching\CrossDispatch\RouteNotPickedLinesToOtherWarehouse;
 use App\Actions\Dispatching\CrossDispatch\UpdateCrossDispatchSettings;
 use App\Actions\Dispatching\CrossDispatch\UI\IndexCrossDispatchSettings;
 use App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse;
@@ -4125,4 +4126,44 @@ test('in shadow a pair switched off records on each wholesale order what the rou
         ->and($shadowOf($overLimit)['reason'])->toBe('no_carrier_rate');
 
     UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['wholesale_routing' => 'off']);
+});
+
+test('in shadow the lines home pickers could not find are checked against the sister company when the order is invoiced', function () {
+    [$products, $skos, $dispatcher] = otherWarehouseStockFixture($this, 'none');
+    $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B]);
+    $orgPartner = ResolveCrossDispatch::direction($this->organisation->id, $dispatcher->id);
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['enabled' => false, 'allow_wholesale' => false, 'max_shipping_percentage' => null, 'wholesale_routing' => 'shadow']);
+    $theirSko = OrgStock::where('organisation_id', $dispatcher->id)->where('stock_id', $skos['in_stock']->stock_id)->sole();
+    $location = \App\Actions\Inventory\Location\StoreLocation::make()->action($dispatcher->warehouses()->first(), \App\Models\Inventory\Location::factory()->definition());
+    \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action(orgStock: $theirSko, location: $location, modelData: ['quantity' => 1000, 'type' => \App\Enums\Inventory\LocationStock\LocationStockTypeEnum::PICKING, 'fetched_at' => now()], strict: false);
+
+    $order = StoreOrder::make()->action($this->customer, []);
+    StoreTransaction::make()->action($order, $products['in_stock']->historicAsset, ['quantity_ordered' => 2]);
+    $order = SubmitOrder::make()->action($order->refresh())->fresh();
+    $note  = SendOrderToWarehouse::make()->action($order, []);
+    $route = fn () => RouteNotPickedLinesToOtherWarehouse::make()->handle($order->fresh());
+
+    expect($note->organisation_id)->toBe($this->organisation->id)
+        ->and($route())->toBeNull();
+
+    $note->deliveryNoteItems()->update(['quantity_not_picked' => DB::raw('quantity_required * 3'), 'quantity_picked' => 0]);
+    $line     = $order->transactions()->where('model_id', $products['in_stock']->id)->value('id');
+    $required = (float) $note->deliveryNoteItems()->value('quantity_required');
+    expect(\Illuminate\Support\Arr::only($route(), ['decision', 'reason', 'organisation_id', 'missing_lines']))->toEqual(['decision' => 'send', 'reason' => null, 'organisation_id' => $dispatcher->id, 'missing_lines' => 1])
+        ->and($route()['lines'][0]['transaction_id'])->toBe($line)
+        ->and($route()['lines'][0]['sister_org_stock_id'])->toBe($theirSko->id)
+        ->and($route()['lines'][0]['quantity'])->toBe($required);
+
+    RouteNotPickedLinesToOtherWarehouse::make()->recordShadow($order);
+    expect($order->fresh()->data['pick_route_shadow']['decision'])->toBe('send');
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['max_shipping_percentage' => 7]);
+    expect(\Illuminate\Support\Arr::only($route(), ['decision', 'reason']))->toEqual(['decision' => 'home', 'reason' => 'no_carrier_rate']);
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['max_shipping_percentage' => null]);
+
+    DB::table('org_stocks')->where('id', $theirSko->id)->update(['quantity_available' => 0]);
+    expect(\Illuminate\Support\Arr::only($route(), ['decision', 'reason', 'lines']))->toEqual(['decision' => 'home', 'reason' => 'sister_cannot_take_them', 'lines' => []]);
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['wholesale_routing' => 'off']);
+    expect($route())->toBeNull();
 });

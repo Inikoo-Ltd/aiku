@@ -8,6 +8,7 @@
 
 namespace App\Actions\Ordering\Order\UpdateState;
 
+use App\Actions\Dispatching\CrossDispatch\RouteNotPickedLinesToOtherWarehouse;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStatePacked;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\FinaliseDeliveryNote;
 use App\Actions\Ordering\Order\GenerateInvoiceFromOrder;
@@ -74,6 +75,8 @@ class FinaliseOrder extends OrgAction
             $this->orderHydrators($order);
             $this->orderHandlingHydrators($order, $oldState);
             $this->orderHandlingHydrators($order, OrderStateEnum::FINALISED);
+
+            rescue(fn () => DB::transaction(fn () => RouteNotPickedLinesToOtherWarehouse::make()->recordShadow($order)));
 
             if (!$fromDeliveryNote) {
                 /** @var DeliveryNote $deliveryNote */
