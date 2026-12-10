@@ -647,6 +647,16 @@ trait WithWooCommerceApiRequest
         return Arr::get($response, 'value', 'kg');
     }
 
+    /**
+     * The currency the store sells in, the one regular_price is read in. Null when the key cannot read the settings.
+     */
+    public function getStoreCurrencySetting(): ?string
+    {
+        $code = Arr::get($this->makeWooCommerceRequest('GET', 'settings/general/woocommerce_currency') ?? [], 'value');
+
+        return is_string($code) && preg_match('/^[A-Z]{3}$/', $code) ? $code : null;
+    }
+
     public function getProductDimensionSettings(): ?string
     {
         $unit = Arr::get($this->makeWooCommerceRequest('GET', 'settings/products/woocommerce_dimension_unit') ?? [], 'value');

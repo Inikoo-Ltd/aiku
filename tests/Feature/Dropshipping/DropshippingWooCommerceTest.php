@@ -36,6 +36,7 @@ use App\Actions\Dropshipping\WooCommerce\Product\MatchPortfolioToCurrentWooProdu
 use App\Actions\Dropshipping\WooCommerce\Product\StoreBulkDispatchProductToCurrentWooCommerce;
 use App\Actions\Dropshipping\WooCommerce\Product\StoreBulkNewProductToCurrentWooCommerce;
 use App\Actions\Dropshipping\WooCommerce\Product\StoreNewProductToCurrentWooCommerce;
+use App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioToCurrentChannel;
 use App\Actions\Dropshipping\WooCommerce\Product\RetryTimedOutWooUploads;
 use App\Actions\Dropshipping\WooCommerce\Product\DispatchWooUploadQueue;
 use App\Jobs\BoundedUniqueUntilProcessingJobDecorator;
@@ -1129,6 +1130,75 @@ test('editing a portfolio pushes its name, price and description to the listed p
 
     $body = wooSent('PUT', 'products/794')->first()->data();
     expect($body)->toBe(['regular_price' => '9.99', 'name' => 'Renamed', 'description' => 'New text<br><br>', 'short_description' => 'New text<br><br>']);
+});
+
+test('a store selling in another currency gets the price converted, on upload and on edit', function () {
+    $shopCurrency  = $this->shop->currency->code;
+    $storeCurrency = $shopCurrency === 'PLN' ? 'CZK' : 'PLN';
+    Cache::put('current-currency-exchange:'.$shopCurrency.'-'.$storeCurrency, 4.25, 600);
+
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $wooCommerceUser->update(['settings' => ['weight_option' => 'kg']]);
+    $portfolio = wooPortfolio($wooCommerceUser->customerSalesChannel, $this->product, null, 'aw-currency-1');
+    $portfolio->update(['customer_price' => 10]);
+
+    wooFake([
+        'GET settings/general/woocommerce_currency' => Http::response(['id' => 'woocommerce_currency', 'value' => $storeCurrency]),
+        'POST products'                             => Http::response(wooProduct(796, ['sku' => 'aw-currency-1']), 201),
+        'GET products/796'                          => Http::response(wooProduct(796, ['sku' => 'aw-currency-1'])),
+        'PUT products/796'                          => Http::response(wooProduct(796)),
+    ]);
+
+    StoreNewProductToCurrentWooCommerce::run($wooCommerceUser, $portfolio);
+
+    expect(wooSent('POST', 'products')->first()->data()['regular_price'])->toBe('42.50')
+        ->and($wooCommerceUser->refresh()->settings['currency'])->toBe($storeCurrency);
+
+    UpdateWooProduct::run($portfolio->refresh(), ['regular_price']);
+
+    expect(wooSent('PUT', 'products/796')->first()->data())->toBe(['regular_price' => '42.50'])
+        ->and(wooSent('GET', 'settings/general/woocommerce_currency'))->toHaveCount(1);
+});
+
+test('an upload to a store selling in a currency we do not know is refused, not sent at the wrong price', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $wooCommerceUser->update(['settings' => ['weight_option' => 'kg', 'currency' => 'XQQ']]);
+    $portfolio = wooPortfolio($wooCommerceUser->customerSalesChannel, $this->product, null, 'aw-currency-2');
+
+    wooFake();
+
+    StoreNewProductToCurrentWooCommerce::run($wooCommerceUser, $portfolio);
+
+    expect(wooSent('POST', 'products'))->toHaveCount(0)
+        ->and($portfolio->refresh()->platform_product_id)->toBeNull()
+        ->and(json_encode($portfolio->errors_response))->toContain('XQQ');
+});
+
+test('saving a product on "Do not follow" keeps the price the merchant set in WooCommerce', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $portfolio       = wooPortfolio($wooCommerceUser->customerSalesChannel, $this->product, '797', 'aw-not-follow');
+    $portfolio->update(['customer_product_name' => 'Old name', 'customer_price' => 17.06, 'customer_description' => 'Same text']);
+
+    wooFake(['PUT products/797' => Http::response(wooProduct(797))]);
+
+    UpdateAndUploadRetinaPortfolioToCurrentChannel::make()->handle($portfolio->refresh(), [
+        'pricing_type'          => 'not_follow',
+        'customer_product_name' => 'Old name',
+        'customer_description'  => 'Same text',
+    ]);
+
+    expect(wooSent('PUT', 'products/797'))->toHaveCount(0)
+        ->and($portfolio->refresh()->settings['pricing']['type'])->toBe('not_follow');
+
+    UpdateAndUploadRetinaPortfolioToCurrentChannel::make()->handle($portfolio, [
+        'pricing_type'          => 'not_follow',
+        'customer_product_name' => 'New name',
+        'customer_description'  => 'Same text',
+    ]);
+    UpdateWooProduct::run($portfolio->refresh());
+
+    expect(wooSent('PUT', 'products/797')->first()->data())->toBe(['name' => 'New name'])
+        ->and(wooSent('PUT', 'products/797')->last()->data())->not->toHaveKey('regular_price');
 });
 
 test('re-translate sends the translated name and description with its document links and short description, never the price', function () {
