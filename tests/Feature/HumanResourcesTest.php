@@ -7056,6 +7056,21 @@ test('the leave and overtime reports group by staff, department or type, count o
             ->where('report.groups.0.totals.days', 3.5)
             ->etc());
 
+    $halfDayType = StoreLeaveType::make()->action($this->organisation, [
+        'code'     => 'HD'.rand(10000, 99999),
+        'name'     => 'Halfday Morning '.rand(10000, 99999),
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::MEDICAL,
+        'value'    => 0.5,
+    ]);
+    $leave('2031-03-20', '2031-03-20', 1)->update(['leave_type_id' => $halfDayType->id, 'type' => $halfDayType->code]);
+
+    get(route('grp.org.hr.leaves.report', [$this->organisation->slug, ...$query, 'type' => $halfDayType->id]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('report.count', 1)
+            ->where('report.totals.days', 0.5)
+            ->etc());
+
     $overtimeType = OvertimeType::create([
         'group_id'          => $this->organisation->group_id,
         'organisation_id'   => $this->organisation->id,

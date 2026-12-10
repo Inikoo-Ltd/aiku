@@ -37024,5 +37024,21 @@
     "Who to show": "Kogo pokazać",
     "In a chat": "Na czacie",
     "Choose which counters to show": "Wybierz, które liczniki pokazywać",
-    "Still loading your store's products. Try again in a minute.": "Produkty z Twojego sklepu wciąż się wczytują. Spróbuj ponownie za minutę."
+    "Still loading your store's products. Try again in a minute.": "Produkty z Twojego sklepu wciąż się wczytują. Spróbuj ponownie za minutę.",
+    "All decisions": "Wszystkie decyzje",
+    "All departments": "Wszystkie działy",
+    "All overtime types": "Wszystkie typy nadgodzin",
+    "Approved or recorded": "Zatwierdzone lub zarejestrowane",
+    "Days in range": "Dni w okresie",
+    "Grand total": "Suma całkowita",
+    "Grouped by": "Grupowanie według",
+    "Leave report": "Raport urlopów",
+    "Leave report :from to :to": "Raport urlopów od :from do :to",
+    "No type": "Brak typu",
+    "Overtime report": "Raport nadgodzin",
+    "Overtime report :from to :to": "Raport nadgodzin od :from do :to",
+    "Recorded hours": "Zarejestrowane godziny",
+    "Rejected or cancelled": "Odrzucone lub anulowane",
+    "Report": "Raport",
+    "Requested hours": "Wnioskowane godziny"
 }

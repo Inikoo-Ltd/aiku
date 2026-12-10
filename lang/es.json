@@ -37670,5 +37670,21 @@
     "Same month last year below each amount. Click a month to see its customers.": "Debajo de cada importe, el mismo mes del año pasado. Haga clic en un mes para ver sus clientes.",
     "Same period last year below each amount": "Debajo de cada importe, el mismo periodo del año pasado",
     "Where this service is counted in the fulfilment charges report.": "Dónde se cuenta este servicio en el informe de cargos de fulfilment.",
-    "No group": "Sin grupo"
+    "No group": "Sin grupo",
+    "All decisions": "Todas las decisiones",
+    "All departments": "Todos los departamentos",
+    "All overtime types": "Todos los tipos de horas extra",
+    "Approved or recorded": "Aprobado o registrado",
+    "Days in range": "Días en el periodo",
+    "Grand total": "Total general",
+    "Grouped by": "Agrupado por",
+    "Leave report": "Informe de ausencias",
+    "Leave report :from to :to": "Informe de ausencias del :from al :to",
+    "No type": "Sin tipo",
+    "Overtime report": "Informe de horas extra",
+    "Overtime report :from to :to": "Informe de horas extra del :from al :to",
+    "Recorded hours": "Horas registradas",
+    "Rejected or cancelled": "Rechazado o cancelado",
+    "Report": "Informe",
+    "Requested hours": "Horas solicitadas"
 }

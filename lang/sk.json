@@ -37687,5 +37687,21 @@
     "Same month last year below each amount. Click a month to see its customers.": "Pod každou sumou je rovnaký mesiac minulého roka. Kliknite na mesiac a uvidíte jeho zákazníkov.",
     "Same period last year below each amount": "Pod každou sumou je rovnaké obdobie minulého roka",
     "Where this service is counted in the fulfilment charges report.": "Kde sa táto služba započítava v prehľade fulfilment poplatkov.",
-    "No group": "Bez skupiny"
+    "No group": "Bez skupiny",
+    "All decisions": "Všetky rozhodnutia",
+    "All departments": "Všetky oddelenia",
+    "All overtime types": "Všetky typy nadčasov",
+    "Approved or recorded": "Schválené alebo zaznamenané",
+    "Days in range": "Dni v období",
+    "Grand total": "Celkový súčet",
+    "Grouped by": "Zoskupené podľa",
+    "Leave report": "Prehľad dovoleniek",
+    "Leave report :from to :to": "Prehľad dovoleniek :from až :to",
+    "No type": "Bez typu",
+    "Overtime report": "Prehľad nadčasov",
+    "Overtime report :from to :to": "Prehľad nadčasov :from až :to",
+    "Recorded hours": "Zaznamenané hodiny",
+    "Rejected or cancelled": "Odmietnuté alebo zrušené",
+    "Report": "Prehľad",
+    "Requested hours": "Požadované hodiny"
 }

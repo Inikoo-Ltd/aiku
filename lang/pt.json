@@ -37616,5 +37616,21 @@
     "Who to show": "Quem mostrar",
     "In a chat": "Num chat",
     "Choose which counters to show": "Escolha que contadores mostrar",
-    "Still loading your store's products. Try again in a minute.": "Os produtos da sua loja ainda estão a carregar. Tente novamente daqui a um minuto."
+    "Still loading your store's products. Try again in a minute.": "Os produtos da sua loja ainda estão a carregar. Tente novamente daqui a um minuto.",
+    "All decisions": "Todas as decisões",
+    "All departments": "Todos os departamentos",
+    "All overtime types": "Todos os tipos de horas extra",
+    "Approved or recorded": "Aprovado ou registado",
+    "Days in range": "Dias no período",
+    "Grand total": "Total geral",
+    "Grouped by": "Agrupado por",
+    "Leave report": "Relatório de licenças",
+    "Leave report :from to :to": "Relatório de licenças de :from a :to",
+    "No type": "Sem tipo",
+    "Overtime report": "Relatório de horas extra",
+    "Overtime report :from to :to": "Relatório de horas extra de :from a :to",
+    "Recorded hours": "Horas registadas",
+    "Rejected or cancelled": "Rejeitado ou cancelado",
+    "Report": "Relatório",
+    "Requested hours": "Horas solicitadas"
 }
