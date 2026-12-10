@@ -1031,9 +1031,20 @@ defineExpose({ focusComposer })
 }
 
 .day-group {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 2px;
+}
+
+.day-group:has(> .day)::before {
+    content: "";
+    position: absolute;
+    top: 16px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--chat-line);
 }
 
 .day {
@@ -1041,13 +1052,14 @@ defineExpose({ focusComposer })
     top: 4px;
     z-index: 2;
     align-self: center;
-    margin: 14px 0 6px;
-    font-size: 12px;
+    margin: 6px 0 2px;
+    font-size: 11.5px;
     font-weight: 700;
+    line-height: 16px;
     color: var(--chat-text);
     border: 1px solid var(--chat-line);
     border-radius: 999px;
-    padding: 3px 14px;
+    padding: 2px 11px;
     background: var(--surface);
     box-shadow: 0 1px 2px rgba(17, 12, 34, 0.04);
 }
