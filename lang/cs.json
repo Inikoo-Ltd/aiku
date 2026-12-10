@@ -1,4 +1,6 @@
 {
+    "Someone on Slack": "Někdo ve Slacku",
+    ":name (you)": ":name (vy)",
     "Everyone is up to date.": "Všichni mají aktuální verzi.",
     ":count of :total people are not on the latest version.": ":count z :total lidí nemá nejnovější verzi.",
     ":app is not released yet.": ":app ještě nebyla vydána.",

@@ -1,4 +1,6 @@
 {
+    "Someone on Slack": "Slack のだれか",
+    ":name (you)": ":name（あなた）",
     "Everyone is up to date.": "全員が最新です。",
     ":count of :total people are not on the latest version.": ":total 人中 :count 人が最新版ではありません。",
     ":app is not released yet.": ":app はまだリリースされていません。",

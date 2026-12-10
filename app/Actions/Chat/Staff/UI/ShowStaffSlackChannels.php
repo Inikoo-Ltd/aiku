@@ -136,13 +136,46 @@ class ShowStaffSlackChannels extends OrgAction
 
         $names = [];
         foreach ($channelIds as $channelId) {
-            $people = $peopleById->only($memberIds[$channelId] ?? [])->values();
-            $others = $people->whereNotIn('slack_id', $mine);
+            $members = $memberIds[$channelId] ?? [];
+            $people  = $peopleById->only($members)->values();
+            $others  = $people->whereNotIn('slack_id', $mine);
+            $unknown = collect($members)->reject(fn (string $slackId) => $peopleById->has($slackId) || in_array($slackId, $mine, true));
+            $nameOf  = fn (SlackUser $person) => $person->display_name ?: $person->real_name ?: $person->name ?: $person->slack_id;
 
-            $names[$channelId] = ($others->isEmpty() ? $people : $others)->map(fn (SlackUser $person) => $person->display_name ?: $person->real_name ?: $person->name ?: $person->slack_id)->sort()->implode(', ');
+            $names[$channelId] = match (true) {
+                $others->isNotEmpty()                                                     => $others->map($nameOf)->sort()->implode(', '),
+                $unknown->contains(fn (string $slackId) => str_starts_with($slackId, 'USLACK')) => 'Slackbot',
+                $unknown->isNotEmpty()                                                    => __('Someone on Slack'),
+                $people->isNotEmpty()                                                     => __(':name (you)', ['name' => $people->map($nameOf)->sort()->implode(', ')]),
+                default                                                                   => '',
+            };
         }
 
         return $names;
+    }
+
+    /**
+     * The person's own notes in Slack: a one-to-one DM whose only members are their own Slack accounts.
+     *
+     * @param int[] $channelIds
+     *
+     * @return int[]
+     */
+    public static function notesToSelfIds(array $channelIds, User $viewer): array
+    {
+        $mine = SlackChannel::linkedSlackIds($viewer);
+        if ($mine === [] || $channelIds === []) {
+            return [];
+        }
+
+        return SlackChannelMember::whereIn('slack_channel_id', SlackChannel::whereIn('id', $channelIds)->where('direct_type', 'im')->select('id'))
+            ->get(['slack_channel_id', 'slack_user_id'])
+            ->groupBy('slack_channel_id')
+            ->filter(fn ($members) => $members->every(fn (SlackChannelMember $member) => in_array($member->slack_user_id, $mine, true)))
+            ->keys()
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
     }
 
     /**
@@ -178,6 +211,7 @@ class ShowStaffSlackChannels extends OrgAction
 
         $otherUserIds = $direct ? array_flip(StaffConversationResource::slackDirectMap($user)) : [];
         $directNames  = $direct ? self::directNames($channels->modelKeys(), $user) : [];
+        $notesIds     = $direct ? array_flip(self::notesToSelfIds($channels->modelKeys(), $user)) : [];
 
         return $channels
             ->sortBy([['last_message_at', 'desc'], ['name', 'asc']])
@@ -189,6 +223,7 @@ class ShowStaffSlackChannels extends OrgAction
                 'is_archived'     => $channel->is_archived,
                 'workspace'       => $channel->slack_team_id ? SlackWorkspace::forTeam($channel->slack_team_id)?->name : null,
                 'other_user_id'   => $otherUserIds[$channel->id] ?? null,
+                'is_notes'        => isset($notesIds[$channel->id]),
                 'in_list'         => !$public || (bool) $channel->in_list,
                 'last_message_at' => $channel->last_message_at ? Carbon::parse($channel->last_message_at)->toIso8601String() : null,
                 'unread_count'    => $reads[$channel->id]['count'] ?? 0,

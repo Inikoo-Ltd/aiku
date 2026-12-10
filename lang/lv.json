@@ -1,4 +1,6 @@
 {
+    "Someone on Slack": "Kāds Slack",
+    ":name (you)": ":name (jūs)",
     "Everyone is up to date.": "Visiem ir jaunākā versija.",
     ":count of :total people are not on the latest version.": ":count no :total cilvēkiem nav jaunākās versijas.",
     ":app is not released yet.": ":app vēl nav izlaista.",

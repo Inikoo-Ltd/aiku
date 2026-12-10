@@ -1,4 +1,6 @@
 {
+    "Someone on Slack": "Някой в Slack",
+    ":name (you)": ":name (вие)",
     "Everyone is up to date.": "Всички са с актуална версия.",
     ":count of :total people are not on the latest version.": ":count от :total души не са на най-новата версия.",
     ":app is not released yet.": ":app още не е пуснато.",

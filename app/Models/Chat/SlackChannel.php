@@ -170,9 +170,14 @@ class SlackChannel extends Model implements Auditable
      * Direct messages and group DMs brought by people who opted in (INI-431). Never part of kept() or keptPrivate(): they are
      * read by their members only, through directVisibleTo, and each message keeps its words only while its author has opted in.
      */
+    /**
+     * A DM with Slackbot is Slack's own notices, never a conversation, so it is neither brought over nor listed.
+     */
     public function scopeKeptDirect(Builder $query): Builder
     {
-        return $query->whereNotNull('direct_type')->where('is_public', false)->where('is_ignored', false)->whereNull('deleted_in_slack_at');
+        return $query->whereNotNull('direct_type')->where('is_public', false)->where('is_ignored', false)->whereNull('deleted_in_slack_at')
+            ->where(fn (Builder $kept) => $kept->where('direct_type', '!=', 'im')
+                ->orWhereNotIn('id', SlackChannelMember::where('slack_user_id', 'like', 'USLACK%')->select('slack_channel_id')));
     }
 
     /**

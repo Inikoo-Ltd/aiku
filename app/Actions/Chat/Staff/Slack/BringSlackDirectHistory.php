@@ -186,7 +186,15 @@ class BringSlackDirectHistory
             ['group_id' => $user->group_id, 'slack_team_id' => $this->workspace->teamId, 'direct_type' => Arr::get($conversation, 'is_im') ? 'im' : 'mpim', 'is_private' => true, 'is_public' => false, 'is_member' => false]
         );
 
-        return $this->workspace->owns($channel) ? SlackChannel::keptDirect()->whereKey($channel->id)->first() : null;
+        if (!$this->workspace->owns($channel)) {
+            return null;
+        }
+        $withWhom = Arr::get($conversation, 'user');
+        if (Arr::get($conversation, 'is_im') && is_string($withWhom) && $withWhom !== '') {
+            StoreSlackDirectMessage::make()->addMembers($channel, [$withWhom]);
+        }
+
+        return SlackChannel::keptDirect()->whereKey($channel->id)->first();
     }
 
     /**

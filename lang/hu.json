@@ -1,4 +1,6 @@
 {
+    "Someone on Slack": "Valaki a Slacken",
+    ":name (you)": ":name (te)",
     "Everyone is up to date.": "Mindenki naprakész.",
     ":count of :total people are not on the latest version.": ":total főből :count nem a legújabb verziót használja.",
     ":app is not released yet.": "Az :app még nem jelent meg.",

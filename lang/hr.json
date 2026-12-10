@@ -1,4 +1,6 @@
 {
+    "Someone on Slack": "Netko na Slacku",
+    ":name (you)": ":name (vi)",
     "Everyone is up to date.": "Svi imaju najnoviju verziju.",
     ":count of :total people are not on the latest version.": ":count od :total osoba nema najnoviju verziju.",
     ":app is not released yet.": ":app još nije objavljena.",

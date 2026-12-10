@@ -1,4 +1,6 @@
 {
+    "Someone on Slack": "Iemand op Slack",
+    ":name (you)": ":name (jij)",
     "Everyone is up to date.": "Iedereen is up-to-date.",
     ":count of :total people are not on the latest version.": ":count van :total mensen hebben niet de nieuwste versie.",
     ":app is not released yet.": ":app is nog niet uitgebracht.",

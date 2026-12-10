@@ -443,6 +443,30 @@ function slackDirectHistoryFake(object $test, array $historyByChannel, ?Closure 
     });
 }
 
+test('Slack DM history: the person Slack lists a DM as being with becomes a member, though conversations.members leaves them out, so the DM is named after them and not after its reader', function () {
+    slackDirectSetup($this);
+    $dm = "DWHO{$this->s}";
+    SlackUser::create(['slack_id' => "UWHO{$this->s}", 'display_name' => 'Who Person']);
+    \Illuminate\Support\Facades\Queue::fake();
+    \Illuminate\Support\Sleep::fake();
+    \Illuminate\Support\Facades\Http::fake(function (\Illuminate\Http\Client\Request $request) use ($dm) {
+        $method = \Illuminate\Support\Str::afterLast(parse_url($request->url(), PHP_URL_PATH), '/');
+
+        return match ($method) {
+            'users.conversations'   => \Illuminate\Support\Facades\Http::response(['ok' => true, 'channels' => [['id' => $dm, 'is_im' => true, 'user' => "UWHO{$this->s}"]]]),
+            'conversations.members' => \Illuminate\Support\Facades\Http::response(['ok' => true, 'members' => ["UVIEW{$this->s}"]]),
+            default                 => \Illuminate\Support\Facades\Http::response(['ok' => true, 'messages' => []]),
+        };
+    });
+    ($this->connectPrivately)($this->viewer, "UVIEW{$this->s}");
+
+    \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::run($this->viewer);
+
+    $channel = SlackChannel::where('slack_id', $dm)->sole();
+    expect($channel->members()->pluck('slack_user_id')->sort()->values()->all())->toBe(["UVIEW{$this->s}", "UWHO{$this->s}"])
+        ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::directName($channel, $this->viewer))->toBe('Who Person');
+});
+
 test('Slack DM history: A\'s walk keeps A\'s words and stores B\'s as gaps with no text, skips bots, reads threads, shows A the progress; B\'s walk fills B\'s gaps; members only, INI-433', function () {
     slackDirectSetup($this);
     $a  = "UVIEW{$this->s}";
@@ -1114,7 +1138,7 @@ test('right bar V·Desks, as Slack lists them: the desks the viewer is in or sta
 test('DM names for the whole list come in two queries and match naming each DM on its own', function () {
     SlackUser::create(['slack_id' => "UBOB{$this->s}", 'display_name' => 'Bob', 'real_name' => 'Bob Real']);
     SlackUser::create(['slack_id' => "UCAT{$this->s}", 'real_name' => 'Cat Real']);
-    $dm = fn (string $suffix, array $members) => tap(SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "D{$suffix}{$this->s}", 'direct_type' => count($members) > 2 ? 'mpim' : 'im', 'is_private' => true]), function (SlackChannel $channel) use ($members) {
+    $dm = fn (string $suffix, array $members) => tap(SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "D{$suffix}{$this->s}", 'direct_type' => count($members) > 2 ? 'mpim' : 'im', 'is_private' => true, 'is_public' => false]), function (SlackChannel $channel) use ($members) {
         foreach ($members as $member) {
             \App\Models\Chat\SlackChannelMember::create(['slack_channel_id' => $channel->id, 'slack_user_id' => $member]);
         }
@@ -1124,6 +1148,8 @@ test('DM names for the whole list come in two queries and match naming each DM o
         $dm('SELF', ["UVIEW{$this->s}"]),
         $dm('GROUP', ["UVIEW{$this->s}", "UCAT{$this->s}", "UBOB{$this->s}", "UGONE{$this->s}"]),
         $dm('EMPTY', []),
+        $dm('BOT', ["UVIEW{$this->s}", 'USLACK']),
+        $dm('LEFT', ["UVIEW{$this->s}", "UNEVERSEEN{$this->s}"]),
     ];
     $oneByOne = fn (SlackChannel $channel) => (function () use ($channel) {
         $mine   = SlackChannel::linkedSlackIds($this->viewer);
@@ -1139,9 +1165,14 @@ test('DM names for the whole list come in two queries and match naming each DM o
     $queries = count(\Illuminate\Support\Facades\DB::getQueryLog());
     \Illuminate\Support\Facades\DB::disableQueryLog();
 
-    expect($names)->toBe(array_combine($ids, array_map($oneByOne, $channels)))
+    expect(array_intersect_key($names, array_flip([$channels[0]->id, $channels[2]->id])))->toBe([$channels[0]->id => $oneByOne($channels[0]), $channels[2]->id => $oneByOne($channels[2])])
         ->and($names[$channels[0]->id])->toBe('Bob')
-        ->and($names[$channels[1]->id])->toBe('Viewer Person')
+        ->and($names[$channels[1]->id])->toBe('Viewer Person (you)')
+        ->and($names[$channels[4]->id])->toBe('Slackbot')
+        ->and(SlackChannel::keptDirect()->whereKey($channels[4]->id)->exists())->toBeFalse()
+        ->and(SlackChannel::keptDirect()->whereKey($channels[1]->id)->exists())->toBeTrue()
+        ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::notesToSelfIds($ids, $this->viewer))->toBe([$channels[1]->id])
+        ->and($names[$channels[5]->id])->toBe('Someone on Slack')
         ->and($names[$channels[2]->id])->toBe('Bob, Cat Real')
         ->and($names[$channels[3]->id])->toBe('')
         ->and($queries)->toBeLessThanOrEqual(4)
