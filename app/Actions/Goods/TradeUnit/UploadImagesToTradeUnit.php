@@ -12,6 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithTradeUnitMediaEditAuthorisation;
 use App\Actions\Traits\WithAttachMediaToModel;
 use App\Actions\Traits\WithUploadModelImages;
+use App\Actions\Traits\WithUploadedImagesResponse;
 use App\Models\Goods\TradeUnit;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -19,6 +20,7 @@ class UploadImagesToTradeUnit extends OrgAction
 {
     use WithTradeUnitMediaEditAuthorisation;
     use WithUploadModelImages;
+    use WithUploadedImagesResponse;
     use WithAttachMediaToModel;
 
 
@@ -44,10 +46,10 @@ class UploadImagesToTradeUnit extends OrgAction
         return $this->imageUploadRules();
     }
 
-    public function asController(TradeUnit $tradeUnit, ActionRequest $request): void
+    public function asController(TradeUnit $tradeUnit, ActionRequest $request): array
     {
         $this->initialisationFromGroup($tradeUnit->group, $request);
 
-        $this->handle($tradeUnit, 'image', $this->validatedData, true);
+        return $this->handle($tradeUnit, 'image', $this->validatedData, true);
     }
 }

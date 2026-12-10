@@ -3565,6 +3565,37 @@ test('only goods, masters or media editors change trade unit media, and attachme
     expect($this->customer->attachments()->count())->toBe(0);
 });
 
+test('a picture dropped on a trade unit media box is uploaded to the list and its id comes back so the box can show it', function () {
+    setPermissionsTeamId($this->group->id);
+    actingAs(tap(
+        StoreGuest::make()->action($this->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser()
+    )->givePermissionTo(['goods.edit']));
+
+    $tradeUnit = $this->product->tradeUnits()->first();
+
+    $mediaIds = $this->postJson(route('grp.models.trade-unit.upload_images', $tradeUnit->id), [
+        'images' => [\Illuminate\Http\UploadedFile::fake()->image('front-side.jpg', 60, 60)],
+    ])->assertOk()->json('media_ids');
+
+    expect($mediaIds)->toHaveCount(1)
+        ->and($tradeUnit->images()->pluck('media.id')->all())->toContain($mediaIds[0]);
+
+    $this->patch(route('grp.models.trade-unit.update_images', $tradeUnit->id), ['front_image_id' => $mediaIds[0]])->assertSessionHasNoErrors();
+
+    expect($tradeUnit->refresh()->front_image_id)->toBe($mediaIds[0]);
+
+    $replacementIds = $this->postJson(route('grp.models.trade-unit.upload_images', $tradeUnit->id), [
+        'images' => [\Illuminate\Http\UploadedFile::fake()->image('front-side-new.jpg', 70, 70)],
+    ])->assertOk()->json('media_ids');
+
+    $this->patch(route('grp.models.trade-unit.update_images', $tradeUnit->id), ['front_image_id' => $replacementIds[0]])->assertSessionHasNoErrors();
+
+    $frontSideTags = $tradeUnit->images()->whereIn('media.id', [$mediaIds[0], $replacementIds[0]])->get()->pluck('pivot.sub_scope', 'id');
+    expect($tradeUnit->refresh()->front_image_id)->toBe($replacementIds[0])
+        ->and($frontSideTags[$replacementIds[0]])->toBe('front')
+        ->and($frontSideTags[$mediaIds[0]])->toBeNull();
+});
+
 test('accounts can edit billables, staff without product or accounting edit cannot', function () {
     setPermissionsTeamId($this->group->id);
     $newUser = function (array $permissions) {

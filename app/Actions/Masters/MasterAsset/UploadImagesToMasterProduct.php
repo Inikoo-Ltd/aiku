@@ -12,6 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithMastersMediaEditAuthorisation;
 use App\Actions\Traits\WithAttachMediaToModel;
 use App\Actions\Traits\WithUploadModelImages;
+use App\Actions\Traits\WithUploadedImagesResponse;
 use App\Models\Masters\MasterAsset;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -19,6 +20,7 @@ class UploadImagesToMasterProduct extends OrgAction
 {
     use WithMastersMediaEditAuthorisation;
     use WithUploadModelImages;
+    use WithUploadedImagesResponse;
     use WithAttachMediaToModel;
 
     public function handle(MasterAsset $model, string $scope, array $modelData, bool $updateDependants = false): array
@@ -48,10 +50,10 @@ class UploadImagesToMasterProduct extends OrgAction
         return $this->imageUploadRules();
     }
 
-    public function asController(MasterAsset $masterAsset, ActionRequest $request): void
+    public function asController(MasterAsset $masterAsset, ActionRequest $request): array
     {
         $this->initialisationFromGroup($masterAsset->group, $request);
 
-        $this->handle($masterAsset, 'image', $this->validatedData, true);
+        return $this->handle($masterAsset, 'image', $this->validatedData, true);
     }
 }
