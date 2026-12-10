@@ -114,7 +114,8 @@ const validImages = computed(() =>
 			</span>
 		</span>
 	</div>
-	<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mx-3 lg:ml-5 lg:mr-3 mt-2">
+	<div class="[container-type:inline-size]">
+	<div class="grid grid-cols-1 gap-4 mx-3 lg:ml-5 lg:mr-3 mt-2 [@container(min-width:44rem)]:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)] [@container(min-width:64rem)]:grid-cols-3">
 
 		<!-- Sidebar -->
 		<div class="space-y-3 lg:space-y-6">
@@ -159,7 +160,7 @@ const validImages = computed(() =>
 		</div>
 
 		<!-- Sales -->
-		<div class="min-w-0">
+		<div class="min-w-0 [@container(min-width:44rem)]:col-span-2 [@container(min-width:64rem)]:col-span-1">
 			<SalesAnalysisTeaser :teaser="salesAnalysisTeaser" class="mb-4" />
 			<SalesAnalysisMovers :teaser="salesAnalysisTeaser" class="mb-4" />
 		</div>
@@ -168,5 +169,6 @@ const validImages = computed(() =>
 		<!-- <div>
 			<AttachmentCard :private="data.attachment_box?.private" />
 		</div> -->
+	</div>
 	</div>
 </template>

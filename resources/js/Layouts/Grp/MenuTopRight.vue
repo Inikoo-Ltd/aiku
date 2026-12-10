@@ -93,7 +93,7 @@ const isUserMac = navigator.platform.includes('Mac')
             </button>
 
             <VerbaWelcomeDialog class="sm:pl-4" />
-            <QuickCallButton class="sm:pl-4" :class="isVerbaRoute && 'max-md:hidden'" />
+            <QuickCallButton v-if="!isVerbaRoute" class="sm:pl-4 md:hidden" />
             <FocusModeButton class="pl-2" />
             <VerbaFullButton v-if="isVerbaRoute" class="sm:pl-4" />
 
