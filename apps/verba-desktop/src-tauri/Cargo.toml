@@ -31,7 +31,9 @@ xcap = { version = "0.9", features = ["wgc"] }
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+notify-rust = "4.18"
 webkit2gtk = { version = "3.1", features = ["v2_38"] }
 
 [target.'cfg(windows)'.dependencies]
+tauri-winrt-notification = "0.8"
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }

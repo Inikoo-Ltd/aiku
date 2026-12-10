@@ -68,8 +68,15 @@ export async function showPopup(title: string, body: string, chat: unknown) {
         return
     }
     chatFromLastPopup = chat
-    sendNotification({ title, body })
+    await invoke<void>("show_popup", { title, body }).catch(() => sendNotification({ title, body }))
     void playSound(devicePreferences.popupSound)
+}
+
+function followLastPopup() {
+    if (chatFromLastPopup) {
+        openChat(chatFromLastPopup)
+        chatFromLastPopup = null
+    }
 }
 
 export const showUnreadCount = (count: number) => invoke<void>("set_unread_count", { count: devicePreferences.unreadOnIcon ? count : 0 }).catch(() => undefined)
@@ -79,11 +86,11 @@ export async function startDesktopIntegration() {
     isWindowFocused.value = await appWindow.isFocused()
     await appWindow.onFocusChanged(({ payload: focused }) => {
         isWindowFocused.value = focused
-        if (focused && chatFromLastPopup) {
-            openChat(chatFromLastPopup)
-            chatFromLastPopup = null
+        if (focused) {
+            followLastPopup()
         }
     })
+    await listen("popup-followed", followLastPopup)
     await listen("pause-popups", pausePopupsForAnHour)
 
     if (!localStorage.getItem(AUTOSTART_OFFERED_KEY)) {
