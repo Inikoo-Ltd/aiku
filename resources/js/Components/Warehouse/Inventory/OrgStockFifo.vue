@@ -75,7 +75,9 @@ const reasonLabel = (reason: Reason) => ({
     purchase: ctrans("Purchase"),
     costing: ctrans("Costing corrected"),
     packing: ctrans("Packing changed"),
+    locations: ctrans("Stock moved between locations, layers re-costed"),
     older_purchase_ran_out: ctrans("Stock from an older purchase ran out"),
+    no_movement: ctrans("No stock movement that day"),
 }[reason.key] ?? reason.key)
 </script>
 

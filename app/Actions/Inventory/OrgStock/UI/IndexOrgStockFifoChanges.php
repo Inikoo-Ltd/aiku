@@ -31,7 +31,8 @@ class IndexOrgStockFifoChanges extends OrgAction
             ->whereNotNull('fifo_per_sku')
             ->selectRaw('date, fifo_per_sku, org_stock_fifo_value, quantity_in_locations')
             ->selectRaw('lag(fifo_per_sku) over (order by date) as previous_fifo_per_sku')
-            ->selectRaw('lag(quantity_in_locations) over (order by date) as previous_quantity');
+            ->selectRaw('lag(quantity_in_locations) over (order by date) as previous_quantity')
+            ->selectRaw('lag(quantity_in_locations, 2) over (order by date) as quantity_two_days_before');
 
         $changes = OrgStockHistory::query()
             ->fromSub($withPrevious, 'changes')
@@ -53,8 +54,9 @@ class IndexOrgStockFifoChanges extends OrgAction
             $row->date_key      = substr((string)$row->date, 0, 10);
             $row->currency_code = $orgStock->organisation->currency->code;
             $row->reasons       = $reasonsByDate[$row->date_key] ?? [];
-            if (empty($row->reasons) && $row->quantity_in_locations < $row->previous_quantity) {
-                $row->reasons = [['key' => 'older_purchase_ran_out']];
+            if (empty($row->reasons)) {
+                $stockDropped = $row->quantity_in_locations < $row->previous_quantity || $row->previous_quantity < $row->quantity_two_days_before;
+                $row->reasons = [['key' => $stockDropped ? 'older_purchase_ran_out' : 'no_movement']];
             }
 
             return $row;
@@ -77,7 +79,7 @@ class IndexOrgStockFifoChanges extends OrgAction
             ->where('org_stock_movements.org_stock_id', $orgStock->id)
             ->whereRaw('org_stock_movements.date::date in ('.implode(',', array_fill(0, count($dates), '?')).')', $dates)
             ->where(function ($query) {
-                $query->where('org_stock_movements.type', OrgStockMovementTypeEnum::PURCHASE)
+                $query->whereIn('org_stock_movements.type', [OrgStockMovementTypeEnum::PURCHASE->value, OrgStockMovementTypeEnum::LOCATION_TRANSFER->value, OrgStockMovementTypeEnum::ASSOCIATE->value, OrgStockMovementTypeEnum::DISASSOCIATE->value])
                     ->orWhereIn('org_stock_movements.reason', [OrgStockMovementReasonEnum::REVALUATION->value, OrgStockMovementReasonEnum::UOM->value]);
             })
             ->leftJoin('stock_deliveries as sd', function ($join) {
@@ -96,11 +98,17 @@ class IndexOrgStockFifoChanges extends OrgAction
             $entry = match (true) {
                 $type == OrgStockMovementTypeEnum::PURCHASE->value             => ['key' => 'purchase', 'movement_id' => $movement->id, 'reference' => $movement->reference],
                 $reason == OrgStockMovementReasonEnum::REVALUATION->value      => ['key' => 'costing'],
-                default                                                         => ['key' => 'packing'],
+                $reason == OrgStockMovementReasonEnum::UOM->value              => ['key' => 'packing'],
+                default                                                         => ['key' => 'locations'],
             };
             if (!in_array($entry, $reasons[$movement->day] ?? [])) {
                 $reasons[$movement->day][] = $entry;
             }
+        }
+
+        foreach ($reasons as $day => $entries) {
+            $explained = array_values(array_filter($entries, fn ($entry) => $entry['key'] != 'locations'));
+            $reasons[$day] = $explained ?: $entries;
         }
 
         return $reasons;
