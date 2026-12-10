@@ -8,6 +8,7 @@ import { computed, ref } from "vue"
 import { Head } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
+import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
 import SeoCompetitors from "@/Components/Seo/SeoCompetitors.vue"
 import SeoDomainComparison from "@/Components/Seo/SeoDomainComparison.vue"
 import SeoKeywordGap from "@/Components/Seo/SeoKeywordGap.vue"
@@ -18,18 +19,22 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { routeType } from "@/types/route"
 import { Navigation } from "@/types/Tabs"
 
+/* The Competitors tab of an SEO site's workspace (INI-710) */
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes
+    site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
+    workspace: { current: string, navigation: Navigation, routes: Record<string, routeType> }
     tabs: { current: string, navigation: Navigation }
     canEdit: boolean
     isUsable: boolean
     isConfigured: boolean
     addRoute: routeType
+    maxCompetitors: number
     market: { domain: string, country: string, language: string } | null
     domains?: object | null
     comparison?: object | null
-    keyword_gap?: object | null
+    keyword_gap?: { paid_only?: boolean } | null
 }>()
 
 const currentTab = ref(props.tabs.current)
@@ -45,6 +50,7 @@ const tabComponent = computed(() => ({
 <template>
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
+    <SeoSiteWorkspace :site="site" :tabs="workspace" />
     <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
     <p v-if="!isConfigured" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-700 ring-1 ring-gray-200">
@@ -52,7 +58,11 @@ const tabComponent = computed(() => ({
     </p>
 
     <p v-if="!isUsable && currentTab !== 'domains'" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-600 ring-1 ring-gray-200">
-        {{ ctrans("This shop needs a website, a country and a language for the comparison and the keyword gap.") }}
+        {{ ctrans("The site needs a country and a language for the comparison and the keyword gap.") }}
+    </p>
+
+    <p v-else-if="currentTab === 'keyword_gap' && keyword_gap?.paid_only" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-600 ring-1 ring-gray-200">
+        {{ ctrans("The keyword gap is included in the Paid plan.") }}
     </p>
 
     <component
@@ -63,5 +73,6 @@ const tabComponent = computed(() => ({
         :tab="currentTab"
         :canEdit="canEdit"
         :addRoute="addRoute"
+        :maxCompetitors="maxCompetitors"
         :market="market" />
 </template>

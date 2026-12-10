@@ -888,6 +888,7 @@ use App\Actions\Web\Seo\UpdateSeoAiPrompt;
 use App\Actions\Web\Seo\UpdateSeoApiBudget;
 use App\Actions\Web\Seo\StoreSeoAiPrompt;
 use App\Actions\Web\Seo\StoreSeoCompetitor;
+use App\Actions\Web\Seo\UpdateSeoCompetitor;
 use App\Actions\Web\Seo\StoreSeoContentBrief;
 use App\Actions\Web\Seo\StoreSeoTrackedKeyword;
 use App\Actions\Web\Seo\StoreFamilySeoReview;
@@ -1636,7 +1637,6 @@ Route::name('shop.')->prefix('shop/{shop:id}')->group(function () {
     Route::delete('seo/tracked-keywords', DeleteSeoTrackedKeywords::class)->name('seo.tracked_keywords.delete');
     Route::post('seo/keyword-tags', StoreSeoKeywordTag::class)->name('seo.keyword_tag.store');
     Route::post('seo/keyword-tags/assign', SetSeoKeywordTags::class)->name('seo.keyword_tags.assign');
-    Route::post('seo/competitors', StoreSeoCompetitor::class)->name('seo.competitor.store');
     Route::post('seo/rank-checks', RunSeoRankChecks::class)->name('seo.rank_checks.store');
     Route::post('seo/keyword-checks', CheckSeoKeywordsNow::class)->name('seo.keyword_checks.store');
     Route::post('seo/content-briefs', StoreSeoContentBrief::class)->name('seo.content_brief.store');
@@ -1786,6 +1786,7 @@ Route::patch('website-not-found-path/{websiteNotFoundPath:id}/ignored', UpdateWe
 Route::patch('seo-tracked-keyword/{seoTrackedKeyword:id}', UpdateSeoTrackedKeyword::class)->name('seo_tracked_keyword.update');
 Route::delete('seo-tracked-keyword/{seoTrackedKeyword:id}', DeleteSeoTrackedKeyword::class)->name('seo_tracked_keyword.delete');
 Route::post('seo-tracked-keyword/{seoTrackedKeyword:id}/watch', ToggleSeoKeywordWatch::class)->name('seo_tracked_keyword.watch');
+Route::patch('seo-competitor/{seoCompetitor:id}', UpdateSeoCompetitor::class)->name('seo_competitor.update');
 Route::delete('seo-competitor/{seoCompetitor:id}', DeleteSeoCompetitor::class)->name('seo_competitor.delete');
 Route::patch('seo-keyword-tag/{seoKeywordTag:id}', UpdateSeoKeywordTag::class)->name('seo_keyword_tag.update');
 Route::delete('seo-keyword-tag/{seoKeywordTag:id}', DeleteSeoKeywordTag::class)->name('seo_keyword_tag.delete');
@@ -2100,6 +2101,7 @@ Route::post('/group/seo-report-subscription', [ToggleSeoReportSubscription::clas
 Route::post('/group/seo-sites', StoreSeoSite::class)->name('group.seo_site.store');
 Route::patch('/group/seo-sites/{seoSite:id}', UpdateSeoSite::class)->name('group.seo_site.update');
 Route::post('/group/seo-sites/{seoSite:id}/audits', StartSeoAudit::class)->name('group.seo_site.audit.store');
+Route::post('/group/seo-sites/{seoSite:id}/competitors', StoreSeoCompetitor::class)->name('group.seo_site.competitor.store');
 
 Route::patch('/{mailshot:id}/mailshot', UpdateMailshot::class)->name('shop.mailshot.update');
 Route::patch('/{mailshot:id}/mailshot/url-utm', UpdateMailshotUrlUtm::class)->name('shop.mailshot.url-utm.update');

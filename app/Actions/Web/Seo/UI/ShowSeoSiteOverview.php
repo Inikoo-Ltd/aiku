@@ -57,15 +57,7 @@ class ShowSeoSiteOverview extends OrgAction
                 'model' => __('SEO site'),
                 'icon'  => ['icon' => ['fal', 'fa-globe'], 'title' => __('SEO site')],
             ],
-            'site'        => [
-                'id'           => $site->id,
-                'domain'       => $site->domain,
-                'ownership'    => $site->ownership->value,
-                'status'       => $site->status->value,
-                'plan'         => $site->plan?->value,
-                'country_code' => $site->country_code,
-                'competitors'  => $site->competitors()->pluck('domain'),
-            ],
+            'site'        => $this->siteHeader($site),
             'tabs'        => SeoSiteTabsEnum::workspace($site, SeoSiteTabsEnum::OVERVIEW),
             'audits'      => $audits->map(fn (SeoAudit $a) => ['id' => $a->id, 'date' => $a->finished_at, 'cost' => $a->cost !== null ? (float) $a->cost : null])->values(),
             'audit'       => $audit ? [
@@ -82,6 +74,22 @@ class ShowSeoSiteOverview extends OrgAction
                 'pdf'       => $audit ? ['name' => 'grp.seo.sites.audit_pdf', 'parameters' => array_filter(['seoSite' => $site->id, 'seoAudit' => $audit->id, 'compare' => $previous?->id])] : null,
             ],
         ]);
+    }
+
+    /**
+     * What the workspace header of every tab shows of the site (INI-709).
+     */
+    public function siteHeader(SeoSite $site): array
+    {
+        return [
+            'id'           => $site->id,
+            'domain'       => $site->domain,
+            'ownership'    => $site->ownership->value,
+            'status'       => $site->status->value,
+            'plan'         => $site->plan?->value,
+            'country_code' => $site->country_code,
+            'competitors'  => $site->competitors()->pluck('domain'),
+        ];
     }
 
     public function score(SeoAuditScore $score, ?SeoAudit $previous): array

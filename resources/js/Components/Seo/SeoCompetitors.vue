@@ -4,7 +4,7 @@
   -->
 
 <script setup lang="ts">
-import { ref } from "vue"
+import { computed, ref } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -18,8 +18,10 @@ type Competitor = {
     id: number
     domain: string
     label: string | null
+    brand_terms?: string[]
     search_traffic: number | null
     delete_route: routeType & { method: string }
+    update_route?: routeType & { method: string }
 }
 
 type Suggestion = {
@@ -45,7 +47,10 @@ const props = defineProps<{
     tab: string
     canEdit: boolean
     addRoute: routeType
+    maxCompetitors?: number
 }>()
+
+const isFull = computed(() => !!props.maxCompetitors && (props.data?.competitors.length ?? 0) >= props.maxCompetitors)
 
 const locale = useLocaleStore()
 
@@ -60,13 +65,40 @@ const addCompetitor = () => {
 }
 
 const addingDomain = ref<string | null>(null)
+const suggestionError = ref<string | null>(null)
 
 const addSuggestion = (domain: string) => {
     router.post(route(props.addRoute.name, props.addRoute.parameters), { domain }, {
         preserveScroll: true,
         only: [props.tab],
-        onStart: () => addingDomain.value = domain,
+        onStart: () => {
+            addingDomain.value = domain
+            suggestionError.value = null
+        },
+        onError: (errors) => suggestionError.value = Object.values(errors)[0] ?? null,
         onFinish: () => addingDomain.value = null,
+    })
+}
+
+/* A competitor's name and brand terms: keywords holding a brand term are left out of its non-brand traffic in the Visibility benchmark */
+const editing = ref<number | null>(null)
+const editForm = useForm({ label: "", brand_terms: "" })
+
+const edit = (competitor: Competitor) => {
+    editing.value = competitor.id
+    editForm.label = competitor.label ?? ""
+    editForm.brand_terms = (competitor.brand_terms ?? []).join(", ")
+}
+
+const save = (competitor: Competitor) => {
+    if (!competitor.update_route) {
+        return
+    }
+
+    editForm.patch(route(competitor.update_route.name, competitor.update_route.parameters), {
+        preserveScroll: true,
+        only: [props.tab],
+        onSuccess: () => editing.value = null,
     })
 }
 
@@ -84,8 +116,11 @@ const remove = (competitor: Competitor) => {
 
 <template>
     <div class="space-y-4 px-4 py-4">
+        <p v-if="canEdit && isFull" class="rounded-xl bg-white px-5 py-3 text-sm text-gray-600 ring-1 ring-gray-200">
+            {{ ctrans("The site has :max competitors, the most it can have. Remove one to add another.", { max: maxCompetitors }) }}
+        </p>
         <form
-            v-if="canEdit"
+            v-else-if="canEdit"
             class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 ring-1 ring-gray-200 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto] md:items-end"
             @submit.prevent="addCompetitor">
             <label class="flex flex-col gap-1 text-sm">
@@ -104,7 +139,10 @@ const remove = (competitor: Competitor) => {
 
         <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Competitors')">
             <div class="border-b border-gray-100 px-5 py-3">
-                <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Our competitors") }}</h2>
+                <h2 class="text-sm font-medium text-gray-900">
+                    {{ ctrans("Competitors") }}
+                    <span v-if="maxCompetitors" class="font-normal text-gray-500">{{ ctrans(":count of :max", { count: data?.competitors.length ?? 0, max: maxCompetitors }) }}</span>
+                </h2>
                 <p class="text-xs text-gray-500">{{ ctrans("Their Google positions are read in Rankings, their links in Backlinks, and they are the default domains of the comparison and keyword gap.") }}</p>
                 <p v-if="data?.traffic_month" class="text-xs text-gray-500">{{ ctrans("Search traffic: estimated organic visits from Google in :month, from DataForSEO Labs, monthly.", { month: useFormatTime(data.traffic_month, { formatTime: "MMMM yyyy" }) }) }}</p>
             </div>
@@ -120,13 +158,25 @@ const remove = (competitor: Competitor) => {
                     <span class="ml-auto tabular-nums text-gray-700" v-tooltip="ctrans('Search traffic')">{{ data.ours.search_traffic === null ? "-" : ctrans(":visits visits", { visits: locale.number(Math.round(data.ours.search_traffic)) }) }}</span>
                     <span v-if="canEdit" class="w-[4.5rem]" aria-hidden="true" />
                 </li>
-                <li v-for="competitor in data.competitors" :key="competitor.id" class="flex items-center gap-4 px-5 py-2.5 text-sm">
-                    <a :href="`https://${competitor.domain}`" target="_blank" rel="noopener noreferrer" class="text-gray-900 underline-offset-2 hover:underline focus-visible:underline">
-                        {{ competitor.domain }}
-                    </a>
-                    <span v-if="competitor.label" class="text-gray-500">{{ competitor.label }}</span>
-                    <span v-if="data.traffic_month" class="ml-auto tabular-nums text-gray-700" v-tooltip="ctrans('Search traffic')">{{ competitor.search_traffic === null ? "-" : ctrans(":visits visits", { visits: locale.number(Math.round(competitor.search_traffic)) }) }}</span>
-                    <Button v-if="canEdit" :class="data.traffic_month ? 'w-[4.5rem] justify-center' : 'ml-auto'" type="tertiary" size="xs" :label="ctrans('Remove')" @click="remove(competitor)" />
+                <li v-for="competitor in data.competitors" :key="competitor.id" class="px-5 py-2.5 text-sm">
+                    <form v-if="editing === competitor.id" class="grid grid-cols-1 gap-2 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,2fr)_auto_auto] md:items-center" @submit.prevent="save(competitor)">
+                        <span class="text-gray-900">{{ competitor.domain }}</span>
+                        <InputText v-model="editForm.label" class="h-9 w-full" :placeholder="ctrans('Name')" :aria-label="ctrans('Name')" />
+                        <InputText v-model="editForm.brand_terms" class="h-9 w-full" :placeholder="ctrans('Brand terms, comma separated')" :aria-label="ctrans('Brand terms')" />
+                        <Button type="save" size="xs" :label="ctrans('Save')" :loading="editForm.processing" @click="save(competitor)" />
+                        <Button type="tertiary" size="xs" :label="ctrans('Cancel')" @click="editing = null" />
+                        <p v-if="Object.keys(editForm.errors).length" role="alert" class="text-sm text-red-600 md:col-span-5">{{ Object.values(editForm.errors)[0] }}</p>
+                    </form>
+                    <div v-else class="flex items-center gap-4">
+                        <a :href="`https://${competitor.domain}`" target="_blank" rel="noopener noreferrer" class="text-gray-900 underline-offset-2 hover:underline focus-visible:underline">
+                            {{ competitor.domain }}
+                        </a>
+                        <span v-if="competitor.label" class="text-gray-500">{{ competitor.label }}</span>
+                        <span v-if="competitor.brand_terms?.length" class="text-xs text-gray-500" v-tooltip="ctrans('Brand terms: keywords holding them are left out of the non-brand traffic')">{{ competitor.brand_terms.join(", ") }}</span>
+                        <span v-if="data.traffic_month" class="ml-auto tabular-nums text-gray-700" v-tooltip="ctrans('Search traffic')">{{ competitor.search_traffic === null ? "-" : ctrans(":visits visits", { visits: locale.number(Math.round(competitor.search_traffic)) }) }}</span>
+                        <Button v-if="canEdit && competitor.update_route" :class="data.traffic_month ? '' : 'ml-auto'" type="tertiary" size="xs" :label="ctrans('Edit')" @click="edit(competitor)" />
+                        <Button v-if="canEdit" :class="data.traffic_month || competitor.update_route ? 'w-[4.5rem] justify-center' : 'ml-auto'" type="tertiary" size="xs" :label="ctrans('Remove')" @click="remove(competitor)" />
+                    </div>
                 </li>
             </ul>
         </section>
@@ -137,6 +187,7 @@ const remove = (competitor: Competitor) => {
                 <p class="text-xs text-gray-500">{{ ctrans("Domains ranking for the most of our keywords, from DataForSEO, refreshed monthly. Marketplaces and video sites show up here too; add only the ones we compete with.") }}</p>
             </div>
 
+            <p v-if="suggestionError" role="alert" class="px-5 pt-3 text-sm text-red-600">{{ suggestionError }}</p>
             <p v-if="data.suggestions_error" role="alert" class="px-5 py-4 text-sm text-red-700">{{ data.suggestions_error }}</p>
 
             <p v-else-if="!data.suggestions.length" class="px-5 py-4 text-sm text-gray-600">{{ ctrans("No suggestion yet.") }}</p>
@@ -162,7 +213,7 @@ const remove = (competitor: Competitor) => {
                         <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(suggestion.organic_keywords) }}</td>
                         <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(suggestion.estimated_traffic) }}</td>
                         <td class="px-5 py-2 text-right">
-                            <Button v-if="canEdit" type="tertiary" size="xs" :label="ctrans('Add')" :loading="addingDomain === suggestion.domain" @click="addSuggestion(suggestion.domain)" />
+                            <Button v-if="canEdit && !isFull" type="tertiary" size="xs" :label="ctrans('Add')" :loading="addingDomain === suggestion.domain" @click="addSuggestion(suggestion.domain)" />
                         </td>
                     </tr>
                 </tbody>

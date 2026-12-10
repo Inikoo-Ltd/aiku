@@ -86,10 +86,11 @@ test('new SEO rows get the SEO site of their shop or website', function () {
     $this->shop->seoCompetitors()->where('domain', 'aw-test-rival.co.uk')->delete();
     $this->website->crawlSchedule()->delete();
 
-    $competitor = StoreSeoCompetitor::make()->handle($this->shop, ['domain' => 'aw-test-rival.co.uk']);
+    $competitor = StoreSeoCompetitor::make()->handle($site, ['domain' => 'aw-test-rival.co.uk']);
     $schedule   = $this->website->crawlSchedule()->create(['frequency' => 'weekly', 'hour' => 3, 'is_active' => false]);
 
     expect($competitor->seo_site_id)->toBe($site->id)
+        ->and($competitor->shop_id)->toBe($this->shop->id)
         ->and($competitor->brand_terms)->toBe(['aw-test-rival', 'aw test rival'])
         ->and($schedule->seo_site_id)->toBe($site->id);
 });
@@ -650,8 +651,8 @@ test('the workspace of an SEO site shows a tab once its page exists, and interna
     );
     $tabs = fn (SeoSite $site) => array_keys(App\Enums\UI\Web\SeoSiteTabsEnum::workspace($site, App\Enums\UI\Web\SeoSiteTabsEnum::OVERVIEW)['navigation']);
 
-    expect($tabs($internal))->toBe(['overview'])
-        ->and($tabs($external))->toBe(['overview']);
+    expect($tabs($internal))->toBe(['overview', 'competitors'])
+        ->and($tabs($external))->toBe(['overview', 'competitors']);
 
     // Pages added by the module tickets
     Illuminate\Support\Facades\Route::get('/seo-test-keywords', fn () => '')->name('grp.seo.sites.keywords');
@@ -660,8 +661,51 @@ test('the workspace of an SEO site shows a tab once its page exists, and interna
 
     $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($external, App\Enums\UI\Web\SeoSiteTabsEnum::KEYWORDS);
 
-    expect($tabs($internal))->toBe(['overview', 'keywords', 'search_console'])
-        ->and($tabs($external))->toBe(['overview', 'keywords'])
+    expect($tabs($internal))->toBe(['overview', 'keywords', 'competitors', 'search_console'])
+        ->and($tabs($external))->toBe(['overview', 'keywords', 'competitors'])
         ->and($workspace['current'])->toBe('keywords')
         ->and($workspace['routes']['keywords'])->toBe(['name' => 'grp.seo.sites.keywords', 'parameters' => [$external->id]]);
+});
+
+test('the SEO team manages the competitors of any SEO site from its Competitors tab, at most five, and the shop page redirects there', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-rivals.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $site->competitors()->delete();
+    Pest\Laravel\actingAs($this->user);
+    $add = fn (string $domain) => Pest\Laravel\post(route('grp.models.group.seo_site.competitor.store', $site->id), ['domain' => $domain]);
+
+    $add('https://www.Rival-One.co.uk/shop')->assertSessionHasNoErrors();
+    $add('rival-one.co.uk')->assertSessionHasErrors('domain');
+    $add('aw-test-rivals.co.uk')->assertSessionHasErrors('domain');
+    foreach (['rival-two.co.uk', 'rival-three.co.uk', 'rival-four.co.uk', 'rival-five.co.uk'] as $domain) {
+        $add($domain)->assertSessionHasNoErrors();
+    }
+    $add('rival-six.co.uk')->assertSessionHasErrors('domain');
+
+    $competitor = $site->competitors()->where('domain', 'rival-one.co.uk')->sole();
+
+    expect($site->competitors()->count())->toBe(5)
+        ->and($competitor->shop_id)->toBeNull()
+        ->and($competitor->brand_terms)->toBe(['rival-one', 'rival one']);
+
+    Pest\Laravel\patch(route('grp.models.seo_competitor.update', $competitor->id), ['label' => 'Rival', 'brand_terms' => 'Rival One, RIVAL, rival'])->assertSessionHasNoErrors();
+    expect($competitor->refresh()->only(['label', 'brand_terms']))->toBe(['label' => 'Rival', 'brand_terms' => ['rival one', 'rival']]);
+
+    Pest\Laravel\delete(route('grp.models.seo_competitor.delete', $competitor->id));
+    expect($site->competitors()->count())->toBe(4);
+
+    Pest\Laravel\get(route('grp.seo.sites.competitors', [$site->id, 'tab' => 'keyword_gap']))
+        ->assertOk()
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Org/Web/SeoSiteCompetitors', false)
+            ->where('workspace.current', 'competitors')
+            ->where('maxCompetitors', 5)
+            ->where('keyword_gap.paid_only', true));
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    Pest\Laravel\get(route('grp.org.shops.show.seo.competitors.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'comparison']))
+        ->assertStatus(301)
+        ->assertRedirectContains('/seo/sites/'.$internal->id.'/competitors?tab=comparison');
 });

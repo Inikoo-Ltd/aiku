@@ -19,11 +19,13 @@ use App\Actions\Web\Seo\ExportSeoPortfolio;
 use App\Actions\Web\Seo\UI\ExportSeoAuditPdf;
 use App\Actions\Web\Seo\UI\ShowSeoApiUsage;
 use App\Actions\Web\Seo\UI\ShowSeoPortfolio;
+use App\Actions\Web\Seo\UI\ShowSeoSiteCompetitors;
 use App\Actions\Web\Seo\UI\ShowSeoSiteOverview;
 
 Route::get('sites', ShowSeoPortfolio::class)->name('sites.index');
 Route::get('sites/export', ExportSeoPortfolio::class)->name('sites.export');
 Route::get('sites/{seoSite:id}', ShowSeoSiteOverview::class)->name('sites.show');
+Route::get('sites/{seoSite:id}/competitors', ShowSeoSiteCompetitors::class)->name('sites.competitors');
 Route::get('sites/{seoSite:id}/audits/{seoAudit:id}/pdf', ExportSeoAuditPdf::class)->withoutScopedBindings()->name('sites.audit_pdf');
 Route::get('api-usage', ShowSeoApiUsage::class)->name('api_usage');
 Route::get('crawler', IndexSiteCrawls::class)->name('crawler.index');

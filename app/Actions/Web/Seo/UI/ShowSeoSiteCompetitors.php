@@ -8,17 +8,18 @@
 namespace App\Actions\Web\Seo\UI;
 
 use App\Actions\OrgAction;
-use App\Actions\Traits\Authorisations\WithWebAuthorisation;
+use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Seo\GetDomainComparison;
 use App\Actions\Web\Seo\GetKeywordGap;
 use App\Actions\Web\Seo\GetOrganicCompetitors;
 use App\Actions\Web\Seo\StoreSerpResult;
-use App\Actions\Web\Website\UI\ShowSeoDashboard;
+use App\Actions\Web\Seo\StoreSeoCompetitor;
 use App\Enums\UI\Web\SeoCompetitorsTabsEnum;
-use App\Models\Catalogue\Shop;
-use App\Models\SysAdmin\Organisation;
+use App\Enums\UI\Web\SeoSiteTabsEnum;
 use App\Models\Web\SeoCompetitor;
 use App\Models\Web\SeoDomainTraffic;
+use App\Models\Web\SeoSite;
+use App\Models\Web\SeoTrackedKeyword;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\DataForSeoException;
 use Closure;
@@ -29,42 +30,57 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
 
-class ShowSeoCompetitors extends OrgAction
+/**
+ * The Competitors tab of an SEO site's workspace (INI-710): the competitors it is compared with,
+ * suggestions, a side by side comparison and the keyword gap, for internal and external sites.
+ */
+class ShowSeoSiteCompetitors extends OrgAction
 {
-    use WithWebAuthorisation;
+    use WithShopPpcPermissions;
 
-    public function asController(Organisation $organisation, Shop $shop, ActionRequest $request): Shop
+    public function authorize(ActionRequest $request): bool
     {
-        $this->initialisationFromShop($shop, $request)->withTab(SeoCompetitorsTabsEnum::values());
-
-        return $shop;
+        return $this->canViewGroupSeo($request->user());
     }
 
-    private function domains(Shop $shop): array
+    public function asController(SeoSite $seoSite, ActionRequest $request): SeoSite
+    {
+        $this->initialisationFromGroup(group(), $request)->withTab(SeoCompetitorsTabsEnum::values());
+
+        return $seoSite;
+    }
+
+    private function domains(SeoSite $site): array
     {
         $suggestions = [];
         $error       = null;
 
         try {
-            $suggestions = $shop->seoSite ? GetOrganicCompetitors::run($shop->seoSite) : [];
+            $suggestions = GetOrganicCompetitors::run($site);
         } catch (ValidationException $e) {
             $error = Arr::first(Arr::flatten($e->errors()));
         } catch (DataForSeoException $e) {
             $error = $e->getMessage();
         }
 
-        $traffic   = $this->latestTraffic($shop);
+        $traffic   = $this->latestTraffic($site);
         $trafficOf = fn (string $domain) => isset($traffic[StoreSerpResult::normaliseDomain($domain)]) ? (float) $traffic[StoreSerpResult::normaliseDomain($domain)]->organic_traffic : null;
 
         return [
-            'competitors'       => $shop->seoCompetitors()
+            'competitors'       => $site->competitors()
                 ->orderBy('domain')
                 ->get()
                 ->map(fn (SeoCompetitor $competitor) => [
                     'id'             => $competitor->id,
                     'domain'         => $competitor->domain,
                     'label'          => $competitor->label,
+                    'brand_terms'    => $competitor->brand_terms,
                     'search_traffic' => $trafficOf($competitor->domain),
+                    'update_route'   => [
+                        'name'       => 'grp.models.seo_competitor.update',
+                        'parameters' => [$competitor->id],
+                        'method'     => 'patch',
+                    ],
                     'delete_route' => [
                         'name'       => 'grp.models.seo_competitor.delete',
                         'parameters' => [$competitor->id],
@@ -72,10 +88,10 @@ class ShowSeoCompetitors extends OrgAction
                     ],
                 ])
                 ->all(),
-            'ours'              => $shop->website ? [
-                'domain'         => $shop->website->domain,
-                'search_traffic' => $trafficOf($shop->website->domain),
-            ] : null,
+            'ours'              => [
+                'domain'         => $site->domain,
+                'search_traffic' => $trafficOf($site->domain),
+            ],
             'traffic_month'     => $traffic->max('month')?->toDateString(),
             'suggestions'       => $suggestions,
             'suggestions_error' => $error,
@@ -84,22 +100,22 @@ class ShowSeoCompetitors extends OrgAction
 
     /**
      * The organic search traffic of the latest month with data for our domain and each competitor, in
-     * the shop's market.
+     * the site's market.
      *
      * @return Collection<string, SeoDomainTraffic>
      */
-    private function latestTraffic(Shop $shop): Collection
+    private function latestTraffic(SeoSite $site): Collection
     {
-        if (!$shop->website || !$shop->country || !$shop->language) {
+        if (!$site->country_code || !$site->language_code) {
             return collect();
         }
 
-        $domains = collect([$shop->website->domain, ...$shop->seoCompetitors->pluck('domain')->all()])->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))->all();
+        $domains = collect([$site->domain, ...$site->competitors->pluck('domain')->all()])->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))->all();
 
         return SeoDomainTraffic::query()
             ->whereIn('domain', $domains)
-            ->where('country_code', $shop->country->code)
-            ->where('language_code', strtolower($shop->language->code))
+            ->where('country_code', $site->country_code)
+            ->where('language_code', strtolower($site->language_code))
             ->where('organic_keywords', '>', 0)
             ->orderByDesc('month')
             ->get(['domain', 'month', 'organic_traffic'])
@@ -110,9 +126,9 @@ class ShowSeoCompetitors extends OrgAction
     /**
      * @param  callable(array<int, string>, bool): mixed  $tool
      */
-    private function tool(Shop $shop, ActionRequest $request, string $parameter, bool $runsWithoutDomains, callable $tool): array
+    private function tool(SeoSite $site, ActionRequest $request, string $parameter, bool $runsWithoutDomains, callable $tool): array
     {
-        $competitors = $shop->seoCompetitors()->orderBy('domain')->pluck('domain')->all();
+        $competitors = $site->competitors()->orderBy('domain')->pluck('domain')->all();
         $requested   = array_values(array_filter(array_map('trim', explode(',', (string) $request->query($parameter, '')))));
         $domains     = $requested ?: array_slice($competitors, 0, GetDomainComparison::MAX_DOMAINS);
         $result      = null;
@@ -138,25 +154,33 @@ class ShowSeoCompetitors extends OrgAction
         ];
     }
 
-    private function keywordGap(Shop $shop, ActionRequest $request): array
+    /**
+     * The keyword gap is Paid-only for external sites (INI-676).
+     */
+    private function keywordGap(SeoSite $site, ActionRequest $request): array
     {
-        $languageCode = strtolower($shop->language->code);
+        if (!$site->hasPaidFeatures()) {
+            return ['paid_only' => true];
+        }
+
+        $languageCode = strtolower($site->language_code);
 
         return [
-            ...$this->tool($shop, $request, 'gap_domains', false, fn (array $domains) => GetKeywordGap::run($shop, $domains)),
-            'tracked'    => $shop->seoTrackedKeywords()
-                ->where('country_code', $shop->country->code)
+            ...$this->tool($site, $request, 'gap_domains', false, fn (array $domains) => GetKeywordGap::run($site, $domains)),
+            'tracked'    => SeoTrackedKeyword::where('seo_site_id', $site->id)
+                ->where('country_code', $site->country_code)
                 ->where('language_code', $languageCode)
                 ->pluck('keyword')
                 ->unique()
                 ->values()
                 ->all(),
-            'trackRoute' => $this->canEdit ? [
+            // shortcut: tracking stays on the shop until the Keywords tab moves (INI-711)
+            'trackRoute' => $site->shop_id ? [
                 'name'       => 'grp.models.shop.seo.tracked_keyword.store',
-                'parameters' => [$shop->id],
+                'parameters' => [$site->shop_id],
             ] : null,
             'market'     => [
-                'country_code'  => $shop->country->code,
+                'country_code'  => $site->country_code,
                 'language_code' => $languageCode,
             ],
         ];
@@ -167,75 +191,55 @@ class ShowSeoCompetitors extends OrgAction
         return $this->tab === $tab->value ? $resolver : Inertia::optional($resolver);
     }
 
-    public function htmlResponse(Shop $shop, ActionRequest $request): Response
+    public function htmlResponse(SeoSite $site, ActionRequest $request): Response
     {
-        $title     = __('Competitors');
-        $isUsable  = $shop->website && $shop->country && $shop->language;
+        $title    = __('Competitors');
+        $isUsable = $site->country_code && $site->language_code;
 
         return Inertia::render(
-            'Org/Web/SeoCompetitors',
+            'Org/Web/SeoSiteCompetitors',
             [
-                'breadcrumbs'  => $this->getBreadcrumbs($request->route()->originalParameters()),
-                'title'        => $title,
+                'breadcrumbs'  => ShowSeoSiteOverview::make()->getBreadcrumbs($site),
+                'title'        => $site->domain.' · '.$title,
                 'pageHead'     => [
-                    'icon'  => [
-                        'icon'  => ['fal', 'fa-users'],
-                        'title' => $title,
-                    ],
-                    'title' => $title,
+                    'title' => $site->domain,
+                    'model' => __('SEO site'),
+                    'icon'  => ['icon' => ['fal', 'fa-globe'], 'title' => __('SEO site')],
                 ],
+                'site'         => ShowSeoSiteOverview::make()->siteHeader($site),
+                'workspace'    => SeoSiteTabsEnum::workspace($site, SeoSiteTabsEnum::COMPETITORS),
                 'tabs'         => [
                     'current'    => $this->tab,
                     'navigation' => SeoCompetitorsTabsEnum::navigation(),
                 ],
-                'canEdit'      => $this->canEdit,
+                'canEdit'      => true,
                 'isUsable'     => (bool) $isUsable,
                 'isConfigured' => DataForSeoClient::make() !== null,
                 'addRoute'     => [
-                    'name'       => 'grp.models.shop.seo.competitor.store',
-                    'parameters' => [$shop->id],
+                    'name'       => 'grp.models.group.seo_site.competitor.store',
+                    'parameters' => [$site->id],
                 ],
+                'maxCompetitors' => StoreSeoCompetitor::MAX_COMPETITORS,
                 'market'       => $isUsable ? [
-                    'domain'   => $shop->website->domain,
-                    'country'  => $shop->country->name,
-                    'language' => $shop->language->name,
+                    'domain'   => $site->domain,
+                    'country'  => $site->country_code,
+                    'language' => $site->language_code,
                 ] : null,
 
                 SeoCompetitorsTabsEnum::DOMAINS->value => $this->tabProp(
                     SeoCompetitorsTabsEnum::DOMAINS,
-                    fn () => $this->domains($shop)
+                    fn () => $this->domains($site)
                 ),
 
                 SeoCompetitorsTabsEnum::COMPARISON->value => $this->tabProp(
                     SeoCompetitorsTabsEnum::COMPARISON,
-                    fn () => $isUsable ? $this->tool($shop, $request, 'compare_domains', true, fn (array $domains, bool $fetchMissing) => GetDomainComparison::run($shop, $domains, $fetchMissing)) : null
+                    fn () => $isUsable ? $this->tool($site, $request, 'compare_domains', true, fn (array $domains, bool $fetchMissing) => GetDomainComparison::run($site, $domains, $fetchMissing)) : null
                 ),
 
                 SeoCompetitorsTabsEnum::KEYWORD_GAP->value => $this->tabProp(
                     SeoCompetitorsTabsEnum::KEYWORD_GAP,
-                    fn () => $isUsable ? $this->keywordGap($shop, $request) : null
+                    fn () => $isUsable ? $this->keywordGap($site, $request) : null
                 ),
-            ]
-        );
-    }
-
-    public function getBreadcrumbs(array $routeParameters): array
-    {
-        $shopParameters = Arr::only($routeParameters, ['organisation', 'shop']);
-
-        return array_merge(
-            ShowSeoDashboard::make()->getBreadcrumbs($shopParameters),
-            [
-                [
-                    'type'   => 'simple',
-                    'simple' => [
-                        'route' => [
-                            'name'       => 'grp.org.shops.show.seo.competitors.show',
-                            'parameters' => $shopParameters,
-                        ],
-                        'label' => __('Competitors'),
-                    ],
-                ],
             ]
         );
     }

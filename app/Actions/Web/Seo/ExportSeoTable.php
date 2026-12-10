@@ -580,7 +580,9 @@ class ExportSeoTable extends OrgAction
         $domains = array_values(array_filter(array_map('trim', explode(',', (string) $request->query('gap_domains', '')))));
         abort_if($domains === [], 404);
 
-        $gap          = GetKeywordGap::run($shop, $domains);
+        abort_unless((bool) $shop->seoSite, 404);
+
+        $gap          = GetKeywordGap::run($shop->seoSite, $domains);
         $group        = (string) $request->query('group', 'missing');
         $intent       = $request->query('intent');
         $bestPosition = $request->query('best') ? (int) $request->query('best') : null;
