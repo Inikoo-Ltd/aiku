@@ -44,11 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
-import io.aiku.droid.ui.clocking.ClockingSummaryLines
-import io.aiku.droid.ui.clocking.LocalClocking
-import io.aiku.droid.ui.clocking.clockingSummaryLines
-import io.aiku.droid.ui.clocking.clockingWeekTotal
-import io.aiku.droid.ui.clocking.rememberClockingNow
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AppScreen
 import io.aiku.droid.ui.components.AvatarButton
@@ -103,10 +98,6 @@ fun HomeScreen(update: AppUpdate.Available? = null, onDismissUpdate: () -> Unit 
     val navigator = LocalAppNavigator.current
     val can = LocalWarehouse.current.can
     val hasWarehouse = LocalWarehouses.current.isNotEmpty()
-    val clocking = LocalClocking.current
-    val clockingState by clocking.state.collectAsStateWithLifecycle()
-    val now = rememberClockingNow()
-    val weekTotal = clockingWeekTotal(clockingState, now)
     val workBadges = LocalWorkBadges.current
     val needYou by LocalOfflineIndicator.current.needsYouCount.collectAsStateWithLifecycle()
     val resumeTarget = LocalStartScreen.current.resumeTarget
@@ -119,7 +110,6 @@ fun HomeScreen(update: AppUpdate.Available? = null, onDismissUpdate: () -> Unit 
     )
 
     LaunchedEffect(Unit) {
-        clocking.refresh()
         workBadges.refresh()
     }
 
@@ -129,9 +119,8 @@ fun HomeScreen(update: AppUpdate.Available? = null, onDismissUpdate: () -> Unit 
         spacing = 20.dp,
         showNeedYou = false,
         refresh = PullRefresh(
-            isRefreshing = clockingState.isRefreshing,
+            isRefreshing = false,
             onRefresh = {
-                clocking.refresh(isPull = true)
                 workBadges.refresh()
             },
         ),
@@ -139,12 +128,6 @@ fun HomeScreen(update: AppUpdate.Available? = null, onDismissUpdate: () -> Unit 
         if (update != null) {
             AppUpdateBanner(update = update, onDismiss = onDismissUpdate)
         }
-        ClockingCard(
-            summary = clockingSummaryLines(clockingState, now),
-            weekTotal = weekTotal?.let { stringResource(R.string.clocking_summary_this_week, it) },
-            lastUpdated = clockingState.lastUpdated,
-            onOpen = { navigator.open(ClockingRoute) },
-        )
         if (needYou > 0) {
             ConflictsRow(needYou = needYou, onOpen = { navigator.open(ResolveConflictsRoute) })
         }
@@ -244,45 +227,6 @@ private fun HomeHeader() {
             badgeCount = badges.inboxBadge,
         )
     }
-}
-
-@Composable
-private fun ClockingCard(summary: ClockingSummaryLines?, weekTotal: String?, lastUpdated: Instant?, onOpen: () -> Unit) {
-    val colors = LocalAikuColors.current
-    val isClockedIn = summary?.isClockedIn == true
-    val (iconBackground, iconTint) = if (isClockedIn) colors.successSoft to colors.success else colors.background to colors.textTertiary
-
-    ButtonBesideOrBelow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(CardShape)
-            .background(colors.surface)
-            .border(1.dp, colors.border, CardShape)
-            .padding(16.dp),
-        main = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(44.dp).clip(CircleShape).background(iconBackground)) {
-                    Icon(painter = painterResource(R.drawable.ic_fa_user_clock), contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp))
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (summary == null) 8.dp else 2.dp)) {
-                    if (summary == null) {
-                        SkeletonBlock(modifier = Modifier.fillMaxWidth(0.6f).height(14.dp))
-                        SkeletonBlock(modifier = Modifier.fillMaxWidth(0.45f).height(11.dp))
-                    } else {
-                        Text(text = summary.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.text)
-                        Text(text = summary.subtitle, fontSize = 13.sp, color = colors.textTertiary)
-                        if (weekTotal != null) {
-                            Text(text = weekTotal, fontSize = 13.sp, color = colors.textTertiary)
-                        }
-                        if (lastUpdated != null) {
-                            Text(text = lastUpdatedLabel(lastUpdated), fontSize = 12.sp, color = colors.textTertiary)
-                        }
-                    }
-                }
-            }
-        },
-        button = { AikuButton(text = stringResource(R.string.home_clocking), onClick = onOpen, height = 44.dp) },
-    )
 }
 
 @Composable

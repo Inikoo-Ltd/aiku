@@ -42,7 +42,6 @@ import io.aiku.droid.data.api.ShipperList
 import io.aiku.droid.data.api.Trolley
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.data.session.StaffSession
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
@@ -60,6 +59,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PickingSessionViewModelTest {

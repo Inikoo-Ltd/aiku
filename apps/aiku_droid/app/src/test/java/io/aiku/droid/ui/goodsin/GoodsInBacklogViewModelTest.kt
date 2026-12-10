@@ -3,7 +3,6 @@ package io.aiku.droid.ui.goodsin
 import io.aiku.droid.data.api.GoodsInHubKey
 import io.aiku.droid.data.api.GoodsInHubRow
 import io.aiku.droid.data.api.GoodsOutResult
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeSessions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GoodsInBacklogViewModelTest {

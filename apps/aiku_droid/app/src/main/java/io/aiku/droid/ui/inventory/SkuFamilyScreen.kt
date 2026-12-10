@@ -19,11 +19,11 @@ import io.aiku.droid.ui.components.RequireAbility
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.goodsout.LoadMoreOnScroll
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.SkuRoute
 import io.aiku.droid.ui.states.SessionExpiredScreen
+import io.aiku.droid.ui.components.LoadingMore
 
 @Composable
 fun SkuFamilyScreen(family: SkoFamilyViewModel, code: String) {

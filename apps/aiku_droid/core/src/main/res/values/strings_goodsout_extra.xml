@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goodsout_extra_delivery_note">Delivery note</string>
+    <string name="goodsout_extra_delivery_note_reference">Delivery note %1$s</string>
+    <string name="goodsout_extra_close">Close</string>
+    <string name="goodsout_extra_list_and">%1$s and %2$s</string>
+    <string name="goodsout_extra_free">Free</string>
+    <string name="goodsout_extra_in_use">In use</string>
+
+    <string name="goodsout_extra_waiting_sheet_title">Set %1$s as waiting</string>
+    <string name="goodsout_extra_reason_warehouse">Waiting for the warehouse</string>
+    <string name="goodsout_extra_reason_warehouse_caption">Stock is somewhere in the warehouse, someone needs to find it</string>
+    <string name="goodsout_extra_reason_cs">Pass to CS</string>
+    <string name="goodsout_extra_reason_cs_caption">Customer service needs to decide (substitute, refund…)</string>
+    <string name="goodsout_extra_note_label">Note</string>
+    <string name="goodsout_extra_waiting_sheet_hint">When picking finishes with waiting lines, the delivery note moves to Waiting.</string>
+    <string name="goodsout_extra_set_as_waiting">Set as waiting</string>
+
+    <string name="goodsout_extra_back_to_picking_title">Send this delivery note back to picking?</string>
+    <plurals name="goodsout_extra_back_to_picking_subtitle">
+        <item quantity="one">Delivery note %1$s · %2$d waiting line</item>
+        <item quantity="other">Delivery note %1$s · %2$d waiting lines</item>
+    </plurals>
+    <string name="goodsout_extra_back_to_picking_hint">The picker can then pick the waiting lines again. Goods already picked stay in %1$s.</string>
+    <string name="goodsout_extra_keep_waiting">No, keep waiting</string>
+
+    <string name="goodsout_extra_cancelled_title">This delivery note was cancelled</string>
+    <plurals name="goodsout_extra_cancelled_units_picked">
+        <item quantity="one">Stop picking. %1$s unit is already picked (%2$s).</item>
+        <item quantity="other">Stop picking. %1$s units are already picked (%2$s).</item>
+    </plurals>
+    <plurals name="goodsout_extra_sko_count">
+        <item quantity="one">%d SKO</item>
+        <item quantity="other">%d SKOs</item>
+    </plurals>
+    <string name="goodsout_extra_picked_from">Picked from %1$s</string>
+    <string name="goodsout_extra_cancelled_hint">Take the goods off the trolley or bay. If the order is sent again, the new delivery note can reuse them.</string>
+    <string name="goodsout_extra_back_to_delivery_notes">Back to delivery notes</string>
+
+    <string name="goodsout_extra_sessions_hint">A picking session groups many delivery notes for one picker. Fulfilment returns have their own sessions.</string>
+    <string name="goodsout_extra_session_picking">Picking</string>
+    <string name="goodsout_extra_session_in_process">In process</string>
+    <string name="goodsout_extra_session_waiting">Waiting</string>
+    <string name="goodsout_extra_session_picking_finished">Picking finished</string>
+    <string name="goodsout_extra_percent_picked">%1$d%% picked</string>
+    <string name="goodsout_extra_packing_percent">packing %1$d%%</string>
+    <plurals name="goodsout_extra_delivery_notes">
+        <item quantity="one">%d delivery note</item>
+        <item quantity="other">%d delivery notes</item>
+    </plurals>
+    <plurals name="goodsout_extra_delivery_notes_waiting">
+        <item quantity="one">%d delivery note waiting</item>
+        <item quantity="other">%d delivery notes waiting</item>
+    </plurals>
+    <plurals name="goodsout_extra_trolleys">
+        <item quantity="one">%d trolley</item>
+        <item quantity="other">%d trolleys</item>
+    </plurals>
+    <plurals name="goodsout_extra_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="goodsout_extra_waiting_count">
+        <item quantity="one">%d waiting</item>
+        <item quantity="other">%d waiting</item>
+    </plurals>
+
+    <string name="goodsout_extra_picking_session">Picking session</string>
+    <string name="goodsout_extra_picker">Picker</string>
+    <string name="goodsout_extra_picker_you">%1$s (you)</string>
+    <string name="goodsout_extra_stat_delivery_notes">delivery notes</string>
+    <string name="goodsout_extra_stat_items">items</string>
+    <string name="goodsout_extra_stat_trolleys">trolleys</string>
+    <string name="goodsout_extra_add_delivery_notes">Add delivery notes</string>
+
+    <string name="goodsout_extra_pick_by_location">Pick by location</string>
+    <string name="goodsout_extra_scan_to_pick">Scan to pick</string>
+    <string name="goodsout_extra_take_from_location">Take it from this location</string>
+    <string name="goodsout_extra_put_into">Put into</string>
+    <string name="goodsout_extra_next_location">Next location</string>
+    <string name="goodsout_extra_location_done">Everything for %1$s is picked</string>
+    <string name="goodsout_extra_pick_by_location_hint">Each scan picks 1 for the next delivery note that needs it, or tap a delivery note to pick by hand. When every line is handled, the session moves to Picking finished; if a line is waiting it moves to Waiting.</string>
+
+    <string name="goodsout_extra_pack_by_scan">Pack by scan</string>
+    <string name="goodsout_extra_scan_to_pack">Scan to pack</string>
+    <string name="goodsout_extra_all_packed">Every delivery note is packed</string>
+    <string name="goodsout_extra_pack_by_scan_hint">The session finishes packing by itself when every delivery note is packed, and the trolleys are freed.</string>
+
+    <string name="goodsout_extra_trolley_delivery_note_use">Delivery note %1$s</string>
+    <string name="goodsout_extra_trolley_session_use">Picking session %1$s</string>
+    <string name="goodsout_extra_trolleys_hint">Trolleys are created in the web app.</string>
+    <string name="goodsout_extra_bays_hint">Picked goods wait here for packing, or until missing products arrive.</string>
+
+    <string name="goodsout_extra_picked_by">Picked by %1$s</string>
+    <string name="goodsout_extra_assigned_elsewhere">Someone else is picking it. Any warehouse worker can take it over to work on it for an hour; the picker stays the same.</string>
+
+    <string name="goodsout_extra_more_title">Delivery note %1$s</string>
+    <string name="goodsout_extra_more_subtitle">Only actions allowed for its state and your rights are shown</string>
+    <string name="goodsout_extra_more_group_picker">Picker</string>
+    <string name="goodsout_extra_more_group_undo">Undo</string>
+    <string name="goodsout_extra_more_group_talk">Customer services</string>
+    <string name="goodsout_extra_more_group_documents">Documents</string>
+    <string name="goodsout_extra_more_group_supervisor">Supervisor</string>
+    <string name="goodsout_extra_change_picker_caption">Give it to someone else</string>
+    <string name="goodsout_extra_remove_picker_caption">Back to To do</string>
+    <string name="goodsout_extra_ask_crm">Ask CRM</string>
+    <string name="goodsout_extra_ask_crm_caption">Chat with customer services about this note</string>
+    <string name="goodsout_extra_cancel_delivery_note">Cancel delivery note</string>
+    <string name="goodsout_extra_cancel_delivery_note_caption">Dispatching supervisor, org admin, or order/CRM edit rights</string>
+    <string name="goodsout_extra_cancel_title">Cancel delivery note %1$s?</string>
+    <string name="goodsout_extra_cancel_subtitle">This cannot be undone from the app</string>
+    <string name="goodsout_extra_cancel_hint">Packing is undone, the trolley and picked bay are freed, and the order is rolled back unless it is already invoiced.</string>
+    <string name="goodsout_extra_keep_it">Keep it</string>
+
+    <string name="goodsout_extra_undo_set_as_picked_caption">Go back to picking</string>
+    <string name="goodsout_extra_undo_set_as_picked_title">Undo set as picked?</string>
+    <string name="goodsout_extra_undo_set_as_picked_subtitle">Delivery note %1$s goes back to picking</string>
+    <string name="goodsout_extra_undo_set_as_picked_confirm">Go back to picking</string>
+    <string name="goodsout_extra_undo_packing_caption">Go back to picked</string>
+    <string name="goodsout_extra_undo_packing_title">Undo packing?</string>
+    <string name="goodsout_extra_undo_packing_subtitle">Delivery note %1$s goes back to picked, and every packed line is unpacked.</string>
+    <string name="goodsout_extra_undo_packing_confirm">Go back to picked</string>
+    <string name="goodsout_extra_unpack_caption">Go back to packing</string>
+    <string name="goodsout_extra_unpack_title">Unpack?</string>
+    <string name="goodsout_extra_unpack_subtitle">Delivery note %1$s goes back to packing. Its parcels and shipments stay.</string>
+    <string name="goodsout_extra_unpack_confirm">Unpack</string>
+    <string name="goodsout_extra_undo_hint">Picked quantities are kept, you can pick, change or mark lines as not picked again. The other undo steps work the same way: Undo packing (back to picked), Unpack (removes the parcels), Undispatch (back to finalised).</string>
+
+    <string name="goodsout_extra_message_placeholder">Message customer services</string>
+    <string name="goodsout_extra_send">Send</string>
+
+    <string name="goodsout_extra_incomplete_set_title">A part of a set sold only complete was not found</string>
+
+    <string name="goodsout_extra_shipped_by_platform">Shipped by the platform</string>
+    <string name="goodsout_extra_label_from_platform">The label comes from %1$s, not from our shippers.</string>
+    <string name="goodsout_extra_get_shipment_from">Get shipment from %1$s</string>
+
+    <string name="goodsout_extra_address_title">Edit delivery address</string>
+    <string name="goodsout_extra_address_subtitle">Delivery note %1$s · used for the shipping label</string>
+    <string name="goodsout_extra_address_contact">Contact name</string>
+    <string name="goodsout_extra_address_company">Company</string>
+    <string name="goodsout_extra_address_phone">Phone</string>
+    <string name="goodsout_extra_address_email">Email</string>
+    <string name="goodsout_extra_address_street">Address</string>
+    <string name="goodsout_extra_address_town">Town</string>
+    <string name="goodsout_extra_address_postcode">Postcode</string>
+
+    <string name="goodsout_extra_session_kicker">Picking session %1$s</string>
+    <string name="goodsout_extra_sessions_all">All</string>
+    <string name="goodsout_extra_session_packing_finished">Packing finished</string>
+    <string name="goodsout_extra_sessions_failed">Couldn’t load the picking sessions</string>
+    <string name="goodsout_extra_sessions_more_failed">Couldn’t load more picking sessions</string>
+    <string name="goodsout_extra_sessions_empty_title">No picking sessions</string>
+    <string name="goodsout_extra_sessions_empty_body">To start one, long press delivery notes in Delivery notes and create a picking session.</string>
+
+    <string name="goodsout_extra_session_failed">Couldn’t load this picking session</string>
+    <string name="goodsout_extra_session_refresh_failed">Couldn’t refresh this picking session</string>
+    <string name="goodsout_extra_session_all_picked">Everything in this session is picked</string>
+    <string name="goodsout_extra_session_hint">Trolleys belong to the whole session. The session moves on by itself: picking finishes when every line is handled, packing when every delivery note is packed, and the trolleys are then freed.</string>
+    <string name="goodsout_extra_session_trolley_title">Add a trolley</string>
+    <string name="goodsout_extra_session_trolley_caption">Trolley for the whole session</string>
+    <string name="goodsout_extra_session_another_trolley">Another trolley</string>
+    <string name="goodsout_extra_session_trolley_free_only">Only free trolleys can be added</string>
+    <string name="goodsout_extra_session_detach_title">Remove %1$s from this session?</string>
+    <string name="goodsout_extra_session_detach_hint">The trolley becomes free for another delivery note or session.</string>
+    <string name="goodsout_extra_session_back_to_picking_title">Send %1$s back to picking?</string>
+    <string name="goodsout_extra_session_back_to_picking_hint">Each waiting delivery note goes back to picking, so its waiting lines can be picked again. Goods already picked stay picked.</string>
+    <string name="goodsout_extra_location_pick_detail">%1$s × %2$s · %3$s</string>
+    <string name="goodsout_extra_session_view_only">You can see this session, but you can’t work in this warehouse.</string>
+    <string name="goodsout_extra_session_remove_title">Select delivery notes to remove</string>
+    <string name="goodsout_extra_session_remove_body">Removed delivery notes leave the session and go back to To do.</string>
+    <plurals name="goodsout_extra_session_remove">
+        <item quantity="one">Remove %d delivery note</item>
+        <item quantity="other">Remove %d delivery notes</item>
+    </plurals>
+    <string name="goodsout_extra_percent">%1$d%%</string>
+    <string name="goodsout_extra_stat_picked">picked</string>
+    <string name="goodsout_extra_stat_packed">packed</string>
+    <string name="goodsout_extra_remove">Remove</string>
+    <string name="goodsout_extra_add">Add</string>
+    <string name="goodsout_extra_session_no_notes">This session has no delivery notes.</string>
+    <string name="goodsout_extra_session_note_waiting">waiting</string>
+
+    <string name="goodsout_extra_session_nothing_to_pick_title">Nothing left to pick</string>
+    <string name="goodsout_extra_session_nothing_to_pick_body">Every line in this session is picked or waiting.</string>
+    <string name="goodsout_extra_session_scan_off_title">Scan to pick is off for this session</string>
+    <string name="goodsout_extra_session_scan_off_body">Pick each line by hand: tap a delivery note under Put into.</string>
+    <string name="goodsout_extra_pick_by_hand">Pick by hand</string>
+    <plurals name="goodsout_extra_to_pick">
+        <item quantity="one">%1$s to pick</item>
+        <item quantity="other">%1$s to pick</item>
+    </plurals>
+    <string name="goodsout_extra_scan_not_in_session">Not in this session</string>
+    <string name="goodsout_extra_pick_by_hand_hint">Tap a delivery note to pick its line by hand. When every line is handled, the session moves to Picking finished; if a line is waiting it moves to Waiting.</string>
+
+    <string name="goodsout_extra_session_pack_off_title">Scan to pack isn’t available now</string>
+    <string name="goodsout_extra_session_pack_off_body">Open a delivery note below to pack it by hand.</string>
+
+    <string name="goodsout_extra_trolleys_empty_title">No trolleys in this warehouse</string>
+    <string name="goodsout_extra_bays_failed">Couldn’t load the picked bays</string>
+    <string name="goodsout_extra_bays_empty_title">No picked bays in this warehouse</string>
+
+    <string name="goodsout_extra_cancel_create_return">Put picked items back via a return</string>
+    <string name="goodsout_extra_cancel_with_return">A return note is made for the picked items. Their stock comes back when the return is put away.</string>
+    <string name="goodsout_extra_cancel_without_return">The picks are undone, so their stock counts as back in its locations at once. Put the goods back on the shelf now.</string>
+    <string name="goodsout_extra_cancelled_nothing_picked">Nothing was picked for it.</string>
+    <string name="goodsout_extra_cancelled_return">Picked items go back through return %1$s</string>
+    <string name="goodsout_extra_cancelled_kicker">Delivery note · Cancelled</string>
+
+    <string name="goodsout_extra_address_save">Save address</string>
+    <string name="goodsout_extra_address_hint">Changes apply to this delivery note’s shipping only, not to the order. The address can’t be changed once a shipment exists.</string>
+
+    <string name="goodsout_extra_chat_failed">Couldn’t open the conversation</string>
+    <string name="goodsout_extra_chat_participants">With %1$s</string>
+    <string name="goodsout_extra_chat_empty_title">No messages yet</string>
+    <string name="goodsout_extra_chat_empty_body">Write to customer services below. They answer in aiku, and replies show here.</string>
+    <string name="goodsout_extra_chat_image">Image sent in the conversation</string>
+
+    <string name="goodsout_extra_session_now_waiting">Picking stopped: the session is waiting for some lines</string>
+    <string name="goodsout_extra_sessions_search">Search sessions</string>
+    <string name="goodsout_extra_sessions_filter_title">Filter picking sessions</string>
+    <string name="goodsout_extra_sort_finished">Finished</string>
+    <string name="goodsout_extra_crm_sent">Sent to customer services. Their replies arrive in Verba.</string>
+    <string name="goodsout_extra_open_in_verba">Open in Verba</string>
+</resources>

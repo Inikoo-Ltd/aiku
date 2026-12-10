@@ -76,54 +76,6 @@ private fun LanguageList(current: AppLanguage, onChoose: (AppLanguage) -> Unit) 
     }
 }
 
-@Composable
-fun LanguageOptions(current: AppLanguage, onChoose: (AppLanguage) -> Unit) {
-    ListGroup(modifier = Modifier.selectableGroup()) {
-        AppLanguage.entries.forEachIndexed { index, language ->
-            if (index > 0) {
-                RowDivider()
-            }
-            LanguageRow(
-                language = language,
-                isSelected = language == current,
-                onSelect = { onChoose(language) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun LanguageRow(language: AppLanguage, isSelected: Boolean, onSelect: () -> Unit) {
-    val colors = LocalAikuColors.current
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .background(if (isSelected) colors.soft else colors.surface)
-            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = stringResource(language.nativeName), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
-            Text(text = stringResource(language.label), fontSize = 12.sp, color = colors.textTertiary)
-        }
-        Box(
-            modifier = Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(colors.surface)
-                .border(
-                    width = if (isSelected) 7.dp else 2.dp,
-                    color = if (isSelected) colors.primary else colors.borderStrong,
-                    shape = CircleShape,
-                ),
-        )
-    }
-}
-
 @Preview(heightDp = 1500)
 @Composable
 private fun LanguageScreenPreview() {

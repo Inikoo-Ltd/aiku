@@ -13,7 +13,6 @@ import io.aiku.droid.data.cache.SavedLists
 import io.aiku.droid.data.cache.testScreenCache
 import io.aiku.droid.ui.components.DateRange
 import io.aiku.droid.ui.components.ListFilter
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeSessions
 import io.aiku.droid.ui.inventory.SEARCH_DEBOUNCE_MILLIS
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +29,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PalletDeliveriesSavedRowsTest {

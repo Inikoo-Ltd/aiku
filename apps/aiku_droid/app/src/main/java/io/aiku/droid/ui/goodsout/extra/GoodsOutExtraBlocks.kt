@@ -162,50 +162,6 @@ internal fun FieldLabel(text: String) {
 }
 
 @Composable
-internal fun PlainTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    placeholder: String? = null,
-    isMultiLine: Boolean = false,
-    minHeight: Dp = 46.dp,
-) {
-    val colors = LocalAikuColors.current
-    val fieldInteraction = remember { MutableInteractionSource() }
-    val isFieldFocused by fieldInteraction.collectIsFocusedAsState()
-    val fieldFocusProgress = animateFocusProgress(isFieldFocused)
-
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = !isMultiLine,
-        minLines = if (isMultiLine) 2 else 1,
-        textStyle = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = colors.text),
-        cursorBrush = SolidColor(colors.primary),
-        interactionSource = fieldInteraction,
-        modifier = modifier.fillMaxWidth(),
-        decorationBox = { inner ->
-            Box(
-                contentAlignment = if (isMultiLine) Alignment.TopStart else Alignment.CenterStart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = minHeight)
-                    .focusHalo(progress = fieldFocusProgress, color = colors.focus, cornerRadius = 8.dp)
-                    .clip(ControlShape)
-                    .background(colors.surface)
-                    .border(1.dp, lerp(colors.borderStrong, colors.focus, fieldFocusProgress), ControlShape)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-            ) {
-                if (value.isEmpty() && placeholder != null) {
-                    Text(text = placeholder, fontSize = 15.sp, color = colors.textQuaternary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                inner()
-            }
-        },
-    )
-}
-
-@Composable
 internal fun SheetButtons(content: @Composable ColumnScope.() -> Unit) {
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),

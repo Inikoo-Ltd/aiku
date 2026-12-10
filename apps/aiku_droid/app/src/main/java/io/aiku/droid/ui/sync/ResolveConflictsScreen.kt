@@ -25,7 +25,6 @@ import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.components.StatusBadge
 import io.aiku.droid.ui.components.Tone
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.locations.LIST_SEPARATOR
 import io.aiku.droid.ui.navigation.ConflictRecordRoute
 import io.aiku.droid.ui.navigation.ConflictRoute
@@ -33,6 +32,7 @@ import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 @Composable
 fun ResolveConflictsScreen(viewModel: ResolveConflictsViewModel) {

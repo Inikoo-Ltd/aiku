@@ -28,7 +28,6 @@ import io.aiku.droid.ui.fulfilment.inbound.PalletDeliveryViewModel
 import io.aiku.droid.ui.fulfilment.inbound.deliveryKicker
 import io.aiku.droid.ui.fulfilment.inbound.rememberPalletDelivery
 import io.aiku.droid.ui.goodsin.SectionHeading
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.inventory.countText
 import io.aiku.droid.ui.navigation.FulfilmentDeliveriesRoute
 import io.aiku.droid.ui.navigation.LocalAppNavigator
@@ -36,6 +35,7 @@ import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.PalletRoute
 import io.aiku.droid.ui.navigation.StoredPalletsRoute
 import io.aiku.droid.ui.states.SessionExpiredScreen
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 @Composable
 fun FulfilmentBookedInScreen(container: AppContainer, warehouseId: Long, id: Long, reference: String) {

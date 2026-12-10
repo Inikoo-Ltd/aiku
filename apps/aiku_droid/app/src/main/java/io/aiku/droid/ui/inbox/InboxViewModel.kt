@@ -10,8 +10,6 @@ import io.aiku.droid.data.api.InboxResponses
 import io.aiku.droid.data.cache.CachedScreens
 import io.aiku.droid.data.cache.ScreenCache
 import io.aiku.droid.data.session.SessionRepository
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
-import io.aiku.droid.ui.goodsout.problem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.problem
 
 data class InboxUiState(
     val notifications: List<InboxNotification> = emptyList(),

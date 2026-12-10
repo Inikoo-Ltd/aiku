@@ -33,8 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
-import io.aiku.droid.ui.clocking.LocalClocking
-import io.aiku.droid.ui.clocking.clockingMenuSubtitle
 import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.AppScreen
 import io.aiku.droid.ui.components.CardShape
@@ -104,8 +102,6 @@ fun MenuScreen() {
     val warehouse = LocalWarehouse.current
     val hasWarehouse = LocalWarehouses.current.isNotEmpty()
     val name = staff.displayName.ifBlank { staff.username }
-    val clockingState by LocalClocking.current.state.collectAsStateWithLifecycle()
-    val isClockedIn = clockingState.status?.isClockedIn == true
     val workBadges = LocalWorkBadges.current
     val badges by workBadges.badges.collectAsStateWithLifecycle()
     val unassignedBadge = badges.goodsOutUnassignedBadge?.let { count ->
@@ -189,30 +185,6 @@ fun MenuScreen() {
                 if (sections.isNotEmpty()) {
                     ModuleGroup(module = module, sections = sections, badges = sectionBadges, onOpen = { navigator.open(it.route) })
                 }
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            GroupHeading(icon = R.drawable.ic_fa_user_clock, title = stringResource(R.string.module_clocking))
-            ListGroup {
-                MenuRow(
-                    icon = R.drawable.ic_fa_user_clock,
-                    title = stringResource(R.string.menu_clocking),
-                    subtitle = clockingMenuSubtitle(clockingState),
-                    subtitleColor = if (isClockedIn) colors.success else null,
-                    iconContainer = if (isClockedIn) colors.successSoft else null,
-                    iconTint = if (isClockedIn) colors.success else null,
-                    onClick = { navigator.open(ClockingRoute) },
-                )
-                RowDivider()
-                MenuRow(icon = R.drawable.ic_fa_stopwatch, title = stringResource(R.string.menu_timesheets), onClick = { navigator.open(TimesheetsRoute) })
-                RowDivider()
-                MenuRow(icon = R.drawable.ic_fa_calendar_minus, title = stringResource(R.string.clocking_tab_leave), onClick = { navigator.open(LeaveRoute) })
-                RowDivider()
-                MenuRow(icon = R.drawable.ic_fa_clock_pencil, title = stringResource(R.string.clocking_tab_adjustment), onClick = { navigator.open(ClockingAdjustmentsRoute) })
-                RowDivider()
-                MenuRow(icon = R.drawable.ic_fa_clock, title = stringResource(R.string.clocking_tab_overtime), onClick = { navigator.open(OvertimeRoute) })
-                RowDivider()
-                MenuRow(icon = R.drawable.ic_fa_calendar, title = stringResource(R.string.clocking_tab_calendar), onClick = { navigator.open(ClockingCalendarRoute) })
             }
         }
         ListGroup {

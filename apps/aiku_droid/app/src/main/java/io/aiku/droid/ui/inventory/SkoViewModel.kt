@@ -19,8 +19,6 @@ import io.aiku.droid.data.offline.OfflineWork
 import io.aiku.droid.data.offline.QueuedAction
 import io.aiku.droid.data.offline.QueuedActionState
 import io.aiku.droid.data.session.SessionRepository
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
-import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.sync.QueueEvent
 import io.aiku.droid.ui.sync.RecordQueue
 import io.aiku.droid.ui.sync.StatusGate
@@ -31,6 +29,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.problem
 
 const val RECENT_MOVEMENTS = 5
 private const val MIN_LOCATIONS_TO_MOVE = 2

@@ -61,6 +61,7 @@ import io.aiku.droid.ui.theme.LocalAikuColors
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.floor
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private const val SCAN_TIME_PATTERN = "HH:mm:ss"
 private val CameraShape = RoundedCornerShape(12.dp)

@@ -14,7 +14,6 @@ import io.aiku.droid.data.api.ScannedPalletDelivery
 import io.aiku.droid.data.api.StateCounts
 import io.aiku.droid.ui.components.DateRange
 import io.aiku.droid.ui.components.ListFilter
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeSessions
 import io.aiku.droid.ui.inventory.StockScanOutcome
 import io.aiku.droid.ui.navigation.FulfilmentBookInRoute
@@ -33,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PalletDeliveriesViewModelTest {

@@ -17,7 +17,7 @@ import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.goodsout.extra.HintText
-import io.aiku.droid.ui.goodsout.extra.PlainTextField
+import io.aiku.droid.ui.components.PlainTextField
 
 internal const val NOTE_MAX_LENGTH = 4000
 

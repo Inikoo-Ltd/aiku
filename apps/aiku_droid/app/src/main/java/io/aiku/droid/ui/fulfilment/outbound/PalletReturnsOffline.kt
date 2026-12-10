@@ -17,7 +17,7 @@ private val activePalletReturnStates = setOf(PalletReturnState.CONFIRMED, Pallet
 internal fun offlinePalletReturns(rows: List<PalletReturnRow>, query: PalletReturnQuery): List<PalletReturnRow> = rows
     .filter { row ->
         row.isIn(query.state) &&
-            (query.type == null || row.typeGroup == query.type.key) &&
+            query.type.let { type -> type == null || row.typeGroup == type.key } &&
             matchesSearch(query.search, row.reference, row.customerReference, row.customer?.name)
     }
     .sortedBy(query.sort?.takeUnless { it in onlineOnlyPalletReturnSorts })

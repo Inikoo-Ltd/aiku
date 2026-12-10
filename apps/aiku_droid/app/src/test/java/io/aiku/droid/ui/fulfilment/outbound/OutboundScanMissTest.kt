@@ -3,10 +3,10 @@ package io.aiku.droid.ui.fulfilment.outbound
 import io.aiku.droid.data.api.AuditItemTarget
 import io.aiku.droid.data.api.PalletReturnScanStatus
 import io.aiku.droid.data.api.StoredItemAuditWrite
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 class OutboundScanMissTest {
 

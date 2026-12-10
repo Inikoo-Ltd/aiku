@@ -5,7 +5,6 @@ import io.aiku.droid.data.api.SearchGroup
 import io.aiku.droid.data.api.SearchResults
 import io.aiku.droid.data.api.SearchRow
 import io.aiku.droid.data.api.SearchType
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeSessions
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +19,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModelTest {

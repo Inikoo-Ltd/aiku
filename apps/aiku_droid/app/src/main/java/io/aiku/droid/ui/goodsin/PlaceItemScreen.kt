@@ -55,7 +55,6 @@ import io.aiku.droid.ui.components.QuantityStepper
 import io.aiku.droid.ui.components.RequireAbility
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.goodsout.DisabledActionNotice
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.SetPickingLocationSheet
 import io.aiku.droid.ui.goodsout.quantityText
 import io.aiku.droid.ui.inventory.LocationPicker
@@ -69,6 +68,7 @@ import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.sync.OfflineCopyNote
 import io.aiku.droid.ui.sync.QueueEventEffect
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private sealed interface PlaceChoice {
     data class Link(val locationOrgStockId: Long) : PlaceChoice

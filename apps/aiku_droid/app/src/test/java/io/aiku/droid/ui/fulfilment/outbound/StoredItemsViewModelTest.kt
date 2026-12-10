@@ -10,7 +10,6 @@ import io.aiku.droid.data.api.StoredItemPalletRow
 import io.aiku.droid.data.api.StoredItemQuery
 import io.aiku.droid.data.api.StoredItemRow
 import io.aiku.droid.data.api.StoredItemStateFilter
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeSessions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +22,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StoredItemsViewModelTest {

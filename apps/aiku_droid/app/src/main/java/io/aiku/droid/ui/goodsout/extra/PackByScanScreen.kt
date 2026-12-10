@@ -29,7 +29,6 @@ import io.aiku.droid.ui.components.ScanPanel
 import io.aiku.droid.ui.components.ScanPanelItem
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.goodsout.CANCELLED_STATE
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.ScanHintCard
 import io.aiku.droid.ui.goodsout.ScanLog
 import io.aiku.droid.ui.goodsout.ScanToPickCamera
@@ -43,6 +42,7 @@ import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.scan.ScanEffect
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import kotlin.math.floor
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private val packedStates = setOf(DeliveryNoteBucket.Packed.key, DeliveryNoteBucket.Finalised.key, DeliveryNoteBucket.Dispatched.key, CANCELLED_STATE)
 

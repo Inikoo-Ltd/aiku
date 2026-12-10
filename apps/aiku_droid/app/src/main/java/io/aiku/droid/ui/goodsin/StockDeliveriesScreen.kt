@@ -42,7 +42,6 @@ import io.aiku.droid.ui.components.WarehouseSection
 import io.aiku.droid.ui.components.dateRangeText
 import io.aiku.droid.ui.components.recordDate
 import io.aiku.droid.ui.goodsout.LoadMoreOnScroll
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.inventory.StockLoadProblem
 import io.aiku.droid.ui.inventory.StockScanOutcome
@@ -55,6 +54,7 @@ import io.aiku.droid.ui.navigation.StockDeliveryRoute
 import io.aiku.droid.ui.scan.LocalScanController
 import io.aiku.droid.ui.scan.ScanEffect
 import io.aiku.droid.ui.states.SessionExpiredScreen
+import io.aiku.droid.ui.components.LoadingMore
 
 @Composable
 internal fun stateFilterLabel(state: StockDeliveryStateFilter): String = stringResource(

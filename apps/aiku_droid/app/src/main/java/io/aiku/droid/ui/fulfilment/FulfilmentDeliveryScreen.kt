@@ -52,7 +52,6 @@ import io.aiku.droid.ui.goodsin.FieldGridCard
 import io.aiku.droid.ui.goodsin.GoodsInEvents
 import io.aiku.droid.ui.goodsin.SectionHeading
 import io.aiku.droid.ui.goodsin.goodsInDate
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.goodsout.quantityText
 import io.aiku.droid.ui.inventory.countText
@@ -60,6 +59,7 @@ import io.aiku.droid.ui.navigation.FulfilmentBookInRoute
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.states.SessionExpiredScreen
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private sealed interface DeliveryConfirm {
     data object Receive : DeliveryConfirm

@@ -6,11 +6,11 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.aiku.droid.AppContainer
 import io.aiku.droid.data.api.PalletFilter
-import io.aiku.droid.ui.clocking.LocalClocking
+import io.aiku.droid.ui.navigation.LocalWarehouse
 
 @Composable
 internal fun rememberPalletDeliveries(container: AppContainer, warehouseId: Long): PalletDeliveriesViewModel {
-    val clocking = LocalClocking.current
+    val organisation = LocalWarehouse.current.organisation
 
     return viewModel(
         key = "pallet-deliveries-$warehouseId",
@@ -21,7 +21,7 @@ internal fun rememberPalletDeliveries(container: AppContainer, warehouseId: Long
                     sessions = container.sessions,
                     warehouseId = warehouseId,
                     cache = container.screenCache,
-                    zone = { clocking.state.value.zone },
+                    zone = { organisation.zone },
                 )
             }
         },

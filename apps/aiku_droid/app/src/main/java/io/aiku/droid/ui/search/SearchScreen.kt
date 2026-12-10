@@ -81,7 +81,6 @@ import io.aiku.droid.ui.components.SkeletonListRow
 import io.aiku.droid.ui.components.StatusBadge
 import io.aiku.droid.ui.components.horizontalScrollFade
 import io.aiku.droid.ui.components.rememberNavFocusIndication
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.ScanRoute
 import io.aiku.droid.ui.scan.route
@@ -89,6 +88,7 @@ import io.aiku.droid.ui.states.SearchEmptyState
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.Inter
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 @Composable
 fun SearchScreen(search: SearchViewModel) {

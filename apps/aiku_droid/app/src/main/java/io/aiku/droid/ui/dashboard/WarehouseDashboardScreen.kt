@@ -61,7 +61,6 @@ import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.components.goodsInEntry
 import io.aiku.droid.ui.components.moduleKicker
 import io.aiku.droid.ui.components.tone
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.inventory.countText
 import io.aiku.droid.ui.navigation.GoodsInBacklogRoute
 import io.aiku.droid.ui.navigation.GoodsOutBacklogRoute
@@ -73,6 +72,7 @@ import io.aiku.droid.ui.navigation.SearchRoute
 import io.aiku.droid.ui.navigation.WarehouseOverviewRoute
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private data class ModuleShortcut(@StringRes val label: Int, @DrawableRes val icon: Int, val route: Any)
 

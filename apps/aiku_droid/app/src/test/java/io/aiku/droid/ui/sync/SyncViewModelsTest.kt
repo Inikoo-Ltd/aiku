@@ -14,7 +14,6 @@ import io.aiku.droid.data.offline.OfflineRecordKey
 import io.aiku.droid.data.offline.OfflineRecordType
 import io.aiku.droid.data.offline.QueuedActionState
 import io.aiku.droid.data.offline.SyncReason
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeSessions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,6 +30,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 private class FakeOperationsApi : OfflineOperationsApi {
     val lists = mutableMapOf<OfflineOperationsState, GoodsOutResult<List<OfflineOperationEntry>>>(

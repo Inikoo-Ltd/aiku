@@ -156,7 +156,7 @@ internal fun PickedContent(viewModel: PalletReturnViewModel, state: PalletReturn
                 )
                 palletReturn.dispatchBlocked != null -> BlockedNotice(
                     title = stringResource(R.string.fulfilment_return_dispatch),
-                    reason = palletReturn.dispatchBlocked,
+                    reason = palletReturn.dispatchBlocked.orEmpty(),
                 )
                 firstShipment == null -> FooterStatus(title = palletReturn.stateLabel)
             }

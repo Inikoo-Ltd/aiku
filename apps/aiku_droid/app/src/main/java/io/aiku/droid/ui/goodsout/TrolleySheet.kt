@@ -26,6 +26,7 @@ import io.aiku.droid.ui.components.ChoiceRow
 import io.aiku.droid.ui.components.GroupLabel
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 @Composable
 internal fun TrolleySheet(

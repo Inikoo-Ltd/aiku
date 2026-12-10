@@ -10,7 +10,6 @@ import io.aiku.droid.data.cache.CachedBodies
 import io.aiku.droid.data.cache.CachedScreens
 import io.aiku.droid.data.cache.save
 import io.aiku.droid.data.cache.testScreenCache
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inbox.FakeInboxApi
 import io.aiku.droid.ui.inventory.FakeSessions
 import kotlinx.coroutines.CompletableDeferred
@@ -26,6 +25,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MyWorkCacheTest {

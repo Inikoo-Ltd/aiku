@@ -66,17 +66,18 @@ import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.components.ToastKind
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.LoadMoreOnScroll
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.mywork.LocalWorkBadges
 import io.aiku.droid.ui.mywork.elapsedSince
 import io.aiku.droid.ui.mywork.elapsedText
+import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.LocalWarehouses
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
 import java.time.Instant
 import java.time.ZoneId
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
+import io.aiku.droid.ui.components.LoadingMore
 
 @Composable
 fun InboxScreen(inbox: InboxViewModel) {
@@ -159,7 +160,7 @@ private fun InboxContent(state: InboxUiState, actions: InboxActions) {
                     modifier = Modifier.onSizeChanged { headerHeight = it.height },
                 )
             },
-            activeTab = null,
+            activeTab = MainTab.Inbox,
             spacing = 10.dp,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
             scrollState = scrollState,

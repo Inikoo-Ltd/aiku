@@ -52,8 +52,6 @@ import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.components.forConfirm
 import io.aiku.droid.ui.components.stockDeliverySteps
 import io.aiku.droid.ui.goodsout.DisabledActionNotice
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.goodsout.quantityText
 import io.aiku.droid.ui.inventory.countText
@@ -77,6 +75,8 @@ import io.aiku.droid.ui.sync.QueuedRow
 import io.aiku.droid.ui.sync.doubleField
 import io.aiku.droid.ui.sync.longField
 import java.time.ZoneId
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private sealed interface DeliverySheet {
     data class Check(val itemId: Long) : DeliverySheet

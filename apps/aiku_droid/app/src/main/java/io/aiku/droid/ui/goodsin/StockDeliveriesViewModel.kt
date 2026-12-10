@@ -16,7 +16,6 @@ import io.aiku.droid.data.cache.ScreenCache
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.components.DateRange
 import io.aiku.droid.ui.components.OfflineRows
-import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.inventory.PagedList
 import io.aiku.droid.ui.inventory.SEARCH_DEBOUNCE_MILLIS
 import io.aiku.droid.ui.inventory.StockScanOutcome
@@ -34,6 +33,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import io.aiku.droid.ui.components.problem
 
 private const val PREVIEW_PER_PAGE = 1
 

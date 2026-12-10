@@ -13,8 +13,6 @@ import io.aiku.droid.data.api.StockMovementReasons
 import io.aiku.droid.data.api.StockRights
 import io.aiku.droid.data.api.WarehouseAbilities
 import io.aiku.droid.data.session.SessionRepository
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
-import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.scan.ScanProblem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -24,6 +22,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.problem
 
 internal const val SEARCH_DEBOUNCE_MILLIS = 300L
 private const val FINDER_PER_PAGE = 20

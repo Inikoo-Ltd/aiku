@@ -9,8 +9,6 @@ import io.aiku.droid.data.api.ChatPageQuery
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.StaffChatApi
 import io.aiku.droid.data.session.SessionRepository
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
-import io.aiku.droid.ui.goodsout.problem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +17,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.problem
 
 const val CHAT_POLL_MILLIS = 10_000L
 const val CHAT_MESSAGE_MAX_LENGTH = 5000

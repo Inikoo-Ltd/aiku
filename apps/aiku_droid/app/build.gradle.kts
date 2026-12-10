@@ -71,7 +71,7 @@ val developmentCaCertificate: String = localProperty("aiku.devCaCertPath")
     .orEmpty()
 
 android {
-    namespace = "io.aiku.droid"
+    namespace = "io.aiku.pika"
     compileSdk = 37
 
     defaultConfig {
@@ -147,6 +147,7 @@ releaseSigningProblem?.let { problem ->
 }
 
 dependencies {
+    implementation(project(":core"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
@@ -169,7 +170,6 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.work.runtime.ktx)
-    implementation(libs.livekit.android)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)

@@ -20,9 +20,9 @@ import io.aiku.droid.ui.components.RequireAbility
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.goodsout.LoadMoreOnScroll
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.states.SessionExpiredScreen
+import io.aiku.droid.ui.components.LoadingMore
 
 private val flowOptions = listOf(null, MovementFlow.In, MovementFlow.Out, MovementFlow.Audit)
 

@@ -39,12 +39,12 @@ import io.aiku.droid.ui.components.recordDate
 import io.aiku.droid.ui.fulfilment.filterChipLabel
 import io.aiku.droid.ui.goodsin.HelperNote
 import io.aiku.droid.ui.goodsout.LoadMoreOnScroll
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.inventory.StockLoadProblem
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.states.SessionExpiredScreen
+import io.aiku.droid.ui.components.LoadingMore
 
 private val typeFilters: List<PalletReturnTypeFilter?> = listOf<PalletReturnTypeFilter?>(null) + PalletReturnTypeFilter.entries
 

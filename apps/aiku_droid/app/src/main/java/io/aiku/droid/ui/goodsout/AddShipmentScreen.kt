@@ -58,11 +58,12 @@ import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.components.deliveryNoteSteps
 import io.aiku.droid.ui.goodsout.extra.EditAddressSheet
 import io.aiku.droid.ui.goodsout.extra.FieldLabel
-import io.aiku.droid.ui.goodsout.extra.PlainTextField
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
+import io.aiku.droid.ui.components.PlainTextField
 
 private const val SHIPPER_SEARCH_FROM = 7
 private const val LOCKED_BY_CUSTOMER = "customer"

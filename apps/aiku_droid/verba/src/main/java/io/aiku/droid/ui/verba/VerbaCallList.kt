@@ -1,0 +1,379 @@
+package io.aiku.droid.ui.verba
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import io.aiku.droid.R
+import io.aiku.droid.data.api.GoodsOutResult
+import io.aiku.droid.data.api.VerbaClient
+import io.aiku.droid.ui.components.AikuButton
+import io.aiku.droid.ui.components.AppHeader
+import io.aiku.droid.ui.components.AppScreen
+import io.aiku.droid.ui.components.ButtonStyle
+import io.aiku.droid.ui.components.EmptyState
+import io.aiku.droid.ui.components.FilterChips
+import io.aiku.droid.ui.components.FilterOption
+import io.aiku.droid.ui.components.GroupLabel
+import io.aiku.droid.ui.components.PullRefresh
+import io.aiku.droid.ui.components.RowDivider
+import io.aiku.droid.ui.components.SkeletonListCard
+import io.aiku.droid.ui.navigation.LocalAppNavigator
+import io.aiku.droid.ui.navigation.MainTab
+import io.aiku.droid.ui.navigation.VerbaCallRoute
+import io.aiku.droid.ui.navigation.VerbaChatRoute
+import io.aiku.droid.ui.theme.LocalAikuColors
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import java.time.LocalDate
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
+import io.aiku.droid.ui.components.problem
+
+@Serializable data class VerbaCallSummaryUlidRoute(val callUlid: String, val title: String)
+
+data class VerbaCallListUiState(
+    val filter: VerbaCallFilter = VerbaCallFilter.All,
+    val calls: List<VerbaCallRow> = emptyList(),
+    val live: List<VerbaLiveCall> = emptyList(),
+    val page: Int = 0,
+    val lastPage: Int = 0,
+    val isLoading: Boolean = false,
+    val problem: GoodsOutProblem? = null,
+) {
+    val hasLoaded: Boolean get() = page > 0
+    val hasMore: Boolean get() = hasLoaded && page < lastPage
+}
+
+class VerbaCallListViewModel(private val client: VerbaClient) : ViewModel() {
+
+    private val mutableState = MutableStateFlow(VerbaCallListUiState())
+    val state: StateFlow<VerbaCallListUiState> = mutableState.asStateFlow()
+
+    private var hasMarkedSeen = false
+
+    fun choose(filter: VerbaCallFilter) {
+        if (filter == mutableState.value.filter && mutableState.value.hasLoaded) {
+            return
+        }
+        mutableState.update { it.copy(filter = filter, calls = emptyList(), page = 0) }
+        load()
+    }
+
+    fun load() {
+        if (mutableState.value.isLoading) {
+            return
+        }
+        val filter = mutableState.value.filter
+        viewModelScope.launch {
+            mutableState.update { it.copy(isLoading = true) }
+            val live = async { client.liveCalls() }
+            val result = client.calls(filter)
+            val liveCalls = (live.await() as? GoodsOutResult.Loaded)?.value?.data
+            when (result) {
+                is GoodsOutResult.Loaded -> mutableState.update {
+                    it.copy(calls = result.value.data, page = result.value.meta.currentPage, lastPage = result.value.meta.lastPage, live = liveCalls ?: it.live, isLoading = false, problem = null)
+                }
+                else -> mutableState.update { it.copy(isLoading = false, live = liveCalls ?: it.live, problem = result.problem()) }
+            }
+            if (!hasMarkedSeen && result is GoodsOutResult.Loaded) {
+                hasMarkedSeen = true
+                client.markCallsSeen()
+            }
+        }
+    }
+
+    fun loadMore() {
+        val current = mutableState.value
+        if (!current.hasMore || current.isLoading) {
+            return
+        }
+        viewModelScope.launch {
+            mutableState.update { it.copy(isLoading = true) }
+            when (val result = client.calls(current.filter, current.page + 1)) {
+                is GoodsOutResult.Loaded -> mutableState.update {
+                    it.copy(calls = (it.calls + result.value.data).distinctBy { call -> call.ulid }, page = result.value.meta.currentPage, lastPage = result.value.meta.lastPage, isLoading = false)
+                }
+                else -> mutableState.update { it.copy(isLoading = false) }
+            }
+        }
+    }
+}
+
+@Composable
+fun VerbaCallListContent() {
+    val client = LocalVerbaClient.current
+    val calls: VerbaCallListViewModel = viewModel(key = "verba-calls", factory = viewModelFactory { initializer { VerbaCallListViewModel(client) } })
+    val state by calls.state.collectAsStateWithLifecycle()
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val colors = LocalAikuColors.current
+    val today = remember { LocalDate.now() }
+    val yesterday = stringResource(R.string.verba_yesterday)
+    var isPickerOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { calls.load() }
+    LaunchedEffect(hub.isLoading) {
+        if (hub.isLoading) {
+            calls.load()
+        }
+    }
+
+    FilterChips(
+        options = listOf(FilterOption(stringResource(R.string.verba_calls_all)), FilterOption(stringResource(R.string.verba_calls_missed))),
+        selectedIndex = state.filter.ordinal,
+        onSelect = { calls.choose(VerbaCallFilter.entries[it]) },
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
+    state.live.forEach { live -> VerbaLiveCallCard(live = live, hub = hub) }
+    when {
+        !state.hasLoaded && state.problem != null -> Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            GoodsOutLoadProblem(problem = state.problem!!, title = stringResource(R.string.verba_calls_failed), onRetry = calls::load)
+        }
+        !state.hasLoaded -> Column(modifier = Modifier.padding(horizontal = 16.dp)) { SkeletonListCard() }
+        state.calls.filterNot { it.isLive }.isEmpty() -> EmptyState(
+            icon = R.drawable.ic_ui_phone,
+            title = stringResource(R.string.verba_calls_empty_title),
+            body = stringResource(R.string.verba_calls_empty_body),
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        else -> {
+            val groups = state.calls.filterNot { it.isLive }.groupBy { VerbaTime.dayOf(it.startedAt) }
+            groups.forEach { (day, rows) ->
+                day?.let { GroupLabel(text = VerbaTime.dayLabel(it, today, stringResource(R.string.verba_today), yesterday), modifier = Modifier.padding(horizontal = 16.dp)) }
+                Column(modifier = Modifier.fillMaxWidth().background(colors.surface)) {
+                    rows.forEachIndexed { index, call ->
+                        if (index > 0) {
+                            RowDivider()
+                        }
+                        VerbaCallRowItem(call = call, hub = hub)
+                    }
+                }
+            }
+            if (state.hasMore) {
+                Text(
+                    text = stringResource(R.string.verba_load_more),
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.link,
+                    modifier = Modifier.padding(horizontal = 16.dp).clickable(role = Role.Button, onClick = calls::loadMore).padding(vertical = 8.dp),
+                )
+            }
+        }
+    }
+    AikuButton(
+        text = stringResource(R.string.verba_calls_new_call),
+        onClick = { isPickerOpen = true },
+        icon = R.drawable.ic_ui_phone,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    )
+    if (isPickerOpen) {
+        VerbaPeoplePickerSheet(title = stringResource(R.string.verba_home_pick_call_title), hub = hub, onDismiss = { isPickerOpen = false })
+    }
+}
+
+@Composable
+private fun VerbaLiveCallCard(live: VerbaLiveCall, hub: VerbaHubState) {
+    val colors = LocalAikuColors.current
+    val navigator = LocalAppNavigator.current
+    val shape = RoundedCornerShape(12.dp)
+    val title = live.conversationName?.takeIf { it.isNotBlank() } ?: live.startedByName.orEmpty()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.successSoft)
+            .border(1.dp, colors.border, shape)
+            .padding(14.dp),
+    ) {
+        Icon(painter = painterResource(if (live.isVideo) R.drawable.ic_verba_video else R.drawable.ic_ui_phone), contentDescription = null, tint = colors.success, modifier = Modifier.size(24.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = stringResource(R.string.verba_calls_on_now, formatClockSeconds(live.elapsedSeconds)), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.success)
+            Text(text = title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = listOfNotNull(
+                    live.presentUserIds.mapNotNull { id -> hub.coworker(id)?.let { hub.nameOf(id, it.name).substringBefore(' ') } }.take(MAX_NAMES).joinToString().ifBlank { null },
+                    stringResource(R.string.verba_calls_in_call, live.presentUserIds.size),
+                ).joinToString(" · "),
+                fontSize = 12.sp,
+                color = colors.textSecondary,
+            )
+        }
+        live.conversationUlid?.let { ulid ->
+            AikuButton(
+                text = stringResource(R.string.verba_calls_rejoin),
+                onClick = { navigator.open(VerbaCallRoute(callId = 0, conversationUlid = ulid, title = title, isVideo = live.isVideo, callUlid = live.ulid)) },
+                style = ButtonStyle.Finish,
+                height = 40.dp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun VerbaCallRowItem(call: VerbaCallRow, hub: VerbaHubState) {
+    val colors = LocalAikuColors.current
+    val navigator = LocalAppNavigator.current
+    val who = call.otherUserId?.let { hub.nameOf(it, call.who) } ?: call.who
+    val kind = stringResource(if (call.isVideo) R.string.verba_calls_video else R.string.verba_calls_voice)
+    val duration = call.durationSeconds?.let { seconds ->
+        if (seconds >= SECONDS_IN_MINUTE) stringResource(R.string.verba_calls_minutes, (seconds / SECONDS_IN_MINUTE).toInt()) else stringResource(R.string.verba_calls_seconds, seconds.toInt())
+    }.orEmpty()
+    val line = when (call.status) {
+        "missed" -> stringResource(R.string.verba_calls_missed_kind, kind)
+        "no_answer" -> stringResource(R.string.verba_calls_no_answer)
+        "declined" -> stringResource(R.string.verba_calls_declined)
+        "cancelled" -> stringResource(R.string.verba_calls_cancelled)
+        else -> if (call.isOutgoing) stringResource(R.string.verba_calls_you_called, duration) else stringResource(R.string.verba_calls_called_you, duration)
+    }
+    val opensChat = call.conversationUlid?.let { ulid -> { navigator.open(VerbaChatRoute(ulid = ulid, title = who)) } }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, enabled = opensChat != null) { opensChat?.invoke() }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        VerbaAvatar(name = who, url = call.avatar?.url, size = 40.dp)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = who, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (call.isMissed) colors.danger else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = line, fontSize = 13.sp, color = if (call.isMissed) colors.danger else colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            when (call.summary) {
+                "unread", "read" -> Text(
+                    text = stringResource(R.string.verba_calls_summary),
+                    fontSize = 13.sp,
+                    fontWeight = if (call.summary == "unread") FontWeight.Bold else FontWeight.SemiBold,
+                    color = colors.link,
+                    modifier = Modifier.clickable(role = Role.Button) { navigator.open(VerbaCallSummaryUlidRoute(callUlid = call.ulid, title = who)) },
+                )
+                "pending" -> Text(text = stringResource(R.string.verba_calls_summary_pending), fontSize = 12.sp, color = colors.textTertiary)
+            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(text = VerbaTime.clockOf(call.startedAt), fontSize = 12.sp, color = colors.textTertiary)
+            if (call.canCallBack && opensChat != null) {
+                HeaderlessIcon(icon = R.drawable.ic_ui_phone, description = stringResource(R.string.verba_calls_call_back), onClick = opensChat, tint = if (call.isMissed) colors.danger else colors.link)
+            }
+        }
+    }
+}
+
+@Composable
+fun VerbaCallSummaryScreen(callUlid: String, fallbackTitle: String) {
+    val client = LocalVerbaClient.current
+    var summary by remember { mutableStateOf<VerbaCallSummary?>(null) }
+    var problem by remember { mutableStateOf<GoodsOutProblem?>(null) }
+    var isLoading by remember { mutableStateOf(true) }
+    var attempt by remember { mutableStateOf(0) }
+
+    LaunchedEffect(callUlid, attempt) {
+        isLoading = true
+        when (val result = client.callSummary(callUlid)) {
+            is GoodsOutResult.Loaded -> {
+                summary = result.value
+                problem = null
+            }
+            else -> problem = result.problem()
+        }
+        isLoading = false
+    }
+
+    AppScreen(
+        header = { AppHeader(title = summary?.call?.title?.ifBlank { null } ?: fallbackTitle, kicker = stringResource(R.string.verba_summary_title)) },
+        activeTab = MainTab.Verba,
+        contentPadding = PaddingValues(16.dp),
+        refresh = PullRefresh(isRefreshing = isLoading && summary != null, onRefresh = { attempt += 1 }),
+    ) {
+        val loaded = summary
+        when {
+            loaded == null && problem != null -> GoodsOutLoadProblem(problem = problem!!, title = stringResource(R.string.verba_summary_failed), onRetry = { attempt += 1 })
+            loaded == null -> SkeletonListCard()
+            else -> loaded.recordings.forEach { recording ->
+                VerbaRecordingSummary(recording = recording)
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerbaRecordingSummary(recording: VerbaRecording) {
+    val colors = LocalAikuColors.current
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.border, shape).padding(14.dp),
+    ) {
+        Text(
+            text = listOfNotNull(VerbaTime.clockOf(recording.startedAt).ifBlank { null }, recording.startedBy).joinToString(" · "),
+            fontSize = 12.sp,
+            color = colors.textSecondary,
+        )
+        when {
+            recording.status == "failed" -> Text(text = stringResource(R.string.verba_summary_none), color = colors.textSecondary)
+            recording.summaryText.isNullOrBlank() -> Text(text = stringResource(R.string.verba_summary_pending), color = colors.textSecondary)
+            else -> Text(text = recording.summaryText!!, fontSize = 15.sp, color = colors.text)
+        }
+        if (recording.decisions.isNotEmpty()) {
+            GroupLabel(text = stringResource(R.string.verba_summary_decisions))
+            recording.decisions.forEach { Text(text = "• $it", fontSize = 14.sp, color = colors.text) }
+        }
+        if (recording.actionItems.isNotEmpty()) {
+            GroupLabel(text = stringResource(R.string.verba_summary_actions))
+            recording.actionItems.forEach { Text(text = "• $it", fontSize = 14.sp, color = colors.text) }
+        }
+        if (recording.people.isNotEmpty()) {
+            GroupLabel(text = stringResource(R.string.verba_summary_people))
+            Text(text = recording.people.joinToString { it.name }, fontSize = 14.sp, color = colors.textSecondary)
+        }
+        if (recording.transcript.isNotEmpty()) {
+            GroupLabel(text = stringResource(R.string.verba_summary_transcript))
+            recording.transcript.forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = formatClockSeconds(line.at), fontSize = 12.sp, color = colors.textTertiary)
+                    Text(text = "${line.speaker}: ${line.text}", fontSize = 14.sp, color = colors.text, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+private const val SECONDS_IN_MINUTE = 60L
+private const val MAX_NAMES = 3

@@ -1,0 +1,201 @@
+<resources>
+    <string name="app_name">Aiku Droid</string>
+    <string name="brand_name" translatable="false">aiku</string>
+
+    <string name="login_tagline">a box packed well is a promise kept.</string>
+    <string name="login_username">Username</string>
+    <string name="login_password">Password</string>
+    <string name="login_password_placeholder" translatable="false">••••••••</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_hide_password">Hide password</string>
+    <string name="login_forgot_password">Forgot password?</string>
+    <string name="login_remember_me">Remember me</string>
+    <string name="login_sign_in">Sign in</string>
+    <string name="login_signing_in">Signing in…</string>
+    <string name="login_try_again">Try again</string>
+    <string name="login_username_required">Enter your username.</string>
+    <string name="login_password_required">Enter your password.</string>
+    <string name="login_failed_title">Couldn\'t sign in</string>
+    <string name="login_failed_body">Check your details and try again.</string>
+
+    <string name="otp_title">Two-step verification</string>
+    <string name="otp_description">Enter the 6-digit code from your authenticator app to finish signing in as %1$s.</string>
+    <string name="otp_label">Authentication code</string>
+    <string name="otp_placeholder" translatable="false">000000</string>
+    <string name="otp_verify">Verify</string>
+    <string name="otp_verifying">Verifying…</string>
+    <string name="otp_required">Enter the 6-digit code.</string>
+    <string name="back_to_sign_in">Back to sign in</string>
+
+    <string name="two_factor_title">Set up two-factor authentication</string>
+    <string name="two_factor_description">Your account needs two-factor authentication. Add Aiku to an authenticator app, then enter the 6-digit code it shows.</string>
+    <string name="two_factor_open_app">Open authenticator app</string>
+    <string name="two_factor_no_app">Install an authenticator app, such as Google Authenticator, then try again.</string>
+    <string name="two_factor_other_phone">Authenticator on another phone? Scan this code with it, or type in the setup key.</string>
+    <string name="two_factor_qr_description">QR code that adds Aiku to an authenticator app</string>
+    <string name="two_factor_key_label">Setup key</string>
+    <string name="two_factor_copy_key">Copy key</string>
+    <string name="two_factor_key_copied">Copied</string>
+    <string name="two_factor_key_clip_label">Aiku setup key</string>
+    <string name="two_factor_renewed">That setup expired, so here is a new key. Add it to your authenticator app, then enter the code it shows.</string>
+
+    <string name="reset_title">Forgot password</string>
+    <string name="reset_description">Enter your username or email and we’ll email you a 6-digit code to reset your password.</string>
+    <string name="reset_login_label">Username or email</string>
+    <string name="reset_login_placeholder">Username or email</string>
+    <string name="reset_send">Send code</string>
+    <string name="reset_sending">Sending…</string>
+    <string name="reset_login_required">Enter your username or email.</string>
+    <string name="reset_send_failed_title">Couldn\'t send the code</string>
+    <string name="reset_code_sent">If an account matches, we’ve emailed a 6-digit code to its email address.</string>
+    <string name="reset_code_resent">If an account matches, we’ve emailed a new 6-digit code to its email address.</string>
+    <string name="reset_no_email_hint">No email on your account? Ask your manager to reset your password.</string>
+    <string name="reset_code_title">Choose a new password</string>
+    <string name="reset_code_description">Enter the code from the email, then choose your new password.</string>
+    <string name="reset_code_label">Code from the email</string>
+    <string name="reset_code_required">Enter the 6-digit code from the email.</string>
+    <string name="reset_resend">Resend code</string>
+    <string name="reset_resend_wait">Resend code in %1$d:%2$02d</string>
+    <string name="reset_new_code">Send a new code</string>
+    <string name="reset_save">Reset password</string>
+    <string name="reset_saving">Resetting…</string>
+    <string name="reset_failed_title">Couldn\'t reset your password</string>
+    <string name="reset_done">Password changed. Sign in with your new password.</string>
+    <string name="reset_remembered">Remembered it? Sign in</string>
+
+    <string name="password_new">New password</string>
+    <string name="password_confirm">Confirm new password</string>
+    <string name="password_new_required">Enter a new password.</string>
+    <string name="password_confirm_required">Enter the new password again.</string>
+    <string name="password_mismatch">The two new passwords don\'t match.</string>
+
+    <string name="alert_offline_title">No connection</string>
+    <string name="alert_offline_sign_in_body">Sign in needs internet — check Wi-Fi and try again.</string>
+    <string name="alert_offline_reset_body">Resetting your password needs internet — check Wi-Fi and try again.</string>
+    <string name="alert_app_key_title">This app can\'t connect to aiku</string>
+    <string name="alert_app_key_body">Its app key wasn\'t accepted. Ask your administrator to check the app\'s set-up.</string>
+    <string name="alert_server_title">aiku is having trouble</string>
+    <string name="alert_server_body">The server answered with error %1$d. Try again in a moment.</string>
+
+    <string name="footer_open_source">aiku is open source software (AGPL-3.0)</string>
+    <string name="footer_email" translatable="false">hello@aiku.io</string>
+    <string name="footer_github" translatable="false">GitHub</string>
+    <string name="footer_documentation">Documentation</string>
+    <string name="login_language_intro">The sign-in screens change at once. After you sign in, this becomes your account language.</string>
+
+    <string name="nav_back">Back</string>
+    <string name="nav_scan">Scan barcode</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_my_work">My work</string>
+    <string name="tab_inbox">Inbox</string>
+    <string name="tab_menu">Menu</string>
+    <string name="module_inventory">Inventory</string>
+    <string name="module_locations">Locations</string>
+    <string name="module_goods_in">Goods in</string>
+    <string name="module_goods_out">Goods out</string>
+    <string name="module_clocking">Clocking &amp; Attendance</string>
+    <string name="section_dashboard">Dashboard</string>
+    <string name="section_sko_families">SKO families</string>
+    <string name="section_skos">SKOs</string>
+    <string name="section_stored_pallets">Stored pallets</string>
+    <string name="section_stored_items">Stored items</string>
+    <string name="section_stock_history">Stock history</string>
+    <string name="section_warehouse">Warehouse</string>
+    <string name="section_areas">Areas</string>
+    <string name="section_locations">Locations</string>
+    <string name="section_backlog">Backlog</string>
+    <string name="section_stock_deliveries">Stock deliveries</string>
+    <string name="section_fulfilment_deliveries">Fulfilment deliveries</string>
+    <string name="section_returns">Returns</string>
+    <string name="section_delivery_notes">Delivery notes</string>
+    <string name="section_picking_sessions">Picking sessions</string>
+    <string name="section_fulfilment_returns">Fulfilment returns</string>
+    <string name="section_trolleys">Trolleys</string>
+    <string name="section_picked_bays">Picked bays</string>
+    <string name="dn_state_to_do">To do</string>
+    <string name="dn_state_picking">Picking</string>
+    <string name="dn_state_waiting">Waiting</string>
+    <string name="dn_state_picked">Picked</string>
+    <string name="dn_state_packing">Packing</string>
+    <string name="dn_state_packed">Packed</string>
+    <string name="dn_state_finalised">Finalised</string>
+    <string name="dn_state_dispatched">Dispatched</string>
+    <string name="sd_state_dispatched">Dispatched</string>
+    <string name="sd_state_received">Received</string>
+    <string name="sd_state_checked">Checked</string>
+    <string name="sd_state_booking_in">Booking in</string>
+    <string name="sd_state_booked_in">Booked in</string>
+    <string name="note_empty">No note added</string>
+    <string name="product_photo_of">Product photo of %1$s</string>
+    <string name="more_actions">More actions</string>
+    <string name="filter_open">Filter</string>
+    <string name="filter_reset">Reset</string>
+    <string name="filter_none">No filters</string>
+    <string name="filter_any">Any</string>
+    <string name="filter_search">Search</string>
+    <string name="filter_no_match">Nothing matches</string>
+    <string name="filter_choose_one">Choose one</string>
+    <string name="filter_summary_sorted">%1$s · sorted by %2$s</string>
+    <string name="filter_and_sort">Filter and sort</string>
+    <string name="filter_labelled">%1$s: %2$s</string>
+    <string name="filter_date_from">From</string>
+    <string name="filter_date_to">To</string>
+    <string name="filter_date_any">Any date</string>
+    <string name="filter_date_range">%1$s – %2$s</string>
+    <string name="filter_date_since">From %1$s</string>
+    <string name="filter_date_until">Until %1$s</string>
+    <string name="filter_sort_oldest">Oldest first</string>
+    <string name="filter_show_results_unknown">Show results</string>
+    <string name="filter_online_only">%1$s (online only)</string>
+    <plurals name="filter_count">
+        <item quantity="one">%d filter</item>
+        <item quantity="other">%d filters</item>
+    </plurals>
+    <plurals name="filter_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="filter_show_results">
+        <item quantity="one">Show %d result</item>
+        <item quantity="other">Show %d results</item>
+    </plurals>
+
+    <string name="warehouses_failed_title">Couldn\'t load your warehouses</string>
+    <string name="warehouses_retry">Try again</string>
+    <string name="sign_out">Sign out</string>
+
+    <string name="dialog_cancel">Cancel</string>
+    <string name="file_open_no_app">No app on this phone can open this file.</string>
+    <string name="file_open_offline">No connection. The file was not downloaded.</string>
+    <string name="file_open_failed">The file could not be downloaded. Try again in a moment.</string>
+    <string name="file_open_refused">You can’t open this file.</string>
+    <string name="loading">Loading…</string>
+    <string name="stepper_decrease">Decrease</string>
+    <string name="scan_panel_close">Close the scan panel</string>
+    <string name="stepper_increase">Increase</string>
+
+    <string name="switcher_current">%1$s · current</string>
+
+    <string name="theme_deep_sea">Deep Sea Serenity</string>
+    <string name="theme_rosewater">Rosewater Blush</string>
+    <string name="theme_amoled">Amoled</string>
+    <string name="theme_black_white">Black and White</string>
+    <string name="theme_uk_aw">UK AW Distributions</string>
+    <string name="theme_es_purple">Spain · purple</string>
+    <string name="theme_es_blue">Spain · blue</string>
+    <string name="theme_es_gold">Spain · gold</string>
+    <string name="theme_es_rose">Spain · rose</string>
+    <string name="theme_es_olive">Spain · olive</string>
+    <string name="theme_pure_bw">Pure Black and White</string>
+    <string name="record_date_expected">Expected</string>
+    <string name="record_date_dispatched">Dispatched</string>
+    <string name="record_date_received">Received</string>
+    <string name="record_date_booked_in">Booked in</string>
+    <string name="record_date_started">Started</string>
+    <string name="record_date_created">Created</string>
+    <string name="form_choose">Choose</string>
+    <string name="attachments_hint">PDF, JPG or PNG · up to 3 files, 5 MB each</string>
+    <string name="attachments_too_many">You can add up to 3 files.</string>
+    <string name="attachments_too_big">Each file must be 5 MB or smaller.</string>
+    <string name="attachments_remove">Remove %1$s</string>
+</resources>

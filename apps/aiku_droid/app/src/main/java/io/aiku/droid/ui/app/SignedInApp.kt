@@ -1,6 +1,7 @@
 package io.aiku.droid.ui.app
 
 import androidx.compose.animation.EnterTransition
+import io.aiku.droid.ui.goodsout.extra.AskCrmSendScreen
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,25 +60,7 @@ import io.aiku.droid.push.AskForNotificationsOnce
 import io.aiku.droid.push.PushDestination
 import io.aiku.droid.push.destination
 import io.aiku.droid.ui.asText
-import io.aiku.droid.ui.clocking.ClockScanQrScreen
-import io.aiku.droid.ui.clocking.ClockingAdjustmentsScreen
-import io.aiku.droid.ui.clocking.ClockingAdjustmentsViewModel
-import io.aiku.droid.ui.clocking.ClockingCalendarScreen
-import io.aiku.droid.ui.clocking.ClockingCalendarViewModel
-import io.aiku.droid.ui.clocking.ClockingErrorScreen
-import io.aiku.droid.ui.clocking.ClockingScreen
-import io.aiku.droid.ui.clocking.ClockingViewModel
-import io.aiku.droid.ui.clocking.LeaveScreen
-import io.aiku.droid.ui.clocking.LeaveViewModel
-import io.aiku.droid.ui.clocking.LocalClocking
-import io.aiku.droid.ui.clocking.LocalClockingAdjustments
-import io.aiku.droid.ui.clocking.LocalClockingCalendar
-import io.aiku.droid.ui.clocking.LocalLeave
-import io.aiku.droid.ui.clocking.LocalOvertime
-import io.aiku.droid.ui.clocking.OvertimeScreen
-import io.aiku.droid.ui.clocking.OvertimeViewModel
-import io.aiku.droid.ui.clocking.TimesheetDayScreen
-import io.aiku.droid.ui.clocking.TimesheetsScreen
+import io.aiku.droid.ui.components.LocalMainBar
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.ButtonLook
 import io.aiku.droid.ui.components.ButtonStyle
@@ -226,14 +209,6 @@ import io.aiku.droid.ui.navigation.GoodsOutBacklogRoute
 import io.aiku.droid.ui.navigation.HomeRoute
 import io.aiku.droid.ui.navigation.InboxRoute
 import io.aiku.droid.ui.navigation.VerbaRoute
-import io.aiku.droid.ui.verba.LIVE_VERBA_LIST_EVENTS
-import io.aiku.droid.ui.verba.LocalVerbaHub
-import io.aiku.droid.ui.verba.LocalVerbaClient
-import io.aiku.droid.ui.verba.LocalVerbaPhonePush
-import io.aiku.droid.ui.verba.VerbaPhonePush
-import io.aiku.droid.ui.verba.VerbaHubViewModel
-import io.aiku.droid.ui.verba.verbaDestinations
-import io.aiku.droid.ui.verba.VerbaContextChatScreen
 import io.aiku.droid.ui.navigation.InventoryDashboardRoute
 import io.aiku.droid.ui.navigation.LanguageRoute
 import io.aiku.droid.ui.navigation.LeaveRoute
@@ -379,33 +354,6 @@ private fun WarehouseApp(
     onSignOut: () -> Unit,
     onSignInAgain: () -> Unit,
 ) {
-    val clockingViewModel: ClockingViewModel = viewModel(
-        factory = viewModelFactory {
-            initializer {
-                ClockingViewModel(container.clockingApi, container.sessions, container.screenCache, onClockedOut = { container.offlineWork.syncNow(SyncReason.CLOCK_OUT) })
-            }
-        },
-    )
-    val leaveViewModel: LeaveViewModel = viewModel(
-        factory = viewModelFactory {
-            initializer { LeaveViewModel(container.hrApi, container.sessions) }
-        },
-    )
-    val adjustmentsViewModel: ClockingAdjustmentsViewModel = viewModel(
-        factory = viewModelFactory {
-            initializer { ClockingAdjustmentsViewModel(container.hrApi, container.sessions) }
-        },
-    )
-    val overtimeViewModel: OvertimeViewModel = viewModel(
-        factory = viewModelFactory {
-            initializer { OvertimeViewModel(container.hrApi, container.sessions) }
-        },
-    )
-    val calendarViewModel: ClockingCalendarViewModel = viewModel(
-        factory = viewModelFactory {
-            initializer { ClockingCalendarViewModel(container.hrApi, container.sessions) }
-        },
-    )
     val badgesViewModel: WorkBadgesViewModel = viewModel(
         factory = viewModelFactory {
             initializer { WorkBadgesViewModel(container.myWorkApi, container.sessions, container.inboxApi, container.screenCache) }
@@ -415,19 +363,6 @@ private fun WarehouseApp(
     LifecycleEventEffect(Lifecycle.Event.ON_START) { badgesViewModel.refresh() }
     LaunchedEffect(badgesViewModel) { container.pushInbox.arrivals.collect { badgesViewModel.refresh() } }
     LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_BADGE_EVENTS, live = container.liveUpdates) { badgesViewModel.refresh() }
-    val verbaHub: VerbaHubViewModel = viewModel(factory = viewModelFactory { initializer { VerbaHubViewModel(container.verbaClient) } })
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { verbaHub.refresh() }
-    LaunchedEffect(verbaHub) { container.pushInbox.arrivals.collect { verbaHub.refresh() } }
-    LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_VERBA_LIST_EVENTS, live = container.liveUpdates) { verbaHub.refresh() }
-    val isClockingSessionExpired by clockingViewModel.isSessionExpired.collectAsStateWithLifecycle()
-    val isLeaveSessionExpired by leaveViewModel.isSessionExpired.collectAsStateWithLifecycle()
-    val isAdjustmentsSessionExpired by adjustmentsViewModel.isSessionExpired.collectAsStateWithLifecycle()
-    val isOvertimeSessionExpired by overtimeViewModel.isSessionExpired.collectAsStateWithLifecycle()
-    val isCalendarSessionExpired by calendarViewModel.isSessionExpired.collectAsStateWithLifecycle()
-    if (isClockingSessionExpired || isLeaveSessionExpired || isAdjustmentsSessionExpired || isOvertimeSessionExpired || isCalendarSessionExpired) {
-        SessionExpiredScreen(onSignIn = onSignInAgain)
-        return
-    }
     val navController = rememberNavController()
     val toasts = remember { ToastState() }
     var isSwitcherOpen by remember { mutableStateOf(false) }
@@ -467,7 +402,7 @@ private fun WarehouseApp(
         when (val destination = pushOpen.destination(warehouses.map { it.id })) {
             is PushDestination.Record -> recordOpener.open(destination.opening)
             PushDestination.Inbox -> navigator.open(InboxRoute)
-            is PushDestination.Verba -> navigator.open(destination.route)
+            is PushDestination.Verba -> Unit
         }
         if (pushOpen.verba == null) {
             container.pushInbox.markRead(pushOpen.notificationId, onRead = badgesViewModel::refresh)
@@ -490,6 +425,7 @@ private fun WarehouseApp(
         }
     }
     val warehouseId = selected?.id
+    val organisationZone = selected?.organisation?.zone ?: ZoneId.systemDefault()
     var resumeTarget by remember(session.userId, warehouseId) {
         mutableStateOf(warehouseId?.let { container.settings.lastScreen(session.userId, it) }?.let(ResumableScreens::restore))
     }
@@ -524,26 +460,14 @@ private fun WarehouseApp(
 
     CompositionLocalProvider(
         LocalAppNavigator provides navigator,
+        LocalMainBar provides { active -> AppMainBar(active = active) },
         LocalWarehouse provides (selected ?: NoWarehouseAccess),
         LocalWarehouses provides warehouses,
         LocalStaff provides session,
         LocalAppearanceController provides appearanceController,
         LocalStartScreen provides startScreenController,
         LocalToasts provides toasts,
-        LocalClocking provides clockingViewModel,
-        LocalLeave provides leaveViewModel,
-        LocalClockingAdjustments provides adjustmentsViewModel,
-        LocalOvertime provides overtimeViewModel,
-        LocalClockingCalendar provides calendarViewModel,
         LocalWorkBadges provides badgesViewModel,
-        LocalVerbaHub provides verbaHub,
-        LocalVerbaClient provides container.verbaClient,
-        LocalVerbaPhonePush provides remember(container) {
-            object : VerbaPhonePush {
-                override val isOn = container.settings.isVerbaPushOn
-                override fun update(isOn: Boolean) = container.settings.updateVerbaPushOn(isOn)
-            }
-        },
         LocalRecordOpener provides recordOpener,
         LocalTabHandoff provides remember { TabHandoff() },
         LocalScanController provides container.scans,
@@ -558,8 +482,8 @@ private fun WarehouseApp(
                 navController = navController,
                 container = container,
                 warehouseId = selected?.id,
-                today = { clockingViewModel.state.value.today },
-                zone = { clockingViewModel.state.value.zone },
+                today = { LocalDate.now(organisationZone) },
+                zone = { organisationZone },
             )
             ToastHost(
                 state = toasts,
@@ -637,7 +561,6 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
             InboxScreen(inbox = inbox)
         }
         composable<MenuRoute> { MenuScreen() }
-        verbaDestinations(container)
         composable<SearchRoute> {
             val search: SearchViewModel = viewModel(
                 key = "search-$currentWarehouseId",
@@ -931,8 +854,7 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
         }
         composable<AskCrmRoute> { entry ->
             val route = entry.toRoute<AskCrmRoute>()
-            val contextType = if (ChatContextKind.ofKey(route.context) == ChatContextKind.PickingSession) "PickingSession" else "DeliveryNote"
-            VerbaContextChatScreen(container = container, contextType = contextType, contextId = route.id, reference = route.reference)
+            AskCrmSendScreen(client = container.verbaClient, kind = ChatContextKind.ofKey(route.context) ?: ChatContextKind.DeliveryNote, contextId = route.id, reference = route.reference)
         }
         composable<ExternalShipmentRoute> { entry ->
             entry.toRoute<ExternalShipmentRoute>().let { route -> ExternalShipmentScreen(rememberDeliveryNote(container, route.id), route.reference) }
@@ -1004,15 +926,6 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
         composable<ReturnPickedRoute> { entry -> entry.toRoute<ReturnPickedRoute>().let { route -> ReturnPickedScreen(container = container, warehouseId = currentWarehouseId, id = route.id, reference = route.reference) } }
         composable<ReturnShipmentRoute> { entry -> entry.toRoute<ReturnShipmentRoute>().let { route -> ReturnShipmentScreen(container = container, warehouseId = currentWarehouseId, id = route.id, reference = route.reference) } }
         composable<ReturnDispatchedRoute> { entry -> entry.toRoute<ReturnDispatchedRoute>().let { route -> ReturnDispatchedScreen(container = container, warehouseId = currentWarehouseId, id = route.id, reference = route.reference) } }
-        composable<ClockingRoute> { ClockingScreen() }
-        composable<ClockScanQrRoute> { ClockScanQrScreen() }
-        composable<TimesheetsRoute> { TimesheetsScreen() }
-        composable<TimesheetDayRoute> { entry -> entry.toRoute<TimesheetDayRoute>().let { route -> TimesheetDayScreen(route.date) } }
-        composable<LeaveRoute> { LeaveScreen() }
-        composable<ClockingAdjustmentsRoute> { ClockingAdjustmentsScreen() }
-        composable<OvertimeRoute> { OvertimeScreen() }
-        composable<ClockingCalendarRoute> { ClockingCalendarScreen() }
-        composable<ClockingErrorRoute> { entry -> entry.toRoute<ClockingErrorRoute>().let { route -> ClockingErrorScreen(route.kind, route.message, route.scanned) } }
     }
 }
 
@@ -1092,7 +1005,7 @@ private class NavControllerNavigator(
             MainTab.Home -> HomeRoute
             MainTab.MyWork -> MyWorkRoute
             MainTab.Scan -> ScanRoute
-            MainTab.Verba -> VerbaRoute()
+            MainTab.Inbox -> InboxRoute
             MainTab.Menu -> MenuRoute
         }
         if (route == HomeRoute) {

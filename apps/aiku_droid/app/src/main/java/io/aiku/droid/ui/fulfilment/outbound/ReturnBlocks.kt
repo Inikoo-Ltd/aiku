@@ -50,8 +50,6 @@ import io.aiku.droid.ui.components.Step
 import io.aiku.droid.ui.components.StepStatus
 import io.aiku.droid.ui.fulfilment.dotJoined
 import io.aiku.droid.ui.goodsin.goodsInDate
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.live.LIVE_RECORD_EVENTS
 import io.aiku.droid.ui.live.LIVE_RECORD_PALLET_RETURN
@@ -60,6 +58,8 @@ import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 internal val fulfilmentOutboundActionLooks: Map<String, ButtonLook> = mapOf(
     PalletReturnActionKey.START_PICKING to ButtonLook(ButtonStyle.Primary, R.drawable.ic_ui_next),

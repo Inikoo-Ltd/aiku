@@ -2,11 +2,11 @@ package io.aiku.droid.ui.mywork
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import io.aiku.droid.data.api.WorkBadges
+import io.aiku.droid.ui.components.visibleBadgeCount
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-private const val MAX_SHOWN_BADGE_COUNT = 99
 
 interface WorkBadgesController {
     val badges: StateFlow<WorkBadges>
@@ -24,9 +24,6 @@ private object NoWorkBadges : WorkBadgesController {
 
 val LocalWorkBadges = staticCompositionLocalOf<WorkBadgesController> { NoWorkBadges }
 
-fun visibleBadgeCount(count: Int?): Int? = count?.takeIf { it > 0 }
-
-fun badgeText(count: Int): String = if (count > MAX_SHOWN_BADGE_COUNT) "$MAX_SHOWN_BADGE_COUNT+" else count.toString()
 
 val WorkBadges.myWorkBadge: Int? get() = visibleBadgeCount(myWork)
 

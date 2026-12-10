@@ -47,7 +47,6 @@ import io.aiku.droid.ui.goodsout.DeliveryNoteEvents
 import io.aiku.droid.ui.goodsout.DeliveryNoteUiState
 import io.aiku.droid.ui.goodsout.DeliveryNoteViewModel
 import io.aiku.droid.ui.goodsout.DisabledActionNotice
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.ReadOnlyParcels
 import io.aiku.droid.ui.goodsout.channelName
 import io.aiku.droid.ui.goodsout.goodsOutActionLook
@@ -56,6 +55,7 @@ import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 internal val DeliveryNote.externalEngine: String
     get() = shipping.external?.engineLabel?.takeIf { it.isNotBlank() } ?: platform?.name.orEmpty()

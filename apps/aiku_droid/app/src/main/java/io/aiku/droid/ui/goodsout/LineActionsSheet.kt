@@ -32,10 +32,10 @@ import io.aiku.droid.ui.components.QuantityStepper
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.goodsout.extra.FieldLabel
-import io.aiku.droid.ui.goodsout.extra.PlainTextField
 import io.aiku.droid.ui.goodsout.extra.UndoPickingSheet
 import io.aiku.droid.ui.goodsout.extra.WaitingLineSheet
 import io.aiku.droid.ui.inventory.fractionGlyphs
+import io.aiku.droid.ui.components.PlainTextField
 
 private enum class LineWrite { PickAll, Pick, NotPicked }
 
@@ -192,17 +192,18 @@ private fun LineActionsContent(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (location?.locationOrgStockId != null) {
+        val locationOrgStockId = location?.locationOrgStockId
+        if (location != null && locationOrgStockId != null) {
             PickAtLocation(
                 line = line,
                 location = location,
                 canChooseLocation = line.locations.size > 1,
-                minimum = if (isQueueing) (location.quantityPicked ?: 0.0) - queued.unsentPickedAt(line.id, location.locationOrgStockId) else 0.0,
+                minimum = if (isQueueing) (location.quantityPicked ?: 0.0) - queued.unsentPickedAt(line.id, locationOrgStockId) else 0.0,
                 isWorking = isWorking && pending == LineWrite.Pick,
                 onChooseLocation = onChooseLocation,
                 onSave = { amount ->
                     pending = LineWrite.Pick
-                    onAct(DeliveryNoteWrite.Pick(lineId = line.id, locationOrgStockId = location.locationOrgStockId, quantity = amount))
+                    onAct(DeliveryNoteWrite.Pick(lineId = line.id, locationOrgStockId = locationOrgStockId, quantity = amount))
                 },
             )
         }

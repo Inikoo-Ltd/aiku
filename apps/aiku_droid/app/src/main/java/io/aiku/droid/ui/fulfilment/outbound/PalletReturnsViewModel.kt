@@ -15,7 +15,6 @@ import io.aiku.droid.data.cache.ScreenCache
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.components.ListFilter
 import io.aiku.droid.ui.components.OfflineRows
-import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.inventory.PagedList
 import io.aiku.droid.ui.inventory.SEARCH_DEBOUNCE_MILLIS
 import kotlinx.coroutines.Job
@@ -28,6 +27,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import io.aiku.droid.ui.components.problem
 
 data class PalletReturnsUiState(
     val state: PalletReturnStateFilter = PalletReturnStateFilter.Active,

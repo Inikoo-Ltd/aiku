@@ -25,7 +25,6 @@ import io.aiku.droid.data.api.ScannedSko
 import io.aiku.droid.data.api.StockLevel
 import io.aiku.droid.data.api.StockRights
 import io.aiku.droid.data.api.WarehouseAbilities
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeInventoryApi
 import io.aiku.droid.ui.inventory.FakeSessions
 import io.aiku.droid.ui.inventory.PickedLocation
@@ -43,6 +42,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocationViewModelTest {

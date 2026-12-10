@@ -16,7 +16,6 @@ import io.aiku.droid.data.api.StockDelivery
 import io.aiku.droid.data.api.StockDeliveryOutcome
 import io.aiku.droid.data.api.StockDeliveryWrite
 import io.aiku.droid.ui.components.StockDeliveryStage
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeInventoryApi
 import io.aiku.droid.ui.inventory.FakeSessions
 import kotlinx.coroutines.CompletableDeferred
@@ -32,6 +31,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StockDeliveryViewModelTest {

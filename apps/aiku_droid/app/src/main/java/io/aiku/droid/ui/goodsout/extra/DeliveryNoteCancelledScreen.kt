@@ -44,8 +44,6 @@ import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.goodsout.DeliveryNoteViewModel
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.pluralQuantity
 import io.aiku.droid.ui.goodsout.quantityText
 import io.aiku.droid.ui.navigation.DeliveryNotesRoute
@@ -55,6 +53,8 @@ import io.aiku.droid.ui.navigation.LocalWarehouse
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 @Composable
 fun DeliveryNoteCancelledScreen(note: DeliveryNoteViewModel, reference: String) {

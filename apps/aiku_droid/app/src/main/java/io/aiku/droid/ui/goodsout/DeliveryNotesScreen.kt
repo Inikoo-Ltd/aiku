@@ -83,6 +83,9 @@ import io.aiku.droid.ui.states.ErrorHelp
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.flow.first
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
+import io.aiku.droid.ui.components.LoadingMore
 
 private const val LOAD_MORE_DISTANCE_DP = 600
 
@@ -354,36 +357,6 @@ private fun ActiveFilters(filter: DeliveryNoteFilter, onClear: () -> Unit) {
     )
 
     ActiveFiltersLine(parts = parts, onClear = onClear)
-}
-
-@Composable
-internal fun GoodsOutLoadProblem(problem: GoodsOutProblem, title: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    InlineAlert(
-        title = title,
-        body = stringResource(
-            when (problem) {
-                GoodsOutProblem.Offline -> R.string.goodsout_load_offline_body
-                GoodsOutProblem.Forbidden -> R.string.goodsout_load_forbidden_body
-                GoodsOutProblem.NotFound -> R.string.goodsout_load_not_found_body
-                GoodsOutProblem.ServerError -> R.string.goodsout_load_server_body
-            },
-        ),
-        tone = AlertTone.Warn,
-        actionLabel = if (problem == GoodsOutProblem.Forbidden) null else stringResource(R.string.goodsout_try_again),
-        onAction = onRetry,
-        modifier = modifier,
-        footer = { ErrorHelp(code = problem.errorCode, modifier = Modifier.padding(top = 4.dp)) },
-    )
-}
-
-@Composable
-internal fun LoadingMore() {
-    val colors = LocalAikuColors.current
-    val loading = stringResource(R.string.loading)
-
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics { contentDescription = loading }) {
-        CircularProgressIndicator(color = colors.link, strokeWidth = 2.5.dp, modifier = Modifier.size(22.dp))
-    }
 }
 
 @Composable

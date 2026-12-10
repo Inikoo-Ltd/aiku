@@ -44,6 +44,8 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.time.Instant
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.problem
 
 data class Choices<T>(
     val items: List<T> = emptyList(),

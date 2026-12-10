@@ -8,10 +8,10 @@ import io.aiku.droid.data.api.PalletReturnScanStatus
 import io.aiku.droid.data.api.StoredItemAuditWrite
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.ToastKind
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
-import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.goodsout.problemText
 import io.aiku.droid.ui.scan.LocalScanController
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.problem
 
 sealed interface OutboundEvent {
     data class Done(val action: Any, val message: String?, val isNothingChanged: Boolean) : OutboundEvent

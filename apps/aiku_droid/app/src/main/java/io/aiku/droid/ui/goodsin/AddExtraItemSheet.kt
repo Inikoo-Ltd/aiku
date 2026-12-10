@@ -28,12 +28,12 @@ import io.aiku.droid.ui.components.QuantityStepper
 import io.aiku.droid.ui.components.SearchField
 import io.aiku.droid.ui.goodsout.ActionProblem
 import io.aiku.droid.ui.goodsout.Choices
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.pluralQuantity
 import io.aiku.droid.ui.goodsout.quantityText
 import io.aiku.droid.ui.inventory.SheetGroupLabel
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.delay
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private const val SEARCH_DELAY_MILLIS = 300L
 private const val FIRST_QUANTITY = 1.0

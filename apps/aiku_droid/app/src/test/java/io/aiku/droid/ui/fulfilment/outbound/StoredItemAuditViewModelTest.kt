@@ -9,7 +9,6 @@ import io.aiku.droid.data.api.StoredItemAuditActionKey
 import io.aiku.droid.data.api.StoredItemAuditLine
 import io.aiku.droid.data.api.StoredItemAuditOutcome
 import io.aiku.droid.data.api.StoredItemAuditWrite
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeSessions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +22,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StoredItemAuditViewModelTest {

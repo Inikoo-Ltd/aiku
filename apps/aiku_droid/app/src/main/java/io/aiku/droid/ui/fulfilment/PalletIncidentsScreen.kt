@@ -31,13 +31,13 @@ import io.aiku.droid.ui.fulfilment.inbound.quotedReference
 import io.aiku.droid.ui.fulfilment.inbound.rememberPallets
 import io.aiku.droid.ui.goodsin.goodsInDate
 import io.aiku.droid.ui.goodsout.LoadMoreOnScroll
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.inventory.StockLoadProblem
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.PalletRoute
 import io.aiku.droid.ui.states.SessionExpiredScreen
+import io.aiku.droid.ui.components.LoadingMore
 
 private val incidentChips: List<PalletIncidentState?> = listOf(null) + PalletIncidentState.entries
 

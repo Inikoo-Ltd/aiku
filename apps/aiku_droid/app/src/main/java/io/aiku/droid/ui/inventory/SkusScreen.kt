@@ -45,7 +45,6 @@ import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.components.WarehouseSection
 import io.aiku.droid.ui.components.tone
 import io.aiku.droid.ui.goodsout.LoadMoreOnScroll
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.locations.ClearFiltersRow
 import io.aiku.droid.ui.locations.LIST_SEPARATOR
@@ -59,6 +58,7 @@ import io.aiku.droid.ui.scan.ScanEffect
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlin.math.abs
+import io.aiku.droid.ui.components.LoadingMore
 
 internal const val ACTIVE_STATE = "active"
 

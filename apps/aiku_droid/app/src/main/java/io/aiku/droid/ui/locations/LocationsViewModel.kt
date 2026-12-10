@@ -14,7 +14,6 @@ import io.aiku.droid.data.api.LocationTab
 import io.aiku.droid.data.api.ScanMatch
 import io.aiku.droid.data.api.WarehouseArea
 import io.aiku.droid.data.session.SessionRepository
-import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.inventory.PagedList
 import io.aiku.droid.ui.inventory.SEARCH_DEBOUNCE_MILLIS
 import io.aiku.droid.ui.inventory.StockScanOutcome
@@ -29,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import io.aiku.droid.ui.components.problem
 
 private const val COUNT_PER_PAGE = 1
 

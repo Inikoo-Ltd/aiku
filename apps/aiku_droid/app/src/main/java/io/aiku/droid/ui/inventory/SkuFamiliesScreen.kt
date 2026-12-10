@@ -26,12 +26,12 @@ import io.aiku.droid.ui.components.SearchField
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.components.WarehouseSection
 import io.aiku.droid.ui.goodsout.LoadMoreOnScroll
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.locations.LIST_SEPARATOR
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.SkuFamilyRoute
 import io.aiku.droid.ui.states.SessionExpiredScreen
+import io.aiku.droid.ui.components.LoadingMore
 
 private val familyStates = listOf(FamilyState.Active, FamilyState.InProcess, FamilyState.Discontinuing, FamilyState.Discontinued)
 

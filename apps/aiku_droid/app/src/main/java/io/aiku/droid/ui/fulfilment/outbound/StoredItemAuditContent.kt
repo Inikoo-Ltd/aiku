@@ -52,14 +52,14 @@ import io.aiku.droid.ui.fulfilment.dotJoined
 import io.aiku.droid.ui.goodsin.HelperNote
 import io.aiku.droid.ui.goodsin.SectionHeading
 import io.aiku.droid.ui.goodsout.ActionProblem
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.ParcelInputField
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.scan.ScanEffect
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private data class CountTarget(val storedItemId: Long, val reference: String, val name: String, val expected: Int, val counted: Int?, val deltaId: Long?)
 

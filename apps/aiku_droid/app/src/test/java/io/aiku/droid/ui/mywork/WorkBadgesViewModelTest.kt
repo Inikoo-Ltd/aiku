@@ -6,6 +6,7 @@ import io.aiku.droid.data.cache.testScreenCache
 import io.aiku.droid.data.session.StaffSession
 import io.aiku.droid.ui.inbox.FakeInboxApi
 import io.aiku.droid.ui.inventory.FakeSessions
+import io.aiku.droid.ui.components.badgeText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher

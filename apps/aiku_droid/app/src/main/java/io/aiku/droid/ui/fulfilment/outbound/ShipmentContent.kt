@@ -55,7 +55,6 @@ import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.goodsin.HelperNote
 import io.aiku.droid.ui.goodsin.SectionHeading
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.IconTile40
 import io.aiku.droid.ui.goodsout.MAX_PARCELS
 import io.aiku.droid.ui.goodsout.ParcelCheck
@@ -68,12 +67,13 @@ import io.aiku.droid.ui.goodsout.ParcelProblem
 import io.aiku.droid.ui.goodsout.checkParcels
 import io.aiku.droid.ui.goodsout.editableNumber
 import io.aiku.droid.ui.goodsout.extra.FieldLabel
-import io.aiku.droid.ui.goodsout.extra.PlainTextField
 import io.aiku.droid.ui.goodsout.parcelServerErrors
 import io.aiku.droid.ui.goodsout.shipperChoices
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
+import io.aiku.droid.ui.components.PlainTextField
 
 const val SHIPMENT_PURPOSE = "shipment"
 

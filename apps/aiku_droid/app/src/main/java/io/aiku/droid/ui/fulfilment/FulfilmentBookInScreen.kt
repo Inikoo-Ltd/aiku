@@ -51,13 +51,13 @@ import io.aiku.droid.ui.fulfilment.inbound.rememberPalletDelivery
 import io.aiku.droid.ui.goodsin.GoodsInEvents
 import io.aiku.droid.ui.goodsin.ScanPromptCard
 import io.aiku.droid.ui.goodsin.SectionHeading
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.navigation.FulfilmentBookedInRoute
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.scan.LocalScanController
 import io.aiku.droid.ui.scan.ScanEffect
 import io.aiku.droid.ui.states.SessionExpiredScreen
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private sealed interface BookInConfirm {
     data object Finish : BookInConfirm

@@ -5,7 +5,6 @@ import io.aiku.droid.data.api.InboxNotification
 import io.aiku.droid.data.api.InboxPage
 import io.aiku.droid.data.api.ListMeta
 import io.aiku.droid.data.cache.testScreenCache
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeSessions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class InboxViewModelTest {

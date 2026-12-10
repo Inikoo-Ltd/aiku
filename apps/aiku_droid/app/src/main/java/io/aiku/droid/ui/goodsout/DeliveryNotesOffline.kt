@@ -57,7 +57,7 @@ private fun DeliveryNoteRow.matchesPicker(picker: PickerFilter?, userId: Long?):
     null -> true
     PickerFilter.Nobody -> this.picker == null
     PickerFilter.Me -> userId == null || this.picker?.id == userId
-    PickerFilter.Others -> this.picker != null && this.picker.id != userId
+    PickerFilter.Others -> this.picker.let { picker -> picker != null && picker.id != userId }
 }
 
 private fun List<DeliveryNoteRow>.sortedBy(sort: DeliveryNoteSort): List<DeliveryNoteRow> = when (sort) {

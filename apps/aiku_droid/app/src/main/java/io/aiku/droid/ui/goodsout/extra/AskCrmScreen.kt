@@ -52,9 +52,6 @@ import io.aiku.droid.ui.components.InlineAlert
 import io.aiku.droid.ui.components.RequireAbility
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.components.rememberRemoteImage
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.goodsout.dateTimeText
 import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.goodsout.problemText
@@ -65,6 +62,10 @@ import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.flow.first
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
+import io.aiku.droid.ui.components.LoadingMore
+import io.aiku.droid.ui.components.PlainTextField
 
 private val BubbleShape = RoundedCornerShape(12.dp)
 private val MessageSpacing = 14.dp

@@ -30,14 +30,14 @@ import io.aiku.droid.ui.fulfilment.dotJoined
 import io.aiku.droid.ui.fulfilment.filterChipLabel
 import io.aiku.droid.ui.goodsin.HelperNote
 import io.aiku.droid.ui.goodsin.SectionHeading
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.LoadMoreOnScroll
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.inventory.StockLoadProblem
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.PalletRoute
 import io.aiku.droid.ui.states.SessionExpiredScreen
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
+import io.aiku.droid.ui.components.LoadingMore
 
 @Composable
 private fun storedItemStateLabel(filter: StoredItemStateFilter): String = stringResource(

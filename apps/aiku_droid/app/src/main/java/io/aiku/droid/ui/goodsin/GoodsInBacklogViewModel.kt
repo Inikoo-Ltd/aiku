@@ -11,8 +11,6 @@ import io.aiku.droid.data.api.StockDeliverySource
 import io.aiku.droid.data.api.StockDeliveryStateFilter
 import io.aiku.droid.data.api.WarehouseAbilities
 import io.aiku.droid.data.session.SessionRepository
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
-import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.navigation.FulfilmentDeliveriesRoute
 import io.aiku.droid.ui.navigation.GoodsInReturnsRoute
 import io.aiku.droid.ui.navigation.StockDeliveriesRoute
@@ -22,6 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.problem
 
 enum class HubFigure { Arriving, Received, Checked, BookingIn, BookedInWeek, PlacedWeek }
 

@@ -68,6 +68,7 @@ import io.aiku.droid.ui.navigation.PickingSessionRoute
 import io.aiku.droid.ui.navigation.PickingSessionsRoute
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private const val TILES_PER_ROW = 4
 private const val SEGMENT_DELIVERY_NOTES = 0

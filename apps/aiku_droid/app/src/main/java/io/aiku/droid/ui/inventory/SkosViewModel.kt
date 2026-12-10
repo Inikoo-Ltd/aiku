@@ -15,7 +15,6 @@ import io.aiku.droid.data.api.SkoCounts
 import io.aiku.droid.data.api.SkoQuery
 import io.aiku.droid.data.api.SkoSort
 import io.aiku.droid.data.session.SessionRepository
-import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.navigation.SkuRoute
 import io.aiku.droid.ui.scan.scanProblem
 import kotlinx.coroutines.Job
@@ -25,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import io.aiku.droid.ui.components.problem
 
 private const val PREVIEW_PER_PAGE = 1
 private const val FAMILY_OPTIONS_PER_PAGE = 150

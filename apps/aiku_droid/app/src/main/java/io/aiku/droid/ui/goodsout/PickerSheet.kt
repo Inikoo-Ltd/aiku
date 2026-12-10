@@ -23,6 +23,7 @@ import io.aiku.droid.ui.components.ChoiceRow
 import io.aiku.droid.ui.components.SearchField
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.navigation.LocalStaff
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private enum class PickerChange { Assign, Remove }
 

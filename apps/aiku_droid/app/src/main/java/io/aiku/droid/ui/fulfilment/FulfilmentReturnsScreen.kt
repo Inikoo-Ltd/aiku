@@ -6,13 +6,13 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.aiku.droid.AppContainer
 import io.aiku.droid.R
-import io.aiku.droid.ui.clocking.LocalClocking
+import io.aiku.droid.ui.navigation.LocalWarehouse
 import io.aiku.droid.ui.fulfilment.outbound.PalletReturnsContent
 import io.aiku.droid.ui.fulfilment.outbound.PalletReturnsViewModel
 
 @Composable
 fun FulfilmentReturnsScreen(container: AppContainer, warehouseId: Long) {
-    val clocking = LocalClocking.current
+    val organisation = LocalWarehouse.current.organisation
 
     RequireFulfilment(section = R.string.section_fulfilment_returns) {
         val returns: PalletReturnsViewModel = viewModel(
@@ -24,7 +24,7 @@ fun FulfilmentReturnsScreen(container: AppContainer, warehouseId: Long) {
                         sessions = container.sessions,
                         warehouseId = warehouseId,
                         cache = container.screenCache,
-                        zone = { clocking.state.value.zone },
+                        zone = { organisation.zone },
                     )
                 }
             },

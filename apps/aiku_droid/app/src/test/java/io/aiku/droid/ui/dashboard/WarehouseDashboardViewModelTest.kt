@@ -7,7 +7,6 @@ import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.WarehouseDashboard
 import io.aiku.droid.data.api.WarehouseDashboardApi
 import io.aiku.droid.data.cache.testScreenCache
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeSessions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,6 +20,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WarehouseDashboardViewModelTest {

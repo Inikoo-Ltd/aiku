@@ -22,6 +22,7 @@ import io.aiku.droid.ui.components.ChoiceRow
 import io.aiku.droid.ui.components.QuantityStepper
 import io.aiku.droid.ui.goodsout.ActionProblem
 import io.aiku.droid.ui.goodsout.quantityText
+import io.aiku.droid.ui.components.PlainTextField
 
 @Composable
 internal fun WaitingLineSheet(

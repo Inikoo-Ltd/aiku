@@ -24,7 +24,7 @@ class GetMobileWarehouses
     public function handle(User $user): array
     {
         return $user->authorisedWarehouses()
-            ->with('organisation')
+            ->with('organisation.timezone')
             ->orderBy('name')
             ->get()
             ->map(fn (Warehouse $warehouse) => [
@@ -33,10 +33,11 @@ class GetMobileWarehouses
                 'code'         => $warehouse->code,
                 'name'         => $warehouse->name,
                 'organisation' => [
-                    'id'   => $warehouse->organisation->id,
-                    'code' => $warehouse->organisation->code,
-                    'slug' => $warehouse->organisation->slug,
-                    'name' => $warehouse->organisation->name,
+                    'id'       => $warehouse->organisation->id,
+                    'code'     => $warehouse->organisation->code,
+                    'slug'     => $warehouse->organisation->slug,
+                    'name'     => $warehouse->organisation->name,
+                    'timezone' => $warehouse->organisation->timezone?->name ?? config('app.timezone'),
                 ],
                 'can'          => $this->abilities($user, $warehouse),
             ])

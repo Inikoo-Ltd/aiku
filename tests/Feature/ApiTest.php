@@ -557,6 +557,7 @@ test('mobile warehouses list what a dispatch clerk may do in each warehouse', fu
         ->assertJsonPath('data.0.code', $warehouse->code)
         ->assertJsonPath('data.0.organisation.id', $warehouse->organisation_id)
         ->assertJsonPath('data.0.organisation.code', $warehouse->organisation->code)
+        ->assertJsonPath('data.0.organisation.timezone', $warehouse->organisation->timezone?->name ?? config('app.timezone'))
         ->assertJsonPath('data.0.can.view_goods_out', true)
         ->assertJsonPath('data.0.can.pick_and_pack', true)
         ->assertJsonPath('data.0.can.supervise_goods_out', false)

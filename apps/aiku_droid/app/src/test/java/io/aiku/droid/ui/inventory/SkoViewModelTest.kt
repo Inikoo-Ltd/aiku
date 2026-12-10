@@ -18,7 +18,6 @@ import io.aiku.droid.data.api.OrgStockWriteOutcome
 import io.aiku.droid.data.api.PickingChannel
 import io.aiku.droid.data.api.StockRights
 import io.aiku.droid.data.api.WarehouseAbilities
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -30,6 +29,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SkoViewModelTest {

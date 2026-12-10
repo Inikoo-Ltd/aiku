@@ -4,8 +4,6 @@ import io.aiku.droid.data.api.FulfilmentInboundApi
 import io.aiku.droid.data.api.FulfilmentLocation
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.PalletLocationTarget
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
-import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.inventory.SEARCH_DEBOUNCE_MILLIS
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -15,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.problem
 
 data class FulfilmentLocationFinderState(
     val query: String = "",

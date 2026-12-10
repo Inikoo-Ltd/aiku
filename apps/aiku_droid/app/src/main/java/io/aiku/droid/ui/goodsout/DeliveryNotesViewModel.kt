@@ -37,6 +37,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.problem
 
 private const val PREVIEW_DEBOUNCE_MILLIS = 300L
 private const val LAST_WEEK_DAYS = 6L
@@ -102,20 +104,6 @@ data class DeliveryNoteFilter(
             perPage = perPage,
         )
     }
-}
-
-enum class GoodsOutProblem(val errorCode: ErrorCode) {
-    Offline(ErrorCode.Unreachable),
-    ServerError(ErrorCode.ServerError),
-    Forbidden(ErrorCode.NoAccess),
-    NotFound(ErrorCode.NotFound),
-}
-
-internal fun GoodsOutResult<*>.problem(): GoodsOutProblem = when (this) {
-    GoodsOutResult.Unreachable -> GoodsOutProblem.Offline
-    is GoodsOutResult.Forbidden -> GoodsOutProblem.Forbidden
-    is GoodsOutResult.NotFound -> GoodsOutProblem.NotFound
-    else -> GoodsOutProblem.ServerError
 }
 
 data class DeliveryNoteList(

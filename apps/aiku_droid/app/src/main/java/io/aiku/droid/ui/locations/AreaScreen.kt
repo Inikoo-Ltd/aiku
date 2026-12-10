@@ -16,7 +16,6 @@ import io.aiku.droid.ui.components.PullRefresh
 import io.aiku.droid.ui.components.RequireAbility
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.goodsout.LoadMoreOnScroll
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.inventory.StockLoadProblem
 import io.aiku.droid.ui.inventory.countText
 import io.aiku.droid.ui.inventory.stockText
@@ -25,6 +24,7 @@ import io.aiku.droid.ui.navigation.LocationRoute
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.LoadingMore
 
 @Composable
 fun AreaScreen(areas: AreasViewModel, locations: LocationsViewModel, areaId: Long, code: String) {

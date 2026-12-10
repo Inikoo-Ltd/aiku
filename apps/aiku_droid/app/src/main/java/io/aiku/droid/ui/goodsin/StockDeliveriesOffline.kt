@@ -28,7 +28,7 @@ private val activeStockDeliveryStates = setOf(
 internal fun offlineStockDeliveries(rows: List<StockDeliveryRow>, query: StockDeliveryQuery, zone: ZoneId, today: LocalDate): List<StockDeliveryRow> = rows
     .filter { row ->
         row.isIn(query.state) &&
-            (query.source == null || row.source == query.source.key) &&
+            query.source.let { source -> source == null || row.source == source.key } &&
             row.wasDispatched(query.dispatched, zone, today) &&
             matchesSearch(query.search, row.reference, row.agentReference, row.supplier?.name) &&
             withinDays(row.dispatchedAt, query.from, query.to, zone)

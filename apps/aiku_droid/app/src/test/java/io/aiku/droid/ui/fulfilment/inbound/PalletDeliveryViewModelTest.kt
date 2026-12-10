@@ -10,7 +10,6 @@ import io.aiku.droid.data.api.PalletDeliveryOutcome
 import io.aiku.droid.data.api.PalletDeliveryWrite
 import io.aiku.droid.data.api.PalletLocationTarget
 import io.aiku.droid.ui.goodsin.GoodsInEvent
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeSessions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +23,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PalletDeliveryViewModelTest {

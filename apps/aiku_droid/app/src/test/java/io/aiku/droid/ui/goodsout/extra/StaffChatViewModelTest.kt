@@ -10,7 +10,6 @@ import io.aiku.droid.data.api.StaffChatApi
 import io.aiku.droid.data.api.StaffRef
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.data.session.StaffSession
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +24,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StaffChatViewModelTest {

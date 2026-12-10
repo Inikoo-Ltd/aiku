@@ -45,7 +45,6 @@ import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.components.WarehouseSection
 import io.aiku.droid.ui.goodsout.LoadMoreOnScroll
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.inventory.StockLoadProblem
 import io.aiku.droid.ui.inventory.StockScanOutcome
 import io.aiku.droid.ui.inventory.countLabel
@@ -58,6 +57,7 @@ import io.aiku.droid.ui.scan.LocalScanController
 import io.aiku.droid.ui.scan.ScanEffect
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.LoadingMore
 
 @Composable
 fun LocationsScreen(locations: LocationsViewModel) {

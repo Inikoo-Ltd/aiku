@@ -48,7 +48,6 @@ import io.aiku.droid.ui.components.StatusBadge
 import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.components.rememberTabIndication
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.problemText
 import io.aiku.droid.ui.inventory.dayText
 import io.aiku.droid.ui.theme.LocalAikuColors
@@ -56,6 +55,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 private const val DATE_PATTERN = "d MMM yyyy"
 private const val ISO_DATE_LENGTH = 10

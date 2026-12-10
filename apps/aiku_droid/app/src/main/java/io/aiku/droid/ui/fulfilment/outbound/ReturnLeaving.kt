@@ -27,8 +27,8 @@ import io.aiku.droid.ui.components.GroupLabel
 import io.aiku.droid.ui.components.ListGroup
 import io.aiku.droid.ui.fulfilment.FulfilmentRow
 import io.aiku.droid.ui.goodsout.Choices
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private const val ADDRESS_SEPARATOR = ", "
 

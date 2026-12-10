@@ -21,7 +21,6 @@ import io.aiku.droid.data.settings.AppLanguage
 import io.aiku.droid.data.settings.DeviceAppLocales
 import io.aiku.droid.push.OfflineOpen
 import io.aiku.droid.push.PushData
-import io.aiku.droid.push.VerbaNotifications
 import io.aiku.droid.ui.app.SignedInApp
 import io.aiku.droid.ui.app.WarehousesViewModel
 import io.aiku.droid.ui.app.warehousesViewModelFactory
@@ -127,9 +126,6 @@ class MainActivity : ComponentActivity() {
             container.offlineOpenRequests.request()
             intent.replaceExtras(Bundle())
             return
-        }
-        if (extras.getString(PushData.TYPE) == PushData.TYPE_VERBA_CALL) {
-            extras.getString(PushData.TAG)?.let { VerbaNotifications(this).cancel(it) }
         }
         val pushOpen = PushData.openOf(PushData.keys.associateWith { extras.getString(it) }) ?: return
         container.pushInbox.receive(pushOpen)

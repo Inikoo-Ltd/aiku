@@ -67,8 +67,6 @@ import io.aiku.droid.ui.components.forConfirm
 import io.aiku.droid.ui.components.inFooter
 import io.aiku.droid.ui.goodsout.ActionConfirmSheet
 import io.aiku.droid.ui.goodsout.DisabledActionNotice
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.IconInfoRow
 import io.aiku.droid.ui.goodsout.ScanHintCard
 import io.aiku.droid.ui.goodsout.TrolleyChoiceSheet
@@ -90,6 +88,8 @@ import io.aiku.droid.ui.navigation.PickByLocationRoute
 import io.aiku.droid.ui.scan.LocalScanController
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private val footerKeys = listOf(
     SessionActionKey.SCAN_PICK,

@@ -45,9 +45,6 @@ import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.SearchScanField
 import io.aiku.droid.ui.components.StatusBadge
 import io.aiku.droid.ui.components.Tone
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.goodsout.problemText
 import io.aiku.droid.ui.locations.LIST_SEPARATOR
@@ -59,6 +56,9 @@ import io.aiku.droid.ui.scan.ScanMissEffect
 import io.aiku.droid.ui.scan.ScanProblem
 import io.aiku.droid.ui.scan.rememberCameraAccess
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
+import io.aiku.droid.ui.components.LoadingMore
 
 private val CameraShape = RoundedCornerShape(12.dp)
 

@@ -47,15 +47,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.aiku.droid.BuildConfig
+import io.aiku.pika.BuildConfig
 import io.aiku.droid.R
 import io.aiku.droid.data.api.StaffProfile
 import io.aiku.droid.data.settings.AppLanguage
 import io.aiku.droid.data.settings.ScanMode
 import io.aiku.droid.data.settings.ScanPreferences
-import io.aiku.droid.ui.clocking.LocalClocking
-import io.aiku.droid.ui.clocking.clockingWeekTotal
-import io.aiku.droid.ui.clocking.rememberClockingNow
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AppHeader
@@ -116,11 +113,6 @@ fun ProfileScreen(
     val hasWarehouse = LocalWarehouses.current.isNotEmpty()
     val syncWaiting by LocalOfflineIndicator.current.waitingCount.collectAsStateWithLifecycle()
     val navigator = LocalAppNavigator.current
-    val clocking = LocalClocking.current
-    val clockingState by clocking.state.collectAsStateWithLifecycle()
-    val clockingStatus = clockingState.status
-    val weekTotal = clockingWeekTotal(clockingState, rememberClockingNow())
-    val noValue = stringResource(R.string.clocking_no_value)
     var areNotificationsAllowed by remember { mutableStateOf(context.areWorkNotificationsAllowed()) }
     val startScreen = LocalStartScreen.current
     var isChoosingStartScreen by rememberSaveable { mutableStateOf(false) }
@@ -136,10 +128,7 @@ fun ProfileScreen(
         },
         refresh = PullRefresh(
             isRefreshing = isRefreshing,
-            onRefresh = {
-                onRefresh()
-                clocking.refresh()
-            },
+            onRefresh = onRefresh,
         ),
     ) {
         UserCard(
@@ -157,27 +146,6 @@ fun ProfileScreen(
 
         ProfileSection(title = stringResource(R.string.profile_scanning)) {
             ScanningGroup(preferences = scanning, onChange = onScanningChange)
-        }
-
-        ProfileSection(title = stringResource(R.string.profile_work)) {
-            ListGroup {
-                AppRow(
-                    label = stringResource(R.string.profile_clocking),
-                    value = when (clockingStatus?.isClockedIn) {
-                        true -> stringResource(R.string.clocking_status_clocked_in)
-                        false -> stringResource(R.string.clocking_status_clocked_out)
-                        null -> noValue
-                    },
-                    valueColor = if (clockingStatus?.isClockedIn == true) colors.success else null,
-                    onClick = { navigator.open(ClockingRoute) },
-                )
-                RowDivider()
-                AppRow(
-                    label = stringResource(R.string.profile_clocking_history),
-                    value = weekTotal?.let { stringResource(R.string.profile_clocking_this_week, it) } ?: noValue,
-                    onClick = { navigator.open(TimesheetsRoute) },
-                )
-            }
         }
 
         ProfileSection(title = stringResource(R.string.profile_app)) {
@@ -288,10 +256,6 @@ private fun SkeletonPreviews() {
         R.string.states_preview_not_found to StatePreviewRoute(StatePreview.NotFound.kind),
         R.string.states_preview_camera to StatePreviewRoute(StatePreview.CameraBlocked.kind),
         R.string.states_preview_action_failed to StatePreviewRoute(StatePreview.ActionFailed.kind),
-        R.string.states_preview_clocking_qr to ClockingErrorRoute("qr_invalid"),
-        R.string.states_preview_clocking_location to ClockingErrorRoute("location_blocked"),
-        R.string.states_preview_clocking_pin to ClockingErrorRoute("no_pin"),
-        R.string.states_preview_clocking_offline to ClockingErrorRoute("offline"),
     )
 
     ListGroup(modifier = Modifier.fakeData()) {

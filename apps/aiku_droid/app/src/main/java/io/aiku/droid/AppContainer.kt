@@ -1,5 +1,6 @@
 package io.aiku.droid
 
+import io.aiku.pika.BuildConfig
 import io.aiku.droid.data.live.LiveUpdates
 import android.content.Context
 import android.os.Build
@@ -218,7 +219,7 @@ class AppContainer(context: Context) {
 
     private val pushTokens = FirebasePushTokenSource(context.applicationContext)
 
-    val workNotifications = WorkNotifications(context.applicationContext)
+    val workNotifications = WorkNotifications(context.applicationContext, MainActivity::class.java)
 
     val pushRegistration = PushRegistration(
         api = OkHttpPushTokenApi(mobileApi),

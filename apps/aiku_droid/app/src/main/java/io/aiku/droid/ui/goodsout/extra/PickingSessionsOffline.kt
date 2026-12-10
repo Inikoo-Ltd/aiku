@@ -10,7 +10,7 @@ import io.aiku.droid.ui.components.rowInstant
 import io.aiku.droid.ui.components.sortedNullsLast
 
 internal fun offlinePickingSessions(rows: List<PickingSessionRow>, query: PickingSessionQuery): List<PickingSessionRow> = rows
-    .filter { row -> (query.state == null || row.state == query.state.key) && matchesSearch(query.search, row.reference) }
+    .filter { row -> query.state.let { state -> state == null || row.state == state.key } && matchesSearch(query.search, row.reference) }
     .sortedBy(query.sort)
 
 private fun List<PickingSessionRow>.sortedBy(sort: PickingSessionSort?): List<PickingSessionRow> = when (sort) {

@@ -11,8 +11,6 @@ import io.aiku.droid.data.api.StoredItemAudit
 import io.aiku.droid.data.api.StoredItemAuditWrite
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.goodsout.Choices
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
-import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.inventory.SEARCH_DEBOUNCE_MILLIS
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -22,6 +20,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.problem
 
 private const val SCANNED_ADD = 1
 

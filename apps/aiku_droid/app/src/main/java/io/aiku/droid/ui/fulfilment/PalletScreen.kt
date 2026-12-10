@@ -63,7 +63,6 @@ import io.aiku.droid.ui.fulfilment.inbound.rememberPallet
 import io.aiku.droid.ui.goodsin.GoodsInEvents
 import io.aiku.droid.ui.goodsin.SectionHeading
 import io.aiku.droid.ui.goodsin.goodsInDate
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.inventory.countText
 import io.aiku.droid.ui.navigation.LocalAppNavigator
@@ -71,6 +70,7 @@ import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.StoredItemAuditRoute
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private enum class PalletSheet { Move, Incident, BackToStoring }
 

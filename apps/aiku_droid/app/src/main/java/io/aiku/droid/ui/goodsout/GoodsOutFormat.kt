@@ -2,14 +2,12 @@ package io.aiku.droid.ui.goodsout
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.ui.inventory.fractionGlyphs
 import io.aiku.droid.data.api.DeliveryNoteBucket
 import io.aiku.droid.data.api.DispatchChannel
-import io.aiku.droid.ui.clocking.LocalClocking
+import io.aiku.droid.ui.navigation.LocalWarehouse
 import io.aiku.droid.ui.components.DeliveryNoteStage
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.navigation.DeliveryNoteCancelledRoute
@@ -141,9 +139,6 @@ internal fun dateTimeText(isoDateTime: String?, zone: ZoneId): String? {
 }
 
 @Composable
-internal fun organisationZone(): ZoneId {
-    val clocking by LocalClocking.current.state.collectAsStateWithLifecycle()
-    return clocking.zone
-}
+internal fun organisationZone(): ZoneId = LocalWarehouse.current.organisation.zone
 
 private fun decimalFormat(): DecimalFormat = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.getDefault()))

@@ -39,9 +39,6 @@ import io.aiku.droid.ui.fulfilment.FulfilmentPalletType
 import io.aiku.droid.ui.fulfilment.PalletIncidentKind
 import io.aiku.droid.ui.fulfilment.StoredPalletFilter
 import io.aiku.droid.ui.fulfilment.dotJoined
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
-import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.goodsout.problemText
 import io.aiku.droid.ui.inventory.InlineScanCamera
 import io.aiku.droid.ui.navigation.FulfilmentBookInRoute
@@ -49,6 +46,9 @@ import io.aiku.droid.ui.navigation.FulfilmentBookedInRoute
 import io.aiku.droid.ui.navigation.FulfilmentDeliveryRoute
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
+import io.aiku.droid.ui.components.LoadingMore
 
 internal val fulfilmentInboundActionLooks: Map<String, ButtonLook> = mapOf(
     FulfilmentInboundActionKey.RECEIVE to ButtonLook(ButtonStyle.Primary, R.drawable.ic_ui_next),

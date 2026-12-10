@@ -24,8 +24,6 @@ import io.aiku.droid.data.offline.OfflineWork
 import io.aiku.droid.data.offline.QueuedAction
 import io.aiku.droid.data.offline.QueuedActionState
 import io.aiku.droid.data.session.SessionRepository
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
-import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.inventory.LocationFinder
 import io.aiku.droid.ui.inventory.MovementReasonsMemory
 import io.aiku.droid.ui.inventory.QueuedStockWrite
@@ -48,6 +46,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.problem
 
 private const val HTTP_OK = 200
 

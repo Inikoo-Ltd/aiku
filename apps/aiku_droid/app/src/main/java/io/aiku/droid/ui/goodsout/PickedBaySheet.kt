@@ -23,6 +23,7 @@ import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ChoiceRow
 import io.aiku.droid.ui.components.SkeletonListCard
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private sealed interface BayChoice {
     data object Unchosen : BayChoice

@@ -68,8 +68,6 @@ import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.components.forConfirm
 import io.aiku.droid.ui.components.inFooter
 import io.aiku.droid.ui.goodsout.DisabledActionNotice
-import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.deliveryNoteRoute
 import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.goodsout.quantityText
@@ -89,6 +87,8 @@ import io.aiku.droid.ui.sync.QueuedRow
 import io.aiku.droid.ui.sync.doubleField
 import io.aiku.droid.ui.sync.longField
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.components.GoodsOutProblem
+import io.aiku.droid.ui.components.GoodsOutLoadProblem
 
 private const val DISPATCHED_STATE = "dispatched"
 private const val CANCELLED_STATE = "cancelled"

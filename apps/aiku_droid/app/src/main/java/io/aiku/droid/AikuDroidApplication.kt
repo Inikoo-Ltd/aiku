@@ -1,6 +1,9 @@
 package io.aiku.droid
 
+import io.aiku.pika.BuildConfig
 import android.app.Application
+import io.aiku.droid.data.offline.DeviceOfflineWork
+import io.aiku.droid.data.offline.OfflineWorkHost
 import io.sentry.Sentry
 import io.sentry.android.core.SentryAndroid
 import io.sentry.protocol.User
@@ -9,10 +12,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-class AikuDroidApplication : Application() {
+class AikuDroidApplication : Application(), OfflineWorkHost {
 
     lateinit var container: AppContainer
         private set
+
+    override val deviceOfflineWork: DeviceOfflineWork?
+        get() = container.offlineWork as? DeviceOfflineWork
 
     override fun onCreate() {
         super.onCreate()

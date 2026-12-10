@@ -14,7 +14,6 @@ import io.aiku.droid.data.cache.CACHE_NOW
 import io.aiku.droid.data.cache.SavedLists
 import io.aiku.droid.data.cache.testScreenCache
 import io.aiku.droid.ui.components.DateRange
-import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.inventory.FakeSessions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,6 +29,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
+import io.aiku.droid.ui.components.GoodsOutProblem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StockDeliveriesSavedRowsTest {
