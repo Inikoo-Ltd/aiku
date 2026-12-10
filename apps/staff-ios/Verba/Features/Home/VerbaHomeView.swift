@@ -8,7 +8,6 @@ struct VerbaHomeView: View {
     @State private var showsNewChat = false
     @State private var showsBrowseDesks = false
     private let store = VerbaStore.shared
-    private let categories = ["All", "Announcements", "Operations", "People"]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -35,18 +34,23 @@ struct VerbaHomeView: View {
                         homeAction("Browse V-Desks", systemImage: "number") { showsBrowseDesks = true }
                     }
                     highlights
-                    updates
-                    celebrations
                     peopleCard
                 }
                 .padding(16)
             }
             .background(VerbaColor.canvas)
+            .refreshable { await store.loadHome() }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VerbaUpdateCard()
             }
         }
         .verbaStatusBar(onDarkHeader: true)
+        .task {
+            if store.identity == nil {
+                await store.refresh()
+            }
+            await store.loadHome()
+        }
         .verbaSheet(isPresented: $showsBrowseDesks) {
             VerbaBrowseDesksSheet { chatID in
                 showsBrowseDesks = false
@@ -106,28 +110,41 @@ struct VerbaHomeView: View {
                 }
             }
             let shown = store.stories.filter { category == "All" || $0.category == category }
-            if shown.isEmpty {
+            if let problem = store.homeProblem, !store.hasLoadedHome {
+                VerbaLoadProblem(message: problem) {
+                    Task { await store.loadHome() }
+                }
+            } else if !store.hasLoadedHome {
+                ProgressView().frame(maxWidth: .infinity).padding(24)
+            } else if shown.isEmpty {
                 Text("Nothing new this week yet.")
                     .font(.system(size: 14))
                     .foregroundStyle(VerbaColor.muted)
                     .padding(.vertical, 8)
             }
             ForEach(shown) { story in
-                storyCard(story)
+                Button {
+                    if !story.chatID.isEmpty {
+                        router.open(VerbaRoute.chat(id: story.chatID))
+                    }
+                } label: {
+                    storyCard(story)
+                }
+                .buttonStyle(.plain)
             }
         }
     }
 
     private func storyCard(_ story: VerbaStory) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if story.hasPicture {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(VerbaColor.accentSoft)
-                    .frame(height: 130)
-                    .overlay(Text(verbatim: "[story picture]").font(.system(size: 12)).foregroundStyle(VerbaColor.muted))
+            if let imageURL = story.imageURL {
+                VerbaRemoteImage(url: imageURL)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 160)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
                     .padding(.bottom, 4)
             }
-            Text(verbatim: "\(story.category) · \(story.day)")
+            Text(verbatim: "\(L10n.text(story.category)) · \(story.day)")
                 .font(.system(size: 12))
                 .foregroundStyle(VerbaColor.muted)
             Text(verbatim: story.headline)
@@ -136,7 +153,7 @@ struct VerbaHomeView: View {
             Text(verbatim: story.blurb)
                 .font(.system(size: 13))
                 .foregroundStyle(VerbaColor.textSoft)
-            Text(verbatim: "\(story.author) · \(story.place)")
+            Text(verbatim: [story.author, story.place].filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(.system(size: 12))
                 .foregroundStyle(VerbaColor.muted)
         }
@@ -146,43 +163,16 @@ struct VerbaHomeView: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(VerbaColor.line))
     }
 
-    private var updates: some View {
-        VStack(spacing: 12) {
-            ForEach(store.updates) { update in
-                HStack(alignment: .top, spacing: 10) {
-                    VerbaAvatar(initials: update.initials, colourSeed: update.colourSeed, size: 28)
-                    (Text(verbatim: update.lead).bold() + Text(verbatim: " \(update.rest)"))
-                        .font(.system(size: 14))
-                        .foregroundStyle(VerbaColor.text)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(L10n.text(update.day))
-                        .font(.system(size: 12))
-                        .foregroundStyle(VerbaColor.muted)
-                }
-            }
-        }
-        .padding(.horizontal, 4)
-    }
-
-    private var celebrations: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Celebrations")
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(VerbaColor.text)
-            (Text(verbatim: "Ana has been with us 5 years").bold() + Text(verbatim: " She started in goods in at Europa Drive."))
-                .font(.system(size: 14))
-                .foregroundStyle(VerbaColor.text)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(VerbaColor.line))
+    private var categories: [String] {
+        let order = ["Announcements", "Operations", "People", "Product", "Sales", "Celebrations", "Other"]
+        let present = Set(store.stories.map(\.category))
+        return ["All"] + order.filter(present.contains)
     }
 
     private var peopleCard: some View {
         let query = peopleQuery.trimmingCharacters(in: .whitespaces)
         let starred = store.chats.filter { $0.isStarred }.compactMap(\.directPersonID).compactMap(store.person)
-        let recent = [3, 4].compactMap(store.person)
+        let recent = store.recentPeopleIDs.compactMap(store.person)
         let found = store.coworkers.filter { $0.name.localizedCaseInsensitiveContains(query) }
         return VStack(alignment: .leading, spacing: 10) {
             Label("People", systemImage: "person.2")
@@ -207,7 +197,7 @@ struct VerbaHomeView: View {
 
     @ViewBuilder
     private func peopleGroup(_ title: String?, systemImage: String?, people: [VerbaPerson]) -> some View {
-        if let title {
+        if let title, !people.isEmpty {
             HStack(spacing: 4) {
                 if let systemImage {
                     Image(systemName: systemImage).font(.system(size: 10))

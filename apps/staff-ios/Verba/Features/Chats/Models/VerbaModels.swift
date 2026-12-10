@@ -250,16 +250,8 @@ struct VerbaStory: Identifiable, Hashable, Sendable {
     let blurb: String
     let author: String
     let place: String
-    var hasPicture = false
-}
-
-struct VerbaUpdate: Identifiable, Hashable, Sendable {
-    let id: Int
-    let initials: String
-    let colourSeed: Int
-    let lead: String
-    let rest: String
-    let day: String
+    var imageURL: String?
+    var chatID = ""
 }
 
 struct VerbaStatusPreset: Identifiable, Hashable, Sendable {
