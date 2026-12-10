@@ -27464,5 +27464,7 @@
     "Same month last year below each amount. Click a month to see its customers.": "Unter jedem Betrag steht derselbe Monat des Vorjahres. Klicken Sie auf einen Monat, um seine Kunden zu sehen.",
     "Same period last year below each amount": "Unter jedem Betrag derselbe Zeitraum des Vorjahres",
     "Where this service is counted in the fulfilment charges report.": "Wo diese Leistung im Fulfilment-Gebührenbericht gezählt wird.",
-    "No group": "Keine Gruppe"
+    "No group": "Keine Gruppe",
+    "The value must be 0.5 or a whole number of days.": "Der Wert muss 0,5 oder eine ganze Zahl von Tagen sein.",
+    "A half day leave is for one date only.": "Ein halber Urlaubstag gilt nur für ein Datum."
 }

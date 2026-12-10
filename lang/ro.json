@@ -36995,5 +36995,7 @@
     "Recorded hours": "Ore înregistrate",
     "Rejected or cancelled": "Respins sau anulat",
     "Report": "Raport",
-    "Requested hours": "Ore solicitate"
+    "Requested hours": "Ore solicitate",
+    "The value must be 0.5 or a whole number of days.": "Valoarea trebuie să fie 0,5 sau un număr întreg de zile.",
+    "A half day leave is for one date only.": "Concediul de jumătate de zi este pentru o singură dată."
 }

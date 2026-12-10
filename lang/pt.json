@@ -37633,5 +37633,7 @@
     "Recorded hours": "Horas registadas",
     "Rejected or cancelled": "Rejeitado ou cancelado",
     "Report": "Relatório",
-    "Requested hours": "Horas solicitadas"
+    "Requested hours": "Horas solicitadas",
+    "The value must be 0.5 or a whole number of days.": "O valor tem de ser 0,5 ou um número inteiro de dias.",
+    "A half day leave is for one date only.": "Uma licença de meio dia é apenas para uma data."
 }

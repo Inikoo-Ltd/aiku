@@ -24092,5 +24092,7 @@
     "Who to show": "Siapa yang ditampilkan",
     "In a chat": "Sedang mengobrol",
     "Choose which counters to show": "Pilih penghitung yang ditampilkan",
-    "Still loading your store's products. Try again in a minute.": "Produk toko Anda masih dimuat. Coba lagi dalam satu menit."
+    "Still loading your store's products. Try again in a minute.": "Produk toko Anda masih dimuat. Coba lagi dalam satu menit.",
+    "The value must be 0.5 or a whole number of days.": "Nilai harus 0,5 atau jumlah hari yang bulat.",
+    "A half day leave is for one date only.": "Cuti setengah hari hanya untuk satu tanggal."
 }
