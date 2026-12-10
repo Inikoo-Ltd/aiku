@@ -575,9 +575,14 @@ struct VerbaChatView: View {
     }
 
     private func remind(about message: VerbaMessage, at date: Date) {
-        store.remind(about: message.id, in: chatID, at: date)
         sheet = nil
-        toasts.show(L10n.format("I'll remind you %@.", VerbaSchedule.label(date)))
+        Task {
+            if let problem = await store.remind(about: message.id, in: chatID, at: date) {
+                toasts.show(problem, tone: .danger)
+            } else {
+                toasts.show(L10n.format("I'll remind you %@.", VerbaSchedule.label(date)))
+            }
+        }
     }
 
     private func openPreview(_ messageID: Int) {
