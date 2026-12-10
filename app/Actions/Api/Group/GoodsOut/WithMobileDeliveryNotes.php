@@ -87,7 +87,7 @@ trait WithMobileDeliveryNotes
         return $query
             ->addSelect(['delivery_notes.shop_id', 'shops.type as list_shop_type'])
             ->selectRaw(Shop::dispatchingChannelSql().' as dispatching_channel')
-            ->selectRaw('exists (select 1 from org_partners where org_partners.customer_id = delivery_notes.customer_id) as is_partner_customer');
+            ->selectRaw(DeliveryNote::IS_PARTNER_CUSTOMER_SQL.' as is_partner_customer');
     }
 
     protected function dispatchingChannel(string $shopChannel, bool $isPartnerCustomer): string

@@ -74,13 +74,34 @@ class SlackWriteAccess
      * The moment after which people who have not opted in can no longer write in V·Ops and task chats or start Ask chats (INI-635).
      * Set by Raul by hand, e.g. '2026-12-17 00:00:00 Asia/Kuala_Lumpur'; null means the grace period is still running.
      */
-    public const ?string OPS_DEADLINE = null;
+    public const ?string OPS_DEADLINE = '2026-12-14 12:00:00 Europe/London';
 
     public static ?string $opsDeadlineOverride = null;
 
+    public const ?string OPS_REHEARSAL_DATE = '2026-12-11';
+
+    public static ?string $opsRehearsalOverride = null;
+
+    public static function opsDeadline(): ?string
+    {
+        return self::$opsDeadlineOverride ?? self::OPS_DEADLINE;
+    }
+
+    public static function isOpsRehearsalDayFor(User $user): bool
+    {
+        $day = self::$opsRehearsalOverride ?? self::OPS_REHEARSAL_DATE;
+
+        return $day !== null && !self::opsDeadlinePassed() && now($user->timezone_name)->toDateString() >= $day;
+    }
+
+    public static function opsClosedFor(User $user): bool
+    {
+        return self::opsDeadlinePassed() && self::opsJoinPending($user) !== null;
+    }
+
     public static function opsDeadlinePassed(): bool
     {
-        $deadline = self::$opsDeadlineOverride ?? self::OPS_DEADLINE;
+        $deadline = self::opsDeadline();
 
         return $deadline !== null && now()->gte(Carbon::parse($deadline));
     }

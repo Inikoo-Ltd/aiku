@@ -57,10 +57,12 @@ beforeAll(function () {
 });
 
 afterEach(function () {
-    SlackWriteAccess::$opsDeadlineOverride = null;
+    SlackWriteAccess::$opsDeadlineOverride = '2999-01-01';
+    SlackWriteAccess::$opsRehearsalOverride = '2999-01-01';
 });
 
 beforeEach(function () {
+    SlackWriteAccess::$opsDeadlineOverride = '2999-01-01';
     $web = Website::has('shop')->first();
     if (!$web) {
         list($this->organisation, $this->user) = createShop();
@@ -197,7 +199,8 @@ test('a callback that cannot be trusted stores nothing and explains itself on th
     $response->assertRedirect(route('grp.profile.edit', ['section' => 'slack']))->assertSessionHas(StartSlackConnection::ERROR_KEY)->assertSessionMissing(StartSlackConnection::STATE_KEY);
     expect(SlackConnection::where('user_id', $user->id)->exists())->toBeFalse()
         ->and(SlackConnection::where('user_id', $other->id)->exists())->toBeFalse()
-        ->and(session(StartSlackConnection::ERROR_KEY))->not->toContain($this->token);
+        ->and(session(StartSlackConnection::ERROR_KEY))->not->toContain($this->token)
+        ->and($user->refresh()->settings['slack_connect_failure']['reason'] ?? null)->toBe($case === 'denied' ? null : session(StartSlackConnection::ERROR_KEY));
 
     if (in_array($case, ['bad state', 'no state', 'denied'])) {
         Http::assertNothingSent();
@@ -604,6 +607,18 @@ test('Verba asks every staff member with Slack to connect all of it in one go be
         ->and($namesAt('not_yet'))->toContain($revoked->id)
         ->and($namesAt('not_connected'))->toContain($revoked->id)->not->toContain($user->id, $unlinked->id)
         ->and($namesAt(null))->toContain($user->id, $fromSettings->id, $revoked->id)->not->toContain($unlinked->id);
+
+    $waiting = ($this->makeUser)();
+    \App\Actions\Tasks\StoreStaffTask::run($waiting, ['subject' => 'Count the shelf', 'department' => 'warehouse']);
+    foreach (['ops_panel_shown', 'ops_panel_shown', 'ops_not_now', 'ops_cant_connect'] as $event) {
+        actingAs($waiting)->post(route('grp.chat.staff.slack.connect.event'), ['event' => $event])->assertNoContent();
+    }
+    actingAs($this->user)->get(route('grp.chat.staff.reports', ['ops_waiting_perPage' => 100]))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('ops_deadline.series.ops_panel_shown', fn ($days) => collect($days)->last() >= 1)
+        ->where('ops_deadline.series.ops_not_now', fn ($days) => collect($days)->last() >= 1)
+        ->where('ops_deadline.series.connected', fn ($days) => collect($days)->last() >= 1)
+        ->where('ops_waiting.data', fn ($rows) => collect($rows)->contains(fn ($row) => $row['id'] === $waiting->id && $row['panel_shown'] === 2 && $row['not_now'] === 1 && $row['cant_connect'] === 1)
+            && !collect($rows)->contains(fn ($row) => $row['id'] === $user->id)));
 });
 
 test('someone whose only Slack account is in another workspace is recognised on the Verba join page and connects that workspace with its own private yes; someone in both still connects the main one, HELP-5011 INI-629', function () {
@@ -1229,7 +1244,7 @@ test('someone who has not joined Verba cannot write a 1:1 message in aiku; someo
         ->and(\App\Models\Chat\StaffConversation::where('dm_key', \App\Models\Chat\StaffConversation::dmKey([$notJoined->id, $stranger->id]))->exists())->toBeFalse();
 });
 
-test('after the V·Ops deadline someone who has not opted in cannot write in task and work chats or start an Ask chat; opted in, no Slack, automatic messages, forwarded customer chats and reopening stay open, INI-635', function () {
+test('after the V·Ops deadline someone who has not opted in cannot read or write task and work chats, change or raise tasks, or start an Ask chat; opted in, no Slack, automatic messages, forwarded customer chats and reopening stay open, INI-635', function () {
     \Illuminate\Support\Facades\Cache::forget('slack_workspace_name:main');
     Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
     Http::fake(['slack.com/api/team.info' => Http::response(['ok' => true, 'team' => ['name' => 'Our Workspace']])]);
@@ -1253,6 +1268,16 @@ test('after the V·Ops deadline someone who has not opted in cannot write in tas
         ->and(GetLoggedUser::run($noSlack)['verba_ops_join'])->toBeNull();
     $send($noSlack)->assertSuccessful();
 
+    actingAs($notJoined)->getJson(route('grp.chat.staff.conversations.messages.index', $chat->ulid))->assertForbidden();
+    actingAs($noSlack)->getJson(route('grp.chat.staff.conversations.messages.index', $chat->ulid))->assertSuccessful();
+    actingAs($notJoined)->patchJson(route('grp.tasks.update', $task->reference), ['status' => 'in_progress'])->assertForbidden();
+    actingAs($notJoined)->postJson(route('grp.tasks.help.store', $task->reference), ['note' => 'help'])->assertForbidden();
+    actingAs($notJoined)->postJson(route('grp.tasks.store'), ['subject' => 'Another', 'department' => 'warehouse'])->assertForbidden();
+    actingAs($notJoined)->get(route('grp.tasks.show', $task->reference))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('ops_closed', true)->where('can_edit', false)->where('can_ask_for_help', false)->where('due_access.can_set', false));
+    actingAs($notJoined);
+    expect((string) app(\App\Mcp\Tools\StaffTaskWriteTool::class)->handle(new \Laravel\Mcp\Request(['reference' => $task->reference, 'status' => 'done']))->content())->toContain('V·Ops is closed to you');
+
     $before = $chat->messages()->count();
     \App\Actions\Chat\Staff\SendStaffMessage::run($chat, $notJoined, ['body' => 'automatic update']);
     expect($chat->messages()->count())->toBe($before + 1);
@@ -1267,7 +1292,7 @@ test('after the V·Ops deadline someone who has not opted in cannot write in tas
     $customer = createCustomer($shop);
     [, $product] = createProduct($shop);
     $order = createOrder($customer, $product);
-    SlackWriteAccess::$opsDeadlineOverride = null;
+    SlackWriteAccess::$opsDeadlineOverride = '2999-01-01';
     $existing = \App\Actions\Chat\Staff\OpenStaffContextConversation::run($noSlack, $order, 'crm');
     SlackWriteAccess::$opsDeadlineOverride = '2020-01-01 00:00:00';
     expect(\App\Actions\Chat\Staff\OpenStaffContextConversation::run($notJoined, $order, 'crm')->id)->toBe($existing->id)
@@ -1288,7 +1313,14 @@ test('Not now for V·Ops lasts until the end of the day in the person\'s own tim
         ->and(GetLoggedUser::run($user)['verba_ops_join']['ask_today'])->toBeFalse()
         ->and($user->settings)->not->toHaveKey('verba_join_later_until');
     $user->update(['settings' => [...$user->settings, 'verba_ops_not_now_until' => now('Pacific/Kiritimati')->toDateString()]]);
-    expect(GetLoggedUser::run($user->refresh())['verba_ops_join'])->toMatchArray(['closed' => false, 'ask_today' => true]);
+    expect(GetLoggedUser::run($user->refresh())['verba_ops_join'])->toMatchArray(['closed' => false, 'deadline' => \Illuminate\Support\Carbon::parse('2999-01-01')->toIso8601String(), 'ask_today' => true]);
+    SlackWriteAccess::$opsDeadlineOverride = '2999-01-01 12:00:00 Europe/London';
+    expect(GetLoggedUser::run($user)['verba_ops_join']['deadline'])->toBe('2999-01-01T12:00:00+00:00');
+    SlackWriteAccess::$opsRehearsalOverride = now('Pacific/Kiritimati')->toDateString();
+    expect(GetLoggedUser::run($user)['verba_ops_join']['rehearsal'])->toBeTrue();
+    SlackWriteAccess::$opsRehearsalOverride = now('Pacific/Kiritimati')->addDay()->toDateString();
+    expect(GetLoggedUser::run($user)['verba_ops_join']['rehearsal'])->toBeFalse();
+    SlackWriteAccess::$opsDeadlineOverride = '2999-01-01';
 
     $task = \App\Actions\Tasks\StoreStaffTask::run($user, ['subject' => 'Count the shelf', 'department' => 'warehouse']);
     $plain = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => 'Plain', 'created_by_user_id' => $user->id]);

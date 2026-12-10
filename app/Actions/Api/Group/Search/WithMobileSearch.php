@@ -122,7 +122,7 @@ trait WithMobileSearch
                 ->where('shops.is_aiku', true)
                 ->select(['delivery_notes.id', 'delivery_notes.reference', 'delivery_notes.state', 'delivery_notes.number_items'])
                 ->selectRaw(Shop::dispatchingChannelSql().' as dispatching_channel')
-                ->selectRaw('exists (select 1 from org_partners where org_partners.customer_id = delivery_notes.customer_id) as is_partner_customer'),
+                ->selectRaw(DeliveryNote::IS_PARTNER_CUSTOMER_SQL.' as is_partner_customer'),
             'stock_deliveries'  => StockDelivery::query()
                 ->where('stock_deliveries.organisation_id', $warehouse->organisation_id)
                 ->select(['stock_deliveries.id', 'stock_deliveries.reference', 'stock_deliveries.state', 'stock_deliveries.parent_name']),

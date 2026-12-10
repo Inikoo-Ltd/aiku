@@ -29,7 +29,7 @@ class IndexMobileStaffMessages
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($staffConversation->canBeAccessedBy($user), 403);
+        abort_unless($staffConversation->canBeAccessedBy($user) && !$staffConversation->isOpsClosedTo($user), 403);
 
         $filters = Validator::make($request->query(), [
             'before_id' => ['sometimes', 'nullable', 'integer'],
