@@ -26,8 +26,8 @@ use App\Actions\Web\Website\GetWebsitePerformanceStats;
 use App\Actions\Web\Website\WithWebsiteAnalyticsSubNavigation;
 use App\Actions\Web\WebsiteConversionEvent\GetWebsiteCustomerConversions;
 use App\Actions\Web\WebsiteConversionEvent\UI\IndexWebsiteConversionCustomers;
-use App\Enums\UI\Web\SeoDashboardPageTabsEnum;
-use App\Enums\UI\Web\SeoDashboardTabsEnum;
+use App\Enums\UI\Web\WebsiteTrafficTabsEnum;
+use App\Enums\UI\Web\WebsitePerformanceTablesEnum;
 use App\Http\Resources\Web\WebpagePerformanceResource;
 use App\Http\Resources\Web\WebsiteConversionCustomerResource;
 use App\Enums\DateIntervals\DateIntervalEnum;
@@ -55,7 +55,7 @@ class ShowWebsiteTraffic extends OrgAction
     use WithPerformanceDateResolution;
     use WithWebAuthorisation;
 
-    private SeoDashboardTabsEnum $tableTab = SeoDashboardTabsEnum::WEBPAGES;
+    private WebsitePerformanceTablesEnum $tableTab = WebsitePerformanceTablesEnum::WEBPAGES;
 
     private int $journeyDays = GetWebsiteOrderJourneys::DAY_OPTIONS[0];
 
@@ -74,8 +74,6 @@ class ShowWebsiteTraffic extends OrgAction
      */
     private array $journeyFilters = [];
 
-    public const array PAGE_TABS = ['overview', 'visitors', 'page_views', 'journey'];
-
     public const array TABLE_TABS = ['webpages', 'conversions'];
 
     public function handle(Website $website): Website
@@ -86,10 +84,10 @@ class ShowWebsiteTraffic extends OrgAction
     /** @noinspection PhpUnusedParameterInspection */
     public function asController(Organisation $organisation, Shop $shop, Website $website, ActionRequest $request): Website
     {
-        $this->initialisationFromShop($shop, $request)->withTab(self::PAGE_TABS);
+        $this->initialisationFromShop($shop, $request)->withTab(WebsiteTrafficTabsEnum::values());
 
         $this->compare  = ComparePeriod::fromRequest($request, ComparePeriodEnum::PREVIOUS_PERIOD);
-        $this->tableTab = in_array($request->query('table'), self::TABLE_TABS, true) ? SeoDashboardTabsEnum::from($request->query('table')) : SeoDashboardTabsEnum::WEBPAGES;
+        $this->tableTab = in_array($request->query('table'), self::TABLE_TABS, true) ? WebsitePerformanceTablesEnum::from($request->query('table')) : WebsitePerformanceTablesEnum::WEBPAGES;
 
         $journeyDays             = (int) $request->query('journey_days');
         $this->journeyDays       = in_array($journeyDays, GetWebsiteOrderJourneys::DAY_OPTIONS, true) ? $journeyDays : GetWebsiteOrderJourneys::DAY_OPTIONS[0];
@@ -155,55 +153,55 @@ class ShowWebsiteTraffic extends OrgAction
                 ] : null,
                 'pageTabs'    => [
                     'current'    => $this->tab,
-                    'navigation' => SeoDashboardPageTabsEnum::navigationOnly(self::PAGE_TABS),
+                    'navigation' => WebsiteTrafficTabsEnum::navigation(),
                 ],
                 'tabs'        => [
                     'current'    => $this->tableTab->value,
-                    'navigation' => SeoDashboardTabsEnum::navigationOnly(self::TABLE_TABS),
+                    'navigation' => WebsitePerformanceTablesEnum::navigationOnly(self::TABLE_TABS),
                 ],
                 'performance' => $this->overviewProp(fn () => $website
                     ? GetWebsitePerformanceStats::run($website, $fromDate, $toDate, $this->compare)
                     : null),
-                SeoDashboardTabsEnum::WEBPAGES->value => $this->tabProp(
-                    SeoDashboardTabsEnum::WEBPAGES,
+                WebsitePerformanceTablesEnum::WEBPAGES->value => $this->tabProp(
+                    WebsitePerformanceTablesEnum::WEBPAGES,
                     $website,
-                    fn (Website $website) => WebpagePerformanceResource::collection(IndexWebpagesPerformance::run($website, $fromDate, $toDate, SeoDashboardTabsEnum::WEBPAGES->value))
+                    fn (Website $website) => WebpagePerformanceResource::collection(IndexWebpagesPerformance::run($website, $fromDate, $toDate, WebsitePerformanceTablesEnum::WEBPAGES->value))
                         ->additional([
                             'periods'         => IndexWebpagesPerformance::periods($website, $fromDate, $toDate),
                             'min_for_percent' => IndexWebpagesPerformance::MIN_FOR_PERCENT,
                         ])
                 ),
 
-                SeoDashboardPageTabsEnum::VISITORS->value => $this->tabProp(
-                    SeoDashboardPageTabsEnum::VISITORS,
+                WebsiteTrafficTabsEnum::VISITORS->value => $this->tabProp(
+                    WebsiteTrafficTabsEnum::VISITORS,
                     $website,
                     fn (Website $website) => [
-                        'table'          => WebsiteVisitorResource::collection($visitorsIndex->handle($website, SeoDashboardPageTabsEnum::VISITORS->value)),
+                        'table'          => WebsiteVisitorResource::collection($visitorsIndex->handle($website, WebsiteTrafficTabsEnum::VISITORS->value)),
                         'retention_days' => PruneWebsiteVisitors::RETENTION_DAYS,
                     ]
                 ),
 
-                SeoDashboardPageTabsEnum::PAGE_VIEWS->value => $this->tabProp(
-                    SeoDashboardPageTabsEnum::PAGE_VIEWS,
+                WebsiteTrafficTabsEnum::PAGE_VIEWS->value => $this->tabProp(
+                    WebsiteTrafficTabsEnum::PAGE_VIEWS,
                     $website,
                     fn (Website $website) => [
-                        'table'          => WebsitePageViewResource::collection(IndexWebsitePageViews::make()->handle($website, prefix: SeoDashboardPageTabsEnum::PAGE_VIEWS->value)),
+                        'table'          => WebsitePageViewResource::collection(IndexWebsitePageViews::make()->handle($website, prefix: WebsiteTrafficTabsEnum::PAGE_VIEWS->value)),
                         'retention_days' => PruneWebsitePageViews::RETENTION_DAYS,
                     ]
                 ),
 
-                SeoDashboardPageTabsEnum::JOURNEY->value => $this->journeyProp($website),
+                WebsiteTrafficTabsEnum::JOURNEY->value => $this->journeyProp($website),
 
                 'journey_order' => Inertia::optional(fn () => $website && $this->journeyPurchaseId
                     ? GetWebsiteOrderJourney::run($website, $this->journeyPurchaseId)
                     : null),
 
-                SeoDashboardTabsEnum::CONVERSIONS->value => $this->tabProp(
-                    SeoDashboardTabsEnum::CONVERSIONS,
+                WebsitePerformanceTablesEnum::CONVERSIONS->value => $this->tabProp(
+                    WebsitePerformanceTablesEnum::CONVERSIONS,
                     $website,
                     function (Website $website) use ($fromDate, $toDate) {
                         $index     = IndexWebsiteConversionCustomers::make();
-                        $customers = $index->handle($website, $fromDate, $toDate, SeoDashboardTabsEnum::CONVERSIONS->value, withTotals: true);
+                        $customers = $index->handle($website, $fromDate, $toDate, WebsitePerformanceTablesEnum::CONVERSIONS->value, withTotals: true);
 
                         return WebsiteConversionCustomerResource::collection($customers)->additional(['totals' => $index->totals]);
                     }
@@ -225,25 +223,25 @@ class ShowWebsiteTraffic extends OrgAction
      */
     private function tableStructure(Website $website, ?string $fromDate, ?string $toDate, IndexWebsiteVisitors $visitorsIndex): ?Closure
     {
-        return match (SeoDashboardPageTabsEnum::tryFrom((string) $this->tab)) {
-            SeoDashboardPageTabsEnum::VISITORS      => $visitorsIndex->tableStructure($website, prefix: SeoDashboardPageTabsEnum::VISITORS->value),
-            SeoDashboardPageTabsEnum::PAGE_VIEWS    => IndexWebsitePageViews::make()->tableStructure(prefix: SeoDashboardPageTabsEnum::PAGE_VIEWS->value),
-            SeoDashboardPageTabsEnum::OVERVIEW      => match ($this->tableTab) {
-                SeoDashboardTabsEnum::WEBPAGES             => IndexWebpagesPerformance::make()->tableStructure(prefix: SeoDashboardTabsEnum::WEBPAGES->value),
-                SeoDashboardTabsEnum::CONVERSIONS          => IndexWebsiteConversionCustomers::make()->tableStructure($website, $fromDate, $toDate, prefix: SeoDashboardTabsEnum::CONVERSIONS->value),
+        return match (WebsiteTrafficTabsEnum::tryFrom((string) $this->tab)) {
+            WebsiteTrafficTabsEnum::VISITORS      => $visitorsIndex->tableStructure($website, prefix: WebsiteTrafficTabsEnum::VISITORS->value),
+            WebsiteTrafficTabsEnum::PAGE_VIEWS    => IndexWebsitePageViews::make()->tableStructure(prefix: WebsiteTrafficTabsEnum::PAGE_VIEWS->value),
+            WebsiteTrafficTabsEnum::OVERVIEW      => match ($this->tableTab) {
+                WebsitePerformanceTablesEnum::WEBPAGES             => IndexWebpagesPerformance::make()->tableStructure(prefix: WebsitePerformanceTablesEnum::WEBPAGES->value),
+                WebsitePerformanceTablesEnum::CONVERSIONS          => IndexWebsiteConversionCustomers::make()->tableStructure($website, $fromDate, $toDate, prefix: WebsitePerformanceTablesEnum::CONVERSIONS->value),
                 default                                    => null,
             },
             default                                 => null,
         };
     }
 
-    private function tabProp(SeoDashboardTabsEnum|SeoDashboardPageTabsEnum $tab, ?Website $website, Closure $resolver): mixed
+    private function tabProp(WebsitePerformanceTablesEnum|WebsiteTrafficTabsEnum $tab, ?Website $website, Closure $resolver): mixed
     {
         $prop = fn () => $website ? $resolver($website) : null;
 
-        $isOpen = $tab instanceof SeoDashboardPageTabsEnum
+        $isOpen = $tab instanceof WebsiteTrafficTabsEnum
             ? $this->tab === $tab->value
-            : $this->tab === SeoDashboardPageTabsEnum::OVERVIEW->value && $this->tableTab === $tab;
+            : $this->tab === WebsiteTrafficTabsEnum::OVERVIEW->value && $this->tableTab === $tab;
 
         return $isOpen ? $prop : Inertia::optional($prop);
     }
@@ -256,12 +254,12 @@ class ShowWebsiteTraffic extends OrgAction
             ...GetWebsiteOrderJourneys::run($website, now()->subDays($this->journeyDays)->startOfDay(), now(), $this->journeyFilters, $this->journeyPage),
         ] : null;
 
-        return $this->tab === SeoDashboardPageTabsEnum::JOURNEY->value ? Inertia::defer($resolver) : Inertia::optional($resolver);
+        return $this->tab === WebsiteTrafficTabsEnum::JOURNEY->value ? Inertia::defer($resolver) : Inertia::optional($resolver);
     }
 
     private function overviewProp(Closure $resolver): mixed
     {
-        return $this->tab === SeoDashboardPageTabsEnum::OVERVIEW->value ? $resolver : Inertia::optional($resolver);
+        return $this->tab === WebsiteTrafficTabsEnum::OVERVIEW->value ? $resolver : Inertia::optional($resolver);
     }
 
     public function getBreadcrumbs(array $routeParameters): array

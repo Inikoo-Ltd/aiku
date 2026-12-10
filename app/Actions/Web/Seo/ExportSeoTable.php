@@ -21,7 +21,7 @@ use App\Actions\Web\Webpage\UI\IndexWebpagesPerformance;
 use App\Actions\Web\WebsiteConversionEvent\UI\IndexWebsiteConversionCustomers;
 use App\Actions\Web\WebsiteNotFoundPath\UI\IndexWebsiteNotFoundPaths;
 use App\Enums\DateIntervals\DateIntervalEnum;
-use App\Enums\UI\Web\SeoDashboardTabsEnum;
+use App\Enums\UI\Web\WebsitePerformanceTablesEnum;
 use App\Enums\Web\Crawl\CrawlIssueTypeEnum;
 use App\Enums\Web\WebsiteConversionEvent\WebsiteConversionEventTypeEnum;
 use App\Enums\Web\WebsiteVisitor\WebsiteVisitorChannelEnum;
@@ -291,7 +291,7 @@ class ExportSeoTable extends OrgAction
     {
         [$fromDate, $toDate] = $this->dates($request);
 
-        $prefix    = SeoDashboardTabsEnum::CONVERSIONS->value;
+        $prefix    = WebsitePerformanceTablesEnum::CONVERSIONS->value;
         $index     = IndexWebsiteConversionCustomers::make();
         $customers = $this->allRows($prefix, fn () => $index->handle($website, $fromDate, $toDate, $prefix));
 
@@ -544,7 +544,7 @@ class ExportSeoTable extends OrgAction
     {
         [$fromDate, $toDate] = $this->dates($request);
 
-        $prefix = $lowCtrOnly ? SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES->value : SeoDashboardTabsEnum::SEARCH_QUERIES->value;
+        $prefix = $lowCtrOnly ? WebsitePerformanceTablesEnum::SEARCH_OPPORTUNITIES->value : WebsitePerformanceTablesEnum::SEARCH_QUERIES->value;
         $rows   = $this->allRows($prefix, fn () => IndexSearchConsoleQueries::make()->handle($website, $fromDate, $toDate, $prefix, $lowCtrOnly));
 
         return [
@@ -668,7 +668,7 @@ class ExportSeoTable extends OrgAction
         [$fromDate, $toDate] = $this->dates($request);
 
         $ours    = StoreSerpResult::normaliseDomain($shop->website->domain);
-        $domains = collect([$ours, ...$shop->seoCompetitors()->pluck('domain')->all()])->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))->all();
+        $domains = collect([$ours, ...($shop->seoSite?->competitors()->pluck('domain')->all() ?? [])])->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))->all();
 
         $rows = SeoDomainTraffic::query()
             ->whereIn('domain', $domains)
@@ -724,10 +724,16 @@ class ExportSeoTable extends OrgAction
         return Excel::download(new SeoTableExport($headings, $rows), now()->format('Y-m-d').'-seo-'.str_replace('_', '-', $table).'-'.Str::slug($seoSite->domain).'.xlsx');
     }
 
+    /**
+     * The Top pages and Performance tables of Website analytics > Traffic (INI-717, INI-719), with the
+     * website's permissions.
+     */
+    public const array TRAFFIC_TABLES = ['top_pages', 'conversions'];
+
     /** @noinspection PhpUnusedParameterInspection */
-    public function asController(Organisation $organisation, Shop $shop, string $table, ActionRequest $request): BinaryFileResponse
+    public function inTraffic(Organisation $organisation, Shop $shop, Website $website, string $table, ActionRequest $request): BinaryFileResponse
     {
-        abort_unless(in_array($table, self::TABLES, true), 404);
+        abort_unless(in_array($table, self::TRAFFIC_TABLES, true) && $shop->website?->id === $website->id, 404);
 
         $this->initialisationFromShop($shop, $request);
 

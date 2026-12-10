@@ -996,3 +996,18 @@ test('the SEO team subscribes to the weekly report of any SEO site, and an exter
     Pest\Laravel\post(route('grp.models.group.seo_site.report_subscription.toggle', $site->id));
     expect($header()['is_subscribed'])->toBeFalse();
 });
+
+test('no shop page shows SEO any more: the shop menu has no SEO, the old shop export lands on the SEO site, and Traffic exports its own tables, INI-719', function () {
+    Pest\Laravel\actingAs($this->user);
+
+    $site = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+
+    expect(App\Actions\UI\Grp\Layout\GetShopNavigation::make()->handle($this->shop->refresh(), $this->user))->not->toHaveKey('seo');
+
+    Pest\Laravel\get(route('grp.org.shops.show.seo.export', [$this->organisation->slug, $this->shop->slug, 'tracked_keywords']))
+        ->assertStatus(301)
+        ->assertRedirect(route('grp.seo.sites.export_table', [$site->id, 'tracked_keywords']));
+
+    Pest\Laravel\get(route('grp.org.shops.show.web.analytics.traffic.export', [$this->organisation->slug, $this->shop->slug, $this->website->slug, 'top_pages']))->assertOk()->assertDownload();
+    Pest\Laravel\get(route('grp.org.shops.show.web.analytics.traffic.export', [$this->organisation->slug, $this->shop->slug, $this->website->slug, 'tracked_keywords']))->assertNotFound();
+});

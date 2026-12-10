@@ -13,10 +13,10 @@ use App\Enums\EnumHelperTrait;
 use App\Enums\HasTabs;
 
 /**
- * The tabs at the top of the SEO dashboard. Overview holds the performance cards and the table tabs
- * of `SeoDashboardTabsEnum`, which use the `table` query parameter instead of `tab`.
+ * The tabs of Website analytics > Traffic (INI-717). Overview holds the performance cards and the
+ * table tabs of `WebsitePerformanceTablesEnum`, which use the `table` query parameter instead of `tab`.
  */
-enum SeoDashboardPageTabsEnum: string
+enum WebsiteTrafficTabsEnum: string
 {
     use EnumHelperTrait;
     use HasTabs;
@@ -25,35 +25,29 @@ enum SeoDashboardPageTabsEnum: string
     case VISITORS      = 'visitors';
     case PAGE_VIEWS    = 'page_views';
     case JOURNEY       = 'journey';
-    case MISSING_PAGES = 'missing_pages';
 
     public function blueprint(): array
     {
         return match ($this) {
-            SeoDashboardPageTabsEnum::OVERVIEW => [
+            WebsiteTrafficTabsEnum::OVERVIEW => [
                 'title'   => __('Overview'),
                 'icon'    => 'fal fa-tachometer-alt-fast',
-                'tooltip' => __('Traffic, conversions, Google Search and page speed of the website for the selected interval, with the webpages behind them.'),
+                'tooltip' => __('Traffic and conversions of the website for the selected interval, with the webpages behind them.'),
             ],
-            SeoDashboardPageTabsEnum::VISITORS => [
+            WebsiteTrafficTabsEnum::VISITORS => [
                 'title'   => __('Visitors'),
                 'icon'    => 'fal fa-users',
                 'tooltip' => __('Every visitor of the last :days days with where they came from, from Aiku tracking.', ['days' => PruneWebsiteVisitors::RETENTION_DAYS]),
             ],
-            SeoDashboardPageTabsEnum::PAGE_VIEWS => [
+            WebsiteTrafficTabsEnum::PAGE_VIEWS => [
                 'title'   => __('Page views'),
                 'icon'    => 'fal fa-eye',
                 'tooltip' => __('Every page view of the last :days days, from Aiku tracking.', ['days' => PruneWebsitePageViews::RETENTION_DAYS]),
             ],
-            SeoDashboardPageTabsEnum::JOURNEY => [
+            WebsiteTrafficTabsEnum::JOURNEY => [
                 'title'   => __('Customer journey'),
                 'icon'    => 'fal fa-route',
                 'tooltip' => __('The last pages a customer opened before each order placed on the website, step by step, from Aiku tracking.'),
-            ],
-            SeoDashboardPageTabsEnum::MISSING_PAGES => [
-                'title'   => __('Missing pages'),
-                'icon'    => 'fal fa-unlink',
-                'tooltip' => __('Paths people opened that have no page (404), by hits, with the backlinks pointing at them and a Create redirect action.'),
             ],
         };
     }

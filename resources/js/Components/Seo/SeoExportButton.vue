@@ -23,9 +23,9 @@ const props = defineProps<{
 
 const href = computed(() => {
     const params = route().params as Record<string, string>
-    // A tab of an SEO site exports through the site (INI-711), a shop SEO page through the shop
+    // A tab of an SEO site exports through the site (INI-711), Website analytics > Traffic through the website (INI-719)
     const base = props.table
-        ? (params.seoSite ? route("grp.seo.sites.export_table", [params.seoSite, props.table]) : route("grp.org.shops.show.seo.export", [params.organisation, params.shop, props.table]))
+        ? (params.seoSite ? route("grp.seo.sites.export_table", [params.seoSite, props.table]) : route("grp.org.shops.show.web.analytics.traffic.export", [params.organisation, params.shop, params.website, props.table]))
         : route(props.routeName!, props.routeParameters)
 
     const query = new URLSearchParams(window.location.search)

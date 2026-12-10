@@ -17,7 +17,7 @@ use App\Actions\Web\SearchConsole\UI\IndexSearchConsoleQueries;
 use App\Actions\Web\Webpage\UI\IndexWebpagesPerformance;
 use App\Enums\DateIntervals\DateIntervalEnum;
 use App\Enums\Helpers\Period\ComparePeriodEnum;
-use App\Enums\UI\Web\SeoDashboardTabsEnum;
+use App\Enums\UI\Web\WebsitePerformanceTablesEnum;
 use App\Enums\UI\Web\SeoSiteTabsEnum;
 use App\Helpers\ComparePeriod;
 use App\Http\Resources\Web\SearchConsoleQueryResource;
@@ -42,7 +42,7 @@ class ShowSeoSiteSearchConsole extends OrgAction
     use WithSeoSiteWorkspace;
     use WithWebAuthorisation;
 
-    public const array TABS = [SeoDashboardTabsEnum::SEARCH_QUERIES->value, SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES->value, SeoDashboardTabsEnum::WEBPAGES->value];
+    public const array TABS = [WebsitePerformanceTablesEnum::SEARCH_QUERIES->value, WebsitePerformanceTablesEnum::SEARCH_OPPORTUNITIES->value, WebsitePerformanceTablesEnum::WEBPAGES->value];
 
     private ComparePeriod $compare;
 
@@ -81,23 +81,23 @@ class ShowSeoSiteSearchConsole extends OrgAction
                 'domain'    => $website->domain,
                 'tabs'      => [
                     'current'    => $this->tab,
-                    'navigation' => SeoDashboardTabsEnum::navigationOnly(self::TABS),
+                    'navigation' => WebsitePerformanceTablesEnum::navigationOnly(self::TABS),
                 ],
                 'search'    => fn () => GetWebsiteSearchConsoleStats::run($website, $fromDate, $toDate, $this->compare),
 
-                SeoDashboardTabsEnum::SEARCH_QUERIES->value => $this->tabProp(
-                    SeoDashboardTabsEnum::SEARCH_QUERIES,
-                    fn () => SearchConsoleQueryResource::collection(IndexSearchConsoleQueries::run($website, $fromDate, $toDate, SeoDashboardTabsEnum::SEARCH_QUERIES->value))
+                WebsitePerformanceTablesEnum::SEARCH_QUERIES->value => $this->tabProp(
+                    WebsitePerformanceTablesEnum::SEARCH_QUERIES,
+                    fn () => SearchConsoleQueryResource::collection(IndexSearchConsoleQueries::run($website, $fromDate, $toDate, WebsitePerformanceTablesEnum::SEARCH_QUERIES->value))
                 ),
 
-                SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES->value => $this->tabProp(
-                    SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES,
-                    fn () => SearchConsoleQueryResource::collection(IndexSearchConsoleQueries::run($website, $fromDate, $toDate, SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES->value, lowCtrOnly: true))
+                WebsitePerformanceTablesEnum::SEARCH_OPPORTUNITIES->value => $this->tabProp(
+                    WebsitePerformanceTablesEnum::SEARCH_OPPORTUNITIES,
+                    fn () => SearchConsoleQueryResource::collection(IndexSearchConsoleQueries::run($website, $fromDate, $toDate, WebsitePerformanceTablesEnum::SEARCH_OPPORTUNITIES->value, lowCtrOnly: true))
                 ),
 
-                SeoDashboardTabsEnum::WEBPAGES->value => $this->tabProp(
-                    SeoDashboardTabsEnum::WEBPAGES,
-                    fn () => WebpagePerformanceResource::collection(IndexWebpagesPerformance::run($website, $fromDate, $toDate, SeoDashboardTabsEnum::WEBPAGES->value))
+                WebsitePerformanceTablesEnum::WEBPAGES->value => $this->tabProp(
+                    WebsitePerformanceTablesEnum::WEBPAGES,
+                    fn () => WebpagePerformanceResource::collection(IndexWebpagesPerformance::run($website, $fromDate, $toDate, WebsitePerformanceTablesEnum::WEBPAGES->value))
                         ->additional([
                             'periods'         => IndexWebpagesPerformance::periods($website, $fromDate, $toDate),
                             'min_for_percent' => IndexWebpagesPerformance::MIN_FOR_PERCENT,
@@ -112,14 +112,14 @@ class ShowSeoSiteSearchConsole extends OrgAction
      */
     private function tableStructure(Website $website): Closure
     {
-        return match (SeoDashboardTabsEnum::from($this->tab)) {
-            SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES => IndexSearchConsoleQueries::make()->tableStructure(prefix: SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES->value, lowCtrOnly: true),
-            SeoDashboardTabsEnum::WEBPAGES             => IndexWebpagesPerformance::make()->tableStructure(prefix: SeoDashboardTabsEnum::WEBPAGES->value),
-            default                                    => IndexSearchConsoleQueries::make()->tableStructure(prefix: SeoDashboardTabsEnum::SEARCH_QUERIES->value),
+        return match (WebsitePerformanceTablesEnum::from($this->tab)) {
+            WebsitePerformanceTablesEnum::SEARCH_OPPORTUNITIES => IndexSearchConsoleQueries::make()->tableStructure(prefix: WebsitePerformanceTablesEnum::SEARCH_OPPORTUNITIES->value, lowCtrOnly: true),
+            WebsitePerformanceTablesEnum::WEBPAGES             => IndexWebpagesPerformance::make()->tableStructure(prefix: WebsitePerformanceTablesEnum::WEBPAGES->value),
+            default                                    => IndexSearchConsoleQueries::make()->tableStructure(prefix: WebsitePerformanceTablesEnum::SEARCH_QUERIES->value),
         };
     }
 
-    private function tabProp(SeoDashboardTabsEnum $tab, Closure $resolver): mixed
+    private function tabProp(WebsitePerformanceTablesEnum $tab, Closure $resolver): mixed
     {
         return $this->tab === $tab->value ? $resolver : Inertia::optional($resolver);
     }

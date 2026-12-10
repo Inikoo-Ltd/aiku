@@ -16,7 +16,6 @@ use App\Actions\Catalogue\Shop\UI\CreateShop;
 use App\Actions\Catalogue\Shop\UI\IndexShops;
 use App\Actions\Catalogue\Shop\UI\ShowShop;
 use App\Actions\CRM\UI\ShowCrmDashboard;
-use App\Actions\Web\Seo\ExportSeoTable;
 use App\Actions\Web\Seo\UI\RedirectShopSeoToSiteTab;
 use App\Actions\Web\Website\UI\RedirectShopSeoDashboard;
 use App\Actions\Web\ShoppingAssistant\UI\ShowShoppingAssistantConversation;
@@ -148,7 +147,7 @@ Route::prefix('{shop}')->name('show.')
                 Route::get('backlinks', RedirectShopSeoToSiteTab::class)->defaults('tab', 'backlinks')->name('backlinks.show');
                 Route::get('competitors', RedirectShopSeoToSiteTab::class)->defaults('tab', 'competitors')->name('competitors.show');
                 Route::get('ai-visibility', RedirectShopSeoToSiteTab::class)->defaults('tab', 'ai_visibility')->name('ai_visibility.show');
-                Route::get('export/{table}', ExportSeoTable::class)->name('export');
+                Route::get('export/{table}', RedirectShopSeoToSiteTab::class)->defaults('target', 'grp.seo.sites.export_table')->name('export');
             });
 
         Route::prefix("settings")

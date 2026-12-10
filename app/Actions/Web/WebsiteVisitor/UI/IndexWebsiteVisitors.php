@@ -263,9 +263,7 @@ class IndexWebsiteVisitors extends OrgAction
             ];
         }
 
-        if (!str_starts_with($request->route()->getName(), 'grp.org.shops.show.seo.')) {
-            $pageHead['subNavigation'] = $this->getWebsiteAnalyticsNavigation($this->website);
-        }
+        $pageHead['subNavigation'] = $this->getWebsiteAnalyticsNavigation($this->website);
 
         return Inertia::render(
             'Org/Web/WebsiteVisitors',

@@ -53,13 +53,6 @@ trait WithWebAuthorisation
             return $user->authTo("group-overview");
         }
 
-        if (str_starts_with($routeName, 'grp.org.shops.show.seo.')) {
-            $this->canEdit      = $this->canEditSeo($user, $this->shop);
-            $this->isSupervisor = $this->canEdit;
-
-            return $this->canViewSeo($user, $this->shop);
-        }
-
         if (str_starts_with($routeName, 'grp.org.shops.show.web.')) {
             $this->canEdit = $user->authTo([
                 "web.{$this->shop->id}.edit",
