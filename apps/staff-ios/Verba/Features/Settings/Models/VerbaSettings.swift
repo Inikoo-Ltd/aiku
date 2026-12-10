@@ -180,6 +180,18 @@ enum VerbaDoNotDisturb: String, CaseIterable, Sendable {
         case .eightHours: 480
         }
     }
+
+    var focusMinutes: Int {
+        switch self {
+        case .off: 0
+        case .untilTurnedOff: -1
+        default: minutes ?? 0
+        }
+    }
+
+    static func closest(toRemaining seconds: TimeInterval) -> VerbaDoNotDisturb {
+        allCases.first { ($0.minutes ?? 0) * 60 >= Int(seconds) && $0.minutes != nil } ?? .eightHours
+    }
 }
 
 struct VerbaReleaseNote: Identifiable, Hashable, Sendable {
@@ -305,9 +317,41 @@ final class VerbaSettings {
         }
     }
 
-    func setDoNotDisturb(_ choice: VerbaDoNotDisturb, now: Date = Date()) {
-        doNotDisturb = choice
-        doNotDisturbUntil = choice.minutes.map { now.addingTimeInterval(TimeInterval($0 * 60)) }
+    func applyFocus(until: Date?, now: Date = Date()) {
+        guard let until, until > now else {
+            doNotDisturb = .off
+            doNotDisturbUntil = nil
+            return
+        }
+        if Calendar.current.component(.year, from: until) >= 2099 {
+            doNotDisturb = .untilTurnedOff
+            doNotDisturbUntil = nil
+            return
+        }
+        if doNotDisturb == .off || doNotDisturb == .untilTurnedOff || abs((doNotDisturbUntil ?? .distantPast).timeIntervalSince(until)) > 60 {
+            doNotDisturb = .closest(toRemaining: until.timeIntervalSince(now))
+        }
+        doNotDisturbUntil = until
+    }
+
+    func applyQuietHours(from: String?, to: String?) {
+        guard let fromMinutes = Self.minutes(from), let toMinutes = Self.minutes(to) else {
+            hasQuietHours = false
+            return
+        }
+        hasQuietHours = true
+        quietFromMinutes = fromMinutes
+        quietToMinutes = toMinutes
+    }
+
+    static func clock(_ minutes: Int) -> String {
+        String(format: "%02d:%02d", minutes / 60, minutes % 60)
+    }
+
+    private static func minutes(_ clock: String?) -> Int? {
+        let parts = (clock ?? "").split(separator: ":").compactMap { Int($0) }
+        guard parts.count >= 2 else { return nil }
+        return parts[0] * 60 + parts[1]
     }
 
     var hasUnseenRelease: Bool { seenReleaseVersion != VerbaReleases.latest.version }

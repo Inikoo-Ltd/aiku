@@ -4,10 +4,18 @@ struct VerbaMeMenu: View {
     @Environment(AppRouter.self) private var router
     @Environment(VerbaTabs.self) private var tabs
     @Environment(AuthStore.self) private var authStore
+    @Environment(ToastCenter.self) private var toasts
     @State private var showsPause = false
     private let store = VerbaStore.shared
     private let theme = ThemeStore.shared
-    private let pauseOptions = ["For 30 minutes", "For 1 hour", "For 4 hours", "For 8 hours", "Until I turn it back on"]
+    private let settings = VerbaSettings.shared
+    private let pauseOptions: [(choice: VerbaDoNotDisturb, title: String)] = [
+        (.thirtyMinutes, "For 30 minutes"), (.oneHour, "For 1 hour"), (.fourHours, "For 4 hours"), (.eightHours, "For 8 hours"), (.untilTurnedOff, "Until I turn it back on"),
+    ]
+
+    private var shownPauseOptions: [(choice: VerbaDoNotDisturb, title: String)] {
+        settings.isDoNotDisturbOn ? [(.off, "Turn notifications back on")] + pauseOptions : pauseOptions
+    }
 
     var body: some View {
         VerbaSheet {
@@ -52,12 +60,18 @@ struct VerbaMeMenu: View {
             .buttonStyle(.plain)
             if showsPause {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(pauseOptions, id: \.self) { option in
+                    ForEach(shownPauseOptions, id: \.choice) { option in
                         Button {
-                            store.notificationsPausedUntil = option
                             tabs.showsMeMenu = false
+                            Task {
+                                if let failure = await store.setDoNotDisturb(option.choice) {
+                                    toasts.show(failure, tone: .danger)
+                                } else {
+                                    toasts.show(L10n.text(option.choice == .off ? "Notifications are on" : "Notifications paused"))
+                                }
+                            }
                         } label: {
-                            Text(L10n.text(option))
+                            Text(L10n.text(option.title))
                                 .font(.system(size: 15))
                                 .foregroundStyle(VerbaColor.text)
                                 .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
