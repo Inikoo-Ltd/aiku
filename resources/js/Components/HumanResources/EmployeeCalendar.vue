@@ -70,10 +70,10 @@ const props = defineProps<{
 
 const pendingStripes = 'repeating-linear-gradient(135deg, rgba(255,255,255,0.55) 0 3px, transparent 3px 6px)'
 
-const scopeOptions = [
+const scopeOptions = computed(() => [
   { value: 'mine' as const, label: ctrans('My department') },
   { value: 'all' as const, label: ctrans('Everyone') },
-]
+])
 
 const changeScope = (scope: string) => {
   router.reload({ data: { team_scope: scope }, only: ['calendar'], preserveScroll: true } as any)
@@ -103,7 +103,7 @@ const dayTooltip = (day: CalendarDay): string | undefined => {
 
   const off = teamOff(day.date)
   if (off.length) {
-    lines.push(`${ctrans('Off')}: ${off.join(', ')}`)
+    lines.push(`${ctrans('Away')}: ${off.join(', ')}`)
   }
 
   return lines.length ? lines.join(' · ') : undefined

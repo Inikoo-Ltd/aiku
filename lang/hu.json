@@ -9722,5 +9722,8 @@
     "A half day leave is for one date only.": "A félnapos szabadság csak egy napra szólhat.",
     "Not a member of this channel: won't be notified.": "Nem tagja ennek a csatornának: nem kap értesítést.",
     "You were mentioned in a private channel": "Megemlítettek egy privát csatornában",
-    "Open Verba to read it": "Nyissa meg a Verbát az elolvasáshoz"
+    "Open Verba to read it": "Nyissa meg a Verbát az elolvasáshoz",
+    "My leave": "Saját szabadságom",
+    "Team off (darker = more of the team)": "Távol lévő csapattagok (sötétebb = több csapattag)",
+    "Away": "Távol"
 }

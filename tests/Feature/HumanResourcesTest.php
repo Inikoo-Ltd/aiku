@@ -6986,7 +6986,7 @@ test('the employee calendar shows who in their department is off, any department
         ->and($rows->keys()->sort()->values()->all())->toBe(collect([$me->id, $colleague->id])->sort()->values()->all())
         ->and($team['legend'])->toBe([])
         ->and(array_keys($leave))->not->toContain('id', 'reason', 'type')
-        ->and($leave['type_label'])->toBe('Off');
+        ->and($leave['type_label'])->toBe('Away');
 
     $sickDay  = $monthStart->copy()->addDays(1)->toDateString();
     $myYear   = IndexClockingEmployees::make()->getLeaveDays($me->fresh(), $monthStart->year, null);
