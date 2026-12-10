@@ -14,6 +14,7 @@ use App\Actions\Chat\Staff\Slack\PurgeSlackDirectWords;
 use App\Actions\Chat\Staff\Slack\SyncSlackPrivateChannels;
 use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Models\Chat\SlackConnection;
+use App\Models\Chat\SlackUser;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
@@ -99,7 +100,7 @@ class StoreSlackConnection
         $granted = array_map('trim', explode(',', (string) data_get($answer, 'authed_user.scope')));
         $refusal = match (true) {
             data_get($answer, 'team.id') !== $workspace->slackTeamId()                                               => __('That Slack account belongs to another workspace, so nothing was connected'),
-            data_get($answer, 'authed_user.id') !== $slackPerson->slack_id                                          => __('That Slack account is not the one linked to your aiku user, so nothing was connected. Sign in to Slack as yourself and try again'),
+            data_get($answer, 'authed_user.id') !== $slackPerson->slack_id                                          => $this->wrongPersonReason((string) data_get($answer, 'authed_user.id'), $slackPerson),
             data_get($answer, 'authed_user.refresh_token') !== null || data_get($answer, 'authed_user.expires_in') !== null => __('Slack returned a kind of permission aiku cannot keep, so nothing was connected'),
             array_diff($required, $granted) !== []                       => __('Slack did not give every permission aiku needs, so nothing was connected. Please try again and allow them all'),
             default                                                                                                 => null,
@@ -134,5 +135,20 @@ class StoreSlackConnection
         }
 
         return null;
+    }
+
+    /**
+     * Name the Slack account the browser signed in with (HELP-5222): it is usually a colleague's Slack session left in a shared
+     * browser, and without the name the person cannot see why their own account was refused.
+     */
+    private function wrongPersonReason(string $signedInSlackId, SlackUser $slackPerson): string
+    {
+        $signedIn = SlackUser::where('slack_id', $signedInSlackId)->first();
+        $name     = fn (?SlackUser $person) => $person ? (trim(($person->real_name ?: $person->name).($person->email ? ' ('.$person->email.')' : '')) ?: null) : null;
+
+        return __('Slack signed you in as :signed_in, but your aiku user is linked to :linked, so nothing was connected. Sign out of Slack in this browser, sign in as :linked and try again', [
+            'signed_in' => $name($signedIn) ?? __('another Slack account'),
+            'linked'    => $name($slackPerson) ?? $slackPerson->slack_id,
+        ]);
     }
 }
