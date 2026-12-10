@@ -13,23 +13,39 @@ type BadgeNavigator = Navigator & { setAppBadge?: (count?: number) => Promise<vo
 
 const OLD_WEB_APP_MARK = "verba-app"
 
+const VERBA_PATH = "/vx"
+
+const OLD_WEB_APP_MANIFEST = "/verba.webmanifest"
+
 const readOldVerbaWebApp = (): boolean => {
     if (typeof window === "undefined" || !isStandaloneApp) {
         return false
     }
     const startedAsVerba = new URLSearchParams(window.location.search).get("app") === "verba"
+    const onVerbaPage = window.location.pathname === VERBA_PATH || window.location.pathname.startsWith(VERBA_PATH + "/")
     try {
-        if (startedAsVerba) {
-            sessionStorage.setItem(OLD_WEB_APP_MARK, "1")
+        if (startedAsVerba || sessionStorage.getItem(OLD_WEB_APP_MARK) === null) {
+            sessionStorage.setItem(OLD_WEB_APP_MARK, startedAsVerba || onVerbaPage ? "1" : "0")
         }
         return sessionStorage.getItem(OLD_WEB_APP_MARK) === "1"
     } catch {
-        return startedAsVerba
+        return startedAsVerba || onVerbaPage
     }
 }
 
-/** A window of the Verba web app people installed from Chrome before Verba Desktop became the only Verba app. */
+/**
+ * A window of the Verba web app people installed from Chrome before Verba Desktop became the only Verba app. The first of
+ * those installs covered every Aiku address, so Chrome opened any Aiku link in it. Such a window is pointed at a manifest
+ * with the same id and only /vx in scope, which Chrome takes as an update of that install once all its windows are closed.
+ */
 export const isOldVerbaWebApp = readOldVerbaWebApp()
+
+if (isOldVerbaWebApp) {
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+    if (manifest) {
+        manifest.href = OLD_WEB_APP_MANIFEST
+    }
+}
 
 const showUnreadOnIcon = (count: number) => {
     const { setAppBadge, clearAppBadge } = navigator as BadgeNavigator

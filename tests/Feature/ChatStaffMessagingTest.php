@@ -4298,6 +4298,14 @@ test('the login page takes the device off whoever was logged in on it last', fun
 });
 
 test('Verba Desktop is the only Verba app: the browser is never offered Verba as a web app to install', function () {
-    expect(file_exists(public_path('verba.webmanifest')))->toBeFalse()
-        ->and(file_get_contents(resource_path('views/app-grp.blade.php')))->not->toContain('verba.webmanifest');
+    expect(file_get_contents(resource_path('views/app-grp.blade.php')))->not->toContain('verba.webmanifest');
+});
+
+test('an old Verba web app from Chrome is narrowed to /vx so it stops opening every Aiku link', function () {
+    $manifest = json_decode(file_get_contents(public_path('verba.webmanifest')), true);
+
+    expect($manifest['id'])->toBe('/vx')
+        ->and($manifest['scope'])->toBe('/vx')
+        ->and($manifest)->not->toHaveKey('launch_handler')
+        ->and(file_get_contents(resource_path('js/Composables/useVerbaApp.ts')))->toContain('/verba.webmanifest');
 });
