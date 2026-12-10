@@ -85,6 +85,9 @@ class SlackDirectMessageChanged implements ShouldBroadcastNow
 
             return;
         }
+        if ($kind === 'new' && self::kindOf($message) === 'new') {
+            rescue(fn () => \App\Actions\Chat\Staff\Slack\TouchStaffDirectFromSlack::run($channel, $message));
+        }
         rescue(fn () => self::dispatch($channel, $message, $kind), report: false);
     }
 }

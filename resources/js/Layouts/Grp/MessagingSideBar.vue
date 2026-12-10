@@ -464,6 +464,7 @@ const WORK_THREAD_LABELS: Record<string, string> = {
 const lastMessagePreview = (conversation: any) => {
     if (conversation.last_message_is_voice) return `🎤 ${useTruncate(conversation.last_message || ctrans("Voice message"), 24)}`
     if (conversation.last_message) return useTruncate(conversation.last_message, 26)
+    if (conversation.last_message_at && conversation.slack_direct_url) return ctrans("Slack message")
     return conversation.last_message_at ? ctrans("Photo") : ctrans("No messages yet")
 }
 

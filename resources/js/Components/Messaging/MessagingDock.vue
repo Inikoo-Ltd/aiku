@@ -267,6 +267,10 @@ const hasSlackDirects = computed(() => Object.keys(store.slackDirects).length > 
 let slackDirectsTimer: ReturnType<typeof setTimeout> | null = null
 useSlackLive(() => (hasSlackDirects.value && myId.value ? "grp.slack-direct." + myId.value : null), (event: SlackLiveEvent) => {
     if (!event.is_direct) return
+    if (event.kind === "new") {
+        store.slackDirectArrived(event.channel_id, event.ts, event.user_id)
+        return
+    }
     if (slackDirectsTimer) clearTimeout(slackDirectsTimer)
     slackDirectsTimer = setTimeout(() => store.loadSlackDirects(), 1000)
 })

@@ -1473,3 +1473,30 @@ test('Mentions of people outside a private channel: the message marks them outsi
     $foreign = SlackUser::create(['slack_id' => "UFOREIGN$s", 'real_name' => 'Other Workspace', 'data' => ['team_id' => 'TOTHER']]);
     expect(collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->privateWriteState($this->viewer, $this->privateChannel)['people'])->pluck('id'))->not->toContain($foreign->slack_id);
 });
+
+test('a new Slack DM message between two people who read their Slack DMs in Verba makes or moves their Verba DM to the top for both, by the Slack message time; edits, thread replies and a DM with someone not in aiku leave the chats alone, INI-730', function () {
+    slackDirectSetup($this);
+    $a = "UVIEW{$this->s}";
+    $b = "UBEE{$this->s}";
+    ($this->connectPrivately)($this->viewer, $a);
+    $direct = fn () => \App\Models\Chat\StaffConversation::where('dm_key', \App\Models\Chat\StaffConversation::dmKey([$this->viewer->id, $this->bee->id]))->first();
+    $listed = fn (User $user) => \App\Actions\Chat\Staff\Json\GetStaffConversations::make()->handle($user)->pluck('id')->all();
+
+    ($this->webhook)(($this->dm)($b, 1), $a)->assertOk();
+    $conversation = $direct();
+    expect($conversation)->not->toBeNull()
+        ->and($conversation->type)->toBe('dm')
+        ->and($conversation->last_message_at->timestamp)->toBe((int) ($this->ts)(1))
+        ->and($conversation->messages()->count())->toBe(0)
+        ->and($listed($this->viewer))->toContain($conversation->id)
+        ->and($listed($this->bee))->toContain($conversation->id);
+
+    ($this->webhook)(($this->dm)($a, 3), $a)->assertOk();
+    ($this->webhook)(['type' => 'message', 'subtype' => 'message_changed', 'channel' => "DDM{$this->s}", 'channel_type' => 'im', 'message' => ($this->dm)($a, 3, ['text' => 'edited', 'edited' => ['ts' => ($this->ts)(5)]])], $a)->assertOk();
+    ($this->webhook)(($this->dm)($b, 4, ['thread_ts' => ($this->ts)(1)]), $a)->assertOk();
+    expect($direct()->last_message_at->timestamp)->toBe((int) ($this->ts)(3))
+        ->and(\App\Models\Chat\StaffConversation::where('type', 'dm')->whereHas('participants', fn ($query) => $query->whereKey($this->viewer->id))->count())->toBe(1);
+
+    ($this->webhook)(($this->dm)("UANN{$this->s}", 6, ['channel' => "DANN{$this->s}"]), $a)->assertOk();
+    expect(\App\Models\Chat\StaffConversation::where('type', 'dm')->whereHas('participants', fn ($query) => $query->whereKey($this->viewer->id))->count())->toBe(1);
+});
