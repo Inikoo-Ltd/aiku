@@ -247,6 +247,9 @@ export function conversationTitle(conversation: Conversation): string {
 }
 
 export function deskTitle(desk: SlackDesk): string {
+    if (desk.is_notes) {
+        return t("Personal notes")
+    }
     if (directDeskIds.value.has(desk.id)) {
         const coworker = coworkerById(desk.other_user_id)
         return coworker ? nicknameOf(coworker.id, coworker.name) : desk.name || "Verbs"

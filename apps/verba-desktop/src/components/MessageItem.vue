@@ -20,6 +20,7 @@ import ImageAttachment from "./ImageAttachment.vue"
 import VoicePlayer from "./VoicePlayer.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
 import { calls, startCallIn } from "../state/calls"
+import { copyImage } from "../state/copyImage"
 import { faDesktop, faPencil, faPhone, faPhoneSlash, faTrashAlt, faVideo } from "../icons"
 
 interface CallSummary {
@@ -218,6 +219,9 @@ function onContextMenu(event: MouseEvent) {
 }
 
 const copyText = () => navigator.clipboard.writeText(shownText.value)
+
+const copyableImage = computed(() => files.value.find((file) => file.is_image)?.url ?? props.message.image?.original_2x ?? props.message.image?.original ?? null)
+const copyShownImage = () => copyableImage.value && copyImage(copyableImage.value)
 
 const isAlertBusy = ref(false)
 
@@ -422,6 +426,7 @@ function onBodyClick(event: MouseEvent) {
                 <hr>
                 <button type="button" @click="choose(() => emit('reply', message))"><Icon :icon="faCommentDots" /> {{ t("Reply") }}</button>
                 <button v-if="shownText" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
+                <button v-if="copyableImage" type="button" @click="choose(copyShownImage)"><Icon :icon="faCopy" /> {{ t("Copy image") }}</button>
                 <button v-if="canEdit" type="button" @click="choose(() => emit('edit', message))"><Icon :icon="faPencil" /> {{ t("Edit message") }}</button>
                 <button v-if="canDelete" type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> {{ t("Delete message") }}</button>
                 <button v-if="!message.voice && !message.call" type="button" @click="choose(() => emit('forward', message))"><Icon :icon="faShare" /> {{ t("Forward…") }}</button>

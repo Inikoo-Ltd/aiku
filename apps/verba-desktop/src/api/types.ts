@@ -202,6 +202,7 @@ export interface SlackDesk {
     is_private?: boolean
     workspace?: string | null
     other_user_id?: number | null
+    is_notes?: boolean
     in_list?: boolean
     last_message_at?: string | null
     unread_count: number

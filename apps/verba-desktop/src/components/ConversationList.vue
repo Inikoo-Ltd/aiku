@@ -6,6 +6,7 @@ import type { IconDefinition } from "../icons"
 import { archive, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, openTarget, reloadEverything, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
 import { faPhone, faVideo } from "../icons"
 import { startCallIn } from "../state/calls"
+import { faNotes } from "../icons"
 import { faArchive, faBell, faBellSlash, faChevronRight, faCommentPlus, faComments, faEnvelopeOpen, faEllipsisH, faEye, faHashtag, faKeyboard, faLock, faPlus, faSearch, faSiren, faStarRegular, faStarSolid } from "../icons"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -85,10 +86,10 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
             <p v-else-if="!sidebarSections.length" class="notice">{{ verba.filter ? t("No chats match.") : t("No chats here yet.") }}</p>
             <p v-if="problem" class="notice problem-line">{{ problem }}</p>
             <section v-for="section in sidebarSections" :key="section.key">
-                <button type="button" class="section-title" :aria-expanded="!isClosed(section.key, section.startsClosed)" @click.stop="toggleSection(section.key, section.startsClosed)">
+                <button v-if="section.title" type="button" class="section-title" :aria-expanded="!isClosed(section.key, section.startsClosed)" @click.stop="toggleSection(section.key, section.startsClosed)">
                     <Icon :icon="faChevronRight" class="chevron" :class="{ open: !isClosed(section.key, section.startsClosed) }" /> {{ section.title }}
                 </button>
-                <template v-if="!isClosed(section.key, section.startsClosed)">
+                <template v-if="!section.title || !isClosed(section.key, section.startsClosed)">
                     <div v-for="row in section.rows" :key="row.key" class="row-wrap">
                         <button
                             type="button"
@@ -102,6 +103,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                                 <span v-else-if="row.mark === '#'" class="mark glyph"><Icon :icon="faHashtag" /></span>
                                 <span v-else-if="row.mark === 'lock'" class="mark glyph"><Icon :icon="faLock" /></span>
                                 <span v-else-if="row.mark === 'siren'" class="mark glyph siren"><Icon :icon="faSiren" /></span>
+                                <span v-else-if="row.mark === 'notes'" class="mark glyph notes"><Icon :icon="faNotes" /></span>
                                 <TeamCrest v-else-if="row.conversation?.team" :name="row.title" :crest="row.conversation.team.crest" :logo="row.conversation.team.logo" :size="20" />
                                 <span v-else class="mark">{{ row.mark }}</span>
                                 <span v-if="row.isOnline !== null" class="presence" :class="{ online: row.isOnline }" />
@@ -232,6 +234,11 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
 
 .mark.glyph.siren {
     color: #e01e5a;
+}
+
+.mark.glyph.notes {
+    color: #e8a33d;
+    opacity: 1;
 }
 
 .mark.glyph {

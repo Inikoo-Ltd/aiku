@@ -69,14 +69,14 @@ function deskRow(desk: SlackDesk): SidebarRow {
         key: `slack-${desk.id}`,
         target: { kind: "slack", id: desk.id },
         title,
-        mark: isDirect ? initialsOf(title) : desk.is_private ? "lock" : "#",
-        markColour: isDirect ? avatarColourFor(desk.other_user_id ?? desk.id) : null,
+        mark: desk.is_notes ? "notes" : isDirect ? initialsOf(title) : desk.is_private ? "lock" : "#",
+        markColour: isDirect && !desk.is_notes ? avatarColourFor(desk.other_user_id ?? desk.id) : null,
         colourId: desk.other_user_id ?? desk.id,
         avatarUrl: coworker?.avatar?.original ?? null,
         unread: isDirect ? desk.unread_count : desk.unread_mentions || 0,
         hasMention: desk.unread_mentions > 0,
         isMuted: false,
-        isOnline: isDirect ? isOnline(desk.other_user_id) : null,
+        isOnline: isDirect && !desk.is_notes ? isOnline(desk.other_user_id) : null,
         lastAt: desk.last_message_at ?? "",
         conversation: null,
     }
@@ -124,9 +124,11 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
     const chatRows = verbaRows.filter((row) => row.conversation && !row.conversation.is_alerts_feed && !isOpsConversation(row.conversation))
     const pairedDeskIds = new Set(verba.conversations.map((conversation) => directDeskOf(conversation)?.id).filter((id): id is number => id !== undefined))
     const directDeskRows = allDesks.value.filter((desk) => directDeskIds.value.has(desk.id) && !pairedDeskIds.has(desk.id)).map(deskRow)
-    const everyRow = [...chatRows, ...directDeskRows]
+    const notesRows = directDeskRows.filter((row) => row.mark === "notes")
+    const everyRow = [...chatRows, ...directDeskRows.filter((row) => row.mark !== "notes")]
     const unstarred = everyRow.filter((row) => !isStarred(row.target))
     return [
+        { key: "notes", title: "", rows: keep(notesRows) },
         { key: "teams", title: t("V·Teams"), rows: keep(chatRows.filter((row) => !!row.conversation?.team)) },
         { key: "starred", title: t("Starred"), rows: keep(everyRow.filter((row) => isStarred(row.target)).sort(byNewest)) },
         { key: "verbs", title: t("Verbs"), rows: keep(unstarred.filter((row) => !row.conversation?.team && (row.target.kind === "slack" || row.conversation?.type === "dm")).sort(byNewest)) },
