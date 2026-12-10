@@ -41,6 +41,7 @@ class ShowStaffChatConversation extends OrgAction
         $inScope = StaffConversation::whereKey($staffConversation->id)
             ->where('group_id', $organisation->group_id)
             ->tap(fn ($query) => GetStaffChatAnalytics::scopeToOrganisation($query, $organisation))
+            ->tap(fn ($query) => GetStaffChatAnalytics::withoutMovedPrivateChannels($query))
             ->exists();
         abort_unless($inScope, 404);
 

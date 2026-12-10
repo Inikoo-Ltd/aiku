@@ -27,6 +27,7 @@ class GetStaffChatAnalytics
             ->where('staff_conversations.group_id', $group->id)
             ->where('staff_messages.created_at', '>=', $since);
         self::scopeToOrganisation($base, $organisation);
+        self::withoutMovedPrivateChannels($base);
 
         $totals = (clone $base)
             ->selectRaw('
@@ -125,6 +126,17 @@ class GetStaffChatAnalytics
             'top_pairs'            => $topPairs,
             'by_context'           => $byContext,
         ];
+    }
+
+    /**
+     * A private Slack channel moved to Verba (INI-722) stays with its members: these screens never list or open it, as no
+     * role reads a private channel.
+     */
+    public static function withoutMovedPrivateChannels($query): void
+    {
+        $query->whereNotExists(fn ($sub) => $sub->selectRaw('1')->from('slack_channels as moved_private')
+            ->whereColumn('moved_private.id', 'staff_conversations.slack_channel_id')
+            ->where('moved_private.is_private', true));
     }
 
     public static function scopeToOrganisation($query, ?Organisation $organisation): void

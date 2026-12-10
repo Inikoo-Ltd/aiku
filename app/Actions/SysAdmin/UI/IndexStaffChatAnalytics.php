@@ -59,6 +59,7 @@ class IndexStaffChatAnalytics extends OrgAction
             ->join('users', 'users.id', '=', 'staff_messages.user_id')
             ->where('staff_conversations.group_id', $group->id);
         GetStaffChatAnalytics::scopeToOrganisation($queryBuilder, $this->scopedOrganisation);
+        GetStaffChatAnalytics::withoutMovedPrivateChannels($queryBuilder);
 
         return $queryBuilder
             ->selectRaw('
@@ -96,6 +97,7 @@ class IndexStaffChatAnalytics extends OrgAction
         $queryBuilder = QueryBuilder::for(StaffConversation::class)
             ->where('staff_conversations.group_id', $group->id);
         GetStaffChatAnalytics::scopeToOrganisation($queryBuilder, $this->scopedOrganisation);
+        GetStaffChatAnalytics::withoutMovedPrivateChannels($queryBuilder);
 
         return $queryBuilder
             ->selectRaw("

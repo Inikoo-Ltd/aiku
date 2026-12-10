@@ -74,7 +74,7 @@ class ShowStaffSlackChannels extends OrgAction
         if ($slackChannel->is_private && $slackChannel->isPrivateVisibleTo($request->user())) {
             throw new HttpResponseException(redirect()->route('grp.chat.staff.groups.slack.show', [...$request->query(), 'slackChannel' => $slackChannel->id]));
         }
-        if ($slackChannel->detached_at && $slackChannel->staffConversation) {
+        if ($slackChannel->detached_at && $slackChannel->staffConversation && (!$slackChannel->is_private || $slackChannel->staffConversation->hasParticipant($request->user()))) {
             throw new HttpResponseException(redirect()->route('grp.chat.staff.show', $slackChannel->staffConversation->ulid));
         }
         abort_unless($slackChannel->isVisibleTo($request->user()), 403);
@@ -90,6 +90,9 @@ class ShowStaffSlackChannels extends OrgAction
      */
     public function inPrivateSlackChannel(SlackChannel $slackChannel, ActionRequest $request): Group
     {
+        if ($slackChannel->detached_at && $slackChannel->staffConversation?->hasParticipant($request->user())) {
+            throw new HttpResponseException(redirect()->route('grp.chat.staff.show', $slackChannel->staffConversation->ulid));
+        }
         abort_unless($slackChannel->isPrivateVisibleTo($request->user()), 403);
 
         $this->slackChannel = $slackChannel;

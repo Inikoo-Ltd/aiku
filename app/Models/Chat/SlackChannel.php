@@ -159,11 +159,12 @@ class SlackChannel extends Model implements Auditable
 
     /**
      * Private channels brought in through the aiku bot (INI-431). Never part of kept(), so every public path stays closed to them;
-     * they are read by their members only, through their own members-only path.
+     * they are read by their members only, through their own members-only path. One moved to Verba (detached_at, INI-722) is
+     * read only as its V·Desk.
      */
     public function scopeKeptPrivate(Builder $query): Builder
     {
-        return $query->where('is_private', true)->where('is_public', false)->whereNull('direct_type')->where('is_ignored', false)->whereNull('deleted_in_slack_at');
+        return $query->where('is_private', true)->where('is_public', false)->whereNull('direct_type')->where('is_ignored', false)->whereNull('deleted_in_slack_at')->whereNull('detached_at');
     }
 
     /**

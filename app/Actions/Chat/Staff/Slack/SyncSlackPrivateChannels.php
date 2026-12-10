@@ -84,7 +84,7 @@ class SyncSlackPrivateChannels
                 $slackId  = (string) Arr::get($slackChannel, 'id');
                 $listed[] = $slackId;
                 $existing = SlackChannel::where('slack_id', $slackId)->first();
-                if ($existing?->is_ignored || !$workspace->owns($existing)) {
+                if ($existing?->is_ignored || $existing?->detached_at || !$workspace->owns($existing)) {
                     continue;
                 }
                 $channel = SlackChannel::updateOrCreate(['slack_id' => $slackId], [
@@ -123,7 +123,7 @@ class SyncSlackPrivateChannels
                 }
                 $slackId = (string) Arr::get($slackChannel, 'id');
                 $existing = SlackChannel::where('slack_id', $slackId)->first();
-                if (isset($read[$slackId]) || $existing?->is_ignored || $existing?->is_member || !$workspace->owns($existing)) {
+                if (isset($read[$slackId]) || $existing?->is_ignored || $existing?->detached_at || $existing?->is_member || !$workspace->owns($existing)) {
                     continue;
                 }
                 $read[$slackId] = true;
