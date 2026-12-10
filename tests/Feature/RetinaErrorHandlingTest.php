@@ -11,15 +11,21 @@ use App\Actions\Accounting\Payment\StorePayment;
 use App\Actions\Accounting\TopUp\StoreTopUp;
 use App\Actions\CRM\Customer\StoreCustomer;
 use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
+use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Web\Website\LaunchWebsite;
 use App\Actions\Web\Website\UI\DetectWebsiteFromDomain;
 use App\Enums\Accounting\PaymentAccount\PaymentAccountTypeEnum;
 use App\Enums\CRM\Customer\CustomerStatusEnum;
 use App\Enums\Web\Website\WebsiteStateEnum;
+use App\Http\Middleware\SendNoBareRecords;
 use App\Models\Accounting\Payment;
 use App\Models\Accounting\TopUp;
 use App\Models\CRM\Customer;
+use App\Models\Ordering\Order;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
@@ -99,4 +105,40 @@ test('a customer cannot download another customer top up receipt', function () {
 
     $this->get(route('retina.top_up.single_top_up_pdf.export', $topUp->slug))
         ->assertNotFound();
+});
+
+test('a customer gets a record back without its relations, staff notes or margins, a form save goes back to the page, and a shaped reply is left as it is', function () {
+    $basket = StoreOrder::make()->action($this->customer, Order::factory()->definition());
+    DB::table('customers')->where('id', $this->customer->id)->update(['internal_notes' => 'STAFF NOTE', 'warehouse_internal_notes' => 'STAFF NOTE']);
+    DB::table('orders')->where('id', $basket->id)->update(['internal_notes' => 'STAFF NOTE', 'private_warehouse_note' => 'STAFF NOTE']);
+
+    actingAs($this->webUser, 'retina');
+
+    $profile = $this->getJson('/app/profile')->assertOk();
+    expect($profile->getContent())->not->toContain('STAFF NOTE')
+        ->and($profile->json('id'))->toBe($this->webUser->id)
+        ->and($profile->json())->not->toHaveKeys(['customer', 'data', 'password']);
+
+    $settings = $this->patchJson('/app/models/settings', [])->assertOk();
+    expect($settings->getContent())->not->toContain('STAFF NOTE')
+        ->and($settings->json('id'))->toBe($this->customer->id)
+        ->and($settings->json())->not->toHaveKeys(['shop', 'organisation', 'internal_notes', 'warehouse_internal_notes']);
+
+    $order = $this->patchJson('/app/models/order/'.$basket->id, ['customer_notes' => 'Leave it with the neighbour'])->assertOk();
+    expect($order->getContent())->not->toContain('STAFF NOTE')
+        ->and($order->json('id'))->toBe($basket->id)
+        ->and($order->json('customer_notes'))->toBe('Leave it with the neighbour')
+        ->and($order->json())->not->toHaveKeys(['shop', 'customer', 'organisation', 'internal_notes', 'private_warehouse_note', 'margin', 'profit_amount', 'commission_amount', 'payment_data']);
+
+    Route::patch('/app/bare-record-for-staff', fn () => Order::with('customer')->find($basket->id))->middleware(SendNoBareRecords::class.':'.SendNoBareRecords::STAFF);
+    Route::post('/app/shaped-record', fn () => new class (Order::with('customer')->find($basket->id)) extends JsonResource {
+        public function toArray($request): array
+        {
+            return ['id' => $this->id, 'internal_notes' => $this->internal_notes, 'customer' => ['id' => $this->customer->id]];
+        }
+    })->middleware(SendNoBareRecords::class);
+
+    $this->from('/app/basket')->patch('/app/bare-record-for-staff', [], ['X-Inertia' => 'true'])->assertStatus(303)->assertRedirect('/app/basket');
+    $this->patchJson('/app/bare-record-for-staff')->assertOk()->assertJsonPath('internal_notes', 'STAFF NOTE')->assertJsonPath('customer.id', $this->customer->id);
+    $this->postJson('/app/shaped-record')->assertOk()->assertJsonPath('data.internal_notes', 'STAFF NOTE')->assertJsonPath('data.customer.id', $this->customer->id);
 });
