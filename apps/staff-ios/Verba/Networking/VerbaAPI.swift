@@ -228,7 +228,13 @@ struct VerbaAPIPresence: Decodable, Sendable {
         var until: String?
         var clearAfter: String?
     }
+    struct QuietHours: Decodable, Sendable {
+        var from: String?
+        var to: String?
+    }
     var staffStatus: Status?
+    var focusUntil: String?
+    var quietHours: QuietHours?
 }
 
 struct VerbaAPIPresenceEnvelope: Decodable, Sendable {
@@ -451,6 +457,15 @@ struct VerbaAPI: Sendable {
         status["text"] = text ?? NSNull()
         status["until"] = until.map { iso.string(from: $0) } ?? NSNull()
         return try await client.send(Endpoint(path: path("presence"), method: .patch, body: json(["staff_status": status])), as: VerbaAPIPresenceEnvelope.self).data
+    }
+
+    func updateFocus(minutes: Int) async throws -> VerbaAPIPresence? {
+        try await client.send(Endpoint(path: path("presence"), method: .patch, body: json(["focus_minutes": minutes])), as: VerbaAPIPresenceEnvelope.self).data
+    }
+
+    func updateQuietHours(from: String?, to: String?) async throws -> VerbaAPIPresence? {
+        let quietHours: Any = from.flatMap { from in to.map { ["from": from, "to": $0] } } ?? NSNull()
+        return try await client.send(Endpoint(path: path("presence"), method: .patch, body: json(["quiet_hours": quietHours])), as: VerbaAPIPresenceEnvelope.self).data
     }
 
     func clearStatus() async throws -> VerbaAPIPresence? {

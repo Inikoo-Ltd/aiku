@@ -40,7 +40,6 @@ final class VerbaStore {
     var teamPolls: [String: [VerbaTeamPoll]] = [:]
     var myStatusEmoji: String?
     var myStatusText: String?
-    var notificationsPausedUntil: String?
     private var nextMessageID = -1
 
     var isLoading = false
@@ -82,7 +81,7 @@ final class VerbaStore {
             let coworkersReply = try? await coworkersAnswer
             let coworkers = coworkersReply?.data ?? []
             if let reply = coworkersReply {
-                applyMyStatus(reply.me?.staffStatus)
+                applyPresence(reply.me)
             }
             let desks = await desksAnswer
             apply(settings: settings, conversations: conversations, coworkers: coworkers, desks: desks)
@@ -915,7 +914,34 @@ final class VerbaStore {
         }
     }
 
+    func setDoNotDisturb(_ choice: VerbaDoNotDisturb) async -> String? {
+        do {
+            VerbaSettings.shared.doNotDisturb = choice
+            applyPresence(try await api.updateFocus(minutes: choice.focusMinutes))
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func setQuietHours(fromMinutes: Int?, toMinutes: Int?) async -> String? {
+        do {
+            let presence = try await api.updateQuietHours(from: fromMinutes.map(VerbaSettings.clock), to: toMinutes.map(VerbaSettings.clock))
+            applyPresence(presence)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
     var myStatusClearAfter: VerbaClearAfter?
+
+    private func applyPresence(_ presence: VerbaAPIPresence?) {
+        guard let presence else { return }
+        applyMyStatus(presence.staffStatus)
+        VerbaSettings.shared.applyFocus(until: presence.focusUntil.flatMap { ISO8601DateFormatter().date(from: $0) })
+        VerbaSettings.shared.applyQuietHours(from: presence.quietHours?.from, to: presence.quietHours?.to)
+    }
 
     private func applyMyStatus(_ status: VerbaAPIPresence.Status?) {
         myStatusEmoji = status?.emoji

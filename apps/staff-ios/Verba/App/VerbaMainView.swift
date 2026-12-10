@@ -44,6 +44,7 @@ struct VerbaMainView: View {
         .verbaSheet(isPresented: $tabs.showsMeMenu) {
             VerbaMeMenu()
                 .environment(router)
+                .environment(toasts)
                 .environment(tabs)
         }
         .verbaSheet(isPresented: $tabs.showsStatus) {
