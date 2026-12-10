@@ -7,6 +7,7 @@
 
 namespace App\Actions\Web\Seo\UI;
 
+use App\Actions\Web\Seo\ToggleSeoReportSubscription;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Seo\CompareSeoAudits;
@@ -89,6 +90,11 @@ class ShowSeoSiteOverview extends OrgAction
             'plan'         => $site->plan?->value,
             'country_code' => $site->country_code,
             'competitors'  => $site->competitors()->pluck('domain'),
+            // The weekly report of this site by e-mail, for the person looking (INI-718)
+            'report_subscription' => request()->user() ? [
+                'is_subscribed' => ToggleSeoReportSubscription::isSubscribed(request()->user(), $site),
+                'route'         => ['name' => 'grp.models.group.seo_site.report_subscription.toggle', 'parameters' => [$site->id]],
+            ] : null,
         ];
     }
 

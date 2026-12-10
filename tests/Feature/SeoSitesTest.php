@@ -964,3 +964,35 @@ test('traffic opens from Website analytics, and the old shop SEO dashboard addre
     Pest\Laravel\get($old('dashboard', ['table' => 'search_opportunities']))->assertRedirect(route('grp.seo.sites.search_console', [$site->id, 'tab' => 'search_opportunities']));
     Pest\Laravel\get($old('dashboard', ['table' => 'page_speed']))->assertRedirect(route('grp.seo.sites.page_speed', $site->id));
 });
+
+test('the SEO team subscribes to the weekly report of any SEO site, and an external site gets the parts that need no website of ours, INI-718', function () {
+    Pest\Laravel\actingAs($this->user);
+    Illuminate\Support\Facades\Notification::fake();
+
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-weekly.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en']
+    );
+    App\Models\Web\SeoReportSubscription::where('seo_site_id', $site->id)->delete();
+    $site->trackedKeywords()->create([
+        'keyword' => 'weekly soap', 'country_code' => 'GB', 'language_code' => 'en', 'device' => App\Enums\Web\Seo\SeoKeywordDeviceEnum::DESKTOP, 'frequency' => 'weekly',
+        'position' => 3, 'previous_position' => 8, 'last_checked_at' => now(), 'previous_checked_at' => now()->subWeek(),
+    ]);
+    App\Models\Web\SeoBacklinkSummary::updateOrCreate(['domain' => $site->domain, 'date' => today()], ['backlinks' => 10, 'referring_domains' => 4, 'referring_main_domains' => 4]);
+
+    $header = fn () => json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.show', $site->id))->assertOk()->viewData('page')['props']['site']), true)['report_subscription'];
+
+    expect($header())->toBe(['is_subscribed' => false, 'route' => ['name' => 'grp.models.group.seo_site.report_subscription.toggle', 'parameters' => [$site->id]]]);
+
+    Pest\Laravel\post(route('grp.models.group.seo_site.report_subscription.toggle', $site->id))->assertSessionHasNoErrors();
+
+    expect($header()['is_subscribed'])->toBeTrue()
+        ->and(collect(App\Actions\Web\Seo\GetSeoWeeklyReport::run($site))->pluck('title')->all())->toBe([__('Tracked keywords'), __('Backlinks')]);
+
+    App\Actions\Web\Seo\SendSeoWeeklyReports::run();
+
+    Illuminate\Support\Facades\Notification::assertSentTo($this->user, App\Notifications\SeoWeeklyReportNotification::class);
+
+    Pest\Laravel\post(route('grp.models.group.seo_site.report_subscription.toggle', $site->id));
+    expect($header()['is_subscribed'])->toBeFalse();
+});

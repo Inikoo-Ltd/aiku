@@ -7,6 +7,7 @@
 
 namespace App\Actions\Web\Seo\UI;
 
+use App\Actions\Web\Seo\ToggleSeoReportSubscription;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\UI\Dashboards\ShowGroupDashboard;
@@ -16,7 +17,6 @@ use App\Enums\Web\Seo\SeoSiteStatusEnum;
 use App\Models\Helpers\Country;
 use App\Models\Helpers\Language;
 use App\Models\SysAdmin\Group;
-use App\Models\Web\SeoReportSubscription;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -64,7 +64,7 @@ class ShowSeoPortfolio extends OrgAction
                     ],
                 ],
                 'reportSubscription' => [
-                    'is_subscribed' => SeoReportSubscription::where('user_id', $request->user()->id)->whereNull('shop_id')->exists(),
+                    'is_subscribed' => ToggleSeoReportSubscription::isSubscribed($request->user(), null),
                     'route'         => ['name' => 'grp.models.group.seo_report_subscription.toggle', 'parameters' => []],
                 ],
             ]

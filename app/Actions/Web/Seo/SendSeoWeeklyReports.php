@@ -34,22 +34,22 @@ class SendSeoWeeklyReports
     {
         $subscriptions = SeoReportSubscription::query()
             ->whereHas('user', fn ($query) => $query->where('status', true))
-            ->with(['user', 'shop.organisation', 'shop.website'])
+            ->with(['user', 'seoSite.website'])
             ->get();
 
         $reports = [];
         $sent    = 0;
 
         foreach ($subscriptions as $subscription) {
-            $shop = $subscription->shop;
-            $key  = $shop?->id ?? 'portfolio';
+            $site = $subscription->seoSite;
+            $key  = $site?->id ?? 'portfolio';
 
-            $reports[$key] ??= $shop
+            $reports[$key] ??= $site
                 ? new SeoWeeklyReportNotification(
-                    __('SEO this week · :shop', ['shop' => $shop->name]),
-                    $shop->name,
-                    GetSeoWeeklyReport::run($shop),
-                    ['name' => 'grp.org.shops.show.seo.dashboard', 'parameters' => [$shop->organisation->slug, $shop->slug]]
+                    __('SEO this week · :shop', ['shop' => $site->domain]),
+                    $site->domain,
+                    GetSeoWeeklyReport::run($site),
+                    ['name' => 'grp.seo.sites.show', 'parameters' => [$site->id]]
                 )
                 : new SeoWeeklyReportNotification(
                     __('SEO this week · every website'),

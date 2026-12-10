@@ -9,34 +9,28 @@ namespace App\Actions\Web\Seo;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\SysAdmin\User;
 use App\Models\Web\SeoReportSubscription;
 use Illuminate\Http\RedirectResponse;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
- * Turns the weekly SEO report email on or off for the person asking: for one shop, or for every
- * website from the SEO portfolio.
+ * Turns the weekly SEO report email on or off for the person asking: for one SEO site, ours or
+ * external, or for every website from the SEO portfolio (INI-718).
  */
 class ToggleSeoReportSubscription extends OrgAction
 {
     use WithShopPpcPermissions;
 
-    private bool $isPortfolio = false;
-
     public function authorize(ActionRequest $request): bool
     {
-        if ($this->isPortfolio) {
-            return $this->canViewGroupSeo($request->user());
-        }
-
-        return $this->canViewSeo($request->user(), $this->shop);
+        return $this->canViewGroupSeo($request->user());
     }
 
-    public function handle(User $user, ?Shop $shop): bool
+    public function handle(User $user, ?SeoSite $site): bool
     {
-        $subscription = SeoReportSubscription::where('user_id', $user->id)->where('shop_id', $shop?->id)->first();
+        $subscription = SeoReportSubscription::where('user_id', $user->id)->where('seo_site_id', $site?->id)->first();
 
         if ($subscription) {
             $subscription->delete();
@@ -44,21 +38,25 @@ class ToggleSeoReportSubscription extends OrgAction
             return false;
         }
 
-        SeoReportSubscription::create(['user_id' => $user->id, 'shop_id' => $shop?->id]);
+        SeoReportSubscription::create(['user_id' => $user->id, 'seo_site_id' => $site?->id, 'shop_id' => $site?->shop_id]);
 
         return true;
     }
 
-    public function asController(Shop $shop, ActionRequest $request): bool
+    public static function isSubscribed(User $user, ?SeoSite $site): bool
     {
-        $this->initialisationFromShop($shop, $request);
+        return SeoReportSubscription::where('user_id', $user->id)->where('seo_site_id', $site?->id)->exists();
+    }
 
-        return $this->handle($request->user(), $shop);
+    public function asController(SeoSite $seoSite, ActionRequest $request): bool
+    {
+        $this->initialisationFromGroup($seoSite->group, $request);
+
+        return $this->handle($request->user(), $seoSite);
     }
 
     public function inPortfolio(ActionRequest $request): bool
     {
-        $this->isPortfolio = true;
         $this->initialisationFromGroup(group(), $request);
 
         return $this->handle($request->user(), null);
