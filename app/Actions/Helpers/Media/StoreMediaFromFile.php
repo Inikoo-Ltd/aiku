@@ -24,8 +24,10 @@ class StoreMediaFromFile
         if (!$extension) {
             $extension = pathinfo($imageData['path'], PATHINFO_EXTENSION);
         }
-        $media = $model->addMedia($imageData['path'])
-            ->preservingOriginal()
+        $shrunkPath = $type === 'image' ? ShrinkOversizedImage::run($imageData['path']) : null;
+
+        $media = $model->addMedia($shrunkPath ?? $imageData['path'])
+            ->preservingOriginal($shrunkPath === null)
             ->withProperties(
                 array_merge(
                     [
