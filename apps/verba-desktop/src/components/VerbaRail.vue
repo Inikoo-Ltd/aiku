@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import type { IconDefinition } from "../icons"
-import { faBell, faBellSlash, faBellSolid, faChevronRight, faCog, faComments, faCommentsSolid, faHashtag, faHashtagSolid, faHomeAlt, faHomeAltSolid, faMoon, faPhone, faPhoneSolid, faShoppingCart, faShoppingCartSolid, faSignOut, faSiren, faSirenSolid, faSun } from "../icons"
+import { faBell, faBellSlash, faBellSolid, faChevronRight, faCog, faComments, faCommentsSolid, faHashtag, faHashtagSolid, faHomeAlt, faHomeAltSolid, faMoon, faPencil, faPhone, faPhoneSolid, faShoppingCart, faShoppingCartSolid, faSignOut, faSiren, faSirenSolid, faSun } from "../icons"
+import { openUrl } from "@tauri-apps/plugin-opener"
+import { apiBaseUrl } from "../config"
 import { colourMode, setColourMode } from "../theme/colourMode"
 import { session, signOut } from "../session/session"
 import { localeTag, phrase, t } from "../i18n"
 import { dayOf } from "../state/messageText"
 import { alertsFeed, unreadBySection } from "../state/sidebar"
-import { isDoNotDisturb, openTarget, saveMyPresence, verba, type Section } from "../state/verba"
+import { avatarUrlOf, isDoNotDisturb, openTarget, saveMyPresence, verba, type Section } from "../state/verba"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -30,7 +32,7 @@ const items: RailItem[] = [
     { label: phrase("Calls"), short: phrase("Calls"), section: "calls", icon: faPhone, activeIcon: faPhoneSolid },
 ]
 
-const isAlertsOpen = computed(() => verba.section === "verbs" && verba.active?.kind === "verba" && verba.active.ulid === alertsFeed.value?.ulid)
+const isAlertsOpen = computed(() => verba.section === "alerts")
 const hasUnreadAlerts = computed(() => !!alertsFeed.value && alertsFeed.value.unread_count > 0)
 
 function openAlerts() {
@@ -38,7 +40,7 @@ function openAlerts() {
     if (!feed) {
         return
     }
-    verba.section = "verbs"
+    verba.section = "alerts"
     void openTarget({ kind: "verba", ulid: feed.ulid }).catch(() => undefined)
 }
 
@@ -124,14 +126,22 @@ function choose(action: () => unknown) {
             <span v-if="hasUnreadAlerts" class="alert-dot" aria-hidden="true" />
         </button>
         <span class="spacer" />
+        <button type="button" class="mode-toggle" :class="colourMode" :title="colourMode === 'dark' ? t('Light mode') : t('Dark mode')" :aria-label="colourMode === 'dark' ? t('Light mode') : t('Dark mode')" @click="setColourMode(colourMode === 'dark' ? 'light' : 'dark')">
+            <Icon :icon="faSun" class="mode-icon sun" />
+            <Icon :icon="faMoon" class="mode-icon moon" />
+        </button>
         <button ref="meButton" type="button" class="me" :aria-expanded="isMenuOpen" :aria-label="t('You: :name', { name: session.user?.name ?? '' })" @click="openMeMenu">
-            <PersonAvatar :name="session.user?.name ?? ''" :colour-id="session.user?.id ?? 0" :size="36" />
+            <PersonAvatar :name="session.user?.name ?? ''" :url="avatarUrlOf(session.user?.id)" :colour-id="session.user?.id ?? 0" :size="36" />
             <span v-if="verba.myStatusEmoji" class="status-emoji">{{ verba.myStatusEmoji }}</span>
         </button>
         <FloatingLayer v-if="isMenuOpen" :point="menuPoint" @close="isMenuOpen = false">
             <div class="menu me-menu" role="menu">
                 <div class="me-head">
-                    <PersonAvatar :name="session.user?.name ?? ''" :colour-id="session.user?.id ?? 0" :size="40" />
+                    <button type="button" class="me-picture" :title="t('Change picture in aiku')" :aria-label="t('Change picture in aiku')" @click="choose(() => openUrl(`${apiBaseUrl}/profile`))">
+                        <PersonAvatar :name="session.user?.name ?? ''" :url="avatarUrlOf(session.user?.id)" :colour-id="session.user?.id ?? 0" :size="44" :radius="999" />
+                        <span class="me-picture-change"><Icon :icon="faPencil" /></span>
+                        <span class="me-picture-dot" :class="{ dnd: isDoNotDisturb }" />
+                    </button>
                     <span class="me-text">
                         <strong>{{ session.user?.name }}</strong>
                         <span class="presence-line"><span class="dot" :class="{ dnd: isDoNotDisturb, online: !isDoNotDisturb }" />{{ isDoNotDisturb ? pausedLine : t("Active") }}</span>
@@ -149,7 +159,6 @@ function choose(action: () => unknown) {
                     </div>
                 </div>
                 <hr>
-                <button type="button" @click="choose(() => setColourMode(colourMode === 'dark' ? 'light' : 'dark'))"><Icon :icon="colourMode === 'dark' ? faSun : faMoon" /> {{ colourMode === "dark" ? t("Light mode") : t("Dark mode") }}</button>
                 <button type="button" @click="choose(() => (verba.section = 'settings'))"><Icon :icon="faCog" /> {{ t("Settings") }}</button>
                 <button type="button" @click="choose(signOut)"><Icon :icon="faSignOut" /> {{ t("Sign out") }}</button>
             </div>
@@ -258,6 +267,49 @@ function choose(action: () => unknown) {
     width: 300px;
 }
 
+.me-picture {
+    position: relative;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.me-picture-change {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.5);
+    color: #ffffff;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.15s var(--ease-out);
+}
+
+.me-picture:hover .me-picture-change,
+.me-picture:focus-visible .me-picture-change {
+    opacity: 1;
+}
+
+.me-picture-dot {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    border: 2px solid var(--surface);
+    background: #2bac76;
+}
+
+.me-picture-dot.dnd {
+    background: #e8a33d;
+}
+
 .me-head {
     display: flex;
     gap: 10px;
@@ -340,6 +392,76 @@ function choose(action: () => unknown) {
     from {
         opacity: 0;
         transform: translateX(-4px);
+    }
+}
+
+.mode-toggle {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 8px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--rail-muted, currentColor);
+    overflow: hidden;
+    cursor: pointer;
+    transition: background-color 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+}
+
+.mode-toggle:hover {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    transform: scale(1.08);
+}
+
+.mode-toggle:active {
+    transform: scale(0.94);
+}
+
+.mode-icon {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    font-size: 17px;
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+}
+
+.mode-toggle.light .sun,
+.mode-toggle.dark .moon {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+}
+
+.mode-toggle.light .moon {
+    transform: rotate(-90deg) scale(0.3);
+    opacity: 0;
+}
+
+.mode-toggle.dark .sun {
+    transform: rotate(90deg) scale(0.3);
+    opacity: 0;
+}
+
+.mode-toggle:hover .sun {
+    transform: rotate(45deg) scale(1.05);
+}
+
+.mode-toggle.dark:hover .sun {
+    transform: rotate(90deg) scale(0.3);
+}
+
+.mode-toggle:hover .moon {
+    transform: rotate(-18deg) scale(1.05);
+}
+
+.mode-toggle.light:hover .moon {
+    transform: rotate(-90deg) scale(0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mode-toggle,
+    .mode-icon {
+        transition: none;
     }
 }
 

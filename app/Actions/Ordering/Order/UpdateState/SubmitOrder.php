@@ -19,7 +19,10 @@ use App\Actions\CRM\Customer\PayOrderWithCustomerBalance;
 use App\Actions\CRM\Customer\UpdateCustomer;
 use App\Actions\Dropshipping\CustomerClient\Hydrators\CustomerClientHydrateBasket;
 use App\Actions\Dropshipping\CustomerSalesChannel\Hydrators\CustomerSalesChannelsHydrateOrders;
+use App\Actions\Ordering\Order\CalculateOrderTotalAmounts;
 use App\Actions\Ordering\Order\HasOrderHydrators;
+use App\Actions\Ordering\Order\Hydrators\OrderHydrateCategoriesData;
+use App\Actions\Ordering\Order\Hydrators\OrderHydrateTransactions;
 use App\Actions\Ordering\Order\ProcessOrderTrafficSource;
 use App\Actions\Ordering\Order\SendOrderPurchaseToGoogleAnalytics;
 use App\Actions\Ordering\Order\StampOrderGoogleAdsClick;
@@ -138,6 +141,7 @@ class SubmitOrder extends OrgAction
             $this->processGiftOffers($order);
             $this->processVoucherGiftOffers($order);
             $this->processUpComingTransactions($order);
+            $this->recalculateTotalsKeepingPrices($order);
         }
 
         /**
@@ -301,6 +305,21 @@ class SubmitOrder extends OrgAction
         return $order;
     }
 
+    /**
+     * The order is priced as the customer saw it at checkout, and a card payment has often been taken
+     * for that total already. The free lines added and removed above must not rework the discounts or
+     * the shipping: an offer that started seconds before the payment landed took 75.96 off an order
+     * already paid in full (HELP-5189). Only the sums are brought up to date.
+     */
+    public function recalculateTotalsKeepingPrices(Order $order): void
+    {
+        $order->refresh();
+        OrderHydrateCategoriesData::run($order);
+        CalculateOrderTotalAmounts::run($order, calculateShipping: false, calculateDiscounts: false);
+        OrderHydrateTransactions::dispatch($order);
+        $order->refresh();
+    }
+
     public function processUpComingTransactions(Order $order): void
     {
         $upComingTransactions = UpcomingTransaction::where('customer_id', $order->customer_id)
@@ -330,8 +349,7 @@ class SubmitOrder extends OrgAction
                         'is_gift'          => true,
                         'is_follow_on'     => $isFollowOn
                     ],
-                    strict: false,
-                    forceHydrators: true
+                    strict: false
                 );
 
                 UpdateUpcomingTransaction::run($upComingTransaction, [
@@ -378,7 +396,7 @@ class SubmitOrder extends OrgAction
             ->pluck('pivot.transaction_id');
 
         foreach (Transaction::whereIn('id', $deadOfferIds)->where('is_gift', true)->get() as $transaction) {
-            DeleteTransaction::make()->action($transaction);
+            DeleteTransaction::make()->action($transaction, strict: false);
         }
     }
 
@@ -400,7 +418,7 @@ class SubmitOrder extends OrgAction
 
     public function processGiftOffers(Order $order): Order
     {
-        $this->removeSameProductGiftLines($order);
+        $this->removeSameProductGiftLines($order, strict: false);
 
         if ($this->isGiftOptedOut($order)) {
             return $order;
@@ -480,7 +498,7 @@ class SubmitOrder extends OrgAction
      * BOGOF free lines follow the paid lines, so they are dropped when an order goes back to the basket
      * and worked out again at every submit, never kept from an earlier one.
      */
-    public function removeSameProductGiftLines(Order $order): void
+    public function removeSameProductGiftLines(Order $order, bool $strict = true): void
     {
         $transactionIds = DB::table('transaction_has_offer_allowances as pivot')
             ->join('offer_allowances', 'offer_allowances.id', '=', 'pivot.offer_allowance_id')
@@ -493,7 +511,7 @@ class SubmitOrder extends OrgAction
             ->pluck('pivot.transaction_id');
 
         foreach (Transaction::whereIn('id', $transactionIds)->get() as $transaction) {
-            DeleteTransaction::make()->action($transaction);
+            DeleteTransaction::make()->action($transaction, strict: $strict);
         }
     }
 
@@ -551,7 +569,8 @@ class SubmitOrder extends OrgAction
                 'quantity_ordered' => 0,
                 'quantity_bonus'   => $quantity,
                 'is_gift'          => true,
-            ]
+            ],
+            strict: false
         );
 
         $giftTransaction->update([
@@ -612,7 +631,8 @@ class SubmitOrder extends OrgAction
                                 'quantity_ordered' => 0,
                                 'quantity_bonus'   => $quantity,
                                 'is_gift'          => true,
-                            ]
+                            ],
+                            strict: false
                         );
 
                         $giftTransaction->update([
@@ -714,7 +734,8 @@ class SubmitOrder extends OrgAction
                                 'quantity_ordered' => 0,
                                 'quantity_bonus'   => 1,
                                 'is_gift'          => true,
-                            ]
+                            ],
+                            strict: false
                         );
 
                         $grGiftTransaction->update([

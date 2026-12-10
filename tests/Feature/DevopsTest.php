@@ -24,13 +24,14 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 
+require_once __DIR__.'/../Support/MobileApiHelpers.php';
+
 beforeAll(function () {
     loadDB();
 });
 
 beforeEach(function () {
-    // Set dummy webhook URL
-    Config::set('services.discord.webhook_url', 'https://discord.com/api/webhooks/1/A');
+    $this->alerts = recordDeveloperAlerts();
 });
 
 it('logs success and does NOT send notification when website is up', function () {
@@ -46,9 +47,7 @@ it('logs success and does NOT send notification when website is up', function ()
         'is_up' => true,
     ]);
 
-    Http::assertNotSent(function ($request) {
-        return str_contains($request->url(), 'discord.com');
-    });
+    expect($this->alerts)->toHaveCount(0);
 });
 
 it('logs failure and sends alert notification when website returns 500', function () {
@@ -64,7 +63,6 @@ it('logs failure and sends alert notification when website returns 500', functio
 
     Http::fake([
         'https://example.test'                 => Http::response('Error', 500),
-        'https://discord.com/api/webhooks/1/A' => Http::response('OK'),
     ]);
 
     $this->artisan('monitor:webpage-uptime', ['url' => 'https://example.test'])
@@ -78,12 +76,8 @@ it('logs failure and sends alert notification when website returns 500', functio
         'last_deployment_date' => $deployment->created_at->format('Y-m-d H:i:s'),
     ]);
 
-    Http::assertSent(function ($request) {
-        return $request->url() === 'https://discord.com/api/webhooks/1/A'
-            && str_contains($request['content'], 'Website Down Alert')
-            && str_contains($request['content'], 'https://example.test')
-            && str_contains($request['content'], '500');
-    });
+    expect($this->alerts)->toHaveCount(1)
+        ->and($this->alerts[0])->toContain('Website Down Alert')->toContain('https://example.test')->toContain('500');
 });
 
 it('handles timeout and connection exceptions correctly', function () {
@@ -101,7 +95,6 @@ it('handles timeout and connection exceptions correctly', function () {
         'https://example.test'                 => function () {
             throw new \Illuminate\Http\Client\ConnectionException('Connection timed out');
         },
-        'https://discord.com/api/webhooks/1/A' => Http::response('OK'),
     ]);
 
     $this->artisan('monitor:webpage-uptime', ['url' => 'https://example.test'])
@@ -115,12 +108,8 @@ it('handles timeout and connection exceptions correctly', function () {
         'last_deployment_date' => $deployment->created_at->format('Y-m-d H:i:s'),
     ]);
 
-    Http::assertSent(function ($request) {
-        return $request->url() === 'https://discord.com/api/webhooks/1/A'
-            && str_contains($request['content'], 'Website Down Alert')
-            && str_contains($request['content'], 'https://example.test')
-            && str_contains($request['content'], 'Connection timed out');
-    });
+    expect($this->alerts)->toHaveCount(1)
+        ->and($this->alerts[0])->toContain('Website Down Alert')->toContain('https://example.test')->toContain('Connection timed out');
 });
 
 it('alerts once when nightowl telemetry has stopped arriving', function () {
@@ -130,21 +119,17 @@ it('alerts once when nightowl telemetry has stopped arriving', function () {
     DB::purge('nightowl');
     Cache::forget('monitor:nightowl_ingest:alerted');
 
-    Http::fake([
-        'https://discord.com/api/webhooks/1/A' => Http::response('OK'),
-    ]);
+    Http::fake();
 
     $this->artisan('monitor:nightowl_ingest')->assertFailed();
 
-    Http::assertSent(function ($request) {
-        return str_contains($request->url(), 'discord.com')
-            && str_contains($request['content'], 'NightOwl Ingest Alert');
-    });
+    expect($this->alerts)->toHaveCount(1)
+        ->and($this->alerts[0])->toContain('NightOwl Ingest Alert');
 
     // A stalled agent stays stalled — the throttle keeps it to one alert per window.
     $this->artisan('monitor:nightowl_ingest')->assertFailed();
 
-    Http::assertSentCount(1);
+    expect($this->alerts)->toHaveCount(1);
 
     Cache::forget('monitor:nightowl_ingest:alerted');
 });
@@ -160,7 +145,6 @@ it('resolves the nightowl agent buffer to an absolute path inside storage', func
 it('does NOT send notification for a single unconfirmed failure', function () {
     Http::fake([
         'https://isolated.test'                => Http::response('Error', 500),
-        'https://discord.com/api/webhooks/1/A' => Http::response('OK'),
     ]);
 
     $this->artisan('monitor:webpage-uptime', ['url' => 'https://isolated.test'])
@@ -171,9 +155,7 @@ it('does NOT send notification for a single unconfirmed failure', function () {
         'is_up' => false,
     ]);
 
-    Http::assertNotSent(function ($request) {
-        return str_contains($request->url(), 'discord.com');
-    });
+    expect($this->alerts)->toHaveCount(0);
 });
 
 it('monitors all active and migrated websites', function () {
@@ -227,7 +209,6 @@ it('monitors all active and migrated websites', function () {
     Http::fake([
         'https://up.test'                      => Http::response('OK'),
         'https://down.test'                    => Http::response('Error', 500),
-        'https://discord.com/api/webhooks/1/A' => Http::response('OK'),
     ]);
 
     $this->artisan('monitor:websites')
@@ -521,7 +502,7 @@ it('names ai features the way staff talk about them', function () {
         ->and($dashboard->modelLabel('openai/gpt-6-sol'))->toBe('GPT-6-sol');
 });
 
-it('alerts discord once when the ai credit left drops below the threshold', function () {
+it('alerts once when the ai credit left drops below the threshold', function () {
     Config::set('services.openrouter.api_key', 'or-key');
     Config::set('services.openrouter.low_credit_alert', 5);
     Cache::forget('monitor:ai_credit:alerted');
@@ -529,15 +510,13 @@ it('alerts discord once when the ai credit left drops below the threshold', func
     Http::fake([
         'openrouter.ai/api/v1/key'             => Http::response(['data' => ['limit' => null, 'usage_daily' => 1]]),
         'openrouter.ai/api/v1/credits'         => Http::response(['data' => ['total_credits' => 20, 'total_usage' => 17.5]]),
-        'https://discord.com/api/webhooks/1/A' => Http::response('OK'),
     ]);
 
     $this->artisan('monitor:ai_credit')->assertSuccessful();
     $this->artisan('monitor:ai_credit')->assertSuccessful();
 
-    $alerts = Http::recorded(fn ($request) => str_contains($request->url(), 'discord.com'));
-    expect($alerts)->toHaveCount(1)
-        ->and($alerts->first()[0]['content'])->toContain('$2.50');
+    expect($this->alerts)->toHaveCount(1)
+        ->and($this->alerts[0])->toContain('$2.50');
 });
 
 it('records server usage samples, rolls them into hours and shows them on the devops dashboard', function () {
@@ -1390,6 +1369,8 @@ it('starts the Claude routine of a job only when it is on, in hours and has work
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-07 02:05')))->toBe(15)
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-07 10:05', 'Asia/Kuala_Lumpur')))->toBe(15)
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 13:30', 'Asia/Kuala_Lumpur')))->toBe(15)
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 10:00')))->toBe(5)
+        ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::NORMAL->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 16:00')))->toBeNull()
         ->and(App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::WHATSAPP_AFTER_HOURS->gapMinutes(Illuminate\Support\Carbon::parse('2026-12-01 12:00')))->toBeNull();
 
     $competitors = App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::COMPETITOR_MATCHES;
@@ -1557,7 +1538,7 @@ it('adds up what the Claude runs used per day, job and account, and never takes 
     $run(['tokens' => [$row(['input' => 5]), $row(['model' => 'claude-unknown-9', 'input' => 5])]]);
     $run(['kind' => 'manual', 'tokens' => [$row(['input' => 5])]]);
     $run(['kind' => 'competitor_matches', 'counts' => ['checked' => ['match' => 50]]]);
-    $run(['started_at' => now()->subDays(15)]);
+    $run(['started_at' => now()->subDays(App\Actions\Chat\ClaudeRoutine\GetClaudeRunStats::DAYS + 1)]);
 
     $stats = App\Actions\Chat\ClaudeRoutine\GetClaudeRunStats::run($group);
     $rows  = collect($stats['rows'])->keyBy('job');
@@ -1643,6 +1624,7 @@ it('adds up what the Claude runs used per day, job and account, and never takes 
 
 describe('Alerts feed in Verba, INI-665', function () {
     beforeEach(function () {
+        SendDeveloperAlert::clearFake();
         Event::fake([App\Events\StaffMessageSent::class]);
         Bus::fake([
             fn ($job) => $job instanceof Lorisleiva\Actions\Decorators\JobDecorator && $job->decorates(App\Actions\Chat\Staff\TranslateStaffMessage::class),
@@ -1701,29 +1683,16 @@ describe('Alerts feed in Verba, INI-665', function () {
         expect($fields)->not->toHaveKey('staff_chat_developer_alerts_conversation_id');
     });
 
-    test('an alert goes to the Discord channel pinging the engineers and to the Alerts feed as Aiku, as an open alert', function () {
+    test('an alert goes to the Alerts feed as Aiku, as an open alert, and nowhere else', function () {
         Http::fake();
 
-        $sent = SendDeveloperAlert::run('🧨 **Queue Backlog Alert** 🧨', "Backlog: `queues:default` holds 9 jobs\nClear it: php artisan purge <slug>", true);
-
-        expect($sent)->toBe(['discord' => true, 'verba' => true]);
-        Http::assertSent(fn ($request) => $request->url() === 'https://discord.com/api/webhooks/1/A'
-            && $request['content'] === "🧨 **Queue Backlog Alert** 🧨   <@&1164019425154969600>\n\nBacklog: `queues:default` holds 9 jobs\nClear it: php artisan purge <slug>");
+        expect(SendDeveloperAlert::run('🧨 **Queue Backlog Alert** 🧨', "Backlog: `queues:default` holds 9 jobs\nClear it: php artisan purge <slug>"))->toBeTrue();
+        Http::assertNothingSent();
 
         $alert = ($this->latestAlert)();
         expect($alert->user->username)->toBe(GetAikuAssistant::USERNAME)
             ->and($alert->body)->toBe("🧨 Queue Backlog Alert 🧨\n\nBacklog: `queues:default` holds 9 jobs\nClear it: php artisan purge < slug>")
             ->and($alert->alert->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
-    });
-
-    test('Discord and Verba each fail on their own', function () {
-        Http::fake(['discord.com/*' => Http::response('down', 500)]);
-        expect(SendDeveloperAlert::run('Discord is down', 'still in Verba'))->toBe(['discord' => false, 'verba' => true])
-            ->and(($this->latestAlert)()->body)->toBe("Discord is down\n\nstill in Verba");
-
-        Config::set('services.discord.webhook_url');
-        expect(SendDeveloperAlert::run('No Discord', 'only Verba'))->toBe(['discord' => false, 'verba' => true]);
-        Config::set('services.discord.webhook_url', 'https://discord.com/api/webhooks/1/A');
     });
 
     test('one open alert per key: the same words only count up, new words are Aiku\'s reply, and after resolving it starts again', function () {
@@ -1748,6 +1717,20 @@ describe('Alerts feed in Verba, INI-665', function () {
             ->and($replies())->toBe(2)
             ->and(App\Actions\Chat\Staff\Alert\ResolveStaffAlert::byKey($this->group->id, $key, 'again'))->toBeNull()
             ->and(App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk filling', 'Used: 86%', $key)->id)->not->toBe($first->id);
+    });
+
+    test('a monitor that finds nothing wrong clears its own open alert as Aiku, once it has been quiet', function () {
+        $alert = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Queue Backlog Alert', 'Stalled', App\Actions\DevOps\MonitorQueueBacklogs::ALERT_KEY);
+
+        App\Actions\DevOps\SendDeveloperAlert::clear(App\Actions\DevOps\MonitorQueueBacklogs::ALERT_KEY, 'All queues healthy again', 10);
+        expect($alert->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
+
+        $alert->update(['last_seen_at' => now()->subMinutes(11)]);
+        App\Actions\DevOps\SendDeveloperAlert::clear(App\Actions\DevOps\MonitorQueueBacklogs::ALERT_KEY, 'All queues healthy again', 10);
+
+        expect($alert->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($alert->resolved_by_user_id)->toBeNull()
+            ->and(App\Models\Chat\StaffMessage::find($alert->resolution_message_id)->body)->toContain('All queues healthy again');
     });
 
     test('an open alert nobody resolved and that stopped firing does not swallow the next incident', function () {
@@ -1803,6 +1786,32 @@ describe('Alerts feed in Verba, INI-665', function () {
         expect(collect($listed)->firstWhere('id', $alert->staff_message_id)['alert']['status'])->toBe('resolved');
     });
 
+    test('a resolve note sits inside the alert, by whoever resolved it, through the screen or verba-manage-tool', function () {
+        $alert = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Stock leaking from locations', '1 location', 'test:'.Str::uuid());
+
+        $this->actingAs($this->engineer)->postJson(route('grp.chat.staff.alerts.resolve', $alert->id), ['note' => 'Old gap, warehouse counts it: TASK-1'])->assertSuccessful()
+            ->assertJsonPath('resolution_note', 'Old gap, warehouse counts it: TASK-1');
+
+        $note = $alert->refresh()->resolutionMessage;
+        expect($note->user_id)->toBe($this->engineer->id)
+            ->and($note->parent_id)->toBe($alert->staff_message_id);
+
+        $listed = collect($this->actingAs($this->colleague)->getJson(route('grp.chat.staff.conversations.messages.index', $this->feed->ulid))->json('data'));
+        expect($listed->firstWhere('id', $alert->staff_message_id)['alert']['resolution_note'])->toBe('Old gap, warehouse counts it: TASK-1')
+            ->and($listed->firstWhere('id', $note->id)['is_alert_note'])->toBeTrue();
+
+        $other   = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Queue backlog', '9 jobs', 'test:'.Str::uuid());
+        $arguments = ['action' => 'resolve_alert', 'conversation' => $this->feed->ulid, 'message' => (string) $other->staff_message_id, 'text' => 'Cleared'];
+        App\Mcp\Servers\AikuServer::actingAs($this->outsider)->tool(App\Mcp\Tools\VerbaManageTool::class, $arguments)->assertHasErrors();
+        $this->actingAs($this->engineer);
+        $token = json_decode((string) app(App\Mcp\Tools\VerbaManageTool::class)->handle(new Laravel\Mcp\Request($arguments))->content(), true)['confirm_token'];
+        expect($other->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
+        App\Mcp\Servers\AikuServer::actingAs($this->engineer)->tool(App\Mcp\Tools\VerbaManageTool::class, [...$arguments, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'yes'])->assertOk();
+        expect($other->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($other->resolved_by_user_id)->toBe($this->engineer->id)
+            ->and($other->resolutionMessage->body)->toBe('Cleared');
+    });
+
     test('servers raise and resolve alerts through the webhook with the shared token only', function () {
         Config::set('services.server_alerts.token', 'server-secret');
         $key = 'disk:helio:/'.Str::uuid();
@@ -1856,12 +1865,11 @@ describe('Alerts feed in Verba, INI-665', function () {
 
     test('a website down alert from the uptime monitor also lands in the Alerts feed', function () {
         WebsiteHealthLog::create(['url' => 'https://down.example.test', 'is_up' => false, 'error_message' => 'Earlier failed check']);
-        Http::fake(['https://down.example.test' => Http::response('Error', 503), 'discord.com/*' => Http::response('OK')]);
+        Http::fake(['https://down.example.test' => Http::response('Error', 503)]);
 
         $this->artisan('monitor:webpage-uptime', ['url' => 'https://down.example.test'])->assertSuccessful();
 
         expect(($this->latestAlert)()->body)->toBe("🚨 Website Down Alert 🚨\n\nURL: https://down.example.test\nStatus Code: 503\nError: Received status code: 503");
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], '<@&1164019425154969600>'));
     });
 
     test('Devops Servers lists open alerts first and those resolved in the last day, only to members of the Alerts feed', function () {
@@ -1883,6 +1891,38 @@ describe('Alerts feed in Verba, INI-665', function () {
 
         DB::table('staff_conversation_participants')->where('staff_conversation_id', $this->feed->id)->where('user_id', $this->engineer->id)->update(['left_at' => now()]);
         $this->actingAs($this->engineer)->get(route('grp.devops.servers.index'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('alerts', null));
+    });
+
+    test('a ticket raised from an alert starts with its title, and closing either one closes the other, INI-701', function () {
+        $raise = function (string $title) {
+            $alert = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, '🧨 **'.$title.'** 🧨', 'Backlog: 58947 jobs', 'test:'.Str::uuid());
+            $draft = App\Actions\Chat\Staff\Records\GetStaffMessageDraft::run($this->colleague, $alert->message);
+            $this->actingAs($this->colleague);
+
+            return [$alert, App\Actions\Chat\Staff\Records\RaiseTicketFromStaffMessage::make()->handle($this->colleague, $alert->message, ['subject' => $draft['subject'], 'type' => 'engineer']), $draft];
+        };
+
+        [$alert, $ticket, $draft] = $raise('Queue Backlog Alert');
+        expect($draft['subject'])->toBe('🧨 Queue Backlog Alert 🧨');
+
+        App\Actions\Helpers\Ticket\UpdateTicket::make()->action($ticket, ['status' => 'cancelled']);
+        expect($alert->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($alert->resolved_by_user_id)->toBe($this->colleague->id)
+            ->and($alert->resolutionMessage->body)->toBe($ticket->reference.' Cancelled');
+
+        [$alert, $ticket] = $raise('Disk filling');
+        App\Actions\Chat\Staff\Alert\ResolveStaffAlert::run($alert, $this->colleague, 'Freed the WAL');
+        expect($ticket->refresh()->status)->toBe(App\Enums\Helpers\Ticket\TicketStatusEnum::RESOLVED);
+
+        [$alert, $ticket] = $raise('Orders nobody can see');
+        $this->actingAs($this->outsider);
+        App\Actions\Helpers\Ticket\UpdateTicket::make()->action($ticket, ['status' => 'resolved']);
+        expect($alert->refresh()->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($alert->resolved_by_user_id)->toBeNull();
+
+        [$alert, $ticket] = $raise('Website down');
+        App\Actions\Chat\Staff\Alert\ResolveStaffAlert::run($alert, null, 'Back up');
+        expect($ticket->refresh()->status->isOpen())->toBeTrue();
     });
 });
 
@@ -1970,7 +2010,9 @@ it('reports ui usage by module, page and person against the previous period, wit
     ]);
 
     $organisation = createOrganisation();
-    App\Models\HumanResources\Employee::factory()->create(['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id, 'user_id' => $userB, 'department' => 'Warehouse']);
+    DB::table('guests')->where('id', DB::table('user_has_models')->where('user_id', $userA)->where('model_type', 'Guest')->value('model_id'))->update(['data' => json_encode(['department' => 'Management'])]);
+    $employeeB = App\Models\HumanResources\Employee::factory()->create(['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id, 'department' => 'Warehouse']);
+    DB::table('user_has_models')->insert(['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id, 'user_id' => $userB, 'model_type' => 'Employee', 'model_id' => $employeeB->id, 'status' => true, 'created_at' => now(), 'updated_at' => now()]);
     Cache::forget('devops-ui-usage-7');
 
     $withoutTelemetry = $usage->build(7);
@@ -2019,7 +2061,7 @@ it('reports ui usage by module, page and person against the previous period, wit
         ->and(array_diff($usage->appModules(), array_column($after['modules'], 'module')))->toBe([])
         ->and(collect($after['modules'])->every(fn (array $module) => $module['users'] > 0 || $module['seconds'] === 0))->toBeTrue()
         ->and(collect($after['people'])->firstWhere('user_id', $userB)['department'])->toBe('Warehouse')
-        ->and(collect($after['people'])->firstWhere('user_id', $userA)['department'])->toBeNull();
+        ->and(collect($after['people'])->firstWhere('user_id', $userA)['department'])->toBe('Management');
 
     $shopsPage = collect($after['pages'])->firstWhere('route', $shopsRoute);
     expect($shopsPage)->toMatchArray(['module' => 'uttshops', 'users' => 2, 'views' => 4, 'seconds' => 660, 'clicks' => 4, 'avg' => 200_000])
@@ -2133,6 +2175,69 @@ it('splits devops into servers, delivery, telemetry and usage pages and sends ol
         ->toBe(['grp.devops.servers.index', 'grp.devops.delivery', 'grp.devops.telemetry', 'grp.devops.usage', 'grp.devops.apps']);
 });
 
+it('raises the oldest Verba Desktop version allowed for the group, never above the live version, and older apps are told to update', function () {
+    $user = createAdminGuest(createGroup())->getUser();
+    $this->actingAs($user);
+    config(['app.verba_desktop.minimum_version' => '0.1.0']);
+    App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+    Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.10', 'platforms' => ['windows-x86_64' => ['installer' => 'verba-desktop/releases/0.2.10/Verba_0.2.10_x64-setup.exe', 'updater' => 'verba-desktop/releases/0.2.10/Verba_0.2.10_x64-setup.exe', 'signature' => 'c2lnbmF0dXJl']]]));
+
+    Illuminate\Support\Facades\Event::fake([App\Events\VerbaDesktopMinimumVersionChanged::class]);
+
+    $this->patch(route('grp.devops.apps.verba_desktop.minimum_version'), ['version' => '0.3.0'])->assertSessionHasErrors('version');
+    $this->patch(route('grp.devops.apps.verba_desktop.minimum_version'), ['version' => 'latest'])->assertSessionHasErrors('version');
+    $this->patch(route('grp.devops.apps.verba_desktop.minimum_version'), ['version' => '0.2.10'])->assertRedirect();
+    Illuminate\Support\Facades\Event::assertDispatchedTimes(App\Events\VerbaDesktopMinimumVersionChanged::class, 1);
+    Illuminate\Support\Facades\Event::assertDispatched(
+        App\Events\VerbaDesktopMinimumVersionChanged::class,
+        fn (App\Events\VerbaDesktopMinimumVersionChanged $event) => $event->version === '0.2.10'
+            && in_array('private-grp.personal.'.$user->id, array_map(fn ($channel) => $channel->name, $event->broadcastOn()))
+    );
+
+    $group = $user->group->fresh();
+    expect(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::minimumVersion($group))->toBe('0.2.10')
+        ->and(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::minimumVersion())->toBe('0.1.0')
+        ->and(app(App\Actions\Chat\Staff\Desktop\GetVerbaDesktopUpdate::class)->handle('windows', 'x86_64', '0.2.9', $group)['is_required'])->toBeTrue()
+        ->and(app(App\Actions\Chat\Staff\Desktop\GetVerbaDesktopUpdate::class)->handle('windows', 'x86_64', '0.2.9')['is_required'])->toBeFalse();
+
+    config(['app.verba_desktop.minimum_version' => '0.2.11']);
+    expect(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::minimumVersion($group))->toBe('0.2.11');
+
+    $settings = $group->settings;
+    data_forget($settings, App\Actions\DevOps\StaffApps\UpdateVerbaDesktopMinimumVersion::SETTING);
+    $group->update(['settings' => $settings]);
+});
+
+it('shows and enforces a new oldest Verba Desktop version at once, even where the group is a copy cached before the change', function () {
+    $user = createAdminGuest(createGroup())->getUser();
+    $this->actingAs($user);
+    config(['app.verba_desktop.minimum_version' => '0.1.0']);
+    App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+    Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.14', 'platforms' => ['windows-x86_64' => ['installer' => 'verba-desktop/releases/0.2.14/Verba_0.2.14_x64-setup.exe', 'updater' => 'verba-desktop/releases/0.2.14/Verba_0.2.14_x64-setup.exe', 'signature' => 'c2lnbmF0dXJl']]]));
+    Illuminate\Support\Facades\Event::fake([App\Events\VerbaDesktopMinimumVersionChanged::class]);
+
+    $settings = $user->group->settings ?? [];
+    data_forget($settings, App\Actions\DevOps\StaffApps\UpdateVerbaDesktopMinimumVersion::SETTING);
+    $user->group->update(['settings' => $settings]);
+    $cachedBefore = $user->group->fresh();
+    Illuminate\Support\Facades\Cache::put('bound-group-'.$user->id, $cachedBefore, 3600);
+
+    $this->patch(route('grp.devops.apps.verba_desktop.minimum_version'), ['version' => '0.2.4'])->assertRedirect();
+
+    expect(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::minimumVersion($cachedBefore))->toBe('0.2.4')
+        ->and(app(App\Actions\Chat\Staff\Desktop\GetVerbaDesktopUpdate::class)->handle('windows', 'x86_64', '0.2.3', $cachedBefore)['is_required'])->toBeTrue();
+
+    $this->get(route('grp.devops.apps'))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('apps.desktop.0.minimum_version', '0.2.4'));
+
+    $settings = $user->group->fresh()->settings;
+    data_forget($settings, App\Actions\DevOps\StaffApps\UpdateVerbaDesktopMinimumVersion::SETTING);
+    $user->group->update(['settings' => $settings]);
+    Illuminate\Support\Facades\Cache::forget('bound-group-'.$user->id);
+});
+
 it('shows each staff app with its last build, live and oldest allowed version, last change and what is new', function () {
     $user = createAdminGuest(createGroup())->getUser();
     $this->actingAs($user);
@@ -2143,7 +2248,7 @@ it('shows each staff app with its last build, live and oldest allowed version, l
         'app.mobile_versions.android.minimum_version_code' => 12,
         'app.verba_desktop.minimum_version'             => '0.1.0',
     ]);
-    collect(['staff-apps:build:verba-desktop.yml', 'staff-apps:change:apps/aiku_droid', 'staff-apps:change:apps/staff-ios', 'staff-apps:change:apps/verba-desktop'])->each(fn (string $key) => Cache::forget($key));
+    collect(['staff-apps:build:verba-desktop.yml', 'staff-apps:passed-builds:verba-desktop.yml', 'staff-apps:change:apps/aiku_droid', 'staff-apps:change:apps/staff-ios', 'staff-apps:change:apps/verba-desktop'])->each(fn (string $key) => Cache::forget($key));
     App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
     Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
     Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.0', 'platforms' => []]));
@@ -2152,8 +2257,14 @@ it('shows each staff app with its last build, live and oldest allowed version, l
     ]));
     Http::fake([
         'api.github.com/repos/Inikoo-Ltd/aiku/actions/workflows/verba-desktop.yml/runs*' => Http::response(['workflow_runs' => [[
-            'status' => 'completed', 'conclusion' => 'success', 'display_title' => 'Verba Desktop 0.2.0', 'head_branch' => 'main',
+            'status' => 'completed', 'conclusion' => 'success', 'display_title' => 'Verba Desktop 0.2.0', 'head_branch' => 'verba-desktop-v0.2.0',
             'html_url' => 'https://github.com/Inikoo-Ltd/aiku/actions/runs/1', 'run_number' => 7, 'updated_at' => '2026-12-07T06:00:00Z',
+        ], [
+            'status' => 'completed', 'conclusion' => 'failure', 'display_title' => 'Verba Desktop 0.1.9', 'head_branch' => 'verba-desktop-v0.1.9',
+            'html_url' => 'https://github.com/Inikoo-Ltd/aiku/actions/runs/0', 'run_number' => 6, 'updated_at' => '2026-12-06T06:00:00Z',
+        ], [
+            'status' => 'completed', 'conclusion' => 'success', 'display_title' => 'Verba Desktop 0.3.0', 'head_branch' => 'verba-desktop-v0.3.0',
+            'html_url' => 'https://github.com/Inikoo-Ltd/aiku/actions/runs/2', 'run_number' => 8, 'updated_at' => '2026-12-08T06:00:00Z',
         ]]]),
         'api.github.com/repos/Inikoo-Ltd/aiku/commits*' => Http::response([[
             'sha' => 'abcdef1234567', 'html_url' => 'https://github.com/Inikoo-Ltd/aiku/commit/abcdef1',
@@ -2163,19 +2274,123 @@ it('shows each staff app with its last build, live and oldest allowed version, l
 
     $this->get(route('grp.devops.apps'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
         ->component('Devops/Apps', false)
-        ->where('apps.0.key', 'aiku_droid')
-        ->where('apps.0.live_version', '1.4.0 (14)')
-        ->where('apps.0.has_build_workflow', false)
-        ->where('apps.0.build', null)
-        ->where('apps.1.key', 'aiku_ios')
-        ->where('apps.2.key', 'verba_desktop')
-        ->where('apps.2.build.conclusion', 'success')
-        ->where('apps.2.build.run_number', 7)
-        ->where('apps.2.live_version', '0.2.0')
-        ->where('apps.2.minimum_version', '0.1.0')
-        ->where('apps.2.last_change.message', 'Files open inside Verba')
-        ->where('apps.2.last_change.sha', 'abcdef1')
-        ->where('apps.2.whats_new.title', 'Files open inside Verba'));
+        ->where('apps.mobile.0.key', 'pika')
+        ->where('apps.mobile.0.status', 'in_development')
+        ->where('apps.mobile.0.platforms.0.key', 'android')
+        ->where('apps.mobile.0.platforms.0.live_version', '1.4.0 (14)')
+        ->where('apps.mobile.0.platforms.0.minimum_version', 'Build 12')
+        ->where('apps.mobile.0.platforms.0.last_change.sha', 'abcdef1')
+        ->where('apps.mobile.0.platforms.1.key', 'ios')
+        ->where('apps.mobile.0.has_build_workflow', false)
+        ->where('apps.mobile.0.build', null)
+        ->where('apps.mobile.1.key', 'hiru')
+        ->where('apps.mobile.1.platforms.0.live_version', null)
+        ->where('apps.mobile.1.platforms.0.last_change', null)
+        ->where('apps.mobile.2.key', 'verba_mobile')
+        ->has('apps.mobile', 3)
+        ->has('apps.desktop', 1)
+        ->where('apps.desktop.0.key', 'verba_desktop')
+        ->where('apps.desktop.0.status', 'live')
+        ->where('apps.desktop.0.platforms.0.key', 'windows')
+        ->where('apps.desktop.0.platforms.1.key', 'macos')
+        ->where('apps.desktop.0.platforms.2.key', 'linux')
+        ->where('apps.desktop.0.platforms.0.availability', 'not_released')
+        ->where('apps.desktop.0.build.conclusion', 'success')
+        ->where('apps.desktop.0.build.run_number', 7)
+        ->where('apps.desktop.0.live_version', '0.2.0')
+        ->where('apps.desktop.0.minimum_version', '0.1.0')
+        ->where('apps.desktop.0.lowest_version', '0.1.0')
+        ->has('apps.desktop.0.version_choices', 1)
+        ->where('apps.desktop.0.version_choices.0.version', '0.2.0')
+        ->where('apps.desktop.0.version_choices.0.whats_new.title', 'Files open inside Verba')
+        ->where('apps.desktop.0.last_change.message', 'Files open inside Verba')
+        ->where('apps.desktop.0.last_change.sha', 'abcdef1')
+        ->where('apps.desktop.0.whats_new.title', 'Files open inside Verba'));
 
     Http::assertSent(fn (Illuminate\Http\Client\Request $request) => str_contains($request->url(), 'commits') && str_contains(urldecode($request->url()), 'path=apps/verba-desktop'));
+});
+
+it('keeps who uses each staff app, on which device, system, version and IP, and lists them under the right app and platform', function () {
+    $group = createGroup();
+    $admin = createAdminGuest($group)->getUser();
+    $phone = createMobileAppUser($group);
+    config(['app.mobile_app_keys' => ['mobile-test-key'], 'app.verba_desktop.minimum_version' => '0.1.0']);
+    App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+    Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.14', 'platforms' => ['windows-x86_64' => ['installer' => 'verba-desktop/releases/0.2.14/Verba_0.2.14_x64-setup.exe', 'updater' => 'verba-desktop/releases/0.2.14/Verba_0.2.14_x64-setup.exe', 'signature' => 'c2lnbmF0dXJl']]]));
+    $key       = ['X-Aiku-App-Key' => 'mobile-test-key'];
+    $asNewUser = fn () => $this->app['auth']->forgetGuards();
+
+    $oldPika = $phone->createToken('mobile|Samsung SM-A546E', ['mobile']);
+    $this->withToken($oldPika->plainTextToken)->getJson(route('grp.api.mobile.profile'), [...$key, 'User-Agent' => 'okhttp/4.12.0'])->assertOk();
+    $asNewUser();
+    $this->withToken($oldPika->plainTextToken)->getJson(route('grp.api.mobile.profile'), [...$key, 'User-Agent' => 'okhttp/4.12.0'])->assertOk();
+
+    $deviceId = (string) Illuminate\Support\Str::uuid();
+    $asNewUser();
+    $this->withToken($oldPika->plainTextToken)->getJson(route('grp.api.mobile.profile'), [
+        ...$key,
+        'X-Aiku-App'          => 'pika',
+        'X-Aiku-Platform'     => 'android',
+        'X-Aiku-App-Version'  => '1.4.0 (14)',
+        'X-Aiku-Device'       => $deviceId,
+        'X-Aiku-Device-Name'  => 'Samsung Galaxy A54',
+        'X-Aiku-Os'           => 'Android 14',
+    ])->assertOk();
+
+    $desktop = $phone->createToken('mobile|Verba Desktop (Win32)', ['mobile']);
+    $asNewUser();
+    $this->withToken($desktop->plainTextToken)->getJson(route('grp.api.mobile.profile'), $key)->assertOk();
+    $asNewUser();
+    $this->withToken($desktop->plainTextToken)->getJson(route('grp.api.mobile.verba.staff.desktop.update', ['target' => 'windows', 'arch' => 'x86_64', 'current' => '0.2.13']), $key)->assertOk();
+
+    $devices = App\Models\DevOps\StaffAppDevice::where('user_id', $phone->id)->get();
+    expect($devices)->toHaveCount(3)
+        ->and($devices->firstWhere('device_key', 'token:'.$oldPika->accessToken->id)->only(['app', 'platform', 'device_name', 'app_version', 'ip_address']))
+        ->toBe(['app' => 'pika', 'platform' => 'android', 'device_name' => 'Samsung SM-A546E', 'app_version' => null, 'ip_address' => '127.0.0.1'])
+        ->and($devices->firstWhere('device_key', $deviceId)->only(['app', 'platform', 'device_name', 'os', 'app_version']))
+        ->toBe(['app' => 'pika', 'platform' => 'android', 'device_name' => 'Samsung Galaxy A54', 'os' => 'Android 14', 'app_version' => '1.4.0 (14)'])
+        ->and($devices->firstWhere('device_key', 'token:'.$desktop->accessToken->id)->only(['app', 'platform', 'device_name', 'app_version']))
+        ->toBe(['app' => 'verba', 'platform' => 'windows', 'device_name' => 'Verba Desktop (Win32)', 'app_version' => '0.2.13']);
+
+    $asNewUser();
+    $this->actingAs($admin);
+    $this->get(route('grp.devops.apps'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->where('apps.mobile.0.key', 'pika')
+        ->where('apps.mobile.0.platforms.0.userbase.people', 1)
+        ->where('apps.mobile.0.platforms.0.userbase.devices', 2)
+        ->where('apps.mobile.0.platforms.0.userbase.on_latest', 1)
+        ->where('apps.mobile.0.platforms.0.availability', 'not_released')
+        ->has('apps.mobile.0.platforms.0.userbase.list', 2)
+        ->where('apps.mobile.0.platforms.0.userbase.list.0.version', '1.4.0 (14)')
+        ->where('apps.mobile.0.platforms.0.userbase.list.0.version_status', 'latest')
+        ->where('apps.mobile.0.platforms.1.userbase.people', 0)
+        ->where('apps.mobile.2.platforms.0.userbase.people', 0)
+        ->where('apps.mobile.2.platforms.0.availability', 'not_started')
+        ->where('apps.desktop.0.platforms.0.availability', 'released')
+        ->where('apps.desktop.0.platforms.0.file', 'Verba_0.2.14_x64-setup.exe')
+        ->where('apps.desktop.0.platforms.0.live_version', '0.2.14')
+        ->where('apps.desktop.0.platforms.0.userbase.people', 1)
+        ->where('apps.desktop.0.platforms.0.userbase.versions.0.version', '0.2.13')
+        ->where('apps.desktop.0.platforms.0.userbase.versions.0.status', 'outdated')
+        ->where('apps.desktop.0.platforms.0.userbase.list.0.version', '0.2.13')
+        ->where('apps.desktop.0.platforms.0.userbase.list.0.ip', '127.0.0.1')
+        ->where('apps.desktop.0.platforms.1.availability', 'not_released')
+        ->where('apps.desktop.0.platforms.1.userbase.people', 0));
+});
+
+it('splits a parent scoped module into its sections in ui usage', function () {
+    $usage  = app(App\Actions\DevOps\UI\GetUiUsage::class);
+    $userId = createAdminGuest(createGroup())->getUser()->id;
+    DB::table('ui_usage')->insert([
+        ['date' => today()->toDateString(), 'user_id' => $userId, 'route' => 'grp.org.uttsections.show.ordering.orders.index', 'element' => '', 'views' => 1, 'seconds' => 120, 'clicks' => 0],
+        ['date' => today()->toDateString(), 'user_id' => $userId, 'route' => 'grp.org.uttsections.show', 'element' => '', 'views' => 1, 'seconds' => 60, 'clicks' => 0],
+    ]);
+
+    $modules = $usage->modules(today()->toDateString(), today()->toDateString())->keyBy('module');
+
+    expect($modules['uttsections.ordering']['seconds'])->toBe(120)
+        ->and($modules['uttsections']['seconds'])->toBe(60)
+        ->and($usage->detail('module', 'uttsections.ordering', 7)['totals']['seconds'])->toBe(120)
+        ->and($usage->appModules())->toContain('warehouses.dispatching', 'shops.ordering');
 });

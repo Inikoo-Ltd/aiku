@@ -70,6 +70,7 @@ const onClick = () => {
 
 <template>
     <button
+        v-if="!compact || (checked && state !== 'on')"
         v-tooltip="tooltip"
         type="button"
         data-rail="desktop_alerts"

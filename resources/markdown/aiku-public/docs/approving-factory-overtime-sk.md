@@ -19,8 +19,8 @@ Nadčas je čas, ktorý remeselník odpípol nad rámec svojej zmeny na daný de
 
 1. Otvorte **Factory → Artisans → Daily hours** a stlačte **Plan overtime**.
 2. Vyberte **Day** (deň) a **Artisans** (remeselníkov; môže ich byť aj viac naraz).
-3. Zadajte **Planned from** a **Planned to** (plánovaný začiatok a koniec), napríklad 07:00 a 12:00.
-4. Zvoľte **Approve overtime**, potom **Paid** alebo **Time off in lieu**.
+3. Zvoľte **Approve overtime**, potom **Paid** alebo **Time off in lieu**.
+4. Zadajte **Planned from** a **Planned to** (plánovaný začiatok a koniec), napríklad 07:00 a 08:00. Ak remeselník zostane aj dlhšie, stlačte **Add another time** a zadajte aj tento čas, napríklad 16:00 a 19:00. Pri platenom nadčase zvoľte pre každý čas **Normal rate** (bežná sadzba) alebo **1.5 × Band 0**.
 5. Stlačte **Save**.
 
 Každý remeselník dostane vlastný záznam o tom, kto nadčas schválil, kedy a v akých plánovaných časoch. Keď remeselník odpípne, **Daily hours** ukáže plánované časy vedľa odpípnutých. Ak niekto príde skôr alebo odíde neskôr než v plánovaných časoch a v rámci zmeny o viac, než je tolerancia, deň ukáže **Outside planned times** a je znova označený, kým ho nepreveríte a nadčas neuložíte znova. Ako nadčas sa platia alebo do TOIL pripočítajú len plánované hodiny: čas odpípnutý nad ne sa platí ako bežné hodiny, kým nadčas po dni znova neuložíte.
@@ -37,6 +37,7 @@ Zvoľte **Do not authorise** a uveďte dôvod. Hodiny sa zo mzdy neodoberú: ost
 
 - **Paid, sobota alebo nedeľa**: každá hodina nadčasu sa platí 1.5 × sadzbou Band 0 (1.5 × £12.71 = £19.07 za hodinu), bez ohľadu na úkolovú prácu. Na tieto hodiny sa nevzťahuje pásmová odmena ani bonus Guru. Keď sa sadzba Band 0 zmení, víkendová sadzba ju nasleduje od rovnakého dátumu.
 - **Paid, pracovný deň**: platí sa ako bežné odpípnuté hodiny, s pásmami z úkolovej práce ako zvyčajne.
+- **Každý plánovaný čas má vlastnú sadzbu**: čas nastavený na **1.5 × Band 0** sa platí víkendovou sadzbou v ktorýkoľvek deň a čas nastavený na **Normal rate** sa platí ako bežné hodiny, aj cez víkend. Sadzbou 1.5 × sa platí len čas odpípnutý v rámci času 1.5 × a mimo zmeny: pri zmene 08:00–16:00 a časoch 07:00–08:00 za bežnú sadzbu a 16:00–19:00 za 1.5 × sa skorá hodina platí bežne a tri hodiny po zmene 1.5 ×. Nadčas schválený bez plánovaných časov sa riadi dňom: 1.5 × v sobotu a nedeľu, bežne v pracovné dni.
 - **Time off in lieu (TOIL)**: hodiny nadčasu sa nevyplácajú. Pripíšu sa do zostatku TOIL remeselníka, vynásobené pomerom TOIL.
 
 ## Zostatok TOIL
@@ -45,7 +46,7 @@ Stlačte **Time off in lieu** v Daily hours, aby ste videli, koľko komu patrí,
 
 ## Čo vidí účtovník v Payroll
 
-- **Weekend overtime**: hodiny a suma pri 1.5 × Band 0, zahrnuté v celkovej sume. CSV uvádza aj sadzbu a rozdelenie týchto hodín do pásiem, len pre informáciu.
+- **Overtime at 1.5x**: hodiny a suma pri 1.5 × Band 0 (víkendový nadčas a časy nastavené na 1.5 ×), zahrnuté v celkovej sume. **Daily hours** zobrazuje každý plánovaný čas, označený **1.5×**, keď sa platí touto sadzbou. CSV uvádza aj sadzbu a rozdelenie týchto hodín do pásiem, len pre informáciu.
 - **TOIL hours (not paid)** a **TOIL balance**: CSV pridáva dlžné hodiny, TOIL vybraté v období a zostatok na jeho konci.
 - **Overtime not authorised** a **Overtime awaiting decision** vedľa mena remeselníka a ako hodiny v CSV.
 

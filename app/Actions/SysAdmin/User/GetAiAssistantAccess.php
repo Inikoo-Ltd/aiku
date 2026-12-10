@@ -166,7 +166,6 @@ class GetAiAssistantAccess
                     __('Answer questions about sales, products, stock, customers, orders, deliveries, marketing, web traffic, reviews and staff, only in the shops, organisations and warehouses this person can see in Aiku.'),
                     __('Raise help tickets and comment on the tickets they raised.'),
                     __('Ask a colleague or a department to do something (a staff task) and follow it up.'),
-                    __('Send a Discord message to a colleague in their name.'),
                     __('Send a colleague a Verba direct message from the Aiku bot account, with their name on it, once they have seen it and said yes.'),
                     __('Read their own Verba conversations, the V·Desks they may read and their Slack DMs, search the public V·Desks, and send a message there in their name once they have seen it and said yes. Never anyone else\'s conversations.'),
                     __('Change their own Verba wallpaper and starred V·Desks.'),

@@ -232,6 +232,7 @@ class GetChatSessions
                     ->orWhere(fn ($picture) => $picture->where('collection_name', 'chat_images')
                         ->where(fn ($big) => $big->whereNull('custom_properties->content_id')->orWhere('size', '>=', 30_000)))))])
             ->withExists(['aiDrafts as has_aura_draft' => ChatSession::assistantDraftWaiting(...)])
+            ->withExists(['aiOutcomes as aura_settled' => ChatSession::outcomeSettlesCustomerMessage(...)])
             ->withLastMessageTime();
 
         if (self::oldestFirst($filters)) {

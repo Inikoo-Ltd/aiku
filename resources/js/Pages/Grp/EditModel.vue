@@ -96,7 +96,7 @@ import {
     faGem,
     faHashtag,
     faPrint,
-    faVolumeUp, faComments, faBooks, faCoins, faSignOut, faVideo, faCalendarAlt, faUser, faColumns, faBoxOpen, faStar, faSearch, faTimesCircle, faBatteryHalf, faPlug, faRoute, faPencil
+    faVolumeUp, faComments, faBooks, faCoins, faSignOut, faVideo, faCalendarAlt, faUser, faColumns, faBoxOpen, faStar, faSearch, faTimesCircle, faBatteryHalf, faPlug, faRoute, faPencil, faShip
 } from "@fal"
 import { faOctopusDeploy, faMeta } from "@fortawesome/free-brands-svg-icons"
 import { faExclamationTriangle, faBrowser as faBrowserSolid } from "@fas"
@@ -107,6 +107,7 @@ import axios from "axios"
 import Message from 'primevue/message';
 
 library.add(
+    faShip,
     faPrint,
     faVolumeUp,
     faWhatsapp,

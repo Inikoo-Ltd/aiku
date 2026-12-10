@@ -1,8 +1,8 @@
 ---
 title: Vybavovanie žiadostí o neprítomnosť
 summary: Jedna stránka pre všetky žiadosti o neprítomnosť v organizácii — nájsť žiadosť, zapísať neprítomnosť za niekoho, schváliť ju, zamietnuť, upraviť alebo zmazať — plus kalendár neprítomností a záložka Leave pri každom zamestnancovi.
-date: 2026-10-12
-source_date: 2026-10-12
+date: 2026-12-09
+source_date: 2026-12-09
 tags: hr, leave
 category: hr
 ---
@@ -42,6 +42,8 @@ Takto zapísaná neprítomnosť je schválená okamžite. Na schvaľovateľa ne�
 ## Schvaľovanie a zamietanie
 
 Čakajúca karta ukazuje **Approve** a **Reject** ľuďom, ktorí sú schvaľovateľmi danej žiadosti. Schvaľovatelia sa nastavujú v záložke **Leave Approval** na tej istej stránke.
+
+Každý schvaľovateľ má **Department**. Žiadosť ide schvaľovateľovi oddelenia zamestnanca: dostane upozornenie v Aiku a podľa toho, čo si zvolil vo svojom profile, aj e-mailom alebo v prehliadači, a vidí a rozhoduje len žiadosti tohto oddelenia. Schvaľovateľ ponechaný na **All departments** môže rozhodnúť o každej žiadosti, ale upozornenie dostane len vtedy, keď oddelenie zamestnanca nemá vlastného schvaľovateľa, keď má tento schvaľovateľ v ten deň neprítomnosť, alebo keď ide o žiadosť samotného schvaľovateľa. Dvaja schvaľovatelia toho istého oddelenia na tej istej úrovni môžu o jeho žiadostiach rozhodovať každý sám.
 
 - **Approve** otvorí **Approve leave**, kde môžete vybrať aj zastupujúceho, a potom **Yes, approve**.
 - **Reject** si vyžiada dôvod v **Rejection Reason**. Zamestnanec ho uvidí a ostane na karte.
@@ -97,8 +99,8 @@ Otvorte zamestnanca a zvoľte záložku **Leave**.
 
 <aside class="wayfinder"><strong>Oprávnenia, ktoré potrebujete</strong>
 <ul>
-<li>Na otvorenie Leave Requests potrebujete v organizácii práva <b>HR view</b>, alebo byť aktívnym schvaľovateľom neprítomností. Supervízor sekcie vidí len žiadosti svojej vlastnej sekcie.</li>
-<li><b>Approve</b> a <b>Reject</b> sú pre schvaľovateľov danej žiadosti. <b>Edit</b> je pre aktívnych schvaľovateľov neprítomností.</li>
+<li>Na otvorenie Leave Requests potrebujete v organizácii práva <b>HR view</b>, alebo byť aktívnym schvaľovateľom neprítomností. Supervízor sekcie vidí len žiadosti svojej vlastnej sekcie. Schvaľovateľ jedného oddelenia bez práv HR vidí len žiadosti tohto oddelenia.</li>
+<li><b>Approve</b> a <b>Reject</b> sú pre schvaľovateľov danej žiadosti. <b>Edit</b> je pre aktívnych schvaľovateľov neprítomností z oddelenia daného zamestnanca alebo zo všetkých oddelení.</li>
 <li><b>Record leave</b> a <b>Delete</b> potrebujú práva <b>HR edit</b>.</li>
 <li>Kalendár neprítomností potrebuje práva <b>HR view</b>.</li>
 </ul>

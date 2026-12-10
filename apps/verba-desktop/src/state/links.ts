@@ -25,7 +25,7 @@ export async function openVerbaLink(url: string | null | undefined): Promise<voi
 
     const desk = parsed.pathname.match(/\/vx\/(?:groups\/|d\/)?slack\/(\d+)/)
     if (desk) {
-        const ts = parsed.searchParams.get("ts") ?? parsed.searchParams.get("message")
+        const ts = parsed.searchParams.get("ts") ?? parsed.searchParams.get("message") ?? parsed.searchParams.get("around")
         if (ts) {
             await jumpToSlackMessage(Number(desk[1]), ts)
         } else {

@@ -3612,6 +3612,22 @@ describe('partner shopping list', function () {
         expect(preg_match_all('#/Type\s*/Page\b(?!s)#', $pdf))->toBe(3);
         $this->get(str_replace('levels=carton', 'levels=unit', $url))->assertForbidden();
 
+        $purchaseOrder->purchaseOrderTransactions()->sole()->orgStock->update(['barcode' => null, 'packed_in' => 3]);
+        $labels(['levels' => ['sko']])->assertHasErrors(['No SKO barcode yet, please contact the buyer']);
+        $labels(['levels' => ['carton', 'sko']])->assertOk()->assertSee(['No SKO barcode yet, please contact the buyer', '"pages":4']);
+        $noticeLocales = [];
+        \Illuminate\Support\Facades\View::composer('procurement.templates.pdf.labels-missing-notice', function () use (&$noticeLocales) {
+            $noticeLocales[] = app()->getLocale();
+        });
+        $agentOrganisation = $purchaseOrder->agent->organisation;
+        $agentCountryId    = $agentOrganisation->country_id;
+        $agentOrganisation->update(['country_id' => App\Models\Helpers\Country::where('code', 'NP')->value('id')]);
+        $pdf = $this->get(App\Actions\Procurement\PurchaseOrder\PdfPurchaseOrderLabels::make()->url($purchaseOrder, ['carton', 'sko']))->assertOk()->getContent();
+        expect(preg_match_all('#/Type\s*/Page\b(?!s)#', $pdf))->toBe(4)
+            ->and($noticeLocales)->toBe(['en', 'ne'])
+            ->and(preg_match_all('#/Type\s*/Page\b(?!s)#', $this->get(App\Actions\Procurement\PurchaseOrder\PdfPurchaseOrderLabels::make()->url($purchaseOrder, ['sko']))->assertOk()->getContent()))->toBe(1);
+        $agentOrganisation->update(['country_id' => $agentCountryId]);
+
         $purchaseOrder->purchaseOrderTransactions()->sole()->historicSupplierProduct->update(['units_per_carton' => 1]);
         $purchaseOrder->purchaseOrderTransactions()->sole()->update(['quantity_ordered' => 2001]);
         $labels()->assertHasErrors(['That is 2001 labels']);

@@ -159,7 +159,7 @@ class GetShoppingAssistantFulfilmentTools
         }
 
         $tracking = GetShoppingAssistantTools::make();
-        $lines    = $returns->map(function (PalletReturn $palletReturn) use ($tracking, $locale) {
+        $lines    = $returns->toBase()->map(function (PalletReturn $palletReturn) use ($tracking, $locale) {
             $line = __('Order :reference', ['reference' => $palletReturn->reference], $locale)
                 .($palletReturn->customer_reference ? ' ('.$palletReturn->customer_reference.')' : '')
                 .': '.$this->returnState($palletReturn, $locale);
@@ -201,7 +201,11 @@ class GetShoppingAssistantFulfilmentTools
             }
         }
 
-        return $this->result(['note' => 'Their stock counts, current bill and agreed prices are listed under your reply. Write one short lead-in without any figure. A price not listed is the list price in shop_information, or a question for our team: never work one out.'], implode("\n", $lines));
+        $note = $prices->isNotEmpty()
+            ? 'Their stock counts, current bill and agreed prices are listed under your reply. Write one short lead-in without any figure. A price not listed is the list price in shop_information, or a question for our team: never work one out.'
+            : 'Their stock counts and current bill are listed under your reply. They have no agreed prices with us, so never say their prices are listed. Write one short lead-in without any figure. For what a service costs them, call shop_information and answer only from its texts with answer_kind shop_answer, else use answer_kind offer_person with offer_reason not_sure: never work a price out.';
+
+        return $this->result(['agreed_prices' => $prices->isNotEmpty(), 'note' => $note], implode("\n", $lines));
     }
 
     private function returnState(PalletReturn $palletReturn, string $locale): string

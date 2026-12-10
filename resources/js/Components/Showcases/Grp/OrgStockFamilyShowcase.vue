@@ -43,11 +43,11 @@ const props = defineProps<{
 </script>
 
 <template>
-    <div class="px-4 pb-8 m-5">
-        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-8 gap-4 mt-4">
+    <div class="px-4 pb-8 m-5 [container-type:inline-size]">
+        <div class="grid grid-cols-1 gap-4 [@container(min-width:44rem)]:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)] [@container(min-width:76rem)]:grid-cols-[minmax(17rem,5fr)_minmax(0,11fr)_minmax(18rem,4fr)] mt-4">
 
             <!-- Left: Family card (image + details) -->
-            <div class="col-span-1 md:col-span-1 lg:col-span-2">
+            <div class="min-w-0">
                 <div class="bg-white p-4 rounded-2xl shadow-md border border-gray-200">
                     <!-- Image -->
                     <div class="bg-white rounded-lg shadow mb-4 overflow-hidden">
@@ -87,7 +87,7 @@ const props = defineProps<{
             </div>
 
             <!-- Middle: Stock stats -->
-            <div class="col-span-1 md:col-span-2 lg:col-span-4 space-y-4">
+            <div class="min-w-0 space-y-4">
                 <SalesAnalysisTeaser :teaser="salesAnalysisTeaser" />
                 <SalesAnalysisMovers :teaser="salesAnalysisTeaser" />
 
@@ -150,7 +150,7 @@ const props = defineProps<{
             </div>
 
             <!-- Right: Sales analytics (compact, on the right) -->
-            <div class="col-span-1 md:col-span-3 lg:col-span-2">
+            <div class="min-w-0 [@container(min-width:44rem)]:col-span-2 [@container(min-width:76rem)]:col-span-1">
                 <SalesAnalyticsCompact v-if="salesData" :salesData="salesData" />
             </div>
 

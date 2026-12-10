@@ -68,9 +68,11 @@ use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Enums\Web\Website\WebsiteStateEnum;
 use App\Models\Billables\Rental;
 use App\Models\Billables\Service;
+use App\Models\Catalogue\Asset;
 use App\Actions\CRM\Customer\StoreCustomer;
 use App\Models\CRM\Customer;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Models\CRM\WebUser;
 use App\Models\Dropshipping\CustomerClient;
 use App\Models\Dropshipping\Platform;
@@ -81,6 +83,15 @@ use App\Models\Fulfilment\PalletDelivery;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\RentalAgreement;
 use App\Models\Fulfilment\StoredItem;
+use App\Actions\Fulfilment\StoredItem\StoreStoredItem;
+use App\Actions\Helpers\Upload\ImportUpload;
+use App\Actions\Helpers\Upload\StoreUpload;
+use App\Exports\StoredItem\StoredItemExport;
+use App\Imports\Fulfilment\StoredItemsImport;
+use Maatwebsite\Excel\Concerns\FromArray;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Str;
 use App\Models\Helpers\Address;
 use App\Models\Helpers\Upload;
 use App\Models\Inventory\Location;
@@ -398,6 +409,13 @@ test('Update Retina Pallet Delivery', function (PalletDelivery $palletDelivery) 
 })->depends('Create Retina Pallet Delivery');
 
 test('Store Retina Fulfilment Transaction in Pallet Delivery', function (PalletDelivery $palletDelivery) {
+    Asset::whereKey($this->product->asset_id)->update(['shop_id' => null]);
+    expect(fn () => StoreRetinaFulfilmentTransaction::make()->action($palletDelivery, [
+        'historic_asset_id' => $this->product->current_historic_asset_id,
+        'quantity'          => 5
+    ]))->toThrow(ValidationException::class);
+    Asset::whereKey($this->product->asset_id)->update(['shop_id' => $this->shop->id]);
+
     $fulfilmentTransaction = StoreRetinaFulfilmentTransaction::make()->action($palletDelivery, [
         'historic_asset_id' => $this->product->current_historic_asset_id,
         'quantity'          => 5
@@ -420,6 +438,26 @@ test('Update Retina Fulfilment Transaction in Pallet Delivery', function (Fulfil
 
     expect($fulfilmentTransaction)->toBeInstanceOf(FulfilmentTransaction::class)
         ->and(intval($fulfilmentTransaction->quantity))->toBe(7);
+
+    $changeAndDelete = fn () => [
+        fn () => UpdateRetinaFulfilmentTransaction::make()->action($fulfilmentTransaction->fresh(), ['quantity' => 0]),
+        fn () => DeleteRetinaFulfilmentTransaction::make()->action($fulfilmentTransaction->fresh()),
+    ];
+
+    $fulfilmentTransaction->update(['is_auto_assign' => true]);
+    foreach ($changeAndDelete() as $attempt) {
+        expect($attempt)->toThrow(ValidationException::class);
+    }
+    $fulfilmentTransaction->update(['is_auto_assign' => false]);
+
+    $palletDelivery = $fulfilmentTransaction->parent;
+    $palletDelivery->update(['state' => PalletDeliveryStateEnum::CONFIRMED]);
+    foreach ($changeAndDelete() as $attempt) {
+        expect($attempt)->toThrow(ValidationException::class);
+    }
+    $palletDelivery->update(['state' => PalletDeliveryStateEnum::IN_PROCESS]);
+
+    expect(intval($fulfilmentTransaction->refresh()->quantity))->toBe(7);
 
     return $fulfilmentTransaction;
 })->depends('Store Retina Fulfilment Transaction in Pallet Delivery');
@@ -596,6 +634,13 @@ test('Update Pallet', function (PalletDelivery $palletDelivery) {
     expect($pallet)->toBeInstanceOf(Pallet::class)
         ->and($pallet->reference)->toBe('000001-diam-p0001')
         ->and($pallet->customer_reference)->toBe('hello-01');
+
+    $stateBefore = $pallet->state;
+    UpdateRetinaPallet::make()->action($pallet, ['state' => PalletStateEnum::DISPATCHED->value, 'pallet_return_id' => 1, 'notes' => 'INI-632']);
+
+    expect($pallet->refresh()->notes)->toBe('INI-632')
+        ->and($pallet->state)->toBe($stateBefore)
+        ->and($pallet->pallet_return_id)->toBeNull();
 
     return $pallet;
 })->depends('Process Pallet Delivery (from aiku)');
@@ -894,17 +939,24 @@ test('Store retina delivery address to fulfilment customer', function () {
 });
 
 test('Update retina customer delivery address', function () {
+    $ownAddressId     = $this->fulfilmentCustomer->customer->addresses()->skip(1)->first()->id;
+    $strangersAddress = $this->fulfilmentCustomer->customer->address->replicate();
+    $strangersAddress->save();
+
     $customer = UpdateRetinaCustomerDeliveryAddress::make()->action(
         $this->fulfilmentCustomer->customer,
         [
-            'delivery_address_id' => 6
+            'delivery_address_id' => $ownAddressId
         ]
     );
 
     $customer->refresh();
 
     expect($customer)->toBeInstanceOf(Customer::class)
-        ->and($customer->delivery_address_id)->toBe(6);
+        ->and($customer->delivery_address_id)->toBe($ownAddressId)
+        ->and(fn () => UpdateRetinaCustomerDeliveryAddress::make()->action($customer, ['delivery_address_id' => $strangersAddress->id]))->toThrow(ValidationException::class)
+        ->and(fn () => DeleteRetinaCustomerDeliveryAddress::make()->action($customer, $strangersAddress))->toThrow(HttpException::class)
+        ->and(Address::find($strangersAddress->id))->not->toBeNull();
 
     return $customer;
 });
@@ -913,7 +965,7 @@ test('Delete retina customer delivery address', function () {
     UpdateRetinaCustomerDeliveryAddress::make()->action(
         $this->fulfilmentCustomer->customer,
         [
-            'delivery_address_id' => 5
+            'delivery_address_id' => $this->fulfilmentCustomer->customer->addresses()->first()->id
         ]
     );
 
@@ -1004,3 +1056,60 @@ test('delete retina web user', function (WebUser $webUser) {
     $webUser->customer->refresh();
     expect($webUser->customer->stats->number_web_users)->toBe(1);
 })->depends('update retina web user');
+
+test('SKO bulk edit sheet sets units per carton for the uploading customer only', function () {
+    Storage::fake('local');
+    Storage::fake('excel-uploads');
+
+    $reference     = 'CTN-'.Str::upper(Str::random(6));
+    $otherCustomer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+
+    $ownItem   = StoreRetinaStoredItem::make()->action($this->fulfilmentCustomer, ['reference' => $reference]);
+    $looseItem = StoreRetinaStoredItem::make()->action($this->fulfilmentCustomer, ['reference' => $reference.'-L']);
+    $otherItem = StoreStoredItem::make()->action($otherCustomer->fulfilmentCustomer, ['reference' => $reference]);
+
+    $headings = (new StoredItemExport($this->fulfilmentCustomer))->headings();
+
+    $sheet = new class ($reference, $headings) implements FromArray, WithStrictNullComparison {
+        public function __construct(private string $reference, private array $headings)
+        {
+        }
+
+        public function array(): array
+        {
+            return [
+                ...$this->headings,
+                [$this->reference, 'Cans', 24],
+                [$this->reference.'-L', 'Mower', 0],
+            ];
+        }
+    };
+
+    $file = UploadedFile::fake()->createWithContent('skos.xlsx', Excel::raw($sheet, \Maatwebsite\Excel\Excel::XLSX));
+
+    $upload = StoreUpload::make()->fromFile($this->shop, $file, [
+        'model'       => 'StoredItem',
+        'parent_type' => $this->fulfilmentCustomer->getMorphClass(),
+        'parent_id'   => $this->fulfilmentCustomer->id,
+    ]);
+
+    ImportUpload::run($file, new StoredItemsImport($upload));
+
+    expect($upload->refresh()->number_success)->toBe(2)
+        ->and($ownItem->refresh()->units_per_carton)->toBe(24)
+        ->and($ownItem->name)->toBe('Cans')
+        ->and($looseItem->refresh()->units_per_carton)->toBe(0)
+        ->and($otherItem->refresh()->units_per_carton)->toBeNull()
+        ->and($otherItem->name)->not->toBe('Cans');
+});
+
+test('portal SKO units per carton accepts 0 and rejects a negative', function () {
+    $storedItem = StoreRetinaStoredItem::make()->action($this->fulfilmentCustomer, ['reference' => 'CTN-'.Str::upper(Str::random(6))]);
+    actingAs($this->webUser, 'retina');
+
+    $this->patchJson(route('retina.models.stored-items.update', $storedItem->id), ['units_per_carton' => 0])->assertOk();
+    expect($storedItem->refresh()->units_per_carton)->toBe(0);
+
+    $this->patchJson(route('retina.models.stored-items.update', $storedItem->id), ['units_per_carton' => -1])->assertUnprocessable();
+    expect($storedItem->refresh()->units_per_carton)->toBe(0);
+});

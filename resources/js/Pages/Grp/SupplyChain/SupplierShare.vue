@@ -86,6 +86,7 @@ const props = defineProps<{
 	order_now?: OrderNow
 	order_proposals?: InstanceType<typeof SupplierPortalOrderNow>["$props"]["proposals"]
 	order_proposal_route?: string
+	order_plan_review_route?: string
 	compliance?: SupplierComplianceTable
 	submissions?: InstanceType<typeof SupplierPortalDetails>["$props"]["submissions"]
 }>()
@@ -139,7 +140,7 @@ const initials = (name: string) =>
 
 type Tab = "home" | "sales" | "purchase_orders" | "purchase_order_list" | "order_now" | "order_plan" | "compliance" | "products" | "price_changes" | "feedback" | "agreement" | "grow"
 
-const fullWidthTabs: Tab[] = ["purchase_orders", "purchase_order_list", "products", "price_changes"]
+const fullWidthTabs: Tab[] = ["purchase_orders", "purchase_order_list", "order_now", "products", "price_changes"]
 
 const menu = computed<{ key: Tab; label: string; icon: string; shortcut?: boolean }[]>(() => [
 	{ key: "home", label: ctrans("Home"), icon: "fal fa-home" },
@@ -348,7 +349,7 @@ onMounted(() => {
 
 				<SupplierPortalOrderNow v-else-if="tab === 'order_now' && order_proposals" :data="order_now" :proposals="order_proposals" proposals-tab="order_proposals" :submit-url="preview ? null : order_proposal_route ?? null" :accent="accent" />
 
-				<SupplierPortalOrderPlan v-else-if="tab === 'order_plan'" :plan="loadedOrderPlan" :products="order_plan_products" tab="order_plan_products" :accent="accent" :forms="forms" @open="openPurchaseOrderId = $event" @compliance="go('compliance')" />
+				<SupplierPortalOrderPlan v-else-if="tab === 'order_plan'" :plan="loadedOrderPlan" :products="order_plan_products" tab="order_plan_products" :accent="accent" :forms="forms" :review-request-url="preview ? null : order_plan_review_route ?? null" @open="openPurchaseOrderId = $event" @compliance="go('compliance')" />
 
 				<section v-else-if="tab === 'compliance'" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
 					<h2 class="text-sm font-semibold text-gray-700">{{ ctrans("Compliance documents of your products") }}</h2>

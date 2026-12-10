@@ -1,4 +1,20 @@
 :root {
+    --call-bg: #f4f3f7;
+    --call-panel: #ffffff;
+    --call-input: #ffffff;
+    --call-tile: #e8e7ee;
+    --call-raised: #e3e2ea;
+    --call-hover: #dad9e2;
+    --call-hover-soft: rgba(17, 12, 34, 0.05);
+    --call-line: #e2e1e8;
+    --call-line-strong: #cfcdd8;
+    --call-text: #1d1c1d;
+    --call-muted: #6b6a73;
+    --call-on-bg: color-mix(in srgb, var(--desk-accent) 16%, #ffffff);
+    --call-on-text: var(--desk-accent);
+    --call-off-bg: #fde4ea;
+    --call-off-text: #c4314f;
+
     --desk-rail: #2b0a2c;
     --desk-sidebar: #3f0e40;
     --desk-text: rgba(255, 255, 255, 0.72);
@@ -30,7 +46,7 @@
     --shadow-pop: 0 4px 12px rgba(17, 12, 34, 0.08), 0 16px 40px rgba(17, 12, 34, 0.12);
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     color-scheme: light;
-    font-family: "Lato", "Segoe UI", system-ui, sans-serif;
+    font-family: "Twemoji Country Flags", "Lato", "Segoe UI", system-ui, sans-serif;
     font-size: 15px;
     line-height: 1.46;
     color: var(--chat-text);
@@ -475,6 +491,30 @@ img {
     margin-bottom: -1px;
 }
 
+.page-tabs button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tab-count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, #e01e5a 14%, transparent);
+    color: #e01e5a;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+}
+
+.page-tabs button.active .tab-count {
+    background: #e01e5a;
+    color: #ffffff;
+}
+
 .page-tabs button:hover {
     color: var(--chat-text);
 }
@@ -619,6 +659,22 @@ button.page-row:hover,
 }
 
 :root[data-mode="dark"] {
+    --call-bg: #17151c;
+    --call-panel: #1d1a23;
+    --call-input: #241f2e;
+    --call-tile: #26232d;
+    --call-raised: #2b2734;
+    --call-hover: #312d3a;
+    --call-hover-soft: rgba(255, 255, 255, 0.06);
+    --call-line: #2a2731;
+    --call-line-strong: #3a3645;
+    --call-text: #f2f1f5;
+    --call-muted: #8f8a9b;
+    --call-on-bg: #3b3350;
+    --call-on-text: #cbbcff;
+    --call-off-bg: #3a2430;
+    --call-off-text: #ff9db3;
+
     --surface: #1c1c1e;
     --surface-soft: #252528;
     --surface-hover: #2a2a2e;

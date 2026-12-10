@@ -97,12 +97,18 @@ class AppContainer(context: Context) {
         bootCount = { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 } },
     )
 
+    private val appIdentity: Map<String, String> = mapOf(
+        "X-Aiku-App" to "pika",
+        "X-Aiku-Os" to "Android ${Build.VERSION.RELEASE.orEmpty()}".trim(),
+    )
+
     private val httpClient = AikuHttpClient.create(
         apiBaseUrl = BuildConfig.AIKU_API_BASE_URL,
         appKey = BuildConfig.AIKU_APP_KEY,
         developmentHostAddress = BuildConfig.DEVELOPMENT_HOST_ADDRESS,
         developmentCaCertificate = BuildConfig.DEVELOPMENT_CA_CERTIFICATE,
         acceptLanguage = { language.acceptLanguage },
+        appHeaders = appIdentity,
     )
         .newBuilder()
         .addInterceptor(SupportReferenceInterceptor())
@@ -209,6 +215,7 @@ class AppContainer(context: Context) {
             developmentHostAddress = BuildConfig.DEVELOPMENT_HOST_ADDRESS,
             developmentCaCertificate = BuildConfig.DEVELOPMENT_CA_CERTIFICATE,
             acceptLanguage = { language.acceptLanguage },
+            appHeaders = appIdentity,
         ),
         api = mobileApi,
         sessions = sessions,

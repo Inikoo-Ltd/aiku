@@ -157,10 +157,18 @@ const stats = computed(() => {
 })
 
 const usedModules = computed(() => (report.value?.modules ?? []).filter(module => module.seconds > 0 || module.views > 0))
-const moduleChart = computed(() => ({
-    labels: usedModules.value.map(module => module.module),
-    datasets: [{ label: ctrans("Hours"), data: usedModules.value.map(module => Number(hours(module.seconds))), backgroundColor: "#0f766e", borderRadius: 2, barThickness: 14 }],
-}))
+const sectionPalette = ["#2563eb", "#d97706", "#7c3aed", "#db2777", "#0891b2", "#65a30d"]
+const moduleChart = computed(() => {
+    const parents = [...new Set(usedModules.value.filter(module => module.module.includes(".")).map(module => module.module.split(".")[0]))]
+    const colourOf = (module: string) => {
+        const parent = parents.indexOf(module.split(".")[0])
+        return parent < 0 ? "#0f766e" : sectionPalette[parent % sectionPalette.length]
+    }
+    return {
+        labels: usedModules.value.map(module => module.module.replace(".", " · ")),
+        datasets: [{ label: ctrans("Hours"), data: usedModules.value.map(module => Number(hours(module.seconds))), backgroundColor: usedModules.value.map(module => colourOf(module.module)), borderRadius: 2, barThickness: 14 }],
+    }
+})
 const moduleChartHeight = computed(() => Math.max(160, usedModules.value.length * 22 + 30))
 const moduleOptions = {
     indexAxis: "y" as const, responsive: true, maintainAspectRatio: false, animation: false as const, plugins: { legend: { display: false } },
@@ -354,7 +362,7 @@ const comparedModules = computed(() => {
             </UsageTable>
 
             <UsageTable v-else-if="current === 'people'" :title="ctrans('People')" :rows="report.people" row-key="user_id" :label-header="ctrans('User')"
-                :columns="[columns.people[0], columns.people[1], { key: 'pages', label: ctrans('Pages') }, columns.people[3], { key: 'top_module', label: ctrans('Top module'), format: 'text' }, { key: 'department', label: ctrans('Department'), format: 'text' }]" default-sort="seconds" clickable
+                :columns="[{ key: 'department', label: ctrans('Department'), format: 'text' }, columns.people[0], columns.people[1], { key: 'pages', label: ctrans('Pages') }, columns.people[3], { key: 'top_module', label: ctrans('Top module'), format: 'text' }]" default-sort="seconds" clickable
                 :search="row => `${row.name} ${row.username ?? ''} ${row.department ?? ''}`" :note="ctrans('Hours are time with clicks, typing or scrolling in Aiku in the browser, not hours worked')" @open="row => open('person', String(row.user_id))">
                 <template #toolbar><SegmentedToggle :model-value="current" :options="peopleViews" :aria-label="ctrans('People')" @update:model-value="selectSection" /></template>
                 <template #label="{ row }">{{ row.name }}</template>

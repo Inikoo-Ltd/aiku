@@ -4,10 +4,13 @@ import { liveState } from "../live/liveConnection"
 import { sidebarSections, type SidebarRow } from "../state/sidebar"
 import type { IconDefinition } from "../icons"
 import { archive, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, openTarget, reloadEverything, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
+import { faPhone, faVideo } from "../icons"
+import { startCallIn } from "../state/calls"
 import { faArchive, faBell, faBellSlash, faChevronRight, faCommentPlus, faComments, faEnvelopeOpen, faEllipsisH, faEye, faHashtag, faKeyboard, faLock, faPlus, faSearch, faSiren, faStarRegular, faStarSolid } from "../icons"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
+import TeamCrest from "./TeamCrest.vue"
 import NewChatDialog from "./NewChatDialog.vue"
 import NewDeskDialog from "./NewDeskDialog.vue"
 import { firstProblemOf } from "../api/verba"
@@ -26,6 +29,8 @@ const menuFor = ref<{ row: SidebarRow, anchor: HTMLElement | null, point: { x: n
 function openRowMenu(row: SidebarRow, event: MouseEvent, point: { x: number, y: number } | null) {
     menuFor.value = { row, anchor: event.currentTarget as HTMLElement, point }
 }
+
+const canCallRow = (row: SidebarRow) => !!verba.settings?.calls_enabled && row.conversation?.type === "dm" && !row.conversation.team && !row.conversation.is_alerts_feed && !row.conversation.context_type
 
 const markRowRead = async (row: SidebarRow) => markTargetRead(row.target)
 const isNewChatOpen = ref(false)
@@ -48,7 +53,8 @@ async function act(row: SidebarRow, action: (row: SidebarRow) => Promise<unknown
     }
 }
 
-const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Connecting…"), offline: t("Offline, no connection") })[liveState.value])
+const connectionState = computed(() => (liveState.value === "offline" && !verba.loadError && verba.hasLoadedConversations ? "slow" : liveState.value))
+const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Connecting…"), slow: t("Online, new messages may take up to a minute"), offline: t("Offline, no connection") })[connectionState.value])
 </script>
 
 <template>
@@ -96,6 +102,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                                 <span v-else-if="row.mark === '#'" class="mark glyph"><Icon :icon="faHashtag" /></span>
                                 <span v-else-if="row.mark === 'lock'" class="mark glyph"><Icon :icon="faLock" /></span>
                                 <span v-else-if="row.mark === 'siren'" class="mark glyph siren"><Icon :icon="faSiren" /></span>
+                                <TeamCrest v-else-if="row.conversation?.team" :name="row.title" :crest="row.conversation.team.crest" :logo="row.conversation.team.logo" :size="20" />
                                 <span v-else class="mark">{{ row.mark }}</span>
                                 <span v-if="row.isOnline !== null" class="presence" :class="{ online: row.isOnline }" />
                             </span>
@@ -114,6 +121,11 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                 <button type="button" @click="act(menuFor.row, (row) => openTarget(row.target))"><Icon :icon="faComments" /> {{ t("Open") }}</button>
                 <button v-if="menuFor.row.unread > 0 || menuFor.row.hasMention" type="button" @click="act(menuFor.row, (row) => markRowRead(row))"><Icon :icon="faEnvelopeOpen" /> {{ t("Mark as read") }}</button>
                 <button type="button" @click="act(menuFor.row, (row) => toggleStar(row.target))"><Icon :icon="isStarred(menuFor.row.target) ? faStarSolid : faStarRegular" /> {{ isStarred(menuFor.row.target) ? t("Remove from Starred") : t("Add to Starred") }}</button>
+                <template v-if="canCallRow(menuFor.row)">
+                    <button type="button" @click="act(menuFor.row, (row) => startCallIn(row.conversation!.ulid, 'voice'))"><Icon :icon="faPhone" /> {{ t("Voice call") }}</button>
+                    <button type="button" @click="act(menuFor.row, (row) => startCallIn(row.conversation!.ulid, 'video'))"><Icon :icon="faVideo" /> {{ t("Video call") }}</button>
+                    <hr>
+                </template>
                 <template v-if="menuFor.row.conversation">
                     <button type="button" @click="act(menuFor.row, (row) => toggleMute(row.conversation!))"><Icon :icon="menuFor.row.conversation.is_muted ? faBell : faBellSlash" /> {{ menuFor.row.conversation.is_muted ? t("Unmute") : t("Mute") }}</button>
                     <button v-if="menuFor.row.conversation.is_watching !== undefined" type="button" @click="act(menuFor.row, (row) => toggleWatch(row.conversation!))"><Icon :icon="faEye" /> {{ menuFor.row.conversation.is_watching ? t("Stop watching") : t("Watch: always in my list") }}</button>
@@ -123,7 +135,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
             </div>
         </FloatingLayer>
         <button type="button" class="status" :title="t(':status. Click to set your status.', { status: liveLabel })" @click="verba.isStatusDialogOpen = true">
-            <span class="dot" :class="isDoNotDisturb && liveState === 'connected' ? 'paused' : liveState" />
+            <span class="dot" :class="isDoNotDisturb && liveState === 'connected' ? 'paused' : connectionState" />
             <span v-if="verba.myPresence?.staff_status?.emoji || verba.myPresence?.staff_status?.text" class="my-status">
                 {{ verba.myPresence.staff_status.emoji }} {{ verba.myPresence.staff_status.text }}
             </span>
@@ -543,5 +555,9 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
 
 .dot.offline {
     background: #e01e5a;
+}
+
+.dot.slow {
+    background: #f59e0b;
 }
 </style>

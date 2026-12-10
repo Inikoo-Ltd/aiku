@@ -206,6 +206,39 @@ test('a direct call nobody answers is missed after the ring time', function () {
         ->and($this->dm->messages()->where('staff_call_id', $call->id)->sole()->body)->toBe('staff-call:missed');
 });
 
+test('one call at a time: starting another call leaves the first on every device, ending a direct call', function () {
+    $first = StartStaffCall::run($this->dm, $this->user)['call'];
+    JoinStaffCall::run($first, $this->callee);
+    $otherDm = StoreStaffConversation::run($this->user, ['user_ids' => [$this->outsider->id]]);
+    StaffCall::where('staff_conversation_id', $otherDm->id)->whereNull('ended_at')->update(['ended_at' => now(), 'outcome' => 'cancelled']);
+
+    $second = StartStaffCall::run($otherDm, $this->user)['call'];
+
+    expect($first->refresh()->ended_at)->not->toBeNull()
+        ->and($first->presentUsers()->where('users.id', $this->user->id)->exists())->toBeFalse()
+        ->and($second->refresh()->presentUsers()->pluck('users.id')->all())->toBe([$this->user->id]);
+
+    JoinStaffCall::run($second, $this->user);
+    expect($second->refresh()->ended_at)->toBeNull();
+});
+
+test('someone rung into a direct call joins and stays: sweeps, pings and the call payload keep them in', function () {
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    JoinStaffCall::run($call, $this->callee);
+    \App\Actions\Chat\Staff\Call\InviteToStaffCall::run($call->refresh(), $this->user, [$this->outsider->id]);
+
+    $joined = actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    expect($joined->json('call.present_user_ids'))->toContain($this->outsider->id);
+
+    \App\Actions\Chat\Staff\Call\CloseStaleStaffCalls::make()->handle(null, $call->refresh());
+    \App\Actions\Chat\Staff\Call\CloseStaleStaffCalls::make()->handle($this->dm);
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.ping', $call->ulid))->assertOk();
+
+    $call->refresh();
+    expect($call->ended_at)->toBeNull()
+        ->and($call->presentUsers()->pluck('users.id')->sort()->values()->all())->toBe(collect([$this->user->id, $this->callee->id, $this->outsider->id])->sort()->values()->all());
+});
+
 test('a call whose browsers stopped pinging is closed, and the entry records duration and who joined', function () {
     $call = StartStaffCall::run($this->dm, $this->user)['call'];
     actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
@@ -854,7 +887,7 @@ test('after the call, each speaker is transcribed on their own and merged by tim
 
         return \Illuminate\Support\Facades\Process::result();
     });
-    \App\Actions\Helpers\AI\AskToAi::shouldRun()->once()->andReturn('Sure: {"summary": "We agreed the samples ship Monday.", "decisions": ["Ship Monday"], "action_items": ["Ben: book the courier"]}');
+    \App\Actions\Helpers\AI\AskToAi::shouldRun()->once()->withArgs(fn (string $prompt) => str_contains($prompt, 'in English, whatever language was spoken'))->andReturn('Sure: {"summary": "We agreed the samples ship Monday.", "decisions": ["Ship Monday"], "action_items": ["Ben: book the courier"]}');
     Event::fake([StaffCallUpdated::class, StaffMessageSent::class, \App\Events\BroadcastCallSummariesUpdate::class]);
     \App\Actions\Chat\Staff\SendStaffBotMessage::shouldRun()->never();
 
@@ -894,6 +927,37 @@ test('after the call, each speaker is transcribed on their own and merged by tim
         && $event->broadcastWith()['new_summary'] === ['call_ulid' => $call->ulid, 'title' => $this->user->chatName(), 'failed' => false]);
 });
 
+test('the summary is always asked for in English, whatever was spoken, and only the reader\'s copy is translated, on request, part by part', function () {
+    Event::fake([StaffCallUpdated::class, StaffMessageSent::class, \App\Events\BroadcastCallSummariesUpdate::class]);
+    $call = recordingCallWithTwo($this);
+    EndStaffCall::run($call);
+    $summary   = ['summary' => 'We ship Monday.', 'decisions' => ['Ship Monday'], 'action_items' => ['Ben: book the courier', 'Not assigned: check the labels']];
+    $transcript = [['at' => 0, 'speaker' => 'Ana', 'text' => 'Kita kirim hari Senin'], ['at' => 4, 'speaker' => 'Ben', 'text' => 'OK, I book the courier']];
+    $recording = \App\Models\Chat\StaffCallRecording::create(['group_id' => $call->group_id, 'staff_call_id' => $call->id, 'status' => 'done', 'started_by_user_id' => $this->user->id, 'user_ids' => [$this->user->id, $this->callee->id], 'transcript' => $transcript, 'summary' => $summary]);
+
+    $prompts = [];
+    \App\Actions\Helpers\AI\AskToAi::shouldRun()->twice()->andReturnUsing(function (string $prompt) use (&$prompts) {
+        $prompts[] = $prompt;
+
+        return str_contains($prompt, 'Kita kirim')
+            ? '{"items": ["Kita kirim hari Senin", "OK, saya pesan kurir"]}'
+            : '{"items": ["Ben: pesan kurir", "Belum ditugaskan: periksa label"]}';
+    });
+    $translate = fn (array $body) => actingAs($this->callee)->postJson(route('grp.chat.staff.calls.recordings.translate', $recording->ulid), $body);
+
+    $items = $translate(['part' => 'action_items', 'language' => 'id'])->assertOk();
+    expect($items->json('content'))->toBe(['Ben: pesan kurir', 'Belum ditugaskan: periksa label'])
+        ->and($translate(['part' => 'action_items', 'language' => 'id'])->assertOk()->json('content'))->toBe(['Ben: pesan kurir', 'Belum ditugaskan: periksa label']);
+    $lines = $translate(['part' => 'transcript', 'language' => 'id'])->assertOk()->json('content');
+    expect($lines)->toEqual([['at' => 0, 'speaker' => 'Ana', 'text' => 'Kita kirim hari Senin'], ['at' => 4, 'speaker' => 'Ben', 'text' => 'OK, saya pesan kurir']])
+        ->and($prompts[0])->toContain('Not assigned: check the labels')
+        ->and($recording->refresh()->summary)->toEqual($summary)
+        ->and($recording->transcript)->toEqual($transcript);
+
+    $translate(['part' => 'everything', 'language' => 'id'])->assertUnprocessable();
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.recordings.translate', $recording->ulid), ['part' => 'summary', 'language' => 'id'])->assertForbidden();
+});
+
 test('a summary is found on its call: unread on the row, the Calls badge and Activity until opened, then read; nobody outside sees it', function () {
     Event::fake([StaffCallUpdated::class, StaffMessageSent::class, \App\Events\BroadcastCallSummariesUpdate::class]);
     $call = recordingCallWithTwo($this);
@@ -905,6 +969,8 @@ test('a summary is found on its call: unread on the row, the Calls badge and Act
 
     $row = fn () => collect(actingAs($this->callee)->getJson(route('grp.chat.staff.calls.items'))->assertOk()->json('data'))->firstWhere('ulid', $call->ulid);
     expect($row()['summary'])->toBe('unread')
+        ->and($row()['summary_preview'])->toBe('We ship Monday.')
+        ->and($row()['action_items_count'])->toBe(0)
         ->and(actingAs($this->callee)->getJson(route('grp.chat.staff.activity.unread'))->assertOk()->json())->toMatchArray(['call_summaries' => 1])
         ->and(collect(actingAs($this->callee)->getJson(route('grp.chat.staff.activity.items'))->assertOk()->json('items'))->firstWhere('kind', 'summary'))
         ->toMatchArray(['kind' => 'summary', 'text' => 'We ship Monday.', 'is_unread' => true, 'url' => route('grp.chat.staff.calls.index', ['summary' => $call->ulid])]);
@@ -1297,19 +1363,19 @@ test('the calls page names a meeting by its title, lists who else joined with gu
     $guest->update(['status' => 'admitted', 'staff_call_id' => $call->id, 'joined_at' => now()]);
     actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.leave', $call->ulid))->assertOk();
 
-    $direct = StartStaffCall::run($this->dm, $this->user)['call'];
-    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $direct->ulid))->assertOk();
-
     $rowFor = fn (User $user, StaffCall $of) => collect(actingAs($user)->getJson(route('grp.chat.staff.calls.items'))->assertOk()->json('data'))->firstWhere('ulid', $of->ulid);
     $joined = fn (array $row) => collect($row['participants'])->map(fn (array $person) => [$person['name'], $person['is_guest']])->all();
 
     expect($rowFor($this->callee, $call))->toMatchArray(['who' => 'Supplier catch-up', 'status' => 'live', 'can_join' => true])
         ->and($joined($rowFor($this->callee, $call)))->toBe([[$this->user->chatName(), false], [$this->outsider->chatName(), false], ['Ana Lopez', true]])
-        ->and($joined($rowFor($this->outsider, $call)))->toBe([[$this->user->chatName(), false], [$this->callee->chatName(), false], ['Ana Lopez', true]])
-        ->and($rowFor($this->callee, $direct))->toMatchArray(['who' => $this->user->chatName(), 'status' => 'live', 'can_join' => true, 'participants' => []]);
+        ->and($joined($rowFor($this->outsider, $call)))->toBe([[$this->user->chatName(), false], [$this->callee->chatName(), false], ['Ana Lopez', true]]);
 
     EndStaffCall::run($call);
     expect($rowFor($this->callee, $call))->toMatchArray(['status' => 'answered', 'can_join' => false]);
+
+    $direct = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $direct->ulid))->assertOk();
+    expect($rowFor($this->callee, $direct))->toMatchArray(['who' => $this->user->chatName(), 'status' => 'live', 'can_join' => true, 'participants' => []]);
 });
 
 test('someone in a call rings colleagues into it: a direct call becomes a meeting, a decline stops only that ring, and an unanswered ring is a missed call', function () {

@@ -17,6 +17,7 @@ use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\EbayUser;
 use App\Models\Dropshipping\Platform;
 use Illuminate\Console\Command;
+use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class CheckEbayChannel
@@ -56,6 +57,8 @@ class CheckEbayChannel
         }
 
         if (! blank($ebayApiUser)) {
+            $this->rememberEbayAccount($ebayUser, $ebayApiUser);
+
             $canConnectToPlatform = true;
             $existInPlatform = true;
             $step = EbayUserStepEnum::AUTH;
@@ -78,6 +81,22 @@ class CheckEbayChannel
             'can_connect_to_platform' => $canConnectToPlatform,
             'exist_in_platform'       => $existInPlatform
         ]);
+    }
+
+    /**
+     * ReconnectEbayChannel finds a customer's earlier channel for the same eBay account by this identity. It is
+     * stored while the token still works, because once the token dies eBay can no longer say whose it was, and a
+     * reconnect would leave the products on the old channel and open an empty second one (MER-19).
+     */
+    private function rememberEbayAccount(EbayUser $ebayUser, array $ebayApiUser): void
+    {
+        $userId = Arr::get($ebayApiUser, 'userId');
+
+        if (!$userId || Arr::get($ebayUser->data, 'ebay_user.userId') === (string) $userId) {
+            return;
+        }
+
+        UpdateEbayUser::run($ebayUser, ['data' => ['ebay_user' => ['userId' => (string) $userId, 'username' => Arr::get($ebayApiUser, 'username')]]]);
     }
 
     /**

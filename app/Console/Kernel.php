@@ -8,6 +8,7 @@
 
 namespace App\Console;
 
+use App\Actions\SupplyChain\AgentMonthlyInvoice\IssueAgentsMonthlyInvoices;
 use App\Actions\Helpers\Ticket\StoreTicketUpload;
 use App\Actions\Ordering\PreOrder\AllocatePreOrderStock;
 use App\Actions\Ordering\PreOrder\ProcessPreOrders;
@@ -163,6 +164,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('epr:build-flow-lines')->dailyAt('03:15')->timezone('UTC')->onOneServer()->withoutOverlapping();
         $schedule->command('mailbox:fetch')->everyMinute()->onOneServer()->withoutOverlapping();
         $schedule->command('procurement-mailbox:fetch')->everyMinute()->onOneServer()->withoutOverlapping();
+        $schedule->command('accounts-payable-mailbox:fetch')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
         /* Every five minutes: the run reads a counter per shop channel and writes only the ones that
            moved, so it is cheap, and the alternative is a dashboard whose visit column is an hour
            stale while everything beside it is live. */
@@ -1757,6 +1759,17 @@ class Kernel extends ConsoleKernel
                         monitorSlug: 'FetchSeoAiMentions',
                     ),
                 name: 'FetchSeoAiMentions',
+                type: 'job',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->job(IssueAgentsMonthlyInvoices::makeJob())
+                    ->dailyAt('01:00')
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'IssueAgentsMonthlyInvoices',
+                    ),
+                name: 'IssueAgentsMonthlyInvoices',
                 type: 'job',
                 scheduledAt: now()->format('H:i')
             );

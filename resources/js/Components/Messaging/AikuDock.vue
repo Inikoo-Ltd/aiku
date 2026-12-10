@@ -8,6 +8,7 @@
 import { computed, ref } from "vue"
 import { router, usePage } from "@inertiajs/vue3"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
+import AuraIcon from "@/Components/Chat/Agent/AuraIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
@@ -25,7 +26,7 @@ const count = computed(() => {
     if (conversation && store.unreadOf(conversation) === 0) return 0
     return dock.value.count + store.aikuImportantArrived
 })
-const label = computed(() => count.value ? ctrans("Aiku: :count unread", { count: count.value }) : ctrans("Your chat with Aiku"))
+const label = computed(() => count.value ? ctrans("Aura: :count unread", { count: count.value }) : ctrans("Your chat with Aura"))
 
 const open = () => {
     if (!dock.value || isOpening.value) return
@@ -38,18 +39,18 @@ const open = () => {
 <template>
     <template v-if="dock && !slackJoin">
         <div v-if="props.row">
-            <div data-group="aiku" class="flex items-center gap-x-2 px-3 pb-1 pt-3 text-xxs font-semibold uppercase tracking-wide text-[var(--chat-label)]"><span class="whitespace-nowrap normal-case">{{ ctrans("Aiku") }}</span></div>
+            <div data-group="aiku" class="flex items-center gap-x-2 px-3 pb-1 pt-3 text-xxs font-semibold uppercase tracking-wide text-[var(--chat-label)]"><span class="whitespace-nowrap normal-case">{{ ctrans("Aura") }}</span></div>
             <button type="button" data-rail="aiku_row" :aria-label="label" class="flex h-6 w-full items-center gap-x-2 px-3 text-left hover:bg-[var(--chat-line)]" @click="open">
                 <span class="flex w-5 shrink-0 justify-center">
                     <LoadingIcon v-if="isOpening" class="text-xxs text-[var(--chat-muted)]" />
-                    <img v-else src="/art/invader.svg" alt="" class="h-3 select-none" />
+                    <AuraIcon v-else class="text-sm text-[var(--chat-accent)]" />
                 </span>
-                <span class="min-w-0 flex-1 truncate text-xs" :class="count ? 'font-semibold text-white' : 'text-[var(--chat-text)]'">{{ ctrans("Messages from Aiku") }}</span>
+                <span class="min-w-0 flex-1 truncate text-xs" :class="count ? 'font-semibold text-white' : 'text-[var(--chat-text)]'">{{ ctrans("Messages from Aura") }}</span>
                 <span v-if="count" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
             </button>
         </div>
         <span v-else-if="props.micro" class="relative cursor-pointer" :title="label" @click.stop="open">
-            <img src="/art/invader.svg" alt="" class="h-2.5 select-none" :class="count ? '' : 'opacity-50 grayscale'" />
+            <AuraIcon class="text-[10px] text-[var(--chat-accent)]" :class="count ? '' : 'opacity-50'" />
             <span v-if="count" class="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
         </span>
         <button
@@ -61,7 +62,7 @@ const open = () => {
             class="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-[var(--chat-line)]"
             @click="open">
             <LoadingIcon v-if="isOpening" class="text-xs text-[var(--chat-muted)]" />
-            <img v-else src="/art/invader.svg" alt="" :class="count ? '' : 'opacity-80'" class="h-4 select-none" />
+            <AuraIcon v-else class="text-xl text-white" :class="count ? '' : 'opacity-80'" />
             <span v-if="count" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--chat-red)] ring-2 ring-[var(--chat-bg)]" aria-hidden="true" />
         </button>
     </template>

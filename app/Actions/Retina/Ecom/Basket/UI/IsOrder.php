@@ -8,6 +8,7 @@
 
 namespace App\Actions\Retina\Ecom\Basket\UI;
 
+use App\Actions\Ordering\Order\UI\ClearCancelledOrderSummary;
 use App\Actions\Ordering\Order\UpdateOrderIsShippingTBC;
 use App\Actions\Catalogue\PreferredShipping\WithPreferredShipperResolver;
 use App\Actions\Ordering\Order\GetOrderShippingOptions;
@@ -620,7 +621,7 @@ trait IsOrder
             ],
             'cart_gross_amount'  => $order?->gross_amount ?? 0,
             'voucher' => GetVoucherData::run($order->offer_voucher_id, $order->customer_id),
-            'order_summary' => $orderSummary,
+            'order_summary' => ClearCancelledOrderSummary::run($order, $orderSummary),
             'currency'      => CurrencyResource::make($order->currency),
             'external_shop' => $order->shop->type == ShopTypeEnum::EXTERNAL ? [
                 'engine_value'            => $order->shop->engine->value,

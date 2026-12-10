@@ -60,6 +60,10 @@ class OrgPartner extends Model implements Auditable
         'shipping_pass_through'   => 'at_cost',
         'settlement_period'       => 'monthly',
         'allow_customs_crossing'  => false,
+        'allow_wholesale'         => false,
+        'minimum_stock'           => 0,
+        'max_shipping_percentage' => 7,
+        'wholesale_routing'       => 'off',
         'tax_treatment'           => 'origin_shop_rules',
         'invoice_automatically'   => false,
     ];
@@ -69,6 +73,7 @@ class OrgPartner extends Model implements Auditable
         'shipping_pass_through' => ['at_cost'],
         'settlement_period'     => ['weekly', 'monthly', 'quarterly'],
         'tax_treatment'         => ['origin_shop_rules'],
+        'wholesale_routing'     => ['off', 'shadow', 'automatic'],
     ];
 
     protected array $auditInclude = [
@@ -103,7 +108,7 @@ class OrgPartner extends Model implements Auditable
     /**
      * Terms for orders of this row's organisation dispatched by its partner's warehouse; a missing key reads as its default.
      *
-     * @return array{enabled_by_origin: bool, enabled_by_dispatcher: bool, goods_price_basis: string, dispatch_fee_per_parcel: float, shipping_pass_through: string, settlement_period: string, allow_customs_crossing: bool, tax_treatment: string}
+     * @return array{enabled_by_origin: bool, enabled_by_dispatcher: bool, goods_price_basis: string, dispatch_fee_per_parcel: float, shipping_pass_through: string, settlement_period: string, allow_customs_crossing: bool, allow_wholesale: bool, minimum_stock: int, max_shipping_percentage: float|null, wholesale_routing: string, tax_treatment: string, invoice_automatically: bool}
      */
     public function crossDispatchSettings(): array
     {
@@ -112,10 +117,12 @@ class OrgPartner extends Model implements Auditable
             Arr::only((array) Arr::get($this->data ?? [], 'cross_dispatch', []), array_keys(self::CROSS_DISPATCH_DEFAULTS))
         );
 
-        foreach (['enabled_by_origin', 'enabled_by_dispatcher', 'allow_customs_crossing', 'invoice_automatically'] as $flag) {
+        foreach (['enabled_by_origin', 'enabled_by_dispatcher', 'allow_customs_crossing', 'allow_wholesale', 'invoice_automatically'] as $flag) {
             $settings[$flag] = (bool) $settings[$flag];
         }
         $settings['dispatch_fee_per_parcel'] = (float) $settings['dispatch_fee_per_parcel'];
+        $settings['minimum_stock']           = (int) $settings['minimum_stock'];
+        $settings['max_shipping_percentage'] = is_null($settings['max_shipping_percentage']) ? null : (float) $settings['max_shipping_percentage'];
 
         return $settings;
     }

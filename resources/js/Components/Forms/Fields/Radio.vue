@@ -2,23 +2,17 @@
 import { RadioGroup, RadioGroupLabel, RadioGroupOption, RadioGroupDescription } from '@headlessui/vue'
 import { get } from 'lodash-es'
 import { computed } from 'vue'
+import { library } from '@fortawesome/fontawesome-svg-core'
+import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+import { faCheckCircle } from '@fas'
+
+library.add(faCheckCircle)
 
 const props = defineProps({
     form: Object,
     fieldName: String,
     fieldData: Object
 })
-
-// Compare objects for 'card' mode
-const compareObjects = (objA: any, objB: any) => {
-    const keysA = Object.keys(objA)
-    const keysB = Object.keys(objB)
-    if (keysA.length !== keysB.length) return false
-    for (let key of keysA) {
-        if (objA[key] !== objB[key]) return false
-    }
-    return true
-}
 
 // Reactive grid class based on columns
 const gridClass = computed(() => {
@@ -50,8 +44,8 @@ const gridClass = computed(() => {
                             v-slot="{ active, checked }">
                             <div :class="[
                                 'cursor-pointer flex items-center justify-center rounded-lg py-3 px-4 text-sm font-medium capitalize transition-all',
-                                active ? 'ring-2 ring-indigo-500 ring-offset-2' : '',
-                                checked ? 'bg-indigo-600 text-white hover:bg-indigo-500' : 'bg-white ring-1 ring-inset ring-gray-300 text-gray-700 hover:bg-gray-50'
+                                active ? 'ring-2 ring-[var(--app-accent)] ring-offset-2' : '',
+                                checked ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)] hover:bg-[var(--app-accent-strong)]' : 'bg-white ring-1 ring-inset ring-gray-300 text-gray-700 hover:bg-gray-50'
                             ]">
                                 <RadioGroupLabel as="span">{{ option.value }}</RadioGroupLabel>
                             </div>
@@ -62,18 +56,21 @@ const gridClass = computed(() => {
 
             <!-- Mode: Card -->
             <div v-else-if="fieldData.mode === 'card'">
-                <RadioGroup v-model="form[fieldName]">
+                <RadioGroup v-model="form[fieldName]" :disabled="fieldData.readonly">
                     <RadioGroupLabel class="sr-only">Select the radio</RadioGroupLabel>
                     <div :class="['grid gap-1', gridClass]">
-                        <RadioGroupOption as="template" v-for="option in fieldData.options" :key="option.value"
-                            :value="option[fieldData.valueProp] || option" v-slot="{ active, checked }">
+                        <template v-for="option in fieldData.options" :key="option.value">
+                        <p v-if="option.heading" class="col-span-full mt-2 text-xs text-gray-500">{{ option.heading }}</p>
+                        <RadioGroupOption as="template"
+                            :value="fieldData.valueProp ? option[fieldData.valueProp] : option" v-slot="{ active, checked }">
                             <div :class="[
-                                'relative flex cursor-pointer rounded-lg border p-3 shadow-sm focus:outline-none transition-all',
-                                active ? 'border-indigo-500 ring-2 ring-indigo-500' : 'border-gray-300',
-                                checked ? 'bg-indigo-100 border-indigo-400' : 'hover:bg-gray-50'
+                                'relative flex rounded-lg border p-3 shadow-sm focus:outline-none transition-all',
+                                fieldData.readonly ? 'cursor-default' : 'cursor-pointer',
+                                checked ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] ring-1 ring-[var(--app-accent)]' : 'border-gray-300 hover:bg-gray-50',
+                                active && !checked ? 'ring-2 ring-[var(--app-accent-muted)]' : ''
                             ]">
                                 <span class="flex flex-1 flex-col">
-                                    <RadioGroupLabel as="span" class="block text-sm font-medium text-gray-700 capitalize">
+                                    <RadioGroupLabel as="span" class="block pr-5 text-sm font-medium text-gray-700">
                                         {{ option.title }}
                                     </RadioGroupLabel>
                                     <RadioGroupDescription v-if="option.description" as="span" class="mt-1 text-xs text-gray-500">
@@ -83,12 +80,10 @@ const gridClass = computed(() => {
                                         {{ option.label }}
                                     </RadioGroupDescription>
                                 </span>
-                                <span :class="[
-                                    compareObjects(form[fieldName], option) ? 'border-indigo-500' : 'border-transparent',
-                                    'pointer-events-none absolute -inset-px rounded-lg'
-                                ]" aria-hidden="true" />
+                                <FontAwesomeIcon v-if="checked" icon="fas fa-check-circle" class="absolute right-2.5 top-2.5 text-green-500" fixed-width aria-hidden="true" />
                             </div>
                         </RadioGroupOption>
+                        </template>
                     </div>
                 </RadioGroup>
             </div>
@@ -99,7 +94,7 @@ const gridClass = computed(() => {
                     class="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 transition-all cursor-pointer">
                     <input v-model="form[fieldName]" :id="option.label + index" :name="option.value" type="radio"
                         :value="option.value"
-                        class="h-4 w-4 border-gray-300 text-indigo-600 focus:ring-0 focus:outline-none cursor-pointer" />
+                        class="h-4 w-4 border-gray-300 text-[var(--app-accent)] focus:ring-0 focus:outline-none cursor-pointer" />
                     <label :for="option.label + index" class="flex items-center gap-x-2 cursor-pointer">
                         <p class="text-sm font-medium text-gray-700 capitalize">{{ option.label ?? option.value }}</p>
                     </label>

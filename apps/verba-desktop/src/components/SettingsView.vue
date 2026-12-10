@@ -8,6 +8,7 @@ import { applySidebarTheme } from "../theme/themes"
 import { verba } from "../state/verba"
 import { faBell, faChevronDown, faClock, faCommentDots, faDesktop, faInfoCircle, faLanguage, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
 import { colourMode, setColourMode } from "../theme/colourMode"
+import { canZoomIn, canZoomOut, resetZoom, zoomIn, zoomLevel, zoomOut } from "../desktop/zoom"
 import { bubbleSwatchOf, wallpaperSwatchOf } from "../theme/wallpaper"
 import AppearancePreview from "./AppearancePreview.vue"
 import EmojiPicker from "./EmojiPicker.vue"
@@ -266,6 +267,14 @@ onMounted(async () => {
                 <button type="button" :class="{ chosen: colourMode === 'light' }" @click="setColourMode('light')"><Icon :icon="faSun" /> {{ t("Light") }}</button>
                 <button type="button" :class="{ chosen: colourMode === 'dark' }" @click="setColourMode('dark')"><Icon :icon="faMoon" /> {{ t("Dark") }}</button>
             </div>
+            <h3>{{ t("Text and screen size") }}</h3>
+            <div class="zoom-row">
+                <button type="button" class="button" :disabled="!canZoomOut()" :aria-label="t('Zoom out')" @click="zoomOut">−</button>
+                <strong class="zoom-value">{{ Math.round(zoomLevel * 100) }}%</strong>
+                <button type="button" class="button" :disabled="!canZoomIn()" :aria-label="t('Zoom in')" @click="zoomIn">+</button>
+                <button v-if="zoomLevel !== 1" type="button" class="button" @click="resetZoom">{{ t("Reset") }}</button>
+                <span class="muted-text">{{ t("Also Ctrl+= and Ctrl+-, and Ctrl+0 to reset.") }}</span>
+            </div>
             <h3>{{ t("Sidebar colour") }}</h3>
             <div class="themes">
                 <button v-for="[key, label, background, accent] in THEMES" :key="key" type="button" class="theme" :class="{ chosen: settings.chat_theme === key }" @click="saveSettings({ chat_theme: key })">
@@ -345,7 +354,7 @@ onMounted(async () => {
             <label class="toggle"><input type="checkbox" :checked="autostart" @change="toggleAutostart"> {{ t("Open Verba when I sign in to this computer") }}</label>
             <label class="toggle"><input v-model="devicePreferences.unreadOnIcon" type="checkbox"> {{ t("Show unread count on the app icon") }}</label>
             <label class="toggle"><input v-model="devicePreferences.ringWhenHidden" type="checkbox"> {{ t("Ring for calls even when Verba is hidden") }}</label>
-            <p class="muted-text">{{ t("Closing the window keeps Verba in the tray. Quit from the tray menu. Ctrl+Shift+V shows Verba from anywhere.") }}</p>
+            <p class="muted-text">{{ t("Closing the window keeps Verba in the tray. Quit from the tray menu.") }}</p>
             <AudioDevices />
         </section>
         <AboutVerba v-if="category === 'about'" />
@@ -884,5 +893,22 @@ select {
     flex: none;
     accent-color: var(--desk-accent);
     cursor: pointer;
+}
+.zoom-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.zoom-row .button {
+    min-width: 36px;
+    justify-content: center;
+}
+
+.zoom-value {
+    min-width: 52px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
 }
 </style>

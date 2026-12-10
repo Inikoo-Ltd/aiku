@@ -134,11 +134,14 @@ class ShowSupplierShare
             'order_plan'           => Inertia::defer(fn () => $orderPlan->summary($supplier), 'order_plan'),
             'order_plan_products'  => Inertia::defer(fn () => JsonResource::collection($orderPlan->handle($supplier, 'order_plan_products'))
                 ->additional($orderPlan->facets($supplier, 'order_plan_products')), 'order_plan'),
-            'order_now'            => Inertia::defer(fn () => GetSupplierPortalOrderNow::make()->handle($supplier, $token), 'order_now'),
+            'order_now'            => Inertia::defer(fn () => GetSupplierPortalOrderNow::make()->handle($supplier, $token, GetSupplierPortalOrderNow::horizonMonths(request()->input('order_now_months'))), 'order_now'),
             'order_proposals'      => JsonResource::collection(IndexSupplierPortalOrderProposals::make()->handle($supplier, 'order_proposals'))
                 ->additional(IndexSupplierPortalOrderProposals::make()->facets($supplier, 'order_proposals')),
             'submissions'          => JsonResource::collection(IndexSupplierPortalSubmissions::make()->handle($supplier, 'submissions'))
                 ->additional(IndexSupplierPortalSubmissions::make()->facets($supplier, 'submissions')),
+            'order_plan_review_route' => $token === null
+                ? route('grp.supply-chain.suppliers.portal_preview.blocked', [$supplier, 'path' => 'order-plan/review-request'])
+                : route('grp.supplier_share.order_plan.review_request', $token),
             'order_proposal_route' => $token === null
                 ? route('grp.supply-chain.suppliers.portal_preview.blocked', [$supplier, 'path' => 'order-proposals'])
                 : route('grp.supplier_share.order_proposals.store', $token),

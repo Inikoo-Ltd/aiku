@@ -30,7 +30,6 @@ use App\Mcp\Tools\CompetitorMatchReviewTool;
 use App\Mcp\Tools\CustomerConversionTool;
 use App\Mcp\Tools\CustomerEmailPressureTool;
 use App\Mcp\Tools\CustomerNotesTool;
-use App\Mcp\Tools\DiscordMessageTool;
 use App\Mcp\Tools\DeliveryNotesSummaryTool;
 use App\Actions\SysAdmin\McpSql\GetMcpSqlConnection;
 use App\Actions\SysAdmin\McpSql\GetMcpSqlTiers;
@@ -86,7 +85,6 @@ use App\Models\SysAdmin\McpRequest;
 use App\Models\HumanResources\JobPosition;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
@@ -1539,91 +1537,6 @@ describe('payment methods tool', function () {
             'from'         => '2026-01-01',
             'to'           => '2026-12-31',
         ])->assertOk()->assertSee('"currency"');
-    });
-});
-
-describe('discord message tool', function () {
-    beforeEach(function () {
-        config()->set('services.discord.bot_token', 'bot-token');
-        $this->user->update(['settings' => array_merge($this->user->settings, ['discord_user_id' => '4242'])]);
-    });
-
-    test('sends a signed dm and returns the dm link', function () {
-        Http::fake([
-            'discord.com/api/v10/users/@me/channels' => Http::response(['id' => '777']),
-            'discord.com/api/v10/channels/777/messages' => Http::response(['id' => '1']),
-        ]);
-
-        AikuServer::actingAs($this->user)->tool(DiscordMessageTool::class, [
-            'to'      => $this->user->username,
-            'message' => "Please test HELP-3116\nhttps://app.aiku.io/x",
-        ])->assertOk()->assertSee('https://discord.com/channels/@me/777');
-
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/users/@me/channels')
-            && $request['recipient_id'] === '4242'
-            && $request->header('Authorization')[0] === 'Bot bot-token');
-
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/channels/777/messages')
-            && str_starts_with($request['content'], '**'.$this->user->contact_name.'** via aiku'."\n".'Please test HELP-3116'));
-    });
-
-    test('long messages are split on line breaks under the discord limit', function () {
-        Http::fake([
-            'discord.com/api/v10/users/@me/channels' => Http::response(['id' => '777']),
-            'discord.com/api/v10/channels/777/messages' => Http::response(['id' => '1']),
-        ]);
-
-        $lines = implode("\n", array_fill(0, 60, str_repeat('x', 50)));
-
-        AikuServer::actingAs($this->user)->tool(DiscordMessageTool::class, [
-            'to'      => $this->user->username,
-            'message' => $lines,
-        ])->assertOk();
-
-        $sent = collect(Http::recorded())
-            ->map(fn ($pair) => $pair[0])
-            ->filter(fn ($request) => str_ends_with($request->url(), '/messages'))
-            ->map(fn ($request) => $request['content']);
-
-        expect($sent->count())->toBe(2)
-            ->and($sent->every(fn ($content) => mb_strlen($content) <= 2000))->toBeTrue()
-            ->and($sent->every(fn ($content) => !str_starts_with($content, "\n")))->toBeTrue()
-            ->and(strlen(str_replace("\n", '', $sent->join(''))))->toBe(60 * 50 + strlen('**'.$this->user->contact_name.'** via aiku'));
-    });
-
-    test('a colleague without a discord id gets a clear error and nothing is sent', function () {
-        Http::fake();
-        $this->user->update(['settings' => array_diff_key($this->user->settings, ['discord_user_id' => 1])]);
-
-        AikuServer::actingAs($this->user)->tool(DiscordMessageTool::class, [
-            'to'      => $this->user->username,
-            'message' => 'hi',
-        ])->assertHasErrors(['has no Discord user id']);
-
-        Http::assertNothingSent();
-    });
-
-    test('a refused dm reports the discord reason', function () {
-        Http::fake([
-            'discord.com/api/v10/users/@me/channels' => Http::response(['id' => '777']),
-            'discord.com/api/v10/channels/777/messages' => Http::response(['message' => 'Cannot send messages to this user'], 403),
-        ]);
-
-        AikuServer::actingAs($this->user)->tool(DiscordMessageTool::class, [
-            'to'      => $this->user->username,
-            'message' => 'hi',
-        ])->assertHasErrors(['Cannot send messages to this user']);
-    });
-
-    test('unknown username is rejected before touching discord', function () {
-        Http::fake();
-
-        AikuServer::actingAs($this->user)->tool(DiscordMessageTool::class, [
-            'to'      => 'nobody-here',
-            'message' => 'hi',
-        ])->assertHasErrors(['No aiku user with username']);
-
-        Http::assertNothingSent();
     });
 });
 
@@ -3747,6 +3660,14 @@ describe('sql tiers', function () {
             ->and($payroll->select('SELECT salary, bank_account_number FROM employees LIMIT 1'))->toBeArray();
     });
 
+    test('an org admin reads employee names, as on the HR screens, but not their pay', function () {
+        SyncMcpSqlRoles::run();
+        $orgAdmin = DB::connection(GetMcpSqlConnection::make()->forTiers(['base', ...config('mcp_sql_tiers.positions.org-admin')]));
+
+        expect($orgAdmin->select('SELECT id, contact_name, worker_number, type FROM employees LIMIT 1'))->toBeArray()
+            ->and(fn () => $orgAdmin->select('SELECT salary FROM employees LIMIT 1'))->toThrow(QueryException::class, 'permission denied');
+    });
+
     test('the sql tools show a restricted user only what their tiers reach', function () {
         config(['mcp_sql_tiers.positions' => []]);
         SyncMcpSqlRoles::run();
@@ -4214,6 +4135,51 @@ describe('customer service tools', function () {
         $wholesale = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $this->chat->ulid]))->content(), true);
         expect($wholesale)->toHaveKey('orders')->not->toHaveKey('fulfilment')
             ->and($wholesale['how_to_answer'])->not->toContain('This is a fulfilment shop');
+    });
+
+    test('a fulfilment draft promising to pick or send an order is refused unless it names the order\'s pallet return (INI-659)', function () {
+        $fulfilment         = createFulfilment($this->organisation);
+        $warehouse          = createWarehouse();
+        $fulfilmentCustomer = App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer::make()->action($fulfilment, [
+            'state'           => App\Enums\CRM\Customer\CustomerStateEnum::ACTIVE,
+            'status'          => App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED,
+            'contact_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'company_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'interest'        => ['items_storage'],
+            'contact_address' => App\Models\Helpers\Address::factory()->definition(),
+        ]);
+        $palletReturn = App\Actions\Fulfilment\PalletReturn\StorePalletReturn::make()->action($fulfilmentCustomer->refresh(), ['warehouse_id' => $warehouse->id]);
+        $palletReturn->update(['customer_reference' => 'PO 2071 Baker']);
+        $otherCustomer = App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer::make()->action($fulfilment, [
+            'state'           => App\Enums\CRM\Customer\CustomerStateEnum::ACTIVE,
+            'status'          => App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED,
+            'contact_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'company_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'interest'        => ['items_storage'],
+            'contact_address' => App\Models\Helpers\Address::factory()->definition(),
+        ]);
+        foreach (['ORDER', 'collection', 'Green parts', 'PO 3388 Moss', '5'] as $genericReference) {
+            App\Actions\Fulfilment\PalletReturn\StorePalletReturn::make()->action($otherCustomer->refresh(), ['warehouse_id' => $warehouse->id])->update(['customer_reference' => $genericReference]);
+        }
+        $shop = $fulfilment->shop;
+        $refused = fn (string $text) => App\Mcp\Tools\CustomerServiceChatWriteTool::promisedWorkOnOrderNotEntered($shop, $text, $fulfilmentCustomer->id);
+
+        expect($refused("We'll pick the 4 cartons and have them packed and ready for collection today."))->not->toBeNull()
+            ->and($refused('Order received, I will get that sent out to the address provided.'))->not->toBeNull()
+            ->and($refused("Green Parts Salvage: we'll get these picked and sent."))->not->toBeNull()
+            ->and($refused("PO 3388 Moss: we'll get it picked and sent."))->not->toBeNull()
+            ->and($refused("{$palletReturn->reference}9 will be picked and sent."))->not->toBeNull()
+            ->and(App\Mcp\Tools\CustomerServiceChatWriteTool::promisedWorkOnOrderNotEntered($shop, "Green Parts Salvage: we'll get these 5 boxes picked and sent."))->not->toBeNull();
+
+        expect($refused("Received, we will get 1 x soap dispatched to each of these 3 customers.\n\nThanks"))->toBe('Received, we will get 1 x soap dispatched to each of these 3 customers.')
+            ->and($refused("Got this. We'll pick the 4 cartons and aim to have them packed and ready for collection today."))->not->toBeNull()
+            ->and($refused('Order received, I will get that sent out to the address provided.'))->not->toBeNull()
+            ->and($refused("The soap order is in as {$palletReturn->reference} and will be picked and sent."))->toBeNull()
+            ->and($refused('PO 2071 Baker is in with us; we will get it packed today.'))->toBeNull()
+            ->and($refused("I can't see that order on our side, so we will enter it now."))->toBeNull()
+            ->and($refused("The tracking isn't held in our system, so we'll get it from the courier and send it over to you shortly."))->toBeNull()
+            ->and($refused("We'll send you the invoice once the bill closes."))->toBeNull()
+            ->and(App\Mcp\Tools\CustomerServiceChatTool::FULFILMENT_RULES)->toContain('This wins over how_staff_answered');
     });
 
     test('a chat shows the customer\'s own words and language, a long email\'s full length, files left in gmail and when each order was placed', function () {
@@ -5598,7 +5564,7 @@ describe('customer service tools', function () {
         $this->chat->update(['last_visitor_message_at' => now()->subMinute(), 'last_agent_message_at' => null]);
         expect($listed())->toBeFalse();
 
-        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(10)]);
+        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(4)]);
         expect($listed())->toBeFalse();
         $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::WEBSITE]);
         expect($listed())->toBeTrue();
@@ -5629,7 +5595,7 @@ describe('customer service tools', function () {
         $this->chat->update(['last_visitor_message_at' => now()->subMinute()]);
         expect($listed())->toBeFalse();
 
-        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(10)]);
+        $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(4)]);
         expect($listed())->toBeFalse();
         $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::WEBSITE]);
         expect($listed())->toBeTrue();

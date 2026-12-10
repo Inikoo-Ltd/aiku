@@ -149,13 +149,6 @@ class EditGroupSettings extends OrgAction
                                 'information' => __('One per line, shown as buttons in the Verba composer'),
                                 'value'       => implode("\n", Arr::get($group->settings, 'staff_chat.quick_replies', [])),
                             ],
-                            'staff_chat_discord_import_guild_id' => [
-                                'type'        => 'input',
-                                'label'       => __('Discord import, server id'),
-                                'required'    => false,
-                                'information' => __('The Discord server whose history discord:import-history brings into Verba, read with the aiku bot (DISCORD_BOT_TOKEN). Developer Mode → right-click the server → Copy Server ID. Temporary: removed once Discord is closed and the import is no longer needed.'),
-                                'value'       => Arr::get($group->settings, 'staff_chat.discord_import.guild_id'),
-                            ],
                         ],
                     ],
                     [
@@ -226,6 +219,18 @@ class EditGroupSettings extends OrgAction
                                 'type'  => 'toggle',
                                 'label' => __('Print by Printnode'),
                                 'value' => Arr::get($group->settings, 'printnode.print_by_printnode', false),
+                            ],
+                        ]
+                    ],
+                    [
+                        'label'  => __('Videos'),
+                        'icon'   => 'fa-light fa-video',
+                        'fields' => [
+                            'allow_vimeo_videos' => [
+                                'type'        => 'toggle',
+                                'label'       => __('Allow Vimeo videos'),
+                                'information' => __('Off: staff upload videos to our own video hosting, and no new Vimeo video can be added. Vimeo videos already on the websites keep playing.'),
+                                'value'       => Arr::get($group->settings, 'videos.allow_vimeo', false),
                             ],
                         ]
                     ],

@@ -126,8 +126,8 @@ class StoreAllegroOrder extends RetinaAction
             'sorting_code'        => null,
             'postal_code'         => Arr::get($allegroOrderAddressData, 'zipCode'),
             'dependent_locality'  => null,
-            'locality'            => null,
-            'administrative_area' => Arr::get($allegroOrderAddressData, 'city'),
+            'locality'            => Arr::get($allegroOrderAddressData, 'city'),
+            'administrative_area' => null,
             'country_code'        => $country->code,
             'country_id'          => $country->id
         ];

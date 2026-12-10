@@ -83,7 +83,7 @@ class GetArtefactManufactureTasks
                 'is_in_development'  => (bool) $task->pivot->is_in_development,
                 'is_piece_rate'      => (bool) $task->is_piece_rate,
                 'standard_rate'      => $task->pivot->standard_rate,
-                'targets'            => $this->targets($task->pivot->standard_rate ?? $task->standard_rate, $bands, $source == 'artefact' ? $ownTiers : ($source == 'family' ? $familyTier : [])),
+                'targets'            => !$task->is_piece_rate ? [] : $this->targets($task->pivot->standard_rate ?? $task->standard_rate, $bands, $source == 'artefact' ? $ownTiers : ($source == 'family' ? $familyTier : [])),
                 'tiers'              => [
                     'source'   => $source,
                     'target'   => $target,

@@ -4,7 +4,7 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue"
 import type { Message } from "../api/types"
 import { firstProblemOf, type ChatPlace } from "../api/verba"
 import { inAnHour, describeDay, describeHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
-import { dayOf } from "../state/messageText"
+import { dayOf, relativeAgo } from "../state/messageText"
 import { activeConversation, activeDesk, conversationTitle, deskTitle, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, toggleMute, toggleStar, verba, coworkerById } from "../state/verba"
 import { faChartBarSolid, faCommentDotsSolid, faFolderSolid, faShieldSolid, faUsersSolid } from "../icons"
 import { faBell, faBellSlash, faChartBar, faExternalLink, faFolder, faSearch, faStarRegular, faStarSolid, faUsers } from "../icons"
@@ -12,8 +12,9 @@ import Icon from "./Icon.vue"
 import type { SlackMessage } from "../api/types"
 import { changeDesk, deleteSlackBookmark, loadPersonCard, saveSlackBookmark, type PersonCard } from "../api/verba"
 import PersonAvatar from "./PersonAvatar.vue"
+import TeamCrest from "./TeamCrest.vue"
 import { faArchive, faBookmark, faEllipsisH, faPencil, faSignOut, faThumbtack } from "../icons"
-import { directDeskIds, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything } from "../state/verba"
+import { directDeskIds, directDeskOf, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything, retryChat } from "../state/verba"
 import { liveState } from "../live/liveConnection"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
@@ -23,6 +24,7 @@ import { faChevronDown, faClock, faCommentDots, faDesktop, faPhone, faShield, fa
 import { chatWallpaperStyle } from "../theme/wallpaper"
 import PromptDialog from "./PromptDialog.vue"
 import SlackEditDialogs from "./SlackEditDialogs.vue"
+import MessageEditDialogs from "./MessageEditDialogs.vue"
 import SlackSidePanel from "./SlackSidePanel.vue"
 import ChatFilesView from "./ChatFilesView.vue"
 import ChatPeopleView from "./ChatPeopleView.vue"
@@ -51,7 +53,7 @@ const chatTabs = computed(() => [
     { id: "files" as ChatView, label: phrase("Files & links"), icon: faFolder, activeIcon: faFolderSolid },
     { id: "stats" as ChatView, label: phrase("Stats"), icon: faChartBar, activeIcon: faChartBarSolid },
     ...(activeConversation.value ? [{ id: "people" as ChatView, label: phrase("People"), icon: faUsers, activeIcon: faUsersSolid }] : []),
-    ...(activeConversation.value?.team ? [{ id: "team" as ChatView, label: phrase("V·Team"), icon: faShield, activeIcon: faShieldSolid }] : []),
+    ...(activeConversation.value?.team ? [{ id: "team" as ChatView, label: phrase("Team votes"), icon: faShield, activeIcon: faShieldSolid }] : []),
 ])
 
 const callBlockedReason = computed(() => {
@@ -73,6 +75,7 @@ const remindingAt = ref<Message | null>(null)
 const toast = ref<string | null>(null)
 const slackPanel = ref<{ mode: "thread" | "pins", ts?: string } | null>(null)
 const slackDialog = ref<{ mode: "edit" | "remove" | "versions", message: SlackMessage } | null>(null)
+const messageDialog = ref<{ mode: "edit" | "remove", message: Message } | null>(null)
 const isDeskMenuOpen = ref(false)
 const isCallMenuOpen = ref(false)
 const callMenuButton = ref<HTMLElement | null>(null)
@@ -84,9 +87,8 @@ function chooseCall(kind: CallKind) {
 const personId = ref<number | null>(null)
 
 function jumpInDesk(ts: string) {
-    const target = verba.active
-    if (target?.kind === "slack") {
-        void jumpToSlackMessage(target.id, ts)
+    if (slackChannelId.value) {
+        void jumpToSlackMessage(slackChannelId.value, ts)
     }
 }
 
@@ -165,7 +167,7 @@ watch(() => verba.highlightedSlackTs, async (ts) => {
         if (verba.highlightedSlackTs === ts) {
             verba.highlightedSlackTs = null
         }
-    }, 2500)
+    }, 4000)
 })
 
 watch(() => verba.active, () => {
@@ -177,6 +179,8 @@ const isBubbles = computed(() => verba.settings?.wallpaper.stored.style === "bub
 const ownOnRight = computed(() => isBubbles.value && verba.settings?.wallpaper.stored.own_side === "right")
 const title = computed(() => (activeConversation.value ? conversationTitle(activeConversation.value) : activeDesk.value ? deskTitle(activeDesk.value) : ""))
 const slackHeader = computed(() => (verba.active?.kind === "slack" ? verba.slackHeaders[verba.active.id] ?? null : null))
+const pairedDesk = computed(() => directDeskOf(activeConversation.value))
+const slackChannelId = computed(() => (verba.active?.kind === "slack" ? verba.active.id : pairedDesk.value?.id ?? null))
 
 const directPersonId = computed<number | null>(() => {
     const conversation = activeConversation.value
@@ -225,17 +229,15 @@ const outsideHoursNotice = computed(() => {
     return card?.is_outside_hours && time ? { name: card.name.split(" ")[0], time } : null
 })
 
-function relativeAgo(epochSeconds: number): string {
-    const minutes = Math.round((Date.now() / 1000 - epochSeconds) / 60)
-    if (minutes < 60) return t(":minutes min ago", { minutes: Math.max(1, minutes) })
-    const hours = Math.round(minutes / 60)
-    if (hours < 24) return t(":hours h ago", { hours })
-    return dayOf(new Date(epochSeconds * 1000).toISOString())
-}
-
 const subtitle = computed(() => {
     const conversation = activeConversation.value
     if (conversation) {
+        if (conversation.is_alerts_feed) {
+            return t("Problems Aiku found, and who is on them")
+        }
+        if (conversation.team) {
+            return t("V·Team")
+        }
         if (conversation.context_label) {
             return t("V·Ops chat")
         }
@@ -275,6 +277,38 @@ interface Row {
     slackMessage?: (typeof verba.slackMessages)[number][number]
 }
 
+type SlackRowMessage = (typeof verba.slackMessages)[number][number]
+
+const slackTimeOf = (message: SlackRowMessage) => message.sent_at ?? new Date(Number(message.ts) * 1000).toISOString()
+
+const activeLoadKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? `v:${verba.active.ulid}` : `s:${verba.active.id}`) : ""))
+const isFetchingNewerNow = computed(() => verba.active?.kind === "verba" && !!verba.fetchingNewer[verba.active.ulid])
+const isFetchingNewer = ref(false)
+let fetchingNoticeTimer: ReturnType<typeof setTimeout> | undefined
+watch(isFetchingNewerNow, (isFetching) => {
+    clearTimeout(fetchingNoticeTimer)
+    if (!isFetching) {
+        isFetchingNewer.value = false
+        return
+    }
+    fetchingNoticeTimer = setTimeout(() => (isFetchingNewer.value = isFetchingNewerNow.value), 400)
+})
+onBeforeUnmount(() => clearTimeout(fetchingNoticeTimer))
+const isActiveLoading = computed(() => !!verba.chatsLoading[activeLoadKey.value])
+const activeFailure = computed(() => (verba.active?.kind === "verba" ? verba.failedChats[verba.active.ulid] ?? null : null))
+const isActiveUnreachable = computed(() => verba.active?.kind === "verba" && !!verba.unreachableChats[verba.active.ulid])
+const loadingClock = ref(Date.now())
+let loadingClockTimer: ReturnType<typeof setInterval> | undefined
+watch(isActiveLoading, (isLoading) => {
+    clearInterval(loadingClockTimer)
+    loadingClock.value = Date.now()
+    if (isLoading) {
+        loadingClockTimer = setInterval(() => (loadingClock.value = Date.now()), 1000)
+    }
+}, { immediate: true })
+onBeforeUnmount(() => clearInterval(loadingClockTimer))
+const isLoadingSlowly = computed(() => isActiveLoading.value && loadingClock.value - (verba.chatsLoading[activeLoadKey.value] ?? loadingClock.value) > 5000)
+
 const rows = computed<Row[]>(() => {
     const target = verba.active
     let previousDay = ""
@@ -286,13 +320,44 @@ const rows = computed<Row[]>(() => {
     }
     if (target?.kind === "verba") {
         let previous: Message | null = null
-        return (verba.messages[target.ulid] ?? []).map((message) => {
+        const verbaRow = (message: Message): Row => {
             const row = { ...withDay(`m${message.id}`, message.created_at), verbaMessage: message, isContinuation: false }
             row.isContinuation = !!previous && !row.day && previous.user_id === message.user_id && !previous.call && !message.call && !message.reply_to
                 && new Date(message.created_at ?? 0).getTime() - new Date(previous.created_at ?? 0).getTime() < CONTINUATION_MS
             previous = message
             return row
-        })
+        }
+        const verbaMessages = verba.messages[target.ulid] ?? []
+        const desk = pairedDesk.value
+        const slackMessages = desk ? verba.slackMessages[desk.id] ?? [] : []
+        if (!slackMessages.length) {
+            return verbaMessages.map(verbaRow)
+        }
+        const oldestVerba = verbaMessages.find((message) => message.id > 0)
+        const horizon = Math.max(
+            verba.hasOlder[target.ulid] !== false && oldestVerba ? new Date(oldestVerba.created_at ?? 0).getTime() : -Infinity,
+            desk && verba.slackCursor[desk.id] ? new Date(slackTimeOf(slackMessages[0])).getTime() : -Infinity,
+        )
+        const timeOfVerba = (message: Message) => (message.id < 0 ? Infinity : new Date(message.created_at ?? 0).getTime())
+        const merged: Row[] = []
+        let slackIndex = 0
+        const visibleSlack = slackMessages.filter((message) => new Date(slackTimeOf(message)).getTime() >= horizon)
+        for (const message of verbaMessages) {
+            if (timeOfVerba(message) < horizon) {
+                continue
+            }
+            while (slackIndex < visibleSlack.length && new Date(slackTimeOf(visibleSlack[slackIndex])).getTime() < timeOfVerba(message)) {
+                const slackMessage = visibleSlack[slackIndex++]
+                previous = null
+                merged.push({ ...withDay(`s${slackMessage.ts}`, slackTimeOf(slackMessage)), slackMessage })
+            }
+            merged.push(verbaRow(message))
+        }
+        while (slackIndex < visibleSlack.length) {
+            const slackMessage = visibleSlack[slackIndex++]
+            merged.push({ ...withDay(`s${slackMessage.ts}`, slackTimeOf(slackMessage)), slackMessage })
+        }
+        return merged
     }
     if (target?.kind === "slack") {
         return (verba.slackMessages[target.id] ?? []).map((message) => ({ ...withDay(`s${message.ts}`, message.sent_at ?? new Date(Number(message.ts) * 1000).toISOString()), slackMessage: message }))
@@ -380,7 +445,7 @@ watch(() => verba.highlightedMessageId, async (messageId) => {
         if (verba.highlightedMessageId === messageId) {
             verba.highlightedMessageId = null
         }
-    }, 2500)
+    }, 4000)
 })
 
 async function onScroll() {
@@ -445,7 +510,7 @@ defineExpose({ focusComposer })
 </script>
 
 <template>
-    <main v-if="!verba.active && (liveState === 'offline' || verba.loadError)" class="chat empty offline" role="status">
+    <main v-if="!verba.active && (verba.loadError || (liveState === 'offline' && !verba.hasLoadedConversations))" class="chat empty offline" role="status">
         <span class="offline-icon"><Icon :icon="faSignal" /></span>
         <strong>{{ verba.loadError ? t("Verba cannot reach aiku") : t("You are offline") }}</strong>
         <p>{{ verba.loadError ? t("Your chats could not load. Check your internet connection, then try again.") : t("New messages and calls will not arrive until Verba reconnects. It keeps trying by itself.") }}</p>
@@ -465,6 +530,13 @@ defineExpose({ focusComposer })
                         <span><span class="presence-dot" :class="{ online: isOnline(directPersonId) }" />{{ subtitle }}</span>
                     </span>
                 </button>
+                <div v-else-if="activeConversation?.team" class="head-team">
+                    <TeamCrest :name="title" :crest="activeConversation.team.crest" :logo="activeConversation.team.logo" :region="activeConversation.team.region" :size="30" />
+                    <span class="head-text">
+                        <strong>{{ title }}</strong>
+                        <span>{{ subtitle }}</span>
+                    </span>
+                </div>
                 <div v-else class="head-text">
                     <strong>{{ title }}</strong>
                     <span>{{ subtitle }}</span>
@@ -501,15 +573,25 @@ defineExpose({ focusComposer })
             </nav>
 
             <Transition name="tab-fade">
-                <ChatFilesView v-if="chatPlace && chatView === 'files'" :place="chatPlace" />
+                <ChatFilesView v-if="chatPlace && chatView === 'files'" :place="chatPlace" @open-messages="chatView = 'messages'" />
                 <ChatStatsView v-else-if="chatPlace && chatView === 'stats'" :place="chatPlace" />
                 <ChatPeopleView v-else-if="chatView === 'people' && activeConversation" :participants="activeConversation.participants" @person="(userId) => (personId = userId)" />
                 <div v-else-if="chatView === 'team' && activeConversation" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" /></div>
             </Transition>
 
+            <p v-if="chatView === 'messages' && verba.active?.kind === 'verba' && verba.savedOnly[verba.active.ulid]" class="saved-banner" role="status">{{ t("Offline. Showing saved messages; new ones appear when Verba reconnects.") }}</p>
             <div v-show="chatView === 'messages'" ref="scroller" class="messages" :style="wallpaperStyle" @scroll.passive="onScroll">
                 <p v-if="isLoadingOlder" class="notice">{{ t("Loading older messages…") }}</p>
-                <div v-if="verba.isLoadingMessages && !rows.length" class="message-skeletons" :aria-label="t('Loading messages')">
+                <div v-if="activeFailure && !isActiveLoading && !rows.length && verba.active?.kind === 'verba'" class="empty-chat">
+                    <strong>{{ t("This chat could not load") }}</strong>
+                    <span>{{ activeFailure }}</span>
+                    <button type="button" class="button retry-chat" @click="retryChat((verba.active as { ulid: string }).ulid)">{{ t("Try again") }}</button>
+                </div>
+                <div v-else-if="isActiveUnreachable && !rows.length" class="empty-chat">
+                    <strong>{{ t("You are offline") }}</strong>
+                    <span>{{ t("This chat is not saved on this computer yet. It opens when Verba reconnects.") }}</span>
+                </div>
+                <div v-else-if="isActiveLoading && !rows.length" class="message-skeletons" :aria-label="t('Loading messages')">
                     <div v-for="index in 7" :key="index" class="message-skeleton">
                         <span class="skeleton" style="width: 36px; height: 36px; border-radius: 8px; flex: none" />
                         <span class="skeleton-lines">
@@ -519,7 +601,7 @@ defineExpose({ focusComposer })
                         </span>
                     </div>
                 </div>
-                <div v-else-if="!verba.isLoadingMessages && !rows.length" class="empty-chat">
+                <div v-else-if="!rows.length" class="empty-chat">
                     <strong>{{ t("No messages yet") }}</strong>
                     <span>{{ t("Say hello to :name.", { name: title }) }}</span>
                 </div>
@@ -537,11 +619,15 @@ defineExpose({ focusComposer })
                             @forward="(message) => (forwarding = message)"
                             @record="(kind, message) => (recording = { kind, message })"
                             @remind="onRemind"
+                            @edit="(message) => (messageDialog = { mode: 'edit', message })"
+                            @remove="(message) => (messageDialog = { mode: 'remove', message })"
                         />
                         <SlackMessageItem
-                            v-else-if="row.slackMessage && verba.active.kind === 'slack'"
+                            v-else-if="row.slackMessage && slackChannelId"
                             :message="row.slackMessage"
-                            :channel-id="verba.active.id"
+                            :channel-id="slackChannelId"
+                            :is-bubbles="isBubbles"
+                            :own-on-right="ownOnRight"
                             @thread="(message) => (slackPanel = { mode: 'thread', ts: message.thread_ts || message.ts })"
                             @edit="(message) => (slackDialog = { mode: 'edit', message })"
                             @remove="(message) => (slackDialog = { mode: 'remove', message })"
@@ -553,9 +639,15 @@ defineExpose({ focusComposer })
             </div>
 
             <template v-if="chatView === 'messages'">
-                <p class="typing" :class="{ visible: typists.length }" aria-live="polite">
-                    <span class="dots">•••</span> {{ typists.length === 1 ? t(":name is typing…", { name: typists[0] }) : t(":names are typing…", { names: typists.join(", ") }) }}
-                </p>
+                <div class="above-composer">
+                    <p class="typing" :class="{ visible: typists.length }" aria-live="polite">
+                        <span class="dots">•••</span> {{ typists.length === 1 ? t(":name is typing…", { name: typists[0] }) : t(":names are typing…", { names: typists.join(", ") }) }}
+                    </p>
+                    <Transition name="fetching" mode="out-in">
+                        <p v-if="isLoadingSlowly" key="slow" class="fetching-newer" role="status"><span class="fetching-dot" />{{ t("The connection is slow. Still loading this chat…") }}</p>
+                        <p v-else-if="isFetchingNewer" key="newer" class="fetching-newer" role="status"><span class="fetching-dot" />{{ t("Fetching new messages…") }}</p>
+                    </Transition>
+                </div>
                 <p v-if="outsideHoursNotice" class="outside-hours"><Icon :icon="faClock" /> {{ t("It is :time for :name. Outside their working hours, so they may answer later.", { time: outsideHoursNotice.time, name: outsideHoursNotice.name }) }}</p>
                 <Composer ref="composer" :placeholder="t('Message :name', { name: title })" :write-blocked-reason="writeBlockedReason" />
             </template>
@@ -563,8 +655,8 @@ defineExpose({ focusComposer })
             <div v-if="isDragging" class="drop-zone">{{ t("Drop to attach") }}</div>
         </main>
         <SlackSidePanel
-            v-if="slackPanel && verba.active.kind === 'slack'"
-            :channel-id="verba.active.id"
+            v-if="slackPanel && slackChannelId"
+            :channel-id="slackChannelId"
             :mode="slackPanel.mode"
             :thread-ts="slackPanel.ts"
             @close="slackPanel = null"
@@ -574,7 +666,8 @@ defineExpose({ focusComposer })
             @versions="(message) => (slackDialog = { mode: 'versions', message })"
             @jump="jumpInDesk"
         />
-        <SlackEditDialogs v-if="slackDialog && verba.active.kind === 'slack'" :mode="slackDialog.mode" :channel-id="verba.active.id" :message="slackDialog.message" @close="slackDialog = null" />
+        <MessageEditDialogs v-if="messageDialog" :mode="messageDialog.mode" :message="messageDialog.message" @close="messageDialog = null" />
+        <SlackEditDialogs v-if="slackDialog && slackChannelId" :mode="slackDialog.mode" :channel-id="slackChannelId" :message="slackDialog.message" @close="slackDialog = null" />
         <FloatingLayer v-if="isCallMenuOpen" :anchor="callMenuButton" @close="isCallMenuOpen = false">
             <div class="menu call-menu" role="menu">
                 <button type="button" role="menuitem" @click="chooseCall('voice')"><Icon :icon="faPhone" /> {{ t("Voice call") }}</button>
@@ -726,6 +819,14 @@ defineExpose({ focusComposer })
     color: var(--chat-text);
     font-weight: 700;
     border-bottom-color: var(--desk-accent);
+}
+
+.head-team {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
 }
 
 .team-view {
@@ -893,6 +994,10 @@ defineExpose({ focusComposer })
     padding-top: 3px;
 }
 
+.retry-chat {
+    margin-top: 10px;
+}
+
 .empty-chat {
     margin: auto;
     display: flex;
@@ -947,6 +1052,54 @@ defineExpose({ focusComposer })
     box-shadow: 0 1px 2px rgba(17, 12, 34, 0.04);
 }
 
+.above-composer {
+    position: relative;
+}
+
+.fetching-newer {
+    position: absolute;
+    right: 24px;
+    bottom: 6px;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    font-size: 12px;
+    color: var(--chat-muted);
+    pointer-events: none;
+}
+
+.fetching-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--chat-line-strong);
+    border-top-color: var(--desk-accent);
+    animation: fetching-spin 0.8s linear infinite;
+}
+
+@keyframes fetching-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.fetching-enter-active,
+.fetching-leave-active {
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+.fetching-enter-from,
+.fetching-leave-to {
+    opacity: 0;
+    transform: translateY(4px);
+}
+
 .typing {
     margin: 0;
     padding: 0 24px 4px;
@@ -990,5 +1143,14 @@ defineExpose({ focusComposer })
     font-weight: 900;
     color: var(--desk-accent);
     pointer-events: none;
+}
+.saved-banner {
+    flex: none;
+    margin: 0;
+    padding: 6px 20px;
+    border-bottom: 1px solid color-mix(in srgb, #e8a33d 40%, transparent);
+    background: color-mix(in srgb, #e8a33d 14%, var(--surface));
+    color: var(--chat-text);
+    font-size: 13px;
 }
 </style>

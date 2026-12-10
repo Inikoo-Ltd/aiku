@@ -75,6 +75,6 @@ class MonitorAICredit
             return;
         }
 
-        SendDeveloperAlert::run('🤖 **AI Credit Low** 🤖', $issue, true, $command);
+        SendDeveloperAlert::run('🤖 **AI Credit Low** 🤖', $issue, $command);
     }
 }

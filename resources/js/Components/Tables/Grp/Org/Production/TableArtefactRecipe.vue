@@ -27,6 +27,7 @@ import ModalConfirmationDelete from '@/Components/Utils/ModalConfirmationDelete.
 import ConfirmRecipeOpenJobs from '@/Components/Production/ConfirmRecipeOpenJobs.vue'
 import RecipeStepTiers from '@/Components/Production/RecipeStepTiers.vue'
 import { useFormatTime } from '@/Composables/useFormatTime'
+import { mixesPerHour, mixTargetLabel } from '@/Composables/packs'
 
 library.add(faPlus, faTrashAlt, faTimes, faCheck)
 
@@ -364,6 +365,20 @@ function mixBatchOptions(row: RecipeRow) {
     ]
 }
 
+const isTargetInMixes = (row: RecipeRow) => row.is_recorded_in_kg && !!row.mix_batch_kg
+
+const draftMixes = (row: RecipeRow) => {
+    const kgPerHour = rateDraft.value[row.step_id]
+    return kgPerHour ? mixesPerHour(kgPerHour, Number(row.mix_batch_kg)) : null
+}
+
+function setDraftMixes(row: RecipeRow, mixes: number | null) {
+    if (mixes === draftMixes(row)) return
+    rateDraft.value[row.step_id] = mixes ? Math.round(mixes * Number(row.mix_batch_kg) * 10000) / 10000 : null
+}
+
+const piecesPerMix = (row: RecipeRow) => Math.round(Number(row.mix_batch_kg) / Number(unitsDraft.value[row.step_id] || row.units_per_artefact))
+
 function setMixBatch(row: RecipeRow, mixBatchKg: number | null) {
     attachStep(row, { mix_batch_kg: mixBatchKg })
 }
@@ -519,12 +534,13 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
                         v-model="unitsDraft[row.step_id]"
                         :min="0.001"
                         :minFractionDigits="0"
-                        :maxFractionDigits="3"
+                        :maxFractionDigits="6"
                         :useGrouping="false"
                         size="small"
                         inputClass="w-24"
                         @blur="commitStep(row)"
                         @keyup.enter="commitStep(row)" />
+                    <span v-if="row.is_recorded_in_kg && row.mix_batch_kg && piecesPerMix(row)" class="mt-1 block text-xs tabular-nums text-gray-500">{{ ctrans(':count per mix', { count: piecesPerMix(row) }) }}</span>
                 </label>
 
                 <label v-if="!row.is_recorded_in_kg" class="block">
@@ -616,10 +632,36 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
                     </div>
                 </div>
 
-                <label class="block">
+                <label v-if="isTargetInMixes(row)" class="block">
+                    <span class="mb-1 flex items-center gap-1 text-xs text-gray-500">
+                        {{ ctrans('Target mixes per hour') }}
+                        <InformationIcon :information="row.is_piece_rate
+                            ? ctrans('Mixes per hour an artisan makes on this step at the base pay rate, saved as kg per hour (mixes × mix batch size). The higher pay tiers are worked out from it. Runs below it are flagged for a manager on the Performance tab.')
+                            : ctrans('Mixes per hour expected on this step, saved as kg per hour (mixes × mix batch size). This task is paid by the hour: the target is a reference for costing and the Performance tab only, it never changes pay and has no pay bands.')" />
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <InputNumber
+                            :modelValue="draftMixes(row)"
+                            :min="0.01"
+                            :minFractionDigits="0"
+                            :maxFractionDigits="2"
+                            :useGrouping="false"
+                            :placeholder="row.task_standard_rate ? String(mixesPerHour(Number(row.task_standard_rate), Number(row.mix_batch_kg))) : ''"
+                            size="small"
+                            inputClass="w-20"
+                            @update:modelValue="setDraftMixes(row, $event)"
+                            @blur="commitStep(row)"
+                            @keyup.enter="commitStep(row)" />
+                        <span v-if="rateDraft[row.step_id]" class="text-xs tabular-nums text-gray-500">{{ mixTargetLabel(rateDraft[row.step_id]!, row.mix_batch_kg!) }}</span>
+                    </div>
+                </label>
+
+                <label v-else class="block">
                     <span class="mb-1 flex items-center gap-1 text-xs text-gray-500">
                         {{ ctrans('Target units per hour') }}
-                        <InformationIcon :information="ctrans('The lower target: units per hour an artisan makes on this step at the base pay rate. The higher pay tiers are worked out from it. Runs below it are flagged for a manager on the Performance tab.')" />
+                        <InformationIcon :information="row.is_piece_rate
+                            ? ctrans('The lower target: units per hour an artisan makes on this step at the base pay rate. The higher pay tiers are worked out from it. Runs below it are flagged for a manager on the Performance tab.')
+                            : ctrans('Units per hour expected on this step. This task is paid by the hour: the target is a reference for costing and the Performance tab only, it never changes pay and has no pay bands.')" />
                     </span>
                     <InputNumber
                         v-model="rateDraft[row.step_id]"
@@ -658,7 +700,7 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
 
             <p v-if="attachErrors[`step-${row.step_id}`]" class="px-4 pb-3 text-xs text-red-600">{{ attachErrors[`step-${row.step_id}`] }}</p>
 
-            <div v-if="row.targets.length" class="flex flex-wrap gap-2 px-4 pb-3 text-xs">
+            <div v-if="row.is_piece_rate && row.targets.length" class="flex flex-wrap gap-2 px-4 pb-3 text-xs">
                 <span
                     v-for="target in row.targets"
                     :key="target.code"
@@ -668,6 +710,7 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
             </div>
 
             <RecipeStepTiers
+                v-if="row.is_piece_rate"
                 :stepId="row.id"
                 :stepLabel="row.label"
                 :stepName="row.step_name"
@@ -681,10 +724,10 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
                 <summary class="cursor-pointer text-gray-500">{{ ctrans('Target history') }}</summary>
                 <ul class="mt-1 divide-y divide-gray-100">
                     <li v-for="(change, index) in row.target_history" :key="index" class="py-1">
-                        <span class="font-medium tabular-nums">{{ change.standard_rate === null ? ctrans('No target') : ctrans(':rate per hour', { rate: change.standard_rate }) }}</span>
+                        <span class="font-medium tabular-nums">{{ change.standard_rate === null ? ctrans('No target') : (isTargetInMixes(row) ? mixTargetLabel(change.standard_rate, row.mix_batch_kg!) : ctrans(':rate per hour', { rate: change.standard_rate })) }}</span>
                         · {{ change.effective_from ? ctrans('from :date', { date: formatDay(change.effective_from) }) : ctrans('from before targets had dates') }}
                         <span v-if="change.set_by || change.set_at" class="text-gray-400">· {{ ctrans('set by :name on :date', { name: change.set_by ?? '-', date: change.set_at ? useFormatTime(change.set_at, { formatTime: 'hm' }) : '-' }) }}</span>
-                        <span v-if="change.sessions" class="text-gray-400">· {{ ctrans(':count sessions paid again', { count: change.sessions }) }}</span>
+                        <span v-if="change.sessions && row.is_piece_rate" class="text-gray-400">· {{ ctrans(':count sessions paid again', { count: change.sessions }) }}</span>
                     </li>
                 </ul>
             </details>

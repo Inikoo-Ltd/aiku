@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core"
 import { LogicalSize } from "@tauri-apps/api/dpi"
 import { getCurrentWindow } from "@tauri-apps/api/window"
+import { SHOW_AFTER_UPDATE_KEY } from "./updates"
 
 export type WindowLayout = "sign-in" | "workspace"
 
@@ -34,7 +35,9 @@ export async function useWindowLayout(layout: WindowLayout) {
 
     if (!hasBeenShown) {
         hasBeenShown = true
-        if (!(await invoke<boolean>("was_started_hidden"))) {
+        const justUpdated = localStorage.getItem(SHOW_AFTER_UPDATE_KEY) === "1"
+        localStorage.removeItem(SHOW_AFTER_UPDATE_KEY)
+        if (justUpdated || !(await invoke<boolean>("was_started_hidden"))) {
             await appWindow.show()
             await appWindow.setFocus()
         }

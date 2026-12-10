@@ -159,6 +159,6 @@ class MonitorStockLocationIntegrity
 
     protected function notifyDevelopers(array $issues, ?Command $command = null): void
     {
-        SendDeveloperAlert::run('📦 **Stock leaking from locations** 📦', implode("\n", $issues), false, $command, 'monitor:stock_location_integrity');
+        SendDeveloperAlert::run('📦 **Stock leaking from locations** 📦', implode("\n", $issues), $command, 'monitor:stock_location_integrity');
     }
 }

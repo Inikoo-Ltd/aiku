@@ -8,6 +8,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Actions\Chat\Staff\Alert\ResolveStaffAlert;
 use App\Actions\Chat\Staff\MarkStaffConversationRead;
 use App\Actions\Chat\Staff\Scheduled\ScheduleStaffMessage;
 use App\Actions\Chat\Staff\Scheduled\StoreStaffMessageReminder;
@@ -47,7 +48,7 @@ use Laravel\Mcp\Server\Tool;
  * before the change. V·Team members, names and votes are left out: positions and votes decide them. Nothing is written to the AI
  * changes log, and LogMcpRequest keeps no text, names or links, because what staff write stays out of every log.
  */
-#[Description('Manages Verba in the user\'s name, with their own rights. Reads: action=members lists who is in a conversation (conversation), action=scheduled lists the user\'s own scheduled messages. Changes: create_private_v_desk (Verba admins only: name, people = aiku usernames), create_public_v_desk (Verba admins only: a public Slack channel, name in Slack style, text = description), schedule (conversation, text, send_at, optional reply_to or thread_ts), reschedule (schedule, send_at, optional text), cancel_scheduled (schedule), remind (conversation, message, send_at), react and unreact (conversation, message, emoji), pin and unpin (public V·Desks: conversation, message), bookmark (public V·Desks: conversation, name, link), and for Verba conversations mute, unmute, follow, unfollow and mark_read (conversation). message is a message id in Verba or a ts in a V·Desk, both from verba-tool. send_at is YYYY-MM-DD HH:MM in the user\'s own time zone. Every change first returns a preview and a confirm_token and changes nothing: show it to the user and, only after they say yes in their own words, call again with the same arguments, confirm=true, that confirm_token and their request text. A token works once, only for what it previewed. Slack changes need the user\'s own Slack connection. It never changes who is in a V·Team, its name or its votes.')]
+#[Description('Manages Verba in the user\'s name, with their own rights. Reads: action=members lists who is in a conversation (conversation), action=scheduled lists the user\'s own scheduled messages. Changes: create_private_v_desk (Verba admins only: name, people = aiku usernames), create_public_v_desk (Verba admins only: a public Slack channel, name in Slack style, text = description), schedule (conversation, text, send_at, optional reply_to or thread_ts), reschedule (schedule, send_at, optional text), cancel_scheduled (schedule), remind (conversation, message, send_at), react and unreact (conversation, message, emoji), pin and unpin (public V·Desks: conversation, message), bookmark (public V·Desks: conversation, name, link), for Verba conversations mute, unmute, follow, unfollow and mark_read (conversation), and resolve_alert (the Alerts feed: conversation, message = the alert\'s message id, optional text = what was found or done, shown inside the alert). message is a message id in Verba or a ts in a V·Desk, both from verba-tool. send_at is YYYY-MM-DD HH:MM in the user\'s own time zone. Every change first returns a preview and a confirm_token and changes nothing: show it to the user and, only after they say yes in their own words, call again with the same arguments, confirm=true, that confirm_token and their request text. A token works once, only for what it previewed. Slack changes need the user\'s own Slack connection. It never changes who is in a V·Team, its name or its votes.')]
 class VerbaManageTool extends Tool
 {
     use WithVerbaConversation;
@@ -56,7 +57,7 @@ class VerbaManageTool extends Tool
 
     private const array CHANGES = [
         'create_private_v_desk', 'create_public_v_desk', 'schedule', 'reschedule', 'cancel_scheduled', 'remind',
-        'react', 'unreact', 'pin', 'unpin', 'bookmark', 'mute', 'unmute', 'follow', 'unfollow', 'mark_read',
+        'react', 'unreact', 'pin', 'unpin', 'bookmark', 'mute', 'unmute', 'follow', 'unfollow', 'mark_read', 'resolve_alert',
     ];
 
     private const array WITHOUT_CONVERSATION = ['scheduled', 'create_private_v_desk', 'create_public_v_desk', 'reschedule', 'cancel_scheduled'];
@@ -157,6 +158,7 @@ class VerbaManageTool extends Tool
                 $this->refuseUnlessVerbaAdmin($user);
                 $this->need($data, 'name');
                 $people = $this->people($user, $data['people'] ?? []);
+                \App\Actions\Chat\Staff\AddStaffConversationMembers::ensureInvitable($people);
 
                 return [
                     ['name' => $data['name'], 'people' => $people->map(fn (User $person) => $person->chatName())->values()->all()],
@@ -271,6 +273,24 @@ class VerbaManageTool extends Tool
                 return [
                     [...$where, 'name' => $values['title'], 'link' => $values['link'], 'shown_to' => 'everyone in the Slack channel'],
                     fn () => tap(null, fn () => $bookmark->handle($user, $conversation, $values)),
+                ];
+
+            case 'resolve_alert':
+                $message = $isSlack ? null : $this->message($conversation, $user, $data);
+                $alert   = $message?->alert;
+                if (!$alert || !ResolveStaffAlert::isFeedMember($alert, $user)) {
+                    $this->refuse('That message is not an alert this user may resolve.');
+                }
+                if ($alert->isResolved()) {
+                    $this->refuse('That alert is already resolved.');
+                }
+                if (mb_strlen($data['text']) > ResolveStaffAlert::MAX_NOTE_LENGTH) {
+                    $this->refuse('The note is longer than '.ResolveStaffAlert::MAX_NOTE_LENGTH.' characters.');
+                }
+
+                return [
+                    [...$where, 'message' => $data['message'], 'message_text' => $this->excerpt($message), 'note' => $data['text']],
+                    fn () => ResolveStaffAlert::run($alert, $user, $data['text'])->summary(),
                 ];
 
             default:

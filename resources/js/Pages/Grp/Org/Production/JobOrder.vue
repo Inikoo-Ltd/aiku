@@ -9,8 +9,7 @@ import { Head, router } from "@inertiajs/vue3"
 import { ref, computed, watch } from "vue"
 import axios from "axios"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
-import { progressLabel } from "@/Composables/packs"
-import { mixBatchesLabel } from "@/Composables/mixBatches"
+import { progressLabel, countLabel } from "@/Composables/packs"
 import Modal from "@/Components/Utils/Modal.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import TrialRunBrief from "@/Components/Production/TrialRunBrief.vue"
@@ -26,6 +25,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
+import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import { useLocaleStore } from "@/Stores/locale"
 import { faPauseCircle, faPlayCircle, faCheck, faTimes, faUndo, faBan, faPrint, faArrowUp } from "@fal"
 
@@ -77,8 +77,29 @@ interface ItemTask {
     unit_name: string | null
     piece_name: string | null
     mix_batch_kg: number | null
+    shared_mix: { lines: number, mixes: number, kg: number } | null
     combined_with: string | null
-    owners: { id: number, sub_job: string | null, owner_id: number | null, owner: string | null, only_for: number[], can_assign: boolean, suggestions: ArtisanSuggestion[] }[]
+    owners: StepOwner[]
+}
+
+interface StepShare {
+    employee_id: number
+    name: string | null
+    quantity: number
+    made: number
+}
+
+interface StepOwner {
+    id: number
+    sub_job: string | null
+    owner_id: number | null
+    owner: string | null
+    only_for: number[]
+    can_assign: boolean
+    suggestions: ArtisanSuggestion[]
+    quantity_required: number
+    split: StepShare[]
+    split_route: null | { name: string, parameters: object }
 }
 
 interface SubJob {
@@ -325,40 +346,87 @@ interface Assignment {
     id: number | null
     employee_id: number | null
     quantity: number | null
+    made: number
     can_remove: boolean
 }
 
 const splittingItem = ref<Item | null>(null)
+const splitStepId = ref(0)
 const assignments = ref<Assignment[]>([])
 const splitErrors = ref<string[]>([])
 
+const splittableSteps = computed(() => splittingItem.value
+    ? splittingItem.value.tasks.flatMap(task => task.owners.filter(owner => owner.split_route).map(owner => ({ task, owner })))
+    : [])
+const splitStep = computed(() => splittableSteps.value.find(step => step.owner.id === splitStepId.value) ?? null)
+const splitTargetOptions = computed(() => [
+    { value: 0, label: ctrans('Whole job, every step') },
+    ...splittableSteps.value.map(step => ({ value: step.owner.id, label: ctrans('Only :step', { step: step.task.task_name }) })),
+])
+const splitTotal = computed(() => splitStep.value ? splitStep.value.owner.quantity_required : (splittingItem.value?.quantity ?? 0))
+const splitArtisanOptions = computed(() => splitStep.value?.owner.only_for.length
+    ? props.artisan_options.filter(option => splitStep.value!.owner.only_for.includes(option.id))
+    : props.artisan_options)
+
 const allocatedQuantity = computed(() => assignments.value.reduce((total, assignment) => total + (assignment.quantity || 0), 0))
-const isBalanced = computed(() => splittingItem.value !== null && allocatedQuantity.value === splittingItem.value.quantity)
+const isBalanced = computed(() => splittingItem.value !== null && Math.abs(allocatedQuantity.value - splitTotal.value) < 0.001)
 const canSaveAssignments = computed(() =>
     isBalanced.value
+    && (!splitStep.value || assignments.value.length > 1)
     && assignments.value.every(assignment => assignment.employee_id && assignment.quantity && assignment.quantity > 0)
     && new Set(assignments.value.map(assignment => assignment.employee_id)).size === assignments.value.length
 )
 
-function openSplit(item: Item) {
+function lineAssignments(item: Item): Assignment[] {
+    return item.sub_jobs.length
+        ? item.sub_jobs.map(subJob => ({ id: subJob.id, employee_id: subJob.employee_id, quantity: subJob.quantity, made: 0, can_remove: subJob.can_remove }))
+        : [{ id: item.id, employee_id: props.job_order.employee_id, quantity: item.quantity, made: 0, can_remove: false }]
+}
+
+function stepAssignments(owner: StepOwner): Assignment[] {
+    return owner.split.length
+        ? owner.split.map(share => ({ id: null, employee_id: share.employee_id, quantity: share.quantity, made: share.made, can_remove: share.made === 0 }))
+        : [{ id: null, employee_id: owner.owner_id, quantity: owner.quantity_required, made: 0, can_remove: true }]
+}
+
+function openSplit(item: Item, stepOwnerId = 0) {
     splittingItem.value = item
     splitErrors.value = []
-    assignments.value = item.sub_jobs.length
-        ? item.sub_jobs.map(subJob => ({ id: subJob.id, employee_id: subJob.employee_id, quantity: subJob.quantity, can_remove: subJob.can_remove }))
-        : [{ id: item.id, employee_id: props.job_order.employee_id, quantity: item.quantity, can_remove: false }]
+    splitStepId.value = stepOwnerId
+    assignments.value = splitStep.value ? stepAssignments(splitStep.value.owner) : lineAssignments(item)
 }
+
+watch(splitStepId, () => {
+    if (!splittingItem.value) return
+    splitErrors.value = []
+    assignments.value = splitStep.value ? stepAssignments(splitStep.value.owner) : lineAssignments(splittingItem.value)
+})
 
 function addAssignment() {
-    const missing = splittingItem.value ? splittingItem.value.quantity - allocatedQuantity.value : 0
-    assignments.value.push({ id: null, employee_id: null, quantity: missing > 0 ? missing : null, can_remove: true })
+    const missing = splitTotal.value - allocatedQuantity.value
+    assignments.value.push({ id: null, employee_id: null, quantity: missing > 0 ? missing : null, made: 0, can_remove: true })
 }
 
-function saveAssignments() {
-    if (!splittingItem.value?.split_route || !canSaveAssignments.value) return
+function splitEvenly() {
+    const count = assignments.value.length
+    const base = Math.floor(splitTotal.value / count)
+    let spare = splitTotal.value - base * count
+    assignments.value.forEach(assignment => {
+        assignment.quantity = base + (spare > 0 ? 1 : 0)
+        spare--
+    })
+}
+
+function saveSplit(allotments: Assignment[]) {
+    if (!splittingItem.value) return
+    const target = splitStep.value?.owner.split_route ?? splittingItem.value.split_route
+    if (!target) return
     processing.value = true
     router.patch(
-        route(splittingItem.value.split_route.name, splittingItem.value.split_route.parameters),
-        { assignments: assignments.value.map(({ id, employee_id, quantity }) => ({ id, employee_id, quantity })) },
+        route(target.name, target.parameters),
+        splitStep.value
+            ? { allotments: allotments.map(({ employee_id, quantity }) => ({ employee_id, quantity })) }
+            : { assignments: allotments.map(({ id, employee_id, quantity }) => ({ id, employee_id, quantity })) },
         {
             preserveScroll: true,
             onSuccess: () => splittingItem.value = null,
@@ -366,6 +434,10 @@ function saveAssignments() {
             onFinish: () => processing.value = false,
         }
     )
+}
+
+function saveAssignments() {
+    if (canSaveAssignments.value) saveSplit(assignments.value)
 }
 
 function lineProgress(item: Item) {
@@ -757,15 +829,22 @@ function receiveIntoStock() {
                     </div>
                     <div class="tabular-nums text-gray-600">
                         {{ progressLabel(task.quantity_made, task.quantity_required, task) }}
-                        <span v-if="mixBatchesLabel(task.quantity_required, task.mix_batch_kg)" class="ml-1 text-gray-500">· {{ mixBatchesLabel(task.quantity_required, task.mix_batch_kg) }}</span>
                         <span v-if="task.quantity_rejected" class="text-red-500 ml-1">({{ task.quantity_rejected }} {{ ctrans('rejected') }})</span>
                     </div>
                 </div>
+                <div v-if="task.shared_mix" class="text-xs text-gray-500">{{ ctransChoice("Mix shared by :lines open lines: :mixes mix · :kg kg left in all|Mix shared by :lines open lines: :mixes mixes · :kg kg left in all", task.shared_mix.mixes, { lines: task.shared_mix.lines, mixes: task.shared_mix.mixes, kg: task.shared_mix.kg }) }}</div>
                 <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
                     <div v-for="owner in task.owners" :key="owner.id" class="flex flex-wrap items-center gap-2">
                         <span v-if="owner.sub_job" class="whitespace-nowrap">{{ owner.sub_job }}</span>
+                        <template v-if="owner.split.length">
+                            <span v-for="share in owner.split" :key="share.employee_id" class="whitespace-nowrap text-gray-700">
+                                <FontAwesomeIcon :icon="['fal', 'users']" fixed-width class="text-gray-400" aria-hidden="true" />
+                                {{ share.name }} <span class="tabular-nums text-gray-500">{{ progressLabel(share.made, share.quantity, task) }}</span>
+                            </span>
+                            <button v-if="owner.split_route" type="button" class="text-[var(--app-accent)]" @click="openSplit(item, owner.id)">{{ ctrans('Change split') }}</button>
+                        </template>
                         <Select
-                            v-if="owner.can_assign"
+                            v-else-if="owner.can_assign"
                             :modelValue="owner.owner_id"
                             :options="owner.only_for.length ? artisan_options.filter((option) => owner.only_for.includes(option.id)) : artisan_options"
                             optionLabel="name"
@@ -779,7 +858,7 @@ function receiveIntoStock() {
                             :aria-label="ctrans('Operator of :step', { step: task.task_name })"
                             @update:modelValue="(employeeId: number | null) => assignStep(owner.id, employeeId)" />
                         <span v-else :class="owner.owner ? 'text-gray-700' : 'text-gray-400'">{{ owner.owner ?? ctrans('Nobody') }}</span>
-                        <StepArtisanSuggestions v-if="owner.can_assign" :suggestions="owner.suggestions" :assignedId="owner.owner_id" :unit="task" showClockedIn @assign="(employeeId) => assignStep(owner.id, employeeId)" />
+                        <StepArtisanSuggestions v-if="owner.can_assign && !owner.split.length" :suggestions="owner.suggestions" :assignedId="owner.owner_id" :unit="task" showClockedIn @assign="(employeeId) => assignStep(owner.id, employeeId)" />
                     </div>
                 </div>
                 <div class="mt-1 h-2 rounded-full bg-gray-100 overflow-hidden">
@@ -835,21 +914,32 @@ function receiveIntoStock() {
         <Modal :isOpen="splittingItem !== null" width="w-full max-w-lg" closeButton @onClose="splittingItem = null">
             <div v-if="splittingItem">
                 <div class="text-lg font-semibold">{{ ctrans('Split / Assign multiple artisans') }}</div>
-                <div class="text-sm text-gray-500 mt-1">{{ splittingItem.artefact_code }} — {{ ctrans('Total target for this line') }}</div>
-                <div class="text-2xl font-semibold tabular-nums">{{ ctransChoice(':count unit|:count units', splittingItem.quantity) }}</div>
+                <div v-if="splittableSteps.length" class="mt-3">
+                    <div class="text-xs text-gray-500 mb-1">{{ ctrans('What to split') }}</div>
+                    <Select v-model="splitStepId" :options="splitTargetOptions" optionLabel="label" optionValue="value" class="w-full" :aria-label="ctrans('What to split')" />
+                    <div v-if="splitStep" class="mt-1 text-xs text-gray-500">{{ ctrans('The other steps stay as one job.') }}</div>
+                </div>
+                <div class="text-sm text-gray-500 mt-3">
+                    {{ splittingItem.artefact_code }} — {{ splitStep ? ctrans('Total of :step', { step: splitStep.task.task_name }) : ctrans('Total target for this line') }}
+                </div>
+                <div class="text-2xl font-semibold tabular-nums">
+                    {{ splitStep ? countLabel(splitTotal, splitStep.task) : ctransChoice(':count unit|:count units', splittingItem.quantity) }}
+                </div>
 
-                <div class="mt-4 grid grid-cols-[1fr_7rem_2rem] gap-2 items-center text-sm">
-                    <div class="text-xs text-gray-500">{{ ctrans('Artisan') }}</div>
-                    <div class="text-xs text-gray-500">{{ ctrans('Target (units)') }}</div>
+                <div class="mt-4 grid grid-cols-[1fr_8rem_2rem] gap-2 items-center text-sm">
+                    <div class="text-xs text-gray-500 whitespace-nowrap">{{ ctrans('Artisan') }} <span class="text-red-500">*</span></div>
+                    <div class="text-xs text-gray-500 whitespace-nowrap">{{ ctrans('Target') }} <span class="text-red-500">*</span></div>
                     <div />
                     <template v-for="(assignment, index) in assignments" :key="index">
-                        <select v-model="assignment.employee_id" class="rounded border-gray-300 text-sm" :aria-label="ctrans('Artisan')">
-                            <option :value="null" disabled>{{ ctrans('Select artisan') }}</option>
-                            <option v-for="option in artisan_options" :key="option.id" :value="option.id">{{ option.name }}</option>
-                        </select>
-                        <input v-model.number="assignment.quantity" type="number" min="1" step="1" class="rounded border-gray-300 text-sm tabular-nums" :aria-label="ctrans('Target (units)')" />
+                        <div class="min-w-0">
+                            <Select v-model="assignment.employee_id" :options="splitArtisanOptions" optionLabel="name" optionValue="id" filter
+                                :placeholder="ctrans('Select artisan')" class="w-full" :aria-label="ctrans('Artisan')" />
+                            <div v-if="assignment.made" class="mt-0.5 text-xs text-gray-500">{{ ctrans(':made made so far', { made: assignment.made }) }}</div>
+                        </div>
+                        <InputNumber v-model="assignment.quantity" :min="assignment.made || 1" :useGrouping="false" inputClass="w-full tabular-nums" :aria-label="ctrans('Target')"
+                            @input="(event: InputNumberInputEvent) => (assignment.quantity = typeof event.value === 'number' ? event.value : null)" />
                         <button
-                            v-if="assignment.can_remove"
+                            v-if="assignment.can_remove && assignments.length > 1"
                             type="button"
                             class="text-gray-400 hover:text-red-500"
                             :aria-label="ctrans('Remove')"
@@ -861,27 +951,31 @@ function receiveIntoStock() {
                     </template>
                 </div>
 
-                <button type="button" class="mt-3 rounded border border-[var(--app-accent-muted)] text-[var(--app-accent)] text-sm px-3 py-1.5" @click="addAssignment">
-                    <FontAwesomeIcon :icon="['fal', 'plus']" fixed-width class="mr-1" />
-                    {{ ctrans('Add artisan') }}
-                </button>
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <Button type="tertiary" size="xs" :label="ctrans('Add artisan')" @click="addAssignment">
+                        <template #icon><FontAwesomeIcon :icon="['fal', 'plus']" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button v-if="splitStep && assignments.length > 1" type="tertiary" size="xs" :label="ctrans('Split evenly')" @click="splitEvenly">
+                        <template #icon><FontAwesomeIcon :icon="['fal', 'users']" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button v-if="splitStep?.owner.split.length" type="tertiary" size="xs" :label="ctrans('Back to one artisan')" :disabled="processing" @click="saveSplit([])">
+                        <template #icon><FontAwesomeIcon :icon="['fal', 'undo']" class="text-amber-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                </div>
 
                 <div class="mt-4 rounded px-3 py-2 text-sm tabular-nums" :class="isBalanced ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'">
-                    {{ ctrans('Allocated') }}: {{ allocatedQuantity }} / {{ splittingItem.quantity }}
-                    — {{ isBalanced ? ctrans('balanced') : ctrans('must add up to the line total') }}
+                    {{ ctrans('Allocated') }}: {{ allocatedQuantity }} / {{ splitTotal }}
+                    — {{ isBalanced ? ctrans('balanced') : (splitStep ? ctrans('must add up to the step total') : ctrans('must add up to the line total')) }}
                 </div>
                 <div v-for="error in splitErrors" :key="error" class="mt-2 text-sm text-red-600">{{ error }}</div>
 
-                <div class="mt-5 flex justify-end gap-2">
-                    <button type="button" class="rounded border border-gray-300 text-sm px-4 py-2" @click="splittingItem = null">{{ ctrans('Cancel') }}</button>
-                    <button
-                        type="button"
-                        class="rounded bg-[var(--app-accent)] text-[var(--app-accent-text)] text-sm font-semibold px-4 py-2 disabled:opacity-40"
-                        :disabled="!canSaveAssignments || processing"
-                        @click="saveAssignments"
-                    >
-                        {{ ctrans('Save assignments') }}
-                    </button>
+                <div class="mt-5 flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="splittingItem = null">
+                        <template #icon><FontAwesomeIcon :icon="['fal', 'times']" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button type="primary" full :label="ctrans('Save assignments')" :disabled="!canSaveAssignments || processing" @click="saveAssignments">
+                        <template #icon><FontAwesomeIcon :icon="['fal', 'check']" fixed-width aria-hidden="true" /></template>
+                    </Button>
                 </div>
             </div>
         </Modal>

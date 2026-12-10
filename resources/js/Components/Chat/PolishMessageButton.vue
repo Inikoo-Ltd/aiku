@@ -112,10 +112,10 @@ const undo = () => {
         <span v-if="error" class="truncate text-xs text-red-600" :title="error">{{ error }}</span>
         <button type="button" @mousedown.prevent @click="polishAndSend" :disabled="isPolishing || !(modelValue ?? '').trim()"
             class="inline-flex shrink-0 items-center gap-1 rounded-md border border-pink-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-pink-800 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-50"
-            :aria-keyshortcuts="'Control+Enter'">
+            :aria-keyshortcuts="'Control+Shift+Enter'">
             <FontAwesomeIcon :icon="isPolishing ? faSpinner : faPaperPlane" :spin="isPolishing" class="text-pink-500" fixed-width aria-hidden="true" />
             {{ isPolishing ? ctrans("Polishing…") : ctrans("Polish & send") }}
-            <kbd class="ml-0.5 rounded border border-pink-200 px-1 font-sans text-[10px] text-pink-500">{{ isMac ? "⌘↵" : "Ctrl+↵" }}</kbd>
+            <kbd class="ml-0.5 rounded border border-pink-200 px-1 font-sans text-[10px] text-pink-500">{{ isMac ? "⌘⇧↵" : "Ctrl+Shift+↵" }}</kbd>
         </button>
     </span>
     <span v-else-if="iconOnly" class="inline-flex">

@@ -49,6 +49,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue";
 import { routeType } from "@/types/route";
 import TableAttachments from "@/Components/Tables/Grp/Helpers/TableAttachments.vue";
 import TableDispatchedEmails from "@/Components/Tables/TableDispatchedEmails.vue";
+import CustomerCommunications from "@/Components/Showcases/Grp/CustomerCommunications.vue";
 import TableCustomerBalanceTransactions from "@/Components/Tables/Grp/Org/Fulfilment/TableCustomerBalanceTransactions.vue";
 import { AddressManagement } from "@/types/PureComponent/Address";
 
@@ -74,6 +75,7 @@ const props = defineProps<{
   note?: {},
   history?: {},
   email?: {},
+  communications?: {},
   balance?: {},
   attachments?: {}
   attachmentRoutes: {
@@ -99,6 +101,7 @@ const component = computed(() => {
     attachments: TableAttachments,
     webhook: TableRentalAgreementClauses,
     email: TableDispatchedEmails,
+    communications: CustomerCommunications,
     balance: TableCustomerBalanceTransactions
   };
 

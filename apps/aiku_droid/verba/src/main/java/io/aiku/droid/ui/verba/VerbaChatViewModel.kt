@@ -62,6 +62,7 @@ class VerbaChatViewModel(
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(VerbaChatUiState())
+    private val deletedIds = mutableSetOf<Long>()
     val state: StateFlow<VerbaChatUiState> = mutableState.asStateFlow()
 
     private var lastTypingSentAt = 0L
@@ -77,7 +78,7 @@ class VerbaChatViewModel(
             loadConversation()
             when (val result = client.messages(ulid)) {
                 is GoodsOutResult.Loaded -> mutableState.update {
-                    it.copy(messages = merge(it.messages, result.value), hasOlder = result.value.size >= PAGE_SIZE, isLoading = false)
+                    it.copy(messages = merge(it.messages, result.value.filterNot { message -> message.id in deletedIds }), hasOlder = result.value.size >= PAGE_SIZE, isLoading = false)
                 }
                 else -> mutableState.update { it.copy(isLoading = false, problem = result.problem(), isSessionExpired = result is GoodsOutResult.SessionExpired) }
             }
@@ -90,7 +91,7 @@ class VerbaChatViewModel(
         }
         refreshJob = viewModelScope.launch {
             when (val result = client.messages(ulid)) {
-                is GoodsOutResult.Loaded -> mutableState.update { it.copy(messages = merge(it.messages, result.value), problem = null) }
+                is GoodsOutResult.Loaded -> mutableState.update { it.copy(messages = merge(it.messages, result.value.filterNot { message -> message.id in deletedIds }), problem = null) }
                 else -> Unit
             }
         }
@@ -106,7 +107,7 @@ class VerbaChatViewModel(
             mutableState.update { it.copy(isLoadingOlder = true) }
             when (val result = client.messages(ulid, beforeId = oldestId)) {
                 is GoodsOutResult.Loaded -> mutableState.update {
-                    it.copy(messages = merge(it.messages, result.value), hasOlder = result.value.size >= PAGE_SIZE, isLoadingOlder = false)
+                    it.copy(messages = merge(it.messages, result.value.filterNot { message -> message.id in deletedIds }), hasOlder = result.value.size >= PAGE_SIZE, isLoadingOlder = false)
                 }
                 else -> mutableState.update { it.copy(isLoadingOlder = false) }
             }
@@ -228,6 +229,11 @@ class VerbaChatViewModel(
                 }
             }
             LIVE_STAFF_READ, LIVE_STAFF_DELIVERED -> viewModelScope.launch { loadConversation() }
+            LIVE_STAFF_DELETED -> {
+                val id = payload["id"]?.jsonPrimitive?.longOrNull ?: return
+                deletedIds += id
+                mutableState.update { state -> state.copy(messages = withoutMessage(state.messages, id), replyTo = state.replyTo?.takeUnless { it.id == id }) }
+            }
             LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_REACTION, LIVE_STAFF_TRANSLATED, LIVE_STAFF_UPDATED -> {
                 val message = runCatching { VerbaJson.json.decodeFromJsonElement(VerbaMessage.serializer(), payload) }.getOrNull()
                 if (message == null) {
@@ -268,6 +274,9 @@ class VerbaChatViewModel(
 
         fun merge(current: List<VerbaMessage>, incoming: List<VerbaMessage>): List<VerbaMessage> =
             (current.associateBy { it.id } + incoming.associateBy { it.id }).values.sortedBy { it.id }
+
+        fun withoutMessage(messages: List<VerbaMessage>, id: Long): List<VerbaMessage> =
+            messages.filterNot { it.id == id }.map { if (it.replyTo?.id == id) it.copy(replyTo = null) else it }
 
         fun reactionsJson(reactions: Map<String, List<Long>>): JsonObject = JsonObject(
             reactions.mapValues { (_, people) -> kotlinx.serialization.json.JsonArray(people.map { kotlinx.serialization.json.JsonPrimitive(it) }) },

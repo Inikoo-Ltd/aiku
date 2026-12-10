@@ -193,7 +193,6 @@ const channelShowRoute = (channelId: number) => route(isDirectChannel(channelId)
 watch(() => props.slack_live_channel, (channel) => {
     if (channel !== undefined) knownSlackLiveChannel.value = channel
 })
-const isSlackLoading = computed(() => knownSlackChannels.value === null)
 const hasSlack = computed(() => (knownSlackChannels.value?.length ?? 0) > 0)
 const isSlackIndexWithoutAccess = computed(() => knownSlackChannels.value?.length === 0 && route().current("grp.chat.staff.slack.index"))
 const SECTIONS_KEY = "desk.collapsed-sections"
@@ -339,6 +338,19 @@ const conversationTitle = (conversation: any) =>
 const channelLabel = (channel: { name?: string | null; other_user_id?: number | null }) => (channel.other_user_id ? nameFor(channel.other_user_id, channel.name) : channel.name ?? "")
 const conversationAvatar = (conversation: any) =>
     conversation.type === "group" ? null : conversation.participants.find((p: any) => p.id !== myId.value)?.avatar ?? null
+
+const avatarOfUser = (userId?: number | null) => {
+    if (!userId) {
+        return null
+    }
+    for (const conversation of store.conversations) {
+        const participant = conversation.participants?.find((p: any) => p.id === userId && p.avatar)
+        if (participant) {
+            return participant.avatar
+        }
+    }
+    return null
+}
 
 const isTaskThread = (conversation: { context_type?: string | null }) => conversation.context_type === "StaffTask"
 
@@ -1268,6 +1280,8 @@ onUnmounted(() => {
                         :href="channel.other_user_id ? undefined : route('grp.chat.staff.direct.slack.show', channel.id)"
                         :visit="slackVisitFor(channel.id)"
                         @select="openDirect(channel)"
+                        :user-id="channel.other_user_id"
+                        :avatar="avatarOfUser(channel.other_user_id)"
                         icon="fab fa-slack"
                         :unread="directChannelUnread(channel)"
                         :mentions="mentionsOf(channel.id)"
@@ -1405,7 +1419,7 @@ onUnmounted(() => {
             :start-route="slack_private_opt_in.start_route"
             :workspace="slack_private_opt_in.workspace"
             :unavailable-reason="slack_private_opt_in.unavailable_reason" />
-        <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" :slack="hasSlack" :slack-loading="isSlackLoading" :can-open="!!is_verba_admin" @created="(url) => router.visit(url)" @conversation="openNewConversation" />
+        <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" @conversation="openNewConversation" />
         <SlackChannelDirectoryDialog :can-create="!!is_verba_admin" :visible="directoryMode !== null" :start-creating="directoryMode === 'create'" @update:visible="(open) => !open && (directoryMode = null)" @created="(url) => router.visit(url)" @joined="router.reload({ only: ['slack_channel'] })" />
         <StaffProfileCard />
 

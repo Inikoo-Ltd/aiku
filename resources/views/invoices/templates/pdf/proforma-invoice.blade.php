@@ -184,10 +184,11 @@
                             class="address_value">{{ $order->customer['phone'] }}</span>
                 </div>
                 @php($taxNumber = $order->customer?->taxNumber)
-                @if($taxNumber?->number && ($taxNumber->valid || $order->billingAddress?->country?->code === 'ES'))
+                @php($printedTaxNumber = $taxNumber?->number ? \App\Actions\CRM\Customer\CompanyIdLabels::printedTaxNumber($order->billingAddress?->country?->code, $taxNumber->getFormattedTaxNumber(), $taxNumber->valid) : null)
+                @if($printedTaxNumber)
                     <div>
-                        <span class="address_label">{{ __('Tax Number') }}:</span> <span
-                                class="address_value">{{ $taxNumber->getFormattedTaxNumber() }}</span>
+                        <span class="address_label">{{ $printedTaxNumber['label'] ?? __('Tax Number') }}:</span> <span
+                                class="address_value">{{ $printedTaxNumber['number'] }}</span>
                     </div>
                 @endif
             </div>

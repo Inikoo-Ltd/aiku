@@ -16,7 +16,9 @@ use App\Actions\Ordering\PreOrder\AllocatePreOrderStock;
 use App\Actions\Inventory\Warehouse\Hydrators\WarehouseHydrateReplenishments;
 use App\Actions\Production\PartnerShippingList\ReleaseUncoveredPrePicks;
 use App\Actions\Production\RawMaterial\Hydrators\RawMaterialHydrateFromOrgStock;
+use App\Actions\Inventory\OrgStock\DiscontinueOrgStocks;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
+use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use App\Models\Inventory\OrgStock;
 use App\Models\Production\RawMaterial;
 use App\Models\SysAdmin\Organisation;
@@ -89,6 +91,15 @@ class OrgStockHydrateQuantityInLocations implements ShouldBeUnique
             'quantity_available'    => $quantityAvailable,
             'quantity_to_be_picked' => $orgStock->quantity_to_be_picked,
         ]);
+
+        if ($orgStock->state === OrgStockStateEnum::DISCONTINUING && $quantityInLocations <= 0) {
+            /* Judged on the settled stock: a move empties the shelf before it fills the bay (HELP-4466). */
+            DB::afterCommit(function () use ($orgStock) {
+                if ($settledOrgStock = OrgStock::find($orgStock->id)) {
+                    DiscontinueOrgStocks::make()->discontinueWhenSoldOut($settledOrgStock);
+                }
+            });
+        }
 
         if ($orgStock->wasChanged('quantity_available')) {
             OrgStockHydrateOutOfStockForecast::dispatch($orgStock)->delay(30);

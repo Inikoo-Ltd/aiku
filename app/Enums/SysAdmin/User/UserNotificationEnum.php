@@ -26,15 +26,19 @@ enum UserNotificationEnum: string
     case PURCHASE_ORDER_DEPOSIT_REQUESTED = 'purchase_order_deposit_requested';
     case PURCHASE_ORDER_SHIPPED_BY_SUPPLIER = 'purchase_order_shipped_by_supplier';
     case SUPPLIER_ORDER_PROPOSAL = 'supplier_order_proposal';
+    case SUPPLIER_VOLUME_QUOTE = 'supplier_volume_quote';
     case MONEY_REQUEST_CREATED = 'money_request_created';
     case MONEY_REQUEST_APPROVED = 'money_request_approved';
     case MONEY_REQUEST_PAID = 'money_request_paid';
+    case AGENT_MONTHLY_INVOICE_ISSUED = 'agent_monthly_invoice_issued';
     case MONEY_REQUEST_REJECTED = 'money_request_rejected';
     case MONEY_REQUEST_CANCELLED = 'money_request_cancelled';
     case MONEY_REQUEST_PAYMENT_UNDONE = 'money_request_payment_undone';
     case SUPPLIER_PRODUCT_AVAILABILITY = 'supplier_product_availability';
     case SUPPLIER_MATERIAL_PLANNING = 'supplier_material_planning';
     case SUPPLIER_PLANNING_OVERDUE = 'supplier_planning_overdue';
+    case SUPPLIER_PLAN_REVIEW_REQUESTED = 'supplier_plan_review_requested';
+    case SUPPLIER_PLAN_REVIEW_PUBLISHED = 'supplier_plan_review_published';
     case SUPPLIER_COMPLIANCE_DOCUMENT = 'supplier_compliance_document';
     case SUPPLIER_COMPLIANCE_OVERRIDDEN = 'supplier_compliance_overridden';
     case PARTNER_LINE_CANNOT_BE_MADE = 'partner_line_cannot_be_made';
@@ -52,6 +56,8 @@ enum UserNotificationEnum: string
     case SLACK_MENTION = 'slack_mention';
     case E_INVOICE_PROBLEM = 'e_invoice_problem';
     case IMPLAUSIBLE_STOCK_COUNT = 'implausible_stock_count';
+    case LEAVE_REQUEST = 'leave_request';
+    case DISCONTINUE_SUGGESTION_REJECTED = 'discontinue_suggestion_rejected';
 
     public const array PRODUCT_DEVELOPMENT_EVENTS = [
         self::PRODUCT_DEVELOPMENT_TASK,
@@ -70,15 +76,19 @@ enum UserNotificationEnum: string
         self::PURCHASE_ORDER_DEPOSIT_REQUESTED,
         self::PURCHASE_ORDER_SHIPPED_BY_SUPPLIER,
         self::SUPPLIER_ORDER_PROPOSAL,
+        self::SUPPLIER_VOLUME_QUOTE,
         self::MONEY_REQUEST_CREATED,
         self::MONEY_REQUEST_APPROVED,
         self::MONEY_REQUEST_PAID,
+        self::AGENT_MONTHLY_INVOICE_ISSUED,
         self::MONEY_REQUEST_REJECTED,
         self::MONEY_REQUEST_CANCELLED,
         self::MONEY_REQUEST_PAYMENT_UNDONE,
         self::SUPPLIER_PRODUCT_AVAILABILITY,
         self::SUPPLIER_MATERIAL_PLANNING,
         self::SUPPLIER_PLANNING_OVERDUE,
+        self::SUPPLIER_PLAN_REVIEW_REQUESTED,
+        self::SUPPLIER_PLAN_REVIEW_PUBLISHED,
         self::SUPPLIER_COMPLIANCE_DOCUMENT,
         self::SUPPLIER_COMPLIANCE_OVERRIDDEN,
         self::PARTNER_LINE_CANNOT_BE_MADE,
@@ -102,15 +112,19 @@ enum UserNotificationEnum: string
             self::PURCHASE_ORDER_DEPOSIT_REQUESTED => __('A supplier asks for a deposit on a purchase order I buy or my organisation buys or handles as agent'),
             self::PURCHASE_ORDER_SHIPPED_BY_SUPPLIER => __('A supplier marks from its portal that it shipped a purchase order I buy or my organisation buys'),
             self::SUPPLIER_ORDER_PROPOSAL       => __('A supplier proposes from its portal to order products my organisation is out of, or will run out of before a new order can arrive'),
+            self::SUPPLIER_VOLUME_QUOTE         => __('A supplier offers another price or MOQ with the order it proposes to my organisation'),
             self::MONEY_REQUEST_CREATED         => __('An agent asks for money on a money request I approve, pay or am copied on'),
             self::MONEY_REQUEST_APPROVED        => __('The client approves a money request I asked for or am copied on'),
             self::MONEY_REQUEST_PAID            => __('A money request I asked for or am copied on is paid'),
+            self::AGENT_MONTHLY_INVOICE_ISSUED  => __('An agent issues its monthly commission or retainer invoice to an organisation whose money requests I pay or am copied on'),
             self::MONEY_REQUEST_REJECTED        => __('The client declines a money request I asked for or am copied on'),
             self::MONEY_REQUEST_CANCELLED       => __('An agent withdraws a money request I approve, pay or am copied on'),
             self::MONEY_REQUEST_PAYMENT_UNDONE  => __('The client undoes a payment set from its bank on a money request I asked for or am copied on'),
             self::SUPPLIER_PRODUCT_AVAILABILITY => __('An agent changes the availability of a product my organisation buys'),
             self::SUPPLIER_MATERIAL_PLANNING    => __('A supplier sends material planning notes or documents for a product my organisation buys'),
             self::SUPPLIER_PLANNING_OVERDUE     => __('A supplier material planning note is still not answered after the days set in the supplier page settings'),
+            self::SUPPLIER_PLAN_REVIEW_REQUESTED => __('A supplier asks me, as the buyer of my organisation, to review its plan for next orders'),
+            self::SUPPLIER_PLAN_REVIEW_PUBLISHED => __('A buyer of my organisation publishes a changed review of a supplier\'s plan for next orders'),
             self::SUPPLIER_COMPLIANCE_DOCUMENT  => __('A supplier sends a compliance document for a product my organisation buys, or that I review as compliance'),
             self::SUPPLIER_COMPLIANCE_OVERRIDDEN => __('The compliance team changes my decision on a supplier compliance document'),
             self::PARTNER_LINE_CANNOT_BE_MADE   => __('A partner\'s production cannot make a line I sent to it, so it leaves my Orders list'),
@@ -128,7 +142,9 @@ enum UserNotificationEnum: string
             self::DELIVERY_FEEDBACK             => __('Someone gives feedback on a delivery I bought'),
             self::SLACK_MENTION                 => __('Someone @mentions me in a Slack channel (off until you pick a channel; the notification inside Aiku comes with it)'),
             self::E_INVOICE_PROBLEM             => __('An invoice of my organisation could not be sent as an e-invoice, or the customer\'s system refused it'),
+            self::DISCONTINUE_SUGGESTION_REJECTED => __('A Supply Chain Manager keeps a product I asked to discontinue, and says why'),
             self::IMPLAUSIBLE_STOCK_COUNT       => __('A stock count changes the stock of an SKO by an implausible amount in an organisation whose stock I can see (off until you pick a channel; the notification inside Aiku comes with it)'),
+            self::LEAVE_REQUEST                 => __('Someone asks for leave that I approve'),
         };
     }
 
@@ -159,7 +175,7 @@ enum UserNotificationEnum: string
             return [];
         }
 
-        if ($this === self::GOOGLE_ADS_CLICK_CAPTURE_DROP || $this === self::MANUFACTURE_PAYROLL_CHANGED || $this === self::MANUFACTURE_OVERTIME_REMINDER || $this === self::E_INVOICE_PROBLEM || in_array($this, self::PROCUREMENT_EVENTS, true)) {
+        if ($this === self::GOOGLE_ADS_CLICK_CAPTURE_DROP || $this === self::MANUFACTURE_PAYROLL_CHANGED || $this === self::MANUFACTURE_OVERTIME_REMINDER || $this === self::E_INVOICE_PROBLEM || $this === self::DISCONTINUE_SUGGESTION_REJECTED || in_array($this, self::PROCUREMENT_EVENTS, true)) {
             return ['email'];
         }
 
@@ -167,7 +183,7 @@ enum UserNotificationEnum: string
             return ['email', 'browser'];
         }
 
-        if ($this === self::SALES_LEAD || $this === self::RESTOCK_QUESTION) {
+        if ($this === self::SALES_LEAD || $this === self::RESTOCK_QUESTION || $this === self::LEAVE_REQUEST) {
             return self::CHANNELS;
         }
 
@@ -198,15 +214,19 @@ enum UserNotificationEnum: string
             self::PURCHASE_ORDER_DEPOSIT_REQUESTED => 'fal fa-coins',
             self::PURCHASE_ORDER_SHIPPED_BY_SUPPLIER => 'fal fa-shipping-fast',
             self::SUPPLIER_ORDER_PROPOSAL       => 'fal fa-cart-plus',
+            self::SUPPLIER_VOLUME_QUOTE         => 'fal fa-tags',
             self::MONEY_REQUEST_CREATED         => 'fal fa-money-check-alt',
             self::MONEY_REQUEST_APPROVED        => 'fal fa-thumbs-up',
             self::MONEY_REQUEST_PAID            => 'fal fa-hand-holding-usd',
+            self::AGENT_MONTHLY_INVOICE_ISSUED  => 'fal fa-file-invoice-dollar',
             self::MONEY_REQUEST_REJECTED        => 'fal fa-ban',
             self::MONEY_REQUEST_CANCELLED       => 'fal fa-times-circle',
             self::MONEY_REQUEST_PAYMENT_UNDONE  => 'fal fa-undo',
             self::SUPPLIER_PRODUCT_AVAILABILITY => 'fal fa-box-check',
             self::SUPPLIER_MATERIAL_PLANNING    => 'fal fa-tree',
             self::SUPPLIER_PLANNING_OVERDUE     => 'fal fa-hourglass-end',
+            self::SUPPLIER_PLAN_REVIEW_REQUESTED => 'fal fa-calendar-check',
+            self::SUPPLIER_PLAN_REVIEW_PUBLISHED => 'fal fa-calendar-alt',
             self::SUPPLIER_COMPLIANCE_DOCUMENT  => 'fal fa-clipboard-check',
             self::SUPPLIER_COMPLIANCE_OVERRIDDEN => 'fal fa-undo',
             self::PARTNER_LINE_CANNOT_BE_MADE   => 'fal fa-industry-alt',
@@ -224,7 +244,9 @@ enum UserNotificationEnum: string
             self::DELIVERY_FEEDBACK             => 'fal fa-star',
             self::SLACK_MENTION                 => 'fal fa-at',
             self::E_INVOICE_PROBLEM             => 'fal fa-file-invoice',
+            self::DISCONTINUE_SUGGESTION_REJECTED => 'fal fa-thumbs-down',
             self::IMPLAUSIBLE_STOCK_COUNT       => 'fal fa-exclamation-triangle',
+            self::LEAVE_REQUEST                 => 'fal fa-user-clock',
         };
     }
 

@@ -230,7 +230,7 @@ test('a store whose host refuses our server is told to ask its host, not to chec
 
     expect($messages)->toHaveCount(1)
         ->and($messages[0])->toContain('blocking our servers')
-        ->and($messages[0])->toContain('65.109.156.60, 65.109.156.41, 65.109.156.59, 157.180.99.45');
+        ->and($messages[0])->toContain('65.109.156.60, 65.109.156.59, 2a01:4f9:3080:1324::2, 2a01:4f9:3080:1325::2, 65.109.156.41, 157.180.99.45');
 });
 
 test('a forbidden reply or an html page is not a working connection', function () {
@@ -749,6 +749,7 @@ test('dispatching a woo order completes it on the store with the tracking and a 
         'tracking'           => 'TRK123',
         'trade_as'           => 'Royal Mail',
         'combined_label_url' => 'https://labels.example.test/TRK123.pdf',
+        'tracking_urls'      => ['https://track.example.test/TRK123'],
     ]);
     $deliveryNote->shipments()->attach($shipment, ['model_type' => $deliveryNote->getMorphClass()]);
 
@@ -764,11 +765,13 @@ test('dispatching a woo order completes it on the store with the tracking and a 
         ->and($update['meta_data'][0]['key'])->toBe('_wc_shipment_tracking_items')
         ->and($update['meta_data'][0]['value'][0]['tracking_number'])->toBe('TRK123')
         ->and($update['meta_data'][0]['value'][0]['tracking_provider'])->toBe('Royal Mail')
-        ->and($update['meta_data'][0]['value'][0]['custom_tracking_link'])->toBe('https://labels.example.test/TRK123.pdf');
+        ->and($update['meta_data'][0]['value'][0]['custom_tracking_link'])->toBe('https://track.example.test/TRK123');
 
     $note = wooSent('POST', 'orders/770/notes')->first()->data();
     expect($note['customer_note'])->toBeTrue()
-        ->and($note['note'])->toContain('TRK123');
+        ->and($note['note'])->toContain('TRK123')
+        ->and($note['note'])->toContain('https://track.example.test/TRK123')
+        ->and($note['note'])->not->toContain('labels.example.test');
 
     $channel->update(['settings' => ['woocommerce' => ['stock_management_off' => true]]]);
     UpdateCustomerSalesChannel::make()->action($channel, ['private_tracking_notes' => true]);

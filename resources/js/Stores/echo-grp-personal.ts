@@ -227,10 +227,13 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
             .listen('.staff-message-updated', (message) => {
                 useStaffMessaging().replaceMessage(message)
             })
+            .listen('.staff-message-deleted', (e: { id: number; conversation_ulid: string }) => {
+                useStaffMessaging().removeMessage(e.conversation_ulid, e.id)
+            })
             .listen('.staff-message-reaction', (message) => {
                 useStaffMessaging().applyReactionBroadcast(message)
             })
-            .listen('.staff-conversation-members', (e: { conversation_ulid: string; participants: any[]; member_events: any[] }) => {
+            .listen('.staff-conversation-members', (e: { conversation_ulid: string; is_open: boolean; participants: any[]; member_events: any[] }) => {
                 useStaffMessaging().handleMembers(e)
             })
             .listen('.staff-conversation-archived', (e: {conversation_ulid: string; user_id: number; user_name: string}) => {

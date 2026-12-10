@@ -451,7 +451,20 @@ RENEWED_LINEAGE=/etc/letsencrypt/live/calls /etc/letsencrypt/renewal-hooks/deplo
 Renewal: Ubuntu's `certbot.timer` runs twice a day; certbot's standalone server answers on port
 80 (free, HAProxy only uses 443), then the hook rebuilds `/etc/haproxy/certs/calls.pem` and
 reloads HAProxy, which keeps open connections. LiveKit holds no certificate (TURN TLS ends in
-HAProxy), so a renewal never restarts it. Test the whole renewal path:
+HAProxy), so a renewal never restarts it.
+
+The hook also checks the new certificate for a stamp from a classic (RFC 6962) transparency log
+(INI-704). Edge WebView2 built before December 2025 refuses a certificate without one, so Verba
+Desktop calls fail on PCs whose Edge no longer updates. Let's Encrypt picks the logs at random,
+and most certificates get one. When one does not, the hook still installs it and asks for
+another 5 minutes later, 3 times a week at most. No certificate authority promises a classic stamp, so
+changing authority is only the fallback if the retries keep failing. Check by hand:
+
+```bash
+openssl x509 -in /etc/letsencrypt/live/calls/cert.pem -noout -ext ct_precert_scts | grep -c 'Extensions: none'
+```
+
+Test the whole renewal path:
 
 ```bash
 certbot renew --dry-run
@@ -711,8 +724,8 @@ Nothing new is added; it fits what aiku already has:
   box. Use the Sentry uptime monitoring aiku already has (check the plan includes another
   uptime monitor): an uptime monitor on
   `https://CALLS_DOMAIN/` (expects 200 with body `OK`), alerting the usual way. Adding the URL to
-  aiku's own Discord uptime check instead is an application change (a follow-up ticket).
-- **Disk**: `devops/disk-alert.sh` needs the app's `.env` for its Discord webhook, which this
+  aiku's own uptime check instead is an application change (a follow-up ticket).
+- **Disk**: `devops/disk-alert.sh` needs `/etc/aiku-alerts.env` with the aiku and Pushover keys, which this
   box does not have; with LiveKit writing only to journald the 80 GB disk does not fill.
 
 ## 10. Costs per month (excl. VAT, Hetzner prices read on 21 Nov 2026)

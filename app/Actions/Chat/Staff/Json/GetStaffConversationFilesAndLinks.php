@@ -52,6 +52,18 @@ class GetStaffConversationFilesAndLinks
     /**
      * @return array{items: list<array<string, mixed>>, next_cursor: int|null}
      */
+    /**
+     * Pictures and videos belong under Media however they were sent, as a picture, an attachment or a plain file.
+     *
+     * @param array{name?: string|null, is_image?: bool, is_video?: bool} $file
+     */
+    public static function isMediaFile(array $file): bool
+    {
+        $extension = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
+
+        return ($file['is_image'] ?? false) || ($file['is_video'] ?? false) || in_array($extension, ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'heic', 'avif'], true);
+    }
+
     public function handle(StaffConversation $staffConversation, User $viewer, string $kind = 'all', ?string $search = null, string $sort = 'newest', ?int $cursor = null): array
     {
         $search     = trim((string) $search);
@@ -68,11 +80,8 @@ class GetStaffConversationFilesAndLinks
                 if ($wantsMedia) {
                     $query->orWhere(fn (Builder $photo) => $photo->whereNotNull('media_id')->whereNull('voice')->whereNull('file'))->orWhere('body', '~*', '^https://\S+\.(gif|webp)$');
                 }
-                if ($wantsFiles) {
-                    $query->orWhereNotNull('file');
-                }
                 if ($wantsFiles || $wantsMedia) {
-                    $query->orWhereNotNull('attachments');
+                    $query->orWhereNotNull('file')->orWhereNotNull('attachments');
                 }
                 if ($wantsLinks) {
                     $query->orWhere('body', '~*', 'https?://');
@@ -106,17 +115,18 @@ class GetStaffConversationFilesAndLinks
                 'shared_by'  => $message->authorName(),
             ];
 
-            if ($wantsFiles && $message->isFile()) {
-                $file = StaffMessageResource::fileOf($message);
-                if ($matches($file['name']) || $matches($body)) {
-                    $items[] = $shared + ['key' => 'file-'.$message->id, 'kind' => 'file', 'file' => $file];
+            if ($message->isFile()) {
+                $file    = StaffMessageResource::fileOf($message);
+                $isMedia = self::isMediaFile($file);
+                if (($isMedia ? $wantsMedia : $wantsFiles) && ($matches($file['name']) || $matches($body))) {
+                    $items[] = $shared + ['key' => 'file-'.$message->id, 'kind' => $isMedia ? 'media' : 'file', 'file' => $file];
                 }
             }
 
             foreach (StaffMessageResource::attachmentsOf($message) as $index => $attachment) {
-                $isImage = $attachment['is_image'];
-                if ((($isImage && $wantsMedia) || (!$isImage && $wantsFiles)) && ($matches($attachment['name']) || $matches($body))) {
-                    $items[] = $shared + ['key' => 'attachment-'.$message->id.'-'.$index, 'kind' => 'file', 'file' => $attachment];
+                $isMedia = self::isMediaFile($attachment);
+                if (($isMedia ? $wantsMedia : $wantsFiles) && ($matches($attachment['name']) || $matches($body))) {
+                    $items[] = $shared + ['key' => 'attachment-'.$message->id.'-'.$index, 'kind' => $isMedia ? 'media' : 'file', 'file' => $attachment];
                 }
             }
 

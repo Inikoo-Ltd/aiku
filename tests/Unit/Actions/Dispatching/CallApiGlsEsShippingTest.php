@@ -182,3 +182,44 @@ it('writes the letters GLS Spain drops from street and city the German way', fun
     'decomposed ü'           => ["Mu\u{0308}hle", 'Muehle'],
     'missing'                => [null, ''],
 ]);
+
+function glsEsLabelPagesBase64(array $pages): string
+{
+    $pdf = new \Mpdf\Mpdf();
+    foreach ($pages as $index => $lines) {
+        if ($index > 0) {
+            $pdf->AddPage();
+        }
+        $pdf->WriteHTML(implode('', array_map(fn ($line) => '<p>'.$line.'</p>', $lines)));
+    }
+
+    return base64_encode($pdf->Output('', 'S'));
+}
+
+it('stores the GLS Track ID of every box of a multi parcel Portugal shipment', function () {
+    $label = glsEsLabelPagesBase64([
+        ['MEA0 PT Q76', '6100-741Z7A3DQYT', 'ES370003 13:56:3320.11.2026 001002'],
+        ['MEA0 PT Q76', '6100-741Z7A3DQYU', 'ES370003 13:56:3320.11.2026 002002'],
+    ]);
+
+    $modelData = (new CallApiGlsEsShipping())->withEveryParcelTrackId(['label' => $label, 'tracking' => 'Z7A3DQYT', 'trackings' => ['Z7A3DQYT'], 'number_parcels' => 1], 2);
+
+    expect($modelData['tracking'])->toBe('Z7A3DQYT,Z7A3DQYU')
+        ->and($modelData['trackings'])->toBe(['Z7A3DQYT', 'Z7A3DQYU'])
+        ->and($modelData['number_parcels'])->toBe(2)
+        ->and($modelData['data']['one_expedition'])->toBeTrue();
+});
+
+it('keeps the booked tracking when the label does not give a Track ID for every box', function () {
+    $broken = (new CallApiGlsEsShipping())->withEveryParcelTrackId(['label' => base64_encode('not a pdf'), 'tracking' => 'Z7A3DQYT', 'trackings' => ['Z7A3DQYT']], 2);
+    expect($broken['trackings'])->toBe(['Z7A3DQYT']);
+
+    $label = glsEsLabelPagesBase64([['28001 61292321879453', 'Madrid'], ['28001 61292321879453', 'Madrid']]);
+
+    $modelData = (new CallApiGlsEsShipping())->withEveryParcelTrackId(['label' => $label, 'tracking' => '61292321879453', 'trackings' => ['61292321879453'], 'number_parcels' => 1], 2);
+
+    expect($modelData['tracking'])->toBe('61292321879453')
+        ->and($modelData['trackings'])->toBe(['61292321879453'])
+        ->and($modelData['number_parcels'])->toBe(2)
+        ->and($modelData)->not->toHaveKey('data');
+});

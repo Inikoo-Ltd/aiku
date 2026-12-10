@@ -14,6 +14,14 @@ const emit = defineEmits<{ close: [], edit: [message: SlackMessage], remove: [me
 const parent = ref<SlackMessage | null>(null)
 const replies = ref<SlackMessage[]>([])
 const pins = ref<SlackMessage[]>([])
+
+function keepUpdated(updated: SlackMessage) {
+    if (parent.value?.ts === updated.ts) {
+        parent.value = updated
+    }
+    replies.value = replies.value.map((message) => (message.ts === updated.ts ? updated : message))
+    pins.value = updated.is_pinned === false ? pins.value.filter((message) => message.ts !== updated.ts) : pins.value.map((message) => (message.ts === updated.ts ? updated : message))
+}
 const nextCursor = ref<string | null>(null)
 const draft = ref("")
 const alsoToChannel = ref(false)
@@ -62,6 +70,9 @@ async function reply() {
 }
 
 function onKeydown(event: KeyboardEvent) {
+    if (event.isComposing || event.keyCode === 229) {
+        return
+    }
     if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault()
         void reply()
@@ -82,14 +93,14 @@ defineExpose({ reload: () => load() })
         <div class="content">
             <p v-if="problem" class="problem">{{ problem }}</p>
             <template v-if="mode === 'thread'">
-                <SlackMessageItem v-if="parent" :message="parent" :channel-id="channelId" in-thread @edit="emit('edit', $event)" @remove="emit('remove', $event)" @versions="emit('versions', $event)" @person="emit('person', $event)" />
+                <SlackMessageItem v-if="parent" :message="parent" :channel-id="channelId" in-thread @updated="keepUpdated" @edit="emit('edit', $event)" @remove="emit('remove', $event)" @versions="emit('versions', $event)" @person="emit('person', $event)" />
                 <p class="divider">{{ tp("1 reply", ":count replies", replies.length) }}</p>
-                <SlackMessageItem v-for="message in replies" :key="message.ts" :message="message" :channel-id="channelId" in-thread @edit="emit('edit', $event)" @remove="emit('remove', $event)" @versions="emit('versions', $event)" @person="emit('person', $event)" />
+                <SlackMessageItem v-for="message in replies" :key="message.ts" :message="message" :channel-id="channelId" in-thread @updated="keepUpdated" @edit="emit('edit', $event)" @remove="emit('remove', $event)" @versions="emit('versions', $event)" @person="emit('person', $event)" />
                 <button v-if="nextCursor" type="button" class="button" @click="load(true)">{{ t("Show more replies") }}</button>
             </template>
             <template v-else>
                 <button v-for="message in pins" :key="message.ts" type="button" class="pin" @click="emit('jump', message.ts)">
-                    <SlackMessageItem :message="message" :channel-id="channelId" in-thread />
+                    <SlackMessageItem :message="message" :channel-id="channelId" in-thread @updated="keepUpdated" />
                 </button>
                 <p v-if="!pins.length" class="muted-text">{{ t("Nothing is pinned here.") }}</p>
             </template>

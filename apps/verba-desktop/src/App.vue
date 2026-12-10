@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { listen } from "@tauri-apps/api/event"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import ActivityView from "./components/ActivityView.vue"
 import CallsView from "./components/CallsView.vue"
@@ -18,7 +19,7 @@ import TitleBar from "./components/TitleBar.vue"
 import VerbaRail from "./components/VerbaRail.vue"
 import { startDesktopIntegration, whenPopupIsFollowed } from "./desktop/desktop"
 import { useWindowLayout } from "./desktop/windowLayout"
-import { resumeSession, session } from "./session/session"
+import { resumeSession, session, whenSigningOut } from "./session/session"
 import { orderedRows } from "./state/sidebar"
 import { isChatSection, isSameTarget, markActiveRead, markEverythingRead, openTarget, startChatWith, startVerba, stopVerba, totalUnread, verba, type ChatTarget } from "./state/verba"
 import { getCurrentWindow } from "@tauri-apps/api/window"
@@ -26,17 +27,29 @@ import { searchInChat, ui } from "./state/ui"
 import { goBack, goForward } from "./state/navigation"
 import { startUpdateChecks } from "./desktop/updates"
 import UpdateCard from "./components/UpdateCard.vue"
+import DownloadCard from "./components/DownloadCard.vue"
+import ZoomBubble from "./components/ZoomBubble.vue"
 import FilePreview from "./components/FilePreview.vue"
 import WhatsNewDialog from "./components/WhatsNewDialog.vue"
+import OnlinePanel from "./components/OnlinePanel.vue"
+import { onlinePanel } from "./state/onlinePeople"
 import CallBar from "./components/CallBar.vue"
-import { listenToCallWindows } from "./desktop/callWindows"
+import { hangUpCallWindow, listenToCallWindows } from "./desktop/callWindows"
 import { answerIncoming, declineIncoming } from "./state/calls"
 import { showWhatsNewAfterUpdate } from "./state/whatsNew"
+
+whenSigningOut(hangUpCallWindow)
 
 const hasUnread = computed(() => totalUnread.value > 0)
 const isSignedIn = computed(() => session.status === "signed-in")
 
 const chatPane = ref<InstanceType<typeof ChatPane> | null>(null)
+
+const NARROW_WINDOW = 1100
+const isNarrowWindow = ref(window.innerWidth < NARROW_WINDOW)
+const followWindowWidth = () => (isNarrowWindow.value = window.innerWidth < NARROW_WINDOW)
+onMounted(() => window.addEventListener("resize", followWindowWidth))
+onBeforeUnmount(() => window.removeEventListener("resize", followWindowWidth))
 
 watch(
     () => session.status,
@@ -139,6 +152,12 @@ onMounted(async () => {
             void startChatWith([userId]).catch(() => undefined)
         },
     })
+    void listen<string>("go-section", (event) => {
+        const section = event.payload
+        if (["home", "verbs", "ops", "desks", "activity", "calls"].includes(section)) {
+            verba.section = section as typeof verba.section
+        }
+    })
     await startDesktopIntegration().catch(() => undefined)
     await resumeSession()
 })
@@ -157,7 +176,7 @@ onBeforeUnmount(() => {
         <div v-else class="workspace">
             <VerbaRail />
             <template v-if="isChatSection(verba.section)">
-                <ConversationList />
+                <ConversationList v-if="verba.section !== 'alerts'" />
                 <ChatPane ref="chatPane" />
             </template>
             <HomeView v-else-if="verba.section === 'home'" />
@@ -165,6 +184,7 @@ onBeforeUnmount(() => {
             <SlackSearchView v-else-if="verba.section === 'search'" />
             <CallsView v-else-if="verba.section === 'calls'" />
             <SettingsView v-else-if="verba.section === 'settings'" />
+            <OnlinePanel v-if="onlinePanel.isOpen" :floating="isNarrowWindow" />
             <CallWindow v-if="calls.active || calls.incoming" />
             <CallBar />
             <StatusDialog v-if="verba.isStatusDialogOpen" @close="verba.isStatusDialogOpen = false" />
@@ -172,6 +192,8 @@ onBeforeUnmount(() => {
             <SearchPopup v-if="ui.isJumpOpen" @close="ui.isJumpOpen = false" />
             <ShortcutsDialog v-if="ui.isShortcutsOpen" @close="ui.isShortcutsOpen = false" />
             <UpdateCard />
+            <DownloadCard />
+            <ZoomBubble />
             <FilePreview />
             <WhatsNewDialog />
         </div>
@@ -192,6 +214,7 @@ onBeforeUnmount(() => {
 }
 
 .workspace {
+    position: relative;
     flex: 1;
     min-height: 0;
     display: flex;

@@ -8,21 +8,25 @@
 
 namespace App\Actions\Fulfilment\PalletReturn;
 
+use App\Actions\Fulfilment\FulfilmentTransaction\StoreFulfilmentTransaction;
 use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
+use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Exceptions\Fulfilment\PalletReturnStockShortException;
 use App\Models\Catalogue\Shop;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\StoredItem;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * A fulfilment customer's own system emails a "Pick Notice" listing several orders. Each order
  * becomes a stored item collection return, referenced the way staff typed them by hand:
- * "{order} {surname} {postcode}". Senders and product code aliases live on the fulfilment
- * customer: data.pick_notice = {senders: [...], aliases: {"TG46SE-2": "TG46SE"}}.
+ * "{order} {surname} {postcode}". Senders, product code aliases and lines that are a service
+ * live on the fulfilment customer: data.pick_notice = {senders: [...], aliases: {"TG46SE-2": "TG46SE"},
+ * services: {"PRE DELIVERY INSPECTION": {service: ["AWF-Build", "LargeMower"], reference: "BUILD"}}}.
  */
 class ImportPalletReturnsFromPickNotice
 {
@@ -73,15 +77,13 @@ class ImportPalletReturnsFromPickNotice
      * @param array<int, array{order: string, customer_reference: string, items: array<int, array{code: string, quantity: float}>, customer_notes?: string}> $orders
      * @return array<int, PalletReturn>
      */
-    public function importOrders(FulfilmentCustomer $fulfilmentCustomer, array $orders, ?string $gmailMessageId, string $source): array
+    public function importOrders(FulfilmentCustomer $fulfilmentCustomer, array $orders, ?string $gmailMessageId, string $source, bool $evenIfCancelled = false): array
     {
         $storedItems = $this->storedItemsByCode($fulfilmentCustomer);
         $created     = [];
 
-        // ponytail: compared in PHP, the reference column's collation refuses LIKE; fine for a few thousand returns
-        $enteredOrders = $fulfilmentCustomer->palletReturns()->withTrashed()->whereNotNull('customer_reference')->pluck('customer_reference')
-            ->flatMap(fn (string $reference) => self::orderNumbers($reference))
-            ->flip();
+        $enteredOrders = self::returnsByOrderNumber($fulfilmentCustomer)
+            ->filter(fn (array $returns) => ! $evenIfCancelled || array_diff(array_column($returns, 'state'), [PalletReturnStateEnum::CANCEL->value]) !== []);
 
         foreach ($orders as $order) {
             if ($enteredOrders->has($order['order'])) {
@@ -105,15 +107,49 @@ class ImportPalletReturnsFromPickNotice
             'data'          => [$source => ['order' => $order['order'], 'gmail_message_id' => $gmailMessageId]],
         ]);
 
+        $serviceLines = [];
+        foreach ($source === 'pick_notice' ? Arr::get($fulfilmentCustomer->data, 'pick_notice.services', []) : [] as $code => $service) {
+            $serviceLines[self::normaliseCode($code)] = $service;
+        }
+
+        $problems       = [];
+        $services       = [];
+        $referenceWords = [];
+        $items          = [];
+        foreach ($order['items'] as $item) {
+            $service = $serviceLines[self::normaliseCode($item['code'])] ?? null;
+            if (! $service) {
+                $items[] = $item;
+                continue;
+            }
+
+            $referenceWords[] = Arr::get($service, 'reference');
+            foreach (Arr::wrap(Arr::get($service, 'service')) as $serviceCode) {
+                $asset = $fulfilmentCustomer->fulfilment->shop->services()->where('code', $serviceCode)->first()?->asset;
+                if ($asset) {
+                    $services[] = ['historic_asset_id' => $asset->current_historic_asset_id, 'quantity' => $item['quantity']];
+                } else {
+                    $problems[] = "no service $serviceCode for {$item['code']}";
+                }
+            }
+        }
+
+        if ($items === []) {
+            $problems[] = 'no products to send, only services';
+        }
+
         $palletReturn = UpdatePalletReturn::make()->action($palletReturn, array_filter([
-            'customer_reference' => $order['customer_reference'],
+            'customer_reference' => trim(implode(' ', array_filter([$order['customer_reference'], ...array_unique($referenceWords)]))),
             'customer_notes'     => $order['customer_notes'] ?? null,
         ]));
 
-        $problems   = [];
+        foreach ($services as $service) {
+            StoreFulfilmentTransaction::make()->action($palletReturn, $service);
+        }
+
         $quantities = [];
-        foreach ($order['items'] as $item) {
-            $storedItem = $storedItems[self::normaliseCode($item['code'])] ?? null;
+        foreach ($items as $item) {
+            $storedItem = $source === 'pick_notice' ? self::storedItemForCode($item['code'], $storedItems) : ($storedItems[self::normaliseCode($item['code'])] ?? null);
 
             if (! $storedItem) {
                 $problems[] = "product code {$item['code']} is not one of the customer's stored items";
@@ -143,6 +179,31 @@ class ImportPalletReturnsFromPickNotice
     }
 
     /**
+     * Some of the customer's channels write brand, code and description in the code cell
+     * ("SPECTRUM DCT38H LAWN TRACTOR 38\" / 96CM"): then its first or second word, and only one
+     * stored item, must match. A code further on is a part or a job for that machine
+     * ("DRIVE BELT FOR DCT38H"), not the machine, and waits for a person.
+     *
+     * @param array<string, StoredItem> $storedItems
+     */
+    public static function storedItemForCode(string $code, array $storedItems): ?StoredItem
+    {
+        if (isset($storedItems[self::normaliseCode($code)])) {
+            return $storedItems[self::normaliseCode($code)];
+        }
+
+        $matches = [];
+        foreach (array_slice(preg_split('/\s+/u', trim($code)), 0, 2) as $word) {
+            $storedItem = $storedItems[self::normaliseCode(trim($word, '.,;:()'))] ?? null;
+            if ($storedItem) {
+                $matches[$storedItem->id] = $storedItem;
+            }
+        }
+
+        return count($matches) === 1 ? Arr::first($matches) : null;
+    }
+
+    /**
      * @return array<string, StoredItem>
      */
     public function storedItemsByCode(FulfilmentCustomer $fulfilmentCustomer): array
@@ -164,6 +225,25 @@ class ImportPalletReturnsFromPickNotice
         }
 
         return $storedItems;
+    }
+
+    /**
+     * Every order number already on one of the customer's returns, deleted ones included, with the
+     * returns holding it. ponytail: compared in PHP, the reference column's collation refuses LIKE;
+     * fine for a few thousand returns.
+     *
+     * @return Collection<string, array<int, array{reference: string, state: string}>>
+     */
+    public static function returnsByOrderNumber(FulfilmentCustomer $fulfilmentCustomer): Collection
+    {
+        $byOrder = [];
+        foreach ($fulfilmentCustomer->palletReturns()->withTrashed()->whereNotNull('customer_reference')->get(['reference', 'customer_reference', 'state', 'deleted_at']) as $palletReturn) {
+            foreach (self::orderNumbers($palletReturn->customer_reference) as $order) {
+                $byOrder[$order][] = ['reference' => $palletReturn->reference, 'state' => $palletReturn->deleted_at ? 'deleted' : $palletReturn->state->value];
+            }
+        }
+
+        return collect($byOrder);
     }
 
     /**

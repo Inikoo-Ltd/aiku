@@ -6,7 +6,7 @@ const urlPattern = /\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g
 
 export type Mention = { name: string, userId: number }
 
-type RenderOptions = { mentions?: Mention[], myId?: number }
+type RenderOptions = { mentions?: Mention[], myId?: number, plainMentions?: boolean }
 
 const escapeForPattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
@@ -26,6 +26,9 @@ function formatInline(escaped: string, options: RenderOptions = {}): string {
         .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<strong>$2</strong>")
         .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>")
         .replace(/(^|[\s(])~([^~\n]+)~(?=[\s).,!?:;]|$)/g, "$1<del>$2</del>")
+    if (options.plainMentions) {
+        return formatted
+    }
     return linkMentions(formatted, options)
         .replace(/(^|\s)@([\p{L}\p{N}._-]+)/gu, "$1<span class=\"mention\">@$2</span>")
 }
@@ -72,6 +75,9 @@ function slackNodeText(node: SlackNode): string {
         return node.type && /quote|preformatted|section|list/.test(node.type) && joined ? `${joined}\n` : joined
     }
     if (node.type === "emoji") {
+        if (node.unicode && !/^[0-9a-f]+(-[0-9a-f]+)*$/i.test(node.unicode)) {
+            return node.unicode
+        }
         const codes = (node.unicode ?? "").split("-").map((code) => parseInt(code, 16))
         return codes.length && codes.every((code) => Number.isInteger(code) && code >= 0 && code <= 0x10ffff) ? String.fromCodePoint(...codes) : `:${node.name}:`
     }

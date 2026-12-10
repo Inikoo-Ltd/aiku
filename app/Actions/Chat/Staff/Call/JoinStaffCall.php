@@ -34,6 +34,8 @@ class JoinStaffCall
 
         $token = IssueStaffCallToken::run($call, $user);
 
+        $this->leaveOtherCalls($call, $user);
+
         $browserSession = request()->hasSession() ? StaffHelpGrant::sessionHash(request()->session()->getId()) : null;
 
         $isFirstAnswer = DB::transaction(function () use ($call, $user, $browserSession): bool {
@@ -62,6 +64,22 @@ class JoinStaffCall
         }
 
         return ['call' => $call, 'token' => $token, 'url' => config('services.livekit.url')];
+    }
+
+    /**
+     * One call at a time: joining or starting a call leaves every other live call first, on every device, and the
+     * media server drops the old connection so no tab or app keeps talking in the call that was left.
+     */
+    private function leaveOtherCalls(StaffCall $call, User $user): void
+    {
+        StaffCall::whereNull('ended_at')
+            ->whereKeyNot($call->id)
+            ->whereHas('presentUsers', fn ($query) => $query->where('users.id', $user->id))
+            ->get()
+            ->each(function (StaffCall $other) use ($user): void {
+                LeaveStaffCall::run($other, $user);
+                RemoveFromLiveKitRoom::dispatch($other, $user->id);
+            });
     }
 
     public function authorize(ActionRequest $request): bool

@@ -35,6 +35,12 @@ class PrepareSupplierPurchaseOrder extends OrgAction
 
     public const array ORDER_BUCKETS = ['out', 'w1', 'w2'];
 
+    public const array HORIZON_BUCKETS = ['out', 'w1', 'w2', 'w3', 'w4', 'ok'];
+
+    public const int MAX_HORIZON_MONTHS = 3;
+
+    private const int DAYS_PER_MONTH = 30;
+
     private const int MAX_COVER_DAYS = 730;
 
     private const int MAXIMUM_CARTON_COVER_DAYS = 365;
@@ -44,18 +50,19 @@ class PrepareSupplierPurchaseOrder extends OrgAction
      * out of, doomed or critical on goes onto the supplier's draft purchase order, worst first, in the
      * quantity each line's own Suggested chip shows on the order. What is already on an open order or on
      * a delivery not put away yet counts as coming and lowers the quantity; a SKO on any of our drafts
-     * is left alone, so it can be run again.
+     * is left alone, so it can be run again. With a horizon of months, every SKO that needs more than it holds and has
+     * coming to last the lead time plus those months goes on, in that quantity.
      *
      * @throws ValidationException
      */
-    public function handle(OrgSupplier $orgSupplier): PurchaseOrder
+    public function handle(OrgSupplier $orgSupplier, ?int $horizonMonths = null): PurchaseOrder
     {
         $fail = fn (string $message) => throw ValidationException::withMessages(['prepare' => $message]);
 
-        return DB::transaction(function () use ($orgSupplier, $fail) {
+        return DB::transaction(function () use ($orgSupplier, $horizonMonths, $fail) {
             OrgSupplier::whereKey($orgSupplier->id)->lockForUpdate()->first();
 
-            $lines = $this->lines($orgSupplier);
+            $lines = $this->lines($orgSupplier, $horizonMonths);
             if (!$lines) {
                 $fail(__('Nothing to order from :supplier right now', ['supplier' => $orgSupplier->supplier->full_name]));
             }
@@ -94,19 +101,21 @@ class PrepareSupplierPurchaseOrder extends OrgAction
     }
 
     /**
-     * Every line Prepare order would add, worst first.
+     * Every line Prepare order would add, worst first. With a horizon (1 to 3 months) the quantity lasts the lead time
+     * plus those months, and any SKO short of that is offered, not only the urgent groups.
      *
      * @return array<int, array{org_supplier_product_id: int, bucket: string, skos: float, quantity_units: float, cost: float}>
      */
-    public function lines(OrgSupplier $orgSupplier): array
+    public function lines(OrgSupplier $orgSupplier, ?int $horizonMonths = null): array
     {
-        $buckets  = GetSupplierStockCoverBuckets::make();
-        $leadDays = GetSupplierLeadTime::run($orgSupplier)['days'];
-        $lead     = $buckets->leadDaysExpression($leadDays);
+        $horizonDays = $horizonMonths ? min(max($horizonMonths, 1), self::MAX_HORIZON_MONTHS) * self::DAYS_PER_MONTH : null;
+        $buckets     = GetSupplierStockCoverBuckets::make();
+        $leadDays    = GetSupplierLeadTime::run($orgSupplier)['days'];
+        $lead        = $buckets->leadDaysExpression($leadDays);
 
         $rows = $buckets->scopedQuery($orgSupplier)
             ->joinSub($buckets->bucketsQuery($orgSupplier), 'cover', 'cover.id', 'p.id')
-            ->whereIn('cover.bucket', self::ORDER_BUCKETS)
+            ->whereIn('cover.bucket', $horizonDays ? self::HORIZON_BUCKETS : self::ORDER_BUCKETS)
             ->where('os.state', OrgStockStateEnum::ACTIVE->value)
             ->where('sp.cost', '>', 0)
             ->whereRaw('coalesce(os.is_excluded_from_auto_ordering, false) = false')
@@ -120,14 +129,14 @@ class PrepareSupplierPurchaseOrder extends OrgAction
                 ".GetOrganisationStockCoverBuckets::make()->overstockDaysExpression().' as overstock_days,
                 '.GetOrganisationStockCoverBuckets::comingSkosExpression('os').' as incoming,
                 '.$this->largestRecentOrderExpression().' as largest_recent_order')
-            ->orderByRaw("array_position(array['".implode("', '", self::ORDER_BUCKETS)."'], cover.bucket::text)")
+            ->orderByRaw("array_position(array['".implode("', '", self::HORIZON_BUCKETS)."'], cover.bucket::text)")
             ->orderByRaw("case os.health_rank when 'A' then 1 when 'B' then 2 when 'C' then 3 when 'D' then 4 when 'Z' then 5 end nulls last")
             ->orderByRaw('s.days_of_cover nulls first')
             ->get();
 
         $lines = [];
         foreach ($rows as $row) {
-            $skos = $this->suggestedSkos($row);
+            $skos = $this->suggestedSkos($row, $horizonDays);
             if ($skos <= 0) {
                 continue;
             }
@@ -176,9 +185,10 @@ class PrepareSupplierPurchaseOrder extends OrgAction
      * overstock edge and one fewer still lasts the lead time and lands nearer the target. Unlike the
      * chip, a whole carton that would take more than a year to use up is not forced: an independent
      * supplier sells less than a carton (a 25 kg drum of an oil used 1 kg a year), as from a partner.
+     * A horizon replaces the chip's target with the lead time plus the horizon days.
      * ponytail: ported from the chip; change both together.
      */
-    public function suggestedSkos(object $row): float
+    public function suggestedSkos(object $row, ?int $horizonDays = null): float
     {
         $weeks = $row->forecast_source === 'timesfm'
             ? array_map(fn ($week) => max(0.0, (float) ($week[0] ?? 0)), (array) (json_decode((string) $row->demand_forecast, true)['weeks'] ?? []))
@@ -194,7 +204,7 @@ class PrepareSupplierPurchaseOrder extends OrgAction
         $shelf         = max(0.0, (float) $row->quantity_in_locations);
         $stock         = $row->quantity_available === null ? $shelf : min($shelf, max(0.0, (float) $row->quantity_available));
         $onHand        = $stock + (float) $row->incoming;
-        $targetDays    = min(max($leadDays + 30, 2 * $leadDays), max($leadDays + 14, $overstockDays - 7));
+        $targetDays    = $horizonDays ? $leadDays + $horizonDays : min(max($leadDays + 30, 2 * $leadDays), max($leadDays + 14, $overstockDays - 7));
 
         $need = $this->demandOver($weeks, $dailyUsage, $targetDays) - $onHand;
         if ($need <= 0) {
@@ -208,7 +218,7 @@ class PrepareSupplierPurchaseOrder extends OrgAction
             return ceil($need);
         }
 
-        if ($this->coverDays($weeks, $dailyUsage, $onHand + $wholeCartons) > $overstockDays) {
+        if (!$horizonDays && $this->coverDays($weeks, $dailyUsage, $onHand + $wholeCartons) > $overstockDays) {
             $oneCartonLess = $wholeCartons - $cartonSkos;
             $lessCoverDays = $oneCartonLess > 0 ? $this->coverDays($weeks, $dailyUsage, $onHand + $oneCartonLess) : 0;
             $overshootDays = $this->coverDays($weeks, $dailyUsage, $onHand + $wholeCartons) - $targetDays;
@@ -286,12 +296,19 @@ class PrepareSupplierPurchaseOrder extends OrgAction
                 and po.state = '".PurchaseOrderStateEnum::IN_PROCESS->value."')";
     }
 
+    public function rules(): array
+    {
+        return [
+            'horizon_months' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_HORIZON_MONTHS],
+        ];
+    }
+
     public function asController(Organisation $organisation, OrgSupplier $orgSupplier, ActionRequest $request): PurchaseOrder
     {
         abort_if($orgSupplier->org_agent_id || $orgSupplier->organisation_id !== $organisation->id, 404);
         $this->initialisation($organisation, $request);
 
-        return $this->handle($orgSupplier);
+        return $this->handle($orgSupplier, isset($this->validatedData['horizon_months']) ? (int) $this->validatedData['horizon_months'] : null);
     }
 
     public function htmlResponse(PurchaseOrder $purchaseOrder, ActionRequest $request): RedirectResponse

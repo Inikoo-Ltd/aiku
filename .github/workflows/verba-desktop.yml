@@ -94,7 +94,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev patchelf file
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev patchelf file \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-nice
 
       - name: Install
         working-directory: apps/verba-desktop
@@ -123,16 +124,46 @@ jobs:
         env:
           WINDOWS_SIGN_COMMAND: ${{ steps.windows_signing.outputs.command }}
           IS_MAC: ${{ runner.os == 'macOS' }}
+          HAS_APPLE_SIGNING: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_SIGNING_IDENTITY != '' }}
         run: |
           config="$RUNNER_TEMP/verba-ci.conf.json"
           jq -n \
             --arg pubkey "$UPDATER_PUBKEY" \
             --arg signCommand "$WINDOWS_SIGN_COMMAND" \
             --argjson isMac "$IS_MAC" \
+            --argjson hasAppleSigning "$HAS_APPLE_SIGNING" \
             '{bundle: {createUpdaterArtifacts: true}, plugins: {updater: {pubkey: $pubkey}}}
              * (if $signCommand != "" then {bundle: {windows: {signCommand: $signCommand}}} else {} end)
-             * (if $isMac then {bundle: {macOS: {signingIdentity: "-"}}} else {} end)' > "$config"
+             * (if $isMac and ($hasAppleSigning | not) then {bundle: {macOS: {signingIdentity: "-"}}} else {} end)' > "$config"
+          if [[ "$IS_MAC" == "true" && "$HAS_APPLE_SIGNING" != "true" ]]; then
+            echo "::warning::No Apple Developer ID secrets, so the Mac app is only ad-hoc signed: Gatekeeper warns on first open and macOS asks for microphone, camera and keychain access again after every update."
+          fi
           echo "config=$config" >> "$GITHUB_OUTPUT"
+
+      - name: Apple signing
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          NOTARY_ID: ${{ secrets.APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [[ -z "$CERTIFICATE" || -z "$SIGNING_IDENTITY" ]]; then
+            exit 0
+          fi
+          {
+            echo "APPLE_CERTIFICATE=$CERTIFICATE"
+            echo "APPLE_CERTIFICATE_PASSWORD=$CERTIFICATE_PASSWORD"
+            echo "APPLE_SIGNING_IDENTITY=$SIGNING_IDENTITY"
+            if [[ -n "$NOTARY_ID" && -n "$NOTARY_PASSWORD" && -n "$TEAM_ID" ]]; then
+              echo "APPLE_ID=$NOTARY_ID"
+              echo "APPLE_PASSWORD=$NOTARY_PASSWORD"
+              echo "APPLE_TEAM_ID=$TEAM_ID"
+            fi
+          } >> "$GITHUB_ENV"
 
       - name: Build
         uses: tauri-apps/tauri-action@v0

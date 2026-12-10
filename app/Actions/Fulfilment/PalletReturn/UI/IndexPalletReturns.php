@@ -43,6 +43,7 @@ class IndexPalletReturns extends OrgAction
     use WithFulfilmentCustomerSubNavigation;
     use WithPalletReturnSubNavigation;
     use WithFulfilmentShopAuthorisation;
+    public const string FROM_ORDER_EMAIL = "(pallet_returns.data->'ai_order_email'->>'gmail_message_id' IS NOT NULL OR pallet_returns.data->'order_email'->>'gmail_message_id' IS NOT NULL) as from_order_email";
 
 
     private Fulfilment|FulfilmentCustomer|RecurringBill $parent;
@@ -234,6 +235,7 @@ class IndexPalletReturns extends OrgAction
                 'type',
                 'total_amount',
                 'currencies.code as currency_code',
+                DB::raw(self::FROM_ORDER_EMAIL),
                 DB::raw(
                     "(
                     SELECT COUNT(DISTINCT stored_item_id)

@@ -2904,12 +2904,11 @@ test('changing a redirect or setting a page offline or online by hand purges clo
 })->depends('launch website');
 
 test('cloudflare refusing a purge is recorded and the hourly monitor alerts once a site waits too long', function (Website $website) {
-    config()->set('services.discord.webhook_url', 'https://discord.test/webhook');
+    $alerts = recordDeveloperAlerts();
     $original = Website::find($website->id)->only(['cloudflare_zone_id', 'cloudflare_token']);
     $website->update(['cloudflare_zone_id' => 'zone-test', 'cloudflare_token' => encrypt('token-test')]);
     Http::fake([
         'api.cloudflare.com/*' => Http::response(['success' => false], 429, ['Retry-After' => '90']),
-        'discord.test/*'       => Http::response(),
     ]);
 
     expect(PurgeCloudflareWebsitePages::run($website))->toBe(90);
@@ -2921,7 +2920,7 @@ test('cloudflare refusing a purge is recorded and the hourly monitor alerts once
     $result = MonitorCloudflarePurges::run();
 
     expect($result['waiting']->pluck('domain')->all())->toContain($website->domain);
-    Http::assertSent(fn ($request) => $request->url() === 'https://discord.test/webhook' && str_contains($request['content'], $website->domain));
+    expect(implode("\n", $alerts->getArrayCopy()))->toContain($website->domain);
 
     DB::table('website_edge_purges')->insert(['website_id' => $website->id, 'trigger' => 'scheduled', 'created_at' => now()]);
     expect(MonitorCloudflarePurges::run()['waiting']->pluck('domain')->all())->not->toContain($website->domain);
@@ -5498,4 +5497,47 @@ test('workshop web blocks stay a list when a block is dropped, so the editor can
     expect(array_is_list($webBlocks))->toBeTrue()
         ->and($webBlocks)->toHaveCount(1)
         ->and($webBlocks[0]['type'])->toBe('text');
+})->depends('create b2b website');
+
+test('while Vimeo videos are switched off staff cannot give a workshop block a new Vimeo video, but can keep the saved one and the page\'s own catalogue video', function (Website $website) {
+    $webpage   = StoreWebpage::make()->action($website->storefront, Webpage::factory()->definition());
+    $videoType = $webpage->group->webBlockTypes()->where('code', 'video-1')->first() ?? $webpage->group->webBlockTypes()->first();
+    $layout    = fn (string $embed) => ['data' => ['fieldValue' => ['video' => ['video_setup' => ['by_url' => false, 'source' => null, 'embed_code' => $embed]]]]];
+    $saved     = '<iframe src="https://player.vimeo.com/video/111222333"></iframe>';
+
+    $block = StoreModelHasWebBlock::make()->action($webpage, ['web_block_type_id' => $videoType->id, 'layout' => $layout($saved)]);
+    \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($webpage->group, ['allow_vimeo_videos' => false]);
+
+    $newVimeo = ['layout' => $layout('<iframe src="https://player.vimeo.com/video/444555666"></iframe>')];
+    expect(fn () => \App\Actions\Helpers\Video\VimeoVideos::rejectNewOnWebpage($webpage, $newVimeo))
+        ->toThrow(\Illuminate\Validation\ValidationException::class, 'Vimeo videos are no longer used. Upload the video instead.');
+
+    \App\Actions\Helpers\Video\VimeoVideos::rejectNewOnWebpage($webpage, ['layout' => array_merge_recursive($layout($saved), ['data' => ['fieldValue' => ['title' => 'Edited']]])]);
+    \App\Actions\Helpers\Video\VimeoVideos::rejectNewOnWebpage($webpage, ['show' => true]);
+
+    expect(fn () => \App\Actions\Helpers\Video\VimeoVideos::rejectNewOnWebpage($webpage, ['layout' => ['moved' => 'https://vimeo.com/777888999']]))->toThrow(\Illuminate\Validation\ValidationException::class);
+    \App\Actions\Helpers\Video\VimeoVideos::rejectNewOnWebpage($webpage, ['layout' => ['moved' => 'https://vimeo.com/111222333']]);
+
+    $webpage->setRelation('model', new \App\Models\Catalogue\ProductCategory(['desc_video_url' => 'https://player.vimeo.com/video/444555666']));
+    \App\Actions\Helpers\Video\VimeoVideos::rejectNewOnWebpage($webpage, $newVimeo);
+
+    $block = UpdateModelHasWebBlocks::make()->action($block, $newVimeo);
+    expect(\App\Actions\Helpers\Video\VimeoVideos::ids($block->webBlock->layout))->toBe(['444555666']);
+})->depends('create b2b website');
+
+test('while Vimeo videos are switched off a banner slide cannot be given a new Vimeo video, but our own video saves and publishes', function (Website $website) {
+    $banner = StoreBanner::make()->action($website, ['name' => 'vimeo-guard', 'type' => BannerTypeEnum::LANDSCAPE, 'ratio' => '16/9']);
+    \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($website->group, ['allow_vimeo_videos' => false]);
+    $layout = fn (string $video) => ['type' => 'landscape', 'delay' => 5000, 'common' => [], 'navigation' => [], 'components' => [
+        ['ulid' => '01KCDV0000000000000000000B', 'layout' => ['video' => ['desktop' => $video]], 'visibility' => true],
+    ]];
+    $ours = 'https://v.awreels.com/v/'.md5('banner').'.mp4';
+
+    patch(route('grp.models.banner.layout.update', $banner->id), $layout('https://vimeo.com/444555666'))
+        ->assertSessionHasErrors(['layout' => 'Vimeo videos are no longer used. Upload the video instead.']);
+    patch(route('grp.models.banner.publish', $banner->id), $layout('https://vimeo.com/manage/videos/444555666'))
+        ->assertSessionHasErrors(['layout' => 'Vimeo videos are no longer used. Upload the video instead.']);
+
+    patch(route('grp.models.banner.layout.update', $banner->id), $layout($ours))->assertSessionHasNoErrors();
+    expect(data_get($banner->refresh()->compiled_layout, 'components.0.layout.video.desktop'))->toBe($ours);
 })->depends('create b2b website');

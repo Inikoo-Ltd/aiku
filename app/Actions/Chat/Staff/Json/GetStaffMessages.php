@@ -19,6 +19,12 @@ class GetStaffMessages
 {
     use AsAction;
 
+    /**
+     * How many newer messages one catch-up returns. An app that gets this many asks again from the last one, or
+     * reloads the newest page when it was away too long.
+     */
+    public const int AFTER_LIMIT = 100;
+
     public function authorize(ActionRequest $request): bool
     {
         return $request->route('staffConversation')->canBeAccessedBy($request->user());
@@ -26,12 +32,25 @@ class GetStaffMessages
 
     public function rules(): array
     {
-        return ['before_id' => ['sometimes', 'integer']];
+        return [
+            'before_id' => ['sometimes', 'integer'],
+            'after_id'  => ['sometimes', 'integer', 'min:0'],
+        ];
     }
 
     public function asController(StaffConversation $staffConversation, ActionRequest $request): AnonymousResourceCollection
     {
         $leftAt = $staffConversation->leftAtFor($request->user());
+
+        if ($request->has('after_id')) {
+            return StaffMessageResource::collection($staffConversation->messages()
+                ->with(StaffMessageResource::RELATIONS)
+                ->when($leftAt, fn ($query) => $query->where('created_at', '<=', $leftAt))
+                ->where('id', '>', (int) $request->validated('after_id'))
+                ->orderBy('id')
+                ->limit(self::AFTER_LIMIT)
+                ->get());
+        }
 
         $messages = $staffConversation->messages()
             ->with(StaffMessageResource::RELATIONS)

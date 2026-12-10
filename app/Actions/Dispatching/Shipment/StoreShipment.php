@@ -26,6 +26,7 @@ use App\Actions\Dispatching\Shipment\ApiCalls\CallApiItdShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiPacketaShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiRoyalMailGbShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiCttEsShipping;
+use App\Actions\Dispatching\Shipment\ApiCalls\CallApiVigoShipping;
 use App\Actions\Ordering\Order\Hydrators\OrderHydrateShipments;
 use App\Actions\OrgAction;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
@@ -91,6 +92,13 @@ class StoreShipment extends OrgAction
     {
         $isCrossDispatch = $parent instanceof DeliveryNote && $parent->isCrossDispatch();
 
+        $shopType = $parent instanceof PalletReturn ? ShopTypeEnum::FULFILMENT : $parent->shop?->type;
+        if (!$shipper->servesShopType($shopType)) {
+            throw ValidationException::withMessages([
+                'shipper' => __(':shipper is not used for :shop_type shops.', ['shipper' => $shipper->name, 'shop_type' => ShopTypeEnum::labels()[$shopType?->value] ?? ''])
+            ]);
+        }
+
         if ($parent instanceof DeliveryNote) {
             if ($isCrossDispatch) {
                 $this->guardCrossDispatch($parent, $shipper);
@@ -143,6 +151,7 @@ class StoreShipment extends OrgAction
                     'itd' => CallApiItdShipping::run($parent, $shipper),
                     'ctt-es' => CallApiCttEsShipping::run($parent, $shipper),
                     'royal-mail-gb' => CallApiRoyalMailGbShipping::run($parent, $shipper),
+                    'vigo' => CallApiVigoShipping::run($parent, $shipper),
                     default => [
                         'status'    => 'error',
                         'errorData' => [
@@ -291,10 +300,7 @@ class StoreShipment extends OrgAction
         $user = request()->user();
 
         // No user means a system flow (console, queue, external sync), which the lock does not police
-        if ($user && !$user->authTo([
-            "supervisor-dispatching.$deliveryNote->warehouse_id",
-            "org-admin.$deliveryNote->organisation_id",
-        ])) {
+        if ($user && !$deliveryNote->canOverrideShipperRuleBy($user)) {
             throw ValidationException::withMessages([
                 'shipper' => __('This shipper is locked by the shipping rules. Ask a dispatch supervisor to change it.')
             ]);

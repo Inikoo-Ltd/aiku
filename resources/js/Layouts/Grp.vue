@@ -40,6 +40,7 @@ import StockDeliveriesCostingReminder from "@/Components/Procurement/StockDelive
 import AikuMessageModal from "@/Components/Messaging/AikuMessageModal.vue"
 import { useColorTheme } from "@/Composables/useStockList"
 import { computed } from "vue"
+import { useDeskSidebar } from "@/Composables/useDeskSidebar"
 import { useAppAccentVariables } from "@/Composables/useAppAccent"
 import VerbaBottomNav from "@/Layouts/Grp/VerbaBottomNav.vue"
 import { useVerbaUnreadBadge } from "@/Composables/useVerbaApp"
@@ -88,8 +89,48 @@ const foldBarsForVerba = (folding: boolean) => {
         barsBeforeVerba = null
     }
 }
-onMounted(() => foldBarsForVerba(verbaFoldsBars.value))
-watch(verbaFoldsBars, foldBarsForVerba)
+const { isSidebarCollapsed: isVerbaBarCollapsed } = useDeskSidebar()
+let verbaBarFoldedByAppBar = false
+const userSettings = () => (usePage().props as any).auth?.user?.settings ?? {}
+const openSavedVerbaSidebar = (folding: boolean) => {
+    foldBarsForVerba(folding)
+    if (!folding) {
+        return
+    }
+    const saved = userSettings().verba_sidebar ?? "verba"
+    isVerbaBarCollapsed.value = saved !== "verba"
+    verbaBarFoldedByAppBar = saved === "app"
+    layout.leftSidebar.show = saved === "app"
+}
+onMounted(() => openSavedVerbaSidebar(verbaFoldsBars.value))
+watch(verbaFoldsBars, openSavedVerbaSidebar)
+const verbaSidebarView = computed(() => (verbaFoldsBars.value ? (layout.leftSidebar.show ? "app" : isVerbaBarCollapsed.value ? "none" : "verba") : null))
+watch(verbaSidebarView, (view) => {
+    const settings = userSettings()
+    if (!view || (settings.verba_sidebar ?? "verba") === view) {
+        return
+    }
+    settings.verba_sidebar = view
+    axios.patch(route("grp.models.profile.update"), { verba_sidebar: view }).catch(() => {})
+})
+watch(() => layout.leftSidebar.show, (appBarOpen) => {
+    if (!isVerbaRoute.value) {
+        return
+    }
+    if (appBarOpen && !isVerbaBarCollapsed.value) {
+        isVerbaBarCollapsed.value = true
+        verbaBarFoldedByAppBar = true
+    } else if (!appBarOpen && verbaBarFoldedByAppBar) {
+        isVerbaBarCollapsed.value = false
+        verbaBarFoldedByAppBar = false
+    }
+})
+watch(isVerbaBarCollapsed, (collapsed) => {
+    if (!collapsed && isVerbaRoute.value && layout.leftSidebar.show) {
+        verbaBarFoldedByAppBar = false
+        layout.leftSidebar.show = false
+    }
+})
 const isEmbedded = window.self !== window.top
 useVerbaPhone(isVerbaRoute)
 watch(() => usePage().url, (url) => {

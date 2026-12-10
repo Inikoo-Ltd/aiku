@@ -26,7 +26,7 @@ const props = withDefaults(
 		compare?: boolean
 		comparisonLabel?: string | null
 	}>(),
-	{ param: "period", label: "" }
+	{ param: "period", label: "", compare: undefined }
 )
 
 const CUSTOM = "ctm"

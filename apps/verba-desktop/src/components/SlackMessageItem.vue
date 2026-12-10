@@ -8,19 +8,20 @@ import { faCommentDots, faCopy, faEllipsisV, faHistory, faPencil, faSmilePlus, f
 import { t, tp } from "../i18n"
 import { timeOf } from "../state/messageText"
 import { mentionsIn, renderMrkdwn, slackNodesText } from "../state/mrkdwn"
-import { replaceSlackMessage, verba } from "../state/verba"
+import { directDeskIds, replaceSlackMessage, verba } from "../state/verba"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import SignedMedia from "./SignedMedia.vue"
+import SlackNodes, { type SlackNode } from "./SlackNodes.vue"
 import FileCard from "./FileCard.vue"
 import ImageAttachment from "./ImageAttachment.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
 
-const props = defineProps<{ message: SlackMessage, channelId: number, inThread?: boolean }>()
+const props = defineProps<{ message: SlackMessage, channelId: number, inThread?: boolean, isBubbles?: boolean, ownOnRight?: boolean }>()
 const previewItems = computed(() => previewItemsOf(props.message.files ?? []))
-const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage], person: [userId: number] }>()
+const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage], person: [userId: number], updated: [message: SlackMessage] }>()
 const mentions = computed(() => mentionsIn(props.message.nodes))
 const mentionsMe = computed(() => !!verba.myId && mentions.value.some((mention) => mention.userId === verba.myId))
 const mentionOf = (event: Event) => (event.target as HTMLElement).closest<HTMLElement>(".mention[data-user-id]")
@@ -46,7 +47,10 @@ const avatarUrl = computed(() => {
     return typeof avatar === "string" ? avatar : (avatar as Avatar | null | undefined)?.original ?? null
 })
 const isMine = computed(() => props.message.author?.user_id === verba.myId)
+const isOneToOne = computed(() => directDeskIds.value.has(props.channelId))
+const isOnRight = computed(() => !!props.isBubbles && !!props.ownOnRight && isMine.value && !props.inThread)
 const text = computed(() => props.message.text || slackNodesText(props.message.nodes))
+const nodes = computed(() => (Array.isArray(props.message.nodes) && props.message.nodes.length ? props.message.nodes as SlackNode[] : null))
 const sentAt = computed(() => props.message.sent_at ?? new Date(Number(props.message.ts) * 1000).toISOString())
 const canAct = computed(() => !props.message.is_deleted && !props.message.is_system && !props.message.is_gap)
 
@@ -65,6 +69,7 @@ async function run(action: () => Promise<SlackMessage | null | undefined>) {
         const updated = await action()
         if (updated) {
             replaceSlackMessage(props.channelId, updated)
+            emit("updated", updated)
         }
     } catch (error) {
         problem.value = firstProblemOf(error)
@@ -101,6 +106,14 @@ function choose(action: () => void) {
     action()
 }
 
+function openAuthor() {
+    const userId = props.message.author?.user_id
+    if (userId) {
+        leavePerson()
+        emit("person", userId)
+    }
+}
+
 function onBodyClick(event: MouseEvent) {
     const mention = mentionOf(event)
     if (mention) {
@@ -118,17 +131,18 @@ function onBodyClick(event: MouseEvent) {
 
 <template>
     <article v-if="message.is_gap" class="gap">{{ t("Some messages here could not be brought over from Slack.") }}</article>
-    <article v-else class="message" :class="{ system: message.is_system, highlighted: verba.highlightedSlackTs === message.ts, 'mentions-me': mentionsMe, 'menu-open': isMenuOpen || isPickerOpen }" :data-slack-ts="message.ts" @contextmenu="onContextMenu">
-        <PersonAvatar :class="{ hoverable: message.author?.user_id }" :name="authorName" :url="avatarUrl" :colour-id="message.author?.user_id ?? 0" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson" />
+    <article v-else class="message" :class="{ bubbles: isBubbles && !inThread, mine: isMine, right: isOnRight, system: message.is_system, highlighted: verba.highlightedSlackTs === message.ts, 'mentions-me': mentionsMe, 'menu-open': isMenuOpen || isPickerOpen }" :data-slack-ts="message.ts" @contextmenu="onContextMenu">
+        <PersonAvatar :class="{ hoverable: message.author?.user_id }" :name="authorName" :url="avatarUrl" :colour-id="message.author?.user_id ?? 0" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson" @click="openAuthor" />
         <div class="body">
             <div class="meta">
-                <strong :class="{ hoverable: message.author?.user_id }" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson">{{ authorName }}</strong>
+                <strong :class="{ hoverable: message.author?.user_id }" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson" @click="openAuthor">{{ authorName }}</strong>
                 <span>{{ timeOf(sentAt) }}</span>
                 <button v-if="message.is_edited" type="button" class="edited" @click="emit('versions', message)">{{ t("(edited)") }}</button>
                 <span v-if="message.author?.is_bot" class="tag">{{ t("APP") }}</span>
                 <span v-if="message.is_pinned" class="tag pinned"><Icon :icon="faThumbtack" /> {{ t("Pinned") }}</span>
             </div>
             <p v-if="message.is_deleted" class="muted-text">{{ t("This message was deleted.") }}</p>
+            <div v-else-if="nodes" class="text nodes" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes" :my-id="verba.myId" :plain-mentions="isOneToOne" /></div>
             <div v-else-if="text" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="renderMrkdwn(text, { mentions, myId: verba.myId })" />
             <template v-for="file in message.files ?? []" :key="file.url">
                 <ImageAttachment v-if="file.is_image" :url="file.url" :thumbnail-url="file.thumbnail_url" :name="file.name" @open="openPreview(previewItems, file.url)" />
@@ -194,7 +208,9 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .message.highlighted {
-    background: color-mix(in srgb, #f2b705 16%, var(--surface));
+    background: color-mix(in srgb, #f2b705 24%, var(--surface));
+    box-shadow: inset 3px 0 0 #e0a800;
+    transition: background 1.5s, box-shadow 1.5s;
 }
 
 .message.mentions-me {
@@ -236,6 +252,33 @@ function onBodyClick(event: MouseEvent) {
     min-width: 0;
 }
 
+.message.right {
+    flex-direction: row-reverse;
+}
+
+.message.bubbles .body {
+    flex: 0 1 auto;
+    max-width: 70%;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 1px 1px rgba(17, 12, 34, 0.06), 0 0 0 1px rgba(17, 12, 34, 0.04);
+}
+
+.message.bubbles:hover {
+    background: transparent;
+}
+
+.message.bubbles.mine .body {
+    background: var(--own-bubble, var(--desk-own-bubble));
+    color: var(--own-bubble-text, inherit);
+}
+
+.message.bubbles.mine .meta span {
+    color: inherit;
+    opacity: 0.62;
+}
+
 .meta {
     display: flex;
     gap: 8px;
@@ -275,6 +318,10 @@ function onBodyClick(event: MouseEvent) {
     margin-top: 2px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+.text.nodes {
+    white-space: normal;
 }
 
 .text :deep(code) {

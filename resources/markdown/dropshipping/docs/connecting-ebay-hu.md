@@ -84,7 +84,7 @@ Az árak és a készlet működéséről lásd: [Termékek és rendelések kezel
 
 Ha az eBay nem fogadja el tovább a kapcsolatunkat, például miután eltávolította a hozzáférésünket az eBay-en, a csatorna nem csatlakoztatottként jelenik meg, és megjelenik egy <b>Újracsatlakozás</b> gomb. Nyomja meg, és hagyja jóvá a kapcsolatot újra az eBay-en. Amikor megjelenik az üzenet, hogy az áruháza hitelesítve lett, zárja be az oldalt, és nyissa meg újra a csatornáját a <b>Csatornák</b> alól.
 
-Ha olyan eBay-fiókot csatlakoztat az <b>Értékesítési csatorna hozzáadása</b> gombbal, amely már össze van kapcsolva az egyik nyitott csatornájával, felismerjük, és ezt a csatornát használjuk tovább a termékeivel együtt, ahelyett, hogy másodikat hoznánk létre. Egy tévedésből bezárt csatorna így újra megnyílik a termékeivel együtt, feltéve, hogy az adott eBay-fiókhoz nincs nyitott csatornája.
+Ha az <b>Értékesítési csatorna hozzáadása</b> gombbal olyan eBay-fiókot csatlakoztat, amelynek itt már van 2026 októbere óta csatlakoztatott vagy újracsatlakoztatott csatornája, felismerjük, és ezt a csatornát használjuk tovább a termékeivel együtt, ahelyett, hogy másodikat hoznánk létre. Egy tévedésből bezárt csatorna így újra megnyílik a termékeivel együtt, feltéve, hogy az adott eBay-fiókhoz nincs nyitott csatornája. Ha a csatornát 2026 októbere előtt csatlakoztatta, és azóta nem csatlakoztatta újra, az <b>Értékesítési csatorna hozzáadása</b> egy második, üres csatornát hoz létre: nyomja meg inkább az <b>Újracsatlakozás</b> gombot az eredeti csatornán, majd zárja be az üres csatornát.
 
 ## A csatorna törlése
 

@@ -2,7 +2,7 @@
 title: Plánování výrobního dne
 summary: Pro manažera výroby a vedoucí výroby - zařazení úkolů do plánu dne bez uvedení jména, přidělení každého kroku dělníkovi a co se stane s prací, která se ten den nedokončila.
 date: 2026-10-15
-source_date: 2026-11-30
+source_date: 2026-12-02
 tags: production, planning, floor
 category: production
 series: Ordering from partners
@@ -196,6 +196,7 @@ Když se hotový úkol přijme do skladu, jeho materiály se podle množství v 
 <ul>
 <li>Pozice se nastavují na kartě zaměstnance v sekci Human Resources a nesou s sebou příslušná práva.</li>
 <li>Plánování dne, přidělování kroků, změna pořadí: <b>Floor supervisor</b> pro danou továrnu.</li>
+<li>Navržení, změna a schválení plánu a nastavení tabletů: <b>Production manager</b>; <b>Floor supervisor</b> si ho může prohlédnout.</li>
 <li>Zobrazení Day plan bez možnosti změn: <b>Foreman</b>.</li>
 <li>Práce na kroku, který vám byl přidělen: <b>Operative</b>, na obrazovce dílny.</li>
 <li>Vyžádání materiálu od skladu: kdokoli, kdo vidí Operations továrny.</li>

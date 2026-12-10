@@ -2,23 +2,22 @@
 import { emitTo } from "@tauri-apps/api/event"
 import type { Track } from "livekit-client"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
-import { faCommentDots, faMicrophoneSlash } from "../icons"
+import { faCommentDots, faDesktop, faMicrophoneSlash } from "../icons"
+import { avatarColourFor } from "../state/messageText"
 import { t } from "../i18n"
 import type { CallPerson } from "../state/calls"
-import { coworkerById, verba } from "../state/verba"
+import { avatarUrlOf } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
+import SignalBars from "./SignalBars.vue"
 
-const props = defineProps<{ person: CallPerson, showScreen?: boolean, isLarge?: boolean }>()
+const props = defineProps<{ person: CallPerson, showScreen?: boolean, isLarge?: boolean, isRinging?: boolean }>()
 
 const video = ref<HTMLVideoElement | null>(null)
 const isCardOpen = ref(false)
 
 const userId = computed(() => Number(props.person.identity) || null)
-const avatarUrl = computed(() => {
-    const avatar = coworkerById(userId.value)?.avatar ?? (userId.value ? verba.avatars[String(userId.value)] : null)
-    return avatar?.original_2x ?? avatar?.original ?? null
-})
+const avatarUrl = computed(() => avatarUrlOf(userId.value))
 const canMessage = computed(() => !props.person.isLocal && !!userId.value)
 
 function messagePerson() {
@@ -28,35 +27,50 @@ function messagePerson() {
     isCardOpen.value = false
 }
 let attached: Track | null = null
+let attachedTo: HTMLVideoElement | null = null
 
 function attach() {
     const track = props.showScreen ? props.person.screenTrack : props.person.cameraTrack
-    if (attached === track) {
+    const element = video.value
+    if (attached === track && attachedTo === element) {
         return
     }
-    if (attached && video.value) {
-        attached.detach(video.value)
+    if (attached && attachedTo) {
+        attached.detach(attachedTo)
     }
     attached = track
-    if (track && video.value) {
-        track.attach(video.value)
+    attachedTo = element
+    if (track && element) {
+        track.attach(element)
     }
 }
 
 watch(() => [props.person.cameraTrack, props.person.screenTrack, props.showScreen, video.value], attach, { immediate: true, flush: "post" })
 
 onBeforeUnmount(() => {
-    if (attached && video.value) {
-        attached.detach(video.value)
+    if (attached && attachedTo) {
+        attached.detach(attachedTo)
     }
+    attached = null
+    attachedTo = null
 })
 </script>
 
 <template>
-    <div class="tile" :class="{ speaking: person.isSpeaking && !showScreen, large: isLarge }" @mouseenter="isCardOpen = canMessage && !showScreen" @mouseleave="isCardOpen = false">
-        <video v-show="showScreen ? person.screenTrack : person.cameraTrack" ref="video" autoplay playsinline :muted="person.isLocal" :class="{ mirrored: person.isLocal && !showScreen, contain: showScreen }" />
-        <PersonAvatar v-if="!(showScreen ? person.screenTrack : person.cameraTrack)" :name="person.name" :url="avatarUrl" :colour-id="userId ?? 0" :size="isLarge ? 96 : 56" :radius="999" />
-        <span class="name">{{ showScreen ? t(":name's screen", { name: person.isLocal ? t("You") : person.name }) : person.isLocal ? t("You") : person.name }}</span>
+    <div class="tile" :class="{ speaking: person.isSpeaking && !showScreen, large: isLarge, ringing: isRinging }" @mouseenter="isCardOpen = canMessage && !showScreen" @mouseleave="isCardOpen = false">
+        <video v-show="showScreen ? person.screenTrack : person.cameraTrack" ref="video" autoplay playsinline :muted="person.isLocal" :class="{ mirrored: person.isLocal && !showScreen, contain: showScreen || isLarge }" />
+        <span v-if="isRinging" class="ringing-avatar">
+            <span class="pulse" />
+            <span class="pulse later" />
+            <PersonAvatar :name="person.name" :url="avatarUrl" :colour-id="userId ?? 0" :size="isLarge ? 96 : 56" :radius="999" />
+        </span>
+        <PersonAvatar v-else-if="!(showScreen ? person.screenTrack : person.cameraTrack)" :name="person.name" :url="avatarUrl" :colour-id="userId ?? 0" :size="isLarge ? 96 : 56" :radius="999" />
+        <span class="name" :class="{ screen: showScreen, mine: showScreen && person.isLocal }" :style="showScreen && !person.isLocal ? { '--owner-colour': avatarColourFor(userId ?? 0) } : undefined">
+            <Icon v-if="showScreen" :icon="faDesktop" class="screen-icon" />
+            <span v-if="isRinging" class="name-text">{{ t(":name · Ringing…", { name: person.name }) }}</span>
+            <span v-else class="name-text">{{ showScreen ? (person.isLocal ? t("Your screen") : t(":name's screen", { name: person.name })) : person.isLocal ? t("You") : person.name }}</span>
+            <SignalBars v-if="!person.isLocal && (person.quality === 'weak' || person.quality === 'lost')" :quality="person.quality" :title="person.quality === 'lost' ? t(':name has lost the connection', { name: person.name }) : t(':name has a weak connection', { name: person.name })" />
+        </span>
         <span v-if="person.isMuted && !showScreen" class="muted" :title="t('Muted')"><Icon :icon="faMicrophoneSlash" /></span>
         <Transition name="card">
             <div v-if="isCardOpen" class="person-card">
@@ -72,8 +86,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .tile {
     position: relative;
-    background: #26232d;
-    border: 1px solid #34303d;
+    background: var(--call-tile);
+    border: 1px solid var(--call-line-strong);
     border-radius: 10px;
     overflow: hidden;
     display: grid;
@@ -113,8 +127,76 @@ video.mirrored {
     font-size: 12px;
 }
 
+.ringing-avatar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    opacity: 0.85;
+}
+
+.ringing-avatar .pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    border: 2px solid #34d399;
+    animation: ring-pulse 1.8s ease-out infinite;
+}
+
+.ringing-avatar .pulse.later {
+    animation-delay: 0.9s;
+}
+
+@keyframes ring-pulse {
+    from {
+        transform: scale(1);
+        opacity: 0.8;
+    }
+    to {
+        transform: scale(1.6);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ringing-avatar .pulse {
+        animation: none;
+        opacity: 0.5;
+    }
+}
+
+.tile.ringing {
+    border-style: dashed;
+}
+
 .name {
     left: 8px;
+    max-width: calc(100% - 52px);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.name.screen {
+    padding-left: 6px;
+    border-left: 3px solid var(--owner-colour, var(--call-muted));
+}
+
+.name.mine {
+    border-left-color: transparent;
+    background: var(--desk-accent, #4f7cff);
+    color: #ffffff;
+}
+
+.screen-icon {
+    flex: none;
+    font-size: 11px;
+}
+
+.name-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .muted {
@@ -132,8 +214,8 @@ video.mirrored {
     padding: 8px 10px;
     border-radius: 12px;
     background: rgba(20, 18, 26, 0.92);
-    border: 1px solid #3a3645;
-    color: #f2f1f5;
+    border: 1px solid var(--call-line-strong);
+    color: var(--call-text);
     z-index: 3;
 }
 

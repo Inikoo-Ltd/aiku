@@ -264,6 +264,24 @@ class IndexAgentLedger extends OrgAction
             ->all();
     }
 
+    /**
+     * What is still unpaid of the commission and retainer invoices of an agent billed monthly, by currency, with the
+     * page that lists them to mark them paid.
+     *
+     * @return array{unpaid: list<array{currency_code: string, amount: float, count: int}>, url: string}
+     */
+    private function unpaidMonthlyInvoices(Agent $agent): array
+    {
+        return [
+            'unpaid' => $agent->monthlyInvoices()->whereNull('paid_at')->with('currency:id,code')->get()
+                ->groupBy('currency.code')
+                ->map(fn ($invoices, $code) => ['currency_code' => $code, 'amount' => round($invoices->sum('amount'), 2), 'count' => $invoices->count()])
+                ->values()
+                ->all(),
+            'url'    => route('grp.org.agent.accounting.commission.index', $this->organisation->slug),
+        ];
+    }
+
     public function tableStructure(?string $prefix = null): Closure
     {
         return function (InertiaTable $table) use ($prefix) {
@@ -389,6 +407,7 @@ class IndexAgentLedger extends OrgAction
                 'wallets'     => $this->walletsWithSupplierFees($this->agent),
                 'supplier_fee_options' => $canEdit ? Inertia::optional(fn () => $this->supplierFeeOptions($this->agent)) : null,
                 'agent_fee_explained' => SyncAgentInvoiceChargesFromLedger::feeCalculationExplained(),
+                'monthly_invoices' => $this->agent->issuesMonthlyInvoices() || $this->agent->monthlyInvoices()->exists() ? $this->unpaidMonthlyInvoices($this->agent) : null,
                 'form'        => $canEdit ? [
                     'store_route'     => ['name' => 'grp.models.agent.ledger_entry.store', 'parameters' => ['agent' => $this->agent->id]],
                     'agent_fee_route_name' => 'grp.models.org_agent.agent_fee.update',
@@ -399,7 +418,7 @@ class IndexAgentLedger extends OrgAction
                         'label'         => $client->code.' · '.$client->name,
                         'currency_code' => $client->currency->code,
                     ])->values()->all(),
-                    'types'           => collect(AgentPaymentTypeEnum::cases())->map(fn (AgentPaymentTypeEnum $type) => [
+                    'types'           => collect(AgentPaymentTypeEnum::cases())->reject(fn (AgentPaymentTypeEnum $type) => $type === AgentPaymentTypeEnum::AGENT_FEE && $this->agent->chargesAgentFeeMonthly())->map(fn (AgentPaymentTypeEnum $type) => [
                         'value'          => $type->value,
                         'label'          => AgentPaymentTypeEnum::labels()[$type->value],
                         'money_in'       => $type->isMoneyIn(),

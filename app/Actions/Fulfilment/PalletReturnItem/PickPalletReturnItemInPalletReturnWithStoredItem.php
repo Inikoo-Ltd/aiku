@@ -21,6 +21,7 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Http\Resources\Fulfilment\PalletReturnItemResource;
 use App\Http\Resources\Fulfilment\PalletReturnItemUIResource;
 use App\Models\Fulfilment\PalletReturnItem;
+use App\Models\Fulfilment\PalletStoredItem;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
@@ -33,18 +34,24 @@ class PickPalletReturnItemInPalletReturnWithStoredItem extends OrgAction
 
 
     /**
+     * The picked quantity sent is a total, worked out from what the picker's screen last showed. The pallet's stock row is
+     * locked and the line read again before anything is counted, so the same pick sent twice takes the stock once, and a
+     * total lower than what is already picked changes nothing (INI-697).
+     *
      * @throws \Throwable
      */
     public function handle(PalletReturnItem $palletReturnItem, array $modelData, ?User $user = null): PalletReturnItem
     {
         return DB::transaction(function () use ($palletReturnItem, $modelData, $user) {
+            $palletStoredItemQuantity = PalletStoredItem::whereKey($palletReturnItem->pallet_stored_item_id)->lockForUpdate()->firstOrFail()->quantity;
+            $palletReturnItem->refresh();
+
             $previousPickedQuantity = (float) ($palletReturnItem->quantity_picked ?? 0);
             $quantity = (float) Arr::get($modelData, 'quantity_picked', 0);
-            $palletStoredItemQuantity = $palletReturnItem->palletStoredItem->quantity;
             $maxPickableQuantity = max(0, (float) $palletReturnItem->quantity_ordered - (float) ($palletReturnItem->quantity_not_picked ?? 0));
             $maxQuantityInPallet = $previousPickedQuantity + max(0, (float) $palletStoredItemQuantity);
-            $quantity = min(max(0, $quantity), $maxPickableQuantity, $maxQuantityInPallet);
-            $movementQuantity = max(0, $quantity - $previousPickedQuantity);
+            $quantity = max($previousPickedQuantity, min(max(0, $quantity), $maxPickableQuantity, $maxQuantityInPallet));
+            $movementQuantity = $quantity - $previousPickedQuantity;
             data_set($modelData, 'quantity_picked', $quantity);
 
             if ($user && !$palletReturnItem->palletReturn->packer_user_id) {
@@ -61,7 +68,7 @@ class PickPalletReturnItemInPalletReturnWithStoredItem extends OrgAction
                 ]);
             }
 
-            if ($quantity == $palletStoredItemQuantity) {
+            if ($quantity > 0 && $palletReturnItem->palletStoredItem->refresh()->quantity <= 0) {
                 SetPalletStoredItemStateToReturned::run($palletReturnItem->palletStoredItem);
             }
 

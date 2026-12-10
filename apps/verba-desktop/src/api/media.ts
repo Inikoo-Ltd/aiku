@@ -54,6 +54,19 @@ async function downloadAsObjectUrl(url: string): Promise<string> {
     return URL.createObjectURL(await response.blob())
 }
 
+export async function recordingAudioUrl(recordingUlid: string): Promise<string> {
+    const headers: Record<string, string> = { "X-Aiku-App-Key": appKey }
+    const token = currentBearerToken()
+    if (token) {
+        headers.Authorization = `Bearer ${token}`
+    }
+    const response = await nativeFetch(`${mobileApiUrl}/verba/call-recordings/${recordingUlid}/audio`, { headers })
+    if (!response.ok) {
+        throw new MediaUnavailable(response.status)
+    }
+    return URL.createObjectURL(await response.blob())
+}
+
 export function viewableUrl(url: string): Promise<string> {
     if (!needsSignedFetch(url)) {
         return Promise.resolve(url)
@@ -74,13 +87,6 @@ export async function fileBytes(url: string): Promise<ArrayBuffer> {
         throw new MediaUnavailable(response.status)
     }
     return response.arrayBuffer()
-}
-
-export async function downloadFile(url: string, fileName: string) {
-    const link = document.createElement("a")
-    link.href = await viewableUrl(url)
-    link.download = fileName
-    link.click()
 }
 
 export function forgetLoadedMedia() {

@@ -45,17 +45,6 @@ class GetSupplierPortalDetails
     public const string OWNER_EMAIL = 'david@ancientwisdom.biz';
 
     /**
-     * The purchasing staff each organisation puts in front of its suppliers, by organisation slug.
-     *
-     * @var array<string, list<string>>
-     */
-    public const array PURCHASING_CONTACT_USERNAMES = [
-        'aw' => ['kristy'],
-        'es' => ['toni', 'quentin'],
-        'sk' => ['tomas', 'juraj'],
-    ];
-
-    /**
      * @return array<string, mixed>
      */
     public function handle(Supplier $supplier): array
@@ -173,46 +162,47 @@ class GetSupplierPortalDetails
     }
 
     /**
-     * The purchasing contacts of each organisation buying from the supplier, with the email to write to them: the staff
-     * the organisation names in PURCHASING_CONTACT_USERNAMES, otherwise who placed its latest purchase order. A contact
-     * for several organisations is listed once, with all of them.
+     * The purchasing contacts of each organisation buying from the supplier, with the email to write to them: the buyer
+     * and the purchasing contacts the organisation set on its supplier page (org_suppliers.buyer_user_id and
+     * purchasing_contact_user_ids), otherwise who placed its latest purchase order. A contact for several organisations
+     * is listed once, with all of them.
      *
      * @return Collection<int, array{user_id: int, organisations: list<string>, country_code: string|null, name: string|null, email: string|null}>
      */
     public function purchasingContacts(Supplier $supplier): Collection
     {
-        $latestBuyerPerOrganisation = DB::table('purchase_orders as po')
+        $organisations = DB::table('purchase_orders as po')
             ->join('org_suppliers', fn ($join) => $join->on('org_suppliers.id', 'po.parent_id')->where('po.parent_type', 'OrgSupplier'))
             ->join('organisations', 'organisations.id', 'po.organisation_id')
             ->leftJoin('countries', 'countries.id', 'organisations.country_id')
-            ->join('users', 'users.id', 'po.buyer_id')
             ->where('org_suppliers.supplier_id', $supplier->id)
             ->whereNull('po.deleted_at')
             ->whereNotNull('po.submitted_at')
             ->orderBy('po.organisation_id')
             ->orderByDesc('po.submitted_at')
-            ->selectRaw("distinct on (po.organisation_id) users.id as user_id, organisations.slug as organisation_slug, countries.code as country_code, organisations.name || coalesce(' (' || countries.name || ')', '') as organisation, users.contact_name as name, ".$this->emailSql().' as email')
+            ->selectRaw("distinct on (po.organisation_id) po.buyer_id, org_suppliers.buyer_user_id, org_suppliers.purchasing_contact_user_ids, countries.code as country_code, organisations.name || coalesce(' (' || countries.name || ')', '') as organisation")
             ->get();
 
-        $namedContacts = DB::table('users')
-            ->where('group_id', $supplier->group_id)
-            ->where('status', true)
-            ->whereIn('username', collect(self::PURCHASING_CONTACT_USERNAMES)->flatten()->unique()->all())
-            ->selectRaw('users.id as user_id, users.username, users.contact_name as name, '.$this->emailSql().' as email')
+        $chosenIds = $organisations->flatMap(fn ($row) => [$row->buyer_user_id, ...(json_decode($row->purchasing_contact_user_ids ?? '[]', true) ?: [])])->filter()->unique();
+        $users     = DB::table('users')
+            ->whereIn('id', $chosenIds->merge($organisations->pluck('buyer_id'))->filter()->unique()->all())
+            ->selectRaw('users.id, users.status, users.contact_name as name, '.$this->emailSql().' as email')
             ->get()
-            ->keyBy('username');
+            ->keyBy('id');
 
-        return $latestBuyerPerOrganisation
-            ->flatMap(function ($latestBuyer) use ($namedContacts) {
-                $contacts = collect(self::PURCHASING_CONTACT_USERNAMES[$latestBuyer->organisation_slug] ?? [])
-                    ->map(fn (string $username) => $namedContacts->get($username))
-                    ->filter();
+        return $organisations
+            ->flatMap(function ($row) use ($users) {
+                $contacts = collect([$row->buyer_user_id, ...(json_decode($row->purchasing_contact_user_ids ?? '[]', true) ?: [])])
+                    ->filter()
+                    ->unique()
+                    ->map(fn ($userId) => $users->get((int) $userId))
+                    ->filter(fn ($user) => $user && $user->status);
 
-                if ($contacts->isEmpty()) {
-                    return [$latestBuyer];
+                if ($contacts->isEmpty() && $row->buyer_id && $users->has($row->buyer_id)) {
+                    $contacts = collect([$users->get($row->buyer_id)]);
                 }
 
-                return $contacts->map(fn ($contact) => (object) [...(array) $contact, 'organisation' => $latestBuyer->organisation, 'country_code' => $latestBuyer->country_code]);
+                return $contacts->map(fn ($user) => (object) ['user_id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'organisation' => $row->organisation, 'country_code' => $row->country_code]);
             })
             ->groupBy('user_id')
             ->map(fn ($rows) => [

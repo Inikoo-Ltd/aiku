@@ -45,6 +45,7 @@ export interface SlackStreamMessage {
     is_deleted: boolean
     is_system: boolean
     is_gap?: boolean
+    workspace?: string | null
     text?: string
     author: { key: string | null; user_id: number | null; name: string | null; avatar: Record<string, string> | null; is_bot: boolean }
     sent_at: string
@@ -110,6 +111,16 @@ const markVoiceListened = () => {
 const override = ref<SlackStreamMessage | null>(null)
 watch(() => props.message, () => (override.value = null))
 const shown = computed(() => override.value ?? props.message)
+const gapLabel = computed(() => {
+    const workspace = shown.value.workspace
+    if (shown.value.text !== undefined) {
+        return workspace
+            ? ctrans("Your message from :workspace is not in Verba yet. Bring your messages to see it here", { workspace })
+            : ctrans("Your message is not in Verba yet. Bring your messages to see it here")
+    }
+
+    return workspace ? ctrans("Message from :workspace not brought to Verba yet", { workspace }) : ctrans("Not brought to Verba yet")
+})
 const isGone = computed(() => !!override.value?.is_deleted && !override.value.reply_count)
 
 const canAct = computed(() => !!write.value?.allowed && channelId.value !== null && !shown.value.is_deleted && !shown.value.is_system)
@@ -421,7 +432,7 @@ const confirmDelete = async () => {
                 </div>
 
                 <p v-else-if="shown.is_gap" class="italic text-[#616061]">
-                    {{ shown.text !== undefined ? ctrans("Your message is not in Verba yet. Bring your messages to see it here") : ctrans("Not brought to Verba yet") }}
+                    {{ gapLabel }}
                 </p>
 
                 <div v-else class="text-[#1d1c1d]" :class="shown.is_edited && '[&>p:last-of-type]:inline'">

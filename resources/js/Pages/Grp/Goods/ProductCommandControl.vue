@@ -21,6 +21,7 @@ import Select from "primevue/select"
 import InputText from "primevue/inputtext"
 import ToggleSwitch from "primevue/toggleswitch"
 import Popover from "primevue/popover"
+import Textarea from "primevue/textarea"
 import Table from "@/Components/Table/Table.vue"
 import PillFilterBar from "@/Components/Utils/PillFilterBar.vue"
 import ZoomableImage from "@/Components/Utils/ZoomableImage.vue"
@@ -28,9 +29,9 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faSlidersH, faWarehouse, faBan, faExclamationTriangle, faBoxes, faPlug, faDownload, faThumbsDown, faTags, faIndustry } from "@fal"
+import { faSlidersH, faWarehouse, faBan, faExclamationTriangle, faBoxes, faPlug, faDownload, faThumbsDown, faTags, faIndustry, faTimes, faCheck } from "@fal"
 import { faCheckCircle, faPauseCircle, faTimesCircle, faExclamationCircle } from "@fas"
-library.add(faSlidersH, faWarehouse, faBan, faExclamationTriangle, faBoxes, faPlug, faDownload, faThumbsDown, faTags, faIndustry, faCheckCircle, faPauseCircle, faTimesCircle, faExclamationCircle)
+library.add(faSlidersH, faWarehouse, faBan, faExclamationTriangle, faBoxes, faPlug, faDownload, faThumbsDown, faTags, faIndustry, faTimes, faCheck, faCheckCircle, faPauseCircle, faTimesCircle, faExclamationCircle)
 
 type Condition = "ok" | "low" | "oos" | "ns" | "over" | "off" | "sell" | "hold" | "ret" | "dead"
 type Period = "30d" | "90d" | "quarter" | "year"
@@ -172,14 +173,13 @@ const conditions: Record<Condition, { label: string; tooltip: string; class: str
     off: { label: ctrans("OFF SALE"), tooltip: ctrans("Stock held but no shop sells it"), class: "bg-pink-50 text-pink-700" },
     sell: { label: ctrans("SELL"), tooltip: ctrans("Sell through: no more purchasing"), class: "bg-blue-50 text-blue-700" },
     hold: { label: ctrans("HOLD"), tooltip: ctrans("On hold: no purchasing"), class: "bg-orange-50 text-orange-700" },
-    ret: { label: ctrans("RET"), tooltip: ctrans("Retired in this organisation"), class: "bg-gray-100 text-gray-400" },
+    ret: { label: ctrans("DISC."), tooltip: ctrans("Discontinued in this organisation"), class: "bg-gray-100 text-gray-400" },
 }
 
 const statuses: Record<string, { label: string; pill: string; class: string }> = {
     active: { label: ctrans("Active"), pill: ctrans("ACTIVE"), class: "bg-green-50 text-green-700" },
-    suspended: { label: ctrans("Hold"), pill: ctrans("HOLD"), class: "bg-orange-50 text-orange-700" },
-    discontinuing: { label: ctrans("Discontinued"), pill: ctrans("DISC."), class: "bg-blue-50 text-blue-700" },
-    discontinued: { label: ctrans("Retired"), pill: ctrans("RETIRED"), class: "bg-purple-50 text-purple-700" },
+    discontinuing: { label: ctrans("Discontinuing"), pill: ctrans("DISC'ING"), class: "bg-blue-50 text-blue-700" },
+    discontinued: { label: ctrans("Discontinued"), pill: ctrans("DISC."), class: "bg-purple-50 text-purple-700" },
 }
 
 const stateIcons: Record<string, { icon: string[]; class: string }> = {
@@ -206,7 +206,6 @@ const conditionFilters = computed(() => [
     { value: "dead", label: ctrans("Stock held, no sales") },
     { value: "off", label: ctrans("Offline with stock") },
     { value: "sell", label: ctrans("Sell through") },
-    { value: "hold", label: ctrans("On hold") },
     { value: "ok", label: ctrans("OK") },
     { value: "suggested", label: ctrans("Suggested to discontinue") },
     { value: "price_request", label: props.kpis?.price_requested ? ctrans("Price, quantity or MOQ change waiting for answer, from agent or supplier (:count)", { count: props.kpis.price_requested }) : ctrans("Price, quantity or MOQ change waiting for answer, from agent or supplier") },
@@ -357,9 +356,32 @@ const SUGGESTION_PEOPLE_TO_ACT = 3
 const suggestionPopover = ref()
 const suggestionRow = ref<Row | null>(null)
 
+const rejectReason = ref("")
+const rejectError = ref<string | null>(null)
+const rejecting = ref(false)
+
 function showSuggestions(event: MouseEvent, row: Row): void {
     suggestionRow.value = row
+    rejectReason.value = ""
+    rejectError.value = null
     suggestionPopover.value?.show(event, event.currentTarget)
+}
+
+function rejectSuggestions(row: Row): void {
+    rejecting.value = true
+    rejectError.value = null
+    router.post(
+        route("grp.goods.products.discontinue_suggestions.reject", { stock: row.slug }),
+        { reason: rejectReason.value },
+        {
+            preserveState: true,
+            preserveScroll: true,
+            only: dashboardProps,
+            onSuccess: () => suggestionPopover.value?.hide(),
+            onError: (errors) => (rejectError.value = Object.values(errors)[0] ?? ctrans("Could not reject")),
+            onFinish: () => (rejecting.value = false),
+        }
+    )
 }
 
 function complaintTooltip(row: Row): string {
@@ -488,32 +510,28 @@ const kpiCards = computed(() => {
     ]
 })
 
-const newStates = reactive<Record<number, string>>({})
 const modal = ref<{ rows: Row[]; state: string } | null>(null)
 
 const previewRoute: routeType = { name: "grp.goods.org_stocks.discontinue_preview", parameters: {} }
 const discontinueRoute: routeType = { name: "grp.goods.org_stocks.discontinue", parameters: {} }
 
+const isDiscontinued = (row: Row) => row.state === "discontinuing" || row.state === "discontinued"
+
 function openSet(row: Row): void {
-    modal.value = { rows: [row], state: newStates[row.id] }
+    modal.value = { rows: [row], state: isDiscontinued(row) ? "active" : "discontinued" }
 }
 
-function openBulkSet(): void {
-    if (!bulkState.value || !bulkTargets.value.length) {
-        return
+function openBulkSet(state: "active" | "discontinued"): void {
+    const rows = state === "active" ? bulkToReactivate.value : bulkToDiscontinue.value
+    if (rows.length) {
+        modal.value = { rows, state }
     }
-
-    modal.value = { rows: bulkTargets.value, state: bulkState.value }
 }
 
 function onSetDone(): void {
     if (modal.value) {
         const doneIds = modal.value.rows.map((row) => row.id)
-        doneIds.forEach((id) => delete newStates[id])
         selectedIds.value = selectedIds.value.filter((id) => !doneIds.includes(id))
-    }
-    if (!selectedIds.value.length) {
-        bulkState.value = null
     }
     modal.value = null
     drawerReloadKey.value++
@@ -538,18 +556,10 @@ const notOrderedYearsOptions = [1, 2, 3, 4, 5].map((years) => ({
     label: years === 1 ? ctrans("Not ordered in 1 year") : ctrans("Not ordered in :years years", { years }),
 }))
 
-const rowSelectPt = {
-    label: { class: "!text-xs" },
-    option: ({ context }: { context: { disabled: boolean } }) => ({
-        class: context.disabled ? "!cursor-not-allowed !text-gray-400 !opacity-100" : "",
-    }),
-}
-
 const statusOptions = computed(() => Object.entries(statuses).map(([value, status]) => ({ value, label: status.label })))
 
 const periodOptions = computed(() => props.periods.map((period) => ({ value: period, label: periodLabels[period] })))
 
-const rowStatusOptions = (row: Row) => statusOptions.value.map((option) => ({ ...option, disabled: option.value === row.state }))
 
 const selectedIds = ref<number[]>([])
 const tableKey = ref(0)
@@ -559,17 +569,14 @@ function onSelectRow(selected: Record<string, boolean>): void {
         .filter((id) => selected[id])
         .map(Number)
 }
-const bulkState = ref<string | null>(null)
 
 const selectableRows = computed(() => (props.rows?.data ?? []).filter((row) => row.action))
 
 const selectedRows = computed(() => selectableRows.value.filter((row) => selectedIds.value.includes(row.id)))
 
-const bulkStatusOptions = computed(() =>
-    statusOptions.value.map((option) => ({ ...option, disabled: selectedRows.value.every((row) => row.state === option.value) }))
-)
+const bulkToDiscontinue = computed(() => selectedRows.value.filter((row) => !isDiscontinued(row)))
 
-const bulkTargets = computed(() => selectedRows.value.filter((row) => row.state !== bulkState.value))
+const bulkToReactivate = computed(() => selectedRows.value.filter((row) => isDiscontinued(row)))
 
 const selectedStateSummary = computed(() =>
     Object.keys(statuses)
@@ -577,42 +584,14 @@ const selectedStateSummary = computed(() =>
         .filter((summary) => summary.count > 0)
 )
 
-const bulkApplyLabel = computed(() => {
-    if (!bulkState.value || !bulkTargets.value.length) {
-        return ctrans("Review change")
-    }
-    return bulkTargets.value.length === 1
-        ? ctrans("Review change for 1 product")
-        : ctrans("Review change for :count products", { count: bulkTargets.value.length })
-})
-
-const bulkHint = computed(() => {
-    if (!bulkState.value) {
-        return ctrans("Choose the new status, then review what it affects. Nothing changes until you confirm.")
-    }
-
-    const notes: string[] = []
-    const skipped = selectedRows.value.length - bulkTargets.value.length
-    if (skipped > 0) {
-        notes.push(ctrans(":count already :status, left as they are.", { count: skipped, status: statuses[bulkState.value].label }))
-    }
-    notes.push(ctrans("Nothing changes until you confirm in the preview."))
-
-    return notes.join(" ")
-})
-
 function clearSelection(): void {
     selectedIds.value = []
-    bulkState.value = null
     tableKey.value++
 }
 
 watch(selectableRows, (rows) => {
     const ids = rows.map((row) => row.id)
     selectedIds.value = selectedIds.value.filter((id) => ids.includes(id))
-    if (!selectedIds.value.length) {
-        bulkState.value = null
-    }
 })
 
 const drawerSlug = ref<string | null>(null)
@@ -689,11 +668,7 @@ function supplierPriceChangeLabel(count: number): string {
             class="group rounded-lg border bg-white px-3 py-2 shadow-sm transition"
             :class="[
                 card.key ? 'cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]' : '',
-                card.key && filters.condition === card.key
-                    ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] ring-1 ring-[var(--app-accent)]'
-                    : card.key
-                      ? 'border-gray-200 hover:-translate-y-0.5 hover:border-[var(--app-accent)] hover:shadow-md'
-                      : 'border-gray-200',
+                card.key ? 'border-gray-200 hover:-translate-y-0.5 hover:border-[var(--app-accent)] hover:shadow-md' : 'border-gray-200',
             ]"
             :role="card.key ? 'button' : undefined"
             :tabindex="card.key ? 0 : undefined"
@@ -896,43 +871,21 @@ function supplierPriceChangeLabel(count: number): string {
                         </span>
                     </div>
                     <div class="ml-auto flex flex-wrap items-center gap-2">
-                        <span class="font-medium text-gray-700">{{ ctrans("Change status to") }}</span>
-                        <Select
-                            v-model="bulkState"
-                            :options="bulkStatusOptions"
-                            optionLabel="label"
-                            optionValue="value"
-                            optionDisabled="disabled"
-                            size="small"
-                            class="w-40 text-xs"
-                            :class="fieldClass"
-                            :pt="rowSelectPt"
-                            :placeholder="ctrans('Choose status')"
-                            :aria-label="ctrans('Select new status for the selected products')"
-                        >
-                            <template #option="{ option }">
-                                <span class="flex w-full items-center justify-between gap-2 text-xs">
-                                    {{ option.label }}
-                                    <span v-if="option.disabled" class="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-gray-400">{{ ctrans("current") }}</span>
-                                </span>
+                        <Button v-if="bulkToDiscontinue.length" type="tertiary" size="xs" :label="ctrans('Discontinue :count', { count: bulkToDiscontinue.length })" @click="openBulkSet('discontinued')">
+                            <template #icon>
+                                <FontAwesomeIcon :icon="['fal', 'ban']" class="text-red-500" fixed-width aria-hidden="true" />
                             </template>
-                        </Select>
-                        <button
-                            type="button"
-                            class="rounded-md bg-[var(--app-accent)] px-3 py-1.5 font-semibold text-[var(--app-accent-text)] shadow-sm transition-colors enabled:hover:bg-[var(--app-accent-strong)] disabled:cursor-not-allowed disabled:opacity-40"
-                            :disabled="!bulkState || !bulkTargets.length"
-                            @click="openBulkSet"
-                        >
-                            {{ bulkApplyLabel }}
-                        </button>
+                        </Button>
+                        <Button v-if="bulkToReactivate.length" type="tertiary" size="xs" :label="ctrans('Reactivate :count', { count: bulkToReactivate.length })" @click="openBulkSet('active')">
+                            <template #icon>
+                                <FontAwesomeIcon :icon="['fal', 'check']" class="text-green-600" fixed-width aria-hidden="true" />
+                            </template>
+                        </Button>
                         <button type="button" class="rounded-md px-2 py-1.5 font-medium text-gray-600 transition-colors hover:bg-white hover:text-gray-900" @click="clearSelection">
                             {{ ctrans("Clear selection") }}
                         </button>
                     </div>
                 </div>
-                <p class="mt-1.5 text-gray-600">
-                    {{ bulkHint }}
-                </p>
             </div>
         <Table
             :key="tableKey"
@@ -952,6 +905,7 @@ function supplierPriceChangeLabel(count: number): string {
                 </button>
             </template>
             <template #cell(sales)="{ item: row }">
+                <span class="flex items-center justify-end gap-1">
                 <span class="flex cursor-help items-center justify-end gap-1 whitespace-nowrap tabular-nums" @mouseenter="showSales($event, row)" @mouseleave="salesPopover?.hide()">
                     <span>{{ moneyInThousands(row.sales) }}</span>
                     <span class="w-12 text-right text-xs" :class="row.trend === null ? '' : row.trend >= 0 ? 'text-green-600' : 'text-red-600'">
@@ -960,6 +914,16 @@ function supplierPriceChangeLabel(count: number): string {
                     <span class="ml-1 flex gap-0.5">
                         <span v-for="organisation in organisations" :key="organisation.code" class="h-2 w-2 rounded-full" :class="salesDot(row.organisations[organisation.code])" />
                     </span>
+                </span>
+                <button
+                    v-tooltip="ctrans('Change the selling price and RRP')"
+                    type="button"
+                    class="rounded p-1 text-gray-400 transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent)]"
+                    :aria-label="ctrans('Change the selling price and RRP')"
+                    @click="openPriceRequests(row)"
+                >
+                    <FontAwesomeIcon :icon="['fal', 'tags']" fixed-width aria-hidden="true" />
+                </button>
                 </span>
             </template>
             <template #cell(stock)="{ item: row }">
@@ -978,7 +942,7 @@ function supplierPriceChangeLabel(count: number): string {
                 </span>
             </template>
             <template #cell(feedback)="{ item: row }">
-                <div v-if="row.feedback_level || row.suggestions > 0" class="grid w-fit grid-cols-[4rem_3.25rem_2rem_auto_2.75rem_5rem] items-center whitespace-nowrap text-left text-xs tabular-nums">
+                <div v-if="row.feedback_level" class="grid w-fit grid-cols-[4rem_3.25rem_2rem_auto_2.75rem] items-center whitespace-nowrap text-left text-xs tabular-nums">
                     <template v-if="row.feedback_level">
                         <span class="rounded py-0.5 text-center text-[10px] font-semibold uppercase" :class="feedbackLevels[row.feedback_level].class">{{ feedbackLevels[row.feedback_level].label }}</span>
                         <template v-if="row.complaints > 0">
@@ -989,18 +953,6 @@ function supplierPriceChangeLabel(count: number): string {
                         </template>
                         <span v-else v-tooltip="complaintTooltip(row)" class="col-span-4 cursor-help pl-2 text-gray-500">{{ ctrans(":count supplier claims", { count: quantity(row.supplier_claims) }) }}</span>
                     </template>
-                    <span v-else class="col-span-5" />
-                    <button
-                        v-if="row.suggestions > 0"
-                        v-tooltip="suggestionSummary(row.suggestions, row.suggestion_people)"
-                        type="button"
-                        class="rounded py-0.5 text-center text-[10px] font-semibold uppercase"
-                        :class="row.suggestion_people >= SUGGESTION_PEOPLE_TO_ACT ? 'bg-red-100 text-red-700 hover:bg-red-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'"
-                        @click="showSuggestions($event, row)"
-                    >
-                        <FontAwesomeIcon :icon="['fal', 'thumbs-down']" fixed-width aria-hidden="true" />
-                        {{ row.suggestion_people === 1 ? ctrans("1 vote") : ctrans(":count votes", { count: quantity(row.suggestion_people) }) }}
-                    </button>
                 </div>
                 <div v-else class="text-left text-gray-300">—</div>
             </template>
@@ -1044,47 +996,37 @@ function supplierPriceChangeLabel(count: number): string {
                         <FontAwesomeIcon :icon="['fal', 'boxes']" fixed-width aria-hidden="true" />
                         {{ quantityRequestLabel(row.quantity_requests) }}
                     </button>
-                    <button
-                        v-if="!row.price_requests && !row.supplier_price_changes"
-                        v-tooltip="ctrans('Change the selling price and RRP')"
-                        type="button"
-                        class="rounded p-1 text-gray-400 transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent)]"
-                        :aria-label="ctrans('Change the selling price and RRP')"
-                        @click="openPriceRequests(row)"
-                    >
-                        <FontAwesomeIcon :icon="['fal', 'tags']" fixed-width aria-hidden="true" />
-                    </button>
-                    <template v-if="row.action">
-                        <Select
-                            v-model="newStates[row.id]"
-                            :options="rowStatusOptions(row)"
-                            optionLabel="label"
-                            optionValue="value"
-                            optionDisabled="disabled"
-                            size="small"
-                            class="w-36 text-xs"
-                            :class="fieldClass"
-                            :pt="rowSelectPt"
-                            :placeholder="ctrans('Select new')"
-                            :aria-label="ctrans('Select new status')"
-                        >
-                            <template #option="{ option }">
-                                <span class="flex w-full items-center justify-between gap-2 text-xs">
-                                    {{ option.label }}
-                                    <span v-if="option.disabled" class="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-gray-400">{{ ctrans("current") }}</span>
-                                </span>
-                            </template>
-                        </Select>
+                    <span class="flex-1" />
+                    <span v-if="row.suggestions > 0" class="flex shrink-0 items-center overflow-hidden whitespace-nowrap rounded border text-[10px] font-semibold uppercase" :class="row.suggestion_people >= SUGGESTION_PEOPLE_TO_ACT ? 'border-red-200' : 'border-amber-200'">
                         <button
+                            v-tooltip="suggestionSummary(row.suggestions, row.suggestion_people)"
                             type="button"
-                            class="rounded-md bg-[var(--app-accent)] px-2.5 py-1 font-semibold text-[var(--app-accent-text)] shadow-sm transition-colors enabled:hover:bg-[var(--app-accent-strong)] disabled:cursor-not-allowed disabled:opacity-40"
-                            :disabled="!newStates[row.id] || newStates[row.id] === row.state"
-                            :aria-label="ctrans('Set')"
-                            @click="openSet(row)"
+                            class="flex items-center gap-1 px-1.5 py-1"
+                            :class="row.suggestion_people >= SUGGESTION_PEOPLE_TO_ACT ? 'bg-red-100 text-red-700 hover:bg-red-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'"
+                            @click="showSuggestions($event, row)"
                         >
-                            {{ ctrans("Set") }}
+                            <FontAwesomeIcon :icon="['fal', 'thumbs-down']" fixed-width aria-hidden="true" />
+                            {{ ctrans(":count ask to discontinue", { count: quantity(row.suggestion_people) }) }}
                         </button>
-                    </template>
+                        <button
+                            v-if="can_change_group"
+                            type="button"
+                            class="flex items-center gap-1 border-l px-1.5 py-1"
+                            :class="row.suggestion_people >= SUGGESTION_PEOPLE_TO_ACT ? 'border-red-300 bg-red-200 text-red-800 hover:bg-red-300' : 'border-amber-300 bg-amber-200 text-amber-800 hover:bg-amber-300'"
+                            @click="showSuggestions($event, row)"
+                        >
+                            <FontAwesomeIcon :icon="['fal', 'times']" fixed-width aria-hidden="true" />
+                            {{ ctrans("Reject") }}
+                        </button>
+                    </span>
+                    <span v-if="row.action" class="w-28 shrink-0">
+                        <Button type="tertiary" size="xs" full :label="isDiscontinued(row) ? ctrans('Reactivate') : ctrans('Discontinue')" @click="openSet(row)">
+                            <template #icon>
+                                <FontAwesomeIcon v-if="isDiscontinued(row)" :icon="['fal', 'check']" class="text-green-600" fixed-width aria-hidden="true" />
+                                <FontAwesomeIcon v-else :icon="['fal', 'ban']" class="text-red-500" fixed-width aria-hidden="true" />
+                            </template>
+                        </Button>
+                    </span>
                 </div>
             </template>
         </Table>
@@ -1173,6 +1115,16 @@ function supplierPriceChangeLabel(count: number): string {
                     <div class="whitespace-pre-line text-gray-800">{{ note.note }}</div>
                 </div>
             </div>
+            <div v-if="can_change_group" class="mt-2 border-t border-gray-100 pt-2">
+                <label class="text-gray-500">{{ ctrans("Keep the product: why?") }} <span class="text-red-500">*</span></label>
+                <Textarea v-model="rejectReason" rows="2" autoResize class="mt-1 w-full !text-xs" :invalid="!!rejectError" />
+                <div v-if="rejectError" class="text-xs text-red-600">{{ rejectError }}</div>
+                <Button type="tertiary" size="xs" class="mt-1" :label="ctrans('Reject suggestion')" :loading="rejecting" :disabled="rejectReason.trim().length < 3" data-track="action:reject-discontinue-suggestion" @click="rejectSuggestions(suggestionRow)">
+                    <template #icon>
+                        <FontAwesomeIcon :icon="['fal', 'times']" class="text-red-500" fixed-width aria-hidden="true" />
+                    </template>
+                </Button>
+            </div>
         </div>
     </Popover>
     <OrgStockDiscontinuePreviewModal
@@ -1227,34 +1179,12 @@ function supplierPriceChangeLabel(count: number): string {
                 <span class="w-16 rounded px-1.5 py-0.5 text-center font-semibold" :class="statuses[drawerRow.state]?.class">
                     {{ statuses[drawerRow.state]?.pill ?? drawerRow.state }}
                 </span>
-                <Select
-                    v-model="newStates[drawerRow.id]"
-                    :options="rowStatusOptions(drawerRow)"
-                    optionLabel="label"
-                    optionValue="value"
-                    optionDisabled="disabled"
-                    size="small"
-                    class="ml-auto w-40 text-xs"
-                    :class="fieldClass"
-                    :pt="rowSelectPt"
-                    :placeholder="ctrans('Select new')"
-                    :aria-label="ctrans('Select new status')"
-                >
-                    <template #option="{ option }">
-                        <span class="flex w-full items-center justify-between gap-2 text-xs">
-                            {{ option.label }}
-                            <span v-if="option.disabled" class="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-gray-400">{{ ctrans("current") }}</span>
-                        </span>
-                    </template>
-                </Select>
-                <button
-                    type="button"
-                    class="rounded-md bg-[var(--app-accent)] px-3 py-1.5 font-semibold text-[var(--app-accent-text)] shadow-sm transition-colors enabled:hover:bg-[var(--app-accent-strong)] disabled:cursor-not-allowed disabled:opacity-40"
-                    :disabled="!newStates[drawerRow.id] || newStates[drawerRow.id] === drawerRow.state"
-                    @click="openSet(drawerRow)"
-                >
-                    {{ ctrans("Set") }}
-                </button>
+                <Button class="ml-auto" type="tertiary" size="xs" :label="isDiscontinued(drawerRow) ? ctrans('Reactivate') : ctrans('Discontinue')" @click="openSet(drawerRow)">
+                            <template #icon>
+                                <FontAwesomeIcon v-if="isDiscontinued(drawerRow)" :icon="['fal', 'check']" class="text-green-600" fixed-width aria-hidden="true" />
+                                <FontAwesomeIcon v-else :icon="['fal', 'ban']" class="text-red-500" fixed-width aria-hidden="true" />
+                            </template>
+                        </Button>
             </div>
         </template>
     </ProductDetailDrawer>

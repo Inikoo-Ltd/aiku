@@ -27,6 +27,8 @@ class MonitorCloudflarePurges
 
     public const int MAX_WAITING_MINUTES = 30;
 
+    public const string ALERT_KEY = 'monitor:cloudflare_purges';
+
     public string $commandSignature = 'monitor:cloudflare_purges';
 
     public string $commandDescription = 'Alert developers when Cloudflare rate limits storefront edge purges';
@@ -72,6 +74,8 @@ class MonitorCloudflarePurges
 
         if ($refusals > self::MAX_REFUSALS_PER_HOUR || $waiting->isNotEmpty()) {
             $this->alert($refusals, $waiting, $banSources, $command);
+        } else {
+            SendDeveloperAlert::clear(self::ALERT_KEY, __('Cloudflare purges going through again'));
         }
 
         return ['refusals' => $refusals, 'waiting' => $waiting, 'ban_sources' => $banSources];
@@ -100,6 +104,6 @@ class MonitorCloudflarePurges
             $lines[] = "Changes asking for purges this hour:\n".$banSources->map(fn (object $row) => "- $row->source: $row->bans")->implode("\n");
         }
 
-        SendDeveloperAlert::run('☁️ **Cloudflare purges rate limited** ☁️', implode("\n\n", $lines), true, $command, 'monitor:cloudflare_purges', 180);
+        SendDeveloperAlert::run('☁️ **Cloudflare purges rate limited** ☁️', implode("\n\n", $lines), $command, self::ALERT_KEY, 180);
     }
 }

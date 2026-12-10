@@ -29,6 +29,8 @@ export interface StaffAlert {
     acknowledged_at: string | null
     resolved_by: string | null
     resolved_at: string | null
+    resolution_message_id: number | null
+    resolution_note: string | null
 }
 
 export interface StaffMessage {
@@ -42,6 +44,7 @@ export interface StaffMessage {
     is_important?: boolean
     is_pinned?: boolean
     is_forwarded?: boolean
+    is_edited?: boolean
     body: string
     mentions?: number[]
     mentioned_me?: boolean
@@ -59,6 +62,7 @@ export interface StaffMessage {
     assistant?: { of: string | null; share: string | null } | null
     approval?: { ulid: string; status: "pending" | "approved" | "declined" | "expired"; tool: string; details: string | null } | null
     alert?: StaffAlert | null
+    is_alert_note?: boolean
     created_at: string
     client_status?: "sending" | "failed"
     client_files?: File[]
@@ -66,10 +70,24 @@ export interface StaffMessage {
 }
 
 export interface StaffMemberEvent {
-    user_id: number
-    name: string
-    kind: "joined" | "left"
+    user_id: number | null
+    name: string | null
+    kind: "created" | "invited" | "joined" | "left" | "opened" | "made_private"
     at: string
+    subject_id?: number | null
+    subject_name?: string | null
+}
+
+export const memberEventText = (event: StaffMemberEvent, nameOf: (userId: number | null, name: string | null) => string = (_, name) => name ?? ctrans("Someone")) => {
+    const name = nameOf(event.user_id, event.name)
+    switch (event.kind) {
+        case "created": return ctrans(":name created this V·Desk", { name })
+        case "invited": return ctrans(":name invited :person", { name, person: nameOf(event.subject_id ?? null, event.subject_name ?? null) })
+        case "joined": return ctrans(":name joined", { name })
+        case "left": return ctrans(":name left", { name })
+        case "opened": return ctrans(":name made this V·Desk open: anyone in aiku can join", { name })
+        case "made_private": return ctrans(":name made this V·Desk private", { name })
+    }
 }
 
 export interface StaffParticipant {
@@ -148,6 +166,7 @@ export interface StaffConversation {
     pinned_count?: number | null
     member_events?: StaffMemberEvent[]
     can_attach_slack?: boolean
+    can_invite?: boolean
     is_muted?: boolean
     team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null
 }
@@ -267,6 +286,24 @@ const isPushedToMe = (message: StaffMessage, conversation: StaffConversation | u
 export const isAlerting = (conversation: StaffConversation) => !conversation.is_muted && (conversation.has_mention || isOrdinaryDirect(conversation))
 
 const QUIET_TAB_MS = 4 * 60 * 60 * 1000
+
+
+export const CHUNKED_VIDEO_EXTENSIONS = ["mp4", "m4v", "mov", "webm"]
+const VIDEO_CHUNK_BYTES = 8 * 1024 * 1024
+
+const isChunkedVideo = (file: File) => CHUNKED_VIDEO_EXTENSIONS.includes((file.name.split(".").pop() ?? "").toLowerCase())
+
+const uploadVideoInChunks = async (ulid: string, file: File): Promise<string> => {
+    const uploadId = crypto.randomUUID()
+    for (let offset = 0; offset < file.size; offset += VIDEO_CHUNK_BYTES) {
+        const form = new FormData()
+        form.append("upload_id", uploadId)
+        form.append("offset", String(offset))
+        form.append("chunk", file.slice(offset, offset + VIDEO_CHUNK_BYTES), file.name)
+        await axios.post(route("grp.chat.staff.conversations.video-chunks.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
+    }
+    return uploadId
+}
 
 export const useStaffMessaging = defineStore("staff-messaging", {
     state: () => ({
@@ -528,9 +565,10 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             this.forgetCachedChat(ulid)
         },
 
-        handleMembers(e: { conversation_ulid: string; participants: StaffParticipant[]; member_events: StaffMemberEvent[] }) {
+        handleMembers(e: { conversation_ulid: string; is_open: boolean; participants: StaffParticipant[]; member_events: StaffMemberEvent[] }) {
             const conversation = this.conversations.find((candidate) => candidate.ulid === e.conversation_ulid)
             if (!conversation) return
+            conversation.is_open = e.is_open
             conversation.participants = e.participants
             conversation.member_events = e.member_events
         },
@@ -804,7 +842,16 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                     const form = new FormData()
                     if (body) form.append("body", body)
                     if (parentId) form.append("parent_id", String(parentId))
-                    files.forEach((file) => form.append("attachments[]", file))
+                    let videoIndex = 0
+                    for (const file of files) {
+                        if (!isChunkedVideo(file)) {
+                            form.append("attachments[]", file)
+                            continue
+                        }
+                        form.append(`uploaded_videos[${videoIndex}][upload_id]`, await uploadVideoInChunks(ulid, file))
+                        form.append(`uploaded_videos[${videoIndex}][name]`, file.name)
+                        videoIndex++
+                    }
                     const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
                     message = data.data
                 } else {
@@ -985,7 +1032,14 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
         replaceMessage(message: StaffMessage) {
             const list = this.messagesByUlid[message.conversation_ulid]
-            if (!list) return
+            if (!list) {
+                const conversation = this.conversationByUlid(message.conversation_ulid)
+                if (conversation && conversation.last_message_at === message.created_at) conversation.last_message = previewOf(message)
+                return
+            }
+            list.forEach((m) => {
+                if (m.reply_to?.id === message.id) m.reply_to = { ...m.reply_to, text: message.body.slice(0, 140) }
+            })
             const index = list.findIndex((m) => m.id === message.id)
             if (index !== -1) {
                 list[index] = message
@@ -993,6 +1047,23 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 const conversation = this.conversationByUlid(message.conversation_ulid)
                 if (conversation && index === list.length - 1) conversation.last_message = previewOf(message)
             }
+        },
+
+        removeMessage(ulid: string, id: number) {
+            const list = this.messagesByUlid[ulid]
+            if (!list) {
+                this.fetchConversations().catch(() => {})
+                return
+            }
+            list.forEach((m) => {
+                if (m.reply_to?.id === id) m.reply_to = null
+            })
+            const index = list.findIndex((m) => m.id === id)
+            if (index === -1) return
+            list.splice(index, 1)
+            this.cacheChatSoon(ulid)
+            const conversation = this.conversationByUlid(ulid)
+            if (conversation && index === list.length) conversation.last_message = list.length ? previewOf(list[list.length - 1]) : null
         },
 
         handleIncoming(message: StaffMessage) {

@@ -31,6 +31,9 @@ use Illuminate\Support\Facades\DB;
  * @property OrgStockDiscontinueSuggestionSourceEnum $source
  * @property array<int, string> $reasons
  * @property string $note
+ * @property \Illuminate\Support\Carbon|null $rejected_at
+ * @property int|null $rejected_by_user_id
+ * @property string|null $rejection_reason
  */
 class OrgStockDiscontinueSuggestion extends Model
 {
@@ -43,8 +46,9 @@ class OrgStockDiscontinueSuggestion extends Model
     protected function casts(): array
     {
         return [
-            'reasons' => 'array',
-            'source'  => OrgStockDiscontinueSuggestionSourceEnum::class,
+            'reasons'     => 'array',
+            'source'      => OrgStockDiscontinueSuggestionSourceEnum::class,
+            'rejected_at' => 'datetime',
         ];
     }
 
@@ -62,6 +66,7 @@ class OrgStockDiscontinueSuggestion extends Model
             ->join('org_stock_discontinue_suggestions as s', fn ($join) => $join
                 ->on('s.org_stock_id', 'org_stocks.id')
                 ->orOn('s.stock_id', 'org_stocks.stock_id'))
+            ->whereNull('s.rejected_at')
             ->whereIn('org_stocks.id', $orgStockIds)
             ->groupBy('org_stocks.id')
             ->selectRaw('org_stocks.id, count(distinct s.id) as times, count(distinct s.user_id) as people')
@@ -70,6 +75,9 @@ class OrgStockDiscontinueSuggestion extends Model
     }
 
     /**
+     * A rejected suggestion stays as the record of what was asked and why it was turned down,
+     * but no longer counts: a new suggestion after the rejection starts the tally again.
+     *
      * Stocks already being discontinued are left out: the decision the suggestions asked for has been taken.
      *
      * @return array<int, array{times: int, people: int}> keyed by stock id
@@ -79,6 +87,7 @@ class OrgStockDiscontinueSuggestion extends Model
         return DB::table('org_stock_discontinue_suggestions')
             ->join('stocks', 'stocks.id', 'org_stock_discontinue_suggestions.stock_id')
             ->where('org_stock_discontinue_suggestions.group_id', $groupId)
+            ->whereNull('org_stock_discontinue_suggestions.rejected_at')
             ->whereNotIn('stocks.state', [StockStateEnum::DISCONTINUING->value, StockStateEnum::DISCONTINUED->value])
             ->groupBy('org_stock_discontinue_suggestions.stock_id')
             ->selectRaw('org_stock_discontinue_suggestions.stock_id, count(*) as times, count(distinct org_stock_discontinue_suggestions.user_id) as people')
@@ -96,6 +105,7 @@ class OrgStockDiscontinueSuggestion extends Model
         $sources = OrgStockDiscontinueSuggestionSourceEnum::labels();
 
         return self::whereIn('stock_id', $stockIds)
+            ->whereNull('org_stock_discontinue_suggestions.rejected_at')
             ->leftJoin('users', 'users.id', 'org_stock_discontinue_suggestions.user_id')
             ->join('organisations', 'organisations.id', 'org_stock_discontinue_suggestions.organisation_id')
             ->orderByDesc('org_stock_discontinue_suggestions.id')

@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Disk health warnings from smartd to Discord (INI-086). Ubuntu's smartd hands every
+# Disk health warnings from smartd to aiku and Pushover (INI-086). Ubuntu's smartd hands every
 # warning to the scripts in /etc/smartmontools/run.d/; the stock one, 10mail, needs a
 # mail server none of our servers has, so until this hook the warnings reached nobody.
 # Install on every server, as root, next to devops/disk-alert.sh (installed as
@@ -18,8 +18,5 @@
 # alerts (low spare turns it into 0x05; error log and temperature warnings read differently):
 #     printf 'Critical Warning \\(0x04\\)\n' > /etc/aiku-smartd-ignore
 #
-# Uses the same webhook as the disk usage alert: /etc/aiku-alerts.env where a server has
-# one (helio), otherwise the app's .env. Pushover's keys are always read from
-# /etc/aiku-alerts.env (INI-624).
-[ -r /etc/aiku-alerts.env ] && export DISK_ALERT_ENV_FILE=/etc/aiku-alerts.env
+# Reads the same keys as the disk usage alert, from /etc/aiku-alerts.env first.
 exec /usr/local/bin/aiku-disk-alert --smartd

@@ -1303,6 +1303,12 @@ class ShowPurchaseOrder extends OrgAction
             return null;
         }
 
+        if ($purchaseOrder->parent?->supplier?->paymentRoute()?->paidByBuyingCompany()
+            && !$purchaseOrder->agentSupplierPayments()->exists()
+            && !DB::table('deposit_request_items')->where('purchase_order_id', $purchaseOrder->id)->exists()) {
+            return null;
+        }
+
         $paysFactoriesFromLedger = DB::table('agent_payments')
             ->where('agent_id', $purchaseOrder->agent_id)
             ->where('organisation_id', $purchaseOrder->organisation_id)

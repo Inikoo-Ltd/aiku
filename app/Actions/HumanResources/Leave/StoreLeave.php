@@ -11,7 +11,7 @@ use App\Models\HumanResources\EmployeeLeaveBalance;
 use App\Models\HumanResources\Holiday;
 use App\Models\HumanResources\Leave;
 use App\Models\HumanResources\LeaveApprovalRecord;
-use App\Models\HumanResources\LeaveApprover;
+use App\Notifications\LeaveRequestedNotification;
 use App\Models\HumanResources\LeaveType;
 use App\Models\HumanResources\Timesheet;
 use App\Services\HumanResources\LeaveConcurrencyService;
@@ -73,16 +73,11 @@ class StoreLeave extends OrgAction
             }
         }
 
-        $level1Approvers = LeaveApprover::byOrganisation($leave->organisation)
-            ->bySequence(1)
-            ->active()
-            ->get();
-
-        foreach ($level1Approvers as $approver) {
+        foreach (LeaveRequestedNotification::sendToApprovers($leave) as $approver) {
             LeaveApprovalRecord::create([
                 'leave_id' => $leave->id,
                 'approver_id' => $approver->user_id,
-                'sequence_number' => 1,
+                'sequence_number' => $approver->sequence_number,
                 'status' => 'pending',
             ]);
         }

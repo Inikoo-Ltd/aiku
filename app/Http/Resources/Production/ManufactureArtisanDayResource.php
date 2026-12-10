@@ -38,6 +38,11 @@ class ManufactureArtisanDayResource extends JsonResource
             'overtime'               => $overtime ? [
                 'planned_start'      => $overtime->planned_start?->copy()->setTimezone($timezone)->format('H:i'),
                 'planned_end'        => $overtime->planned_end?->copy()->setTimezone($timezone)->format('H:i'),
+                'slots'              => array_map(fn (array $slot) => [
+                    'start' => $slot['start']->copy()->setTimezone($timezone)->format('H:i'),
+                    'end'   => $slot['end']->copy()->setTimezone($timezone)->format('H:i'),
+                    'rate'  => $slot['rate'],
+                ], $overtime->plannedSlots()),
                 'decision'           => $overtime->decision->value,
                 'decision_label'     => ManufactureOvertimeDecisionEnum::labels()[$overtime->decision->value],
                 'compensation'       => $overtime->compensation?->value,

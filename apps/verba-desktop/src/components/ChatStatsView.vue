@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue"
 import type { ChatStats } from "../api/types"
 import { chatPathOf, firstProblemOf, loadChatStats, type ChatPlace } from "../api/verba"
+import PersonAvatar from "./PersonAvatar.vue"
 import { localeTag, phrase, t, tp } from "../i18n"
 import { dayOf } from "../state/messageText"
 
@@ -108,7 +109,7 @@ const shareOf = (count: number) => (stats.value?.messages ? Math.round((count / 
             <h3>{{ t("Who writes most") }}</h3>
             <div class="people">
                 <div v-for="person in stats.top_people" :key="person.name" class="person">
-                    <span class="name">{{ person.name }}</span>
+                    <span class="name"><PersonAvatar :name="person.name" :url="typeof person.avatar === 'string' ? person.avatar : person.avatar?.original ?? null" :size="22" :radius="999" /><span>{{ person.name }}</span></span>
                     <span class="bar"><span :style="{ width: `${(person.messages / topMax) * 100}%` }" /></span>
                     <span class="count">{{ person.messages }}</span>
                 </div>
@@ -321,5 +322,17 @@ h3 {
 .count {
     text-align: right;
     color: var(--chat-muted);
+}
+.name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.name span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 </style>

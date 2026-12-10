@@ -28,7 +28,7 @@ const isFoldedForVerba = computed(() => (layout.currentRoute ?? "").startsWith("
 
 // Set the LeftSidebar value to local storage
 const handleToggleLeftBar = () => {
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && !isFoldedForVerba.value) {
         localStorage.setItem("leftSideBar", (!layout.leftSidebar.show).toString())
     }
     layout.leftSidebar.show = !layout.leftSidebar.show
@@ -81,7 +81,7 @@ const allBottomLinks = computed(() => [
     ...(isEngineer.value && layout.can_view_devops ? [aiLink.value] : []),
     { route: "grp.projects.index", parameters: {}, root: "grp.projects.", label: ctrans("Projects"), tooltip: ctrans("Projects: big pieces of work with milestones, tickets and tasks"), icon: "fal fa-project-diagram", problems: 0 },
     isEngineer.value ? devopsLink.value : tasksLink.value,
-    { route: ticketsRoute.value.name, parameters: ticketsRoute.value.parameters, root: ticketsRoute.value.root, label: ctrans("Tickets"), tooltip: ctrans("Tickets: report a problem or ask for help"), icon: "fal fa-life-ring", problems: 0 },
+    { route: ticketsRoute.value.name, parameters: ticketsRoute.value.parameters, root: ticketsRoute.value.root, label: ctrans("Tickets"), tooltip: ctrans("Tickets: report a problem or ask for help"), icon: "fal fa-life-ring", problems: 0, count: isEngineer.value ? layout.ticket_badges?.queue?.new_unassigned?.count ?? 0 : 0 },
     ...(isEngineer.value ? [] : [chatLink.value]),
     { route: "grp.chat.staff.feed", parameters: {}, root: "grp.chat.staff.", label: "Verba", tooltip: ctrans("Verba: messages, channels and calls with colleagues"), icon: "desk", problems: 0 },
 ])
@@ -119,7 +119,6 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
         id="leftSidebar">
         <!-- Toggle: collapse-expand LeftSideBar -->
         <div
-            v-if="!isFoldedForVerba"
             @click="handleToggleLeftBar"
             class="hidden absolute z-10 right-0 -translate-y-1/2 translate-x-1/2 w-8 lg:w-5 aspect-square border border-gray-300 rounded-full md:flex md:justify-center md:items-center cursor-pointer"
             :class="layout.hasTopBanner ? 'top-[calc(50dvh-2.75rem)] lg:top-[calc(50dvh-4rem)]' : 'top-[calc(50dvh-2.75rem)] lg:top-[calc(50dvh-2.5rem)]'"
@@ -184,6 +183,12 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
 							{{ link.label }}
 						</span>
                     </Transition>
+                    <span
+                        v-if="link.count && layout.leftSidebar.show"
+                        class="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-semibold leading-none tabular-nums"
+                        :style="{ color: layout.app.navigation_theme[0] }">
+                        {{ link.count }}
+                    </span>
                 </Link>
 
             </div>

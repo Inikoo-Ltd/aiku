@@ -8,6 +8,7 @@
 
 namespace App\Actions\Inventory\OrgStock;
 
+use App\Actions\Goods\Stock\FillStockSkoAndCartonBarcodes;
 use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use App\Models\Goods\TradeUnit;
 use App\Models\Inventory\OrgStock;
@@ -23,6 +24,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  *
  * Org stocks made of several different trade units are skipped, a scan of any one of them says
  * nothing about the rest.
+ *
+ * Once the unit EAN is there, the empty SKO and carton barcodes of the stock follow from it.
  */
 class FillOrgStockWithTradeUnitsBarcodes
 {
@@ -37,6 +40,10 @@ class FillOrgStockWithTradeUnitsBarcodes
 
         if ($barcode) {
             $orgStock->update(['unit_barcode' => $barcode]);
+        }
+
+        if ($orgStock->stock) {
+            FillStockSkoAndCartonBarcodes::run($orgStock->stock);
         }
 
         return $barcode;

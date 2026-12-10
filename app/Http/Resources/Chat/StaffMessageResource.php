@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class StaffMessageResource extends JsonResource
 {
-    public const array RELATIONS = ['user', 'slackAuthor', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'verbaQuestion.user', 'approval', 'parent.user', 'parent.slackAuthor', 'alert.acknowledgedBy', 'alert.resolvedBy'];
+    public const array RELATIONS = ['user', 'slackAuthor', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'verbaQuestion.user', 'approval', 'parent.user', 'parent.slackAuthor', 'alert.acknowledgedBy', 'alert.resolvedBy', 'alert.resolutionMessage', 'resolvedAlert'];
 
     public function toArray($request): array
     {
@@ -60,6 +60,7 @@ class StaffMessageResource extends JsonResource
             'is_important'      => (bool) $this->is_important,
             'is_pinned'         => $this->pinned_at !== null,
             'is_forwarded'      => (bool) $this->is_forwarded,
+            'is_edited'         => $this->edited_at !== null,
             'body'              => $this->staff_call_id ? \App\Models\Chat\StaffCall::entryText($this->body) : $this->body,
             'mentions'          => $this->mentions ?? [],
             'mentioned_me'      => in_array($request?->user()?->id ?? auth()->id(), $this->mentions ?? []),
@@ -87,6 +88,7 @@ class StaffMessageResource extends JsonResource
             'assistant'         => $this->assistant(),
             'approval'          => $this->approval($request?->user()?->id ?? auth()->id()),
             'alert'             => $this->resource->alert?->summary(),
+            'is_alert_note'     => $this->resource->resolvedAlert !== null,
             'created_at'        => $this->created_at,
         ];
     }

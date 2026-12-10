@@ -13,8 +13,15 @@ export interface Participant {
     last_delivered_at?: string | null
 }
 
+export interface TeamCrestData {
+    colour?: string | null
+    icon?: string | null
+    initials?: string | null
+}
+
 export interface Team {
     region?: string | null
+    crest?: TeamCrestData | null
     logo?: Avatar | null
     is_archived?: boolean
 }
@@ -85,6 +92,7 @@ export interface Message {
     reply_to?: ReplyTo | null
     is_important?: boolean
     is_forwarded?: boolean
+    is_edited?: boolean
     body?: string | null
     mentions?: number[]
     mentioned_me?: boolean
@@ -104,7 +112,7 @@ export interface Message {
     created_at?: string | null
     local_state?: "sending" | "failed"
     local_error?: string | null
-    local_files?: string[]
+    local_files?: { name: string, kind: "image" | "video" | "file", url: string | null, size: number }[]
     local_voice?: { url: string, seconds: number } | null
 }
 
@@ -348,6 +356,8 @@ export interface Coworker {
     quiet_until?: string | null
     leave_until?: string | null
     on_call?: boolean
+    employer?: { id: number, name: string } | null
+    is_bot?: boolean
 }
 
 export interface SearchHit {

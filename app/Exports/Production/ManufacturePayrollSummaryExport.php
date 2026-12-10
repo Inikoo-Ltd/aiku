@@ -37,8 +37,8 @@ class ManufacturePayrollSummaryExport extends StringValueBinder implements FromA
                 $headings[] = 'Not on tablet (Band 0) hours';
             }
             if ($key == 'weekend_overtime') {
-                $headings[] = 'Weekend overtime rate £ (1.5 x Band 0)';
-                $headings[] = 'Weekend overtime band split (information)';
+                $headings[] = 'Overtime at 1.5x rate £ (1.5 x Band 0)';
+                $headings[] = 'Overtime at 1.5x band split (information)';
             }
         }
         $headings[] = 'Total £';
@@ -112,7 +112,7 @@ class ManufacturePayrollSummaryExport extends StringValueBinder implements FromA
             'band_d'  => 'Development (D)',
             'band_dg' => 'Guru Dev (DG)',
             'guru'       => 'Guru Bonus',
-            'weekend_overtime' => 'Weekend overtime',
+            'weekend_overtime' => 'Overtime at 1.5x',
             'adjustment' => 'Adjustments to earlier weeks',
         ];
     }

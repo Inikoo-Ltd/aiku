@@ -98,6 +98,8 @@ Pour voir ce qui s'est passé pour chaque import, ouvrez l'onglet <b>Logs</b> da
 
 **La poignée de main reste rouge après « Create new product ».** Ouvrez l'onglet <b>Logs</b> et lisez le message. Les plus fréquents sont ci-dessous.
 
+**Le produit est dans mon interface Shopify mais pas dans ma boutique en ligne.** Nous créons le produit dans votre boutique, mais Shopify ne l'active pas sur vos canaux de vente. Dans Shopify, ouvrez le produit, vérifiez que <b>Status</b> est sur <b>Active</b>, puis dans <b>Publishing</b> sélectionnez <b>Online Store</b> et tout autre canal de vente souhaité, et enregistrez. Pour plusieurs produits, cochez-les dans la liste des produits Shopify et choisissez <b>Make products available</b>.
+
 **A product with the same SKU already exists in my store.** Ne le créez pas à nouveau. Utilisez plutôt <b>Match with this product</b> ou <b>Match it with an existing product in your shop</b>. Ou changez le SKU du produit dans Shopify.
 
 **« No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent ».** L'application n'est pas complètement installée. Ouvrez le canal et utilisez <b>Click here to install</b>. Voir [L'emplacement de traitement AW dans Shopify](/docs/shopify-fulfilment-location).

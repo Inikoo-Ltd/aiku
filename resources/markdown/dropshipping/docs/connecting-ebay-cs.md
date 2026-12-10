@@ -84,7 +84,7 @@ Jak fungují ceny a zásoby, najdete v části [Správa produktů a objednávek 
 
 Pokud eBay přestane naše připojení přijímat, například poté, co na eBay odeberete náš přístup, kanál se zobrazí jako nepřipojený a objeví se tlačítko <b>Znovu se připojte</b>. Stiskněte je a schvalte připojení na eBay znovu. Až se zobrazí zpráva, že byl váš obchod ověřen, zavřete tu stránku a otevřete svůj kanál znovu z části <b>Kanály</b>.
 
-Pokud pomocí <b>Přidat prodejní kanál</b> připojíte účet eBay, který je již připojen k některému z vašich otevřených kanálů, rozpoznáme ho a budeme dál používat tento kanál s jeho produkty, místo abychom vytvořili druhý. Tímto způsobem se znovu otevře i kanál, který jste omylem zavřeli, včetně jeho produktů, pokud pro daný účet eBay nemáte otevřený žádný kanál.
+Pokud pomocí <b>Přidat prodejní kanál</b> připojíte účet eBay, který zde již má kanál připojený nebo znovu připojený od října 2026, rozpoznáme ho a budeme dál používat tento kanál s jeho produkty, místo abychom vytvořili druhý. Tímto způsobem se znovu otevře i kanál, který jste omylem zavřeli, včetně jeho produktů, pokud pro daný účet eBay nemáte otevřený žádný kanál. U kanálu připojeného před říjnem 2026, který od té doby nebyl znovu připojen, vytvoří <b>Přidat prodejní kanál</b> druhý, prázdný kanál: stiskněte místo toho <b>Znovu se připojte</b> u původního kanálu a prázdný kanál potom zavřete.
 
 ## Smazání kanálu
 

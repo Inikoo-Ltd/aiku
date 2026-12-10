@@ -472,11 +472,56 @@ describe('staff messaging', function () {
             ->and($sent->json('data.attachments.0.is_video'))->toBeTrue();
         $url = route('grp.chat.staff.messages.attachments.show', [$sent->json('data.id'), 0]);
 
-        $whole = actingAs($this->otherUser)->get($url)->assertOk()->assertHeader('Accept-Ranges', 'bytes');
-        expect($whole->headers->get('Content-Disposition'))->toStartWith('attachment');
+        $whole = actingAs($this->otherUser)->get($url)->assertOk()->assertHeader('Accept-Ranges', 'bytes')->assertHeader('Content-Type', 'video/mp4');
+        expect($whole->headers->get('Content-Disposition'))->toStartWith('inline');
+        expect(actingAs($this->otherUser)->get($url.'?download=1')->headers->get('Content-Disposition'))->toStartWith('attachment');
 
         $part = actingAs($this->otherUser)->get($url, ['Range' => 'bytes=4-11'])->assertStatus(206)->assertHeader('Content-Range', 'bytes 4-11/'.strlen($videoBytes));
         expect($part->streamedContent())->toBe('ftypmp42');
+    });
+
+    test('a video too big for one request is sent in pieces, joined, kept as an attachment and handed to nginx to play, HELP-5198', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $videoBytes   = "\x00\x00\x00\x14ftypqt  \x00\x00\x02\x00qt  ".str_repeat('v', 200);
+        $first        = substr($videoBytes, 0, 100);
+        $rest         = substr($videoBytes, 100);
+        $uploadId     = (string) \Illuminate\Support\Str::uuid();
+        $chunkRoute   = route('grp.chat.staff.conversations.video-chunks.store', $conversation);
+        \Illuminate\Support\Facades\File::deleteDirectory(dirname(\App\Actions\Chat\Staff\UploadStaffVideoChunk::partPath($this->user, $uploadId)));
+        $chunk        = fn (string $bytes) => \Illuminate\Http\UploadedFile::fake()->createWithContent('part', $bytes);
+
+        actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => $uploadId, 'offset' => 0, 'chunk' => $chunk($first)])->assertOk()->assertJson(['size' => 100]);
+        actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => $uploadId, 'offset' => 50, 'chunk' => $chunk($rest)])->assertUnprocessable();
+        actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => $uploadId, 'offset' => 100, 'chunk' => $chunk($rest)])->assertOk()->assertJson(['size' => strlen($videoBytes)]);
+
+        $send = fn ($user, string $id, string $name = 'bay 4.mov') => actingAs($user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), ['uploaded_videos' => [['upload_id' => $id, 'name' => $name]]]);
+        $send($this->otherUser, $uploadId)->assertUnprocessable();
+        $send($this->user, $uploadId, 'bay 4.pdf')->assertUnprocessable();
+
+        $notVideo = (string) \Illuminate\Support\Str::uuid();
+        actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => $notVideo, 'offset' => 0, 'chunk' => $chunk('just text, not a video')])->assertOk();
+        $send($this->user, $notVideo)->assertUnprocessable();
+
+        $sent = $send($this->user, $uploadId)->assertSuccessful();
+        expect($sent->json('data.attachments.0.is_video'))->toBeTrue()
+            ->and($sent->json('data.attachments.0.size'))->toBe(strlen($videoBytes))
+            ->and(is_file(\App\Actions\Chat\Staff\UploadStaffVideoChunk::partPath($this->user, $uploadId)))->toBeFalse();
+
+        config(['filesystems.disks.'.config('media-library.disk_name').'.accel_location' => '/_media_accel']);
+        $url    = route('grp.chat.staff.messages.attachments.show', [$sent->json('data.id'), 0]);
+        $served = actingAs($this->otherUser)->get($url)->assertOk()->assertHeader('Content-Type', 'video/mp4');
+        $media  = \App\Models\Helpers\Media::find(\App\Models\Chat\StaffMessage::find($sent->json('data.id'))->attachments[0]['media_id']);
+        expect($served->headers->get('X-Accel-Redirect'))->toBe('/_media_accel/'.implode('/', array_map('rawurlencode', explode('/', $media->getPathRelativeToRoot()))))
+            ->and($served->getContent())->toBe('');
+        actingAs(User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]))->get($url)->assertNotFound();
+
+        foreach (range(1, \App\Models\Chat\StaffMessage::MAX_ATTACHMENTS - 1) as $ignored) {
+            actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => (string) \Illuminate\Support\Str::uuid(), 'offset' => 0, 'chunk' => $chunk($first)])->assertOk();
+        }
+        actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => (string) \Illuminate\Support\Str::uuid(), 'offset' => 0, 'chunk' => $chunk($first)])->assertUnprocessable();
+        \Illuminate\Support\Facades\File::deleteDirectory(dirname(\App\Actions\Chat\Staff\UploadStaffVideoChunk::partPath($this->user, $uploadId)));
     });
 
     test('a voice message is stored, transcribed into its body without the silence, heard only by members and ticked once when someone else plays it, INI-605', function () {
@@ -577,7 +622,7 @@ describe('staff messaging', function () {
     });
 
     test('files and links are found by the name of a sent file or of any attachment, not only by the words', function () {
-        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['name' => 'Names '.\Illuminate\Support\Str::random(8), 'user_ids' => [$this->otherUser->id]]);
         $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'file' => ['name' => 'verba_70mb.mp4', 'size' => 70_100_000, 'mime' => 'video/mp4']]);
         $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'attachments' => [['media_id' => 1, 'name' => 'notes.txt', 'size' => 10, 'mime' => 'text/plain', 'is_image' => false], ['media_id' => 2, 'name' => 'Verba-plan.pdf', 'size' => 20, 'mime' => 'application/pdf', 'is_image' => false]]]);
         $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'file' => ['name' => 'invoice.pdf', 'size' => 10, 'mime' => 'application/pdf']]);
@@ -587,6 +632,17 @@ describe('staff messaging', function () {
         expect($names('verba'))->toBe(['Verba-plan.pdf', 'verba_70mb.mp4'])
             ->and($names('notes'))->toBe(['notes.txt'])
             ->and($names('missing'))->toBe([]);
+
+        $conversation->messages()->create(['user_id' => $this->user->id, 'body' => '', 'attachments' => [['media_id' => 3, 'name' => 'shelf.png', 'size' => 10, 'mime' => 'image/png', 'is_image' => true]]]);
+        $kinds = fn (string $kind) => collect(actingAs($this->user)->getJson(route('grp.chat.staff.conversations.files-links', ['staffConversation' => $conversation->ulid, 'kind' => $kind]))->assertOk()->json('items'))
+            ->mapWithKeys(fn (array $item) => [$item['file']['name'] => $item['kind']])->all();
+
+        $media = $kinds('media');
+        expect(array_unique(array_values($media)))->toBe(['media'])
+            ->and($media)->toHaveKey('verba_70mb.mp4')
+            ->and($kinds('files'))->toHaveKey('invoice.pdf')
+            ->and($kinds('files'))->not->toHaveKey('verba_70mb.mp4')
+            ->and($kinds('all'))->toMatchArray(['verba_70mb.mp4' => 'media', 'invoice.pdf' => 'file']);
     });
 
     test('a chat is searched by its words, only by its people and never past the moment they left', function () {
@@ -866,6 +922,25 @@ describe('staff messaging team', function () {
 
         expect(\App\Actions\Chat\Staff\ToggleStaffTeamMember::run($this->user, $other))->toBeFalse()
             ->and($this->user->teamMembers()->count())->toBe(0);
+    });
+
+    test('the coworkers list names the organisation each person is employed in, for grouping people online by organisation', function () {
+        $employee = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($this->organisation, array_merge(\App\Models\HumanResources\Employee::factory()->definition(), [
+            'alias'         => 'ON'.\Illuminate\Support\Str::random(8),
+            'worker_number' => 'ON'.\Illuminate\Support\Str::random(8),
+            'state'         => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
+            'username'      => 'onlinenow'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(10)),
+            'password'      => 'online-now-password',
+        ]));
+        $employed = $employee->getUser();
+        $loose    = User::factory()->create(['group_id' => $this->user->group_id, 'status' => true]);
+        \Illuminate\Support\Facades\Cache::forget('staff-coworkers:'.$this->user->group_id);
+
+        $rows = collect(actingAs($this->user)->getJson(route('grp.chat.staff.coworkers.index'))->assertOk()->json('data'));
+
+        expect($rows->firstWhere('id', $employed->id)['employer'])->toBe(['id' => $this->organisation->id, 'name' => $this->organisation->name])
+            ->and($rows->firstWhere('id', $loose->id)['employer'])->toBeNull()
+            ->and($rows->firstWhere('id', $employed->id)['is_bot'])->toBeFalse();
     });
 
     test('the coworkers poll shares the group list between viewers but keeps team and closeness per viewer', function () {
@@ -2403,7 +2478,7 @@ test('custom Slack emoji are kept with a copy of each image, aliases without one
         ->and($resolve('v::skin-tone-5'))->toBe(['unicode' => "✌\u{1F3FE}"])
         ->and($resolve('white_check_mark'))->toBe(['unicode' => '✅'])
         ->and($resolve('rocket'))->toBe(['unicode' => '🚀'])
-        ->and($resolve('pig'))->toBeNull()
+        ->and($resolve('pig'))->toBe(['unicode' => "\u{1F437}"])
         ->and($resolve("no-such-emoji-$s"))->toBeNull();
 
     $post(['type' => 'emoji_changed', 'subtype' => 'add', 'name' => "parrot-$s", 'value' => "https://emoji.slack-edge.com/T1/parrot-$s/def.png", 'event_ts' => '1789700000.000100'])->assertOk();
@@ -2428,6 +2503,22 @@ test('custom Slack emoji are kept with a copy of each image, aliases without one
     $nightly = collect($schedule->events())->filter(fn ($event) => str_contains((string) $event->command, 'slack:sync-emojis') || str_contains((string) $event->command, 'slack:sync-pins-and-bookmarks'));
     expect($nightly)->toHaveCount(2)
         ->and($nightly->every(fn ($event) => $event->onOneServer && $event->withoutOverlapping))->toBeTrue();
+});
+
+test('Slack emoji names beyond the common list resolve, and any standard emoji or skin tone gets its Slack name', function () {
+    $resolve = fn (string $name) => \App\Actions\Chat\Staff\Slack\ResolveSlackEmoji::run($name);
+    $nameOf  = fn (string $emoji) => \App\Actions\Chat\Staff\Slack\Write\ToggleSlackMessageReaction::nameOf($emoji);
+
+    expect($resolve('crying_cat_face'))->toBe(['unicode' => "\u{1F63F}"])
+        ->and($resolve(':flag-bb:'))->toBe(['unicode' => "\u{1F1E7}\u{1F1E7}"])
+        ->and($resolve('raised_back_of_hand::skin-tone-4'))->toBe(['unicode' => "\u{1F91A}\u{1F3FD}"])
+        ->and($resolve('white_check_mark'))->toBe(['unicode' => '✅'])
+        ->and($resolve('+1::skin-tone-2'))->toBe(['unicode' => "👍\u{1F3FB}"])
+        ->and($nameOf("\u{1F63F}"))->toBe('crying_cat_face')
+        ->and($nameOf("\u{1F44D}\u{FE0F}"))->toBe(\App\Actions\Chat\Staff\Slack\Write\ToggleSlackMessageReaction::nameOf('👍'))
+        ->and($nameOf("\u{1F91A}\u{1F3FD}"))->toBe('raised_back_of_hand::skin-tone-4')
+        ->and($nameOf("\u{1F1E7}\u{1F1E7}"))->toBe('flag-bb')
+        ->and($nameOf('not an emoji'))->toBeNull();
 });
 
 test('pins and bookmarks of public Slack channels are kept from Slack lists and pin events, a pin of something not kept is skipped and a missing scope fails loudly, INI-424', function () {
@@ -2715,22 +2806,18 @@ test('a named group is a Verbration: it is never merged into the DM with the sam
     actingAs($this->user)->get(route('grp.chat.staff.groups.show', $dm->ulid))->assertRedirect(route('grp.chat.staff.show', $dm->ulid));
 });
 
-test('an open V·Desk lives only in aiku: anyone can find and join it, its messages stay members-only until they join, and an invite-only one is never listed, INI-466', function () {
+test('an open V·Desk made before INI-703 can still be found and joined, its messages stay members-only until they join, and an invite-only one is never listed, INI-466', function () {
     Event::fake([\App\Events\StaffMessageSent::class]);
     $colleague = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
     $invited   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
 
-    $open = \App\Models\Chat\StaffConversation::where('ulid', actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [], 'name' => 'Warehouse news', 'purpose' => 'Updates for the floor', 'is_open' => true])->assertSuccessful()->json('data.ulid'))->firstOrFail();
+    $open = \App\Models\Chat\StaffConversation::create(['group_id' => $this->user->group_id, 'type' => 'group', 'name' => 'Warehouse news', 'purpose' => 'Updates for the floor', 'is_open' => true, 'created_by_user_id' => $this->user->id]);
+    $open->participants()->attach($this->user->id);
     $closed = \App\Models\Chat\StaffConversation::where('ulid', actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [$invited->id], 'name' => 'Buyers only'])->assertSuccessful()->json('data.ulid'))->firstOrFail();
-    $empty = \App\Models\Chat\StaffConversation::where('ulid', actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [], 'name' => 'Quiet room', 'is_open' => true])->json('data.ulid'))->firstOrFail();
-    actingAs($colleague)->postJson(route('grp.chat.staff.conversations.join', $empty->ulid))->assertSuccessful();
-    expect(\App\Actions\Chat\Staff\Json\GetStaffConversations::make()->handle($colleague)->pluck('ulid')->all())->toContain($empty->ulid);
 
     \App\Actions\Chat\Staff\SendStaffMessage::run($open, $this->user, ['body' => 'Dock 3 is closed this afternoon']);
 
-    expect($open->is_open)->toBeTrue()
-        ->and($open->purpose)->toBe('Updates for the floor')
-        ->and($open->isVerbration())->toBeTrue()
+    expect($open->isVerbration())->toBeTrue()
         ->and($closed->is_open)->toBeFalse();
 
     $listed = actingAs($colleague)->getJson(route('grp.chat.staff.open_channels.index'))->assertOk()->json('data');
@@ -2745,8 +2832,69 @@ test('an open V·Desk lives only in aiku: anyone can find and join it, its messa
         ->and(collect(actingAs($colleague)->getJson(route('grp.chat.staff.open_channels.index'))->json('data'))->pluck('ulid')->all())->not->toContain($open->ulid);
     actingAs($colleague)->getJson(route('grp.chat.staff.conversations.messages.index', $open->ulid))->assertOk()->assertSee('Dock 3 is closed this afternoon');
 
-    actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [], 'is_open' => true])->assertJsonValidationErrors('name');
     actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [], 'name' => 'Solo'])->assertJsonValidationErrors('user_ids');
+});
+
+test('a new V·Desk is private and lives in aiku, anyone in it invites more people or opens it, and Slack people who have not opted in to Verba cannot be invited, INI-703', function () {
+    Event::fake([\App\Events\StaffMessageSent::class, \App\Events\StaffConversationMembersChanged::class]);
+    $member   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $noSlack  = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $onSlack  = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $outsider = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    \App\Models\Chat\SlackUser::create(['slack_id' => 'U703'.$onSlack->id, 'user_id' => $onSlack->id, 'email' => $onSlack->email, 'real_name' => 'On Slack']);
+
+    $desk = \App\Models\Chat\StaffConversation::where('ulid', actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [$member->id], 'name' => 'verba-awindo', 'is_open' => true])->assertSuccessful()->json('data.ulid'))->firstOrFail();
+    expect($desk->is_open)->toBeFalse()
+        ->and(collect(actingAs($outsider)->getJson(route('grp.chat.staff.open_channels.index'))->json('data'))->pluck('ulid')->all())->not->toContain($desk->ulid);
+    actingAs($outsider)->postJson(route('grp.chat.staff.conversations.join', $desk->ulid))->assertForbidden();
+    actingAs($outsider)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$outsider->id]])->assertForbidden();
+
+    actingAs($member)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$noSlack->id, $onSlack->id]])
+        ->assertUnprocessable()->assertJsonValidationErrors('user_ids');
+    expect($desk->isActiveParticipant($noSlack))->toBeFalse();
+    actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [$onSlack->id], 'name' => 'slack-only'])->assertJsonValidationErrors('user_ids');
+
+    $response = actingAs($member)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$noSlack->id]])->assertSuccessful();
+    expect($desk->isActiveParticipant($noSlack))->toBeTrue()
+        ->and(collect($response->json('data.participants'))->pluck('id')->all())->toContain($noSlack->id)
+        ->and($response->json('data.can_invite'))->toBeTrue();
+    Event::assertDispatched(\App\Events\StaffConversationMembersChanged::class);
+
+    \App\Models\Chat\SlackConnection::create(['user_id' => $onSlack->id, 'slack_user_id' => 'U703'.$onSlack->id, 'team_id' => 'T703', 'token' => 'xoxp-703', 'scopes' => '', 'connected_at' => now(), 'private_consented_at' => now()]);
+    actingAs($noSlack)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$onSlack->id]])->assertSuccessful();
+    expect($desk->isActiveParticipant($onSlack))->toBeTrue();
+
+    actingAs($outsider)->patchJson(route('grp.chat.staff.conversations.access.update', $desk->ulid), ['is_open' => true])->assertForbidden();
+    actingAs($noSlack)->patchJson(route('grp.chat.staff.conversations.access.update', $desk->ulid), ['is_open' => true])->assertSuccessful()->assertJsonPath('data.is_open', true);
+    expect(collect(actingAs($outsider)->getJson(route('grp.chat.staff.open_channels.index'))->json('data'))->pluck('ulid')->all())->toContain($desk->ulid);
+
+    actingAs($member)->patchJson(route('grp.chat.staff.conversations.access.update', $desk->ulid), ['is_open' => false])->assertSuccessful()->assertJsonPath('data.is_open', false);
+    actingAs($outsider)->postJson(route('grp.chat.staff.conversations.join', $desk->ulid))->assertForbidden();
+    expect($desk->isActiveParticipant($noSlack))->toBeTrue();
+
+    $bot = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true, 'is_bot' => true]);
+    actingAs($member)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$bot->id]])->assertSuccessful();
+    expect($desk->isActiveParticipant($bot))->toBeFalse();
+
+    actingAs($noSlack)->postJson(route('grp.chat.staff.conversations.leave', $desk->ulid))->assertSuccessful();
+    expect($desk->isActiveParticipant($noSlack))->toBeFalse()
+        ->and($desk->refresh()->is_open)->toBeFalse();
+    actingAs($noSlack)->postJson(route('grp.chat.staff.conversations.join', $desk->ulid))->assertForbidden();
+
+    $log = \App\Models\Chat\StaffConversationEvent::where('staff_conversation_id', $desk->id)->orderBy('id')->get()
+        ->map(fn ($event) => [$event->kind, $event->actor_user_id, $event->subject_user_id])->all();
+    expect($log)->toBe([
+        ['created', $this->user->id, null],
+        ['invited', $member->id, $noSlack->id],
+        ['invited', $noSlack->id, $onSlack->id],
+        ['opened', $noSlack->id, null],
+        ['made_private', $member->id, null],
+        ['left', $noSlack->id, null],
+    ]);
+    $lines = (new \App\Http\Resources\Chat\StaffConversationResource($desk->fresh('participants')))->toArray(request())['member_events'];
+    expect(collect($lines)->pluck('kind')->all())->toBe(['created', 'invited', 'invited', 'opened', 'made_private', 'left'])
+        ->and($lines[1]['name'])->toBe($member->chatName())
+        ->and($lines[1]['subject_name'])->toBe($noSlack->chatName());
 });
 
 test('Verba Home: Jev picks the news, Haiku writes it within seconds as a quick story, the 30-minute editor gets only what Jev passed and rewrites or drops quick stories; DMs never go to the AI and a story is shown only to members, INI-570', function () {
@@ -2800,6 +2948,9 @@ test('Verba Home: Jev picks the news, Haiku writes it within seconds as a quick 
         ->and($quick->fresh()->headline)->toBe('Edited: geode lamps are here');
 
     $headlines = fn (User $user) => collect(actingAs($user)->getJson(route('grp.chat.staff.home'))->assertOk()->json('stories'))->pluck('headline')->all();
+
+    $storyUrl = collect(actingAs($member)->getJson(route('grp.chat.staff.home'))->json('stories'))->firstWhere('headline', 'Edited: geode lamps are here')['url'] ?? '';
+    expect($storyUrl)->toContain('message='.$quick->fresh()->staff_message_id);
 
     expect($headlines($member))->toContain('Edited: geode lamps are here')
         ->and($headlines($outsider))->not->toContain('Edited: geode lamps are here')
@@ -3562,6 +3713,7 @@ test('a private V·Desk side panel shows its members the week in messages and pe
     \App\Actions\Chat\Staff\SendStaffMessage::run($desk, $member, ['body' => 'two']);
 
     expect(actingAs($member)->getJson(route('grp.chat.staff.conversations.desk-room', $desk->ulid))->assertOk()->json('week'))->toBe(['messages' => 2, 'people' => 2]);
+    expect(actingAs($member)->getJson(route('grp.chat.staff.conversations.desk-room', $desk->ulid))->json('creator_id'))->toBe($this->user->id);
     actingAs($outsider)->getJson(route('grp.chat.staff.conversations.desk-room', $desk->ulid))->assertForbidden();
 });
 
@@ -3658,7 +3810,7 @@ test('a V·Team fills from HR departments, everyone or people picked by hand; a 
     expect($project->refresh()->team_archived_at)->toBeNull()
         ->and($project->activeParticipants()->pluck('users.id')->all())->toContain($boss->id);
 
-    actingAs($picker)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [], 'name' => 'My own desk', 'is_open' => true])->assertUnprocessable()->assertJsonValidationErrors('is_open');
+    actingAs($picker)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [], 'name' => 'My own desk', 'is_open' => true])->assertUnprocessable()->assertJsonValidationErrors('user_ids');
     actingAs($picker)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [$advisor->id, $boss->id], 'name' => 'Our desk'])->assertUnprocessable()->assertJsonValidationErrors('name');
     actingAs($picker)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [$advisor->id, $boss->id]])->assertSuccessful();
     actingAs($picker)->postJson(route('grp.chat.staff.groups.slack.store'), ['name' => 'Our desk', 'user_ids' => [$advisor->id]])->assertForbidden();

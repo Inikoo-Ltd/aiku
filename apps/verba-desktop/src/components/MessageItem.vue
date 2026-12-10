@@ -7,7 +7,7 @@ import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
-import { activeConversation, discardLocalMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
+import { activeConversation, avatarUrlOf, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
 import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
@@ -20,7 +20,7 @@ import ImageAttachment from "./ImageAttachment.vue"
 import VoicePlayer from "./VoicePlayer.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
 import { calls, startCallIn } from "../state/calls"
-import { faDesktop, faPhone, faPhoneSlash, faVideo } from "../icons"
+import { faDesktop, faPencil, faPhone, faPhoneSlash, faTrashAlt, faVideo } from "../icons"
 
 interface CallSummary {
     ulid?: string
@@ -33,7 +33,7 @@ interface CallSummary {
 
 const props = defineProps<{ message: Message, isBubbles: boolean, ownOnRight: boolean, isContinuation?: boolean }>()
 const isFresh = !!props.message.created_at && Date.now() - new Date(props.message.created_at).getTime() < 8000 && !props.message.local_state && props.message.user_id !== verba.myId
-const emit = defineEmits<{ person: [userId: number], reply: [message: Message], forward: [message: Message], record: [kind: "task" | "ticket" | "add", message: Message], remind: [message: Message, when: "hour" | "tomorrow" | "choose"] }>()
+const emit = defineEmits<{ person: [userId: number], reply: [message: Message], forward: [message: Message], record: [kind: "task" | "ticket" | "add", message: Message], remind: [message: Message, when: "hour" | "tomorrow" | "choose"], edit: [message: Message], remove: [message: Message] }>()
 
 const QUICK_REACTIONS = ["✅", "👀", "🙌"]
 
@@ -43,6 +43,11 @@ const authorAvatar = computed(() => {
     return participant?.avatar?.original ?? verba.avatars[String(props.message.user_id)]?.original ?? null
 })
 const isOnRight = computed(() => props.ownOnRight && isMine.value)
+const canDelete = computed(() => {
+    const message = props.message
+    return isMine.value && message.id > 0 && !message.local_state && !message.call && !message.voice && !message.question && !message.alert && !message.approval && !message.assistant
+})
+const canEdit = computed(() => canDelete.value && !props.message.is_forwarded && !!props.message.body?.trim())
 const isPickerOpen = ref(false)
 const isMenuOpen = ref(false)
 const showOriginal = ref(false)
@@ -62,7 +67,15 @@ const translation = computed(() => {
 })
 
 const shownText = computed(() => plainTextOf(translation.value && !showOriginal.value ? translation.value : props.message.body))
-const html = computed(() => (props.message.gif_url && shownText.value === props.message.gif_url ? "" : renderMrkdwn(shownText.value)))
+const chatOfMessage = computed(() => verba.conversations.find((conversation) => conversation.ulid === props.message.conversation_ulid) ?? activeConversation.value)
+const isOneToOne = computed(() => chatOfMessage.value?.type === "dm" && !chatOfMessage.value.team && !chatOfMessage.value.context_type)
+const mentionable = computed(() => (chatOfMessage.value?.participants ?? []).flatMap((participant) => [
+    ...(participant.handle ? [{ name: participant.handle, userId: participant.id }] : []),
+    { name: participant.name, userId: participant.id },
+]))
+const html = computed(() => (props.message.gif_url && shownText.value === props.message.gif_url
+    ? ""
+    : renderMrkdwn(shownText.value, isOneToOne.value ? { plainMentions: true } : { mentions: mentionable.value, myId: verba.myId })))
 
 const reactions = computed(() => {
     const value = props.message.reactions
@@ -262,7 +275,28 @@ async function run(action: () => Promise<unknown>) {
     }
 }
 
+const mentionOf = (event: Event) => (event.target as HTMLElement).closest<HTMLElement>(".mention[data-user-id]")
+
+function onBodyOver(event: MouseEvent) {
+    const mention = mentionOf(event)
+    if (mention) {
+        hoverPerson(event, Number(mention.dataset.userId), mention)
+    }
+}
+
+function onBodyOut(event: MouseEvent) {
+    if (mentionOf(event)) {
+        leavePerson()
+    }
+}
+
 function onBodyClick(event: MouseEvent) {
+    const mention = mentionOf(event)
+    if (mention) {
+        leavePerson()
+        emit("person", Number(mention.dataset.userId))
+        return
+    }
     const link = (event.target as HTMLElement).closest("a[data-external]") as HTMLAnchorElement | null
     if (link) {
         event.preventDefault()
@@ -283,14 +317,14 @@ function onBodyClick(event: MouseEvent) {
                 <button v-if="tick" ref="tickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
                 <span>{{ timeOf(message.created_at) }}</span>
             </div>
-            <blockquote v-if="message.reply_to" class="reply">{{ message.reply_to.user_name }}: {{ plainTextOf(message.reply_to.text) }}</blockquote>
+            <button v-if="message.reply_to" type="button" class="reply" :title="t('Go to the message this replies to')" @click="jumpToMessage(message.reply_to.id)">{{ message.reply_to.user_name }}: {{ plainTextOf(message.reply_to.text) }}</button>
             <div v-if="message.alert" class="alert-card" :class="message.alert.status">
                 <div class="alert-head">
                     <span class="alert-status"><Icon :icon="message.alert.status === 'resolved' ? faCheckCircle : faSiren" /> {{ alertStatusLabel }}</span>
                     <span v-if="message.alert.occurrences > 1" class="alert-chip">{{ t("Fired :count times", { count: message.alert.occurrences }) }}</span>
                     <span class="alert-seen">{{ t("Last seen :when", { when: agoText(message.alert.last_seen_at) }) }}</span>
                 </div>
-                <div v-if="html" class="text" @click="onBodyClick" v-html="html" />
+                <div v-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
                 <div v-if="message.alert.status !== 'resolved'" class="alert-actions">
                     <button v-if="message.alert.status === 'open'" type="button" class="button primary" :disabled="isAlertBusy" @click="actOnAlert('acknowledge')">{{ t("I'm on it") }}</button>
                     <button type="button" class="button" :disabled="isAlertBusy" @click="actOnAlert('resolve')"><Icon :icon="faCheck" /> {{ t("Resolve") }}</button>
@@ -305,7 +339,8 @@ function onBodyClick(event: MouseEvent) {
                 </span>
                 <button type="button" class="button call-back" :disabled="isCallingBack || !!calls.active" @click="callBack"><Icon :icon="callCard.callKind === 'video' ? faVideo : faPhone" /> {{ callCard.actionLabel }}</button>
             </div>
-            <div v-else-if="html" class="text" @click="onBodyClick" v-html="html" />
+            <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
+            <span v-if="message.is_edited" class="edited">{{ t("(edited)") }}</span>
             <button v-if="translation" type="button" class="translate-toggle" @click="showOriginal = !showOriginal">{{ showOriginal ? t("Show translation") : t("Show original") }}</button>
             <img v-if="message.gif_url" :src="message.gif_url" alt="GIF" class="gif">
             <img v-if="message.image?.original" :src="message.image.original_2x ?? message.image.original" alt="" class="gif">
@@ -334,7 +369,14 @@ function onBodyClick(event: MouseEvent) {
             </div>
             <VoicePlayer v-if="message.local_voice" :src="message.local_voice.url" :duration="message.local_voice.seconds" :sending="message.local_state === 'sending'" />
             <div v-if="message.local_files?.length" class="local-files">
-                <span v-for="name in message.local_files" :key="name" class="local-file"><Icon :icon="faPaperclip" /> {{ name }}</span>
+                <template v-for="file in message.local_files" :key="file.name">
+                    <span v-if="file.kind !== 'file' && file.url" class="local-media" :class="{ failed: message.local_state === 'failed' }">
+                        <img v-if="file.kind === 'image'" :src="file.url" :alt="file.name">
+                        <video v-else :src="file.url" muted playsinline preload="metadata" />
+                        <span v-if="message.local_state === 'sending'" class="local-spinner" :aria-label="t('Sending…')" />
+                    </span>
+                    <span v-else class="local-file"><Icon :icon="faPaperclip" /> <span class="local-file-name">{{ file.name }}</span><span v-if="message.local_state === 'sending'" class="local-spinner small" /></span>
+                </template>
             </div>
             <p v-if="message.local_state === 'failed'" class="local-state failed">
                 <Icon :icon="faExclamationCircle" /> {{ t("Not sent: :reason", { reason: message.local_error ?? "" }) }}
@@ -363,7 +405,7 @@ function onBodyClick(event: MouseEvent) {
                 <section v-for="group in receipts" :key="group.title" class="receipt-group">
                     <p class="receipt-label">{{ group.title }} · {{ group.people.length }}</p>
                     <div v-for="person in group.people" :key="person.id" class="receipt-person">
-                        <PersonAvatar :name="person.name" :url="person.avatar?.original" :colour-id="person.id" :size="22" :radius="6" />
+                        <PersonAvatar :name="person.name" :url="person.avatar?.original ?? avatarUrlOf(person.id)" :colour-id="person.id" :size="24" :radius="999" />
                         <span class="receipt-name">{{ nicknameOf(person.id, person.name) }}</span>
                         <span class="receipt-when">{{ receiptTime(group.when(person)) }}</span>
                     </div>
@@ -380,6 +422,8 @@ function onBodyClick(event: MouseEvent) {
                 <hr>
                 <button type="button" @click="choose(() => emit('reply', message))"><Icon :icon="faCommentDots" /> {{ t("Reply") }}</button>
                 <button v-if="shownText" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
+                <button v-if="canEdit" type="button" @click="choose(() => emit('edit', message))"><Icon :icon="faPencil" /> {{ t("Edit message") }}</button>
+                <button v-if="canDelete" type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> {{ t("Delete message") }}</button>
                 <button v-if="!message.voice && !message.call" type="button" @click="choose(() => emit('forward', message))"><Icon :icon="faShare" /> {{ t("Forward…") }}</button>
                 <button v-if="translation" type="button" @click="choose(() => (showOriginal = !showOriginal))"><Icon :icon="faLanguage" /> {{ showOriginal ? t("Show translation") : t("Show original") }}</button>
                 <hr>
@@ -396,6 +440,10 @@ function onBodyClick(event: MouseEvent) {
 </template>
 
 <style scoped>
+.danger-item {
+    color: #b4233f;
+}
+
 .call-card {
     display: flex;
     align-items: center;
@@ -496,8 +544,9 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .message.highlighted {
-    background: color-mix(in srgb, #f2b705 16%, var(--surface));
-    transition: background 1.5s;
+    background: color-mix(in srgb, #f2b705 24%, var(--surface));
+    box-shadow: inset 3px 0 0 #e0a800;
+    transition: background 1.5s, box-shadow 1.5s;
 }
 
 .message.right {
@@ -548,6 +597,11 @@ function onBodyClick(event: MouseEvent) {
     color: var(--chat-faint);
 }
 
+.edited {
+    font-size: 11px;
+    color: var(--chat-faint);
+}
+
 .message.local-sending {
     animation: fade-up 0.2s var(--ease-out);
 }
@@ -568,6 +622,64 @@ function onBodyClick(event: MouseEvent) {
     flex-wrap: wrap;
     gap: 6px;
     margin-top: 6px;
+}
+
+.local-media {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    max-width: min(340px, 100%);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface-soft);
+}
+
+.local-media img,
+.local-media video {
+    display: block;
+    max-width: 100%;
+    max-height: 220px;
+    min-width: 120px;
+    object-fit: cover;
+    opacity: 0.6;
+}
+
+.local-media.failed img,
+.local-media.failed video {
+    opacity: 0.35;
+    filter: grayscale(1);
+}
+
+.local-spinner {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border: 3px solid rgba(255, 255, 255, 0.45);
+    border-top-color: #ffffff;
+    border-radius: 999px;
+    animation: local-spin 0.8s linear infinite;
+}
+
+.local-spinner.small {
+    position: static;
+    width: 12px;
+    height: 12px;
+    border-width: 2px;
+    border-color: var(--chat-line-strong);
+    border-top-color: var(--desk-accent);
+}
+
+.local-file-name {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@keyframes local-spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .local-file {
@@ -782,10 +894,27 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .text :deep(.mention) {
-    background: #e8f1fb;
-    color: var(--link);
+    padding: 0 3px;
+    border: 0;
     border-radius: 4px;
-    padding: 0 2px;
+    background: color-mix(in srgb, var(--desk-accent) 14%, transparent);
+    color: var(--desk-accent);
+    font: inherit;
+    font-weight: 600;
+}
+
+.text :deep(button.mention) {
+    cursor: pointer;
+}
+
+.text :deep(button.mention:hover) {
+    background: color-mix(in srgb, var(--desk-accent) 24%, transparent);
+    text-decoration: underline;
+}
+
+.text :deep(.mention-me) {
+    background: color-mix(in srgb, #f2b705 32%, transparent);
+    color: var(--chat-text);
 }
 
 .translate-toggle {
@@ -798,12 +927,25 @@ function onBodyClick(event: MouseEvent) {
 }
 
 .reply {
+    display: block;
+    max-width: 100%;
     margin: 4px 0;
     padding: 2px 8px;
+    border: 0;
     border-left: 3px solid var(--desk-accent);
+    border-radius: 0;
     color: var(--chat-muted);
+    font: inherit;
     font-size: 13px;
+    text-align: left;
+    overflow-wrap: anywhere;
     background: rgba(0, 0, 0, 0.03);
+    cursor: pointer;
+}
+
+.reply:hover {
+    color: var(--chat-text, inherit);
+    background: rgba(0, 0, 0, 0.06);
 }
 
 .gif {

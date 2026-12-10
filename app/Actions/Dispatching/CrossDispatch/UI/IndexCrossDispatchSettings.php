@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\CrossDispatch\UI;
 
+use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
 use App\Actions\Helpers\History\UI\IndexHistory;
 use App\Actions\OrgAction;
 use App\Actions\SysAdmin\Organisation\UI\EditOrganisationSettings;
@@ -37,7 +38,7 @@ class IndexCrossDispatchSettings extends OrgAction
     }
 
     /**
-     * One row per direction the organisation takes part in: orders of a company with a dropshipping shop, dispatched by a company with a warehouse.
+     * One row per direction the organisation takes part in: orders of a company with a dropshipping or wholesale shop, dispatched by a company with a warehouse.
      */
     public static function directionsQuery(Organisation $organisation): Builder
     {
@@ -46,7 +47,7 @@ class IndexCrossDispatchSettings extends OrgAction
             ->where(fn (Builder $query) => $query->where('org_partners.organisation_id', $organisation->id)->orWhere('org_partners.partner_id', $organisation->id))
             ->whereExists(fn ($query) => $query->selectRaw('1')->from('shops')
                 ->whereColumn('shops.organisation_id', 'org_partners.organisation_id')
-                ->where('shops.type', ShopTypeEnum::DROPSHIPPING->value)
+                ->whereIn('shops.type', array_map(fn (ShopTypeEnum $type) => $type->value, ResolveCrossDispatch::SHOP_TYPES))
                 ->whereNull('shops.deleted_at'))
             ->whereExists(fn ($query) => $query->selectRaw('1')->from('warehouses')
                 ->whereColumn('warehouses.organisation_id', 'org_partners.partner_id')

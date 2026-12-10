@@ -2,10 +2,11 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "What the Verba window may do",
-  "windows": ["main", "call", "ring"],
+  "windows": ["main", "call", "ring", "video"],
   "permissions": [
     "core:default",
     "core:webview:allow-create-webview-window",
+    "core:webview:allow-set-webview-zoom",
     "core:window:allow-destroy",
     "core:window:allow-close",
     "core:window:allow-unminimize",
@@ -20,12 +21,14 @@
     "core:window:allow-is-focused",
     "core:window:allow-is-visible",
     "core:window:allow-set-size",
+    "core:window:allow-set-position",
     "core:window:allow-set-min-size",
     "core:window:allow-set-resizable",
     "core:window:allow-set-maximizable",
     "core:window:allow-unmaximize",
     "core:window:allow-center",
     "notification:default",
+    "dialog:allow-save",
     "updater:default",
     "process:allow-restart",
     "autostart:allow-enable",
@@ -43,7 +46,9 @@
       "identifier": "http:default",
       "allow": [
         { "url": "https://app.aiku.io/*" },
-        { "url": "https://app.aiku.test/*" }
+        { "url": "https://app.aiku.test/*" },
+        { "url": "https://calls.aiku.io/*" },
+        { "url": "http://localhost:7880/*" }
       ]
     }
   ]

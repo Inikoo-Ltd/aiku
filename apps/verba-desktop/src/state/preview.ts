@@ -1,6 +1,6 @@
 import { reactive } from "vue"
 
-export type PreviewKind = "image" | "pdf" | "docx" | "sheet"
+export type PreviewKind = "image" | "pdf" | "docx" | "sheet" | "video"
 
 export type PreviewItem = {
     url: string

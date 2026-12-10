@@ -5,10 +5,12 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import ExportModalActions from "@/Components/HumanResources/ExportModalActions.vue"
 import EmployeeAvatar from "@/Components/HumanResources/EmployeeAvatar.vue"
+import LeaveMonthGrid from "@/Components/HumanResources/LeaveMonthGrid.vue"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { useLayoutStore } from "@/Stores/layout"
+import { useLocaleStore } from "@/Stores/locale"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { isoToDate, dateToIso, fieldFocusClass, checkboxAccentClass } from "@/Composables/useHrFormControls"
@@ -182,10 +184,10 @@ const parsedStatusOptions = computed(() =>
 
 const parsedDepartmentOptions = computed(() => props.departmentOptions ?? [])
 
-const viewOptions = [
+const viewOptions = computed(() => [
 	{ label: ctrans("Month"), value: "month" as const },
 	{ label: ctrans("Week"), value: "week" as const },
-]
+])
 
 const pickType = (value: string | null) => {
 	selectedType.value = value
@@ -298,12 +300,15 @@ const hasPendingLeaves = computed(() =>
 	props.calendarData.some((employee) => Object.values(employee.leaves ?? {}).some((leave) => leave.status === "pending"))
 )
 
+const localeStore = useLocaleStore()
+const locale = computed(() => localeStore.language?.code ?? "en")
+
 const monthOptions = computed(() => {
 	return Array.from({ length: 12 }, (_, i) => {
 		const date = new Date(2000, i, 1)
 		return {
 			value: i + 1,
-			label: date.toLocaleString("default", { month: "long" }),
+			label: capitalize(date.toLocaleString(locale.value, { month: "long" })),
 		}
 	})
 })
@@ -316,15 +321,9 @@ const yearOptions = computed(() => {
 	return [...years].sort((a, b) => a - b).map((year) => ({ value: year, label: String(year) }))
 })
 
-const weekdayLabels = [
-	ctrans("Mo"),
-	ctrans("Tu"),
-	ctrans("We"),
-	ctrans("Th"),
-	ctrans("Fr"),
-	ctrans("Sa"),
-	ctrans("Su"),
-]
+const weekdayLabels = computed(() =>
+	Array.from({ length: 7 }, (_, i) => capitalize(new Date(2024, 0, 1 + i).toLocaleDateString(locale.value, { weekday: "short" })))
+)
 
 const parseDateKey = (value: string): Date => {
 	const [year, month, day] = value.split("-").map(Number)
@@ -360,7 +359,7 @@ const maxDateKey = (a: string, b: string): string => {
 }
 
 const formatRangeDate = (dateKey: string): string => {
-	return parseDateKey(dateKey).toLocaleDateString("en-US", {
+	return parseDateKey(dateKey).toLocaleDateString(locale.value, {
 		month: "short",
 		day: "numeric",
 		year: "numeric",
@@ -709,22 +708,6 @@ const pdfUrl = computed(() =>
 	})
 )
 
-const monthGridCellLabel = (cell: MonthGridCell): string => {
-	if (!cell.leave) {
-		return ""
-	}
-
-	const label = cell.span >= 4 ? formatTypeLabel(cell.leave.type_label) : cell.leave.code
-
-	return cell.leave.status === "pending" ? `${label}?` : label
-}
-
-const monthGridLeaveStyle = (cell: MonthGridCell): Record<string, string> => ({
-	backgroundColor: cell.leave?.color ?? leaveColorFallback,
-	color: cell.leave?.text_color ?? "#ffffff",
-	backgroundImage: cell.leave?.status === "pending" ? pendingStripes : "none",
-})
-
 const openExportModal = () => {
 	exportForm.reset()
 	exportForm.export_type = "calendar"
@@ -1010,79 +993,7 @@ const submitExport = () => {
 		</div>
 		</div>
 
-		<div v-if="isMonthGrid && monthGrid" class="overflow-x-auto">
-			<table class="w-full border-separate border-spacing-[2px] text-xs">
-				<thead>
-					<tr>
-						<th class="sticky left-0 z-10 bg-white px-2 pb-1 text-left align-bottom text-lg font-normal whitespace-nowrap text-gray-800">
-							<div class="text-xs font-normal text-gray-500 tabular-nums">
-								{{ ctrans(monthGrid.rows.length === 1 ? ":count employee" : ":count employees", { count: String(monthGrid.rows.length) }) }}
-							</div>
-						</th>
-						<th
-							v-for="day in monthGrid.days"
-							:key="day.date"
-							class="min-w-[2rem] px-0.5 pb-1 text-center align-bottom font-normal whitespace-nowrap"
-							:class="day.is_today ? 'text-gray-900' : 'text-gray-600'"
-							:title="day.holiday ?? undefined">
-							<div class="text-sm tabular-nums" :class="[day.holiday ? 'text-red-600' : '', day.is_today ? 'font-semibold' : '']">
-								<span class="relative">{{ day.day }}<span v-if="day.is_today" class="absolute -right-2 top-0.5 h-1.5 w-1.5 rounded-full bg-[var(--app-accent)]" :title="ctrans('Today')" /></span>
-							</div>
-							<div class="text-[10px] text-gray-500">{{ day.weekday }}</div>
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr v-if="monthGrid.rows.length === 0">
-						<td :colspan="monthGrid.days.length + 1" class="p-8 text-center text-gray-500">
-							{{ ctrans("No employees found.") }}
-						</td>
-					</tr>
-					<tr v-for="row in monthGrid.rows" :key="row.id">
-						<td class="sticky left-0 z-10 bg-gray-50 px-2 py-1 whitespace-nowrap">
-							<div class="flex items-center gap-2">
-								<EmployeeAvatar :name="row.name" :image="row.avatar" size="xs" class="shrink-0" />
-								<span class="text-gray-900">{{ showSurnameFirst ? row.surname_first : row.name }}</span>
-								<span v-if="row.department" class="text-gray-400">{{ row.department }}</span>
-							</div>
-						</td>
-						<template v-for="cell in row.cells" :key="`${row.id}-${cell.date}`">
-							<td v-if="cell.kind === 'leave' && cell.leave" :colspan="cell.span" class="h-8 p-0">
-								<button
-									type="button"
-									class="h-8 w-full truncate px-1 text-center text-[11px] font-semibold hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:ring-offset-1"
-									:style="monthGridLeaveStyle(cell)"
-									:title="`${formatTypeLabel(cell.leave.type_label)} · ${cell.leave.start_date} – ${cell.leave.end_date}`"
-									@click="openModal(cell.leave)">
-									{{ monthGridCellLabel(cell) }}
-								</button>
-							</td>
-							<td v-else-if="cell.kind === 'weekend'" class="h-8 bg-gray-400 text-center text-gray-200" aria-hidden="true">×</td>
-							<td v-else-if="cell.kind === 'holiday'" class="h-8 bg-red-100" :title="monthGrid.days.find((day) => day.date === cell.date)?.holiday ?? undefined" />
-							<td v-else class="h-8 bg-gray-100" />
-						</template>
-					</tr>
-				</tbody>
-			</table>
-
-			<div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-600">
-				<span v-for="item in monthGrid.legend" :key="item.label" class="inline-flex items-center gap-1.5">
-					<span class="inline-flex h-4 min-w-[1.25rem] items-center justify-center px-1 text-[10px] font-semibold" :style="{ backgroundColor: item.color, color: item.text_color }">{{ item.code }}</span>
-					{{ item.label }}
-				</span>
-				<span class="inline-flex items-center gap-1.5">
-					<span class="h-4 w-5 bg-red-100" aria-hidden="true" />
-					{{ ctrans("Public holiday") }}
-				</span>
-				<span class="inline-flex items-center gap-1.5">
-					<span class="h-4 w-5 bg-gray-400 text-center text-[10px] leading-4 text-gray-200" aria-hidden="true">×</span>
-					{{ ctrans("Weekend") }}
-				</span>
-				<span class="inline-flex items-center gap-1.5">
-					? {{ ctrans("Pending approval") }}
-				</span>
-			</div>
-		</div>
+		<LeaveMonthGrid v-if="isMonthGrid && monthGrid" :grid="monthGrid" :surname-first="showSurnameFirst" clickable @open="openModal" />
 
 		<div v-else class="relative z-0 overflow-x-auto" @scroll.passive="syncGridHeaderScroll">
 			<div class="min-w-[56rem]">

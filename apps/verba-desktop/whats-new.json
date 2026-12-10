@@ -1,5 +1,291 @@
 [
     {
+        "version": "0.2.15",
+        "date": "2026-12-10",
+        "title": "See who is online, fix what you wrote",
+        "image": null,
+        "sections": [
+            {
+                "heading": "People",
+                "tone": "green",
+                "items": [
+                    { "lead": "Who is online now.", "text": "The button next to Search Verba shows how many people are online. It opens a panel on the right listing them by the organisation they work for, A to Z, with a search, and it stays open across screens and restarts." },
+                    { "lead": "Reach them straight away.", "text": "Click a name to open your Verb with them, or use the call and video call buttons on their row." }
+                ]
+            },
+            {
+                "heading": "Messages",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Edit your messages.", "text": "Right-click a message you sent, or open its menu, and choose Edit message. Everyone in the chat sees it marked as edited." },
+                    { "lead": "Delete your messages.", "text": "Delete message removes it for everyone in the chat, after asking first." },
+                    { "lead": "Deleted means gone.", "text": "When someone deletes a message it disappears from the chat at once, together with any quote of it in replies, and the chat list stops showing it." },
+                    { "lead": "Edits are marked.", "text": "A message that was changed after it was sent shows (edited) under it." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.14",
+        "date": "2026-12-09",
+        "title": "Readable offline, every emoji, smoother everywhere",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Chats",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Read while offline.", "text": "Chats you have opened are kept on this computer, so they open at once and stay readable without a connection. New messages arrive by themselves once Verba reconnects." },
+                    { "lead": "Clear when it is slow.", "text": "A slow chat no longer holds up the others, a small note says when new messages are being fetched, and a chat that cannot load says so with Try again." },
+                    { "lead": "See before you send.", "text": "Attached files show a picture or video preview, or a coloured icon and their size, and open in the preview before you send." },
+                    { "lead": "Easier to tell apart.", "text": "Files are coloured by type everywhere, and videos under Media show their first frame and length." }
+                ]
+            },
+            {
+                "heading": "Emoji",
+                "tone": "pink",
+                "items": [
+                    { "lead": "Every emoji.", "text": "The emoji picker has every standard emoji, with categories down the side, Recently used at the top, search by name, and the name of the one you point at." },
+                    { "lead": "Your skin tone.", "text": "Pick a skin tone next to the search, and every emoji, suggestion and reaction follows it." },
+                    { "lead": "Type to find.", "text": "Type a colon and a few letters in a message to get matching emoji, or a full short name to turn it into its emoji." },
+                    { "lead": "Flags look like flags.", "text": "Country flags show as flags on Windows instead of two letters." }
+                ]
+            },
+            {
+                "heading": "Calls",
+                "tone": "green",
+                "items": [
+                    { "lead": "Know who you are calling.", "text": "Calls show the person's name and picture while ringing, and the window buttons fit properly." },
+                    { "lead": "Connection at a glance.", "text": "The signal bars are even and show your ping beside them." },
+                    { "lead": "Plain explanations.", "text": "When a call cannot connect because this computer's web component is out of date, Verba says so and how to update it." }
+                ]
+            },
+            {
+                "heading": "Everywhere else",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Your size.", "text": "Make everything bigger or smaller with Ctrl and plus or minus, or in Settings." },
+                    { "lead": "Quick links in the tray.", "text": "Open Home, Chats or Calls straight from the tray icon, which shows a red dot when something is unread." },
+                    { "lead": "Your picture.", "text": "Your own picture shows in the menu, with a link to change it, and light or dark mode switches with one click above it." },
+                    { "lead": "Plain messages.", "text": "Problems are explained in plain words, never in technical error text." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.13",
+        "date": "2026-12-08",
+        "title": "Calls that hold on, files you can keep",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "accent",
+                "items": [
+                    { "lead": "No more vanishing calls.", "text": "If a call cannot connect or drops, it stays open, says why, and lets you rejoin or leave." },
+                    { "lead": "Follows your theme.", "text": "The call window changes with light and dark mode straight away, and its window buttons match." },
+                    { "lead": "Easier to read.", "text": "Calls say who you are calling, long names are shortened, transcripts are grouped by speaker with pictures, and the draw tools are clear on any screen." }
+                ]
+            },
+            {
+                "heading": "Files and videos",
+                "tone": "green",
+                "items": [
+                    { "lead": "Save where you want.", "text": "Download asks where to save the file, then lets you open it or show it in its folder." },
+                    { "lead": "See what you send.", "text": "Pictures and videos show while they are sending, and video bubbles are smaller." },
+                    { "lead": "Keep watching.", "text": "Play a video in a small window that stays on top while you work." },
+                    { "lead": "In the right place.", "text": "Pictures and videos are listed under Media in Files and links." }
+                ]
+            },
+            {
+                "heading": "Everywhere else",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Find it fast.", "text": "Home highlights jump straight to their message, Activity is grouped by day, and a ready call summary opens with one click." },
+                    { "lead": "Faces everywhere.", "text": "Pictures show when forwarding, mentioning someone, picking members and in Delivered and Read." },
+                    { "lead": "Small fixes.", "text": "GIFs no longer overlap, the hang-up icon is easier to tell apart, and the screen picker no longer cuts off names." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.12",
+        "date": "2026-12-08",
+        "title": "Calls that look and feel right",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "accent",
+                "items": [
+                    { "lead": "A cleaner call.", "text": "Round icon buttons, a Call or Meeting title, signal bars in the corner, and light mode when Verba is light." },
+                    { "lead": "Who is who.", "text": "People being rung show as tiles until they answer, everyone in the call has a picture and a Message button, and anyone who did not answer can be rung again." },
+                    { "lead": "Sharing.", "text": "Switch to another window or screen without stopping, draw from the corner of the shared screen, and your own screen is easy to tell apart. A shared window keeps moving when you cover it." },
+                    { "lead": "Chat and settings.", "text": "Mention people in the call chat, resize the side panel, and pick your microphone, speaker and data use from short side menus." },
+                    { "lead": "No surprises.", "text": "Mute and Camera grey out when there is no microphone or camera, and Verba no longer asks for permission to use them." }
+                ]
+            },
+            {
+                "heading": "Chats",
+                "tone": "green",
+                "items": [
+                    { "lead": "Messages read properly.", "text": "Desk messages keep their lines, bold, lists, links and emoji, and old dates show their year." },
+                    { "lead": "Alerts has its own place.", "text": "The Alerts button opens the feed on its own, outside your Verbs." },
+                    { "lead": "Faster to reach people.", "text": "Right-click someone to call them, open a profile from any picture, and start a Verb with a cleaner picker." },
+                    { "lead": "Small fixes.", "text": "Esc closes dialogs, Recent lists each chat once, menus stay inside the window, and Missed shows only new missed calls." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.11",
+        "date": "2026-12-08",
+        "title": "One chat per person, and updates that arrive on time",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Chats",
+                "tone": "accent",
+                "items": [
+                    { "lead": "One chat per person.", "text": "If you had two direct chats with the same person, they are now one. All the messages show together in the order they were sent, with one unread count." },
+                    { "lead": "Jump to the original.", "text": "Click the quoted message above a reply to go straight to the message it answers." },
+                    { "lead": "Recent places.", "text": "Direct chats in the Recent list are now shown under Verbs." }
+                ]
+            },
+            {
+                "heading": "Updates",
+                "tone": "green",
+                "items": [
+                    { "lead": "No more waiting.", "text": "Verba looks for a new version every half hour and when you come back to it, so you hear about updates the same day." },
+                    { "lead": "Required updates.", "text": "When a version is too old to keep working, Verba asks you to update straight away and waits until you do." },
+                    { "lead": "Mac.", "text": "The Mac apps are built again, with everything from the last release." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.10",
+        "date": "2026-12-08",
+        "title": "Fewer surprises, steadier calls",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Messages",
+                "tone": "green",
+                "items": [
+                    { "lead": "Nothing slips through.", "text": "After any dropped connection, even a short one, Verba fetches what you missed. Messages that arrive while a chat is opening are kept too." },
+                    { "lead": "Read means seen.", "text": "Messages are only marked read when Verba is in front and you are looking at that chat, never while you are on Home, Activity or another app." },
+                    { "lead": "Voice notes stay put.", "text": "Switch chats while recording and the voice note waits in its own chat, ready to send or delete. You can also skip back and forth in voice notes and call recordings." },
+                    { "lead": "Small fixes.", "text": "Show in chat jumps to the message, links in Word previews open in your browser, reactions in threads appear straight away, and mentions in V·Desks show a badge." }
+                ]
+            },
+            {
+                "heading": "Calls",
+                "tone": "sky",
+                "items": [
+                    { "lead": "One call at a time.", "text": "Starting or joining a call leaves the one you are in, on every device." },
+                    { "lead": "Answer how you like.", "text": "Accept keeps your camera off; answer with camera to turn it on. Answering fast never loses the call, and a call you answered or declined never rings again." },
+                    { "lead": "Steadier calls.", "text": "Camera tiles no longer go black after switching data use, microphone or camera problems are named, and closing a shared window stops the share." }
+                ]
+            },
+            {
+                "heading": "App",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Updates reopen Verba.", "text": "After an update Verba opens again by itself, on Windows, Mac and Linux. The Ctrl+Shift+V shortcut is gone, so it never clashes with other apps." },
+                    { "lead": "Clean sign-out.", "text": "Signing out clears every chat, draft and call window from this computer." },
+                    { "lead": "Mac Dock.", "text": "Clicking Verba in the Dock brings the window back." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.9",
+        "date": "2026-12-08",
+        "title": "Answer calls without the wait",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "green",
+                "items": [
+                    { "lead": "Answer straight into the call.", "text": "Verba gets the call window ready while it rings, so answering opens the call at once, in front, with the ringing card already gone." },
+                    { "lead": "One clear ring.", "text": "An incoming call shows only the ringing card at the top right, never a second pop-up or an empty window first." }
+                ]
+            },
+            {
+                "heading": "V·Teams",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Your team's own crest.", "text": "V·Teams show the crest your team chose, with its colour and emblem, or its logo, just like Verba in aiku. The team's region shows next to it in the chat." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.8",
+        "date": "2026-12-08",
+        "title": "Calls on Mac and Linux, and a truthful status",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Fixed",
+                "tone": "green",
+                "items": [
+                    { "lead": "Calls work on Linux.", "text": "Verba for Linux can now use the microphone, camera and calls. To share your screen there, pick it in your system's own window." },
+                    { "lead": "Calls work on Mac.", "text": "Verba for Mac now asks for the microphone and camera the first time you call, instead of failing to connect." },
+                    { "lead": "V·Teams in V·Desks.", "text": "Your V·Teams are listed at the top of V·Desks too, each with its team badge." },
+                    { "lead": "No false offline.", "text": "When only instant updates are slow to connect, the status says new messages may take up to a minute, instead of offline. It says offline only when Verba cannot reach aiku at all." }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.7",
+        "date": "2026-12-08",
+        "title": "Calls you can steer, and summaries you can read",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Calls",
+                "tone": "green",
+                "items": [
+                    { "lead": "Focus on anything.", "text": "Every shared screen is its own tile next to the people. Click a screen or a person and it fills the big screen." },
+                    { "lead": "Switch the view at the top.", "text": "Focus and Grid sit at the top right, with a menu of every screen and person in the call." },
+                    { "lead": "Shared screens stay visible.", "text": "Switching from Grid to Focus while someone shares no longer leaves the screen blank." },
+                    { "lead": "A small window when you minimise.", "text": "Minimise keeps the call in a small window on top of your other apps. Drag it to any corner; Verba remembers where." },
+                    { "lead": "See your connection.", "text": "Click the connection label for your ping over time, packet loss, jitter and the call server." },
+                    { "lead": "Change devices mid-call.", "text": "Settings in a call now lets you pick the microphone and speaker and play a test sound." }
+                ]
+            },
+            {
+                "heading": "Sharing and drawing",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Pick what to share in Verba.", "text": "Share screen opens Verba's own picker with every screen and window. Need your computer's sound too? Choose Share with sound instead." },
+                    { "lead": "Know who drew it.", "text": "Every line ends with the name of whoever drew it, in their colour." }
+                ]
+            },
+            {
+                "heading": "Call summaries",
+                "tone": "amber",
+                "items": [
+                    { "lead": "Summaries you can read.", "text": "Summaries show the summary, the decisions and the action items, each with who owns it, instead of raw text." },
+                    { "lead": "Always in English, translated on request.", "text": "Summaries are written in English. Translate turns the summary, decisions, action items or transcript into your language." },
+                    { "lead": "Listen again.", "text": "When the recording was kept, play it in the summary, or click a time in the transcript to play from there." },
+                    { "lead": "A tidier Calls list.", "text": "Calls are grouped by day, show the first line of their summary, and Summary is a real button. Find them all in the With summary tab." }
+                ]
+            },
+            {
+                "heading": "Fixed",
+                "tone": "pink",
+                "items": [
+                    { "lead": "Your picture is back.", "text": "Profile pictures show again on your account button, in the Calls list and while calling." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.6",
         "date": "2026-12-07",
         "title": "A roomier sign-in",

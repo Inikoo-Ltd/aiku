@@ -9,6 +9,8 @@
 
 namespace App\Actions\Chat\Staff\Desktop;
 
+use App\Actions\DevOps\StaffApps\UpdateVerbaDesktopMinimumVersion;
+use App\Models\SysAdmin\Group;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -102,11 +104,18 @@ class VerbaDesktopReleases
         });
     }
 
-    public static function minimumVersion(): string
+    /**
+     * The oldest version allowed: the server setting is the floor, and a group can raise it from Devops > Apps to force
+     * everyone older to update.
+     */
+    public static function minimumVersion(?Group $group = null): string
     {
-        $version = trim((string) config('app.verba_desktop.minimum_version'));
+        $isVersion = fn (string $version) => preg_match('/^\d+\.\d+\.\d+$/', $version) === 1;
+        $floor     = trim((string) config('app.verba_desktop.minimum_version'));
+        $floor     = $isVersion($floor) ? $floor : '0.1.0';
+        $chosen    = $group ? trim((string) data_get(Group::query()->whereKey($group->getKey())->first(['id', 'settings'])?->settings ?? [], UpdateVerbaDesktopMinimumVersion::SETTING, '')) : '';
 
-        return preg_match('/^\d+\.\d+\.\d+$/', $version) === 1 ? $version : '0.1.0';
+        return $isVersion($chosen) && version_compare($chosen, $floor, '>') ? $chosen : $floor;
     }
 
     public static function forget(): void

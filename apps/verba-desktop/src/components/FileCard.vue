@@ -1,27 +1,17 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { downloadFile } from "../api/media"
+import { downloadFile } from "../state/downloads"
 import { faDownload, faEye } from "../icons"
-import { t, phrase } from "../i18n"
+import { t } from "../i18n"
 import { extensionOf } from "../state/preview"
+import { fileTypeOf } from "../state/fileTypes"
 import Icon from "./Icon.vue"
 
 const props = defineProps<{ name: string, url: string, size?: number | null, canPreview?: boolean }>()
 const emit = defineEmits<{ open: [] }>()
 
-const TYPES: Array<{ extensions: string[], label: string, colour: string }> = [
-    { extensions: ["pdf"], label: phrase("PDF"), colour: "#d4483b" },
-    { extensions: ["doc", "docx", "odt", "rtf"], label: phrase("Word document"), colour: "#2f6fd6" },
-    { extensions: ["xls", "xlsx", "xlsm", "ods", "csv"], label: phrase("Spreadsheet"), colour: "#1e8a4f" },
-    { extensions: ["ppt", "pptx", "odp"], label: phrase("Presentation"), colour: "#d4692b" },
-    { extensions: ["zip", "rar", "7z", "tar", "gz"], label: phrase("Archive"), colour: "#b7801f" },
-    { extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg"], label: phrase("Image"), colour: "#7c5cff" },
-    { extensions: ["mp4", "mov", "webm", "mkv"], label: phrase("Video"), colour: "#c83f7a" },
-    { extensions: ["mp3", "wav", "ogg", "m4a"], label: phrase("Audio"), colour: "#0f8f9a" },
-]
-
+const type = computed(() => fileTypeOf(props.name))
 const extension = computed(() => extensionOf(props.name))
-const type = computed(() => TYPES.find((entry) => entry.extensions.includes(extension.value)) ?? { label: phrase("File"), colour: "#5b6b84" })
 const badge = computed(() => (extension.value || "file").slice(0, 4).toUpperCase())
 const sizeText = computed(() => {
     const bytes = props.size

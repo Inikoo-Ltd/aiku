@@ -59,12 +59,34 @@ trait WithSlackMessageWrite
     }
 
     /**
-     * Current members only, as privateVisibleTo, no role bypass, main workspace. As for DMs, the private opt-in and a live
-     * token are asked by clientFor.
+     * Current members only, as privateVisibleTo, no role bypass, in any workspace set up on this server (HELP-5212). As for
+     * DMs, the private opt-in and a live token in the channel's own workspace are asked by clientFor.
      */
     public static function mayWritePrivate(User $user, SlackChannel $slackChannel): bool
     {
-        return $slackChannel->slack_team_id === null && !$slackChannel->is_archived && SlackWriteAccess::allows($user) && $slackChannel->isPrivateVisibleTo($user);
+        return SlackWorkspace::forChannel($slackChannel) !== null && !$slackChannel->is_archived && SlackWriteAccess::allows($user) && $slackChannel->isPrivateVisibleTo($user);
+    }
+
+    /**
+     * The workspace whose account of this person is a member of the private channel: its own workspace first, then the
+     * others, so a channel shared between two workspaces is written with the account the person has in it (HELP-5212).
+     * Null when none of their accounts is a member, so no token of an account outside the channel is ever used.
+     */
+    public static function privateWorkspaceFor(User $user, SlackChannel $slackChannel): ?SlackWorkspace
+    {
+        $home = SlackWorkspace::forChannel($slackChannel);
+        if (!$home) {
+            return null;
+        }
+        $memberIds = $slackChannel->members()->pluck('slack_user_id')->all();
+        $others    = array_filter(SlackWorkspace::all(), fn (SlackWorkspace $workspace) => $workspace->slackTeamId() !== $home->slackTeamId());
+        foreach ([$home, ...$others] as $workspace) {
+            if (in_array($workspace->personOf($user)?->slack_id, $memberIds, true)) {
+                return $workspace;
+            }
+        }
+
+        return null;
     }
 
     protected function mayWriteHere(User $user, SlackChannel $slackChannel): bool
@@ -103,7 +125,7 @@ trait WithSlackMessageWrite
     protected function clientFor(User $user, bool $standInAllowed = false, ?SlackChannel $channel = null): SlackWriteClient
     {
         if ($channel && (!$channel->is_public || $channel->is_private) && !$channel->direct_type) {
-            return $this->privateClientFor($user);
+            return $this->privateClientFor($user, $channel);
         }
         if ($channel?->direct_type) {
             $workspace = SlackWorkspace::forChannel($channel);
@@ -126,10 +148,11 @@ trait WithSlackMessageWrite
     /**
      * A channel that is not public is written to only with the person's own token and their private opt-in, never by the bot; the one exception is VerbaSendTool's assistant accounts posting as Aiku (INI-638), which never comes through here.
      */
-    private function privateClientFor(User $user): SlackWriteClient
+    private function privateClientFor(User $user, SlackChannel $channel): SlackWriteClient
     {
-        $reason = SlackWriteAccess::directReasonUnavailable($user, SlackWorkspace::main());
-        $client = $reason === null ? SlackWriteClient::for($user, SlackWorkspace::main()) : null;
+        $workspace = self::privateWorkspaceFor($user, $channel);
+        $reason    = SlackWriteAccess::directReasonUnavailable($user, $workspace);
+        $client    = $reason === null && $workspace ? SlackWriteClient::for($user, $workspace) : null;
         if (!$client) {
             $this->refuse($reason ?? __('Reconnect your Slack account to reply here'));
         }

@@ -17,11 +17,12 @@ object AikuHttpClient {
         developmentHostAddress: String,
         developmentCaCertificate: String,
         acceptLanguage: () -> String,
+        appHeaders: Map<String, String> = emptyMap(),
     ): OkHttpClient {
         val builder = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
-            .addInterceptor { chain -> chain.proceed(chain.request().withAikuHeaders(appKey, acceptLanguage())) }
+            .addInterceptor { chain -> chain.proceed(chain.request().withAikuHeaders(appKey, acceptLanguage(), appHeaders)) }
 
         if (developmentHostAddress.isNotBlank()) {
             builder.dns(ApiHostDns(apiHost = apiBaseUrl.toHttpUrl().host, hostAddress = developmentHostAddress))
@@ -39,10 +40,11 @@ object AikuHttpClient {
     }
 }
 
-fun Request.withAikuHeaders(appKey: String, acceptLanguage: String): Request = newBuilder()
+fun Request.withAikuHeaders(appKey: String, acceptLanguage: String, appHeaders: Map<String, String> = emptyMap()): Request = newBuilder()
     .header("X-Aiku-App-Key", appKey)
     .header("Accept", "application/json")
     .header("Accept-Language", acceptLanguage)
+    .apply { appHeaders.forEach { (name, value) -> if (value.isNotBlank()) header(name, value) } }
     .build()
 
 private class ApiHostDns(private val apiHost: String, private val hostAddress: String) : Dns {

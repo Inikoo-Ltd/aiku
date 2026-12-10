@@ -14,6 +14,7 @@ use App\Actions\Procurement\OrgAgent\UI\GetAgentSalesProducts;
 use App\Actions\Procurement\OrgSupplier\GetSupplierLeadTime;
 use App\Actions\Procurement\OrgSupplier\GetSupplierStockCoverBuckets;
 use App\Actions\Procurement\ProjectOrganisationStockOuts;
+use App\Actions\Procurement\SupplierPlanReview\GetSupplierPlanReviews;
 use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
@@ -60,7 +61,10 @@ class GetSupplierPortalOrderPlan
     /**
      * Each product also says whether one of its compliance documents needs the supplier (GetSupplierPortalCompliance).
      *
-     * @return array{as_of: string|null, currency: string|null, horizon_days: int, months: array<int, array<string, mixed>>, totals: array<string, int|float>, products: array<int, array<string, mixed>>}
+     * What a buyer published replaces the organisation's estimate of that product: the totals keep the estimates still
+     * waiting apart from the reviewed quantities (reviewed), and reviews says where each organisation is with its review.
+     *
+     * @return array{as_of: string|null, currency: string|null, horizon_days: int, months: array<int, array<string, mixed>>, totals: array<string, int|float>, reviewed: array{products: int, units: int, value: float}, reviews: list<array<string, mixed>>, products: array<int, array<string, mixed>>}
      */
     public function handle(Supplier $supplier, bool $withCompliance = true): array
     {
@@ -71,7 +75,8 @@ class GetSupplierPortalOrderPlan
         $rows     = $supplier->orgSuppliers()->with('organisation')->get()
             ->flatMap(fn (OrgSupplier $orgSupplier) => $this->rows($orgSupplier, $today));
         $productIds = $rows->pluck('supplier_product_id')->unique()->all();
-        $products   = $this->byProduct($rows, $months, $this->openOrders($supplier, $productIds), $this->planningNotes($supplier, $productIds));
+        $reviewed   = GetSupplierPlanReviews::make()->reviewedLines($supplier);
+        $products   = $this->byProduct($rows, $months, $this->openOrders($supplier, $productIds), $this->planningNotes($supplier, $productIds), $reviewed);
         if ($withCompliance) {
             $needingAttention = GetSupplierPortalCompliance::make()->needingAttention($supplier, $products->pluck('id'));
             $products         = $products->map(fn (array $product) => [...$product, 'compliance_attention' => $needingAttention->contains($product['id'])]);
@@ -82,19 +87,26 @@ class GetSupplierPortalOrderPlan
             'currency'     => $supplier->currency?->code,
             'horizon_days' => self::HORIZON_DAYS,
             'months'       => $months->map(function (Carbon $month) use ($products) {
-                $inMonth = $products->where('order_month', $month->format('Y-m'));
+                $inMonth       = $products->where('order_month', $month->format('Y-m'));
+                $reviewedValue = (float) $inMonth->sum('reviewed_value');
 
                 return [
                     'key'        => $month->format('Y-m'),
                     'products'   => $inMonth->count(),
                     'cartons'    => (int) $inMonth->sum('cartons'),
-                    'units'      => (int) $inMonth->sum('units'),
-                    'value'      => round((float) $inMonth->sum('value'), 2),
-                    'value_low'  => round((float) $inMonth->sum('value_low'), 2),
-                    'value_high' => round((float) $inMonth->sum('value_high'), 2),
+                    'units'      => (int) $inMonth->sum('units') + (int) $inMonth->sum('reviewed_units'),
+                    'value'      => round((float) $inMonth->sum('value') + $reviewedValue, 2),
+                    'value_low'  => round((float) $inMonth->sum('value_low') + $reviewedValue, 2),
+                    'value_high' => round((float) $inMonth->sum('value_high') + $reviewedValue, 2),
                 ];
             })->all(),
-            'totals'       => $this->totals($products->whereNotNull('order_month')),
+            'totals'       => $this->totals($products->whereNotNull('order_month')->where('status', 'estimate')),
+            'reviewed'     => [
+                'products' => $products->whereNotNull('order_month')->where('reviewed_units', '>', 0)->count(),
+                'units'    => (int) $products->whereNotNull('order_month')->sum('reviewed_units'),
+                'value'    => round((float) $products->whereNotNull('order_month')->sum('reviewed_value'), 2),
+            ],
+            'reviews'      => GetSupplierPlanReviews::make()->forPortal($supplier, $rows->where('status', 'estimate')->pluck('org_supplier_id')->unique()->values()->all()),
             'products'     => $products->values()->all(),
         ];
     }
@@ -148,13 +160,51 @@ class GetSupplierPortalOrderPlan
             ->get()
             ->map(fn (object $row) => [
                 'supplier_product_id'  => (int) $row->supplier_product_id,
+                'org_supplier_id'      => $orgSupplier->id,
                 'organisation'         => $orgSupplier->organisation->name,
                 'cost'                 => (float) $row->cost,
                 'units_per_carton'     => (int) ($row->units_per_carton ?? 0),
                 'minimum_carton_order' => (int) ($row->minimum_carton_order ?? 0),
                 'forecast_at'          => $row->forecast_at,
+                'assumptions'          => [
+                    'lead_days'        => (int) $row->lead_days,
+                    'lead_is_default'  => (bool) $row->lead_is_default,
+                    'daily_usage_skos' => $row->predicted_daily_usage === null ? null : round((float) $row->predicted_daily_usage, 3),
+                    'held_skos'        => round(max(0.0, (float) $row->held_skos), 1),
+                    'packed_in'        => (int) $row->packed_in,
+                    'shares'           => max(1, (int) $row->sources),
+                    'forecast_source'  => $row->forecast_source,
+                    'forecast_at'      => $row->forecast_at ? Carbon::parse($row->forecast_at)->toDateString() : null,
+                    'out_of_season'    => (bool) $row->out_of_season,
+                ],
                 ...$this->estimate($row, $today),
             ]);
+    }
+
+    /**
+     * The system estimate of each product for one organisation, keyed by supplier product, with what it was worked out
+     * from: what the buyer reviews (StoreSupplierPlanVersion) and keeps beside the answer.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function orgSupplierEstimates(OrgSupplier $orgSupplier): Collection
+    {
+        return $this->rows($orgSupplier->loadMissing('organisation'), now()->startOfDay())->keyBy('supplier_product_id');
+    }
+
+    /**
+     * How the estimate is worked out, for the buyer to judge it and for each version to keep.
+     *
+     * @return array<string, int|float|string>
+     */
+    public static function method(): array
+    {
+        return [
+            'horizon_days'       => self::HORIZON_DAYS,
+            'band'               => '80%',
+            'band_z'             => ProjectOrganisationStockOuts::BAND_Z,
+            'stale_after_days'   => self::STALE_FORECAST_DAYS,
+        ];
     }
 
     /**
@@ -334,24 +384,28 @@ class GetSupplierPortalOrderPlan
      * @param  Collection<int, Carbon>  $months
      * @param  Collection<int, Collection<int, object>>  $openOrders
      * @param  Collection<int, Collection<int, array<string, mixed>>>  $planningNotes
+     * @param  Collection<string, array<string, mixed>>  $reviewed  published reviewed lines by "org supplier id-supplier product id"
      *
      * @return Collection<int, array<string, mixed>>
      */
-    private function byProduct(Collection $rows, Collection $months, Collection $openOrders, Collection $planningNotes): Collection
+    private function byProduct(Collection $rows, Collection $months, Collection $openOrders, Collection $planningNotes, Collection $reviewed): Collection
     {
         $lastMonth = $months->last()->format('Y-m');
         $grouped   = $rows->groupBy('supplier_product_id');
         $products  = SupplierProduct::whereIn('id', $grouped->keys())->with(['image', 'tradeUnits.image'])->get()->keyBy('id');
 
         return $grouped
-            ->map(function (Collection $productRows, int $supplierProductId) use ($products, $lastMonth, $openOrders, $planningNotes) {
-                $product    = $products->get($supplierProductId);
-                $first      = $productRows->first();
-                $perCarton  = $first['units_per_carton'];
-                $minimum    = $first['minimum_carton_order'];
-                $estimates  = $productRows->where('status', 'estimate');
-                $orderOn    = $estimates->min('order_on');
-                $month      = $orderOn?->format('Y-m');
+            ->map(function (Collection $productRows, int $supplierProductId) use ($products, $lastMonth, $openOrders, $planningNotes, $reviewed) {
+                $product     = $products->get($supplierProductId);
+                $first       = $productRows->first();
+                $perCarton   = $first['units_per_carton'];
+                $minimum     = $first['minimum_carton_order'];
+                $reviewOf    = fn (array $row) => $reviewed->get($row['org_supplier_id'].'-'.$supplierProductId);
+                $estimates   = $productRows->where('status', 'estimate')->reject(fn (array $row) => $reviewOf($row) !== null);
+                $planned     = $productRows->map($reviewOf)->filter()->filter(fn (array $review) => $review['remaining_units'] > 0);
+                $reviewedUnits = (int) $planned->sum('remaining_units');
+                $orderOn     = collect([$estimates->min('order_on'), $planned->min('order_from') ? Carbon::parse($planned->min('order_from')) : null])->filter()->min();
+                $month       = $orderOn?->format('Y-m');
                 $imageOwner = $product?->image_id ? $product : $product?->tradeUnits->first(fn ($tradeUnit) => $tradeUnit->image_id !== null);
 
                 $ends = collect(['units_low', 'units', 'units_high'])->mapWithKeys(function (string $end) use ($estimates, $perCarton, $minimum, $first) {
@@ -371,12 +425,16 @@ class GetSupplierPortalOrderPlan
                     'code'             => $product?->code,
                     'name'             => $product?->name,
                     'image'            => $imageOwner?->imageSources(80, 80),
-                    'status'           => $estimates->isNotEmpty() ? 'estimate' : 'no_order',
-                    'reason'           => $estimates->isNotEmpty() ? null : $this->reason($productRows),
+                    'status'           => $estimates->isNotEmpty() ? 'estimate' : ($reviewedUnits > 0 ? 'reviewed' : 'no_order'),
+                    'reason'           => $estimates->isNotEmpty() || $reviewedUnits > 0 ? null : $this->reason($productRows),
                     'flags'            => $productRows->pluck('flags')->flatten()->unique()->values()->all(),
                     'order_on'         => $orderOn?->toDateString(),
                     'order_from'       => $estimates->min('order_from')?->toDateString(),
                     'order_to'         => $estimates->max('order_to')?->toDateString(),
+                    'reviewed_units'   => $reviewedUnits,
+                    'reviewed_value'   => round($reviewedUnits * $first['cost'], 2),
+                    'reviewed_from'    => $planned->min('order_from'),
+                    'reviewed_to'      => $planned->max('order_to'),
                     'arrive_from'      => $estimates->min('arrive_from')?->toDateString(),
                     'arrive_to'        => $estimates->max('arrive_to')?->toDateString(),
                     'order_month'      => $month !== null && $month <= $lastMonth ? $month : null,
@@ -392,6 +450,7 @@ class GetSupplierPortalOrderPlan
                         'order_to'   => $row['order_to']?->toDateString(),
                         'units_low'  => (int) ceil($row['units_low']),
                         'units_high' => (int) ceil($row['units_high']),
+                        'review'     => $reviewOf($row),
                     ])->sortBy('name')->values()->all(),
                     'open_orders'      => ($openOrders->get($supplierProductId) ?? collect())->map(fn (object $order) => [
                         'id'        => (int) $order->id,
@@ -401,7 +460,7 @@ class GetSupplierPortalOrderPlan
                     'planning_notes'   => ($planningNotes->get($supplierProductId) ?? collect())->map(fn (array $note) => Arr::except($note, ['supplier_product_id']))->values()->all(),
                 ];
             })
-            ->sortBy(fn (array $product) => [$product['status'] === 'estimate' ? 0 : 1, $product['order_on'] ?? '9999-12-31', -$product['value']])
+            ->sortBy(fn (array $product) => [$product['status'] === 'no_order' ? 1 : 0, $product['order_on'] ?? '9999-12-31', -$product['value']])
             ->values();
     }
 

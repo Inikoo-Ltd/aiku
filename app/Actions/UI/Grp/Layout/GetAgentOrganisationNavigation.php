@@ -9,7 +9,6 @@
 
 namespace App\Actions\UI\Grp\Layout;
 
-use App\Actions\SupplyChain\AgentInvoice\UI\ShowAgentCommissionInvoice;
 use App\Enums\UI\Procurement\OrgSupplierProductsTabsEnum;
 use App\Enums\UI\Procurement\OrgSuppliersTabsEnum;
 use App\Models\SysAdmin\Organisation;
@@ -58,8 +57,9 @@ class GetAgentOrganisationNavigation
                     $this->procurementSubSection(__('Ledger'), 'fa-book', 'grp.org.agent.accounting.ledger.', 'grp.org.agent.accounting.ledger.index', $organisation),
                     $this->procurementSubSection(__('Money requests'), 'fa-money-check-alt', 'grp.org.agent.accounting.deposit_requests.', 'grp.org.agent.accounting.deposit_requests.index', $organisation),
                     $this->procurementSubSection(__('Invoices'), 'fa-file-invoice', 'grp.org.agent.accounting.invoices.', 'grp.org.agent.accounting.invoices.index', $organisation),
-                    ...(isset(ShowAgentCommissionInvoice::COMMISSIONS[$organisation->slug])
-                        ? [$this->procurementSubSection(__('Commission'), 'fa-percent', 'grp.org.agent.accounting.commission.', 'grp.org.agent.accounting.commission.index', $organisation)]
+                    $this->procurementSubSection(__('Invoice commission'), 'fa-file-invoice-dollar', 'grp.org.agent.accounting.invoice_commission.', 'grp.org.agent.accounting.invoice_commission.index', $organisation),
+                    ...($organisation->agent?->issuesMonthlyInvoices()
+                        ? [$this->procurementSubSection(__('Commission & retainer'), 'fa-percent', 'grp.org.agent.accounting.commission.', 'grp.org.agent.accounting.commission.index', $organisation)]
                         : []),
                 ],
             ];

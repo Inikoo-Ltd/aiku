@@ -70,9 +70,9 @@ function slackListFor(User $user, string $url, ?array &$queries = null): array
     return [$props['slack_channels'] ?? 'missing', $props['slack_live_channel'] ?? null];
 }
 
-test('one list: the conversations page opens with the same queries as before for people with and without Slack; the Slack list comes after it as one deferred group, INI-447; INI-496 help grants add 3 layout queries, the INI-601 join check reads the linked Slack person and HELP-5074 sends the open chat with the page (its people and their last seen; its Slack DM link comes with the list); order alerts read fresh on each page load add 2 layout queries', function () {
+test('one list: the conversations page opens with the same queries as before for people with and without Slack; the Slack list comes after it as one deferred group, INI-447; INI-496 help grants add 3 layout queries, the INI-601 join check reads the linked Slack person and HELP-5074 sends the open chat with the page (its people and their last seen; its Slack DM link comes with the list); order alerts read fresh on each page load add 2 layout queries; the INI-699 Allow Vimeo videos switch reads the group, 1 layout query', function () {
     foreach ([$this->viewer, $this->plain] as $person) {
-        foreach ([route('grp.chat.staff.index') => 16, route('grp.chat.staff.show', $this->conversation->ulid) => 22] as $url => $ceiling) {
+        foreach ([route('grp.chat.staff.index') => 17, route('grp.chat.staff.show', $this->conversation->ulid) => 22] as $url => $ceiling) {
             actingAs($person)->get($url)->assertOk();
             $page    = null;
             $queries = queriesWhile(function () use ($person, $url, &$page) {
@@ -217,6 +217,45 @@ test('anyone in a conversation pins and unpins a message for everyone in it, see
     $pin($this->viewer, $second, true)->assertNotFound();
 });
 
+test('the author edits and deletes their own message, keeping the old text and hiding it for everyone, HELP-5179', function () {
+    Event::fake([\App\Events\StaffMessageSent::class]);
+    \Illuminate\Support\Facades\Queue::fake();
+    $mine   = $this->conversation->messages()->create(['user_id' => $this->viewer->id, 'body' => "Bay mpa {$this->s}"]);
+    $theirs = $this->conversation->messages()->create(['user_id' => $this->plain->id, 'body' => 'Night shift rota']);
+    $voice  = $this->conversation->messages()->create(['user_id' => $this->viewer->id, 'body' => 'Spoken words', 'voice' => ['duration' => 2]]);
+
+    actingAs($this->viewer)->patchJson(route('grp.chat.staff.messages.update', $mine->id), ['body' => "Bay map {$this->s}"])
+        ->assertOk()->assertJsonPath('data.body', "Bay map {$this->s}")->assertJsonPath('data.is_edited', true);
+    expect($mine->refresh()->previous_bodies[0]['body'])->toBe("Bay mpa {$this->s}");
+    Event::assertDispatched(\App\Events\StaffMessageSent::class, fn ($event) => $event->message->id === $mine->id && $event->event === 'staff-message-updated');
+
+    actingAs($this->viewer)->patchJson(route('grp.chat.staff.messages.update', $mine->id), ['body' => ' '])->assertUnprocessable();
+    actingAs($this->viewer)->patchJson(route('grp.chat.staff.messages.update', $theirs->id), ['body' => 'Changed'])->assertForbidden();
+    actingAs($this->viewer)->patchJson(route('grp.chat.staff.messages.update', $voice->id), ['body' => 'Changed'])->assertForbidden();
+    actingAs($this->viewer)->deleteJson(route('grp.chat.staff.messages.delete', $theirs->id))->assertForbidden();
+
+    $mine->update(['pinned_at' => now(), 'pinned_by_user_id' => $this->plain->id]);
+    actingAs($this->viewer)->deleteJson(route('grp.chat.staff.messages.delete', $mine->id))->assertNoContent();
+    $deleted = \App\Models\Chat\StaffMessage::withTrashed()->find($mine->id);
+    expect($deleted->trashed())->toBeTrue()->and($deleted->pinned_at)->toBeNull()->and($deleted->body)->toBe("Bay map {$this->s}");
+    Event::assertDispatched(\App\Events\StaffMessageSent::class, fn ($event) => $event->event === 'staff-message-deleted' && $event->broadcastWith() === ['id' => $mine->id, 'conversation_ulid' => $this->conversation->ulid]);
+    actingAs($this->viewer)->deleteJson(route('grp.chat.staff.messages.delete', $mine->id))->assertNotFound();
+
+    $story = $this->conversation->messages()->create(['user_id' => $this->viewer->id, 'body' => 'Big order today']);
+    \App\Models\Chat\StaffMessageStory::storeFor($story, ['category' => 'other', 'importance' => 2, 'headline' => 'Big order', 'blurb' => 'Big order today'], \App\Models\Chat\StaffMessageStory::SOURCE_QUICK);
+    actingAs($this->viewer)->patchJson(route('grp.chat.staff.messages.update', $story->id), ['body' => 'Small order today'])->assertOk();
+    expect(\App\Models\Chat\StaffMessageStory::where('staff_message_id', $story->id)->exists())->toBeFalse();
+
+    $forwarded = $this->conversation->messages()->create(['user_id' => $this->viewer->id, 'body' => 'Their words', 'is_forwarded' => true]);
+    actingAs($this->viewer)->patchJson(route('grp.chat.staff.messages.update', $forwarded->id), ['body' => 'My words'])->assertForbidden();
+    actingAs($this->viewer)->deleteJson(route('grp.chat.staff.messages.delete', $forwarded->id))->assertNoContent();
+
+    $this->conversation->update(['context_type' => 'StaffTask', 'context_id' => 1]);
+    $statusLine = $this->conversation->messages()->create(['user_id' => $this->viewer->id, 'body' => 'Status: done']);
+    actingAs($this->viewer)->patchJson(route('grp.chat.staff.messages.update', $statusLine->id), ['body' => 'Status: todo'])->assertForbidden();
+    actingAs($this->viewer)->deleteJson(route('grp.chat.staff.messages.delete', $statusLine->id))->assertForbidden();
+});
+
 test('people join and leave an open V·Desk, everyone in it gets the new members at once and sees joined and left lines, INI-479', function () {
     Event::fake([\App\Events\StaffConversationMembersChanged::class]);
     $desk = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "Open {$this->s}", 'is_open' => true, 'created_by_user_id' => $this->viewer->id]);
@@ -242,6 +281,7 @@ test('people join and leave an open V·Desk, everyone in it gets the new members
 
     $inviteOnly = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "Closed {$this->s}", 'is_open' => false]);
     $inviteOnly->addParticipants([$this->viewer->id, $this->plain->id]);
-    actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $inviteOnly->ulid))->assertForbidden();
+    actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $inviteOnly->ulid))->assertSuccessful();
+    expect($inviteOnly->isActiveParticipant($this->plain))->toBeFalse();
     actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $this->conversation->ulid))->assertForbidden();
 });

@@ -1,4 +1,5 @@
 import { t } from "../i18n"
+import { UserFacingError } from "../api/http"
 import { computed, reactive, watch } from "vue"
 import type { Avatar, Conversation, Coworker, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings } from "../api/types"
 import {
@@ -33,22 +34,27 @@ import {
     toggleReaction,
     updateVerbaSettings,
     type OutgoingMessage,
+    CATCH_UP_LIMIT,
+    loadMessagesAfter,
 } from "../api/verba"
 import { forgetLoadedMedia } from "../api/media"
+import { eraseLocalStore, openLocalStore, readStoredMessages, storeMessages } from "./localStore"
+import { checkForUpdatesNow } from "../desktop/updates"
 import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
 import { connectLive, liveState, type LiveConnection } from "../live/liveConnection"
 import { keepEncrypted, readEncrypted } from "../session/localVault"
 import { applySidebarTheme } from "../theme/themes"
 import { loadLiveCalls, type StaffCall } from "../api/calls"
-import { receiveCallEvent, resetCalls } from "./calls"
-import { slackNodesText } from "./mrkdwn"
+import { nameChatsWith, receiveCallEvent, resetCalls } from "./calls"
+import { mentionsIn, slackNodesText } from "./mrkdwn"
+import { clearDrafts } from "./drafts"
 import { session } from "../session/session"
-import { plainTextOf } from "./messageText"
+import { notificationTextOf, plainTextOf } from "./messageText"
 
-export type ChatSection = "verbs" | "ops" | "desks"
+export type ChatSection = "verbs" | "ops" | "desks" | "alerts"
 export type Section = ChatSection | "home" | "activity" | "search" | "calls" | "settings"
 
-export const isChatSection = (section: Section): section is ChatSection => section === "verbs" || section === "ops" || section === "desks"
+export const isChatSection = (section: Section): section is ChatSection => section === "verbs" || section === "ops" || section === "desks" || section === "alerts"
 export type ChatTarget = { kind: "verba", ulid: string } | { kind: "slack", id: number }
 
 interface Typist {
@@ -75,6 +81,7 @@ export const verba = reactive({
     active: null as ChatTarget | null,
     messages: {} as Record<string, Message[]>,
     hasOlder: {} as Record<string, boolean>,
+    savedOnly: {} as Record<string, boolean>,
     slackMessages: {} as Record<number, SlackMessage[]>,
     slackCursor: {} as Record<number, string | null>,
     slackHeaders: {} as Record<number, SlackChannelHeader>,
@@ -88,9 +95,21 @@ export const verba = reactive({
     myPresence: null as MyPresence | null,
     isStatusDialogOpen: false,
     hasLoadedConversations: false,
-    isLoadingMessages: false,
+    chatsLoading: {} as Record<string, number>,
+    unreachableChats: {} as Record<string, boolean>,
+    failedChats: {} as Record<string, string>,
+    fetchingNewer: {} as Record<string, number>,
     loadError: null as string | null,
 })
+
+const INITIAL_STATE = JSON.stringify(verba)
+let sessionRun = 0
+let hasBeenConnected = false
+const loadingChats = new Set<string>()
+const earlyMessages: Record<string, Message[]> = {}
+const removedIds: Record<string, Set<number>> = {}
+const loadingDesks = new Set<number>()
+const desksMissedWhileLoading = new Set<number>()
 
 watch(() => verba.settings, (settings) => {
     if (settings && verba.myId) {
@@ -106,11 +125,14 @@ let callCheckTimer: ReturnType<typeof setInterval> | undefined
 
 const CALL_CHECK_EVERY_MS = 4000
 
+let isCheckingCalls = false
+
 function checkCallsWhileOffline() {
-    if (liveState.value === "connected" || !verba.myId) {
+    if (liveState.value === "connected" || !verba.myId || isCheckingCalls) {
         return
     }
-    void loadLiveCalls().then((live) => live.data.forEach(receiveCallEvent)).catch(() => undefined)
+    isCheckingCalls = true
+    void loadLiveCalls().then((live) => live.data.forEach(receiveCallEvent)).catch(() => undefined).finally(() => (isCheckingCalls = false))
 }
 let lastTypingSentAt = 0
 
@@ -148,12 +170,36 @@ export function coworkerById(userId: number | null | undefined): Coworker | unde
     return userId ? verba.coworkers.find((coworker) => coworker.id === userId) : undefined
 }
 
+export function avatarUrlOf(userId: number | null | undefined): string | null {
+    if (!userId) {
+        return null
+    }
+    const avatar = coworkerById(userId)?.avatar
+        ?? verba.avatars[String(userId)]
+        ?? verba.conversations.flatMap((conversation) => conversation.participants).find((participant) => participant.id === userId)?.avatar
+    const url = avatar?.original_2x ?? avatar?.original ?? null
+    if (userId === verba.myId) {
+        return url ?? localStorage.getItem(MY_AVATAR_KEY)
+    }
+    return url
+}
+
+const MY_AVATAR_KEY = "verba.my-avatar"
+
+watch(() => (verba.myId ? coworkerById(verba.myId)?.avatar ?? verba.avatars[String(verba.myId)] ?? verba.conversations.flatMap((conversation) => conversation.participants).find((participant) => participant.id === verba.myId)?.avatar : null), (avatar) => {
+    const url = avatar?.original_2x ?? avatar?.original
+    if (url) {
+        localStorage.setItem(MY_AVATAR_KEY, url)
+    }
+})
+
 export function isOnline(userId: number | null | undefined): boolean {
     const coworker = coworkerById(userId)
-    if (!coworker) {
-        return false
-    }
-    return !!coworker.slack_active || (!!coworker.last_active_at && Date.now() / 1000 - coworker.last_active_at < ONLINE_WINDOW_SECONDS)
+    return !!coworker && isCoworkerOnline(coworker)
+}
+
+export function isCoworkerOnline(coworker: Coworker, now = Date.now()): boolean {
+    return !!coworker.slack_active || (!!coworker.last_active_at && now / 1000 - coworker.last_active_at < ONLINE_WINDOW_SECONDS)
 }
 
 export function nicknameOf(userId: number, fallback: string): string {
@@ -163,6 +209,31 @@ export function nicknameOf(userId: number, fallback: string): string {
 export function otherParticipant(conversation: Conversation) {
     return conversation.participants.find((participant) => participant.id !== verba.myId)
 }
+
+export function directDeskOf(conversation: Conversation | null | undefined): SlackDesk | undefined {
+    if (!conversation || conversation.type !== "dm" || conversation.team || conversation.is_alerts_feed) {
+        return undefined
+    }
+    const other = otherParticipant(conversation)
+    return other ? (verba.desks?.slack_direct_channels ?? []).find((desk) => desk.other_user_id === other.id) : undefined
+}
+
+export function verbaDmForDesk(channelId: number): Conversation | undefined {
+    const desk = (verba.desks?.slack_direct_channels ?? []).find((candidate) => candidate.id === channelId)
+    if (!desk?.other_user_id) {
+        return undefined
+    }
+    return verba.conversations.find((conversation) => directDeskOf(conversation)?.id === channelId)
+}
+
+nameChatsWith((conversationUlid) => {
+    const conversation = verba.conversations.find((candidate) => candidate.ulid === conversationUlid)
+    if (!conversation) {
+        return null
+    }
+    const other = conversation.type === "dm" && !conversation.team ? otherParticipant(conversation) : undefined
+    return { name: conversationTitle(conversation), userId: other?.id ?? null }
+})
 
 export function conversationTitle(conversation: Conversation): string {
     if (conversation.context_label) {
@@ -197,21 +268,40 @@ function sortNewestFirst() {
 }
 
 async function reloadConversations() {
+    const run = sessionRun
     const list = await loadConversations()
+    if (run !== sessionRun) {
+        return
+    }
     verba.conversations = list.data
     verba.avatars = list.avatars ?? {}
     verba.hasLoadedConversations = true
+    verba.loadError = null
     sortNewestFirst()
     await keepEncrypted("conversations", { data: verba.conversations, avatars: verba.avatars })
 }
 
+const whileSignedIn = <T>(load: Promise<T>, use: (value: T) => void) => {
+    const run = sessionRun
+    return load.then((value) => {
+        if (run === sessionRun) {
+            use(value)
+        }
+    })
+}
+
 async function reloadDesks() {
-    verba.desks = await loadSlackDesks()
+    const run = sessionRun
+    const desks = await loadSlackDesks()
+    if (run !== sessionRun) {
+        return
+    }
+    verba.desks = desks
     ;[verba.desks.slack_live_channel, ...verba.desks.slack_live_team_channels].filter((channel): channel is string => !!channel).forEach((channel) => live?.listen(channel))
 }
 
 export async function reloadCoworkers() {
-    verba.coworkers = await loadCoworkers()
+    await whileSignedIn(loadCoworkers(), (coworkers) => (verba.coworkers = coworkers))
 }
 
 export function rememberMyPresence(presence: MyPresence) {
@@ -226,9 +316,10 @@ export async function saveMyPresence(changes: Parameters<typeof updatePresence>[
 }
 
 export async function refreshActivityUnread() {
-    const counts = await loadActivityUnread()
-    verba.activityUnread = counts.unread
-    verba.missedCalls = counts.missed_calls
+    await whileSignedIn(loadActivityUnread(), (counts) => {
+        verba.activityUnread = counts.unread
+        verba.missedCalls = counts.missed_calls
+    })
 }
 
 let activityRefreshTimer: ReturnType<typeof setTimeout> | undefined
@@ -238,23 +329,129 @@ function refreshActivityUnreadSoon() {
     activityRefreshTimer = setTimeout(() => void refreshActivityUnread().catch(() => undefined), 500)
 }
 
+let isRefreshingPeriodically = false
+
 async function refreshPeriodically() {
+    if (isRefreshingPeriodically) {
+        return
+    }
+    isRefreshingPeriodically = true
+    try {
+        await refreshPeriodicallyNow()
+    } finally {
+        isRefreshingPeriodically = false
+    }
+}
+
+async function refreshPeriodicallyNow() {
     const isLive = liveState.value === "connected"
     await Promise.all([reloadCoworkers(), refreshActivityUnread(), ...(isLive ? [] : [reloadConversations(), reloadDesks(), catchUpActiveChat()])])
+}
+
+const STORE_AFTER_MS = 600
+const storeTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+function storeChatSoon(ulid: string) {
+    clearTimeout(storeTimers.get(ulid))
+    storeTimers.set(ulid, setTimeout(() => {
+        storeTimers.delete(ulid)
+        const loaded = (verba.messages[ulid] ?? []).filter((message) => message.id > 0 && !message.local_state)
+        if (!loaded.length) {
+            return
+        }
+        const ids = loaded.map((message) => message.id)
+        void storeMessages(ulid, loaded, { forgetBetween: [Math.min(...ids), Math.max(...ids)] })
+    }, STORE_AFTER_MS))
+}
+
+function dropMissingFromPage(ulid: string, page: Message[]) {
+    const loaded = verba.messages[ulid]
+    const pageIds = page.map((message) => message.id).filter((id) => id > 0)
+    if (!loaded || !pageIds.length) {
+        return
+    }
+    const from = Math.min(...pageIds)
+    const to = Math.max(...pageIds)
+    const present = new Set(pageIds)
+    verba.messages[ulid] = loaded.filter((message) => message.id < from || message.id > to || message.id < 0 || present.has(message.id))
+}
+
+async function whileFetchingNewer<T>(ulid: string, work: () => Promise<T>): Promise<T> {
+    verba.fetchingNewer[ulid] = (verba.fetchingNewer[ulid] ?? 0) + 1
+    try {
+        return await work()
+    } finally {
+        const left = (verba.fetchingNewer[ulid] ?? 1) - 1
+        if (left > 0) {
+            verba.fetchingNewer[ulid] = left
+        } else {
+            delete verba.fetchingNewer[ulid]
+        }
+    }
+}
+
+async function catchUpSavedChat(ulid: string) {
+    return whileFetchingNewer(ulid, () => catchUpSavedChatNow(ulid))
+}
+
+async function catchUpSavedChatNow(ulid: string) {
+    const loaded = verba.messages[ulid] ?? []
+    const newestSaved = Math.max(0, ...loaded.filter((message) => message.id > 0).map((message) => message.id))
+    try {
+        if (!newestSaved) {
+            await refreshNewestVerbaPage(ulid)
+        } else {
+            const newer = await loadMessagesAfter(ulid, newestSaved)
+            if (newer.length >= CATCH_UP_LIMIT) {
+                await refreshNewestVerbaPage(ulid)
+            } else {
+                newer.forEach(mergeMessage)
+            }
+        }
+        delete verba.savedOnly[ulid]
+    } catch {
+        verba.savedOnly[ulid] = true
+    }
 }
 
 async function refreshNewestVerbaPage(ulid: string) {
     if (!verba.messages[ulid]) {
         return
     }
-    const page = await loadMessages(ulid)
+    await whileFetchingNewer(ulid, () => refreshNewestVerbaPageNow(ulid))
+}
+
+async function refreshNewestVerbaPageNow(ulid: string) {
+    const page = (await loadMessages(ulid)).sort((first, second) => first.id - second.id)
+    const loaded = verba.messages[ulid]
+    if (!loaded) {
+        return
+    }
+    const newestLoaded = Math.max(0, ...loaded.filter((message) => message.id > 0).map((message) => message.id))
+    const connects = page.length < 50 || page.some((message) => message.id <= newestLoaded)
+    if (!connects) {
+        verba.messages[ulid] = withoutRemoved(ulid, [...page, ...loaded.filter((message) => message.id < 0)])
+        verba.hasOlder[ulid] = true
+        void storeMessages(ulid, verba.messages[ulid], { forgetAll: true })
+        return
+    }
     page.forEach(mergeMessage)
+    dropMissingFromPage(ulid, page)
+    storeChatSoon(ulid)
 }
 
 async function catchUpActiveChat() {
     const target = verba.active
     if (target?.kind === "verba") {
-        await refreshNewestVerbaPage(target.ulid)
+        const pairedDesk = directDeskOf(verba.conversations.find((conversation) => conversation.ulid === target.ulid))
+        if (pairedDesk && verba.slackMessages[pairedDesk.id]) {
+            void refreshNewestSlackPage(pairedDesk.id).catch(() => undefined)
+        }
+        if (verba.savedOnly[target.ulid]) {
+            await catchUpSavedChat(target.ulid)
+        } else {
+            await refreshNewestVerbaPage(target.ulid)
+        }
     } else if (target?.kind === "slack") {
         await refreshNewestSlackPage(target.id)
     }
@@ -263,31 +460,65 @@ async function catchUpActiveChat() {
 function forgetMessagesOutsideActiveChat() {
     const active = verba.active
     Object.keys(verba.messages).filter((ulid) => !(active?.kind === "verba" && active.ulid === ulid)).forEach((ulid) => delete verba.messages[ulid])
-    Object.keys(verba.slackMessages).map(Number).filter((channelId) => !(active?.kind === "slack" && active.id === channelId)).forEach((channelId) => delete verba.slackMessages[channelId])
+    const pairedDeskId = active?.kind === "verba" ? directDeskOf(verba.conversations.find((conversation) => conversation.ulid === active.ulid))?.id : undefined
+    Object.keys(verba.slackMessages).map(Number).filter((channelId) => !(active?.kind === "slack" && active.id === channelId) && channelId !== pairedDeskId).forEach((channelId) => delete verba.slackMessages[channelId])
 }
 
 watch(liveState, (state, previous) => {
-    if (state === "connected" && previous === "offline" && verba.myId) {
+    if (state !== "connected" || !verba.myId) {
+        return
+    }
+    if (hasBeenConnected && previous !== "connected") {
         forgetMessagesOutsideActiveChat()
         reloadConversationsSoon()
         reloadDesksSoon()
         void catchUpActiveChat().catch(() => undefined)
     }
+    hasBeenConnected = true
 })
+
+watch(liveState, (state) => {
+    const target = verba.active
+    if (state === "connected" && target?.kind === "verba" && verba.savedOnly[target.ulid]) {
+        void catchUpSavedChat(target.ulid)
+    }
+    if (state === "connected" && target?.kind === "verba" && !verba.messages[target.ulid]) {
+        void loadFirstPage(target.ulid).catch(() => undefined)
+    }
+})
+
+const isChatVisible = () => isWindowFocused.value && document.visibilityState === "visible" && isChatSection(verba.section)
+
+function markVisibleChatRead() {
+    const target = verba.active
+    if (!target || !verba.myId || !isChatVisible()) {
+        return
+    }
+    if (target.kind === "verba") {
+        const conversation = verba.conversations.find((candidate) => candidate.ulid === target.ulid)
+        const desk = directDeskOf(conversation)
+        if (conversation && (conversation.unread_count > 0 || conversation.has_mention || (desk?.unread_count ?? 0) > 0)) {
+            markTargetRead(target)
+        }
+    } else {
+        const desk = allDesks.value.find((candidate) => candidate.id === target.id)
+        if (desk && (desk.unread_count > 0 || desk.unread_mentions > 0)) {
+            markTargetRead(target)
+        }
+    }
+}
 
 watch(isWindowFocused, (focused) => {
     if (!focused || !verba.myId) {
         return
     }
-    const target = verba.active
-    const conversation = target?.kind === "verba" ? verba.conversations.find((candidate) => candidate.ulid === target.ulid) : null
-    if (conversation && (conversation.unread_count > 0 || conversation.has_mention)) {
-        markTargetRead(target)
-    }
+    markVisibleChatRead()
     if (liveState.value !== "connected") {
         void catchUpActiveChat().catch(() => undefined)
     }
 })
+
+watch(() => verba.section, () => markVisibleChatRead())
 
 function reloadConversationsSoon() {
     clearTimeout(conversationReloadTimer)
@@ -306,9 +537,16 @@ const byIdWithLocalLast = (first: Message, second: Message) => {
     return first.id - second.id
 }
 
-function mergeMessage(message: Message) {
+function mergeMessage(incoming: Message) {
+    if (removedIds[incoming.conversation_ulid]?.has(incoming.id)) {
+        return
+    }
+    const message = withoutRemoved(incoming.conversation_ulid, [incoming])[0]
     const loaded = verba.messages[message.conversation_ulid]
     if (!loaded) {
+        if (loadingChats.has(message.conversation_ulid)) {
+            (earlyMessages[message.conversation_ulid] ??= []).push(message)
+        }
         return
     }
     const position = loaded.findIndex((existing) => existing.id === message.id)
@@ -318,9 +556,52 @@ function mergeMessage(message: Message) {
         loaded.push(message)
         loaded.sort(byIdWithLocalLast)
     }
+    if (message.id > 0) {
+        storeChatSoon(message.conversation_ulid)
+    }
 }
 
-const isReading = (target: ChatTarget) => isWindowFocused.value && isSameTarget(verba.active, target)
+function withoutMessage(messages: Message[], id: number) {
+    return messages.filter((message) => message.id !== id).map((message) => (message.reply_to?.id === id ? { ...message, reply_to: null } : message))
+}
+
+function withoutRemoved(ulid: string, messages: Message[]) {
+    return [...(removedIds[ulid] ?? [])].reduce(withoutMessage, messages)
+}
+
+async function forgetStoredMessage(ulid: string, id: number) {
+    await storeMessages(ulid, [], { forgetBetween: [id, id] })
+    const quoting = (await readStoredMessages(ulid)).filter((message) => message.reply_to?.id === id)
+    if (quoting.length) {
+        await storeMessages(ulid, withoutMessage(quoting, id))
+    }
+}
+
+export function removeMessage(payload: Record<string, unknown>) {
+    const ulid = typeof payload.conversation_ulid === "string" ? payload.conversation_ulid : ""
+    const id = Number(payload.id)
+    if (!ulid || !(id > 0)) {
+        return
+    }
+    (removedIds[ulid] ??= new Set()).add(id)
+    reloadConversationsSoon()
+    if (verba.replyTo?.id === id) {
+        verba.replyTo = null
+    }
+    if (earlyMessages[ulid]) {
+        earlyMessages[ulid] = withoutMessage(earlyMessages[ulid], id)
+    }
+    const loaded = verba.messages[ulid]
+    if (!loaded) {
+        void forgetStoredMessage(ulid, id)
+        return
+    }
+    verba.messages[ulid] = withoutMessage(loaded, id)
+    void storeMessages(ulid, [], { forgetBetween: [id, id] })
+    storeChatSoon(ulid)
+}
+
+const isReading = (target: ChatTarget) => isChatVisible() && isSameTarget(verba.active, target)
 
 function previewOf(message: Message): string {
     if (message.voice) {
@@ -359,7 +640,7 @@ function receiveMessage(message: Message) {
     if (!conversation.is_muted) {
         const sender = nicknameOf(message.user_id, message.user_name)
         const title = conversation.type === "dm" ? sender : t(":sender in :chat", { sender, chat: conversationTitle(conversation) })
-        void showPopup(title, previewOf(message) || t("New message"), { kind: "verba", ulid: conversation.ulid })
+        void showPopup(title, notificationTextOf(previewOf(message)) || t("New message"), { kind: "verba", ulid: conversation.ulid })
     }
 }
 
@@ -401,11 +682,20 @@ async function refreshNewestSlackPage(channelId: number) {
 function receiveSlackMessage(payload: Record<string, unknown>) {
     const channelId = Number(payload.channel_id)
     const desk = allDesks.value.find((candidate) => candidate.id === channelId)
-    const target: ChatTarget = { kind: "slack", id: channelId }
+    const pairedChat = verbaDmForDesk(channelId)
+    const target: ChatTarget = pairedChat ? { kind: "verba", ulid: pairedChat.ulid } : { kind: "slack", id: channelId }
     if (verba.slackMessages[channelId]) {
         void refreshNewestSlackPage(channelId).catch(() => undefined)
+    } else if (loadingDesks.has(channelId)) {
+        desksMissedWhileLoading.add(channelId)
     }
-    if (!desk || payload.kind !== "new") {
+    if (!desk) {
+        if (payload.kind === "new") {
+            reloadDesksSoon()
+        }
+        return
+    }
+    if (payload.kind !== "new") {
         return
     }
     const message = payload.message as SlackMessage | null
@@ -420,9 +710,13 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     }
     desk.unread_count += 1
     const isDirect = directDeskIds.value.has(channelId)
-    if (isDirect) {
+    const mentionsMe = !!message && mentionsIn(message.nodes).some((mention) => mention.userId === verba.myId)
+    if (mentionsMe) {
+        desk.unread_mentions += 1
+    }
+    if (isDirect || mentionsMe) {
         const sender = message?.author?.name ?? deskTitle(desk)
-        void showPopup(sender, message ? slackNodesText(message.nodes) || t("New message") : t("New message"), target)
+        void showPopup(sender, message ? notificationTextOf(slackNodesText(message.nodes)) || t("New message") : t("New message"), target)
     }
 }
 
@@ -436,6 +730,9 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
         case "staff-message-reaction":
         case "staff-message-translated":
             mergeMessage(payload as unknown as Message)
+            break
+        case "staff-message-deleted":
+            removeMessage(payload)
             break
         case "staff-typing":
             receiveTyping(payload)
@@ -461,28 +758,46 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
         case "my-presence":
             rememberMyPresence(payload as MyPresence)
             break
+        case "verba-desktop-minimum-version":
+            void checkForUpdatesNow()
+            break
     }
 }
 
 async function loadSettingsIntoState() {
-    const settings = await loadVerbaSettings()
-    verba.settings = settings
-    applySidebarTheme(settings.chat_theme)
+    await whileSignedIn(loadVerbaSettings(), (settings) => {
+        verba.settings = settings
+        applySidebarTheme(settings.chat_theme)
+    })
 }
 
 export async function startVerba(myId: number) {
+    const run = ++sessionRun
+    const isCurrent = () => run === sessionRun
     verba.myId = myId
     resetCalls(myId)
+    await openLocalStore(myId)
     const cached = await readEncrypted<{ data: Conversation[], avatars: Record<string, Avatar | null> }>("conversations")
+    if (!isCurrent()) {
+        return
+    }
     if (cached) {
         verba.conversations = cached.data
         verba.avatars = cached.avatars
     }
     const cachedSettings = await readEncrypted<VerbaSettings>("settings")
+    if (!isCurrent()) {
+        return
+    }
     if (cachedSettings && !verba.settings) {
         verba.settings = cachedSettings
     }
-    live = await connectLive(onLiveEvent).catch(() => null)
+    const connection = await connectLive(onLiveEvent).catch(() => null)
+    if (!isCurrent()) {
+        connection?.disconnect()
+        return
+    }
+    live = connection
     live?.listen(`grp.personal.${myId}`)
     live?.listen(`grp.slack-direct.${myId}`)
     try {
@@ -494,7 +809,12 @@ export async function startVerba(myId: number) {
     }
     void reloadDesks().catch(() => undefined)
     void refreshActivityUnread().catch(() => undefined)
-    void loadMyPresence().then(rememberMyPresence).catch(() => undefined)
+    void whileSignedIn(loadMyPresence(), rememberMyPresence).catch(() => undefined)
+    if (!isCurrent()) {
+        return
+    }
+    clearInterval(presenceTimer)
+    clearInterval(callCheckTimer)
     presenceTimer = setInterval(() => void refreshPeriodically().catch(() => undefined), PRESENCE_EVERY_MS)
     callCheckTimer = setInterval(checkCallsWhileOffline, CALL_CHECK_EVERY_MS)
 }
@@ -510,15 +830,35 @@ export async function reloadEverything() {
 }
 
 export function stopVerba() {
+    const signedOutId = verba.myId
+    storeTimers.forEach((timer) => clearTimeout(timer))
+    storeTimers.clear()
+    void eraseLocalStore(signedOutId)
+    sessionRun++
+    hasBeenConnected = false
     live?.disconnect()
     live = null
     clearInterval(presenceTimer)
     clearInterval(callCheckTimer)
+    clearTimeout(conversationReloadTimer)
+    clearTimeout(deskReloadTimer)
+    clearTimeout(activityRefreshTimer)
+    pendingSends.clear()
+    loadingChats.clear()
+    loadingDesks.clear()
+    desksMissedWhileLoading.clear()
+    Object.keys(earlyMessages).forEach((ulid) => delete earlyMessages[ulid])
+    Object.keys(removedIds).forEach((ulid) => delete removedIds[ulid])
+    localStorage.removeItem(MY_AVATAR_KEY)
+    clearDrafts()
     forgetLoadedMedia()
-    Object.assign(verba, { conversations: [], messages: {}, slackMessages: {}, slackHeaders: {}, desks: null, coworkers: [], active: null, settings: null, replyTo: null })
+    resetCalls(0)
+    Object.assign(verba, JSON.parse(INITIAL_STATE))
 }
 
-export async function openTarget(target: ChatTarget) {
+export async function openTarget(requested: ChatTarget) {
+    const pairedChat = requested.kind === "slack" ? verbaDmForDesk(requested.id) : undefined
+    const target: ChatTarget = pairedChat ? { kind: "verba", ulid: pairedChat.ulid } : requested
     verba.active = target
     verba.replyTo = null
     verba.highlightedMessageId = null
@@ -539,19 +879,28 @@ async function openConversation(requestedUlid: string) {
     }
     if (!conversation) {
         verba.active = null
-        throw new Error(t("This chat could not be opened. It may have been archived, or you are no longer in it."))
+        throw new UserFacingError(t("This chat could not be opened. It may have been archived, or you are no longer in it."))
     }
     const ulid = conversation.ulid
     verba.active = { kind: "verba", ulid }
-    verba.section = isOpsConversation(conversation) ? "ops" : "verbs"
+    verba.section = conversation.is_alerts_feed ? "alerts" : isOpsConversation(conversation) ? "ops" : conversation.team && verba.section === "desks" ? "desks" : "verbs"
+    let isShowingStored = false
     if (!verba.messages[ulid]) {
-        verba.isLoadingMessages = true
-        try {
-            const page = await loadMessages(ulid)
-            verba.messages[ulid] = page.sort((first, second) => first.id - second.id)
-            verba.hasOlder[ulid] = page.length >= 50
-        } finally {
-            verba.isLoadingMessages = false
+        const stored = await readStoredMessages(ulid)
+        if (stored.length && !verba.messages[ulid] && verba.active?.kind === "verba" && verba.active.ulid === ulid) {
+            verba.messages[ulid] = withoutRemoved(ulid, stored)
+            verba.hasOlder[ulid] = true
+            isShowingStored = true
+        }
+    }
+    if (isShowingStored) {
+        await catchUpSavedChat(ulid)
+    } else if (!verba.messages[ulid]) {
+        if (liveState.value === "offline") {
+            verba.unreachableChats[ulid] = true
+            void loadFirstPage(ulid).catch(() => undefined)
+        } else {
+            await loadFirstPage(ulid)
         }
     } else {
         void refreshNewestVerbaPage(ulid).catch(() => undefined)
@@ -561,13 +910,59 @@ async function openConversation(requestedUlid: string) {
         conversation.has_mention = false
         void markConversationRead(ulid).then(refreshActivityUnreadSoon).catch(() => undefined)
     }
+    const pairedDesk = directDeskOf(conversation)
+    if (pairedDesk) {
+        void loadDesk(pairedDesk.id, false).catch(() => undefined)
+    }
+}
+
+export function retryChat(ulid: string) {
+    return loadFirstPage(ulid)
+}
+
+async function loadFirstPage(ulid: string) {
+    if (loadingChats.has(ulid)) {
+        return
+    }
+    loadingChats.add(ulid)
+    verba.chatsLoading[`v:${ulid}`] = Date.now()
+    delete verba.failedChats[ulid]
+    try {
+        const page = await loadMessages(ulid)
+        const waiting = [...((verba.messages[ulid] as Message[] | undefined) ?? []).filter((message: Message) => message.id < 0), ...(earlyMessages[ulid] ?? [])]
+        verba.messages[ulid] = withoutRemoved(ulid, page.sort((first, second) => first.id - second.id))
+        verba.hasOlder[ulid] = page.length >= 50
+        waiting.forEach(mergeMessage)
+        delete verba.unreachableChats[ulid]
+        storeChatSoon(ulid)
+    } catch (error) {
+        if (liveState.value === "connected") {
+            verba.failedChats[ulid] = firstProblemOf(error)
+        } else {
+            verba.unreachableChats[ulid] = true
+        }
+    } finally {
+        loadingChats.delete(ulid)
+        delete earlyMessages[ulid]
+        delete verba.chatsLoading[`v:${ulid}`]
+    }
 }
 
 async function openDesk(channelId: number) {
-    const desk = allDesks.value.find((candidate) => candidate.id === channelId)
     verba.section = directDeskIds.value.has(channelId) ? "verbs" : "desks"
+    await loadDesk(channelId, true)
+}
+
+async function loadDesk(channelId: number, isWholeChat: boolean) {
+    const desk = allDesks.value.find((candidate) => candidate.id === channelId)
     if (!verba.slackMessages[channelId]) {
-        verba.isLoadingMessages = true
+        if (loadingDesks.has(channelId)) {
+            return
+        }
+        if (isWholeChat) {
+            verba.chatsLoading[`s:${channelId}`] = Date.now()
+        }
+        loadingDesks.add(channelId)
         try {
             const page = await loadSlackMessages(channelId)
             verba.slackMessages[channelId] = [...page.data].sort((first, second) => Number(first.ts) - Number(second.ts))
@@ -579,7 +974,11 @@ async function openDesk(channelId: number) {
                 }
             }
         } finally {
-            verba.isLoadingMessages = false
+            loadingDesks.delete(channelId)
+            delete verba.chatsLoading[`s:${channelId}`]
+        }
+        if (desksMissedWhileLoading.delete(channelId)) {
+            void refreshNewestSlackPage(channelId).catch(() => undefined)
         }
     } else {
         void refreshNewestSlackPage(channelId).catch(() => undefined)
@@ -598,23 +997,39 @@ export async function loadOlderMessages(): Promise<boolean> {
     }
     if (target.kind === "verba") {
         const loaded = verba.messages[target.ulid]
-        if (!loaded?.length || verba.hasOlder[target.ulid] === false) {
+        const pairedDesk = directDeskOf(verba.conversations.find((conversation) => conversation.ulid === target.ulid))
+        const slackCursor = pairedDesk ? verba.slackCursor[pairedDesk.id] : null
+        const verbaHasOlder = !!loaded?.length && verba.hasOlder[target.ulid] !== false
+        if (pairedDesk && slackCursor) {
+            const oldestSlack = verba.slackMessages[pairedDesk.id]?.[0]
+            const oldestSlackAt = oldestSlack ? Number(oldestSlack.ts) * 1000 : Infinity
+            const oldestVerbaAt = loaded?.length ? new Date(loaded[0].created_at ?? 0).getTime() : -Infinity
+            if (!verbaHasOlder || oldestSlackAt >= oldestVerbaAt) {
+                return loadOlderSlack(pairedDesk.id, slackCursor)
+            }
+        }
+        if (!loaded?.length || !verbaHasOlder) {
             return false
         }
         const older = await loadMessages(target.ulid, loaded[0].id)
         verba.hasOlder[target.ulid] = older.length >= 50
         const known = new Set(loaded.map((message) => message.id))
-        loaded.unshift(...older.filter((message) => !known.has(message.id)).sort((first, second) => first.id - second.id))
+        loaded.unshift(...withoutRemoved(target.ulid, older).filter((message) => !known.has(message.id)).sort((first, second) => first.id - second.id))
+        storeChatSoon(target.ulid)
         return older.length > 0
     }
     const cursor = verba.slackCursor[target.id]
     if (!cursor) {
         return false
     }
-    const page = await loadSlackMessages(target.id, cursor)
-    verba.slackCursor[target.id] = page.next_cursor ?? null
-    const known = new Set((verba.slackMessages[target.id] ?? []).map((message) => message.ts))
-    verba.slackMessages[target.id] = [...page.data.filter((message) => !known.has(message.ts)), ...(verba.slackMessages[target.id] ?? [])].sort((first, second) => Number(first.ts) - Number(second.ts))
+    return loadOlderSlack(target.id, cursor)
+}
+
+async function loadOlderSlack(channelId: number, cursor: string) {
+    const page = await loadSlackMessages(channelId, cursor)
+    verba.slackCursor[channelId] = page.next_cursor ?? null
+    const known = new Set((verba.slackMessages[channelId] ?? []).map((message) => message.ts))
+    verba.slackMessages[channelId] = [...page.data.filter((message) => !known.has(message.ts)), ...(verba.slackMessages[channelId] ?? [])].sort((first, second) => Number(first.ts) - Number(second.ts))
     return page.data.length > 0
 }
 
@@ -691,7 +1106,10 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
         reply_to: replyTo ? { id: replyTo.id, user_id: replyTo.user_id, user_name: replyTo.user_name, text: replyTo.body ?? "" } : null,
         created_at: new Date().toISOString(),
         local_state: "sending",
-        local_files: (outgoing.files ?? []).map((file) => file.name),
+        local_files: (outgoing.files ?? []).map((file) => {
+            const kind = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : "file"
+            return { name: file.name, kind, url: kind === "file" ? null : URL.createObjectURL(file), size: file.size }
+        }),
         local_voice: outgoing.voice ? { url: URL.createObjectURL(outgoing.voice.file), seconds: outgoing.voice.seconds } : null,
     }
     verba.messages[target.ulid] ??= []
@@ -725,6 +1143,7 @@ async function deliverLocal(localId: number) {
             verba.messages[pending.ulid] = loaded.filter((message) => message.id !== localId)
         }
         receiveMessage(sent)
+        local?.local_files?.forEach((file) => file.url && setTimeout(() => URL.revokeObjectURL(file.url!), 5000))
     } catch (error) {
         const failed = localMessage(localId, pending.ulid)
         if (failed) {
@@ -736,8 +1155,13 @@ async function deliverLocal(localId: number) {
 
 export const retryLocalMessage = (localId: number) => deliverLocal(localId)
 
+export function replaceMessage(message: Message) {
+    mergeMessage(message)
+}
+
 export function discardLocalMessage(message: Message) {
     pendingSends.delete(message.id)
+    message.local_files?.forEach((file) => file.url && URL.revokeObjectURL(file.url))
     const loaded = verba.messages[message.conversation_ulid]
     if (loaded) {
         verba.messages[message.conversation_ulid] = loaded.filter((candidate) => candidate.id !== message.id)
@@ -807,6 +1231,12 @@ export function markTargetRead(target: ChatTarget | null) {
             conversation.has_mention = false
         }
         void markConversationRead(target.ulid).then(refreshActivityUnreadSoon).catch(() => undefined)
+        const pairedDesk = directDeskOf(conversation)
+        if (pairedDesk && (pairedDesk.unread_count > 0 || pairedDesk.unread_mentions > 0)) {
+            pairedDesk.unread_count = 0
+            pairedDesk.unread_mentions = 0
+            void markSlackRead(pairedDesk.id).then(refreshActivityUnreadSoon).catch(() => undefined)
+        }
     } else if (target?.kind === "slack") {
         const desk = allDesks.value.find((candidate) => candidate.id === target.id)
         if (desk) {
@@ -817,7 +1247,11 @@ export function markTargetRead(target: ChatTarget | null) {
     }
 }
 
-export const markActiveRead = () => markTargetRead(verba.active)
+export const markActiveRead = () => {
+    if (isChatSection(verba.section)) {
+        markTargetRead(verba.active)
+    }
+}
 
 export async function markEverythingRead() {
     const unreadConversations = verba.conversations.filter((conversation) => conversation.unread_count > 0 || conversation.has_mention)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { emitTo } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
-import { ref } from "vue"
+import { nextTick, onMounted, ref } from "vue"
 import PersonAvatar from "./components/PersonAvatar.vue"
 import Icon from "./components/Icon.vue"
 import { decodeFromUrl, type RingDetails } from "./desktop/callWindows"
@@ -11,12 +11,18 @@ import { faPhone, faPhoneSlash, faVideo } from "./icons"
 const details = decodeFromUrl<RingDetails>(new URLSearchParams(location.search).get("ring"))
 const isBusy = ref(false)
 
+onMounted(async () => {
+    await nextTick()
+    requestAnimationFrame(() => void getCurrentWindow().show().then(() => getCurrentWindow().setFocus()).catch(() => undefined))
+})
+
 async function answer(withCamera: boolean) {
     if (!details || isBusy.value) {
         return
     }
     isBusy.value = true
     await emitTo("main", "ring:answer", { callUlid: details.callUlid, withCamera }).catch(() => undefined)
+    await getCurrentWindow().destroy().catch(() => undefined)
 }
 
 async function decline() {

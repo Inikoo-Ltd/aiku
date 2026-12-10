@@ -54,8 +54,8 @@ class ReleaseChatSession
             StoreChatEvent::make()->handle(
                 chatSession: $chatSession,
                 eventType: ChatEventTypeEnum::RELEASED,
-                actorType: in_array($cause, ['agent_released', LeaveChatForAura::CAUSE]) ? ChatActorTypeEnum::AGENT : ChatActorTypeEnum::SYSTEM,
-                actorId: in_array($cause, ['agent_released', LeaveChatForAura::CAUSE]) ? $agent->id : null,
+                actorType: $cause === 'agent_released' ? ChatActorTypeEnum::AGENT : ChatActorTypeEnum::SYSTEM,
+                actorId: $cause === 'agent_released' ? $agent->id : null,
                 payload: [
                     'from_agent_id'   => $agent->id,
                     'from_agent_name' => $agent->user?->contact_name,

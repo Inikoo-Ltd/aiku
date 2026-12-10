@@ -8,6 +8,7 @@
 
 namespace App\Actions\Retina\Ecom\Orders;
 
+use App\Actions\Ordering\Order\UI\ClearCancelledOrderSummary;
 use App\Actions\Ordering\Order\UpdateOrderIsShippingTBC;
 use App\Actions\CRM\CustomerClaim\GetCustomerClaimForm;
 use App\Actions\Ordering\PreOrder\GetPreOrderShowcase;
@@ -379,7 +380,7 @@ class ShowRetinaEcomOrder extends RetinaAction
 
             'payments' => PaymentsResource::collection($order->payments)->toArray(request()),
 
-            'order_summary' => [
+            'order_summary' => ClearCancelledOrderSummary::run($order, [
                 [
                     [
                         'label'       => __('Items'),
@@ -424,7 +425,7 @@ class ShowRetinaEcomOrder extends RetinaAction
                 ],
 
                 'currency' => CurrencyResource::make($order->currency),
-            ],
+            ]),
         ];
     }
 

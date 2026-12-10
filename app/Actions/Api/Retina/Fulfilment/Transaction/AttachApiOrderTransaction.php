@@ -9,6 +9,7 @@
 
 namespace App\Actions\Api\Retina\Fulfilment\Transaction;
 
+use App\Actions\Helpers\MessageForPeople;
 use App\Actions\Api\Retina\Fulfilment\Resource\SKUApiResource;
 use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
 use App\Actions\RetinaApiAction;
@@ -53,7 +54,7 @@ class AttachApiOrderTransaction extends RetinaApiAction
 
             return $allocated->first() ?? $palletStoredItems->first();
         } catch (\Throwable $e) {
-            throw ValidationException::withMessages(['message' => $e->getMessage()]);
+            throw ValidationException::withMessages(['message' => MessageForPeople::of($e, report: true)]);
         }
     }
 

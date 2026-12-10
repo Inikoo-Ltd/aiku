@@ -228,7 +228,7 @@ return [
             'mailshot*', 'outbox*', 'email_*', 'emails', 'dispatched_emails', 'ses_*', 'sender_emails', '*_has_dispatched_emails', '*_email_recipient*',
             'model_has_dispatched_emails', 'meta_tracking_events', 'whatsapp_*', 'traffic_source*', 'model_has_traffic_sources', 'seo_*', 'search_console_*', 'crux_records',
             'crawl*', 'google_ads_media_assets', 'google_tag_manager_*', 'websites', 'website_*', 'webpages', 'webpage_*', 'static_websites', 'static_website_*', 'static_webpages', 'web_block*', 'web_layout_templates',
-            'model_has_web_blocks', 'model_has_contents', 'banners', 'slides', 'snapshots', 'redirects', 'external_links', 'announcement*',
+            'model_has_web_blocks', 'model_has_contents', 'hosted_videos', 'banners', 'slides', 'snapshots', 'redirects', 'external_links', 'announcement*',
             'marketing_*', 'customer_interests', 'customer_web_activities', 'customer_product_suggestions', 'ip_geolocations', 'search_logs', 'social_media_*',
         ],
 
@@ -236,6 +236,7 @@ return [
             'payments', 'model_has_payments', 'payment_*', 'org_payment_service_provider*', 'credit_transactions', 'top_ups', 'top_up_*',
             'order_payment_api_points', 'adjustments', 'intrastat_*', '*_accounting_stats', 'invoice_transaction_date_repairs',
             'invoice_e_invoice_transmissions', 'received_e_invoices', 'cost_of_goods_months', 'cross_dispatch_charges', 'cross_dispatch_credits',
+            'courier_invoices', 'courier_invoice_lines',
         ],
 
         'hr' => [
@@ -252,7 +253,7 @@ return [
             'audits', 'failed_jobs', 'job_exceptions', 'job_statistics', 'queue_statistics', 'queries', 'query_has_models', 'scheduled_task_logs',
             'deployments', 'app_deployments', 'ci_runs', 'ci_metric_snapshots', 'committers', 'servers', 'server_metric*', 'disaster_recovery_rehearsals', 'debug_webhooks', 'payment_gateway_logs',
             'fetch*', 'chunks', 'uploads', 'upload_records', 'mcp_*', 'ai_usages', 'notifications', 'retina_api_requests', 'aiku_*',
-            'staff_conversations', 'staff_conversation_participants', 'staff_team_referendums', 'staff_team_referendum_options', 'staff_calls', 'staff_call_participants', 'staff_call_invites', 'staff_meetings', 'staff_help_grants', 'verba_questions', 'staff_alerts', 'e_invoice_api_calls', 'mobile_offline_*',
+            'staff_conversations', 'staff_conversation_participants', 'staff_conversation_events', 'staff_app_devices', 'staff_team_referendums', 'staff_team_referendum_options', 'staff_calls', 'staff_call_participants', 'staff_call_invites', 'staff_meetings', 'staff_help_grants', 'verba_questions', 'staff_alerts', 'e_invoice_api_calls', 'mobile_offline_*',
             'model_has_attachments', 'external_subscriber_*', 'web_vital_samples', 'rail_usage', 'ui_usage', 'ui_usage_hours', 'aura_button_usage', 'verba_join_usage', 'restricted_country_region_logs', 'subscription_events',
         ],
     ],
@@ -278,7 +279,7 @@ return [
         'gp-cpl-m'       => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
         'gp-cpl-s'       => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
         'gp-cpl-w'       => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
-        'org-admin'      => ['sales', 'customers', 'warehouse', 'procurement', 'production', 'marketing', 'finance', 'feedback'],
+        'org-admin'      => ['sales', 'customers', 'warehouse', 'procurement', 'production', 'marketing', 'finance', 'feedback', 'hr'],
         'shop-admin'     => ['sales', 'customers', 'marketing', 'feedback'],
         'acc-m'          => ['finance', 'sales', 'customers', 'feedback', 'hr', 'procurement', 'production', 'warehouse', 'payroll', 'marketing'],
         'acc-c'          => ['finance', 'sales', 'customers', 'feedback', 'hr', 'procurement', 'production', 'warehouse', 'payroll', 'marketing'],

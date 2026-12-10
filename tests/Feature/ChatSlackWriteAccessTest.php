@@ -1054,7 +1054,7 @@ describe('writing in private Slack channels, INI-636', function () {
         Notification::assertNothingSent();
     });
 
-    test('non-members whatever their role, people without the opt-in, archived channels and other workspaces are refused, never through the bot', function () {
+    test('non-members whatever their role, people without the opt-in, archived channels and workspaces not set up here are refused, never through the bot', function () {
         ($this->optIn)($this->outsider);
         $admin = ($this->makeUser)('group-admin');
         ($this->optIn)($admin);
@@ -1083,6 +1083,64 @@ describe('writing in private Slack channels, INI-636', function () {
 
         Http::assertNothingSent();
         expect(SlackMessage::where('slack_channel_id', $this->channel->id)->exists())->toBeFalse();
+    });
+
+    test('in another workspace a member writes with their own connection there and its own yes; in a shared channel the account that is in it; a main yes, a non-member or the bot never does (HELP-5212)', function () {
+        Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-signing', 'name' => 'AW Advantage', 'name_suffix' => 'awa']]);
+        $awaIdOf  = fn (User $user): string => SlackUser::create(['slack_id' => 'UAWA'.Str::upper(Str::random(8)), 'name' => 'awa.'.$user->id, 'email' => $user->email, 'user_id' => $user->id, 'data' => ['team_id' => 'TAWA']])->slack_id;
+        $awaToken = 'xoxp-awa-'.Str::random(24);
+        $memberAwa    = $awaIdOf($this->member);
+        $colleagueAwa = $awaIdOf($this->colleague);
+        $outsiderAwa  = $awaIdOf($this->outsider);
+        $this->channel->update(['slack_team_id' => 'TAWA']);
+        $this->channel->members()->delete();
+        $this->channel->members()->createMany([['slack_user_id' => $memberAwa], ['slack_user_id' => $colleagueAwa]]);
+        $optInAwa = function (User $user, string $slackId) use ($awaToken): SlackConnection {
+            $connection = ($this->connect)($user, ['team_id' => 'TAWA', 'slack_user_id' => $slackId, 'token' => $awaToken, 'scopes' => implode(',', [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES])]);
+            $connection->grantPrivateConsent(SlackWriteAccess::PRIVATE_CONSENT_VERSION, SlackWriteAccess::PRIVATE_TERMS_VERSION);
+
+            return $connection;
+        };
+
+        // The member's yes is only in the main workspace: the box gives the reason, nothing reaches Slack.
+        actingAs($this->member)->get(route('grp.chat.staff.groups.slack.show', $this->channel))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('slack_channel.write.allowed', true)
+            ->where('slack_channel.write.reason', 'Turn on private conversations in your Slack settings to reply here'));
+        ($this->post)($this->member)->assertUnprocessable()->assertJsonPath('errors.slack.0', 'Turn on private conversations in your Slack settings to reply here');
+        Http::assertNothingSent();
+
+        $optInAwa($this->member, $memberAwa);
+        $postTs = $this->ts;
+        Http::fake(['slack.com/api/chat.postMessage' => function (Request $request) use (&$postTs, $memberAwa) {
+            return Http::response(['ok' => true, 'ts' => $postTs, 'message' => ['user' => $memberAwa, 'bot_id' => 'B0AIKU', 'text' => $request['text'], 'ts' => $postTs]]);
+        }]);
+        actingAs($this->member)->get(route('grp.chat.staff.groups.slack.show', $this->channel))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('slack_channel.write.allowed', true)
+            ->where('slack_channel.write.reason', null)
+            ->where('slack_channel.write.stand_in', false)
+            ->where('slack_channel.write.channels', fn ($channels) => collect($channels)->every(fn (array $channel) => SlackChannel::where('slack_id', $channel['id'])->value('slack_team_id') === 'TAWA')));
+        ($this->post)($this->member)->assertOk();
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://slack.com/api/chat.postMessage' && $request->hasHeader('Authorization', 'Bearer '.$awaToken));
+        Http::assertNotSent(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer '.$this->token) || $request->hasHeader('Authorization', 'Bearer xoxb-awa') || $request->hasHeader('Authorization', 'Bearer xoxb-stand-in'));
+        expect(SlackMessage::where('slack_channel_id', $this->channel->id)->sole()->user_id)->toBe($this->member->id);
+
+        // Opted in there but not a member: refused, never through the bot.
+        $optInAwa($this->outsider, $outsiderAwa);
+        ($this->post)($this->outsider)->assertForbidden();
+        Http::assertSentCount(1);
+
+        // A channel shared with the main workspace and kept there: the member is in it only through their AW Advantage account,
+        // so it is written with that account even though their main connection is live and opted in.
+        $this->channel->update(['slack_team_id' => null, 'is_member' => false]);
+        expect(\App\Actions\Chat\Staff\Slack\SyncSlackPrivateChannels::isBroughtLive($this->channel))->toBeTrue();
+        $postTs = sprintf('%d.000200', now()->timestamp);
+        actingAs($this->member)->get(route('grp.chat.staff.groups.slack.show', $this->channel))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('slack_channel.write.allowed', true)
+            ->where('slack_channel.write.reason', null));
+        ($this->post)($this->member)->assertOk();
+        Http::assertSentCount(2);
+        Http::assertNotSent(fn (Request $request) => !$request->hasHeader('Authorization', 'Bearer '.$awaToken));
+        expect(SlackMessage::where('slack_channel_id', $this->channel->id)->count())->toBe(2);
     });
 
     test('a file keeps only its private copy, made at upload, never a public one, and pins, bookmarks and scheduled messages stay closed', function () {
@@ -1184,8 +1242,11 @@ test('after the V·Ops deadline someone who has not opted in cannot write in tas
     $send = fn (User $user) => actingAs($user)->postJson(route('grp.chat.staff.conversations.messages.store', $chat->ulid), ['body' => 'hello']);
 
     $send($notJoined)->assertSuccessful();
+    $notJoined->update(['settings' => [...($notJoined->settings ?? []), 'verba_join_later_until' => now()->addDay()->toDateString()]]);
+    expect(SlackWriteAccess::joinsLater($notJoined))->toBeTrue();
 
     SlackWriteAccess::$opsDeadlineOverride = '2020-01-01 00:00:00';
+    expect(SlackWriteAccess::joinsLater($notJoined))->toBeFalse();
     $send($notJoined)->assertForbidden();
     expect(fn () => ScheduleStaffMessage::ensureSendable($notJoined, null, $chat, 'later', false))->toThrow(ValidationException::class)
         ->and(GetLoggedUser::run($notJoined)['verba_ops_join'])->toMatchArray(['closed' => true, 'ask_today' => false])

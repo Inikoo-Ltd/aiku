@@ -11,9 +11,12 @@ namespace App\Actions\Procurement\PurchaseOrder;
 use App\Actions\Inventory\OrgStock\UI\GetOrgStockLabelData;
 use App\Actions\Inventory\OrgStock\UI\GetOrgStockUnifiedLabelData;
 use App\Actions\Inventory\OrgStock\UI\PdfOrgStockLabel;
+use App\Actions\SupplyChain\SupplierPortalContact\UI\ShowSupplierPortalLogin;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
+use App\Models\SupplyChain\Supplier;
+use Illuminate\Support\Traits\Localizable;
 use Illuminate\Support\Facades\URL;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -33,6 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
 class PdfPurchaseOrderLabels
 {
     use AsAction;
+    use Localizable;
 
     public const array LEVELS = ['carton', 'sko', 'unit'];
 
@@ -115,6 +119,7 @@ class PdfPurchaseOrderLabels
 
         return match ($level) {
             'unit'   => blank($label['barcode']['number']) ? __('This SKO has no barcode yet') : null,
+            'sko'    => blank($label['barcode']['number']) && $label['packed_in'] > 1 ? __('No SKO barcode yet, please contact the buyer') : null,
             'carton' => blank($label['barcode']['number']) && blank($label['carton']['units_per_carton']) ? __('This product has no carton barcode nor units per carton') : null,
             default  => null,
         };
@@ -129,12 +134,18 @@ class PdfPurchaseOrderLabels
      */
     public function handle(PurchaseOrder $purchaseOrder, array $levels, array $codes = [], array $sizes = [], string $standard = 'localised', ?string $batch = null, bool $unique = false): string
     {
-        $printable = array_filter($this->plan($purchaseOrder, $levels, $codes, $standard, $batch), fn (array $item) => !$item['skipped'] && $item['labels'] > 0);
-        abort_unless($printable, 404, __('None of these labels can be printed'));
+        $plan      = array_filter($this->plan($purchaseOrder, $levels, $codes, $standard, $batch), fn (array $item) => $item['labels'] > 0);
+        $printable = array_filter($plan, fn (array $item) => !$item['skipped']);
+        $skipped   = array_filter($plan, fn (array $item) => (bool) $item['skipped']);
+        abort_unless($plan, 404, __('None of these labels can be printed'));
         abort_if(($unique ? count($printable) : array_sum(array_column($printable, 'labels'))) > self::MAX_LABELS, 422, __('Too many labels for one file, ask for fewer codes or levels'));
 
         $merged = new Mpdf();
         $merged->SetTitle($this->filename($purchaseOrder));
+
+        if ($skipped) {
+            $this->addMissingLabelsNotice($merged, $purchaseOrder, $printable, $skipped);
+        }
 
         foreach ($printable as $item) {
             $label = PdfOrgStockLabel::make()->handle($item['line']->orgStock, $item['level'], array_filter([
@@ -157,6 +168,36 @@ class PdfPurchaseOrderLabels
         $this->addReplacementStickers($merged, $purchaseOrder, $printable, $unique);
 
         return $merged->Output('', Destination::STRING_RETURN);
+    }
+
+    /**
+     * HELP-5185. A first page saying which products got no label and why, so a missing SKO barcode is not taken for a
+     * broken file. Written in English and in the language usually read where the agent, else the supplier, is.
+     *
+     * @param  array<int, array{line: PurchaseOrderTransaction, code: string, level: string, labels: int, skipped: string|null}>  $printable
+     * @param  array<int, array{line: PurchaseOrderTransaction, code: string, level: string, labels: int, skipped: string|null}>  $skipped
+     */
+    private function addMissingLabelsNotice(Mpdf $merged, PurchaseOrder $purchaseOrder, array $printable, array $skipped): void
+    {
+        $merged->autoScriptToLang = true;
+        $merged->autoLangToFont   = true;
+        $merged->AddPageByArray(['sheet-size' => [100, 150], 'orientation' => 'P', 'margin-left' => 5, 'margin-right' => 5, 'margin-top' => 5, 'margin-bottom' => 5]);
+
+        foreach (array_unique(['en', $this->readerLanguage($purchaseOrder)]) as $index => $language) {
+            $merged->WriteHTML($this->withLocale($language, fn () => view('procurement.templates.pdf.labels-missing-notice', [
+                'printed'   => count(array_unique(array_column($printable, 'code'))),
+                'skipped'   => $skipped,
+                'separated' => $index > 0,
+            ])->render()));
+        }
+    }
+
+    private function readerLanguage(PurchaseOrder $purchaseOrder): string
+    {
+        $country = $purchaseOrder->agent?->organisation?->country?->code
+            ?? Supplier::find($purchaseOrder->supplier_id)?->address?->country_code;
+
+        return ShowSupplierPortalLogin::LANGUAGE_BY_COUNTRY[$country] ?? 'en';
     }
 
     /**

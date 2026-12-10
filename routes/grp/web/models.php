@@ -142,6 +142,7 @@ use App\Actions\Catalogue\Product\UpdateMultipleProductsFamily;
 use App\Actions\Catalogue\Product\UpdateProduct;
 use App\Actions\Catalogue\Product\UpdateProductImageAlt;
 use App\Actions\Catalogue\Product\UpdateProductImages;
+use App\Actions\Helpers\Video\ConvertVideoUpload;
 use App\Actions\Helpers\Video\CreateVideoUploadUrl;
 use App\Actions\Catalogue\Product\UpdateProductIndex;
 use App\Actions\Catalogue\Product\UpdateTradeUnitsForExternalProduct;
@@ -300,6 +301,8 @@ use App\Actions\Dropshipping\WooCommerce\Product\StoreNewProductToCurrentWooComm
 use App\Actions\Dropshipping\WooCommerce\ReviveInActiveWooChannel;
 use App\Actions\Fulfilment\Fulfilment\StoreFulfilmentFromUI;
 use App\Actions\Fulfilment\Fulfilment\UpdateFulfilment;
+use App\Actions\Fulfilment\CourierInvoice\UpdateCourierInvoiceLine;
+use App\Actions\Fulfilment\CourierInvoice\UploadCourierInvoice;
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer;
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomerNote;
 use App\Actions\Fulfilment\FulfilmentCustomer\UpdateFulfilmentCustomer;
@@ -765,6 +768,7 @@ use App\Actions\Production\ManufactureBreak\EndManufactureBreak;
 use App\Actions\Production\ManufactureBreak\CorrectManufactureBreakEnd;
 use App\Actions\Production\ManufactureTaskSession\StartManufactureTaskSession;
 use App\Actions\Production\JobOrderItemTask\AssignJobOrderItemTask;
+use App\Actions\Production\JobOrderItemTask\SplitJobOrderItemTask;
 use App\Actions\Production\MaterialRequest\AssignMaterialsChecker;
 use App\Actions\Production\MaterialRequest\SubmitMaterialsCheck;
 use App\Actions\Production\MaterialRequest\CancelProductionMaterialRequestItem;
@@ -817,6 +821,9 @@ use App\Actions\SupplyChain\DepositRequest\StoreAgentMoneyRequest;
 use App\Actions\SupplyChain\DepositRequest\StoreAgentMoneyRequestExpense;
 use App\Actions\SupplyChain\DepositRequest\SkipAgentMoneyRequestLine;
 use App\Actions\Procurement\OrgAgent\UpdateOrgAgentFeePercentage;
+use App\Actions\SupplyChain\Agent\UpdateAgentMonthlyBilling;
+use App\Actions\SupplyChain\AgentMonthlyInvoice\IssueAgentCommissionInvoiceNow;
+use App\Actions\SupplyChain\AgentMonthlyInvoice\MarkAgentMonthlyInvoicePaid;
 use App\Actions\Procurement\OrgAgent\UpdateOrgAgentChoPenaltyPercentage;
 use App\Actions\SupplyChain\DepositRequest\CancelAgentMoneyRequest;
 use App\Actions\SupplyChain\DepositRequest\RemindAgentMoneyRequest;
@@ -829,6 +836,7 @@ use App\Actions\SupplyChain\DepositRequest\DismissAgentMoneyBankLine;
 use App\Actions\SupplyChain\DepositRequest\UndoAgentMoneyBankTransfer;
 use App\Actions\SupplyChain\Supplier\UpdateSupplierAdvancePercentage;
 use App\Actions\SupplyChain\Supplier\UpdateSupplierAgentFeePercentage;
+use App\Actions\SupplyChain\Supplier\UpdateSupplierPaymentRoute;
 use App\Actions\GoodsIn\StockDelivery\AcknowledgeStockDeliveriesCostingReminder;
 use App\Actions\SupplyChain\SupplierProduct\UpdateSupplierProduct;
 use App\Actions\SupplyChain\SupplierProduct\UploadImagesToSupplierProduct;
@@ -1007,6 +1015,7 @@ use Laravel\Nightwatch\Http\Middleware\Sample;
 Route::patch('/profile', UpdateProfile::class)->name('profile.update');
 Route::post('/profile/rail-click', RecordRailClick::class)->name('profile.rail-click');
 Route::post('video-upload-url', CreateVideoUploadUrl::class)->name('video_upload_url');
+Route::post('video-uploads', ConvertVideoUpload::class)->name('video_uploads.store');
 Route::post('/profile/ui-usage', RecordUiUsage::class)->middleware([Sample::never(), 'throttle:30,1'])->name('profile.ui-usage');
 Route::post('/chat/aura-button-click', RecordAuraButtonClick::class)->name('chat.aura-button-click');
 
@@ -1732,6 +1741,7 @@ Route::name('shop.')->prefix('shop/{shop:id}')->group(function () {
 Route::name('fulfilment.')->prefix('fulfilment/{fulfilment:id}')->group(function () {
     Route::post('website', [StoreWebsite::class, 'inFulfilment'])->name('website.store');
     Route::post('fulfilment-customer', StoreFulfilmentCustomer::class)->name('fulfilment_customer.store');
+    Route::post('courier-invoices', UploadCourierInvoice::class)->name('courier_invoices.upload');
     Route::patch('website/{website:id}', [UpdateWebsite::class, 'inFulfilment'])->name('website.update')->withoutScopedBindings();
 
     Route::post('website/{website:id}/webpage', [StoreWebpage::class, 'inFulfilment'])->name('webpage.store')->withoutScopedBindings();
@@ -1749,6 +1759,7 @@ Route::name('outboxes.')->prefix('outboxes/{outbox}')->group(function () {
     Route::delete('subscriber/{outBoxHasSubscriber:id}', DeleteOutboxHasSubscriber::class)->name('subscriber.delete')->withoutScopedBindings();
 });
 
+Route::patch('courier-invoice-line/{courierInvoiceLine:id}', UpdateCourierInvoiceLine::class)->name('courier_invoice_line.update');
 Route::post('fulfilment-customer-note/{fulfilmentCustomer}', StoreFulfilmentCustomerNote::class)->name('fulfilment_customer_note.store');
 Route::patch('fulfilment-customer/{fulfilmentCustomer:id}', UpdateFulfilmentCustomer::class)->name('fulfilment_customer.update');
 Route::patch('customer/{customer:id}/approve', ApproveCustomer::class)->name('customer.approve');
@@ -2036,6 +2047,7 @@ Route::patch('/production/{production:id}/drop-points/{productionDropPoint:id}',
 Route::patch('/production/{production:id}/drop-points-order', ReorderProductionDropPoints::class)->name('production.drop_points.reorder')->withoutScopedBindings();
 Route::delete('/production/{production:id}/drop-points/{productionDropPoint:id}', DeleteProductionDropPoint::class)->name('production.drop_points.delete')->withoutScopedBindings();
 Route::patch('/job-order-item-task/{jobOrderItemTask:id}/assign', AssignJobOrderItemTask::class)->name('job-order-item-task.assign')->withoutScopedBindings();
+Route::patch('/job-order-item-task/{jobOrderItemTask:id}/split', SplitJobOrderItemTask::class)->name('job-order-item-task.split')->withoutScopedBindings();
 Route::patch('/job-order-item-task/{jobOrderItemTask:id}/separate', SeparateJobOrderItemTasks::class)->name('job-order-item-task.separate')->withoutScopedBindings();
 Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/close', CloseManufactureTaskSession::class)->name('manufacture-task-session.close')->withoutScopedBindings();
 Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/continue-after-shift', ContinueManufactureTaskSessionAfterShift::class)->name('manufacture-task-session.continue_after_shift')->withoutScopedBindings();
@@ -2137,6 +2149,9 @@ Route::post('agent/{agent:id}/money-request', StoreAgentMoneyRequest::class)->na
 Route::post('agent/{agent:id}/money-request-expense', StoreAgentMoneyRequestExpense::class)->name('agent.money_request_expense.store');
 Route::patch('agent/{agent:id}/money-request-skip', SkipAgentMoneyRequestLine::class)->name('agent.money_request_line.skip');
 Route::patch('org-agent/{orgAgent:id}/agent-fee', UpdateOrgAgentFeePercentage::class)->name('org_agent.agent_fee.update');
+Route::patch('agent/{agent:id}/monthly-billing', UpdateAgentMonthlyBilling::class)->name('agent.monthly_billing.update');
+Route::post('agent/{agent:id}/commission-invoice', IssueAgentCommissionInvoiceNow::class)->name('agent.commission_invoice.store');
+Route::post('agent-monthly-invoice/{agentMonthlyInvoice:id}/paid', MarkAgentMonthlyInvoicePaid::class)->name('agent_monthly_invoice.paid');
 Route::patch('org-agent/{orgAgent:id}/cho-penalty', UpdateOrgAgentChoPenaltyPercentage::class)->name('org_agent.cho_penalty.update');
 Route::patch('deposit-request/{depositRequest:id}/cancel', CancelAgentMoneyRequest::class)->name('deposit_request.cancel');
 Route::patch('deposit-request/{depositRequest:id}/approve', ApproveAgentMoneyRequest::class)->name('deposit_request.approve');
@@ -2149,6 +2164,8 @@ Route::patch('org-agent/{orgAgent:id}/money-requests/bank-transfer/{agentPayment
 Route::post('deposit-request/{depositRequest:id}/remind', RemindAgentMoneyRequest::class)->name('deposit_request.remind');
 Route::patch('supplier/{supplier:id}/advance-percentage', UpdateSupplierAdvancePercentage::class)->name('supplier.advance_percentage.update');
 Route::patch('supplier/{supplier:id}/agent-fee', UpdateSupplierAgentFeePercentage::class)->name('supplier.agent_fee.update');
+Route::patch('supplier/{supplier:id}/payment-route', UpdateSupplierPaymentRoute::class)->name('supplier.payment_route.update');
+Route::patch('agent/{agent:id}/supplier-payment-route', [UpdateSupplierPaymentRoute::class, 'inAgent'])->name('agent.supplier_payment_route.update');
 Route::patch('procurement-note/{procurementNote:id}', [UpdateProcurementNote::class, 'update'])->name('procurement_note.update');
 Route::post('supplier/{supplier:id}/agreed-term', [StoreSupplierAgreedTerm::class, 'inSupplier'])->name('supplier.agreed_term.store');
 Route::post('supplier-product/{supplierProduct:id}/agreed-term', [StoreSupplierAgreedTerm::class, 'inSupplierProduct'])->name('supplier-product.agreed_term.store');

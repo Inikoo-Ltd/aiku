@@ -9,60 +9,26 @@
 namespace App\Actions\DevOps;
 
 use App\Actions\Chat\Staff\Alert\RaiseStaffAlert;
+use App\Actions\Chat\Staff\Alert\ResolveStaffAlert;
+use App\Models\Chat\StaffAlert;
 use App\Models\SysAdmin\Group;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Http;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
 /**
- * The one way aiku tells its engineers something broke (INI-623): the Discord alerts channel, and the Verba
- * Alerts feed (INI-665) as Aiku while both run side by side. Each side fails on its own, so a Discord outage
- * never hides an alert in Verba and the other way round.
+ * The one way aiku tells its engineers something broke (INI-623): an alert in the Verba Alerts feed (INI-665),
+ * posted by Aiku. Discord, which carried these alerts before, is closed (INI-626).
  */
 class SendDeveloperAlert
 {
     use AsAction;
 
-    public const string DISCORD_ENGINEERS = '<@&1164019425154969600>';
-
-    private const int DISCORD_MESSAGE_LIMIT = 2000;
-
     public string $jobQueue = 'default';
 
-    /**
-     * @return array{discord: bool, verba: bool}
-     */
-    public function handle(string $title, string $body = '', bool $pingEngineers = false, ?Command $command = null, ?string $key = null, ?int $staleMinutes = null): array
+    public function handle(string $title, string $body = '', ?Command $command = null, ?string $key = null, ?int $staleMinutes = null): bool
     {
-        return [
-            'discord' => $this->toDiscord($title, $body, $pingEngineers, $command),
-            'verba'   => $this->toVerba($title, $body, $command, $key, $staleMinutes),
-        ];
-    }
-
-    public function toDiscord(string $title, string $body = '', bool $pingEngineers = false, ?Command $command = null): bool
-    {
-        $webhookUrl = config('services.discord.webhook_url');
-        if (!$webhookUrl) {
-            $command?->error('Discord webhook URL is not configured');
-
-            return false;
-        }
-
-        $heading = $pingEngineers ? $title.'   '.self::DISCORD_ENGINEERS : $title;
-
-        try {
-            Http::timeout(10)->post($webhookUrl, [
-                'content' => mb_substr(implode("\n\n", array_filter([$heading, $body])), 0, self::DISCORD_MESSAGE_LIMIT),
-            ])->throw();
-        } catch (Throwable $e) {
-            $command?->error('Failed to send Discord notification: '.$e->getMessage());
-
-            return false;
-        }
-
-        return true;
+        return $this->toVerba($title, $body, $command, $key, $staleMinutes);
     }
 
     /**
@@ -82,5 +48,18 @@ class SendDeveloperAlert
         }
 
         return $sent;
+    }
+
+    /**
+     * A monitor whose run finds nothing wrong closes its open alert itself, resolved by Aiku with the note, once the
+     * alert has been quiet for $quietMinutes so a problem hovering at the limit does not open and close it every run.
+     */
+    public static function clear(string $key, string $note, int $quietMinutes = 0): void
+    {
+        StaffAlert::where('key', $key)
+            ->where('status', '<>', StaffAlert::STATUS_RESOLVED)
+            ->where('last_seen_at', '<=', now()->subMinutes($quietMinutes))
+            ->get()
+            ->each(fn (StaffAlert $alert) => ResolveStaffAlert::run($alert, null, $note));
     }
 }

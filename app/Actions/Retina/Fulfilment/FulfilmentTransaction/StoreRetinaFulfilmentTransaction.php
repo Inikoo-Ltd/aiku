@@ -11,6 +11,7 @@ namespace App\Actions\Retina\Fulfilment\FulfilmentTransaction;
 use App\Actions\Fulfilment\FulfilmentTransaction\StoreFulfilmentTransaction;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithRetinaCustomerOwnedRouteModels;
+use App\Models\Catalogue\Asset;
 use App\Models\Fulfilment\PalletDelivery;
 use App\Models\Fulfilment\FulfilmentTransaction;
 use App\Models\Fulfilment\PalletReturn;
@@ -32,12 +33,11 @@ class StoreRetinaFulfilmentTransaction extends RetinaAction
     public function rules(): array
     {
         return [
-            'is_auto_assign'    => ['sometimes', 'boolean'],
             'quantity'          => ['required', 'numeric', 'min:0'],
             'historic_asset_id' => [
                 'required',
-                Rule::Exists('historic_assets', 'id')
-                    ->where('organisation_id', $this->organisation->id)
+                Rule::exists('historic_assets', 'id')
+                    ->where(fn ($query) => $query->whereIn('asset_id', Asset::where('shop_id', $this->shop->id)->select('id')))
             ]
         ];
     }

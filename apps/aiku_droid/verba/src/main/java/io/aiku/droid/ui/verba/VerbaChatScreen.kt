@@ -675,6 +675,9 @@ private fun MessageContent(
                 color = textColour,
             )
         }
+        if (message.isEdited) {
+            Text(text = stringResource(R.string.verba_chat_edited), fontSize = 11.sp, color = textColour.copy(alpha = 0.6f))
+        }
         if (translation != null && message.userId != myId) {
             Text(
                 text = stringResource(if (isTranslated) R.string.verba_chat_translated else R.string.verba_chat_show_translation),

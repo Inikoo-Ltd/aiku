@@ -11,8 +11,6 @@ namespace App\Actions\Retina\Fulfilment\Pallet;
 
 use App\Actions\Fulfilment\Pallet\UpdatePallet;
 use App\Actions\RetinaAction;
-use App\Enums\Fulfilment\Pallet\PalletStateEnum;
-use App\Enums\Fulfilment\Pallet\PalletStatusEnum;
 use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Http\Resources\Fulfilment\PalletResource;
 use App\Models\Fulfilment\Pallet;
@@ -65,32 +63,11 @@ class UpdateRetinaPallet extends RetinaAction
 
 
             ],
-            'state'              => [
-                'sometimes',
-                Rule::enum(PalletStateEnum::class)
-            ],
-            'status'             => [
-                'sometimes',
-                Rule::enum(PalletStatusEnum::class)
-            ],
             'type'               => [
                 'sometimes',
                 Rule::enum(PalletTypeEnum::class)
             ],
-            'rental_id'          => [
-                'nullable',
-                Rule::Exists('rentals', 'id')->where('fulfilment_id', $this->fulfilment->id)
-            ],
-            'pallet_return_id'   => [
-                'sometimes',
-                'nullable',
-                Rule::Exists('pallet_returns', 'id')->where('fulfilment_id', $this->fulfilment->id)
-
-            ],
             'notes'              => ['sometimes', 'nullable', 'string', 'max:1024'],
-            'received_at'        => ['sometimes', 'nullable', 'date'],
-            'booked_in_at'       => ['sometimes', 'nullable', 'date'],
-            'storing_at'         => ['sometimes', 'nullable', 'date'],
             'reference'          => [
                 'sometimes',
                 'nullable',

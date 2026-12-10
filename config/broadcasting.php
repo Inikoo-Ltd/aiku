@@ -18,6 +18,18 @@ return [
     'default' => env('BROADCAST_DRIVER', 'null'),
 
     /*
+    | Where browsers and the apps connect, which can differ from where the server sends events (an internal address
+    | next to the socket server). The web build reads the same values, so every client meets the same server.
+    */
+    'client' => [
+        'key'     => env('VITE_PUSHER_APP_KEY'),
+        'cluster' => env('VITE_PUSHER_APP_CLUSTER'),
+        'host'    => env('VITE_PUSHER_HOST'),
+        'port'    => env('VITE_PUSHER_PORT'),
+        'scheme'  => env('VITE_PUSHER_SCHEME'),
+    ],
+
+    /*
     |--------------------------------------------------------------------------
     | Broadcast Connections
     |--------------------------------------------------------------------------

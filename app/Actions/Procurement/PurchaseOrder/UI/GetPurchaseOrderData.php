@@ -2,6 +2,7 @@
 
 namespace App\Actions\Procurement\PurchaseOrder\UI;
 
+use App\Enums\SupplyChain\Agent\AgentSupplierPaymentRouteEnum;
 use App\Actions\Procurement\PurchaseOrder\ResolvePurchaseOrderDeliveryAddress;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Models\Procurement\PurchaseOrder;
@@ -22,6 +23,12 @@ class GetPurchaseOrderData
 
         $isParcel  = Arr::get($data, 'delivery_type') === 'parcel';
         $incoterms = ['EXW', 'FCA', 'FAS', 'FOB', 'CFR', 'CIF', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP'];
+
+        $supplierPaidLine = match ($purchaseOrder->isAgentOrder() ? $purchaseOrder->parent?->supplier?->paymentRoute() : null) {
+            AgentSupplierPaymentRouteEnum::DIRECT               => __('Supplier paid direct by the buying company'),
+            AgentSupplierPaymentRouteEnum::VIA_SHIPPING_COMPANY => __('Supplier paid via the shipping company'),
+            default                                             => null,
+        };
 
         $blueprint = [
             [
@@ -61,6 +68,13 @@ class GetPurchaseOrderData
                         'information' => __('How and when the supplier is paid, e.g. 30% deposit and the balance before shipping. Printed on the purchase order.'),
                         'value'       => Arr::get($data, 'payment_terms'),
                     ],
+                    ...($supplierPaidLine ? [
+                        'supplier_payment_route' => [
+                            'type'  => 'readonly',
+                            'label' => __('Supplier is paid'),
+                            'value' => $supplierPaidLine,
+                        ],
+                    ] : []),
                 ],
             ],
             [

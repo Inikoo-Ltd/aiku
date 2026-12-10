@@ -21,8 +21,7 @@ const props = defineProps<{
     leave_balances?: LeaveBalanceRow[]
     can_edit?: boolean
     employee_id: number
-    default_annual_leave_days?: number
-    annual_leave_rule?: string | null
+    annual_leave_rules?: Record<string, { days: number; hint: string | null }>
 }>()
 
 const isContractDialogVisible = ref(false)
@@ -50,8 +49,7 @@ const openContractDialog = (contract: any = null) => {
         v-model:visible="isContractDialogVisible"
         :employeeId="employee_id"
         :contract="editedContract"
-        :defaultAnnualLeaveDays="default_annual_leave_days"
-        :annualLeaveRule="annual_leave_rule"
+        :annualLeaveRules="annual_leave_rules"
         :unlinkedBalances="unlinkedBalances"
     />
 </template>

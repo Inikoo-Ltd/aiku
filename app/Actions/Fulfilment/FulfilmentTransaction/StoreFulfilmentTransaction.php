@@ -53,6 +53,8 @@ class StoreFulfilmentTransaction extends OrgAction
         /** @var FulfilmentTransaction $fulfilmentTransaction */
         $fulfilmentTransaction = $parent->transactions()->create($modelData);
 
+        $this->moveReturnWithInvoicedBillToCurrentBill($parent);
+
         if ($parent->recurringBill && $parent->recurringBill->status == RecurringBillStatusEnum::CURRENT) {
             $recurringBillTransactionData = [
                 'start_date'                => now(),
@@ -91,6 +93,19 @@ class StoreFulfilmentTransaction extends OrgAction
         SetClausesInFulfilmentTransaction::run($fulfilmentTransaction);
 
         return $fulfilmentTransaction;
+    }
+
+    /**
+     * A charge added after the return's bill was invoiced goes on the customer's current bill, as platform orders do (INI-696).
+     */
+    private function moveReturnWithInvoicedBillToCurrentBill(PalletDelivery|PalletReturn $parent): void
+    {
+        $currentRecurringBillId = $parent->fulfilmentCustomer->current_recurring_bill_id;
+
+        if ($parent instanceof PalletReturn && $currentRecurringBillId && $parent->recurringBill && $parent->recurringBill->status != RecurringBillStatusEnum::CURRENT) {
+            $parent->update(['recurring_bill_id' => $currentRecurringBillId]);
+            $parent->unsetRelation('recurringBill');
+        }
     }
 
     public function rules(): array

@@ -20,7 +20,7 @@ class GetUiUsage
 
     public const int CACHE_SECONDS = 120;
 
-    public const string MODULE = "case when split_part(route, '.', 2) = 'org' then split_part(route, '.', 3) else split_part(route, '.', 2) end";
+    public const string MODULE = "case when split_part(route, '.', 2) <> 'org' then split_part(route, '.', 2) when split_part(route, '.', 4) = 'show' and split_part(route, '.', 5) <> '' then split_part(route, '.', 3) || '.' || split_part(route, '.', 5) else split_part(route, '.', 3) end";
 
     public static function range(mixed $range): int
     {
@@ -138,7 +138,7 @@ class GetUiUsage
     }
 
     public const array DETAIL_KEYS = [
-        'module'  => '/\A[A-Za-z0-9_\-]{1,60}\z/',
+        'module'  => '/\A[A-Za-z0-9_\-]{1,60}(\.[A-Za-z0-9_\-]{1,60})?\z/',
         'page'    => '/\A[A-Za-z0-9_.\-]{1,150}\z/',
         'person'  => '/\A[1-9][0-9]{0,9}\z/',
         'element' => '/\A[A-Za-z0-9_.:\-]{1,160}\z/',
@@ -307,15 +307,19 @@ class GetUiUsage
     /** @return list<string> */
     public function appModules(): array
     {
-        // ponytail: a module is any grp page route (an action with htmlResponse) grouped like MODULE; NOT_MODULES drops the non-page prefixes
+        // ponytail: a module is any grp page route (a parent-scoped org.X.show.Y route counts as the section X.Y) (an action with htmlResponse) grouped like MODULE; NOT_MODULES drops the non-page prefixes
         return collect(app('router')->getRoutes()->getRoutes())
             ->filter(fn ($route) => str_starts_with((string) $route->getName(), 'grp.') && in_array('GET', $route->methods(), true) && method_exists((string) $route->getControllerClass(), 'htmlResponse'))
             ->map(function ($route) {
                 $parts = explode('.', $route->getName());
 
-                return $parts[1] === 'org' ? ($parts[2] ?? '') : $parts[1];
+                if ($parts[1] !== 'org') {
+                    return $parts[1];
+                }
+
+                return ($parts[3] ?? '') === 'show' && ($parts[4] ?? '') !== '' ? $parts[2].'.'.$parts[4] : ($parts[2] ?? '');
             })
-            ->reject(fn (string $module) => $module === '' || in_array($module, self::NOT_MODULES, true))
+            ->reject(fn (string $module) => $module === '' || in_array(explode('.', $module)[0], self::NOT_MODULES, true))
             ->unique()->sort()->values()->all();
     }
 
@@ -402,7 +406,20 @@ class GetUiUsage
             ->selectRaw('distinct on (user_id) user_id, '.self::MODULE.' as module')
             ->orderBy('user_id')->orderByRaw('sum(seconds) desc');
 
-        $departments = DB::table('employees')->whereNull('deleted_at')->whereNotNull('user_id')->groupBy('user_id')
+        $employeeUsers = DB::table('employees')->whereNotNull('user_id')->select('user_id', 'id as employee_id')
+            ->union(DB::table('user_has_models')->where('model_type', 'Employee')->select('user_id', 'model_id as employee_id'));
+
+        $employeeDepartments = DB::query()->fromSub($employeeUsers, 'employee_users')
+            ->join('employees', 'employees.id', '=', 'employee_users.employee_id')
+            ->join('organisations', 'organisations.id', '=', 'employees.organisation_id')
+            ->whereNull('employees.deleted_at')
+            ->selectRaw("employee_users.user_id, employees.state, coalesce(employees.department, case when organisations.type = 'agent' then organisations.name end) as department");
+
+        $guestDepartments = DB::table('user_has_models')->where('user_has_models.model_type', 'Guest')
+            ->join('guests', 'guests.id', '=', 'user_has_models.model_id')->whereNull('guests.deleted_at')
+            ->selectRaw("user_has_models.user_id, 'working' as state, guests.data->>'department' as department");
+
+        $departments = DB::query()->fromSub($employeeDepartments->unionAll($guestDepartments), 'user_departments')->groupBy('user_id')
             ->selectRaw("user_id, coalesce(string_agg(distinct department, ', ') filter (where state = 'working'), string_agg(distinct department, ', ')) as department");
 
         return $this->rows($from, $to)

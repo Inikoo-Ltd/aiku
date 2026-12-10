@@ -366,7 +366,7 @@ test('stock parked in a goods out location stops being available', function () {
 
 test('stock location integrity monitor reports a location that no longer matches its movements', function () {
     \Illuminate\Support\Facades\Http::fake();
-    config(['services.discord.webhook_url' => 'https://discord.test/webhook']);
+    $alerts = recordDeveloperAlerts();
     $wasAikuStockControl = $this->organisation->is_aiku_stock_control;
     $this->organisation->update(['is_aiku_stock_control' => true]);
 
@@ -390,7 +390,7 @@ test('stock location integrity monitor reports a location that no longer matches
     DB::table('location_org_stocks')->where('id', $slot->id)->update(['quantity' => 5]);
 
     expect($label())->toContain('location 5, movements 7');
-    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request['content'], 'Stock leaking from locations'));
+    expect(implode("\n", $alerts->getArrayCopy()))->toContain('Stock leaking from locations');
 
     $repair         = \App\Actions\Maintenance\Inventory\LocationOrgStock\RepairLocationOrgStockQuantityFromMovements::make();
     $movementsCount = $orgStock->orgStockMovements()->count();

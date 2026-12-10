@@ -324,7 +324,7 @@ test('a fulfilment request on a channel that is not open is ignored', function (
         ->and(Order::where('platform_order_id', 'gid://shopify/FulfillmentOrder/6009')->exists())->toBeFalse();
 });
 
-test('a line item outside the portfolio splits the request, rejects the rest and resubmits the matched part', function () {
+test('a line item outside the portfolio splits the request, rejects the rest and resubmits the fulfilment order holding the matched lines, whichever split field Shopify returns it in', function () {
     Queue::fake();
     $shopifyUser = shopifyOrderChannel($this, 'orders-split');
     shopifyPortfolioFor($this, $shopifyUser);
@@ -338,8 +338,8 @@ test('a line item outside the portfolio splits the request, rejects the rest and
         'assignedFulfillmentOrders'              => shopifyAssignedOrdersReply([$fulfilmentOrder]),
         'rejectFulfillmentRequest'               => ShopifyFake::graphql(['fulfillmentOrderRejectFulfillmentRequest' => ['fulfillmentOrder' => ['status' => 'OPEN', 'requestStatus' => 'REJECTED'], 'userErrors' => []]]),
         'fulfillmentOrderSplit'                  => ShopifyFake::graphql(['fulfillmentOrderSplit' => ['fulfillmentOrderSplits' => [[
-            'fulfillmentOrder'          => ['id' => 'gid://shopify/FulfillmentOrder/6001', 'lineItems' => ['edges' => []]],
-            'remainingFulfillmentOrder' => ['id' => 'gid://shopify/FulfillmentOrder/6002', 'lineItems' => ['edges' => []]],
+            'fulfillmentOrder'          => ['id' => 'gid://shopify/FulfillmentOrder/6002', 'lineItems' => ['edges' => [['node' => ['id' => 'gid://shopify/FulfillmentOrderLineItem/9001']]]]],
+            'remainingFulfillmentOrder' => ['id' => 'gid://shopify/FulfillmentOrder/6001', 'lineItems' => ['edges' => [['node' => ['id' => 'gid://shopify/FulfillmentOrderLineItem/9002']]]]],
         ]], 'userErrors' => []]]),
         'fulfillmentOrderSubmitFulfillmentRequest' => ShopifyFake::graphql(['fulfillmentOrderSubmitFulfillmentRequest' => ['originalFulfillmentOrder' => ['id' => 'gid://shopify/FulfillmentOrder/6002', 'status' => 'OPEN', 'requestStatus' => 'SUBMITTED'], 'userErrors' => []]]),
     ]);
@@ -1231,6 +1231,15 @@ test('a gls spain parcel reported delivered marks the shopify fulfilment deliver
     TrackGlsEsShipment::run($shipment->refresh());
     expect($shipment->refresh()->delivered_at->lt(now()->subDays(2)))->toBeTrue();
     MarkShopifyFulfilmentDelivered::assertPushed(1);
+
+    $shipment->update(['delivered_at' => null, 'trackings' => ['Z7A26XIW', 'Z7A26XIX'], 'data' => ['codbarras' => '61292316529405', 'one_expedition' => true]]);
+    $olderDelivery = $glsReply('7', 'ENTREGADO', now('Europe/Madrid')->subDays(3)->format('d/m/Y H:i:s'));
+    ShopifyFake::fake(['POST GetExpCli' => Http::sequence()->pushResponse($olderDelivery)->pushResponse($glsReply('6', 'EN REPARTO', ''))]);
+    TrackGlsEsShipment::run($shipment->refresh());
+    expect($shipment->refresh()->delivered_at)->not->toBeNull();
+    Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/b2b.asmx/GetExpCli') && $request['codigo'] === 'Z7A26XIX');
+    $shipment->update(['trackings' => ['Z7A26XIW'], 'data' => ['codbarras' => '61292316529405']]);
+
     $shipment->update(['delivered_at' => $deliveredAt]);
 
     ShopifyFake::fake([

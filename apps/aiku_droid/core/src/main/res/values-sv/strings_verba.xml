@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">Svarar %1$s</string>
     <string name="verba_chat_cancel_reply">Avbryt svar</string>
     <string name="verba_chat_forwarded">Vidarebefordrat</string>
+    <string name="verba_chat_edited">(redigerat)</string>
     <string name="verba_chat_important">Viktigt</string>
     <string name="verba_chat_translated">Översatt · Visa original</string>
     <string name="verba_chat_show_translation">Visa översättning</string>

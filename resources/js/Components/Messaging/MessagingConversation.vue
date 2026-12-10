@@ -11,6 +11,7 @@ import StaffOutsideHoursNotice from "@/Components/Messaging/StaffOutsideHoursNot
 import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
 import { OPS_CONTEXTS, opsNotNow, useVerbaOpsJoin, type VerbaSlackJoin } from "@/Composables/useVerbaJoin"
 import Dialog from "primevue/dialog"
+import Textarea from "primevue/textarea"
 import InputText from "primevue/inputtext"
 import { useLayoutStore } from "@/Stores/layout"
 import { presenceLabel, reachOf, statusOf } from "@/Composables/useStaffPresence"
@@ -30,8 +31,10 @@ import { linkReferences } from "@/Components/Messaging/Records/messageRecords"
 import FilesAndLinksPanel, { type SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import SlackAttachButton from "@/Components/Messaging/Slack/SlackAttachButton.vue"
+import InviteToDeskButton from "@/Components/Messaging/InviteToDeskButton.vue"
+import DeskHistoryPanel from "@/Components/Messaging/DeskHistoryPanel.vue"
 import StaffPinsButton from "@/Components/Messaging/StaffPinsButton.vue"
-import { callEntryText as callEntryTextFor, deliveredAtOf, tickStateOf, useStaffMessaging, type StaffConversation, type StaffConversationTask, type StaffMessage, type StaffParticipant } from "@/Stores/staff-messaging"
+import { CHUNKED_VIDEO_EXTENSIONS, callEntryText as callEntryTextFor, memberEventText, deliveredAtOf, tickStateOf, useStaffMessaging, type StaffConversation, type StaffConversationTask, type StaffMessage, type StaffParticipant } from "@/Stores/staff-messaging"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { formatWhatsappMarkup } from "@/Composables/useWhatsappMarkup"
 import { useStaffTaskMembers } from "@/Composables/useStaffTaskMembers"
@@ -48,7 +51,7 @@ import DeskMessageEditor, { type DeskPerson } from "@/Components/Messaging/DeskM
 import DeskMessageToolbar, { type DeskToolbarMenuItem } from "@/Components/Messaging/DeskMessageToolbar.vue"
 import { STAFF_MESSAGE_COUNT_SHOWN_FROM, STAFF_MESSAGE_MAX_CHARACTERS, staffMessageCharacters } from "@/Components/Messaging/staffMessageLimit"
 import { useLocaleStore } from "@/Stores/locale"
-import { faLifeRing, faRedo, faTasks, faCommentDots, faFolder, faBell, faBellSlash } from "@fal"
+import { faLifeRing, faRedo, faTasks, faCommentDots, faFolder, faBell, faBellSlash, faHistory } from "@fal"
 import StaffTeamCrest from "@/Components/Messaging/Team/StaffTeamCrest.vue"
 import { faCompressAlt, faPhone, faPhoneSlash, faVideo, faDesktop, faEllipsisH } from "@fal"
 import StaffHelpGrantButton from "@/Components/Messaging/Help/StaffHelpGrantButton.vue"
@@ -107,7 +110,7 @@ const emit = defineEmits<{
 
 const store = useStaffMessaging()
 const calls = useStaffCalls()
-library.add(faCompressAlt, faEllipsisH, faLifeRing, faRedo, faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash)
+library.add(faCompressAlt, faEllipsisH, faLifeRing, faRedo, faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash, faHistory)
 
 const isDesk = computed(() => !!props.desk)
 
@@ -150,9 +153,10 @@ const horizon = computed(() => directChatHorizon(
     slack.messages.value,
     slack.hasOlder.value,
 ))
+const alertNoteIds = computed(() => new Set(loadedMessages.value.map((message) => message.alert?.resolution_message_id).filter((id): id is number => !!id)))
 const messages = computed(() => (slack.messages.value.length
     ? loadedMessages.value.filter((message) => message.client_status || Date.parse(message.created_at) >= horizon.value)
-    : loadedMessages.value))
+    : loadedMessages.value).filter((message) => !message.is_alert_note && !alertNoteIds.value.has(message.id)))
 const memberGroups = computed(() => {
     const list = messages.value
     const groups: { key: string; text: string }[][] = Array.from({ length: list.length + 1 }, () => [])
@@ -162,11 +166,12 @@ const memberGroups = computed(() => {
         const at = Date.parse(event.at)
         if (at < from) continue
         while (index < list.length && Date.parse(list[index].created_at) <= at) index++
-        groups[index].push({ key: `${event.kind}-${event.user_id}-${event.at}`, text: event.kind === "joined" ? ctrans(":name joined", { name: nameFor(event.user_id, event.name) }) : ctrans(":name left", { name: nameFor(event.user_id, event.name) }) })
+        groups[index].push({ key: `${event.kind}-${event.user_id}-${event.at}`, text: memberEventText(event, (userId, name) => (userId ? nameFor(userId, name ?? "") : name ?? ctrans("Someone"))) })
     }
     return groups
 })
-const canLeave = computed(() => !!props.conversation.is_open && props.conversation.type === "group" && !props.conversation.team && !props.conversation.context_type && !props.conversation.my_left_at)
+const isDeskWithHistory = computed(() => props.conversation.type === "group" && !!props.conversation.name && !props.conversation.team && !props.conversation.context_type && !props.conversation.is_alerts_feed)
+const canLeave = computed(() => (!!props.conversation.is_open || !!props.conversation.can_invite) && props.conversation.type === "group" && !props.conversation.team && !props.conversation.context_type && !props.conversation.my_left_at)
 const isLeaveOpen = ref(false)
 const isLeaving = ref(false)
 const leaveError = ref<string | null>(null)
@@ -597,9 +602,12 @@ const renderBody = (message: StaffMessage, text: string) => {
         .join("")
 }
 const ATTACHABLE_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "csv", "ppt", "pptx", "odt", "ods", "odp", "rtf", "txt", "zip"]
-const ATTACH_ACCEPT = ["image/*", ...ATTACHABLE_EXTENSIONS.map((extension) => "." + extension)].join(",")
+const ATTACH_ACCEPT = ["image/*", ...[...ATTACHABLE_EXTENSIONS, ...CHUNKED_VIDEO_EXTENSIONS].map((extension) => "." + extension)].join(",")
 const FILE_MAX_BYTES = 25 * 1024 * 1024
-const isAttachable = (file: File) => file.type.startsWith("image/") || ATTACHABLE_EXTENSIONS.includes((file.name.split(".").pop() ?? "").toLowerCase())
+const VIDEO_MAX_BYTES = 1024 * 1024 * 1024
+const extensionOfFile = (file: File) => (file.name.split(".").pop() ?? "").toLowerCase()
+const isVideoFile = (file: File) => CHUNKED_VIDEO_EXTENSIONS.includes(extensionOfFile(file))
+const isAttachable = (file: File) => file.type.startsWith("image/") || isVideoFile(file) || ATTACHABLE_EXTENSIONS.includes(extensionOfFile(file))
 const MAX_ATTACHMENTS = 5
 const pendingFiles = ref<{ file: File; preview: string | null }[]>([])
 const pendingImage = computed(() => pendingFiles.value[0]?.file ?? null)
@@ -642,8 +650,10 @@ const addPendingFiles = (files: File[]) => {
     let leftOut = 0
     for (const file of files) {
         if (!isAttachable(file)) {
-            problems.push(ctrans(":name cannot be sent. Send pictures, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.", { name: file.name }))
-        } else if (file.size > FILE_MAX_BYTES) {
+            problems.push(ctrans(":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.", { name: file.name }))
+        } else if (isVideoFile(file) && file.size > VIDEO_MAX_BYTES) {
+            problems.push(ctrans(":name is over 1 GB.", { name: file.name }))
+        } else if (!isVideoFile(file) && file.size > FILE_MAX_BYTES) {
             problems.push(ctrans(":name is over 25 MB.", { name: file.name }))
         } else if (pendingFiles.value.length >= MAX_ATTACHMENTS) {
             leftOut++
@@ -746,7 +756,7 @@ const onScroll = () => {
 
 let isLoadingOlder = false
 
-const activeTab = ref<"messages" | "files">("messages")
+const activeTab = ref<"messages" | "files" | "history">("messages")
 const hasOpenedFiles = ref(false)
 const showsTabs = computed(() => isDesk.value && !props.embedded)
 const highlightedMessageId = ref<number | null>(null)
@@ -1000,7 +1010,7 @@ const replyQuoteOf = (message: StaffMessage) => {
 
 const polishSend = ref<InstanceType<typeof PolishMessageButton> | null>(null)
 const polishAndSendOnShortcut = (event: KeyboardEvent) => {
-    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || !polishSend.value) return
+    if (event.key !== "Enter" || !event.shiftKey || !(event.ctrlKey || event.metaKey) || !polishSend.value) return
     event.preventDefault()
     event.stopPropagation()
     polishSend.value.polishAndSend()
@@ -1133,10 +1143,16 @@ const onTextareaInput = () => {
 
 const onTextareaKeydown = (event: KeyboardEvent) => {
     if (onMentionKeydown(event)) return
-    if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault()
-        sendCurrent()
+    if (event.key !== "Enter" || event.shiftKey) return
+    event.preventDefault()
+    if (event.ctrlKey || event.metaKey) {
+        const box = event.target as HTMLTextAreaElement
+        box.setRangeText("\n", box.selectionStart, box.selectionEnd, "end")
+        newMessage.value = box.value
+        autoResize()
+        return
     }
+    sendCurrent()
 }
 
 const sendQuickReply = (text: string) => sendShort(text)
@@ -1198,7 +1214,83 @@ const togglePin = async (message: StaffMessage) => {
         pinError.value = { id: message.id, text: exception?.response?.data?.errors?.pinned?.[0] ?? ctrans("Not pinned, try again later") }
     }
 }
+const canChange = (message: StaffMessage) => message.user_id === myId.value && canCopy(message) && message.id > 0 && !message.voice && !message.question && !message.is_alert_note && !props.conversation.context_type && !props.conversation.my_left_at
+const editingId = ref<number | null>(null)
+const editDraft = ref("")
+const changeError = ref<{ id: number; text: string } | null>(null)
+const changing = ref(false)
+const startEdit = (message: StaffMessage) => {
+    changeError.value = null
+    editDraft.value = message.body
+    editingId.value = message.id
+    setTimeout(() => {
+        const box = document.querySelector<HTMLTextAreaElement>(`[data-edit-message="${message.id}"]`)
+        box?.focus()
+        box?.setSelectionRange(box.value.length, box.value.length)
+    })
+}
+const cancelEdit = () => {
+    editingId.value = null
+    changeError.value = null
+}
+const saveEdit = async (message: StaffMessage) => {
+    if (changing.value) return
+    const body = editDraft.value.trim()
+    if (!body) {
+        changeError.value = { id: message.id, text: ctrans("Write something before saving") }
+        return
+    }
+    if (body === message.body) {
+        cancelEdit()
+        return
+    }
+    changing.value = true
+    changeError.value = null
+    try {
+        const { data } = await axios.patch(route("grp.chat.staff.messages.update", { staffMessage: message.id }), { body })
+        store.replaceMessage(data.data ?? data)
+        editingId.value = null
+    } catch (exception: any) {
+        changeError.value = { id: message.id, text: exception?.response?.data?.errors?.body?.[0] ?? ctrans("Not saved, try again later") }
+    } finally {
+        changing.value = false
+    }
+}
+const onEditKeydown = (event: KeyboardEvent, message: StaffMessage) => {
+    if (event.key === "Escape") {
+        event.preventDefault()
+        cancelEdit()
+    } else if (event.key === "Enter" && !event.shiftKey && !isVerbaPhone.value) {
+        event.preventDefault()
+        if (event.ctrlKey || event.metaKey) {
+            const box = event.target as HTMLTextAreaElement
+            box.setRangeText("\n", box.selectionStart, box.selectionEnd, "end")
+            editDraft.value = box.value
+            return
+        }
+        saveEdit(message)
+    }
+}
+const deleting = ref<StaffMessage | null>(null)
+const deleteError = ref<string | null>(null)
+const confirmDelete = async () => {
+    const message = deleting.value
+    if (!message || changing.value) return
+    changing.value = true
+    deleteError.value = null
+    try {
+        await axios.delete(route("grp.chat.staff.messages.delete", { staffMessage: message.id }))
+        store.removeMessage(message.conversation_ulid, message.id)
+        deleting.value = null
+    } catch (exception: any) {
+        deleteError.value = exception?.response?.data?.errors?.message?.[0] ?? ctrans("Not deleted, try again later")
+    } finally {
+        changing.value = false
+    }
+}
+
 const deskMenuOf = (message: StaffMessage): DeskToolbarMenuItem[] => [
+    ...(canChange(message) && messageText(message) && !message.gif_url && !message.is_forwarded ? [{ label: ctrans("Edit message"), icon: "fal fa-pencil", command: () => startEdit(message) }] : []),
     ...(canPin(message) ? [{ label: message.is_pinned ? ctrans("Unpin") : ctrans("Pin to this conversation"), icon: "fal fa-thumbtack", command: () => togglePin(message) }] : []),
     ...(canForward(message) ? [{ label: ctrans("Forward…"), icon: "fal fa-share", command: () => (forwarding.value = message) }] : []),
     ...(canCreateTaskFrom(message) ? [{ label: ctrans("Create a task from this message"), icon: "fal fa-tasks", command: () => taskFromMessage(message) }] : []),
@@ -1209,6 +1301,7 @@ const deskMenuOf = (message: StaffMessage): DeskToolbarMenuItem[] => [
     { label: ctrans("Remind me in an hour"), icon: "fal fa-bell", command: () => remind(message, inAnHour(timezone.value)) },
     { label: ctrans("Remind me tomorrow at 9:00"), icon: "fal fa-bell", command: () => remind(message, tomorrowAtNine(timezone.value)) },
     { label: ctrans("Remind me at a time…"), icon: "fal fa-bell", command: () => (remindFor.value = message) },
+    ...(canChange(message) ? [{ label: ctrans("Delete message"), icon: "fal fa-trash-alt", danger: true, command: () => { deleteError.value = null; deleting.value = message } }] : []),
 ]
 
 const reactionPicker = ref()
@@ -1383,6 +1476,10 @@ const onReactionPick = (emoji: string) => {
                 @click="store.toggleMute(conversation.ulid)">
                 <FontAwesomeIcon :icon="conversation.is_muted ? 'fal fa-bell-slash' : 'fal fa-bell'" fixed-width aria-hidden="true" />
             </button>
+            <InviteToDeskButton
+                v-if="conversation.can_invite && !embedded"
+                :conversation="conversation"
+                :button-class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'" />
             <button
                 v-if="canLeave && !embedded"
                 type="button"
@@ -1501,7 +1598,7 @@ const onReactionPick = (emoji: string) => {
 
         <div v-if="showsTabs" class="verba-head-tabs flex shrink-0 items-center gap-x-1 border-b px-3" :class="isDesk ? 'border-[var(--vx-head-line,#e5e7eb)] bg-[var(--vx-head-bg,#ffffff)]' : 'border-gray-200'" role="tablist" :aria-label="ctrans('Conversation views')">
             <button
-                v-for="tab in [{ key: 'messages', label: ctrans('Messages'), icon: 'fal fa-comment-dots' }, { key: 'files', label: ctrans('Files & links'), icon: 'fal fa-folder' }]"
+                v-for="tab in [{ key: 'messages', label: ctrans('Messages'), icon: 'fal fa-comment-dots' }, { key: 'files', label: ctrans('Files & links'), icon: 'fal fa-folder' }, ...(isDeskWithHistory ? [{ key: 'history', label: ctrans('History'), icon: 'fal fa-history' }] : [])]"
                 :key="tab.key"
                 type="button"
                 role="tab"
@@ -1510,7 +1607,7 @@ const onReactionPick = (emoji: string) => {
                 :class="isDesk
                     ? (activeTab === tab.key ? 'border-[var(--vx-head-accent,var(--app-accent))] text-[var(--vx-head-text,#1d1c1d)]' : 'border-transparent text-[var(--vx-head-muted,#616061)] hover:text-[var(--vx-head-text,#1d1c1d)]')
                     : (activeTab === tab.key ? 'border-[var(--app-accent)] text-[#1d1c1d]' : 'border-transparent text-[#616061] hover:text-[#1d1c1d]')"
-                @click="activeTab = tab.key as 'messages' | 'files'">
+                @click="activeTab = tab.key as 'messages' | 'files' | 'history'">
                 <FontAwesomeIcon :icon="tab.icon" fixed-width aria-hidden="true" />{{ tab.label }}
             </button>
             <ChatSearchButton :label="ctrans('Search in this chat')" :is-open="isSearchOpen" @toggle="toggleSearch" />
@@ -1524,6 +1621,11 @@ const onReactionPick = (emoji: string) => {
             :jump="jumpToResult"
             :detached="floatsHeader"
             @close="isSearchOpen = false" />
+
+        <DeskHistoryPanel
+            v-if="showsTabs && isDeskWithHistory && activeTab === 'history'"
+            :conversation="conversation"
+            class="min-h-0 flex-1" />
 
         <FilesAndLinksPanel
             v-if="showsTabs && hasOpenedFiles"
@@ -1707,7 +1809,20 @@ const onReactionPick = (emoji: string) => {
                                 @load="gifState[message.gif_url] = 'loaded'"
                                 @error="gifState[message.gif_url] = 'failed'" />
                         </div>
-                        <div v-else-if="messageText(message) && (!message.voice || showTranscript[message.id])" class="whitespace-pre-wrap break-words" v-html="renderBody(message, messageText(message))" />
+                        <div v-else-if="editingId === message.id" class="mt-0.5 w-full min-w-[16rem]">
+                            <Textarea v-model="editDraft" auto-resize rows="1" class="w-full text-sm" :disabled="changing" :aria-label="ctrans('Edit message')" :data-edit-message="message.id" @keydown="onEditKeydown($event, message)" />
+                            <div class="mt-1 flex items-center gap-x-2">
+                                <Button type="tertiary" size="xxs" :label="ctrans('Cancel')" :disabled="changing" @click="cancelEdit">
+                                    <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                                </Button>
+                                <Button type="primary" size="xxs" :label="ctrans('Save')" :loading="changing" @click="saveEdit(message)">
+                                    <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
+                                </Button>
+                                <span v-if="!isVerbaPhone" class="text-xxs text-gray-400">{{ ctrans("Enter to save, Esc to cancel") }}</span>
+                            </div>
+                            <p v-if="changeError?.id === message.id" class="mt-1 text-xs text-red-600" role="alert">{{ changeError.text }}</p>
+                        </div>
+                        <div v-else-if="messageText(message) && (!message.voice || showTranscript[message.id])" class="whitespace-pre-wrap break-words"><span v-html="renderBody(message, messageText(message))" /><span v-if="message.is_edited" class="ml-1 text-xs opacity-60">({{ ctrans("edited") }})</span></div>
                         <button
                             v-if="!message.gif_url && hasTranslation(message) && (!message.voice || showTranscript[message.id])"
                             class="text-xxs underline opacity-70 mt-1"
@@ -1717,6 +1832,7 @@ const onReactionPick = (emoji: string) => {
                             {{ showOriginal[message.id] ? ctrans('translated') : ctrans('original') }}
                         </button>
                         <SlackMessageFiles v-if="message.file || message.attachments?.length" :files="message.file ? [message.file] : message.attachments!" :class="messageText(message) || message.voice || message.gif_url ? 'mt-1' : '!mt-0'" />
+                        <MessageAlertCard v-if="message.alert" :key="`alert-${message.id}`" :alert="message.alert" :flat="isDesk" :note-html="message.alert.resolution_note ? renderBody(message, message.alert.resolution_note) : ''" />
 
                         <div v-if="!isDesk && activeReactionFor === message.id" class="absolute z-10" :class="[message.user_id === myId ? 'right-0' : 'left-0', messageIndex === 0 ? 'top-full pt-1.5' : 'bottom-full pb-1.5']">
                             <div class="flex gap-x-1 rounded-full border border-gray-200 bg-white px-2 py-1 shadow">
@@ -1739,7 +1855,6 @@ const onReactionPick = (emoji: string) => {
                 </div>
 
                 <MessageAssistantStatus :key="`assistant-${message.id}`" :message="message" />
-                <MessageAlertCard v-if="message.alert" :key="`alert-${message.id}`" :alert="message.alert" />
                 <MessageRecordChips v-if="!message.client_status" source="verba" :message-id="message.id" />
                 <TransitionGroup tag="div" name="reaction-pop" class="verba-reactions flex flex-wrap gap-1 mt-0.5 empty:hidden">
                     <button
@@ -2161,8 +2276,22 @@ const onReactionPick = (emoji: string) => {
             <StaffTaskChatMembers :members="taskMembers" :my-id="myId ?? null" />
         </Drawer>
     <ForwardMessageDialog :message="forwarding" @close="forwarding = null" />
+    <Dialog :visible="!!deleting" modal :header="ctrans('Delete message')" :style="{ width: '28rem' }" :breakpoints="{ '640px': '92vw' }" @update:visible="(visible) => { if (!visible) deleting = null }">
+        <p class="text-sm text-gray-700">{{ ctrans("Delete this message for everyone?") }}</p>
+        <p v-if="deleteError" class="mt-2 text-xs text-red-600" role="alert">{{ deleteError }}</p>
+        <template #footer>
+            <div class="flex w-full gap-2">
+                <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" :disabled="changing" @click="deleting = null">
+                    <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                </Button>
+                <Button type="tertiary" full :label="ctrans('Delete')" :loading="changing" @click="confirmDelete">
+                    <template #icon><FontAwesomeIcon icon="fal fa-trash-alt" class="text-amber-500" fixed-width aria-hidden="true" /></template>
+                </Button>
+            </div>
+        </template>
+    </Dialog>
     <Dialog :visible="isLeaveOpen" modal :header="ctrans('Leave :name?', { name: conversation.name ?? '' })" :style="{ width: '26rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false" @update:visible="(value) => (isLeaveOpen = value)">
-        <p class="text-sm text-gray-600">{{ ctrans("You keep the messages up to now. You can join again from the V·Desks tab.") }}</p>
+        <p class="text-sm text-gray-600">{{ conversation.is_open ? ctrans("You keep the messages up to now. You can join again from the V·Desks tab.") : ctrans("You keep the messages up to now. To come back, someone in it has to invite you again.") }}</p>
         <p v-if="leaveError" class="mt-2 text-xs text-red-600" role="alert">{{ leaveError }}</p>
         <template #footer>
             <div class="flex w-full gap-2">

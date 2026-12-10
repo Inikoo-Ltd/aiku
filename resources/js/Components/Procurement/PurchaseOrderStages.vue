@@ -55,6 +55,7 @@ interface Check {
     date: string | null
     skipped?: boolean
     required?: boolean
+    note?: string
 }
 
 interface Evidence {
@@ -217,7 +218,7 @@ const stageMarks = (stage: Stage) => stage.marks.filter((mark) => !(mark.field =
 const isRequiredSkip = (check: Check) => check.skipped && check.required !== false
 const checkMark = (stage: Stage, check: Check) => check.key === "compliance" ? stage.marks.find((mark) => mark.field === "compliance_complete_at") ?? null : null
 const blockedReason = (check: Check): string | null => (!check.done && props.blockedChecks?.[check.key]) || null
-const checkTooltip = (check: Check): string => blockedReason(check) ?? (check.skipped && check.date ? ctrans("Skipped :date", { date: formatDate(check.date) as string }) : check.skipped ? ctrans("Skipped") : check.date ? formatDate(check.date) as string : ctrans("Not done yet"))
+const checkTooltip = (check: Check): string => blockedReason(check) ?? check.note ?? (check.skipped && check.date ? ctrans("Skipped :date", { date: formatDate(check.date) as string }) : check.skipped ? ctrans("Skipped") : check.date ? formatDate(check.date) as string : ctrans("Not done yet"))
 const isCheckClickable = (check: Check, stage: Stage): boolean => !!blockedReason(check) || hasCheckDetail(check, stage)
 const clickCheck = (stage: Stage, check: Check) => {
     if (blockedReason(check)) {

@@ -1900,7 +1900,7 @@ test('stock push sends zero once stock falls to the channel threshold', function
         ->and($portfolio->refresh()->last_stock_value)->toBe(0);
 });
 
-test('stock push is skipped while the channel is banned and when eBay already holds the quantity', function () {
+test('stock push is skipped while the channel is banned and when eBay already holds the quantity, unless forced', function () {
     $ebayUser = ebayChannel($this);
     $ebayUser->customerSalesChannel->update(['ban_stock_update_util' => now()->addMinutes(5)]);
     $portfolio = listedEbayPortfolio($this, $ebayUser);
@@ -1918,6 +1918,37 @@ test('stock push is skipped while the channel is banned and when eBay already ho
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/bulk_update_price_quantity'));
     expect($portfolio->refresh()->last_stock_value)->toBe(3)
         ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::OK);
+
+    fakeEbay($this, [
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 200, 'offerId' => 'offer-1', 'sku' => 'sku-on-ebay']]],
+    ]);
+    UpdateEbayPortfolio::run($portfolio->id, true);
+
+    expect(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0]['availableQuantity'])->toBe(3);
+});
+
+test('stock push writes zero, and the first push after a refused one, even when eBay reports that quantity', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $routes    = [
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 200, 'offerId' => 'offer-1', 'sku' => 'sku-on-ebay']]],
+    ];
+
+    $this->product->update(['available_quantity' => 0]);
+    fakeEbay($this, $routes + ['/sell/inventory/v1/offer' => ebayOfferRoutes(offerById: ['availableQuantity' => 0])]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    expect(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0]['availableQuantity'])->toBe(0);
+
+    $this->product->update(['available_quantity' => 3]);
+    $portfolio->update(['stock_last_updated_at' => now()->subDays(2), 'stock_last_fail_updated_at' => now()->subDay()]);
+    fakeEbay($this, $routes + ['/sell/inventory/v1/offer' => ebayOfferRoutes()]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    expect(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0]['availableQuantity'])->toBe(3);
+
+    fakeEbay($this, ['/sell/inventory/v1/offer' => ebayOfferRoutes()]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/bulk_update_price_quantity'));
 });
 
 test('stock push to an offer eBay no longer knows logs the failure without banning the channel', function () {
@@ -2110,7 +2141,8 @@ test('checking a fully provisioned channel completes it and records the seller r
         ->and($channel->exist_in_platform)->toBeTrue()
         ->and($channel->state)->toBe(CustomerSalesChannelStateEnum::AUTHENTICATED)
         ->and($ebayUser->refresh()->step)->toBe(EbayUserStepEnum::COMPLETED)
-        ->and(Arr::get($ebayUser->data, 'seller_registration_completed'))->toBeFalse();
+        ->and(Arr::get($ebayUser->data, 'seller_registration_completed'))->toBeFalse()
+        ->and(Arr::get($ebayUser->data, 'ebay_user'))->toBe(['userId' => 'u-1', 'username' => 'aw_seller']);
 
     fakeEbay($this, ebayAccountRoutes(['/sell/account/v1/privilege' => fn () => Http::response(['errors' => [['errorId' => 2003, 'message' => 'Internal error']]], 500)]));
     CheckEbayChannel::run($ebayUser);
@@ -3558,4 +3590,44 @@ test('a multi-variation listing keeps the price of the variation with the offer 
     ]);
     $ebayUser->updateOffer('offer-1', ['merchant_location_key' => 'aw-warehouse-gb']);
     expect(sentEbayRequest('PUT', '/sell/inventory/v1/offer/offer-1')->data()['pricingSummary']['price'])->toBe(['value' => '9.99', 'currency' => 'GBP']);
+});
+
+test('an imported eBay order sends the stock of the sold listing again on a channel with a maximum quantity to advertise', function () {
+    Queue::fake();
+
+    $stockBefore = $this->product->available_quantity;
+    $capped      = ['stock_update' => true, 'max_quantity_advertise' => 2];
+
+    $channels = collect([
+        'capped'       => $capped,
+        'uncapped'     => ['stock_update' => true, 'max_quantity_advertise' => 0],
+        'stock is off' => ['stock_update' => false, 'max_quantity_advertise' => 2],
+        'stock at cap' => $capped,
+        'order on hold' => $capped,
+    ])->map(function (array $channel) {
+        $ebayUser = ebayChannel($this);
+        $ebayUser->customerSalesChannel->update($channel);
+
+        return [$ebayUser, listedEbayPortfolio($this, $ebayUser)];
+    });
+
+    fakeEbay($this, ['/sell/fulfillment/v1/order' => fn () => Http::response(['orders' => [ebayOrder()], 'total' => 1])]);
+
+    $this->product->update(['available_quantity' => 10]);
+    $channels->only(['capped', 'uncapped', 'stock is off'])->each(fn (array $channel) => FetchEbayUserOrders::run($channel[0]));
+    $this->product->update(['available_quantity' => 3]);
+    FetchEbayUserOrders::run($channels['stock at cap'][0]);
+    FetchEbayUserOrders::run($channels['order on hold'][0]);
+    $this->product->update(['available_quantity' => 5]);
+    FetchEbayUserOrders::run($channels['order on hold'][0]);
+    $this->product->update(['available_quantity' => $stockBefore]);
+
+    $queuedFor = fn (string $name) => fn ($action, array $arguments) => $arguments[0] === $channels[$name][1]->id && $arguments[1] === true;
+
+    expect(Order::whereIn('customer_id', $channels->map(fn (array $channel) => $channel[0]->customer_id))->count())->toBe(6);
+    UpdateEbayPortfolio::assertPushed($queuedFor('capped'));
+    UpdateEbayPortfolio::assertNotPushed($queuedFor('uncapped'));
+    UpdateEbayPortfolio::assertNotPushed($queuedFor('stock is off'));
+    UpdateEbayPortfolio::assertNotPushed($queuedFor('stock at cap'));
+    UpdateEbayPortfolio::assertNotPushed($queuedFor('order on hold'));
 });

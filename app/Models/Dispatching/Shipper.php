@@ -8,6 +8,7 @@
 
 namespace App\Models\Dispatching;
 
+use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Models\Catalogue\PreferredShipping;
 use App\Models\SysAdmin\Organisation;
 use App\Models\Traits\HasHistory;
@@ -126,6 +127,24 @@ class Shipper extends Model implements Auditable
     public function isSupervisorOnly(): bool
     {
         return (bool) data_get($this->settings, 'supervisor_only');
+    }
+
+    /**
+     * HELP-5195. A shipper can be kept for some kinds of shop only (the APC fulfilment account), so wholesale and
+     * dropshipping never book on it. No shop types means every shop.
+     */
+    public function servesShopType(?ShopTypeEnum $shopType): bool
+    {
+        $shopTypes = (array) data_get($this->settings, 'shop_types', []);
+
+        return $shopTypes === [] || in_array($shopType?->value, $shopTypes, true);
+    }
+
+    public function scopeServingShopType(Builder $query, ShopTypeEnum $shopType): Builder
+    {
+        return $query->where(fn (Builder $query) => $query
+            ->whereRaw("coalesce(settings->'shop_types', '[]'::jsonb) in ('[]'::jsonb, 'null'::jsonb)")
+            ->orWhereRaw("settings->'shop_types' @> ?::jsonb", [json_encode([$shopType->value])]));
     }
 
     public function organisation(): BelongsTo

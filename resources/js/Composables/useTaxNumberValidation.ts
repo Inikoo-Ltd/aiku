@@ -13,7 +13,11 @@ export const taxNumberStatus = (
 		return "country_missing"
 	}
 
-	return isValidVatNumber(countryCode + number) ? "valid" : "invalid"
+	const vatPrefix = /^gr$/i.test(countryCode) ? "EL" : countryCode
+	const typedNumber = String(number).trim()
+	const numberWithoutPrefix = typedNumber.replace(new RegExp(`^(${countryCode}|${vatPrefix})`, "i"), "")
+
+	return [typedNumber, numberWithoutPrefix].some((candidate) => isValidVatNumber(vatPrefix + candidate)) ? "valid" : "invalid"
 }
 
 export type TaxNumberCheckResult = "valid" | "invalid" | "pending" | "not_checked"

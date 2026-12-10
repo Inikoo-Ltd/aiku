@@ -3951,6 +3951,20 @@ describe('anonymise customer (GDPR erasure)', function () {
             ->and(Audit::where('auditable_type', 'Customer')->where('auditable_id', $this->erasureCustomer->id)->count())->toBe($auditsBefore);
     });
 
+    test('saved cards are removed when the customer is anonymised or closed', function () {
+        $paymentAccountShopId = DB::table('payment_account_shop')->value('id');
+        $held                 = StoreCustomer::make()->action($this->shop, array_merge(Customer::factory()->definition(), ['email' => 'card.'.uniqid().'@example.com']));
+        $erased               = StoreCustomer::make()->action($this->shop, array_merge(Customer::factory()->definition(), ['email' => 'card.'.uniqid().'@example.com']));
+        foreach ([$held, $erased] as $customer) {
+            $customer->mitSavedCard()->create(['group_id' => $customer->group_id, 'organisation_id' => $customer->organisation_id, 'shop_id' => $customer->shop_id, 'payment_account_shop_id' => $paymentAccountShopId, 'token' => 'src_'.uniqid(), 'last_four_digits' => '4242', 'state' => 'success', 'priority' => 1, 'ulid' => (string) \Illuminate\Support\Str::ulid()]);
+        }
+
+        AnonymiseCustomer::make()->action($held, 'Asked to delete', false, 'Chargeback');
+        AnonymiseCustomer::make()->action($erased, 'Asked to delete');
+
+        expect(\App\Models\Accounting\MitSavedCard::whereIn('customer_id', [$held->id, $erased->id])->count())->toBe(0);
+    });
+
     test('the customer is emailed at the address being erased, before it is erased', function () {
         expect($this->emailedTo)->toBe([$this->erasureEmail]);
     });
@@ -4202,6 +4216,79 @@ test('customer page opens for normal and dropshipping customers, reorders tab on
     get(route('grp.org.shops.show.crm.customers.show', [$this->organisation->slug, $dropshippingShop->slug, $dropshippingCustomer->slug]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->missing('tabs.navigation.reorders')->etc());
+});
+
+test('bespoke products tab lists the products exclusive to the customer with the cost to make, and no margin while the recipe has a gap', function () {
+    [, $product] = createProduct($this->shop);
+    $owner       = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $sharedWith  = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $without     = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $page        = fn (Customer $customer) => get(route('grp.org.shops.show.crm.customers.show', [$this->organisation->slug, $this->shop->slug, $customer->slug, 'tab' => 'bespoke_products']))
+        ->assertOk()->viewData('page')['props'];
+
+    expect($page($without)['tabs']['navigation'])->not->toHaveKey('bespoke_products');
+
+    $product->updateQuietly(['exclusive_for_customer_id' => $owner->id]);
+    $sharedWith->allExclusiveProducts()->attach($product->id);
+
+    foreach ([$owner, $sharedWith] as $customer) {
+        $props = $page($customer);
+        expect($props['tabs']['navigation']['bespoke_products']['number'])->toBe(1)
+            ->and($props['bespoke_products']['data'][0]['code'])->toBe($product->code)
+            ->and($props['bespoke_products']['data'][0]['is_made'])->toBeFalse()
+            ->and($props['bespoke_products']['data'][0]['margin'])->toBeNull();
+    }
+
+    $suffix     = strtoupper(substr(uniqid(), -5));
+    $production = \App\Actions\Production\Production\StoreProduction::make()->action($this->organisation, ['code' => 'BP'.$suffix, 'name' => 'Bespoke production']);
+    $artefact   = \App\Actions\Production\Artefact\StoreArtefact::make()->action($production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'BPA-'.$suffix, 'name' => 'Bespoke artefact']);
+    $artefact->updateQuietly(['trade_unit_id' => $product->tradeUnits()->first()->id]);
+
+    $row = $page($owner)['bespoke_products']['data'][0];
+    expect($row['is_made'])->toBeTrue()
+        ->and($row['cost'])->toBeNull()
+        ->and($row['cost_gaps'])->toBe(['The recipe has no materials'])
+        ->and($row['margin'])->toBeNull();
+
+    $shopCurrencyId = $this->shop->currency_id;
+    $this->shop->update(['currency_id' => $this->organisation->currency_id]);
+    $material = \App\Actions\Production\RawMaterial\StoreRawMaterial::make()->action($production, [
+        'type'        => \App\Enums\Production\RawMaterial\RawMaterialTypeEnum::CONSUMABLE->value,
+        'state'       => \App\Enums\Production\RawMaterial\RawMaterialStateEnum::ORPHAN->value,
+        'code'        => 'BPM-'.$suffix,
+        'description' => 'Bespoke material',
+        'unit'        => \App\Enums\Production\RawMaterial\RawMaterialUnitEnum::KILOGRAM->value,
+        'unit_cost'   => 4,
+    ]);
+    \App\Models\Production\RecipeStepRawMaterial::create([
+        'group_id'                     => $production->group_id,
+        'organisation_id'              => $production->organisation_id,
+        'artefact_manufacture_task_id' => \App\Models\Production\ArtefactManufactureTask::where('artefact_id', $artefact->id)->value('id'),
+        'raw_material_id'              => $material->id,
+        'quantity_per_unit'            => 10,
+    ]);
+
+    $row = $page($owner)['bespoke_products']['data'][0];
+    expect($row['cost'])->toEqual(40 * $product->tradeUnits()->first()->pivot->quantity)
+        ->and($row['margin'])->toEqual(round(1 - $row['cost'] / (float) $product->price, 4))
+        ->and($row['cost_breakdown']['materials'])->toEqual($row['cost'])
+        ->and($row['cost_breakdown']['labour'])->toEqual(0);
+
+    $tradeUnit = $product->tradeUnits()->first();
+    $orgStock  = $product->orgStocks()->first();
+    $before    = $orgStock->tradeUnits()->pluck('model_has_trade_units.quantity', 'trade_units.id')->all();
+    $artefact->updateQuietly(['trade_unit_id' => null, 'org_stock_id' => $orgStock->id]);
+    $orgStock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 6]]);
+    expect($page($owner)['bespoke_products']['data'][0]['is_made'])->toBeFalse();
+
+    $orgStock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 1]]);
+    expect($page($owner)['bespoke_products']['data'][0]['cost'])->toEqual($row['cost']);
+
+    $orgStock->tradeUnits()->sync(array_map(fn ($quantity) => ['quantity' => $quantity], $before));
+    $artefact->updateQuietly(['org_stock_id' => null]);
+    $this->shop->update(['currency_id' => $shopCurrencyId]);
+    $product->updateQuietly(['exclusive_for_customer_id' => null]);
+    $sharedWith->allExclusiveProducts()->detach($product->id);
 });
 
 test('gold reward reminder skips a customer who already submitted an order since the last invoice', function () {

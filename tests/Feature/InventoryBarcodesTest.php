@@ -78,7 +78,9 @@ test('fill org stock barcode from its single trade unit', function () {
 
     expect(FillOrgStockWithTradeUnitsBarcodes::run($orgStock->refresh()))->toBe('5050000000017')
         ->and($orgStock->refresh()->unit_barcode)->toBe('5050000000017')
-        ->and($orgStock->barcode)->toBeNull();
+        ->and($orgStock->barcode)->toBe('5050000000017N')
+        ->and($stock->refresh()->barcode)->toBe('5050000000017N')
+        ->and($stock->carton_barcode)->toBe('5050000000017C');
 });
 
 test('guess a barcode for org stocks holding several copies of one trade unit', function () {
@@ -446,8 +448,10 @@ test('fill carton barcodes from the sko barcode or the agreed unit ean, never ov
     $organisation2 = \App\Models\SysAdmin\Organisation::where('code', 'acm2')->first()
         ?? \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, $orgData);
     $disagrees = $newStock();
-    StoreOrgStock::make()->action($this->organisation, $disagrees)->updateQuietly(['unit_barcode' => '5050000000918']);
-    StoreOrgStock::make()->action($organisation2, $disagrees)->updateQuietly(['unit_barcode' => '5050000000925']);
+    $disagreesHere  = StoreOrgStock::make()->action($this->organisation, $disagrees);
+    $disagreesThere = StoreOrgStock::make()->action($organisation2, $disagrees);
+    $disagreesHere->updateQuietly(['unit_barcode' => '5050000000918']);
+    $disagreesThere->updateQuietly(['unit_barcode' => '5050000000925']);
 
     $discontinued = $newStock();
     $discontinued->update(['barcode' => 'CTN-SKO-0004', 'state' => StockStateEnum::DISCONTINUED]);
@@ -483,6 +487,86 @@ test('fill carton barcodes from the sko barcode or the agreed unit ean, never ov
 
     UpdateOrgStock::make()->action($orgStock->refresh(), ['carton_barcode' => '']);
     expect($fromSko->refresh()->carton_barcode)->toBeNull();
+});
+
+test('a new sko is born with the unit ean plus N as sko barcode and plus C as carton in every organisation', function () {
+    $stock = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), [
+        'state' => StockStateEnum::ACTIVE
+    ]));
+    $tradeUnit = StoreTradeUnit::make()->action($this->group, TradeUnit::factory()->definition());
+    $tradeUnit->update(['barcode' => '5050000001014']);
+    $stock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 3]]);
+
+    $orgData = \App\Models\SysAdmin\Organisation::factory()->definition();
+    data_set($orgData, 'code', 'acm4');
+    data_set($orgData, 'type', \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP);
+    $organisation2 = \App\Models\SysAdmin\Organisation::where('code', 'acm4')->first()
+        ?? \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, $orgData);
+
+    $first  = StoreOrgStock::make()->action($this->organisation, $stock);
+    $second = StoreOrgStock::make()->action($organisation2, $stock);
+
+    expect($stock->refresh()->barcode)->toBe('5050000001014N')
+        ->and($stock->carton_barcode)->toBe('5050000001014C')
+        ->and($first->refresh()->barcode)->toBe('5050000001014N')
+        ->and($second->refresh()->barcode)->toBe('5050000001014N');
+});
+
+test('setting the unit ean later fills the empty sko and carton barcodes', function () {
+    $stock = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), [
+        'state' => StockStateEnum::ACTIVE
+    ]));
+    $tradeUnit = StoreTradeUnit::make()->action($this->group, TradeUnit::factory()->definition());
+    $stock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 6]]);
+    $orgStock = StoreOrgStock::make()->action($this->organisation, $stock);
+
+    expect($stock->refresh()->barcode)->toBeNull();
+
+    \App\Actions\Goods\TradeUnit\UpdateTradeUnit::make()->action($tradeUnit, ['barcode' => '5050000001021']);
+
+    expect($stock->refresh()->barcode)->toBe('5050000001021N')
+        ->and($stock->carton_barcode)->toBe('5050000001021C')
+        ->and($orgStock->refresh()->barcode)->toBe('5050000001021N');
+});
+
+test('fill sko barcodes fills only empty ones from a valid agreed unit ean and skips barcodes already taken', function () {
+    $newStock = fn () => StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), [
+        'state' => StockStateEnum::ACTIVE
+    ]));
+
+    $empty = $newStock();
+    StoreOrgStock::make()->action($this->organisation, $empty)->updateQuietly(['unit_barcode' => '5050000001038']);
+
+    $handSet = $newStock();
+    $handSet->update(['barcode' => 'HAND-SKO', 'carton_barcode' => 'HAND-CTN']);
+    StoreOrgStock::make()->action($this->organisation, $handSet)->updateQuietly(['unit_barcode' => '5050000001045']);
+
+    $invalidEan = $newStock();
+    StoreOrgStock::make()->action($this->organisation, $invalidEan)->updateQuietly(['unit_barcode' => '5050000001046']);
+
+    $taken = $newStock();
+    StoreOrgStock::make()->action($this->organisation, $taken)->updateQuietly(['unit_barcode' => '5050000001052']);
+    $newStock()->update(['barcode' => '5050000001052N', 'carton_barcode' => '5050000001052C']);
+
+    $discontinued = $newStock();
+    StoreOrgStock::make()->action($this->organisation, $discontinued)->updateQuietly(['unit_barcode' => '5050000001038']);
+    $discontinued->update(['state' => StockStateEnum::DISCONTINUED]);
+
+    $this->artisan('stocks:fill_sko_barcodes')->assertExitCode(0);
+    expect($empty->refresh()->barcode)->toBeNull();
+
+    $this->artisan('stocks:fill_sko_barcodes --apply')->assertExitCode(0);
+
+    expect($empty->refresh()->barcode)->toBe('5050000001038N')
+        ->and($empty->carton_barcode)->toBe('5050000001038C')
+        ->and($empty->orgStocks()->first()->barcode)->toBe('5050000001038N')
+        ->and($handSet->refresh()->barcode)->toBe('HAND-SKO')
+        ->and($handSet->carton_barcode)->toBe('HAND-CTN')
+        ->and($invalidEan->refresh()->barcode)->toBeNull()
+        ->and($invalidEan->carton_barcode)->toBeNull()
+        ->and($taken->refresh()->barcode)->toBeNull()
+        ->and($taken->carton_barcode)->toBeNull()
+        ->and($discontinued->refresh()->barcode)->toBeNull();
 });
 
 test('the unit barcode card shows the trade unit size in its display unit, not the stored metres', function () {

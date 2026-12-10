@@ -1,6 +1,6 @@
 import { phrase, t } from "../i18n"
 import { computed, reactive, watch } from "vue"
-import { allDesks, conversationTitle, deskTitle, isChatSection, isSameTarget, openTarget, verba, type ChatTarget, type Section } from "./verba"
+import { allDesks, conversationTitle, deskTitle, directDeskIds, isChatSection, isOpsConversation, isSameTarget, openTarget, verba, verbaDmForDesk, type ChatTarget, type Section } from "./verba"
 
 export interface Place {
     section: Section
@@ -12,6 +12,7 @@ const SECTION_LABELS: Record<Section, string> = {
     verbs: phrase("Verbs"),
     ops: "V·Ops",
     desks: "V·Desks",
+    alerts: phrase("Alerts"),
     activity: phrase("Activity"),
     search: phrase("Search Verba"),
     calls: phrase("Calls"),
@@ -30,8 +31,31 @@ const trail = reactive({
 const samePlace = (first: Place, second: Place) =>
     first.section === second.section && (isChatSection(first.section) ? isSameTarget(first.target, second.target) || (!first.target && !second.target) : true)
 
+function asShown(place: Place): Place {
+    const target = place.target
+    if (!target || !isChatSection(place.section)) {
+        return place
+    }
+    if (target.kind === "slack") {
+        if (!directDeskIds.value.has(target.id)) {
+            return { section: "desks", target }
+        }
+        const pairedChat = verbaDmForDesk(target.id)
+        return { section: "verbs", target: pairedChat ? { kind: "verba", ulid: pairedChat.ulid } : target }
+    }
+    const conversation = verba.conversations.find((candidate) => candidate.ulid === target.ulid)
+    if (!conversation) {
+        return place
+    }
+    const section: Section = conversation.is_alerts_feed ? "alerts" : conversation.team ? place.section === "desks" ? "desks" : "verbs" : isOpsConversation(conversation) ? "ops" : "verbs"
+    return { section, target }
+}
+
+const samePlaceShown = (first: Place, second: Place) =>
+    isChatSection(first.section) && isChatSection(second.section) && first.target && second.target ? isSameTarget(first.target, second.target) : samePlace(first, second)
+
 function currentPlace(): Place {
-    return { section: verba.section, target: isChatSection(verba.section) ? verba.active : null }
+    return asShown({ section: verba.section, target: isChatSection(verba.section) ? verba.active : null })
 }
 
 watch(
@@ -93,8 +117,8 @@ export function labelOf(place: Place): string {
 export const recentPlaces = computed(() => {
     const seen: Place[] = []
     for (let index = trail.places.length - 1; index >= 0 && seen.length < MAX_RECENT; index--) {
-        const place = trail.places[index]
-        if (!seen.some((other) => samePlace(other, place))) {
+        const place = asShown(trail.places[index])
+        if (!seen.some((other) => samePlaceShown(other, place))) {
             seen.push(place)
         }
     }

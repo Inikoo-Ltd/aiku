@@ -1182,7 +1182,7 @@ class ShowDeliveryNote extends OrgAction
             ],
             'shipper_directive'            => [
                 ...$this->getShipperDirective($deliveryNote),
-                'can_override_lock' => $this->canOverrideShipperLock($deliveryNote),
+                'can_override_lock' => request()->user() instanceof User && $deliveryNote->canOverrideShipperRuleBy(request()->user()),
             ],
             'shop_type'                    => $deliveryNote->shop->type,
             'shipping_fields'              => [

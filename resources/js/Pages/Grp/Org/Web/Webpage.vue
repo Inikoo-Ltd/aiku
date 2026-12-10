@@ -105,7 +105,7 @@ onUnmounted(() => {
             <WebpageLockButton v-if="lock && can_edit" :lock="lock" />
         </template>
         <template #other>
-            <a v-if="webpage_canonical_url" :href="webpage_canonical_url" target="_blank" class="text-gray-400 hover:text-gray-700 px-2 cursor-pointer" v-tooltip="ctrans('Open website in new tab')" aclick="openWebsite" >
+            <a v-if="webpage_canonical_url" :href="webpage_canonical_url" target="_blank" class="text-gray-400 hover:text-gray-700 px-2 cursor-pointer" v-tooltip="ctrans('Open website in new tab')" :aria-label="ctrans('Open website in new tab')">
                 <FontAwesomeIcon :icon="faExternalLink" fixed-width aria-hidden="true" size="xl" />
             </a>
         </template>

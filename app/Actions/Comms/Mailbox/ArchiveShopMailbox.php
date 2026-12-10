@@ -15,6 +15,7 @@ use App\Models\Chat\ChatMessage;
 use App\Models\Comms\EmailArchiveMessage;
 use App\Models\CRM\Customer;
 use App\Models\CRM\WebUser;
+use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Ordering\Order;
 use App\Services\Gmail\GmailClient;
 use App\Services\Gmail\GmailMessageParser;
@@ -33,8 +34,9 @@ use Throwable;
 /**
  * Copies a shop mailbox's past correspondence with its customers into the email archive: what
  * they wrote and what we answered, as text, linked to the one customer the address belongs to;
- * mail with anybody else is not kept. Machine mail, our own mailshots, marketplaces, couriers,
- * staff writing to each other and anything sent automatically (our own closed-now replies
+ * mail with anybody else is not kept, except in a fulfilment shop, where the enquiries of people
+ * who never became customers are worth keeping too, without a customer. Machine mail, our own
+ * mailshots, marketplaces, couriers, staff writing to each other and anything sent automatically (our own closed-now replies
  * included) are left out, as are mails the chat inbox already holds and the part of a mail quoted
  * from earlier ones. Each mail is first fetched as its headers only, and only the few with a
  * customer are fetched whole. Already archived mails are skipped and the page reached is
@@ -43,15 +45,19 @@ use Throwable;
  * at a time. Gmail's allowance is per mailbox and the fetch of new customer mail needs it too, so
  * the archive reads at most MAX_READS_PER_HOUR mails of a mailbox an hour, PAGE_SIZE at a time
  * (QUIET_READS_PER_HOUR at night and at weekends, QUIET_FROM to QUIET_UNTIL UTC, when customer
- * service is not answering), and stands down while the fetch of that mailbox is being refused. A page Gmail refuses is read
- * again a minute later, then two, four and so on up to LONG_PAUSE, so Gmail holding a mailbox
- * back for a while never ends the run. Starting the command again replaces
+ * service is not answering), spread evenly over the hour rather than in bursts, since Gmail also
+ * limits what a mailbox may spend a minute, and stands down while the fetch of that mailbox is
+ * being refused. Mails Gmail refuses are asked for again after REFUSAL_WAITS seconds, which
+ * outlasts its minute; a page it still refuses is read again a minute later, then two, four and so
+ * on up to LONG_PAUSE, so Gmail holding a mailbox back for a while never ends the run. Starting the command again replaces
  * the chain of jobs a mailbox already has, so two never read the same mailbox.
  *
  * With --top only the shop's best customers are read, all their mail however old: VIPs and those
  * invoiced at least TOP_MIN_INVOICES times in TOP_MONTHS who are in the shop's top TOP_SHARE by
- * sales over that time. Gmail is searched by their addresses, TOP_ADDRESSES_PER_SEARCH at a time,
- * in a chain of its own beside the one by months; running it again starts those searches over.
+ * sales over that time. A fulfilment shop has few customers, so there it is every one of them, lost
+ * and never ordered included, with the addresses their order emails come from. Gmail is searched by their
+ * addresses, TOP_ADDRESSES_PER_SEARCH at a time, in a chain of its own beside the one by months;
+ * running it again starts those searches over.
  *
  * With --oldest-first the months are read one calendar month at a time from the oldest, so the
  * mail not yet archived comes first and the recent months, already read, come last.
@@ -71,6 +77,8 @@ class ArchiveShopMailbox
 
     private const int RATE_LIMIT_PAUSE = 60;
 
+    private const array REFUSAL_WAITS = [2, 4, 8, 16, 32];
+
     private const int LONG_PAUSE = 1800;
 
     private const int STAND_DOWN_PAUSE = 900;
@@ -81,7 +89,7 @@ class ArchiveShopMailbox
 
     private const int QUIET_READS_PER_HOUR = 6000;
 
-    private const int QUIET_FROM = 18;
+    private const int QUIET_FROM = 16;
 
     private const int QUIET_UNTIL = 5;
 
@@ -312,6 +320,15 @@ class ArchiveShopMailbox
     public static function topAddresses(Shop $shop): array
     {
         return Cache::remember(self::topAddressesKey($shop), now()->addDays(7), function () use ($shop) {
+            if ($shop->fulfilment) {
+                return self::validAddresses(Customer::where('shop_id', $shop->id)->whereNotNull('email')->pluck('email')
+                    ->merge(WebUser::where('shop_id', $shop->id)->whereNotNull('email')->pluck('email'))
+                    ->merge(FulfilmentCustomer::where('fulfilment_id', $shop->fulfilment->id)->pluck('data')->flatMap(fn ($data) => [
+                        ...(array) data_get($data, 'order_email.senders', []),
+                        ...(array) data_get($data, 'ai_order_email.senders', []),
+                    ])));
+            }
+
             $buyers = Invoice::where('shop_id', $shop->id)
                 ->where('type', InvoiceTypeEnum::INVOICE)
                 ->where('date', '>=', now()->subMonths(self::TOP_MONTHS))
@@ -325,16 +342,24 @@ class ArchiveShopMailbox
                 ->where('invoices', '>=', self::TOP_MIN_INVOICES)
                 ->pluck('customer_id');
 
-            return Customer::where('shop_id', $shop->id)
+            return self::validAddresses(Customer::where('shop_id', $shop->id)
                 ->where(fn ($query) => $query->whereIn('id', $best)->orWhere('is_vip', true))
                 ->whereNotNull('email')
-                ->pluck('email')
-                ->map(fn (string $email) => mb_strtolower(trim($email)))
-                ->filter(fn (string $email) => filter_var($email, FILTER_VALIDATE_EMAIL))
-                ->unique()
-                ->values()
-                ->all();
+                ->pluck('email'));
         });
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, string>  $emails
+     * @return array<int, string>
+     */
+    private static function validAddresses(\Illuminate\Support\Collection $emails): array
+    {
+        return $emails->map(fn (string $email) => mb_strtolower(trim($email)))
+            ->filter(fn (string $email) => filter_var($email, FILTER_VALIDATE_EMAIL))
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public static function readsPerHour(): int
@@ -375,15 +400,24 @@ class ArchiveShopMailbox
      */
     private function fetch(Shop $shop, GmailClient $client, array $ids, array $onlyHeaders = []): ?array
     {
-        Cache::add(self::readsKey($shop), 0, now()->addHours(2));
-        Cache::increment(self::readsKey($shop), count($ids));
+        $evenPace = (int) ceil(count($ids) * 3_600_000 / self::readsPerHour());
+        $started  = now();
+        $messages = array_fill_keys($ids, 'rate_limited');
 
-        $messages = $client->getMessages($ids, $onlyHeaders);
+        foreach ([0, ...self::REFUSAL_WAITS] as $wait) {
+            $refused = array_map('strval', array_keys(array_filter($messages, fn ($raw) => $raw === 'rate_limited')));
 
-        if (in_array('rate_limited', $messages, true)) {
-            Sleep::for(20)->seconds();
-            $messages = array_merge($messages, $client->getMessages(array_keys(array_filter($messages, fn ($raw) => $raw === 'rate_limited')), $onlyHeaders));
+            if ($refused === []) {
+                break;
+            }
+
+            Sleep::for($wait)->seconds();
+            Cache::add(self::readsKey($shop), 0, now()->addHours(2));
+            Cache::increment(self::readsKey($shop), count($refused));
+            $messages = array_replace($messages, $client->getMessages($refused, $onlyHeaders));
         }
+
+        Sleep::for(max(0, $evenPace - (int) $started->diffInMilliseconds(now())))->milliseconds();
 
         return in_array('rate_limited', $messages, true) ? null : $messages;
     }
@@ -418,7 +452,7 @@ class ArchiveShopMailbox
 
         $customerId = $this->customerOfOrderInAnotherShop($shop, $other, $subject) ?? $this->customerId($shop, $other);
 
-        if (!$customerId || ChatMessage::where('metadata->gmail_message_id', (string) Arr::get($raw, 'id'))->exists()) {
+        if ((!$customerId && !$shop->fulfilment) || ChatMessage::where('metadata->gmail_message_id', (string) Arr::get($raw, 'id'))->exists()) {
             return null;
         }
 
@@ -478,14 +512,17 @@ class ArchiveShopMailbox
     }
 
     /**
-     * The one customer of the shop with this address, on their record or a web user of theirs.
-     * An address two customers share belongs to neither: their letters must never show on the
-     * wrong customer's page.
+     * The one customer of the shop with this address, on their record, a web user of theirs or,
+     * in a fulfilment shop, among the addresses their order emails come from. An address two
+     * customers share belongs to neither: their letters must never show on the wrong customer's page.
      */
     private function customerId(Shop $shop, string $address): ?int
     {
         $ids = Customer::where('shop_id', $shop->id)->where('email', $address)->pluck('id')
             ->merge(WebUser::where('shop_id', $shop->id)->where('email', $address)->pluck('customer_id'))
+            ->merge($shop->fulfilment ? FulfilmentCustomer::where('fulfilment_id', $shop->fulfilment->id)
+                ->where(fn ($query) => $query->whereJsonContains('data->order_email->senders', $address)->orWhereJsonContains('data->ai_order_email->senders', $address))
+                ->pluck('customer_id') : [])
             ->filter()
             ->unique();
 
