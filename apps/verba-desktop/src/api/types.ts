@@ -363,6 +363,7 @@ export interface Coworker {
     on_call?: boolean
     employer?: { id: number, name: string } | null
     is_bot?: boolean
+    handle?: string | null
 }
 
 export interface SearchHit {

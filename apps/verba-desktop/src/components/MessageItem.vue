@@ -73,13 +73,24 @@ const translation = computed(() => {
 const shownText = computed(() => plainTextOf(translation.value && !showOriginal.value ? translation.value : props.message.body))
 const chatOfMessage = computed(() => verba.conversations.find((conversation) => conversation.ulid === props.message.conversation_ulid) ?? activeConversation.value)
 const isOneToOne = computed(() => chatOfMessage.value?.type === "dm" && !chatOfMessage.value.team && !chatOfMessage.value.context_type)
-const mentionable = computed(() => (chatOfMessage.value?.participants ?? []).flatMap((participant) => [
-    ...(participant.handle ? [{ name: participant.handle, userId: participant.id }] : []),
-    { name: participant.name, userId: participant.id },
-]))
+const mentionable = computed(() => {
+    const text = shownText.value.toLowerCase()
+    if (!text.includes("@")) {
+        return []
+    }
+    const participants = chatOfMessage.value?.participants ?? []
+    const inChatIds = new Set(participants.map((participant) => participant.id))
+    return [
+        ...participants.flatMap((participant) => [
+            ...(participant.handle ? [{ name: participant.handle, userId: participant.id }] : []),
+            ...(isOneToOne.value ? [] : [{ name: participant.name, userId: participant.id }]),
+        ]),
+        ...verba.coworkers.filter((coworker) => coworker.handle && !inChatIds.has(coworker.id) && text.includes(`@${coworker.handle.toLowerCase()}`)).map((coworker) => ({ name: coworker.handle!, userId: coworker.id })),
+    ]
+})
 const html = computed(() => (props.message.gif_url && shownText.value === props.message.gif_url
     ? ""
-    : renderMrkdwn(shownText.value, isOneToOne.value ? { plainMentions: true } : { mentions: mentionable.value, myId: verba.myId })))
+    : renderMrkdwn(shownText.value, { mentions: mentionable.value, myId: verba.myId, linkedOnly: isOneToOne.value })))
 
 const reactions = computed(() => {
     const value = props.message.reactions

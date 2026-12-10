@@ -39,6 +39,7 @@ import {
     askToJoinSlackChannel,
 } from "../api/verba"
 import { forgetLoadedMedia } from "../api/media"
+import { notifiesEveryone } from "./slackMentions"
 import { eraseLocalStore, openLocalStore, readStoredMessages, storeMessages } from "./localStore"
 import { checkForUpdatesNow } from "../desktop/updates"
 import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
@@ -1092,7 +1093,7 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
     }
     if (target.kind === "slack") {
         const text = outgoing.body?.trim() ?? ""
-        const notifyEveryone = /(^|\s)@(channel|here|everyone)\b|!(here|channel)/.test(text)
+        const notifyEveryone = notifiesEveryone(text)
         if (outgoing.voice) {
             const [fileId, transcript] = await Promise.all([
                 uploadSlackFile(target.id, outgoing.voice.file, "voice-message.webm"),

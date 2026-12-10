@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MENTION_MARK, markEveryoneMentions } from "../state/slackMentions"
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue"
 import { entryForCode, findEmoji, loadEmoji, preloadEmojiWhenIdle, withTone, type EmojiEntry } from "../state/emojiData"
 import { emojiPreferences, loadEmojiPreferences, rememberEmoji } from "../state/emojiPreferences"
@@ -198,7 +199,7 @@ watch(mentionQuery, (query) => {
     }, 200)
 })
 
-const mentionChoices = computed<{ id: number | string, name: string, handle: string, slackId?: string }[]>(() => {
+const mentionChoices = computed<{ id: number | string, name: string, handle: string, slackId?: string, detail?: string }[]>(() => {
     const query = mentionQuery.value
     if (query === null) {
         return []
@@ -211,21 +212,28 @@ const mentionChoices = computed<{ id: number | string, name: string, handle: str
     if (!conversation) {
         return []
     }
-    return conversation.participants
-        .filter((participant) => participant.id !== verba.myId && participant.handle)
-        .filter((participant) => !query || participant.name.toLowerCase().includes(query.toLowerCase()) || participant.handle!.toLowerCase().includes(query.toLowerCase()))
-        .slice(0, 6)
+    const wanted = query.toLowerCase()
+    const matches = (name: string, handle: string) => !wanted || name.toLowerCase().includes(wanted) || handle.toLowerCase().includes(wanted)
+    const inChat = conversation.participants
+        .filter((participant) => participant.id !== verba.myId && participant.handle && matches(participant.name, participant.handle))
         .map((participant) => ({ id: participant.id, name: participant.name, handle: participant.handle! }))
+    const inChatIds = new Set(conversation.participants.map((participant) => participant.id))
+    const others = wanted
+        ? verba.coworkers
+            .filter((coworker) => coworker.id !== verba.myId && !coworker.is_bot && coworker.handle && !inChatIds.has(coworker.id) && matches(coworker.name, coworker.handle))
+            .map((coworker) => ({ id: coworker.id, name: coworker.name, handle: coworker.handle!, detail: coworker.employer?.name ?? undefined }))
+        : []
+    return [...inChat, ...others].slice(0, 7)
 })
-
-const MENTION_MARK = String.fromCharCode(0xe000)
 
 function withSlackMentions(body: string): string {
     let text = body
     for (const [label, slackId] of slackMentionIds) {
-        text = text.split(`@${label}`).join(`${MENTION_MARK}${slackId.startsWith("!") ? slackId : `@${slackId}`}${MENTION_MARK}`)
+        if (!slackId.startsWith("!")) {
+            text = text.split(`@${label}`).join(`${MENTION_MARK}@${slackId}${MENTION_MARK}`)
+        }
     }
-    return text
+    return markEveryoneMentions(text)
 }
 
 function insertAtCaret(text: string, selectInside = 0) {
@@ -638,7 +646,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                     </button>
                 </div>
                 <div v-else-if="mentionChoices.length" class="menu mentions">
-                    <button v-for="participant in mentionChoices" :key="participant.id" type="button" class="mention-choice" @click="chooseMention(participant.handle!, participant.slackId)"><PersonAvatar :name="participant.name" :url="typeof participant.id === 'number' ? avatarUrlOf(participant.id) : null" :colour-id="typeof participant.id === 'number' ? participant.id : 0" :size="22" :radius="999" /><span class="mention-name">{{ participant.name }}</span> <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}</span></button>
+                    <button v-for="participant in mentionChoices" :key="participant.id" type="button" class="mention-choice" @click="chooseMention(participant.handle!, participant.slackId)"><PersonAvatar :name="participant.name" :url="typeof participant.id === 'number' ? avatarUrlOf(participant.id) : null" :colour-id="typeof participant.id === 'number' ? participant.id : 0" :size="22" :radius="999" /><span class="mention-name">{{ participant.name }}</span> <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}<template v-if="participant.detail"> · {{ participant.detail }}</template></span></button>
                 </div>
                 <div class="tools">
                     <template v-if="!!verba.active">
