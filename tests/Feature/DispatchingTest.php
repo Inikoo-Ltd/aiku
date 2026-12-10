@@ -826,6 +826,10 @@ test('customer services can override a shipping rule lock to record the carrier 
 
     expect($deliveryNote->canOverrideShipperRuleBy($user))->toBeTrue();
 
+    $orderPageNote = collect(ShowOrder::make()->getOrderBoxStats($deliveryNote->orders()->first())['delivery_notes'])->firstWhere('id', $deliveryNote->id);
+    expect($orderPageNote['shipper_directive']['locked_shipper_id'])->toBe($lockedShipper->id)
+        ->and($orderPageNote['shipper_directive']['can_override_lock'])->toBeTrue();
+
     $shipment = StoreShipment::make()->action($deliveryNote, $shipper, ['tracking' => 'DHL-IT-1']);
     expect($shipment->shipper_id)->toBe($shipper->id);
 

@@ -1180,10 +1180,7 @@ class ShowDeliveryNote extends OrgAction
                 ],
 
             ],
-            'shipper_directive'            => [
-                ...$this->getShipperDirective($deliveryNote),
-                'can_override_lock' => request()->user() instanceof User && $deliveryNote->canOverrideShipperRuleBy(request()->user()),
-            ],
+            'shipper_directive'            => $this->getShipperDirective($deliveryNote),
             'shop_type'                    => $deliveryNote->shop->type,
             'shipping_fields'              => [
                 'company_name' => $deliveryNote->company_name,
