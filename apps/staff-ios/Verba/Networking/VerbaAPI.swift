@@ -218,6 +218,21 @@ struct VerbaAPICoworker: Decodable, Hashable, Sendable {
 
 struct VerbaAPICoworkers: Decodable, Sendable {
     var data: [VerbaAPICoworker]?
+    var me: VerbaAPIPresence?
+}
+
+struct VerbaAPIPresence: Decodable, Sendable {
+    struct Status: Decodable, Sendable {
+        var emoji: String?
+        var text: String?
+        var until: String?
+        var clearAfter: String?
+    }
+    var staffStatus: Status?
+}
+
+struct VerbaAPIPresenceEnvelope: Decodable, Sendable {
+    var data: VerbaAPIPresence?
 }
 
 struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
@@ -425,8 +440,21 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("conversations")), as: VerbaAPIConversationList.self).data ?? []
     }
 
-    func coworkers() async throws -> [VerbaAPICoworker] {
-        try await client.send(Endpoint(path: path("coworkers")), as: VerbaAPICoworkers.self).data ?? []
+    func coworkers() async throws -> VerbaAPICoworkers {
+        try await client.send(Endpoint(path: path("coworkers")), as: VerbaAPICoworkers.self)
+    }
+
+    func updateStatus(emoji: String?, text: String?, until: Date?, clearAfter: String) async throws -> VerbaAPIPresence? {
+        let iso = ISO8601DateFormatter()
+        var status: [String: Any] = ["clear_after": clearAfter]
+        status["emoji"] = emoji ?? NSNull()
+        status["text"] = text ?? NSNull()
+        status["until"] = until.map { iso.string(from: $0) } ?? NSNull()
+        return try await client.send(Endpoint(path: path("presence"), method: .patch, body: json(["staff_status": status])), as: VerbaAPIPresenceEnvelope.self).data
+    }
+
+    func clearStatus() async throws -> VerbaAPIPresence? {
+        try await client.send(Endpoint(path: path("presence"), method: .patch, body: json(["staff_status": NSNull()])), as: VerbaAPIPresenceEnvelope.self).data
     }
 
     func slackDesks() async throws -> VerbaAPISlackDesks {

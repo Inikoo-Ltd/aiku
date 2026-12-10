@@ -49,6 +49,7 @@ struct VerbaMainView: View {
         .verbaSheet(isPresented: $tabs.showsStatus) {
             VerbaStatusSheet()
                 .environment(tabs)
+                .environment(toasts)
         }
         .verbaSheet(item: $tabs.profile) { target in
             VerbaProfileSheet(personID: target.id)
