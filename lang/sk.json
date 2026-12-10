@@ -37670,5 +37670,18 @@
     "Who to show": "Koho zobraziť",
     "In a chat": "V čete",
     "Choose which counters to show": "Vyberte, ktoré počítadlá sa majú zobrazovať",
-    "Still loading your store's products. Try again in a minute.": "Produkty z vášho obchodu sa ešte načítavajú. Skúste to znova o minútu."
+    "Still loading your store's products. Try again in a minute.": "Produkty z vášho obchodu sa ešte načítavajú. Skúste to znova o minútu.",
+    "Re-charges": "Prefakturácie",
+    "One-off jobs": "Jednorazové práce",
+    "Charges by month": "Poplatky podľa mesiacov",
+    "From invoices, by invoice month": "Z faktúr, podľa mesiaca faktúry",
+    "Months": "Mesiace",
+    "Charge group": "Skupina poplatkov",
+    "Not fulfilment": "Nie je fulfilment",
+    "Nothing invoiced in this period yet": "V tomto období zatiaľ nič nefakturované",
+    ":count services have no charge group. Their sales show under Not set until you set one.": ":count služieb nemá skupinu poplatkov. Ich predaje sa zobrazujú pod Nie je nastavené, kým ju nenastavíte.",
+    "Same month last year below each amount. Click a month to see its customers.": "Pod každou sumou je rovnaký mesiac minulého roka. Kliknite na mesiac a uvidíte jeho zákazníkov.",
+    "Same period last year below each amount": "Pod každou sumou je rovnaké obdobie minulého roka",
+    "Where this service is counted in the fulfilment charges report.": "Kde sa táto služba započítava v prehľade fulfilment poplatkov.",
+    "No group": "Bez skupiny"
 }

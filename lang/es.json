@@ -37653,5 +37653,18 @@
     "Who to show": "A quién mostrar",
     "In a chat": "En un chat",
     "Choose which counters to show": "Elija qué contadores mostrar",
-    "Still loading your store's products. Try again in a minute.": "Todavía se están cargando los productos de su tienda. Inténtelo de nuevo en un minuto."
+    "Still loading your store's products. Try again in a minute.": "Todavía se están cargando los productos de su tienda. Inténtelo de nuevo en un minuto.",
+    "Re-charges": "Refacturaciones",
+    "One-off jobs": "Trabajos puntuales",
+    "Charges by month": "Cargos por mes",
+    "From invoices, by invoice month": "De las facturas, por mes de factura",
+    "Months": "Meses",
+    "Charge group": "Grupo de cargo",
+    "Not fulfilment": "No es fulfilment",
+    "Nothing invoiced in this period yet": "Aún no hay nada facturado en este periodo",
+    ":count services have no charge group. Their sales show under Not set until you set one.": ":count servicios no tienen grupo de cargo. Sus ventas aparecen en No establecido hasta que les asigne uno.",
+    "Same month last year below each amount. Click a month to see its customers.": "Debajo de cada importe, el mismo mes del año pasado. Haga clic en un mes para ver sus clientes.",
+    "Same period last year below each amount": "Debajo de cada importe, el mismo periodo del año pasado",
+    "Where this service is counted in the fulfilment charges report.": "Dónde se cuenta este servicio en el informe de cargos de fulfilment.",
+    "No group": "Sin grupo"
 }
