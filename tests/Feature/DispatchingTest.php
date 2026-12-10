@@ -4801,7 +4801,20 @@ test('carrier api ctt-es success', function () {
 
     $shipment = StoreShipment::make()->action($deliveryNote, $shipper, []);
     expect($shipment)->toBeInstanceOf(Shipment::class);
+
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), '/manifest/v2.0/shippings')
+        && $request['shipping_type_code'] === (in_array($request['recipient_country_code'], ['ES', 'PT'], true) ? 'C24' : 'CIES'));
 });
+
+test('ctt-es books spain and portugal as CTT 24h and every other country as CTT Internacional Economy', function (?string $countryCode, string $shippingTypeCode) {
+    expect(\App\Actions\Dispatching\Shipment\ApiCalls\CallApiCttEsShipping::make()->getShippingTypeCode($countryCode))->toBe($shippingTypeCode);
+})->with([
+    ['ES', 'C24'],
+    ['PT', 'C24'],
+    ['FR', 'CIES'],
+    ['DE', 'CIES'],
+    ['IT', 'CIES'],
+]);
 
 test('carrier api vigo books the pallet and stores the url-decoded pdf label, cancelling the booking when no label comes back', function (bool $labelComes) {
     Config::set('app.sandbox.shipper_vigo_token', json_encode(['api_key' => 'k', 'service' => 'ND', 'unit_code' => 'K', 'item_type' => 'FULL']));

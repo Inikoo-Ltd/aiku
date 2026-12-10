@@ -78,6 +78,11 @@ class CallApiCttEsShipping extends OrgAction
     }
 
 
+    public function getShippingTypeCode(?string $recipientCountryCode): string
+    {
+        return in_array($recipientCountryCode, ['ES', 'PT'], true) ? 'C24' : 'CIES';
+    }
+
     private function getClientCenterCode(Shipper $shipper): string
     {
         if (app()->environment('production')) {
@@ -209,7 +214,7 @@ class CallApiCttEsShipping extends OrgAction
 
         $params = [
             'client_center_code'       => $this->getClientCenterCode($shipper),
-            'shipping_type_code'       => 'C24',
+            'shipping_type_code'       => $this->getShippingTypeCode(Arr::get($toAddress, 'country_code')),
             'department_code'          => '1',
             'client_references'        => [$customerReference],
             'shipping_weight_declared' => collect($parcels)->sum('weight') ?: 1,
