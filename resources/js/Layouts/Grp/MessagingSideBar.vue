@@ -35,6 +35,8 @@ import AikuDock from "@/Components/Messaging/AikuDock.vue"
 import VOpsIcon from "@/Components/Messaging/VOpsIcon.vue"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import FooterLogout from "@/Components/Footer/FooterLogout.vue"
+import QuickCallButton from "@/Layouts/Grp/QuickCallButton.vue"
+import SidebarRecentCalls from "@/Layouts/Grp/SidebarRecentCalls.vue"
 import WhatsappCallAlert from "@/Layouts/Grp/WhatsappCallAlert.vue"
 import { useTruncate } from "@/Composables/useTruncate"
 import { useSlackLive, useSlackLiveMany, isInSlackStream, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
@@ -727,6 +729,7 @@ onUnmounted(() => {
                     <FontAwesomeIcon v-else :icon="group.icon" fixed-width aria-hidden="true" />
                     <span v-if="group.count" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--chat-red)] ring-2 ring-[var(--chat-bg)]" aria-hidden="true" />
                 </button>
+                <QuickCallButton variant="rail" />
             </div>
         </div>
 
@@ -914,6 +917,8 @@ onUnmounted(() => {
                     </a>
                     <a v-if="moreDesks > 0" data-rail="more_desks" :href="route('grp.chat.staff.slack.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.slack.index'))">{{ ctrans(':count more in Verba', { count: moreDesks }) }}<span v-if="hiddenDeskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDeskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
                 </template>
+
+                <SidebarRecentCalls v-if="!outsideVerba" />
                 </div>
             </template>
 
