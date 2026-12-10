@@ -506,8 +506,8 @@ struct VerbaChatView: View {
             VerbaScheduledMessagesSheet(onChangeTime: { sheet = .changeTime($0) }, onClose: { sheet = nil })
         case .changeTime(let id):
             VerbaSendLaterSheet(chatID: chatID, title: "Change time", changingID: id, onPick: { date in
-                store.reschedule(id, to: date)
                 sheet = .scheduled
+                Task { await store.reschedule(id, to: date) }
             })
         }
     }
@@ -599,11 +599,19 @@ struct VerbaChatView: View {
     }
 
     private func scheduleDraft(at date: Date) {
-        store.schedule(draft, to: chatID, at: date)
-        draft = ""
-        replyingTo = nil
+        let text = draft
         sheet = nil
-        toasts.show(L10n.format("Scheduled for %@.", VerbaSchedule.label(date)))
+        Task {
+            if await store.schedule(text, to: chatID, at: date) {
+                if draft == text {
+                    draft = ""
+                    replyingTo = nil
+                }
+                toasts.show(L10n.format("Scheduled for %@.", VerbaSchedule.label(date)))
+            } else {
+                toasts.show(store.scheduledProblem ?? L10n.text("The message was not sent."), tone: .danger)
+            }
+        }
     }
 
     private func composerName(_ chat: VerbaChat?) -> String {

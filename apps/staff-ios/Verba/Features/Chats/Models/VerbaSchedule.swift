@@ -3,6 +3,7 @@ import Foundation
 struct VerbaScheduledMessage: Identifiable, Hashable, Sendable {
     let id: Int
     let chatID: String
+    var place = ""
     var body: String
     var sendAt: Date
     var failure: String?
