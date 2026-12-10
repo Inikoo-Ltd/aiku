@@ -138,7 +138,16 @@ class GetSlackChannelMessages
         $reactors   = $people->map(fn (SlackUser $slackUser) => $personUser($slackUser)?->chatName() ?? $this->personName($slackUser));
         $mySlackIds = $viewer ? $people->filter(fn (SlackUser $slackUser) => $slackUser->user_id === $viewer->id)->keys()->all() : [];
 
-        return $messages->map(function (SlackMessage $message) use ($nodes, $formatter, $reactors, $users, $threads, $people, $personUser, $mySlackIds, $files, $withVersions, $slackChannel, $viewer) {
+        $resolvedWorkspace = false;
+        $workspaceName     = function () use ($slackChannel, &$resolvedWorkspace): ?string {
+            if ($resolvedWorkspace === false) {
+                $resolvedWorkspace = SlackWorkspace::forChannel($slackChannel)?->displayName();
+            }
+
+            return $resolvedWorkspace;
+        };
+
+        return $messages->map(function (SlackMessage $message) use ($nodes, $formatter, $reactors, $users, $threads, $people, $personUser, $mySlackIds, $files, $withVersions, $slackChannel, $viewer, $workspaceName) {
             $isParent = $message->thread_ts === $message->ts;
             $thread   = $isParent ? ($threads[$message->ts] ?? null) : null;
             $common   = [
@@ -176,10 +185,12 @@ class GetSlackChannelMessages
             }
 
             $isViewers = $viewer && $this->linkedUserId($message) === $viewer->id;
+            $isGap     = $slackChannel->direct_type !== null && $message->data === null;
 
             return array_merge($common, $isViewers ? ['text' => self::editableText($message->text)] : [], [
                 'is_system'    => in_array($message->subtype, self::SYSTEM_SUBTYPES, true),
-                'is_gap'       => $slackChannel->direct_type !== null && $message->data === null,
+                'is_gap'       => $isGap,
+                'workspace'    => $isGap ? $workspaceName() : null,
                 'author'       => $this->author($message, $users->get($this->linkedUserId($message) ?? 0)),
                 'is_edited'    => $message->edited_at !== null,
                 'versions_url' => isset($withVersions[$message->id]) ? route('grp.chat.staff.slack.versions', ['slackChannel' => $slackChannel->id, 'ts' => $message->ts]) : null,
