@@ -10,6 +10,7 @@ namespace App\Actions\Retina\Accounting\MitSavedCard;
 
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithActionUpdate;
+use App\Actions\Traits\WithRetinaCustomerOwnedRouteModels;
 use App\Models\Accounting\MitSavedCard;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
@@ -17,6 +18,7 @@ use Lorisleiva\Actions\ActionRequest;
 class SetAsDefaultRetinaMitSavedCard extends RetinaAction
 {
     use WithActionUpdate;
+    use WithRetinaCustomerOwnedRouteModels;
 
     public function handle(MitSavedCard $mitSavedCard, array $modelData): MitSavedCard
     {

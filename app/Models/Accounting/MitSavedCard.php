@@ -56,6 +56,8 @@ class MitSavedCard extends Model implements Auditable
 
     protected $guarded = [];
 
+    protected $hidden = ['token'];
+
     public function paymentAccountShop(): BelongsTo
     {
         return $this->belongsTo(PaymentAccountShop::class);
