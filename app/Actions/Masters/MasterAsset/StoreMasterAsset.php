@@ -21,6 +21,7 @@ use App\Actions\Traits\Rules\WithNoStrictRules;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Enums\Masters\MasterAsset\MasterAssetTypeEnum;
+use App\Models\Catalogue\Product;
 use App\Models\Masters\MasterAsset;
 use App\Models\Masters\MasterProductCategory;
 use App\Rules\AlphaDashDot;
@@ -124,6 +125,10 @@ class StoreMasterAsset extends OrgAction
 
         CloneMasterAssetImagesFromTradeUnits::run($masterAsset);
 
+        if ($masterAsset->type == MasterAssetTypeEnum::PRODUCT) {
+            $this->linkExistingShopProducts($masterAsset);
+        }
+
         GroupHydrateMasterAssets::dispatch($masterFamily->group)->delay($this->hydratorsDelay);
         MasterShopHydrateMasterAssets::dispatch($masterAsset->masterShop)->delay($this->hydratorsDelay);
         if ($masterAsset->masterdepartment) {
@@ -136,6 +141,13 @@ class StoreMasterAsset extends OrgAction
         return $masterAsset;
     }
 
+    private function linkExistingShopProducts(MasterAsset $masterAsset): void
+    {
+        Product::whereIn('shop_id', $masterAsset->masterFamily->productCategories()->select('shop_id'))
+            ->whereNull('master_product_id')
+            ->whereRaw('lower(code) = lower(?)', [$masterAsset->code])
+            ->each(fn (Product $product) => MatchAssetsToMaster::run($product->asset));
+    }
 
     public function rules(): array
     {
