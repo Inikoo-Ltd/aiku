@@ -18,6 +18,7 @@ enum OrgStockStockHistoryTabsEnum: string
 
     case STOCK_HISTORY = 'stock_history';
     case PURCHASE_HISTORY     = 'purchase_history';
+    case FIFO                 = 'fifo';
 
     public function blueprint(): array
     {
@@ -29,6 +30,10 @@ enum OrgStockStockHistoryTabsEnum: string
             OrgStockStockHistoryTabsEnum::PURCHASE_HISTORY => [
                 'title' => __('Purchases'),
                 'icon'  => 'fal fa-money-check-edit-alt',
+            ],
+            OrgStockStockHistoryTabsEnum::FIFO => [
+                'title' => __('FIFO'),
+                'icon'  => 'fal fa-chart-line',
             ],
         };
     }

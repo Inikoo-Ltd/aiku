@@ -63,6 +63,7 @@ import { Popover, PopoverButton, PopoverPanel } from "@headlessui/vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import FractionDisplay from "@/Components/DataDisplay/FractionDisplay.vue"
 import SalesAnalysis from "@/Components/SalesAnalysis/SalesAnalysis.vue"
+import OrgStockFifo from "@/Components/Warehouse/Inventory/OrgStockFifo.vue"
 
 library.add(
     faInventory,
@@ -104,6 +105,7 @@ const props = defineProps<{
     trade_units?: {}
     stock_history?: {}
     purchase_history?: {}
+    fifo?: {}
     master: {}
     masterRoute: routeType | null
     history?: {}
@@ -149,6 +151,7 @@ const component = computed(() => {
         sales_analysis: SalesAnalysis,
         stock_history: TableOrgStockMovements,
         purchase_history: TableOrgStockMovements,
+        fifo: OrgStockFifo,
         details: ModelDetails,
         history: TableHistories,
         purchase_orders: TablePurchaseOrders,
