@@ -7246,6 +7246,21 @@ test('UI dispatch hub pickers/packers live view', function () {
     );
 });
 
+test('UI exports without proof page lists the customer courier exports with their proof (INI-726)', function () {
+    $response = get(route('grp.org.warehouses.show.dispatching.export_proof', [
+        $this->organisation->slug,
+        $this->warehouse->slug,
+    ]));
+    $response->assertOk();
+    $response->assertInertia(
+        fn (AssertableInertia $page) => $page
+            ->component('Org/Dispatching/ExportsWithoutOurShipment')
+            ->has('data.data')
+            ->has('intro')
+            ->etc()
+    );
+});
+
 test('UI dispatch reports accept date range and channel', function () {
     $response = get(route('grp.org.warehouses.show.dispatching.reports', [
         $this->organisation->slug,

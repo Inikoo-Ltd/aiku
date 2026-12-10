@@ -6,6 +6,7 @@
  * Copyright (c) 2024, Raul A Perusquia Flores
  */
 
+use App\Actions\Dispatching\ExportProof\AttachOrderExportProof;
 use App\Actions\CRM\CustomerClaim\StoreStaffCustomerClaim;
 use App\Actions\Ordering\PreOrder\UpdatePreOrder;
 use App\Actions\Accounting\OrderPaymentApiPoint\StoreOrderPaymentLink;
@@ -123,6 +124,8 @@ Route::name('order.')->prefix('order/{order:id}')->middleware([EnsureNotHandledI
 
     Route::post('add-collection', StoreOrderAddressCollection::class)->name('basket.collection.store');
     Route::delete('delete-collection', DeleteOrderAddressCollection::class)->name('basket.collection.delete');
+
+    Route::post('export-proof', AttachOrderExportProof::class)->name('export_proof.attach');
 
     Route::name('attachment.')->prefix('attachment')->group(function () {
         Route::post('attachment/attach', [AttachAttachmentToModel::class, 'inOrder'])->name('attach');

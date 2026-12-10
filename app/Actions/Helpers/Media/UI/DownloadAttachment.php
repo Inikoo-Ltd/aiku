@@ -9,6 +9,7 @@
 
 namespace App\Actions\Helpers\Media\UI;
 
+use App\Actions\Dispatching\ExportProof\UI\IndexExportsWithoutOurShipment;
 use App\Actions\Goods\ProductDevelopment\ProductDevelopmentAccess;
 use App\Actions\Goods\ProductDevelopment\UI\GetTrialRunBrief;
 use App\Models\Goods\ProductDevelopment;
@@ -96,6 +97,16 @@ class DownloadAttachment
             ->values();
     }
 
+    private function isExportProofOf(Order $order, Media $media): bool
+    {
+        return DB::table('model_has_attachments')
+            ->where('model_type', 'Order')
+            ->where('model_id', $order->id)
+            ->where('media_id', $media->id)
+            ->where('scope', Order::EXPORT_PROOF_ATTACHMENT_SCOPE)
+            ->exists();
+    }
+
     private function canViewOwner(Model $owner, User $user, Media $media): ?bool
     {
         return match (true) {
@@ -114,7 +125,7 @@ class DownloadAttachment
                 "orders.$owner->shop_id.view",
                 "crm.$owner->shop_id.view",
                 "accounting.$owner->organisation_id.view",
-            ]),
+            ]) || ($owner instanceof Order && $this->isExportProofOf($owner, $media) && IndexExportsWithoutOurShipment::canViewProofOf($user, $owner)),
             $owner instanceof PalletDelivery, $owner instanceof PalletReturn => $user->authTo(array_filter([
                 "fulfilment-shop.$owner->fulfilment_id.view",
                 "supervisor-fulfilment-shop.$owner->fulfilment_id",
