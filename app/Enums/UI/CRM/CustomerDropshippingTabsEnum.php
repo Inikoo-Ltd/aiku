@@ -19,6 +19,7 @@ enum CustomerDropshippingTabsEnum: string
     case SHOWCASE            = 'showcase';
     case TIMELINE            = 'timeline';
     case COMMUNICATIONS = 'communications';
+    case INSERTS             = 'inserts';
 
     case HISTORY             = 'history';
     case ATTACHMENTS         = 'attachments';
@@ -41,6 +42,10 @@ enum CustomerDropshippingTabsEnum: string
             CustomerDropshippingTabsEnum::COMMUNICATIONS => [
                 'title' => __('Communications'),
                 'icon'  => 'fal fa-comments',
+            ],
+            CustomerDropshippingTabsEnum::INSERTS => [
+                'title' => __('Inserts'),
+                'icon'  => 'fal fa-file-image',
             ],
             CustomerDropshippingTabsEnum::TIMELINE => [
                 'title' => __('Timeline'),

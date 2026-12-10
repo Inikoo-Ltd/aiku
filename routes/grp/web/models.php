@@ -6,6 +6,10 @@
  * Copyright (c) 2023, Inikoo LTD
  */
 
+use App\Actions\CRM\Customer\Inserts\DeleteCustomerInsertFile;
+use App\Actions\CRM\Customer\Inserts\DownloadCustomerInsertFile;
+use App\Actions\CRM\Customer\Inserts\SetDefaultCustomerInsertFile;
+use App\Actions\CRM\Customer\Inserts\StoreCustomerInsertFile;
 use App\Actions\CRM\CustomerClaim\ApproveCustomerClaim;
 use App\Actions\Inventory\PalletMovement\UpdatePalletLedgerSettings;
 use App\Actions\Inventory\PalletMovement\StorePalletCount;
@@ -1927,6 +1931,10 @@ Route::name('customer.')->prefix('customer/{customer:id}')->group(function () {
     Route::delete('tags/{tag:id}/delete', [DeleteTag::class, 'inCustomer'])->name('tags.delete');
     Route::post('tags/attach', [AttachTagsToModel::class, 'inCustomer'])->name('tags.attach');
     Route::delete('tags/{tag:id}/detach', [DetachTagFromModel::class, 'inCustomer'])->name('tags.detach');
+    Route::post('insert-file', StoreCustomerInsertFile::class)->name('insert_file.store');
+    Route::patch('insert-file/{customerLeaflet:id}/default', SetDefaultCustomerInsertFile::class)->name('insert_file.set_default')->withoutScopedBindings();
+    Route::delete('insert-file/{customerLeaflet:id}', DeleteCustomerInsertFile::class)->name('insert_file.delete')->withoutScopedBindings();
+    Route::get('insert-file/{customerLeaflet:id}/download', DownloadCustomerInsertFile::class)->name('insert_file.download')->withoutScopedBindings();
 });
 
 Route::name('customer_sales_channel.')->prefix('customer-sales-channel/{customerSalesChannel:id}')->group(function () {

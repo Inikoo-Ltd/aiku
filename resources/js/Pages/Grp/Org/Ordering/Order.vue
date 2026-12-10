@@ -22,6 +22,7 @@ import StaffChatContextButtons from "@/Components/Messaging/StaffChatContextButt
 import StaffTaskPanel from "@/Components/Tasks/StaffTaskPanel.vue"
 import type { OutOfStockLine } from "@/Components/Chat/EmailCustomerDialog.vue"
 import PreOrderPanel from "@/Components/Ordering/PreOrderPanel.vue"
+import OrderPackagingInserts from "@/Components/Ordering/OrderPackagingInserts.vue"
 import ProductionReviewBar from "@/Components/Ordering/ProductionReviewBar.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import BoxNote from "@/Components/Pallet/BoxNote.vue"
@@ -206,6 +207,7 @@ const props = defineProps<{
     }
 
     upload_spreadsheet?: UploadPallet
+    packaging_inserts?: InstanceType<typeof OrderPackagingInserts>['$props']['data'] | null
     delivery_address_management: {
         can_open_address_management: boolean
         updateRoute: routeType
@@ -2332,6 +2334,8 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                             <div class="mt-1" v-html="delivery_address_management.addresses.earlier_delivery_address.previous_address"></div>
                             <div v-if="!delivery_address_management.addresses.earlier_delivery_address.confirmed" class="mt-1">{{ ctrans("Check with the customer before this order is picked.") }}</div>
                         </div>
+
+                        <OrderPackagingInserts v-if="packaging_inserts" :data="packaging_inserts" />
                     </div>
 
                 </div>

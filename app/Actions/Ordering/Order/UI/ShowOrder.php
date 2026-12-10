@@ -646,6 +646,7 @@ class ShowOrder extends OrgAction
                     'external_shipping_label' => $this->shop->engine == ShopEngineEnum::FAIRE ? __('Ship with Faire') : __('External shipping')
                 ] : null,
                 'delivery_address_management' => GetOrderDeliveryAddressManagement::run(order: $order),
+                'packaging_inserts'           => GetOrderPackagingInserts::run($order, $canEdit),
                 'billing_address_update_route' => [
                     'method'     => 'patch',
                     'name'       => 'grp.models.order.billing_address_update',
