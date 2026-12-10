@@ -140,6 +140,7 @@ class IndexOrgStockFifoChanges extends OrgAction
                 ->name($prefix)
                 ->pageName($prefix.'Page')
                 ->column(key: 'date', label: __('Date'), sortable: true)
+                ->column(key: 'previous_fifo_per_sku', label: __('Previous'), align: 'right')
                 ->column(key: 'fifo_per_sku', label: __('FIFO per SKO'), align: 'right', sortable: true)
                 ->column(key: 'change_percentage', label: __('Change'), align: 'right')
                 ->column(key: 'quantity_in_locations', label: __('Stock'), align: 'right', sortable: true)

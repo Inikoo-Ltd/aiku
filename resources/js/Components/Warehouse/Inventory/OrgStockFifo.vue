@@ -27,7 +27,10 @@ const localeStore = useLocaleStore()
 const points = computed(() => props.data?.chart?.points ?? [])
 const currencyCode = computed(() => props.data?.chart?.currency_code ?? "")
 const formatDay = (date: string) => useFormatTime(date, { formatTime: "mdy" })
-const perSku = (amount: number | null) => (amount === null ? "-" : localeStore.currencyFormatUnitCost(currencyCode.value, amount))
+const perSku = (amount: number | null) => (amount === null ? "-" : new Intl.NumberFormat(localeStore.locale_iso || undefined, {
+    style: "currency", currency: currencyCode.value, currencyDisplay: "narrowSymbol", minimumFractionDigits: 4, maximumFractionDigits: 4,
+}).format(amount))
+const percentage = (value: number) => `${value > 0 ? "+" : ""}${value.toFixed(2)}%`
 
 const accent = () => getComputedStyle(document.documentElement).getPropertyValue("--app-accent").trim() || "#4f46e5"
 
@@ -85,12 +88,15 @@ const reasonLabel = (reason: Reason) => ({
 
     <Table :resource="data" :name="tab" class="mt-5">
         <template #cell(date)="{ item }"><span class="whitespace-nowrap">{{ formatDay(item.date) }}</span></template>
+        <template #cell(previous_fifo_per_sku)="{ item }">
+            <span class="whitespace-nowrap tabular-nums">{{ perSku(item.previous_fifo_per_sku) }}</span>
+        </template>
         <template #cell(fifo_per_sku)="{ item }">
-            <span class="whitespace-nowrap tabular-nums">{{ perSku(item.previous_fifo_per_sku) }} → {{ perSku(item.fifo_per_sku) }}</span>
+            <span class="whitespace-nowrap tabular-nums">{{ perSku(item.fifo_per_sku) }}</span>
         </template>
         <template #cell(change_percentage)="{ item }">
             <span v-if="item.change_percentage !== null" class="whitespace-nowrap tabular-nums">
-                {{ item.change_percentage > 0 ? "+" : "" }}{{ item.change_percentage }}%
+                {{ percentage(item.change_percentage) }}
             </span>
         </template>
         <template #cell(quantity_in_locations)="{ item }"><span class="tabular-nums">{{ item.quantity_in_locations }}</span></template>
