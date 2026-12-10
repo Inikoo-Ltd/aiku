@@ -132,7 +132,7 @@ const balanceWarning = (step: Step) => {
 	if (balance?.scheduled && balance.left > 0) {
 		return ctrans("Scheduled in the bank for :date. Aiku cannot see scheduled bank payments, so it counts as paid only from that date: check the bank that it went out.", { date: useFormatTime(balance.scheduled.date) })
 	}
-	if (!balance || balance.left <= 0 || (step.status !== "done" && step.files.length === 0)) {
+	if (!balance || balance.left <= 0 || balance.payments || (step.status !== "done" && step.files.length === 0)) {
 		return null
 	}
 	if (balance.total_source === "orders") {
@@ -140,7 +140,7 @@ const balanceWarning = (step: Step) => {
 			? ctrans("Marked as paid, but no payment is recorded in aiku yet: add it in Supplier payments.")
 			: ctrans("Marked as paid, but no payment is recorded in aiku yet.")
 	}
-	if (balance.total_source === "invoice" && !balance.payments && (props.invoice?.supplier?.can_edit || props.invoice?.agent?.can_edit)) {
+	if (balance.total_source === "invoice" && (props.invoice?.supplier?.can_edit || props.invoice?.agent?.can_edit)) {
 		return props.invoice?.agent
 			? ctrans("Marked as paid, but no payment is recorded in aiku yet: add it in Agent payments.")
 			: ctrans("Marked as paid, but no payment is recorded in aiku yet: add it in Supplier payments.")
