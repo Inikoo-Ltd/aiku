@@ -20,8 +20,10 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * HELP-5051. A fulfilment customer emails one order: "PO 1953" in the subject, "send 2 items to
  * NAME" in the text and a table with their SKO codes and a "PCS ORDERED" column. It becomes a
- * collection return referenced the way staff typed them by hand, "{PO} {surname}", with the
- * text above the table (name, address, packing instructions) as the customer notes. A retailer
+ * return referenced the way staff typed them by hand, "{PO} {surname}", with the text above the
+ * table (name, address, packing instructions) as the customer notes. When the address under the
+ * name reads in full it is the delivery address, with the name, phone and email for the courier
+ * (HELP-5232); otherwise the return stays a collection for a person to set the address. A retailer
  * order has no send line: the store under "Please deliver to" names it, "{PO} {store}", and the
  * whole email above the table, packing instructions first, becomes the notes. Anything not
  * read in full, or whose quantities do not add up, stays in the inbox for a person. Senders live
@@ -81,7 +83,7 @@ class ImportPalletReturnFromOrderEmail
 
     /**
      * @param array<int, string> $codes the customer's SKO codes, normalised
-     * @return array{order: string, customer_reference: string, items: array<int, array{code: string, quantity: float}>, customer_notes: string}|null
+     * @return array{order: string, customer_reference: string, items: array<int, array{code: string, quantity: float}>, customer_notes: string, delivery?: array<string, mixed>}|null
      */
     public static function parse(?string $subject, string $html, array $codes): ?array
     {
@@ -147,17 +149,84 @@ class ImportPalletReturnFromOrderEmail
         if ($sentence !== null) {
             $notes     = array_slice($above, $sentence['index']);
             $reference = strtolower(trim(Arr::last(preg_split('/\s+/', $sentence['name'])), '.,'));
+            $nameLine  = Arr::first(array_keys($above), fn (int $index) => $index > $sentence['index'] && self::sameName($above[$index], $sentence['name']));
+            $delivery  = $nameLine === null ? null : self::deliveryAddress($above, $nameLine + 1, trim($above[$nameLine], ' .,'));
         } else {
             // The delivery address first, so a long letter of instructions can never cut it off.
             $notes     = array_merge(array_slice($above, $deliverTo['index']), array_slice($above, 0, $deliverTo['index']));
             $reference = $deliverTo['name'];
+            $delivery  = self::deliveryAddress($above, $deliverTo['index'] + 2, $deliverTo['name']);
         }
 
-        return [
+        return array_filter([
             'order'              => $po[1],
             'customer_reference' => mb_substr("$po[1] $reference", 0, 255),
             'items'              => $table['items'],
             'customer_notes'     => mb_substr(implode("\n", $notes), 0, 5000),
+            'delivery'           => $delivery,
+        ], fn ($value) => $value !== null);
+    }
+
+    private static function sameName(string $line, string $name): bool
+    {
+        $normalise = fn (string $text) => mb_strtolower(preg_replace('/\s+/u', ' ', trim($text, " .,:\t")));
+
+        return $normalise($line) === $normalise($name);
+    }
+
+    /**
+     * HELP-5232. The address block under the recipient's name: street lines, then a UK postcode alone
+     * on its line, then optionally the country, a phone and an email. The last street line is the
+     * town. Read in full or not at all: anything else leaves the order a collection, as before, for
+     * a person to set the address.
+     *
+     * @param array<int, string> $lines
+     * @return array{address: array<string, string|null>, contact_name: string, phone: string|null, email: string|null}|null
+     */
+    public static function deliveryAddress(array $lines, int $start, string $contactName): ?array
+    {
+        $street   = [];
+        $postcode = null;
+        $index    = $start;
+        for (; $index < count($lines) && count($street) <= 6; $index++) {
+            $line = trim($lines[$index], " ,\t");
+            if (preg_match('/^([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})$/i', $line, $match)) {
+                $postcode = strtoupper("$match[1] $match[2]");
+                break;
+            }
+            $street[] = $line;
+        }
+
+        if ($postcode === null || count($street) < 2 || count($street) > 6) {
+            return null;
+        }
+
+        $after = array_slice($lines, $index + 1, 3);
+        if (isset($after[0]) && preg_match('/^(united kingdom|uk|great britain|england|scotland|wales)$/i', trim($after[0], ' .,'))) {
+            array_shift($after);
+        }
+
+        $phone = null;
+        $email = null;
+        foreach (array_slice($after, 0, 2) as $line) {
+            if (! $email && preg_match('/^(?:e-?mail\s*:?\s*)?([^\s@]+@[^\s@]+\.[^\s@]+)$/i', $line, $match)) {
+                $email = $match[1];
+            } elseif (! $phone && preg_match('/^(?:tel(?:ephone)?\s*(?:no)?\.?\s*:?\s*)?(\+?[\d\s()-]{7,})$/i', $line, $match)) {
+                $phone = preg_replace('/[^\d+]/', '', $match[1]);
+            }
+        }
+
+        return [
+            'address'      => [
+                'address_line_1' => $street[0],
+                'address_line_2' => count($street) > 2 ? implode(', ', array_slice($street, 1, -1)) : null,
+                'locality'       => Arr::last($street),
+                'postal_code'    => $postcode,
+                'country_code'   => 'GB',
+            ],
+            'contact_name' => $contactName,
+            'phone'        => $phone,
+            'email'        => $email,
         ];
     }
 
