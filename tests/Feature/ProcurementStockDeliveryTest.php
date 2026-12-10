@@ -4091,6 +4091,51 @@ test('HELP-4019 an agent saves carton size, packaging and availability on the pr
     expect($supplierProduct->supplier->refresh()->wechat)->toBe('factory_wx_01');
 });
 
+test('HELP-5219 saving from the agent edit page goes back to the page, and no reply carries the record with its group or organisation settings', function () {
+    [, $orgSupplierProduct] = createAgentOrgSupplierWithProduct($this);
+    $agentOrganisation       = $orgSupplierProduct->orgAgent->agent->organisation;
+    $agentDetailsUrl         = route('grp.models.org.org_supplier_product.agent_details.update', [$agentOrganisation->id, $orgSupplierProduct->id]);
+    $organisationUrl         = route('grp.models.org_supplier_product.update', [$orgSupplierProduct->id]);
+    $editUrl                 = route('grp.org.agent.org_supplier_products.edit', [$agentOrganisation->slug, $orgSupplierProduct->supplierProduct->slug]);
+    $inertiaHeaders          = ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'text/html, application/xhtml+xml'];
+
+    $this->from($editUrl)->patch($agentDetailsUrl, ['units_per_carton' => 24], $inertiaHeaders)->assertRedirect($editUrl);
+    expect($orgSupplierProduct->supplierProduct->refresh()->units_per_carton)->toBe(24);
+
+    $this->from($editUrl)->patch($organisationUrl, ['is_available' => true], $inertiaHeaders)->assertRedirect($editUrl);
+
+    $this->patchJson($agentDetailsUrl, ['units_per_carton' => 36])
+        ->assertOk()
+        ->assertJsonPath('data.code', $orgSupplierProduct->supplierProduct->code)
+        ->assertJsonMissingPath('data.group')
+        ->assertJsonMissingPath('data.supplier')
+        ->assertJsonMissingPath('data.cost')
+        ->assertJsonMissingPath('group')
+        ->assertJsonMissingPath('cost');
+
+    $this->patchJson($organisationUrl, ['is_available' => true])
+        ->assertOk()
+        ->assertJsonPath('id', $orgSupplierProduct->id)
+        ->assertJsonMissingPath('organisation');
+
+    $this->patchJson(route('grp.models.org.org_supplier_product.carton_weights.update', [$agentOrganisation->id, $orgSupplierProduct->id]), ['carton_weight' => 12000, 'carton_net_weight' => 11000])
+        ->assertOk()
+        ->assertJsonMissingPath('data.cost')
+        ->assertJsonMissingPath('cost');
+
+    $this->patchJson(route('grp.models.org_supplier_product.minimum_carton_order.update', [$orgSupplierProduct->id]), ['minimum_carton_order' => 2])
+        ->assertOk()
+        ->assertJsonMissingPath('data.cost')
+        ->assertJsonMissingPath('cost');
+
+    $this->from($editUrl)->patch(route('grp.models.org.org_supplier_product.carton_weights.update', [$agentOrganisation->id, $orgSupplierProduct->id]), ['carton_weight' => 12000, 'carton_net_weight' => 11000])->assertRedirect($editUrl);
+    $this->from($editUrl)->patch(route('grp.models.org_supplier_product.minimum_carton_order.update', [$orgSupplierProduct->id]), ['minimum_carton_order' => 3])->assertRedirect($editUrl);
+
+    expect($this->group->toArray())->not->toHaveKey('settings')
+        ->and($agentOrganisation->toArray())->not->toHaveKey('settings')
+        ->and($this->group->settings)->toBeArray();
+});
+
 test('HELP-4019 purchasing leads of the buying organisations hear when a product availability changes', function () {
     [, $orgSupplierProduct] = createAgentOrgSupplierWithProduct($this);
     Notification::fake();

@@ -11,8 +11,11 @@ namespace App\Actions\Procurement\OrgSupplierProducts;
 use App\Actions\OrgAction;
 use App\Actions\SupplyChain\SupplierProduct\UpdateSupplierProduct;
 use App\Actions\Traits\Authorisations\WithProcurementEditAuthorisation;
+use App\Http\Resources\SupplyChain\SupplierProductResource;
 use App\Models\Procurement\OrgSupplierProduct;
 use App\Models\SupplyChain\SupplierProduct;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Redirect;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateOrgSupplierProductMinimumCartonOrder extends OrgAction
@@ -36,5 +39,15 @@ class UpdateOrgSupplierProductMinimumCartonOrder extends OrgAction
         $this->initialisation($orgSupplierProduct->organisation, $request);
 
         return $this->handle($orgSupplierProduct, $this->validatedData);
+    }
+
+    public function jsonResponse(SupplierProduct $supplierProduct): SupplierProductResource
+    {
+        return new SupplierProductResource($supplierProduct);
+    }
+
+    public function htmlResponse(): RedirectResponse
+    {
+        return Redirect::back();
     }
 }

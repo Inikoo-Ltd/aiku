@@ -9,10 +9,13 @@ use App\Actions\Traits\Authorisations\WithProcurementEditAuthorisation;
 use App\Actions\SupplyChain\SupplierProduct\WithPackagingTermsRules;
 use App\Enums\SupplyChain\SupplierProduct\SupplierProductAvailabilityStatusEnum;
 use App\Enums\SupplyChain\SupplierProduct\SupplierProductUnavailableReasonEnum;
+use App\Http\Resources\SupplyChain\SupplierProductResource;
 use App\Models\Procurement\OrgSupplierProduct;
 use App\Models\SupplyChain\SupplierProduct;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -86,5 +89,15 @@ class UpdateOrgSupplierProductAgentDetails extends OrgAction
         abort_unless($this->organisationAgentSupplies($orgSupplierProduct), 404);
 
         return $this->handle($orgSupplierProduct, $this->validatedData, $request->user());
+    }
+
+    public function jsonResponse(SupplierProduct $supplierProduct): SupplierProductResource
+    {
+        return new SupplierProductResource($supplierProduct);
+    }
+
+    public function htmlResponse(): RedirectResponse
+    {
+        return Redirect::back();
     }
 }

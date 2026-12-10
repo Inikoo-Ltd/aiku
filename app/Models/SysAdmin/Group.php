@@ -290,6 +290,8 @@ class Group extends Authenticatable implements Auditable, HasMedia
 
     protected $guarded = [];
 
+    protected $hidden = ['settings'];
+
     protected function casts(): array
     {
         return [

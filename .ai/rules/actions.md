@@ -20,3 +20,6 @@ HELP-4808 (18 Nov 2026). WithPrepareTaxNumberValidation::prepareForValidation (U
 
 ## ActionRequest::validate() takes no rules
 Lorisleiva's ActionRequest::validate() (ValidateActions trait) takes no arguments and returns void: `$request->validate(['x' => ...])` on an ActionRequest silently ignores the rules and returns null. In a plain AsAction method that validates inline, type-hint Illuminate\Http\Request, whose validate(array) macro returns the validated data, or define rules() on the action.
+
+## An action reached from the browser never returns a bare record
+HELP-5219 (10 Dec 2026). When asController returns an Eloquent model, Laravel Actions sends the whole record with every loaded relation unless a reply method matches the request: jsonResponse for JSON callers (axios), htmlResponse for Inertia forms. An action with only one of the two still sends the record to the other kind of caller, and an Inertia form then shows it as text. Give both: htmlResponse going back, jsonResponse with a resource or a short array. Columns holding credentials go in the model's $hidden (tests/Unit/ArchTest.php lists them); read them as attributes, never from a serialised record, and add a new such column to both the model and that test.
