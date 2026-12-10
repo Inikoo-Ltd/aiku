@@ -1,4 +1,10 @@
 {
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "Sunt în acest canal pe Slack, dar nu au un cont aiku asociat, așa că se știe doar numele lor din Slack.",
+    ":count apps": {
+        "one": ":count aplicație",
+        "few": ":count aplicații",
+        "other": ":count de aplicații"
+    },
     ":names reacted with :emoji": ":names au reacționat cu :emoji",
     "Reactions": "Reacții",
     "See who reacted": "Cine a reacționat",

@@ -1,4 +1,9 @@
 {
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "Slacken benne vannak ebben a csatornában, de nincs összekapcsolt aiku-fiókjuk, ezért csak a Slack-nevük ismert.",
+    ":count apps": {
+        "one": ":count alkalmazás",
+        "other": ":count alkalmazás"
+    },
     ":names reacted with :emoji": ":names reagált ezzel: :emoji",
     "Reactions": "Reakciók",
     "See who reacted": "Ki reagált",

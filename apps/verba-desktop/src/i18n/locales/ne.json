@@ -1,4 +1,9 @@
 {
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "उनीहरू Slack मा यो च्यानलमा छन् तर aiku खाता जोडिएको छैन, त्यसैले उनीहरूको Slack नाम मात्र थाहा छ।",
+    ":count apps": {
+        "one": ":count एप",
+        "other": ":count एप"
+    },
     ":names reacted with :emoji": ":names ले :emoji ले प्रतिक्रिया दिनुभयो",
     "Reactions": "प्रतिक्रियाहरू",
     "See who reacted": "कसले प्रतिक्रिया दियो हेर्नुहोस्",

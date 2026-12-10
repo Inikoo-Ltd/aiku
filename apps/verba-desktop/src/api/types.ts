@@ -336,6 +336,14 @@ export interface SlackChannelHeader {
     write?: { allowed: boolean, reason?: string | null } | null
 }
 
+export interface SlackDeskMember {
+    key: string
+    user_id: number | null
+    name: string
+    avatar?: Avatar | null
+    is_bot: boolean
+}
+
 export interface SlackMessagePage {
     channel: SlackChannelHeader | null
     data: SlackMessage[]

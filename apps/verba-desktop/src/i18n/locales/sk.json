@@ -1,4 +1,11 @@
 {
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "Sú v tomto kanáli na Slacku, ale nemajú prepojený účet aiku, takže je známe len ich meno na Slacku.",
+    ":count apps": {
+        "one": ":count aplikácia",
+        "few": ":count aplikácie",
+        "many": ":count aplikácie",
+        "other": ":count aplikácií"
+    },
     ":names reacted with :emoji": ":names reagovali :emoji",
     "Reactions": "Reakcie",
     "See who reacted": "Kto reagoval",

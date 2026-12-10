@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { MENTION_MARK, markEveryoneMentions } from "../state/slackMentions"
+import { MENTION_MARK, markEveryoneMentions, notifiesEveryone } from "../state/slackMentions"
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue"
 import { entryForCode, findEmoji, loadEmoji, preloadEmojiWhenIdle, withTone, type EmojiEntry } from "../state/emojiData"
 import { emojiPreferences, loadEmojiPreferences, rememberEmoji } from "../state/emojiPreferences"
 import { fileTypeOf } from "../state/fileTypes"
 import { openPreview, previewKindOf, type PreviewKind } from "../state/preview"
-import { firstProblemOf, polishText, scheduleMessage, searchSlackPeople } from "../api/verba"
+import { firstProblemOf, polishText, scheduleMessage, scheduleSlackMessage, searchSlackPeople } from "../api/verba"
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
@@ -483,13 +483,19 @@ async function sendLater(date: Date) {
     isChoosingTime.value = false
     openPanel.value = null
     const target = verba.active
-    if (target?.kind !== "verba" || !draft.value.trim()) {
+    const text = draft.value.trim()
+    if (!target || !text) {
         return
     }
     problem.value = null
     try {
-        await scheduleMessage(target.ulid, draft.value.trim(), serverDateTime(date), verba.replyTo?.id)
+        if (target.kind === "verba") {
+            await scheduleMessage(target.ulid, text, serverDateTime(date), verba.replyTo?.id)
+        } else {
+            await scheduleSlackMessage(target.id, withSlackMentions(text), serverDateTime(date), notifiesEveryone(text))
+        }
         draft.value = ""
+        slackMentionIds.clear()
         verba.replyTo = null
         notice.value = t("Scheduled for :day :hour.", { day: describeDay(date), hour: describeHour(date) })
         setTimeout(() => (notice.value = null), 5000)
@@ -668,7 +674,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                         <button type="submit" class="send" :disabled="!canSend || isTooLong" :aria-label="t('Send')" :title="t('Enter sends · Ctrl+Enter polishes and sends')">
                             <Icon :icon="faPaperPlane" />
                         </button>
-                        <template v-if="isVerba">
+                        <template v-if="isVerba || !writeBlockedReason">
                             <span class="send-divider" aria-hidden="true" />
                             <button type="button" class="send later" :aria-label="t('Send later')" :title="t('Send later')" @click="togglePanel('later', $event)"><Icon :icon="faChevronDown" /></button>
                         </template>

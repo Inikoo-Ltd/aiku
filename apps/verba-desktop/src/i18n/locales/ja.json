@@ -1,4 +1,8 @@
 {
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "Slack ではこのチャンネルにいますが、aiku アカウントが連携されていないため、Slack の名前だけがわかります。",
+    ":count apps": {
+        "other": ":count 個のアプリ"
+    },
     ":names reacted with :emoji": ":names が :emoji でリアクションしました",
     "Reactions": "リアクション",
     "See who reacted": "リアクションした人を見る",

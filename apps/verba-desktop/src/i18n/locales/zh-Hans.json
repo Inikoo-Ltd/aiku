@@ -1,4 +1,8 @@
 {
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "他们在 Slack 的这个频道里，但没有关联 aiku 账户，所以只知道他们的 Slack 名字。",
+    ":count apps": {
+        "other": ":count 个应用"
+    },
     ":names reacted with :emoji": ":names 用 :emoji 做出了回应",
     "Reactions": "回应",
     "See who reacted": "查看谁做出了回应",

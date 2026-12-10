@@ -17,6 +17,7 @@ import type {
     Profile,
     RealtimeServer,
     ScheduledMessage,
+    SlackDeskMember,
     SearchHit,
     SignedInUser,
     ActivityItem,
@@ -365,6 +366,11 @@ export const loadScheduled = () => apiRequest<{ data: ScheduledMessage[] }>("GET
 
 export const scheduleMessage = (ulid: string, text: string, sendAt: string, parentId?: number | null) =>
     apiRequest<{ data: ScheduledMessage }>("POST", `verba/conversations/${ulid}/scheduled`, { text, send_at: sendAt, parent_id: parentId || undefined }).then((response) => response.data)
+
+export const loadSlackMembers = (channelId: number) => apiRequest<SlackDeskMember[]>("GET", `verba/slack/${channelId}/members`)
+
+export const scheduleSlackMessage = (channelId: number, text: string, sendAt: string, notifyEveryone = false) =>
+    apiRequest<{ data: ScheduledMessage }>("POST", `verba/slack/${channelId}/scheduled`, { text, send_at: sendAt, notify_everyone: notifyEveryone || undefined }).then((response) => response.data)
 
 export const rescheduleMessage = (id: number, sendAt: string, text?: string) =>
     apiRequest<{ data: ScheduledMessage }>("PATCH", `verba/scheduled/${id}`, { send_at: sendAt, text }).then((response) => response.data)
