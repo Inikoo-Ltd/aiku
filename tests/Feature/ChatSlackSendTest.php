@@ -1122,6 +1122,29 @@ test('a DM of another workspace is answered only with the person\'s own token an
     expect(($this->posts)())->toHaveCount(1);
 });
 
+test('a DM between two workspaces, or stored without its workspace, is written and reacted to with the account the person has in it, not with a main yes they never gave; the header gives no reason then', function () {
+    Config::set('services.slack.team_id', 'T1');
+    Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-secret', 'name_suffix' => 'awa', 'name' => 'AW Advantage']]);
+    $mine = SlackUser::create(['slack_id' => "UMIXAWA{$this->s}", 'user_id' => $this->writer->id, 'email' => $this->writer->email, 'real_name' => 'Writer at AW', 'data' => ['team_id' => 'TAWA']])->slack_id;
+    $dm   = slackDirectForSend($this, 'im', [$mine, "UREAD{$this->s}"]);
+    expect($dm->slack_team_id)->toBeNull();
+    SlackConnection::create(['user_id' => $this->writer->id, 'slack_user_id' => $mine, 'team_id' => 'TAWA', 'token' => 'xoxp-mix-'.$this->s, 'scopes' => implode(',', [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES]), 'connected_at' => now()])
+        ->grantPrivateConsent('v-test', 't-test');
+    ($this->slack)(function (Request $request) use ($mine) {
+        $ts = sprintf('%d.%06d', now()->timestamp, ++$this->nextTs);
+
+        return Http::response(['ok' => true, 'channel' => $request['channel'], 'ts' => $ts, 'message' => ['type' => 'message', 'user' => $mine, 'text' => $request['text'], 'ts' => $ts]]);
+    });
+    Http::fake(['slack.com/api/reactions.add' => Http::response(['ok' => true])]);
+
+    expect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->directWriteState($this->writer, $dm)['reason'])->toBeNull();
+    ($this->send)($dm, 'Across workspaces')->assertOk();
+    $ts = ($this->messages)($dm)->last()->ts;
+    actingAs($this->writer)->postJson(route('grp.chat.staff.slack.reactions.toggle', ['slackChannel' => $dm->id]), ['ts' => $ts, 'name' => 'eyes', 'add' => true])->assertOk();
+
+    expect(Http::recorded(fn (Request $request) => str_contains($request->url(), 'slack.com/api/'))->map(fn (array $pair) => $pair[0]->header('Authorization')[0])->unique()->values()->all())->toBe(['Bearer xoxp-mix-'.$this->s]);
+});
+
 test('a direct chat sends to Slack only when both people opted in, whatever the browser asks; it opens a missing Slack DM once, a connection to renew keeps it on Slack with the reason, a closed DM goes back to aiku, and an unreachable Slack leaves nothing in aiku, INI-635', function () {
     Event::fake([SlackChannelMessageChanged::class, BroadcastPersonalNotification::class, \App\Events\SlackDirectMessageChanged::class]);
     Config::set('services.slack.team_id', 'T1');
@@ -1641,6 +1664,27 @@ describe('scheduled messages and reminders, INI-471', function () {
             ->and($sent->slackMessage->text)->toBe('Morning team')
             ->and($sent->slackMessage->user_id)->toBe($this->writer->id)
             ->and(App\Models\Chat\StaffMessageSchedule::find($later)->state)->toBe('pending');
+    });
+
+    test('a Slack DM can be scheduled to by an opted-in member, is listed under the other person\'s name, is sent as them at its minute, and switching private conversations off drops what is still waiting', function () {
+        ($this->slack)();
+        optInPrivately($this);
+        $dm = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UELSEWHERE{$this->s}"]);
+        expect(fn () => App\Actions\Chat\Staff\Scheduled\ScheduleStaffMessage::ensureSendable($this->reader, $dm, null, 'x', false))->toThrow(Illuminate\Validation\ValidationException::class);
+
+        $id = ($this->schedule)($dm, 'Later in our DM', now()->addMinutes(5))->assertCreated()->json('data.id');
+        $kept = ($this->schedule)($dm, 'Much later', now()->addDays(2))->assertCreated()->json('data.id');
+        expect(actingAs($this->writer)->getJson(route('grp.chat.staff.scheduled.index'))->assertOk()->json('data.0.target.name'))->toBe(App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::directName($dm, $this->writer));
+
+        $this->travel(6)->minutes();
+        App\Actions\Chat\Staff\Scheduled\SendDueStaffMessages::run();
+        expect(App\Models\Chat\StaffMessageSchedule::find($id)->state)->toBe('sent')
+            ->and(($this->posts)()->last()[0]['text'])->toBe('Later in our DM')
+            ->and(($this->posts)()->last()[0]['channel'])->toBe($dm->slack_id);
+
+        App\Actions\Chat\Staff\Slack\PurgeSlackDirectWords::run("UWRITE{$this->s}");
+        expect(App\Models\Chat\StaffMessageSchedule::find($kept))->toBeNull()
+            ->and(App\Models\Chat\StaffMessageSchedule::find($id))->not->toBeNull();
     });
 
     test('overlapping runs and a Send now at the same minute send once; a claimed or cancelled message is never sent', function () {

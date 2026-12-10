@@ -10449,5 +10449,7 @@
     "Who to show": "Wie tonen",
     "In a chat": "In een chat",
     "Choose which counters to show": "Kies welke tellers u wilt zien",
-    "Still loading your store's products. Try again in a minute.": "De producten van uw winkel worden nog geladen. Probeer het over een minuut opnieuw."
+    "Still loading your store's products. Try again in a minute.": "De producten van uw winkel worden nog geladen. Probeer het over een minuut opnieuw.",
+    "The value must be 0.5 or a whole number of days.": "De waarde moet 0,5 of een heel aantal dagen zijn.",
+    "A half day leave is for one date only.": "Een halve dag verlof geldt voor één datum."
 }

@@ -9600,5 +9600,7 @@
     "Who to show": "Koga prikazati",
     "In a chat": "U razgovoru",
     "Choose which counters to show": "Odaberite koje brojače prikazati",
-    "Still loading your store's products. Try again in a minute.": "Proizvodi iz vaše trgovine još se učitavaju. Pokušajte ponovno za minutu."
+    "Still loading your store's products. Try again in a minute.": "Proizvodi iz vaše trgovine još se učitavaju. Pokušajte ponovno za minutu.",
+    "The value must be 0.5 or a whole number of days.": "Vrijednost mora biti 0,5 ili cijeli broj dana.",
+    "A half day leave is for one date only.": "Poludnevni dopust je samo za jedan datum."
 }

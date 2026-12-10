@@ -73,6 +73,28 @@ final readonly class SlackWorkspace
         return self::forTeam($channel->slack_team_id);
     }
 
+    /**
+     * The workspace whose account of this person is a member of the channel or DM: its own workspace first, then the others
+     * (HELP-5212). A DM between people of two workspaces, or one stored before its workspace was recorded, is written with the
+     * account the person has in it, not with the main workspace's. Null when none of their accounts is a member.
+     */
+    public static function ofPersonIn(\App\Models\SysAdmin\User $user, SlackChannel $channel): ?self
+    {
+        $home = self::forChannel($channel);
+        if (!$home) {
+            return null;
+        }
+        $memberIds = $channel->members()->pluck('slack_user_id')->all();
+        $others    = array_filter(self::all(), fn (self $workspace) => $workspace->slackTeamId() !== $home->slackTeamId());
+        foreach ([$home, ...$others] as $workspace) {
+            if (in_array($workspace->personOf($user)?->slack_id, $memberIds, true)) {
+                return $workspace;
+            }
+        }
+
+        return null;
+    }
+
     public function isMain(): bool
     {
         return $this->teamId === null;

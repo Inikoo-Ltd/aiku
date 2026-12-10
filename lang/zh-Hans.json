@@ -23535,6 +23535,7 @@
     "Nobody has picked up :reference": "没有人接手 :reference",
     "Nobody has subscribed yet": "还没有人订阅",
     "Nobody has taken these yet, on any shop": "在任何店铺中都还没有人接手这些",
+    "Conversations you are holding, on every shop": "您正在处理的对话，涵盖所有店铺",
     "Nobody in the partner production could be notified": "无法通知合作伙伴生产部门的任何人",
     "Nobody in the team has clocked, picked or packed in this period": "此期间团队中没有人打卡、拣货或打包",
     "Nobody in this state": "没有人处于此状态",
@@ -37800,5 +37801,7 @@
     "Who to show": "显示谁",
     "In a chat": "在聊天中",
     "Choose which counters to show": "选择要显示的计数器",
-    "Still loading your store's products. Try again in a minute.": "仍在加载您店铺的产品。请一分钟后重试。"
+    "Still loading your store's products. Try again in a minute.": "仍在加载您店铺的产品。请一分钟后重试。",
+    "The value must be 0.5 or a whole number of days.": "数值必须为 0.5 或整数天数。",
+    "A half day leave is for one date only.": "半天假只能选择一个日期。"
 }

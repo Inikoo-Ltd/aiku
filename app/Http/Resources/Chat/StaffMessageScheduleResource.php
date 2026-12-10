@@ -39,7 +39,7 @@ class StaffMessageScheduleResource extends JsonResource
             'target'         => $this->slack_channel_id ? [
                 'kind'       => 'slack',
                 'id'         => $this->slack_channel_id,
-                'name'       => $this->slackChannel->direct_type ? __('Slack direct message') : '#'.$this->slackChannel->name,
+                'name'       => $this->slackChannel->direct_type ? (\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::directName($this->slackChannel, $this->user) ?: __('Slack direct message')) : '#'.$this->slackChannel->name,
                 'url'        => route('grp.chat.staff.slack.show', ['slackChannel' => $this->slack_channel_id]),
             ] : [
                 'kind'       => 'verba',

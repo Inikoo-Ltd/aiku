@@ -273,6 +273,47 @@ enum VerbaRemote {
         return nil
     }
 
+    static func scheduled(_ item: VerbaJSON, ulidToChatID: [String: String]) -> VerbaScheduledMessage? {
+        guard let id = item["id"]?.int, let sendAt = date(item["send_at"]?.string) else { return nil }
+        let failed = item["state"]?.string == "failed"
+        return VerbaScheduledMessage(
+            id: id,
+            chatID: chatID(fromURL: item["target"]?["url"]?.string, ulidToChatID: ulidToChatID),
+            place: item["target"]?["name"]?.string ?? "",
+            body: item["text"]?.string ?? "",
+            sendAt: sendAt,
+            failure: failed ? (item["failure_reason"]?.string ?? "The message was not sent.") : nil
+        )
+    }
+
+    static func storyCategory(_ key: String?) -> String {
+        switch key {
+        case "celebration": "Celebrations"
+        case "product": "Product"
+        case "people": "People"
+        case "announcement": "Announcements"
+        case "ops": "Operations"
+        case "sales": "Sales"
+        default: "Other"
+        }
+    }
+
+    static func story(_ item: VerbaJSON, ulidToChatID: [String: String]) -> VerbaStory? {
+        guard let id = item["id"]?.int, let headline = item["headline"]?.string else { return nil }
+        let image = item["image"]
+        return VerbaStory(
+            id: id,
+            category: storyCategory(item["category"]?.string),
+            day: dayLabel(date(item["happened_at"]?.string)),
+            headline: headline,
+            blurb: item["blurb"]?.string ?? "",
+            author: item["author"]?.string ?? "",
+            place: item["where"]?.string ?? "",
+            imageURL: image?.string ?? image?["original"]?.string,
+            chatID: chatID(fromURL: item["url"]?.string, ulidToChatID: ulidToChatID)
+        )
+    }
+
     static func shared(_ item: VerbaJSON) -> VerbaSharedItem? {
         guard let key = item["key"]?.string, let kind = item["kind"]?.string else { return nil }
         let sent = date(item["sent_at"]?.string)

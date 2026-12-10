@@ -8,6 +8,8 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Models\Chat\SlackUser;
+use App\Models\Chat\StaffMessageSchedule;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackMessageVersion;
@@ -31,6 +33,11 @@ class PurgeSlackDirectWords
         $messages = SlackMessage::withTrashed()
             ->whereIn('slack_channel_id', SlackChannel::whereNotNull('direct_type')->select('id'))
             ->where('slack_user_id', $slackUserId);
+
+        StaffMessageSchedule::where('state', StaffMessageSchedule::PENDING)
+            ->whereIn('slack_channel_id', SlackChannel::whereNotNull('direct_type')->select('id'))
+            ->whereIn('user_id', SlackUser::where('slack_id', $slackUserId)->whereNotNull('user_id')->select('user_id'))
+            ->delete();
 
         return DB::transaction(function () use ($messages) {
             SlackMessageVersion::whereIn('slack_message_id', (clone $messages)->select('id'))->delete();

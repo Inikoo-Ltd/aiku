@@ -74,19 +74,7 @@ trait WithSlackMessageWrite
      */
     public static function privateWorkspaceFor(User $user, SlackChannel $slackChannel): ?SlackWorkspace
     {
-        $home = SlackWorkspace::forChannel($slackChannel);
-        if (!$home) {
-            return null;
-        }
-        $memberIds = $slackChannel->members()->pluck('slack_user_id')->all();
-        $others    = array_filter(SlackWorkspace::all(), fn (SlackWorkspace $workspace) => $workspace->slackTeamId() !== $home->slackTeamId());
-        foreach ([$home, ...$others] as $workspace) {
-            if (in_array($workspace->personOf($user)?->slack_id, $memberIds, true)) {
-                return $workspace;
-            }
-        }
-
-        return null;
+        return SlackWorkspace::ofPersonIn($user, $slackChannel);
     }
 
     protected function mayWriteHere(User $user, SlackChannel $slackChannel): bool
@@ -128,7 +116,7 @@ trait WithSlackMessageWrite
             return $this->privateClientFor($user, $channel);
         }
         if ($channel?->direct_type) {
-            $workspace = SlackWorkspace::forChannel($channel);
+            $workspace = SlackWorkspace::ofPersonIn($user, $channel) ?? SlackWorkspace::forChannel($channel);
             $client    = SlackWriteAccess::directReasonUnavailable($user, $workspace) === null ? SlackWriteClient::for($user, $workspace) : null;
             if (!$client) {
                 $this->refuse(SlackWriteAccess::directReasonUnavailable($user, $workspace) ?? __('Reconnect your Slack account to reply here'));

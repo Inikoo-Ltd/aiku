@@ -30,16 +30,15 @@ final class VerbaStore {
     var hasLoadedActivity = false
     var hasLoadedCalls = false
     var callsEnabled = true
-    var stories: [VerbaStory]
-    var updates: [VerbaUpdate]
+    var stories: [VerbaStory] = []
+    var recentPeopleIDs: [Int] = []
+    var hasLoadedHome = false
+    var homeProblem: String?
     var scheduled: [VerbaScheduledMessage] = []
-    var reminders: [VerbaReminder] = []
-    var teamPolls: [String: [VerbaTeamPoll]] = [:]
-    var tickets: [VerbaTicket] = []
-    private var nextTicketNumber = 1
+    var scheduledProblem: String?
+    private var scheduleTimeZone = TimeZone.current
     var myStatusEmoji: String?
     var myStatusText: String?
-    var notificationsPausedUntil: String?
     private var nextMessageID = -1
 
     var isLoading = false
@@ -52,12 +51,8 @@ final class VerbaStore {
     private var participants: [String: [VerbaAPIParticipant]] = [:]
     private var starredKeys: [String] = []
     private var latestSlackTS: [String: String] = [:]
+    private var slackTSByMessageID: [Int: String] = [:]
     private let api = VerbaAPI()
-
-    init() {
-        stories = VerbaSample.stories
-        updates = VerbaSample.updates
-    }
 
     private var refreshTask: Task<Void, Never>?
 
@@ -82,7 +77,11 @@ final class VerbaStore {
             async let desksAnswer = try? api.slackDesks()
             let settings = try await settingsAnswer
             let conversations = try await conversationsAnswer
-            let coworkers = (try? await coworkersAnswer) ?? []
+            let coworkersReply = try? await coworkersAnswer
+            let coworkers = coworkersReply?.data ?? []
+            if let reply = coworkersReply {
+                applyPresence(reply.me)
+            }
             let desks = await desksAnswer
             apply(settings: settings, conversations: conversations, coworkers: coworkers, desks: desks)
             loadProblem = nil
@@ -150,6 +149,11 @@ final class VerbaStore {
                     $0.topic = answer.channel?.topic ?? answer.channel?.purpose ?? $0.topic
                     $0.memberCount = answer.channel?.memberCount ?? $0.memberCount
                 }
+                for row in answer.data ?? [] {
+                    if let ts = row.ts {
+                        slackTSByMessageID[row.id] = ts
+                    }
+                }
                 if let newest = (answer.data ?? []).compactMap(\.ts).max() {
                     latestSlackTS[chatID] = newest
                 }
@@ -170,6 +174,30 @@ final class VerbaStore {
 
     private var ulidToChatID: [String: String] {
         Dictionary(chats.compactMap { chat in chat.ulid.map { ($0, chat.id) } }, uniquingKeysWith: { first, _ in first })
+    }
+
+    func loadHome() async {
+        guard let identity else { return }
+        do {
+            let answer = try await api.home()
+            let map = ulidToChatID
+            if case .array(let rows) = answer["stories"] ?? .null {
+                stories = rows.compactMap { VerbaRemote.story($0, ulidToChatID: map) }
+            } else {
+                stories = []
+            }
+            if case .array(let rows) = answer["people"] ?? .null {
+                recentPeopleIDs = rows.compactMap { $0["user_id"]?.int.map(identity.local) }
+            } else {
+                recentPeopleIDs = []
+            }
+            homeProblem = nil
+            hasLoadedHome = true
+        } catch is CancellationError {
+            return
+        } catch {
+            homeProblem = error.localizedDescription
+        }
     }
 
     func loadActivity() async {
@@ -534,12 +562,18 @@ final class VerbaStore {
         post(VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, quote: quote, attachment: files.first?.attachment, delivery: .sending), to: chatID, parentID: quote?.messageID, files: files.map(\.upload))
     }
 
+    func sendGif(_ url: String, to chatID: String) {
+        var message = VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", attachment: .gif(name: URL(string: url)?.lastPathComponent ?? "GIF"), delivery: .sending)
+        message.imageURL = url
+        post(message, to: chatID, parentID: nil, files: [], text: url)
+    }
+
     func retry(_ messageID: Int, in chatID: String) {
         guard let message = message(messageID, in: chatID), message.delivery == .failed else { return }
         messages[chatID]?.removeAll { $0.id == messageID }
         var again = message
         again.delivery = .sending
-        post(again, to: chatID, parentID: nil, files: [])
+        post(again, to: chatID, parentID: nil, files: [], text: again.body.isEmpty ? again.imageURL : nil)
     }
 
     private func takeLocalID() -> Int {
@@ -547,19 +581,20 @@ final class VerbaStore {
         return nextMessageID
     }
 
-    private func post(_ pending: VerbaMessage, to chatID: String, parentID: Int?, files: [VerbaUploadFile]) {
+    private func post(_ pending: VerbaMessage, to chatID: String, parentID: Int?, files: [VerbaUploadFile], text: String? = nil) {
         guard let chat = chat(chatID) else { return }
+        let body = text ?? pending.body
         messages[chatID, default: []].append(pending)
         let api = api
         let localID = pending.id
         Task {
             do {
                 if let channelID = chat.slackChannelID {
-                    try await api.sendSlack(channelID: channelID, text: pending.body)
+                    try await api.sendSlack(channelID: channelID, text: body)
                     setDelivery(.sent, of: localID, in: chatID)
                     await loadMessages(chatID)
                 } else if let ulid = chat.ulid {
-                    let sent = try await api.send(ulid: ulid, body: pending.body, parentID: parentID, files: files)
+                    let sent = try await api.send(ulid: ulid, body: body, parentID: parentID, files: files)
                     replace(localID, in: chatID, with: sent)
                 }
             } catch {
@@ -587,22 +622,38 @@ final class VerbaStore {
         }
     }
 
-    func remind(about messageID: Int, in chatID: String, at date: Date) {
-        nextMessageID += 1
-        reminders.append(VerbaReminder(id: nextMessageID, chatID: chatID, messageID: messageID, remindAt: date))
+    func remind(about messageID: Int, in chatID: String, at date: Date) async -> String? {
+        guard messageID > 0, let chat = chat(chatID) else { return L10n.text("This message cannot have a reminder yet.") }
+        let remindAt = serverSendAt(date)
+        do {
+            if let channelID = chat.slackChannelID {
+                guard let ts = slackTSByMessageID[messageID] else { return L10n.text("This message cannot have a reminder yet.") }
+                try await api.remind(slackChannelID: channelID, ts: ts, remindAt: remindAt)
+            } else {
+                try await api.remind(messageID: messageID, remindAt: remindAt)
+            }
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
     }
 
-    func raiseTicket(subject: String, from messageID: Int) -> String {
-        let reference = "HELP-\(nextTicketNumber)"
-        nextTicketNumber += 1
-        tickets.append(VerbaTicket(id: reference, subject: subject, messageIDs: [messageID]))
-        return reference
+    private func recordSource(of chatID: String) -> String {
+        chat(chatID)?.slackChannelID == nil ? "verba" : "slack"
     }
 
-    func addToTicket(_ reference: String, messageID: Int) {
-        guard let index = tickets.firstIndex(where: { $0.id == reference }) else { return }
-        if !tickets[index].messageIDs.contains(messageID) {
-            tickets[index].messageIDs.append(messageID)
+    func raiseTicket(subject: String, description: String, from messageID: Int, in chatID: String) async throws -> String {
+        try await api.raiseTicket(source: recordSource(of: chatID), messageID: messageID, subject: subject, description: description)
+    }
+
+    func addToTicket(_ reference: String, messageID: Int, in chatID: String) async throws -> String {
+        try await api.addToTicket(source: recordSource(of: chatID), messageID: messageID, reference: reference)
+    }
+
+    func searchTickets(_ search: String) async throws -> [VerbaTicket] {
+        try await api.searchTickets(search).compactMap { row in
+            guard let reference = row["reference"]?.string else { return nil }
+            return VerbaTicket(id: reference, subject: row["subject"]?.string ?? "", status: row["status_label"]?.string ?? "")
         }
     }
 
@@ -644,11 +695,35 @@ final class VerbaStore {
         }
     }
 
-    func schedule(_ text: String, to chatID: String, at date: Date) {
+    func loadScheduled() async {
+        do {
+            let answer = try await api.scheduled()
+            let map = ulidToChatID
+            if case .array(let rows) = answer["data"] ?? .null {
+                scheduled = rows.compactMap { VerbaRemote.scheduled($0, ulidToChatID: map) }
+                if let name = rows.first?["timezone"]?.string, let zone = TimeZone(identifier: name) {
+                    scheduleTimeZone = zone
+                }
+            }
+            scheduledProblem = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            scheduledProblem = error.localizedDescription
+        }
+    }
+
+    func schedule(_ text: String, to chatID: String, at date: Date) async -> Bool {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty else { return }
-        nextMessageID += 1
-        scheduled.append(VerbaScheduledMessage(id: nextMessageID, chatID: chatID, body: body, sendAt: date))
+        guard !body.isEmpty, let chat = chat(chatID) else { return false }
+        do {
+            try await api.schedule(ulid: chat.ulid, slackChannelID: chat.slackChannelID, text: body, sendAt: serverSendAt(date))
+            await loadScheduled()
+            return true
+        } catch {
+            scheduledProblem = error.localizedDescription
+            return false
+        }
     }
 
     func scheduledMessage(_ id: Int) -> VerbaScheduledMessage? {
@@ -656,79 +731,46 @@ final class VerbaStore {
     }
 
     var scheduledByTime: [VerbaScheduledMessage] {
-        scheduled.sorted { $0.sendAt < $1.sendAt }
+        scheduled.sorted { ($0.failure != nil ? 0 : 1, $0.sendAt) < ($1.failure != nil ? 0 : 1, $1.sendAt) }
     }
 
     func nextScheduled(in chatID: String) -> VerbaScheduledMessage? {
         scheduledByTime.first { $0.chatID == chatID && $0.failure == nil }
     }
 
-    func sendScheduledNow(_ id: Int) {
-        guard let item = scheduledMessage(id) else { return }
-        scheduled.removeAll { $0.id == id }
-        send(item.body, to: item.chatID, quote: nil)
-    }
-
-    func reschedule(_ id: Int, to date: Date) {
-        guard let index = scheduled.firstIndex(where: { $0.id == id }) else { return }
-        scheduled[index].sendAt = date
-        scheduled[index].failure = nil
-    }
-
-    func deleteScheduled(_ id: Int) {
-        scheduled.removeAll { $0.id == id }
-    }
-
-    func polls(in chatID: String) -> [VerbaTeamPoll] {
-        teamPolls[chatID] ?? []
-    }
-
-    func vote(for optionName: String, in pollID: Int, chatID: String) {
-        guard var polls = teamPolls[chatID], let pollIndex = polls.firstIndex(where: { $0.id == pollID }), polls[pollIndex].stage == .voting else { return }
-        var poll = polls[pollIndex]
-        guard poll.myVote != optionName else { return }
-        if let previous = poll.myVote, let index = poll.options.firstIndex(where: { $0.name == previous }) {
-            poll.options[index].votes = max(0, poll.options[index].votes - 1)
+    func sendScheduledNow(_ id: Int) async {
+        let chatID = scheduledMessage(id)?.chatID ?? ""
+        await changeScheduled { try await self.api.sendScheduledNow(id: id) }
+        if !chatID.isEmpty {
+            await loadMessages(chatID)
         }
-        if let index = poll.options.firstIndex(where: { $0.name == optionName }) {
-            poll.options[index].votes += 1
-            poll.myVote = optionName
+    }
+
+    func reschedule(_ id: Int, to date: Date) async {
+        let sendAt = serverSendAt(date)
+        await changeScheduled { try await self.api.reschedule(id: id, sendAt: sendAt) }
+    }
+
+    func deleteScheduled(_ id: Int) async {
+        await changeScheduled { try await self.api.cancelScheduled(id: id) }
+    }
+
+    private func changeScheduled(_ work: @escaping () async throws -> Void) async {
+        do {
+            try await work()
+            scheduledProblem = nil
+        } catch {
+            scheduledProblem = error.localizedDescription
         }
-        polls[pollIndex] = poll
-        teamPolls[chatID] = polls
+        await loadScheduled()
     }
 
-    func isOptionTaken(_ name: String, in pollID: Int, chatID: String) -> Bool {
-        let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return polls(in: chatID).first { $0.id == pollID }?.options.contains { $0.name.lowercased() == wanted } ?? false
-    }
-
-    func addOption(_ name: String, to pollID: Int, chatID: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isOptionTaken(trimmed, in: pollID, chatID: chatID),
-              var polls = teamPolls[chatID], let index = polls.firstIndex(where: { $0.id == pollID }), polls[index].stage == .collecting else { return }
-        polls[index].options.append(VerbaTeamPollOption(name: trimmed, votes: 0))
-        teamPolls[chatID] = polls
-    }
-
-    func isNameVoteRunning(in chatID: String) -> Bool {
-        polls(in: chatID).contains { $0.topic == .name }
-    }
-
-    func proposeTeamName(_ name: String, in chatID: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isNameVoteRunning(in: chatID) else { return }
-        nextMessageID += 1
-        let until = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
-        let poll = VerbaTeamPoll(
-            id: nextMessageID,
-            topic: .name,
-            organisationName: "Ancient Wisdom",
-            stage: .collecting,
-            until: until,
-            options: [VerbaTeamPollOption(name: VerbaTeamPoll.keepAsItIs, votes: 0), VerbaTeamPollOption(name: trimmed, votes: 0)]
-        )
-        teamPolls[chatID, default: []].insert(poll, at: 0)
+    private func serverSendAt(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = scheduleTimeZone
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter.string(from: date)
     }
 
     func message(_ messageID: Int, in chatID: String) -> VerbaMessage? {
@@ -804,12 +846,57 @@ final class VerbaStore {
         messages[chatID] = list
     }
 
-    func setStatus(emoji: String?, text: String?) {
-        myStatusEmoji = emoji
-        myStatusText = text
+    func setStatus(emoji: String?, text: String?, clearAfter: VerbaClearAfter) async -> String? {
+        do {
+            let presence: VerbaAPIPresence?
+            if emoji == nil && text == nil {
+                presence = try await api.clearStatus()
+            } else {
+                presence = try await api.updateStatus(emoji: emoji, text: text, until: clearAfter.until(), clearAfter: clearAfter.serverKey)
+            }
+            applyMyStatus(presence?.staffStatus)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func setDoNotDisturb(_ choice: VerbaDoNotDisturb) async -> String? {
+        do {
+            VerbaSettings.shared.doNotDisturb = choice
+            applyPresence(try await api.updateFocus(minutes: choice.focusMinutes))
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func setQuietHours(fromMinutes: Int?, toMinutes: Int?) async -> String? {
+        do {
+            let presence = try await api.updateQuietHours(from: fromMinutes.map(VerbaSettings.clock), to: toMinutes.map(VerbaSettings.clock))
+            applyPresence(presence)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    var myStatusClearAfter: VerbaClearAfter?
+
+    private func applyPresence(_ presence: VerbaAPIPresence?) {
+        guard let presence else { return }
+        applyMyStatus(presence.staffStatus)
+        VerbaSettings.shared.applyFocus(until: presence.focusUntil.flatMap { ISO8601DateFormatter().date(from: $0) })
+        VerbaSettings.shared.applyQuietHours(from: presence.quietHours?.from, to: presence.quietHours?.to)
+    }
+
+    private func applyMyStatus(_ status: VerbaAPIPresence.Status?) {
+        myStatusEmoji = status?.emoji
+        myStatusText = status?.text
+        myStatusClearAfter = VerbaClearAfter(serverKey: status?.clearAfter)
         guard let index = people.firstIndex(where: { $0.id == Self.meID }) else { return }
-        people[index].statusEmoji = emoji
-        people[index].statusText = text
+        people[index].statusEmoji = myStatusEmoji
+        people[index].statusText = myStatusText
     }
 
     private func update(_ chatID: String, _ change: (inout VerbaChat) -> Void) {

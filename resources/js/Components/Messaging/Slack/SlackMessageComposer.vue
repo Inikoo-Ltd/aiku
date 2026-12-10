@@ -528,7 +528,6 @@ const editLast = () => {
                     <slot name="actions" />
                     <PolishMessageButton v-if="embedded && !sending" v-model="text" class="verba-polish" icon-only channel="verba" @feedback="polishFeedback = $event" />
                     <SendLaterButton
-                        v-if="!write.direct"
                         class="verba-send-later"
                         icon-only
                         ref="sendLater"
@@ -571,7 +570,7 @@ const editLast = () => {
                     {{ write.direct ? ctrans("Also send to the conversation") : channelName ? ctrans("Also send to #:channel", { channel: channelName }) : ctrans("Also send to channel") }}
                 </label>
                 <SendLaterButton
-                    v-if="!isVerbaPhone && !write.direct"
+                    v-if="!isVerbaPhone"
                     ref="sendLater"
                     :disabled="!text.trim() || attached.length > 0 || sending"
                     :disabled-reason="attached.length ? ctrans('Files cannot be scheduled yet, only text.') : null"

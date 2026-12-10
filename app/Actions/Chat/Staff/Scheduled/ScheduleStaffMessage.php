@@ -79,8 +79,12 @@ class ScheduleStaffMessage
         }
 
         if ($slackChannel) {
-            $mayWrite = $slackChannel->direct_type ? SendSlackMessage::mayWriteDirect($user, $slackChannel) : SendSlackMessage::mayWrite($user, $slackChannel);
-            if (!$mayWrite || !SlackChannel::kept()->whereKey($slackChannel->id)->exists()) {
+            [$mayWrite, $kept] = match (true) {
+                $slackChannel->direct_type !== null => [SendSlackMessage::mayWriteDirect($user, $slackChannel), SlackChannel::keptDirect()],
+                $slackChannel->is_private           => [SendSlackMessage::mayWritePrivate($user, $slackChannel), SlackChannel::keptPrivate()],
+                default                             => [SendSlackMessage::mayWrite($user, $slackChannel), SlackChannel::kept()],
+            };
+            if (!$mayWrite || !$kept->whereKey($slackChannel->id)->exists()) {
                 throw ValidationException::withMessages(['slack' => __('Messages cannot be sent to this channel.')]);
             }
             if (mb_strlen(SendSlackMessage::toSlackText($text)) > SendSlackMessage::MAX_LENGTH) {

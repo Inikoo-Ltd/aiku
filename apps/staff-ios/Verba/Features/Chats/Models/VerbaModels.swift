@@ -242,6 +242,12 @@ struct VerbaTranscriptLine: Hashable, Sendable {
     let text: String
 }
 
+struct VerbaGif: Identifiable, Hashable, Sendable {
+    let id: String
+    let previewURL: String
+    let url: String
+}
+
 struct VerbaStory: Identifiable, Hashable, Sendable {
     let id: Int
     let category: String
@@ -250,21 +256,13 @@ struct VerbaStory: Identifiable, Hashable, Sendable {
     let blurb: String
     let author: String
     let place: String
-    var hasPicture = false
-}
-
-struct VerbaUpdate: Identifiable, Hashable, Sendable {
-    let id: Int
-    let initials: String
-    let colourSeed: Int
-    let lead: String
-    let rest: String
-    let day: String
+    var imageURL: String?
+    var chatID = ""
 }
 
 struct VerbaStatusPreset: Identifiable, Hashable, Sendable {
     var id: String { text }
     let emoji: String
     let text: String
-    let clearsAfter: String
+    let clearsAfter: VerbaClearAfter
 }

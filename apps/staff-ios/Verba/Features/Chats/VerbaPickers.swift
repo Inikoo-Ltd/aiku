@@ -46,14 +46,12 @@ struct VerbaEmojiPickerSheet: View {
 }
 
 struct VerbaGifPickerSheet: View {
-    let onPick: (String) -> Void
+    let onPick: (VerbaGif) -> Void
     @State private var query = ""
-
-    private var matches: [String] {
-        let needle = query.trimmingCharacters(in: .whitespaces)
-        guard !needle.isEmpty else { return VerbaPickerItems.gifs }
-        return VerbaPickerItems.gifs.filter { $0.localizedCaseInsensitiveContains(needle) }
-    }
+    @State private var gifs: [VerbaGif] = []
+    @State private var nextPage: Int?
+    @State private var isLoading = false
+    @State private var problem: String?
 
     var body: some View {
         VerbaSheet {
@@ -66,25 +64,68 @@ struct VerbaGifPickerSheet: View {
                 .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 6))
                 .accessibilityIdentifier("verba.gif.search")
                 .padding(.bottom, 8)
-            if matches.isEmpty {
+            if let problem {
+                VerbaLoadProblem(message: problem) {
+                    Task { await load(reset: true) }
+                }
+            } else if gifs.isEmpty && isLoading {
+                ProgressView().frame(maxWidth: .infinity, minHeight: 80)
+            } else if gifs.isEmpty {
                 Text("No GIFs match.")
                     .font(.system(size: 14))
                     .foregroundStyle(VerbaColor.muted)
                     .frame(maxWidth: .infinity, minHeight: 80)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
-                ForEach(matches, id: \.self) { name in
+                ForEach(gifs) { gif in
                     Button {
-                        onPick(name)
+                        onPick(gif)
                     } label: {
-                        VerbaGifTile(name: name)
+                        Color.clear
                             .aspectRatio(1, contentMode: .fit)
+                            .overlay { VerbaRemoteImage(url: gif.previewURL) }
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(L10n.text("Send GIF"))
-                    .accessibilityValue(Text(verbatim: name))
                 }
             }
+            if nextPage != nil && !gifs.isEmpty {
+                VerbaSecondaryButton(title: "Show more") {
+                    Task { await load(reset: false) }
+                }
+                .disabled(isLoading)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
+            }
+        }
+        .task(id: query) {
+            try? await Task.sleep(for: .milliseconds(query.isEmpty ? 0 : 350))
+            guard !Task.isCancelled else { return }
+            await load(reset: true)
+        }
+    }
+
+    private func load(reset: Bool) async {
+        let page = reset ? 1 : (nextPage ?? 1)
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let answer = try await VerbaAPI().gifs(query: query.trimmingCharacters(in: .whitespaces), page: page)
+            var found: [VerbaGif] = []
+            if case .array(let rows) = answer["data"] ?? .null {
+                found = rows.compactMap { row in
+                    guard let url = row["url"]?.string else { return nil }
+                    return VerbaGif(id: row["id"]?.string ?? row["id"]?.int.map(String.init) ?? url, previewURL: row["preview"]?.string ?? url, url: url)
+                }
+            }
+            gifs = reset ? found : gifs + found.filter { gif in !gifs.contains { $0.id == gif.id } }
+            nextPage = answer["next"]?.int
+            problem = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            if reset { problem = error.localizedDescription }
         }
     }
 }

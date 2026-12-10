@@ -134,7 +134,7 @@ class GetStaffCoworkers
     }
 
     /**
-     * @return array<int, array{id: int, name: string, avatar: array|null, organisation_ids: int[], employer: array{id: int, name: string}|null, is_bot: bool}>
+     * @return array<int, array{id: int, name: string, avatar: array|null, organisation_ids: int[], employer: array{id: int, name: string}|null, is_bot: bool, handle: string|null}>
      */
     protected function coworkerRows(int $groupId, string $query): array
     {
@@ -155,6 +155,7 @@ class GetStaffCoworkers
         return $users->map(fn (User $user) => [
             'id'               => $user->id,
             'name'             => $user->chatName(),
+            'handle'           => $user->nickname ?: $user->username,
             'avatar'           => $avatars[$user->id] ?? null,
             'organisation_ids' => $orgIds[$user->id] ?? [],
             'employer'         => $employers[$user->id] ?? null,

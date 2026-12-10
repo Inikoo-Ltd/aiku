@@ -123,15 +123,17 @@ class ShowLeaveReport extends OrgAction
             return 0.5;
         }
 
+        $dayLength = $leave->leaveType?->isHalfDay() ? 0.5 : 1.0;
+
         if ($leave->start_date->gte($from) && $leave->end_date->lte($to) || !$leave->employee) {
-            return (float)$leave->duration_days;
+            return (float)$leave->duration_days * $dayLength;
         }
 
-        return (float)StoreLeave::make()->calculateDurationDays(
+        return StoreLeave::make()->calculateDurationDays(
             $leave->start_date->max($from),
             $leave->end_date->min($to),
             $leave->employee
-        );
+        ) * $dayLength;
     }
 
     public function asController(Organisation $organisation, ActionRequest $request): Response|HttpResponse

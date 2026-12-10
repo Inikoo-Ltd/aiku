@@ -7982,6 +7982,7 @@
     "Nobody has picked up :reference": ":reference kimse tarafından üstlenilmedi",
     "Nobody has subscribed yet": "Henüz kimse abone olmadı",
     "Nobody has taken these yet, on any shop": "Bunları henüz hiçbir mağazada kimse almadı",
+    "Conversations you are holding, on every shop": "Üzerinizdeki konuşmalar, tüm mağazalarda",
     "Nobody is checking anything": "Kimse hiçbir şeyi kontrol etmiyor",
     "Nobody is on these shops": "Bu mağazalarda kimse yok",
     "Nobody is working on a task right now": "Şu anda kimse bir görev üzerinde çalışmıyor",
@@ -16931,5 +16932,7 @@
     "Who to show": "Kimler gösterilsin",
     "In a chat": "Sohbette",
     "Choose which counters to show": "Hangi sayaçların gösterileceğini seçin",
-    "Still loading your store's products. Try again in a minute.": "Mağazanızın ürünleri hâlâ yükleniyor. Bir dakika sonra tekrar deneyin."
+    "Still loading your store's products. Try again in a minute.": "Mağazanızın ürünleri hâlâ yükleniyor. Bir dakika sonra tekrar deneyin.",
+    "The value must be 0.5 or a whole number of days.": "Değer 0,5 veya tam gün sayısı olmalıdır.",
+    "A half day leave is for one date only.": "Yarım gün izin yalnızca tek bir tarih içindir."
 }

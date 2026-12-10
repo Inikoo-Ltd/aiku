@@ -10463,5 +10463,7 @@
     "Who to show": "Vem som visas",
     "In a chat": "I en chatt",
     "Choose which counters to show": "Välj vilka räknare som visas",
-    "Still loading your store's products. Try again in a minute.": "Produkterna från din butik laddas fortfarande. Försök igen om en minut."
+    "Still loading your store's products. Try again in a minute.": "Produkterna från din butik laddas fortfarande. Försök igen om en minut.",
+    "The value must be 0.5 or a whole number of days.": "Värdet måste vara 0,5 eller ett helt antal dagar.",
+    "A half day leave is for one date only.": "Halvdagsledighet gäller bara ett datum."
 }
