@@ -8,7 +8,8 @@
 import { useDeskSidebar } from "@/Composables/useDeskSidebar"
 import { faGoogle } from "@fortawesome/free-brands-svg-icons"
 import { Link, router } from "@inertiajs/vue3"
-import { computed, defineAsyncComponent, reactive, inject, ref } from "vue"
+import { computed, defineAsyncComponent, reactive, inject, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
+import { onKeyStroke } from "@vueuse/core"
 import { useScrollArrows } from "@/Composables/useScrollArrows"
 import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
 import MenuPopoverList from "@/Layouts/Grp/MenuPopoverList.vue"
@@ -117,6 +118,37 @@ const currentCountryCode = computed<string | null>(() => {
 })
 const currentLogo = computed(() => layoutStore.organisations.data?.find((item) => item.slug == (layoutStore.currentParams?.organisation || false))?.logo || layoutStore.agents.data?.find((item) => item.slug == (layoutStore.currentParams?.organisation || false))?.logo || layoutStore.group?.logo)
 const { canScrollLeft: canScrollSubsectionsLeft, canScrollRight: canScrollSubsectionsRight, scrollBy: scrollSubsections } = useScrollArrows(subsectionScroller)
+
+const isSubsectionSheetOpen = ref(false)
+const hasSubsections = ref(false)
+const activeSubsectionLabel = ref("")
+
+const readSubsections = () => {
+    const strip = subsectionScroller.value
+    hasSubsections.value = !!strip?.children.length
+    activeSubsectionLabel.value = strip?.querySelector(".bottomNavigationActive")?.parentElement?.textContent?.replace(/\s+/g, " ").trim() ?? ""
+}
+
+const closeSubsectionSheetAfterChoice = (event: MouseEvent) => {
+    if ((event.target as HTMLElement).closest("a")) {
+        isSubsectionSheetOpen.value = false
+    }
+}
+
+let subsectionObserver: MutationObserver | null = null
+onMounted(() => {
+    readSubsections()
+    if (subsectionScroller.value) {
+        subsectionObserver = new MutationObserver(readSubsections)
+        subsectionObserver.observe(subsectionScroller.value, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] })
+    }
+})
+onUnmounted(() => subsectionObserver?.disconnect())
+watch(() => layoutStore.currentRoute, () => {
+    isSubsectionSheetOpen.value = false
+    nextTick(readSubsections)
+})
+onKeyStroke("Escape", () => (isSubsectionSheetOpen.value = false))
 
 const currentLocation = computed(() => {
     const params = layoutStore.currentParams ?? {}
@@ -449,10 +481,43 @@ const label = {
 
                         <!-- Section: Subsections (Something will teleport to this section) -->
                         <div class="relative flex h-full min-w-0 flex-1">
-                            <div ref="subsectionScroller" class="flex h-full min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 md:[&>*>span]:inline" id="TopBarSubsections">
+                            <button
+                                v-if="hasSubsections"
+                                type="button"
+                                class="flex min-w-0 items-center gap-x-1.5 px-3 text-sm font-medium text-gray-700 md:hidden"
+                                :aria-expanded="isSubsectionSheetOpen"
+                                aria-haspopup="dialog"
+                                data-track="button:topbar-subsections-sheet"
+                                @click="isSubsectionSheetOpen = true">
+                                <span class="truncate">{{ activeSubsectionLabel || ctrans("Menu") }}</span>
+                                <FontAwesomeIcon :icon="faChevronDown" class="shrink-0 text-xs text-gray-500" fixed-width aria-hidden="true" />
+                            </button>
+                            <div
+                                class="md:contents"
+                                :class="isSubsectionSheetOpen ? 'max-md:fixed max-md:inset-0 max-md:z-50 max-md:flex max-md:flex-col max-md:justify-end' : 'max-md:hidden'"
+                                :role="isSubsectionSheetOpen ? 'dialog' : undefined"
+                                :aria-label="isSubsectionSheetOpen ? ctrans('Menu') : undefined">
+                                <div v-if="isSubsectionSheetOpen" class="absolute inset-0 bg-black/40 md:hidden" aria-hidden="true" @click="isSubsectionSheetOpen = false" />
+                                <div class="md:contents max-md:relative max-md:flex max-md:max-h-[75vh] max-md:flex-col max-md:rounded-t-2xl max-md:bg-white max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-2xl">
+                                    <div class="flex shrink-0 flex-col items-center border-b border-gray-100 px-4 pb-2 pt-2 md:hidden">
+                                        <span class="mb-2 h-1 w-10 rounded-full bg-gray-300" aria-hidden="true" />
+                                        <div class="flex w-full items-center justify-between">
+                                            <span class="text-sm font-semibold text-gray-700">{{ ctrans("Menu") }}</span>
+                                            <button type="button" class="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100" :aria-label="ctrans('Close')" @click="isSubsectionSheetOpen = false">
+                                                <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div
+                                        ref="subsectionScroller"
+                                        id="TopBarSubsections"
+                                        class="topbar-subsections flex h-full min-w-0 flex-1 md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 md:[&>*>span]:inline max-md:flex-col max-md:overflow-y-auto max-md:overscroll-contain max-md:p-2"
+                                        @click="closeSubsectionSheetAfterChoice">
+                                    </div>
+                                </div>
                             </div>
-                            <ScrollFadeArrow direction="left" tone="gray" :visible="canScrollSubsectionsLeft" @click="scrollSubsections(-1)" />
-                            <ScrollFadeArrow direction="right" tone="gray" :visible="canScrollSubsectionsRight" @click="scrollSubsections(1)" />
+                            <ScrollFadeArrow direction="left" tone="gray" wrapperClass="max-md:hidden" :visible="canScrollSubsectionsLeft" @click="scrollSubsections(-1)" />
+                            <ScrollFadeArrow direction="right" tone="gray" wrapperClass="max-md:hidden" :visible="canScrollSubsectionsRight" @click="scrollSubsections(1)" />
                         </div>
 
                     </div>
@@ -465,3 +530,38 @@ const label = {
     </Disclosure>
 </template>
 
+<style scoped>
+@media (max-width: 767px) {
+    .topbar-subsections > :deep(*) {
+        justify-content: flex-start;
+        margin-left: 0;
+        min-height: 2.75rem;
+        border-radius: 0.5rem;
+        padding-left: 0.875rem;
+        padding-right: 0.875rem;
+    }
+
+    .topbar-subsections > :deep(*:has(.bottomNavigationActive)) {
+        background-color: var(--app-accent-soft);
+        color: var(--app-accent-deep);
+        font-weight: 600;
+    }
+
+    .topbar-subsections > :deep(* > span.hidden) {
+        display: inline;
+    }
+
+    .topbar-subsections :deep(.bottomNavigation) {
+        display: none;
+    }
+
+    .topbar-subsections :deep(.bottomNavigationActive) {
+        top: 25%;
+        bottom: 25%;
+        left: 0;
+        width: 3px;
+        height: auto;
+        transform: none;
+    }
+}
+</style>

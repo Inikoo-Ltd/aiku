@@ -472,11 +472,56 @@ describe('staff messaging', function () {
             ->and($sent->json('data.attachments.0.is_video'))->toBeTrue();
         $url = route('grp.chat.staff.messages.attachments.show', [$sent->json('data.id'), 0]);
 
-        $whole = actingAs($this->otherUser)->get($url)->assertOk()->assertHeader('Accept-Ranges', 'bytes');
-        expect($whole->headers->get('Content-Disposition'))->toStartWith('attachment');
+        $whole = actingAs($this->otherUser)->get($url)->assertOk()->assertHeader('Accept-Ranges', 'bytes')->assertHeader('Content-Type', 'video/mp4');
+        expect($whole->headers->get('Content-Disposition'))->toStartWith('inline');
+        expect(actingAs($this->otherUser)->get($url.'?download=1')->headers->get('Content-Disposition'))->toStartWith('attachment');
 
         $part = actingAs($this->otherUser)->get($url, ['Range' => 'bytes=4-11'])->assertStatus(206)->assertHeader('Content-Range', 'bytes 4-11/'.strlen($videoBytes));
         expect($part->streamedContent())->toBe('ftypmp42');
+    });
+
+    test('a video too big for one request is sent in pieces, joined, kept as an attachment and handed to nginx to play, HELP-5198', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $videoBytes   = "\x00\x00\x00\x14ftypqt  \x00\x00\x02\x00qt  ".str_repeat('v', 200);
+        $first        = substr($videoBytes, 0, 100);
+        $rest         = substr($videoBytes, 100);
+        $uploadId     = (string) \Illuminate\Support\Str::uuid();
+        $chunkRoute   = route('grp.chat.staff.conversations.video-chunks.store', $conversation);
+        \Illuminate\Support\Facades\File::deleteDirectory(dirname(\App\Actions\Chat\Staff\UploadStaffVideoChunk::partPath($this->user, $uploadId)));
+        $chunk        = fn (string $bytes) => \Illuminate\Http\UploadedFile::fake()->createWithContent('part', $bytes);
+
+        actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => $uploadId, 'offset' => 0, 'chunk' => $chunk($first)])->assertOk()->assertJson(['size' => 100]);
+        actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => $uploadId, 'offset' => 50, 'chunk' => $chunk($rest)])->assertUnprocessable();
+        actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => $uploadId, 'offset' => 100, 'chunk' => $chunk($rest)])->assertOk()->assertJson(['size' => strlen($videoBytes)]);
+
+        $send = fn ($user, string $id, string $name = 'bay 4.mov') => actingAs($user)->postJson(route('grp.chat.staff.conversations.messages.store', $conversation), ['uploaded_videos' => [['upload_id' => $id, 'name' => $name]]]);
+        $send($this->otherUser, $uploadId)->assertUnprocessable();
+        $send($this->user, $uploadId, 'bay 4.pdf')->assertUnprocessable();
+
+        $notVideo = (string) \Illuminate\Support\Str::uuid();
+        actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => $notVideo, 'offset' => 0, 'chunk' => $chunk('just text, not a video')])->assertOk();
+        $send($this->user, $notVideo)->assertUnprocessable();
+
+        $sent = $send($this->user, $uploadId)->assertSuccessful();
+        expect($sent->json('data.attachments.0.is_video'))->toBeTrue()
+            ->and($sent->json('data.attachments.0.size'))->toBe(strlen($videoBytes))
+            ->and(is_file(\App\Actions\Chat\Staff\UploadStaffVideoChunk::partPath($this->user, $uploadId)))->toBeFalse();
+
+        config(['filesystems.disks.'.config('media-library.disk_name').'.accel_location' => '/_media_accel']);
+        $url    = route('grp.chat.staff.messages.attachments.show', [$sent->json('data.id'), 0]);
+        $served = actingAs($this->otherUser)->get($url)->assertOk()->assertHeader('Content-Type', 'video/mp4');
+        $media  = \App\Models\Helpers\Media::find(\App\Models\Chat\StaffMessage::find($sent->json('data.id'))->attachments[0]['media_id']);
+        expect($served->headers->get('X-Accel-Redirect'))->toBe('/_media_accel/'.implode('/', array_map('rawurlencode', explode('/', $media->getPathRelativeToRoot()))))
+            ->and($served->getContent())->toBe('');
+        actingAs(User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]))->get($url)->assertNotFound();
+
+        foreach (range(1, \App\Models\Chat\StaffMessage::MAX_ATTACHMENTS - 1) as $ignored) {
+            actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => (string) \Illuminate\Support\Str::uuid(), 'offset' => 0, 'chunk' => $chunk($first)])->assertOk();
+        }
+        actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => (string) \Illuminate\Support\Str::uuid(), 'offset' => 0, 'chunk' => $chunk($first)])->assertUnprocessable();
+        \Illuminate\Support\Facades\File::deleteDirectory(dirname(\App\Actions\Chat\Staff\UploadStaffVideoChunk::partPath($this->user, $uploadId)));
     });
 
     test('a voice message is stored, transcribed into its body without the silence, heard only by members and ticked once when someone else plays it, INI-605', function () {
@@ -877,6 +922,25 @@ describe('staff messaging team', function () {
 
         expect(\App\Actions\Chat\Staff\ToggleStaffTeamMember::run($this->user, $other))->toBeFalse()
             ->and($this->user->teamMembers()->count())->toBe(0);
+    });
+
+    test('the coworkers list names the organisation each person is employed in, for grouping people online by organisation', function () {
+        $employee = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($this->organisation, array_merge(\App\Models\HumanResources\Employee::factory()->definition(), [
+            'alias'         => 'ON'.\Illuminate\Support\Str::random(8),
+            'worker_number' => 'ON'.\Illuminate\Support\Str::random(8),
+            'state'         => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
+            'username'      => 'onlinenow'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(10)),
+            'password'      => 'online-now-password',
+        ]));
+        $employed = $employee->getUser();
+        $loose    = User::factory()->create(['group_id' => $this->user->group_id, 'status' => true]);
+        \Illuminate\Support\Facades\Cache::forget('staff-coworkers:'.$this->user->group_id);
+
+        $rows = collect(actingAs($this->user)->getJson(route('grp.chat.staff.coworkers.index'))->assertOk()->json('data'));
+
+        expect($rows->firstWhere('id', $employed->id)['employer'])->toBe(['id' => $this->organisation->id, 'name' => $this->organisation->name])
+            ->and($rows->firstWhere('id', $loose->id)['employer'])->toBeNull()
+            ->and($rows->firstWhere('id', $employed->id)['is_bot'])->toBeFalse();
     });
 
     test('the coworkers poll shares the group list between viewers but keeps team and closeness per viewer', function () {
@@ -3649,6 +3713,7 @@ test('a private V·Desk side panel shows its members the week in messages and pe
     \App\Actions\Chat\Staff\SendStaffMessage::run($desk, $member, ['body' => 'two']);
 
     expect(actingAs($member)->getJson(route('grp.chat.staff.conversations.desk-room', $desk->ulid))->assertOk()->json('week'))->toBe(['messages' => 2, 'people' => 2]);
+    expect(actingAs($member)->getJson(route('grp.chat.staff.conversations.desk-room', $desk->ulid))->json('creator_id'))->toBe($this->user->id);
     actingAs($outsider)->getJson(route('grp.chat.staff.conversations.desk-room', $desk->ulid))->assertForbidden();
 });
 

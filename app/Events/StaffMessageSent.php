@@ -45,6 +45,10 @@ class StaffMessageSent implements ShouldBroadcastNow, ShouldRescue, ShouldDispat
 
     public function broadcastWith(): array
     {
+        if ($this->event === 'staff-message-deleted') {
+            return ['id' => $this->message->id, 'conversation_ulid' => $this->message->conversation->ulid];
+        }
+
         $this->message->load(StaffMessageResource::RELATIONS);
 
         return (new StaffMessageResource($this->message))->resolve();

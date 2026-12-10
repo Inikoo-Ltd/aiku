@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">%1$sさんに返信</string>
     <string name="verba_chat_cancel_reply">返信をキャンセル</string>
     <string name="verba_chat_forwarded">転送済み</string>
+    <string name="verba_chat_edited">(編集済み)</string>
     <string name="verba_chat_important">重要</string>
     <string name="verba_chat_translated">翻訳済み · 原文を表示</string>
     <string name="verba_chat_show_translation">翻訳を表示</string>

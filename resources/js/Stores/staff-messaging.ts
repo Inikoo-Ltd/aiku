@@ -44,6 +44,7 @@ export interface StaffMessage {
     is_important?: boolean
     is_pinned?: boolean
     is_forwarded?: boolean
+    is_edited?: boolean
     body: string
     mentions?: number[]
     mentioned_me?: boolean
@@ -285,6 +286,24 @@ const isPushedToMe = (message: StaffMessage, conversation: StaffConversation | u
 export const isAlerting = (conversation: StaffConversation) => !conversation.is_muted && (conversation.has_mention || isOrdinaryDirect(conversation))
 
 const QUIET_TAB_MS = 4 * 60 * 60 * 1000
+
+
+export const CHUNKED_VIDEO_EXTENSIONS = ["mp4", "m4v", "mov", "webm"]
+const VIDEO_CHUNK_BYTES = 8 * 1024 * 1024
+
+const isChunkedVideo = (file: File) => CHUNKED_VIDEO_EXTENSIONS.includes((file.name.split(".").pop() ?? "").toLowerCase())
+
+const uploadVideoInChunks = async (ulid: string, file: File): Promise<string> => {
+    const uploadId = crypto.randomUUID()
+    for (let offset = 0; offset < file.size; offset += VIDEO_CHUNK_BYTES) {
+        const form = new FormData()
+        form.append("upload_id", uploadId)
+        form.append("offset", String(offset))
+        form.append("chunk", file.slice(offset, offset + VIDEO_CHUNK_BYTES), file.name)
+        await axios.post(route("grp.chat.staff.conversations.video-chunks.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
+    }
+    return uploadId
+}
 
 export const useStaffMessaging = defineStore("staff-messaging", {
     state: () => ({
@@ -823,7 +842,16 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                     const form = new FormData()
                     if (body) form.append("body", body)
                     if (parentId) form.append("parent_id", String(parentId))
-                    files.forEach((file) => form.append("attachments[]", file))
+                    let videoIndex = 0
+                    for (const file of files) {
+                        if (!isChunkedVideo(file)) {
+                            form.append("attachments[]", file)
+                            continue
+                        }
+                        form.append(`uploaded_videos[${videoIndex}][upload_id]`, await uploadVideoInChunks(ulid, file))
+                        form.append(`uploaded_videos[${videoIndex}][name]`, file.name)
+                        videoIndex++
+                    }
                     const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
                     message = data.data
                 } else {
@@ -1004,7 +1032,14 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
         replaceMessage(message: StaffMessage) {
             const list = this.messagesByUlid[message.conversation_ulid]
-            if (!list) return
+            if (!list) {
+                const conversation = this.conversationByUlid(message.conversation_ulid)
+                if (conversation && conversation.last_message_at === message.created_at) conversation.last_message = previewOf(message)
+                return
+            }
+            list.forEach((m) => {
+                if (m.reply_to?.id === message.id) m.reply_to = { ...m.reply_to, text: message.body.slice(0, 140) }
+            })
             const index = list.findIndex((m) => m.id === message.id)
             if (index !== -1) {
                 list[index] = message
@@ -1012,6 +1047,23 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 const conversation = this.conversationByUlid(message.conversation_ulid)
                 if (conversation && index === list.length - 1) conversation.last_message = previewOf(message)
             }
+        },
+
+        removeMessage(ulid: string, id: number) {
+            const list = this.messagesByUlid[ulid]
+            if (!list) {
+                this.fetchConversations().catch(() => {})
+                return
+            }
+            list.forEach((m) => {
+                if (m.reply_to?.id === id) m.reply_to = null
+            })
+            const index = list.findIndex((m) => m.id === id)
+            if (index === -1) return
+            list.splice(index, 1)
+            this.cacheChatSoon(ulid)
+            const conversation = this.conversationByUlid(ulid)
+            if (conversation && index === list.length) conversation.last_message = list.length ? previewOf(list[list.length - 1]) : null
         },
 
         handleIncoming(message: StaffMessage) {

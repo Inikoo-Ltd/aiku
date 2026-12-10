@@ -11,6 +11,7 @@ namespace App\Actions\UI\Grp\Layout;
 use App\Actions\Accounting\EInvoice\UI\IndexCustomersMissingPeppolId;
 use App\Actions\Accounting\EInvoice\UI\ShowCompanyDetailsRequests;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
+use App\Models\HumanResources\LeaveApprover;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
@@ -193,7 +194,7 @@ trait WithLayoutNavigation
                                 'parameters' => [$organisation->slug],
                             ]
                         ],
-                        ...(Arr::get($organisation->settings, 'e_invoicing.countries') || ReceivedEInvoice::where('organisation_id', $organisation->id)->exists() ? [[
+                        ...(Arr::get($organisation->settings, 'e_invoicing.countries') || Arr::get($organisation->settings, 'accounts_payable.gmail.email') || ReceivedEInvoice::where('organisation_id', $organisation->id)->exists() ? [[
                             'label' => __('E-invoices received'),
                             'icon'  => ['fal', 'fa-inbox-in'],
                             'root'  => 'grp.org.accounting.received_e_invoices.',
@@ -416,6 +417,16 @@ trait WithLayoutNavigation
                             ],
                         ],
                     ],
+                ],
+            ];
+        } elseif (LeaveApprover::where('organisation_id', $organisation->id)->where('user_id', $user->permissionsHolder()->id)->where('is_active', true)->exists()) {
+            $navigation['hr'] = [
+                'label' => __('Leave Requests'),
+                'icon'  => ['fal', 'fa-user-hard-hat'],
+                'root'  => 'grp.org.hr.leaves.',
+                'route' => [
+                    'name'       => 'grp.org.hr.leaves.index',
+                    'parameters' => [$organisation->slug],
                 ],
             ];
         }

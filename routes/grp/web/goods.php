@@ -31,6 +31,7 @@ use App\Actions\Goods\UI\ShowGoodsStockQuickLook;
 use App\Actions\Helpers\TariffCode\UI\IndexTariffCodes;
 use App\Actions\Inventory\OrgStock\DiscontinueGroupOrgStocks;
 use App\Actions\Inventory\OrgStock\GetGroupOrgStockDiscontinuePreview;
+use App\Actions\Inventory\OrgStock\RejectStockDiscontinueSuggestions;
 use Illuminate\Support\Facades\Route;
 
 // Include the common trade units routes
@@ -43,6 +44,7 @@ Route::get('/export', ExportGoodsDashboard::class)->name('export');
 Route::get('/org-stocks/discontinue-preview', GetGroupOrgStockDiscontinuePreview::class)->name('org_stocks.discontinue_preview');
 Route::post('/org-stocks/discontinue', DiscontinueGroupOrgStocks::class)->name('org_stocks.discontinue');
 Route::get('/products/{stock}', ShowGoodsProductDetail::class)->name('products.show');
+Route::post('/products/{stock}/discontinue-suggestions/reject', RejectStockDiscontinueSuggestions::class)->name('products.discontinue_suggestions.reject');
 Route::get('/products/{stock}/price-requests', ShowGoodsStockPriceRequests::class)->name('products.price_requests');
 Route::get('/products/{stock}/quantity-requests', ShowGoodsStockQuantityRequests::class)->name('products.quantity_requests');
 Route::get('/quick-look/stocks/{stock}', ShowGoodsStockQuickLook::class)->name('quick_look.stock');

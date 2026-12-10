@@ -83,6 +83,15 @@ use App\Models\Fulfilment\PalletDelivery;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\RentalAgreement;
 use App\Models\Fulfilment\StoredItem;
+use App\Actions\Fulfilment\StoredItem\StoreStoredItem;
+use App\Actions\Helpers\Upload\ImportUpload;
+use App\Actions\Helpers\Upload\StoreUpload;
+use App\Exports\StoredItem\StoredItemExport;
+use App\Imports\Fulfilment\StoredItemsImport;
+use Maatwebsite\Excel\Concerns\FromArray;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Str;
 use App\Models\Helpers\Address;
 use App\Models\Helpers\Upload;
 use App\Models\Inventory\Location;
@@ -1047,3 +1056,60 @@ test('delete retina web user', function (WebUser $webUser) {
     $webUser->customer->refresh();
     expect($webUser->customer->stats->number_web_users)->toBe(1);
 })->depends('update retina web user');
+
+test('SKO bulk edit sheet sets units per carton for the uploading customer only', function () {
+    Storage::fake('local');
+    Storage::fake('excel-uploads');
+
+    $reference     = 'CTN-'.Str::upper(Str::random(6));
+    $otherCustomer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+
+    $ownItem   = StoreRetinaStoredItem::make()->action($this->fulfilmentCustomer, ['reference' => $reference]);
+    $looseItem = StoreRetinaStoredItem::make()->action($this->fulfilmentCustomer, ['reference' => $reference.'-L']);
+    $otherItem = StoreStoredItem::make()->action($otherCustomer->fulfilmentCustomer, ['reference' => $reference]);
+
+    $headings = (new StoredItemExport($this->fulfilmentCustomer))->headings();
+
+    $sheet = new class ($reference, $headings) implements FromArray, WithStrictNullComparison {
+        public function __construct(private string $reference, private array $headings)
+        {
+        }
+
+        public function array(): array
+        {
+            return [
+                ...$this->headings,
+                [$this->reference, 'Cans', 24],
+                [$this->reference.'-L', 'Mower', 0],
+            ];
+        }
+    };
+
+    $file = UploadedFile::fake()->createWithContent('skos.xlsx', Excel::raw($sheet, \Maatwebsite\Excel\Excel::XLSX));
+
+    $upload = StoreUpload::make()->fromFile($this->shop, $file, [
+        'model'       => 'StoredItem',
+        'parent_type' => $this->fulfilmentCustomer->getMorphClass(),
+        'parent_id'   => $this->fulfilmentCustomer->id,
+    ]);
+
+    ImportUpload::run($file, new StoredItemsImport($upload));
+
+    expect($upload->refresh()->number_success)->toBe(2)
+        ->and($ownItem->refresh()->units_per_carton)->toBe(24)
+        ->and($ownItem->name)->toBe('Cans')
+        ->and($looseItem->refresh()->units_per_carton)->toBe(0)
+        ->and($otherItem->refresh()->units_per_carton)->toBeNull()
+        ->and($otherItem->name)->not->toBe('Cans');
+});
+
+test('portal SKO units per carton accepts 0 and rejects a negative', function () {
+    $storedItem = StoreRetinaStoredItem::make()->action($this->fulfilmentCustomer, ['reference' => 'CTN-'.Str::upper(Str::random(6))]);
+    actingAs($this->webUser, 'retina');
+
+    $this->patchJson(route('retina.models.stored-items.update', $storedItem->id), ['units_per_carton' => 0])->assertOk();
+    expect($storedItem->refresh()->units_per_carton)->toBe(0);
+
+    $this->patchJson(route('retina.models.stored-items.update', $storedItem->id), ['units_per_carton' => -1])->assertUnprocessable();
+    expect($storedItem->refresh()->units_per_carton)->toBe(0);
+});

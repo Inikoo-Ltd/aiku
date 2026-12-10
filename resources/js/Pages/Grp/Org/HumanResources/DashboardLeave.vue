@@ -10,6 +10,7 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { useLayoutStore } from "@/Stores/layout"
+import { useLocaleStore } from "@/Stores/locale"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { isoToDate, dateToIso, fieldFocusClass, checkboxAccentClass } from "@/Composables/useHrFormControls"
@@ -183,10 +184,10 @@ const parsedStatusOptions = computed(() =>
 
 const parsedDepartmentOptions = computed(() => props.departmentOptions ?? [])
 
-const viewOptions = [
+const viewOptions = computed(() => [
 	{ label: ctrans("Month"), value: "month" as const },
 	{ label: ctrans("Week"), value: "week" as const },
-]
+])
 
 const pickType = (value: string | null) => {
 	selectedType.value = value
@@ -299,12 +300,15 @@ const hasPendingLeaves = computed(() =>
 	props.calendarData.some((employee) => Object.values(employee.leaves ?? {}).some((leave) => leave.status === "pending"))
 )
 
+const localeStore = useLocaleStore()
+const locale = computed(() => localeStore.language?.code ?? "en")
+
 const monthOptions = computed(() => {
 	return Array.from({ length: 12 }, (_, i) => {
 		const date = new Date(2000, i, 1)
 		return {
 			value: i + 1,
-			label: date.toLocaleString("default", { month: "long" }),
+			label: capitalize(date.toLocaleString(locale.value, { month: "long" })),
 		}
 	})
 })
@@ -317,15 +321,9 @@ const yearOptions = computed(() => {
 	return [...years].sort((a, b) => a - b).map((year) => ({ value: year, label: String(year) }))
 })
 
-const weekdayLabels = [
-	ctrans("Mo"),
-	ctrans("Tu"),
-	ctrans("We"),
-	ctrans("Th"),
-	ctrans("Fr"),
-	ctrans("Sa"),
-	ctrans("Su"),
-]
+const weekdayLabels = computed(() =>
+	Array.from({ length: 7 }, (_, i) => capitalize(new Date(2024, 0, 1 + i).toLocaleDateString(locale.value, { weekday: "short" })))
+)
 
 const parseDateKey = (value: string): Date => {
 	const [year, month, day] = value.split("-").map(Number)
@@ -361,7 +359,7 @@ const maxDateKey = (a: string, b: string): string => {
 }
 
 const formatRangeDate = (dateKey: string): string => {
-	return parseDateKey(dateKey).toLocaleDateString("en-US", {
+	return parseDateKey(dateKey).toLocaleDateString(locale.value, {
 		month: "short",
 		day: "numeric",
 		year: "numeric",

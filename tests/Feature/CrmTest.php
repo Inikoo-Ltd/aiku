@@ -3951,6 +3951,20 @@ describe('anonymise customer (GDPR erasure)', function () {
             ->and(Audit::where('auditable_type', 'Customer')->where('auditable_id', $this->erasureCustomer->id)->count())->toBe($auditsBefore);
     });
 
+    test('saved cards are removed when the customer is anonymised or closed', function () {
+        $paymentAccountShopId = DB::table('payment_account_shop')->value('id');
+        $held                 = StoreCustomer::make()->action($this->shop, array_merge(Customer::factory()->definition(), ['email' => 'card.'.uniqid().'@example.com']));
+        $erased               = StoreCustomer::make()->action($this->shop, array_merge(Customer::factory()->definition(), ['email' => 'card.'.uniqid().'@example.com']));
+        foreach ([$held, $erased] as $customer) {
+            $customer->mitSavedCard()->create(['group_id' => $customer->group_id, 'organisation_id' => $customer->organisation_id, 'shop_id' => $customer->shop_id, 'payment_account_shop_id' => $paymentAccountShopId, 'token' => 'src_'.uniqid(), 'last_four_digits' => '4242', 'state' => 'success', 'priority' => 1, 'ulid' => (string) \Illuminate\Support\Str::ulid()]);
+        }
+
+        AnonymiseCustomer::make()->action($held, 'Asked to delete', false, 'Chargeback');
+        AnonymiseCustomer::make()->action($erased, 'Asked to delete');
+
+        expect(\App\Models\Accounting\MitSavedCard::whereIn('customer_id', [$held->id, $erased->id])->count())->toBe(0);
+    });
+
     test('the customer is emailed at the address being erased, before it is erased', function () {
         expect($this->emailedTo)->toBe([$this->erasureEmail]);
     });

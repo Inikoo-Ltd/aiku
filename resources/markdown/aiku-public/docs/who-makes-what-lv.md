@@ -2,7 +2,7 @@
 title: Kurš ko izgatavo
 summary: Iemāci aiku, kuri amatnieki parasti izgatavo katru kategoriju vai artefaktu, lai saraksts To produce sakārtotos pats. Ieteikums, nekad ne slēdzene.
 date: 2026-09-08
-source_date: 2026-11-12
+source_date: 2026-12-09
 tags: production, crafts, hr
 category: production
 help_routes: grp.org.productions.show.crafts.artefact_departments, grp.org.productions.show.crafts.artefacts
@@ -46,6 +46,17 @@ Lielu rindu var dalīt. Darba uzdevumā blakus rindas daudzumam noklikšķini uz
 - Rindā redzams visu tās daļu kopējais progress un apakšdarbu tabula ar katra amatnieka mērķi, paveiktajām vienībām, statusu, laiku un atlīdzību.
 - Atver to pašu pogu vēlreiz, lai pārvietotu vienības vai nomainītu vārdus. Daļu, ko kāds jau sācis, nevar noņemt vai iestatīt zem jau izgatavotā daudzuma. Pirmā rinda vienmēr paliek.
 - Tiklīdz kaut kas no rindas ir pieņemts krājumos, to vairs nevar sadalīt.
+
+### Dalīt tikai vienu soli
+
+Ja vairāk roku vajag tikai vienam solim, piemēram, Making 1,128 steamers vai Packing, dali šo soli, nevis visu darbu. Tajā pašā lodziņā **Split / Assign multiple artisans** sadaļā **What to split** (Ko dalīt) izvēlies soli. Katram amatniekam norādi viņa daudzumu vai nospied **Split evenly** (Sadalīt vienādi). Rindu summai jāsakrīt ar soļa kopējo daudzumu. Pēc tam **Save assignments**.
+
+- Pārējie soļi, maisījumi un ievietošana krājumos paliek kā viens darbs: papildu darba uzdevumu nav.
+- Planšetē katrs amatnieks redz tikai savu daļu, un viņi var strādāt vienlaikus. Viņu sesijas, mērķi, joslas un atalgojums tiek reģistrēti kā parasti.
+- Solis ir pabeigts, kad ir pabeigtas visas daļas. Nākamie soļi var sākties ar to, kas līdz šim pabeigts, kā vienmēr.
+- Ja amatnieks izgatavo vairāk nekā savu daļu, lieko atņem no tā, kas citiem vēl jāizgatavo. Ja viņš nospiež **My part is finished** (Mana daļa ir pabeigta), kamēr vēl kaut kas palicis, atlikumu saņem tas, kuram atlicis visvairāk.
+- Darba uzdevumā solis rāda katra amatnieka progresu. Ar **Change split** (Mainīt dalījumu) var pārvietot vienības starp viņiem, pievienot kādu vai ar **Back to one artisan** (Atpakaļ pie viena amatnieka) atgriezt soli vienam cilvēkam. Daļu nevar samazināt zem tā, ko šis amatnieks jau ir izgatavojis.
+- Soļus, ko mēra kg, maisījumus, kas ir kopīgi vairākām līnijām, un soļus, kas apvienoti vienā partijā, šādi dalīt nevar. Darbu, kuram ir sadalīts solis, nevar sadalīt apakšdarbos, kamēr solis nav atpakaļ pie viena amatnieka.
 
 ## Soļi, kas paši piešķir savus pasūtījuma darbus
 

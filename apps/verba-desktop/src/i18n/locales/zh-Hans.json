@@ -1,4 +1,15 @@
 {
+    ":count of :total online match": ":total 位在线中有 :count 位匹配",
+    ":people in :organisations": ":organisations中的:people",
+    "Find a person or organisation": "查找人员或组织",
+    "No organisation": "无组织",
+    "Nobody else is online right now.": "现在没有其他人在线。",
+    "Nobody online matches. People who are away or offline are not listed here; use Search Verba to find them.": "没有匹配的在线人员。离开或离线的人不会列在这里；请用“搜索 Verba”找到他们。",
+    "Online now": "现在在线",
+    "People online now": "现在在线的人",
+    ":count organisations": {
+        "other": ":count 个组织"
+    },
     ":amount ahead of you": "比您快 :amount",
     ":amount behind you": "比您慢 :amount",
     ":author · :place · in a thread": ":author · :place · 在主题串中",

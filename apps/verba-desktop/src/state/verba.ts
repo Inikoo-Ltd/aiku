@@ -107,6 +107,7 @@ let sessionRun = 0
 let hasBeenConnected = false
 const loadingChats = new Set<string>()
 const earlyMessages: Record<string, Message[]> = {}
+const removedIds: Record<string, Set<number>> = {}
 const loadingDesks = new Set<number>()
 const desksMissedWhileLoading = new Set<number>()
 
@@ -194,10 +195,11 @@ watch(() => (verba.myId ? coworkerById(verba.myId)?.avatar ?? verba.avatars[Stri
 
 export function isOnline(userId: number | null | undefined): boolean {
     const coworker = coworkerById(userId)
-    if (!coworker) {
-        return false
-    }
-    return !!coworker.slack_active || (!!coworker.last_active_at && Date.now() / 1000 - coworker.last_active_at < ONLINE_WINDOW_SECONDS)
+    return !!coworker && isCoworkerOnline(coworker)
+}
+
+export function isCoworkerOnline(coworker: Coworker, now = Date.now()): boolean {
+    return !!coworker.slack_active || (!!coworker.last_active_at && now / 1000 - coworker.last_active_at < ONLINE_WINDOW_SECONDS)
 }
 
 export function nicknameOf(userId: number, fallback: string): string {
@@ -428,9 +430,9 @@ async function refreshNewestVerbaPageNow(ulid: string) {
     const newestLoaded = Math.max(0, ...loaded.filter((message) => message.id > 0).map((message) => message.id))
     const connects = page.length < 50 || page.some((message) => message.id <= newestLoaded)
     if (!connects) {
-        verba.messages[ulid] = [...page, ...loaded.filter((message) => message.id < 0)]
+        verba.messages[ulid] = withoutRemoved(ulid, [...page, ...loaded.filter((message) => message.id < 0)])
         verba.hasOlder[ulid] = true
-        void storeMessages(ulid, page, { forgetAll: true })
+        void storeMessages(ulid, verba.messages[ulid], { forgetAll: true })
         return
     }
     page.forEach(mergeMessage)
@@ -535,7 +537,11 @@ const byIdWithLocalLast = (first: Message, second: Message) => {
     return first.id - second.id
 }
 
-function mergeMessage(message: Message) {
+function mergeMessage(incoming: Message) {
+    if (removedIds[incoming.conversation_ulid]?.has(incoming.id)) {
+        return
+    }
+    const message = withoutRemoved(incoming.conversation_ulid, [incoming])[0]
     const loaded = verba.messages[message.conversation_ulid]
     if (!loaded) {
         if (loadingChats.has(message.conversation_ulid)) {
@@ -553,6 +559,46 @@ function mergeMessage(message: Message) {
     if (message.id > 0) {
         storeChatSoon(message.conversation_ulid)
     }
+}
+
+function withoutMessage(messages: Message[], id: number) {
+    return messages.filter((message) => message.id !== id).map((message) => (message.reply_to?.id === id ? { ...message, reply_to: null } : message))
+}
+
+function withoutRemoved(ulid: string, messages: Message[]) {
+    return [...(removedIds[ulid] ?? [])].reduce(withoutMessage, messages)
+}
+
+async function forgetStoredMessage(ulid: string, id: number) {
+    await storeMessages(ulid, [], { forgetBetween: [id, id] })
+    const quoting = (await readStoredMessages(ulid)).filter((message) => message.reply_to?.id === id)
+    if (quoting.length) {
+        await storeMessages(ulid, withoutMessage(quoting, id))
+    }
+}
+
+function removeMessage(payload: Record<string, unknown>) {
+    const ulid = typeof payload.conversation_ulid === "string" ? payload.conversation_ulid : ""
+    const id = Number(payload.id)
+    if (!ulid || !(id > 0)) {
+        return
+    }
+    (removedIds[ulid] ??= new Set()).add(id)
+    reloadConversationsSoon()
+    if (verba.replyTo?.id === id) {
+        verba.replyTo = null
+    }
+    if (earlyMessages[ulid]) {
+        earlyMessages[ulid] = withoutMessage(earlyMessages[ulid], id)
+    }
+    const loaded = verba.messages[ulid]
+    if (!loaded) {
+        void forgetStoredMessage(ulid, id)
+        return
+    }
+    verba.messages[ulid] = withoutMessage(loaded, id)
+    void storeMessages(ulid, [], { forgetBetween: [id, id] })
+    storeChatSoon(ulid)
 }
 
 const isReading = (target: ChatTarget) => isChatVisible() && isSameTarget(verba.active, target)
@@ -685,6 +731,9 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
         case "staff-message-translated":
             mergeMessage(payload as unknown as Message)
             break
+        case "staff-message-deleted":
+            removeMessage(payload)
+            break
         case "staff-typing":
             receiveTyping(payload)
             break
@@ -799,6 +848,7 @@ export function stopVerba() {
     loadingDesks.clear()
     desksMissedWhileLoading.clear()
     Object.keys(earlyMessages).forEach((ulid) => delete earlyMessages[ulid])
+    Object.keys(removedIds).forEach((ulid) => delete removedIds[ulid])
     localStorage.removeItem(MY_AVATAR_KEY)
     clearDrafts()
     forgetLoadedMedia()
@@ -838,7 +888,7 @@ async function openConversation(requestedUlid: string) {
     if (!verba.messages[ulid]) {
         const stored = await readStoredMessages(ulid)
         if (stored.length && !verba.messages[ulid] && verba.active?.kind === "verba" && verba.active.ulid === ulid) {
-            verba.messages[ulid] = stored
+            verba.messages[ulid] = withoutRemoved(ulid, stored)
             verba.hasOlder[ulid] = true
             isShowingStored = true
         }
@@ -880,7 +930,7 @@ async function loadFirstPage(ulid: string) {
     try {
         const page = await loadMessages(ulid)
         const waiting = [...((verba.messages[ulid] as Message[] | undefined) ?? []).filter((message: Message) => message.id < 0), ...(earlyMessages[ulid] ?? [])]
-        verba.messages[ulid] = page.sort((first, second) => first.id - second.id)
+        verba.messages[ulid] = withoutRemoved(ulid, page.sort((first, second) => first.id - second.id))
         verba.hasOlder[ulid] = page.length >= 50
         waiting.forEach(mergeMessage)
         delete verba.unreachableChats[ulid]
@@ -964,7 +1014,7 @@ export async function loadOlderMessages(): Promise<boolean> {
         const older = await loadMessages(target.ulid, loaded[0].id)
         verba.hasOlder[target.ulid] = older.length >= 50
         const known = new Set(loaded.map((message) => message.id))
-        loaded.unshift(...older.filter((message) => !known.has(message.id)).sort((first, second) => first.id - second.id))
+        loaded.unshift(...withoutRemoved(target.ulid, older).filter((message) => !known.has(message.id)).sort((first, second) => first.id - second.id))
         storeChatSoon(target.ulid)
         return older.length > 0
     }

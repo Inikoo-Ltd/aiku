@@ -2,7 +2,7 @@
 title: Cine face ce
 summary: Învață aiku care artizani fac de obicei fiecare categorie sau artefact, ca lista To produce să se ordoneze singură pe grămezile fiecăruia. O recomandare, niciodată o încuietoare.
 date: 2026-09-08
-source_date: 2026-11-12
+source_date: 2026-12-09
 tags: production, crafts, hr
 category: production
 series: Ordering from partners
@@ -45,6 +45,17 @@ O linie mare poate fi împărțită. Pe comanda de lucru, lângă cantitatea une
 - Linia arată progresul total al tuturor părților sale și un tabel cu sub-comenzile: ținta fiecărui artizan, unitățile făcute, starea, timpul și recompensa.
 - Apasă din nou același buton ca să muți unități sau să schimbi numele. O parte pe care cineva a început-o nu poate fi eliminată și nici redusă sub ce s-a făcut deja. Primul rând rămâne mereu.
 - Din momentul în care ceva din linie a fost recepționat în stoc, linia nu mai poate fi împărțită.
+
+### Împărțirea unui singur pas
+
+Când doar un pas are nevoie de mai multe mâini, de exemplu Making 1,128 steamers sau Packing, împarte pasul acela, nu toată comanda de lucru. În aceeași căsuță **Split / Assign multiple artisans (Împarte / Atribuie mai mulți artizani)**, alege pasul la **What to split (Ce se împarte)**. Dă fiecărui artizan cantitatea lui sau apasă **Split evenly (Împarte egal)**. Rândurile trebuie să însumeze totalul pasului. Apoi **Save assignments (Salvează atribuirile)**.
+
+- Ceilalți pași, amestecurile și intrarea în stoc rămân o singură comandă: nu apar comenzi de lucru în plus.
+- Pe tabletă, fiecare artizan vede doar partea lui și pot lucra în același timp. Sesiunile, țintele, benzile și plata se înregistrează ca de obicei.
+- Pasul e gata când sunt gata toate părțile. Pașii următori pot începe cu ce s-a terminat până atunci, ca de obicei.
+- Dacă un artizan face mai mult decât partea lui, surplusul se scade din ce mai au de făcut ceilalți. Dacă apasă **My part is finished (Partea mea e gata)** cu ceva rămas, restul merge la cel care mai are cel mai mult de făcut.
+- Pe comanda de lucru, pasul arată progresul fiecărui artizan. **Change split (Schimbă împărțirea)** mută unități între ei sau adaugă pe cineva, iar **Back to one artisan (Înapoi la un singur artizan)** readuce pasul la o singură persoană. O parte nu poate fi redusă sub ce a făcut deja artizanul respectiv.
+- Pașii măsurați în kg, amestecurile împărțite între linii și pașii combinați într-un singur lot nu pot fi împărțiți așa. O comandă cu un pas împărțit nu poate fi împărțită în sub-comenzi până când pasul nu revine la un singur artizan.
 
 ## Pașii care își atribuie singuri comenzile de lucru pe comandă
 

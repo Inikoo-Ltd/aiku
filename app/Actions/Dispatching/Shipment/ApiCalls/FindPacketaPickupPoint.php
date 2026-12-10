@@ -19,6 +19,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * and written in the notes (a home address can be a shop that is also a Packeta point).
  * The point list (16k points, two feeds of minutes each) is downloaded daily, never while booking.
  * Whether a Z-BOX is full changes by the hour, so that is left to Packeta when booking.
+ * A note that is just "PickupPointId" and a number is what a Shopify app sends for the point the
+ * buyer picked (HELP-5184), so it is taken like a staff line; InPost codes are letters, never numbers.
  */
 class FindPacketaPickupPoint
 {
@@ -30,9 +32,9 @@ class FindPacketaPickupPoint
 
     public string $commandDescription = 'Download the Packeta pickup points used to read the point the customer chose from the order notes (HELP-4946)';
 
-    private const string PACKETA_TEXT_PATTERN = '/z-?box|z[aá]silkovn|z[aá]sielkov|packeta|v[ýy]dejn[íi]\s+m[íi]st|v[ýy]dajn[ée]\s+miest/iu';
+    private const string PACKETA_TEXT_PATTERN = '/z-?box|z[aá]silkovn|z[aá]sielkov|packeta|v[ýy]dejn[íi]\s+m[íi]st|v[ýy]dajn[ée]\s+miest|pickup\s*point\s*id\W{0,4}\d/iu';
 
-    private const string POINT_REQUEST_PATTERN = '/z-?box|v[ýy]dejn[íi]\s+m[íi]st|v[ýy]dajn[ée]\s+miest/iu';
+    private const string POINT_REQUEST_PATTERN = '/z-?box|v[ýy]dejn[íi]\s+m[íi]st|v[ýy]dajn[ée]\s+miest|pickup\s*point\s*id\W{0,4}\d/iu';
 
     /**
      * Group 1 and 2 are point numbers written next to a Packeta word, group 3 next to a bare "ID".
@@ -122,7 +124,7 @@ class FindPacketaPickupPoint
     private function findPointWrittenByStaff(array $notes, array $points, string $country): ?array
     {
         foreach ($notes as $note) {
-            if (preg_match('/^\s*(?:z-?box|packeta|z[aá]silkovna)\W{0,4}(\d{3,6})\s*$/iu', (string) $note, $match) && ($points[$match[1]]['country'] ?? null) === $country) {
+            if (preg_match('/^\s*(?:z-?box|packeta|z[aá]silkovna|pickup\s*point\s*id)\W{0,4}(\d{3,6})\s*$/iu', (string) $note, $match) && ($points[$match[1]]['country'] ?? null) === $country) {
                 return $points[$match[1]];
             }
         }

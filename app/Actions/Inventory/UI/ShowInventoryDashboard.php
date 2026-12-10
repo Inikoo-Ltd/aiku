@@ -9,7 +9,9 @@
 namespace App\Actions\Inventory\UI;
 
 use App\Models\SysAdmin\User;
+use App\Actions\Inventory\Location\UI\IndexLocations;
 use App\Actions\Inventory\PalletMovement\GetPalletTypes;
+use App\Enums\Fulfilment\Pallet\PalletStateEnum;
 use App\Actions\Dispatching\ProductionMaterials\IndexProductionMaterialRequestItems;
 use App\Actions\Inventory\OrgStock\UI\IndexStockValueFindings;
 use App\Actions\OrgAction;
@@ -22,6 +24,7 @@ use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Organisation;
 use App\Stubs\Migrations\HasInventoryStats;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -250,6 +253,7 @@ class ShowInventoryDashboard extends OrgAction
                     'parameters' => $routeParameters
                 ],
             ],
+            $this->getFulfilmentPickingReplenishGauge($routeParameters),
             [
                 'key'        => 'to_replenish',
                 'label'      => __('To replenish'),
@@ -276,6 +280,37 @@ class ShowInventoryDashboard extends OrgAction
             $this->getWarehouseTasksGauge($routeParameters),
             $this->getPhoneSyncIssuesGauge($routeParameters),
         ]));
+    }
+
+    /**
+     * Fulfilment picking locations to fill from the pallets kept elsewhere, shown only where the warehouse has
+     * fulfilment picking locations. The ring is the share of the picking locations holding pallets.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getFulfilmentPickingReplenishGauge(array $routeParameters): ?array
+    {
+        if (!$this->warehouse->locations()->where('is_fulfilment_picking', true)->exists()) {
+            return null;
+        }
+
+        $toReplenish = DB::query()->fromSub(IndexLocations::fulfilmentPickingLocationsToReplenish($this->warehouse), 'to_replenish')->distinct()->count('location_id');
+        $inUse       = $this->warehouse->locations()
+            ->where('is_fulfilment_picking', true)
+            ->whereHas('pallets', fn ($query) => $query->where('state', PalletStateEnum::STORING))
+            ->count();
+
+        return [
+            'key'          => 'fulfilment_to_replenish',
+            'label'        => __('Fulfilment to replenish'),
+            'hint'         => __('Fulfilment picking locations where a customer item has run out while pallets in other locations still hold it. Bring it from there.'),
+            'value'        => $toReplenish,
+            'percentage'   => $inUse ? round($toReplenish / $inUse * 100, 1) : 0,
+            'total'        => $inUse,
+            'ring_tooltip' => __(':value of :total fulfilment picking locations with pallets', ['value' => $toReplenish, 'total' => $inUse]),
+            'color'        => '#e11d48',
+            'route'        => ['name' => 'grp.org.warehouses.show.infrastructure.locations.fulfilment_to_replenish', 'parameters' => $routeParameters],
+        ];
     }
 
     /**

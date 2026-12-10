@@ -1,8 +1,8 @@
 ---
 title: Gestionar las solicitudes de ausencia
 summary: Una sola página para todas las solicitudes de ausencia de la organización — encontrar una solicitud, registrar una ausencia en nombre de alguien, aprobarla, rechazarla, editarla o eliminarla — más el calendario de ausencias y la pestaña Leave de cada empleado.
-date: 2026-10-12
-source_date: 2026-10-12
+date: 2026-12-09
+source_date: 2026-12-09
 tags: hr, leave
 category: hr
 ---
@@ -42,6 +42,8 @@ Una ausencia registrada así queda aprobada de inmediato. No espera a ningún ap
 ## Aprobar y rechazar
 
 Una tarjeta pendiente muestra **Approve** y **Reject** a las personas que son aprobadoras de esa solicitud. Los aprobadores se definen en la pestaña **Leave Approval** de la misma página.
+
+Cada aprobador tiene un **Department**. Una solicitud llega al aprobador del departamento del empleado: recibe una notificación dentro de Aiku y, según lo que haya elegido en su perfil, por correo electrónico o en el navegador, y ese es el único departamento cuyas solicitudes ve y decide. Un aprobador que se deja en **All departments** puede decidir cualquier solicitud, pero solo se le avisa cuando el departamento del empleado no tiene aprobador propio, cuando ese aprobador está de ausencia ese día o cuando la solicitud es del propio aprobador. Dos aprobadores del mismo departamento y del mismo nivel pueden decidir, cada uno, sus solicitudes.
 
 - **Approve** abre **Approve leave**, donde también puedes elegir quién cubre, y luego **Yes, approve**.
 - **Reject** pide un motivo en **Rejection Reason**. El empleado lo ve, y se queda en la tarjeta.
@@ -97,8 +99,8 @@ Abre un empleado y elige la pestaña **Leave**.
 
 <aside class="wayfinder"><strong>Permisos que necesitas</strong>
 <ul>
-<li>Abrir Leave Requests requiere permisos de <b>HR view</b> en la organización, o ser un aprobador de ausencias activo. Un supervisor de sección solo ve las solicitudes de su propia sección.</li>
-<li><b>Approve</b> y <b>Reject</b> son para los aprobadores de esa solicitud. <b>Edit</b> es para los aprobadores de ausencias activos.</li>
+<li>Abrir Leave Requests requiere permisos de <b>HR view</b> en la organización, o ser un aprobador de ausencias activo. Un supervisor de sección solo ve las solicitudes de su propia sección. Un aprobador de un solo departamento sin permisos de HR solo ve las solicitudes de ese departamento.</li>
+<li><b>Approve</b> y <b>Reject</b> son para los aprobadores de esa solicitud. <b>Edit</b> es para los aprobadores de ausencias activos del departamento de ese empleado, o de todos los departamentos.</li>
 <li><b>Record leave</b> y <b>Delete</b> requieren permisos de <b>HR edit</b>.</li>
 <li>El calendario de ausencias requiere permisos de <b>HR view</b>.</li>
 </ul>

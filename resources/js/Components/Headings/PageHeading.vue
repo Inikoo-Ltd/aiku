@@ -44,9 +44,8 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { faNarwhal, faReceipt, faWarehouseAlt } from "@fas"
 import { faLayerPlus } from "@far"
 import { PageHeadingTypes } from "@/types/PageHeading"
-import { inject, ref } from "vue"
-import { useScrollArrows } from "@/Composables/useScrollArrows"
-import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
+import { inject, onMounted, onUnmounted, reactive, ref, watch } from "vue"
+import { onClickOutside, onKeyStroke, useMediaQuery, useResizeObserver } from "@vueuse/core"
 import { faChevronLeft as faChevronLeftLight, faChevronRight as faChevronRightLight } from "@fal"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { useTruncate } from "@/Composables/useTruncate"
@@ -84,7 +83,8 @@ library.add(
     faPaperclip,
 	faCogs,
 	faChevronLeftLight,
-	faChevronRightLight
+	faChevronRightLight,
+	faEllipsisH
 )
 
 const props = defineProps<{
@@ -99,8 +99,119 @@ const isButtonLoading = ref<boolean | string>(false)
 
 const isPlatformOrderIdCopied = ref(false)
 
-const actionScroller = ref<HTMLElement | null>(null)
-const { canScrollLeft: canScrollActionsLeft, canScrollRight: canScrollActionsRight, scrollBy: scrollActions } = useScrollArrows(actionScroller)
+const OVERFLOW_ITEM_ATTRIBUTE = "data-page-heading-overflow"
+const MENU_CHROME_ATTRIBUTE = "data-page-heading-menu-chrome"
+const ROW_GAP = 8
+const MORE_BUTTON_WIDTH = 36
+const MENU_PADDING = 6
+const MENU_ROW_GAP = 4
+
+const actionsArea = ref<HTMLElement | null>(null)
+const actionRow = ref<HTMLElement | null>(null)
+const isMobileScreen = useMediaQuery("(max-width: 639px)")
+const isOverflowMenuOpen = ref(false)
+const overflowMenu = reactive({ isActive: false, width: 0, height: 0 })
+
+const actionItems = (): HTMLElement[] =>
+	Array.from(actionRow.value?.children ?? []).filter(
+		(element): element is HTMLElement => element instanceof HTMLElement && !element.hasAttribute(MENU_CHROME_ATTRIBUTE)
+	)
+
+const resetOverflow = (items: HTMLElement[]) => {
+	items.forEach((item) => {
+		item.removeAttribute(OVERFLOW_ITEM_ATTRIBUTE)
+		item.style.removeProperty("--overflow-top")
+		item.style.removeProperty("--overflow-width")
+	})
+	overflowMenu.isActive = false
+}
+
+const layoutActions = () => {
+	const row = actionRow.value
+	const area = actionsArea.value
+	if (!row || !area) {
+		return
+	}
+
+	const items = actionItems()
+	resetOverflow(items)
+	if (!isMobileScreen.value) {
+		isOverflowMenuOpen.value = false
+		return
+	}
+
+	const shownItems = items.filter((item) => item.offsetWidth > 0)
+	const availableWidth = area.clientWidth
+	const itemWidths = shownItems.map((item) => item.offsetWidth)
+	const inlineWidth = itemWidths.reduce((sum, width) => sum + width, 0) + ROW_GAP * Math.max(itemWidths.length - 1, 0)
+	if (inlineWidth <= availableWidth || shownItems.length < 2) {
+		isOverflowMenuOpen.value = false
+		return
+	}
+
+	let usedWidth = MORE_BUTTON_WIDTH
+	let fittingCount = 0
+	for (const width of itemWidths) {
+		if (usedWidth + ROW_GAP + width > availableWidth) {
+			break
+		}
+		usedWidth += ROW_GAP + width
+		fittingCount++
+	}
+
+	const overflowItems = shownItems.slice(fittingCount)
+	overflowItems.forEach((item) => item.setAttribute(OVERFLOW_ITEM_ATTRIBUTE, ""))
+
+	const menuContentWidth = Math.min(Math.max(...overflowItems.map((item) => item.offsetWidth)), availableWidth - MENU_PADDING * 2)
+	let nextTop = MENU_PADDING
+	overflowItems.forEach((item) => {
+		item.style.setProperty("--overflow-width", `${menuContentWidth}px`)
+		item.style.setProperty("--overflow-top", `${nextTop}px`)
+		nextTop += item.offsetHeight + MENU_ROW_GAP
+	})
+
+	overflowMenu.width = menuContentWidth + MENU_PADDING * 2
+	overflowMenu.height = nextTop - MENU_ROW_GAP + MENU_PADDING
+	overflowMenu.isActive = true
+}
+
+let pendingLayoutFrame: number | null = null
+const scheduleLayoutActions = () => {
+	if (pendingLayoutFrame !== null) {
+		return
+	}
+	pendingLayoutFrame = requestAnimationFrame(() => {
+		pendingLayoutFrame = null
+		layoutActions()
+	})
+}
+
+let actionRowObserver: MutationObserver | null = null
+onMounted(() => {
+	layoutActions()
+	if (actionRow.value) {
+		actionRowObserver = new MutationObserver(scheduleLayoutActions)
+		actionRowObserver.observe(actionRow.value, { childList: true, subtree: true, characterData: true })
+	}
+})
+onUnmounted(() => {
+	actionRowObserver?.disconnect()
+	if (pendingLayoutFrame !== null) {
+		cancelAnimationFrame(pendingLayoutFrame)
+	}
+})
+useResizeObserver(actionsArea, scheduleLayoutActions)
+watch(isMobileScreen, scheduleLayoutActions)
+
+const closeOverflowMenuAfterChoice = (event: MouseEvent) => {
+	const target = event.target as HTMLElement
+	if (target.closest(`[${OVERFLOW_ITEM_ATTRIBUTE}]`) && target.closest("button, a")) {
+		isOverflowMenuOpen.value = false
+	}
+}
+
+onClickOutside(actionsArea, () => (isOverflowMenuOpen.value = false))
+onKeyStroke("Escape", () => (isOverflowMenuOpen.value = false))
 
 const breakableId = (id: string) => id.replace(/([/:.-])/g, "$1\u200b")
 
@@ -366,8 +477,12 @@ const setError = (e) => {
 		<slot name="button" :dataPageHead="{ ...props }">
 			<div
 				class="ml-auto flex items-center gap-x-2 rounded-md max-sm:w-full">
-				<div class="relative max-sm:isolate max-sm:min-w-0 max-sm:flex-1">
-				<div ref="actionScroller" class="flex items-center gap-x-2 max-sm:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-end sm:gap-y-1 [&>*]:shrink-0 max-sm:[&>*:first-child]:ml-auto">
+				<div ref="actionsArea" class="relative max-sm:min-w-0 max-sm:flex-1">
+				<div
+					ref="actionRow"
+					class="page-heading-action-row flex items-center gap-x-2 max-sm:justify-end sm:flex-wrap sm:justify-end sm:gap-y-1 [&>*]:shrink-0"
+					:class="{ 'is-overflow-open': isOverflowMenuOpen }"
+					@click="closeOverflowMenuAfterChoice">
 				<slot name="otherBefore" :dataPageHead="{ ...props }" />
 
 				<template v-for="(action, actIndex) in data.actions">
@@ -479,9 +594,23 @@ const setError = (e) => {
 
 				<AgentOrganisationSelector v-if="usePage().props.organisationSelector" :selector="usePage().props.organisationSelector" />
 				<slot name="other" :dataPageHead="{ ...props }" />
+				<div
+					v-show="overflowMenu.isActive && isOverflowMenuOpen"
+					data-page-heading-menu-chrome
+					class="absolute right-0 top-full z-40 mt-1 rounded-md border border-gray-200 bg-white shadow-lg"
+					:style="{ width: `${overflowMenu.width}px`, height: `${overflowMenu.height}px` }"
+					aria-hidden="true" />
+				<Button
+					v-show="overflowMenu.isActive"
+					data-page-heading-menu-chrome
+					type="tertiary"
+					size="s"
+					icon="fal fa-ellipsis-h"
+					:tooltip="ctrans('More actions')"
+					:aria-expanded="isOverflowMenuOpen"
+					data-track="button:page-heading-more-actions"
+					@click.stop="isOverflowMenuOpen = !isOverflowMenuOpen" />
 				</div>
-				<ScrollFadeArrow direction="left" :visible="canScrollActionsLeft" wrapperClass="sm:hidden" @click="scrollActions(-1)" />
-				<ScrollFadeArrow direction="right" :visible="canScrollActionsRight" wrapperClass="sm:hidden" @click="scrollActions(1)" />
 				</div>
 
 				<Popover
@@ -607,3 +736,52 @@ const setError = (e) => {
 	</div>
 	<hr class="border-gray-300 !my-0" />
 </template>
+
+<style scoped>
+.page-heading-action-row > :deep([data-page-heading-overflow]) {
+	position: absolute;
+	top: calc(100% + 0.25rem + var(--overflow-top, 0px));
+	right: 6px;
+	z-index: 50;
+	width: var(--overflow-width, auto);
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.page-heading-action-row.is-overflow-open > :deep([data-page-heading-overflow]) {
+	visibility: visible;
+	pointer-events: auto;
+}
+
+.page-heading-action-row > :deep(div[data-page-heading-overflow]),
+.page-heading-action-row :deep([data-page-heading-overflow] .flex-wrap) {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.25rem;
+}
+
+.page-heading-action-row :deep([data-page-heading-overflow] button) {
+	width: 100%;
+	justify-content: flex-start;
+	white-space: nowrap;
+}
+
+.page-heading-action-row :deep([data-page-heading-overflow] .flex-wrap button) {
+	border-radius: 0.375rem !important;
+}
+
+.page-heading-action-row :deep([data-page-heading-overflow] button[aria-label]:not(:has(span))::after),
+.page-heading-action-row > :deep(a[data-page-heading-overflow][aria-label]:not(:has(span, button))::after) {
+	content: attr(aria-label);
+	font-weight: 500;
+}
+
+.page-heading-action-row > :deep(a[data-page-heading-overflow]:not(:has(button))) {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.375rem 0.5rem;
+	white-space: nowrap;
+}
+</style>

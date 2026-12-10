@@ -53,6 +53,7 @@ const val LIVE_STAFF_TYPING = "staff-typing"
 const val LIVE_STAFF_READ = "staff-conversation-read"
 const val LIVE_STAFF_DELIVERED = "staff-conversation-delivered"
 const val LIVE_STAFF_UPDATED = "staff-message-updated"
+const val LIVE_STAFF_DELETED = "staff-message-deleted"
 const val LIVE_STAFF_REACTION = "staff-message-reaction"
 const val LIVE_STAFF_TRANSLATED = "staff-message-translated"
 const val LIVE_STAFF_ARCHIVED = "staff-conversation-archived"
@@ -60,8 +61,8 @@ const val LIVE_SLACK_MESSAGE = "slack-message"
 const val LIVE_SLACK_READ = "slack-channel-read"
 const val LIVE_STAFF_CALL = "staff-call"
 
-val LIVE_VERBA_LIST_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_READ, LIVE_STAFF_ARCHIVED, LIVE_SLACK_READ)
-val LIVE_VERBA_CHAT_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_REACTION, LIVE_STAFF_TRANSLATED, LIVE_STAFF_UPDATED, LIVE_STAFF_READ, LIVE_STAFF_DELIVERED)
+val LIVE_VERBA_LIST_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_READ, LIVE_STAFF_ARCHIVED, LIVE_STAFF_DELETED, LIVE_SLACK_READ)
+val LIVE_VERBA_CHAT_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_REACTION, LIVE_STAFF_TRANSLATED, LIVE_STAFF_UPDATED, LIVE_STAFF_DELETED, LIVE_STAFF_READ, LIVE_STAFF_DELIVERED)
 
 fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
     composable<VerbaRoute> { entry -> VerbaScreen(section = entry.toRoute<VerbaRoute>().section) }

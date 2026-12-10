@@ -1,4 +1,16 @@
 {
+    ":count of :total online match": ":count av :total online matchar",
+    ":people in :organisations": ":people i :organisations",
+    "Find a person or organisation": "Hitta en person eller organisation",
+    "No organisation": "Ingen organisation",
+    "Nobody else is online right now.": "Ingen annan är online just nu.",
+    "Nobody online matches. People who are away or offline are not listed here; use Search Verba to find them.": "Ingen online matchar. Den som är borta eller offline visas inte här; använd Sök i Verba för att hitta dem.",
+    "Online now": "Online nu",
+    "People online now": "Personer online nu",
+    ":count organisations": {
+        "one": ":count organisation",
+        "other": ":count organisationer"
+    },
     ":amount ahead of you": ":amount före dig",
     ":amount behind you": ":amount efter dig",
     ":author · :place · in a thread": ":author · :place · i en tråd",

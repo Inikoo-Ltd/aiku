@@ -4137,6 +4137,51 @@ describe('customer service tools', function () {
             ->and($wholesale['how_to_answer'])->not->toContain('This is a fulfilment shop');
     });
 
+    test('a fulfilment draft promising to pick or send an order is refused unless it names the order\'s pallet return (INI-659)', function () {
+        $fulfilment         = createFulfilment($this->organisation);
+        $warehouse          = createWarehouse();
+        $fulfilmentCustomer = App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer::make()->action($fulfilment, [
+            'state'           => App\Enums\CRM\Customer\CustomerStateEnum::ACTIVE,
+            'status'          => App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED,
+            'contact_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'company_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'interest'        => ['items_storage'],
+            'contact_address' => App\Models\Helpers\Address::factory()->definition(),
+        ]);
+        $palletReturn = App\Actions\Fulfilment\PalletReturn\StorePalletReturn::make()->action($fulfilmentCustomer->refresh(), ['warehouse_id' => $warehouse->id]);
+        $palletReturn->update(['customer_reference' => 'PO 2071 Baker']);
+        $otherCustomer = App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer::make()->action($fulfilment, [
+            'state'           => App\Enums\CRM\Customer\CustomerStateEnum::ACTIVE,
+            'status'          => App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED,
+            'contact_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'company_name'    => 'INI659 '.Illuminate\Support\Str::random(6),
+            'interest'        => ['items_storage'],
+            'contact_address' => App\Models\Helpers\Address::factory()->definition(),
+        ]);
+        foreach (['ORDER', 'collection', 'Green parts', 'PO 3388 Moss', '5'] as $genericReference) {
+            App\Actions\Fulfilment\PalletReturn\StorePalletReturn::make()->action($otherCustomer->refresh(), ['warehouse_id' => $warehouse->id])->update(['customer_reference' => $genericReference]);
+        }
+        $shop = $fulfilment->shop;
+        $refused = fn (string $text) => App\Mcp\Tools\CustomerServiceChatWriteTool::promisedWorkOnOrderNotEntered($shop, $text, $fulfilmentCustomer->id);
+
+        expect($refused("We'll pick the 4 cartons and have them packed and ready for collection today."))->not->toBeNull()
+            ->and($refused('Order received, I will get that sent out to the address provided.'))->not->toBeNull()
+            ->and($refused("Green Parts Salvage: we'll get these picked and sent."))->not->toBeNull()
+            ->and($refused("PO 3388 Moss: we'll get it picked and sent."))->not->toBeNull()
+            ->and($refused("{$palletReturn->reference}9 will be picked and sent."))->not->toBeNull()
+            ->and(App\Mcp\Tools\CustomerServiceChatWriteTool::promisedWorkOnOrderNotEntered($shop, "Green Parts Salvage: we'll get these 5 boxes picked and sent."))->not->toBeNull();
+
+        expect($refused("Received, we will get 1 x soap dispatched to each of these 3 customers.\n\nThanks"))->toBe('Received, we will get 1 x soap dispatched to each of these 3 customers.')
+            ->and($refused("Got this. We'll pick the 4 cartons and aim to have them packed and ready for collection today."))->not->toBeNull()
+            ->and($refused('Order received, I will get that sent out to the address provided.'))->not->toBeNull()
+            ->and($refused("The soap order is in as {$palletReturn->reference} and will be picked and sent."))->toBeNull()
+            ->and($refused('PO 2071 Baker is in with us; we will get it packed today.'))->toBeNull()
+            ->and($refused("I can't see that order on our side, so we will enter it now."))->toBeNull()
+            ->and($refused("The tracking isn't held in our system, so we'll get it from the courier and send it over to you shortly."))->toBeNull()
+            ->and($refused("We'll send you the invoice once the bill closes."))->toBeNull()
+            ->and(App\Mcp\Tools\CustomerServiceChatTool::FULFILMENT_RULES)->toContain('This wins over how_staff_answered');
+    });
+
     test('a chat shows the customer\'s own words and language, a long email\'s full length, files left in gmail and when each order was placed', function () {
         App\Models\Chat\ChatMessage::create([
             'chat_session_id'      => $this->chat->id,

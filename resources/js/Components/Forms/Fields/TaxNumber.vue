@@ -160,6 +160,16 @@ const currentTaxNumberStatus = computed(() => taxNumberStatus(number.value, coun
 
 const isCountryMissing = computed(() => currentTaxNumberStatus.value === 'country_missing')
 
+const vatPrefixLabel = computed(() => {
+    const vatPrefix = /^gr$/i.test(countryCode.value) ? 'EL' : countryCode.value.toUpperCase()
+    const typedNumber = String(number.value ?? '').trim().toUpperCase()
+    const isPrefixTyped = [countryCode.value.toUpperCase(), vatPrefix].some((prefix) => prefix && typedNumber.startsWith(prefix))
+
+    return isPrefixTyped ? '' : vatPrefix
+})
+
+const countryNameWithoutCode = (label: string) => label.replace(/\s*\([A-Z]{2}\)$/, '')
+
 const updateFormValue = () => {
     const payload = {
         number: number.value,
@@ -280,9 +290,9 @@ const markAsValid = () => {
 <template>
     <div class="relative">
         <div class="relative">
-            <div class="flex gap-x-2">
+            <div class="flex flex-col gap-2 sm:flex-row">
                 <Multiselect
-                    class="w-44"
+                    class="sm:!w-56 sm:shrink-0"
                     searchable
                     :options="countryOptions"
                     :model-value="countryCode"
@@ -291,13 +301,17 @@ const markAsValid = () => {
                     :canDeselect="false"
                     :canClear="false"
                     name="tax_number_country_code"
-                />
+                >
+                    <template #singlelabel="{ value: selectedCountry }">
+                        <div class="multiselect-single-label">
+                            <span class="multiselect-single-label-text">{{ countryNameWithoutCode(selectedCountry.label) }}</span>
+                        </div>
+                    </template>
+                </Multiselect>
                 <PureInput
                     :model-value="number"
                     @update:model-value="updateVat"
-                    :prefix="{
-                        label: countryCode
-                    }"
+                    :prefix="vatPrefixLabel ? { label: vatPrefixLabel } : undefined"
                 />
             </div>
             <p v-if="isCountryMissing" class="mt-1 text-sm text-red-600">

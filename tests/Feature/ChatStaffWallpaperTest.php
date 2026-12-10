@@ -140,6 +140,15 @@ test('Verba look and feel holds the sidebar colour, wallpaper and the more room 
     actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_more_room' => 'sometimes'])->assertUnprocessable();
 });
 
+test('Verba remembers which sidebar each user keeps open: its own, the app bar or neither', function () {
+    expect(GetLoggedUser::run($this->user->fresh())['settings']['verba_sidebar'])->toBe('verba');
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_sidebar' => 'app'])->assertSuccessful();
+    expect(GetLoggedUser::run($this->user->fresh())['settings']['verba_sidebar'])->toBe('app');
+
+    actingAs($this->user)->patchJson(route('grp.models.profile.update'), ['verba_sidebar' => 'both'])->assertUnprocessable();
+});
+
 test('the side of my own chat bubbles is left until I move it, and other wallpaper changes keep it', function () {
     expect(StaffChatWallpaper::stored($this->user->fresh())['own_side'])->toBe('left');
 

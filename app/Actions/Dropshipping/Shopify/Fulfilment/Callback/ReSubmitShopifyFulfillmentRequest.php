@@ -11,6 +11,7 @@ namespace App\Actions\Dropshipping\Shopify\Fulfilment\Callback;
 use App\Actions\Dropshipping\Shopify\WithShopifyApi;
 use App\Actions\OrgAction;
 use App\Models\Dropshipping\ShopifyUser;
+use Illuminate\Support\Arr;
 use Sentry;
 
 class ReSubmitShopifyFulfillmentRequest extends OrgAction
@@ -45,7 +46,14 @@ class ReSubmitShopifyFulfillmentRequest extends OrgAction
                 'id'      => $orderID
             ];
 
-            $this->doPost($shopifyUser, $mutation, $variables);
+            [$status, $response] = $this->doPost($shopifyUser, $mutation, $variables);
+
+            $body   = $status ? $response['body']->toArray() : [];
+            $errors = $status ? (Arr::get($body, 'errors') ?: Arr::get($body, 'data.fulfillmentOrderSubmitFulfillmentRequest.userErrors')) : $response;
+
+            if ($errors) {
+                Sentry::captureMessage('Shopify did not take the fulfilment request for '.$orderID.': '.json_encode($errors));
+            }
 
         } catch (\Exception $e) {
             Sentry::captureException($e);

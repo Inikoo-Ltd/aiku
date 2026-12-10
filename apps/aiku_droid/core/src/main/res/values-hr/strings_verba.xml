@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">Odgovor za %1$s</string>
     <string name="verba_chat_cancel_reply">Odustani od odgovora</string>
     <string name="verba_chat_forwarded">Proslijeđeno</string>
+    <string name="verba_chat_edited">(uređeno)</string>
     <string name="verba_chat_important">Važno</string>
     <string name="verba_chat_translated">Prevedeno · Prikaži izvornik</string>
     <string name="verba_chat_show_translation">Prikaži prijevod</string>

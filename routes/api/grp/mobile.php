@@ -193,7 +193,7 @@ Route::middleware([VerifyMobileAppKey::class, SetMobileApiLocale::class])->group
     Route::post('/password/reset-code', SendMobilePasswordResetCode::class)->name('password.reset_code')->middleware('throttle:mobile-password-reset');
     Route::post('/password/reset', ResetMobilePassword::class)->name('password.reset')->middleware('throttle:mobile-password-reset');
 
-    Route::middleware(['auth:sanctum', 'ability:mobile'])->group(function () {
+    Route::middleware(['auth:sanctum', 'ability:mobile', \App\Http\Middleware\RecordStaffAppDeviceMiddleware::class])->group(function () {
         Route::post('/logout', LogoutMobileApp::class)->name('logout');
         Route::post('/password', UpdateMobilePassword::class)->name('password.update')->middleware('throttle:mobile-password-change');
         Route::get('/warehouses', GetMobileWarehouses::class)->name('warehouses');

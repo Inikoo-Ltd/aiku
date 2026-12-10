@@ -128,6 +128,12 @@ class CombineJobOrderItemTasks extends OrgAction
             return;
         }
 
+        if ($tasks->contains(fn (JobOrderItemTask $task) => $task->allotments()->exists())) {
+            $validator->errors()->add('job_order_item_task_ids', __('One of these steps is split between artisans, put it back to one artisan first.'));
+
+            return;
+        }
+
         if (ManufactureTaskSession::whereIn('job_order_item_task_id', $tasks->pluck('id'))->where('state', ManufactureTaskSessionStateEnum::OPEN)->exists()) {
             $validator->errors()->add('job_order_item_task_ids', __('Someone is working on one of these steps, combine them when they finish.'));
         }

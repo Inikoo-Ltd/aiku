@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 
+require_once __DIR__.'/../Support/MobileApiHelpers.php';
+
 beforeAll(function () {
     loadDB();
 });
@@ -1536,7 +1538,7 @@ it('adds up what the Claude runs used per day, job and account, and never takes 
     $run(['tokens' => [$row(['input' => 5]), $row(['model' => 'claude-unknown-9', 'input' => 5])]]);
     $run(['kind' => 'manual', 'tokens' => [$row(['input' => 5])]]);
     $run(['kind' => 'competitor_matches', 'counts' => ['checked' => ['match' => 50]]]);
-    $run(['started_at' => now()->subDays(15)]);
+    $run(['started_at' => now()->subDays(App\Actions\Chat\ClaudeRoutine\GetClaudeRunStats::DAYS + 1)]);
 
     $stats = App\Actions\Chat\ClaudeRoutine\GetClaudeRunStats::run($group);
     $rows  = collect($stats['rows'])->keyBy('job');
@@ -2008,7 +2010,9 @@ it('reports ui usage by module, page and person against the previous period, wit
     ]);
 
     $organisation = createOrganisation();
-    App\Models\HumanResources\Employee::factory()->create(['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id, 'user_id' => $userB, 'department' => 'Warehouse']);
+    DB::table('guests')->where('id', DB::table('user_has_models')->where('user_id', $userA)->where('model_type', 'Guest')->value('model_id'))->update(['data' => json_encode(['department' => 'Management'])]);
+    $employeeB = App\Models\HumanResources\Employee::factory()->create(['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id, 'department' => 'Warehouse']);
+    DB::table('user_has_models')->insert(['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id, 'user_id' => $userB, 'model_type' => 'Employee', 'model_id' => $employeeB->id, 'status' => true, 'created_at' => now(), 'updated_at' => now()]);
     Cache::forget('devops-ui-usage-7');
 
     $withoutTelemetry = $usage->build(7);
@@ -2057,7 +2061,7 @@ it('reports ui usage by module, page and person against the previous period, wit
         ->and(array_diff($usage->appModules(), array_column($after['modules'], 'module')))->toBe([])
         ->and(collect($after['modules'])->every(fn (array $module) => $module['users'] > 0 || $module['seconds'] === 0))->toBeTrue()
         ->and(collect($after['people'])->firstWhere('user_id', $userB)['department'])->toBe('Warehouse')
-        ->and(collect($after['people'])->firstWhere('user_id', $userA)['department'])->toBeNull();
+        ->and(collect($after['people'])->firstWhere('user_id', $userA)['department'])->toBe('Management');
 
     $shopsPage = collect($after['pages'])->firstWhere('route', $shopsRoute);
     expect($shopsPage)->toMatchArray(['module' => 'uttshops', 'users' => 2, 'views' => 4, 'seconds' => 660, 'clicks' => 4, 'avg' => 200_000])
@@ -2205,6 +2209,35 @@ it('raises the oldest Verba Desktop version allowed for the group, never above t
     $group->update(['settings' => $settings]);
 });
 
+it('shows and enforces a new oldest Verba Desktop version at once, even where the group is a copy cached before the change', function () {
+    $user = createAdminGuest(createGroup())->getUser();
+    $this->actingAs($user);
+    config(['app.verba_desktop.minimum_version' => '0.1.0']);
+    App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+    Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.14', 'platforms' => ['windows-x86_64' => ['installer' => 'verba-desktop/releases/0.2.14/Verba_0.2.14_x64-setup.exe', 'updater' => 'verba-desktop/releases/0.2.14/Verba_0.2.14_x64-setup.exe', 'signature' => 'c2lnbmF0dXJl']]]));
+    Illuminate\Support\Facades\Event::fake([App\Events\VerbaDesktopMinimumVersionChanged::class]);
+
+    $settings = $user->group->settings ?? [];
+    data_forget($settings, App\Actions\DevOps\StaffApps\UpdateVerbaDesktopMinimumVersion::SETTING);
+    $user->group->update(['settings' => $settings]);
+    $cachedBefore = $user->group->fresh();
+    Illuminate\Support\Facades\Cache::put('bound-group-'.$user->id, $cachedBefore, 3600);
+
+    $this->patch(route('grp.devops.apps.verba_desktop.minimum_version'), ['version' => '0.2.4'])->assertRedirect();
+
+    expect(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::minimumVersion($cachedBefore))->toBe('0.2.4')
+        ->and(app(App\Actions\Chat\Staff\Desktop\GetVerbaDesktopUpdate::class)->handle('windows', 'x86_64', '0.2.3', $cachedBefore)['is_required'])->toBeTrue();
+
+    $this->get(route('grp.devops.apps'))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('apps.desktop.0.minimum_version', '0.2.4'));
+
+    $settings = $user->group->fresh()->settings;
+    data_forget($settings, App\Actions\DevOps\StaffApps\UpdateVerbaDesktopMinimumVersion::SETTING);
+    $user->group->update(['settings' => $settings]);
+    Illuminate\Support\Facades\Cache::forget('bound-group-'.$user->id);
+});
+
 it('shows each staff app with its last build, live and oldest allowed version, last change and what is new', function () {
     $user = createAdminGuest(createGroup())->getUser();
     $this->actingAs($user);
@@ -2241,25 +2274,109 @@ it('shows each staff app with its last build, live and oldest allowed version, l
 
     $this->get(route('grp.devops.apps'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
         ->component('Devops/Apps', false)
-        ->where('apps.0.key', 'aiku_droid')
-        ->where('apps.0.live_version', '1.4.0 (14)')
-        ->where('apps.0.has_build_workflow', false)
-        ->where('apps.0.build', null)
-        ->where('apps.1.key', 'aiku_ios')
-        ->where('apps.2.key', 'verba_desktop')
-        ->where('apps.2.build.conclusion', 'success')
-        ->where('apps.2.build.run_number', 7)
-        ->where('apps.2.live_version', '0.2.0')
-        ->where('apps.2.minimum_version', '0.1.0')
-        ->where('apps.2.lowest_version', '0.1.0')
-        ->has('apps.2.version_choices', 1)
-        ->where('apps.2.version_choices.0.version', '0.2.0')
-        ->where('apps.2.version_choices.0.whats_new.title', 'Files open inside Verba')
-        ->where('apps.2.last_change.message', 'Files open inside Verba')
-        ->where('apps.2.last_change.sha', 'abcdef1')
-        ->where('apps.2.whats_new.title', 'Files open inside Verba'));
+        ->where('apps.mobile.0.key', 'pika')
+        ->where('apps.mobile.0.status', 'in_development')
+        ->where('apps.mobile.0.platforms.0.key', 'android')
+        ->where('apps.mobile.0.platforms.0.live_version', '1.4.0 (14)')
+        ->where('apps.mobile.0.platforms.0.minimum_version', 'Build 12')
+        ->where('apps.mobile.0.platforms.0.last_change.sha', 'abcdef1')
+        ->where('apps.mobile.0.platforms.1.key', 'ios')
+        ->where('apps.mobile.0.has_build_workflow', false)
+        ->where('apps.mobile.0.build', null)
+        ->where('apps.mobile.1.key', 'hiru')
+        ->where('apps.mobile.1.platforms.0.live_version', null)
+        ->where('apps.mobile.1.platforms.0.last_change', null)
+        ->where('apps.mobile.2.key', 'verba_mobile')
+        ->has('apps.mobile', 3)
+        ->has('apps.desktop', 1)
+        ->where('apps.desktop.0.key', 'verba_desktop')
+        ->where('apps.desktop.0.status', 'live')
+        ->where('apps.desktop.0.platforms.0.key', 'windows')
+        ->where('apps.desktop.0.platforms.1.key', 'macos')
+        ->where('apps.desktop.0.platforms.2.key', 'linux')
+        ->where('apps.desktop.0.platforms.0.availability', 'not_released')
+        ->where('apps.desktop.0.build.conclusion', 'success')
+        ->where('apps.desktop.0.build.run_number', 7)
+        ->where('apps.desktop.0.live_version', '0.2.0')
+        ->where('apps.desktop.0.minimum_version', '0.1.0')
+        ->where('apps.desktop.0.lowest_version', '0.1.0')
+        ->has('apps.desktop.0.version_choices', 1)
+        ->where('apps.desktop.0.version_choices.0.version', '0.2.0')
+        ->where('apps.desktop.0.version_choices.0.whats_new.title', 'Files open inside Verba')
+        ->where('apps.desktop.0.last_change.message', 'Files open inside Verba')
+        ->where('apps.desktop.0.last_change.sha', 'abcdef1')
+        ->where('apps.desktop.0.whats_new.title', 'Files open inside Verba'));
 
     Http::assertSent(fn (Illuminate\Http\Client\Request $request) => str_contains($request->url(), 'commits') && str_contains(urldecode($request->url()), 'path=apps/verba-desktop'));
+});
+
+it('keeps who uses each staff app, on which device, system, version and IP, and lists them under the right app and platform', function () {
+    $group = createGroup();
+    $admin = createAdminGuest($group)->getUser();
+    $phone = createMobileAppUser($group);
+    config(['app.mobile_app_keys' => ['mobile-test-key'], 'app.verba_desktop.minimum_version' => '0.1.0']);
+    App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+    Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.14', 'platforms' => ['windows-x86_64' => ['installer' => 'verba-desktop/releases/0.2.14/Verba_0.2.14_x64-setup.exe', 'updater' => 'verba-desktop/releases/0.2.14/Verba_0.2.14_x64-setup.exe', 'signature' => 'c2lnbmF0dXJl']]]));
+    $key       = ['X-Aiku-App-Key' => 'mobile-test-key'];
+    $asNewUser = fn () => $this->app['auth']->forgetGuards();
+
+    $oldPika = $phone->createToken('mobile|Samsung SM-A546E', ['mobile']);
+    $this->withToken($oldPika->plainTextToken)->getJson(route('grp.api.mobile.profile'), [...$key, 'User-Agent' => 'okhttp/4.12.0'])->assertOk();
+    $asNewUser();
+    $this->withToken($oldPika->plainTextToken)->getJson(route('grp.api.mobile.profile'), [...$key, 'User-Agent' => 'okhttp/4.12.0'])->assertOk();
+
+    $deviceId = (string) Illuminate\Support\Str::uuid();
+    $asNewUser();
+    $this->withToken($oldPika->plainTextToken)->getJson(route('grp.api.mobile.profile'), [
+        ...$key,
+        'X-Aiku-App'          => 'pika',
+        'X-Aiku-Platform'     => 'android',
+        'X-Aiku-App-Version'  => '1.4.0 (14)',
+        'X-Aiku-Device'       => $deviceId,
+        'X-Aiku-Device-Name'  => 'Samsung Galaxy A54',
+        'X-Aiku-Os'           => 'Android 14',
+    ])->assertOk();
+
+    $desktop = $phone->createToken('mobile|Verba Desktop (Win32)', ['mobile']);
+    $asNewUser();
+    $this->withToken($desktop->plainTextToken)->getJson(route('grp.api.mobile.profile'), $key)->assertOk();
+    $asNewUser();
+    $this->withToken($desktop->plainTextToken)->getJson(route('grp.api.mobile.verba.staff.desktop.update', ['target' => 'windows', 'arch' => 'x86_64', 'current' => '0.2.13']), $key)->assertOk();
+
+    $devices = App\Models\DevOps\StaffAppDevice::where('user_id', $phone->id)->get();
+    expect($devices)->toHaveCount(3)
+        ->and($devices->firstWhere('device_key', 'token:'.$oldPika->accessToken->id)->only(['app', 'platform', 'device_name', 'app_version', 'ip_address']))
+        ->toBe(['app' => 'pika', 'platform' => 'android', 'device_name' => 'Samsung SM-A546E', 'app_version' => null, 'ip_address' => '127.0.0.1'])
+        ->and($devices->firstWhere('device_key', $deviceId)->only(['app', 'platform', 'device_name', 'os', 'app_version']))
+        ->toBe(['app' => 'pika', 'platform' => 'android', 'device_name' => 'Samsung Galaxy A54', 'os' => 'Android 14', 'app_version' => '1.4.0 (14)'])
+        ->and($devices->firstWhere('device_key', 'token:'.$desktop->accessToken->id)->only(['app', 'platform', 'device_name', 'app_version']))
+        ->toBe(['app' => 'verba', 'platform' => 'windows', 'device_name' => 'Verba Desktop (Win32)', 'app_version' => '0.2.13']);
+
+    $asNewUser();
+    $this->actingAs($admin);
+    $this->get(route('grp.devops.apps'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->where('apps.mobile.0.key', 'pika')
+        ->where('apps.mobile.0.platforms.0.userbase.people', 1)
+        ->where('apps.mobile.0.platforms.0.userbase.devices', 2)
+        ->where('apps.mobile.0.platforms.0.userbase.on_latest', 1)
+        ->where('apps.mobile.0.platforms.0.availability', 'not_released')
+        ->has('apps.mobile.0.platforms.0.userbase.list', 2)
+        ->where('apps.mobile.0.platforms.0.userbase.list.0.version', '1.4.0 (14)')
+        ->where('apps.mobile.0.platforms.0.userbase.list.0.version_status', 'latest')
+        ->where('apps.mobile.0.platforms.1.userbase.people', 0)
+        ->where('apps.mobile.2.platforms.0.userbase.people', 0)
+        ->where('apps.mobile.2.platforms.0.availability', 'not_started')
+        ->where('apps.desktop.0.platforms.0.availability', 'released')
+        ->where('apps.desktop.0.platforms.0.file', 'Verba_0.2.14_x64-setup.exe')
+        ->where('apps.desktop.0.platforms.0.live_version', '0.2.14')
+        ->where('apps.desktop.0.platforms.0.userbase.people', 1)
+        ->where('apps.desktop.0.platforms.0.userbase.versions.0.version', '0.2.13')
+        ->where('apps.desktop.0.platforms.0.userbase.versions.0.status', 'outdated')
+        ->where('apps.desktop.0.platforms.0.userbase.list.0.version', '0.2.13')
+        ->where('apps.desktop.0.platforms.0.userbase.list.0.ip', '127.0.0.1')
+        ->where('apps.desktop.0.platforms.1.availability', 'not_released')
+        ->where('apps.desktop.0.platforms.1.userbase.people', 0));
 });
 
 it('splits a parent scoped module into its sections in ui usage', function () {

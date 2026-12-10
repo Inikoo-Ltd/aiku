@@ -120,7 +120,19 @@ class StartManufactureTaskSession extends OrgAction
             }
         }
 
-        $takenByAnotherUser = ManufactureTaskSession::whereIn('job_order_item_task_id', $group->pluck('id'))
+        $allotment = $lead->allotmentFor($employee);
+        if (!$allotment && $lead->allotments->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'job_order_item_task_id' => __('This step is split between :names', ['names' => $lead->allotments->map(fn ($share) => $share->employee?->contact_name)->filter()->implode(', ')]),
+            ]);
+        }
+        if ($allotment && $lead->madeByEmployee()->get($employee->id, 0) >= (float) $allotment->quantity) {
+            throw ValidationException::withMessages([
+                'job_order_item_task_id' => __('Your share of this step is done'),
+            ]);
+        }
+
+        $takenByAnotherUser = !$allotment && ManufactureTaskSession::whereIn('job_order_item_task_id', $group->pluck('id'))
             ->where('state', ManufactureTaskSessionStateEnum::OPEN)
             ->where('user_id', '!=', $user->id)
             ->exists();

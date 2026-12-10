@@ -122,7 +122,7 @@ const stateLabel = (state: string) => (state === "working" ? ctrans("Working") :
     <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
     <div v-if="currentTab === 'overview' && overview" class="space-y-6 p-4 text-sm text-gray-700">
-        <p class="-mb-3 text-xs text-gray-500">{{ ctrans("Last 14 days (UTC)") }}</p>
+        <p class="-mb-3 text-xs text-gray-500">{{ ctrans("Last 30 days (UTC)") }}</p>
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
             <div v-for="card in cards" :key="card.label" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                 <div class="text-xs text-gray-500">{{ card.label }}</div>

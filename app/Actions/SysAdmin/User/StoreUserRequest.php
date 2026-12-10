@@ -46,7 +46,8 @@ class StoreUserRequest extends OrgAction
             'device'                 => ['required', 'string'],
             'browser'                => ['required', 'string'],
             'ip_address'             => ['required', 'string'],
-            'location'               => ['required']
+            'location'               => ['required'],
+            'device_id'              => ['nullable', 'uuid'],
         ];
     }
 

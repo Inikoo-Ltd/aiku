@@ -30,6 +30,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/conversations/{staffConversation}/files-links', \App\Actions\Chat\Staff\Json\GetStaffConversationFilesAndLinks::class)->name('conversations.files-links');
     Route::get('/conversations/{staffConversation}/stats', \App\Actions\Chat\Staff\Json\GetChatStats::class)->middleware('throttle:30,1,verba-stats')->name('conversations.stats');
     Route::post('/conversations/{staffConversation}/messages', \App\Actions\Chat\Staff\SendStaffMessage::class)->name('conversations.messages.store');
+    Route::post('/conversations/{staffConversation}/video-chunks', \App\Actions\Chat\Staff\UploadStaffVideoChunk::class)->middleware('throttle:600,1,verba-video-chunks')->name('conversations.video-chunks.store');
     Route::get('/tabs', [\App\Actions\Chat\Staff\StaffChatTabs::class, 'show'])->name('tabs.show');
     Route::post('/tabs', \App\Actions\Chat\Staff\StaffChatTabs::class)->name('tabs.update');
     Route::get('/slack-direct-unread', \App\Actions\Chat\Staff\Json\GetSlackDirectUnread::class)->name('slack.direct-unread');
@@ -57,6 +58,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/conversations/{staffConversation}/members', \App\Actions\Chat\Staff\AddStaffConversationMembers::class)->middleware('throttle:20,1,staff-desk-invite')->name('conversations.members.store');
     Route::patch('/conversations/{staffConversation}/access', \App\Actions\Chat\Staff\UpdateStaffConversationAccess::class)->middleware('throttle:20,1,staff-desk-access')->name('conversations.access.update');
     Route::post('/conversations/{staffConversation}/leave', \App\Actions\Chat\Staff\LeaveStaffOpenChannel::class)->name('conversations.leave');
+    Route::patch('/messages/{staffMessage}', \App\Actions\Chat\Staff\EditStaffMessage::class)->middleware('throttle:60,1,staff-message-edit')->name('messages.update');
+    Route::delete('/messages/{staffMessage}', \App\Actions\Chat\Staff\DeleteStaffMessage::class)->middleware('throttle:60,1,staff-message-delete')->name('messages.delete');
     Route::post('/messages/{staffMessage}/pin', \App\Actions\Chat\Staff\ToggleStaffMessagePin::class)->middleware('throttle:60,1,staff-message-pin')->name('messages.pin.toggle');
     Route::get('/conversations/{staffConversation}/pins', \App\Actions\Chat\Staff\Json\GetStaffConversationPins::class)->name('conversations.pins.index');
     Route::post('/messages/{staffMessage}/forward', \App\Actions\Chat\Staff\ForwardStaffMessage::class)->middleware('throttle:30,1,staff-forward')->name('messages.forward');

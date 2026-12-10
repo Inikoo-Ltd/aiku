@@ -241,7 +241,7 @@ test('weekend overtime is paid at 1.5 x band 0, TOIL is owed not paid, refused a
     ob_start();
     $response->sendContent();
     $csv = ob_get_clean();
-    expect($csv)->toContain('"Weekend overtime hours","Weekend overtime £","Weekend overtime rate £ (1.5 x Band 0)","Weekend overtime band split (information)"')
+    expect($csv)->toContain('"Overtime at 1.5x hours","Overtime at 1.5x £","Overtime at 1.5x rate £ (1.5 x Band 0)","Overtime at 1.5x band split (information)"')
         ->and($csv)->toContain('"5.00","95.35","19.07","Band 1 3.00, Band 3 2.00"')
         ->and($csv)->toContain('"686.85","","6.00","9.00","2.00","7.00","1.00","1.25"');
 

@@ -2,7 +2,7 @@
 title: Kto čo vyrába
 summary: Naučte aiku, ktorí remeselníci zvyčajne vyrábajú ktorú kategóriu alebo artefakt, aby sa zoznam To produce sám roztriedil do hromádok pre jednotlivých ľudí. Odporúčanie, nikdy zámok.
 date: 2026-09-08
-source_date: 2026-11-12
+source_date: 2026-12-09
 tags: production, crafts, hr
 category: production
 help_routes: grp.org.productions.show.crafts.artefact_departments, grp.org.productions.show.crafts.artefacts
@@ -46,6 +46,17 @@ Veľký riadok sa dá zdieľať. Na zákazke výroby kliknite vedľa množstva r
 - Riadok ukazuje celkový postup všetkých častí a tabuľku podzákaziek s cieľom každého remeselníka, hotovými kusmi, stavom, časom a odmenou.
 - Rovnaké tlačidlo otvorte znova, ak chcete presunúť kusy alebo zmeniť mená. Časť, ktorú už niekto začal, sa nedá odstrániť ani znížiť pod už vyrobené množstvo. Prvý riadok zostáva vždy.
 - Keď bolo čokoľvek z riadku už prijaté do skladu, riadok sa už nedá rozdeliť.
+
+### Zdieľanie len jedného kroku
+
+Keď viac rúk potrebuje len jeden krok, napríklad Making 1,128 steamers alebo Packing, rozdeľte radšej tento krok než celú zákazku. V tom istom rámčeku **Split / Assign multiple artisans** vyberte krok pod **What to split** (čo rozdeliť). Každému remeselníkovi dajte jeho množstvo, alebo stlačte **Split evenly** (rozdeliť rovnomerne). Riadky musia dať presne celkové množstvo kroku. Potom **Save assignments**.
+
+- Ostatné kroky, zmesi a uloženie do skladu zostávajú ako jedna zákazka: žiadne ďalšie zákazky výroby.
+- Na tablete každý remeselník vidí len svoju časť a môžu na nej pracovať naraz. Ich session, ciele, pásma a odmena sa zaznamenajú ako vždy.
+- Krok je hotový, keď je hotová každá časť. Ďalšie kroky môžu začať s tým, čo je dovtedy hotové, ako vždy.
+- Ak remeselník vyrobí viac, než je jeho časť, prebytok sa odpočíta z toho, čo ešte majú vyrobiť ostatní. Ak klepne na **My part is finished** (moja časť je hotová) a niečo mu zostáva, zvyšok dostane ten, komu zostáva najviac.
+- Na zákazke výroby krok ukazuje postup každého remeselníka. **Change split** (zmeniť rozdelenie) presunie kusy medzi nimi, pridá ďalšieho človeka, **Back to one artisan** (späť na jedného remeselníka) vráti krok jednej osobe. Časť sa nedá znížiť pod to, čo už remeselník vyrobil.
+- Kroky vážené v kg, zmesi zdieľané medzi linkami a kroky spojené do jednej šarže sa takto rozdeliť nedajú. Zákazku s rozdeleným krokom sa nedá rozdeliť na podzákazky, kým sa krok nevráti jednému remeselníkovi.
 
 ## Kroky, ktoré si svoje zákazky na objednávku priraďujú samy
 

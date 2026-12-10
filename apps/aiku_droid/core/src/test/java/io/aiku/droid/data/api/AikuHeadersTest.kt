@@ -13,6 +13,20 @@ class AikuHeadersTest {
     private val request = Request.Builder().url("https://app.aiku.test/app/api/mobile/profile").build()
 
     @Test
+    fun `every request says which app, platform, version and system it comes from, skipping blank values`() {
+        val sent = request.withAikuHeaders(
+            appKey = "key-1",
+            acceptLanguage = "en",
+            appHeaders = mapOf("X-Aiku-App" to "pika", "X-Aiku-Platform" to "android", "X-Aiku-App-Version" to "0.1.0 (1)", "X-Aiku-Os" to ""),
+        )
+
+        assertEquals("pika", sent.header("X-Aiku-App"))
+        assertEquals("android", sent.header("X-Aiku-Platform"))
+        assertEquals("0.1.0 (1)", sent.header("X-Aiku-App-Version"))
+        assertEquals(null, sent.header("X-Aiku-Os"))
+    }
+
+    @Test
     fun `every request carries the app key, JSON and the chosen language`() {
         val sent = request.withAikuHeaders(appKey = "key-1", acceptLanguage = "zh-Hans")
 

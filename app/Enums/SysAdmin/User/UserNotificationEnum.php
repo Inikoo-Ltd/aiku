@@ -26,6 +26,7 @@ enum UserNotificationEnum: string
     case PURCHASE_ORDER_DEPOSIT_REQUESTED = 'purchase_order_deposit_requested';
     case PURCHASE_ORDER_SHIPPED_BY_SUPPLIER = 'purchase_order_shipped_by_supplier';
     case SUPPLIER_ORDER_PROPOSAL = 'supplier_order_proposal';
+    case SUPPLIER_VOLUME_QUOTE = 'supplier_volume_quote';
     case MONEY_REQUEST_CREATED = 'money_request_created';
     case MONEY_REQUEST_APPROVED = 'money_request_approved';
     case MONEY_REQUEST_PAID = 'money_request_paid';
@@ -55,6 +56,8 @@ enum UserNotificationEnum: string
     case SLACK_MENTION = 'slack_mention';
     case E_INVOICE_PROBLEM = 'e_invoice_problem';
     case IMPLAUSIBLE_STOCK_COUNT = 'implausible_stock_count';
+    case LEAVE_REQUEST = 'leave_request';
+    case DISCONTINUE_SUGGESTION_REJECTED = 'discontinue_suggestion_rejected';
 
     public const array PRODUCT_DEVELOPMENT_EVENTS = [
         self::PRODUCT_DEVELOPMENT_TASK,
@@ -73,6 +76,7 @@ enum UserNotificationEnum: string
         self::PURCHASE_ORDER_DEPOSIT_REQUESTED,
         self::PURCHASE_ORDER_SHIPPED_BY_SUPPLIER,
         self::SUPPLIER_ORDER_PROPOSAL,
+        self::SUPPLIER_VOLUME_QUOTE,
         self::MONEY_REQUEST_CREATED,
         self::MONEY_REQUEST_APPROVED,
         self::MONEY_REQUEST_PAID,
@@ -108,6 +112,7 @@ enum UserNotificationEnum: string
             self::PURCHASE_ORDER_DEPOSIT_REQUESTED => __('A supplier asks for a deposit on a purchase order I buy or my organisation buys or handles as agent'),
             self::PURCHASE_ORDER_SHIPPED_BY_SUPPLIER => __('A supplier marks from its portal that it shipped a purchase order I buy or my organisation buys'),
             self::SUPPLIER_ORDER_PROPOSAL       => __('A supplier proposes from its portal to order products my organisation is out of, or will run out of before a new order can arrive'),
+            self::SUPPLIER_VOLUME_QUOTE         => __('A supplier offers another price or MOQ with the order it proposes to my organisation'),
             self::MONEY_REQUEST_CREATED         => __('An agent asks for money on a money request I approve, pay or am copied on'),
             self::MONEY_REQUEST_APPROVED        => __('The client approves a money request I asked for or am copied on'),
             self::MONEY_REQUEST_PAID            => __('A money request I asked for or am copied on is paid'),
@@ -137,7 +142,9 @@ enum UserNotificationEnum: string
             self::DELIVERY_FEEDBACK             => __('Someone gives feedback on a delivery I bought'),
             self::SLACK_MENTION                 => __('Someone @mentions me in a Slack channel (off until you pick a channel; the notification inside Aiku comes with it)'),
             self::E_INVOICE_PROBLEM             => __('An invoice of my organisation could not be sent as an e-invoice, or the customer\'s system refused it'),
+            self::DISCONTINUE_SUGGESTION_REJECTED => __('A Supply Chain Manager keeps a product I asked to discontinue, and says why'),
             self::IMPLAUSIBLE_STOCK_COUNT       => __('A stock count changes the stock of an SKO by an implausible amount in an organisation whose stock I can see (off until you pick a channel; the notification inside Aiku comes with it)'),
+            self::LEAVE_REQUEST                 => __('Someone asks for leave that I approve'),
         };
     }
 
@@ -168,7 +175,7 @@ enum UserNotificationEnum: string
             return [];
         }
 
-        if ($this === self::GOOGLE_ADS_CLICK_CAPTURE_DROP || $this === self::MANUFACTURE_PAYROLL_CHANGED || $this === self::MANUFACTURE_OVERTIME_REMINDER || $this === self::E_INVOICE_PROBLEM || in_array($this, self::PROCUREMENT_EVENTS, true)) {
+        if ($this === self::GOOGLE_ADS_CLICK_CAPTURE_DROP || $this === self::MANUFACTURE_PAYROLL_CHANGED || $this === self::MANUFACTURE_OVERTIME_REMINDER || $this === self::E_INVOICE_PROBLEM || $this === self::DISCONTINUE_SUGGESTION_REJECTED || in_array($this, self::PROCUREMENT_EVENTS, true)) {
             return ['email'];
         }
 
@@ -176,7 +183,7 @@ enum UserNotificationEnum: string
             return ['email', 'browser'];
         }
 
-        if ($this === self::SALES_LEAD || $this === self::RESTOCK_QUESTION) {
+        if ($this === self::SALES_LEAD || $this === self::RESTOCK_QUESTION || $this === self::LEAVE_REQUEST) {
             return self::CHANNELS;
         }
 
@@ -207,6 +214,7 @@ enum UserNotificationEnum: string
             self::PURCHASE_ORDER_DEPOSIT_REQUESTED => 'fal fa-coins',
             self::PURCHASE_ORDER_SHIPPED_BY_SUPPLIER => 'fal fa-shipping-fast',
             self::SUPPLIER_ORDER_PROPOSAL       => 'fal fa-cart-plus',
+            self::SUPPLIER_VOLUME_QUOTE         => 'fal fa-tags',
             self::MONEY_REQUEST_CREATED         => 'fal fa-money-check-alt',
             self::MONEY_REQUEST_APPROVED        => 'fal fa-thumbs-up',
             self::MONEY_REQUEST_PAID            => 'fal fa-hand-holding-usd',
@@ -236,7 +244,9 @@ enum UserNotificationEnum: string
             self::DELIVERY_FEEDBACK             => 'fal fa-star',
             self::SLACK_MENTION                 => 'fal fa-at',
             self::E_INVOICE_PROBLEM             => 'fal fa-file-invoice',
+            self::DISCONTINUE_SUGGESTION_REJECTED => 'fal fa-thumbs-down',
             self::IMPLAUSIBLE_STOCK_COUNT       => 'fal fa-exclamation-triangle',
+            self::LEAVE_REQUEST                 => 'fal fa-user-clock',
         };
     }
 

@@ -92,6 +92,7 @@ export interface Message {
     reply_to?: ReplyTo | null
     is_important?: boolean
     is_forwarded?: boolean
+    is_edited?: boolean
     body?: string | null
     mentions?: number[]
     mentioned_me?: boolean
@@ -355,6 +356,8 @@ export interface Coworker {
     quiet_until?: string | null
     leave_until?: string | null
     on_call?: boolean
+    employer?: { id: number, name: string } | null
+    is_bot?: boolean
 }
 
 export interface SearchHit {

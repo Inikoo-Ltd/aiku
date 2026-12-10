@@ -1,3 +1,4 @@
+import { getVersion } from "@tauri-apps/api/app"
 import { invoke } from "@tauri-apps/api/core"
 import { fetch as nativeFetch } from "@tauri-apps/plugin-http"
 import { appKey, mobileApiUrl } from "../config"
@@ -41,11 +42,23 @@ export function whenSessionEnds(handler: () => void) {
     connection.onSessionEnded = handler
 }
 
+const userAgent = navigator.userAgent
+const appPlatform = /Windows/i.test(userAgent) ? "windows" : /Mac/i.test(userAgent) ? "macos" : "linux"
+const appSystem = (/Windows NT [\d.]+|Mac OS X [\d_]+|Linux [\w.-]+/i.exec(userAgent)?.[0] ?? appPlatform).replaceAll("_", ".")
+let appVersion = ""
+void getVersion().then((version) => (appVersion = version), () => undefined)
+
 export async function apiRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = {
         "Accept": "application/json",
         "Accept-Language": connection.acceptLanguage,
         "X-Aiku-App-Key": appKey,
+        "X-Aiku-App": "verba",
+        "X-Aiku-Platform": appPlatform,
+        "X-Aiku-Os": appSystem,
+    }
+    if (appVersion) {
+        headers["X-Aiku-App-Version"] = appVersion
     }
     if (connection.bearerToken) {
         headers.Authorization = `Bearer ${connection.bearerToken}`

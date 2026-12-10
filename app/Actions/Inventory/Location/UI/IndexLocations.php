@@ -13,6 +13,7 @@ use App\Actions\Inventory\WarehouseArea\UI\ShowWarehouseArea;
 use App\Actions\OrgAction;
 use App\Actions\Overview\ShowGroupOverviewHub;
 use App\Actions\Traits\Authorisations\Inventory\WithWarehouseAuthorisation;
+use App\Enums\Fulfilment\Pallet\PalletStateEnum;
 use App\Enums\UI\Inventory\WarehouseAreaTabsEnum;
 use App\Enums\UI\Inventory\WarehouseTabsEnum;
 use App\Http\Resources\Inventory\LocationsResource;
@@ -26,7 +27,9 @@ use App\Models\SysAdmin\Organisation;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -87,6 +90,42 @@ class IndexLocations extends OrgAction
         $this->initialisationFromWarehouse($warehouse, $request)->withTab(WarehouseTabsEnum::values());
 
         return $this->handle(parent: $warehouse);
+    }
+
+    /** @noinspection PhpUnusedParameterInspection */
+    public function inWarehouseFulfilmentToReplenish(Organisation $organisation, Warehouse $warehouse, ActionRequest $request): LengthAwarePaginator
+    {
+        $this->parent           = $warehouse;
+        $this->emptyStockFilter = 'fulfilment_to_replenish';
+        $this->initialisationFromWarehouse($warehouse, $request)->withTab(WarehouseTabsEnum::values());
+
+        return $this->handle(parent: $warehouse);
+    }
+
+    /**
+     * Fulfilment picking locations where a stored item is down to nothing while a pallet in a location that
+     * is not for fulfilment picking still holds it, so it can be brought from there.
+     */
+    public static function fulfilmentPickingLocationsToReplenish(Warehouse $warehouse): Builder
+    {
+        return DB::table('pallets')
+            ->join('locations', 'locations.id', '=', 'pallets.location_id')
+            ->join('pallet_stored_items', 'pallet_stored_items.pallet_id', '=', 'pallets.id')
+            ->where('locations.warehouse_id', $warehouse->id)
+            ->where('locations.is_fulfilment_picking', true)
+            ->where('pallets.state', PalletStateEnum::STORING)
+            ->whereExists(fn (Builder $query) => $query
+                ->from('pallet_stored_items as bulk_items')
+                ->join('pallets as bulk_pallets', 'bulk_pallets.id', '=', 'bulk_items.pallet_id')
+                ->join('locations as bulk_locations', 'bulk_locations.id', '=', 'bulk_pallets.location_id')
+                ->whereColumn('bulk_items.stored_item_id', 'pallet_stored_items.stored_item_id')
+                ->where('bulk_items.quantity', '>', 0)
+                ->where('bulk_pallets.state', PalletStateEnum::STORING)
+                ->where('bulk_locations.warehouse_id', $warehouse->id)
+                ->where('bulk_locations.is_fulfilment_picking', false))
+            ->groupBy('pallets.location_id', 'pallet_stored_items.stored_item_id')
+            ->havingRaw('sum(pallet_stored_items.quantity) <= 0')
+            ->select('pallets.location_id');
     }
 
     public function excludeOrgStockLocs(Organisation $organisation, Warehouse $warehouse, OrgStock $orgStock, ActionRequest $request): LengthAwarePaginator
@@ -176,6 +215,9 @@ class IndexLocations extends OrgAction
             ->when($this->emptyStockFilter == 'partial_empty', function ($q) {
                 $q->where('location_stats.number_empty_stock_slots', '>', 0)
                     ->whereColumn('location_stats.number_empty_stock_slots', '<', 'location_stats.number_org_stock_slots');
+            })
+            ->when($this->emptyStockFilter == 'fulfilment_to_replenish' && $parent instanceof Warehouse, function ($q) use ($parent) {
+                $q->whereIn('locations.id', self::fulfilmentPickingLocationsToReplenish($parent));
             })
             ->allowedSorts(['code', 'organisation_name', 'max_weight', 'max_volume', 'number_org_stock_slots', 'number_empty_stock_slots'])
             ->allowedFilters([$globalSearch])
@@ -314,6 +356,7 @@ class IndexLocations extends OrgAction
         $title = match ($this->emptyStockFilter) {
             'all_empty'     => __('Empty locations'),
             'partial_empty' => __('Partially empty locations'),
+            'fulfilment_to_replenish' => __('Fulfilment picking locations to replenish'),
             default         => __('Locations')
         };
 
@@ -508,7 +551,8 @@ class IndexLocations extends OrgAction
             ),
             'grp.org.warehouses.show.infrastructure.locations.index',
             'grp.org.warehouses.show.infrastructure.locations.all_empty',
-            'grp.org.warehouses.show.infrastructure.locations.partial_empty' =>
+            'grp.org.warehouses.show.infrastructure.locations.partial_empty',
+            'grp.org.warehouses.show.infrastructure.locations.fulfilment_to_replenish' =>
             array_merge(
                 (new ShowWarehouse())->getBreadcrumbs(Arr::only($routeParameters, ['organisation', 'warehouse'])),
                 $headCrumb([

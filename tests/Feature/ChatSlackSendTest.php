@@ -1021,7 +1021,10 @@ test('starting a chat in Verba opens the Slack DM or group DM with those people,
         ->and($pointer($this->reader))->toBe(route('grp.chat.staff.direct.slack.show', $dm->id))
         ->and($pointer($this->bob))->toBeNull();
     $start([$this->reader], preferSlack: false)->assertSuccessful()->assertJsonMissingPath('slack_direct');
+    $start([$this->reader], extra: ['name' => 'Planning'])->assertUnprocessable()->assertJsonValidationErrors('user_ids');
+    $readerInVerba = SlackConnection::create(['user_id' => $this->reader->id, 'slack_user_id' => "UREAD{$this->s}", 'team_id' => 'T1', 'token' => 'xoxp-reader-'.$this->s, 'scopes' => implode(',', [...SlackWriteAccess::USER_SCOPES, ...SlackWriteAccess::PRIVATE_SCOPES]), 'connected_at' => now(), 'private_consented_at' => now()]);
     $start([$this->reader], extra: ['name' => 'Planning'])->assertSuccessful()->assertJsonMissingPath('slack_direct');
+    $readerInVerba->delete();
 
     $response = $start([$this->bob])->assertOk();
     $bobDm    = SlackChannel::where('slack_id', "DBOB{$this->s}")->sole();

@@ -30,6 +30,7 @@ export interface Countable {
 	pack_size?: number | null
 	unit_name?: string | null
 	piece_name?: string | null
+	mix_batch_kg?: number | null
 }
 
 const isPackStep = (step: Countable): boolean => !!step.pack_size && !step.unit
@@ -63,7 +64,19 @@ export const packCount = (packs: number, packSize: number | null | undefined): s
 export const countLabel = (quantity: number, step: Countable): string =>
 	`${isPackStep(step) ? packCount(quantity, step.pack_size) : formatNumber(quantity)} ${unitWord(step)}`
 
+export const wholeMixes = (kg: number, mixKg: number): number => Math.ceil(Math.max(0, kg) / mixKg - 1e-9)
+
+const mixProgressLabel = (made: number, required: number, mixKg: number): string => {
+	const requiredMixes = wholeMixes(required, mixKg)
+	const madeMixes = made >= required - 1e-9 ? Math.max(requiredMixes, Math.floor(made / mixKg + 1e-9)) : Math.floor(made / mixKg + 1e-9)
+
+	return ctransChoice(":made / :required mix · :kg kg|:made / :required mixes · :kg kg", requiredMixes, { made: madeMixes, required: requiredMixes, kg: formatNumber(Math.round(requiredMixes * mixKg * 1000) / 1000) })
+}
+
 export const progressLabel = (made: number, required: number, step: Countable): string => {
+	if (step.unit && step.mix_batch_kg) {
+		return mixProgressLabel(made, required, step.mix_batch_kg)
+	}
 	if (!isPackStep(step)) {
 		return `${formatNumber(made)} / ${formatNumber(required)} ${unitWord(step)}`
 	}

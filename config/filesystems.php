@@ -60,6 +60,7 @@ return [
         'media'  => [
             'driver' => 'local',
             'root'   => storage_path('media'),
+            'accel_location' => env('MEDIA_ACCEL_LOCATION'),
             'permissions' => [
                 'file' => [
                     'public' => 0644,

@@ -113,7 +113,7 @@ class VerbaDesktopReleases
         $isVersion = fn (string $version) => preg_match('/^\d+\.\d+\.\d+$/', $version) === 1;
         $floor     = trim((string) config('app.verba_desktop.minimum_version'));
         $floor     = $isVersion($floor) ? $floor : '0.1.0';
-        $chosen    = trim((string) data_get($group?->settings ?? [], UpdateVerbaDesktopMinimumVersion::SETTING, ''));
+        $chosen    = $group ? trim((string) data_get(Group::query()->whereKey($group->getKey())->first(['id', 'settings'])?->settings ?? [], UpdateVerbaDesktopMinimumVersion::SETTING, '')) : '';
 
         return $isVersion($chosen) && version_compare($chosen, $floor, '>') ? $chosen : $floor;
     }

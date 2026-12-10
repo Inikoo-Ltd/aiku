@@ -28,7 +28,7 @@ class ReceivedEInvoicesResource extends JsonResource
             'id'                       => $this->id,
             'received_at'              => $this->received_at,
             'sender_name'              => $this->supplier_name ?: $this->sender_name,
-            'sender_peppol_id'         => $this->sender_peppol_id,
+            'sender_peppol_id'         => $this->sender_peppol_id ?? data_get($this->match_data, 'email.from'),
             'document_type'            => $this->document_type,
             'document_number'          => $this->document_number,
             'issue_date'               => $this->issue_date?->toDateString(),

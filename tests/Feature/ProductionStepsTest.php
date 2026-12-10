@@ -1314,8 +1314,15 @@ test('a mix with a batch size is asked and recorded in whole batches, rounded on
 
     $jobOrderLine = collect(get(route('grp.org.productions.show.operations.job-orders.show', [$this->organisation->slug, $this->production->slug, $mixA->jobOrder->slug]))
         ->viewData('page')['props']['items'])->first();
-    expect($jobOrderLine['tasks'][0])->toMatchArray(['quantity_required' => 54.1, 'unit' => 'kg', 'mix_batch_kg' => 50])
+    expect($jobOrderLine['tasks'][0])->toMatchArray(['quantity_required' => 54.1, 'unit' => 'kg', 'mix_batch_kg' => 50, 'shared_mix' => ['lines' => 2, 'mixes' => 2, 'kg' => 100.0]])
         ->and($jobOrderLine['whole_mixes'])->toBe(['mix_kg' => 50.0, 'pieces_per_mix' => 500, 'suggested_quantity' => null, 'shared' => true]);
+
+    $boardUrl = route('grp.org.productions.show.to_produce.index', [$this->organisation->slug, $this->production->slug]);
+    $board    = get($boardUrl)->viewData('page');
+    $options  = get($boardUrl, ['X-Inertia' => 'true', 'X-Inertia-Version' => $board['version'], 'X-Inertia-Partial-Component' => $board['component'], 'X-Inertia-Partial-Data' => 'manualJobOrder'])
+        ->assertOk()->json('props.manualJobOrder.artefacts');
+    expect($options)->toBeArray()
+        ->and(collect($options)->flatMap(fn (array $option) => $option['steps'])->every(fn (array $step) => array_key_exists('mix', $step)))->toBeTrue();
 
     $session = StartManufactureTaskSession::make()->action($user, $mixA->refresh());
     expect(fn () => CloseManufactureTaskSession::make()->action($session, ['quantity_made' => 94.1]))->toThrow(ValidationException::class, 'whole batches of 50 kg');
@@ -1492,7 +1499,7 @@ test('a mix entered on Making by mistake is moved to the mix step and Making goe
         ->and($jobOrder->data['corrections'][0])->not->toHaveKeys(['from_job', 'line_to']);
 
     $making->update(['quantity_required' => 40]);
-    expect((float) $making->followRecipeWhenNothingRecorded()->quantity_required)->toBe(40.0);
+    expect((float) $making->comeDownToLine()->quantity_required)->toBe(40.0);
 });
 
 test('a supervisor moves an entry recorded on the wrong line to the line really made, growing it back when it was closed short (HELP-4526)', function () {
@@ -2868,4 +2875,224 @@ test('HELP-5151 a step added to the recipe skips lines already in stock, and sav
         ->and($jobOrder->refresh()->state)->toBe(JobOrderStateEnum::CONFIRMED);
 
     $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
+});
+
+/**
+ * @return array{0: \App\Models\Production\JobOrderItemTask, 1: Employee, 2: Employee, 3: \App\Models\SysAdmin\User, 4: \App\Models\SysAdmin\User, 5: \App\Models\Production\JobOrder, 6: \App\Models\Production\JobOrderItem}
+ */
+function splitMakingFixture(object $test): array
+{
+    [$artisanA, $artisanB, $jobOrder, $line, $tasks] = stepOwnerFixture($test);
+    [$mix, $making] = $tasks->all();
+    $mix->update(['quantity_made' => $mix->quantity_required, 'state' => JobOrderItemTaskStateEnum::DONE]);
+
+    $userA = $test->guest->getUser();
+    $userB = stepTestSecondOperator($test->group);
+    $userA->employees()->sync([$artisanA->id => ['group_id' => $test->group->id, 'organisation_id' => $test->organisation->id]]);
+    $userB->employees()->sync([$artisanB->id => ['group_id' => $test->group->id, 'organisation_id' => $test->organisation->id]]);
+
+    patch(route('grp.models.job-order-item-task.split', ['jobOrderItemTask' => $making->id]), ['allotments' => [
+        ['employee_id' => $artisanA->id, 'quantity' => 700],
+        ['employee_id' => $artisanB->id, 'quantity' => 644],
+    ]])->assertSessionHasNoErrors();
+
+    return [$making->refresh(), $artisanA, $artisanB, $userA, $userB, $jobOrder, $line];
+}
+
+test('one step is split between two artisans who work it at once, and it is done when both shares are', function () {
+    [$making, $artisanA, $artisanB, $userA, $userB, $jobOrder, $line] = splitMakingFixture($this);
+
+    $sessionA = StartManufactureTaskSession::make()->action($userA, $making);
+    $sessionB = StartManufactureTaskSession::make()->action($userB, $making);
+
+    expect(fn () => StartManufactureTaskSession::make()->action(stepTestSecondOperator($this->group), $making->refresh()))->toThrow(\Illuminate\Validation\ValidationException::class, 'This step is split between');
+    patch(route('grp.models.job-order-item-task.split', ['jobOrderItemTask' => $making->id]), ['allotments' => []])->assertSessionHasErrors('allotments');
+    expect($making->allotments()->count())->toBe(2);
+
+    CloseManufactureTaskSession::make()->action($sessionA, ['quantity_made' => 700, 'rate_confirmed' => true]);
+
+    expect($making->refresh()->state)->toBe(JobOrderItemTaskStateEnum::IN_PROGRESS)
+        ->and((float) $making->quantity_made)->toBe(700.0)
+        ->and(fn () => StartManufactureTaskSession::make()->action($userA, $making))->toThrow(\Illuminate\Validation\ValidationException::class, 'Your share of this step is done');
+
+    CloseManufactureTaskSession::make()->action($sessionB, ['quantity_made' => 644, 'rate_confirmed' => true]);
+
+    expect($making->refresh()->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+        ->and($line->refresh()->quantity)->toBe(1344)
+        ->and($jobOrder->jobOrderItems()->count())->toBe(1);
+
+    $item = collect(get(route('grp.org.productions.show.operations.job-orders.show', [$this->organisation->slug, $this->production->slug, $jobOrder->slug]))
+        ->viewData('page')['props']['items'])->firstWhere('id', $line->id);
+    expect(collect($item['tasks'][1]['owners'][0]['split'])->map(fn (array $share) => [$share['employee_id'], $share['quantity'], $share['made']])->all())
+        ->toBe([[$artisanA->id, 700.0, 700.0], [$artisanB->id, 644.0, 644.0]]);
+
+    $userA->employees()->detach($artisanA->id);
+});
+
+test('an artisan who finishes their part short hands the rest to the other, and making past a share takes it from the other', function () {
+    [$making, $artisanA, $artisanB, $userA, $userB] = splitMakingFixture($this);
+
+    $sessionA = StartManufactureTaskSession::make()->action($userA, $making);
+    CloseManufactureTaskSession::make()->action($sessionA, ['quantity_made' => 500, 'outcome' => 'complete', 'rate_confirmed' => true]);
+
+    expect($making->refresh()->state)->toBe(JobOrderItemTaskStateEnum::IN_PROGRESS)
+        ->and((float) $making->quantity_required)->toBe(1344.0)
+        ->and($making->allotments()->pluck('quantity', 'employee_id')->map(fn ($quantity) => (float) $quantity)->all())
+        ->toBe([$artisanA->id => 500.0, $artisanB->id => 844.0]);
+
+    $sessionB = StartManufactureTaskSession::make()->action($userB, $making);
+    CloseManufactureTaskSession::make()->action($sessionB, ['quantity_made' => 800, 'outcome' => 'complete', 'rate_confirmed' => true]);
+
+    expect($making->refresh()->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+        ->and((float) $making->quantity_made)->toBe(1300.0);
+
+    $userA->employees()->detach($artisanA->id);
+});
+
+test('making past your share takes it from what the other artisan still has to make, and the other sees only what is left of theirs', function () {
+    [$making, $artisanA, $artisanB, $userA, $userB] = splitMakingFixture($this);
+
+    $sessionA = StartManufactureTaskSession::make()->action($userA, $making);
+    CloseManufactureTaskSession::make()->action($sessionA, ['quantity_made' => 750, 'rate_confirmed' => true]);
+
+    expect($making->allotments()->pluck('quantity', 'employee_id')->map(fn ($quantity) => (float) $quantity)->all())
+        ->toBe([$artisanA->id => 750.0, $artisanB->id => 594.0]);
+
+    $card = collect(actingAs($userB)->get(route('grp.org.productions.show.floor', [$this->organisation->slug, $this->production->slug]))
+        ->viewData('page')['props']['tasks'])->firstWhere('id', $making->id);
+    expect($card['quantity_required'])->toBe(594.0)
+        ->and($card['quantity_made'])->toBe(0.0)
+        ->and($card['is_mine'])->toBeTrue()
+        ->and($card['can_start'])->toBeTrue()
+        ->and($card['split']['others_left'])->toBe(0.0)
+        ->and($card['split']['step_left'])->toBe(594.0);
+
+    $userA->employees()->detach($artisanA->id);
+});
+
+test('a step split must add up, keep what each artisan made, and never split a kg step; an empty list merges it back', function () {
+    [$making, $artisanA, $artisanB, $userA] = splitMakingFixture($this);
+    $url = route('grp.models.job-order-item-task.split', ['jobOrderItemTask' => $making->id]);
+
+    patch($url, ['allotments' => [['employee_id' => $artisanA->id, 'quantity' => 700], ['employee_id' => $artisanB->id, 'quantity' => 600]]])->assertSessionHasErrors('allotments');
+
+    $sessionA = StartManufactureTaskSession::make()->action($userA, $making);
+    CloseManufactureTaskSession::make()->action($sessionA, ['quantity_made' => 300, 'rate_confirmed' => true]);
+    patch($url, ['allotments' => [['employee_id' => $artisanA->id, 'quantity' => 200], ['employee_id' => $artisanB->id, 'quantity' => 1144]]])->assertSessionHasErrors('allotments');
+    expect(session('errors')->first('allotments'))->toContain('300');
+
+    $mix = $making->jobOrderItem->tasks()->orderBy('position')->first();
+    $mix->update(['state' => JobOrderItemTaskStateEnum::TODO]);
+    patch(route('grp.models.job-order-item-task.split', ['jobOrderItemTask' => $mix->id]), ['allotments' => [
+        ['employee_id' => $artisanA->id, 'quantity' => (float) $mix->quantity_required - 1],
+        ['employee_id' => $artisanB->id, 'quantity' => 1],
+    ]])->assertSessionHasErrors('allotments');
+
+    patch($url, ['allotments' => []])->assertSessionHasNoErrors();
+    expect($making->allotments()->count())->toBe(0)
+        ->and($making->refresh()->assigneeId())->toBe($artisanA->id);
+
+    $userA->employees()->detach($artisanA->id);
+});
+
+test('on the floor a split step is for its sharers only: each starts beside the other, the line operator without a share no longer sees it', function () {
+    [$artisanA, $artisanB, , $line, $tasks] = stepOwnerFixture($this);
+    [$mix, $making] = $tasks->all();
+    $mix->update(['quantity_made' => $mix->quantity_required, 'state' => JobOrderItemTaskStateEnum::DONE]);
+    $artisanC = dayPlanOperator($this->organisation);
+
+    $workers = collect([$artisanA, $artisanB, $artisanC])->mapWithKeys(function (Employee $employee) {
+        $worker = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+        $worker->employees()->attach($employee->id, ['group_id' => $this->group->id, 'organisation_id' => $this->organisation->id]);
+        $worker->givePermissionTo("productions_operations.{$this->production->id}.view");
+
+        return [$employee->id => $worker];
+    });
+    $floorCard = function (Employee $employee) use ($workers, $making) {
+        actingAs($workers[$employee->id]);
+        $card = collect(get(route('grp.org.productions.show.floor', [$this->organisation->slug, $this->production->slug]))->viewData('page')['props']['tasks'])->firstWhere('id', $making->id);
+        actingAs($this->guest->getUser());
+
+        return $card;
+    };
+
+    expect($floorCard($artisanA))->not->toBeNull();
+
+    patch(route('grp.models.job-order-item-task.split', ['jobOrderItemTask' => $making->id]), ['allotments' => [
+        ['employee_id' => $artisanB->id, 'quantity' => 1000],
+        ['employee_id' => $artisanC->id, 'quantity' => 344],
+    ]])->assertSessionHasNoErrors();
+
+    expect($floorCard($artisanA))->toBeNull()
+        ->and($floorCard($artisanB)['quantity_required'])->toBe(1000.0)
+        ->and(fn () => StartManufactureTaskSession::make()->action($workers[$artisanA->id], $making->refresh()))->toThrow(ValidationException::class, 'not addressed to you');
+
+    $sessionC = StartManufactureTaskSession::make()->action($workers[$artisanC->id], $making->refresh());
+    expect($floorCard($artisanB)['can_start'])->toBeTrue();
+    $sessionB = StartManufactureTaskSession::make()->action($workers[$artisanB->id], $making->refresh());
+    CloseManufactureTaskSession::make()->action($sessionC, ['quantity_made' => 344, 'rate_confirmed' => true]);
+
+    expect($floorCard($artisanC))->toBeNull()
+        ->and($sessionB->refresh()->state)->toBe(ManufactureTaskSessionStateEnum::OPEN);
+
+    \App\Actions\Production\JobOrderItem\UpdateJobOrderItem::make()->action($line->refresh(), ['quantity' => 1300]);
+    expect($making->allotments()->pluck('quantity', 'employee_id')->map(fn ($quantity) => (float) $quantity)->all())
+        ->toBe([$artisanB->id => 956.0, $artisanC->id => 344.0]);
+});
+
+test('HELP-5182 later steps recorded at a grown size come down with the line when their entries are corrected or voided', function () {
+    $user = $this->guest->getUser();
+    ManufactureTaskSession::where('user_id', $user->id)->where('state', ManufactureTaskSessionStateEnum::OPEN)
+        ->update(['state' => ManufactureTaskSessionStateEnum::CLOSED, 'ended_at' => now()]);
+
+    $suffix   = rand(10000, 99999);
+    $newTask  = fn (string $code) => StoreManufactureTask::make()->action($this->production, ['code' => $code.$suffix, 'name' => $code.' '.$suffix, 'is_piece_rate' => true]);
+    $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'LB'.$suffix, 'name' => 'Lip balm '.$suffix]);
+    $artefact->manufactureTasks()->sync([
+        $newTask('POU')->id => ['position' => 1, 'units_per_artefact' => 1],
+        $newTask('LAB')->id => ['position' => 2, 'units_per_artefact' => 1],
+        $newTask('PAC')->id => ['position' => 3, 'units_per_artefact' => 0.1667],
+    ]);
+
+    $record  = fn (\App\Models\Production\JobOrderItemTask $step, float $quantity) => CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $step->refresh()), ['quantity_made' => $quantity]);
+    $correct = fn (ManufactureTaskSession $session, float $quantity) => \App\Actions\Production\ManufactureTaskSession\CorrectManufactureTaskSessionQuantity::make()->action($session->refresh(), ['quantity_made' => $quantity], 'Martina');
+    $grownLine = function () use ($artefact, $record) {
+        $jobOrder = StoreJobOrder::make()->action($this->production, []);
+        $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => 384]);
+        ConfirmJobOrder::make()->action($jobOrder);
+        $steps   = $item->tasks()->orderBy('position')->get()->all();
+        $pouring = $record($steps[0], 384);
+        $jobOrder->refresh()->update(['data' => array_merge($jobOrder->data ?? [], ['overproductions' => [['session_id' => $pouring->id, 'quantity' => 18]]])]);
+
+        return [$item, $steps, $pouring];
+    };
+
+    [$item, [$pour, $label, $pack], $pouring] = $grownLine();
+    $labelling = $record($label, 384);
+    $packing   = $record($pack, 64);
+
+    $correct($pouring, 378);
+    expect((int) $item->refresh()->quantity)->toBe(378)
+        ->and((float) $label->refresh()->quantity_required)->toBe(384.0)
+        ->and((float) $pack->refresh()->quantity_required)->toBe(64.0);
+
+    $correct($labelling, 378);
+    $correct($packing, 63);
+    expect((float) $label->refresh()->quantity_required)->toBe(378.0)
+        ->and($label->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+        ->and((float) $pack->refresh()->quantity_required)->toBe(63.0)
+        ->and($pack->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+        ->and($pour->refresh()->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+        ->and((int) $item->refresh()->quantity)->toBe(378);
+
+    [$item, [, $label], $pouring] = $grownLine();
+    $record($label, 200);
+    $second = $record($label, 184);
+    $correct($pouring, 378);
+    expect((float) $label->refresh()->quantity_required)->toBe(384.0);
+
+    \App\Actions\Production\ManufactureTaskSession\VoidManufactureTaskSession::make()->action($second->refresh());
+    expect((float) $label->refresh()->quantity_required)->toBe(378.0)
+        ->and((float) $label->quantity_made)->toBe(200.0)
+        ->and($label->state)->toBe(JobOrderItemTaskStateEnum::IN_PROGRESS);
 });

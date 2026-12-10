@@ -29,6 +29,7 @@ use App\Models\HumanResources\Employee;
 use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\Production\JobOrder;
 use App\Models\Production\JobOrderItem;
+use App\Models\Production\JobOrderItemTaskAllotment;
 use App\Models\Production\ManufactureBreak;
 use App\Models\Production\ManufacturePreparationReason;
 use App\Models\Production\ManufactureTaskSession;
@@ -137,6 +138,12 @@ class CloseManufactureTaskSession extends OrgAction
                 $authorisedBy = $this->overproductionManager($session, $modelData['manager_code']);
             }
 
+            $allotment = $session->is_combined ? null : $task->allotments->firstWhere('employee_id', $session->employee_id);
+            $handsOver = $allotment && !empty($modelData['outcome']) && $this->othersLeft($task, $allotment) > 0;
+            if ($handsOver || (!$allotment && !$session->is_combined && $task->allotments->isNotEmpty())) {
+                $modelData['outcome'] = null;
+            }
+
             if (($modelData['outcome'] ?? null) === 'complete' && empty($modelData['loose_confirmed']) && !$session->is_combined && !$mixPoolKey && !$isRecordedInKg) {
                 $this->refuseLoosePieces($task, (float) $modelData['quantity_made']);
             }
@@ -178,6 +185,10 @@ class CloseManufactureTaskSession extends OrgAction
                 TakeMixRawMaterialsFromStock::run($session, $task->recipeStep);
             }
 
+            if ($allotment) {
+                $this->settleAllotment($task, $allotment, $handsOver);
+            }
+
             foreach ($members as $member) {
                 $madeHere = $session->is_combined ? (float) ($shares->get($member->id)?->quantity_made ?? 0) : (float) $modelData['quantity_made'];
 
@@ -212,6 +223,56 @@ class CloseManufactureTaskSession extends OrgAction
 
             return $session;
         });
+    }
+
+    /**
+     * @return Collection<int, float> what each other artisan sharing the step still has to make, by allotment id
+     */
+    private function othersRoom(JobOrderItemTask $task, JobOrderItemTaskAllotment $allotment): Collection
+    {
+        $made = $task->madeByEmployee();
+
+        return $task->allotments
+            ->reject(fn (JobOrderItemTaskAllotment $other) => $other->id == $allotment->id)
+            ->mapWithKeys(fn (JobOrderItemTaskAllotment $other) => [$other->id => max(0, round((float) $other->quantity - $made->get($other->employee_id, 0), 3))])
+            ->sortDesc();
+    }
+
+    private function othersLeft(JobOrderItemTask $task, JobOrderItemTaskAllotment $allotment): float
+    {
+        return (float) $this->othersRoom($task, $allotment)->sum();
+    }
+
+    /**
+     * A step split between artisans (HELP-5178) keeps one total. Making past your own share takes it from
+     * what the others still have to make; finishing your part short while others still work hands the
+     * rest to whoever has most left, so the step settles only with the last artisan's close.
+     */
+    private function settleAllotment(JobOrderItemTask $task, JobOrderItemTaskAllotment $allotment, bool $handsOver): void
+    {
+        $own   = (float) $task->madeByEmployee()->get($allotment->employee_id, 0);
+        $quota = (float) $allotment->quantity;
+        $rooms = $this->othersRoom($task, $allotment);
+        $others = $task->allotments->keyBy('id');
+
+        if ($own > $quota) {
+            $excess = round($own - $quota, 3);
+            foreach ($rooms as $id => $room) {
+                $taken = min($room, $excess);
+                if ($taken <= 0) {
+                    break;
+                }
+                $others[$id]->update(['quantity' => round((float) $others[$id]->quantity - $taken, 3)]);
+                $excess = round($excess - $taken, 3);
+            }
+            $allotment->update(['quantity' => $own]);
+        } elseif ($handsOver && $rooms->isNotEmpty()) {
+            $receiver = $others[$rooms->keys()->first()];
+            $receiver->update(['quantity' => round((float) $receiver->quantity + $quota - $own, 3)]);
+            $own > 0 ? $allotment->update(['quantity' => $own]) : $allotment->delete();
+        }
+
+        $task->unsetRelation('allotments');
     }
 
     /**

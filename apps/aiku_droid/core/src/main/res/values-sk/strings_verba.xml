@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">Odpoveď pre %1$s</string>
     <string name="verba_chat_cancel_reply">Zrušiť odpoveď</string>
     <string name="verba_chat_forwarded">Preposlané</string>
+    <string name="verba_chat_edited">(upravené)</string>
     <string name="verba_chat_important">Dôležité</string>
     <string name="verba_chat_translated">Preložené · Zobraziť originál</string>
     <string name="verba_chat_show_translation">Zobraziť preklad</string>

@@ -9,6 +9,7 @@
 
 namespace App\Actions\Chat\Staff\Desktop;
 
+use App\Actions\DevOps\StaffApps\RecordStaffAppDevice;
 use App\Models\SysAdmin\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -60,6 +61,12 @@ class GetVerbaDesktopUpdate
 
     public function asController(ActionRequest $request): JsonResponse|Response
     {
+        RecordStaffAppDevice::fromRequest(
+            $request,
+            appVersion: $request->validated('current'),
+            platform: ['windows' => 'windows', 'darwin' => 'macos', 'linux' => 'linux'][$request->validated('target')] ?? null,
+            isThrottled: false
+        );
         $update = $this->handle($request->validated('target'), $request->validated('arch'), $request->validated('current'), $request->user()?->group);
 
         return $update ? response()->json($update) : response()->noContent();

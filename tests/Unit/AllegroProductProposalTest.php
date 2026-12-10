@@ -497,3 +497,13 @@ test('an Allegro offer is declared in the channel product language, and its safe
         ->and($polishProposal['language'])->toBe('pl-PL')
         ->and($polishProposal['description']['sections'][0]['items'][0]['content'])->toBe('<p>Brak opisu</p>');
 });
+
+test('Allegro order city is stored as the address locality', function () {
+    $address = \App\Actions\Dropshipping\Allegro\Order\StoreAllegroOrder::make()->digestAllegroAddress([
+        'delivery' => ['address' => ['street' => 'Ul. Prosta 1', 'zipCode' => '47-320', 'city' => 'Gogolin', 'countryCode' => 'PL']],
+    ]);
+
+    expect($address->locality)->toBe('Gogolin')
+        ->and($address->administrative_area)->toBeNull()
+        ->and($address->country_code)->toBe('PL');
+});

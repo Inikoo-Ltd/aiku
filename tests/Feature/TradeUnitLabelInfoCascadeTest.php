@@ -1072,3 +1072,44 @@ test('changing gross weight together with dimensions still rehydrates the produc
 
     expect($this->product->refresh()->gross_weight)->toBe(180);
 });
+
+test('a master product with one trade unit takes its dimensions and material, also when the trade unit changes', function () {
+    $dimensions = ['h' => 0.32, 'l' => 0.32, 'w' => 0.08, 'type' => 'rectangular', 'units' => 'cm'];
+    UpdateTradeUnit::make()->action($this->plug, ['marketing_dimensions' => $dimensions, 'marketing_ingredients' => 'Albasia Wood']);
+
+    $masterAsset = StoreMasterProductFromTradeUnits::make()->action($this->masterFamily, [
+        'code'              => 'LID'.substr(uniqid(), -6),
+        'name'              => 'dimensions new master',
+        'unit'              => 'piece',
+        'master_prices'     => [],
+        'master_rrps'       => [],
+        'is_minion_variant' => false,
+        'is_for_sale'       => true,
+        'trade_units'       => [
+            ['id' => $this->plug->id, 'quantity' => 1],
+        ],
+    ]);
+
+    expect($masterAsset->refresh()->marketing_dimensions)->toMatchArray($dimensions)
+        ->and($masterAsset->marketing_ingredients)->toBe('Albasia Wood');
+
+    $newDimensions = [...$dimensions, 'h' => 0.4];
+    UpdateTradeUnit::make()->action($this->plug, ['marketing_dimensions' => $newDimensions]);
+
+    expect($masterAsset->refresh()->marketing_dimensions)->toMatchArray($newDimensions);
+
+    $pack = StoreMasterProductFromTradeUnits::make()->action($this->masterFamily, [
+        'code'              => 'LIP'.substr(uniqid(), -6),
+        'name'              => 'dimensions pack master',
+        'unit'              => 'piece',
+        'master_prices'     => [],
+        'master_rrps'       => [],
+        'is_minion_variant' => false,
+        'is_for_sale'       => true,
+        'trade_units'       => [
+            ['id' => $this->plug->id, 'quantity' => 6],
+        ],
+    ]);
+
+    expect($pack->refresh()->marketing_dimensions)->toBeEmpty();
+});

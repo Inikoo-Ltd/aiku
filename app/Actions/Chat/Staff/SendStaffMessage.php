@@ -47,7 +47,7 @@ class SendStaffMessage
             'parent_id'   => $modelData['parent_id'] ?? null,
             'body'        => $body,
             'language_id' => $modelData['language_id'] ?? $sender->language_id,
-            'mentions'    => isset($modelData['verba_question_id']) || $forwardOf || ($conversation->isAlertsFeed() && $sender->username === GetAikuAssistant::USERNAME) ? [] : $this->resolveMentions($conversation, $body),
+            'mentions'    => isset($modelData['verba_question_id']) || $forwardOf || ($conversation->isAlertsFeed() && $sender->username === GetAikuAssistant::USERNAME) ? [] : self::resolveMentions($conversation, $body),
             'verba_question_id' => $modelData['verba_question_id'] ?? null,
             'is_important'      => (bool) ($modelData['is_important'] ?? false),
             'is_forwarded'      => $forwardOf !== null,
@@ -162,7 +162,7 @@ class SendStaffMessage
     private function allowingVideoSize(\Closure $store): Media
     {
         $mediaLimit = config('media-library.max_file_size');
-        config(['media-library.max_file_size' => max((int) $mediaLimit, StaffMessage::VIDEO_MAX_KILOBYTES * 1024)]);
+        config(['media-library.max_file_size' => max((int) $mediaLimit, UploadStaffVideoChunk::MAX_KILOBYTES * 1024)]);
 
         try {
             return $store();
@@ -174,7 +174,7 @@ class SendStaffMessage
     /**
      * @return array<int, int>
      */
-    private function resolveMentions(StaffConversation $conversation, string $body): array
+    public static function resolveMentions(StaffConversation $conversation, string $body): array
     {
         if (!preg_match_all('/@([\pL\pN._-]+)/u', $body, $matches)) {
             return [];
@@ -249,20 +249,57 @@ class SendStaffMessage
     public function rules(ActionRequest $request): array
     {
         return [
-            'body'           => ['required_without_all:image,voice,file,attachments', 'nullable', 'string', 'max:5000'],
-            'image'          => ['required_without_all:body,voice,file,attachments', 'nullable', 'prohibits:file,attachments', 'image', 'max:10240'],
-            'attachments'    => ['required_without_all:body,voice,image,file', 'nullable', 'array', 'max:'.StaffMessage::MAX_ATTACHMENTS, 'prohibits:file'],
+            'body'           => ['required_without_all:image,voice,file,attachments,uploaded_videos', 'nullable', 'string', 'max:5000'],
+            'image'          => ['required_without_all:body,voice,file,attachments,uploaded_videos', 'nullable', 'prohibits:file,attachments,uploaded_videos', 'image', 'max:10240'],
+            'attachments'    => ['required_without_all:body,voice,image,file,uploaded_videos', 'nullable', 'array', 'max:'.StaffMessage::MAX_ATTACHMENTS, 'prohibits:file'],
             'attachments.*'  => ['file', 'extensions:'.implode(',', [...StaffMessage::IMAGE_EXTENSIONS, ...StaffMessage::FILE_EXTENSIONS, ...StaffMessage::VIDEO_EXTENSIONS]), 'max:'.StaffMessage::VIDEO_MAX_KILOBYTES, $this->fileKindRule([...StaffMessage::IMAGE_EXTENSIONS, ...StaffMessage::FILE_EXTENSIONS])],
-            'file'           => ['required_without_all:body,voice,image,attachments', 'nullable', 'file', 'extensions:'.implode(',', [...StaffMessage::FILE_EXTENSIONS, ...StaffMessage::VIDEO_EXTENSIONS]), 'max:'.StaffMessage::VIDEO_MAX_KILOBYTES, $this->fileKindRule(StaffMessage::FILE_EXTENSIONS)],
-            'voice'          => ['nullable', 'prohibits:image,body,file,attachments', 'file', 'mimetypes:'.implode(',', TranscribeStaffVoiceMessage::MIME_TYPES), 'max:'.TranscribeStaffVoiceMessage::MAX_KILOBYTES],
+            'file'           => ['required_without_all:body,voice,image,attachments,uploaded_videos', 'nullable', 'file', 'extensions:'.implode(',', [...StaffMessage::FILE_EXTENSIONS, ...StaffMessage::VIDEO_EXTENSIONS]), 'max:'.StaffMessage::VIDEO_MAX_KILOBYTES, $this->fileKindRule(StaffMessage::FILE_EXTENSIONS)],
+            'voice'          => ['nullable', 'prohibits:image,body,file,attachments,uploaded_videos', 'file', 'mimetypes:'.implode(',', TranscribeStaffVoiceMessage::MIME_TYPES), 'max:'.TranscribeStaffVoiceMessage::MAX_KILOBYTES],
+            'uploaded_videos'             => ['required_without_all:body,voice,image,file,attachments', 'nullable', 'array', 'max:'.max(0, StaffMessage::MAX_ATTACHMENTS - count($request->file('attachments', []))), 'prohibits:file'],
+            'uploaded_videos.*'           => ['array', $this->uploadedVideoRule($request)],
+            'uploaded_videos.*.upload_id' => ['required', 'uuid'],
+            'uploaded_videos.*.name'      => ['required', 'string', 'max:200', 'regex:/\.('.implode('|', StaffMessage::VIDEO_EXTENSIONS).')$/i'],
             'voice_duration' => ['required_with:voice', 'nullable', 'numeric', 'min:0', 'max:'.(TranscribeStaffVoiceMessage::MAX_SECONDS + 5)],
             'parent_id'      => ['sometimes', 'nullable', 'integer', Rule::exists('staff_messages', 'id')->where('staff_conversation_id', $request->route('staffConversation')?->id)],
         ];
     }
 
+    /**
+     * A video sent in pieces (UploadStaffVideoChunk) must be finished, of its sender, and really a video.
+     */
+    private function uploadedVideoRule(ActionRequest $request): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+            if (!is_array($value) || !is_string($value['upload_id'] ?? null) || !Str::isUuid($value['upload_id']) || !is_string($value['name'] ?? null)) {
+                return;
+            }
+            $path = UploadStaffVideoChunk::partPath($request->user(), $value['upload_id']);
+            if (!is_file($path)) {
+                $fail(__('The video did not finish uploading. Send it again.'));
+            } elseif (!StaffMessage::isVideo(pathinfo($value['name'], PATHINFO_EXTENSION), mime_content_type($path) ?: null)) {
+                $fail(__('The :attribute is named like a video but is not one.', ['attribute' => $value['name']]));
+            }
+        };
+    }
+
+    /**
+     * @return array<int, UploadedFile>
+     */
+    private function uploadedVideosOf(ActionRequest $request): array
+    {
+        return array_map(
+            fn (array $video) => new UploadedFile(UploadStaffVideoChunk::partPath($request->user(), $video['upload_id']), $video['name'], null, null, true),
+            array_values($request->validated('uploaded_videos') ?? [])
+        );
+    }
+
     public function asController(StaffConversation $staffConversation, ActionRequest $request): StaffMessageResource
     {
-        $message = $this->handle($staffConversation, $request->user(), $request->validated() + ['image' => $request->file('image'), 'file' => $request->file('file'), 'attachments' => $request->file('attachments', []), 'voice' => $request->file('voice')]);
+        $uploadedVideos = $this->uploadedVideosOf($request);
+        $message        = $this->handle($staffConversation, $request->user(), Arr::except($request->validated(), 'uploaded_videos') + ['image' => $request->file('image'), 'file' => $request->file('file'), 'attachments' => [...$request->file('attachments', []), ...$uploadedVideos], 'voice' => $request->file('voice')]);
+        foreach ($uploadedVideos as $video) {
+            @unlink($video->getPathname());
+        }
         if ($staffConversation->context_type && $staffConversation->isActiveParticipant($request->user())) {
             $staffConversation->participants()->updateExistingPivot($request->user()->id, ['is_watching' => true]);
         }
