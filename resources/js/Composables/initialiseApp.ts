@@ -15,6 +15,9 @@ import { applyOwnBubbleColour, storedBubbleColour } from '@/Components/Messaging
 import { setComponentDebugInfo } from '@/Composables/useComponentDebugInfo'
 import { buildNavigationTheme } from '@/Composables/useNavigationTheme'
 import { startUiUsage } from '@/Composables/useUiUsage'
+import { ctrans } from '@/Composables/useTrans'
+
+const PRIVATE_ROUTE_PREFIXES = ['grp.chat.staff.show', 'grp.chat.staff.ops.show', 'grp.chat.staff.groups.show', 'grp.chat.staff.groups.slack.show', 'grp.chat.staff.direct.slack.show', 'grp.chat.staff.access.', 'grp.chat.staff.help.', 'grp.chat.staff.calls.window']
 
 export const initialiseApp = () => {
     const layout = useLayoutStore()
@@ -121,6 +124,7 @@ export const initialiseApp = () => {
                 }
             }
 
+            const isPrivatePlace = PRIVATE_ROUTE_PREFIXES.some((prefix) => layout.currentRoute?.startsWith(prefix))
             const dataActiveUser = {
                 ...announcedUser(usePage().props.auth.user),
                 last_active: new Date(),
@@ -128,10 +132,10 @@ export const initialiseApp = () => {
                 focus_until: isFocusOn() ? focusUntil.value : null,
                 avatar_thumbnail: usePage().props.avatar_thumbnail,
                 current_page: {
-                    route_name: layout.currentRoute,
-                    route_params: layout.currentParams,
-                    label: event.detail.page.props.title,
-                    url: event.detail.page.url,
+                    route_name: isPrivatePlace ? null : layout.currentRoute,
+                    route_params: isPrivatePlace ? null : layout.currentParams,
+                    label: isPrivatePlace ? ctrans('In a chat') : event.detail.page.props.title,
+                    url: isPrivatePlace ? null : event.detail.page.url,
                     icon_left: usePage().props.live_users?.icon_left || null,
                     icon_right: usePage().props.live_users?.icon_right || null,
                 },

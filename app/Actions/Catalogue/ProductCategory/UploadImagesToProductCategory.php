@@ -12,6 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithCatalogueEditAuthorisation;
 use App\Actions\Traits\WithAttachMediaToModel;
 use App\Actions\Traits\WithUploadModelImages;
+use App\Actions\Traits\WithUploadedImagesResponse;
 use App\Models\Catalogue\ProductCategory;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -20,6 +21,7 @@ class UploadImagesToProductCategory extends OrgAction
     use WithCatalogueEditAuthorisation;
     use WithAttachMediaToModel;
     use WithUploadModelImages;
+    use WithUploadedImagesResponse;
 
     public function handle(ProductCategory $model, string $scope, array $modelData, bool $updateDependants = false): array
     {
@@ -59,10 +61,10 @@ class UploadImagesToProductCategory extends OrgAction
         return $this->imageUploadRules();
     }
 
-    public function asController(ProductCategory $productCategory, ActionRequest $request): void
+    public function asController(ProductCategory $productCategory, ActionRequest $request): array
     {
         $this->initialisationFromShop($productCategory->shop, $request);
 
-        $this->handle($productCategory, 'image', $this->validatedData, true);
+        return $this->handle($productCategory, 'image', $this->validatedData, true);
     }
 }

@@ -774,14 +774,6 @@ onUnmounted(() => {
                             <StaffStatusEmoji :user-id="coworker.id" />
                             <span v-if="lastActiveAgo(coworker)" class="ml-auto shrink-0 text-xxs tabular-nums text-[var(--chat-muted)]" v-tooltip="ctrans('Last activity')">{{ lastActiveAgo(coworker) }}</span>
                         </span>
-                        <template v-if="getCurrentPage(coworker.id)?.label">
-                            <a v-if="getCurrentPage(coworker.id)?.url" :href="getCurrentPage(coworker.id)?.url" @click.stop class="text-xxs text-[var(--chat-label)] truncate hover:underline">
-                                {{ useTruncate(getCurrentPage(coworker.id)?.label, 28) }}
-                            </a>
-                            <span v-else class="text-xxs text-[var(--chat-label)] truncate">
-                                {{ useTruncate(getCurrentPage(coworker.id)?.label, 28) }}
-                            </span>
-                        </template>
                     </div>
                     <span role="button" tabindex="0" class="shrink-0" @click="toggleTeam(coworker, $event)" v-tooltip="coworker.in_team ? ctrans('In my team') : ctrans('Add to my team')">
                         <FontAwesomeIcon :icon="coworker.in_team ? 'fas fa-star' : 'fal fa-star'" :class="coworker.in_team ? 'text-[var(--chat-yellow)]' : 'text-[var(--chat-muted)]'" fixed-width aria-hidden="true" />
@@ -961,7 +953,7 @@ onUnmounted(() => {
                             v-tooltip="ctrans('On a phone call')" fixed-width aria-hidden="true" />
                         <span v-if="lastActiveAgo(coworker)" class="ml-auto shrink-0 text-xxs tabular-nums text-[var(--chat-muted)]" v-tooltip="ctrans('Last activity')">{{ lastActiveAgo(coworker) }}</span>
                     </span>
-                    <template v-if="getCurrentPage(coworker.id)?.label">
+                    <template v-if="!query && getCurrentPage(coworker.id)?.label">
                         <a v-if="getCurrentPage(coworker.id)?.url" :href="getCurrentPage(coworker.id)?.url" @click.stop class="text-xxs text-[var(--chat-label)] truncate hover:underline">
                             {{ useTruncate(getCurrentPage(coworker.id)?.label, 28) }}
                         </a>
