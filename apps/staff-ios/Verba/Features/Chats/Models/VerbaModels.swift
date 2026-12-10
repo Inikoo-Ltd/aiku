@@ -242,6 +242,12 @@ struct VerbaTranscriptLine: Hashable, Sendable {
     let text: String
 }
 
+struct VerbaGif: Identifiable, Hashable, Sendable {
+    let id: String
+    let previewURL: String
+    let url: String
+}
+
 struct VerbaStory: Identifiable, Hashable, Sendable {
     let id: Int
     let category: String

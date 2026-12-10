@@ -562,12 +562,18 @@ final class VerbaStore {
         post(VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, quote: quote, attachment: files.first?.attachment, delivery: .sending), to: chatID, parentID: quote?.messageID, files: files.map(\.upload))
     }
 
+    func sendGif(_ url: String, to chatID: String) {
+        var message = VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", attachment: .gif(name: URL(string: url)?.lastPathComponent ?? "GIF"), delivery: .sending)
+        message.imageURL = url
+        post(message, to: chatID, parentID: nil, files: [], text: url)
+    }
+
     func retry(_ messageID: Int, in chatID: String) {
         guard let message = message(messageID, in: chatID), message.delivery == .failed else { return }
         messages[chatID]?.removeAll { $0.id == messageID }
         var again = message
         again.delivery = .sending
-        post(again, to: chatID, parentID: nil, files: [])
+        post(again, to: chatID, parentID: nil, files: [], text: again.body.isEmpty ? again.imageURL : nil)
     }
 
     private func takeLocalID() -> Int {
@@ -575,19 +581,20 @@ final class VerbaStore {
         return nextMessageID
     }
 
-    private func post(_ pending: VerbaMessage, to chatID: String, parentID: Int?, files: [VerbaUploadFile]) {
+    private func post(_ pending: VerbaMessage, to chatID: String, parentID: Int?, files: [VerbaUploadFile], text: String? = nil) {
         guard let chat = chat(chatID) else { return }
+        let body = text ?? pending.body
         messages[chatID, default: []].append(pending)
         let api = api
         let localID = pending.id
         Task {
             do {
                 if let channelID = chat.slackChannelID {
-                    try await api.sendSlack(channelID: channelID, text: pending.body)
+                    try await api.sendSlack(channelID: channelID, text: body)
                     setDelivery(.sent, of: localID, in: chatID)
                     await loadMessages(chatID)
                 } else if let ulid = chat.ulid {
-                    let sent = try await api.send(ulid: ulid, body: pending.body, parentID: parentID, files: files)
+                    let sent = try await api.send(ulid: ulid, body: body, parentID: parentID, files: files)
                     replace(localID, in: chatID, with: sent)
                 }
             } catch {

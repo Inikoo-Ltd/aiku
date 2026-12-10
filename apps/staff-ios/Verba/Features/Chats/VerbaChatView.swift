@@ -465,8 +465,8 @@ struct VerbaChatView: View {
                 sheet = nil
             }
         case .gif:
-            VerbaGifPickerSheet { name in
-                store.send(.gif(name: name), to: chatID)
+            VerbaGifPickerSheet { gif in
+                store.sendGif(gif.url, to: chatID)
                 sheet = nil
             }
         case .attach:
