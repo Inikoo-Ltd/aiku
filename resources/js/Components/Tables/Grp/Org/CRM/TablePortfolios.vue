@@ -147,6 +147,7 @@ const onDeletePortfolio = async (routeDelete: routeType, portfolioReference: str
 
 const resultOfFetchPlatformProduct = ref<PlatformProduct[]>([])
 const isLoadingFetchPlatformProduct = ref(false)
+const isCatalogueLoading = ref(false)
 
 const debounceGetPortfoliosList = debounce(() => fetchRoute(), 700)
 
@@ -159,6 +160,7 @@ const fetchRoute = async () => {
             customerSalesChannel: props.customerSalesChannel?.id,
             query: querySearchPortfolios.value
         }))
+        isCatalogueLoading.value = www.headers?.["x-catalogue-loading"] === "1"
         if (!Array.isArray(www.data) || www.data.length < 50) {
             hasMore.value = false;
         }
@@ -506,11 +508,11 @@ if (props.customerSalesChannel?.platform?.name === 'Ebay') {
                                     <LoadingIcon v-if="hasMore" />
                                 </div>
                                 <div v-if="!hasMore && customerSalesChannel.platform.name == 'Ebay'" class="col-span-2 text-center">
-                                    {{ ctrans("You've reached the end of item list") }}
+                                    {{ isCatalogueLoading ? ctrans("Still loading your store's products. Try again in a minute.") : ctrans("You've reached the end of item list") }}
                                 </div>
                             </template>
                             <div v-else class="text-center text-gray-500 col-span-3">
-                                {{ ctrans("No products found") }}
+                                {{ isCatalogueLoading ? ctrans("Still loading your store's products. Try again in a minute.") : ctrans("No products found") }}
                             </div>
                         </div>
                     </div>
