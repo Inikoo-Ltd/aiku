@@ -37,7 +37,6 @@ final class VerbaStore {
     var scheduled: [VerbaScheduledMessage] = []
     var scheduledProblem: String?
     private var scheduleTimeZone = TimeZone.current
-    var teamPolls: [String: [VerbaTeamPoll]] = [:]
     var myStatusEmoji: String?
     var myStatusText: String?
     private var nextMessageID = -1
@@ -772,58 +771,6 @@ final class VerbaStore {
         formatter.timeZone = scheduleTimeZone
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
         return formatter.string(from: date)
-    }
-
-    func polls(in chatID: String) -> [VerbaTeamPoll] {
-        teamPolls[chatID] ?? []
-    }
-
-    func vote(for optionName: String, in pollID: Int, chatID: String) {
-        guard var polls = teamPolls[chatID], let pollIndex = polls.firstIndex(where: { $0.id == pollID }), polls[pollIndex].stage == .voting else { return }
-        var poll = polls[pollIndex]
-        guard poll.myVote != optionName else { return }
-        if let previous = poll.myVote, let index = poll.options.firstIndex(where: { $0.name == previous }) {
-            poll.options[index].votes = max(0, poll.options[index].votes - 1)
-        }
-        if let index = poll.options.firstIndex(where: { $0.name == optionName }) {
-            poll.options[index].votes += 1
-            poll.myVote = optionName
-        }
-        polls[pollIndex] = poll
-        teamPolls[chatID] = polls
-    }
-
-    func isOptionTaken(_ name: String, in pollID: Int, chatID: String) -> Bool {
-        let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return polls(in: chatID).first { $0.id == pollID }?.options.contains { $0.name.lowercased() == wanted } ?? false
-    }
-
-    func addOption(_ name: String, to pollID: Int, chatID: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isOptionTaken(trimmed, in: pollID, chatID: chatID),
-              var polls = teamPolls[chatID], let index = polls.firstIndex(where: { $0.id == pollID }), polls[index].stage == .collecting else { return }
-        polls[index].options.append(VerbaTeamPollOption(name: trimmed, votes: 0))
-        teamPolls[chatID] = polls
-    }
-
-    func isNameVoteRunning(in chatID: String) -> Bool {
-        polls(in: chatID).contains { $0.topic == .name }
-    }
-
-    func proposeTeamName(_ name: String, in chatID: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isNameVoteRunning(in: chatID) else { return }
-        nextMessageID += 1
-        let until = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
-        let poll = VerbaTeamPoll(
-            id: nextMessageID,
-            topic: .name,
-            organisationName: "Ancient Wisdom",
-            stage: .collecting,
-            until: until,
-            options: [VerbaTeamPollOption(name: VerbaTeamPoll.keepAsItIs, votes: 0), VerbaTeamPollOption(name: trimmed, votes: 0)]
-        )
-        teamPolls[chatID, default: []].insert(poll, at: 0)
     }
 
     func message(_ messageID: Int, in chatID: String) -> VerbaMessage? {

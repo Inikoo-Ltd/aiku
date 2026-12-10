@@ -543,6 +543,23 @@ struct VerbaAPI: Sendable {
         return []
     }
 
+    func teamRoom(ulid: String) async throws -> VerbaJSON {
+        let data = try await client.send(Endpoint(path: path("conversations/\(ulid)/team-room")))
+        return try JSONDecoder().decode(VerbaJSON.self, from: data)
+    }
+
+    func proposeTeamName(ulid: String, name: String) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/team-votes"), method: .post, body: json(["kind": "name", "name": name])))
+    }
+
+    func addTeamVoteOption(voteID: Int, field: String, value: String) async throws {
+        _ = try await client.send(Endpoint(path: path("team-votes/\(voteID)/options"), method: .post, body: json([field: value])))
+    }
+
+    func castTeamVote(voteID: Int, optionID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("team-votes/\(voteID)/vote"), method: .post, body: json(["option_id": optionID])))
+    }
+
     func gifs(query: String, page: Int) async throws -> VerbaJSON {
         var items = [URLQueryItem(name: "page", value: String(page))]
         if !query.isEmpty { items.append(URLQueryItem(name: "q", value: query)) }
