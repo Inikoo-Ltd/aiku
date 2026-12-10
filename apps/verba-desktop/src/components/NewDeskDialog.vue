@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue"
-import { changeDesk, createPrivateDesk, createPublicDesk, firstProblemOf, loadDeskDirectory } from "../api/verba"
+import { changeDesk, createPublicDesk, firstProblemOf, loadDeskDirectory } from "../api/verba"
 import { t, tp } from "../i18n"
-import { avatarUrlOf, refreshDesks, openTarget, verba } from "../state/verba"
+import { avatarUrlOf, refreshDesks, openTarget, startChatWith, verba } from "../state/verba"
 import PersonAvatar from "./PersonAvatar.vue"
 
 const emit = defineEmits<{ close: [] }>()
@@ -74,7 +74,10 @@ function createPrivate() {
         problem.value = t("Add at least one person to this private V·Desk first.")
         return
     }
-    void run(async () => (await createPrivateDesk(name.value.trim(), memberIds.value)).id)
+    void run(async () => {
+        await startChatWith(memberIds.value, name.value.trim())
+        return null
+    })
 }
 
 function addMember(id: number) {
