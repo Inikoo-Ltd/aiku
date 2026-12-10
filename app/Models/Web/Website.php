@@ -265,6 +265,8 @@ class Website extends Model implements Auditable, HasMedia
 
     protected $guarded = [];
 
+    protected $hidden = ['settings', 'cloudflare_token'];
+
     public function generateTags(): array
     {
         return [

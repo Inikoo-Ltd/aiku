@@ -46,6 +46,8 @@ class AllegroUser extends Model implements Auditable
 
     protected $guarded = [];
 
+    protected $hidden = ['access_token', 'refresh_token'];
+
     protected $casts = [
         'data' => 'array',
         'settings' => 'array',

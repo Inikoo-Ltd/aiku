@@ -345,6 +345,8 @@ class Shop extends Model implements HasMedia, Auditable
 
     protected $guarded = [];
 
+    protected $hidden = ['settings'];
+
     public function getRouteKeyName(): string
     {
         return 'slug';

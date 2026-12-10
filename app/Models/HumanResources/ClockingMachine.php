@@ -88,6 +88,8 @@ class ClockingMachine extends Authenticatable implements Auditable
 
     protected $guarded = [];
 
+    protected $hidden = ['kiosk_token'];
+
     public function generateTags(): array
     {
         return [

@@ -86,6 +86,8 @@ class Shipper extends Model implements Auditable
 
     protected $guarded = [];
 
+    protected $hidden = ['settings'];
+
     public function generateTags(): array
     {
         return [
