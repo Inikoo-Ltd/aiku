@@ -185,6 +185,14 @@ class GetMcpChangeSnapshot
             }
         }
 
+        $htmlAfter = AikuMailshotContentTool::htmlBlocks($after['layout']);
+        foreach (array_intersect_key(AikuMailshotContentTool::htmlBlocks($before['layout']), $htmlAfter) as $moduleId => $html) {
+            if ($html !== $htmlAfter[$moduleId]) {
+                $parts['before'][] = 'html: '.$plain($html);
+                $parts['after'][]  = 'html: '.$plain($htmlAfter[$moduleId]);
+            }
+        }
+
         $label   = fn (array $text) => $text['type'].': '.$plain($text['text']);
         $removed = array_map($label, array_values(array_diff_key($textsBefore, $textsAfter)));
         $added   = array_map($label, array_values(array_diff_key($textsAfter, $textsBefore)));

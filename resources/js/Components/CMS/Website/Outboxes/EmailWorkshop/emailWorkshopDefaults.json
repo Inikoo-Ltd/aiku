@@ -204,6 +204,14 @@
                 }
             },
             "computedStyle": {}
+        },
+        "html": {
+            "html": {
+                "html": "<div style=\"padding:10px;text-align:center\">Custom HTML</div>"
+            },
+            "computedStyle": {
+                "hideContentOnMobile": false
+            }
         }
     },
     "row": {
