@@ -46,7 +46,7 @@ class UpdateOrderShippingTBCAmount extends OrgAction
 
         /** HELP-5224. A held order goes on once its shipping is entered and covered; otherwise its held note now says it waits for the payment */
         $order->refresh();
-        if ($order->state == OrderStateEnum::SUBMITTED) {
+        if ($order->state == OrderStateEnum::SUBMITTED && SendOrderToWarehouse::holdsUntilShippingPaid($order->shop)) {
             rescue(fn () => SendOrderToWarehouse::make()->action($order, []));
             $order->refresh();
         }

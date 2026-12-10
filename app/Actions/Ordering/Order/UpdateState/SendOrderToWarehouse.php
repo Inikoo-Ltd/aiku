@@ -163,7 +163,7 @@ class SendOrderToWarehouse extends OrgAction
     /**
      * HELP-5224. An order to a zone whose shipping is to be confirmed was paid without its shipping and went straight to the
      * warehouse: it was picked and packed before customer services quoted the shipping, and customers who never paid it
-     * left a packed order behind. It now waits in submitted until the agreed shipping is entered and paid; the payment
+     * left a packed order behind. In shops that switch it on, it waits in submitted until the agreed shipping is entered and paid; the payment
      * sends it (PayOrder). Staff pressing a send button take the payment part on themselves (payment terms, unpaid release).
      */
     private function awaitingShipping(Order $order): bool
@@ -192,7 +192,7 @@ class SendOrderToWarehouse extends OrgAction
     /** Why a to be confirmed shipping keeps the order from the warehouse, null when it does not */
     public function shippingHoldReason(Order $order, bool $ignorePayment = false): ?string
     {
-        if (!UpdateOrderIsShippingTBC::make()->getIsShippingTBC($order)) {
+        if (!self::holdsUntilShippingPaid($order->shop) || !UpdateOrderIsShippingTBC::make()->getIsShippingTBC($order)) {
             return null;
         }
 
@@ -332,6 +332,12 @@ class SendOrderToWarehouse extends OrgAction
             'office_released_country' => $countryCode,
             'office_released_at'      => now()->toIso8601String(),
         ])]);
+    }
+
+    /** HELP-5224: off by default, so shops that quote the shipping on the packed weight keep picking first; a shop switches it on to quote and be paid before picking */
+    public static function holdsUntilShippingPaid(Shop $shop): bool
+    {
+        return (bool)Arr::get($shop->settings, 'orders.hold_until_shipping_paid', false);
     }
 
     /** HELP-4985: on by default, so an order goes to the warehouse while production fills its bottles; a shop can switch it off to hold the order until filled */
