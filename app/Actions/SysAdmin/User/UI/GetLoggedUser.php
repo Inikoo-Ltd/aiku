@@ -9,7 +9,7 @@
 namespace App\Actions\SysAdmin\User\UI;
 
 use App\Actions\Chat\Staff\SetStaffNickname;
-use App\Actions\UI\Profile\UpdateProfile;
+use App\Actions\UI\Profile\GetDefaultHiddenRailBadges;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
@@ -81,7 +81,7 @@ class GetLoggedUser
                 'alert_events' => Arr::get($user->settings, 'alert_events'),
                 'chat_push' => PushStaffMessage::choicesOf($user),
                 'alert_preview_seconds' => Arr::get($user->settings, 'alert_preview_seconds'),
-                'rail_hidden_badges' => array_values(array_intersect(Arr::get($user->settings, 'rail_hidden_badges') ?? [], UpdateProfile::RAIL_BADGES)),
+                'rail_hidden_badges' => GetDefaultHiddenRailBadges::hiddenFor($user),
                 'sales_quarters' => (int) Arr::get($user->settings, 'sales_quarters', 5),
                 'chat_auto_translate' => (bool) Arr::get($user->settings, 'chat_auto_translate', true),
                 'verba_welcome_seen' => (bool) Arr::get($user->settings, 'verba_welcome_seen', false),
@@ -89,6 +89,7 @@ class GetLoggedUser
                 'chat_nicknames' => (object) SetStaffNickname::of($user),
                 'verba_more_room' => (bool) (Arr::get($user->settings, 'verba_more_room') ?? true),
                 'verba_sidebar' => Arr::get($user->settings, 'verba_sidebar') ?? 'verba',
+                'rail_people_filter' => Arr::get($user->settings, 'rail_people_filter') ?? 'all',
                 'verba_send_on_drop' => (bool) Arr::get($user->settings, 'verba_send_on_drop', false),
                 'update_popup' => (bool) Arr::get($user->settings, 'update_popup', false),
                 'verba_polish_button' => Arr::get($user->settings, 'verba_polish_button') ?? 'polish_and_send',

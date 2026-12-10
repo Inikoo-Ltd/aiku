@@ -338,7 +338,7 @@ class EditProfileSettings
 
     public function railPartsField(User $user): array
     {
-        $hidden = Arr::get($user->settings, 'rail_hidden_badges') ?? [];
+        $hidden = GetDefaultHiddenRailBadges::hiddenFor($user);
 
         $labels = [
             'online'               => __('Colleagues online'),

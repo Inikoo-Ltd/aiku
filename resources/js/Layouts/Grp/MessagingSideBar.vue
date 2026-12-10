@@ -15,8 +15,9 @@ import { useMediaQuery } from "@vueuse/core"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { compactCount } from "@/Composables/useCompactCount"
+import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStar as faStarRegular, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faLightbulbOn, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faSirenOn } from "@fal"
+import { faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStar as faStarRegular, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faLightbulbOn, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faSirenOn, faCarBuilding } from "@fal"
 import { faStar as faStarSolid, faEye as faEyeSolid, faMoon as faMoonSolid } from "@fas"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { router, usePage } from "@inertiajs/vue3"
@@ -42,7 +43,7 @@ import { useTruncate } from "@/Composables/useTruncate"
 import { useSlackLive, useSlackLiveMany, isInSlackStream, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import type { SlackDesk } from "@/Stores/staff-messaging"
 
-library.add(faSirenOn, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStarRegular, faStarSolid, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faEyeSolid, faLightbulbOn, faMoonSolid)
+library.add(faSirenOn, faCarBuilding, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStarRegular, faStarSolid, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faEyeSolid, faLightbulbOn, faMoonSolid)
 
 const openFullMessaging = () => router.visit(route("grp.chat.staff.index"))
 
@@ -322,7 +323,6 @@ const onlineTooltip = computed(() => {
     if (names.length <= 3) return ctrans(':names and :last are online', { names: names.slice(0, -1).join(', '), last: names[names.length - 1] })
     return ctrans(':count colleagues online now', { count: String(names.length) })
 })
-const orgOnlineCount = computed(() => (nowTick.value, coworkers.value.filter((c) => inSelectedOrg(c) && presence(c) === 'online' && c.id !== myId.value).length))
 const teamOnlineCount = computed(() => (nowTick.value, teamOnlineCoworkers.value.filter((c) => c.id !== myId.value).length))
 
 const isPeopleTab = computed(() => activeTab.value !== "messages")
@@ -362,14 +362,22 @@ const selectedOrgId = ref<number | null>(null)
 const orgPickerOpen = ref(false)
 const selectedOrg = computed(() => myOrgs.value.find((o: any) => o.id === selectedOrgId.value) || myOrgs.value[0])
 
-const orgTooltip = computed(() => selectedOrg.value?.slug || ctrans('Online in my organisation'))
 
 const inSelectedOrg = (c: StaffCoworker) => selectedOrg.value
     ? (c.organisation_ids || []).includes(selectedOrg.value.id)
     : c.is_close
 
 type SideBarTab = "all" | "org" | "team" | "messages"
+type PeopleFilter = Exclude<SideBarTab, "messages">
 const activeTab = ref<SideBarTab>("messages")
+const savedPeopleFilter = layout.user?.settings?.rail_people_filter as PeopleFilter | undefined
+const peopleFilter = ref<PeopleFilter>(savedPeopleFilter ?? "all")
+watch(activeTab, (tab) => {
+    if (tab === "messages" || tab === peopleFilter.value) return
+    peopleFilter.value = tab
+    if (layout.user?.settings) layout.user.settings.rail_people_filter = tab
+    axios.patch(route("grp.models.profile.update"), { rail_people_filter: tab }).catch(() => null)
+})
 const selectTab = (tab: SideBarTab) => {
     if (!layout.messagingSidebar.show) expandSidebar()
     // Clicking the org tab while it is already open swaps which single org is shown
@@ -378,7 +386,7 @@ const selectTab = (tab: SideBarTab) => {
         return
     }
     orgPickerOpen.value = false
-    if (tab !== activeTab.value) closeSearch()
+    if ((tab === "messages") !== (activeTab.value === "messages")) closeSearch()
     activeTab.value = tab
 }
 const pickOrg = (orgId: number) => {
@@ -425,10 +433,20 @@ const conversationsSummary = computed(() => ({
 const alertingUnread = computed(() => store.alertingUnread + store.slackUnread)
 const hasTab = (ulid: string) => store.usesTabs && store.openWindows.some((tab) => tab.ulid === ulid)
 
+const isOnlineLit = computed(() => liveUsersStore.isConnected && allOnlineCount.value > 0)
+const onlineClass = computed(() => (isOnlineLit.value ? "text-[var(--chat-green)]" : "text-[var(--chat-muted)]"))
+const peopleFilterOptions = computed(() => [
+    { value: "all" as PeopleFilter, label: ctrans("All") },
+    { value: "org" as PeopleFilter, label: selectedOrg.value?.slug ?? ctrans("My organisation"), icon: faHomeAlt },
+    { value: "team" as PeopleFilter, label: ctrans("Team"), icon: faHeart },
+])
+const peopleFilterModel = computed({
+    get: () => peopleFilter.value,
+    set: (filter: PeopleFilter | undefined) => filter && selectTab(filter),
+})
+
 const tabs = computed(() => [
-    { key: "all" as SideBarTab, icon: "fal fa-gopuram", color: "text-[var(--chat-green)]", label: ctrans('Everyone online'), count: allOnlineCount.value },
-    { key: "org" as SideBarTab, icon: "fal fa-home-alt", color: "text-[var(--chat-cyan)]", label: ctrans('Online in my organisation'), count: orgOnlineCount.value },
-    { key: "team" as SideBarTab, icon: "fal fa-heart", color: "text-[var(--chat-accent)]", label: ctrans('My team'), count: teamOnlineCount.value },
+    { key: peopleFilter.value as SideBarTab, isOnline: true, icon: "fas fa-circle", color: "text-[var(--chat-green)]", label: liveUsersStore.isConnected ? onlineTooltip.value : ctrans('Online status unavailable: live connection down'), count: allOnlineCount.value },
     { key: "messages" as SideBarTab, icon: "fal fa-comments", color: "text-[var(--chat-label)]", label: ctrans('Messages'), count: outsideVerba.value ? unreadIn(opsChats.value) : unreadIn(directChats.value), badge: 0, quietBadge: 0 },
 ])
 
@@ -615,7 +633,7 @@ onUnmounted(() => {
                 <div class="w-3 border-t border-[var(--chat-line)]" />
             </template>
 
-            <div v-for="tab in tabs" :key="'micro-people-' + tab.key" class="flex flex-col items-center gap-y-1" :title="tab.label">
+            <div v-for="tab in tabs" :key="'micro-people-' + tab.key" class="flex flex-col items-center gap-y-1" :title="tab.isOnline ? tab.label : undefined">
                 <template v-if="tab.key === 'messages'">
                     <AikuDock micro />
                     <span v-for="group in railGroups" :key="'micro-group-' + group.key" class="relative" :title="group.label">
@@ -625,8 +643,8 @@ onUnmounted(() => {
                     </span>
                 </template>
                 <template v-else>
-                    <FontAwesomeIcon :icon="tab.icon" class="h-2.5 w-2.5 opacity-80" :class="tab.color" aria-hidden="true" />
-                    <span :class="tab.color">{{ compactCount(tab.count) }}</span>
+                    <FontAwesomeIcon icon="fal fa-car-building" class="h-2.5 w-2.5" :class="onlineClass" aria-hidden="true" />
+                    <span :class="onlineClass">{{ compactCount(tab.count) }}</span>
                 </template>
             </div>
 
@@ -635,36 +653,28 @@ onUnmounted(() => {
 
         <template v-else>
         <RailControls>
-            <template #afterAvatar>
-                <div
-                    v-if="!isRailPartHidden('online')"
-                    data-rail="online" class="order-first -mt-1 w-8 h-8 rounded-md flex items-center justify-center gap-x-1 cursor-pointer bg-[var(--chat-line)] hover:opacity-80 tabular-nums text-xs font-medium"
-                    :class="liveUsersStore.isConnected && allOnlineCount > 0 ? 'text-[var(--chat-green)]' : 'text-[var(--chat-muted)]'"
-                    v-tooltip="liveUsersStore.isConnected ? onlineTooltip : ctrans('Online status unavailable: live connection down')"
-                    @click="selectTab('all')">
-                    <span class="h-1.5 w-1.5 rounded-full" :class="liveUsersStore.isConnected && allOnlineCount > 0 ? 'bg-[var(--chat-green)]' : 'bg-[var(--chat-muted)]'" />
-                    {{ liveUsersStore.isConnected ? compactCount(allOnlineCount) : '—' }}
-                </div>
-            </template>
         </RailControls>
         <div class="flex-1 min-h-0 flex flex-col" :class="!layout.messagingSidebar.show && 'overflow-y-auto custom-hide-scrollbar'">
 
         <!-- Section tabs: each one swaps the view below -->
         <!-- COLLAPSED -->
-        <div v-if="!layout.messagingSidebar.show" class="flex flex-col items-center pt-2 border-b border-[var(--chat-line)]">
+        <div v-if="!layout.messagingSidebar.show" class="flex flex-col items-center pt-2">
             <div
-                v-for="tab in tabs.filter((tab) => tab.key === 'messages')"
-                :key="'rail-tab-' + tab.key"
-                :data-rail="'tab_' + tab.key"
-                class="w-full flex items-center justify-center gap-x-1 py-1.5 cursor-pointer border-l-2"
-                :class="activeTab === tab.key ? 'border-[var(--chat-accent)] bg-[var(--chat-line)]' : 'border-transparent'"
-                v-tooltip="tab.key === 'org' ? orgTooltip : tab.label"
-                @click="selectTab(tab.key)">
-                <span class="relative">
-                    <DeskIcon v-if="tab.key === 'messages'" class="text-xs" />
-                    <FontAwesomeIcon v-else :icon="tab.icon" :class="tab.color" class="text-xs" fixed-width aria-hidden="true" />
-                </span>
-                <span v-if="tab.key !== 'messages'" class="text-xxs tabular-nums text-[var(--chat-text)]">{{ tab.count }}</span>
+                v-for="tab in tabs.filter((tab) => !tab.isOnline || !isRailPartHidden('online'))"
+                :key="'rail-tab-' + (tab.isOnline ? 'online' : tab.key)"
+                :data-rail="tab.isOnline ? 'online' : 'tab_' + tab.key"
+                class="w-full flex items-center justify-center gap-x-1 cursor-pointer border-l-2"
+                :class="tab.isOnline ? 'flex-col gap-y-1 border-transparent py-2' : 'border-transparent pt-1'"
+                v-tooltip="tab.isOnline ? tab.label : undefined"
+                @click="tab.isOnline ? selectTab(tab.key) : openFullMessaging()">
+                <template v-if="tab.isOnline">
+                    <FontAwesomeIcon icon="fal fa-car-building" class="text-xs text-white" fixed-width aria-hidden="true" />
+                    <span class="min-w-[2.25rem] h-9 px-1 rounded-md flex items-center justify-center bg-[var(--chat-line)] hover:opacity-80 tabular-nums text-sm font-semibold" :class="[onlineClass, activeTab === tab.key && 'ring-1 ring-[var(--chat-green)]']">
+                        {{ liveUsersStore.isConnected ? compactCount(tab.count) : '—' }}
+                    </span>
+                    <span class="mt-2 w-6 border-t border-[var(--chat-line)]" aria-hidden="true" />
+                </template>
+                <DeskIcon v-else class="text-xl" />
             </div>
         </div>
 
@@ -675,15 +685,16 @@ onUnmounted(() => {
                 :key="'tab-' + tab.key"
                 class="flex-1 flex items-center justify-center gap-x-1 py-2 cursor-pointer border-b-2 -mb-px"
                 :class="activeTab === tab.key ? 'border-[var(--chat-accent)] bg-[var(--chat-line)]' : 'border-[var(--chat-line)] hover:bg-[var(--chat-line)]/50'"
-                v-tooltip="tab.key === 'org' ? orgTooltip : tab.label"
+                v-tooltip="tab.isOnline ? tab.label : undefined"
                 @click="selectTab(tab.key)">
-                <span class="relative">
+                <FontAwesomeIcon v-if="tab.isOnline" icon="fal fa-car-building" class="text-xs" :class="onlineClass" fixed-width aria-hidden="true" />
+                <span v-else class="relative">
                     <DeskIcon v-if="tab.key === 'messages'" class="text-xs" />
                     <FontAwesomeIcon v-else :icon="tab.icon" :class="tab.color" class="text-xs" fixed-width aria-hidden="true" />
                     <span v-if="tab.badge" class="absolute -top-1.5 -right-1.5 bg-[var(--chat-red)] text-white rounded-full h-3 min-w-[0.75rem] px-0.5 flex items-center justify-center text-[8px] leading-none tabular-nums">{{ tab.badge > 99 ? 99 : tab.badge }}</span>
                     <span v-else-if="tab.quietBadge" class="absolute -top-1.5 -right-1.5 bg-[var(--chat-line)] text-[var(--chat-text)] rounded-full h-3 min-w-[0.75rem] px-0.5 flex items-center justify-center text-[8px] leading-none tabular-nums">{{ tab.quietBadge > 99 ? 99 : tab.quietBadge }}</span>
                 </span>
-                <span class="tabular-nums" :class="activeTab === tab.key ? 'text-[var(--chat-text)]' : 'text-[var(--chat-label)]'">{{ tab.count }}</span>
+                <span class="tabular-nums" :class="tab.isOnline ? [onlineClass, 'text-sm font-semibold'] : activeTab === tab.key ? 'text-[var(--chat-text)]' : 'text-[var(--chat-label)]'">{{ tab.isOnline && !liveUsersStore.isConnected ? '—' : tab.count }}</span>
             </div>
 
             <!-- Org quick-swap picker: click the org tab again to change which single org is shown -->
@@ -713,9 +724,8 @@ onUnmounted(() => {
         </div>
 
         <!-- COLLAPSED: avatar rail -->
-        <div v-if="!layout.messagingSidebar.show" class="flex-1 shrink-0 flex flex-col items-center gap-y-3 pt-4 pb-2">
+        <div v-if="!layout.messagingSidebar.show" class="flex-1 shrink-0 flex flex-col items-center gap-y-3 pt-5 pb-2">
             <div class="flex flex-col items-center gap-y-2.5">
-                <AikuDock />
                 <button
                     v-for="group in railGroups"
                     :key="'rail-group-' + group.key"
@@ -730,6 +740,7 @@ onUnmounted(() => {
                     <span v-if="group.count" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--chat-red)] ring-2 ring-[var(--chat-bg)]" aria-hidden="true" />
                 </button>
                 <QuickCallButton variant="rail" />
+                <AikuDock />
             </div>
         </div>
 
@@ -916,8 +927,11 @@ onUnmounted(() => {
 
             <!-- PEOPLE views: all / org / team -->
             <template v-else>
-            <div class="px-3 pt-2 pb-1 flex items-center justify-between text-xs text-[var(--chat-muted)]">
-                <span class="truncate">{{ tabHeader }}</span>
+            <div class="px-3 pb-1">
+                <SegmentedToggle v-model="peopleFilterModel" :options="peopleFilterOptions" soft class="people-filter" :aria-label="ctrans('Who to show')" />
+            </div>
+            <div class="px-3 pt-2 pb-1 flex items-center justify-between text-xs text-[var(--chat-label)]">
+                <span class="truncate font-medium text-[var(--chat-text)]">{{ tabHeader }}</span>
                 <span v-if="activeTab === 'team'" class="shrink-0 flex items-center gap-x-1.5">
                     <button class="text-[var(--chat-accent)] hover:text-[var(--chat-text)]" @click="isManageTeamOpen = true" v-tooltip="ctrans('Edit my team')">
                         <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
@@ -970,7 +984,7 @@ onUnmounted(() => {
                     <FontAwesomeIcon :icon="coworker.in_team ? 'fas fa-star' : 'fal fa-star'" :class="coworker.in_team ? 'text-[var(--chat-yellow)]' : 'text-[var(--chat-muted)]'" fixed-width aria-hidden="true" />
                 </span>
             </div>
-            <div v-if="!filteredPeopleList.length" class="px-3 py-2 text-xxs text-[var(--chat-muted)]">
+            <div v-if="!filteredPeopleList.length" class="px-3 py-2 text-xxs text-[var(--chat-label)]">
                 {{ activeTab === 'team' && !teamCoworkers.length ? ctrans('No team members yet') : ctrans('Nobody online') }}
             </div>
             </template>
@@ -1003,5 +1017,33 @@ onUnmounted(() => {
 .custom-hide-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+}
+
+.people-filter.people-filter.segmented-toggle {
+    display: flex;
+    background-color: var(--chat-bg-alt);
+    border: 1px solid var(--chat-line);
+}
+.people-filter.people-filter.segmented-toggle .p-togglebutton {
+    flex: 1 1 0;
+    min-width: 0;
+    color: var(--chat-text);
+    font-size: 0.6875rem;
+}
+.people-filter.people-filter.segmented-toggle .p-togglebutton-content {
+    justify-content: center;
+    padding: 0.125rem 0.375rem;
+    white-space: nowrap;
+}
+.people-filter.people-filter.segmented-toggle .p-togglebutton:not(.p-togglebutton-checked):hover {
+    background-color: var(--chat-line);
+    color: var(--chat-text);
+}
+.people-filter.people-filter.segmented-toggle .p-togglebutton-checked,
+.people-filter.people-filter.segmented-toggle .p-togglebutton-checked .p-togglebutton-content {
+    background-color: var(--chat-line);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: none;
 }
 </style>
