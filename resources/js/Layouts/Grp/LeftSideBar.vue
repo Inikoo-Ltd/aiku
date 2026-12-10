@@ -55,7 +55,7 @@ const tasksRoute = computed(() => scopedModuleRoute("tasks"))
 
 const ticketsRoute = computed(() => scopedModuleRoute("tickets", "board"))
 
-const bottomLinks = computed(() => allBottomLinks.value.filter((link) => !layout.user?.works_only_for_agents || [tasksRoute.value.name, ticketsRoute.value.name].includes(link.route)))
+const bottomLinks = computed(() => allBottomLinks.value.filter((link) => !layout.user?.works_only_for_agents || [tasksRoute.value.name, ticketsRoute.value.name, "grp.chat.staff.feed"].includes(link.route)))
 
 const isEngineer = computed(() => !!layout.user?.is_engineer)
 

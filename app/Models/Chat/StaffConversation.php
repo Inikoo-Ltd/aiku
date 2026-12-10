@@ -284,7 +284,7 @@ class StaffConversation extends Model implements HasMedia
 
     public static function mayJoinOpenChannels(User $user): bool
     {
-        return $user->status && !$user->worksOnlyForAgents();
+        return $user->status && !$user->isVerbaGuest();
     }
 
     public function scopeTeams(Builder $query): Builder

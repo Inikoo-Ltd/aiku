@@ -195,7 +195,7 @@ class SyncSlackPrivateChannels
 
     private static function isUsable(SlackConnection $connection): bool
     {
-        return $connection->hasPrivateConsent() && !$connection->user->worksOnlyForAgents();
+        return $connection->hasPrivateConsent() && !$connection->user->isVerbaGuest();
     }
 
     private static function optedInConnectionsQuery(): Builder

@@ -320,10 +320,11 @@ class CopyDetachedSlackChannel
      */
     public function peopleJoining(SlackChannel $channel): array
     {
-        $members = $this->aikuUserIds($channel->members()->pluck('slack_user_id')->all());
+        $memberSlackIds = $channel->members()->pluck('slack_user_id')->all();
+        $members        = $this->aikuUserIds($memberSlackIds);
 
         return User::whereIn('id', array_values($members))->where('group_id', $channel->group_id)->get()
-            ->filter(fn (User $user) => StaffConversation::mayJoinOpenChannels($user))
+            ->filter(fn (User $user) => StaffConversation::mayJoinOpenChannels($user) || ($user->status && array_intersect(SlackChannel::linkedSlackIds($user), $memberSlackIds) !== []))
             ->pluck('id')->values()->all();
     }
 

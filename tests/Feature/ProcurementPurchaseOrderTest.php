@@ -514,7 +514,7 @@ test('agent manager only sees their own agent organisation', function () {
     expect($agentUser->roles()->pluck('name')->all())->toBe(['agent-manager-'.$organisation->id])
         ->and($agentUser->authTo('agent.'.$organisation->id))->toBeTrue()
         ->and($agentUser->worksOnlyForAgents())->toBeTrue()
-        ->and(array_keys(\App\Actions\UI\Grp\Layout\GetGroupNavigation::run($agentUser)))->toBe(['tickets'])
+        ->and(array_keys(\App\Actions\UI\Grp\Layout\GetGroupNavigation::run($agentUser)))->toBe(['tickets', 'verba'])
         ->and($agentUser->authorisedOrganisations->pluck('slug')->all())->toBe([$organisation->slug])
         ->and(array_keys(\App\Actions\UI\Grp\Layout\GetOrganisationsLayout::run($agentUser, $organisation)))->toBe(['agent_orders', 'agent_suppliers', 'agent_products', 'agent_warehouse', 'agent_accounting', 'agent_reports', 'hr', 'agent_settings'])
         ->and(collect(\App\Actions\UI\Grp\Layout\GetOrganisationsLayout::run($agentUser, $organisation)['agent_suppliers']['topMenu']['subSections'])->pluck('root')->all())->toBe([

@@ -239,8 +239,8 @@ class ShowStaffSlackChannels extends OrgAction
         $channels    = function () use (&$memo, $user): array {
             return $memo ??= $this->channels($user);
         };
-        $liveChannel = fn () => collect($channels())->contains(fn (array $channel) => $channel['workspace'] === null) ? 'grp.slack.'.$group->id : null;
-        $teamLive    = fn (): array => SlackChannel::visibleTo($user)->whereNotNull('slack_team_id')->distinct()->pluck('slack_team_id')
+        $liveChannel = fn () => SlackChannel::userMayReadPublicChannels($user) && collect($channels())->contains(fn (array $channel) => $channel['workspace'] === null) ? 'grp.slack.'.$group->id : null;
+        $teamLive    = fn (): array => !SlackChannel::userMayReadPublicChannels($user) ? [] : SlackChannel::visibleTo($user)->whereNotNull('slack_team_id')->distinct()->pluck('slack_team_id')
             ->map(fn (string $teamId) => 'grp.slack.'.$group->id.'.team.'.$teamId)->values()->all();
         $private     = fn (): array => $this->channels($user, private: true);
         $direct      = fn (): array => $this->channels($user, direct: true);
@@ -466,7 +466,9 @@ class ShowStaffSlackChannels extends OrgAction
         }
 
         $members = $slackChannel->members()->pluck('slack_user_id')->flip();
-        $people  = SlackUser::where('is_bot', false)->where('is_deleted', false)->get(['slack_id', 'display_name', 'real_name'])
+        $people  = SlackUser::where('is_bot', false)->where('is_deleted', false)
+            ->when(SlackChannel::readsOnlyMemberChannels($user), fn ($query) => $query->whereIn('slack_id', $members->keys()))
+            ->get(['slack_id', 'display_name', 'real_name'])
             ->map(fn (SlackUser $person) => ['id' => $person->slack_id, 'label' => $person->display_name ?: $person->real_name ?: $person->slack_id, 'member' => $members->has($person->slack_id)])
             ->sortBy([['member', 'desc'], ['label', 'asc']])
             ->map(fn (array $person) => ['id' => $person['id'], 'label' => $person['label']])
@@ -502,7 +504,7 @@ class ShowStaffSlackChannels extends OrgAction
                     'purpose'      => ($slackChannel->data['purpose']['value'] ?? null) ?: null,
                     'is_archived'  => $slackChannel->is_archived,
                     'is_private'   => $slackChannel->is_private,
-                    'live_channel' => $slackChannel->is_public ? \App\Events\SlackChannelMessageChanged::channelName($slackChannel) : null,
+                    'live_channel' => $slackChannel->is_public && SlackChannel::userMayReadPublicChannels($viewer) ? \App\Events\SlackChannelMessageChanged::channelName($slackChannel) : null,
                     'is_listed'    => $slackChannel->is_private && !$slackChannel->direct_type ? $slackChannel->is_listed : null,
                     'brought_by'   => $slackChannel->is_private && $slackChannel->brought_by_user_id ? User::whereKey($slackChannel->brought_by_user_id)->first()?->chatName() : null,
                     'direct_gaps'  => GetSlackDirectGaps::make()->handle($slackChannel, $viewer),

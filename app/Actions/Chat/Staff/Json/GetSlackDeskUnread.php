@@ -58,8 +58,8 @@ class GetSlackDeskUnread
 
         return [
             'desks'              => $desks,
-            'live_channel'       => collect($public)->contains(fn (array $channel) => $channel['workspace'] === null) ? 'grp.slack.'.$user->group_id : null,
-            'live_team_channels' => SlackChannel::visibleTo($user)->whereNotNull('slack_team_id')->distinct()->pluck('slack_team_id')
+            'live_channel'       => SlackChannel::userMayReadPublicChannels($user) && collect($public)->contains(fn (array $channel) => $channel['workspace'] === null) ? 'grp.slack.'.$user->group_id : null,
+            'live_team_channels' => !SlackChannel::userMayReadPublicChannels($user) ? [] : SlackChannel::visibleTo($user)->whereNotNull('slack_team_id')->distinct()->pluck('slack_team_id')
                 ->map(fn (string $teamId) => 'grp.slack.'.$user->group_id.'.team.'.$teamId)->values()->all(),
         ];
     }

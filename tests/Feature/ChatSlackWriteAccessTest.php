@@ -1352,3 +1352,105 @@ test('raising a task from a message does not post the Raised line into a direct 
     expect($task->reference)->toStartWith('TASK-')
         ->and($dm->messages()->count())->toBe(1);
 });
+
+function makeAgentOnlyVerbaUser(object $test, bool $linked = true): User
+{
+    $agentOrganisation = App\Models\SysAdmin\Organisation::where('group_id', $test->group->id)->where('type', App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::AGENT)->orderBy('id')->first()
+        ?? App\Actions\SupplyChain\Agent\StoreAgent::make()->action($test->group, App\Models\SupplyChain\Agent::factory()->definition())->organisation;
+    $user = ($test->makeUser)(null, $linked);
+    DB::table('user_has_authorised_models')->insert(['org_id' => $agentOrganisation->id, 'user_id' => $user->id, 'model_type' => 'Organisation', 'model_id' => $agentOrganisation->id, 'created_at' => now(), 'updated_at' => now()]);
+    $user->refresh();
+    expect($user->worksOnlyForAgents())->toBeTrue();
+    if ($linked) {
+        expect(SlackChannel::linkedSlackPerson($user))->toBeNull();
+        SlackUser::where('user_id', $user->id)->update(['link_confirmed_at' => now()]);
+    }
+
+    return $user;
+}
+
+test('INI-724 agent-only staff are Verba guests: added chats work, public channels only where their Slack account is a member, no open V·Desks or channel directory', function () {
+    $s        = Str::upper(Str::random(6));
+    $guest    = makeAgentOnlyVerbaUser($this);
+    $noSlack  = makeAgentOnlyVerbaUser($this, linked: false);
+    $clerk    = ($this->makeUser)();
+    $inside   = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "CGI{$s}", 'name' => "guest-in-{$s}", 'is_member' => true]);
+    $outside  = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "CGO{$s}", 'name' => "guest-out-{$s}", 'is_member' => true]);
+    App\Models\Chat\SlackChannelMember::create(['slack_channel_id' => $inside->id, 'slack_user_id' => ($this->slackIdOf)($guest)]);
+    ($this->connect)($guest, ['private_consented_at' => now()]);
+
+    expect($guest->isVerbaGuest())->toBeTrue()
+        ->and(SlackChannel::userMayReadPublicChannels($guest))->toBeFalse()
+        ->and(SlackChannel::visibleTo($guest)->pluck('id')->all())->toBe([$inside->id])
+        ->and($outside->isVisibleTo($clerk))->toBeTrue()
+        ->and(SlackChannel::visibleTo($noSlack)->exists())->toBeFalse()
+        ->and(App\Models\Chat\StaffConversation::mayJoinOpenChannels($guest))->toBeFalse()
+        ->and(SlackWriteAccess::allows($guest))->toBeTrue()
+        ->and(array_keys(App\Actions\UI\Grp\Layout\GetGroupNavigation::make()->handle($guest)))->toContain('verba');
+
+    $listed = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GGL{$s}", 'name' => "listed-{$s}", 'is_private' => true, 'is_public' => false, 'is_listed' => true, 'is_member' => true]);
+    App\Models\Chat\SlackChannelMember::create(['slack_channel_id' => $listed->id, 'slack_user_id' => ($this->slackIdOf)($clerk)]);
+    require base_path('routes/channels.php');
+    $liveAuth = Illuminate\Support\Facades\Broadcast::driver()->getChannels()['grp.slack.{groupId}'];
+
+    expect(SlackChannel::listedTo($guest)->exists())->toBeFalse()
+        ->and($liveAuth($guest, $this->group->id))->toBeFalse()
+        ->and($liveAuth($clerk, $this->group->id))->toBeTrue()
+        ->and(SlackWriteAccess::joinPending($guest, ignoreJoinLater: true))->toBeNull();
+
+    actingAs($guest)->getJson(route('grp.chat.staff.slack.directory'))->assertForbidden();
+    actingAs($guest)->getJson(route('grp.chat.staff.open_channels.index'))->assertOk()->assertJsonCount(0, 'data');
+
+    $desk = App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "desk-{$s}"]);
+    $desk->addParticipants([$clerk->id]);
+    App\Actions\Chat\Staff\AddStaffConversationMembers::run($desk, $clerk, [$guest->id, $noSlack->id]);
+
+    expect($desk->isActiveParticipant($guest->refresh()))->toBeTrue()
+        ->and($desk->isActiveParticipant($noSlack->refresh()))->toBeTrue();
+});
+
+test('INI-724 a Verba admin makes an agent-only person a full member of Verba, and only Verba', function () {
+    $s       = Str::upper(Str::random(6));
+    $person  = makeAgentOnlyVerbaUser($this);
+    $clerk   = ($this->makeUser)(null);
+    $channel = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "CFM{$s}", 'name' => "full-{$s}", 'is_member' => true]);
+    $update  = fn (User $as, User $who, bool $on) => actingAs($as)->patchJson(route('grp.chat.staff.settings.agent_staff.update', $who->id), ['verba_full_member' => $on]);
+
+    expect($this->user->authTo(App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value))->toBeTrue()
+        ->and($clerk->authTo(App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value))->toBeFalse()
+        ->and($channel->isVisibleTo($person))->toBeFalse();
+
+    $update($clerk, $person, true)->assertForbidden();
+    $update($this->user, $clerk, true)->assertForbidden();
+    $update($person, $person, true)->assertForbidden();
+    $admin = App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $admin->assignRole(App\Enums\SysAdmin\Authorisation\RolesEnum::VERBA_ADMIN->value);
+    $update($admin, $admin, true)->assertForbidden();
+    expect($person->refresh()->verba_full_member)->toBeFalse();
+
+    actingAs($this->user)->get(route('grp.chat.staff.settings.index'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('agentStaff', fn ($rows) => collect($rows)->contains(fn ($row) => $row['id'] === $person->id && $row['verba_full_member'] === false)
+            && !collect($rows)->contains(fn ($row) => $row['id'] === $clerk->id)));
+
+    $update($this->user, $person, true)->assertOk()->assertJson(['verba_full_member' => true]);
+    $person->refresh();
+
+    expect($person->isVerbaGuest())->toBeFalse()
+        ->and($person->worksOnlyForAgents())->toBeTrue()
+        ->and($channel->isVisibleTo($person))->toBeTrue()
+        ->and(App\Models\Chat\StaffConversation::mayJoinOpenChannels($person))->toBeTrue()
+        ->and($person->audits()->latest('id')->first()?->new_values)->toHaveKey('verba_full_member');
+    actingAs($person)->getJson(route('grp.chat.staff.slack.directory'))->assertOk();
+
+    $openDesk    = App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "open-{$s}", 'is_open' => true]);
+    $invitedDesk = App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "invited-{$s}", 'is_open' => true]);
+    $invitedDesk->addParticipants([$clerk->id]);
+    ($this->connect)($person, ['private_consented_at' => now()]);
+    App\Actions\Chat\Staff\JoinStaffOpenChannel::run($openDesk, $person);
+    App\Actions\Chat\Staff\AddStaffConversationMembers::run($invitedDesk, $clerk, [$person->id]);
+
+    $update($this->user, $person, false)->assertOk();
+    expect($channel->isVisibleTo($person->refresh()))->toBeFalse()
+        ->and($openDesk->isActiveParticipant($person))->toBeFalse()
+        ->and($invitedDesk->isActiveParticipant($person))->toBeTrue();
+});

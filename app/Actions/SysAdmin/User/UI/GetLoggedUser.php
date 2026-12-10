@@ -43,7 +43,7 @@ class GetLoggedUser
         $isEngineer = Ticket::canBeManagedBy($user) && $user->hasGroupAccess();
         $helping    = request()->attributes->get(StaffHelpGrant::REQUEST_ATTRIBUTE) !== null;
         $agentsOnly = $user->worksOnlyForAgents();
-        $dmJoin     = SlackWriteAccess::joinPending($user, ignoreJoinLater: true, worksOnlyForAgents: $agentsOnly);
+        $dmJoin     = SlackWriteAccess::joinPending($user, ignoreJoinLater: true);
 
         return [
             'id'           => $user->id,

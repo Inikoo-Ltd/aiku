@@ -149,7 +149,7 @@ class SlackWriteAccess
 
     public static function allows(User $user): bool
     {
-        return $user->status && SlackChannel::userMayReadPublicChannels($user);
+        return $user->status && (SlackChannel::userMayReadPublicChannels($user) || SlackChannel::readsOnlyMemberChannels($user));
     }
 
     /**
@@ -160,10 +160,10 @@ class SlackWriteAccess
      *
      * @return array{linked: bool, returning: bool, company: string, workspace: string|null, consent_version: string, terms_version: string, start_route: array{name: string, parameters: array<string, string>}}|null
      */
-    public static function joinPending(User $user, bool $ignoreJoinLater = false, ?bool $worksOnlyForAgents = null): ?array
+    public static function joinPending(User $user, bool $ignoreJoinLater = false): ?array
     {
         if (!$user->status || !self::privateOptInOpen() || (!$ignoreJoinLater && self::joinsLater($user))
-            || !app()->environment(self::WRITE_ENVIRONMENTS) || ($worksOnlyForAgents ?? $user->worksOnlyForAgents())) {
+            || !app()->environment(self::WRITE_ENVIRONMENTS) || $user->isVerbaGuest()) {
             return null;
         }
         $person    = SlackChannel::linkedSlackPerson($user);
