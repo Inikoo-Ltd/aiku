@@ -34,7 +34,7 @@ async function save() {
             replaceMessage(await editStaffMessage(props.message.id, text.value.trim()))
         } else {
             await deleteStaffMessage(props.message.id)
-            removeMessage(props.message.conversation_ulid, props.message.id)
+            removeMessage({ conversation_ulid: props.message.conversation_ulid, id: props.message.id })
         }
         emit("close")
     } catch (error) {

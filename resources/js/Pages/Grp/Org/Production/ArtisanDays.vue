@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { Head, Link, router } from "@inertiajs/vue3"
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import DatePicker from "primevue/datepicker"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
@@ -24,13 +24,16 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faUserClock, faPencil, faCheck, faTimes, faFilter, faCog, faExclamationTriangle, faCalendarPlus, faUmbrellaBeach, faMoneyBill } from "@fal"
+import { faUserClock, faPencil, faCheck, faTimes, faFilter, faCog, faExclamationTriangle, faCalendarPlus, faUmbrellaBeach, faMoneyBill, faPlus } from "@fal"
 
-library.add(faUserClock, faPencil, faCheck, faTimes, faFilter, faCog, faExclamationTriangle, faCalendarPlus, faUmbrellaBeach, faMoneyBill)
+library.add(faUserClock, faPencil, faCheck, faTimes, faFilter, faCog, faExclamationTriangle, faCalendarPlus, faUmbrellaBeach, faMoneyBill, faPlus)
+
+type OvertimeRate = "normal" | "time_and_half"
 
 type Overtime = {
     planned_start: string | null
     planned_end: string | null
+    slots: { start: string, end: string, rate: OvertimeRate }[]
     decision: "approved" | "not_approved"
     decision_label: string
     compensation: "paid" | "toil" | null
@@ -185,8 +188,21 @@ const overtimeArtisans = ref<number[]>([])
 const overtimeDecision = ref<"approved" | "not_approved">("approved")
 const overtimeCompensation = ref<"paid" | "toil">("paid")
 const overtimeReason = ref("")
-const plannedStart = ref<Date | null>(null)
-const plannedEnd = ref<Date | null>(null)
+type SlotInput = { start: Date | null, end: Date | null, rate: OvertimeRate }
+const plannedSlots = ref<SlotInput[]>([])
+const rateOptions = computed(() => [
+    { value: "normal", label: ctrans("Normal rate") },
+    { value: "time_and_half", label: ctrans("1.5 × Band 0") },
+])
+const isWeekendDate = (date: string) => [0, 6].includes(new Date(`${date.slice(0, 10)}T12:00:00`).getDay())
+const defaultRate = (): OvertimeRate => overtimeDate.value && isWeekendDate(overtimeDate.value) ? "time_and_half" : "normal"
+const addSlot = () => plannedSlots.value.push({ start: null, end: null, rate: defaultRate() })
+const mixesWeekendAndWeekday = computed(() => new Set(overtimeTargets.value.map((target) => isWeekendDate(target.date))).size > 1)
+const completeSlots = computed(() => plannedSlots.value.filter((slot) => slot.start && slot.end))
+const hasHalfSlot = computed(() => plannedSlots.value.some((slot) => !slot.start !== !slot.end))
+watch(() => overtimeDate.value && isWeekendDate(overtimeDate.value), () => {
+    if (!overtimeDays.value.length) plannedSlots.value.forEach((slot) => slot.rate = defaultRate())
+})
 const overtimeErrors = ref<Record<string, string>>({})
 const hhmm = (date: Date | null) => date ? `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}` : null
 const timeFromHhmm = (time: string | null | undefined): Date | null => {
@@ -209,8 +225,8 @@ function openOvertime(days: ArtisanDay[]) {
     overtimeDecision.value = first?.decision ?? "approved"
     overtimeCompensation.value = first?.compensation ?? "paid"
     overtimeReason.value = first?.reason ?? ""
-    plannedStart.value = timeFromHhmm(first?.planned_start)
-    plannedEnd.value = timeFromHhmm(first?.planned_end)
+    plannedSlots.value = (first?.slots ?? []).map((slot) => ({ start: timeFromHhmm(slot.start), end: timeFromHhmm(slot.end), rate: slot.rate }))
+    if (!plannedSlots.value.length) addSlot()
     lockReason.value = ""
     overtimeErrors.value = {}
     overtimeDialog.value = true
@@ -225,8 +241,9 @@ function saveOvertime() {
             decision: overtimeDecision.value,
             compensation: overtimeDecision.value === "approved" ? overtimeCompensation.value : null,
             reason: overtimeReason.value || null,
-            planned_start: hhmm(plannedStart.value),
-            planned_end: hhmm(plannedEnd.value),
+            ...(overtimeDays.value.length > 1 && !completeSlots.value.length ? {} : {
+                slots: completeSlots.value.map((slot) => ({ start: hhmm(slot.start), end: hhmm(slot.end), rate: mixesWeekendAndWeekday.value ? null : slot.rate })),
+            }),
             lock_reason: lockReason.value || null,
         },
         {
@@ -432,7 +449,11 @@ function savePaidTime() {
         </template>
 
         <template #cell(planned)="{ item }">
-            <span v-if="item.overtime?.planned_start" class="whitespace-nowrap tabular-nums text-gray-600">{{ item.overtime.planned_start }}–{{ item.overtime.planned_end }}</span>
+            <div v-if="item.overtime?.slots.length" class="flex flex-col">
+                <span v-for="slot in item.overtime.slots" :key="slot.start" class="whitespace-nowrap tabular-nums text-gray-600">
+                    {{ slot.start }}–{{ slot.end }}<span v-if="item.overtime.decision === 'approved' && item.overtime.compensation === 'paid' && slot.rate === 'time_and_half'" class="ml-1 rounded bg-gray-100 px-1 text-xs font-medium text-gray-700">1.5×</span>
+                </span>
+            </div>
             <span v-else class="text-gray-400">—</span>
             <span v-if="item.is_outside_planned" class="ml-1 whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800" v-tooltip="ctrans('Clocked in before or out after the planned overtime and the shift')">{{ ctrans('Outside planned times') }}</span>
         </template>
@@ -458,7 +479,7 @@ function savePaidTime() {
         <template #cell(status)="{ item }">
             <div class="flex flex-wrap items-center gap-2">
                 <span v-if="item.overtime && (item.is_overtime_decided || item.status === 'over')" class="whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium" :class="item.is_overtime_decided ? 'bg-gray-100 text-gray-700' : statusClass.over">
-                    {{ item.overtime.decision_label }}<template v-if="item.overtime.compensation_label"> · {{ item.overtime.compensation_label }}</template><template v-if="item.is_weekend && item.overtime.compensation === 'paid'"> · {{ ctrans('1.5 × Band 0') }}</template>
+                    {{ item.overtime.decision_label }}<template v-if="item.overtime.compensation_label"> · {{ item.overtime.compensation_label }}</template><template v-if="item.is_weekend && item.overtime.compensation === 'paid' && !item.overtime.slots.length"> · {{ ctrans('1.5 × Band 0') }}</template>
                 </span>
                 <span v-else class="whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium" :class="item.is_resolution_current ? 'bg-gray-100 text-gray-700' : statusClass[item.status]">
                     {{ item.is_resolution_current ? item.resolution_label : statuses[item.status] }}
@@ -631,26 +652,37 @@ function savePaidTime() {
                     <MultiSelect v-model="overtimeArtisans" :options="toil.artisans" optionLabel="name" optionValue="id" filter display="chip" :placeholder="ctrans('Choose artisans')" :class="fieldFocusClass" />
                 </label>
             </template>
-            <div class="flex flex-wrap items-end gap-3">
-                <label class="flex flex-col gap-1">
-                    <span class="text-xs text-gray-500">{{ ctrans('Planned from') }} <span v-if="!overtimeDays.length" class="text-red-500">*</span></span>
-                    <DatePicker v-model="plannedStart" timeOnly hourFormat="24" :stepMinute="15" showClear :invalid="!!overtimeErrors.planned_start" :class="fieldFocusClass" class="w-28" />
-                </label>
-                <label class="flex flex-col gap-1">
-                    <span class="text-xs text-gray-500">{{ ctrans('Planned to') }} <span v-if="!overtimeDays.length" class="text-red-500">*</span></span>
-                    <DatePicker v-model="plannedEnd" timeOnly hourFormat="24" :stepMinute="15" showClear :invalid="!!overtimeErrors.planned_end" :class="fieldFocusClass" class="w-28" />
-                </label>
-                <span class="pb-2 text-xs text-gray-500">{{ ctrans('Work clocked outside these times and the shift is flagged') }}</span>
-            </div>
             <SegmentedToggle v-model="overtimeDecision" :options="overOptions" :aria-label="ctrans('Overtime')" />
-            <template v-if="overtimeDecision === 'approved'">
-                <SegmentedToggle v-model="overtimeCompensation" :options="compensationOptions" :aria-label="ctrans('Pay or time off in lieu')" />
-                <div class="text-xs text-gray-500">
-                    {{ overtimeCompensation === 'paid'
-                        ? ctrans('Paid: Saturday and Sunday overtime at 1.5 × Band 0, weekday overtime as normal hours.')
-                        : ctrans('Not paid: the overtime hours times :ratio are added to the artisan\'s time off in lieu balance.', { ratio: toil.ratio }) }}
+            <SegmentedToggle v-if="overtimeDecision === 'approved'" v-model="overtimeCompensation" :options="compensationOptions" :aria-label="ctrans('Pay or time off in lieu')" />
+            <div class="flex flex-col gap-2">
+                <div v-for="(slot, index) in plannedSlots" :key="index" class="flex flex-wrap items-end gap-2">
+                    <label class="flex flex-col gap-1">
+                        <span class="text-xs text-gray-500">{{ ctrans('Planned from') }} <span v-if="!overtimeDays.length && index === 0" class="text-red-500">*</span></span>
+                        <DatePicker v-model="slot.start" timeOnly hourFormat="24" :stepMinute="15" showClear :invalid="!!overtimeErrors.slots || !!overtimeErrors[`slots.${index}.start`]" :class="fieldFocusClass" class="w-28" />
+                    </label>
+                    <label class="flex flex-col gap-1">
+                        <span class="text-xs text-gray-500">{{ ctrans('Planned to') }} <span v-if="!overtimeDays.length && index === 0" class="text-red-500">*</span></span>
+                        <DatePicker v-model="slot.end" timeOnly hourFormat="24" :stepMinute="15" showClear :invalid="!!overtimeErrors.slots || !!overtimeErrors[`slots.${index}.end`]" :class="fieldFocusClass" class="w-28" />
+                    </label>
+                    <SegmentedToggle v-if="overtimeDecision === 'approved' && overtimeCompensation === 'paid' && !mixesWeekendAndWeekday" v-model="slot.rate" :options="rateOptions" :aria-label="ctrans('Pay rate')" />
+                    <button v-if="plannedSlots.length > 1" type="button" class="mb-2 rounded px-1 text-gray-400 hover:bg-gray-100 hover:text-red-600" v-tooltip="ctrans('Remove')" :aria-label="ctrans('Remove')" @click="plannedSlots.splice(index, 1)">
+                        <FontAwesomeIcon :icon="['fal', 'times']" fixed-width aria-hidden="true" />
+                    </button>
                 </div>
-            </template>
+                <div class="flex items-center justify-between gap-3">
+                    <Button type="tertiary" size="xs" :label="ctrans('Add another time')" @click="addSlot">
+                        <template #icon><FontAwesomeIcon :icon="['fal', 'plus']" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <span class="text-xs text-gray-500">{{ overtimeDays.length > 1 ? ctrans('Leave the times empty to keep each day\'s own times') : ctrans('Work clocked outside these times and the shift is flagged') }}</span>
+                </div>
+            </div>
+            <div v-if="overtimeDecision === 'approved'" class="text-xs text-gray-500">
+                {{ overtimeCompensation === 'paid' && mixesWeekendAndWeekday
+                    ? ctrans('Paid: weekend and weekday days are selected together, so Saturday and Sunday are paid at 1.5 × Band 0 and weekdays as normal hours. To choose the rate of each time, save weekend and weekday days separately.')
+                    : overtimeCompensation === 'paid'
+                    ? ctrans('Paid: each time at the rate you choose. Overtime approved with no times is paid at 1.5 × Band 0 on Saturday and Sunday and as normal hours on weekdays.')
+                    : ctrans('Not paid: the overtime hours times :ratio are added to the artisan\'s time off in lieu balance.', { ratio: toil.ratio }) }}
+            </div>
             <div v-else class="text-xs text-gray-500">{{ ctrans('The hours stay in payroll, marked as not authorised with your reason, for the accountant and HR.') }}</div>
             <label class="flex flex-col gap-1">
                 <span class="text-xs text-gray-500">{{ overtimeDecision === 'not_approved' ? ctrans('Reason') : ctrans('Note (optional)') }} <span v-if="overtimeDecision === 'not_approved'" class="text-red-500">*</span></span>
@@ -665,7 +697,7 @@ function savePaidTime() {
                 <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" :disabled="processing" @click="overtimeDialog = false">
                     <template #icon><FontAwesomeIcon :icon="['fal', 'times']" class="text-red-500" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="primary" full :label="ctrans('Save')" :loading="processing" :disabled="!overtimeTargets.length || (!overtimeDays.length && (!overtimeDate || !plannedStart || !plannedEnd)) || (overtimeDecision === 'not_approved' && !overtimeReason.trim()) || (!plannedStart !== !plannedEnd) || (overtimeTouchesLockedWeek && !lockReason.trim())" @click="saveOvertime">
+                <Button type="primary" full :label="ctrans('Save')" :loading="processing" :disabled="!overtimeTargets.length || (!overtimeDays.length && (!overtimeDate || !completeSlots.length)) || (overtimeDecision === 'not_approved' && !overtimeReason.trim()) || hasHalfSlot || (overtimeTouchesLockedWeek && !lockReason.trim())" @click="saveOvertime">
                     <template #icon><FontAwesomeIcon :icon="['fal', 'check']" fixed-width aria-hidden="true" /></template>
                 </Button>
             </div>

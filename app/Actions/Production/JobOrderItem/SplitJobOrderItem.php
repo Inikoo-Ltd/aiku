@@ -13,6 +13,7 @@ use App\Events\BroadcastManufactureFloorChanged;
 use App\Enums\Production\JobOrder\JobOrderStateEnum;
 use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
 use App\Models\Production\JobOrderItem;
+use App\Models\Production\JobOrderItemTaskAllotment;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -140,6 +141,12 @@ class SplitJobOrderItem extends OrgAction
 
         $assignments = collect($this->get('assignments'));
         $total       = (int) $subJobs->sum('quantity');
+
+        if ($assignments->count() > 1 && JobOrderItemTaskAllotment::whereIn('job_order_item_task_id', $subJobs->flatMap(fn (JobOrderItem $subJob) => $subJob->tasks)->pluck('id'))->exists()) {
+            $validator->errors()->add('assignments', __('A step of this job is split between artisans, put it back to one artisan first.'));
+
+            return;
+        }
 
         if ($assignments->sum('quantity') != $total) {
             $validator->errors()->add('assignments', __('The artisans must share exactly :total units.', ['total' => $total]));

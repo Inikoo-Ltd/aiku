@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">%1$s kişisine yanıt</string>
     <string name="verba_chat_cancel_reply">Yanıtı iptal et</string>
     <string name="verba_chat_forwarded">İletildi</string>
+    <string name="verba_chat_edited">(düzenlendi)</string>
     <string name="verba_chat_important">Önemli</string>
     <string name="verba_chat_translated">Çevrildi · Orijinali göster</string>
     <string name="verba_chat_show_translation">Çeviriyi göster</string>

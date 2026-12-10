@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">Răspuns către %1$s</string>
     <string name="verba_chat_cancel_reply">Anulați răspunsul</string>
     <string name="verba_chat_forwarded">Redirecționat</string>
+    <string name="verba_chat_edited">(editat)</string>
     <string name="verba_chat_important">Important</string>
     <string name="verba_chat_translated">Tradus · Afișați originalul</string>
     <string name="verba_chat_show_translation">Afișați traducerea</string>

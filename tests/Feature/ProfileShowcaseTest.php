@@ -9,10 +9,13 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\SysAdmin\User\UI\GetLoggedUser;
 use App\Actions\UI\Grp\GetFirstLoadProps;
+use App\Actions\UI\Profile\GetDefaultHiddenRailBadges;
 use App\Enums\UI\SysAdmin\ProfileTabsEnum;
 use App\Models\SysAdmin\User;
 use App\Notifications\WorkNotification;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -174,6 +177,46 @@ test('the notifications rail badge can be hidden like the others', function () {
     expect($this->adminGuest->getUser()->fresh()->settings['rail_hidden_badges'])->toBe(['notifications', 'tickets_queue']);
 
     patchJson(route('grp.models.profile.update'), ['rail_hidden_badges' => []])->assertSuccessful();
+});
+
+test('a person who never chose starts without the rail queues they never click', function () {
+    $user = $this->adminGuest->getUser();
+    $user->update(['settings' => collect($user->settings)->except(['rail_hidden_badges', 'rail_badges_chosen'])->all()]);
+    DB::table('rail_usage')->where('user_id', $user->id)->delete();
+    Cache::flush();
+
+    expect(GetDefaultHiddenRailBadges::run($user))->toBe([]);
+
+    foreach (range(1, GetDefaultHiddenRailBadges::MIN_DAYS_SEEN) as $daysAgo) {
+        DB::table('rail_usage')->insert(['date' => now()->subDays($daysAgo)->toDateString(), 'user_id' => $user->id, 'view' => 'normal', 'button' => '', 'clicks' => 0]);
+    }
+    DB::table('rail_usage')->insert(['date' => now()->subDay()->toDateString(), 'user_id' => $user->id, 'view' => 'normal', 'button' => 'orders_waiting_in_crm', 'clicks' => 3]);
+    DB::table('rail_usage')->insert(['date' => now()->subDays(40)->toDateString(), 'user_id' => $user->id, 'view' => 'normal', 'button' => 'tickets_to_fix', 'clicks' => 5]);
+    Cache::flush();
+
+    $hidden = GetLoggedUser::make()->handle($user->fresh())['settings']['rail_hidden_badges'];
+
+    expect($hidden)->toContain('tickets_queue', 'master_updated', 'dispatching_waiting')
+        ->not->toContain('crm_waiting', 'tasks', 'tickets_mine', 'notifications');
+
+    actingAs($user->fresh());
+    patchJson(route('grp.models.profile.update'), ['rail_hidden_badges' => []])->assertSuccessful();
+
+    expect(GetLoggedUser::make()->handle($user->fresh())['settings']['rail_hidden_badges'])->toBe([]);
+
+    DB::table('rail_usage')->where('user_id', $user->id)->delete();
+});
+
+test('the people filter on the rail is remembered per person', function () {
+    $user = $this->adminGuest->getUser();
+    actingAs($user->fresh());
+
+    patchJson(route('grp.models.profile.update'), ['rail_people_filter' => 'team'])->assertSuccessful();
+    expect(GetLoggedUser::make()->handle($user->fresh())['settings']['rail_people_filter'])->toBe('team');
+
+    patchJson(route('grp.models.profile.update'), ['rail_people_filter' => 'everyone'])->assertUnprocessable();
+
+    patchJson(route('grp.models.profile.update'), ['rail_people_filter' => 'all'])->assertSuccessful();
 });
 
 test('the rail gets the latest 50 notifications', function () {

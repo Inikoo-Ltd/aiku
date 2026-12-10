@@ -11,8 +11,9 @@ namespace App\Enums\SupplyChain\Agent;
 use App\Enums\EnumHelperTrait;
 
 /**
- * Who pays an agent's supplier (HELP-5175). Direct takes the goods of its orders out of the agent's money requests and
- * gives the buying company the payment box on the order; via the shipping company is recorded only for now.
+ * Who pays an agent's supplier (HELP-5175). Direct and via the shipping company take the goods of its orders out of
+ * the agent's money requests and give the buying company the payment box on the order: in both the buying company
+ * sends the money itself, to the supplier or to the shipping company that pays it.
  */
 enum AgentSupplierPaymentRouteEnum: string
 {
@@ -36,12 +37,17 @@ enum AgentSupplierPaymentRouteEnum: string
         return self::labels()[$this->value];
     }
 
+    public function paidByBuyingCompany(): bool
+    {
+        return in_array($this, [self::DIRECT, self::VIA_SHIPPING_COMPANY], true);
+    }
+
     public static function descriptions(): array
     {
         return [
             'via_agent'            => __('The agent pays the supplier.'),
             'direct'               => __('The buying company pays the supplier itself and records it on the order.'),
-            'via_shipping_company' => __('The shipping company pays the supplier. Recorded only for now.'),
+            'via_shipping_company' => __('The buying company pays the shipping company, which pays the supplier, and records it on the order.'),
         ];
     }
 

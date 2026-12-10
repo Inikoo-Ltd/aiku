@@ -51,6 +51,7 @@ Route::scopeBindings()->prefix('locations')->name('locations.')->group(function 
     Route::get('', [IndexLocations::class, 'inWarehouse'])->name('index');
     Route::get('all-empty', [IndexLocations::class, 'inWarehouseAllEmpty'])->name('all_empty');
     Route::get('partial-empty', [IndexLocations::class, 'inWarehousePartialEmpty'])->name('partial_empty');
+    Route::get('fulfilment-to-replenish', [IndexLocations::class, 'inWarehouseFulfilmentToReplenish'])->name('fulfilment_to_replenish');
 
     Route::scopeBindings()->prefix('{location}')->group(function () {
         Route::get('', ShowLocation::class)->name('show');

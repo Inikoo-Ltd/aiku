@@ -10,12 +10,14 @@ namespace App\Actions\Dispatching\Shipper;
 
 use App\Actions\Traits\Authorisations\WithOrganisationDispatchingEditAuthorisation;
 use App\Actions\OrgAction;
+use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\Dispatching\Shipper;
 use App\Models\SysAdmin\Organisation;
 use App\Rules\IUnique;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateShipper extends OrgAction
@@ -30,6 +32,10 @@ class UpdateShipper extends OrgAction
     {
         if (Arr::exists($modelData, 'base_url')) {
             data_set($modelData, 'settings.base_url', Arr::pull($modelData, 'base_url'));
+        }
+
+        if (Arr::exists($modelData, 'shop_types')) {
+            data_set($modelData, 'settings.shop_types', array_values(Arr::pull($modelData, 'shop_types') ?? []));
         }
 
         return $this->update($shipper, $modelData, ['data', 'settings']);
@@ -79,6 +85,8 @@ class UpdateShipper extends OrgAction
             'website'      => ['sometimes', 'nullable', 'url'],
             'tracking_url' => ['sometimes', 'nullable', 'string', 'max:255'],
             'base_url'     => ['sometimes'],
+            'shop_types'   => ['sometimes', 'nullable', 'array'],
+            'shop_types.*' => [Rule::enum(ShopTypeEnum::class)],
             'status'       => ['sometimes', 'required', 'boolean'],
         ];
 

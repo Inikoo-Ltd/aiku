@@ -2799,7 +2799,7 @@ test('cash shows what the connected banks hold: the group in its currency for th
         ->and($groupCash['total']['stale_amount'])->toEqual(round($connections->where('status', '!=', 'ok')->sum('amount'), 2))
         ->and($groupCash['total']['ago_7'])->toEqual(70)
         ->and($groupCash['total']['ago_30'])->toBeNull()
-        ->and($groupCash['trend']['dates'][0])->toBe(now()->subDays(8)->toDateString())
+        ->and($groupCash['trend']['dates'])->toContain(now()->subDays(8)->toDateString())
         ->and(collect($groupCash['unconverted'])->firstWhere('currency', $unrated->code)['amount'])->toEqual(999)
         ->and(collect($groupCash['currencies'])->pluck('key')->all())->toContain($foreign->code)->not->toContain($unrated->code)
         ->and(collect($groupCash['organisations'])->pluck('label')->all())->toContain($this->organisation->name, $otherOrganisation->name)

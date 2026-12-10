@@ -339,6 +339,19 @@ const channelLabel = (channel: { name?: string | null; other_user_id?: number | 
 const conversationAvatar = (conversation: any) =>
     conversation.type === "group" ? null : conversation.participants.find((p: any) => p.id !== myId.value)?.avatar ?? null
 
+const avatarOfUser = (userId?: number | null) => {
+    if (!userId) {
+        return null
+    }
+    for (const conversation of store.conversations) {
+        const participant = conversation.participants?.find((p: any) => p.id === userId && p.avatar)
+        if (participant) {
+            return participant.avatar
+        }
+    }
+    return null
+}
+
 const isTaskThread = (conversation: { context_type?: string | null }) => conversation.context_type === "StaffTask"
 
 const isRecordChat = (conversation: { context_type?: string | null }) => !!conversation.context_type && !isTaskThread(conversation)
@@ -1267,6 +1280,8 @@ onUnmounted(() => {
                         :href="channel.other_user_id ? undefined : route('grp.chat.staff.direct.slack.show', channel.id)"
                         :visit="slackVisitFor(channel.id)"
                         @select="openDirect(channel)"
+                        :user-id="channel.other_user_id"
+                        :avatar="avatarOfUser(channel.other_user_id)"
                         icon="fab fa-slack"
                         :unread="directChannelUnread(channel)"
                         :mentions="mentionsOf(channel.id)"

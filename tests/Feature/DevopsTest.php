@@ -1538,7 +1538,7 @@ it('adds up what the Claude runs used per day, job and account, and never takes 
     $run(['tokens' => [$row(['input' => 5]), $row(['model' => 'claude-unknown-9', 'input' => 5])]]);
     $run(['kind' => 'manual', 'tokens' => [$row(['input' => 5])]]);
     $run(['kind' => 'competitor_matches', 'counts' => ['checked' => ['match' => 50]]]);
-    $run(['started_at' => now()->subDays(15)]);
+    $run(['started_at' => now()->subDays(App\Actions\Chat\ClaudeRoutine\GetClaudeRunStats::DAYS + 1)]);
 
     $stats = App\Actions\Chat\ClaudeRoutine\GetClaudeRunStats::run($group);
     $rows  = collect($stats['rows'])->keyBy('job');
@@ -2010,7 +2010,9 @@ it('reports ui usage by module, page and person against the previous period, wit
     ]);
 
     $organisation = createOrganisation();
-    App\Models\HumanResources\Employee::factory()->create(['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id, 'user_id' => $userB, 'department' => 'Warehouse']);
+    DB::table('guests')->where('id', DB::table('user_has_models')->where('user_id', $userA)->where('model_type', 'Guest')->value('model_id'))->update(['data' => json_encode(['department' => 'Management'])]);
+    $employeeB = App\Models\HumanResources\Employee::factory()->create(['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id, 'department' => 'Warehouse']);
+    DB::table('user_has_models')->insert(['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id, 'user_id' => $userB, 'model_type' => 'Employee', 'model_id' => $employeeB->id, 'status' => true, 'created_at' => now(), 'updated_at' => now()]);
     Cache::forget('devops-ui-usage-7');
 
     $withoutTelemetry = $usage->build(7);
@@ -2059,7 +2061,7 @@ it('reports ui usage by module, page and person against the previous period, wit
         ->and(array_diff($usage->appModules(), array_column($after['modules'], 'module')))->toBe([])
         ->and(collect($after['modules'])->every(fn (array $module) => $module['users'] > 0 || $module['seconds'] === 0))->toBeTrue()
         ->and(collect($after['people'])->firstWhere('user_id', $userB)['department'])->toBe('Warehouse')
-        ->and(collect($after['people'])->firstWhere('user_id', $userA)['department'])->toBeNull();
+        ->and(collect($after['people'])->firstWhere('user_id', $userA)['department'])->toBe('Management');
 
     $shopsPage = collect($after['pages'])->firstWhere('route', $shopsRoute);
     expect($shopsPage)->toMatchArray(['module' => 'uttshops', 'users' => 2, 'views' => 4, 'seconds' => 660, 'clicks' => 4, 'avg' => 200_000])

@@ -60,7 +60,7 @@ class UpdateAgentInvoiceCharges extends OrgAction
             ->values()
             ->all();
 
-        if ($agentInvoice->agent->chargesAgentFeeMonthly() && collect($charges)->contains(fn (array $charge) => preg_match('/commission|agent(\'s)? fee|agency fee/i', $charge['description']))) {
+        if ($agentInvoice->agent->chargesAgentFeeMonthly() && collect($charges)->contains(fn (array $charge) => self::isCommissionCharge($charge['description']))) {
             throw ValidationException::withMessages(['charges' => __('This agent invoices its commission monthly: commission can not be charged on a container.')]);
         }
 
@@ -109,5 +109,10 @@ class UpdateAgentInvoiceCharges extends OrgAction
     public function htmlResponse(): RedirectResponse
     {
         return back();
+    }
+
+    public static function isCommissionCharge(string $description): bool
+    {
+        return (bool) preg_match('/commission|agent(\'s)? fee|agency fee/i', $description);
     }
 }

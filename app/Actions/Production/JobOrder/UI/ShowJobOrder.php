@@ -30,6 +30,7 @@ use App\Models\Production\JobOrderItem;
 use Illuminate\Support\Arr;
 use App\Actions\Production\JobOrder\BatchedUnitsForDemand;
 use App\Models\Production\JobOrderItemTask;
+use App\Models\Production\JobOrderItemTaskAllotment;
 use App\Models\Production\ManufactureTaskSession;
 use App\Models\Production\ManufactureTaskSessionShare;
 use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
@@ -96,7 +97,7 @@ class ShowJobOrder extends OrgAction
         $isOpen          = in_array($jobOrder->state, JobOrderStateEnum::open());
         $currencySymbol  = $this->organisation->currency->symbol;
         $allItems        = $jobOrder->jobOrderItems()
-            ->with(['artefact.orgStock', 'artefact.artefactFamily', 'artefact.manufactureTasks', 'tasks.recipeStep', 'tasks.manufactureTask.artisans', 'tasks.sessions.user', 'tasks.sessionShares.session.user', 'employee', 'tasks.employee'])
+            ->with(['artefact.orgStock', 'artefact.artefactFamily', 'artefact.manufactureTasks', 'tasks.recipeStep', 'tasks.manufactureTask.artisans', 'tasks.sessions.user', 'tasks.sessionShares.session.user', 'employee', 'tasks.employee', 'tasks.allotments.employee'])
             ->orderBy('id')
             ->get();
         $allItems->each(function (JobOrderItem $item) use ($jobOrder) {
@@ -161,7 +162,7 @@ class ShowJobOrder extends OrgAction
                     'loose_pieces'       => $subJobs->sum(fn (JobOrderItem $subJob) => $subJob->loosePieces()),
                     'produced_quantity'  => (float)$subJobs->sum(fn (JobOrderItem $subJob) => $subJob->finalTask()?->quantity_made ?? 0),
                     'waiting_for'        => GetJobOrderItemMissingMixes::run($item),
-                    'tasks'              => $this->lineTasks($subJobs, $jobOrder, $this->canEdit, $suggestions),
+                    'tasks'              => $this->lineTasks($subJobs, $jobOrder, $this->canEdit, $suggestions, $mixPoolKeys, $mixPoolLines),
                     'sub_jobs'           => $isSplit ? $subJobs->values()->map(fn (JobOrderItem $subJob, int $index) => $this->subJob($jobOrder, $subJob, $index, $currencySymbol))->all() : [],
                 ];
             })
@@ -271,6 +272,25 @@ class ShowJobOrder extends OrgAction
         );
     }
 
+    /**
+     * @return array<int, array{employee_id: int, name: string|null, quantity: float, made: float}>
+     */
+    private function stepSplit(JobOrderItemTask $task): array
+    {
+        if ($task->allotments->isEmpty()) {
+            return [];
+        }
+
+        $made = $task->madeByEmployee();
+
+        return $task->allotments->map(fn (JobOrderItemTaskAllotment $allotment) => [
+            'employee_id' => $allotment->employee_id,
+            'name'        => $allotment->employee?->contact_name,
+            'quantity'    => (float) $allotment->quantity,
+            'made'        => (float) $made->get($allotment->employee_id, 0),
+        ])->values()->all();
+    }
+
     private function cancellationWithLabel(?array $cancellation): ?array
     {
         return $cancellation ? array_merge($cancellation, ['kind_label' => CancelJobOrder::kindLabels()[$cancellation['kind'] ?? 'other'] ?? null]) : null;
@@ -286,14 +306,16 @@ class ShowJobOrder extends OrgAction
      *
      * @param  Collection<int, JobOrderItem>  $subJobs
      * @param  array<int, array<int, array<string, mixed>>>  $suggestions  by job step id
+     * @param  Collection<int, string>  $mixPoolKeys  pool key by job step id
+     * @param  Collection<string, EloquentCollection<int, JobOrderItemTask>>  $mixPoolLines  open lines by pool key
      */
-    private function lineTasks(Collection $subJobs, JobOrder $jobOrder, bool $canAssign, array $suggestions): array
+    private function lineTasks(Collection $subJobs, JobOrder $jobOrder, bool $canAssign, array $suggestions, Collection $mixPoolKeys, Collection $mixPoolLines): array
     {
         $subJobReferences = $subJobs->values()->mapWithKeys(fn (JobOrderItem $subJob, int $index) => [$subJob->id => $jobOrder->reference.'-'.chr(65 + $index)]);
 
         return $subJobs->flatMap(fn (JobOrderItem $subJob) => $subJob->tasks)
             ->groupBy(fn (JobOrderItemTask $task) => $task->stepKey())
-            ->map(function (Collection $tasks) use ($subJobReferences, $subJobs, $canAssign, $suggestions) {
+            ->map(function (Collection $tasks) use ($subJobReferences, $subJobs, $canAssign, $suggestions, $mixPoolKeys, $mixPoolLines) {
                 /** @var JobOrderItemTask $task */
                 $task  = $tasks->first();
                 $state = JobOrderItemTaskStateEnum::TODO;
@@ -316,6 +338,7 @@ class ShowJobOrder extends OrgAction
                     'unit_name'         => $task->unitName(),
                     'piece_name'        => $task->pieceName(),
                     'mix_batch_kg'      => $task->mixBatchKg(),
+                    'shared_mix'        => $this->sharedMix($task, $mixPoolLines->get($mixPoolKeys->get($task->id))),
                     'combined_with'     => $this->combinedWith($tasks),
                     'owners'            => $tasks->map(fn (JobOrderItemTask $stepTask) => [
                         'id'          => $stepTask->id,
@@ -325,6 +348,12 @@ class ShowJobOrder extends OrgAction
                         'only_for'    => $stepTask->manufactureTask->artisans->pluck('id')->all(),
                         'can_assign'  => $canAssign && $stepTask->state != JobOrderItemTaskStateEnum::DONE,
                         'suggestions' => $suggestions[$stepTask->id] ?? [],
+                        'quantity_required' => (float) $stepTask->quantity_required,
+                        'split'       => $this->stepSplit($stepTask),
+                        'split_route' => $canAssign && $subJobs->count() == 1 && $stepTask->state != JobOrderItemTaskStateEnum::DONE && $stepTask->canBeShared() ? [
+                            'name'       => 'grp.models.job-order-item-task.split',
+                            'parameters' => ['jobOrderItemTask' => $stepTask->id],
+                        ] : null,
                     ])->values()->all(),
                 ];
             })
@@ -364,6 +393,24 @@ class ShowJobOrder extends OrgAction
             'suggested_quantity' => $shared || $mixMade ? null : $wholeMixes['suggested_quantity'],
             'shared'             => $shared,
         ];
+    }
+
+    /**
+     * Whole mixes still to make for every open line sharing this step's mix (HELP-5201): rounding each
+     * line up on its own would count a part mix several times.
+     *
+     * @param  EloquentCollection<int, JobOrderItemTask>|null  $poolLines
+     * @return array{lines: int, mixes: int, kg: float}|null
+     */
+    private function sharedMix(JobOrderItemTask $task, ?EloquentCollection $poolLines): ?array
+    {
+        $mixKg = $task->mixBatchKg();
+        if (!$mixKg || !$poolLines || $poolLines->count() < 2 || !$poolLines->contains('id', $task->id)) {
+            return null;
+        }
+        $mixes = (int) ceil(round($poolLines->sum(fn (JobOrderItemTask $line) => (float) $line->quantity_required - (float) $line->quantity_made) / $mixKg, 6));
+
+        return ['lines' => $poolLines->count(), 'mixes' => $mixes, 'kg' => round($mixes * $mixKg, 3)];
     }
 
     /**

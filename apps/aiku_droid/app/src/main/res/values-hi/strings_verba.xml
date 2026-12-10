@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">%1$s को जवाब</string>
     <string name="verba_chat_cancel_reply">जवाब रद्द करें</string>
     <string name="verba_chat_forwarded">फ़ॉरवर्ड किया गया</string>
+    <string name="verba_chat_edited">(संपादित)</string>
     <string name="verba_chat_important">ज़रूरी</string>
     <string name="verba_chat_translated">अनुवादित · मूल दिखाएँ</string>
     <string name="verba_chat_show_translation">अनुवाद दिखाएँ</string>

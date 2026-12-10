@@ -6,6 +6,8 @@
  * Copyright (c) 2024, Raul A Perusquia Flores
  */
 
+use App\Actions\Comms\Mailbox\ConnectAccountsPayableMailbox;
+use App\Actions\Comms\Mailbox\DisconnectAccountsPayableMailbox;
 use App\Actions\Dispatching\CrossDispatch\IssueCrossDispatchInvoice;
 use App\Actions\Dispatching\CrossDispatch\UI\IndexCrossDispatchSettings;
 use App\Actions\Dispatching\CrossDispatch\UI\IndexCrossDispatchStatement;
@@ -18,6 +20,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('', EditOrganisationSettings::class)->name('edit');
 Route::get("google-drive-callback", [CallbackClientGoogleDrive::class, 'callback'])->name('google_drive.callback');
+Route::get('accounts-payable-mailbox/connect', ConnectAccountsPayableMailbox::class)->name('accounts_payable_mailbox.connect');
+Route::post('accounts-payable-mailbox/disconnect', DisconnectAccountsPayableMailbox::class)->name('accounts_payable_mailbox.disconnect');
 Route::get('changelogs', IndexHistoryInOrganisationSetting::class)->name('changelogs');
 Route::get('dispatch-from-other-warehouses', IndexCrossDispatchSettings::class)->name('cross_dispatch.index');
 Route::patch('dispatch-from-other-warehouses/{orgPartner}', UpdateCrossDispatchSettings::class)->name('cross_dispatch.update');

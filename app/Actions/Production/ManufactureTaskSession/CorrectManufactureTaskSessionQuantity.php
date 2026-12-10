@@ -134,6 +134,7 @@ class CorrectManufactureTaskSessionQuantity extends OrgAction
         CalculateJobOrderItemTaskQuantities::run($task->refresh());
         if ($quantity < $previous) {
             $this->undoLineGrowth($session, $task->refresh());
+            $task->refresh()->comeDownToLine();
         }
 
         return CalculateManufactureTaskSessionPay::run($session);
@@ -310,7 +311,7 @@ class CorrectManufactureTaskSessionQuantity extends OrgAction
             $this->giveBackAuthorisedExtra($session, $from->refresh(), 0);
         }
         $this->undoLineGrowth($session, $from->refresh());
-        $from->refresh()->followRecipeWhenNothingRecorded();
+        $from->refresh()->comeDownToLine();
         CalculateJobOrderItemTaskQuantities::run($to->refresh());
 
         return CalculateManufactureTaskSessionPay::run($session);

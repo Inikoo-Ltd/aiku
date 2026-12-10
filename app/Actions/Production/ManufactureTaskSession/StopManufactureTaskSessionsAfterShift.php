@@ -12,6 +12,7 @@ use App\Enums\Production\Artisan\ArtisanPayTypeEnum;
 use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionStateEnum;
 use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionTimeEditReasonEnum;
 use App\Models\Production\ManufactureBreak;
+use App\Models\Production\ManufactureOvertime;
 use App\Models\Production\ManufactureTaskSession;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -57,6 +58,11 @@ class StopManufactureTaskSessionsAfterShift
                 continue;
             }
 
+            $shiftEnd = self::workEndsAt($session->production_id, $session->employee_id, $window, $shiftEnd);
+            if (now()->lessThan($shiftEnd->copy()->addMinutes(self::GRACE_MINUTES))) {
+                continue;
+            }
+
             if ($session->isNonProductive()) {
                 $this->closeAtShiftEnd($session, $shiftEnd);
                 $result['closed']++;
@@ -96,11 +102,29 @@ class StopManufactureTaskSessionsAfterShift
                 continue;
             }
 
+            $shiftEnd = self::workEndsAt($break->production_id, $break->employee_id, $window, $shiftEnd);
+            if (now()->lessThan($shiftEnd->copy()->addMinutes(self::GRACE_MINUTES))) {
+                continue;
+            }
+
             $break->update(['left_open_after_shift_at' => $shiftEnd]);
             $flagged++;
         }
 
         return $flagged;
+    }
+
+    /**
+     * The end of the shift, moved to the end of the overtime approved to run on from it (HELP-5205).
+     */
+    public static function workEndsAt(int $productionId, int $employeeId, array $window, Carbon $shiftEnd): Carbon
+    {
+        $overtime = ManufactureOvertime::where('production_id', $productionId)
+            ->where('employee_id', $employeeId)
+            ->where('date', $window[0]->toDateString())
+            ->first();
+
+        return $overtime ? $overtime->workEndsAt($shiftEnd) : $shiftEnd;
     }
 
     private function closeAtShiftEnd(ManufactureTaskSession $session, Carbon $shiftEnd): void

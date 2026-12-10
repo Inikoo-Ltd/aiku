@@ -316,7 +316,6 @@ function onBodyClick(event: MouseEvent) {
                 <button type="button" class="author" @mouseenter="hoverPerson($event, message.user_id)" @mouseleave="leavePerson" @click="emit('person', message.user_id)">{{ nicknameOf(message.user_id, message.user_name) }}</button>
                 <button v-if="tick" ref="tickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
                 <span>{{ timeOf(message.created_at) }}</span>
-                <span v-if="message.is_edited" class="edited">{{ t("(edited)") }}</span>
             </div>
             <button v-if="message.reply_to" type="button" class="reply" :title="t('Go to the message this replies to')" @click="jumpToMessage(message.reply_to.id)">{{ message.reply_to.user_name }}: {{ plainTextOf(message.reply_to.text) }}</button>
             <div v-if="message.alert" class="alert-card" :class="message.alert.status">
@@ -341,7 +340,7 @@ function onBodyClick(event: MouseEvent) {
                 <button type="button" class="button call-back" :disabled="isCallingBack || !!calls.active" @click="callBack"><Icon :icon="callCard.callKind === 'video' ? faVideo : faPhone" /> {{ callCard.actionLabel }}</button>
             </div>
             <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
-            <span v-if="message.is_edited && isContinuation && !isBubbles" class="edited">{{ t("(edited)") }}</span>
+            <span v-if="message.is_edited" class="edited">{{ t("(edited)") }}</span>
             <button v-if="translation" type="button" class="translate-toggle" @click="showOriginal = !showOriginal">{{ showOriginal ? t("Show translation") : t("Show original") }}</button>
             <img v-if="message.gif_url" :src="message.gif_url" alt="GIF" class="gif">
             <img v-if="message.image?.original" :src="message.image.original_2x ?? message.image.original" alt="" class="gif">
@@ -443,11 +442,6 @@ function onBodyClick(event: MouseEvent) {
 <style scoped>
 .danger-item {
     color: #b4233f;
-}
-
-.edited {
-    color: var(--chat-muted);
-    font-size: 11px;
 }
 
 .call-card {
@@ -600,6 +594,11 @@ function onBodyClick(event: MouseEvent) {
 
 .meta span {
     font-size: 12px;
+    color: var(--chat-faint);
+}
+
+.edited {
+    font-size: 11px;
     color: var(--chat-faint);
 }
 

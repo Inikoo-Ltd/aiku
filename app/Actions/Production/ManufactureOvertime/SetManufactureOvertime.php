@@ -10,12 +10,15 @@ namespace App\Actions\Production\ManufactureOvertime;
 
 use App\Actions\OrgAction;
 use App\Actions\Production\ManufactureArtisanDay\HydrateManufactureArtisanDays;
+use App\Actions\Production\ManufactureTaskSession\StopManufactureTaskSessionsAfterShift;
 use App\Actions\Production\ManufactureTaskSession\WithManufacturePayrollLock;
 use App\Enums\Production\ManufactureOvertime\ManufactureOvertimeCompensationEnum;
 use App\Enums\Production\ManufactureOvertime\ManufactureOvertimeDecisionEnum;
+use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionStateEnum;
 use App\Models\HumanResources\Employee;
 use App\Models\Production\ManufactureArtisanDay;
 use App\Models\Production\ManufactureOvertime;
+use App\Models\Production\ManufactureTaskSession;
 use App\Models\Production\Production;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
@@ -29,8 +32,8 @@ use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
- * A manager's decision on overtime, for one artisan or several on the same day, each recorded on its own: planned times
- * (optional, entered ahead or after), approved as paid or as time off in lieu, or not authorised with a reason. Changes
+ * A manager's decision on overtime, for one artisan or several on the same day, each recorded on its own: planned slots
+ * (optional, entered ahead or after, each paid at the normal rate or at 1.5 x band 0, HELP-5180), approved as paid or as time off in lieu, or not authorised with a reason. Changes
  * pay, so it goes through the payroll lock.
  */
 class SetManufactureOvertime extends OrgAction
@@ -48,7 +51,10 @@ class SetManufactureOvertime extends OrgAction
 
         $decision     = ManufactureOvertimeDecisionEnum::from($modelData['decision']);
         $compensation = $decision == ManufactureOvertimeDecisionEnum::APPROVED ? ManufactureOvertimeCompensationEnum::from($modelData['compensation']) : null;
-        [$plannedStart, $plannedEnd] = $this->plannedWindow($production, $date, $modelData);
+        $keepsTimes   = $overtime->exists && !array_key_exists('slots', $modelData) && !Arr::get($modelData, 'planned_start');
+        $slots        = $keepsTimes ? $overtime->plannedSlots() : $this->plannedSlots($production, $date, $modelData);
+        $plannedStart = $slots ? $slots[0]['start'] : null;
+        $plannedEnd   = $slots ? max(array_column($slots, 'end')) : null;
 
         $expectedMinutes = $day?->expected_minutes ?? HydrateManufactureArtisanDays::expectedMinutes($employee->scheduledShiftOn($date));
         if ($expectedMinutes === null) {
@@ -56,7 +62,7 @@ class SetManufactureOvertime extends OrgAction
                 'days' => __(':name has no working hours set: set them on the employee before deciding overtime', ['name' => $employee->contact_name]),
             ]);
         }
-        $plannedMinutes  = $plannedStart !== null ? (int) $plannedStart->diffInMinutes($plannedEnd) : 0;
+        $plannedMinutes  = (int) array_sum(array_map(fn (array $slot) => $slot['start']->diffInMinutes($slot['end']), $slots));
         $approvedMinutes = match (true) {
             $decision != ManufactureOvertimeDecisionEnum::APPROVED => null,
             $day?->clocked_minutes !== null                        => max(0, $day->clocked_minutes - $expectedMinutes, $this->minutesOutsideShift($production, $employee, $date), $plannedMinutes),
@@ -65,9 +71,9 @@ class SetManufactureOvertime extends OrgAction
 
         $this->payrollEditor ??= $user;
         $workerId = $day?->user_id ?? $employee->user_id;
-        $fields   = ['planned_start', 'planned_end', 'decision', 'compensation', 'toil_ratio', 'reason', 'approved_minutes'];
+        $fields   = ['planned_start', 'planned_end', 'slots', 'decision', 'compensation', 'toil_ratio', 'reason', 'approved_minutes'];
 
-        $this->changeInPayWeek($production, $overtime, $workerId, 'overtime', [Carbon::parse($date)], $fields, $modelData['lock_reason'] ?? null, function () use ($overtime, $production, $user, $day, $decision, $compensation, $plannedStart, $plannedEnd, $modelData, $workerId, $expectedMinutes, $approvedMinutes) {
+        $this->changeInPayWeek($production, $overtime, $workerId, 'overtime', [Carbon::parse($date)], $fields, $modelData['lock_reason'] ?? null, function () use ($overtime, $production, $user, $day, $decision, $compensation, $slots, $plannedStart, $plannedEnd, $modelData, $workerId, $expectedMinutes, $approvedMinutes) {
             $keepsRatio = $overtime->exists && $overtime->compensation == ManufactureOvertimeCompensationEnum::TOIL && $overtime->toil_ratio !== null;
 
             $overtime->fill([
@@ -76,6 +82,7 @@ class SetManufactureOvertime extends OrgAction
                 'user_id'                 => $workerId,
                 'planned_start'           => $plannedStart,
                 'planned_end'             => $plannedEnd,
+                'slots'                   => $slots ? array_map(fn (array $slot) => ['start' => $slot['start']->toIso8601ZuluString(), 'end' => $slot['end']->toIso8601ZuluString(), 'rate' => $slot['rate']], $slots) : null,
                 'decision'                => $decision,
                 'compensation'            => $compensation,
                 'toil_ratio'              => $compensation == ManufactureOvertimeCompensationEnum::TOIL ? ($keepsRatio ? $overtime->toil_ratio : ManufactureOvertime::toilRatio($production)) : null,
@@ -87,9 +94,46 @@ class SetManufactureOvertime extends OrgAction
                 'decided_at'              => now(),
             ]);
             $overtime->save();
+            $this->clearShiftEndFlagsCovered($overtime);
         });
 
         return $overtime;
+    }
+
+    /**
+     * Jobs flagged as left running at the end of the shift that ran on into the approved overtime are not left running:
+     * the flag is taken off, so they are paid without a supervisor setting their times (HELP-5205). One still running
+     * past the end of the overtime is flagged again then by production:stop_sessions_after_shift.
+     */
+    private function clearShiftEndFlagsCovered(ManufactureOvertime $overtime): void
+    {
+        $slots = $overtime->plannedSlots();
+        if (!$overtime->isApproved() || !$slots) {
+            return;
+        }
+
+        ManufactureTaskSession::where('production_id', $overtime->production_id)
+            ->where('employee_id', $overtime->employee_id)
+            ->whereNotNull('job_order_item_task_id')
+            ->whereBetween('left_open_after_shift_at', [$slots[0]['start'], max(array_column($slots, 'end'))])
+            ->whereNull('shift_end_resolved_at')
+            ->whereIn('state', [ManufactureTaskSessionStateEnum::OPEN, ManufactureTaskSessionStateEnum::CLOSED])
+            ->get()
+            ->each(function (ManufactureTaskSession $session) use ($overtime) {
+                $workEnd  = $overtime->workEndsAt($session->left_open_after_shift_at);
+                $endsBy   = $workEnd->copy()->addMinutes(StopManufactureTaskSessionsAfterShift::GRACE_MINUTES);
+                $covered  = $workEnd->greaterThan($session->left_open_after_shift_at)
+                    && !$session->shiftEndPause()
+                    && ($session->state == ManufactureTaskSessionStateEnum::OPEN ? now()->lessThanOrEqualTo($endsBy) : $session->ended_at->lessThanOrEqualTo($endsBy));
+                if ($covered) {
+                    $session->update([
+                        'left_open_after_shift_at'  => null,
+                        'shift_end_answer'          => null,
+                        'shift_end_acknowledged_at' => null,
+                        'shift_end_acknowledged_by' => null,
+                    ]);
+                }
+            });
     }
 
     /**
@@ -105,24 +149,44 @@ class SetManufactureOvertime extends OrgAction
     }
 
     /**
-     * The planned times are the organisation's local times on the day; an end before the start runs past midnight.
+     * The planned slots, entered as the organisation's local times on the day. A single slot ending before it starts runs
+     * past midnight; with several, each must end after it starts on the day, so no slot lands on the wrong day. Planned
+     * times sent without slots are one slot at the day's default rate (1.5 x on a weekend). A decision saved with no
+     * slots and no planned times sent (several days answered at once) keeps the times and rates each day already has.
      *
-     * @return array{0: Carbon|null, 1: Carbon|null}
+     * @return list<array{start: Carbon, end: Carbon, rate: string}> earliest first
      */
-    private function plannedWindow(Production $production, string $date, array $modelData): array
+    private function plannedSlots(Production $production, string $date, array $modelData): array
     {
-        if (!Arr::get($modelData, 'planned_start') || !Arr::get($modelData, 'planned_end')) {
-            return [null, null];
-        }
+        $entered = Arr::get($modelData, 'slots') ?: (Arr::get($modelData, 'planned_start') && Arr::get($modelData, 'planned_end') ? [[
+            'start' => $modelData['planned_start'],
+            'end'   => $modelData['planned_end'],
+        ]] : []);
 
         $timezone = $production->organisation->timezone?->name ?? config('app.timezone');
-        $start    = Carbon::parse($date.' '.$modelData['planned_start'], $timezone);
-        $end      = Carbon::parse($date.' '.$modelData['planned_end'], $timezone);
-        if ($end->lessThanOrEqualTo($start)) {
-            $end->addDay();
+        $several  = count($entered) > 1;
+        $slots    = collect($entered)->map(function (array $slot) use ($date, $timezone, $several) {
+            $start = Carbon::parse($date.' '.$slot['start'], $timezone);
+            $end   = Carbon::parse($date.' '.$slot['end'], $timezone);
+            if ($end->equalTo($start) || ($several && $end->lessThan($start))) {
+                throw ValidationException::withMessages(['slots' => $several
+                    ? __('Each overtime time must end after it starts on the same day: enter a time running past midnight on its own')
+                    : __('The planned overtime must end after it starts')]);
+            }
+            if ($end->lessThan($start)) {
+                $end->addDay();
+            }
+
+            return ['start' => $start->utc(), 'end' => $end->utc(), 'rate' => $slot['rate'] ?? ManufactureOvertime::defaultRate($date)];
+        })->sortBy(fn (array $slot) => $slot['start']->getTimestamp())->values()->all();
+
+        foreach (array_slice($slots, 1) as $index => $slot) {
+            if ($slot['start']->lessThan($slots[$index]['end'])) {
+                throw ValidationException::withMessages(['slots' => __('Overtime slots cannot overlap')]);
+            }
         }
 
-        return [$start->utc(), $end->utc()];
+        return $slots;
     }
 
     public function rules(): array
@@ -137,6 +201,11 @@ class SetManufactureOvertime extends OrgAction
             'reason'        => ['required_if:decision,'.ManufactureOvertimeDecisionEnum::NOT_APPROVED->value, 'nullable', 'string', 'max:1000'],
             'planned_start' => ['nullable', 'required_with:planned_end', 'date_format:H:i'],
             'planned_end'   => ['nullable', 'required_with:planned_start', 'date_format:H:i'],
+            'slots'         => ['sometimes', 'nullable', 'array', 'max:6'],
+            'slots.*'       => ['array'],
+            'slots.*.start' => ['required', 'date_format:H:i'],
+            'slots.*.end'   => ['required', 'date_format:H:i'],
+            'slots.*.rate'  => ['sometimes', 'nullable', Rule::in([ManufactureOvertime::RATE_NORMAL, ManufactureOvertime::RATE_TIME_AND_HALF])],
             'lock_reason'   => ['sometimes', 'nullable', 'string', 'max:1000'],
         ];
     }

@@ -60,6 +60,10 @@ trait WithImageUpdate
                 $media = Media::find($mediaId);
 
                 if ($media) {
+                    $model->images()->wherePivot('sub_scope', $mapping[$imageKey])->get()
+                        ->reject(fn (Media $previousImage) => $previousImage->id === $media->id)
+                        ->each(fn (Media $previousImage) => $model->images()->updateExistingPivot($previousImage->id, ['sub_scope' => null]));
+
                     $model->images()->updateExistingPivot(
                         $media->id,
                         ['sub_scope' => $mapping[$imageKey]]

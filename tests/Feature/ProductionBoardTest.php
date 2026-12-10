@@ -694,6 +694,7 @@ test('pre-pick releases only whole lines the shelf more than covers, and sends t
     expect($backlogCards->keys()->all())->toContain($restock->first()->id)
         ->toContain($behind->id)
         ->not->toContain($boundary->id)
+        ->and($backlogCards[$restock->first()->id]['buyer_code'])->toBe('AUT')
         ->and((float) $backlogCards[$behind->id]['stock_promised'])->toEqual(6.0);
 
     $prePick = collect(get(route('grp.org.productions.show.pre_pick.index', $routeParameters))

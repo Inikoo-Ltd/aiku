@@ -57,6 +57,7 @@ enum UserNotificationEnum: string
     case E_INVOICE_PROBLEM = 'e_invoice_problem';
     case IMPLAUSIBLE_STOCK_COUNT = 'implausible_stock_count';
     case LEAVE_REQUEST = 'leave_request';
+    case DISCONTINUE_SUGGESTION_REJECTED = 'discontinue_suggestion_rejected';
 
     public const array PRODUCT_DEVELOPMENT_EVENTS = [
         self::PRODUCT_DEVELOPMENT_TASK,
@@ -141,6 +142,7 @@ enum UserNotificationEnum: string
             self::DELIVERY_FEEDBACK             => __('Someone gives feedback on a delivery I bought'),
             self::SLACK_MENTION                 => __('Someone @mentions me in a Slack channel (off until you pick a channel; the notification inside Aiku comes with it)'),
             self::E_INVOICE_PROBLEM             => __('An invoice of my organisation could not be sent as an e-invoice, or the customer\'s system refused it'),
+            self::DISCONTINUE_SUGGESTION_REJECTED => __('A Supply Chain Manager keeps a product I asked to discontinue, and says why'),
             self::IMPLAUSIBLE_STOCK_COUNT       => __('A stock count changes the stock of an SKO by an implausible amount in an organisation whose stock I can see (off until you pick a channel; the notification inside Aiku comes with it)'),
             self::LEAVE_REQUEST                 => __('Someone asks for leave that I approve'),
         };
@@ -173,7 +175,7 @@ enum UserNotificationEnum: string
             return [];
         }
 
-        if ($this === self::GOOGLE_ADS_CLICK_CAPTURE_DROP || $this === self::MANUFACTURE_PAYROLL_CHANGED || $this === self::MANUFACTURE_OVERTIME_REMINDER || $this === self::E_INVOICE_PROBLEM || in_array($this, self::PROCUREMENT_EVENTS, true)) {
+        if ($this === self::GOOGLE_ADS_CLICK_CAPTURE_DROP || $this === self::MANUFACTURE_PAYROLL_CHANGED || $this === self::MANUFACTURE_OVERTIME_REMINDER || $this === self::E_INVOICE_PROBLEM || $this === self::DISCONTINUE_SUGGESTION_REJECTED || in_array($this, self::PROCUREMENT_EVENTS, true)) {
             return ['email'];
         }
 
@@ -242,6 +244,7 @@ enum UserNotificationEnum: string
             self::DELIVERY_FEEDBACK             => 'fal fa-star',
             self::SLACK_MENTION                 => 'fal fa-at',
             self::E_INVOICE_PROBLEM             => 'fal fa-file-invoice',
+            self::DISCONTINUE_SUGGESTION_REJECTED => 'fal fa-thumbs-down',
             self::IMPLAUSIBLE_STOCK_COUNT       => 'fal fa-exclamation-triangle',
             self::LEAVE_REQUEST                 => 'fal fa-user-clock',
         };

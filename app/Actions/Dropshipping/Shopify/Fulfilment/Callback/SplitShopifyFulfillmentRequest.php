@@ -110,27 +110,15 @@ class SplitShopifyFulfillmentRequest extends OrgAction
                     fulfillmentOrderSplits {
                         fulfillmentOrder {
                             id
-                            lineItems(first: 10) {
-                                edges {
-                                    cursor
-                                    node {
-                                        id
-                                        totalQuantity
-                                    }
-                                }
-                            }
+                            lineItems(first: 50) { edges { node { id } } }
                         }
                         remainingFulfillmentOrder {
                             id
-                            lineItems(first: 10) {
-                                edges {
-                                    cursor
-                                    node {
-                                        id
-                                        totalQuantity
-                                    }
-                                }
-                            }
+                            lineItems(first: 50) { edges { node { id } } }
+                        }
+                        replacementFulfillmentOrder {
+                            id
+                            lineItems(first: 50) { edges { node { id } } }
                         }
                     }
                     userErrors {
@@ -153,13 +141,16 @@ class SplitShopifyFulfillmentRequest extends OrgAction
 
             $body = $response['body']->toArray();
 
-            $remainingFulfillmentOrder = Arr::get($body, 'data.fulfillmentOrderSplit.fulfillmentOrderSplits.0.remainingFulfillmentOrder');
+            $splitResult = Arr::get($body, 'data.fulfillmentOrderSplit.fulfillmentOrderSplits.0', []);
+            $matchedFulfillmentOrderId = $this->getMatchedFulfillmentOrderId($splitResult, array_column($fulfillmentOrderItemsDefined, 'id'));
 
-            if (!Arr::has($remainingFulfillmentOrder, 'id')) {
+            if (!$matchedFulfillmentOrderId) {
+                Sentry::captureMessage('Shopify split of '.$fulfillmentOrder['id'].' left no fulfilment order holding the matched lines: '.json_encode(Arr::get($body, 'data.fulfillmentOrderSplit')));
+
                 return [];
             }
 
-            ReSubmitShopifyFulfillmentRequest::run($shopifyUser, $remainingFulfillmentOrder['id']);
+            ReSubmitShopifyFulfillmentRequest::run($shopifyUser, $matchedFulfillmentOrderId);
 
             return [];
         } catch (\Exception $e) {
@@ -167,6 +158,24 @@ class SplitShopifyFulfillmentRequest extends OrgAction
 
             return ['error' => $e->getMessage()];
         }
+    }
+
+    /**
+     * Shopify does not document which split result keeps the lines sent to the split, and resubmitting
+     * remainingFulfillmentOrder blindly once left the matched lines unrequested (PRE-187). Fulfilment
+     * order line ids survive the split, so the order holding only matched lines is the one to resubmit.
+     */
+    protected function getMatchedFulfillmentOrderId(array $splitResult, array $matchedLineIds): ?string
+    {
+        foreach (['remainingFulfillmentOrder', 'fulfillmentOrder', 'replacementFulfillmentOrder'] as $field) {
+            $lineIds = Arr::pluck(Arr::get($splitResult, $field.'.lineItems.edges', []), 'node.id');
+
+            if ($lineIds && !array_diff($lineIds, $matchedLineIds)) {
+                return Arr::get($splitResult, $field.'.id');
+            }
+        }
+
+        return null;
     }
 
     /**

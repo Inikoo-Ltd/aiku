@@ -15,7 +15,6 @@ import { faCheckCircle, faTimesCircle, faPauseCircle } from "@fas";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { ctrans } from "@/Composables/useTrans";
 import { progressLabel } from "@/Composables/packs"
-import { mixBatchesLabel } from "@/Composables/mixBatches";
 
 import { capitalize } from "@/Composables/capitalize";
 import { useLocaleStore } from "@/Stores/locale";
@@ -376,7 +375,6 @@ function elapsedSince(startedAt: string) {
                     </div>
                     <div class="text-xs text-gray-500 mt-0.5 tabular-nums">
                         {{ progressLabel(task.quantity_made, task.quantity_required, task) }}
-                        <template v-if="mixBatchesLabel(task.quantity_required, task.mix_batch_kg)"> · {{ mixBatchesLabel(task.quantity_required, task.mix_batch_kg) }}</template>
                         <span v-if="task.state == 'in_progress'" class="ml-1 text-amber-600 font-medium">{{ ctrans('In progress') }}</span>
                     </div>
                 </div>

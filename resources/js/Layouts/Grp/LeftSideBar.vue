@@ -28,7 +28,7 @@ const isFoldedForVerba = computed(() => (layout.currentRoute ?? "").startsWith("
 
 // Set the LeftSidebar value to local storage
 const handleToggleLeftBar = () => {
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && !isFoldedForVerba.value) {
         localStorage.setItem("leftSideBar", (!layout.leftSidebar.show).toString())
     }
     layout.leftSidebar.show = !layout.leftSidebar.show
@@ -119,7 +119,6 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
         id="leftSidebar">
         <!-- Toggle: collapse-expand LeftSideBar -->
         <div
-            v-if="!isFoldedForVerba"
             @click="handleToggleLeftBar"
             class="hidden absolute z-10 right-0 -translate-y-1/2 translate-x-1/2 w-8 lg:w-5 aspect-square border border-gray-300 rounded-full md:flex md:justify-center md:items-center cursor-pointer"
             :class="layout.hasTopBanner ? 'top-[calc(50dvh-2.75rem)] lg:top-[calc(50dvh-4rem)]' : 'top-[calc(50dvh-2.75rem)] lg:top-[calc(50dvh-2.5rem)]'"

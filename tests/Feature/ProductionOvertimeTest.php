@@ -18,6 +18,7 @@ use App\Actions\Production\ManufactureOvertime\RemindManufactureOvertimeDecision
 use App\Actions\Production\ManufactureOvertime\SetManufactureOvertime;
 use App\Actions\Production\ManufactureOvertime\SetManufactureToilRatio;
 use App\Actions\Production\ManufactureTaskSession\GetManufacturePayroll;
+use App\Actions\Production\ManufactureTaskSession\StopManufactureTaskSessionsAfterShift;
 use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionStateEnum;
 use App\Models\HumanResources\Employee;
 use App\Models\Production\Artefact;
@@ -241,7 +242,7 @@ test('weekend overtime is paid at 1.5 x band 0, TOIL is owed not paid, refused a
     ob_start();
     $response->sendContent();
     $csv = ob_get_clean();
-    expect($csv)->toContain('"Weekend overtime hours","Weekend overtime £","Weekend overtime rate £ (1.5 x Band 0)","Weekend overtime band split (information)"')
+    expect($csv)->toContain('"Overtime at 1.5x hours","Overtime at 1.5x £","Overtime at 1.5x rate £ (1.5 x Band 0)","Overtime at 1.5x band split (information)"')
         ->and($csv)->toContain('"5.00","95.35","19.07","Band 1 3.00, Band 3 2.00"')
         ->and($csv)->toContain('"686.85","","6.00","9.00","2.00","7.00","1.00","1.25"');
 
@@ -390,4 +391,43 @@ test('development time is checked against the clocking of the local day it ends 
     } finally {
         $this->organisation->update(['timezone_id' => $previousTimezoneId]);
     }
+});
+
+test('a job running into approved overtime is not left running after the shift, and approving the overtime later takes the flag off', function () {
+    $monday   = now()->addYears(11)->addWeeks(rand(0, 40))->startOfWeek();
+    $timezone = $this->organisation->timezone?->name ?? config('app.timezone');
+    $at       = fn (int $weekday, string $time) => Carbon::parse($monday->copy()->addDays($weekday)->toDateString().' '.$time, $timezone)->utc();
+    $employee = overtimeArtisan($this->organisation);
+    $user     = stepTestSecondOperator($this->group);
+    $overtime = ['decision' => 'approved', 'compensation' => 'paid', 'slots' => [['start' => '16:30', 'end' => '19:00', 'rate' => 'normal']]];
+
+    $this->travelTo($at(0, '10:00'));
+    SetManufactureOvertime::make()->action($this->production, $employee, $monday->toDateString(), $this->guest->getUser(), $overtime);
+    $running = overtimeSession($this->overtimeTask, $user, $employee, $at(0, '14:00'), 1, '1');
+    $running->update(['state' => ManufactureTaskSessionStateEnum::OPEN, 'ended_at' => null]);
+
+    $this->travelTo($at(0, '17:30'));
+    StopManufactureTaskSessionsAfterShift::run();
+    expect($running->refresh()->left_open_after_shift_at)->toBeNull();
+
+    $this->travelTo($at(0, '19:45'));
+    StopManufactureTaskSessionsAfterShift::run();
+    expect($running->refresh()->left_open_after_shift_at?->equalTo($at(0, '19:00')))->toBeTrue();
+
+    $tuesday    = $monday->copy()->addDay()->toDateString();
+    $afterShift = overtimeSession($this->overtimeTask, $user, $employee, $at(1, '14:00'), 4.5, '1');
+    $afterShift->update(['left_open_after_shift_at' => $at(1, '16:30'), 'shift_end_answer' => 'continued']);
+    $pastOvertime = overtimeSession($this->overtimeTask, $user, $employee, $at(1, '15:00'), 6, '1');
+    $pastOvertime->update(['left_open_after_shift_at' => $at(1, '16:30')]);
+
+    $this->travelTo($at(2, '10:00'));
+    $excludedFromPay = fn () => collect(GetManufacturePayroll::run($this->production, $monday, $monday->copy()->addDays(6)))->firstWhere('user_id', $user->id)['excluded_sessions'];
+    $excludedBefore  = $excludedFromPay();
+
+    SetManufactureOvertime::make()->action($this->production, $employee, $tuesday, $this->guest->getUser(), $overtime);
+
+    expect($afterShift->refresh()->left_open_after_shift_at)->toBeNull()
+        ->and($afterShift->shift_end_answer)->toBeNull()
+        ->and($pastOvertime->refresh()->left_open_after_shift_at)->not->toBeNull()
+        ->and($excludedFromPay())->toBe($excludedBefore - 1);
 });

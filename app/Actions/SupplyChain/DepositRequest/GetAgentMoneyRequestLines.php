@@ -23,7 +23,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
 /**
  * What an agent can still ask a client for, every amount on its own line: on each open supplier order the advance
  * (the supplier's advance %, 30 when not set) and the rest of the order less what was already asked for it, on an
- * order no longer open, or whose supplier the client pays direct, what the agent paid its supplier beyond what was
+ * order no longer open, or whose supplier the client pays direct or via the shipping company, what the agent paid its supplier beyond what was
  * asked, the charges the agent paid for each
  * shipment, and each expense of the ledger that belongs to no shipment (supplier payments without an order among
  * them). The client's money the agent holds and was never asked for (transfers outside a request, supplier
@@ -229,7 +229,8 @@ class GetAgentMoneyRequestLines
             ])
             ->map(function (PurchaseOrder $purchaseOrder) use ($openStates, $currencyId, $agent) {
                 $isOpen     = in_array($purchaseOrder->state->value, $openStates, true) && (int) $purchaseOrder->currency_id === $currencyId;
-                $asksAhead  = $isOpen && ($purchaseOrder->supplier_payment_route ?? $agent->supplier_payment_route->value) !== AgentSupplierPaymentRouteEnum::DIRECT->value;
+                $route      = $purchaseOrder->supplier_payment_route ? AgentSupplierPaymentRouteEnum::from($purchaseOrder->supplier_payment_route) : $agent->supplier_payment_route;
+                $asksAhead  = $isOpen && !$route->paidByBuyingCompany();
                 $paid       = round((float) $purchaseOrder->paid_to_supplier, 2);
                 $total      = $asksAhead ? round((float) $purchaseOrder->cost_items, 2) : $paid;
                 $requested  = round((float) $purchaseOrder->requested, 2);

@@ -134,10 +134,11 @@ class IndexPartnerShippingList extends OrgAction
                 (select employee_id from artisan_assignments where artisanable_type = 'Artefact' and artisanable_id = artefacts.id order by position limit 1),
                 ".$this->departmentMakerSql()."
             )"))
-            ->leftJoin('organisations', function ($join) {
-                $join->on('organisations.id', 'partner_shopping_list_items.organisation_id')
-                    ->whereNotNull('partner_shopping_list_items.partner_organisation_id');
-            })
+            ->leftJoin('partner_shopping_list_items as shortfall_source', 'shortfall_source.id', 'partner_shopping_list_items.shortfall_of_id')
+            ->leftJoin('organisations', 'organisations.id', DB::raw('coalesce(
+                case when partner_shopping_list_items.partner_organisation_id is not null then partner_shopping_list_items.organisation_id end,
+                case when shortfall_source.partner_organisation_id is not null then shortfall_source.organisation_id end
+            )'))
             ->leftJoinSub(
                 DB::table('partner_shopping_list_items')
                     ->where('state', ShoppingListItemStateEnum::OPEN)
@@ -944,11 +945,14 @@ class IndexPartnerShippingList extends OrgAction
             ->whereIn('artefacts_manufacture_tasks.artefact_id', Artefact::where('production_id', $this->production->id)->select('id'))
             ->orderBy('artefacts_manufacture_tasks.position')
             ->orderBy('artefacts_manufacture_tasks.id')
-            ->get(['artefacts_manufacture_tasks.id', 'artefacts_manufacture_tasks.artefact_id', 'artefacts_manufacture_tasks.label', 'manufacture_tasks.name'])
+            ->get(['artefacts_manufacture_tasks.id', 'artefacts_manufacture_tasks.artefact_id', 'artefacts_manufacture_tasks.label', 'artefacts_manufacture_tasks.units_per_artefact', 'artefacts_manufacture_tasks.mix_batch_kg', 'manufacture_tasks.name', 'manufacture_tasks.is_recorded_in_kg'])
             ->groupBy('artefact_id')
             ->map(fn (Collection $steps) => $steps->map(fn ($step) => [
                 'id'   => $step->id,
                 'name' => $step->name.($step->label ? ' – '.$step->label : ''),
+                'mix'  => $step->is_recorded_in_kg && $step->mix_batch_kg > 0 && $step->units_per_artefact > 0
+                    ? ['kg_per_piece' => (float) $step->units_per_artefact, 'mix_kg' => (float) $step->mix_batch_kg, 'shared' => (bool) $step->label]
+                    : null,
             ])->values()->all());
 
         return [
@@ -969,6 +973,7 @@ class IndexPartnerShippingList extends OrgAction
                     'artefacts.name',
                     'artefacts.artefact_department_id',
                     'artefacts.org_stock_id',
+                    'artefacts.recommended_batch_size',
                     'org_stocks.packed_in',
                     'org_stocks.quantity_available as stock_available',
                     'stocks.gross_weight',
@@ -989,6 +994,7 @@ class IndexPartnerShippingList extends OrgAction
                     'run_sources'     => $runSources->get($artefact->id, []),
                     'org_stock_id'    => $artefact->org_stock_id,
                     'steps'           => $recipeSteps->get($artefact->id, []),
+                    'recommended_batch_size' => $artefact->recommended_batch_size ? (int) $artefact->recommended_batch_size : null,
                     'shelf_life'      => Artefact::resolveShelfLife(
                         json_decode($artefact->settings ?? 'null', true),
                         json_decode($artefact->family_data ?? 'null', true),

@@ -18,6 +18,7 @@ use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Enums\Fulfilment\StoredItem\StoredItemStateEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Chat\ChatMessage;
+use App\Models\Comms\EmailArchiveMessage;
 use App\Models\Fulfilment\AiOrderEmail;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\PalletReturn;
@@ -550,17 +551,20 @@ class ImportPalletReturnFromAiOrderEmail
     }
 
     /**
-     * The section of the return page for a return Aura made from an email, null for any other.
+     * The section of the return page for a return made from an order email, null for any other.
      * Only customer service see it, who answer the customer; the warehouse works from the return.
      *
      * @return array<string, mixed>|null
      */
     public static function auraSection(PalletReturn $palletReturn, ?User $user): ?array
     {
-        $data = Arr::get($palletReturn->data, 'ai_order_email');
-        if (! is_array($data) || ! isset($data['email'])
-            || ! $user?->authTo(["fulfilment-chat.$palletReturn->fulfilment_id", "fulfilment-chat-m.$palletReturn->fulfilment_id"])) {
+        if (! $user?->authTo(["fulfilment-chat.$palletReturn->fulfilment_id", "fulfilment-chat-m.$palletReturn->fulfilment_id"])) {
             return null;
+        }
+
+        $data = Arr::get($palletReturn->data, 'ai_order_email');
+        if (! is_array($data) || ! isset($data['email'])) {
+            return self::archivedOrderEmailSection($palletReturn);
         }
 
         return [
@@ -568,6 +572,32 @@ class ImportPalletReturnFromAiOrderEmail
             'kind'              => $data['kind'] ?? null,
             'waiting_for_stock' => (bool) ($data['waiting_for_stock'] ?? false) && $palletReturn->state === PalletReturnStateEnum::IN_PROCESS,
             'changes'           => array_values(array_map(fn (array $change) => Arr::only($change, ['from', 'from_count', 'to_count', 'needs_reply', 'received_at', 'text']), $data['changes'] ?? [])),
+        ];
+    }
+
+    /**
+     * A return the order email table import made keeps only the Gmail id: the email is read from the shop's mailbox archive.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function archivedOrderEmailSection(PalletReturn $palletReturn): ?array
+    {
+        $gmailMessageId = Arr::get($palletReturn->data, 'order_email.gmail_message_id');
+        $archived       = $gmailMessageId ? EmailArchiveMessage::where('shop_id', $palletReturn->fulfilment->shop_id)->where('gmail_message_id', $gmailMessageId)->first() : null;
+        if (! $archived) {
+            return null;
+        }
+
+        return [
+            'email'             => [
+                'from'        => $archived->from_address,
+                'received_at' => $archived->sent_at?->toIso8601String(),
+                'subject'     => $archived->subject,
+                'text'        => mb_substr(trim((string) $archived->text), 0, 5000),
+            ],
+            'kind'              => null,
+            'waiting_for_stock' => false,
+            'changes'           => [],
         ];
     }
 

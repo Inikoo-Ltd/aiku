@@ -25,7 +25,7 @@ class GetClaudeRunStats
 {
     use AsAction;
 
-    public const int DAYS = 14;
+    public const int DAYS = 30;
 
     /**
      * US dollars per million tokens, by the start of the model name (3 Nov 2026).
@@ -41,7 +41,7 @@ class GetClaudeRunStats
     private const array RESULTS = ['draft', 'answered_after_hours', 'checked'];
 
     /**
-     * @return array{jobs: array<string, string>, rows: list<array{day: string, job: string, account: string, runs: int, no_result: int, results: int, counted_runs: int, counted_results: int, tokens: int, cost: float, workers_cost: float, seconds: int, timed_runs: int, subscription_percent: float, estimated_runs: int}>}
+     * @return array{days: int, jobs: array<string, string>, rows: list<array{day: string, job: string, account: string, runs: int, no_result: int, results: int, counted_runs: int, counted_results: int, tokens: int, cost: float, workers_cost: float, seconds: int, timed_runs: int, subscription_percent: float, estimated_runs: int}>}
      */
     public function handle(Group $group, ?ClaudeRoutineJobEnum $job = null, ?string $account = null): array
     {
@@ -107,7 +107,7 @@ class GetClaudeRunStats
             }
         }
 
-        return ['jobs' => ClaudeRoutineJobEnum::labels(), 'rows' => array_values($rows)];
+        return ['days' => self::DAYS, 'jobs' => ClaudeRoutineJobEnum::labels(), 'rows' => array_values($rows)];
     }
 
     /**

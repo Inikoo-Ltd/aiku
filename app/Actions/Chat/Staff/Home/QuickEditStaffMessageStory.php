@@ -64,7 +64,7 @@ class QuickEditStaffMessageStory
         if ($message instanceof StaffMessage) {
             $conversation = $message->conversation;
 
-            return $conversation->type === 'group' && $conversation->context_type === null && filled($conversation->name) && !$conversation->isAlertsFeed()
+            return !$message->trashed() && $conversation->type === 'group' && $conversation->context_type === null && filled($conversation->name) && !$conversation->isAlertsFeed()
                 && $message->parent_id === null && $message->staff_call_id === null
                 && ($message->hasImage() || mb_strlen($message->body) >= self::MIN_CHARACTERS);
         }

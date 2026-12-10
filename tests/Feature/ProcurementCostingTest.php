@@ -2046,6 +2046,51 @@ test('a mailbox already connected to a shop is refused as the procurement mailbo
     $shop->update(['settings' => $originalSettings]);
 });
 
+test('organisation settings connect an accounts payable mailbox of its own, never one already read as procurement mailbox', function () {
+    $originalSettings = $this->organisation->settings;
+
+    $this->get(route('grp.org.settings.edit', [$this->organisation->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formData.blueprint', fn ($blueprint) => collect($blueprint)->contains(fn ($section) => data_get($section, 'fields.accounts_payable_mailbox.value.connected') === false)));
+
+    \Illuminate\Support\Facades\Http::fake([
+        'oauth2.googleapis.com/token'                    => \Illuminate\Support\Facades\Http::response(['access_token' => 'at', 'refresh_token' => 'rt']),
+        'gmail.googleapis.com/gmail/v1/users/me/profile' => \Illuminate\Support\Facades\Http::sequence()
+            ->push(['emailAddress' => 'buying@org.test', 'historyId' => '9'])
+            ->push(['emailAddress' => 'buying@org.test', 'historyId' => '9'])
+            ->push(['emailAddress' => 'invoices@org.test', 'historyId' => '9']),
+    ]);
+
+    $settings = $this->organisation->settings ?? [];
+    data_set($settings, 'procurement.gmail.email', 'buying@org.test');
+    $this->organisation->update(['settings' => $settings]);
+
+    $state = ['mailbox_organisation_id' => $this->organisation->id, 'mailbox' => 'accounts_payable', 'user_id' => 1, 'return' => '/back'];
+
+    \App\Actions\Comms\Mailbox\CallbackProcurementMailbox::make()->handle($this->organisation, 'code', $state);
+
+    expect(session('notification')['status'])->toBe('error')
+        ->and(Arr::get($this->organisation->fresh()->settings, 'accounts_payable.gmail'))->toBeNull();
+
+    $procurementState = ['procurement_organisation_id' => $this->organisation->id, 'user_id' => 1, 'return' => '/back'];
+    \App\Actions\Comms\Mailbox\CallbackProcurementMailbox::make()->handle($this->organisation->fresh(), 'code', $procurementState);
+
+    expect(session('notification')['status'])->toBe('success');
+
+    \App\Actions\Comms\Mailbox\CallbackProcurementMailbox::make()->handle($this->organisation->fresh(), 'code', $state);
+
+    expect(session('notification')['status'])->toBe('success')
+        ->and(Arr::get($this->organisation->fresh()->settings, 'accounts_payable.gmail.email'))->toBe('invoices@org.test')
+        ->and(Arr::get($this->organisation->fresh()->settings, 'procurement.gmail.email'))->toBe('buying@org.test');
+
+    $this->post(route('grp.org.settings.accounts_payable_mailbox.disconnect', [$this->organisation->slug]))->assertRedirect();
+
+    expect(Arr::get($this->organisation->fresh()->settings, 'accounts_payable.gmail'))->toBeNull()
+        ->and(Arr::get($this->organisation->fresh()->settings, 'procurement.gmail.email'))->toBe('buying@org.test');
+
+    $this->organisation->update(['settings' => $originalSettings]);
+});
+
 test('procurement mailbox emails are routed to their supplier by address, thread, learned address and domain', function () {
     $originalSettings = $this->organisation->settings;
     $token            = Str::lower(Str::random(8));
@@ -3198,6 +3243,32 @@ test('a placed stock delivery costed in Aurora is marked as costed, one costed i
         ->and($deliveries['costed']->items()->where('is_costed', false)->count())->toBe(0)
         ->and($deliveries['open']->fresh()->is_costed)->toBeFalse()
         ->and($deliveries['aiku']->fresh()->is_costed)->toBeFalse();
+});
+
+test('the empty line costs of a stock delivery costed in Aurora are filled from Aurora, lines costed in aiku are left alone', function () {
+    $repair = \App\Actions\Transfers\Aurora\RepairAuroraStockDeliveryItemCosting::make();
+    $token  = random_int(100000, 999999);
+
+    $stockDelivery = createStockDeliveryWithItems($this, "AuLine-$token", [5, 3]);
+    $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::PLACED, 'is_costed' => true, 'source_id' => $this->organisation->id.':'.$token]);
+    [$empty, $costedInAiku] = $stockDelivery->items()->orderBy('id')->get()->all();
+    $empty->updateQuietly(['source_id' => $this->organisation->id.':'.($token * 10 + 1), 'org_exchange' => 2, 'cost_items' => null, 'cost_extra' => null, 'cost_shipping' => null, 'cost_duties' => null, 'cost_tax' => 0, 'cost_total' => 0]);
+    $costedInAiku->updateQuietly(['source_id' => $this->organisation->id.':'.($token * 10 + 2), 'cost_items' => 7, 'cost_extra' => null, 'cost_shipping' => null, 'cost_duties' => null, 'cost_tax' => 0, 'cost_total' => 7]);
+
+    $auroraLines = fn (array $deliveryKeys) => collect(in_array((string) $token, $deliveryKeys, true) ? [
+        $token * 10 + 1 => (object) ['items' => '100.004', 'extra' => '25.50'],
+        $token * 10 + 2 => (object) ['items' => '80.00', 'extra' => '9.00'],
+    ] : []);
+
+    expect($repair->fillFromAurora($this->organisation, $auroraLines, true))->toBe(['deliveries' => 1, 'lines' => 1, 'org_items' => 200.0, 'org_extra' => 51.0])
+        ->and($empty->fresh()->cost_items)->toBeNull()
+        ->and($repair->fillFromAurora($this->organisation, $auroraLines)['lines'])->toBe(1)
+        ->and((float) $empty->fresh()->cost_items)->toBe(100.0)
+        ->and((float) $empty->fresh()->cost_extra)->toBe(25.5)
+        ->and((float) $empty->fresh()->cost_total)->toBe(125.5)
+        ->and((float) $costedInAiku->fresh()->cost_items)->toBe(7.0)
+        ->and($costedInAiku->fresh()->cost_extra)->toBeNull()
+        ->and($repair->fillFromAurora($this->organisation, $auroraLines)['lines'])->toBe(0);
 });
 
 test('the purchase order PDF prints cancelled lines only on a cancelled order', function () {

@@ -33,6 +33,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import SlackNodes from "@/Components/Messaging/Slack/SlackNodes.vue"
 import SlackMessageRow, { type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
+import SlackDirectGapsNotice, { type SlackDirectGaps } from "@/Components/Messaging/Slack/SlackDirectGapsNotice.vue"
 import SlackThreadPanel from "@/Components/Messaging/Slack/SlackThreadPanel.vue"
 import FilesAndLinksPanel, { type SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
 import SlackMessageComposer, { type SlackSentMessage, type SlackWriteState } from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
@@ -75,6 +76,7 @@ export interface SlackChannelHeader {
     other_user_id?: number | null
     live_channel?: string | null
     brought_by?: string | null
+    direct_gaps?: SlackDirectGaps | null
     is_listed?: boolean | null
     member_count?: number
     is_mine?: boolean | null
@@ -677,6 +679,7 @@ const updateListing = (isListed: boolean) => {
                 class="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 shadow"
                 :label="newBelow === 1 ? ctrans('1 new message') : ctrans(':count new messages', { count: String(newBelow) })"
                 @click="scrollToBottom" />
+            <SlackDirectGapsNotice v-if="channel.direct_gaps && activeTab === 'messages'" :key="channel.id" :channel-id="channel.id" :gaps="channel.direct_gaps" />
             <p v-if="channel.brought_by && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">{{ ctrans("This channel is now in Verba, brought by :name", { name: channel.brought_by }) }}</p>
             <div v-if="channel.is_private && !channel.is_direct && channel.is_listed !== null && channel.is_listed !== undefined && activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">
                 <ToggleSwitch input-id="slack-channel-listed" :model-value="!!channel.is_listed" :disabled="isSavingListing" class="shrink-0" @update:model-value="updateListing" />

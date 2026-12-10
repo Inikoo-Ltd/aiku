@@ -13,6 +13,7 @@ export interface SlackMessageFile {
     state: "ready" | "pending" | "skipped" | "not_available" | "external"
     note: string | null
     is_image: boolean
+    is_video?: boolean
     opens_in_tab: boolean
     audio_type?: string | null
     url: string | null
@@ -38,6 +39,9 @@ const props = defineProps<{ files: SlackMessageFile[]; voiceListened?: boolean }
 const emit = defineEmits<{ (e: "voicePlay"): void }>()
 
 const brokenThumbnails = ref<string[]>([])
+const unplayableVideos = ref<string[]>([])
+
+const isPlayedInline = (file: SlackMessageFile) => file.state === "ready" && !!file.url && !file.audio_type && (file.is_video ?? isVideoAttachment({ name: file.name, url: file.url })) && !unplayableVideos.value.includes(file.url)
 const previewIndex = ref<number | null>(null)
 
 const isShownAsImage = (file: SlackMessageFile) => file.is_image && !!file.url && !!file.thumbnail_url && !brokenThumbnails.value.includes(file.url)
@@ -112,6 +116,15 @@ const iconOf = (file: SlackMessageFile) => attachmentIconFor({ name: file.name, 
 
         <template v-for="(file, index) in others" :key="(file.id ?? file.name) + index">
             <VoiceMessage v-if="file.state === 'ready' && file.url && file.audio_type" :url="file.url" :type="file.audio_type" :listened="voiceListened" class="basis-full text-gray-700" @play="emit('voicePlay')" />
+            <video
+                v-else-if="isPlayedInline(file)"
+                :src="file.url ?? ''"
+                controls
+                playsinline
+                preload="metadata"
+                :aria-label="file.name"
+                class="verba-keep-colours max-h-80 w-full max-w-sm rounded bg-black"
+                @error="unplayableVideos.push(file.url as string)" />
             <div v-else-if="file.state === 'ready' && file.url" class="verba-keep-colours group/file relative h-28 w-28 shrink-0 overflow-hidden rounded border border-gray-200 bg-white hover:border-[var(--app-accent-muted)]">
                 <button
                     v-if="isPreviewable(file)"

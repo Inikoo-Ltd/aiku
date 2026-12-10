@@ -301,6 +301,8 @@ use App\Actions\Dropshipping\WooCommerce\Product\StoreNewProductToCurrentWooComm
 use App\Actions\Dropshipping\WooCommerce\ReviveInActiveWooChannel;
 use App\Actions\Fulfilment\Fulfilment\StoreFulfilmentFromUI;
 use App\Actions\Fulfilment\Fulfilment\UpdateFulfilment;
+use App\Actions\Fulfilment\CourierInvoice\UpdateCourierInvoiceLine;
+use App\Actions\Fulfilment\CourierInvoice\UploadCourierInvoice;
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer;
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomerNote;
 use App\Actions\Fulfilment\FulfilmentCustomer\UpdateFulfilmentCustomer;
@@ -766,6 +768,7 @@ use App\Actions\Production\ManufactureBreak\EndManufactureBreak;
 use App\Actions\Production\ManufactureBreak\CorrectManufactureBreakEnd;
 use App\Actions\Production\ManufactureTaskSession\StartManufactureTaskSession;
 use App\Actions\Production\JobOrderItemTask\AssignJobOrderItemTask;
+use App\Actions\Production\JobOrderItemTask\SplitJobOrderItemTask;
 use App\Actions\Production\MaterialRequest\AssignMaterialsChecker;
 use App\Actions\Production\MaterialRequest\SubmitMaterialsCheck;
 use App\Actions\Production\MaterialRequest\CancelProductionMaterialRequestItem;
@@ -1738,6 +1741,7 @@ Route::name('shop.')->prefix('shop/{shop:id}')->group(function () {
 Route::name('fulfilment.')->prefix('fulfilment/{fulfilment:id}')->group(function () {
     Route::post('website', [StoreWebsite::class, 'inFulfilment'])->name('website.store');
     Route::post('fulfilment-customer', StoreFulfilmentCustomer::class)->name('fulfilment_customer.store');
+    Route::post('courier-invoices', UploadCourierInvoice::class)->name('courier_invoices.upload');
     Route::patch('website/{website:id}', [UpdateWebsite::class, 'inFulfilment'])->name('website.update')->withoutScopedBindings();
 
     Route::post('website/{website:id}/webpage', [StoreWebpage::class, 'inFulfilment'])->name('webpage.store')->withoutScopedBindings();
@@ -1755,6 +1759,7 @@ Route::name('outboxes.')->prefix('outboxes/{outbox}')->group(function () {
     Route::delete('subscriber/{outBoxHasSubscriber:id}', DeleteOutboxHasSubscriber::class)->name('subscriber.delete')->withoutScopedBindings();
 });
 
+Route::patch('courier-invoice-line/{courierInvoiceLine:id}', UpdateCourierInvoiceLine::class)->name('courier_invoice_line.update');
 Route::post('fulfilment-customer-note/{fulfilmentCustomer}', StoreFulfilmentCustomerNote::class)->name('fulfilment_customer_note.store');
 Route::patch('fulfilment-customer/{fulfilmentCustomer:id}', UpdateFulfilmentCustomer::class)->name('fulfilment_customer.update');
 Route::patch('customer/{customer:id}/approve', ApproveCustomer::class)->name('customer.approve');
@@ -2042,6 +2047,7 @@ Route::patch('/production/{production:id}/drop-points/{productionDropPoint:id}',
 Route::patch('/production/{production:id}/drop-points-order', ReorderProductionDropPoints::class)->name('production.drop_points.reorder')->withoutScopedBindings();
 Route::delete('/production/{production:id}/drop-points/{productionDropPoint:id}', DeleteProductionDropPoint::class)->name('production.drop_points.delete')->withoutScopedBindings();
 Route::patch('/job-order-item-task/{jobOrderItemTask:id}/assign', AssignJobOrderItemTask::class)->name('job-order-item-task.assign')->withoutScopedBindings();
+Route::patch('/job-order-item-task/{jobOrderItemTask:id}/split', SplitJobOrderItemTask::class)->name('job-order-item-task.split')->withoutScopedBindings();
 Route::patch('/job-order-item-task/{jobOrderItemTask:id}/separate', SeparateJobOrderItemTasks::class)->name('job-order-item-task.separate')->withoutScopedBindings();
 Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/close', CloseManufactureTaskSession::class)->name('manufacture-task-session.close')->withoutScopedBindings();
 Route::patch('/manufacture-task-session/{manufactureTaskSession:id}/continue-after-shift', ContinueManufactureTaskSessionAfterShift::class)->name('manufacture-task-session.continue_after_shift')->withoutScopedBindings();

@@ -28,7 +28,7 @@ use Lorisleiva\Actions\ActionRequest;
 use Spatie\QueryBuilder\AllowedFilter;
 
 /**
- * E-invoices suppliers sent to the organisation over Peppol, newest first, with the XML and PDF as received and the
+ * E-invoices suppliers sent to the organisation over Peppol, and the PDF invoices mailed to its accounts payable mailbox, newest first, with the XML and PDF as received and the
  * supplier, order and delivery staff matched them to.
  */
 class IndexReceivedEInvoices extends OrgAction

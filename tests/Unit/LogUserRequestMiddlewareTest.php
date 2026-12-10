@@ -10,6 +10,8 @@ use App\Http\Middleware\LogUserRequestMiddleware;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Str;
 use Illuminate\Routing\Route;
 
 function logUserRequestMiddlewareRequest(string $routeName = 'grp.org.accounting.refunds.show'): Request
@@ -76,4 +78,28 @@ test('a request from a tab with no recent mouse or keyboard input is not staff a
     $middleware->handle($request, fn () => response('ok'));
 
     expect(Cache::has('staff-last-active:1'))->toBeFalse();
+});
+
+test('a browser gets one device id cookie and keeps it, so two devices on one login show apart', function () {
+    $middleware = new class () extends LogUserRequestMiddleware {
+        public function deviceIdOf(Request $request): string
+        {
+            return $this->deviceId($request);
+        }
+    };
+
+    $firstRequest = logUserRequestMiddlewareRequest();
+    $deviceId     = $middleware->deviceIdOf($firstRequest);
+
+    expect(Str::isUuid($deviceId))->toBeTrue()
+        ->and(Cookie::queued(LogUserRequestMiddleware::DEVICE_COOKIE)?->getValue())->toBe($deviceId);
+
+    Cookie::unqueue(LogUserRequestMiddleware::DEVICE_COOKIE);
+
+    $laterRequest = logUserRequestMiddlewareRequest();
+    $laterRequest->cookies->set(LogUserRequestMiddleware::DEVICE_COOKIE, $deviceId);
+
+    expect($middleware->deviceIdOf($laterRequest))->toBe($deviceId)
+        ->and(Cookie::queued(LogUserRequestMiddleware::DEVICE_COOKIE))->toBeNull()
+        ->and($middleware->deviceIdOf(logUserRequestMiddlewareRequest()))->not->toBe($deviceId);
 });

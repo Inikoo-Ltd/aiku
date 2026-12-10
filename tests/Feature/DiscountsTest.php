@@ -2241,6 +2241,54 @@ describe('calculate order discounts', function () {
         $giftTransaction->forceDelete();
     });
 
+    test('SubmitOrder: adding a gift keeps the prices the customer paid when an offer started after checkout', function () {
+        $order       = Order::latest('id')->first();
+        $transaction = Transaction::where('order_id', $order->id)->where('model_id', $this->product->id)->first();
+        $giftProduct = Product::where('shop_id', $this->shop->id)->where('code', 'GIFT-PROD')->first();
+        $netPaid     = (float)$order->net_amount;
+
+        expect((float)$transaction->net_amount)->toBe(270.0);
+
+        $giftOffer = StoreBuyXGetCheapestFree::make()->actionForProduct(
+            $this->product,
+            [
+                'trigger_data_item_quantity' => 3,
+                'free_quantity'              => 1,
+                'free_product_id'            => $giftProduct->id,
+                'duration'                   => 'interval',
+                'start_at'                   => now(),
+                'end_at'                     => now()->addDays(14)->toDateTimeString(),
+            ]
+        );
+
+        Queue::fake();
+        $lateOffer = StoreProductDiscount::make()->action(
+            $this->product,
+            [
+                'type'                       => 'quantity',
+                'trigger_data_item_quantity' => 1,
+                'percentage_off'             => 0.30,
+                'duration'                   => 'interval',
+                'start_at'                   => now(),
+                'end_at'                     => now()->addDays(14)->toDateTimeString(),
+            ]
+        );
+
+        $submitOrder = SubmitOrder::make();
+        $submitOrder->processGiftOffers($order->refresh());
+        $submitOrder->recalculateTotalsKeepingPrices($order);
+
+        $giftTransaction = Transaction::where('order_id', $order->id)->where('is_gift', true)->where('model_id', $giftProduct->id)->first();
+
+        expect($giftTransaction)->not->toBeNull()
+            ->and((float)$transaction->refresh()->net_amount)->toBe(270.0)
+            ->and((float)$order->refresh()->net_amount)->toBe($netPaid);
+
+        $giftTransaction->forceDelete();
+        SuspendOffer::run($giftOffer->refresh());
+        SuspendOffer::run($lateOffer->refresh());
+    });
+
     test('SubmitOrder: a gift for a product already bought in the basket is its own line and leaves the paid line alone', function () {
         $order       = Order::latest('id')->first();
         $giftProduct = Product::where('shop_id', $this->shop->id)->where('code', 'GIFT-PROD')->first();

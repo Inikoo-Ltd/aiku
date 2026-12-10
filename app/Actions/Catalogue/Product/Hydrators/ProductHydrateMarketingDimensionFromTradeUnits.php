@@ -9,6 +9,7 @@
 namespace App\Actions\Catalogue\Product\Hydrators;
 
 use App\Models\Catalogue\Product;
+use App\Models\Masters\MasterAsset;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -16,12 +17,16 @@ class ProductHydrateMarketingDimensionFromTradeUnits implements ShouldBeUnique
 {
     use AsAction;
 
-    public function getJobUniqueId(Product $product): string
+    public function getJobUniqueId(MasterAsset|Product $product): string
     {
-        return $product->id;
+        return class_basename($product).$product->id;
     }
 
-    public function handle(Product $product): void
+    /**
+     * A master asset counts as a bundle when it holds more than one of its trade unit, since the
+     * pack is bigger than the unit whose dimensions the trade unit carries.
+     */
+    public function handle(MasterAsset|Product $product): void
     {
         $tradeUnits = $product->tradeUnits;
 
@@ -31,7 +36,9 @@ class ProductHydrateMarketingDimensionFromTradeUnits implements ShouldBeUnique
 
         $tradeUnit = $tradeUnits->first();
 
-        if ($product->is_bundle && (float) $tradeUnit->pivot->quantity > 1) {
+        $isBundle = $product instanceof MasterAsset || $product->is_bundle;
+
+        if ($isBundle && (float) $tradeUnit->pivot->quantity > 1) {
             return;
         }
 

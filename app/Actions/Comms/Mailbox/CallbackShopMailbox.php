@@ -53,7 +53,7 @@ class CallbackShopMailbox extends OrgAction
         // because by the time it is saved there is nothing left to tell the copies apart.
         $takenBy = Shop::where('id', '!=', $shop->id)
             ->where('settings->gmail->email', $mailbox)
-            ->first() ?? CallbackProcurementMailbox::procurementMailboxOwner($mailbox);
+            ->first() ?? CallbackProcurementMailbox::organisationMailboxOwner($mailbox);
 
         if ($takenBy) {
             return Redirect::to($state['return'])->with('notification', [
@@ -97,8 +97,8 @@ class CallbackShopMailbox extends OrgAction
         $state = json_decode(Crypt::decryptString((string) $request->query('state')), true);
 
         try {
-            if (isset($state['procurement_organisation_id'])) {
-                $organisation = Organisation::findOrFail($state['procurement_organisation_id']);
+            if ($organisationId = $state['procurement_organisation_id'] ?? $state['mailbox_organisation_id'] ?? null) {
+                $organisation = Organisation::findOrFail($organisationId);
 
                 return CallbackProcurementMailbox::make()->handle($organisation, (string) $request->query('code'), $state);
             }

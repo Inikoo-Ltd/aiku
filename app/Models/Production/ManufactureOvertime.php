@@ -15,13 +15,15 @@ use App\Models\SysAdmin\User;
 use App\Models\Traits\HasHistory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * A manager's decision on an artisan's overtime for a day, taken ahead with the planned times or after the day: approved,
  * paid or as time off in lieu (TOIL), or not authorised with a reason. Weekend overtime approved as paid is paid at 1.5 x
- * band 0; TOIL hours are not paid but owed to the artisan as time off.
+ * band 0, and so is weekday overtime in a slot the manager set at 1.5 x (HELP-5180); TOIL hours are not paid but owed to the
+ * artisan as time off.
  *
  * @property int $id
  * @property int $group_id
@@ -32,6 +34,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property \Illuminate\Support\Carbon $date
  * @property \Illuminate\Support\Carbon|null $planned_start
  * @property \Illuminate\Support\Carbon|null $planned_end
+ * @property array<int, array{start: string, end: string, rate: string}>|null $slots the planned slots in UTC, each paid at its rate; null on decisions taken before HELP-5180
  * @property ManufactureOvertimeDecisionEnum $decision
  * @property ManufactureOvertimeCompensationEnum|null $compensation
  * @property string|null $toil_ratio
@@ -57,11 +60,16 @@ class ManufactureOvertime extends Model implements Auditable
 
     public const float DEFAULT_TOIL_RATIO = 1.0;
 
+    public const string RATE_NORMAL = 'normal';
+
+    public const string RATE_TIME_AND_HALF = 'time_and_half';
+
     protected $guarded = [];
 
     protected array $auditInclude = [
         'planned_start',
         'planned_end',
+        'slots',
         'decision',
         'compensation',
         'toil_ratio',
@@ -76,6 +84,7 @@ class ManufactureOvertime extends Model implements Auditable
             'date'          => 'date',
             'planned_start' => 'datetime',
             'planned_end'   => 'datetime',
+            'slots'         => 'array',
             'decision'      => ManufactureOvertimeDecisionEnum::class,
             'compensation'  => ManufactureOvertimeCompensationEnum::class,
             'decided_at'    => 'datetime',
@@ -117,9 +126,73 @@ class ManufactureOvertime extends Model implements Auditable
         return $this->isApproved() && $this->compensation == ManufactureOvertimeCompensationEnum::TOIL;
     }
 
-    public function isPaidAtWeekendRate(): bool
+    /**
+     * The planned slots, earliest first. A decision taken before slots (HELP-5180) has its planned times as one slot, at
+     * 1.5 x on a weekend and at the normal rate on a weekday, as it was paid.
+     *
+     * @return list<array{start: Carbon, end: Carbon, rate: string}>
+     */
+    public function plannedSlots(): array
     {
-        return $this->isApproved() && $this->compensation == ManufactureOvertimeCompensationEnum::PAID && $this->date->isWeekend();
+        if ($this->slots) {
+            return array_map(fn (array $slot) => ['start' => Carbon::parse($slot['start']), 'end' => Carbon::parse($slot['end']), 'rate' => $slot['rate']], $this->slots);
+        }
+
+        return $this->isPlanned() ? [['start' => $this->planned_start, 'end' => $this->planned_end, 'rate' => self::defaultRate($this->date->toDateString())]] : [];
+    }
+
+    /**
+     * Where the working day really ends: approved slots running on from the end of the shift, one after another, move it
+     * to the end of the last of them (HELP-5205). A refused decision, or slots apart from the shift end, leave it as it is.
+     */
+    public function workEndsAt(Carbon $shiftEnd): Carbon
+    {
+        $end = $shiftEnd->copy();
+        if (!$this->isApproved()) {
+            return $end;
+        }
+
+        foreach ($this->plannedSlots() as $slot) {
+            if ($slot['start']->lessThanOrEqualTo($end) && $slot['end']->greaterThan($end)) {
+                $end = $slot['end']->copy()->setTimezone($shiftEnd->getTimezone());
+            }
+        }
+
+        return $end;
+    }
+
+    public static function defaultRate(string $date): string
+    {
+        return Carbon::parse($date)->isWeekend() ? self::RATE_TIME_AND_HALF : self::RATE_NORMAL;
+    }
+
+    /**
+     * Where the overtime paid at 1.5 x band 0 is: null when all of it is (a weekend day with every slot at 1.5 x or no
+     * times planned, as weekend overtime always was), none when it is not paid or every slot is at the normal rate,
+     * otherwise the 1.5 x slots, so only the time clocked inside them is at 1.5 x and the rest of the overtime is paid as
+     * normal: on a weekday time clocked outside every slot is never at 1.5 x.
+     *
+     * @return list<array{start: Carbon, end: Carbon, rate: string}>|null
+     */
+    public function timeAndHalfSlots(): ?array
+    {
+        if (!$this->isApproved() || $this->compensation != ManufactureOvertimeCompensationEnum::PAID) {
+            return [];
+        }
+
+        $slots = $this->plannedSlots();
+        if (!$slots) {
+            return $this->date->isWeekend() ? null : [];
+        }
+
+        $timeAndHalf = array_values(array_filter($slots, fn (array $slot) => $slot['rate'] == self::RATE_TIME_AND_HALF));
+
+        return $this->date->isWeekend() && count($timeAndHalf) == count($slots) ? null : $timeAndHalf;
+    }
+
+    public function paysTimeAndHalf(): bool
+    {
+        return $this->timeAndHalfSlots() !== [];
     }
 
     /**

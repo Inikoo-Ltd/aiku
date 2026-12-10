@@ -295,7 +295,7 @@ function onDropImage(event: DragEvent, categoryBox: any) {
 
     if (dropAction.type !== "attach") {
         if (dropAction.type === "upload") {
-            uploadFiles(dropAction.files, categoryBox.column_in_db);
+            uploadIntoBox(dropAction.files, categoryBox);
         }
 
         activeCategory.value = null;
@@ -403,8 +403,9 @@ function batchesUnderPostLimit(files: File[]): File[][] {
     return batches
 }
 
-async function uploadFiles(files: FileList | File[], loadingKey: string = "upload") {
-    if (!files?.length || !editable.value) return
+async function uploadFiles(files: FileList | File[], loadingKey: string = "upload", reloadList = true): Promise<number[]> {
+    const uploadedMediaIds: number[] = []
+    if (!files?.length || !editable.value) return uploadedMediaIds
 
     try {
         loadingSubmit.value = loadingKey
@@ -413,11 +414,12 @@ async function uploadFiles(files: FileList | File[], loadingKey: string = "uploa
             const formData = new FormData()
             batch.forEach((file) => formData.append("images[]", file))
 
-            await axios.post(
+            const { data } = await axios.post(
                 route(props.data.upload_images_route.name, props.data.upload_images_route.parameters),
                 formData,
                 { headers: { "Content-Type": "multipart/form-data" } }
             )
+            uploadedMediaIds.push(...(data?.media_ids ?? []))
         }
 
         notifySuccess(ctrans("Image(s) uploaded successfully"))
@@ -426,8 +428,41 @@ async function uploadFiles(files: FileList | File[], loadingKey: string = "uploa
         notifyError(e?.response?.status === 422 ? ctrans("Only JPG, PNG or GIF images are allowed") : ctrans("Failed to upload image(s)"))
     } finally {
         loadingSubmit.value = null
-        router.reload({ only: ["images"] })
+        if (reloadList || !uploadedMediaIds.length) {
+            router.reload({ only: ["images"] })
+        }
     }
+
+    return uploadedMediaIds
+}
+
+async function uploadIntoBox(files: FileList | File[], categoryBox: any) {
+    const uploadedMediaIds = await uploadFiles(files, categoryBox.column_in_db, false)
+
+    if (uploadedMediaIds.length) {
+        attachImageToCategory({ id: uploadedMediaIds[0] }, categoryBox)
+    }
+}
+
+const boxFileInput = ref<HTMLInputElement | null>(null)
+const boxAwaitingFile = ref<any>(null)
+
+function onPickFileForBox(categoryBox: any) {
+    if (!editable.value || loadingSubmit.value !== null || selectedImageToPlace.value) return
+
+    boxAwaitingFile.value = categoryBox
+    boxFileInput.value?.click()
+}
+
+function onBoxFileChosen(event: Event) {
+    const input = event.target as HTMLInputElement
+    const categoryBox = boxAwaitingFile.value
+    boxAwaitingFile.value = null
+
+    if (input.files?.length && categoryBox) {
+        uploadIntoBox(Array.from(input.files), categoryBox)
+    }
+    input.value = ""
 }
 
 function onUploadFile(event: Event) {
@@ -597,6 +632,12 @@ function onDeleteFilesInList(categoryBox: any) {
                         <div class="flex items-center gap-2">
                             <FontAwesomeIcon v-if="categoryBox.information" v-tooltip="categoryBox.information"
                                 icon="fal fa-info-circle" class="text-gray-400 hover:text-gray-600" fixed-width />
+                            <button v-if="categoryBox.type == 'image' && categoryBox.images && editable" type="button"
+                                class="text-gray-400 hover:text-gray-600 disabled:opacity-40" :disabled="loadingSubmit !== null"
+                                v-tooltip="ctrans('Upload a new image here')" :aria-label="ctrans('Upload a new image here')"
+                                @click.stop="onPickFileForBox(categoryBox)">
+                                <FontAwesomeIcon :icon="faUpload" fixed-width aria-hidden="true" />
+                            </button>
                             <FontAwesomeIcon v-if="categoryBox.type == 'video' && video_editable" @click="() => {
                                 openVideoDialog(categoryBox)
                             }" :icon="faPencil" class="text-gray-400 hover:text-gray-600 cursor-pointer" fixed-width />
@@ -618,13 +659,14 @@ function onDeleteFilesInList(categoryBox: any) {
                     <!-- Drop Zone -->
                     <div v-if="categoryBox.type == 'image'"
                         class="relative flex h-36 w-full items-center justify-center bg-gray-50 transition"
-                        :class="{ ' cursor-not-allowed': !editable }" :draggable="editable && !!categoryBox.images"
+                        :class="{ ' cursor-not-allowed': !editable, 'cursor-pointer': editable && !categoryBox.images && !selectedImageToPlace }" :draggable="editable && !!categoryBox.images"
+                        @click="!categoryBox.images && onPickFileForBox(categoryBox)"
                         @dragstart="(e) =>  editable && categoryBox.images ?  onStartDrag(e, categoryBox) : null"
                         @dragend="(e)=> editable ? onEndDrag(e) : null">
                         <Image v-if="categoryBox.images" :src="categoryBox.images" :alt="categoryBox.label" :style="{ objectFit: 'contain' }" />
                         <div v-else class="flex flex-col items-center justify-center text-gray-400">
                             <FontAwesomeIcon :icon="faImage" class="mb-1 text-2xl" fixed-width />
-                            <span class="text-[12px] font-medium">{{ ctrans('Drop image here') }}</span>
+                            <span class="text-[12px] font-medium">{{ editable ? ctrans('Drop or click to upload') : ctrans('Drop image here') }}</span>
                         </div>
 
                         <div v-if="loadingSubmit === categoryBox.column_in_db"
@@ -698,6 +740,8 @@ function onDeleteFilesInList(categoryBox: any) {
                         :icon="faUpload" @click="$refs.fileInput.click()" />
                     <input ref="fileInput" type="file" accept="image/*" multiple class="hidden"
                         @change="onUploadFile($event)" />
+                    <input ref="boxFileInput" type="file" accept="image/jpeg,image/png,image/gif" class="hidden"
+                        @change="onBoxFileChosen($event)" />
                 </div>
             </div>
 
@@ -705,7 +749,7 @@ function onDeleteFilesInList(categoryBox: any) {
                 :class="selectedImageToPlace ? 'bg-blue-50 text-blue-700' : 'text-gray-400'">
                 {{ selectedImageToPlace
                     ? ctrans("Now pick the media box for this image, or click it again to cancel")
-                    : ctrans("Drag an image to a media box, or click it to place it without dragging") }}
+                    : ctrans("Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box") }}
             </div>
 
             <!-- Drop Zone -->
@@ -721,8 +765,8 @@ function onDeleteFilesInList(categoryBox: any) {
                 </div>
 
                 <!-- Loader -->
-                <div v-if="loadingSubmit === 'list'" class="flex justify-center p-6 text-gray-500">
-                    <FontAwesomeIcon icon="fal fa-spinner-third" class="animate-spin mr-2" fixed-width />
+                <div v-if="loadingSubmit === 'list'" class="flex justify-center gap-x-2 p-6 text-gray-500">
+                    <LoadingIcon />
                     {{ ctrans("Loading images...") }}
                 </div>
 

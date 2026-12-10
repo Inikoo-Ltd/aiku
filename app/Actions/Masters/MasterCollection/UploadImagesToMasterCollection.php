@@ -14,12 +14,14 @@ use App\Models\Masters\MasterCollection;
 use Lorisleiva\Actions\ActionRequest;
 use App\Actions\Traits\WithAttachMediaToModel;
 use App\Actions\Traits\WithUploadModelImages;
+use App\Actions\Traits\WithUploadedImagesResponse;
 
 class UploadImagesToMasterCollection extends OrgAction
 {
     use WithMastersMediaEditAuthorisation;
     use WithAttachMediaToModel;
     use WithUploadModelImages;
+    use WithUploadedImagesResponse;
 
     public function handle(MasterCollection $model, string $scope, array $modelData, bool $updateDependants = false): array
     {
@@ -52,10 +54,10 @@ class UploadImagesToMasterCollection extends OrgAction
         return $this->imageUploadRules();
     }
 
-    public function asController(MasterCollection $masterCollection, ActionRequest $request): void
+    public function asController(MasterCollection $masterCollection, ActionRequest $request): array
     {
         $this->initialisationFromGroup($masterCollection->group, $request);
 
-        $this->handle($masterCollection, 'image', $this->validatedData, true);
+        return $this->handle($masterCollection, 'image', $this->validatedData, true);
     }
 }

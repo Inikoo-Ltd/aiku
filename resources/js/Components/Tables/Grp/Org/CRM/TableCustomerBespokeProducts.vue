@@ -113,7 +113,7 @@ function productRoute(product: { slug: string }) {
                         <dd class="tabular-nums">{{ money(costProduct, costProduct.average_price ?? costProduct.price) }}</dd>
                     </div>
                     <div class="flex justify-between gap-4">
-                        <dt>{{ ctrans("Margin") }}</dt>
+                        <dt>{{ ctrans("Profit margin") }}</dt>
                         <dd class="tabular-nums">{{ costProduct.margin === null ? "-" : percentage(costProduct.margin) }}</dd>
                     </div>
                 </dl>

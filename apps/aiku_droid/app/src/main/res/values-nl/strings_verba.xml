@@ -73,6 +73,7 @@
     <string name="verba_chat_replying_to">Antwoord op %1$s</string>
     <string name="verba_chat_cancel_reply">Antwoord annuleren</string>
     <string name="verba_chat_forwarded">Doorgestuurd</string>
+    <string name="verba_chat_edited">(bewerkt)</string>
     <string name="verba_chat_important">Belangrijk</string>
     <string name="verba_chat_translated">Vertaald · Origineel tonen</string>
     <string name="verba_chat_show_translation">Vertaling tonen</string>

@@ -324,7 +324,7 @@ test('a fulfilment request on a channel that is not open is ignored', function (
         ->and(Order::where('platform_order_id', 'gid://shopify/FulfillmentOrder/6009')->exists())->toBeFalse();
 });
 
-test('a line item outside the portfolio splits the request, rejects the rest and resubmits the matched part', function () {
+test('a line item outside the portfolio splits the request, rejects the rest and resubmits the fulfilment order holding the matched lines, whichever split field Shopify returns it in', function () {
     Queue::fake();
     $shopifyUser = shopifyOrderChannel($this, 'orders-split');
     shopifyPortfolioFor($this, $shopifyUser);
@@ -338,8 +338,8 @@ test('a line item outside the portfolio splits the request, rejects the rest and
         'assignedFulfillmentOrders'              => shopifyAssignedOrdersReply([$fulfilmentOrder]),
         'rejectFulfillmentRequest'               => ShopifyFake::graphql(['fulfillmentOrderRejectFulfillmentRequest' => ['fulfillmentOrder' => ['status' => 'OPEN', 'requestStatus' => 'REJECTED'], 'userErrors' => []]]),
         'fulfillmentOrderSplit'                  => ShopifyFake::graphql(['fulfillmentOrderSplit' => ['fulfillmentOrderSplits' => [[
-            'fulfillmentOrder'          => ['id' => 'gid://shopify/FulfillmentOrder/6001', 'lineItems' => ['edges' => []]],
-            'remainingFulfillmentOrder' => ['id' => 'gid://shopify/FulfillmentOrder/6002', 'lineItems' => ['edges' => []]],
+            'fulfillmentOrder'          => ['id' => 'gid://shopify/FulfillmentOrder/6002', 'lineItems' => ['edges' => [['node' => ['id' => 'gid://shopify/FulfillmentOrderLineItem/9001']]]]],
+            'remainingFulfillmentOrder' => ['id' => 'gid://shopify/FulfillmentOrder/6001', 'lineItems' => ['edges' => [['node' => ['id' => 'gid://shopify/FulfillmentOrderLineItem/9002']]]]],
         ]], 'userErrors' => []]]),
         'fulfillmentOrderSubmitFulfillmentRequest' => ShopifyFake::graphql(['fulfillmentOrderSubmitFulfillmentRequest' => ['originalFulfillmentOrder' => ['id' => 'gid://shopify/FulfillmentOrder/6002', 'status' => 'OPEN', 'requestStatus' => 'SUBMITTED'], 'userErrors' => []]]),
     ]);

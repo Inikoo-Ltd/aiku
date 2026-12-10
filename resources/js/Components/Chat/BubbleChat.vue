@@ -17,6 +17,7 @@ import AudioPlayer from "@/Components/Chat/AudioPlayer.vue"
 import { formatWhatsappMarkup, stripPictureTokens } from "@/Composables/useWhatsappMarkup"
 import { useCopyText } from "@/Composables/useCopyText"
 import FlagWrongButton from "@/Components/Chat/FlagWrongButton.vue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 
 type SenderType = "guest" | "user" | "agent" | "system" | "system_campaign" | "system_notification"
 type MessageStatus = "sending" | "sent" | "failed"
@@ -780,6 +781,9 @@ const viewerReadsOriginal = computed(() => {
 const latestTranslation = computed<Translation | null>(() => {
     const list = activeMessage.value.translations
     if (!Array.isArray(list) || list.length === 0) return null
+    if (canTranslate.value && selectedLanguageId.value) {
+        return list.find((translation) => translation.language_id === selectedLanguageId.value) ?? null
+    }
     return list[list.length - 1]
 })
 
@@ -819,11 +823,12 @@ const translateMessage = async () => {
         const translations = data?.data?.translations
         if (!Array.isArray(translations) || translations.length === 0) return
 
-        const lastTranslation = translations[translations.length - 1]
+        const requestedTranslation = translations.find((translation: Translation) => translation.language_id === selectedLanguageId.value)
+            ?? translations[translations.length - 1]
 
         localMessage.value = {
             ...props.message,
-            translations: [lastTranslation],
+            translations: [requestedTranslation],
         }
 
         showTranslation.value = true
@@ -992,6 +997,28 @@ const verifyImage = async () => {
         console.error("Verify image failed", e)
     } finally {
         isVerifyingImage.value = false
+    }
+}
+
+const orderOnCancelledReturns = computed(() => activeMessage.value.metadata?.order_email_on_cancelled_returns ?? null)
+const isMakingOrder = ref(false)
+const makeOrderError = ref<string | null>(null)
+
+const makeOrderOverCancelledReturns = async () => {
+    if (!props.message.id || isMakingOrder.value) return
+
+    isMakingOrder.value = true
+    makeOrderError.value = null
+
+    try {
+        const { data } = await axios.post(
+            route("grp.org.chat.agents.messages.order_over_cancelled_returns", [currentOrganisation.value, props.message.id])
+        )
+        localMessage.value = { ...activeMessage.value, metadata: data.data.metadata }
+    } catch (e: any) {
+        makeOrderError.value = e?.response?.data?.message ?? ctrans("The order could not be made.")
+    } finally {
+        isMakingOrder.value = false
     }
 }
 
@@ -1239,6 +1266,21 @@ watch(selectedLanguage, async (val) => {
                     <span v-if="message.spam_rescue_kind_label" class="font-semibold">{{ message.spam_rescue_kind_label }}.</span>
                     {{ ctrans("Gmail put this email in its spam folder. Aiku brought it in because it looks like a real customer, but its attachments are kept in Gmail for your safety: files in spam can carry viruses or fake invoices. Only open them if you were expecting them.") }}
                 </span>
+            </div>
+
+            <div v-if="orderOnCancelledReturns && viewerType === 'agent'" class="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-800">
+                <span v-if="orderOnCancelledReturns.pallet_return">
+                    {{ ctrans("Made into :return although PO :order was on cancelled :cancelled.", { return: orderOnCancelledReturns.pallet_return, order: orderOnCancelledReturns.order, cancelled: orderOnCancelledReturns.cancelled_returns.join(", ") }) }}
+                </span>
+                <template v-else>
+                    <span>{{ ctrans("No order was made: PO :order is on cancelled :cancelled. Make it only if the customer wants it again.", { order: orderOnCancelledReturns.order, cancelled: orderOnCancelledReturns.cancelled_returns.join(", ") }) }}</span>
+                    <Button v-if="!readonly && message.id" type="tertiary" size="xs" :label="ctrans('Make the order anyway')" :loading="isMakingOrder" data-track="action:order_over_cancelled_returns" @click="makeOrderOverCancelledReturns">
+                        <template #icon>
+                            <FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" />
+                        </template>
+                    </Button>
+                    <span v-if="makeOrderError" class="w-full text-red-600">{{ makeOrderError }}</span>
+                </template>
             </div>
 
             <div v-if="message.metadata?.gmail_pending_attachments" class="mb-1 flex flex-wrap items-center gap-x-2 text-xs text-gray-500">

@@ -1,7 +1,7 @@
 ---
 title: Who makes what
 summary: Teach aiku which artisans usually make each category or artefact, so the To produce list sorts itself into people's piles. A recommendation, never a lock.
-date: 2026-11-12
+date: 2026-12-09
 tags: production, crafts, hr
 category: production
 help_routes: grp.org.productions.show.crafts.artefact_departments, grp.org.productions.show.crafts.artefact_families, grp.org.productions.show.crafts.artefacts
@@ -45,6 +45,17 @@ A big line can be shared. On the job order, next to the quantity of a line, clic
 - The line shows the total progress of all its parts, and a table of sub-jobs with each artisan's target, units done, status, time and reward.
 - Open the same button again to move units or change names. A part someone already started cannot be removed or set below what is already made. The first row always stays.
 - Once anything from the line has been received into stock, it can no longer be split.
+
+### Sharing just one step
+
+When only one step needs more hands, such as Making 1,128 steamers or Packing, split that step instead of the whole job. In the same **Split / Assign multiple artisans** box, choose the step under **What to split**. Give each artisan their quantity, or press **Split evenly**. The rows must add up to the step total. **Save assignments**.
+
+- The other steps, the mixes and the booking into stock stay as one job: no extra job orders.
+- On the tablet each artisan sees only their share, and they can work on it at the same time. Their sessions, targets, bands and pay are recorded as usual.
+- The step is done when every share is done. Later steps can start on what is finished so far, as always.
+- If an artisan makes more than their share, the extra comes off what the others still have to make. If they tap **My part is finished** with some left, the rest goes to whoever has most left.
+- On the job order the step shows each artisan's progress. **Change split** moves units between them, adds someone, or **Back to one artisan** returns the step to a single person. A share cannot go below what that artisan has already made.
+- Steps weighed in kg, mixes shared between lines and steps combined into one batch cannot be split this way. A job with a split step cannot be split into sub-jobs until the step is back to one artisan.
 
 ## Steps that assign their order jobs automatically
 

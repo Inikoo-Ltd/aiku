@@ -13,6 +13,8 @@ use App\Actions\SysAdmin\UserRequest\ProcessUserRequest;
 use App\Models\SysAdmin\User;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Str;
 
 class LogUserRequestMiddleware
 {
@@ -28,6 +30,12 @@ class LogUserRequestMiddleware
         'grp.chat.inbox_timings.store',
         'grp.profile.push-subscriptions.check',
     ];
+
+    /**
+     * One id per browser, kept for years, so two devices sharing a login show as two ids even when
+     * they are the same model on the same network. Tabs of one browser share it.
+     */
+    public const DEVICE_COOKIE = 'aiku_device';
 
     public function handle(Request $request, Closure $next)
     {
@@ -99,7 +107,20 @@ class LogUserRequestMiddleware
             ],
             $ip,
             $request->header('User-Agent'),
-            $geoLocation
+            $geoLocation,
+            $this->deviceId($request)
         )->delay(now()->addSeconds(5));
+    }
+
+    protected function deviceId(Request $request): string
+    {
+        $deviceId = $request->cookie(self::DEVICE_COOKIE);
+
+        if (!is_string($deviceId) || !Str::isUuid($deviceId)) {
+            $deviceId = (string) Str::uuid();
+            Cookie::queue(self::DEVICE_COOKIE, $deviceId, 60 * 24 * 365 * 5);
+        }
+
+        return $deviceId;
     }
 }

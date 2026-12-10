@@ -1,6 +1,9 @@
 package io.aiku.droid.ui.verba
 
+import io.aiku.droid.data.api.VerbaMessage
+import io.aiku.droid.data.api.VerbaReplyTo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDateTime
 
@@ -32,5 +35,16 @@ class VerbaMessageExtrasTest {
         assertEquals(0f, VerbaVoiceFormat.progress(500, 0))
         assertEquals(0.5f, VerbaVoiceFormat.progress(500, 1000))
         assertEquals(1f, VerbaVoiceFormat.progress(1500, 1000))
+    }
+
+    @Test
+    fun `a deleted message leaves the chat and the replies quoting it lose the quote`() {
+        val quoted = VerbaReplyTo(id = 2, text = "secret")
+        val messages = listOf(VerbaMessage(id = 1), VerbaMessage(id = 2, body = "secret"), VerbaMessage(id = 3, replyTo = quoted))
+
+        val left = VerbaChatViewModel.withoutMessage(messages, 2)
+
+        assertEquals(listOf(1L, 3L), left.map { it.id })
+        assertNull(left.last().replyTo)
     }
 }

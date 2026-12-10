@@ -10,12 +10,14 @@ namespace App\Actions\Fulfilment\PalletReturn;
 
 use App\Actions\Fulfilment\FulfilmentTransaction\StoreFulfilmentTransaction;
 use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
+use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Exceptions\Fulfilment\PalletReturnStockShortException;
 use App\Models\Catalogue\Shop;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\StoredItem;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -75,15 +77,13 @@ class ImportPalletReturnsFromPickNotice
      * @param array<int, array{order: string, customer_reference: string, items: array<int, array{code: string, quantity: float}>, customer_notes?: string}> $orders
      * @return array<int, PalletReturn>
      */
-    public function importOrders(FulfilmentCustomer $fulfilmentCustomer, array $orders, ?string $gmailMessageId, string $source): array
+    public function importOrders(FulfilmentCustomer $fulfilmentCustomer, array $orders, ?string $gmailMessageId, string $source, bool $evenIfCancelled = false): array
     {
         $storedItems = $this->storedItemsByCode($fulfilmentCustomer);
         $created     = [];
 
-        // ponytail: compared in PHP, the reference column's collation refuses LIKE; fine for a few thousand returns
-        $enteredOrders = $fulfilmentCustomer->palletReturns()->withTrashed()->whereNotNull('customer_reference')->pluck('customer_reference')
-            ->flatMap(fn (string $reference) => self::orderNumbers($reference))
-            ->flip();
+        $enteredOrders = self::returnsByOrderNumber($fulfilmentCustomer)
+            ->filter(fn (array $returns) => ! $evenIfCancelled || array_diff(array_column($returns, 'state'), [PalletReturnStateEnum::CANCEL->value]) !== []);
 
         foreach ($orders as $order) {
             if ($enteredOrders->has($order['order'])) {
@@ -225,6 +225,25 @@ class ImportPalletReturnsFromPickNotice
         }
 
         return $storedItems;
+    }
+
+    /**
+     * Every order number already on one of the customer's returns, deleted ones included, with the
+     * returns holding it. ponytail: compared in PHP, the reference column's collation refuses LIKE;
+     * fine for a few thousand returns.
+     *
+     * @return Collection<string, array<int, array{reference: string, state: string}>>
+     */
+    public static function returnsByOrderNumber(FulfilmentCustomer $fulfilmentCustomer): Collection
+    {
+        $byOrder = [];
+        foreach ($fulfilmentCustomer->palletReturns()->withTrashed()->whereNotNull('customer_reference')->get(['reference', 'customer_reference', 'state', 'deleted_at']) as $palletReturn) {
+            foreach (self::orderNumbers($palletReturn->customer_reference) as $order) {
+                $byOrder[$order][] = ['reference' => $palletReturn->reference, 'state' => $palletReturn->deleted_at ? 'deleted' : $palletReturn->state->value];
+            }
+        }
+
+        return collect($byOrder);
     }
 
     /**
