@@ -156,6 +156,14 @@ let holdRecordingFor: string | null = null
 
 const targetKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? verba.active.ulid : `slack-${verba.active.id}`) : ""))
 const isVerba = computed(() => verba.active?.kind === "verba")
+const canSchedule = computed(() => {
+    const target = verba.active
+    if (target?.kind === "verba") {
+        return true
+    }
+    const header = target?.kind === "slack" ? verba.slackHeaders[target.id] : null
+    return !!header && !header.is_direct && !header.is_private && !props.writeBlockedReason
+})
 const polishLabel = computed(() => (verba.settings?.polish_button === "polish" ? t("Polish with AI") : t("Polish & send")))
 const canSend = computed(() => !isSending.value && !props.writeBlockedReason && (!!draft.value.trim() || files.value.length > 0))
 const isTooLong = computed(() => draft.value.length > MAX_TEXT)
@@ -674,7 +682,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                         <button type="submit" class="send" :disabled="!canSend || isTooLong" :aria-label="t('Send')" :title="t('Enter sends · Ctrl+Enter polishes and sends')">
                             <Icon :icon="faPaperPlane" />
                         </button>
-                        <template v-if="isVerba || !writeBlockedReason">
+                        <template v-if="canSchedule">
                             <span class="send-divider" aria-hidden="true" />
                             <button type="button" class="send later" :aria-label="t('Send later')" :title="t('Send later')" @click="togglePanel('later', $event)"><Icon :icon="faChevronDown" /></button>
                         </template>
