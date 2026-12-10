@@ -213,6 +213,6 @@ class StoreCrawl extends OrgAction
 
     public function htmlResponse(Crawl $crawl): RedirectResponse
     {
-        return redirect()->route('grp.websites.crawler.show', [$crawl->id]);
+        return redirect()->route('grp.seo.crawler.show', [$crawl->id]);
     }
 }

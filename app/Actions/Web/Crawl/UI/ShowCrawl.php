@@ -91,16 +91,16 @@ class ShowCrawl extends OrgAction
                 'columns'     => $rows->columns($this->crawlTab, $filter, $crawl),
                 'data'        => JsonResource::collection($rows->handle($crawl, $this->crawlTab, $filter, $segment)),
                 'routes'      => [
-                    'self'    => ['name' => 'grp.websites.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
+                    'self'    => ['name' => 'grp.seo.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
                     'details' => ['name' => 'grp.json.crawl.url_details', 'parameters' => ['crawl' => $crawl->id]],
-                    'export'  => ['name' => 'grp.websites.crawler.export', 'parameters' => ['crawl' => $crawl->id]],
-                    'report'  => ['name' => 'grp.websites.crawler.report', 'parameters' => ['crawl' => $crawl->id]],
-                    'compare'   => ['name' => 'grp.websites.crawler.compare', 'parameters' => ['crawl' => $crawl->id]],
-                    'structure' => ['name' => 'grp.websites.crawler.structure', 'parameters' => ['crawl' => $crawl->id]],
+                    'export'  => ['name' => 'grp.seo.crawler.export', 'parameters' => ['crawl' => $crawl->id]],
+                    'report'  => ['name' => 'grp.seo.crawler.report', 'parameters' => ['crawl' => $crawl->id]],
+                    'compare'   => ['name' => 'grp.seo.crawler.compare', 'parameters' => ['crawl' => $crawl->id]],
+                    'structure' => ['name' => 'grp.seo.crawler.structure', 'parameters' => ['crawl' => $crawl->id]],
                     'stop'    => $canEdit ? ['name' => 'grp.models.crawl.stop', 'parameters' => [$crawl->id], 'method' => 'patch'] : null,
                     'index'   => $website
-                        ? ['name' => 'grp.websites.crawler.index', 'parameters' => ['website' => $website->slug]]
-                        : ['name' => 'grp.websites.seo.sites.overview', 'parameters' => [$crawl->seo_site_id]],
+                        ? ['name' => 'grp.seo.crawler.index', 'parameters' => ['website' => $website->slug]]
+                        : ['name' => 'grp.seo.sites.show', 'parameters' => [$crawl->seo_site_id]],
                 ],
             ]
         )->table($rows->tableStructure($crawl, $this->crawlTab, $filter, $this->emptyText($crawl, $filter)));
@@ -150,7 +150,7 @@ class ShowCrawl extends OrgAction
             [
                 'type'   => 'simple',
                 'simple' => [
-                    'route' => ['name' => 'grp.websites.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
+                    'route' => ['name' => 'grp.seo.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
                     'label' => $crawl->name ?: $crawl->domain().' #'.$crawl->id,
                 ],
             ],

@@ -169,7 +169,7 @@ class ShowCrawlStructure extends OrgAction
                     [
                         'type'   => 'simple',
                         'simple' => [
-                            'route' => ['name' => 'grp.websites.crawler.structure', 'parameters' => ['crawl' => $crawl->id]],
+                            'route' => ['name' => 'grp.seo.crawler.structure', 'parameters' => ['crawl' => $crawl->id]],
                             'label' => $title,
                         ],
                     ],
@@ -191,7 +191,7 @@ class ShowCrawlStructure extends OrgAction
                 'structure'   => $this->handle($crawl),
                 'isFullAudit' => $crawl->is_full_audit,
                 'routes'      => [
-                    'crawl'     => ['name' => 'grp.websites.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
+                    'crawl'     => ['name' => 'grp.seo.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
                     'linkGraph' => ['name' => 'grp.json.crawl.link_graph', 'parameters' => ['crawl' => $crawl->id]],
                 ],
             ]

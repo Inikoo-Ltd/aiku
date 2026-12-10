@@ -75,9 +75,9 @@ class ShowSeoSiteOverview extends OrgAction
             ] : null,
             'comparison'  => $audit && $previous ? CompareSeoAudits::run($audit, $previous) : null,
             'routes'      => [
-                'self'      => ['name' => 'grp.websites.seo.sites.overview', 'parameters' => [$site->id]],
-                'portfolio' => ['name' => 'grp.websites.seo.portfolio', 'parameters' => []],
-                'pdf'       => $audit ? ['name' => 'grp.websites.seo.sites.audit_pdf', 'parameters' => array_filter(['seoSite' => $site->id, 'seoAudit' => $audit->id, 'compare' => $previous?->id])] : null,
+                'self'      => ['name' => 'grp.seo.sites.show', 'parameters' => [$site->id]],
+                'portfolio' => ['name' => 'grp.seo.sites.index', 'parameters' => []],
+                'pdf'       => $audit ? ['name' => 'grp.seo.sites.audit_pdf', 'parameters' => array_filter(['seoSite' => $site->id, 'seoAudit' => $audit->id, 'compare' => $previous?->id])] : null,
             ],
         ]);
     }
@@ -96,7 +96,7 @@ class ShowSeoSiteOverview extends OrgAction
             'missing'        => $score->missing,
             'benchmark'      => $score->benchmark,
             'details'        => $score->details,
-            'issues_route'   => isset($score->details['crawl_id']) ? ['name' => 'grp.websites.crawler.show', 'parameters' => [$score->details['crawl_id']]] : null,
+            'issues_route'   => isset($score->details['crawl_id']) ? ['name' => 'grp.seo.crawler.show', 'parameters' => [$score->details['crawl_id']]] : null,
         ];
     }
 
@@ -107,7 +107,7 @@ class ShowSeoSiteOverview extends OrgAction
             [
                 'type'   => 'simple',
                 'simple' => [
-                    'route' => ['name' => 'grp.websites.seo.sites.overview', 'parameters' => [$site->id]],
+                    'route' => ['name' => 'grp.seo.sites.show', 'parameters' => [$site->id]],
                     'label' => $site->domain,
                 ],
             ],

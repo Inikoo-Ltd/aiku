@@ -265,7 +265,7 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                     <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-gray-900">{{ ctrans(":top of :tracked", { top: locale.number(totals.top10), tracked: locale.number(totals.tracked) }) }}</dd>
                 </div>
                 <div class="ml-auto">
-                    <SeoExportButton routeName="grp.websites.seo.portfolio.export" />
+                    <SeoExportButton routeName="grp.seo.sites.export" />
                 </div>
             </dl>
             <p class="border-t border-gray-100 px-5 py-2 text-xs text-gray-500">

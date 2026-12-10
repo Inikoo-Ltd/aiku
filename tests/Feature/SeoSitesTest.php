@@ -626,3 +626,18 @@ test('an audit exports as a PDF with the figures and sources of its snapshot, th
         ->not->toContain('watermark')
         ->and(str_replace(' · Paid</div>', ' · Free</div>', $html(SeoSitePlanEnum::PAID)))->toBe($free);
 });
+
+test('the SEO menu holds the SEO tools of the group SEO team, WebOps keeps the rest, and the old SEO URLs redirect', function () {
+    $navigation = App\Actions\UI\Grp\Layout\GetGroupNavigation::make()->handle($this->user);
+
+    expect(collect($navigation['seo']['topMenu']['subSections'])->pluck('route.name')->all())->toBe(['grp.seo.sites.index', 'grp.seo.crawler.index', 'grp.seo.api_usage'])
+        ->and(collect($navigation['website']['topMenu']['subSections'])->pluck('route.name')->all())->toBe(['grp.websites.index', 'grp.websites.google_tag_manager.index'])
+        ->and(parse_url(route('grp.seo.sites.show', 46), PHP_URL_PATH))->toBe('/seo/sites/46');
+
+    $old = fn (string $path) => str_replace('/seo/sites', $path, route('grp.seo.sites.index'));
+
+    Pest\Laravel\actingAs($this->user);
+    Pest\Laravel\get($old('/websites/seo/portfolio'))->assertStatus(301)->assertRedirectContains('/seo/sites');
+    Pest\Laravel\get($old('/websites/seo/sites/46'))->assertStatus(301)->assertRedirectContains('/seo/sites/46');
+    Pest\Laravel\get($old('/websites/crawler/12/structure'))->assertStatus(301)->assertRedirectContains('/seo/crawler/12/structure');
+});

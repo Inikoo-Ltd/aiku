@@ -70,7 +70,7 @@ class GetSeoPortfolio
                     'country_code'      => $site->country_code,
                     'brand_terms'       => $site->brand_terms,
                     'update_route'      => ['name' => 'grp.models.group.seo_site.update', 'parameters' => [$site->id]],
-                    'overview_route'    => ['name' => 'grp.websites.seo.sites.overview', 'parameters' => [$site->id]],
+                    'overview_route'    => ['name' => 'grp.seo.sites.show', 'parameters' => [$site->id]],
                     'audit_routes'      => [
                         'estimate' => ['name' => 'grp.json.seo_site.audit_estimate', 'parameters' => [$site->id]],
                         'start'    => ['name' => 'grp.models.group.seo_site.audit.store', 'parameters' => [$site->id]],

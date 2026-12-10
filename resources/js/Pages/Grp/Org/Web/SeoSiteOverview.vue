@@ -210,7 +210,7 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
 
         <section v-if="!audit" class="rounded-xl bg-white px-5 py-8 text-center text-sm text-gray-500 ring-1 ring-gray-200">
             {{ ctrans("No completed audit yet.") }}
-            <Link :href="route(routes.portfolio.name, routes.portfolio.parameters)" class="primaryLink">{{ ctrans("Run one from the SEO portfolio.") }}</Link>
+            <Link :href="route(routes.portfolio.name, routes.portfolio.parameters)" class="primaryLink">{{ ctrans("Run one from the list of SEO sites.") }}</Link>
         </section>
 
         <template v-else>

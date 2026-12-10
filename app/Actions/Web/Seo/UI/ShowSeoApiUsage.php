@@ -9,7 +9,6 @@ namespace App\Actions\Web\Seo\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
-use App\Actions\UI\Websites\WebsitesDashboard;
 use App\Actions\Web\Seo\GetSeoApiUsage;
 use App\Models\SysAdmin\Group;
 use Illuminate\Support\Carbon;
@@ -69,11 +68,11 @@ class ShowSeoApiUsage extends OrgAction
     public function getBreadcrumbs(): array
     {
         return [
-            ...WebsitesDashboard::make()->getBreadcrumbs(),
+            ...ShowSeoPortfolio::rootBreadcrumbs(),
             [
                 'type'   => 'simple',
                 'simple' => [
-                    'route' => ['name' => 'grp.websites.seo.api_usage'],
+                    'route' => ['name' => 'grp.seo.api_usage'],
                     'label' => __('SEO API usage'),
                 ],
             ],

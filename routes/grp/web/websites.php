@@ -7,19 +7,8 @@
  */
 
 use App\Actions\UI\Websites\WebsitesDashboard;
-use App\Actions\Web\Crawl\UI\CompareCrawls;
-use App\Actions\Web\Crawl\UI\ExportCrawlReport;
-use App\Actions\Web\Crawl\UI\ExportCrawlTab;
-use App\Actions\Web\Crawl\UI\IndexSiteCrawls;
-use App\Actions\Web\Crawl\UI\ShowCrawl;
-use App\Actions\Web\Crawl\UI\ShowCrawlStructure;
 use App\Actions\Web\GoogleTagManager\ConnectGoogleTagManager;
 use App\Actions\Web\GoogleTagManager\UI\ShowGoogleTagManager;
-use App\Actions\Web\Seo\ExportSeoPortfolio;
-use App\Actions\Web\Seo\UI\ShowSeoApiUsage;
-use App\Actions\Web\Seo\UI\ShowSeoPortfolio;
-use App\Actions\Web\Seo\UI\ShowSeoSiteOverview;
-use App\Actions\Web\Seo\UI\ExportSeoAuditPdf;
 use App\Actions\Web\Webpage\UI\ShowFooterPreview;
 use App\Actions\Web\Webpage\UI\ShowHeaderPreview;
 use App\Actions\Web\Webpage\UI\ShowSidebarPreview;
@@ -27,17 +16,15 @@ use App\Actions\Web\Webpage\UI\ShowWebpageWorkshopPreview;
 use App\Actions\Web\Webpage\UI\ShowWebsitePreview;
 
 Route::get('/', WebsitesDashboard::class)->name('index');
-Route::get('seo/portfolio', ShowSeoPortfolio::class)->name('seo.portfolio');
-Route::get('seo/portfolio/export', ExportSeoPortfolio::class)->name('seo.portfolio.export');
-Route::get('seo/api-usage', ShowSeoApiUsage::class)->name('seo.api_usage');
-Route::get('seo/sites/{seoSite:id}', ShowSeoSiteOverview::class)->name('seo.sites.overview');
-Route::get('seo/sites/{seoSite:id}/audits/{seoAudit:id}/pdf', ExportSeoAuditPdf::class)->withoutScopedBindings()->name('seo.sites.audit_pdf');
-Route::get('crawler', IndexSiteCrawls::class)->name('crawler.index');
-Route::get('crawler/{crawl:id}', ShowCrawl::class)->name('crawler.show');
-Route::get('crawler/{crawl:id}/export', ExportCrawlTab::class)->name('crawler.export');
-Route::get('crawler/{crawl:id}/report', ExportCrawlReport::class)->name('crawler.report');
-Route::get('crawler/{crawl:id}/compare', CompareCrawls::class)->name('crawler.compare');
-Route::get('crawler/{crawl:id}/structure', ShowCrawlStructure::class)->name('crawler.structure');
+// SEO moved to its own menu (INI-708)
+Route::permanentRedirect('seo/portfolio', '/seo/sites');
+Route::permanentRedirect('seo/portfolio/export', '/seo/sites/export');
+Route::permanentRedirect('seo/api-usage', '/seo/api-usage');
+Route::permanentRedirect('seo/sites/{seoSite}', '/seo/sites/{seoSite}');
+Route::permanentRedirect('seo/sites/{seoSite}/audits/{seoAudit}/pdf', '/seo/sites/{seoSite}/audits/{seoAudit}/pdf');
+Route::permanentRedirect('crawler', '/seo/crawler');
+Route::permanentRedirect('crawler/{crawl}', '/seo/crawler/{crawl}');
+Route::permanentRedirect('crawler/{crawl}/{page}', '/seo/crawler/{crawl}/{page}')->whereIn('page', ['export', 'report', 'compare', 'structure']);
 Route::permanentRedirect('ai-assistant', '/ai/shopping-assistant');
 Route::permanentRedirect('ai-assistant/conversations/{conversation}', '/ai/shopping-assistant/conversations/{conversation}');
 Route::get('google-tag-manager', ShowGoogleTagManager::class)->name('google_tag_manager.index');

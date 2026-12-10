@@ -162,12 +162,12 @@ class ShowSeoDashboard extends OrgAction
                     [
                         'label' => __('SEO portfolio'),
                         'icon'  => 'fal fa-globe',
-                        'route' => ['name' => 'grp.websites.seo.portfolio', 'parameters' => []],
+                        'route' => ['name' => 'grp.seo.sites.index', 'parameters' => []],
                     ],
                     [
                         'label' => __('API usage'),
                         'icon'  => 'fal fa-tachometer-alt',
-                        'route' => ['name' => 'grp.websites.seo.api_usage', 'parameters' => []],
+                        'route' => ['name' => 'grp.seo.api_usage', 'parameters' => []],
                     ],
                 ] : [],
                 'pageTabs'    => [

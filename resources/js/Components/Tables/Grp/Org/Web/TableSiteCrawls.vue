@@ -64,7 +64,7 @@ const healthClass = (score: number | null) => {
 <template>
     <Table :resource="data">
         <template #cell(website_domain)="{ item: crawl }: { item: CrawlRow }">
-            <Link :href="route('grp.websites.crawler.show', [crawl.id])" class="group block focus-visible:outline-none">
+            <Link :href="route('grp.seo.crawler.show', [crawl.id])" class="group block focus-visible:outline-none">
                 <span class="primaryLink whitespace-nowrap">{{ crawl.website_domain }}</span>
                 <span class="block text-xs text-gray-600">
                     {{ crawl.name ?? `#${crawl.id}` }}<template v-if="!crawl.is_full_audit"> · {{ ctrans("Limited") }}</template>

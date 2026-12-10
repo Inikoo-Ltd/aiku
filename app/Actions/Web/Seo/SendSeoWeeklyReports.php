@@ -55,7 +55,7 @@ class SendSeoWeeklyReports
                     __('SEO this week · every website'),
                     group()?->name ?? 'Aiku',
                     $this->portfolio(),
-                    ['name' => 'grp.websites.seo.portfolio', 'parameters' => []]
+                    ['name' => 'grp.seo.sites.index', 'parameters' => []]
                 );
 
             $subscription->user->notify($reports[$key]);

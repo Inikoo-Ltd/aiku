@@ -9,7 +9,7 @@ namespace App\Actions\Web\Seo\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
-use App\Actions\UI\Websites\WebsitesDashboard;
+use App\Actions\UI\Dashboards\ShowGroupDashboard;
 use App\Actions\Web\Seo\GetSeoPortfolio;
 use App\Enums\Web\Seo\SeoSitePlanEnum;
 use App\Enums\Web\Seo\SeoSiteStatusEnum;
@@ -39,7 +39,7 @@ class ShowSeoPortfolio extends OrgAction
 
     public function htmlResponse(Group $group, ActionRequest $request): Response
     {
-        $title = __('SEO portfolio');
+        $title = __('SEO sites');
 
         return Inertia::render(
             'Org/Web/SeoPortfolio',
@@ -71,15 +71,32 @@ class ShowSeoPortfolio extends OrgAction
         );
     }
 
-    public function getBreadcrumbs(): array
+    /**
+     * The root of every page in the SEO menu (INI-708).
+     */
+    public static function rootBreadcrumbs(): array
     {
         return [
-            ...WebsitesDashboard::make()->getBreadcrumbs(),
+            ...ShowGroupDashboard::make()->getBreadcrumbs(),
             [
                 'type'   => 'simple',
                 'simple' => [
-                    'route' => ['name' => 'grp.websites.seo.portfolio'],
-                    'label' => __('SEO portfolio'),
+                    'route' => ['name' => 'grp.seo.sites.index'],
+                    'label' => __('SEO'),
+                ],
+            ],
+        ];
+    }
+
+    public function getBreadcrumbs(): array
+    {
+        return [
+            ...self::rootBreadcrumbs(),
+            [
+                'type'   => 'simple',
+                'simple' => [
+                    'route' => ['name' => 'grp.seo.sites.index'],
+                    'label' => __('Sites'),
                 ],
             ],
         ];

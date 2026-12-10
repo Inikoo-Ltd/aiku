@@ -9,7 +9,7 @@
 namespace App\Actions\Web\Crawl\UI;
 
 use App\Actions\OrgAction;
-use App\Actions\UI\Websites\WebsitesDashboard;
+use App\Actions\Web\Seo\UI\ShowSeoPortfolio;
 use App\Actions\Web\Crawl\AuditWebsite;
 use App\Enums\Web\Crawl\CrawlScheduleFrequencyEnum;
 use App\Enums\Web\Crawl\CrawlTypeEnum;
@@ -234,11 +234,11 @@ class IndexSiteCrawls extends OrgAction
     public function getBreadcrumbs(): array
     {
         return [
-            ...WebsitesDashboard::make()->getBreadcrumbs(),
+            ...ShowSeoPortfolio::rootBreadcrumbs(),
             [
                 'type'   => 'simple',
                 'simple' => [
-                    'route' => ['name' => 'grp.websites.crawler.index'],
+                    'route' => ['name' => 'grp.seo.crawler.index'],
                     'label' => __('Site crawler'),
                 ],
             ],
