@@ -691,6 +691,8 @@ test('UI edit fulfilment customer', function () {
             ->component('EditModel')
             ->has('title')
             ->has('formData.blueprint.0.fields', 8)
+            ->where('formData.blueprint.3.fields.click_and_drop_api_key.value', '')
+            ->where('formData.blueprint.3.fields.click_and_drop_api_key.use_generate_password', false)
             ->has('pageHead')
             ->has(
                 'formData.args.updateRoute',

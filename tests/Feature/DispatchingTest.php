@@ -4658,8 +4658,14 @@ test('carrier api royal-mail-gb refuses before calling royal mail', function (ar
     $deliveryNote->deliveryAddress?->update(['country_code' => $countryCode]);
     \Illuminate\Support\Facades\Http::fake();
 
-    expect(fn () => StoreShipment::make()->action($deliveryNote->refresh(), $shipper->refresh(), []))
-        ->toThrow(\Illuminate\Validation\ValidationException::class, $message);
+    try {
+        StoreShipment::make()->action($deliveryNote->refresh(), $shipper->refresh(), []);
+        $this->fail('Royal Mail shipment was not refused');
+    } catch (\Illuminate\Validation\ValidationException $e) {
+        expect(array_keys($e->errors()))->toBe(['message'])
+            ->and($e->errors()['message'])->toHaveCount(1)
+            ->and($e->errors()['message'][0])->toContain($message);
+    }
     \Illuminate\Support\Facades\Http::assertNothingSent();
 })->with([
     'no service code' => [[], [['weight' => 2]], 'GB', 'service code is not set'],
