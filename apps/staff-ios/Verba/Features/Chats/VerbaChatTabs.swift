@@ -287,53 +287,133 @@ struct VerbaShareSheet: UIViewControllerRepresentable {
 }
 
 struct VerbaChatStatsView: View {
-    @State private var range = "30 days"
-    private let ranges = ["7 days", "30 days", "All time"]
+    let chatID: String
+    @State private var range: Range = .thirtyDays
+    @State private var stats: VerbaAPIChatStats?
+    @State private var problem: String?
+    private let store = VerbaStore.shared
+
+    enum Range: String, CaseIterable {
+        case sevenDays = "7 days"
+        case thirtyDays = "30 days"
+        case allTime = "All time"
+
+        var serverRange: String {
+            switch self {
+            case .sevenDays: "7d"
+            case .thirtyDays: "30d"
+            case .allTime: "all"
+            }
+        }
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 6) {
-                    ForEach(ranges, id: \.self) { name in
+                    ForEach(Range.allCases, id: \.self) { choice in
                         Button {
-                            range = name
+                            range = choice
                         } label: {
-                            Text(L10n.text(name))
+                            Text(L10n.text(choice.rawValue))
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(range == name ? .white : VerbaColor.textSoft)
+                                .foregroundStyle(range == choice ? .white : VerbaColor.textSoft)
                                 .padding(.horizontal, 12)
                                 .frame(minHeight: 30)
-                                .background(range == name ? VerbaColor.accent : VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 6))
+                                .background(range == choice ? VerbaColor.accent : VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 6))
                         }
                         .buttonStyle(.plain)
                     }
                 }
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                    statCard("Messages", value: "412")
-                    statCard("Words", value: "3,980")
-                    statCard("Active days", value: "21")
-                    statCard("Streak", value: "6", note: "best 11")
-                    statCard("Busiest day", value: "Tuesday")
-                }
-                Text("Who writes most")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(VerbaColor.text)
-                    .padding(.top, 6)
-                writerBar("Sarah K.", count: 248, share: 1)
-                writerBar("Louis Perez", count: 164, share: 0.66)
+                content
             }
             .padding(16)
         }
+        .refreshable { await load() }
+        .task(id: range) { await load() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let stats {
+            if (stats.messages ?? 0) == 0 {
+                Text("No messages in this period")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 32)
+            } else {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                    statCard("Messages", value: Self.number(stats.messages))
+                    statCard("Words", value: Self.number(stats.words))
+                    statCard("People", value: Self.number(stats.people))
+                    statCard("Active days", value: Self.number(stats.activeDays))
+                    statCard("Streak", value: Self.number(stats.streak), note: stats.bestStreak.map { L10n.format("best %lld", $0) })
+                    if let busiest = stats.busiestDay, let label = Self.dayLabel(busiest.day) {
+                        statCard("Busiest day", value: label, note: busiest.messages.map { L10n.format("%lld messages", $0) })
+                    }
+                    if let burst = stats.longestBurst, let messages = burst.messages {
+                        statCard("Longest burst", value: Self.number(messages), note: burst.minutes.map { $0 < 1 ? L10n.text("in under a minute") : L10n.format("in %lld min", $0) })
+                    }
+                }
+                let people = stats.topPeople ?? []
+                if !people.isEmpty {
+                    let most = max(1, people.compactMap(\.messages).max() ?? 1)
+                    Text("Who writes most")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(VerbaColor.text)
+                        .padding(.top, 6)
+                    ForEach(Array(people.enumerated()), id: \.offset) { _, person in
+                        writerBar(person.name ?? "", count: person.messages ?? 0, share: CGFloat(person.messages ?? 0) / CGFloat(most))
+                    }
+                }
+            }
+        } else if let problem {
+            VerbaLoadProblem(message: problem) {
+                Task { await load() }
+            }
+        } else {
+            ProgressView().frame(maxWidth: .infinity).padding(40)
+        }
+    }
+
+    private func load() async {
+        guard let chat = store.chat(chatID), chat.ulid != nil || chat.slackChannelID != nil else { return }
+        do {
+            stats = try await VerbaAPI().chatStats(ulid: chat.ulid, slackChannelID: chat.slackChannelID, range: range.serverRange)
+            problem = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            stats = nil
+            problem = error.localizedDescription
+        }
+    }
+
+    private static func number(_ value: Int?) -> String {
+        (value ?? 0).formatted(.number.locale(Locale(identifier: "en_GB")))
+    }
+
+    private static func dayLabel(_ day: String?) -> String? {
+        guard let day else { return nil }
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.dateFormat = "yyyy-MM-dd"
+        guard let date = parser.date(from: day) else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = L10n.formatLocale
+        formatter.setLocalizedDateFormatFromTemplate("EEE d MMM")
+        return formatter.string(from: date)
     }
 
     private func statCard(_ title: String, value: String, note: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(L10n.text(title)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(verbatim: value).font(.system(size: 22, weight: .heavy)).foregroundStyle(VerbaColor.text)
-                if let note {
-                    Text(verbatim: note).font(.system(size: 11)).foregroundStyle(VerbaColor.muted)
-                }
+            Text(verbatim: value).font(.system(size: 22, weight: .heavy)).foregroundStyle(VerbaColor.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            if let note {
+                Text(verbatim: note).font(.system(size: 11)).foregroundStyle(VerbaColor.muted)
             }
         }
         .padding(12)
@@ -343,13 +423,13 @@ struct VerbaChatStatsView: View {
 
     private func writerBar(_ name: String, count: Int, share: CGFloat) -> some View {
         HStack(spacing: 10) {
-            Text(verbatim: name).font(.system(size: 13)).frame(width: 90, alignment: .leading)
+            Text(verbatim: name).font(.system(size: 13)).lineLimit(1).frame(width: 110, alignment: .leading)
             GeometryReader { proxy in
-                Capsule().fill(VerbaColor.accent).frame(width: proxy.size.width * share, height: 8)
+                Capsule().fill(VerbaColor.accent).frame(width: max(4, proxy.size.width * share), height: 8)
                     .frame(maxHeight: .infinity, alignment: .center)
             }
             .frame(height: 16)
-            Text(verbatim: "\(count)").font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+            Text(verbatim: Self.number(count)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
         }
         .foregroundStyle(VerbaColor.text)
     }
