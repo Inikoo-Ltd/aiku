@@ -22239,6 +22239,7 @@
     "No agents in this list": "Aucun agent dans cette liste",
     "No inboxes assigned": "Aucune boîte de réception attribuée",
     "Nobody has taken these yet, on any shop": "Personne ne les a encore pris en charge, dans aucune boutique",
+    "Conversations you are holding, on every shop": "Conversations que vous prenez en charge, dans toutes les boutiques",
     "Nobody is on these shops": "Personne n'est affecté à ces boutiques",
     "None of the shops picked has a mailbox connected": "Aucune des boutiques choisies n'a de boîte aux lettres connectée",
     "Offline messages": "Messages hors ligne",
@@ -27595,5 +27596,7 @@
     "Same month last year below each amount. Click a month to see its customers.": "Sous chaque montant, le même mois de l'année précédente. Cliquez sur un mois pour voir ses clients.",
     "Same period last year below each amount": "Sous chaque montant, la même période de l'année précédente",
     "Where this service is counted in the fulfilment charges report.": "Où ce service est compté dans le rapport des frais de fulfilment.",
-    "No group": "Sans groupe"
+    "No group": "Sans groupe",
+    "The value must be 0.5 or a whole number of days.": "La valeur doit être 0,5 ou un nombre entier de jours.",
+    "A half day leave is for one date only.": "Un congé d'une demi-journée ne porte que sur une seule date."
 }

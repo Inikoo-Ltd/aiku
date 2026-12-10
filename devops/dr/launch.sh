@@ -22,7 +22,7 @@ fi
 
 DR_TYPE=${DR_TYPE:-r7i.8xlarge}    # 32 vCPU, 256 GB: restore-db.sh sets shared_buffers=32GB
 BUILD_TYPE=${BUILD_TYPE:-t3.large}
-SSH_KEY=${SSH_KEY:-$HOME/.ssh/id_rsa.pub}
+SSH_KEY=${SSH_KEY:-$HOME/.ssh/id_ed25519_servers.pub}
 if [[ ! -f $SSH_KEY ]]; then
   SSH_KEY=$HOME/.ssh/id_ed25519.pub
   install -d -m 700 "$HOME/.ssh"

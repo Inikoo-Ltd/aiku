@@ -11381,6 +11381,7 @@
     "Nobody has picked up :reference": "कसैले :reference उठाएको छैन",
     "Nobody has subscribed yet": "अझै कसैले सदस्यता लिएको छैन",
     "Nobody has taken these yet, on any shop": "कुनै पनि पसलमा अझै कसैले यी लिएका छैनन्",
+    "Conversations you are holding, on every shop": "तपाईंले सम्हालिरहेका कुराकानीहरू, सबै पसलमा",
     "Nobody in the partner production could be notified": "साझेदार उत्पादनमा कसैलाई सूचित गर्न सकिएन",
     "Nobody in the team has clocked, picked or packed in this period": "यस अवधिमा टोलीमा कसैले क्लक, पिक वा प्याक गरेनन्",
     "Nobody in this state": "यो अवस्थामा कोही छैन",
@@ -23800,5 +23801,7 @@
     "Who to show": "कसलाई देखाउने",
     "In a chat": "च्याटमा",
     "Choose which counters to show": "कुन काउन्टरहरू देखाउने छान्नुहोस्",
-    "Still loading your store's products. Try again in a minute.": "तपाईंको स्टोरका उत्पादनहरू अझै लोड हुँदैछन्। एक मिनेटपछि फेरि प्रयास गर्नुहोस्।"
+    "Still loading your store's products. Try again in a minute.": "तपाईंको स्टोरका उत्पादनहरू अझै लोड हुँदैछन्। एक मिनेटपछि फेरि प्रयास गर्नुहोस्।",
+    "The value must be 0.5 or a whole number of days.": "मान ०.५ वा पूरा दिनको संख्या हुनुपर्छ।",
+    "A half day leave is for one date only.": "आधा दिनको बिदा एउटा मितिको लागि मात्र हुन्छ।"
 }
