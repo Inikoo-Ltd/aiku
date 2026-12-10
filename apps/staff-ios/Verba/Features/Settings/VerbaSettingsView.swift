@@ -322,9 +322,14 @@ private struct VerbaAvailabilitySettings: View {
             Spacer()
             VerbaPrimaryButton(title: "Save status", isCompact: true) {
                 let trimmed = text.trimmingCharacters(in: .whitespaces)
-                store.setStatus(emoji: trimmed.isEmpty ? nil : (emoji ?? "💬"), text: trimmed.isEmpty ? nil : trimmed)
-                settings.statusClearAfter = clearAfter
-                toasts.show(trimmed.isEmpty ? L10n.text("Status cleared") : L10n.text("Status saved"))
+                Task {
+                    if let failure = await store.setStatus(emoji: trimmed.isEmpty ? nil : (emoji ?? "💬"), text: trimmed.isEmpty ? nil : trimmed, clearAfter: clearAfter) {
+                        toasts.show(failure, tone: .danger)
+                    } else {
+                        settings.statusClearAfter = clearAfter
+                        toasts.show(trimmed.isEmpty ? L10n.text("Status cleared") : L10n.text("Status saved"))
+                    }
+                }
             }
         }
         VerbaSettingsHeading(title: "Do not disturb")
@@ -373,7 +378,7 @@ private struct VerbaAvailabilitySettings: View {
     private func load() {
         emoji = store.myStatusEmoji
         text = store.myStatusText ?? ""
-        clearAfter = settings.statusClearAfter
+        clearAfter = store.myStatusClearAfter ?? settings.statusClearAfter
         doNotDisturb = settings.isDoNotDisturbOn ? settings.doNotDisturb : .off
         hasQuietHours = settings.hasQuietHours
         quietFrom = Self.date(atMinutes: settings.quietFromMinutes)

@@ -130,6 +130,31 @@ enum VerbaClearAfter: String, CaseIterable, Sendable {
         case .today: "Today"
         }
     }
+
+    var serverKey: String {
+        switch self {
+        case .never: "never"
+        case .thirtyMinutes: "30"
+        case .oneHour: "60"
+        case .fourHours: "240"
+        case .today: "today"
+        }
+    }
+
+    init?(serverKey: String?) {
+        guard let match = Self.allCases.first(where: { $0.serverKey == serverKey }) else { return nil }
+        self = match
+    }
+
+    func until(from now: Date = .now) -> Date? {
+        switch self {
+        case .never: nil
+        case .thirtyMinutes: now.addingTimeInterval(30 * 60)
+        case .oneHour: now.addingTimeInterval(60 * 60)
+        case .fourHours: now.addingTimeInterval(240 * 60)
+        case .today: Calendar.current.date(bySettingHour: 23, minute: 59, second: 59, of: now)
+        }
+    }
 }
 
 enum VerbaDoNotDisturb: String, CaseIterable, Sendable {

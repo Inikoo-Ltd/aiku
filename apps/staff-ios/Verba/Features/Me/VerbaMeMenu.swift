@@ -98,9 +98,12 @@ struct VerbaMeMenu: View {
 
 struct VerbaStatusSheet: View {
     @Environment(VerbaTabs.self) private var tabs
+    @Environment(ToastCenter.self) private var toasts
     @State private var text = ""
     @State private var emoji: String?
-    @State private var clearAfter = "Today"
+    @State private var clearAfter: VerbaClearAfter = .today
+    @State private var isSaving = false
+    @State private var problem: String?
     private let store = VerbaStore.shared
 
     var body: some View {
@@ -124,7 +127,7 @@ struct VerbaStatusSheet: View {
                         Text(verbatim: preset.emoji).font(.system(size: 17))
                         Text(L10n.text(preset.text)).font(.system(size: 15)).foregroundStyle(VerbaColor.text)
                         Spacer()
-                        Text(L10n.text(preset.clearsAfter)).font(.system(size: 13)).foregroundStyle(VerbaColor.muted)
+                        Text(L10n.text(preset.clearsAfter.title)).font(.system(size: 13)).foregroundStyle(VerbaColor.muted)
                     }
                     .frame(minHeight: 42)
                     .contentShape(Rectangle())
@@ -136,12 +139,12 @@ struct VerbaStatusSheet: View {
                 .foregroundStyle(VerbaColor.text)
                 .padding(.top, 8)
             Menu {
-                ForEach(["30 minutes", "1 hour", "Today", "This week", "Don't clear"], id: \.self) { option in
-                    Button(L10n.text(option)) { clearAfter = option }
+                ForEach(VerbaClearAfter.allCases, id: \.self) { option in
+                    Button(L10n.text(option.title)) { clearAfter = option }
                 }
             } label: {
                 HStack {
-                    Text(L10n.text(clearAfter)).foregroundStyle(VerbaColor.text)
+                    Text(L10n.text(clearAfter.title)).foregroundStyle(VerbaColor.text)
                     Spacer()
                     Image(systemName: "chevron.down").font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
                 }
@@ -150,24 +153,46 @@ struct VerbaStatusSheet: View {
                 .frame(height: 42)
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
             }
+            if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.badge)
+                    .padding(.top, 8)
+            }
             HStack(spacing: 8) {
                 VerbaSecondaryButton(title: "Clear status", tint: VerbaColor.badge) {
-                    store.setStatus(emoji: nil, text: nil)
-                    tabs.showsStatus = false
+                    save(emoji: nil, text: nil)
                 }
+                .disabled(isSaving)
                 Spacer()
                 VerbaSecondaryButton(title: "Cancel") { tabs.showsStatus = false }
                 VerbaPrimaryButton(title: "Save", isCompact: true) {
                     let trimmed = text.trimmingCharacters(in: .whitespaces)
-                    store.setStatus(emoji: trimmed.isEmpty ? nil : emoji, text: trimmed.isEmpty ? nil : trimmed)
-                    tabs.showsStatus = false
+                    save(emoji: trimmed.isEmpty ? nil : (emoji ?? "💬"), text: trimmed.isEmpty ? nil : trimmed)
                 }
+                .disabled(isSaving)
             }
             .padding(.top, 12)
         }
         .onAppear {
             emoji = store.myStatusEmoji
             text = store.myStatusText ?? ""
+            clearAfter = store.myStatusClearAfter ?? .today
+        }
+    }
+
+    private func save(emoji: String?, text: String?) {
+        isSaving = true
+        problem = nil
+        Task {
+            let failure = await store.setStatus(emoji: emoji, text: text, clearAfter: clearAfter)
+            isSaving = false
+            if let failure {
+                problem = failure
+            } else {
+                tabs.showsStatus = false
+                toasts.show(text == nil && emoji == nil ? L10n.text("Status cleared") : L10n.text("Status saved"))
+            }
         }
     }
 }

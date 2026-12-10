@@ -264,5 +264,5 @@ struct VerbaStatusPreset: Identifiable, Hashable, Sendable {
     var id: String { text }
     let emoji: String
     let text: String
-    let clearsAfter: String
+    let clearsAfter: VerbaClearAfter
 }

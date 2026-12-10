@@ -79,7 +79,11 @@ final class VerbaStore {
             async let desksAnswer = try? api.slackDesks()
             let settings = try await settingsAnswer
             let conversations = try await conversationsAnswer
-            let coworkers = (try? await coworkersAnswer) ?? []
+            let coworkersReply = try? await coworkersAnswer
+            let coworkers = coworkersReply?.data ?? []
+            if let reply = coworkersReply {
+                applyMyStatus(reply.me?.staffStatus)
+            }
             let desks = await desksAnswer
             apply(settings: settings, conversations: conversations, coworkers: coworkers, desks: desks)
             loadProblem = nil
@@ -896,12 +900,30 @@ final class VerbaStore {
         messages[chatID] = list
     }
 
-    func setStatus(emoji: String?, text: String?) {
-        myStatusEmoji = emoji
-        myStatusText = text
+    func setStatus(emoji: String?, text: String?, clearAfter: VerbaClearAfter) async -> String? {
+        do {
+            let presence: VerbaAPIPresence?
+            if emoji == nil && text == nil {
+                presence = try await api.clearStatus()
+            } else {
+                presence = try await api.updateStatus(emoji: emoji, text: text, until: clearAfter.until(), clearAfter: clearAfter.serverKey)
+            }
+            applyMyStatus(presence?.staffStatus)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    var myStatusClearAfter: VerbaClearAfter?
+
+    private func applyMyStatus(_ status: VerbaAPIPresence.Status?) {
+        myStatusEmoji = status?.emoji
+        myStatusText = status?.text
+        myStatusClearAfter = VerbaClearAfter(serverKey: status?.clearAfter)
         guard let index = people.firstIndex(where: { $0.id == Self.meID }) else { return }
-        people[index].statusEmoji = emoji
-        people[index].statusText = text
+        people[index].statusEmoji = myStatusEmoji
+        people[index].statusText = myStatusText
     }
 
     private func update(_ chatID: String, _ change: (inout VerbaChat) -> Void) {
