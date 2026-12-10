@@ -27466,5 +27466,8 @@
     "Where this service is counted in the fulfilment charges report.": "Wo diese Leistung im Fulfilment-Gebührenbericht gezählt wird.",
     "No group": "Keine Gruppe",
     "The value must be 0.5 or a whole number of days.": "Der Wert muss 0,5 oder eine ganze Zahl von Tagen sein.",
-    "A half day leave is for one date only.": "Ein halber Urlaubstag gilt nur für ein Datum."
+    "A half day leave is for one date only.": "Ein halber Urlaubstag gilt nur für ein Datum.",
+    "Not a member of this channel: won't be notified.": "Kein Mitglied dieses Kanals: wird nicht benachrichtigt.",
+    "You were mentioned in a private channel": "Du wurdest in einem privaten Kanal erwähnt",
+    "Open Verba to read it": "Öffne Verba, um es zu lesen"
 }

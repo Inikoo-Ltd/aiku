@@ -37706,5 +37706,7 @@
     "Report": "Prehľad",
     "Requested hours": "Požadované hodiny",
     "The value must be 0.5 or a whole number of days.": "Hodnota musí byť 0,5 alebo celý počet dní.",
-    "A half day leave is for one date only.": "Poldenné voľno je len na jeden dátum."
+    "A half day leave is for one date only.": "Poldenné voľno je len na jeden dátum.",
+    "Not a member of this channel: won't be notified.": "Nie je členom tohto kanála: nedostane upozornenie.",
+    "You were mentioned in a private channel": "Spomenuli vás v súkromnom kanáli"
 }

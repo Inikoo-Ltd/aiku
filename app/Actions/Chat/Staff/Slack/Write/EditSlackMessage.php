@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Slack\Write;
 
 use App\Actions\Chat\Staff\Slack\GetSlackChannelMessages;
+use App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions;
 use App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage;
 use App\Actions\Chat\Staff\Slack\StoreSlackMessage;
 use App\Events\SlackDirectMessageChanged;
@@ -87,7 +88,10 @@ class EditSlackMessage
             $this->storeWithoutLeaking($slackChannel, fn () => StoreSlackDirectMessage::make()->store($slackChannel, [...$edited, 'ts' => $message->ts, 'thread_ts' => $message->thread_ts, 'user' => $message->slack_user_id]));
             SlackDirectMessageChanged::announce($slackChannel, $message, 'changed');
         } elseif ($slackChannel->is_private) {
-            $this->storeWithoutLeaking($slackChannel, fn () => StoreSlackMessage::make()->store($slackChannel, [...$edited, 'ts' => $message->ts, 'thread_ts' => $message->thread_ts, 'user' => $message->slack_user_id]));
+            $stored = $this->storeWithoutLeaking($slackChannel, fn () => StoreSlackMessage::make()->store($slackChannel, [...$edited, 'ts' => $message->ts, 'thread_ts' => $message->thread_ts, 'user' => $message->slack_user_id]));
+            if ($stored) {
+                rescue(fn () => NotifySlackPrivateMentions::dispatchFor($stored), report: false);
+            }
             SlackDirectMessageChanged::announce($slackChannel, $message, 'changed');
         } else {
             StoreSlackMessage::make()->handle([

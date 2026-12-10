@@ -9719,5 +9719,8 @@
     "Choose which counters to show": "Válassza ki, mely számlálók látszódjanak",
     "Still loading your store's products. Try again in a minute.": "Az üzlete termékei még betöltés alatt állnak. Próbálja újra egy perc múlva.",
     "The value must be 0.5 or a whole number of days.": "Az érték csak 0,5 vagy egész számú nap lehet.",
-    "A half day leave is for one date only.": "A félnapos szabadság csak egy napra szólhat."
+    "A half day leave is for one date only.": "A félnapos szabadság csak egy napra szólhat.",
+    "Not a member of this channel: won't be notified.": "Nem tagja ennek a csatornának: nem kap értesítést.",
+    "You were mentioned in a private channel": "Megemlítettek egy privát csatornában",
+    "Open Verba to read it": "Nyissa meg a Verbát az elolvasáshoz"
 }

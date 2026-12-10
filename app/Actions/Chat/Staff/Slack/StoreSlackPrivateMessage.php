@@ -18,8 +18,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * The private path (INI-431/564): a message event of a Slack private channel brought by the aiku bot or by a member's opted-in
  * connection, while one of them is still in it (SyncSlackPrivateChannels::isBroughtLive). StoreSlackMessage::handle
  * keeps refusing every group, im and mpim event, so the public path is never a way in. DMs and group DMs never come here.
- * Its files are copied (by ids, served to members only, INI-441) and its members are told by ids only (INI-636); nothing
- * else leaves the row: no broadcast on the group's Slack channel, no mention notifications and no Home stories.
+ * Its files are copied (by ids, served to members only, INI-441), its members are told by ids only (INI-636) and mentioned
+ * members get a wordless push (NotifySlackPrivateMentions, INI-723); nothing else leaves the row: no broadcast on the
+ * group's Slack channel, no NotifySlackMentions and no Home stories.
  */
 class StoreSlackPrivateMessage
 {
@@ -45,6 +46,9 @@ class StoreSlackPrivateMessage
         };
         if ($message) {
             CopySlackMessageFile::dispatchFor($message);
+            if (!$message->wasRecentlyCreated || Arr::get($event, 'subtype') !== 'message_changed') {
+                rescue(fn () => NotifySlackPrivateMentions::dispatchFor($message), report: false);
+            }
             if (!$message->sent_from_aiku && StoreSlackDirectMessage::carriesFileSentFromAiku($event)) {
                 $message->forceFill(['sent_from_aiku' => true])->saveQuietly();
             }

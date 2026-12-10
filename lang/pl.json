@@ -37043,5 +37043,7 @@
     "Report": "Raport",
     "Requested hours": "Wnioskowane godziny",
     "The value must be 0.5 or a whole number of days.": "Wartość musi wynosić 0,5 lub całkowitą liczbę dni.",
-    "A half day leave is for one date only.": "Urlop na pół dnia dotyczy tylko jednej daty."
+    "A half day leave is for one date only.": "Urlop na pół dnia dotyczy tylko jednej daty.",
+    "Not a member of this channel: won't be notified.": "Nie jest członkiem tego kanału: nie dostanie powiadomienia.",
+    "You were mentioned in a private channel": "Wspomniano o Tobie na prywatnym kanale"
 }

@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Slack\Write;
 
 use App\Actions\Chat\Staff\Slack\NotifySlackMentions;
+use App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions;
 use App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage;
 use App\Actions\Chat\Staff\Slack\StoreSlackMessage;
 use App\Events\SlackChannelMessageChanged;
@@ -144,6 +145,9 @@ class SendSlackMessage
         ]));
         if ($message && !$slackChannel->is_public) {
             SlackDirectMessageChanged::announce($slackChannel, $message, $isDirect ? 'new' : SlackDirectMessageChanged::kindOf($message));
+        }
+        if ($message?->wasRecentlyCreated && !$slackChannel->is_public && !$isDirect) {
+            rescue(fn () => NotifySlackPrivateMentions::dispatchFor($message), report: false);
         }
         if ($message?->wasRecentlyCreated && $slackChannel->is_public) {
             rescue(fn () => SlackChannelMessageChanged::dispatch($slackChannel, $message, 'new'));

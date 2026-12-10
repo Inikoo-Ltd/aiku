@@ -23,6 +23,7 @@ use App\Models\Procurement\OrgPartner;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -38,6 +39,9 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * that line is flagged is_estimate. Goods from a partner organisation are dated from how far they got in the
  * partner (in stock, being made, not scheduled, picked, dispatched) plus the measured medians of
  * the legs still ahead, and are flagged is_estimate.
+ *
+ * A late line is not dated for the customer, except goods already in our warehouse or late on the way,
+ * which get restock_eta from how long such deliveries took before (INI-727).
  */
 class GetProductIncomingStock
 {
@@ -45,6 +49,19 @@ class GetProductIncomingStock
 
     /** @var array<int, OrgPartner> */
     private array $orgPartners = [];
+
+    /** @var array<string, array<int, float>> */
+    private array $durations = [];
+
+    private const int RESTOCK_WINDOW_DAYS = 14;
+
+    private const int MIN_DURATION_SAMPLES = 5;
+
+    private const float RESTOCK_PERCENTILE = 0.8;
+
+    private const float MIN_REAL_DAYS = 4 / 24;
+
+    private const array IN_WAREHOUSE_STATES = ['received', 'checked', 'booking_in'];
 
     private const array INCOMING_STOCK_DELIVERY_STATES = [
         StockDeliveryStateEnum::CONFIRMED,
@@ -67,12 +84,27 @@ class GetProductIncomingStock
         $lines = $this->forOrgStocks($product->orgStocks->pluck('id')->all());
 
         return $isObscured
-            ? array_map(fn (array $line) => [
-                'quantity'    => $line['quantity'],
-                'eta'         => ($line['is_overdue'] ?? false) ? null : $line['eta'],
-                'is_estimate' => $line['is_estimate'],
-            ], $lines)
+            ? array_map(fn (array $line) => ['quantity' => $line['quantity']] + $this->customerDate($line), $lines)
             : $lines;
+    }
+
+    /**
+     * The date a customer is told. Goods already in our warehouse, or on the way past their date, get
+     * restock_eta (INI-727); any other late line gets none, as its rolling "tomorrow" is not a date to plan on.
+     *
+     * @param  array<string, mixed> $line
+     * @return array{eta: string|null, is_estimate: bool}
+     */
+    private function customerDate(array $line): array
+    {
+        if ($line['restock_eta'] ?? null) {
+            return ['eta' => $line['restock_eta'], 'is_estimate' => true];
+        }
+
+        return [
+            'eta'         => ($line['is_overdue'] ?? false) ? null : $line['eta'],
+            'is_estimate' => (bool) $line['is_estimate'],
+        ];
     }
 
     /**
@@ -132,7 +164,8 @@ class GetProductIncomingStock
 
     /**
      * The earliest date and whether it is only estimated; a typed date wins a tie with an estimate.
-     * A late delivery is left out: its rolling "tomorrow" is not a date a customer can plan on.
+     * A late delivery is left out, as its rolling "tomorrow" is not a date a customer can plan on,
+     * unless it has a restock_eta (see customerDate()).
      *
      * @return array{eta: string, is_estimate: bool}|null
      */
@@ -147,11 +180,10 @@ class GetProductIncomingStock
      */
     private function earliest(Collection $lines): ?array
     {
-        $line = $lines->filter(fn ($line) => $line['eta'] && !($line['is_overdue'] ?? false))
+        return $lines->map(fn ($line) => $this->customerDate($line))
+            ->filter(fn ($date) => $date['eta'])
             ->sortBy([['eta', 'asc'], ['is_estimate', 'asc']])
             ->first();
-
-        return $line ? ['eta' => $line['eta'], 'is_estimate' => (bool) $line['is_estimate']] : null;
     }
 
     /**
@@ -222,6 +254,7 @@ class GetProductIncomingStock
                 'stock_deliveries.parent_id',
                 'stock_deliveries.parent_name',
                 'stock_deliveries.parent_code',
+                'stock_deliveries.organisation_id',
                 'stock_deliveries.dispatched_at',
                 'stock_deliveries.received_at',
                 DB::raw("coalesce(
@@ -250,6 +283,7 @@ class GetProductIncomingStock
             ->map(function ($row) {
                 $isPartnerEstimate = !$row->typed_eta && $row->parent_type === 'OrgPartner';
                 $partnerArrival    = $isPartnerEstimate ? $this->partnerDeliveryArrival($row) : null;
+                $isOverdue         = $partnerArrival ? $partnerArrival->isPast() : $row->typed_eta && $this->isOverdue($row->typed_eta);
 
                 return [
                 'type'              => 'stock_delivery',
@@ -270,7 +304,8 @@ class GetProductIncomingStock
                     default                => $this->eta($row->typed_eta),
                 },
                 'is_estimate'       => $row->typed_eta ? $row->is_lead_time_eta || $this->isOverdue($row->typed_eta) : $row->parent_type === 'OrgPartner',
-                'is_overdue'        => $partnerArrival ? $partnerArrival->isPast() : $row->typed_eta && $this->isOverdue($row->typed_eta),
+                'is_overdue'        => $isOverdue,
+                'restock_eta'       => $this->restockEta($row, $isOverdue),
                 'organisation_slug' => $row->organisation_slug,
                 ];
             })
@@ -382,6 +417,124 @@ class GetProductIncomingStock
 
         return $dispatchedAt->copy()->addMinutes((int) round($this->partnerDurations($row)['transit'] * 1440))
             ->max($dispatchedAt->copy()->addDay()->endOfDay());
+    }
+
+    /**
+     * When goods past their date, or already in our warehouse, should be on the shelf (INI-727). Like a partner
+     * delivery's arrival (PRE-175) the date is fixed: received plus how long placing usually takes here, or
+     * dispatched plus how long the supplier's transits usually take, at the RESTOCK_PERCENTILE of past ones.
+     * Once it has passed the date is gone, rather than moving later every day.
+     *
+     * Placing counts this organisation's supplier deliveries placed within RESTOCK_WINDOW_DAYS. Transit counts
+     * the supplier's, or with too few the organisation's from that kind of supplier, up to twice the planned
+     * transit and at least a week past it. Records quicker than MIN_REAL_DAYS are bookkeeping, not placings.
+     */
+    private function restockEta(object $row, bool $isOverdue): ?string
+    {
+        if (in_array($row->parent_type, ['OrgPartner', 'Production'], true)) {
+            return null;
+        }
+
+        if (in_array($row->state, self::IN_WAREHOUSE_STATES, true)) {
+            if (!$row->received_at || Carbon::parse($row->received_at)->lt(now()->subDays(self::RESTOCK_WINDOW_DAYS))) {
+                return null;
+            }
+
+            return $this->fixedEta(Carbon::parse($row->received_at), $this->usualDays($this->placingDays($row->organisation_id), self::RESTOCK_WINDOW_DAYS));
+        }
+
+        if ($row->state !== StockDeliveryStateEnum::DISPATCHED->value || !$isOverdue || !$row->dispatched_at || !$row->typed_eta) {
+            return null;
+        }
+
+        $dispatchedAt = Carbon::parse($row->dispatched_at);
+        $plannedDays  = $dispatchedAt->copy()->startOfDay()->diffInDays(Carbon::parse($row->typed_eta));
+
+        if ($plannedDays < 1) {
+            return null;
+        }
+
+        $ceiling = max(2 * $plannedDays, $plannedDays + 7);
+
+        return $this->fixedEta(
+            $dispatchedAt,
+            $this->usualDays($this->transitDays("parent:$row->parent_type:$row->parent_id", fn ($query) => $query->where('parent_type', $row->parent_type)->where('parent_id', $row->parent_id)), $ceiling)
+                ?? $this->usualDays($this->transitDays("organisation:$row->organisation_id:$row->parent_type", fn ($query) => $query->where('organisation_id', $row->organisation_id)->where('parent_type', $row->parent_type)), $ceiling)
+        );
+    }
+
+    private function fixedEta(Carbon $from, ?float $days): ?string
+    {
+        if ($days === null) {
+            return null;
+        }
+
+        $expected = $from->copy()->addMinutes((int) round($days * 1440));
+
+        return $expected->isPast() ? null : $this->estimate($expected, 0);
+    }
+
+    /**
+     * The RESTOCK_PERCENTILE of the durations between MIN_REAL_DAYS and $ceiling, or null with too few of them.
+     *
+     * @param  array<int, float> $durations  ascending
+     */
+    private function usualDays(array $durations, float $ceiling): ?float
+    {
+        $real  = array_values(array_filter($durations, fn (float $days) => $days > self::MIN_REAL_DAYS && $days <= $ceiling));
+        $count = count($real);
+
+        if ($count < self::MIN_DURATION_SAMPLES) {
+            return null;
+        }
+
+        $position = self::RESTOCK_PERCENTILE * ($count - 1);
+        $lower    = (int) floor($position);
+
+        return $real[$lower] + ($position - $lower) * ($real[min($lower + 1, $count - 1)] - $real[$lower]);
+    }
+
+    /**
+     * @return array<int, float> days from received to placed, ascending, for the last year
+     */
+    private function placingDays(int $organisationId): array
+    {
+        return $this->durations[$key = "placing:$organisationId"] ??= Cache::remember(
+            "stock_delivery_durations:$key",
+            now()->addHours(6),
+            fn () => $this->measuredDays(
+                fn ($query) => $query->where('organisation_id', $organisationId)->whereNotIn('parent_type', ['Production', 'OrgPartner'])->whereNotNull('placed_at'),
+                'placed_at - received_at'
+            )
+        );
+    }
+
+    /**
+     * @return array<int, float> days from dispatched to received, ascending, for the last year
+     */
+    private function transitDays(string $key, callable $scope): array
+    {
+        return $this->durations["transit:$key"] ??= Cache::remember(
+            "stock_delivery_durations:transit:$key",
+            now()->addHours(6),
+            fn () => $this->measuredDays(fn ($query) => $scope($query)->whereNotNull('dispatched_at'), 'received_at - dispatched_at')
+        );
+    }
+
+    /**
+     * @return array<int, float>
+     */
+    private function measuredDays(callable $scope, string $interval): array
+    {
+        return $scope(DB::table('stock_deliveries'))
+            ->whereNull('deleted_at')
+            ->whereNotNull('received_at')
+            ->where('received_at', '>=', now()->subYear())
+            ->selectRaw("extract(epoch from ($interval)) / 86400 as days")
+            ->orderBy('days')
+            ->pluck('days')
+            ->map(fn ($days) => (float) $days)
+            ->all();
     }
 
     private function partnerNotDispatchedEta(object $row): string
