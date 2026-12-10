@@ -125,7 +125,7 @@ class StoreProductSeoReview extends OrgAction
             ->update(['target_webpage_id' => null]);
 
         foreach ($keywords as $keyword) {
-            StoreSeoTrackedKeyword::run($shop, [
+            StoreSeoTrackedKeyword::run($shop->seoSite, [
                 'keyword'       => $keyword,
                 'country_codes' => [$shop->country->code],
                 'language_code' => $shop->language->code,

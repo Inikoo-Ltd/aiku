@@ -12,7 +12,7 @@ use Closure;
 use App\Actions\OrgAction;
 use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
 use App\Enums\Web\Seo\SeoKeywordFrequencyEnum;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\Helpers\Country;
 use App\Models\Helpers\Language;
 use App\Models\Web\SeoTrackedKeyword;
@@ -30,7 +30,7 @@ use Lorisleiva\Actions\ActionRequest;
 
 class StoreSeoTrackedKeyword extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     public const int MAX_COUNTRIES = 30;
 
@@ -47,18 +47,18 @@ class StoreSeoTrackedKeyword extends OrgAction
      * @param  array{keyword: string, country_codes: array<int, string>, language_code: string, frequency: string, target_webpage_id?: int|null}  $modelData
      * @return Collection<int, SeoTrackedKeyword>
      */
-    public function handle(Shop $shop, array $modelData): Collection
+    public function handle(SeoSite $site, array $modelData): Collection
     {
         $trackedKeywords = new Collection();
 
         foreach ($modelData['country_codes'] as $countryCode) {
             foreach (SeoKeywordDeviceEnum::tracked() as $device) {
-                $trackedKeywords->push($shop->seoTrackedKeywords()->firstOrCreate([
+                $trackedKeywords->push($site->trackedKeywords()->firstOrCreate([
                     'keyword'       => $modelData['keyword'],
                     'country_code'  => $countryCode,
                     'language_code' => $this->languageFor($countryCode, $modelData['language_code']),
                     'device'        => $device,
-                ], Arr::only($modelData, ['frequency', 'target_webpage_id'])));
+                ], ['shop_id' => $site->shop_id, ...Arr::only($modelData, ['frequency', 'target_webpage_id'])]));
             }
         }
 
@@ -99,7 +99,7 @@ class StoreSeoTrackedKeyword extends OrgAction
             'country_codes.*'   => ['string', Rule::exists(Country::class, 'code')],
             'language_code'     => ['required', 'string', Rule::exists(Language::class, 'code')],
             'frequency'         => ['required', Rule::enum(SeoKeywordFrequencyEnum::class)],
-            'target_webpage_id' => ['sometimes', 'nullable', Rule::exists(Webpage::class, 'id')->where('shop_id', $this->shop->id)],
+            'target_webpage_id' => ['sometimes', 'nullable', Rule::exists(Webpage::class, 'id')->where('shop_id', $this->site->shop_id)],
         ];
     }
 
@@ -110,7 +110,7 @@ class StoreSeoTrackedKeyword extends OrgAction
         }
 
         $untracked = collect($this->get('country_codes'))->contains(fn (string $countryCode) => SeoTrackedKeyword::query()
-            ->where('shop_id', $this->shop->id)
+            ->where('seo_site_id', $this->site->id)
             ->where('keyword', $keyword)
             ->where('country_code', $countryCode)
             ->where('language_code', $this->languageFor($countryCode, (string) $this->get('language_code')))
@@ -156,11 +156,12 @@ class StoreSeoTrackedKeyword extends OrgAction
         }
     }
 
-    public function asController(Shop $shop, ActionRequest $request): Collection
+    public function asController(SeoSite $seoSite, ActionRequest $request): Collection
     {
-        $this->initialisationFromShop($shop, $request);
+        $this->site = $seoSite;
+        $this->initialisationFromGroup($seoSite->group, $request);
 
-        return $this->handle($shop, $this->validatedData);
+        return $this->handle($seoSite, $this->validatedData);
     }
 
     public function htmlResponse(): RedirectResponse

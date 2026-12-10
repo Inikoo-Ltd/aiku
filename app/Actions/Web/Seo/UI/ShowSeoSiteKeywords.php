@@ -14,8 +14,8 @@ use App\Actions\Web\Seo\GenerateSeoContentBrief;
 use App\Actions\Web\Seo\GetKeywordIdeas;
 use App\Actions\Web\Seo\GetSeoRankingsOverview;
 use App\Actions\Web\Seo\PostSerpTasks;
-use App\Actions\Web\Website\UI\ShowSeoDashboard;
 use App\Enums\UI\Web\SeoKeywordsTabsEnum;
+use App\Enums\UI\Web\SeoSiteTabsEnum;
 use App\Enums\Web\Seo\SeoContentBriefStateEnum;
 use App\Enums\Web\Seo\SeoKeywordFrequencyEnum;
 use App\Enums\Web\Seo\SeoResearchScopeEnum;
@@ -24,8 +24,8 @@ use App\Http\Resources\Web\SeoTrackedKeywordResource;
 use App\Models\Catalogue\Shop;
 use App\Models\Helpers\Country;
 use App\Models\Helpers\Language;
-use App\Models\SysAdmin\Organisation;
 use App\Models\Web\SeoContentBrief;
+use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use Closure;
 use Illuminate\Support\Arr;
@@ -36,7 +36,12 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
 
-class ShowSeoKeywords extends OrgAction
+/**
+ * The Keywords tab of an SEO site's workspace (INI-711): keyword research, tracked keywords with
+ * their tags, and for our own sites the rankings and content briefs, which move with INI-711 step 2
+ * and INI-715.
+ */
+class ShowSeoSiteKeywords extends OrgAction
 {
     use WithWebAuthorisation;
 
@@ -46,17 +51,25 @@ class ShowSeoKeywords extends OrgAction
 
     private const int CONTENT_BRIEFS = 50;
 
-    public function asController(Organisation $organisation, Shop $shop, ActionRequest $request): Shop
+    public function asController(SeoSite $seoSite, ActionRequest $request): SeoSite
     {
-        $this->initialisationFromShop($shop, $request)->withTab(SeoKeywordsTabsEnum::values());
+        $this->initialisationFromGroup(group(), $request)->withTab(array_keys($this->subTabs($seoSite)));
 
-        return $shop;
+        return $seoSite;
+    }
+
+    /**
+     * Rankings and content briefs still read a shop, so only our own sites have them for now.
+     */
+    private function subTabs(SeoSite $site): array
+    {
+        return $site->shop ? SeoKeywordsTabsEnum::navigation() : SeoKeywordsTabsEnum::navigationOnly([SeoKeywordsTabsEnum::RESEARCH->value, SeoKeywordsTabsEnum::TRACKED_KEYWORDS->value]);
     }
 
     /**
      * @return array{seed: string, url: string, scope: string, country_code: string, language_code: string}
      */
-    public function researchQuery(Shop $shop, ActionRequest $request): array
+    public function researchQuery(SeoSite $site, ActionRequest $request): array
     {
         $url = Str::limit((string) $request->query('url', ''), 2048, '');
 
@@ -64,12 +77,12 @@ class ShowSeoKeywords extends OrgAction
             'seed'          => Str::limit((string) $request->query('seed', ''), 1000, ''),
             'url'           => $url,
             'scope'         => (SeoResearchScopeEnum::tryFrom((string) $request->query('scope')) ?? SeoResearchScopeEnum::guess($url))->value,
-            'country_code'  => strtoupper((string) $request->query('country_code', $shop->country?->code ?? '')),
-            'language_code' => strtolower((string) $request->query('language_code', $shop->language?->code ?? '')),
+            'country_code'  => strtoupper((string) $request->query('country_code', $site->country_code ?? '')),
+            'language_code' => strtolower((string) $request->query('language_code', $site->language_code ?? '')),
         ];
     }
 
-    public function research(Shop $shop, array $query): ?array
+    public function research(SeoSite $site, array $query): ?array
     {
         $seedKeywords = array_values(array_filter(array_map('trim', preg_split('/[,\n]+/', $query['seed']))));
 
@@ -80,12 +93,12 @@ class ShowSeoKeywords extends OrgAction
         $keywordData = ['ideas' => [], 'error' => null];
 
         try {
-            $keywordData = [...GetKeywordIdeas::run($shop, $seedKeywords, $query['url'] ?: null, $query['country_code'], $query['language_code'], SeoResearchScopeEnum::from($query['scope'])), 'error' => null];
+            $keywordData = [...GetKeywordIdeas::run($site, $seedKeywords, $query['url'] ?: null, $query['country_code'], $query['language_code'], SeoResearchScopeEnum::from($query['scope'])), 'error' => null];
         } catch (ValidationException $e) {
             $keywordData['error'] = Arr::first(Arr::flatten($e->errors()));
         }
 
-        $trackedKeys = $shop->seoTrackedKeywords()
+        $trackedKeys = $site->trackedKeywords()
             ->where('country_code', $query['country_code'])
             ->where('language_code', $query['language_code'])
             ->pluck('keyword')
@@ -96,18 +109,18 @@ class ShowSeoKeywords extends OrgAction
                 ...$keywordData,
                 'ideas' => array_map(fn (array $idea) => [...$idea, 'is_tracked' => $trackedKeys->has($idea['keyword'])], $keywordData['ideas']),
             ],
-            'search_console' => $this->searchConsoleQueries($shop, $seedKeywords, $trackedKeys->all()),
+            'search_console' => $this->searchConsoleQueries($site, $seedKeywords, $trackedKeys->all()),
         ];
     }
 
-    private function searchConsoleQueries(Shop $shop, array $seedKeywords, array $trackedKeys): array
+    private function searchConsoleQueries(SeoSite $site, array $seedKeywords, array $trackedKeys): array
     {
-        if (!$shop->website || $seedKeywords === []) {
+        if (!$site->website || $seedKeywords === []) {
             return [];
         }
 
         return DB::connection('aiku_no_sticky')->table('search_console_page_queries')
-            ->where('website_id', $shop->website->id)
+            ->where('website_id', $site->website->id)
             ->where('date', '>=', now()->subDays(self::SEARCH_CONSOLE_DAYS)->toDateString())
             ->where(function ($query) use ($seedKeywords) {
                 foreach ($seedKeywords as $seedKeyword) {
@@ -206,9 +219,9 @@ class ShowSeoKeywords extends OrgAction
      *
      * @return array{tags: array<int, array<string, mixed>>, serp_features: array<int, array{value: string, keywords: int, ours: int}>}
      */
-    private function keywordFilterOptions(Shop $shop): array
+    private function keywordFilterOptions(SeoSite $site): array
     {
-        $tags = $shop->seoKeywordTags()
+        $tags = $site->keywordTags()
             ->leftJoin('seo_keyword_tag_keyword', 'seo_keyword_tag_keyword.tag_id', '=', 'seo_keyword_tags.id')
             ->groupBy('seo_keyword_tags.id', 'seo_keyword_tags.name')
             ->orderBy('seo_keyword_tags.name')
@@ -226,7 +239,7 @@ class ShowSeoKeywords extends OrgAction
 
         $serpFeatures = DB::table('seo_tracked_keywords')
             ->crossJoin(DB::raw("jsonb_array_elements_text(COALESCE(seo_tracked_keywords.serp_features, '[]'::jsonb)) as feature"))
-            ->where('seo_tracked_keywords.shop_id', $shop->id)
+            ->where('seo_tracked_keywords.seo_site_id', $site->id)
             ->where('seo_tracked_keywords.is_active', true)
             ->groupBy('feature')
             ->select('feature')
@@ -245,56 +258,57 @@ class ShowSeoKeywords extends OrgAction
         return $this->tab === $tab->value ? $resolver : Inertia::optional($resolver);
     }
 
-    public function htmlResponse(Shop $shop, ActionRequest $request): Response
+    public function htmlResponse(SeoSite $site, ActionRequest $request): Response
     {
         $title = __('Keywords');
-        $query = $this->researchQuery($shop, $request);
+        $query = $this->researchQuery($site, $request);
+        $shop  = $site->shop;
 
         return Inertia::render(
-            'Org/Web/SeoKeywords',
+            'Org/Web/SeoSiteKeywords',
             [
-                'breadcrumbs' => $this->getBreadcrumbs($request->route()->originalParameters()),
-                'title'       => $title,
+                'breadcrumbs' => ShowSeoSiteOverview::make()->getBreadcrumbs($site),
+                'title'       => $site->domain.' · '.$title,
                 'pageHead'    => [
-                    'icon'  => [
-                        'icon'  => ['fal', 'fa-key'],
-                        'title' => $title,
-                    ],
-                    'title' => $title,
+                    'title' => $site->domain,
+                    'model' => __('SEO site'),
+                    'icon'  => ['icon' => ['fal', 'fa-globe'], 'title' => __('SEO site')],
                 ],
+                'site'        => ShowSeoSiteOverview::make()->siteHeader($site),
+                'workspace'   => SeoSiteTabsEnum::workspace($site, SeoSiteTabsEnum::KEYWORDS),
                 'tabs'        => [
                     'current'    => $this->tab,
-                    'navigation' => SeoKeywordsTabsEnum::navigation(),
+                    'navigation' => $this->subTabs($site),
                 ],
                 'canEdit'     => $this->canEdit,
                 'routes'      => [
                     'track'          => [
-                        'name'       => 'grp.models.shop.seo.tracked_keyword.store',
-                        'parameters' => [$shop->id],
+                        'name'       => 'grp.models.group.seo_site.tracked_keyword.store',
+                        'parameters' => [$site->id],
                         'method'     => 'post',
                     ],
                     'bulkTrack'      => [
-                        'name'       => 'grp.models.shop.seo.tracked_keywords.bulk_store',
-                        'parameters' => [$shop->id],
+                        'name'       => 'grp.models.group.seo_site.tracked_keywords.bulk_store',
+                        'parameters' => [$site->id],
                         'method'     => 'post',
                     ],
                     'bulkDelete'     => [
-                        'name'       => 'grp.models.shop.seo.tracked_keywords.delete',
-                        'parameters' => [$shop->id],
+                        'name'       => 'grp.models.group.seo_site.tracked_keywords.delete',
+                        'parameters' => [$site->id],
                         'method'     => 'delete',
                     ],
                     'storeTag'       => [
-                        'name'       => 'grp.models.shop.seo.keyword_tag.store',
-                        'parameters' => [$shop->id],
+                        'name'       => 'grp.models.group.seo_site.keyword_tag.store',
+                        'parameters' => [$site->id],
                         'method'     => 'post',
                     ],
                     'assignTags'     => [
-                        'name'       => 'grp.models.shop.seo.keyword_tags.assign',
-                        'parameters' => [$shop->id],
+                        'name'       => 'grp.models.group.seo_site.keyword_tags.assign',
+                        'parameters' => [$site->id],
                         'method'     => 'post',
                     ],
                 ],
-                'keywordFilters' => fn () => $this->keywordFilterOptions($shop),
+                'keywordFilters' => fn () => $this->keywordFilterOptions($site),
                 'options'     => [
                     'countries'   => Country::orderBy('name')->get(['code', 'name'])->map(fn (Country $country) => ['value' => $country->code, 'label' => $country->name])->all(),
                     'languages'   => Language::orderBy('name')->get(['code', 'name'])->map(fn (Language $language) => ['value' => $language->code, 'label' => $language->name])->all(),
@@ -305,46 +319,25 @@ class ShowSeoKeywords extends OrgAction
 
                 SeoKeywordsTabsEnum::RESEARCH->value => $this->tabProp(
                     SeoKeywordsTabsEnum::RESEARCH,
-                    fn () => $this->research($shop, $query)
+                    fn () => $this->research($site, $query)
                 ),
 
                 SeoKeywordsTabsEnum::TRACKED_KEYWORDS->value => $this->tabProp(
                     SeoKeywordsTabsEnum::TRACKED_KEYWORDS,
-                    fn () => SeoTrackedKeywordResource::collection(IndexSeoTrackedKeywords::run($shop, SeoKeywordsTabsEnum::TRACKED_KEYWORDS->value))
+                    fn () => SeoTrackedKeywordResource::collection(IndexSeoTrackedKeywords::run($site, SeoKeywordsTabsEnum::TRACKED_KEYWORDS->value))
                 ),
 
                 SeoKeywordsTabsEnum::RANKINGS->value => $this->tabProp(
                     SeoKeywordsTabsEnum::RANKINGS,
-                    fn () => $this->rankings($shop)
+                    fn () => $shop ? $this->rankings($shop) : null
                 ),
 
                 SeoKeywordsTabsEnum::CONTENT_BRIEFS->value => $this->tabProp(
                     SeoKeywordsTabsEnum::CONTENT_BRIEFS,
-                    fn () => $this->contentBriefs($shop)
+                    fn () => $shop ? $this->contentBriefs($shop) : null
                 ),
             ]
         )->table(IndexSeoTrackedKeywords::make()->tableStructure(prefix: SeoKeywordsTabsEnum::TRACKED_KEYWORDS->value))
             ->table(IndexSeoRankings::make()->tableStructure(prefix: SeoKeywordsTabsEnum::RANKINGS->value));
-    }
-
-    public function getBreadcrumbs(array $routeParameters): array
-    {
-        $shopParameters = Arr::only($routeParameters, ['organisation', 'shop']);
-
-        return array_merge(
-            ShowSeoDashboard::make()->getBreadcrumbs($shopParameters),
-            [
-                [
-                    'type'   => 'simple',
-                    'simple' => [
-                        'route' => [
-                            'name'       => 'grp.org.shops.show.seo.keywords.show',
-                            'parameters' => $shopParameters,
-                        ],
-                        'label' => __('Keywords'),
-                    ],
-                ],
-            ]
-        );
     }
 }

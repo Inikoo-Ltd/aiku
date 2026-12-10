@@ -1632,11 +1632,6 @@ Route::name('banner.')->prefix('banner/{banner:id}')->group(function () {
 });
 
 Route::name('shop.')->prefix('shop/{shop:id}')->group(function () {
-    Route::post('seo/tracked-keywords', StoreSeoTrackedKeyword::class)->name('seo.tracked_keyword.store');
-    Route::post('seo/tracked-keywords/bulk', StoreSeoTrackedKeywords::class)->name('seo.tracked_keywords.bulk_store');
-    Route::delete('seo/tracked-keywords', DeleteSeoTrackedKeywords::class)->name('seo.tracked_keywords.delete');
-    Route::post('seo/keyword-tags', StoreSeoKeywordTag::class)->name('seo.keyword_tag.store');
-    Route::post('seo/keyword-tags/assign', SetSeoKeywordTags::class)->name('seo.keyword_tags.assign');
     Route::post('seo/rank-checks', RunSeoRankChecks::class)->name('seo.rank_checks.store');
     Route::post('seo/keyword-checks', CheckSeoKeywordsNow::class)->name('seo.keyword_checks.store');
     Route::post('seo/content-briefs', StoreSeoContentBrief::class)->name('seo.content_brief.store');
@@ -2102,6 +2097,11 @@ Route::post('/group/seo-sites', StoreSeoSite::class)->name('group.seo_site.store
 Route::patch('/group/seo-sites/{seoSite:id}', UpdateSeoSite::class)->name('group.seo_site.update');
 Route::post('/group/seo-sites/{seoSite:id}/audits', StartSeoAudit::class)->name('group.seo_site.audit.store');
 Route::post('/group/seo-sites/{seoSite:id}/competitors', StoreSeoCompetitor::class)->name('group.seo_site.competitor.store');
+Route::post('/group/seo-sites/{seoSite:id}/tracked-keywords', StoreSeoTrackedKeyword::class)->name('group.seo_site.tracked_keyword.store');
+Route::post('/group/seo-sites/{seoSite:id}/tracked-keywords/bulk', StoreSeoTrackedKeywords::class)->name('group.seo_site.tracked_keywords.bulk_store');
+Route::delete('/group/seo-sites/{seoSite:id}/tracked-keywords', DeleteSeoTrackedKeywords::class)->name('group.seo_site.tracked_keywords.delete');
+Route::post('/group/seo-sites/{seoSite:id}/keyword-tags', StoreSeoKeywordTag::class)->name('group.seo_site.keyword_tag.store');
+Route::post('/group/seo-sites/{seoSite:id}/keyword-tags/assign', SetSeoKeywordTags::class)->name('group.seo_site.keyword_tags.assign');
 
 Route::patch('/{mailshot:id}/mailshot', UpdateMailshot::class)->name('shop.mailshot.update');
 Route::patch('/{mailshot:id}/mailshot/url-utm', UpdateMailshotUrlUtm::class)->name('shop.mailshot.url-utm.update');

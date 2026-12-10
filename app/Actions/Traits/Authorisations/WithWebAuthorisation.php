@@ -23,6 +23,13 @@ trait WithWebAuthorisation
         $routeName = $request->route()->getName();
         $user = $request->user();
 
+        // The SEO menu is the group SEO team's (INI-708)
+        if (str_starts_with($routeName, 'grp.seo.')) {
+            $this->canEdit = $this->canViewGroupSeo($user);
+
+            return $this->canEdit;
+        }
+
         // Helper for org supervisor routes
         $orgSupervisorRoutes = [
             'grp.org.websites.',

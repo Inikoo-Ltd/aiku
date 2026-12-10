@@ -18,7 +18,7 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class DeleteSeoKeywordTag extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     public function handle(SeoKeywordTag $tag): void
     {
@@ -27,7 +27,7 @@ class DeleteSeoKeywordTag extends OrgAction
 
     public function asController(SeoKeywordTag $seoKeywordTag, ActionRequest $request): void
     {
-        $this->initialisationFromShop($seoKeywordTag->shop, $request);
+        $this->initialisationFromGroup(group(), $request);
 
         $this->handle($seoKeywordTag);
     }

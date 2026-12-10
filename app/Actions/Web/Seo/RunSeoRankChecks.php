@@ -31,7 +31,7 @@ class RunSeoRankChecks extends OrgAction
     {
         try {
             return [
-                'refreshed' => RefreshTrackedKeywordVolumes::run($shop),
+                'refreshed' => RefreshTrackedKeywordVolumes::run($shop->seoSite),
                 'posted'    => PostSerpTasks::run($shop),
                 'collected' => CollectSerpTasks::run(),
             ];

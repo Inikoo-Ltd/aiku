@@ -133,6 +133,16 @@ class SeoSite extends Model
         return $this->hasMany(SeoCompetitor::class);
     }
 
+    public function trackedKeywords(): HasMany
+    {
+        return $this->hasMany(SeoTrackedKeyword::class);
+    }
+
+    public function keywordTags(): HasMany
+    {
+        return $this->hasMany(SeoKeywordTag::class);
+    }
+
     public function audits(): HasMany
     {
         return $this->hasMany(SeoAudit::class);

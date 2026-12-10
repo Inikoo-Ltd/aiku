@@ -7,6 +7,7 @@
  */
 
 use App\Actions\Web\Seo\StoreSerpResult;
+use App\Actions\Web\Seo\SyncSeoSites;
 use App\Enums\UI\Web\SeoKeywordsTabsEnum;
 use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
 use App\Models\Catalogue\Shop;
@@ -39,6 +40,9 @@ beforeEach(function () {
     $this->withoutVite();
 
     $this->token = strtolower(Str::random(8));
+    // Keywords belong to the shop's SEO site (INI-711)
+    $this->site = SyncSeoSites::make()->syncWebsite(createWebsite($this->shop)->refresh());
+    $this->shop->refresh();
 });
 
 /**
@@ -60,6 +64,7 @@ function trackSeoKeyword(Shop $shop, string $keyword, array $check = [], array $
     if ($data) {
         DB::table('seo_keywords')->insert([
             'shop_id'       => $shop->id,
+            'seo_site_id'   => $shop->seoSite?->id,
             'keyword'       => $keyword,
             'country_code'  => 'ES',
             'language_code' => 'es',
@@ -77,9 +82,9 @@ function trackSeoKeyword(Shop $shop, string $keyword, array $check = [], array $
  */
 function seoKeywordsMatching(Shop $shop, string $tab, string $token, array $filters): array
 {
-    $parameters = [$shop->organisation->slug, $shop->slug, 'tab' => $tab, $tab.'_filter' => ['global' => $token], $tab.'_filters' => $filters, $tab.'_perPage' => 100];
+    $parameters = [$shop->seoSite->id, 'tab' => $tab, $tab.'_filter' => ['global' => $token], $tab.'_filters' => $filters, $tab.'_perPage' => 100];
 
-    $data = json_decode(json_encode(get(route('grp.org.shops.show.seo.keywords.show', $parameters))->assertOk()->viewData('page')['props'][$tab]), true);
+    $data = json_decode(json_encode(get(route('grp.seo.sites.keywords', $parameters))->assertOk()->viewData('page')['props'][$tab]), true);
 
     $rows = $tab === SeoKeywordsTabsEnum::RANKINGS->value ? $data['table']['data'] : $data['data'];
 
@@ -100,13 +105,13 @@ test('bulk add previews the list, then tracks the new keywords with their tags a
         'tag_ids'       => [$tag->id],
     ];
 
-    $preview = postJson(route('grp.models.shop.seo.tracked_keywords.bulk_store', $this->shop->id), [...$request, 'dry_run' => true])->assertOk()->json();
+    $preview = postJson(route('grp.models.group.seo_site.tracked_keywords.bulk_store', $this->site->id), [...$request, 'dry_run' => true])->assertOk()->json();
 
     expect(collect($preview['rows'])->pluck('status', 'line')->all())->toBe([1 => 'new', 2 => 'duplicate', 3 => 'new', 4 => 'tracked', 5 => 'invalid', 6 => 'invalid', 8 => 'new'])
         ->and($preview['summary']['new'])->toBe(3)
         ->and($this->shop->seoTrackedKeywords()->where('keyword', "$t one")->exists())->toBeFalse();
 
-    $result = postJson(route('grp.models.shop.seo.tracked_keywords.bulk_store', $this->shop->id), $request)->assertOk()->json();
+    $result = postJson(route('grp.models.group.seo_site.tracked_keywords.bulk_store', $this->site->id), $request)->assertOk()->json();
 
     expect($result['summary'])->toMatchArray(['new' => 3, 'add_countries' => 0, 'duplicate' => 1, 'tracked' => 1, 'invalid' => 2, 'failed' => 0])
         ->and($this->shop->seoTrackedKeywords()->where('keyword', "$t two")->where('frequency', 'weekly')->pluck('device')->all())->toBe([SeoKeywordDeviceEnum::DESKTOP])
@@ -119,18 +124,19 @@ test('keyword tags are created, renamed, put on and taken off keywords, and dele
     trackSeoKeyword($this->shop, "$t alpha");
     trackSeoKeyword($this->shop, "$t beta");
 
-    post(route('grp.models.shop.seo.keyword_tag.store', $this->shop->id), ['name' => "  oils   $t "])->assertSessionHasNoErrors();
-    post(route('grp.models.shop.seo.keyword_tag.store', $this->shop->id), ['name' => "oils $t"])->assertSessionHasErrors('name');
+    post(route('grp.models.group.seo_site.keyword_tag.store', $this->site->id), ['name' => "  oils   $t "])->assertSessionHasNoErrors();
+    post(route('grp.models.group.seo_site.keyword_tag.store', $this->site->id), ['name' => "oils $t"])->assertSessionHasErrors('name');
 
-    $tag = SeoKeywordTag::where('shop_id', $this->shop->id)->where('name', "oils $t")->firstOrFail();
+    $tag = SeoKeywordTag::where('seo_site_id', $this->site->id)->where('name', "oils $t")->firstOrFail();
+    expect($tag->shop_id)->toBe($this->shop->id);
 
     patch(route('grp.models.seo_keyword_tag.update', $tag->id), ['name' => "essential oils $t"])->assertSessionHasNoErrors();
     expect($tag->refresh()->name)->toBe("essential oils $t");
 
-    post(route('grp.models.shop.seo.keyword_tags.assign', $this->shop->id), ['keywords' => ["$t alpha", "$t beta", "$t not tracked"], 'add_tag_ids' => [$tag->id]])->assertSessionHasNoErrors();
+    post(route('grp.models.group.seo_site.keyword_tags.assign', $this->site->id), ['keywords' => ["$t alpha", "$t beta", "$t not tracked"], 'add_tag_ids' => [$tag->id]])->assertSessionHasNoErrors();
     expect(DB::table('seo_keyword_tag_keyword')->where('tag_id', $tag->id)->count())->toBe(2);
 
-    post(route('grp.models.shop.seo.keyword_tags.assign', $this->shop->id), ['keywords' => ["$t beta"], 'remove_tag_ids' => [$tag->id]])->assertSessionHasNoErrors();
+    post(route('grp.models.group.seo_site.keyword_tags.assign', $this->site->id), ['keywords' => ["$t beta"], 'remove_tag_ids' => [$tag->id]])->assertSessionHasNoErrors();
     expect(DB::table('seo_keyword_tag_keyword')->where('tag_id', $tag->id)->pluck('keyword')->all())->toBe(["$t alpha"]);
 
     delete(route('grp.models.seo_keyword_tag.delete', $tag->id))->assertSessionHasNoErrors();

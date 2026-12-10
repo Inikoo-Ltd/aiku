@@ -16,7 +16,7 @@ use App\Actions\Web\Seo\UI\IndexSeoBacklinks;
 use App\Actions\Web\Seo\UI\IndexSeoRankings;
 use App\Actions\Web\Seo\UI\IndexSeoReferringDomains;
 use App\Actions\Web\Seo\UI\IndexSeoTrackedKeywords;
-use App\Actions\Web\Seo\UI\ShowSeoKeywords;
+use App\Actions\Web\Seo\UI\ShowSeoSiteKeywords;
 use App\Actions\Web\Webpage\UI\IndexWebpagesPerformance;
 use App\Actions\Web\WebsiteConversionEvent\UI\IndexWebsiteConversionCustomers;
 use App\Actions\Web\WebsiteNotFoundPath\UI\IndexWebsiteNotFoundPaths;
@@ -32,6 +32,7 @@ use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoDomainTraffic;
+use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -39,6 +40,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionRequest;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -86,14 +88,14 @@ class ExportSeoTable extends OrgAction
         abort_unless($website || in_array($table, ['research', 'rankings', 'tracked_keywords', 'ranking_history'], true), 404);
 
         return match ($table) {
-            'research'          => $this->research($shop, $request),
+            'research'          => $this->research($shop->seoSite, $request),
             'rankings'          => $this->rankings($shop),
-            'tracked_keywords'  => $this->trackedKeywords($shop),
+            'tracked_keywords'  => $this->trackedKeywords($shop->seoSite),
             'top_pages'         => $this->topPages($website, $request),
             'missing_pages'     => $this->missingPages($website),
             'referring_domains' => $this->referringDomains($website),
             'backlinks'         => $this->backlinks($website),
-            'keyword_gap'       => $this->keywordGap($shop, $request),
+            'keyword_gap'       => $this->keywordGap($shop->seoSite, $request),
             'search_queries'    => $this->searchQueries($website, $request, false),
             'search_opportunities' => $this->searchQueries($website, $request, true),
             'site_audit_issue_pages' => $this->siteAuditIssuePages($website, $request),
@@ -158,9 +160,11 @@ class ExportSeoTable extends OrgAction
         return count(preg_split('/\s+/u', trim($keyword), -1, PREG_SPLIT_NO_EMPTY));
     }
 
-    private function research(Shop $shop, ActionRequest $request): array
+    private function research(?SeoSite $site, ActionRequest $request): array
     {
-        $research = ShowSeoKeywords::make()->research($shop, ShowSeoKeywords::make()->researchQuery($shop, $request));
+        abort_unless((bool) $site, 404);
+
+        $research = ShowSeoSiteKeywords::make()->research($site, ShowSeoSiteKeywords::make()->researchQuery($site, $request));
         $intent   = $request->query('intent');
         $wordsMin = is_numeric($request->query('words_min')) ? (int) $request->query('words_min') : null;
         $wordsMax = is_numeric($request->query('words_max')) ? (int) $request->query('words_max') : null;
@@ -220,9 +224,11 @@ class ExportSeoTable extends OrgAction
         ];
     }
 
-    private function trackedKeywords(Shop $shop): array
+    private function trackedKeywords(?SeoSite $site): array
     {
-        $rows = $this->allRows('tracked_keywords', fn () => IndexSeoTrackedKeywords::make()->markets($shop, 'tracked_keywords'));
+        abort_unless((bool) $site, 404);
+
+        $rows = $this->allRows('tracked_keywords', fn () => IndexSeoTrackedKeywords::make()->markets($site, 'tracked_keywords'));
 
         return [
             ['Keyword', 'Country', 'Language', 'Check', 'Active', 'Monthly searches', 'Tags', 'Target webpage', 'Added'],
@@ -575,14 +581,14 @@ class ExportSeoTable extends OrgAction
      * The keyword gap is filtered on screen, not on the server, so the button sends the group, the
      * intent and the best position along with the domains.
      */
-    private function keywordGap(Shop $shop, ActionRequest $request): array
+    private function keywordGap(?SeoSite $site, ActionRequest $request): array
     {
         $domains = array_values(array_filter(array_map('trim', explode(',', (string) $request->query('gap_domains', '')))));
         abort_if($domains === [], 404);
 
-        abort_unless((bool) $shop->seoSite, 404);
+        abort_unless((bool) $site, 404);
 
-        $gap          = GetKeywordGap::run($shop->seoSite, $domains);
+        $gap          = GetKeywordGap::run($site, $domains);
         $group        = (string) $request->query('group', 'missing');
         $intent       = $request->query('intent');
         $bestPosition = $request->query('best') ? (int) $request->query('best') : null;
@@ -677,6 +683,30 @@ class ExportSeoTable extends OrgAction
                 (int) $row->paid_keywords,
             ])->all(),
         ];
+    }
+
+    /**
+     * An export from a tab of an SEO site (INI-711): our own sites export every table through their
+     * shop; an external site has no shop or website data, so only its keyword tables.
+     */
+    public function inSite(SeoSite $seoSite, string $table, ActionRequest $request): BinaryFileResponse
+    {
+        abort_unless(in_array($table, self::TABLES, true), 404);
+
+        $this->initialisationFromGroup(group(), $request);
+
+        if ($seoSite->shop) {
+            return $this->handle($seoSite->shop, $table, $request);
+        }
+
+        [$headings, $rows] = match ($table) {
+            'research'         => $this->research($seoSite, $request),
+            'tracked_keywords' => $this->trackedKeywords($seoSite),
+            'keyword_gap'      => $this->keywordGap($seoSite, $request),
+            default            => abort(404),
+        };
+
+        return Excel::download(new SeoTableExport($headings, $rows), now()->format('Y-m-d').'-seo-'.str_replace('_', '-', $table).'-'.Str::slug($seoSite->domain).'.xlsx');
     }
 
     /** @noinspection PhpUnusedParameterInspection */

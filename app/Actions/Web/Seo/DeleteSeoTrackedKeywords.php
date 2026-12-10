@@ -9,7 +9,7 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\OrgAction;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use Illuminate\Http\RedirectResponse;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -18,16 +18,16 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class DeleteSeoTrackedKeywords extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     public const int MAX_KEYWORDS = 1000;
 
     /**
      * @param  array<int, string>  $keywords
      */
-    public function handle(Shop $shop, array $keywords): int
+    public function handle(SeoSite $site, array $keywords): int
     {
-        $trackedKeywords = $shop->seoTrackedKeywords()->whereIn('keyword', $keywords)->get();
+        $trackedKeywords = $site->trackedKeywords()->whereIn('keyword', $keywords)->get();
 
         $trackedKeywords->each->delete();
 
@@ -42,11 +42,12 @@ class DeleteSeoTrackedKeywords extends OrgAction
         ];
     }
 
-    public function asController(Shop $shop, ActionRequest $request): int
+    public function asController(SeoSite $seoSite, ActionRequest $request): int
     {
-        $this->initialisationFromShop($shop, $request);
+        $this->site = $seoSite;
+        $this->initialisationFromGroup($seoSite->group, $request);
 
-        return $this->handle($shop, $this->validatedData['keywords']);
+        return $this->handle($seoSite, $this->validatedData['keywords']);
     }
 
     public function htmlResponse(int $removed): RedirectResponse

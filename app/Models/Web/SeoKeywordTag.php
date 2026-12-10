@@ -9,6 +9,7 @@
 namespace App\Models\Web;
 
 use App\Models\Catalogue\Shop;
+use App\Models\Traits\InSeoSite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -29,6 +30,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class SeoKeywordTag extends Model
 {
+    use InSeoSite;
+
     protected $guarded = [];
 
     public function shop(): BelongsTo

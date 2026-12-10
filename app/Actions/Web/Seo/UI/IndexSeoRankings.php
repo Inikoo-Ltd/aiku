@@ -76,7 +76,7 @@ class IndexSeoRankings extends OrgAction
 
         $variantsByKeyword = $variants->groupBy('keyword');
 
-        $this->attachTags($shop->id, $keywords->getCollection());
+        $this->attachTags($shop->seoSite?->id, $keywords->getCollection());
 
         return $keywords->through(function (SeoTrackedKeyword $keyword) use ($variantsByKeyword) {
             $variants = $variantsByKeyword
@@ -189,7 +189,7 @@ class IndexSeoRankings extends OrgAction
             ->withQueryString();
 
         $this->attach($shop, $rankings->getCollection());
-        $this->attachTags($shop->id, $rankings->getCollection());
+        $this->attachTags($shop->seoSite?->id, $rankings->getCollection());
 
         return $rankings;
     }

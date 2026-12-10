@@ -174,11 +174,10 @@ class ShowSeoSiteCompetitors extends OrgAction
                 ->unique()
                 ->values()
                 ->all(),
-            // shortcut: tracking stays on the shop until the Keywords tab moves (INI-711)
-            'trackRoute' => $site->shop_id ? [
-                'name'       => 'grp.models.shop.seo.tracked_keyword.store',
-                'parameters' => [$site->shop_id],
-            ] : null,
+            'trackRoute' => [
+                'name'       => 'grp.models.group.seo_site.tracked_keyword.store',
+                'parameters' => [$site->id],
+            ],
             'market'     => [
                 'country_code'  => $site->country_code,
                 'language_code' => $languageCode,

@@ -25,7 +25,6 @@ use App\Actions\Web\Seo\ExportSeoTable;
 use App\Actions\Web\Seo\UI\ShowSeoAiVisibility;
 use App\Actions\Web\Seo\UI\ShowSeoBacklinks;
 use App\Actions\Web\Seo\UI\RedirectShopSeoToSiteTab;
-use App\Actions\Web\Seo\UI\ShowSeoKeywords;
 use App\Actions\Web\ShoppingAssistant\UI\ShowShoppingAssistantConversation;
 use App\Actions\Web\ShoppingAssistant\UI\ShowShoppingAssistantPerformance;
 use App\Actions\Web\Website\UI\ShowSeoDashboard;
@@ -153,7 +152,7 @@ Route::prefix('{shop}')->name('show.')
                 Route::get('site-audit/pages', IndexSiteAuditPages::class)->name('site_audit.pages');
                 Route::get('site-audit/export', ExportSiteAudit::class)->name('site_audit.export');
                 Route::get('missing-pages', RedirectToSeoDashboardTab::class)->name('not_found.index');
-                Route::get('keywords', ShowSeoKeywords::class)->name('keywords.show');
+                Route::get('keywords', RedirectShopSeoToSiteTab::class)->defaults('tab', 'keywords')->name('keywords.show');
                 Route::get('backlinks', ShowSeoBacklinks::class)->name('backlinks.show');
                 Route::get('competitors', RedirectShopSeoToSiteTab::class)->defaults('tab', 'competitors')->name('competitors.show');
                 Route::get('ai-visibility', ShowSeoAiVisibility::class)->name('ai_visibility.show');

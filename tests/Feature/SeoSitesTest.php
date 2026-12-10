@@ -651,20 +651,20 @@ test('the workspace of an SEO site shows a tab once its page exists, and interna
     );
     $tabs = fn (SeoSite $site) => array_keys(App\Enums\UI\Web\SeoSiteTabsEnum::workspace($site, App\Enums\UI\Web\SeoSiteTabsEnum::OVERVIEW)['navigation']);
 
-    expect($tabs($internal))->toBe(['overview', 'competitors'])
-        ->and($tabs($external))->toBe(['overview', 'competitors']);
+    expect($tabs($internal))->toBe(['overview', 'keywords', 'competitors'])
+        ->and($tabs($external))->toBe(['overview', 'keywords', 'competitors']);
 
     // Pages added by the module tickets
-    Illuminate\Support\Facades\Route::get('/seo-test-keywords', fn () => '')->name('grp.seo.sites.keywords');
+    Illuminate\Support\Facades\Route::get('/seo-test-backlinks', fn () => '')->name('grp.seo.sites.backlinks');
     Illuminate\Support\Facades\Route::get('/seo-test-search-console', fn () => '')->name('grp.seo.sites.search_console');
     Illuminate\Support\Facades\Route::getRoutes()->refreshNameLookups();
 
-    $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($external, App\Enums\UI\Web\SeoSiteTabsEnum::KEYWORDS);
+    $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($external, App\Enums\UI\Web\SeoSiteTabsEnum::BACKLINKS);
 
-    expect($tabs($internal))->toBe(['overview', 'keywords', 'competitors', 'search_console'])
-        ->and($tabs($external))->toBe(['overview', 'keywords', 'competitors'])
-        ->and($workspace['current'])->toBe('keywords')
-        ->and($workspace['routes']['keywords'])->toBe(['name' => 'grp.seo.sites.keywords', 'parameters' => [$external->id]]);
+    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'search_console'])
+        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors'])
+        ->and($workspace['current'])->toBe('backlinks')
+        ->and($workspace['routes']['backlinks'])->toBe(['name' => 'grp.seo.sites.backlinks', 'parameters' => [$external->id]]);
 });
 
 test('the SEO team manages the competitors of any SEO site from its Competitors tab, at most five, and the shop page redirects there', function () {

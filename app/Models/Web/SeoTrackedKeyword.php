@@ -81,7 +81,7 @@ class SeoTrackedKeyword extends Model
     public function onEveryDevice(): Builder
     {
         return static::query()
-            ->where('shop_id', $this->shop_id)
+            ->where('seo_site_id', $this->seo_site_id)
             ->where('keyword', $this->keyword)
             ->where('country_code', $this->country_code)
             ->where('language_code', $this->language_code);
@@ -95,7 +95,7 @@ class SeoTrackedKeyword extends Model
     public function onEveryMarket(): Builder
     {
         return static::query()
-            ->where('shop_id', $this->shop_id)
+            ->where('seo_site_id', $this->seo_site_id)
             ->where('keyword', $this->keyword);
     }
 
