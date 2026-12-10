@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">Aiku Droid</string>
     <string name="brand_name" translatable="false">aiku</string>
 
     <string name="login_tagline">a box packed well is a promise kept.</string>

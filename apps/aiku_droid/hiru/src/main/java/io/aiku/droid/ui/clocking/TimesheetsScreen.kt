@@ -108,7 +108,7 @@ fun TimesheetsScreen() {
                 tabs = clockingSectionTabs(active = ClockingSection.Timesheets),
             )
         },
-        activeTab = MainTab.Menu,
+        activeTab = MainTab.Clocking,
         showBar = true,
         refresh = PullRefresh(isRefreshing = week?.isRefreshing == true, onRefresh = { clocking.loadWeek(requestedFrom, isPull = true) }),
     ) {

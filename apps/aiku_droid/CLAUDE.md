@@ -144,7 +144,7 @@ Pilot builds reach testers through Firebase App Distribution. There is no Play C
 - Upload to App Distribution (needs `app/src/release/google-services.json`):
   1. Raise the version in `gradle.properties`.
   2. Optionally put the testers' notes in `app/release-notes.txt`; the upload uses it when present.
-  3. Run `./gradlew :app:assembleRelease :app:appDistributionUploadRelease`. The upload task does not build the APK by itself.
+  3. Run `./gradlew :pika:assembleRelease :pika:appDistributionUploadRelease`. The upload task does not build the APK by itself.
 
 ## Design
 
@@ -195,9 +195,9 @@ Every component staff can act on shows a clear focus state in the theme's colour
 
 All of these must pass before a change is finished:
 
-1. `./gradlew :app:assembleDebug`
-2. `./gradlew :app:lintDebug`
-3. `./gradlew :app:testDebugUnitTest`
+1. `./gradlew :pika:assembleDebug`
+2. `./gradlew :pika:lintDebug`
+3. `./gradlew :pika:testDebugUnitTest`
 
 ## Conventions
 

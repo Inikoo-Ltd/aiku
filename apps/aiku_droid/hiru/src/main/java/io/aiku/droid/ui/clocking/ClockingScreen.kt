@@ -122,7 +122,7 @@ fun ClockingScreen() {
                 tabs = clockingSectionTabs(active = ClockingSection.ClockInOut),
             )
         },
-        activeTab = MainTab.Menu,
+        activeTab = MainTab.Clocking,
         showBar = true,
         refresh = PullRefresh(isRefreshing = state.isRefreshing, onRefresh = { clocking.refresh(isPull = true) }),
     ) {

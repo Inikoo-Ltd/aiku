@@ -30,7 +30,6 @@
     <string name="app_language_tr">Türkçe</string>
     <string name="app_language_uk">Ukraynaca</string>
     <string name="app_language_zh_hans">Çince (Basitleştirilmiş)</string>
-    <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Kapalı</string>
     <string name="app_notifications_on">Açık</string>
     <string name="app_update_ask_supervisor">Yeni sürümü bu telefona yüklemesini süpervizörünüzden isteyin.</string>

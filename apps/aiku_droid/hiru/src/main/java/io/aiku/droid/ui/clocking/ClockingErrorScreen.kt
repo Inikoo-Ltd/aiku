@@ -117,7 +117,7 @@ internal fun ClockingErrorScreen(error: ClockingErrorKind, message: String?, sca
 
     AppScreen(
         header = { AppHeader(title = stringResource(R.string.clocking_title), kicker = stringResource(error.kicker)) },
-        activeTab = MainTab.Menu,
+        activeTab = MainTab.Clocking,
         showBar = true,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 32.dp, bottom = 16.dp),
     ) {

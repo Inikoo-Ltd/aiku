@@ -4,11 +4,12 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import io.aiku.droid.AikuApplication
 
 class OfflineSyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
 
     private val offlineWork: DeviceOfflineWork?
-        get() = (applicationContext as? OfflineWorkHost)?.deviceOfflineWork
+        get() = (applicationContext as? AikuApplication)?.coreContainer?.deviceOfflineWork
 
     override suspend fun doWork(): Result {
         val work = offlineWork ?: return Result.success()

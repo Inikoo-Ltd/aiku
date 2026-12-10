@@ -30,7 +30,6 @@
     <string name="app_language_tr">トルコ語</string>
     <string name="app_language_uk">ウクライナ語</string>
     <string name="app_language_zh_hans">中国語（簡体字）</string>
-    <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">オフ</string>
     <string name="app_notifications_on">オン</string>
     <string name="app_update_ask_supervisor">このスマートフォンに新しいバージョンをインストールするよう、責任者に依頼してください。</string>

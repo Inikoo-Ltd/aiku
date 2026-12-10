@@ -17,7 +17,7 @@ interface AppNavigator {
     fun signOut()
 }
 
-enum class MainTab { Home, MyWork, Scan, Inbox, Menu }
+enum class MainTab { Home, MyWork, Scan, Clocking, Inbox, Menu }
 
 interface AppearanceController {
     val appearance: Appearance

@@ -48,7 +48,7 @@ fun OvertimeScreen() {
                 tabs = clockingSectionTabs(active = ClockingSection.Overtime),
             )
         },
-        activeTab = MainTab.Menu,
+        activeTab = MainTab.Clocking,
         showBar = true,
         scrollState = scrollState,
         refresh = PullRefresh(isRefreshing = state.list.isRefreshing, onRefresh = controller::refresh),

@@ -66,7 +66,7 @@ fun ClockingAdjustmentsScreen() {
                 tabs = clockingSectionTabs(active = ClockingSection.Adjustments),
             )
         },
-        activeTab = MainTab.Menu,
+        activeTab = MainTab.Clocking,
         showBar = true,
         scrollState = scrollState,
         refresh = PullRefresh(isRefreshing = state.list.isRefreshing, onRefresh = controller::refresh),

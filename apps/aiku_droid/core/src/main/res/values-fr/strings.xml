@@ -30,7 +30,6 @@
     <string name="app_language_tr">Turc</string>
     <string name="app_language_uk">Ukrainien</string>
     <string name="app_language_zh_hans">Chinois (simplifié)</string>
-    <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Désactivé</string>
     <string name="app_notifications_on">Activé</string>
     <string name="app_update_ask_supervisor">Demandez à votre responsable d\'installer la nouvelle version sur ce téléphone.</string>

@@ -118,7 +118,7 @@ fun ClockingCalendarScreen() {
                 tabs = clockingSectionTabs(active = ClockingSection.Calendar),
             )
         },
-        activeTab = MainTab.Menu,
+        activeTab = MainTab.Clocking,
         showBar = true,
         refresh = PullRefresh(isRefreshing = state.isRefreshing, onRefresh = { controller.loadMonth(month, isPull = true) }),
     ) {
