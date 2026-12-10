@@ -74,6 +74,7 @@ class PublishMailShot extends OrgAction
         ];
 
         $this->update($email, $updateData);
+        $email->setRelation('liveSnapshot', $snapshot);
 
         $this->update($outbox, [
             'state' => OutboxStateEnum::ACTIVE
