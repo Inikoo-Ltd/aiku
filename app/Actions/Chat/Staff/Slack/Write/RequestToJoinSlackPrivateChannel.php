@@ -12,6 +12,7 @@ use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackUser;
 use App\Models\SysAdmin\User;
 use App\Notifications\SlackJoinRequestNotification;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
@@ -55,10 +56,10 @@ class RequestToJoinSlackPrivateChannel
         return $members->count();
     }
 
-    public function asController(SlackChannel $slackChannel, ActionRequest $request): RedirectResponse
+    public function asController(SlackChannel $slackChannel, ActionRequest $request): RedirectResponse|JsonResponse
     {
         $this->handle($slackChannel, $request->user());
 
-        return back();
+        return $request->expectsJson() ? response()->json(['requested' => true]) : back();
     }
 }

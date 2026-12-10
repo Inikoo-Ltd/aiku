@@ -112,7 +112,7 @@ class StorePalletReturnsShipments extends OrgAction
         try {
             $shipment = FetchShipmentLabel::run(StoreShipment::run($palletReturn, $shipper, []));
         } catch (ValidationException $e) {
-            return ['status' => 'error', 'message' => implode(' ', Arr::flatten($e->errors()))];
+            return ['status' => 'error', 'message' => implode(' ', array_unique(Arr::flatten($e->errors())))];
         }
 
         return ['status' => 'created', 'message' => $shipment->tracking];

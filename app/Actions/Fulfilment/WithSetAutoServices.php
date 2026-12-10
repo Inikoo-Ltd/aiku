@@ -22,6 +22,7 @@ trait WithSetAutoServices
 {
     /**
      * A charge whose bill was already invoiced stays as invoiced: it is neither changed nor removed (INI-696).
+     * Only the automatic charges are managed here: a charge of the same service staff added by hand is left as they set it.
      *
      * @throws \Throwable
      */
@@ -36,7 +37,7 @@ trait WithSetAutoServices
 
         foreach ($appliedServices as $assetId => $quantity) {
             /** @var FulfilmentTransaction $transaction */
-            $transaction = $model->transactions()->where('asset_id', $assetId)->first();
+            $transaction = $model->transactions()->where('asset_id', $assetId)->where('is_auto_assign', true)->first();
 
             $recurringBill = $transaction?->recurringBillTransaction?->recurringBill;
             if ($recurringBill && $recurringBill->status !== RecurringBillStatusEnum::CURRENT) {

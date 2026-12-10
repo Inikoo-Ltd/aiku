@@ -140,6 +140,10 @@ class ShowDispatchHub extends OrgAction
                     'name'       => 'grp.org.warehouses.show.dispatching.gate',
                     'parameters' => $request->route()->originalParameters(),
                 ] : null,
+                'export_proof_route' => $this->organisation->country->code === 'GB' ? [
+                    'name'       => 'grp.org.warehouses.show.dispatching.export_proof',
+                    'parameters' => $request->route()->originalParameters(),
+                ] : null,
                 'reports_route'   => [
                     'name'       => 'grp.org.warehouses.show.dispatching.reports',
                     'parameters' => $request->route()->originalParameters(),

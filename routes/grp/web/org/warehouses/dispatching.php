@@ -6,6 +6,7 @@
  * Copyright (c) 2024, Raul A Perusquia Flores
  */
 
+use App\Actions\Dispatching\ExportProof\UI\IndexExportsWithoutOurShipment;
 use App\Actions\Dispatching\Box\UI\CreateBox;
 use App\Actions\Dispatching\Box\UI\IndexBoxes;
 use App\Actions\Dispatching\DeliveryNote\UI\IndexDeliveryNotes;
@@ -69,6 +70,7 @@ Route::prefix('consolidated')->as('partner_shipments.')->group(function () {
 });
 Route::get('customs-invoices/{partnerCustomsInvoice}/xlsx', ExportPartnerShipmentCustomsInvoice::class)->name('customs_invoices.export');
 Route::get('/gate', IndexOrdersAtGate::class)->name('gate');
+Route::get('/exports-without-proof', IndexExportsWithoutOurShipment::class)->name('export_proof');
 Route::post('/partner-staging/stage', StagePartnerStock::class)->name('partner_staging.stage');
 Route::post('/partner-staging/release', ReleasePartnerStagingTask::class)->name('partner_staging.release');
 Route::post('/gate/job-order', StoreJobOrderFromShortfall::class)->name('gate.job_order');

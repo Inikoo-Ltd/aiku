@@ -327,7 +327,6 @@ class CallApiRoyalMailGbShipping extends OrgAction
             'modelData' => [],
             'errorData' => [
                 'message' => strtolower($message),
-                'others'  => strtolower($message),
             ],
         ];
     }

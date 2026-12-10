@@ -873,7 +873,7 @@ function optInPrivately(object $test): SlackConnection
     return $connection;
 }
 
-test('an opted-in member replies, edits and deletes in a Slack DM from Verba with their own token, stored once and never broadcast; the echo adds nothing; non-members and other writes are refused, INI-593', function () {
+test('an opted-in member replies, edits and deletes in a Slack DM from Verba with their own token, stored once and never broadcast; the echo adds nothing; pins work too (HELP-5214); non-members and other writes are refused, INI-593', function () {
     Event::fake([SlackChannelMessageChanged::class, BroadcastPersonalNotification::class, \App\Events\SlackDirectMessageChanged::class]);
     Config::set('services.slack.team_id', 'T1');
     $dm = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
@@ -943,7 +943,18 @@ test('an opted-in member replies, edits and deletes in a Slack DM from Verba wit
     $webhook($readerReacts, "UWRITE{$this->s}")->assertOk();
     expect($edited->reactions()->where('name', 'tada')->exists())->toBeTrue();
 
-    actingAs($this->writer)->postJson(route('grp.chat.staff.slack.pin.toggle', ['slackChannel' => $dm->id]), ['ts' => $ts, 'pinned' => true])->assertForbidden();
+    Http::fake(['slack.com/api/pins.add' => Http::response(['ok' => true])]);
+    actingAs($this->writer)->postJson(route('grp.chat.staff.slack.pin.toggle', ['slackChannel' => $dm->id]), ['ts' => $ts, 'pinned' => true])->assertOk()->assertJsonPath('message.is_pinned', true)->assertJsonPath('pinned_count', 1);
+    $pinned = Http::recorded(fn (Request $request) => str_contains($request->url(), 'pins.add'))->last()[0];
+    expect($pinned->header('Authorization')[0])->toBe('Bearer '.$this->token)
+        ->and($pinned['channel'])->toBe($dm->slack_id)
+        ->and(Arr::last($announced()))->toBe('changed');
+    actingAs($this->bob)->postJson(route('grp.chat.staff.slack.pin.toggle', ['slackChannel' => $dm->id]), ['ts' => $ts, 'pinned' => false])->assertForbidden();
+    $unpinned = ['type' => 'pin_removed', 'user' => "UREAD{$this->s}", 'channel_id' => $dm->slack_id, 'item' => ['type' => 'message', 'channel' => $dm->slack_id, 'message' => ['ts' => $ts, 'text' => 'words']]];
+    $webhook($unpinned, "UBOB{$this->s}")->assertOk();
+    expect(SlackMessage::where('slack_channel_id', $dm->id)->where('ts', $ts)->value('pinned_at'))->not->toBeNull();
+    $webhook($unpinned, "UWRITE{$this->s}")->assertOk();
+    expect(SlackMessage::where('slack_channel_id', $dm->id)->where('ts', $ts)->value('pinned_at'))->toBeNull();
 
     actingAs($this->writer)->deleteJson(route('grp.chat.staff.slack.messages.delete', ['slackChannel' => $dm->id]), ['ts' => $ts])->assertOk();
     expect(SlackMessage::withTrashed()->where('slack_channel_id', $dm->id)->where('ts', $ts)->sole()->trashed())->toBeTrue()

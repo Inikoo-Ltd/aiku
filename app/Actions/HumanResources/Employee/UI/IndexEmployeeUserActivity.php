@@ -153,6 +153,7 @@ class IndexEmployeeUserActivity
         $internal = StaffMessage::query()
             ->join('staff_conversations', 'staff_conversations.id', '=', 'staff_messages.staff_conversation_id')
             ->where('staff_messages.user_id', $user->id)
+            ->tap(fn ($query) => \App\Actions\SysAdmin\GetStaffChatAnalytics::withoutMovedPrivateChannels($query))
             ->selectRaw("staff_messages.id, 'internal' as channel, staff_messages.body as text, coalesce(staff_conversations.name, staff_conversations.type) as conversation, staff_conversations.ulid as conversation_ulid, staff_messages.created_at");
 
         $external = ChatMessage::query()

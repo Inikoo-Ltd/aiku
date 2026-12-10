@@ -252,6 +252,9 @@ class Order extends Model implements HasMedia, Auditable
 
     public const EXPORT_PROOF_ATTACHMENT_SCOPE = 'export_proof';
 
+    /** Northern Ireland is GB in our addresses; the Isle of Man is in the UK VAT area, Jersey and Guernsey are not */
+    public const UK_VAT_AREA_COUNTRY_CODES = ['GB', 'IM'];
+
     protected $casts = [
         'handled_in_aurora'             => 'boolean',
         'data'                          => 'array',
@@ -878,6 +881,30 @@ class Order extends Model implements HasMedia, Auditable
     public function scopePaySettled(Builder $query): Builder
     {
         return $query->whereIn('orders.pay_status', self::PAY_SETTLED_STATUSES);
+    }
+
+    /**
+     * Zero-rated orders of a UK organisation that left for an address outside the UK without a shipment of ours,
+     * so the customer's own courier took them: HMRC zero-rates them only with a proof of export (INI-726).
+     * Orders imported from Aurora carry no shipments and our own group companies move goods on our pallets, so both are left out
+     */
+    public function scopeExportedWithoutOurShipment(Builder $query): Builder
+    {
+        return $query
+            ->where('orders.state', OrderStateEnum::DISPATCHED)
+            ->whereNull('orders.source_id')
+            ->whereIn('orders.organisation_id', Organisation::whereHas('country', fn (Builder $country) => $country->where('code', 'GB'))->select('id'))
+            ->whereIn('orders.tax_category_id', TaxCategory::where('rate', 0)->select('id'))
+            ->whereIn('orders.delivery_address_id', Address::whereNotIn('country_code', self::UK_VAT_AREA_COUNTRY_CODES)->select('id'))
+            ->whereNotIn('orders.customer_id', OrgPartner::whereNotNull('customer_id')->select('customer_id'))
+            ->whereNotExists(
+                fn ($shipments) => $shipments->selectRaw('1')
+                    ->from('delivery_note_order')
+                    ->join('model_has_shipments', fn ($join) => $join->on('model_has_shipments.model_id', 'delivery_note_order.delivery_note_id')->where('model_has_shipments.model_type', 'DeliveryNote'))
+                    ->join('shipments', 'shipments.id', 'model_has_shipments.shipment_id')
+                    ->whereNull('shipments.deleted_at')
+                    ->whereColumn('delivery_note_order.order_id', 'orders.id')
+            );
     }
 
     public function scopePayNotSettled(Builder $query): Builder

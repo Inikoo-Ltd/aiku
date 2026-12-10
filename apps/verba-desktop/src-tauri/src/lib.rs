@@ -1,4 +1,5 @@
 mod downloads;
+mod popups;
 mod secrets;
 #[cfg(target_os = "linux")]
 mod linux_media;
@@ -15,10 +16,10 @@ use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 
 pub const TRAY_ID: &str = "verba";
-const MAIN_WINDOW: &str = "main";
+pub(crate) const MAIN_WINDOW: &str = "main";
 const STARTED_HIDDEN_FLAG: &str = "--hidden";
 
-fn show_main_window(app: &AppHandle) {
+pub(crate) fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
         let _ = window.unminimize();
         let _ = window.show();
@@ -178,6 +179,7 @@ pub fn run() {
             unread::set_unread_count,
             was_started_hidden,
             report_problem,
+            popups::show_popup,
             set_tray_labels,
             share_bar::hide_share_bar,
             share_capture::list_share_sources,

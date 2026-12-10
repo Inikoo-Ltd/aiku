@@ -5495,6 +5495,7 @@ version = "0.2.16"
 dependencies = [
  "image",
  "keyring",
+ "notify-rust",
  "rusqlite",
  "serde",
  "serde_json",
@@ -5508,6 +5509,7 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "tauri-winrt-notification",
  "webkit2gtk",
  "windows-sys 0.59.0",
  "xcap",
