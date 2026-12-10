@@ -1182,6 +1182,10 @@ const updateShippingTbcAmount = (value: number, oldValue: number | null) => {
     )
 }
 const _shipping_price_method = ref(null)
+// A to-be-confirmed order already shows 0.00, so saving that same amount is what confirms it
+const isManualShippingUnchanged = (fieldSummary) =>
+    !get(fieldSummary, ['data', 'is_shipping_tbc'], false)
+    && get(fieldSummary, ['data', 'new_shipping_amount'], null) == get(fieldSummary, ['data', 'shipping_amount'], null)
 const isLoadingShippingManual = ref(false)
 const setShippingManualAmount = (v: number) => {
     // Section: Submit
@@ -3061,7 +3065,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                                         <span
                                                             v-if="get(fieldSummary, ['data', 'engine'], null) === 'manual'"
                                                             @click="() =>
-                                                                get(fieldSummary, ['data', 'new_shipping_amount'], null) == get(fieldSummary, ['data', 'shipping_amount'], null)
+                                                                isManualShippingUnchanged(fieldSummary)
                                                                     ? false
                                                                     : setShippingManualAmount(get(fieldSummary, ['data', 'new_shipping_amount'], get(fieldSummary, ['data', 'shipping_amount'], 0)))
                                                             " class="cursor-pointer ml-1">
@@ -3070,7 +3074,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                                                 class="text-lg align-middle"
                                                                 :style="{ '--fa-secondary-color': 'rgb(0, 255, 4)' }"
                                                                 fixed-width aria-hidden="true"
-                                                                :class="get(fieldSummary, ['data', 'new_shipping_amount'], null) == get(fieldSummary, ['data', 'shipping_amount'], null) ? 'grayscale opacity-50' : ''" />
+                                                                :class="isManualShippingUnchanged(fieldSummary) ? 'grayscale opacity-50' : ''" />
                                                         </span>
                                                     </div>
                                                 </div>
