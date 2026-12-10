@@ -170,7 +170,10 @@ class StoreEmployee extends OrgAction
 
     public function prepareForValidation(ActionRequest $request): void
     {
-        $this->prepareJobPositionsForValidation();
+        $positions = $this->get('positions');
+        if (is_array($positions) && $positions && !array_is_list($positions)) {
+            $this->prepareJobPositionsForValidation('positions', 'positions');
+        }
         if (!$this->get('username')) {
             $this->set('username', null);
         }

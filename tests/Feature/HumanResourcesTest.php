@@ -4004,6 +4004,49 @@ test('the new employee form shows login errors on its own fields', function () {
     expect(Employee::where('organisation_id', $this->organisation->id)->where('alias', 'Bicky')->firstOrFail()->getUser()->username)->toBe('bicky');
 });
 
+test('the job positions ticked on the new employee form are saved with the employee', function () {
+    $warehouse = createWarehouse();
+    expect($warehouse->organisation_id)->toBe($this->organisation->id);
+
+    $orgAdmin      = JobPosition::where('organisation_id', $this->organisation->id)->where('code', 'org-admin')->firstOrFail();
+    $administrator = StoreEmployee::make()->action($this->organisation, [
+        'worker_number'   => 'hr-positions-admin',
+        'alias'           => 'hr-positions-admin',
+        'contact_name'    => 'Hr Positions Admin',
+        'state'           => EmployeeStateEnum::WORKING,
+        'type'            => EmployeeTypeEnum::EMPLOYEE,
+        'employment_type' => EmploymentTypeEnum::FULL_TIME,
+        'positions'       => [['slug' => $orgAdmin->slug, 'scopes' => []]],
+        'username'        => 'hr-positions-admin',
+        'password'        => 'secret-password-123',
+    ]);
+    actingAs($administrator->getUser());
+
+    $this->post(route('grp.models.org.employee.store', $this->organisation->id), [
+        'contact_name'    => 'Bartek Nowak',
+        'type'            => EmployeeTypeEnum::EMPLOYEE->value,
+        'employment_type' => EmploymentTypeEnum::FULL_TIME->value,
+        'worker_number'   => 'AWN-HELP-5220',
+        'alias'           => 'Bartek',
+        'state'           => EmployeeStateEnum::WORKING->value,
+        'username'        => 'bartek-help-5220',
+        'password'        => 'Abcdefgh1234',
+        'positions'       => [
+            'gi-c'     => ['warehouses' => [$warehouse->slug]],
+            'dist-pik' => ['warehouses' => [$warehouse->slug]],
+            'rep'      => [],
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $employee = Employee::where('organisation_id', $this->organisation->id)->where('alias', 'Bartek')->firstOrFail();
+
+    $goodsInScopes = $employee->jobPositions()->where('code', 'gi-c')->firstOrFail()->pivot->scopes;
+    $goodsInScopes = is_string($goodsInScopes) ? json_decode($goodsInScopes, true) : $goodsInScopes;
+
+    expect($employee->jobPositions()->pluck('code')->sort()->values()->all())->toBe(['dist-pik', 'gi-c', 'rep'])
+        ->and($goodsInScopes)->toBe(['Warehouse' => [$warehouse->id]]);
+});
+
 test('a human resources supervisor can open the organisation clockings and employee analytics pages', function () {
     config(['employee-analytics.enabled' => true]);
     setPermissionsTeamId($this->organisation->group_id);
