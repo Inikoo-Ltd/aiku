@@ -329,6 +329,34 @@ struct VerbaUploadFile: Hashable, Sendable {
     let data: Data
 }
 
+struct VerbaAPIChatStats: Decodable, Sendable {
+    struct Day: Decodable, Sendable {
+        var day: String?
+        var messages: Int?
+    }
+
+    struct Burst: Decodable, Sendable {
+        var messages: Int?
+        var minutes: Int?
+    }
+
+    struct Person: Decodable, Sendable {
+        var name: String?
+        var messages: Int?
+        var words: Int?
+    }
+
+    var messages: Int?
+    var words: Int?
+    var people: Int?
+    var activeDays: Int?
+    var busiestDay: Day?
+    var streak: Int?
+    var bestStreak: Int?
+    var longestBurst: Burst?
+    var topPeople: [Person]?
+}
+
 struct VerbaAPI: Sendable {
     var client: APIClient = .shared
 
@@ -454,6 +482,11 @@ struct VerbaAPI: Sendable {
 
     func startDirect(userID: Int) async throws -> VerbaAPIConversation {
         try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": [userID]])), as: VerbaAPIConversationEnvelope.self).data
+    }
+
+    func chatStats(ulid: String?, slackChannelID: Int?, range: String) async throws -> VerbaAPIChatStats {
+        let base = slackChannelID.map { "slack/\($0)/stats" } ?? "conversations/\(ulid ?? "")/stats"
+        return try await client.send(Endpoint(path: path(base), queryItems: [URLQueryItem(name: "range", value: range)]), as: VerbaAPIChatStats.self)
     }
 
     func filesAndLinks(ulid: String?, slackChannelID: Int?, kind: String, cursor: String?) async throws -> VerbaJSON {
