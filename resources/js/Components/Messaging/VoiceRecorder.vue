@@ -106,12 +106,6 @@ const stop = (send: boolean) => {
     else cleanUp()
 }
 
-const sendWhatWasHeardBeforeTheMicrophoneStopped = () => {
-    if (state.value !== "recording") return
-    error.value = ctrans("The microphone stopped, so the voice message was sent up to that point.")
-    stop(true)
-}
-
 const start = async () => {
     if (state.value !== "idle" || props.disabled) return
     error.value = null
@@ -136,7 +130,6 @@ const start = async () => {
         if (event.data.size) chunks.push(event.data)
     }
     recorder.onstop = finish
-    stream.getAudioTracks().forEach((track) => track.addEventListener("ended", sendWhatWasHeardBeforeTheMicrophoneStopped, { once: true }))
     recorder.start(250)
     startedAt = performance.now()
     state.value = "recording"
