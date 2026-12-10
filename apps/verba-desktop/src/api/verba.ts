@@ -323,6 +323,11 @@ export const archiveConversation = (ulid: string) => apiRequest<unknown>("POST",
 export const toggleReaction = (messageId: number, emoji: string) =>
     apiRequest<{ data: Message }>("POST", `verba/messages/${messageId}/reactions`, { emoji }).then((response) => response.data)
 
+export const editStaffMessage = (messageId: number, body: string) =>
+    apiRequest<{ data: Message }>("PATCH", `verba/messages/${messageId}`, { body }).then((response) => response.data)
+
+export const deleteStaffMessage = (messageId: number) => apiRequest<unknown>("DELETE", `verba/messages/${messageId}`)
+
 export const forwardMessage = (messageId: number, conversationUlid: string) =>
     apiRequest<{ data: Message }>("POST", `verba/messages/${messageId}/forward`, { conversation: conversationUlid }).then((response) => response.data)
 

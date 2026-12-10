@@ -1,4 +1,7 @@
 {
+    "Delete message": "Bericht verwijderen",
+    "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.": "Enter slaat op, Shift+Enter voegt een nieuwe regel toe. Iedereen in de chat ziet het als bewerkt.",
+    "It is deleted for everyone in this chat.": "Het wordt voor iedereen in deze chat verwijderd.",
     ":count of :total online match": ":count van :total online komen overeen",
     ":people in :organisations": ":people in :organisations",
     "Find a person or organisation": "Zoek een persoon of organisatie",

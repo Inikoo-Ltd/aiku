@@ -1,4 +1,7 @@
 {
+    "Delete message": "Șterge mesajul",
+    "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.": "Enter salvează, Shift+Enter adaugă un rând nou. Toți cei din chat îl văd marcat ca editat.",
+    "It is deleted for everyone in this chat.": "Este șters pentru toți din acest chat.",
     ":count of :total online match": ":count din :total online se potrivesc",
     ":people in :organisations": ":people în :organisations",
     "Find a person or organisation": "Caută o persoană sau o organizație",

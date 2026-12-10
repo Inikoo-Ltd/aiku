@@ -1,4 +1,7 @@
 {
+    "Delete message": "Üzenet törlése",
+    "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.": "Az Enter ment, a Shift+Enter új sort kezd. A csevegésben mindenki szerkesztettként látja.",
+    "It is deleted for everyone in this chat.": "Mindenki számára törlődik ebben a csevegésben.",
     ":count of :total online match": ":total online személyből :count egyezik",
     ":people in :organisations": ":people, :organisations",
     "Find a person or organisation": "Személy vagy szervezet keresése",

@@ -681,6 +681,11 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
             receiveMessage(payload as unknown as Message)
             void markMessagesDelivered().catch(() => undefined)
             break
+        case "staff-message-deleted":
+            if (typeof payload.conversation_ulid === "string" && typeof payload.id === "number") {
+                removeMessage(payload.conversation_ulid, payload.id)
+            }
+            break
         case "staff-message-updated":
         case "staff-message-reaction":
         case "staff-message-translated":
@@ -1105,6 +1110,22 @@ async function deliverLocal(localId: number) {
 }
 
 export const retryLocalMessage = (localId: number) => deliverLocal(localId)
+
+export function replaceMessage(message: Message) {
+    mergeMessage(message)
+}
+
+export function removeMessage(conversationUlid: string, messageId: number) {
+    const loaded = verba.messages[conversationUlid]
+    if (!loaded?.some((message) => message.id === messageId)) {
+        return
+    }
+    const kept = loaded.filter((message) => message.id !== messageId)
+    verba.messages[conversationUlid] = kept
+    const ids = kept.filter((message) => message.id > 0 && !message.local_state).map((message) => message.id)
+    void storeMessages(conversationUlid, kept.filter((message) => message.id > 0 && !message.local_state), { forgetBetween: [Math.min(messageId, ...ids), Math.max(messageId, ...ids)] })
+    reloadConversationsSoon()
+}
 
 export function discardLocalMessage(message: Message) {
     pendingSends.delete(message.id)
