@@ -32,6 +32,7 @@ const emoji = ref(current?.emoji ?? "")
 const text = ref(current?.text ?? "")
 const clearAfter = ref(restoredClearAfter())
 const isPickerOpen = ref(false)
+const isPresetListOpen = ref(false)
 const pickerButton = ref<HTMLElement | null>(null)
 const isSaving = ref(false)
 const problem = ref<string | null>(null)
@@ -64,6 +65,7 @@ function usePreset(preset: (typeof PRESETS)[number]) {
     emoji.value = preset.emoji
     text.value = t(preset.text)
     clearAfter.value = preset.clear
+    isPresetListOpen.value = false
 }
 
 async function save(clear = false) {
@@ -85,17 +87,22 @@ async function save(clear = false) {
     <div class="dialog-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
         <form class="dialog status-dialog" role="dialog" :aria-label="t('Set a status')" @submit.prevent="save()">
             <h2>{{ t("Set a status") }}</h2>
+            <button v-if="current" type="button" class="back-online" :disabled="isSaving" @click="save(true)">
+                <span class="online-dot" aria-hidden="true" />
+                <span>{{ t("Online") }}</span>
+                <span class="muted-text">{{ t("Clear status") }}</span>
+            </button>
             <div class="status-field">
                 <button ref="pickerButton" type="button" class="emoji-button" :aria-label="emoji ? t('Emoji :emoji, change it', { emoji }) : t('Choose an emoji')" @click="isPickerOpen = true">
                     <span v-if="emoji">{{ emoji }}</span>
                     <Icon v-else :icon="faSmile" />
                 </button>
-                <input v-model="text" maxlength="100" :placeholder="t('What\'s your status?')" :aria-label="t('Status')" autofocus>
+                <input v-model="text" maxlength="100" :placeholder="t('What\'s your status?')" :aria-label="t('Status')" autofocus @click="isPresetListOpen = true" @input="isPresetListOpen = false" @keydown.esc.stop="isPresetListOpen = false">
                 <button v-if="emoji || text" type="button" class="clear-field" :aria-label="t('Clear')" @click="emoji = ''; text = ''"><Icon :icon="faTimes" /></button>
             </div>
 
-            <div v-if="!emoji && !text" class="presets">
-                <button v-for="preset in PRESETS" :key="preset.text" type="button" @click="usePreset(preset)">
+            <div v-if="isPresetListOpen || (!emoji && !text)" class="presets">
+                <button v-for="preset in PRESETS" :key="preset.text" type="button" :class="{ chosen: emoji === preset.emoji && text === t(preset.text) }" @click="usePreset(preset)">
                     <span class="preset-emoji">{{ preset.emoji }}</span>
                     <span>{{ t(preset.text) }}</span>
                     <span class="muted-text">{{ t(CLEAR_AFTER.find((option) => option.key === preset.clear)?.label ?? "") }}</span>
@@ -111,7 +118,6 @@ async function save(clear = false) {
 
             <p v-if="problem" class="problem">{{ problem }}</p>
             <div class="dialog-actions">
-                <button v-if="current" type="button" class="button danger" :disabled="isSaving" @click="save(true)">{{ t("Clear status") }}</button>
                 <span class="spacer" />
                 <button type="button" class="button" @click="emit('close')">{{ t("Cancel") }}</button>
                 <button type="submit" class="button primary" :disabled="isSaving || (!emoji && !text.trim())">{{ t("Save") }}</button>
@@ -171,6 +177,35 @@ async function save(clear = false) {
     font-size: 14px;
 }
 
+.back-online {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    border: 1px solid var(--chat-line-strong);
+    background: transparent;
+    border-radius: 10px;
+    padding: 9px 12px;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.back-online:hover:not(:disabled) {
+    background: var(--surface-soft);
+}
+
+.back-online .muted-text {
+    margin-left: auto;
+    font-weight: 400;
+}
+
+.online-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #2bac76;
+}
+
 .presets {
     display: flex;
     flex-direction: column;
@@ -190,6 +225,11 @@ async function save(clear = false) {
 
 .presets button:hover {
     background: var(--surface-soft);
+}
+
+.presets button.chosen {
+    background: var(--surface-soft);
+    font-weight: 700;
 }
 
 .presets .muted-text {
