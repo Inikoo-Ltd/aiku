@@ -273,6 +273,31 @@ enum VerbaRemote {
         return nil
     }
 
+    static func shared(_ item: VerbaJSON) -> VerbaSharedItem? {
+        guard let key = item["key"]?.string, let kind = item["kind"]?.string else { return nil }
+        let sent = date(item["sent_at"]?.string)
+        let by = item["shared_by"]?.string ?? ""
+        let when = dayLabel(sent)
+        switch kind {
+        case "link":
+            guard let url = item["link"]?["url"]?.string else { return nil }
+            let host = URL(string: url)?.host() ?? url
+            return VerbaSharedItem(id: key, kind: .link, title: item["link"]?["text"]?.string ?? url, detail: [host, by, when].filter { !$0.isEmpty }.joined(separator: " · "), url: url, previewURL: nil, fileName: nil)
+        case "media" where item["media"] != nil:
+            let media = item["media"]
+            let full = media?["gif_url"]?.string ?? media?["image"]?["original"]?.string
+            let thumb = media?["thumbnail"]?["original_2x"]?.string ?? media?["thumbnail"]?["original"]?.string ?? full
+            guard let full else { return nil }
+            return VerbaSharedItem(id: key, kind: .media, title: media?["name"]?.string ?? "", detail: [by, when].filter { !$0.isEmpty }.joined(separator: " · "), url: full, previewURL: thumb, fileName: nil)
+        default:
+            guard let file = item["file"], let url = file["url"]?.string else { return nil }
+            let name = file["name"]?.string ?? ""
+            let isMedia = kind == "media"
+            let preview = isMedia && file["is_video"]?.bool != true ? (file["thumbnail_url"]?.string ?? url) : nil
+            return VerbaSharedItem(id: key, kind: isMedia ? .media : .file, title: name, detail: [by, when, size(file["size"]?.int)].filter { !$0.isEmpty }.joined(separator: " · "), url: url, previewURL: preview, fileName: name)
+        }
+    }
+
     static func size(_ bytes: Int?) -> String {
         guard let bytes else { return "" }
         return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)

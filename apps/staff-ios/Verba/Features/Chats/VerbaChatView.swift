@@ -62,7 +62,7 @@ struct VerbaChatView: View {
                     }
                 }
             case .files:
-                VerbaChatFilesView()
+                VerbaChatFilesView(chatID: chatID)
             case .stats:
                 VerbaChatStatsView()
             case .team:

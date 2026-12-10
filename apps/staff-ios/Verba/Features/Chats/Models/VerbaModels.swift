@@ -125,6 +125,22 @@ struct VerbaQuote: Hashable, Sendable {
     var messageID: Int?
 }
 
+struct VerbaSharedItem: Identifiable, Hashable, Sendable {
+    enum Kind: Hashable, Sendable {
+        case media
+        case file
+        case link
+    }
+
+    let id: String
+    let kind: Kind
+    let title: String
+    let detail: String
+    let url: String
+    let previewURL: String?
+    let fileName: String?
+}
+
 struct VerbaPendingFile: Identifiable, Hashable, Sendable {
     let id = UUID()
     let attachment: VerbaAttachment

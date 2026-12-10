@@ -35,6 +35,19 @@ enum VerbaJSON: Decodable, Hashable, Sendable {
         return nil
     }
 
+    var bool: Bool? {
+        if case .bool(let value) = self { return value }
+        return nil
+    }
+
+    var cursorText: String? {
+        switch self {
+        case .string(let value): value
+        case .number(let value): String(Int(value))
+        default: nil
+        }
+    }
+
     subscript(key: String) -> VerbaJSON? {
         if case .object(let values) = self { return values[key] }
         return nil
@@ -441,6 +454,14 @@ struct VerbaAPI: Sendable {
 
     func startDirect(userID: Int) async throws -> VerbaAPIConversation {
         try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": [userID]])), as: VerbaAPIConversationEnvelope.self).data
+    }
+
+    func filesAndLinks(ulid: String?, slackChannelID: Int?, kind: String, cursor: String?) async throws -> VerbaJSON {
+        let base = slackChannelID.map { "slack/\($0)/files-links" } ?? "conversations/\(ulid ?? "")/files-links"
+        var items = [URLQueryItem(name: "kind", value: kind)]
+        if let cursor { items.append(URLQueryItem(name: "cursor", value: cursor)) }
+        let data = try await client.send(Endpoint(path: path(base), queryItems: items))
+        return try JSONDecoder().decode(VerbaJSON.self, from: data)
     }
 
     func slackMessages(channelID: Int) async throws -> VerbaAPISlackMessages {
