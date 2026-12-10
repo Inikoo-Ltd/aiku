@@ -7,6 +7,7 @@ import ToggleSwitch from "primevue/toggleswitch"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
+import { mixTargetLabel } from "@/Composables/packs"
 import { useLocaleStore } from "@/Stores/locale"
 
 interface ArtefactBatch {
@@ -71,6 +72,7 @@ interface ArtefactShowcaseData {
         position: number
         units_per_artefact: number | string
         standard_rate: number | string | null
+        mix_batch_kg?: number | string | null
     }[]
 }
 
@@ -402,7 +404,7 @@ const onToggleInDevelopment = async (value: boolean) => {
                             <td class="py-2">{{ task.position }}</td>
                             <td class="py-2">{{ task.code }} - {{ task.name }}</td>
                             <td class="py-2">{{ task.units_per_artefact }}</td>
-                            <td class="py-2">{{ task.standard_rate === null ? '-' : Number(task.standard_rate) }}</td>
+                            <td class="py-2">{{ task.standard_rate === null ? '-' : (task.mix_batch_kg ? mixTargetLabel(task.standard_rate, task.mix_batch_kg) : Number(task.standard_rate)) }}</td>
                         </tr>
                     </tbody>
                 </table>
