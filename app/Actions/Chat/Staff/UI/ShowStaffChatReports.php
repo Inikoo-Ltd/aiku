@@ -9,6 +9,8 @@
 namespace App\Actions\Chat\Staff\UI;
 
 use App\Actions\Chat\Staff\Slack\SlackWorkspace;
+use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
+use App\Models\Chat\StaffConversation;
 use App\Actions\OrgAction;
 use App\Actions\UI\WithInertia;
 use App\InertiaTable\InertiaTable;
@@ -432,6 +434,109 @@ class ShowStaffChatReports extends OrgAction
 
     public const array NOT_CONNECTED_STATUSES = ['asked_link', 'not_in_slack', 'later', 'not_yet'];
 
+    public const array OPS_EVENTS = ['ops_bar_shown', 'ops_panel_shown', 'ops_not_now', 'ops_cant_connect', 'agreed', 'connected', 'failed'];
+
+    public const int OPS_DAYS = 14;
+
+    /**
+     * People the V·Ops deadline will close (INI-635): active, a Slack person linked, no live private opt-in, in at least one
+     * V·Ops chat. People who work only for agents are left in, so the count can be one or two higher than who is closed.
+     */
+    private function opsWaitingPeople(Group $group): Builder
+    {
+        return User::query()
+            ->where('users.group_id', $group->id)
+            ->where('users.status', true)
+            ->whereExists(SlackUser::query()->whereColumn('slack_users.user_id', 'users.id')->where('slack_users.is_bot', false)->where('slack_users.is_deleted', false)
+                ->where(fn ($query) => $query->whereNotNull('slack_users.link_confirmed_at')->orWhereRaw('lower(slack_users.email) = lower(users.email)'))
+                ->whereRaw("coalesce((slack_users.data->>'is_restricted')::boolean, false) = false")
+                ->toBase())
+            ->whereNotExists(SlackConnection::query()->whereColumn('slack_connections.user_id', 'users.id')->whereNotNull('slack_connections.private_consented_at')->whereNull('slack_connections.revoked_at')->toBase())
+            ->whereExists(fn ($query) => $query->from('staff_conversation_participants')
+                ->join('staff_conversations', 'staff_conversations.id', '=', 'staff_conversation_participants.staff_conversation_id')
+                ->whereColumn('staff_conversation_participants.user_id', 'users.id')
+                ->whereNull('staff_conversation_participants.left_at')
+                ->whereIn('staff_conversations.context_type', StaffConversation::OPS_CONTEXTS));
+    }
+
+    /**
+     * The V·Ops deadline at a glance: people still to connect, and per day how many people saw the warning bar or the panel,
+     * pressed Not now or Can't connect, started connecting, connected or failed.
+     *
+     * @return array{deadline: string|null, rehearsal_from: string|null, waiting: int, dates: array<int, string>, series: array<string, array<int, int>>}
+     */
+    public function opsDeadline(Group $group): array
+    {
+        $dates = collect(range(self::OPS_DAYS - 1, 0))->map(fn (int $daysAgo) => now()->subDays($daysAgo)->toDateString());
+        $rows  = DB::table('verba_join_usage')
+            ->join('users', 'users.id', '=', 'verba_join_usage.user_id')
+            ->where('users.group_id', $group->id)
+            ->where('verba_join_usage.date', '>=', $dates->first())
+            ->whereIn('verba_join_usage.event', self::OPS_EVENTS)
+            ->groupBy('verba_join_usage.date', 'verba_join_usage.event')
+            ->selectRaw('verba_join_usage.date::text as day, verba_join_usage.event, count(distinct verba_join_usage.user_id) as people')
+            ->get()
+            ->keyBy(fn ($row) => $row->day.'|'.$row->event);
+        $deadline = SlackWriteAccess::opsDeadline();
+
+        return [
+            'deadline'       => $deadline ? Carbon::parse($deadline)->toIso8601String() : null,
+            'rehearsal_from' => SlackWriteAccess::$opsRehearsalOverride ?? SlackWriteAccess::OPS_REHEARSAL_DATE,
+            'waiting'        => $this->opsWaitingPeople($group)->count(),
+            'dates'          => $dates->all(),
+            'series'         => collect(self::OPS_EVENTS)->mapWithKeys(fn (string $event) => [$event => $dates->map(fn (string $day) => (int) ($rows[$day.'|'.$event]->people ?? 0))->all()])->all(),
+        ];
+    }
+
+    public function opsWaiting(Group $group, string $prefix = 'ops_waiting'): LengthAwarePaginator
+    {
+        InertiaTable::updateQueryBuilderParameters($prefix);
+
+        $times = fn (string $event) => fn ($query) => $query->from('verba_join_usage')->whereColumn('verba_join_usage.user_id', 'users.id')
+            ->where('verba_join_usage.event', $event)->selectRaw('coalesce(sum(verba_join_usage.count), 0)::int');
+        $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
+            $query->where(fn ($where) => $where->whereStartWith('users.contact_name', $value)->orWhereStartWith('users.username', $value));
+        });
+
+        return QueryBuilder::for($this->opsWaitingPeople($group))
+            ->select(['users.id', 'users.username', 'users.contact_name'])
+            ->selectSub(fn ($query) => $query->from('staff_messages')
+                ->join('staff_conversations', 'staff_conversations.id', '=', 'staff_messages.staff_conversation_id')
+                ->whereColumn('staff_messages.user_id', 'users.id')
+                ->whereIn('staff_conversations.context_type', StaffConversation::OPS_CONTEXTS)
+                ->whereNull('staff_messages.deleted_at')
+                ->where('staff_messages.created_at', '>=', now()->subDays(30))
+                ->selectRaw('count(*)::int'), 'ops_messages')
+            ->selectSub($times('ops_panel_shown'), 'panel_shown')
+            ->selectSub($times('ops_not_now'), 'not_now')
+            ->selectSub($times('ops_cant_connect'), 'cant_connect')
+            ->selectSub($times('agreed'), 'tried')
+            ->selectSub($times('failed'), 'failed')
+            ->selectSub(fn ($query) => $query->from('verba_join_usage')->whereColumn('verba_join_usage.user_id', 'users.id')->whereIn('verba_join_usage.event', self::OPS_EVENTS)->selectRaw('max(verba_join_usage.date)'), 'last_seen')
+            ->defaultSort('-ops_messages')
+            ->allowedSorts(['contact_name', 'ops_messages', 'panel_shown', 'not_now', 'cant_connect', 'tried', 'failed', 'last_seen'])
+            ->allowedFilters([$globalSearch])
+            ->withPaginator($prefix, tableName: request()->route()?->getName())
+            ->withQueryString();
+    }
+
+    public function opsWaitingTableStructure(string $prefix = 'ops_waiting'): Closure
+    {
+        return function (InertiaTable $table) use ($prefix) {
+            $table->name($prefix)->pageName($prefix.'Page')
+                ->withGlobalSearch()
+                ->column(key: 'contact_name', label: __('Person'), canBeHidden: false, sortable: true, searchable: true)
+                ->column(key: 'ops_messages', label: __('V·Ops messages, 30 days'), sortable: true, align: 'right')
+                ->column(key: 'panel_shown', label: __('Saw the panel'), sortable: true, align: 'right')
+                ->column(key: 'not_now', label: __('Not now'), sortable: true, align: 'right')
+                ->column(key: 'cant_connect', label: __("Can't connect"), sortable: true, align: 'right')
+                ->column(key: 'tried', label: __('Tried to connect'), sortable: true, align: 'right')
+                ->column(key: 'failed', label: __('Failed'), sortable: true, align: 'right')
+                ->column(key: 'last_seen', label: __('Last seen'), sortable: true, align: 'right')
+                ->defaultSort('-ops_messages');
+        };
+    }
+
     /**
      * Where one person is now, the first that applies. Connected is their live Slack connection, however they made it
      * (the join page or their settings); asking to be linked or saying they are not in Slack counts only while no
@@ -588,10 +693,12 @@ class ShowStaffChatReports extends OrgAction
                 'joining'     => $seesJoining ? JsonResource::collection($this->joining($group, $request->query('joining_status'))) : null,
                 'joining_status'  => $request->query('joining_status'),
                 'joining_summary' => $seesJoining ? $this->joiningSummary($group) : null,
+                'ops_deadline'    => $seesJoining ? $this->opsDeadline($group) : null,
+                'ops_waiting'     => $seesJoining ? JsonResource::collection($this->opsWaiting($group)) : null,
             ]
         )->table($this->tableStructure());
 
-        return $seesJoining ? $response->table($this->joiningTableStructure()) : $response;
+        return $seesJoining ? $response->table($this->joiningTableStructure())->table($this->opsWaitingTableStructure()) : $response;
     }
 
     public function getBreadcrumbs(): array

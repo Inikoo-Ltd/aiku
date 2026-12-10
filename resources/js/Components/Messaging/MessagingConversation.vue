@@ -9,7 +9,8 @@ import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 import StaffOutsideHoursNotice from "@/Components/Messaging/StaffOutsideHoursNotice.vue"
 import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
-import { OPS_CONTEXTS, opsNotNow, useVerbaOpsJoin, type VerbaSlackJoin } from "@/Composables/useVerbaJoin"
+import { OPS_CONTEXTS, opsNotNow, recordVerbaJoin, useVerbaOpsJoin, type VerbaSlackJoin } from "@/Composables/useVerbaJoin"
+import VerbaConnectTicketButton from "@/Components/Messaging/VerbaConnectTicketButton.vue"
 import Dialog from "primevue/dialog"
 import Textarea from "primevue/textarea"
 import InputText from "primevue/inputtext"
@@ -213,6 +214,25 @@ const { opsJoin, opsClosed, opsAskToday } = useVerbaOpsJoin()
 const isWorkChat = computed(() => OPS_CONTEXTS.includes(props.conversation.context_type ?? ""))
 const opsClosedHere = computed(() => isWorkChat.value && opsClosed.value && !!opsJoin.value)
 const opsAskHere = computed(() => isWorkChat.value && opsAskToday.value)
+const isRehearsalSkipped = ref(false)
+const opsRehearsalHere = computed(() => isWorkChat.value && !!opsJoin.value?.rehearsal && !opsClosed.value && !isRehearsalSkipped.value)
+const opsLockedHere = computed(() => opsClosedHere.value || opsRehearsalHere.value)
+const opsDeadlineLabel = computed(() => {
+    const deadline = opsJoin.value?.deadline
+    if (!deadline) return ""
+    const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: "long" }).formatToParts(new Date(deadline)).find((part) => part.type === "timeZoneName")?.value
+    return useFormatTime(deadline, { formatTime: "EEEE d MMMM, HH:mm" }) + (zone ? ` (${zone})` : "")
+})
+const opsNoticeHere = computed(() => isWorkChat.value && !!opsJoin.value && !opsClosed.value && !opsRehearsalHere.value)
+watch(opsLockedHere, (shown) => shown && recordVerbaJoin("ops_panel_shown"), { immediate: true })
+watch(opsNoticeHere, (shown) => shown && recordVerbaJoin("ops_bar_shown"), { immediate: true })
+const skipRehearsal = () => {
+    isRehearsalSkipped.value = true
+    recordVerbaJoin("ops_not_now")
+}
+const opsNoticeText = computed(() => opsJoin.value?.deadline
+    ? ctrans("From :date, connect your Slack to Verba to write in V·Ops chats.", { date: opsDeadlineLabel.value })
+    : ctrans("Soon you will need to connect your Slack to Verba to write in V·Ops chats."))
 const isOpsJoinOpen = ref(false)
 const hasAskedOps = ref(false)
 const askOpsJoin = () => {
@@ -1635,8 +1655,33 @@ const onReactionPick = (emoji: string) => {
             class="min-h-0 flex-1"
             @jump="showMessage" />
 
+        <div v-if="opsNoticeHere" v-show="activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 bg-red-600 px-4 py-3 text-sm font-semibold text-white" role="alert">
+            <FontAwesomeIcon icon="fal fa-lock" class="text-lg text-white" fixed-width aria-hidden="true" />
+            <span class="flex-1">{{ opsNoticeText }}</span>
+            <VerbaConnectTicketButton :join="opsJoin!" on-red />
+            <Button type="white" class="!font-semibold !text-red-700" :label="ctrans('Connect now')" @click="isOpsJoinOpen = true" />
+        </div>
+        <div v-if="opsLockedHere" v-show="activeTab === 'messages'" class="flex flex-1 flex-col items-center justify-center gap-y-3 bg-gray-50 px-6 py-10 text-center" role="alert">
+            <FontAwesomeIcon icon="fal fa-lock" class="text-3xl text-red-500" fixed-width aria-hidden="true" />
+            <template v-if="opsRehearsalHere">
+                <p class="max-w-lg text-2xl font-bold text-red-600">{{ opsDeadlineLabel ? ctrans("From :date, V·Ops is closed until you connect", { date: opsDeadlineLabel }) : ctrans("Soon V·Ops is closed until you connect") }}</p>
+                <p class="max-w-sm text-sm text-gray-600">{{ ctrans("This is how it will look. Connect your Slack to Verba now, it takes a minute, and nothing stops for you.") }}</p>
+            </template>
+            <template v-else>
+                <p class="text-base font-semibold text-gray-900">{{ ctrans("Connect your Slack to Verba to use V·Ops") }}</p>
+                <p class="max-w-sm text-sm text-gray-600">{{ ctrans("Messages and task buttons open again as soon as you connect. It takes a minute.") }}</p>
+            </template>
+            <div class="flex items-center gap-x-4">
+                <VerbaConnectTicketButton :join="opsJoin!" />
+                <Button v-if="opsRehearsalHere" type="tertiary" :label="ctrans('Not now')" @click="skipRehearsal" />
+                <Button type="secondary" :label="ctrans('Connect now')" @click="isOpsJoinOpen = true" />
+            </div>
+            <Dialog v-model:visible="isOpsJoinOpen" modal :header="ctrans('Join Verba')" :style="{ width: '32rem' }" :breakpoints="{ '640px': '95vw' }">
+                <VerbaJoinCard :join="opsJoin!" :return-chat="conversation.ulid" no-later />
+            </Dialog>
+        </div>
         <!-- Messages -->
-        <div v-show="activeTab === 'messages'" ref="messagesContainer" class="flex-1 overflow-y-auto py-2" :class="isDesk ? 'text-[#1d1c1d] [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]' : 'px-3'" :style="floatsHeader ? undefined : wallpaperStyle(conversation.wallpaper)" @scroll="onScroll">
+        <div v-show="activeTab === 'messages' && !opsLockedHere" ref="messagesContainer" class="flex-1 overflow-y-auto py-2" :class="isDesk ? 'text-[#1d1c1d] [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]' : 'px-3'" :style="floatsHeader ? undefined : wallpaperStyle(conversation.wallpaper)" @scroll="onScroll">
             <div v-if="isLoadFailed" class="flex h-full flex-col items-center justify-center gap-3 px-5 text-center text-sm text-gray-600" role="alert">
                 {{ ctrans("The messages could not be loaded, try again") }}
                 <Button type="tertiary" class="bg-white" :label="ctrans('Retry')" @click="retryLoading">
@@ -2011,14 +2056,7 @@ const onReactionPick = (emoji: string) => {
                 <VerbaJoinCard :join="dmJoin" />
             </Dialog>
         </div>
-        <div v-else-if="opsClosedHere" v-show="activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 border-t border-gray-200 bg-gray-50 px-3 py-3 text-xs text-gray-600" role="status" :style="fullScreen ? { paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' } : {}">
-            <FontAwesomeIcon icon="fal fa-lock" class="text-gray-400" fixed-width aria-hidden="true" />
-            <span class="flex-1">{{ ctrans("To write in V·Ops chats, connect your Slack to Verba. You can still read this chat.") }}</span>
-            <Button type="secondary" size="xs" :label="ctrans('Connect')" @click="isOpsJoinOpen = true" />
-            <Dialog v-model:visible="isOpsJoinOpen" modal :header="ctrans('Join Verba')" :style="{ width: '32rem' }" :breakpoints="{ '640px': '95vw' }">
-                <VerbaJoinCard :join="opsJoin!" :return-chat="conversation.ulid" no-later />
-            </Dialog>
-        </div>
+        <template v-else-if="opsLockedHere" />
         <div v-else-if="conversation.is_alerts_feed && !parentMessage" v-show="activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 border-t border-gray-200 bg-gray-50 px-3 py-3 text-xs text-gray-600" role="status" :style="fullScreen ? { paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' } : {}">
             <FontAwesomeIcon icon="fal fa-lock" class="text-gray-400" fixed-width aria-hidden="true" />
             <span class="flex-1">{{ ctrans("Only Aiku posts here. Reply to an alert to talk about it.") }}</span>
