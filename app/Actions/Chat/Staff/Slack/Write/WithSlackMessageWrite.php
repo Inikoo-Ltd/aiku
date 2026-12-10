@@ -101,6 +101,17 @@ trait WithSlackMessageWrite
         }
     }
 
+    /**
+     * Nothing new goes into a DM whose other person has left (HELP-5230): Slack still accepts a post to a deactivated
+     * person's DM, so Verba refuses it before asking Slack. Editing and deleting one's own old messages stay open.
+     */
+    protected function ensureOpenDirect(SlackChannel $slackChannel): void
+    {
+        if ($slackChannel->direct_type && \App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::isClosedDirect($slackChannel)) {
+            $this->refuse(__('This conversation is closed in Slack, the other person is no longer there.'));
+        }
+    }
+
     protected function liveMessage(SlackChannel $slackChannel, string $ts): SlackMessage
     {
         return SlackMessage::where('slack_channel_id', $slackChannel->id)->where('ts', $ts)->firstOrFail();

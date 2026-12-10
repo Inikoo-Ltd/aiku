@@ -345,6 +345,7 @@ class UploadSlackLargeFile
     private function ensureWritable(User $user, SlackChannel $slackChannel): void
     {
         $this->ensureMayWrite($user, $slackChannel);
+        $this->ensureOpenDirect($slackChannel);
         if (!$slackChannel->is_private && !SlackChannel::kept()->whereKey($slackChannel->id)->exists()) {
             $this->refuse(__('Files cannot be sent to this channel.'));
         }

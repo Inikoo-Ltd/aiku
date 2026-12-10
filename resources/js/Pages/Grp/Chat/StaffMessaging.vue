@@ -66,6 +66,7 @@ interface SlackChannelListItem {
     is_archived: boolean
     workspace?: string | null
     in_list?: boolean
+    is_closed?: boolean
     last_message_at: string | null
     unread_count?: number
     unread_mentions?: number
@@ -371,7 +372,7 @@ const unreadOfConversation = (conversation: DirectRow) => (conversation.unread_c
 const lastActivityOf = (conversation: DirectRow) => Math.max(Date.parse(conversation.last_message_at ?? "") || 0, Date.parse(slackDirectOf(conversation)?.last_message_at ?? "") || 0)
 const peopleWithAikuChat = computed(() => new Set(messagingConversations.value.map(otherUserIdOf).filter((id): id is number => !!id)))
 const keptSlackDirectUserIds = ref<number[]>([])
-const separateDirectChannels = computed(() => knownDirectChannels.value.filter((channel) => !channel.other_user_id || !peopleWithAikuChat.value.has(channel.other_user_id) || keptSlackDirectUserIds.value.includes(channel.other_user_id)))
+const separateDirectChannels = computed(() => knownDirectChannels.value.filter((channel) => !channel.is_closed || isSelectedChannel(channel.id)).filter((channel) => !channel.other_user_id || !peopleWithAikuChat.value.has(channel.other_user_id) || keptSlackDirectUserIds.value.includes(channel.other_user_id)))
 const directChatWith = (userId: number) => [...messagingConversations.value, ...(selectedConversation.value ? [selectedConversation.value] : [])].find((conversation) => otherUserIdOf(conversation) === userId) ?? null
 const isDirectChatOpenWith = (userId: number | null | undefined) => !!userId && !!selectedConversation.value && otherUserIdOf(selectedConversation.value) === userId
 const directChannelUnread = (channel: SlackChannelListItem) => unreadOf(channel.id) + (channel.other_user_id && keptSlackDirectUserIds.value.includes(channel.other_user_id) ? directChatWith(channel.other_user_id)?.unread_count ?? 0 : 0)

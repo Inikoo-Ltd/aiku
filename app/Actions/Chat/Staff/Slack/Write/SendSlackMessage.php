@@ -90,6 +90,7 @@ class SendSlackMessage
         if (!$this->mayWriteHere($user, $slackChannel)) {
             $this->refuse(__('Messages cannot be sent to this channel.'));
         }
+        $this->ensureOpenDirect($slackChannel);
 
         $text = $this->withMentions(self::toSlackText(trim($text)), $user, $slackChannel, $notifyEveryone);
         if ($text === '') {
