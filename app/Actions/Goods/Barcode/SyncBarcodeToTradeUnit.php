@@ -10,8 +10,10 @@
 namespace App\Actions\Goods\Barcode;
 
 use App\Actions\Catalogue\Product\Hydrators\ProductsHydrateBarcodeFromTradeUnit;
+use App\Actions\Goods\Stock\FillStockSkoAndCartonBarcodes;
 use App\Actions\OrgAction;
 use App\Enums\Helpers\Barcode\BarcodeStatusEnum;
+use App\Models\Goods\Stock;
 use App\Models\Goods\TradeUnit;
 use App\Models\Helpers\Barcode;
 use App\Models\Inventory\OrgStock;
@@ -58,22 +60,29 @@ class SyncBarcodeToTradeUnit extends OrgAction
         ]);
 
         if ($previousActiveTradeUnit && $previousActiveTradeUnit->id !== $newTradeUnit?->id) {
-            $this->refreshOrgStockUnitBarcodes($previousActiveTradeUnit);
+            static::refreshOrgStockUnitBarcodes($previousActiveTradeUnit);
             ProductsHydrateBarcodeFromTradeUnit::dispatch($previousActiveTradeUnit);
         }
         if ($newTradeUnit) {
-            $this->refreshOrgStockUnitBarcodes($newTradeUnit);
+            static::refreshOrgStockUnitBarcodes($newTradeUnit);
             ProductsHydrateBarcodeFromTradeUnit::dispatch($newTradeUnit);
         }
 
         return $barcode;
     }
 
-    private function refreshOrgStockUnitBarcodes(TradeUnit $tradeUnit): void
+    public static function refreshOrgStockUnitBarcodes(TradeUnit $tradeUnit): void
     {
-        OrgStock::where('is_single_trade_unit', true)
-            ->whereHas('tradeUnits', fn ($query) => $query->where('trade_units.id', $tradeUnit->id))
-            ->update(['unit_barcode' => $tradeUnit->barcode]);
+        $orgStocks = OrgStock::where('is_single_trade_unit', true)
+            ->whereHas('tradeUnits', fn ($query) => $query->where('trade_units.id', $tradeUnit->id));
+
+        $orgStocks->clone()->update(['unit_barcode' => $tradeUnit->barcode]);
+
+        if ($tradeUnit->barcode) {
+            Stock::whereIn('id', $orgStocks->whereNotNull('stock_id')->select('stock_id'))
+                ->get()
+                ->each(fn (Stock $stock) => FillStockSkoAndCartonBarcodes::run($stock));
+        }
     }
 
     public function action(Barcode $barcode, ?TradeUnit $newTradeUnit = null): Barcode

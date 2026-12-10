@@ -1,0 +1,402 @@
+import SwiftUI
+
+struct VerbaChatFilesView: View {
+    let chatID: String
+    @Environment(\.openURL) private var openURL
+    @State private var filter: Filter = .all
+    @State private var items: [VerbaSharedItem] = []
+    @State private var nextCursor: String?
+    @State private var isLoading = false
+    @State private var hasLoaded = false
+    @State private var problem: String?
+    @State private var openedPicture: VerbaSharedItem?
+    @State private var sharedFile: VerbaSharedFile?
+    @State private var downloadingID: String?
+    private let store = VerbaStore.shared
+
+    enum Filter: String, CaseIterable {
+        case all = "All"
+        case media = "Media"
+        case files = "Files"
+        case links = "Links"
+
+        var serverKind: String {
+            switch self {
+            case .all: "all"
+            case .media: "media"
+            case .files: "files"
+            case .links: "links"
+            }
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 6) {
+                    ForEach(Filter.allCases, id: \.self) { choice in
+                        Button {
+                            filter = choice
+                        } label: {
+                            Text(L10n.text(choice.rawValue))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(filter == choice ? .white : VerbaColor.textSoft)
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 30)
+                                .background(filter == choice ? VerbaColor.accent : VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 6))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                content
+            }
+            .padding(16)
+        }
+        .refreshable { await load(reset: true) }
+        .task(id: filter) { await load(reset: true) }
+        .verbaSheet(item: $openedPicture) { item in
+            VerbaRemoteImage(url: item.url, contentMode: .fit)
+                .frame(maxWidth: .infinity, minHeight: 320)
+                .padding(16)
+        }
+        .sheet(item: $sharedFile) { file in
+            VerbaShareSheet(url: file.url)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let problem, !hasLoaded {
+            VerbaLoadProblem(message: problem) {
+                Task { await load(reset: true) }
+            }
+        } else if !hasLoaded {
+            ProgressView().frame(maxWidth: .infinity).padding(40)
+        } else if items.isEmpty {
+            Text(emptyText)
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.muted)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 32)
+        } else {
+            let media = items.filter { $0.kind == .media }
+            let files = items.filter { $0.kind == .file }
+            let links = items.filter { $0.kind == .link }
+            if !media.isEmpty {
+                heading("Media")
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    ForEach(media) { item in
+                        mediaTile(item)
+                    }
+                }
+            }
+            if !files.isEmpty {
+                heading("Files")
+                ForEach(files) { item in
+                    fileRow(item)
+                }
+            }
+            if !links.isEmpty {
+                heading("Links")
+                ForEach(links) { item in
+                    linkRow(item)
+                }
+            }
+            if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            if nextCursor != nil {
+                Button {
+                    Task { await load(reset: false) }
+                } label: {
+                    Group {
+                        if isLoading {
+                            ProgressView()
+                        } else {
+                            Text("Show more")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(VerbaColor.textSoft)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .disabled(isLoading)
+            }
+        }
+    }
+
+    private var emptyText: String {
+        switch filter {
+        case .all: L10n.text("Nothing shared here yet")
+        case .media: L10n.text("No pictures or videos shared here yet")
+        case .files: L10n.text("No files shared here yet")
+        case .links: L10n.text("No links shared here yet")
+        }
+    }
+
+    private func load(reset: Bool) async {
+        guard let chat = store.chat(chatID), chat.ulid != nil || chat.slackChannelID != nil else {
+            hasLoaded = true
+            return
+        }
+        if reset {
+            nextCursor = nil
+            hasLoaded = false
+        }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let answer = try await VerbaAPI().filesAndLinks(ulid: chat.ulid, slackChannelID: chat.slackChannelID, kind: filter.serverKind, cursor: reset ? nil : nextCursor)
+            let page: [VerbaSharedItem]
+            if case .array(let rows) = answer["items"] ?? .null {
+                page = rows.compactMap(VerbaRemote.shared)
+            } else {
+                page = []
+            }
+            items = reset ? page : items + page.filter { item in !items.contains { $0.id == item.id } }
+            nextCursor = answer["next_cursor"]?.cursorText
+            problem = nil
+            hasLoaded = true
+        } catch is CancellationError {
+            return
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    private func download(_ item: VerbaSharedItem) {
+        guard downloadingID == nil else { return }
+        downloadingID = item.id
+        Task {
+            defer { downloadingID = nil }
+            guard let data = await VerbaImageLoader.data(for: item.url) else {
+                problem = L10n.text("The file could not be downloaded.")
+                return
+            }
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let file = folder.appendingPathComponent(item.fileName ?? item.title)
+                try data.write(to: file, options: .completeFileProtection)
+                sharedFile = VerbaSharedFile(url: file)
+            } catch {
+                problem = error.localizedDescription
+            }
+        }
+    }
+
+    private func heading(_ title: String) -> some View {
+        Text(L10n.text(title).uppercased())
+            .font(.system(size: 11, weight: .bold))
+            .foregroundStyle(VerbaColor.muted)
+    }
+
+    private func mediaTile(_ item: VerbaSharedItem) -> some View {
+        Button {
+            if let preview = item.previewURL, !preview.isEmpty {
+                openedPicture = item
+            } else {
+                download(item)
+            }
+        } label: {
+            Group {
+                if let preview = item.previewURL {
+                    VerbaRemoteImage(url: preview)
+                } else {
+                    ZStack {
+                        VerbaColor.surfaceSoft
+                        Image(systemName: "play.rectangle").font(.system(size: 22)).foregroundStyle(VerbaColor.muted)
+                    }
+                }
+            }
+            .aspectRatio(1, contentMode: .fill)
+            .frame(minWidth: 0, maxWidth: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: item.title))
+    }
+
+    private func fileRow(_ item: VerbaSharedItem) -> some View {
+        Button {
+            download(item)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "doc")
+                    .foregroundStyle(VerbaColor.muted)
+                    .frame(width: 36, height: 36)
+                    .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 6))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: item.title).font(.system(size: 14, weight: .bold)).foregroundStyle(VerbaColor.text).lineLimit(1)
+                    Text(verbatim: item.detail).font(.system(size: 12)).foregroundStyle(VerbaColor.muted).lineLimit(1)
+                }
+                Spacer()
+                if downloadingID == item.id {
+                    ProgressView()
+                } else {
+                    Image(systemName: "arrow.down.to.line").foregroundStyle(VerbaColor.muted)
+                        .accessibilityLabel("Save to the phone")
+                }
+            }
+            .padding(10)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func linkRow(_ item: VerbaSharedItem) -> some View {
+        Button {
+            if let url = URL(string: item.url) { openURL(url) }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "link")
+                    .foregroundStyle(VerbaColor.link)
+                    .frame(width: 36, height: 36)
+                    .background(VerbaColor.mentionSoft, in: RoundedRectangle(cornerRadius: 6))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: item.title).font(.system(size: 14, weight: .bold)).foregroundStyle(VerbaColor.text).lineLimit(2)
+                    Text(verbatim: item.detail).font(.system(size: 12)).foregroundStyle(VerbaColor.muted).lineLimit(1)
+                }
+                Spacer()
+            }
+            .padding(10)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct VerbaSharedFile: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+struct VerbaShareSheet: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+struct VerbaChatStatsView: View {
+    @State private var range = "30 days"
+    private let ranges = ["7 days", "30 days", "All time"]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 6) {
+                    ForEach(ranges, id: \.self) { name in
+                        Button {
+                            range = name
+                        } label: {
+                            Text(L10n.text(name))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(range == name ? .white : VerbaColor.textSoft)
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 30)
+                                .background(range == name ? VerbaColor.accent : VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 6))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                    statCard("Messages", value: "412")
+                    statCard("Words", value: "3,980")
+                    statCard("Active days", value: "21")
+                    statCard("Streak", value: "6", note: "best 11")
+                    statCard("Busiest day", value: "Tuesday")
+                }
+                Text("Who writes most")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+                    .padding(.top, 6)
+                writerBar("Sarah K.", count: 248, share: 1)
+                writerBar("Louis Perez", count: 164, share: 0.66)
+            }
+            .padding(16)
+        }
+    }
+
+    private func statCard(_ title: String, value: String, note: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(L10n.text(title)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(verbatim: value).font(.system(size: 22, weight: .heavy)).foregroundStyle(VerbaColor.text)
+                if let note {
+                    Text(verbatim: note).font(.system(size: 11)).foregroundStyle(VerbaColor.muted)
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+    }
+
+    private func writerBar(_ name: String, count: Int, share: CGFloat) -> some View {
+        HStack(spacing: 10) {
+            Text(verbatim: name).font(.system(size: 13)).frame(width: 90, alignment: .leading)
+            GeometryReader { proxy in
+                Capsule().fill(VerbaColor.accent).frame(width: proxy.size.width * share, height: 8)
+                    .frame(maxHeight: .infinity, alignment: .center)
+            }
+            .frame(height: 16)
+            Text(verbatim: "\(count)").font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+        }
+        .foregroundStyle(VerbaColor.text)
+    }
+}
+
+struct VerbaChatPeopleView: View {
+    let people: [VerbaPerson]
+    let onOpen: (VerbaPerson) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L10n.format("%lld people · %lld online", people.count, people.filter(\.isOnline).count))
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                ForEach(people) { person in
+                    Button {
+                        onOpen(person)
+                    } label: {
+                        row(person)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(person.isApp)
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    private func row(_ person: VerbaPerson) -> some View {
+        HStack(spacing: 12) {
+            VerbaAvatar(person, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: person.id == VerbaStore.meID ? "\(person.name) (\(L10n.text("you")))" : person.name)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+                Text(verbatim: "@\(person.handle)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                if let status = person.status {
+                    Text(verbatim: status).font(.system(size: 12)).foregroundStyle(VerbaColor.textSoft)
+                }
+            }
+            Spacer()
+        }
+        .padding(12)
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+        .contentShape(Rectangle())
+    }
+}

@@ -1807,6 +1807,69 @@ test('an agent invoices a container from its lines, its charges are the ledger l
     $addCharge()->assertSessionHasErrors('stock_delivery_id');
 });
 
+test('the agent sees the commission charged on its container invoices in one month or a range of months (INI-721)', function () {
+    $orgAgent = createFreshOrgAgent($this);
+    $agent    = $orgAgent->agent;
+    $orgAgent->update(['agent_fee_percentage' => 5]);
+
+    $invoiceContainer = function (string $code, float $goods, string $date) use ($agent) {
+        $stockDelivery = createStockDeliveryWithItems($this, $code.'-'.Str::random(6), [10]);
+        $stockDelivery->updateQuietly(['agent_id' => $agent->id]);
+        $agent->organisation->update(['currency_id' => $stockDelivery->currency_id]);
+        $stockDelivery->items()->firstOrFail()->updateQuietly(['net_amount' => $goods]);
+        $invoice = StoreAgentInvoice::make()->handle($agent, $stockDelivery->refresh());
+        $invoice->updateQuietly(['date' => $date]);
+
+        return $invoice;
+    };
+
+    $october  = $invoiceContainer('COMM-OCT', 100, '2026-10-15');
+    $december = $invoiceContainer('COMM-DEC', 200, '2026-12-05');
+    StoreAgentLedgerEntry::make()->action($agent, ['organisation_id' => $october->organisation_id, 'date' => '2026-10-15', 'stock_delivery_id' => $october->stock_delivery_id, 'type' => 'other_expense', 'amount' => 4, 'notes' => 'Forklift']);
+
+    expect(UpdateAgentInvoiceCharges::isCommissionCharge('Agent fee · 5% of the goods'))->toBeTrue()
+        ->and(UpdateAgentInvoiceCharges::isCommissionCharge('Agency fee'))->toBeTrue()
+        ->and(UpdateAgentInvoiceCharges::isCommissionCharge('Commission'))->toBeTrue()
+        ->and(UpdateAgentInvoiceCharges::isCommissionCharge('Other expense · Forklift'))->toBeFalse()
+        ->and(collect($october->refresh()->charges))->toHaveCount(2);
+
+    $agentOrganisation = $agent->organisation;
+    setPermissionsTeamId($this->group->id);
+    actingAs(agentOrganisationAdmin($agentOrganisation, 'agt-ic-'.Str::lower(Str::random(6))));
+    $page = fn (array $query) => $this->get(route('grp.org.agent.accounting.invoice_commission.index', [$agentOrganisation->slug, ...$query]))->assertOk();
+
+    $page(['from' => '2026-10'])
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Org/Procurement/AgentInvoiceCommission')
+            ->where('from', '2026-10')
+            ->where('to', '2026-10')
+            ->has('invoices', 1)
+            ->where('invoices.0.reference', $october->reference)
+            ->where('invoices.0.goods_amount', 100)
+            ->where('invoices.0.commission_amount', 5)
+            ->where('invoices.0.percentage', 5)
+            ->has('invoices.0.charges', 1)
+            ->has('totals', 1)
+            ->where('totals.0.commission_amount', 5));
+
+    $page(['from' => '2026-12', 'to' => '2026-10'])
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('from', '2026-10')
+            ->where('to', '2026-12')
+            ->where('invoices', fn ($rows) => collect($rows)->pluck('reference')->all() === [$october->reference, $december->reference])
+            ->where('totals.0.invoices', 2)
+            ->where('totals.0.goods_amount', 300)
+            ->where('totals.0.commission_amount', 15)
+            ->where('totals.0.percentage', 5));
+
+    $page(['from' => '2026-11'])->assertInertia(fn (AssertableInertia $page) => $page->has('invoices', 0)->has('totals', 0));
+
+    $page(['from' => 'not-a-month'])->assertInertia(fn (AssertableInertia $page) => $page->where('from', now()->format('Y-m'))->where('to', now()->format('Y-m')));
+
+    $this->get(route('grp.org.agent.accounting.invoices.index', $agentOrganisation->slug))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('layout.navigation.org', fn ($navigation) => str_contains(json_encode($navigation), 'grp.org.agent.accounting.invoice_commission.index')));
+});
+
 test('an agent billed monthly invoices its commission at each supplier or organisation fee with a subtotal per partner, and its retainer, never on its containers (INI-208, HELP-5162)', function () {
     $this->withoutVite();
     $orgAgent = createFreshOrgAgent($this);
@@ -5446,7 +5509,7 @@ test('who pays an agent supplier is a default on the agent and a route of its ow
     expect($fieldOf(route('grp.org.agent.settings.edit', $agentOrganisation->slug))['readonly'])->toBeTrue();
 });
 
-test('an order whose supplier is paid direct is left out of the agent money requests and gets the buyer payment box, unless the agent already paid or asked for it (HELP-5175)', function () {
+test('an order whose supplier is paid direct or via the shipping company is left out of the agent money requests and gets the buyer payment box, unless the agent already paid or asked for it (HELP-5175)', function () {
     $this->withoutVite();
     $orgAgent = createFreshOrgAgent($this);
     $agent    = $orgAgent->agent;
@@ -5466,10 +5529,12 @@ test('an order whose supplier is paid direct is left out of the agent money requ
     expect($advance)->toBeGreaterThan(0);
     $showPage()->assertInertia(fn (AssertableInertia $page) => $page->where('payments', null)->whereNot('agent_money', null));
 
-    $supplier->update(['supplier_payment_route' => AgentSupplierPaymentRouteEnum::DIRECT]);
-    expect($line())->toBeNull();
-    $askFor($advance)->assertSessionHasErrors();
-    $showPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agent_money', null)->where('payments.can_confirm', true));
+    foreach ([AgentSupplierPaymentRouteEnum::DIRECT, AgentSupplierPaymentRouteEnum::VIA_SHIPPING_COMPANY] as $routePaidByBuyingCompany) {
+        $supplier->update(['supplier_payment_route' => $routePaidByBuyingCompany]);
+        expect($line())->toBeNull();
+        $askFor($advance)->assertSessionHasErrors();
+        $showPage()->assertInertia(fn (AssertableInertia $page) => $page->where('agent_money', null)->where('payments.can_confirm', true));
+    }
 
     \App\Actions\SupplyChain\AgentPayment\StoreAgentLedgerEntry::make()->action($agent, ['organisation_id' => $client->id, 'type' => 'supplier_deposit', 'date' => date('Y-m-d'), 'amount' => 30, 'purchase_order_id' => $order->id]);
     expect($line())->toMatchArray(['advance_due' => 0.0, 'balance_due' => 30.0]);

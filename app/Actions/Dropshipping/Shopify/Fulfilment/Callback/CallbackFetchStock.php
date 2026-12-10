@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dropshipping\Shopify\Fulfilment\Callback;
 
+use App\Actions\Dropshipping\Shopify\Product\BulkUpdateShopifyPortfolio;
 use App\Actions\Dropshipping\WooCommerce\Product\UpdateWooCustomerSalesChannelPortfolio;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
@@ -28,6 +29,8 @@ class CallbackFetchStock extends OrgAction
 
     /**
      * Cache stock payload for 5 minutes per customer sales channel and dispatch background updater.
+     * Only portfolios still on the channel answer: a removed one keeps its sku, and its 0 overwrote
+     * the stock of the live product carrying the same sku (CUS-1851).
      *
      * @throws \Throwable
      */
@@ -49,17 +52,19 @@ class CallbackFetchStock extends OrgAction
                     'id',
                     Portfolio::where('customer_sales_channel_id', $channelId)
                         ->where('item_type', 'Product')
+                        ->where('status', true)
                         ->pluck('item_id')
                 )
                 ->get()
                 ->keyBy('id');
 
-            $stock        = [];
-            $platformSkus = [];
+            $holdersBySku         = [];
+            $holdersByPlatformSku = [];
             foreach (
                 Portfolio::where('customer_sales_channel_id', $channelId)
                     ->where('item_type', 'Product')
-                    ->get(['sku', 'platform_sku', 'item_id']) as $portfolio
+                    ->where('status', true)
+                    ->get(['id', 'sku', 'platform_sku', 'item_id']) as $portfolio
             ) {
                 $product = $products->get($portfolio->item_id);
                 if (!$product) {
@@ -69,16 +74,41 @@ class CallbackFetchStock extends OrgAction
                 $quantity = UpdateWooCustomerSalesChannelPortfolio::quantityToSend($product, $customerSalesChannel);
 
                 if ($portfolio->sku !== null) {
-                    $stock[$portfolio->sku] = $quantity;
+                    $holdersBySku[$portfolio->sku][$portfolio->id] = ['code' => (string)$product->code, 'sku' => $portfolio->sku, 'quantity' => $quantity];
                 }
 
                 if ($portfolio->platform_sku !== null) {
-                    $platformSkus[$portfolio->platform_sku] = $quantity;
+                    $holdersByPlatformSku[$portfolio->platform_sku][$portfolio->id] = ['code' => (string)$product->code, 'sku' => $portfolio->platform_sku, 'quantity' => $quantity];
                 }
             }
 
-            return $stock + $platformSkus;
+            return self::stockPerSku($holdersBySku) + self::stockPerSku($holdersByPlatformSku);
         });
+    }
+
+    /**
+     * A sku carried by several portfolios gets the stock of the product whose code is the sku, as our
+     * push does. When it can not be told which product it is, the lowest of their stocks is sent: Shopify
+     * gives this one number to every listing with the sku, and those are often several listings.
+     *
+     * @param  array<string, array<int, array{code: string, sku: string, quantity: int}>>  $holdersBySku
+     * @return array<string, int>
+     */
+    public static function stockPerSku(array $holdersBySku): array
+    {
+        $stock = [];
+        foreach ($holdersBySku as $sku => $holders) {
+            if (count($holders) === 1) {
+                $stock[$sku] = reset($holders)['quantity'];
+
+                continue;
+            }
+
+            [$senderId, $ordersReachSender] = BulkUpdateShopifyPortfolio::sharedListingSender($holders, (string)$sku);
+            $stock[$sku] = $ordersReachSender ? $holders[$senderId]['quantity'] : min(array_column($holders, 'quantity'));
+        }
+
+        return $stock;
     }
 
     /**

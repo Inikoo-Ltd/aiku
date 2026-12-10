@@ -10,7 +10,6 @@ import { ref, computed, watch } from "vue"
 import axios from "axios"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { progressLabel, countLabel } from "@/Composables/packs"
-import { mixBatchesLabel } from "@/Composables/mixBatches"
 import Modal from "@/Components/Utils/Modal.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import TrialRunBrief from "@/Components/Production/TrialRunBrief.vue"
@@ -78,6 +77,7 @@ interface ItemTask {
     unit_name: string | null
     piece_name: string | null
     mix_batch_kg: number | null
+    shared_mix: { lines: number, mixes: number, kg: number } | null
     combined_with: string | null
     owners: StepOwner[]
 }
@@ -829,10 +829,10 @@ function receiveIntoStock() {
                     </div>
                     <div class="tabular-nums text-gray-600">
                         {{ progressLabel(task.quantity_made, task.quantity_required, task) }}
-                        <span v-if="mixBatchesLabel(task.quantity_required, task.mix_batch_kg)" class="ml-1 text-gray-500">· {{ mixBatchesLabel(task.quantity_required, task.mix_batch_kg) }}</span>
                         <span v-if="task.quantity_rejected" class="text-red-500 ml-1">({{ task.quantity_rejected }} {{ ctrans('rejected') }})</span>
                     </div>
                 </div>
+                <div v-if="task.shared_mix" class="text-xs text-gray-500">{{ ctransChoice("Mix shared by :lines open lines: :mixes mix · :kg kg left in all|Mix shared by :lines open lines: :mixes mixes · :kg kg left in all", task.shared_mix.mixes, { lines: task.shared_mix.lines, mixes: task.shared_mix.mixes, kg: task.shared_mix.kg }) }}</div>
                 <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
                     <div v-for="owner in task.owners" :key="owner.id" class="flex flex-wrap items-center gap-2">
                         <span v-if="owner.sub_job" class="whitespace-nowrap">{{ owner.sub_job }}</span>

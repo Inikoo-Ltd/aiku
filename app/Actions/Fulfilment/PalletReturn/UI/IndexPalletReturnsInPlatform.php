@@ -25,6 +25,7 @@ use App\Models\SysAdmin\Organisation;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -83,6 +84,7 @@ class IndexPalletReturnsInPlatform extends OrgAction
                 'pallet_returns.type',
                 'pallet_returns.total_amount',
                 'currencies.code as currency_code',
+                DB::raw(IndexPalletReturns::FROM_ORDER_EMAIL),
             ])
             ->allowedSorts(['reference', 'total_amount'])
             ->allowedFilters([$globalSearch])

@@ -127,6 +127,7 @@ class IndexVerbaChannelSettings extends OrgAction
                 'departments'   => EmployeeDepartmentEnum::options(),
                 'staff'         => StoreStaffTeam::staffOptions($this->group->id),
                 'crestIcons'    => StaffConversation::TEAM_CREST_ICONS,
+                'agentStaff'    => \App\Actions\Chat\Staff\UpdateVerbaFullMember::agentStaff($this->group),
                 'canOpenMessageAccess' => StaffMessageAccessRequest::isOwnGroupAdmin($request->user()),
             ]
         )->table($this->tableStructure())->table($this->teamsTableStructure());

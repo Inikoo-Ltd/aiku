@@ -15,6 +15,7 @@ import TagPallet from '@/Components/TagPallet.vue'
 import { PalletDelivery } from "@/types/pallet-delivery"
 import Icon from "@/Components/Icon.vue"
 import { inject } from "vue"
+import AuraOrderEmailMark from "@/Components/Pallet/AuraOrderEmailMark.vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import AddressLocation from "@/Components/Elements/Info/AddressLocation.vue"
@@ -297,6 +298,7 @@ const locale = inject('locale', aikuLocaleStructure)
         <!-- Column: Reference -->
         <template #cell(reference)="{ item: palletReturn }">
             <div class="flex flex-col items-start gap-1">
+                <div class="flex items-center gap-1.5">
                 <Link v-if="palletReturn.type === 'pallet' && palletReturnRoute(palletReturn)" :href="returnHref(palletReturn)" class="primaryLink">
                     {{ palletReturn['reference'] }}
                 </Link>
@@ -307,6 +309,8 @@ const locale = inject('locale', aikuLocaleStructure)
 
                 <div v-else>
                     {{ palletReturn.reference }}
+                </div>
+                <AuraOrderEmailMark v-if="palletReturn.from_order_email" />
                 </div>
 
                 <template v-if="pickingSessionRoute(palletReturn)">

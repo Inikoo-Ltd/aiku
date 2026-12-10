@@ -339,7 +339,7 @@ Route::middleware([VerifyMobileAppKey::class, SetMobileApiLocale::class])->group
             Route::get('/slack/{slackChannel}/messages', IndexMobileVerbaSlackMessages::class)->name('slack.messages.index');
             Route::post('/polish', PolishWriting::class)->name('polish');
             Route::get('/tasks/options', GetStaffTaskOptions::class)->name('tasks.options');
-            Route::post('/tasks', StoreStaffTask::class)->name('tasks.store');
+            Route::post('/tasks', StoreStaffTask::class)->middleware(\App\Http\Middleware\RefuseOpsClosedStaffTaskWrites::class)->name('tasks.store');
             Route::get('/tickets/search', [SearchTicketsToLink::class, 'inGroup'])->name('tickets.search');
             require base_path('routes/grp/web/verba_json.php');
         });

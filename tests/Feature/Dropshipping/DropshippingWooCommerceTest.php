@@ -30,6 +30,7 @@ use App\Actions\Dropshipping\WooCommerce\PingActiveWooChannel;
 use App\Actions\Dropshipping\WooCommerce\Product\CheckWooPortfolio;
 use App\Actions\Dropshipping\WooCommerce\Product\GetProductForWooCommerce;
 use App\Actions\Dropshipping\WooCommerce\Product\GetWooListedSkus;
+use App\Actions\Dropshipping\WooCommerce\Product\WarmWooListedProducts;
 use App\Actions\Dropshipping\WooCommerce\Product\MatchBulkNewProductToCurrentWooCommerce;
 use App\Actions\Dropshipping\WooCommerce\Product\MatchPortfolioToCurrentWooProduct;
 use App\Actions\Dropshipping\WooCommerce\Product\StoreBulkDispatchProductToCurrentWooCommerce;
@@ -230,7 +231,7 @@ test('a store whose host refuses our server is told to ask its host, not to chec
 
     expect($messages)->toHaveCount(1)
         ->and($messages[0])->toContain('blocking our servers')
-        ->and($messages[0])->toContain('65.109.156.60, 65.109.156.41, 65.109.156.59, 157.180.99.45');
+        ->and($messages[0])->toContain('65.109.156.60, 65.109.156.59, 2a01:4f9:3080:1324::2, 2a01:4f9:3080:1325::2, 65.109.156.41, 157.180.99.45');
 });
 
 test('a forbidden reply or an html page is not a working connection', function () {
@@ -1061,6 +1062,60 @@ test('the product picker returns published products as id, name, code and images
         ->and($picked[0]['code'])->toBe('ROS-2')
         ->and($picked[0]['images'][0]['src'])->toBe(WOO_STORE_URL.'/wp-content/uploads/2.jpg')
         ->and(GetProductForWooCommerce::run($wooCommerceUser, 'LAV'))->toHaveCount(1);
+});
+
+test('the product picker lists a catalogue past 2,000 products and does not keep an error page as the catalogue', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+
+    wooFake(['GET products' => wooError('woocommerce_rest_cannot_view', 'Sorry, you cannot list resources.', 401)]);
+    expect(GetProductForWooCommerce::run($wooCommerceUser, 'SKU-2020'))->toBe([])
+        ->and(Cache::get(WarmWooListedProducts::cacheKey($wooCommerceUser)))->toBeNull();
+
+    wooFake([
+        'GET products' => fn (Request $request) => Http::response(blank(wooQuery($request)['search'] ?? null) && blank(wooQuery($request)['sku'] ?? null) && blank(wooQuery($request)['search_sku'] ?? null)
+            ? ((int) wooQuery($request)['page'] <= 21 ? array_map(fn ($i) => wooProduct($i), range(((int) wooQuery($request)['page'] - 1) * 100 + 1, ((int) wooQuery($request)['page'] - 1) * 100 + ((int) wooQuery($request)['page'] < 21 ? 100 : 30))) : [])
+            : []),
+    ]);
+
+    $picked = GetProductForWooCommerce::run($wooCommerceUser, 'SKU-2020');
+
+    expect(Arr::pluck($picked, 'id'))->toBe([2020])
+        ->and(Cache::get(WarmWooListedProducts::cacheKey($wooCommerceUser))['products'])->toHaveCount(2030)
+        ->and(GetProductForWooCommerce::run($wooCommerceUser, '', 2000))->toHaveCount(30);
+});
+
+test('the product picker answers from the store while the catalogue is still being read, and serves a stale catalogue while it is read again', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+
+    wooFake([
+        'GET products' => fn (Request $request) => Http::response(match (true) {
+            (wooQuery($request)['sku'] ?? null) === 'EO-42'        => [wooProduct(42, ['name' => 'Eucalyptus Oil', 'sku' => 'EO-42'])],
+            (wooQuery($request)['search_sku'] ?? null) === 'EO-42' => [wooProduct(42, ['name' => 'Eucalyptus Oil', 'sku' => 'EO-42']), wooProduct(43, ['sku' => 'EO-420']), wooProduct(44, ['sku' => 'IGNORED-BY-OLD-WOO'])],
+            filled(wooQuery($request)['search'] ?? null)           => [wooProduct(7, ['name' => 'Unrelated', 'sku' => 'UN-7'])],
+            default                                                => [wooProduct(1, ['sku' => 'FIRST-1'])],
+        }),
+    ]);
+
+    Queue::fake();
+
+    expect(Arr::pluck(GetProductForWooCommerce::run($wooCommerceUser, 'EO-42'), 'id'))->toBe([42, 43])
+        ->and(Arr::pluck(GetProductForWooCommerce::run($wooCommerceUser), 'id'))->toBe([1])
+        ->and(GetProductForWooCommerce::run($wooCommerceUser, '', 50))->toBe([])
+        ->and(Cache::get(WarmWooListedProducts::cacheKey($wooCommerceUser)))->toBeNull();
+    WarmWooListedProducts::assertPushed(fn ($job, array $arguments) => $arguments[0]->id === $wooCommerceUser->id);
+
+    $pickerRoute = route('grp.json.dropshipping.customer_sales_channel.woo_products', ['customerSalesChannel' => $wooCommerceUser->customerSalesChannel->id, 'query' => 'EO-42']);
+    $this->getJson($pickerRoute)->assertOk()->assertHeader('X-Catalogue-Loading', '1')->assertJsonCount(2);
+
+    Cache::put(WarmWooListedProducts::cacheKey($wooCommerceUser), [
+        'read_at'  => now()->subSeconds(WarmWooListedProducts::FRESH_FOR_SECONDS + 1)->getTimestamp(),
+        'products' => [['id' => 5, 'name' => 'Cached Candle', 'code' => 'CC-5']],
+    ], 600);
+    $sentBefore = count(wooSent('GET', 'products'));
+
+    $this->getJson($pickerRoute)->assertOk()->assertHeader('X-Catalogue-Loading', '0');
+    expect(Arr::pluck(GetProductForWooCommerce::run($wooCommerceUser, 'candle'), 'id'))->toBe([5])
+        ->and(wooSent('GET', 'products'))->toHaveCount($sentBefore);
 });
 
 test('editing a portfolio pushes its name, price and description to the listed product', function () {

@@ -1,4 +1,7 @@
 {
+    "Delete message": "Usuń wiadomość",
+    "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.": "Enter zapisuje, Shift+Enter dodaje nowy wiersz. Wszyscy na czacie zobaczą ją oznaczoną jako edytowaną.",
+    "It is deleted for everyone in this chat.": "Zostanie usunięta dla wszystkich na tym czacie.",
     ":count of :total online match": ":count z :total online pasuje",
     ":people in :organisations": ":people w :organisations",
     "Find a person or organisation": "Znajdź osobę lub organizację",

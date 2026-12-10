@@ -27433,5 +27433,13 @@
     "Ask :name a follow-up": ":name eine Folgefrage stellen",
     "Hi, I am :name. Ask me about your stock, orders, deliveries or bill. I answer right away.": "Hallo, ich bin :name. Fragen Sie mich zu Ihrem Bestand, Ihren Aufträgen, Lieferungen oder Ihrer Rechnung. Ich antworte sofort.",
     "still being prepared in your portal, not sent to us yet": "noch in Vorbereitung in Ihrem Portal, noch nicht an uns gesendet",
-    "sent to us, waiting to be confirmed": "an uns gesendet, wartet auf Bestätigung"
+    "sent to us, waiting to be confirmed": "an uns gesendet, wartet auf Bestätigung",
+    "Aura": "Aura",
+    "Messages from Aura": "Nachrichten von Aura",
+    "Your chat with Aura": "Ihr Chat mit Aura",
+    "Aura: :count unread": "Aura: :count ungelesen",
+    "Who to show": "Wen anzeigen",
+    "In a chat": "Im Chat",
+    "Choose which counters to show": "Wählen Sie, welche Zähler angezeigt werden",
+    "Still loading your store's products. Try again in a minute.": "Die Artikel Ihres Shops werden noch geladen. Versuchen Sie es in einer Minute erneut."
 }

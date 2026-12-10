@@ -82,6 +82,14 @@ const props = defineProps<{
 		main_workspace: string
 		other_workspaces: string
 	}
+	ops_deadline: null | {
+		deadline: string | null
+		rehearsal_from: string | null
+		waiting: number
+		dates: string[]
+		series: Record<"ops_bar_shown" | "ops_panel_shown" | "ops_not_now" | "ops_cant_connect" | "agreed" | "connected" | "failed", number[]>
+	}
+	ops_waiting: object | null
 }>()
 
 const VERBA = "#7c5cff"
@@ -276,6 +284,27 @@ const peopleChart = computed(() => ({
 	labels: labels.value,
 	datasets: [line(ctrans("Verba"), props.report.series.people, VERBA), line(ctrans("Task chats"), props.report.series.task_people, TASKS), line(ctrans("V·Ops"), props.report.series.record_people, ASK), line(ctrans("Slack"), props.report.series.slack_people, SLACK)],
 }))
+const opsToday = (event: keyof NonNullable<typeof props.ops_deadline>["series"]) => props.ops_deadline?.series[event].at(-1) ?? 0
+const opsCards = computed(() => props.ops_deadline ? [
+	{ key: "waiting", label: ctrans("Still to connect"), value: props.ops_deadline.waiting, tone: props.ops_deadline.waiting ? "text-red-600" : "text-green-600" },
+	{ key: "connected", label: ctrans("Connected today"), value: opsToday("connected"), tone: "text-green-600" },
+	{ key: "panel", label: ctrans("Saw the panel today"), value: opsToday("ops_panel_shown"), tone: "text-gray-900" },
+	{ key: "not_now", label: ctrans("Not now today"), value: opsToday("ops_not_now"), tone: "text-gray-900" },
+	{ key: "cant", label: ctrans("Can't connect today"), value: opsToday("ops_cant_connect"), tone: "text-gray-900" },
+	{ key: "failed", label: ctrans("Failed today"), value: opsToday("failed"), tone: opsToday("failed") ? "text-red-600" : "text-gray-900" },
+] : [])
+const opsChartOptions = { ...chartOptions, scales: { ...chartOptions.scales, x: { ...chartOptions.scales.x, ticks: { ...chartOptions.scales.x.ticks, autoSkip: false, maxTicksLimit: 14 } } } }
+const opsChart = computed(() => ({
+	labels: (props.ops_deadline?.dates ?? []).map((day) => useFormatTime(day, { formatTime: "EEE d MMM" })),
+	datasets: props.ops_deadline ? [
+		line(ctrans("Saw the red bar"), props.ops_deadline.series.ops_bar_shown, SLACK),
+		line(ctrans("Saw the panel"), props.ops_deadline.series.ops_panel_shown, VERBA),
+		line(ctrans("Not now"), props.ops_deadline.series.ops_not_now, "#9ca3af"),
+		line(ctrans("Can't connect"), props.ops_deadline.series.ops_cant_connect, ASK),
+		line(ctrans("Connected"), props.ops_deadline.series.connected, ANSWERED),
+		line(ctrans("Failed"), props.ops_deadline.series.failed, MISSED),
+	] : [],
+}))
 const sum = (values: number[] | undefined) => (values ?? []).reduce((total, value) => total + value, 0)
 const typedInVerbaShare = computed(() => {
 	const verba = sum(props.report.series.slack_dm_verba) + sum(props.report.series.slack_desk_verba)
@@ -455,6 +484,32 @@ const chatFacts = computed(() => [
 				:options="chartOptions"
 				:line="line"
 				:duration="duration" />
+
+			<div v-if="ops_deadline && ops_waiting">
+				<h3 class="text-sm font-semibold text-gray-800">{{ ctrans("V·Ops deadline") }}</h3>
+				<p class="text-xs text-gray-500">
+					{{ ops_deadline.deadline
+						? ctrans("V·Ops closes :deadline for people who have not connected their Slack; the preview panel shows from :from. People counted per day.", { deadline: useFormatTime(ops_deadline.deadline, { formatTime: "EEEE d MMMM, HH:mm" }), from: ops_deadline.rehearsal_from ? useFormatTime(ops_deadline.rehearsal_from, { formatTime: "EEEE d MMMM" }) : "—" })
+						: ctrans("No V·Ops deadline set. People counted per day.") }}
+				</p>
+				<div class="mt-2 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+					<div v-for="card in opsCards" :key="card.key" class="rounded-lg border border-gray-200 bg-white px-4 py-3">
+						<div class="truncate text-xs text-gray-500">{{ card.label }}</div>
+						<div class="mt-1 text-2xl font-semibold tabular-nums" :class="card.tone">{{ locale.number(card.value) }}</div>
+					</div>
+				</div>
+				<div class="mt-3 rounded-lg border border-gray-200 bg-white p-4">
+					<div class="h-64">
+						<Chart type="line" :data="opsChart" :options="opsChartOptions" class="h-full" />
+					</div>
+				</div>
+				<h4 class="mt-4 text-sm font-semibold text-gray-800">{{ ctrans("Still to connect") }}</h4>
+				<Table :resource="ops_waiting" name="ops_waiting" class="mt-2">
+					<template #cell(last_seen)="{ item }">
+						<span class="tabular-nums">{{ item.last_seen ? useFormatTime(item.last_seen, { formatTime: "d MMM" }) : "—" }}</span>
+					</template>
+				</Table>
+			</div>
 
 			<div v-if="joining_summary && joining">
 				<h3 class="text-sm font-semibold text-gray-800">{{ ctrans("Joining Verba") }}</h3>

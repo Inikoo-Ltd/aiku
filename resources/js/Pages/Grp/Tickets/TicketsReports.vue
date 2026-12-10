@@ -38,7 +38,7 @@ const props = defineProps<{
         types: string[]
         days: number
         weekdays: number
-        bucket: "day" | "week" | "month"
+        bucket: "hour" | "day" | "week" | "month"
         from: string
         created: number
         done: number
@@ -84,11 +84,23 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 const bucketLabel = (date: string) => {
+    if (props.stats.bucket === "hour") {
+        return date.slice(11)
+    }
     const parsed = new Date(`${date}T00:00:00`)
     if (props.stats.bucket === "month") {
         return parsed.toLocaleDateString(undefined, { month: "short", year: "2-digit" })
     }
     return parsed.toLocaleDateString(undefined, { day: "numeric", month: "short" })
+}
+
+const bucketTitle = (items: any[]) => {
+    const { bucket, daily } = props.stats
+    if (bucket === "hour") {
+        const date = daily[items[0].dataIndex].date
+        return `${new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })} ${date.slice(11)}`
+    }
+    return bucket === "day" ? items[0].label : `${ctrans(bucket === "week" ? "Week of" : "Month")} ${items[0].label}`
 }
 
 const lineChart = computed(() => {
@@ -120,7 +132,7 @@ const lineOptions = computed(() => ({
                 chart.update()
             },
         },
-        tooltip: { callbacks: { title: (items: any[]) => (props.stats.bucket === "day" ? items[0].label : `${ctrans(props.stats.bucket === "week" ? "Week of" : "Month")} ${items[0].label}`) } },
+        tooltip: { callbacks: { title: bucketTitle } },
     },
     scales: {
         x: { grid: { display: false }, ticks: { autoSkip: true, maxTicksLimit: 12, maxRotation: 0 } },
@@ -340,7 +352,7 @@ const moduleOptions = computed(() => ({
             intersect: false,
             filter: (item: { raw: number }) => item.raw > 0,
             callbacks: {
-                title: (items: any[]) => (props.stats.bucket === "day" ? items[0].label : `${ctrans(props.stats.bucket === "week" ? "Week of" : "Month")} ${items[0].label}`),
+                title: bucketTitle,
                 ...(moduleMode.value === "share" ? { label: (item: { dataset: { label: string }; raw: number }) => `${item.dataset.label}: ${item.raw.toFixed(1)}%` } : {}),
             },
         },

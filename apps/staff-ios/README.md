@@ -1,6 +1,10 @@
-# Aiku iOS
+# Aiku staff apps for iOS
 
-Native SwiftUI companion app for the Aiku Laravel backend. iOS 17+, Swift 6.
+Three native SwiftUI apps for the Aiku Laravel backend, built from one Xcode project. iOS 17+, Swift 6.
+
+- **Pika** (`io.aiku.pika`): the warehouse: goods in and out, picking, packing, inventory, locations, fulfilment, My work, scan, search and the offline queue.
+- **Hiru** (`io.aiku.hiru`): clocking and attendance: clocking, timesheets, leave, clocking adjustments, overtime and the calendar.
+- **Verba** (`io.aiku.verba`): staff chat. For now it signs in and shows a placeholder.
 
 The Xcode project is generated from `project.yml` by [XcodeGen](https://github.com/yonaskolb/XcodeGen). `Aiku.xcodeproj` is not committed; regenerate it after pulling or after editing `project.yml`.
 
@@ -27,21 +31,22 @@ open Aiku.xcodeproj
 ## Layout
 
 ```
-Aiku/
-  App/          entry point, root (sign in or main) and the navigation stack
-  Core/
-    Theme/      11 Aiku themes, light and dark palette, ThemeStore
-    UI/         shared components (header, tab bar, buttons, rows, sheets, scan screen)
-    Navigation/ AppRouter, one route enum per module, module section tabs
-    Models/     Foundation-only shared types (Tone, Chip, AppIcon, Session)
-    Permissions/ permission cache and refetch
-  Features/     one folder per module; pure logic and sample data in Models/
-  Networking/   APIClient, endpoints, errors
-  Resources/    assets (Info.plist is generated)
-AikuTests/      unit tests (Swift Testing)
-AikuUITests/    UI tests (XCTest)
+Shared/         compiled into all three apps
+  App/          StaffRootView: update gate, sign in, language, theme, sign out
+  Core/         theme, UI components, auth, offline, live updates, models
+  Features/     Login, Account (profile, appearance, language, password), Report a problem
+  Networking/   APIClient and the endpoints the apps share
+  Resources/    Localizable.xcstrings and the shared assets
+Pika/           the warehouse app (App, Core, Features, Resources with its icon)
+Hiru/           the clocking and attendance app (App, Features, Networking, Resources)
+Verba/          the staff chat app (App, Features, Resources)
+PikaTests/      Pika unit tests (Swift Testing)
+HiruTests/      Hiru unit tests (Swift Testing)
+PikaUITests/    Pika UI tests (XCTest)
 Config/         per-configuration xcconfig files
 ```
+
+Each target compiles `Shared` plus its own folder. Code only one app needs stays in that app's folder.
 
 The screens follow the Aiku Mobile design canvas and run on in-memory sample data; nothing is connected to the API yet. Debug builds have a Developer card at the bottom of Profile with the permission sync status and a gallery of the error, empty and loading states.
 
@@ -49,10 +54,10 @@ The screens follow the Aiku Mobile design canvas and run on in-memory sample dat
 
 | | Debug | Release |
 | --- | --- | --- |
-| Bundle id | `com.inikoo.aiku.dev` | `com.inikoo.aiku` |
+| Bundle ids | `io.aiku.pika.dev`, `io.aiku.hiru.dev`, `io.aiku.verba.dev` | `io.aiku.pika`, `io.aiku.hiru`, `io.aiku.verba` |
 | API base URL | `http://aiku.test/app/api` | `https://aiku.io/app/api` |
 
-The signing team comes from `Config/Signing.xcconfig` (`DEVELOPMENT_TEAM`), which each developer creates locally. A free Personal Team is enough to run on your own iPhone; use the company team when archiving for the App Store. Debug uses a separate bundle id so a personal team never claims `com.inikoo.aiku`.
+The signing team comes from `Config/Signing.xcconfig` (`DEVELOPMENT_TEAM`), which each developer creates locally. A free Personal Team is enough to run on your own iPhone; use the company team when archiving for the App Store. Debug adds `.dev` to the bundle id so a personal team never claims a release id.
 
 An iPhone cannot resolve `aiku.test`. To reach your local Laravel server from the phone, copy the example and point it at your Mac's LAN IP (the file is gitignored):
 
@@ -73,7 +78,7 @@ Write `//` as `/$()/` inside xcconfig values, otherwise the rest of the line is 
 Compile for any iOS device without signing:
 
 ```bash
-xcodebuild build -scheme Aiku -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+xcodebuild build -scheme Pika -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
 ```
 
 Install and run on a connected iPhone (Developer Mode on, phone unlocked):
@@ -83,28 +88,32 @@ xcrun devicectl list devices
 ```
 
 ```bash
-xcodebuild build -scheme Aiku -destination 'platform=iOS,name=<your iPhone name>' -derivedDataPath build -allowProvisioningUpdates
+xcodebuild build -scheme Pika -destination 'platform=iOS,name=<your iPhone name>' -derivedDataPath build -allowProvisioningUpdates
 ```
 
 ```bash
-xcrun devicectl device install app --device <UDID> build/Build/Products/Debug-iphoneos/Aiku.app
+xcrun devicectl device install app --device <UDID> build/Build/Products/Debug-iphoneos/Pika.app
 ```
 
 ```bash
-xcrun devicectl device process launch --device <UDID> com.inikoo.aiku.dev
+xcrun devicectl device process launch --device <UDID> io.aiku.pika.dev
 ```
 
-Or select the phone in Xcode and press Cmd+R.
+Use the `Hiru` or `Verba` scheme for the other apps. Or select the phone in Xcode and press Cmd+R.
 
 ## Tests
 
 Unit tests on a connected iPhone:
 
 ```bash
-xcodebuild test -scheme Aiku -destination 'platform=iOS,name=<your iPhone name>' -only-testing:AikuTests -derivedDataPath build -allowProvisioningUpdates
+xcodebuild test -scheme Pika -destination 'platform=iOS,name=<your iPhone name>' -only-testing:PikaTests -derivedDataPath build -allowProvisioningUpdates
 ```
 
-Drop `-only-testing:AikuTests` to run the UI tests too.
+```bash
+xcodebuild test -scheme Hiru -destination 'platform=iOS,name=<your iPhone name>' -only-testing:HiruTests -derivedDataPath build -allowProvisioningUpdates
+```
+
+Drop `-only-testing:PikaTests` to run the Pika UI tests too.
 
 ## API client
 

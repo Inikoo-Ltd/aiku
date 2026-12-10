@@ -31,7 +31,7 @@ import { computed, onMounted, ref, watch } from "vue"
 import axios from "axios"
 import { InputText, Select } from "primevue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faArrowDown, faCommentDots, faExternalLink, faImage, faLink, faSearch } from "@fal"
+import { faArrowDown, faCommentDots, faDownload, faExternalLink, faImage, faLink, faSearch } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { formatDistanceToNowStrict, isToday, isYesterday } from "date-fns"
 import { ctrans } from "@/Composables/useTrans"
@@ -40,9 +40,9 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import Image from "@/Common/Components/Image.vue"
-import TicketAttachmentPreview, { attachmentIconFor } from "@/Components/Tickets/TicketAttachmentPreview.vue"
+import TicketAttachmentPreview, { attachmentIconFor, isVideoAttachment } from "@/Components/Tickets/TicketAttachmentPreview.vue"
 
-library.add(faArrowDown, faCommentDots, faExternalLink, faImage, faLink, faSearch)
+library.add(faArrowDown, faCommentDots, faDownload, faExternalLink, faImage, faLink, faSearch)
 
 type Sort = "newest" | "oldest"
 
@@ -97,8 +97,15 @@ const previewUrl = (item: SharedItem) => item.file?.url ?? item.media?.image?.or
 const isThumbnailShown = (item: SharedItem) => item.media
     ? !!previewUrl(item)
     : !!item.file?.thumbnail_url && !!item.file.url && !brokenThumbnails.value.includes(item.file.url)
-const imageItems = computed(() => items.value.filter((item) => item.kind === "media" && isThumbnailShown(item)))
-const previewFiles = computed(() => imageItems.value.map((item) => ({ name: titleOf(item), url: previewUrl(item) as string, mime: "image/*" })))
+const isVideoItem = (item: SharedItem) => item.file?.state === "ready" && !!item.file.url && (item.file.is_video ?? isVideoAttachment({ name: item.file.name, url: item.file.url }))
+const isPreviewed = (item: SharedItem) => (item.kind === "media" && isThumbnailShown(item)) || isVideoItem(item)
+const previewItems = computed(() => items.value.filter(isPreviewed))
+const previewFiles = computed(() => previewItems.value.map((item) => ({ name: titleOf(item), url: previewUrl(item) as string, mime: isVideoItem(item) ? null : "image/*" })))
+const downloadHref = (item: SharedItem) => {
+    const url = new URL(item.file!.url as string, window.location.origin)
+    url.searchParams.set("download", "1")
+    return url.toString()
+}
 
 const sharedWhen = (sentAt: string | null) => {
     if (!sentAt) return ""
@@ -125,8 +132,8 @@ const fileHref = (item: SharedItem) => item.file?.state === "ready" ? item.file.
 const opensInTab = (item: SharedItem) => item.file?.state === "external" || !!item.file?.opens_in_tab
 
 const open = (item: SharedItem) => {
-    if (item.kind === "media" && isThumbnailShown(item)) {
-        previewIndex.value = imageItems.value.indexOf(item)
+    if (isPreviewed(item)) {
+        previewIndex.value = previewItems.value.indexOf(item)
     }
 }
 </script>
@@ -174,6 +181,14 @@ const open = (item: SharedItem) => {
                         <img v-else-if="item.media?.gif_url" :src="item.media.gif_url" :alt="titleOf(item)" loading="lazy" decoding="async" class="h-full w-full object-cover" />
                         <img v-else :src="item.file!.thumbnail_url ?? ''" :alt="titleOf(item)" loading="lazy" decoding="async" class="h-full w-full object-cover" @error="brokenThumbnails.push(item.file!.url as string)" />
                     </button>
+                    <button
+                        v-else-if="isVideoItem(item)"
+                        type="button"
+                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-gray-100 text-lg hover:bg-[var(--app-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
+                        :aria-label="ctrans('Play :name', { name: titleOf(item) })"
+                        @click="open(item)">
+                        <FontAwesomeIcon :icon="fileIcon(item).icon" :class="fileIcon(item).class" fixed-width aria-hidden="true" />
+                    </button>
                     <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-gray-100 text-lg">
                         <FontAwesomeIcon v-if="item.kind === 'link'" icon="fal fa-link" class="text-gray-500" fixed-width aria-hidden="true" />
                         <FontAwesomeIcon v-else-if="item.kind === 'media'" icon="fal fa-image" class="text-gray-500" fixed-width aria-hidden="true" />
@@ -200,13 +215,22 @@ const open = (item: SharedItem) => {
                             :target="opensInTab(item) ? '_blank' : undefined"
                             :rel="opensInTab(item) ? 'noopener noreferrer' : undefined"
                             class="block truncate text-sm font-semibold text-[#1d1c1d] hover:text-[color:var(--vx-head-accent,var(--app-accent-strong))] hover:underline"
-                            @click="item.kind === 'media' && isThumbnailShown(item) && ($event.preventDefault(), open(item))">{{ titleOf(item) }}</a>
+                            @click="isPreviewed(item) && ($event.preventDefault(), open(item))">{{ titleOf(item) }}</a>
                         <span v-else class="block truncate text-sm font-semibold text-gray-500" v-tooltip="item.file?.note ?? ctrans('Not available')">{{ titleOf(item) }}</span>
                         <span class="block truncate text-xs text-[#616061]" v-tooltip="fullDate(item)">
                             <template v-if="item.kind === 'link' && hostOf(item.link!.url) !== titleOf(item)">{{ hostOf(item.link!.url) }} · </template>{{ sharedLine(item) }}
                         </span>
                     </div>
 
+                    <a
+                        v-if="isVideoItem(item)"
+                        :href="downloadHref(item)"
+                        :download="titleOf(item)"
+                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded text-gray-500 opacity-0 hover:bg-gray-100 hover:text-[var(--app-accent-strong)] focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] group-hover/item:opacity-100 max-md:opacity-100"
+                        v-tooltip="ctrans('Download')"
+                        :aria-label="ctrans('Download :name', { name: titleOf(item) })">
+                        <FontAwesomeIcon icon="fal fa-download" fixed-width aria-hidden="true" />
+                    </a>
                     <Button
                         type="tertiary"
                         size="xs"

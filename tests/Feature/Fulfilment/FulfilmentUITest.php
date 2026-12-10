@@ -2719,3 +2719,52 @@ test('the email Aura made a return from shows on its page for customer service, 
         ->and(ImportPalletReturnFromAiOrderEmail::auraSection($palletReturn, null))->toBeNull()
         ->and(ImportPalletReturnFromAiOrderEmail::auraSection($this->storedItemReturn->fresh(), $userWith('fulfilment-shop-clerk', $this->fulfilment)))->toBeNull();
 });
+
+test('the inventory dashboard counts fulfilment picking locations where an item ran out while other locations still hold it', function () {
+    actingAs($this->adminGuest->getUser());
+    $flaggedBefore = $this->warehouse->locations()->where('is_fulfilment_picking', true)->pluck('id');
+    Location::whereIn('id', $flaggedBefore)->update(['is_fulfilment_picking' => false]);
+
+    $dashboardRoute = route('grp.org.warehouses.show.inventory.dashboard', [$this->organisation->slug, $this->warehouse->slug]);
+    $gauge          = fn () => collect(get($dashboardRoute)->assertOk()->viewData('page')['props']['actionGauges'])->firstWhere('key', 'fulfilment_to_replenish');
+
+    $pickingLocation = StoreLocation::run($this->warehouse, Location::factory()->definition());
+    $bulkLocation    = StoreLocation::run($this->warehouse, Location::factory()->definition());
+    $storedItem      = $this->storedItem->fresh();
+    $newPallet       = function (Location $location, int $quantity) use ($storedItem): Pallet {
+        $pallet = StorePallet::make()->action($this->customer->fulfilmentCustomer, array_merge(Pallet::factory()->definition(), ['warehouse_id' => $this->warehouse->id]));
+        $pallet->updateQuietly(['state' => PalletStateEnum::STORING, 'location_id' => $location->id]);
+        $pallet->storedItems()->syncWithoutDetaching([$storedItem->id => ['quantity' => $quantity]]);
+
+        return $pallet;
+    };
+
+    try {
+        expect($gauge())->toBeNull();
+
+        $pickingLocation->update(['is_fulfilment_picking' => true]);
+        expect($gauge())->toMatchArray(['value' => 0, 'total' => 0]);
+
+        $pickingPallet = $newPallet($pickingLocation, 0);
+        $bulkPallet    = $newPallet($bulkLocation, 7);
+        expect($gauge())->toMatchArray(['value' => 1, 'total' => 1, 'percentage' => 100.0]);
+
+        get(route('grp.org.warehouses.show.infrastructure.locations.fulfilment_to_replenish', [$this->organisation->slug, $this->warehouse->slug]))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('data.data', fn ($rows) => collect($rows)->pluck('id')->all() === [$pickingLocation->id]));
+
+        $bulkLocation->update(['is_fulfilment_picking' => true]);
+        expect($gauge())->toMatchArray(['value' => 0, 'total' => 2]);
+        $bulkLocation->update(['is_fulfilment_picking' => false]);
+
+        $bulkPallet->storedItems()->updateExistingPivot($storedItem->id, ['quantity' => 0]);
+        expect($gauge())->toMatchArray(['value' => 0, 'total' => 1]);
+
+        $bulkPallet->storedItems()->updateExistingPivot($storedItem->id, ['quantity' => 7]);
+        $pickingPallet->storedItems()->updateExistingPivot($storedItem->id, ['quantity' => 3]);
+        expect($gauge())->toMatchArray(['value' => 0, 'total' => 1]);
+    } finally {
+        $pickingLocation->update(['is_fulfilment_picking' => false]);
+        Location::whereIn('id', $flaggedBefore)->update(['is_fulfilment_picking' => true]);
+    }
+});

@@ -29,6 +29,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/access/{staffMessageAccessRequest}/conversations/{source}/{conversationId}', [\App\Actions\Chat\Staff\Access\ViewStaffMessageAccess::class, 'inConversation'])->where(['source' => 'verba|slack', 'conversationId' => '[0-9]{1,18}'])->name('access.conversations.show');
     Route::get('/settings', \App\Actions\Chat\Staff\UI\IndexVerbaChannelSettings::class)->name('settings.index');
     Route::patch('/settings/channels/{slackChannel}', \App\Actions\Chat\Staff\UpdateVerbaChannelSettings::class)->name('settings.channels.update');
+    Route::patch('/settings/agent-staff/{user:id}', \App\Actions\Chat\Staff\UpdateVerbaFullMember::class)->name('settings.agent_staff.update');
     Route::post('/settings/teams', \App\Actions\Chat\Staff\Team\StoreStaffTeam::class)->name('settings.teams.store');
     Route::post('/settings/teams/{staffConversation}', \App\Actions\Chat\Staff\Team\UpdateStaffTeam::class)->name('settings.teams.update');
     Route::post('/conversations/{staffConversation}/help', \App\Actions\Chat\Staff\Help\GrantStaffHelp::class)->middleware('throttle:10,1,staff-help-grant')->name('conversations.help.store');

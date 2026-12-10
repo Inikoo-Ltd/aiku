@@ -181,23 +181,37 @@ class JobOrderItemTask extends Model
     }
 
     /**
-     * A step left with nothing recorded and asking for more than the recipe says today comes down to
-     * the recipe, so a count it kept through a recipe change because of an entry that was later moved
-     * away or voided does not stay behind. A count lowered on purpose, like work credited to a carried
-     * job, is never raised back.
+     * A step asking for more than its line needs today comes down to that, or to what is made on it
+     * when that is more: a count it kept because of an entry that was later lowered, moved away or
+     * voided does not stay behind and keep the step open (HELP-5182). A count lowered on purpose,
+     * like work credited to a carried job, is never raised back. With something made, kg and shared
+     * steps, lines that no longer follow the recipe and a step holding an entry with extra a manager
+     * authorised (that extra comes off through its own correction) are left as they are.
      */
-    public function followRecipeWhenNothingRecorded(): self
+    public function comeDownToLine(): self
     {
-        if ((float) $this->quantity_made > 0 || !$this->isInRecipe()) {
+        if (!$this->isInRecipe()) {
             return $this;
         }
 
-        $recipeQuantity = $this->requiredFor($this->jobOrderItem->quantity);
-        if ((float) $this->quantity_required <= $recipeQuantity) {
+        $made = (float) $this->quantity_made;
+        if ($made > 0 && ($this->isRecordedInKg() || ShareMixPool::poolKey($this) || !$this->jobOrderItem->followsRecipe() || $this->holdsAuthorisedExtra())) {
             return $this;
         }
 
-        return $this->setRequiredQuantity($recipeQuantity);
+        $needed = max($made, $this->requiredFor($this->jobOrderItem->quantity));
+        if ((float) $this->quantity_required <= $needed) {
+            return $this;
+        }
+
+        return $this->setRequiredQuantity($needed);
+    }
+
+    private function holdsAuthorisedExtra(): bool
+    {
+        $sessionIds = collect($this->jobOrder->data['overproductions'] ?? [])->pluck('session_id')->filter();
+
+        return $sessionIds->isNotEmpty() && $this->sessions()->whereIn('id', $sessionIds)->exists();
     }
 
     public function mixBatchKg(): ?float

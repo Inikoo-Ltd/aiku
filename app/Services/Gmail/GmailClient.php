@@ -71,6 +71,15 @@ final class GmailClient
         return new self($organisation, 'procurement.gmail', 'procurement-'.$organisation->id);
     }
 
+    public static function forAccountsPayable(Organisation $organisation): ?self
+    {
+        if (blank(Arr::get($organisation->settings, 'accounts_payable.gmail.refresh_token')) || filled(Arr::get($organisation->settings, 'accounts_payable.gmail.revoked_at'))) {
+            return null;
+        }
+
+        return new self($organisation, 'accounts_payable.gmail', 'accounts-payable-'.$organisation->id);
+    }
+
     public static function authorizationUrl(string $state, string $redirectUri): string
     {
         return self::OAUTH_AUTH_URL.'?'.http_build_query([
@@ -124,7 +133,11 @@ final class GmailClient
      */
     private function markRevoked(): void
     {
+        $this->owner->refresh();
         $settings = $this->owner->settings ?? [];
+        if (!Arr::has($settings, $this->settingsKey)) {
+            return;
+        }
         data_set($settings, $this->settingsKey.'.revoked_at', now()->toIso8601String());
         $this->owner->updateQuietly(['settings' => $settings]);
     }

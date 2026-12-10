@@ -13,7 +13,6 @@ use App\Models\Dispatching\DeliveryNote;
 use App\Models\Procurement\OrgPartner;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Contracts\Database\Query\Builder;
-use Illuminate\Support\Facades\DB;
 use Spatie\QueryBuilder\QueryBuilder;
 use App\Models\Catalogue\Shop;
 
@@ -38,14 +37,10 @@ trait WithDeliveryNotesChannel
 
     protected function whereDeliveryNotesPartnership(Builder|QueryBuilder $query, string $channel): void
     {
-        $partnerCustomers = fn ($subQuery) => $subQuery->select(DB::raw(1))
-            ->from('org_partners')
-            ->whereColumn('org_partners.customer_id', 'delivery_notes.customer_id');
-
         if ($channel === self::PARTNERS_CHANNEL) {
-            $query->whereExists($partnerCustomers);
+            $query->whereRaw(DeliveryNote::IS_PARTNER_CUSTOMER_SQL);
         } elseif ($channel === ShopTypeEnum::B2B->value) {
-            $query->whereNotExists($partnerCustomers);
+            $query->whereRaw('not '.DeliveryNote::IS_PARTNER_CUSTOMER_SQL);
         }
     }
 
@@ -61,21 +56,13 @@ trait WithDeliveryNotesChannel
      */
     protected function partnerDeliveryNotesStateCounts(Organisation $organisation): array
     {
-        $partnerCustomerIds = OrgPartner::where('partner_id', $organisation->id)
-            ->whereNotNull('customer_id')
-            ->pluck('customer_id');
-
-        if ($partnerCustomerIds->isEmpty()) {
-            return [];
-        }
-
         return DeliveryNote::query()
             ->join('shops', 'delivery_notes.shop_id', '=', 'shops.id')
             ->where('delivery_notes.organisation_id', $organisation->id)
             ->where('shops.type', ShopTypeEnum::B2B)
             ->where('shops.is_aiku', true)
             ->where('delivery_notes.handled_in_aurora', false)
-            ->whereIn('delivery_notes.customer_id', $partnerCustomerIds)
+            ->whereRaw(DeliveryNote::IS_PARTNER_CUSTOMER_SQL)
             ->toBase()
             ->groupBy('delivery_notes.state')
             ->selectRaw('delivery_notes.state, count(*) as number_delivery_notes')

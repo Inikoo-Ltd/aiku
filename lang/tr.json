@@ -16923,5 +16923,13 @@
     "Ask :name a follow-up": ":name asistanına ek bir soru sorun",
     "Hi, I am :name. Ask me about your stock, orders, deliveries or bill. I answer right away.": "Merhaba, ben :name. Stok, sipariş, teslimat veya faturanız hakkında bana sorabilirsiniz. Hemen yanıtlarım.",
     "still being prepared in your portal, not sent to us yet": "portalınızda hâlâ hazırlanıyor, henüz bize gönderilmedi",
-    "sent to us, waiting to be confirmed": "bize gönderildi, onay bekliyor"
+    "sent to us, waiting to be confirmed": "bize gönderildi, onay bekliyor",
+    "Aura": "Aura",
+    "Messages from Aura": "Aura'dan mesajlar",
+    "Your chat with Aura": "Aura ile sohbetiniz",
+    "Aura: :count unread": "Aura: :count okunmamış",
+    "Who to show": "Kimler gösterilsin",
+    "In a chat": "Sohbette",
+    "Choose which counters to show": "Hangi sayaçların gösterileceğini seçin",
+    "Still loading your store's products. Try again in a minute.": "Mağazanızın ürünleri hâlâ yükleniyor. Bir dakika sonra tekrar deneyin."
 }

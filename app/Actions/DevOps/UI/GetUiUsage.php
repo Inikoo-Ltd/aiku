@@ -406,7 +406,20 @@ class GetUiUsage
             ->selectRaw('distinct on (user_id) user_id, '.self::MODULE.' as module')
             ->orderBy('user_id')->orderByRaw('sum(seconds) desc');
 
-        $departments = DB::table('employees')->whereNull('deleted_at')->whereNotNull('user_id')->groupBy('user_id')
+        $employeeUsers = DB::table('employees')->whereNotNull('user_id')->select('user_id', 'id as employee_id')
+            ->union(DB::table('user_has_models')->where('model_type', 'Employee')->select('user_id', 'model_id as employee_id'));
+
+        $employeeDepartments = DB::query()->fromSub($employeeUsers, 'employee_users')
+            ->join('employees', 'employees.id', '=', 'employee_users.employee_id')
+            ->join('organisations', 'organisations.id', '=', 'employees.organisation_id')
+            ->whereNull('employees.deleted_at')
+            ->selectRaw("employee_users.user_id, employees.state, coalesce(employees.department, case when organisations.type = 'agent' then organisations.name end) as department");
+
+        $guestDepartments = DB::table('user_has_models')->where('user_has_models.model_type', 'Guest')
+            ->join('guests', 'guests.id', '=', 'user_has_models.model_id')->whereNull('guests.deleted_at')
+            ->selectRaw("user_has_models.user_id, 'working' as state, guests.data->>'department' as department");
+
+        $departments = DB::query()->fromSub($employeeDepartments->unionAll($guestDepartments), 'user_departments')->groupBy('user_id')
             ->selectRaw("user_id, coalesce(string_agg(distinct department, ', ') filter (where state = 'working'), string_agg(distinct department, ', ')) as department");
 
         return $this->rows($from, $to)

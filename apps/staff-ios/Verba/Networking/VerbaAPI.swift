@@ -1,0 +1,478 @@
+import Foundation
+
+enum VerbaJSON: Decodable, Hashable, Sendable {
+    case string(String)
+    case number(Double)
+    case bool(Bool)
+    case array([VerbaJSON])
+    case object([String: VerbaJSON])
+    case null
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() {
+            self = .null
+        } else if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
+        } else if let value = try? container.decode(Double.self) {
+            self = .number(value)
+        } else if let value = try? container.decode(String.self) {
+            self = .string(value)
+        } else if let value = try? container.decode([VerbaJSON].self) {
+            self = .array(value)
+        } else {
+            self = .object(try container.decode([String: VerbaJSON].self))
+        }
+    }
+
+    var string: String? {
+        if case .string(let value) = self { return value }
+        return nil
+    }
+
+    var int: Int? {
+        if case .number(let value) = self { return Int(value) }
+        return nil
+    }
+
+    var bool: Bool? {
+        if case .bool(let value) = self { return value }
+        return nil
+    }
+
+    var cursorText: String? {
+        switch self {
+        case .string(let value): value
+        case .number(let value): String(Int(value))
+        default: nil
+        }
+    }
+
+    subscript(key: String) -> VerbaJSON? {
+        if case .object(let values) = self { return values[key] }
+        return nil
+    }
+
+    var userIDsByKey: [String: [Int]] {
+        guard case .object(let values) = self else { return [:] }
+        return values.mapValues { value in
+            if case .array(let items) = value { return items.compactMap(\.int) }
+            return []
+        }
+    }
+
+    var plainText: String {
+        switch self {
+        case .string(let text):
+            return text
+        case .array(let items):
+            return items.map(\.plainText).joined()
+        case .object(let values):
+            if let text = values["text"]?.string { return text }
+            if let label = values["label"]?.string { return label }
+            let type = values["type"]?.string
+            if let type, Self.mentionTypes.contains(type), let name = values["name"]?.string { return "@\(name)" }
+            if type == "emoji" { return values["unicode"]?.string ?? ":\(values["name"]?.string ?? ""):" }
+            if type == "br" || type == "newline" { return "\n" }
+            let children = Self.childKeys.compactMap { values[$0] }.map(\.plainText).joined()
+            return children + (type.map { Self.blockTypes.contains($0) } == true ? "\n" : "")
+        default:
+            return ""
+        }
+    }
+
+    private static let mentionTypes: Set<String> = ["user", "mention", "channel", "usergroup"]
+    private static let blockTypes: Set<String> = ["paragraph", "header", "quote", "list", "item", "context"]
+    private static let childKeys = ["children", "elements", "nodes", "content", "items"]
+}
+
+struct VerbaAPIParticipant: Decodable, Hashable, Sendable {
+    let id: Int
+    var name: String?
+    var handle: String?
+    var lastReadAt: String?
+    var lastDeliveredAt: String?
+}
+
+struct VerbaAPITeam: Decodable, Hashable, Sendable {
+    var region: String?
+    var isArchived: Bool?
+}
+
+struct VerbaAPIConversation: Decodable, Hashable, Sendable {
+    let ulid: String
+    var type: String?
+    var name: String?
+    var purpose: String?
+    var isOpen: Bool?
+    var isAlertsFeed: Bool?
+    var contextType: String?
+    var contextLabel: String?
+    var participants: [VerbaAPIParticipant]?
+    var myLeftAt: String?
+    var canCall: Bool?
+    var lastMessageAt: String?
+    var lastMessage: String?
+    var unreadCount: Int?
+    var hasMention: Bool?
+    var isMuted: Bool?
+    var team: VerbaAPITeam?
+}
+
+struct VerbaAPIConversationList: Decodable, Sendable {
+    var data: [VerbaAPIConversation]?
+}
+
+struct VerbaAPIConversationEnvelope: Decodable, Sendable {
+    let data: VerbaAPIConversation
+}
+
+struct VerbaAPIReplyTo: Decodable, Hashable, Sendable {
+    var id: Int?
+    var userName: String?
+    var text: String?
+}
+
+struct VerbaAPIFile: Decodable, Hashable, Sendable {
+    var name: String?
+    var type: String?
+    var size: Int?
+    var isImage: Bool?
+    var isVideo: Bool?
+    var url: String?
+}
+
+struct VerbaAPIVoice: Decodable, Hashable, Sendable {
+    var duration: Double?
+}
+
+struct VerbaAPIMessage: Decodable, Hashable, Sendable {
+    let id: Int
+    var conversationUlid: String?
+    var userId: Int?
+    var userName: String?
+    var parentId: Int?
+    var replyTo: VerbaAPIReplyTo?
+    var isPinned: Bool?
+    var isForwarded: Bool?
+    var isEdited: Bool?
+    var body: String?
+    var reactions: VerbaJSON?
+    var file: VerbaAPIFile?
+    var attachments: [VerbaAPIFile]?
+    var image: VerbaJSON?
+    var voice: VerbaAPIVoice?
+    var gifUrl: String?
+    var call: VerbaJSON?
+    var createdAt: String?
+}
+
+struct VerbaAPIMessages: Decodable, Sendable {
+    var data: [VerbaAPIMessage]?
+}
+
+struct VerbaAPIMessageEnvelope: Decodable, Sendable {
+    let data: VerbaAPIMessage
+}
+
+struct VerbaAPIWallpaperStored: Decodable, Hashable, Sendable {
+    var style: String?
+    var ownSide: String?
+}
+
+struct VerbaAPIWallpaperCatalogue: Decodable, Hashable, Sendable {
+    var stored: VerbaAPIWallpaperStored?
+}
+
+struct VerbaAPISettings: Decodable, Hashable, Sendable {
+    let userId: Int
+    var chatName: String?
+    var starred: [String]?
+    var callsEnabled: Bool?
+    var wallpaper: VerbaAPIWallpaperCatalogue?
+}
+
+struct VerbaAPISettingsEnvelope: Decodable, Sendable {
+    let data: VerbaAPISettings
+}
+
+struct VerbaAPIPresenceStatus: Decodable, Hashable, Sendable {
+    var emoji: String?
+    var text: String?
+}
+
+struct VerbaAPICoworker: Decodable, Hashable, Sendable {
+    let id: Int
+    var name: String?
+    var isBot: Bool?
+    var lastActiveAt: Double?
+    var slackActive: Bool?
+    var status: VerbaAPIPresenceStatus?
+
+    func isOnline(now: Date) -> Bool {
+        if slackActive == true { return true }
+        guard let lastActiveAt else { return false }
+        return now.timeIntervalSince1970 - lastActiveAt < 15 * 60
+    }
+}
+
+struct VerbaAPICoworkers: Decodable, Sendable {
+    var data: [VerbaAPICoworker]?
+}
+
+struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
+    let id: Int
+    var name: String?
+    var isPrivate: Bool?
+    var isArchived: Bool?
+    var isMember: Bool?
+    var inList: Bool?
+    var unreadCount: Int?
+    var unreadMentions: Int?
+}
+
+struct VerbaAPISlackDesks: Decodable, Sendable {
+    var slackChannels: [VerbaAPISlackChannel]?
+    var slackPrivateChannels: [VerbaAPISlackChannel]?
+}
+
+struct VerbaAPISlackDesksEnvelope: Decodable, Sendable {
+    let data: VerbaAPISlackDesks
+}
+
+struct VerbaAPISlackAuthor: Decodable, Hashable, Sendable {
+    var userId: Int?
+    var name: String?
+    var isBot: Bool?
+}
+
+struct VerbaAPISlackReaction: Decodable, Hashable, Sendable {
+    var name: String?
+    var unicode: String?
+    var count: Int?
+}
+
+struct VerbaAPISlackMessage: Decodable, Hashable, Sendable {
+    let id: Int
+    var ts: String?
+    var isDeleted: Bool?
+    var isSystem: Bool?
+    var sentAt: String?
+    var replyCount: Int?
+    var author: VerbaAPISlackAuthor?
+    var nodes: VerbaJSON?
+    var reactions: [VerbaAPISlackReaction]?
+    var myReactions: [String]?
+}
+
+struct VerbaAPISlackWrite: Decodable, Hashable, Sendable {
+    var allowed: Bool?
+}
+
+struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
+    var topic: String?
+    var purpose: String?
+    var memberCount: Int?
+    var write: VerbaAPISlackWrite?
+}
+
+struct VerbaAPISlackMessages: Decodable, Sendable {
+    var channel: VerbaAPISlackChannelHeader?
+    var data: [VerbaAPISlackMessage]?
+}
+
+struct VerbaAPIActivityItem: Decodable, Hashable, Sendable {
+    let key: String
+    var kind: String?
+    var replies: Int?
+    var at: String?
+    var isUnread: Bool?
+    var readKey: String?
+    var userId: Int?
+    var who: String?
+    var `where`: String?
+    var text: String?
+    var url: String?
+}
+
+struct VerbaAPIActivityPage: Decodable, Sendable {
+    var items: [VerbaAPIActivityItem]?
+    var nextBefore: String?
+}
+
+struct VerbaAPICallPerson: Decodable, Hashable, Sendable {
+    var id: Int?
+    var name: String?
+}
+
+struct VerbaAPICallRow: Decodable, Hashable, Sendable {
+    let ulid: String
+    var direction: String?
+    var who: String?
+    var otherUserId: Int?
+    var kind: String?
+    var status: String?
+    var startedAt: String?
+    var durationSeconds: Int?
+    var conversationUlid: String?
+    var participants: [VerbaAPICallPerson]?
+    var summary: String?
+}
+
+struct VerbaAPICallPage: Decodable, Sendable {
+    var data: [VerbaAPICallRow]?
+}
+
+struct VerbaUploadFile: Hashable, Sendable {
+    let name: String
+    let mimeType: String
+    let data: Data
+}
+
+struct VerbaAPI: Sendable {
+    var client: APIClient = .shared
+
+    private static let base = "mobile/verba"
+
+    private func path(_ tail: String) -> String {
+        "\(Self.base)/\(tail)"
+    }
+
+    private func json(_ object: [String: Any]) -> Data? {
+        try? JSONSerialization.data(withJSONObject: object)
+    }
+
+    static func mobileEndpoint(for url: String) -> Endpoint? {
+        guard let marker = url.range(of: "/vx/") else { return nil }
+        let rest = String(url[marker.upperBound...])
+        let parts = rest.split(separator: "?", maxSplits: 1).map(String.init)
+        let query = parts.count > 1 ? (URLComponents(string: "?\(parts[1])")?.queryItems ?? []) : []
+        return Endpoint(path: "\(base)/\(parts.first ?? "")", queryItems: query, timeout: 60)
+    }
+
+    func activity(kind: String = "all") async throws -> VerbaAPIActivityPage {
+        try await client.send(Endpoint(path: path("activity/items"), queryItems: [URLQueryItem(name: "kind", value: kind)]), as: VerbaAPIActivityPage.self)
+    }
+
+    func markActivityRead(key: String) async throws {
+        _ = try await client.send(Endpoint(path: path("activity/read"), method: .post, body: json(["key": key])))
+    }
+
+    func markActivitySeen() async throws {
+        _ = try await client.send(Endpoint(path: path("activity/seen"), method: .post))
+    }
+
+    func search(query: String, filters: [URLQueryItem]) async throws -> [VerbaJSON] {
+        var items = filters
+        if !query.isEmpty {
+            items.append(URLQueryItem(name: "q", value: query))
+        }
+        let data = try await client.send(Endpoint(path: path("search"), queryItems: items))
+        let answer = try JSONDecoder().decode(VerbaJSON.self, from: data)
+        if case .array(let hits) = answer["items"] ?? .null { return hits }
+        return []
+    }
+
+    func calls(missedOnly: Bool = false) async throws -> [VerbaAPICallRow] {
+        var query = [URLQueryItem(name: "page", value: "1")]
+        if missedOnly {
+            query.append(URLQueryItem(name: "filter[missed]", value: "1"))
+        }
+        return try await client.send(Endpoint(path: path("calls/items"), queryItems: query), as: VerbaAPICallPage.self).data ?? []
+    }
+
+    func markCallsSeen() async throws {
+        _ = try await client.send(Endpoint(path: path("calls/seen"), method: .post))
+    }
+
+    func settings() async throws -> VerbaAPISettings {
+        try await client.send(Endpoint(path: path("settings")), as: VerbaAPISettingsEnvelope.self).data
+    }
+
+    func updateStarred(_ keys: [String]) async throws {
+        _ = try await client.send(Endpoint(path: path("settings"), method: .patch, body: json(["desk_starred": keys])))
+    }
+
+    func conversations() async throws -> [VerbaAPIConversation] {
+        try await client.send(Endpoint(path: path("conversations")), as: VerbaAPIConversationList.self).data ?? []
+    }
+
+    func coworkers() async throws -> [VerbaAPICoworker] {
+        try await client.send(Endpoint(path: path("coworkers")), as: VerbaAPICoworkers.self).data ?? []
+    }
+
+    func slackDesks() async throws -> VerbaAPISlackDesks {
+        try await client.send(Endpoint(path: path("slack-desks")), as: VerbaAPISlackDesksEnvelope.self).data
+    }
+
+    func messages(ulid: String, beforeID: Int? = nil) async throws -> [VerbaAPIMessage] {
+        let query = beforeID.map { [URLQueryItem(name: "before_id", value: String($0))] } ?? []
+        return try await client.send(Endpoint(path: path("conversations/\(ulid)/messages"), queryItems: query), as: VerbaAPIMessages.self).data ?? []
+    }
+
+    func send(ulid: String, body: String?, parentID: Int?, files: [VerbaUploadFile]) async throws -> VerbaAPIMessage {
+        var form = MultipartForm()
+        form.add("body", body.flatMap { $0.isEmpty ? nil : $0 })
+        form.add("parent_id", parentID.map(String.init))
+        form.add(files: files.map { UploadFile(name: $0.name, mimeType: $0.mimeType, data: $0.data) }, as: "attachments[]")
+        var endpoint = form.endpoint(path("conversations/\(ulid)/messages"))
+        endpoint.timeout = 120
+        return try await client.send(endpoint, as: VerbaAPIMessageEnvelope.self).data
+    }
+
+    func markRead(ulid: String) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/read"), method: .post))
+    }
+
+    func markDelivered() async throws {
+        _ = try await client.send(Endpoint(path: path("delivered"), method: .post))
+    }
+
+    func toggleMute(ulid: String) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/mute"), method: .post))
+    }
+
+    func react(messageID: Int, emoji: String) async throws {
+        _ = try await client.send(Endpoint(path: path("messages/\(messageID)/reactions"), method: .post, body: json(["emoji": emoji])))
+    }
+
+    func forward(messageID: Int, to ulid: String) async throws {
+        _ = try await client.send(Endpoint(path: path("messages/\(messageID)/forward"), method: .post, body: json(["conversation": ulid])))
+    }
+
+    func edit(messageID: Int, body: String) async throws {
+        _ = try await client.send(Endpoint(path: path("messages/\(messageID)"), method: .patch, body: json(["body": body])))
+    }
+
+    func delete(messageID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("messages/\(messageID)"), method: .delete))
+    }
+
+    func togglePin(messageID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("messages/\(messageID)/pin"), method: .post))
+    }
+
+    func startDirect(userID: Int) async throws -> VerbaAPIConversation {
+        try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": [userID]])), as: VerbaAPIConversationEnvelope.self).data
+    }
+
+    func filesAndLinks(ulid: String?, slackChannelID: Int?, kind: String, cursor: String?) async throws -> VerbaJSON {
+        let base = slackChannelID.map { "slack/\($0)/files-links" } ?? "conversations/\(ulid ?? "")/files-links"
+        var items = [URLQueryItem(name: "kind", value: kind)]
+        if let cursor { items.append(URLQueryItem(name: "cursor", value: cursor)) }
+        let data = try await client.send(Endpoint(path: path(base), queryItems: items))
+        return try JSONDecoder().decode(VerbaJSON.self, from: data)
+    }
+
+    func slackMessages(channelID: Int) async throws -> VerbaAPISlackMessages {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/messages")), as: VerbaAPISlackMessages.self)
+    }
+
+    func sendSlack(channelID: Int, text: String) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .post, body: json(["text": text, "idempotency_key": UUID().uuidString])))
+    }
+
+    func markSlackRead(channelID: Int, ts: String) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/read"), method: .post, body: json(["ts": ts])))
+    }
+}

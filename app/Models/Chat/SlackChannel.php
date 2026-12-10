@@ -207,7 +207,7 @@ class SlackChannel extends Model implements Auditable
 
     private static function mayReadPrivate(User $user): bool
     {
-        return $user->status && !$user->worksOnlyForAgents() && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::privateOptInOpen();
+        return $user->status && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::privateOptInOpen();
     }
 
     /**
@@ -217,6 +217,9 @@ class SlackChannel extends Model implements Auditable
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         $query->kept()->where('group_id', $user->group_id);
+        if (self::readsOnlyMemberChannels($user)) {
+            return $query->whereIn('id', SlackChannelMember::whereIn('slack_user_id', self::linkedSlackIds($user))->select('slack_channel_id'));
+        }
         if (!self::userMayReadPublicChannels($user)) {
             return $query->whereRaw('false');
         }
@@ -286,7 +289,7 @@ class SlackChannel extends Model implements Auditable
     public function scopeListedTo(Builder $query, User $user): Builder
     {
         $query->keptPrivate()->where('is_listed', true)->where('group_id', $user->group_id);
-        if (!self::privateReader($user)) {
+        if (!self::privateReader($user) || $user->isVerbaGuest()) {
             return $query->whereRaw('false');
         }
 
@@ -327,7 +330,7 @@ class SlackChannel extends Model implements Auditable
         }
         $conversation = $this->staffConversation;
 
-        return $conversation !== null && $user->status && !$user->worksOnlyForAgents() && $conversation->isActiveParticipant($user);
+        return $conversation !== null && $user->status && $conversation->isActiveParticipant($user);
     }
 
     /**
@@ -339,8 +342,17 @@ class SlackChannel extends Model implements Auditable
     public static function userMayReadPublicChannels(User $user): bool
     {
         return $user->status
-            && !$user->worksOnlyForAgents()
+            && !$user->isVerbaGuest()
             && (Ticket::canBeManagedBy($user) || self::linkedSlackPerson($user) !== null);
+    }
+
+    /**
+     * Verba guests (INI-724, User::isVerbaGuest) read only the public channels their own Slack account is a member of,
+     * never the list of the workspace's public channels.
+     */
+    public static function readsOnlyMemberChannels(User $user): bool
+    {
+        return $user->status && $user->isVerbaGuest() && self::linkedSlackPerson($user) !== null;
     }
 
     /**
@@ -369,8 +381,10 @@ class SlackChannel extends Model implements Auditable
     {
         $otherTeams = array_map(fn ($workspace) => $workspace->teamId, \App\Actions\Chat\Staff\Slack\SlackWorkspace::others());
 
+        $confirmedOnly = $user->isVerbaGuest();
+
         return SlackUser::where('user_id', $user->id)->where('is_bot', false)->where('is_deleted', false)
-            ->where(fn (Builder $query) => $query->whereNotNull('link_confirmed_at')->orWhereRaw('lower(email) = ?', [strtolower((string) $user->email)]))
+            ->where(fn (Builder $query) => $query->whereNotNull('link_confirmed_at')->when(!$confirmedOnly, fn (Builder $query) => $query->orWhereRaw('lower(email) = ?', [strtolower((string) $user->email)])))
             ->whereRaw("coalesce((data->>'is_restricted')::boolean, false) = false")
             ->orderByRaw('link_confirmed_at is null')->orderBy('id')
             ->get()

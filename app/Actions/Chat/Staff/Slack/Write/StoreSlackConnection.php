@@ -37,6 +37,9 @@ class StoreSlackConnection
         if ($state['back_to_verba'] ?? false) {
             RecordVerbaJoinEvent::run($request->user()->id, $error ? ($request->query('error') ? 'slack_declined' : 'failed') : 'connected');
         }
+        if ($error && !$request->query('error')) {
+            $request->user()->update(['settings' => [...($request->user()->settings ?? []), 'slack_connect_failure' => ['at' => now()->toIso8601String(), 'reason' => $error]]]);
+        }
         if (!$error) {
             if ($chatRoute = StartSlackConnection::chatRoute($request->user(), $state['chat'] ?? null)) {
                 return redirect($chatRoute);

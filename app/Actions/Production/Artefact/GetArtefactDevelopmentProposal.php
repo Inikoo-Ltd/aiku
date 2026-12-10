@@ -12,6 +12,7 @@ use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionActivityTy
 use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionStateEnum;
 use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactManufactureTask;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * the same step (task, label and units per artefact) of the other products of its family, counting only work done
  * since each product's recipe last gained or lost a step. Each artisan's first session is a learning run, very
  * short sessions and outliers (beyond 1.5 times the interquartile range) are left out too. Once enough is left the
- * median per hour is proposed as the step's target.
+ * median per hour is proposed as the step's target. A combined session (HELP-5206: one artisan packing several jobs
+ * at once) counts once, through its shares on the pooled step, any rest on its own line, as GetArtefactUnitCost does.
  */
 class GetArtefactDevelopmentProposal
 {
@@ -102,6 +104,7 @@ class GetArtefactDevelopmentProposal
             'units_per_artefact' => (float) $step->units_per_artefact,
             'target'             => $target,
             'is_piece_rate'      => (bool) $step->manufactureTask->is_piece_rate,
+            'mix_batch_kg'       => $step->manufactureTask->is_recorded_in_kg && $step->mix_batch_kg ? (float) $step->mix_batch_kg : null,
             'sessions_count'     => $counted->count(),
             'excluded_count'     => $sessions->count() - $counted->count(),
             'artisans_count'     => $artisans,
@@ -129,16 +132,14 @@ class GetArtefactDevelopmentProposal
      */
     private function pooledSessions(Artefact $artefact, ArtefactManufactureTask $step): Collection
     {
-        return DB::table('manufacture_task_sessions')
-            ->join('job_order_item_tasks', 'job_order_item_tasks.id', 'manufacture_task_sessions.job_order_item_task_id')
+        $inPool = fn (Builder $work, string $taskColumn): Builder => $work
+            ->join('job_order_item_tasks', 'job_order_item_tasks.id', $taskColumn)
             ->join('artefacts_manufacture_tasks', 'artefacts_manufacture_tasks.id', 'job_order_item_tasks.artefact_manufacture_task_id')
             ->join('artefacts', 'artefacts.id', 'artefacts_manufacture_tasks.artefact_id')
             ->leftJoin('employees', 'employees.id', 'manufacture_task_sessions.employee_id')
             ->where('manufacture_task_sessions.state', ManufactureTaskSessionStateEnum::CLOSED->value)
             ->whereIn('manufacture_task_sessions.activity_type', [ManufactureTaskSessionActivityTypeEnum::PRODUCTION->value, ManufactureTaskSessionActivityTypeEnum::DEVELOPMENT->value])
-            ->where('manufacture_task_sessions.is_combined', false)
             ->whereNotNull('manufacture_task_sessions.employee_id')
-            ->where('manufacture_task_sessions.quantity_made', '>', 0)
             ->where(fn ($query) => $query->whereNull('manufacture_task_sessions.left_open_after_shift_at')->orWhereNotNull('manufacture_task_sessions.shift_end_resolved_at'))
             ->where('artefacts_manufacture_tasks.manufacture_task_id', $step->manufacture_task_id)
             ->whereRaw("lower(coalesce(artefacts_manufacture_tasks.label, '')) = ?", [mb_strtolower(trim((string) $step->label))])
@@ -149,33 +150,55 @@ class GetArtefactDevelopmentProposal
                 fn ($query) => $query->where('artefacts.id', $artefact->id)
             )
             ->whereRaw('manufacture_task_sessions.started_at >= coalesce(artefacts.recipe_changed_at, manufacture_task_sessions.started_at)')
-            ->orderBy('manufacture_task_sessions.started_at')
-            ->get([
+            ->select([
                 'manufacture_task_sessions.id',
                 'manufacture_task_sessions.employee_id',
                 'manufacture_task_sessions.started_at',
                 'manufacture_task_sessions.ended_at',
-                'manufacture_task_sessions.quantity_made',
                 'manufacture_task_sessions.break_minutes',
                 'artefacts.code as artefact_code',
                 'employees.contact_name as artisan',
-            ])
-            ->map(function (object $session) {
-                $hours = max(0, Carbon::parse($session->started_at)->diffInSeconds(Carbon::parse($session->ended_at)) / 3600 - $session->break_minutes / 60);
+            ]);
+
+        $shared = DB::table('manufacture_task_session_shares')
+            ->groupBy('manufacture_task_session_id')
+            ->selectRaw('manufacture_task_session_id, sum(share) as share, sum(quantity_made) as quantity');
+
+        $own = $inPool(DB::table('manufacture_task_sessions'), 'manufacture_task_sessions.job_order_item_task_id')
+            ->leftJoinSub($shared, 'shared', 'shared.manufacture_task_session_id', '=', 'manufacture_task_sessions.id')
+            ->selectRaw('greatest(manufacture_task_sessions.quantity_made - coalesce(shared.quantity, 0), 0) as quantity')
+            ->selectRaw('greatest(1 - coalesce(shared.share, 0), 0) as fraction');
+
+        $shares = $inPool(
+            DB::table('manufacture_task_sessions')->join('manufacture_task_session_shares', 'manufacture_task_session_shares.manufacture_task_session_id', '=', 'manufacture_task_sessions.id'),
+            'manufacture_task_session_shares.job_order_item_task_id'
+        )
+            ->selectRaw('manufacture_task_session_shares.quantity_made as quantity')
+            ->selectRaw('manufacture_task_session_shares.share as fraction');
+
+        return $own->unionAll($shares)->get()
+            ->groupBy('id')
+            ->map(function (Collection $parts) {
+                $session  = $parts->first();
+                $quantity = (float) $parts->sum('quantity');
+                $hours    = max(0, Carbon::parse($session->started_at)->diffInSeconds(Carbon::parse($session->ended_at)) / 3600 - $session->break_minutes / 60) * min(1, (float) $parts->sum('fraction'));
 
                 return [
                     'id'            => $session->id,
                     'employee_id'   => $session->employee_id,
                     'artisan'       => $session->artisan,
-                    'artefact_code' => $session->artefact_code,
+                    'artefact_code' => $parts->pluck('artefact_code')->unique()->sort()->implode(', '),
                     'started_at'    => Carbon::parse($session->started_at)->toIso8601String(),
                     'ended_at'      => Carbon::parse($session->ended_at)->toIso8601String(),
-                    'quantity'      => (float) $session->quantity_made,
+                    'quantity'      => $quantity,
                     'hours'         => round($hours, 2),
-                    'rate'          => $hours > 0 ? round((float) $session->quantity_made / $hours, 1) : null,
+                    'rate'          => $hours > 0 ? round($quantity / $hours, 1) : null,
                     'excluded'      => null,
                 ];
-            });
+            })
+            ->filter(fn (array $session) => $session['quantity'] > 0)
+            ->sortBy('started_at')
+            ->values();
     }
 
     /**

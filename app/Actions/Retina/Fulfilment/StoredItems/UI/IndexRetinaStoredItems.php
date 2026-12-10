@@ -212,7 +212,7 @@ class IndexRetinaStoredItems extends RetinaAction
         return [
             'event'           => 'action-progress',
             'channel'         => 'retina.personal.'.$this->organisation->id,
-            'required_fields' => ['reference_do_not_modify', 'name'],
+            'required_fields' => ['reference_do_not_modify', 'name', 'units_per_carton_0_not_in_cartons'],
             'template'        => [
                 'label' => 'Download template (.xlsx)',
             ],

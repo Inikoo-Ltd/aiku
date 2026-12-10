@@ -47,7 +47,25 @@ const props = defineProps<{
     staff: Array<{ id: number; name: string }>
     crestIcons: string[]
     canOpenMessageAccess: boolean
+    agentStaff: Array<{ id: number; name: string; username: string; verba_full_member: boolean }>
 }>()
+
+const memberErrors = reactive<Record<number, string | null>>({})
+const savingMember = reactive<Record<number, boolean>>({})
+const saveFullMember = async (person: { id: number; verba_full_member: boolean }, isFullMember: boolean) => {
+    person.verba_full_member = isFullMember
+    savingMember[person.id] = true
+    memberErrors[person.id] = null
+    try {
+        const { data } = await axios.patch(route("grp.chat.staff.settings.agent_staff.update", person.id), { verba_full_member: isFullMember })
+        person.verba_full_member = data.verba_full_member
+    } catch {
+        person.verba_full_member = !isFullMember
+        memberErrors[person.id] = ctrans("Not saved. Try again.")
+    } finally {
+        savingMember[person.id] = false
+    }
+}
 
 const editedTeam = ref<StaffTeamRow | null>(null)
 const isTeamDialogOpen = ref(false)
@@ -148,6 +166,25 @@ const save = async (row: ChannelRow, changes: Partial<Pick<ChannelRow, "is_hidde
         </section>
 
         <StaffTeamDialog v-model:visible="isTeamDialogOpen" :team="editedTeam" :job-positions="jobPositions" :departments="departments" :staff="staff" :organisations="teamOrganisations" :crest-icons="crestIcons" />
+
+        <section v-if="agentStaff.length" class="space-y-3 px-4 pt-6">
+            <h2 class="text-base font-semibold text-gray-800">{{ ctrans("Agent staff") }}</h2>
+            <p class="max-w-prose text-sm text-gray-600">{{ ctrans("People who only work for agents see only the chats and V·Desks they are added to, their own messages and the Slack channels they are in. A full member gets Verba like any staff member, every public V·Desk included. Nothing else in aiku changes, apart from V·Ops asking them to connect their Slack like everyone else.") }}</p>
+            <ul class="divide-y divide-gray-100 rounded-md border border-gray-200 bg-white">
+                <li v-for="person in agentStaff" :key="person.id" class="flex items-center justify-between gap-4 px-4 py-2 text-sm">
+                    <span class="text-gray-800">{{ person.name }} <span class="text-xs text-gray-500">{{ person.username }}</span></span>
+                    <span class="flex items-center gap-3">
+                        <span v-if="memberErrors[person.id]" class="text-xs text-red-600" role="alert">{{ memberErrors[person.id] }}</span>
+                        <span class="whitespace-nowrap text-xs text-gray-600">{{ ctrans("Full member") }}</span>
+                        <ToggleSwitch
+                            :model-value="person.verba_full_member"
+                            :disabled="savingMember[person.id]"
+                            :aria-label="ctrans('Make :name a full member of Verba', { name: person.name })"
+                            @update:model-value="(isFullMember: boolean) => saveFullMember(person, isFullMember)" />
+                    </span>
+                </li>
+            </ul>
+        </section>
 
         <div class="space-y-3 px-4 pb-8 pt-6">
             <h2 class="text-base font-semibold text-gray-800">{{ ctrans("Public V·Desks") }}</h2>

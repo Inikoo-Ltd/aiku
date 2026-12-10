@@ -24076,5 +24076,20 @@
     "Changed by you": "Diubah oleh Anda",
     "The carriers could not be suggested. Try again.": "Kurir tidak dapat disarankan. Coba lagi.",
     "Carrier per return": "Kurir per pengembalian",
-    "Choosing carriers…": "Memilih kurir…"
+    "Choosing carriers…": "Memilih kurir…",
+    "Products with labels on the next pages: :count": "Produk dengan label di halaman berikutnya: :count",
+    "No labels for these products:": "Tidak ada label untuk produk ini:",
+    "No SKO barcode yet, please contact the buyer": "Belum ada barcode SKO, silakan hubungi pembeli",
+    "This SKO has no barcode yet": "SKO ini belum memiliki barcode",
+    "This product has no carton barcode nor units per carton": "Produk ini tidak memiliki barcode karton maupun jumlah unit per karton",
+    "This product has no SKO yet": "Produk ini belum memiliki SKO",
+    "This product has no units per carton, so its cartons cannot be counted": "Produk ini tidak memiliki jumlah unit per karton, jadi kartonnya tidak dapat dihitung",
+    "Aura": "Aura",
+    "Messages from Aura": "Pesan dari Aura",
+    "Your chat with Aura": "Obrolan Anda dengan Aura",
+    "Aura: :count unread": "Aura: :count belum dibaca",
+    "Who to show": "Siapa yang ditampilkan",
+    "In a chat": "Sedang mengobrol",
+    "Choose which counters to show": "Pilih penghitung yang ditampilkan",
+    "Still loading your store's products. Try again in a minute.": "Produk toko Anda masih dimuat. Coba lagi dalam satu menit."
 }

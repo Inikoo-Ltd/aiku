@@ -7659,5 +7659,13 @@
     "Ask :name a follow-up": "Поставте :name уточнювальне запитання",
     "Hi, I am :name. Ask me about your stock, orders, deliveries or bill. I answer right away.": "Вітаю, я :name. Запитуйте мене про запаси, замовлення, поставки чи рахунок. Відповідаю одразу.",
     "still being prepared in your portal, not sent to us yet": "ще готується у Вашому порталі, ще не надіслана нам",
-    "sent to us, waiting to be confirmed": "надіслана нам, очікує підтвердження"
+    "sent to us, waiting to be confirmed": "надіслана нам, очікує підтвердження",
+    "Aura": "Aura",
+    "Messages from Aura": "Повідомлення від Aura",
+    "Your chat with Aura": "Ваш чат з Aura",
+    "Aura: :count unread": "Aura: непрочитаних: :count",
+    "Who to show": "Кого показувати",
+    "In a chat": "У чаті",
+    "Choose which counters to show": "Виберіть, які лічильники показувати",
+    "Still loading your store's products. Try again in a minute.": "Товари вашого магазину ще завантажуються. Спробуйте ще раз за хвилину."
 }

@@ -743,6 +743,33 @@ test('a development step pools the same step of its family, and development goes
     expect($second->refresh()->is_in_development)->toBeTrue();
 });
 
+test('HELP-5206 a combined session counts once in the development review, through its shares on the pooled step', function () {
+    $department = \App\Actions\Production\ArtefactDepartment\StoreArtefactDepartment::make()->action($this->production, ['code' => 'DVC'.rand(1000, 9999), 'name' => 'Combined pool']);
+    $family     = \App\Actions\Production\ArtefactFamily\StoreArtefactFamily::make()->action($department, ['code' => 'DVCF'.rand(1000, 9999), 'name' => 'Combined pool family']);
+    [$first, $firstTask]     = developmentFixture($this, 'DEVCA', $family->id);
+    [, $secondTask]          = developmentFixture($this, 'DEVCB', $family->id);
+    [$outsider, $outsiderTask] = developmentFixture($this, 'DEVCX');
+    $artisan = dayPlanOperator($this->organisation);
+    $start   = now()->subDays(10)->startOfHour();
+
+    developmentSession($firstTask, $artisan, $start, 60, 10, $this->guest->getUser()->id);
+    $combined = developmentSession($firstTask, $artisan, $start->copy()->addHours(2), 60, 100, $this->guest->getUser()->id);
+    $combined->update(['is_combined' => true]);
+    foreach ([[$firstTask, 0.5, 50], [$secondTask, 0.25, 25], [$outsiderTask, 0.25, 25]] as [$task, $share, $made]) {
+        \App\Models\Production\ManufactureTaskSessionShare::create(['manufacture_task_session_id' => $combined->id, 'job_order_item_task_id' => $task->id, 'share' => $share, 'quantity_made' => $made]);
+    }
+
+    $sessions = collect(\App\Actions\Production\Artefact\GetArtefactDevelopmentProposal::run($first->refresh(), true)['steps'][0]['sessions']);
+    $counted  = $sessions->firstWhere('id', $combined->id);
+
+    expect($sessions)->toHaveCount(2)
+        ->and($counted['quantity'])->toEqual(75)
+        ->and($counted['hours'])->toEqual(0.75)
+        ->and($counted['rate'])->toEqual(100)
+        ->and($counted['excluded'])->toBeNull()
+        ->and(\App\Actions\Production\Artefact\GetArtefactDevelopmentProposal::run($outsider->refresh(), true)['steps'][0]['sessions'][0]['quantity'])->toEqual(25);
+});
+
 test('a development product kept with a reason and one whose recipe changed are not ready again until new runs come in', function () {
     [$experiment, $task] = developmentFixture($this, 'DEVKP');
     $artisans = [dayPlanOperator($this->organisation), dayPlanOperator($this->organisation)];

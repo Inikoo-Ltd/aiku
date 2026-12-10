@@ -1,4 +1,7 @@
 {
+    "Delete message": "Ta bort meddelandet",
+    "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.": "Enter sparar, Skift+Enter lägger till en ny rad. Alla i chatten ser det markerat som redigerat.",
+    "It is deleted for everyone in this chat.": "Det tas bort för alla i den här chatten.",
     ":count of :total online match": ":count av :total online matchar",
     ":people in :organisations": ":people i :organisations",
     "Find a person or organisation": "Hitta en person eller organisation",

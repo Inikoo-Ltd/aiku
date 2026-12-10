@@ -256,6 +256,35 @@ class EditOrganisationSettings extends OrgAction
                             ],
                         ],
                         [
+                            'label'  => __('Accounts payable mailbox'),
+                            'icon'   => 'fa-light fa-envelope',
+                            'fields' => [
+                                'accounts_payable_mailbox' => [
+                                    'type'         => 'mailbox_connect',
+                                    'noTitle'      => true,
+                                    'noSaveButton' => true,
+                                    'value'        => [
+                                        'connected'        => filled(Arr::get($organisation->settings, 'accounts_payable.gmail.email')),
+                                        'email'            => Arr::get($organisation->settings, 'accounts_payable.gmail.email'),
+                                        'connected_at'     => Arr::get($organisation->settings, 'accounts_payable.gmail.connected_at'),
+                                        'revoked_at'       => Arr::get($organisation->settings, 'accounts_payable.gmail.revoked_at'),
+                                        'connect_url'      => route('grp.org.settings.accounts_payable_mailbox.connect', [$organisation->slug]),
+                                        'connected_query'  => 'accounts_payable_mailbox_connected',
+                                        'disconnect_route' => [
+                                            'name'       => 'grp.org.settings.accounts_payable_mailbox.disconnect',
+                                            'parameters' => [$organisation->slug],
+                                        ],
+                                        'texts'            => [
+                                            'connected'          => __('Suppliers send the invoices this organisation has to pay to this mailbox.'),
+                                            'not_connected'      => __('Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.'),
+                                            'success'            => __('This organisation\'s accounts payable mailbox is now connected.'),
+                                            'confirm_disconnect' => __('Disconnect the accounts payable mailbox?'),
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                        [
                             'label'  => __('Procurement'),
                             'icon'   => 'fa-light fa-clipboard-check',
                             'fields' => [

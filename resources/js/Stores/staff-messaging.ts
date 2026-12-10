@@ -287,6 +287,24 @@ export const isAlerting = (conversation: StaffConversation) => !conversation.is_
 
 const QUIET_TAB_MS = 4 * 60 * 60 * 1000
 
+
+export const CHUNKED_VIDEO_EXTENSIONS = ["mp4", "m4v", "mov", "webm"]
+const VIDEO_CHUNK_BYTES = 8 * 1024 * 1024
+
+const isChunkedVideo = (file: File) => CHUNKED_VIDEO_EXTENSIONS.includes((file.name.split(".").pop() ?? "").toLowerCase())
+
+const uploadVideoInChunks = async (ulid: string, file: File): Promise<string> => {
+    const uploadId = crypto.randomUUID()
+    for (let offset = 0; offset < file.size; offset += VIDEO_CHUNK_BYTES) {
+        const form = new FormData()
+        form.append("upload_id", uploadId)
+        form.append("offset", String(offset))
+        form.append("chunk", file.slice(offset, offset + VIDEO_CHUNK_BYTES), file.name)
+        await axios.post(route("grp.chat.staff.conversations.video-chunks.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
+    }
+    return uploadId
+}
+
 export const useStaffMessaging = defineStore("staff-messaging", {
     state: () => ({
         aikuImportantArrived: 0,
@@ -824,7 +842,16 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                     const form = new FormData()
                     if (body) form.append("body", body)
                     if (parentId) form.append("parent_id", String(parentId))
-                    files.forEach((file) => form.append("attachments[]", file))
+                    let videoIndex = 0
+                    for (const file of files) {
+                        if (!isChunkedVideo(file)) {
+                            form.append("attachments[]", file)
+                            continue
+                        }
+                        form.append(`uploaded_videos[${videoIndex}][upload_id]`, await uploadVideoInChunks(ulid, file))
+                        form.append(`uploaded_videos[${videoIndex}][name]`, file.name)
+                        videoIndex++
+                    }
                     const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
                     message = data.data
                 } else {

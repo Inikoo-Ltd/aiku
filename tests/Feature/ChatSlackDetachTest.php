@@ -103,6 +103,8 @@ test('a Verba admin detaches a public channel: history, threads, reactions and f
     unlink($path);
     SlackFile::create(['group_id' => $this->group->id, 'slack_id' => "F2{$this->s}", 'slack_message_id' => $withFiles->id, 'name' => 'huge.mov', 'mime_type' => 'video/quicktime', 'size' => 9, 'state' => 'not_available']);
     DB::table('slack_channel_reads')->insert(['user_id' => $this->reader->id, 'slack_channel_id' => $this->channel->id, 'last_read_ts' => ($this->ts)(2), 'created_at' => now(), 'updated_at' => now()]);
+    $listedOnly = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
+    \App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::make()->upToNow($listedOnly, [$this->channel->id], onlyMissing: true);
 
     actingAs($this->admin)->getJson(route('grp.chat.staff.slack.detach.show', $this->channel->id))->assertOk()
         ->assertJsonPath('counts', ['messages' => 5, 'files' => 2, 'members' => 2]);

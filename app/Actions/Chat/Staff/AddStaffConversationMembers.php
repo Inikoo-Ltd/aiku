@@ -36,8 +36,7 @@ class AddStaffConversationMembers
             ->where('status', true)
             ->where('is_bot', false)
             ->whereNotIn('id', $conversation->activeParticipants()->pluck('users.id'))
-            ->get()
-            ->reject(fn (User $user) => $user->worksOnlyForAgents());
+            ->get();
         self::ensureInvitable($people);
 
         $now = now()->format(StaffConversation::PRECISE_DATE_FORMAT);

@@ -82,6 +82,7 @@ function locationRoute(location: Location) {
         case "grp.org.warehouses.show.infrastructure.locations.index":
         case "grp.org.warehouses.show.infrastructure.locations.all_empty":
         case "grp.org.warehouses.show.infrastructure.locations.partial_empty":
+        case "grp.org.warehouses.show.infrastructure.locations.fulfilment_to_replenish":
             return route(
                 "grp.org.warehouses.show.infrastructure.locations.show",
                 [

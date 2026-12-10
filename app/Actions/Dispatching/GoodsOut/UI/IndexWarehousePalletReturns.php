@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\GoodsOut\UI;
 
+use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Actions\Fulfilment\WithPalletReturnSubNavigation;
 use App\Actions\Inventory\Warehouse\UI\ShowWarehouse;
 use App\Actions\OrgAction;
@@ -27,6 +28,7 @@ use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
+use App\Actions\Fulfilment\PalletReturn\UI\IndexPalletReturns;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -374,6 +376,7 @@ class IndexWarehousePalletReturns extends OrgAction
                     ->select('ps.slug');
             }, 'picking_session_slug')
             ->addSelect(DB::raw(self::RETURN_ACTIVITY_AT.' as activity_at'))
+            ->addSelect(DB::raw(IndexPalletReturns::FROM_ORDER_EMAIL))
             ->allowedSorts(['reference', 'customer_reference', 'number_pallets', 'date', 'state', 'picking_at', 'picked_at', 'confirmed_at', 'cancel_at', 'dispatched_at', 'activity_at', 'number_stored_items', 'platform_name', 'cust_name', 'picker_name', 'packer_name'])
             ->allowedFilters([$globalSearch, 'type'])
             ->withPaginator($prefix, tableName: request()->route()->getName())
@@ -578,6 +581,7 @@ class IndexWarehousePalletReturns extends OrgAction
             ->where('organisation_id', $warehouse->organisation_id)
             ->where('status', true)
             ->whereNotNull('api_shipper')
+            ->servingShopType(ShopTypeEnum::FULFILMENT)
             ->orderBy('name')
             ->get(['id', 'name'])
             ->map(fn (Shipper $shipper) => ['id' => $shipper->id, 'name' => $shipper->name])

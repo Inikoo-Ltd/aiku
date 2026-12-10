@@ -17,6 +17,7 @@ use App\Actions\Catalogue\Shop\External\Faire\UpdateShippingFaireOrder;
 use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
 use App\Actions\Dispatching\DeliveryNote\Hydrators\DeliveryNoteHydrateShipments;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\FinaliseAndDispatchDeliveryNote;
+use App\Actions\Dispatching\DeliveryNote\UpdateState\FinaliseDeliveryNote;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiApcGbShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiDpdGbShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiDpdSkShipping;
@@ -26,12 +27,14 @@ use App\Actions\Dispatching\Shipment\ApiCalls\CallApiItdShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiPacketaShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiRoyalMailGbShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiCttEsShipping;
+use App\Actions\Dispatching\Shipment\ApiCalls\CallApiVigoShipping;
 use App\Actions\Ordering\Order\Hydrators\OrderHydrateShipments;
 use App\Actions\OrgAction;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\CrossDispatch\CrossDispatchRefusalEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
+use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\Shipment;
 use App\Models\Dispatching\Shipper;
@@ -91,6 +94,13 @@ class StoreShipment extends OrgAction
     {
         $isCrossDispatch = $parent instanceof DeliveryNote && $parent->isCrossDispatch();
 
+        $shopType = $parent instanceof PalletReturn ? ShopTypeEnum::FULFILMENT : $parent->shop?->type;
+        if (!$shipper->servesShopType($shopType)) {
+            throw ValidationException::withMessages([
+                'shipper' => __(':shipper is not used for :shop_type shops.', ['shipper' => $shipper->name, 'shop_type' => ShopTypeEnum::labels()[$shopType?->value] ?? ''])
+            ]);
+        }
+
         if ($parent instanceof DeliveryNote) {
             if ($isCrossDispatch) {
                 $this->guardCrossDispatch($parent, $shipper);
@@ -143,6 +153,7 @@ class StoreShipment extends OrgAction
                     'itd' => CallApiItdShipping::run($parent, $shipper),
                     'ctt-es' => CallApiCttEsShipping::run($parent, $shipper),
                     'royal-mail-gb' => CallApiRoyalMailGbShipping::run($parent, $shipper),
+                    'vigo' => CallApiVigoShipping::run($parent, $shipper),
                     default => [
                         'status'    => 'error',
                         'errorData' => [
@@ -208,10 +219,35 @@ class StoreShipment extends OrgAction
         ]);
 
         if ($parent instanceof DeliveryNote) {
-            $this->dispatchLabelledReplacement($parent->refresh());
+            $parent->refresh();
+            $this->dispatchLabelledReplacement($parent);
+            $this->finaliseLabelledNoteOfFinalisedOrder($parent);
         }
 
         return $shipment;
+    }
+
+    /**
+     * HELP-5203. An order invoiced before its label existed is finalised while FinaliseOrder leaves
+     * its note packed, waiting for the label. When the label arrives the note follows the order,
+     * as FinaliseOrder does when the label is already there.
+     *
+     * @throws \Throwable
+     */
+    private function finaliseLabelledNoteOfFinalisedOrder(DeliveryNote $deliveryNote): void
+    {
+        if ($deliveryNote->type != DeliveryNoteTypeEnum::ORDER
+            || $deliveryNote->state != DeliveryNoteStateEnum::PACKED
+            || $deliveryNote->hasUnprintedLeaflets()
+            || $deliveryNote->orders()->where('state', '!=', OrderStateEnum::FINALISED)->exists()) {
+            return;
+        }
+
+        try {
+            FinaliseDeliveryNote::make()->action($deliveryNote, true);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /**

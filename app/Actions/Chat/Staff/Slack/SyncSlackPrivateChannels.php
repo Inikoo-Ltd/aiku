@@ -151,11 +151,21 @@ class SyncSlackPrivateChannels
 
     /**
      * Whether anything new may still be stored for this private channel: the bot is in it, or a member's own connection
-     * still holds the private opt-in. A Slack event alone never counts, as Slack keeps sending it after a person withdrew.
+     * still holds the private opt-in, in whichever workspace that member's account is (a Slack Connect channel kept by main
+     * is brought by an AW Advantage member too, HELP-5212). A Slack event alone never counts, as Slack keeps sending it after a person withdrew.
      */
     public static function isBroughtLive(SlackChannel $channel): bool
     {
-        return $channel->is_member || self::usableConnectionAmong($channel->members()->select('slack_user_id'), SlackWorkspace::forChannel($channel)) !== null;
+        if ($channel->is_member) {
+            return true;
+        }
+        $home = SlackWorkspace::forChannel($channel);
+        if (!$home) {
+            return false;
+        }
+        $others = array_filter(SlackWorkspace::all(), fn (SlackWorkspace $workspace) => $workspace->slackTeamId() !== $home->slackTeamId());
+
+        return collect([$home, ...$others])->contains(fn (SlackWorkspace $workspace) => self::usableConnectionAmong($channel->members()->select('slack_user_id'), $workspace) !== null);
     }
 
     /**
@@ -185,7 +195,7 @@ class SyncSlackPrivateChannels
 
     private static function isUsable(SlackConnection $connection): bool
     {
-        return $connection->hasPrivateConsent() && !$connection->user->worksOnlyForAgents();
+        return $connection->hasPrivateConsent() && !$connection->user->isVerbaGuest();
     }
 
     private static function optedInConnectionsQuery(): Builder

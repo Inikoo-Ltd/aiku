@@ -2910,6 +2910,7 @@ test('packeta sends the delivery to the Packeta point or Z-BOX written in the no
     'point name and street only' => ['CZ', ['address_line_1' => 'Budovatelská 726', 'locality' => 'Chrast', 'postal_code' => '538 51'], ['shipping_notes' => 'Zásilkovna – Chrast, U Pošty 395'], 14137],
     'full name picks the z-box'  => ['CZ', ['address_line_1' => 'Semice 156', 'locality' => 'Semice', 'postal_code' => '294 21'], ['shipping_notes' => 'Z-BOX Mladá Boleslav, Jana Palacha 1297'], 35338],
     'number alone from staff'    => ['CZ', ['address_line_1' => 'Husova 8', 'locality' => 'Tábor', 'postal_code' => '390 01'], ['shipping_notes' => ' Z-BOX 50002 ', 'customer_notes' => 'Z-BOX Tábor, Husova 1'], 50002],
+    'shopify pickup point id'    => ['CZ', ['address_line_1' => 'Pavlovská 15', 'locality' => 'Brno', 'postal_code' => '623 00'], ['shipping_notes' => "PickupPointId\n38321"], 38321],
 ]);
 
 test('packeta refuses a Packeta point it cannot be sure of or that cannot take the parcel', function (string $countryCode, array $address, array $noteAttributes, bool $listLoaded, string $expectedMessage) {
@@ -2932,6 +2933,7 @@ test('packeta refuses a Packeta point it cannot be sure of or that cannot take t
     'point not in the list'    => ['CZ', ['address_line_1' => 'Husova 8', 'locality' => 'Tábor', 'postal_code' => '390 01'], ['shipping_notes' => 'Z-BOX Tábor, Nádražní 9'], true, 'cannot find in the Packeta list'],
     'postcode is not a point'  => ['CZ', ['address_line_1' => 'Vltavská 3', 'locality' => 'Praha', 'postal_code' => '155 00'], ['shipping_notes' => 'Z-BOX, 155 00 Praha 5'], true, 'cannot find in the Packeta list'],
     'staff number of another country' => ['SK', ['address_line_1' => 'Hlavná 5', 'locality' => 'Bratislava', 'postal_code' => '811 01'], ['shipping_notes' => 'Z-BOX 38321'], true, 'cannot find in the Packeta list'],
+    'pickup point id of another country' => ['SK', ['address_line_1' => 'Hlavná 5', 'locality' => 'Bratislava', 'postal_code' => '811 01'], ['shipping_notes' => "PickupPointId\n38321"], true, 'cannot find in the Packeta list'],
     'point list not loaded'    => ['SK', ['address_line_1' => 'Hronské predmestie 12', 'locality' => 'Banská Bystrica', 'postal_code' => '974 01'], ['shipping_notes' => 'Banská Bystrica [31693] - Z-BOX'], false, 'not loaded yet'],
 ]);
 
@@ -4494,6 +4496,59 @@ test('carrier api apc-gb success', function () {
         ->and($shipment->number_parcels)->toBe(2);
 });
 
+test('each apc-gb shipper books with its own account login in production', function () {
+    \Illuminate\Support\Facades\Http::fake([
+        '*' => \Illuminate\Support\Facades\Http::response([
+            'Orders' => [
+                'Messages' => ['Code' => 'SUCCESS'],
+                'Order'    => [
+                    'OrderNumber'     => 'APC123',
+                    'WayBill'         => 'WB1',
+                    'Label'           => ['Content' => base64_encode('label')],
+                    'ShipmentDetails' => ['NumberOfPieces' => 1],
+                ],
+            ],
+        ], 200),
+    ]);
+
+    $awShipper = apiShipper($this, 'apc-gb');
+    $awShipper->update(['settings' => ['access_token' => 'aw-token']]);
+    $fulfilmentShipper = apiShipper($this, 'apc-gb');
+    $fulfilmentShipper->update(['settings' => ['access_token' => 'fulfilment-token']]);
+
+    app()->detectEnvironment(fn () => 'production');
+    try {
+        StoreShipment::make()->action(deliveryNoteForShipping($this), $awShipper->refresh(), []);
+        StoreShipment::make()->action(deliveryNoteForShipping($this), $fulfilmentShipper->refresh(), []);
+    } finally {
+        app()->detectEnvironment(fn () => 'testing');
+    }
+
+    $tokensSent = \Illuminate\Support\Facades\Http::recorded()
+        ->filter(fn ($pair) => $pair[0]->method() === 'POST')
+        ->map(fn ($pair) => $pair[0]->header('remote-user')[0])
+        ->values()
+        ->all();
+
+    expect($tokensSent)->toBe(['Basic aw-token', 'Basic fulfilment-token']);
+});
+
+test('a shipper kept for fulfilment shops is not offered to, nor books for, other shops, HELP-5195', function () {
+    $fulfilmentOnly = apiShipper($this, 'apc-gb');
+    UpdateShipper::make()->action($fulfilmentOnly, ['shop_types' => ['fulfilment']]);
+    $everyShop = apiShipper($this, 'apc-gb');
+
+    $deliveryNote = deliveryNoteForShipping($this);
+    expect($deliveryNote->shop->type)->not->toBe(\App\Enums\Catalogue\Shop\ShopTypeEnum::FULFILMENT)
+        ->and($fulfilmentOnly->refresh()->settings['shop_types'])->toBe(['fulfilment'])
+        ->and(Shipper::servingShopType($deliveryNote->shop->type)->pluck('id')->all())->toContain($everyShop->id)->not->toContain($fulfilmentOnly->id)
+        ->and(Shipper::servingShopType(\App\Enums\Catalogue\Shop\ShopTypeEnum::FULFILMENT)->pluck('id')->all())->toContain($everyShop->id, $fulfilmentOnly->id)
+        ->and(fn () => StoreShipment::make()->action($deliveryNote, $fulfilmentOnly, []))->toThrow(\Illuminate\Validation\ValidationException::class, 'is not used for');
+
+    UpdateShipper::make()->action($fulfilmentOnly, ['shop_types' => []]);
+    expect($fulfilmentOnly->refresh()->servesShopType($deliveryNote->shop->type))->toBeTrue();
+});
+
 function royalMailShipperForTest($ctx): \App\Models\Dispatching\Shipper
 {
     Config::set('app.sandbox.shipper_royal_mail_token', 'test-token');
@@ -4737,6 +4792,39 @@ test('carrier api ctt-es success', function () {
     $shipment = StoreShipment::make()->action($deliveryNote, $shipper, []);
     expect($shipment)->toBeInstanceOf(Shipment::class);
 });
+
+test('carrier api vigo books the pallet and stores the url-decoded pdf label, cancelling the booking when no label comes back', function (bool $labelComes) {
+    Config::set('app.sandbox.shipper_vigo_token', json_encode(['api_key' => 'k', 'service' => 'ND', 'unit_code' => 'K', 'item_type' => 'FULL']));
+    $pdf = '%PDF-1.4 pallet label xx'.chr(0xFB).chr(0xEF).chr(0xBE);
+    \Illuminate\Support\Facades\Http::fake([
+        'api-uat.vigocloud.com/api/v1/consignments/0015551234567/labels*' => \Illuminate\Support\Facades\Http::response($labelComes
+            ? ['Success' => true, 'TrackingCode' => '0015551234567', 'Errors' => [], 'Document' => base64_encode($pdf)]
+            : ['Success' => false, 'Errors' => [['Type' => 'DESIGN', 'Description' => 'There is no label design configured']], 'Document' => null], $labelComes ? 200 : 400),
+        'api-uat.vigocloud.com/api/v1/consignments/0015551234567*'        => \Illuminate\Support\Facades\Http::response(['Success' => true], 200),
+        'api-uat.vigocloud.com/api/v1/consignments*'                      => \Illuminate\Support\Facades\Http::response(['Success' => true, 'TrackingCode' => '0015551234567', 'ConsignmentNumber' => 'A123456', 'Warnings' => []], 200),
+    ]);
+
+    $deliveryNote = deliveryNoteForShipping($this);
+    $shipper      = apiShipper($this, 'vigo');
+
+    if (!$labelComes) {
+        expect(fn () => StoreShipment::make()->action($deliveryNote, $shipper, []))
+            ->toThrow(\Illuminate\Validation\ValidationException::class, 'There is no label design configured')
+            ->and($deliveryNote->shipments()->count())->toBe(0);
+        \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->method() === 'DELETE' && str_contains($request->url(), '/consignments/0015551234567?code=k'));
+
+        return;
+    }
+
+    $shipment = StoreShipment::make()->action($deliveryNote, $shipper, []);
+    expect($shipment->tracking)->toBe('0015551234567')
+        ->and(base64_decode($shipment->label))->toBe($pdf)
+        ->and($shipment->number_parcels)->toBe(1);
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->method() === 'POST'
+        && $request['GoodsDefinition']['Items'][0] === ['ItemType' => 'FULL', 'Quantity' => 1]
+        && $request['ServiceDefinition']['Service'] === 'ND');
+    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => $request->method() === 'DELETE');
+})->with(['label comes back' => [true], 'no label design' => [false]]);
 
 test('UI delivery note index tab variants', function () {
     $tabs = ['dispatched', 'finalised', 'handling', 'handling-blocked', 'in_warehouse', 'packed', 'packing', 'picked', 'queued', 'unassigned'];
@@ -9690,7 +9778,10 @@ test('a consolidated delivery note to a partner takes packed and finalised notes
         ->and($listTruck->deliveryNotes()->pluck('delivery_notes.id')->all())->toBe([$noteIds[0]]);
     DeliveryNote::whereIn('id', $noteIds)->update(['state' => DeliveryNoteStateEnum::FINALISED]);
     $this->get(route('grp.org.warehouses.show.dispatching.finalised.delivery-notes.shop', [...$warehouseRoute, 'partners']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('truck.trucks', fn ($trucks) => collect($trucks)->pluck('id')->contains($listTruck->id)));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('truck.trucks', fn ($trucks) => collect($trucks)->pluck('id')->contains($listTruck->id))
+            ->where('data.data', fn ($rows) => collect($rows)->pluck('id')->intersect($noteIds)->count() === 2));
+    $this->get(route('grp.org.warehouses.show.dispatching.finalised.delivery-notes.shop', [...$warehouseRoute, 'b2b']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('data.data', fn ($rows) => collect($rows)->pluck('id')->intersect($noteIds)->isEmpty()));
     $this->post($putOnRoute, ['delivery_note_ids' => [$noteIds[1]], 'partner_shipment_id' => $listTruck->id])->assertRedirect();
     expect($listTruck->deliveryNotes()->pluck('delivery_notes.id')->sort()->values()->all())->toBe(collect($noteIds)->sort()->values()->all());
     $this->post($putOnRoute, ['delivery_note_ids' => [$noteIds[1]], 'partner_shipment_id' => $listTruck->id])->assertSessionHasErrors('delivery_note_ids');

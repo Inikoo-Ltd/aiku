@@ -14,6 +14,7 @@ use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum;
 use App\Models\Catalogue\Shop;
+use App\Models\Dispatching\DeliveryNote;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Inventory\Warehouse;
 use Illuminate\Support\Carbon;
@@ -125,7 +126,7 @@ class GetDispatchHubShowcase
             ->where('delivery_notes.state', DeliveryNoteStateEnum::DISPATCHED)
             ->where('delivery_notes.dispatched_at', '>=', $startOfDay)
             ->selectRaw(Shop::dispatchingChannelSql().' as channel')
-            ->selectRaw('exists (select 1 from org_partners where org_partners.partner_id = ? and org_partners.customer_id = delivery_notes.customer_id) as is_partner', [$warehouse->organisation_id])
+            ->selectRaw(DeliveryNote::IS_PARTNER_CUSTOMER_SQL.' as is_partner')
             ->selectRaw('count(*) as dispatched')
             ->groupBy('channel', 'is_partner')
             ->get();

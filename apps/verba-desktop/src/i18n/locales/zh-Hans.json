@@ -1,4 +1,7 @@
 {
+    "Delete message": "删除消息",
+    "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.": "按 Enter 保存，Shift+Enter 换行。聊天中的所有人都会看到它标为已编辑。",
+    "It is deleted for everyone in this chat.": "将为此聊天中的所有人删除。",
     ":count of :total online match": ":total 位在线中有 :count 位匹配",
     ":people in :organisations": ":organisations中的:people",
     "Find a person or organisation": "查找人员或组织",

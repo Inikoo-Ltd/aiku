@@ -105,7 +105,7 @@ const saveGROffer = () => {
 </script>
 
 <template>
-    <div class="pb-8 m-5">
+    <div class="pb-8 m-5 [container-type:inline-size]">
         <Message
             v-if="!data.family?.data.description || !data.family?.data.description_title || !data.family?.data.description_extra && actions"
             severity="error" closable class="mb-4">
@@ -129,8 +129,8 @@ const saveGROffer = () => {
             </div>
         </Message>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-8 2xl:grid-cols-[5fr_11fr_minmax(18rem,4fr)] gap-4">
-            <div class="col-span-1 md:col-span-1 lg:col-span-2 2xl:col-span-1">
+        <div class="grid grid-cols-1 gap-4 [@container(min-width:44rem)]:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)] [@container(min-width:76rem)]:grid-cols-[minmax(17rem,5fr)_minmax(0,11fr)_minmax(18rem,4fr)]">
+            <div class="min-w-0">
                 <dd v-if="data.tags && data.tags.length > 0" class="font-medium flex flex-wrap gap-1 pb-3">
                     <span v-for="tag in data.tags" :key="tag.id" v-tooltip="'tag'"
                         class="px-2 py-0.5 rounded-full text-xs bg-green-50 border border-blue-100">
@@ -140,18 +140,18 @@ const saveGROffer = () => {
                 <ProductCategoryCard subtle :data="data.family?.data"  />
             </div>
 
-            <div class="col-span-1 md:col-span-2 lg:col-span-4 2xl:col-span-1">
+            <div class="min-w-0">
                 <SalesAnalysisTeaser :teaser="salesAnalysisTeaser" class="mb-4" />
 
-                <div class="flex flex-col gap-4 lg:flex-row lg:flex-wrap">
-                    <SalesAnalyticsCompact v-if="salesData" :salesData="salesData" class="lg:grow lg:basis-[23rem]" />
-                    <SalesAnalysisMovers :teaser="salesAnalysisTeaser" :breakdownRoute="breakdownRoute" class="min-w-[22rem] lg:grow-[2] lg:basis-[22rem]" />
+                <div class="flex flex-wrap gap-4">
+                    <SalesAnalyticsCompact v-if="salesData" :salesData="salesData" class="min-w-0 grow basis-[23rem]" />
+                    <SalesAnalysisMovers :teaser="salesAnalysisTeaser" :breakdownRoute="breakdownRoute" class="min-w-0 grow-[2] basis-[22rem]" />
                 </div>
 
                 <MasterFamilyBestSellers v-if="data.bestSellers" :data="data.bestSellers" class="mt-4" />
             </div>
 
-            <div class="col-span-1 md:col-span-3 lg:col-span-2 2xl:col-span-1 space-y-4">
+            <div class="min-w-0 [@container(min-width:44rem)]:col-span-2 [@container(min-width:76rem)]:col-span-1 space-y-4">
                 <MasterFamilyShopsStatus v-if="data.shopsStatus" :data="data.shopsStatus" />
                 <MasterFamilyCompleteness v-if="data.completeness" :data="data.completeness" :shopsTotal="data.shopsStatus?.total ?? 0" @edit="navigateTo" />
 

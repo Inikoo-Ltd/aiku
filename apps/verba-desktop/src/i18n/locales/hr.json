@@ -1,4 +1,7 @@
 {
+    "Delete message": "Izbriši poruku",
+    "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.": "Enter sprema, Shift+Enter dodaje novi red. Svi u razgovoru vide je označenu kao uređenu.",
+    "It is deleted for everyone in this chat.": "Briše se za sve u ovom razgovoru.",
     ":count of :total online match": ":count od :total na mreži odgovara",
     ":people in :organisations": ":people u :organisations",
     "Find a person or organisation": "Pronađite osobu ili organizaciju",

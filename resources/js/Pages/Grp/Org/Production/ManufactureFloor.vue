@@ -22,7 +22,6 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
 import TappableArtefactImage from '@/Components/Production/TappableArtefactImage.vue'
 import { capitalize } from '@/Composables/capitalize'
-import { mixBatchesLabel } from '@/Composables/mixBatches'
 import { packCount, pieceWord, progressLabel, unitWord } from '@/Composables/packs'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -379,7 +378,7 @@ function formatWorked(seconds: number) {
 }
 
 function stepStatus(step: FloorStep) {
-    const units = [progressLabel(step.quantity_made, step.quantity_required, step), step.unit ? mixBatchesLabel(step.quantity_required, step.mix_batch_kg) : null].filter(Boolean).join(' · ')
+    const units = progressLabel(step.quantity_made, step.quantity_required, step)
     if (step.state == 'done') {
         return [ctrans('Done'), units, formatWorked(step.seconds), step.worked_by.join(', ')].filter(Boolean).join(' · ')
     }
@@ -430,10 +429,6 @@ function separate(task: FloorTask) {
         {},
         { preserveScroll: true, onFinish: () => processing.value = false }
     )
-}
-
-function mixBatches(task: FloorTask): string | null {
-    return mixBatchesLabel(task.quantity_required - task.quantity_made, task.mix_batch_kg)
 }
 
 const confirmStartFor = ref<number | null>(null)
@@ -582,7 +577,7 @@ function startTask(task: FloorTask) {
                     </div>
                     <div class="text-xs text-gray-500 mt-0.5 flex justify-between">
                         <span>{{ task.task_name }} · {{ task.job_order_reference }}<template v-if="task.order_reference"> · {{ ctrans('Order :reference', { reference: task.order_reference }) }}</template></span>
-                        <span class="tabular-nums">{{ progressLabel(task.quantity_made, task.quantity_required, task) }}<template v-if="mixBatches(task)"> · {{ mixBatches(task) }}</template></span>
+                        <span class="whitespace-nowrap tabular-nums">{{ progressLabel(task.quantity_made, task.quantity_required, task) }}</span>
                     </div>
                     <div v-if="task.split" class="text-xs text-gray-500 truncate">
                         <FontAwesomeIcon :icon="['fal', 'users']" fixed-width aria-hidden="true" />
@@ -753,8 +748,8 @@ function startTask(task: FloorTask) {
                 </a>
                 <DevelopmentFeedback v-if="selectedTask.in_development?.length" :key="'feedback-' + selectedTask.id" :artefacts="selectedTask.in_development" :feedback="development_feedback" class="mt-4" />
                 <div class="text-5xl font-semibold tabular-nums my-6">
-                    {{ packCount(selectedTask.quantity_made, selectedTask.unit ? null : selectedTask.pack_size) }} <span class="text-gray-400 text-3xl">/ {{ packCount(selectedTask.quantity_required, selectedTask.unit ? null : selectedTask.pack_size) }} {{ unitWord(selectedTask) }}</span>
-                    <div v-if="mixBatches(selectedTask)" class="mt-1 text-3xl text-[var(--app-accent-strong)]">{{ mixBatches(selectedTask) }}</div>
+                    <template v-if="selectedTask.unit && selectedTask.mix_batch_kg">{{ progressLabel(selectedTask.quantity_made, selectedTask.quantity_required, selectedTask) }}<div class="mt-1 text-2xl text-gray-500">{{ ctrans('1 mix = :kg kg', { kg: selectedTask.mix_batch_kg }) }}</div></template>
+                    <template v-else>{{ packCount(selectedTask.quantity_made, selectedTask.unit ? null : selectedTask.pack_size) }} <span class="text-gray-400 text-3xl">/ {{ packCount(selectedTask.quantity_required, selectedTask.unit ? null : selectedTask.pack_size) }} {{ unitWord(selectedTask) }}</span></template>
                     <div v-if="selectedTask.pack_size" class="mt-1 text-2xl text-amber-700">{{ ctrans('Counted in :unit (1 = :size :pieces of :code)', { unit: unitWord(selectedTask), size: selectedTask.pack_size, pieces: pieceWord(selectedTask), code: selectedTask.artefact_code }) }}</div>
                 </div>
                 <div v-if="selectedTask.mix_pool && selectedTask.mix_pool.lines.length" class="mb-4 rounded-xl border border-gray-200 bg-gray-50 p-4 text-left">

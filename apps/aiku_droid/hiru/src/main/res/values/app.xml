@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aiku_app_label" translatable="false">Hiru</string>
+    <string name="brand_name" translatable="false">Hiru</string>
+    <string name="menu_kicker">Everything you can open in Hiru</string>
+    <color name="aiku_icon_background">#FF362CDB</color>
+</resources>

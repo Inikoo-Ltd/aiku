@@ -27,9 +27,11 @@ class RouteWholesaleOrderToOtherWarehouse
      * covers every line or no sister company switched on for wholesale can help; the sister company's warehouse whole,
      * one parcel, when it can ship all of it within the pair's shipping limit and no line is being made for it at home;
      * otherwise home, and the lines home cannot cover go on from the sister company that can take the most of them,
-     * once the home note is raised. Partner orders between our companies never move. Reads only.
+     * once the home note is raised. Partner orders between our companies never move. Only pairs with wholesale_routing
+     * automatic act; while a pair is in shadow (the pilot), it comes back as what would have happened, even with the
+     * pair switched off, for SendOrderToWarehouse to record on the order. Reads only.
      *
-     * @return array{whole: Organisation}|array{lines: array<int, int>, from: Organisation}|null
+     * @return array{whole: Organisation}|array{lines: array<int, int>, from: Organisation}|array{shadow: array<string, mixed>|null, short_lines: array<int, int>}|null
      */
     public function handle(Order $order): ?array
     {
@@ -38,31 +40,96 @@ class RouteWholesaleOrderToOtherWarehouse
         }
 
         $shortLines = $this->shortLines($order);
-        $sisters    = $shortLines ? $this->sisters($order) : collect();
-        if ($sisters->isEmpty() || MoveOrderLinesToOtherWarehouse::orderRefusal($order)) {
+        $pairs      = $shortLines ? $this->pairs($order) : collect();
+        if ($pairs->isEmpty() || MoveOrderLinesToOtherWarehouse::orderRefusal($order)) {
             return null;
         }
 
+        $live = $pairs->filter(fn (OrgPartner $orgPartner) => $orgPartner->crossDispatchSettings()['wholesale_routing'] === 'automatic'
+            && $orgPartner->isCrossDispatchEnabled() && $orgPartner->crossDispatchSettings()['allow_wholesale']);
+        if ($live->isNotEmpty()) {
+            return $this->decide($order, $shortLines, $live->pluck('partner')->filter()->values(), false);
+        }
+
+        $shadow = $pairs->filter(fn (OrgPartner $orgPartner) => $orgPartner->crossDispatchSettings()['wholesale_routing'] === 'shadow');
+        if ($shadow->isEmpty()) {
+            return null;
+        }
+
+        return ['shadow' => $this->decide($order, $shortLines, $shadow->pluck('partner')->filter()->values(), true), 'short_lines' => $shortLines];
+    }
+
+    /**
+     * @param  array<int, int>  $shortLines
+     * @param  Collection<int, Organisation>  $sisters
+     *
+     * @return array{whole: Organisation}|array{lines: array<int, int>, from: Organisation}|null
+     */
+    private function decide(Order $order, array $shortLines, Collection $sisters, bool $evenIfSwitchedOff): ?array
+    {
         $resolver  = ResolveCrossDispatch::make();
         $toProduce = DB::table('partner_shopping_list_items')
             ->whereIn('transaction_id', $order->transactions()->select('id'))
             ->whereNull('deleted_at')
             ->exists();
         foreach ($toProduce ? [] : $sisters as $sister) {
-            if (!$resolver->handle($order, $sister)['refusals'] && !$resolver->shippingRefusal($order, $sister)) {
+            if (!$resolver->handle($order, $sister, evenIfSwitchedOff: $evenIfSwitchedOff)['refusals'] && !$resolver->shippingRefusal($order, $sister)) {
                 return ['whole' => $sister];
             }
         }
 
         $best = null;
         foreach ($sisters as $sister) {
-            $lines = array_values(array_intersect($shortLines, $resolver->movableLines($order, $sister)));
+            $lines = array_values(array_intersect($shortLines, $resolver->movableLines($order, $sister, $evenIfSwitchedOff)));
             if (count($lines) > count($best['lines'] ?? [])) {
                 $best = ['lines' => $lines, 'from' => $sister];
             }
         }
 
         return $best;
+    }
+
+    /**
+     * Shadow mode (pilot): what the routing would have done, kept on the order for the pilot report, while the order
+     * ships from home as today. Written straight to the column so nothing else on the order is touched.
+     *
+     * @param  array{shadow: array<string, mixed>|null, short_lines: array<int, int>}  $route
+     */
+    public function recordShadow(Order $order, array $route): void
+    {
+        $decision = $route['shadow'];
+        $lines    = $decision['lines'] ?? [];
+        $goods    = isset($decision['whole'])
+            ? (float) $order->goods_amount
+            : (float) DB::table('transactions')->whereIn('id', $lines)->sum('net_amount');
+        $reason   = match (true) {
+            isset($decision['lines']) => ResolveCrossDispatch::make()->shippingRefusalFor(
+                $order,
+                $decision['from'],
+                $goods,
+                (float) DB::table('transactions')->whereIn('id', $lines)->sum('estimated_weight')
+            )?->value,
+            !$decision                => 'sister_cannot_take_them',
+            default                   => null,
+        };
+        $record   = [
+            'decision'        => match (true) {
+                $reason !== null          => 'home',
+                isset($decision['whole']) => 'whole',
+                default                   => 'split',
+            },
+            'reason'          => $reason,
+            'organisation_id' => ($decision['whole'] ?? $decision['from'] ?? null)?->id,
+            'short_lines'     => $route['short_lines'],
+            'lines'           => $lines,
+            'goods_amount'    => $goods,
+            'at'              => now()->toIso8601String(),
+        ];
+
+        DB::update(
+            "update orders set data = coalesce(data, '{}'::jsonb) || jsonb_build_object('wholesale_route_shadow', ?::jsonb) where id = ?",
+            [json_encode($record), $order->id]
+        );
     }
 
     /**
@@ -120,16 +187,14 @@ class RouteWholesaleOrderToOtherWarehouse
             ->all();
     }
 
-    /** @return Collection<int, Organisation> */
-    private function sisters(Order $order): Collection
+    /** @return Collection<int, OrgPartner> pairs of this organisation with wholesale routing on, in shadow or for real */
+    private function pairs(Order $order): Collection
     {
         return OrgPartner::where('organisation_id', $order->organisation_id)
             ->with('partner')
             ->orderBy('id')
             ->get()
-            ->filter(fn (OrgPartner $orgPartner) => $orgPartner->isCrossDispatchEnabled() && $orgPartner->crossDispatchSettings()['allow_wholesale'])
-            ->map(fn (OrgPartner $orgPartner) => $orgPartner->partner)
-            ->filter()
+            ->filter(fn (OrgPartner $orgPartner) => $orgPartner->crossDispatchSettings()['wholesale_routing'] !== 'off')
             ->values();
     }
 }

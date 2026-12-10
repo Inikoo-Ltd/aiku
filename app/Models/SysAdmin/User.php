@@ -114,6 +114,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property bool $can_use_mcp_settings
  * @property bool $can_use_verba_ai
  * @property bool $can_use_mcp_verba_as_me
+ * @property bool $verba_full_member
  * @property bool $mcp_sql_unrestricted
  * @property int|null $timezone_id
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Helpers\Audit> $audits
@@ -198,6 +199,7 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
         'sources'                     => 'array',
         'bookmarks'                   => 'array',
         'status'                      => 'boolean',
+        'verba_full_member'           => 'boolean',
         'auth_type'                   => UserAuthTypeEnum::class,
         'password'                    => 'hashed',
         'employed_in_organisation_id' => 'integer',
@@ -405,7 +407,8 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
         'auth_type',
         'contact_name',
         'email',
-        'language_id'
+        'language_id',
+        'verba_full_member',
     ];
 
     protected array $attributeModifiers = [
@@ -413,6 +416,11 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
     ];
 
     public ?string $auditReason = null;
+
+    /**
+     * @var array<int, bool> isVerbaGuest per permissions holder, for this instance only: Verba asks it many times a request
+     */
+    private array $verbaGuestMemo = [];
 
     public function transformAudit(array $data): array
     {
@@ -602,6 +610,26 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
         return $holder->authorisedAgentsOrganisations()->exists()
             && $holder->authorisedOrganisations()->where('organisations.type', '!=', OrganisationTypeEnum::AGENT)->doesntExist()
             && !$holder->hasAnyPermission(['group-overview', 'sysadmin.view', 'goods.view', 'masters.view', 'supply-chain.view', 'organisations.view']);
+    }
+
+    /**
+     * The one answer for Verba to staff who only work for agents (INI-724): a Verba admin may make them full members
+     * (verba_full_member), with the Verba of any staff member. Everyone else agent-only is a guest: only the chats and
+     * V·Desks they were added to, their DMs and the Slack channels their own Slack account is in. Inside Verba only.
+     * Group roles count only under the group's permissions team, which queued jobs and commands do not set.
+     */
+    public function isVerbaGuest(): bool
+    {
+        if ($this->verba_full_member) {
+            return false;
+        }
+        $key = $this->permissionsHolder()->id;
+        if (!array_key_exists($key, $this->verbaGuestMemo)) {
+            $this->permissionsHolder()->bindPermissionsTeam();
+            $this->verbaGuestMemo[$key] = $this->worksOnlyForAgents();
+        }
+
+        return $this->verbaGuestMemo[$key];
     }
 
     public function hasGroupAccess(): bool

@@ -52,13 +52,13 @@ export const useVerbaJoin = () => {
     return { slackJoin, mustJoin }
 }
 
-export type VerbaOpsJoin = VerbaSlackJoin & { closed: boolean, ask_today: boolean }
+export type VerbaOpsJoin = VerbaSlackJoin & { closed: boolean, deadline?: string | null, failure?: { at: string, reason: string } | null, rehearsal?: boolean, ask_today: boolean }
 
 export const useVerbaOpsJoin = () => {
     const layout = useLayoutStore()
     const preview = layout.app?.environment === "local" ? opsPreview : null
     const opsJoin = computed<VerbaOpsJoin | null>(() => (layout.user as { verba_ops_join?: VerbaOpsJoin | null } | undefined)?.verba_ops_join
-        ?? (preview ? { linked: true, workspace: null, returning: true, company: "AW", consent_version: "preview", terms_version: "preview", start_route: { name: "grp.chat.staff.slack.connect.private.start" }, closed: preview === "closed", ask_today: preview !== "closed" } : null))
+        ?? (preview ? { linked: true, workspace: null, returning: true, company: "AW", consent_version: "preview", terms_version: "preview", start_route: { name: "grp.chat.staff.slack.connect.private.start" }, closed: preview === "closed", deadline: preview === "closed" ? null : "2026-12-14T12:00:00+00:00", rehearsal: preview === "rehearsal", ask_today: preview !== "closed" } : null))
     const opsClosed = computed(() => !!opsJoin.value?.closed)
     const opsAskToday = computed(() => !!opsJoin.value && !opsJoin.value.closed && opsJoin.value.ask_today && !isOpsNotNowToday.value)
 

@@ -64,6 +64,7 @@ class FetchProcurementMailboxMessages
             $dispatched++;
         }
 
+        $organisation->refresh();
         $settings = $organisation->settings ?? [];
         data_set($settings, 'procurement.gmail.history_id', $newHistoryId);
         data_set($settings, 'procurement.gmail.last_fetched_at', now()->toIso8601String());

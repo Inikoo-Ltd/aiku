@@ -20,6 +20,7 @@ use App\Actions\Catalogue\Product\UpdateProduct;
 use App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateGrossWeightFromTradeUnits;
 use App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateHealthAndSafetyFromTradeUnits;
 use App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateLabelInfoFromTradeUnits;
+use App\Actions\Goods\Barcode\SyncBarcodeToTradeUnit;
 use App\Actions\Goods\Stock\Hydrators\StockHydrateGrossWeightFromTradeUnits;
 use App\Actions\Goods\Stock\Hydrators\StockHydrateGbOrigin;
 use App\Actions\Goods\Stock\SyncStockCosmeticFromCpnp;
@@ -47,7 +48,6 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Http\Resources\Goods\TradeUnitResource;
 use App\Models\Goods\TradeUnit;
 use App\Models\Helpers\Barcode;
-use App\Models\Inventory\OrgStock;
 use App\Rules\AlphaDashDot;
 use App\Rules\IUnique;
 use App\Stubs\Migrations\HasProductInformation;
@@ -261,6 +261,9 @@ class UpdateTradeUnit extends OrgAction
             foreach ($tradeUnit->products as $product) {
                 ProductHydrateMarketingDimensionFromTradeUnits::dispatch($product);
             }
+            foreach ($tradeUnit->masterAssets as $masterAsset) {
+                ProductHydrateMarketingDimensionFromTradeUnits::dispatch($masterAsset);
+            }
         }
 
         if ($tradeUnit->wasChanged('gross_weight')) {
@@ -354,9 +357,7 @@ class UpdateTradeUnit extends OrgAction
                 ProductHydrateBarcodeFromTradeUnit::dispatch($product);
             }
 
-            OrgStock::where('is_single_trade_unit', true)
-                ->whereHas('tradeUnits', fn ($query) => $query->where('trade_units.id', $tradeUnit->id))
-                ->update(['unit_barcode' => $tradeUnit->barcode]);
+            SyncBarcodeToTradeUnit::refreshOrgStockUnitBarcodes($tradeUnit);
         }
 
         return $tradeUnit;

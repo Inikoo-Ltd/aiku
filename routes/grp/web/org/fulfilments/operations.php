@@ -6,6 +6,7 @@
  * Copyright (c) 2024, Raul A Perusquia Flores
  */
 
+use App\Actions\Fulfilment\CourierInvoice\UI\IndexCourierInvoiceLines;
 use App\Actions\Accounting\Invoice\UI\IndexInvoices;
 use App\Actions\Accounting\Invoice\UI\IndexDeletedInvoices;
 use App\Actions\Accounting\Invoice\UI\IndexRefunds;
@@ -87,6 +88,7 @@ Route::prefix('recurring_bills')->as('recurring_bills')->group(function () {
     Route::get('current', [IndexRecurringBills::class, 'current'])->name('.current.index');
     Route::get('former', [IndexRecurringBills::class, 'former'])->name('.former.index');
     Route::get('month-end-check', [IndexRecurringBills::class, 'monthEndCheck'])->name('.month_end_check.index');
+    Route::get('courier-charges', IndexCourierInvoiceLines::class)->name('.courier_charges.index');
 
     Route::get('{recurringBill}', ShowRecurringBill::class)->name('.show');
 

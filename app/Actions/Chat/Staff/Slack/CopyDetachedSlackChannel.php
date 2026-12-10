@@ -313,17 +313,18 @@ class CopyDetachedSlackChannel
     }
 
     /**
-     * The channel's Slack members who are aiku users, and anyone who read it in aiku, who may join open V·Desks.
+     * The channel's Slack members who are aiku users and may join open V·Desks. A slack_channel_reads row is no sign of
+     * reading: the channel list gives one to every channel it shows, so everyone else joins the open V·Desk themselves.
      *
      * @return list<int>
      */
     public function peopleJoining(SlackChannel $channel): array
     {
-        $members = $this->aikuUserIds($channel->members()->pluck('slack_user_id')->all());
-        $readers = DB::table('slack_channel_reads')->where('slack_channel_id', $channel->id)->pluck('user_id')->all();
+        $memberSlackIds = $channel->members()->pluck('slack_user_id')->all();
+        $members        = $this->aikuUserIds($memberSlackIds);
 
-        return User::whereIn('id', array_unique([...array_values($members), ...$readers]))->where('group_id', $channel->group_id)->get()
-            ->filter(fn (User $user) => StaffConversation::mayJoinOpenChannels($user))
+        return User::whereIn('id', array_values($members))->where('group_id', $channel->group_id)->get()
+            ->filter(fn (User $user) => StaffConversation::mayJoinOpenChannels($user) || ($user->status && array_intersect(SlackChannel::linkedSlackIds($user), $memberSlackIds) !== []))
             ->pluck('id')->values()->all();
     }
 

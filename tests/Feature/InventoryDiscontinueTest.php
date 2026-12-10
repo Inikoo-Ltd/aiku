@@ -43,8 +43,13 @@ use App\Enums\Catalogue\ProductCategory\ProductCategoryStateEnum;
 use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
+use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateQuantityInLocations;
 use App\Actions\Inventory\OrgStock\SuggestOrgStockDiscontinue;
 use App\Models\Inventory\OrgStockDiscontinueSuggestion;
+use Illuminate\Support\Facades\Notification;
+use App\Notifications\DiscontinueSuggestionRejectedNotification;
+use App\Models\SysAdmin\Guest;
+use App\Actions\SysAdmin\Guest\StoreGuest;
 use App\Actions\Catalogue\Product\StoreProductWebpage;
 use App\Actions\Procurement\OrgSupplier\StoreOrgSupplier;
 use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
@@ -345,6 +350,26 @@ describe('discontinue confirm', function () {
 
         $this->get(route('grp.goods.dashboard', ['feedback' => 'mild', 'sort' => '-feedback', 'search' => $stock->code]))->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('dashboard', fn (AssertableInertia $reload) => $reload->where('rows.total', 0)));
+
+        $voter = StoreGuest::make()->action($this->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
+        SuggestOrgStockDiscontinue::make()->action($otherOrgStock, $voter, ['source' => 'buying', 'reasons' => ['slow_seller'], 'note' => 'Stuck on the shelf']);
+        Notification::fake();
+
+        $rejectUrl = route('grp.goods.products.discontinue_suggestions.reject', [$stock->slug]);
+        $this->from(route('grp.goods.dashboard'))->post($rejectUrl, ['reason' => ''])->assertSessionHasErrors(['reason']);
+        $this->post($rejectUrl, ['reason' => 'Still sells well in ES'])->assertRedirect()->assertSessionHasNoErrors();
+
+        expect(OrgStockDiscontinueSuggestion::where('stock_id', $stock->id)->whereNull('rejected_at')->count())->toBe(0)
+            ->and(OrgStockDiscontinueSuggestion::where('stock_id', $stock->id)->first()->rejection_reason)->toBe('Still sells well in ES')
+            ->and(OrgStockDiscontinueSuggestion::tallyForOrgStocks([$orgStock->id])->all())->toBe([])
+            ->and(OrgStockDiscontinueSuggestion::tallyByStock($this->group->id))->not->toHaveKey($stock->id)
+            ->and($otherOrgStock->audits()->where('event', 'discontinue_suggestions_rejected')->latest('id')->first()?->new_values)->toMatchArray(['reason' => 'Still sells well in ES']);
+
+        Notification::assertSentTo($voter, DiscontinueSuggestionRejectedNotification::class, fn (DiscontinueSuggestionRejectedNotification $notification) => str_contains($notification->body(), 'Still sells well in ES') && str_contains($notification->body(), auth()->user()->contact_name));
+        Notification::assertNotSentTo(auth()->user(), DiscontinueSuggestionRejectedNotification::class);
+
+        SuggestOrgStockDiscontinue::make()->action($orgStock, auth()->user(), ['source' => 'buying', 'reasons' => ['slow_seller'], 'note' => 'Nobody buys it now']);
+        expect(OrgStockDiscontinueSuggestion::tallyByStock($this->group->id)[$stock->id])->toBe(['times' => 1, 'people' => 1]);
     });
 
     test('group routes preview and change org stocks picked across organisations in one request', function () {
@@ -502,6 +527,8 @@ describe('discontinue confirm', function () {
             ->and($before['organisations'])->toHaveKeys([$this->organisation->code, 'other'])
             ->and($before['organisations']['other']['condition'])->not->toBe('sell');
 
+        OrgStock::where('stock_id', $stock->id)->update(['quantity_in_locations' => 5]);
+
         DiscontinueOrgStocks::make()->action($this->organisation, [
             'org_stock_ids' => [$orgStock->id],
             'state'         => OrgStockStateEnum::DISCONTINUING->value,
@@ -551,15 +578,23 @@ describe('discontinue authorisation', function () {
         $orgStock      = $this->authOrgStocks[0];
         $otherOrgStock = $this->authOtherOrgStocks[0];
 
+        $orgStock->update(['quantity_in_locations' => 3]);
+        $otherOrgStock->update(['quantity_in_locations' => 0]);
+
         $stats = DiscontinueOrgStocks::make()->action($this->organisation, [
             'org_stock_ids' => [$orgStock->id],
-            'state'         => OrgStockStateEnum::DISCONTINUING->value,
+            'state'         => OrgStockStateEnum::DISCONTINUED->value,
             'reason'        => 'group wide change',
         ], $this->authUser);
 
         expect($stats['changed'])->toBeGreaterThanOrEqual(1)
             ->and($orgStock->refresh()->state)->toBe(OrgStockStateEnum::DISCONTINUING)
-            ->and($otherOrgStock->refresh()->state)->toBe(OrgStockStateEnum::DISCONTINUING);
+            ->and($otherOrgStock->refresh()->state)->toBe(OrgStockStateEnum::DISCONTINUED);
+
+        OrgStockHydrateQuantityInLocations::run($orgStock->id);
+
+        expect($orgStock->refresh()->quantity_in_locations)->toEqual(0)
+            ->and($orgStock->state)->toBe(OrgStockStateEnum::DISCONTINUED);
     });
 
     test('buyers and supply chain workers are refused, only supply chain managers discontinue', function () {
