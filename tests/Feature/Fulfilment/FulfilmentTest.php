@@ -3077,15 +3077,26 @@ test('a stored item return charges full cartons with the carton service and the 
     SyncStoredItemToPallet::make()->action($secondPallet, ['stored_item_ids' => [$cans->id => ['quantity' => 26], $spare->id => ['quantity' => 1]]]);
 
     $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, ['warehouse_id' => $this->warehouse->id]);
+    $handCharge   = StoreFulfilmentTransaction::make()->action($palletReturn->refresh(), [
+        'historic_asset_id' => $cartonService->asset->current_historic_asset_id,
+        'quantity'          => 5,
+    ]);
     foreach (PalletStoredItem::whereIn('pallet_id', [$firstPallet->id, $secondPallet->id])->where('stored_item_id', '!=', $spare->id)->get() as $palletStoredItem) {
         AttachStoredItemToReturn::make()->action($palletReturn, $palletStoredItem, ['quantity_ordered' => (int) $palletStoredItem->quantity]);
     }
 
-    $chargedQuantity = fn (Service $service) => (int) $palletReturn->transactions()->where('asset_id', $service->asset_id)->value('quantity');
+    $chargedQuantity = fn (Service $service) => (int) $palletReturn->transactions()->where('asset_id', $service->asset_id)->where('is_auto_assign', true)->value('quantity');
 
     // 50 cans are 2 full cartons (24 + 26 across two pallets) and 2 cans; the 10 bottles have no carton size
     expect($chargedQuantity($cartonService))->toBe(2)
-        ->and($chargedQuantity($pieceService))->toBe(12);
+        ->and($chargedQuantity($pieceService))->toBe(12)
+        ->and((int) $handCharge->refresh()->quantity)->toBe(5);
+
+    $cans->update(['units_per_carton' => null]);
+    SetStoredItemReturnAutoServices::run($palletReturn->refresh());
+
+    expect($chargedQuantity($cartonService))->toBe(0)
+        ->and(FulfilmentTransaction::find($handCharge->id)?->quantity)->toEqual(5);
 
     UpdateService::make()->action($cartonService, ['auto_assign' => 'none']);
     SetStoredItemReturnAutoServices::run($palletReturn->refresh());
