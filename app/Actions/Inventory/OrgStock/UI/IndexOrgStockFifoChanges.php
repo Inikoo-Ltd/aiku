@@ -17,6 +17,8 @@ use App\Models\Inventory\OrgStockHistory;
 use App\Models\Inventory\OrgStockMovement;
 use App\Services\QueryBuilder;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -24,7 +26,7 @@ class IndexOrgStockFifoChanges extends OrgAction
 {
     public const MINIMUM_CHANGE = 0.0001;
 
-    public function handle(OrgStock $orgStock, string $prefix): LengthAwarePaginator
+    public function changesQuery(OrgStock $orgStock): Builder
     {
         $withPrevious = DB::table('org_stock_histories')
             ->where('org_stock_id', $orgStock->id)
@@ -34,23 +36,36 @@ class IndexOrgStockFifoChanges extends OrgAction
             ->selectRaw('lag(quantity_in_locations) over (order by date) as previous_quantity')
             ->selectRaw('lag(quantity_in_locations, 2) over (order by date) as quantity_two_days_before');
 
-        $changes = OrgStockHistory::query()
+        return OrgStockHistory::query()
             ->fromSub($withPrevious, 'changes')
             ->whereNotNull('previous_fifo_per_sku')
             ->whereRaw('abs(fifo_per_sku - previous_fifo_per_sku) >= ?', [self::MINIMUM_CHANGE]);
+    }
 
+    public function handle(OrgStock $orgStock, string $prefix): LengthAwarePaginator
+    {
         InertiaTable::updateQueryBuilderParameters($prefix);
 
-        $paginator = QueryBuilder::for($changes)
+        $paginator = QueryBuilder::for($this->changesQuery($orgStock))
             ->defaultSort('-date')
             ->allowedSorts(['date', 'fifo_per_sku', 'quantity_in_locations', 'org_stock_fifo_value'])
             ->allowedFilters([])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
 
-        $reasonsByDate = $this->getReasonsByDate($orgStock, collect($paginator->items())->map(fn ($row) => substr((string)$row->date, 0, 10))->all());
+        $this->addReasons($paginator->getCollection(), $orgStock);
 
-        $paginator->getCollection()->transform(function ($row) use ($reasonsByDate, $orgStock) {
+        return $paginator;
+    }
+
+    /**
+     * @param  Collection<int, mixed>  $rows
+     */
+    public function addReasons(Collection $rows, OrgStock $orgStock): void
+    {
+        $reasonsByDate = $this->getReasonsByDate($orgStock, $rows->map(fn ($row) => substr((string)$row->date, 0, 10))->all());
+
+        $rows->transform(function ($row) use ($reasonsByDate, $orgStock) {
             $row->date_key      = substr((string)$row->date, 0, 10);
             $row->currency_code = $orgStock->organisation->currency->code;
             $row->reasons       = $reasonsByDate[$row->date_key] ?? [];
@@ -61,8 +76,21 @@ class IndexOrgStockFifoChanges extends OrgAction
 
             return $row;
         });
+    }
 
-        return $paginator;
+    /**
+     * @param  array{key: string, reference?: string|null}  $reason
+     */
+    public static function reasonLabel(array $reason): string
+    {
+        return match ($reason['key']) {
+            'purchase'               => trim(__('Purchase').' '.($reason['reference'] ?? '')),
+            'costing'                => __('Costing corrected'),
+            'packing'                => __('Packing changed'),
+            'locations'              => __('Stock moved between locations, layers re-costed'),
+            'older_purchase_ran_out' => __('Stock from an older purchase ran out'),
+            default                  => __('No stock movement that day'),
+        };
     }
 
     /**

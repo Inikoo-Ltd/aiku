@@ -48,6 +48,7 @@ use App\Actions\Inventory\OrgStock\UI\ShowOrgStockLabels;
 use App\Actions\Inventory\OrgStock\UI\ShowOrgStockProcurement;
 use App\Actions\Inventory\OrgStock\UI\ShowOrgStockProducts;
 use App\Actions\Inventory\OrgStock\UI\ShowOrgStockStockHistory;
+use App\Actions\Inventory\OrgStock\ExportOrgStockFifoChanges;
 use App\Actions\Inventory\OrgStock\UI\PdfOrgStockLabel;
 use App\Actions\Inventory\OrgStock\UI\ShowSkoBarcodeScanner;
 use App\Actions\Inventory\OrgStock\AssignSkoBarcodeToOrgStock;
@@ -142,6 +143,7 @@ Route::prefix('stocks')->as('org_stocks.')->group(function () {
             Route::get('', ShowOrgStock::class)->name('show');
             Route::get('/edit', EditOrgStock::class)->name('edit');
             Route::get('/stock-history', ShowOrgStockStockHistory::class)->name('show.stock_history');
+            Route::get('/stock-history/export', ExportOrgStockFifoChanges::class)->name('show.stock_history.export');
             Route::get('/procurement', ShowOrgStockProcurement::class)->name('show.procurement');
             Route::get('/labels', ShowOrgStockLabels::class)->name('show.labels');
             Route::get('/products', ShowOrgStockProducts::class)->name('show.products');
@@ -158,6 +160,7 @@ Route::prefix('stocks')->as('org_stocks.')->group(function () {
             Route::get('/edit', EditOrgStock::class)->name('edit');
             Route::get('/composition', EditOrgStockComposition::class)->name('composition');
             Route::get('/stock-history', ShowOrgStockStockHistory::class)->name('show.stock_history');
+            Route::get('/stock-history/export', ExportOrgStockFifoChanges::class)->name('show.stock_history.export');
             Route::get('/procurement', ShowOrgStockProcurement::class)->name('show.procurement');
             Route::get('/labels', ShowOrgStockLabels::class)->name('show.labels');
             Route::get('/products', ShowOrgStockProducts::class)->name('show.products');
@@ -173,6 +176,7 @@ Route::prefix('stocks')->as('org_stocks.')->group(function () {
             Route::get('', ShowOrgStock::class)->name('show');
             Route::get('/edit', EditOrgStock::class)->name('edit');
             Route::get('/stock-history', ShowOrgStockStockHistory::class)->name('show.stock_history');
+            Route::get('/stock-history/export', ExportOrgStockFifoChanges::class)->name('show.stock_history.export');
             Route::get('/procurement', ShowOrgStockProcurement::class)->name('show.procurement');
             Route::get('/labels', ShowOrgStockLabels::class)->name('show.labels');
             Route::get('/products', ShowOrgStockProducts::class)->name('show.products');
@@ -188,6 +192,7 @@ Route::prefix('stocks')->as('org_stocks.')->group(function () {
             Route::get('', ShowOrgStock::class)->name('show');
             Route::get('/edit', EditOrgStock::class)->name('edit');
             Route::get('/stock-history', ShowOrgStockStockHistory::class)->name('show.stock_history');
+            Route::get('/stock-history/export', ExportOrgStockFifoChanges::class)->name('show.stock_history.export');
             Route::get('/procurement', ShowOrgStockProcurement::class)->name('show.procurement');
             Route::get('/labels', ShowOrgStockLabels::class)->name('show.labels');
             Route::get('/products', ShowOrgStockProducts::class)->name('show.products');
@@ -203,6 +208,7 @@ Route::prefix('stocks')->as('org_stocks.')->group(function () {
             Route::get('', ShowOrgStock::class)->name('show');
             Route::get('/edit', EditOrgStock::class)->name('edit');
             Route::get('/stock-history', ShowOrgStockStockHistory::class)->name('show.stock_history');
+            Route::get('/stock-history/export', ExportOrgStockFifoChanges::class)->name('show.stock_history.export');
             Route::get('/procurement', ShowOrgStockProcurement::class)->name('show.procurement');
             Route::get('/labels', ShowOrgStockLabels::class)->name('show.labels');
             Route::get('/products', ShowOrgStockProducts::class)->name('show.products');
@@ -218,6 +224,7 @@ Route::prefix('stocks')->as('org_stocks.')->group(function () {
             Route::get('', ShowOrgStock::class)->name('show');
             Route::get('/edit', EditOrgStock::class)->name('edit');
             Route::get('/stock-history', ShowOrgStockStockHistory::class)->name('show.stock_history');
+            Route::get('/stock-history/export', ExportOrgStockFifoChanges::class)->name('show.stock_history.export');
             Route::get('/procurement', ShowOrgStockProcurement::class)->name('show.procurement');
             Route::get('/labels', ShowOrgStockLabels::class)->name('show.labels');
             Route::get('/products', ShowOrgStockProducts::class)->name('show.products');
@@ -233,6 +240,7 @@ Route::prefix('stocks')->as('org_stocks.')->group(function () {
             Route::get('', ShowOrgStock::class)->name('show');
             Route::get('/edit', EditOrgStock::class)->name('edit');
             Route::get('/stock-history', ShowOrgStockStockHistory::class)->name('show.stock_history');
+            Route::get('/stock-history/export', ExportOrgStockFifoChanges::class)->name('show.stock_history.export');
             Route::get('/procurement', ShowOrgStockProcurement::class)->name('show.procurement');
             Route::get('/labels', ShowOrgStockLabels::class)->name('show.labels');
             Route::get('/products', ShowOrgStockProducts::class)->name('show.products');
@@ -268,6 +276,7 @@ Route::prefix('families')->as('org_stock_families.')->group(function () {
                 Route::prefix('{orgStock}')->group(function () {
                     Route::get('', [ShowOrgStock::class, 'inStockFamily'])->name('show');
                     Route::get('/stock-history', [ShowOrgStockStockHistory::class, 'inStockFamily'])->name('show.stock_history');
+                    Route::get('/stock-history/export', [ExportOrgStockFifoChanges::class, 'inStockFamily'])->name('show.stock_history.export');
                     Route::get('/procurement', [ShowOrgStockProcurement::class, 'inStockFamily'])->name('show.procurement');
                     Route::get('/labels', [ShowOrgStockLabels::class, 'inStockFamily'])->name('show.labels');
                     Route::get('/products', [ShowOrgStockProducts::class, 'inStockFamily'])->name('show.products');

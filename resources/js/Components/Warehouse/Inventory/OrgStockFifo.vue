@@ -10,6 +10,8 @@ import { Link } from "@inertiajs/vue3"
 import { Line } from "vue-chartjs"
 import { Chart as ChartJS, LinearScale, LineElement, PointElement, Tooltip } from "chart.js"
 import Table from "@/Components/Table/Table.vue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
+import { faDownload } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
@@ -19,7 +21,7 @@ ChartJS.register(LinearScale, PointElement, LineElement, Tooltip)
 type Reason = { key: string, movement_id?: number, reference?: string | null }
 
 const props = defineProps<{
-    data: { chart?: { currency_code: string, points: { date: string, fifo_per_sku: number }[] } } & Record<string, any>
+    data: { export_route?: { name: string, parameters: Record<string, string> }, chart?: { currency_code: string, points: { date: string, fifo_per_sku: number }[] } } & Record<string, any>
     tab?: string
 }>()
 
@@ -83,7 +85,12 @@ const reasonLabel = (reason: Reason) => ({
 
 <template>
     <div class="mt-5 rounded-lg border bg-white p-4 mx-4">
-        <div class="text-xs font-semibold text-gray-600">{{ ctrans("FIFO value per SKO") }}</div>
+        <div class="flex items-center justify-between">
+            <div class="text-xs font-semibold text-gray-600">{{ ctrans("FIFO value per SKO") }}</div>
+            <a v-if="data?.export_route" :href="route(data.export_route.name, { ...data.export_route.parameters, type: 'xlsx' })" download target="_blank" rel="noopener">
+                <Button :icon="faDownload" label="Excel" type="tertiary" size="xs" />
+            </a>
+        </div>
         <div v-if="points.length" class="mt-2 h-64"><Line :data="chartData" :options="chartOptions" /></div>
         <div v-else class="mt-2 py-10 text-center text-sm text-gray-400">{{ ctrans("No stock history to chart") }}</div>
     </div>

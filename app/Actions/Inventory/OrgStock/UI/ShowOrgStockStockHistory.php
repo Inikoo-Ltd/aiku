@@ -102,6 +102,10 @@ class ShowOrgStockStockHistory extends OrgAction
 
         return OrgStockFifoChangesResource::collection($indexAction->handle($orgStock, OrgStockStockHistoryTabsEnum::FIFO->value))
             ->additional([
+                'export_route' => [
+                    'name'       => request()->route()->getName().'.export',
+                    'parameters' => request()->route()->originalParameters(),
+                ],
                 'chart' => [
                     'currency_code' => $orgStock->organisation->currency->code,
                     'points'        => $indexAction->getChart($orgStock),
