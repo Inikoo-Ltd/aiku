@@ -1,5 +1,37 @@
 [
     {
+        "version": "0.2.17",
+        "date": "2026-12-10",
+        "title": "Who reacted, who is here, and later everywhere",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Messages",
+                "tone": "accent",
+                "items": [
+                    { "lead": "See who reacted.", "text": "Point at a reaction to see who added it, or choose See who reacted in a message's menu for everyone, per emoji." },
+                    { "lead": "Send later everywhere.", "text": "Send later and Scheduled messages are now in every chat you can write in, channels, private channels and direct messages included." },
+                    { "lead": "Mention anyone.", "text": "Type @ in any chat, one-to-one included, to mention anyone in the company. Each suggestion shows their organisation, so people with the same name are easy to tell apart, and the mention opens their card." },
+                    { "lead": "@here that rings.", "text": "Typing @here or @channel yourself now notifies the channel, just like picking it from the list." }
+                ]
+            },
+            {
+                "heading": "V·Desks",
+                "tone": "green",
+                "items": [
+                    { "lead": "See who is in a channel.", "text": "Channels have a People tab: colleagues with their card, presence and a message button, then the people only known by their name there, and the apps." }
+                ]
+            },
+            {
+                "heading": "Notifications",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Click to open.", "text": "Clicking a notification brings Verba up on that chat." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.16",
         "date": "2026-12-10",
         "title": "Your notes on top, calls from any DM",
