@@ -10,6 +10,7 @@ namespace App\Actions\Web\Seo\UI;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Seo\CompareSeoAudits;
+use App\Enums\UI\Web\SeoSiteTabsEnum;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
 use App\Models\Web\SeoAudit;
 use App\Models\Web\SeoAuditScore;
@@ -65,6 +66,7 @@ class ShowSeoSiteOverview extends OrgAction
                 'country_code' => $site->country_code,
                 'competitors'  => $site->competitors()->pluck('domain'),
             ],
+            'tabs'        => SeoSiteTabsEnum::workspace($site, SeoSiteTabsEnum::OVERVIEW),
             'audits'      => $audits->map(fn (SeoAudit $a) => ['id' => $a->id, 'date' => $a->finished_at, 'cost' => $a->cost !== null ? (float) $a->cost : null])->values(),
             'audit'       => $audit ? [
                 'id'              => $audit->id,

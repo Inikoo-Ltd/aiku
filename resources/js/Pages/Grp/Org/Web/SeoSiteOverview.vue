@@ -12,6 +12,8 @@ import Column from "primevue/column"
 import DataTable from "primevue/datatable"
 import ToggleSwitch from "primevue/toggleswitch"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
+import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
+import { Navigation } from "@/types/Tabs"
 import { ctrans } from "@/Composables/useTrans"
 import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -42,6 +44,7 @@ const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes
     site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
+    tabs: { current: string, navigation: Navigation, routes: Record<string, routeType> }
     audits: { id: number, date: string, cost: number | null }[]
     audit: { id: number, date: string, formula_version: string | null, figures: { site: DomainFigures, competitors: DomainFigures[], top_keywords?: TopKeyword[], top_pages?: { url: string, keywords: number, estimated_traffic: number }[] } | null, scores: Record<string, Score> } | null
     comparison: { previous_audit_id: number, previous_date: string | null, formula_changed: boolean, figures: Record<string, { current: number | null, previous: number | null, change: number | null }> } | null
@@ -182,15 +185,10 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
 <template>
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
+    <SeoSiteWorkspace :site="site" :tabs="tabs" />
 
     <div class="space-y-4 px-4 py-4">
         <section class="flex flex-wrap items-center gap-3 text-sm" :aria-label="ctrans('Snapshots')">
-            <span class="text-gray-500">
-                <span class="capitalize">{{ ctrans(site.ownership) }}</span>
-                <span v-if="site.plan" class="capitalize"> · {{ ctrans(site.plan) }}</span>
-                <span v-if="site.country_code"> · {{ site.country_code }}</span>
-                <span> · {{ ctrans(":count competitors", { count: site.competitors.length }) }}</span>
-            </span>
             <template v-if="audit">
                 <label class="ml-auto flex items-center gap-2">
                     <span class="text-xs text-gray-500">{{ ctrans("Audit") }}</span>

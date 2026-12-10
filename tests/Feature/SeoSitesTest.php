@@ -641,3 +641,27 @@ test('the SEO menu holds the SEO tools of the group SEO team, WebOps keeps the r
     Pest\Laravel\get($old('/websites/seo/sites/46'))->assertStatus(301)->assertRedirectContains('/seo/sites/46');
     Pest\Laravel\get($old('/websites/crawler/12/structure'))->assertStatus(301)->assertRedirectContains('/seo/crawler/12/structure');
 });
+
+test('the workspace of an SEO site shows a tab once its page exists, and internal-only tabs never for an external site', function () {
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $external = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-workspace.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $tabs = fn (SeoSite $site) => array_keys(App\Enums\UI\Web\SeoSiteTabsEnum::workspace($site, App\Enums\UI\Web\SeoSiteTabsEnum::OVERVIEW)['navigation']);
+
+    expect($tabs($internal))->toBe(['overview'])
+        ->and($tabs($external))->toBe(['overview']);
+
+    // Pages added by the module tickets
+    Illuminate\Support\Facades\Route::get('/seo-test-keywords', fn () => '')->name('grp.seo.sites.keywords');
+    Illuminate\Support\Facades\Route::get('/seo-test-search-console', fn () => '')->name('grp.seo.sites.search_console');
+    Illuminate\Support\Facades\Route::getRoutes()->refreshNameLookups();
+
+    $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($external, App\Enums\UI\Web\SeoSiteTabsEnum::KEYWORDS);
+
+    expect($tabs($internal))->toBe(['overview', 'keywords', 'search_console'])
+        ->and($tabs($external))->toBe(['overview', 'keywords'])
+        ->and($workspace['current'])->toBe('keywords')
+        ->and($workspace['routes']['keywords'])->toBe(['name' => 'grp.seo.sites.keywords', 'parameters' => [$external->id]]);
+});
