@@ -509,7 +509,7 @@ private fun WarehouseApp(
             override fun updateThemePerOrganisation(isOn: Boolean) = container.settings.updateThemePerOrganisation(isOn)
         }
     }
-    val warehouseId = selected?.id
+    val warehouseId = if (app.hasWarehouseWork) selected?.id else NO_WAREHOUSE_SCOPE
     var resumeTarget by remember(session.userId, warehouseId) {
         mutableStateOf(warehouseId?.let { container.settings.lastScreen(session.userId, it) }?.let(ResumableScreens::restore))
     }
@@ -1056,6 +1056,8 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
         }
     }
 }
+
+private const val NO_WAREHOUSE_SCOPE = 0L
 
 private fun startRouteOf(app: AikuApp): Any = if (app == AikuApp.Verba) VerbaRoute(VerbaSections.HOME) else HomeRoute
 

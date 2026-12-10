@@ -197,7 +197,6 @@ fun MenuScreen() {
                 }
             }
         }
-        // Clocking & HR is Hiru's.
         if (app.hasClocking) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             GroupHeading(icon = R.drawable.ic_fa_user_clock, title = stringResource(R.string.module_clocking))
             ListGroup {

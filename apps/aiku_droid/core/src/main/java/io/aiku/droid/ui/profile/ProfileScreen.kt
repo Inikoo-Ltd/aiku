@@ -157,7 +157,6 @@ fun ProfileScreen(
             }
         }
 
-        // Scanning is warehouse work (Pika); the clocking rows are Hiru's.
         if (app.hasWarehouseWork) ProfileSection(title = stringResource(R.string.profile_scanning)) {
             ScanningGroup(preferences = scanning, onChange = onScanningChange)
         }
@@ -196,14 +195,15 @@ fun ProfileScreen(
                     value = stringResource(language.nativeName),
                     onClick = { navigator.open(LanguageRoute) },
                 )
-                // Opening on the last screen and the offline queue are warehouse work (Pika).
-                if (app.hasWarehouseWork) {
+                if (!app.hasVerba) {
                     RowDivider()
                     AppRow(
                         label = stringResource(R.string.profile_open_on),
                         value = stringResource(if (startScreen.isOpeningOnLastScreen) R.string.profile_open_on_last_screen else R.string.profile_open_on_home),
                         onClick = { isChoosingStartScreen = true },
                     )
+                }
+                if (app.hasWarehouseWork) {
                     RowDivider()
                     AppRow(
                         label = stringResource(R.string.profile_offline_sync),

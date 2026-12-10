@@ -1119,7 +1119,7 @@ private fun Footer(modifier: Modifier = Modifier) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(
-                painter = painterResource(R.drawable.app_logo),
+                painter = painterResource(R.drawable.aiku_invader),
                 contentDescription = null,
                 tint = Color.Unspecified,
                 modifier = Modifier.size(16.dp),

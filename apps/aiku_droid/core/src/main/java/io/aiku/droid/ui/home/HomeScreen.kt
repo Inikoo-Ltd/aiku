@@ -65,9 +65,7 @@ import io.aiku.droid.ui.components.warehouseKicker
 import io.aiku.droid.ui.mywork.LocalWorkBadges
 import io.aiku.droid.ui.mywork.goodsOutUnassignedBadge
 import io.aiku.droid.ui.navigation.ClockingRoute
-import io.aiku.droid.ui.navigation.LeaveRoute
 import io.aiku.droid.ui.navigation.LocalAikuApp
-import io.aiku.droid.ui.navigation.TimesheetsRoute
 import io.aiku.droid.ui.navigation.InboxRoute
 import io.aiku.droid.ui.components.HeaderIconButton
 import io.aiku.droid.ui.mywork.inboxBadge
@@ -143,7 +141,6 @@ fun HomeScreen(update: AppUpdate.Available? = null, onDismissUpdate: () -> Unit 
         if (update != null) {
             AppUpdateBanner(update = update, onDismiss = onDismissUpdate)
         }
-        // Clocking & HR is Hiru's: its Home starts with the clocking card. Pika has none.
         if (app.hasClocking) {
             ClockingCard(
                 summary = clockingSummaryLines(clockingState, now),
@@ -174,7 +171,7 @@ fun HomeScreen(update: AppUpdate.Available? = null, onDismissUpdate: () -> Unit 
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!app.hasClocking) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             GroupLabel(text = stringResource(R.string.home_your_modules))
             if (hasWarehouse) {
                 ModuleRow(
@@ -182,19 +179,6 @@ fun HomeScreen(update: AppUpdate.Available? = null, onDismissUpdate: () -> Unit 
                     name = stringResource(R.string.home_module_warehouse),
                     subtitle = warehouseKicker(),
                     onClick = { navigator.open(WarehouseDashboardRoute) },
-                )
-            } else if (app.hasClocking) {
-                ModuleRow(
-                    icon = R.drawable.ic_fa_calendar_minus,
-                    name = stringResource(R.string.clocking_tab_leave),
-                    subtitle = stringResource(R.string.module_clocking),
-                    onClick = { navigator.open(LeaveRoute) },
-                )
-                ModuleRow(
-                    icon = R.drawable.ic_fa_clock,
-                    name = stringResource(R.string.clocking_tab_timesheets),
-                    subtitle = stringResource(R.string.module_clocking),
-                    onClick = { navigator.open(TimesheetsRoute) },
                 )
             } else {
                 Text(
@@ -236,7 +220,11 @@ private fun HomeHeader() {
         in MORNING_ENDS_AT until AFTERNOON_ENDS_AT -> stringResource(R.string.home_greeting_afternoon, firstName)
         else -> stringResource(R.string.home_greeting_evening, firstName)
     }
-    val context = listOf(warehouse.organisation.name, warehouse.name).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { staff.username }
+    val clockingState by LocalClocking.current.state.collectAsStateWithLifecycle()
+    val employeeOrganisation = clockingState.status?.employee?.organisation?.name.orEmpty()
+    val context = listOf(warehouse.organisation.name, warehouse.name).filter { it.isNotBlank() }.joinToString(" · ")
+        .ifBlank { employeeOrganisation }
+        .ifBlank { staff.username }
     val badges by LocalWorkBadges.current.badges.collectAsStateWithLifecycle()
 
     Row(
