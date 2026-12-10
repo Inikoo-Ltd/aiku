@@ -1,4 +1,15 @@
 {
+    ":names reacted with :emoji": ":names reageerden met :emoji",
+    "Reactions": "Reacties",
+    "See who reacted": "Wie reageerde",
+    ":count others": {
+        "one": ":count andere",
+        "other": ":count anderen"
+    },
+    ":count people not in Verba": {
+        "one": ":count persoon niet in Verba",
+        "other": ":count personen niet in Verba"
+    },
     "Ask to join": "Vragen om lid te worden",
     "Asked": "Gevraagd",
     "Other private channels": "Andere privékanalen",

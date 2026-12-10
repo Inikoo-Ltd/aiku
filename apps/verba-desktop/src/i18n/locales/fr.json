@@ -1,4 +1,17 @@
 {
+    ":names reacted with :emoji": ":names ont réagi avec :emoji",
+    "Reactions": "Réactions",
+    "See who reacted": "Voir qui a réagi",
+    ":count others": {
+        "one": ":count autre",
+        "many": ":count d’autres",
+        "other": ":count autres"
+    },
+    ":count people not in Verba": {
+        "one": ":count personne hors de Verba",
+        "many": ":count de personnes hors de Verba",
+        "other": ":count personnes hors de Verba"
+    },
     "Ask to join": "Demander à rejoindre",
     "Asked": "Demandé",
     "Other private channels": "Autres canaux privés",

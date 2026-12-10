@@ -1,4 +1,15 @@
 {
+    ":names reacted with :emoji": ":names :emoji ile tepki verdi",
+    "Reactions": "Tepkiler",
+    "See who reacted": "Kimin tepki verdiğini gör",
+    ":count others": {
+        "one": ":count kişi daha",
+        "other": ":count kişi daha"
+    },
+    ":count people not in Verba": {
+        "one": "Verba dışında :count kişi",
+        "other": "Verba dışında :count kişi"
+    },
     "Ask to join": "Katılmak için iste",
     "Asked": "İstendi",
     "Other private channels": "Diğer özel kanallar",

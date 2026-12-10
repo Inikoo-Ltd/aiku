@@ -1,4 +1,15 @@
 {
+    ":names reacted with :emoji": ":names реагираха с :emoji",
+    "Reactions": "Реакции",
+    "See who reacted": "Виж кой реагира",
+    ":count others": {
+        "one": ":count друг",
+        "other": ":count други"
+    },
+    ":count people not in Verba": {
+        "one": ":count човек извън Verba",
+        "other": ":count души извън Verba"
+    },
     "Ask to join": "Поискай достъп",
     "Asked": "Поискано",
     "Other private channels": "Други частни канали",

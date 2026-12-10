@@ -1,4 +1,13 @@
 {
+    ":names reacted with :emoji": ":names が :emoji でリアクションしました",
+    "Reactions": "リアクション",
+    "See who reacted": "リアクションした人を見る",
+    ":count others": {
+        "other": "ほか :count 人"
+    },
+    ":count people not in Verba": {
+        "other": "Verba にいない :count 人"
+    },
     "Ask to join": "参加をリクエスト",
     "Asked": "リクエスト済み",
     "Other private channels": "その他の非公開チャンネル",

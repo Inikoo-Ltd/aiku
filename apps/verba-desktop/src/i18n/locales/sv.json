@@ -1,4 +1,15 @@
 {
+    ":names reacted with :emoji": ":names reagerade med :emoji",
+    "Reactions": "Reaktioner",
+    "See who reacted": "Se vem som reagerade",
+    ":count others": {
+        "one": ":count till",
+        "other": ":count till"
+    },
+    ":count people not in Verba": {
+        "one": ":count person utanför Verba",
+        "other": ":count personer utanför Verba"
+    },
     "Ask to join": "Be att gå med",
     "Asked": "Begärt",
     "Other private channels": "Andra privata kanaler",

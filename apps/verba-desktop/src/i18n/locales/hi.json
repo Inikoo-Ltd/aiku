@@ -1,4 +1,15 @@
 {
+    ":names reacted with :emoji": ":names ने :emoji से प्रतिक्रिया दी",
+    "Reactions": "प्रतिक्रियाएँ",
+    "See who reacted": "देखें किसने प्रतिक्रिया दी",
+    ":count others": {
+        "one": ":count अन्य",
+        "other": ":count अन्य"
+    },
+    ":count people not in Verba": {
+        "one": "Verba से बाहर :count व्यक्ति",
+        "other": "Verba से बाहर :count लोग"
+    },
     "Ask to join": "जुड़ने का अनुरोध करें",
     "Asked": "अनुरोध भेजा",
     "Other private channels": "अन्य निजी चैनल",

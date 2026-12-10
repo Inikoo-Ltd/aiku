@@ -234,6 +234,7 @@ export interface SlackReaction {
     unicode?: string | null
     url?: string | null
     count: number
+    people?: string[]
 }
 
 export interface SlackMessage {

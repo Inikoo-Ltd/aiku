@@ -1,4 +1,17 @@
 {
+    ":names reacted with :emoji": ":names au reacționat cu :emoji",
+    "Reactions": "Reacții",
+    "See who reacted": "Cine a reacționat",
+    ":count others": {
+        "one": "încă :count",
+        "few": "încă :count",
+        "other": "încă :count"
+    },
+    ":count people not in Verba": {
+        "one": ":count persoană în afara Verba",
+        "few": ":count persoane în afara Verba",
+        "other": ":count de persoane în afara Verba"
+    },
     "Ask to join": "Cere să te alături",
     "Asked": "Cerut",
     "Other private channels": "Alte canale private",

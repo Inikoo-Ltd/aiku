@@ -1,4 +1,15 @@
 {
+    ":names reacted with :emoji": ":names reagált ezzel: :emoji",
+    "Reactions": "Reakciók",
+    "See who reacted": "Ki reagált",
+    ":count others": {
+        "one": "további :count",
+        "other": "további :count"
+    },
+    ":count people not in Verba": {
+        "one": ":count személy a Verbán kívül",
+        "other": ":count személy a Verbán kívül"
+    },
     "Ask to join": "Csatlakozás kérése",
     "Asked": "Kérve",
     "Other private channels": "Egyéb privát csatornák",

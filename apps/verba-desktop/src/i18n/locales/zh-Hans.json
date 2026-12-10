@@ -1,4 +1,13 @@
 {
+    ":names reacted with :emoji": ":names 用 :emoji 做出了回应",
+    "Reactions": "回应",
+    "See who reacted": "查看谁做出了回应",
+    ":count others": {
+        "other": "另外 :count 人"
+    },
+    ":count people not in Verba": {
+        "other": "Verba 之外的 :count 人"
+    },
     "Ask to join": "申请加入",
     "Asked": "已申请",
     "Other private channels": "其他私密频道",
