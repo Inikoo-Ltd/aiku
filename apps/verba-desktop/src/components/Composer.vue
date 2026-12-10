@@ -161,8 +161,7 @@ const canSchedule = computed(() => {
     if (target?.kind === "verba") {
         return true
     }
-    const header = target?.kind === "slack" ? verba.slackHeaders[target.id] : null
-    return !!header && !header.is_direct && !header.is_private && !props.writeBlockedReason
+    return target?.kind === "slack" && !props.writeBlockedReason
 })
 const polishLabel = computed(() => (verba.settings?.polish_button === "polish" ? t("Polish with AI") : t("Polish & send")))
 const canSend = computed(() => !isSending.value && !props.writeBlockedReason && (!!draft.value.trim() || files.value.length > 0))
