@@ -4,6 +4,7 @@ import type { Conversation, SlackDesk } from "../api/types"
 import { avatarColourFor, initialsOf } from "./messageText"
 import {
     allDesks,
+    listedDesks,
     conversationTitle,
     coworkerById,
     deskTitle,
@@ -31,6 +32,7 @@ export interface SidebarRow {
     isOnline: boolean | null
     lastAt: string
     conversation: Conversation | null
+    listedDesk?: SlackDesk | null
 }
 
 export interface SidebarSection {
@@ -82,6 +84,25 @@ function deskRow(desk: SlackDesk): SidebarRow {
     }
 }
 
+function listedRow(desk: SlackDesk): SidebarRow {
+    return {
+        key: `listed-${desk.id}`,
+        target: { kind: "slack", id: desk.id },
+        title: desk.name || "channel",
+        mark: "lock",
+        markColour: null,
+        colourId: desk.id,
+        avatarUrl: null,
+        unread: 0,
+        hasMention: false,
+        isMuted: false,
+        isOnline: null,
+        lastAt: "",
+        conversation: null,
+        listedDesk: desk,
+    }
+}
+
 const byNewest = (first: SidebarRow, second: SidebarRow) => second.lastAt.localeCompare(first.lastAt)
 const byTitle = (first: SidebarRow, second: SidebarRow) => first.title.localeCompare(second.title)
 
@@ -110,13 +131,14 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
         const deskRows = allDesks.value.filter((desk) => !directDeskIds.value.has(desk.id)).map(deskRow)
         const open = deskRows.filter((row) => !allDesks.value.find((desk) => desk.id === (row.target as { id: number }).id)?.is_archived)
         const archived = deskRows.filter((row) => !open.includes(row))
-        const privateIds = new Set([...(verba.desks?.slack_private_channels ?? []), ...(verba.desks?.slack_listed_channels ?? [])].map((desk) => desk.id))
+        const privateIds = new Set((verba.desks?.slack_private_channels ?? []).map((desk) => desk.id))
         const teamRows = verbaRows.filter((row) => row.conversation?.team && !row.conversation.team.is_archived && !row.conversation.is_alerts_feed)
         return [
             { key: "desks-teams", title: t("V·Teams"), rows: keep(teamRows.sort(byTitle)) },
             { key: "desks-starred", title: t("Starred"), rows: keep(open.filter((row) => isStarred(row.target)).sort(byTitle)) },
             { key: "desks-general", title: t("General"), rows: keep(open.filter((row) => !isStarred(row.target) && !privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
             { key: "desks-private", title: t("Private channels"), rows: keep(open.filter((row) => !isStarred(row.target) && privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
+            { key: "desks-listed", title: t("Other private channels"), rows: keep(listedDesks.value.map(listedRow).sort(byTitle)) },
             { key: "desks-archived", title: t("Archived (:count)", { count: archived.length }), rows: keep(archived.sort(byTitle)), startsClosed: true },
         ].filter((section) => section.rows.length)
     }

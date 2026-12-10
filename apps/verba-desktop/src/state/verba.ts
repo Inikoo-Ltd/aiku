@@ -36,6 +36,7 @@ import {
     type OutgoingMessage,
     CATCH_UP_LIMIT,
     loadMessagesAfter,
+    askToJoinSlackChannel,
 } from "../api/verba"
 import { forgetLoadedMedia } from "../api/media"
 import { eraseLocalStore, openLocalStore, readStoredMessages, storeMessages } from "./localStore"
@@ -147,9 +148,19 @@ export const allDesks = computed<SlackDesk[]>(() => {
         return []
     }
     const byId = new Map<number, SlackDesk>()
-    ;[...desks.slack_channels, ...desks.slack_listed_channels, ...desks.slack_private_channels, ...desks.slack_direct_channels].forEach((desk) => byId.set(desk.id, desk))
+    ;[...desks.slack_channels, ...desks.slack_private_channels, ...desks.slack_direct_channels].forEach((desk) => byId.set(desk.id, desk))
     return [...byId.values()]
 })
+
+export const listedDesks = computed<SlackDesk[]>(() => {
+    const open = new Set(allDesks.value.map((desk) => desk.id))
+    return (verba.desks?.slack_listed_channels ?? []).filter((desk) => !open.has(desk.id) && !desk.is_archived)
+})
+
+export async function askToJoinDesk(desk: SlackDesk) {
+    await askToJoinSlackChannel(desk.id)
+    desk.requested = true
+}
 
 export const directDeskIds = computed(() => new Set((verba.desks?.slack_direct_channels ?? []).map((desk) => desk.id)))
 

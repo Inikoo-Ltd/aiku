@@ -323,6 +323,8 @@ export const archiveConversation = (ulid: string) => apiRequest<unknown>("POST",
 export const toggleReaction = (messageId: number, emoji: string) =>
     apiRequest<{ data: Message }>("POST", `verba/messages/${messageId}/reactions`, { emoji }).then((response) => response.data)
 
+export const askToJoinSlackChannel = (channelId: number) => apiRequest<{ requested: boolean }>("POST", `verba/groups/slack/${channelId}/join-request`)
+
 export const editStaffMessage = (messageId: number, body: string) =>
     apiRequest<{ data: Message }>("PATCH", `verba/messages/${messageId}`, { body }).then((response) => response.data)
 
