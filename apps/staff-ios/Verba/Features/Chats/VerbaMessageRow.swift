@@ -1,0 +1,552 @@
+import SwiftUI
+
+struct VerbaMessageRow: View {
+    let message: VerbaMessage
+    let author: VerbaPerson?
+    let startsRun: Bool
+    let showsOriginal: Bool
+    let onToggleOriginal: () -> Void
+    let onReact: (String) -> Void
+    let onApprove: () -> Void
+    let onLongPress: () -> Void
+    var onOpenProfile: (() -> Void)?
+    var onOpenThread: (() -> Void)?
+    var onOpenAttachment: (() -> Void)?
+    var onDownload: (() -> Void)?
+    var onAlertAction: ((VerbaAlertAction) -> Void)?
+    var onOpenReceipts: (() -> Void)?
+    var replyAuthors: [VerbaPerson] = []
+    private let settings = VerbaSettings.shared
+
+    private var isMine: Bool { message.authorID == VerbaStore.meID }
+
+    private var usesBubble: Bool {
+        settings.messageStyle == .bubbles && message.alert == nil && !message.isDeleted
+    }
+
+    private var isOnRight: Bool {
+        usesBubble && isMine && settings.ownSide == .right
+    }
+
+    var body: some View {
+        Group {
+            if isOnRight {
+                rightRow
+            } else {
+                standardRow
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, startsRun || isOnRight ? 10 : 2)
+        .contentShape(Rectangle())
+        .onLongPressGesture(minimumDuration: 0.4) {
+            guard !message.isDeleted, message.alert == nil else { return }
+            onLongPress()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: Text(L10n.text("Message actions"))) { onLongPress() }
+    }
+
+    private var rightRow: some View {
+        HStack(alignment: .top, spacing: 0) {
+            Spacer(minLength: 56)
+            VStack(alignment: .trailing, spacing: 3) {
+                if message.isForwarded {
+                    Label("Forwarded", systemImage: "arrowshape.turn.up.right")
+                        .font(.system(size: 11).italic())
+                        .foregroundStyle(VerbaColor.muted)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    myBubbleLine
+                    content
+                }
+                .modifier(VerbaBubbleStyle(isMine: true))
+            }
+        }
+    }
+
+    private var standardRow: some View {
+        HStack(alignment: .top, spacing: 10) {
+            if startsRun, let author {
+                profileButton {
+                    VerbaAvatar(author, size: 36, showsPresence: false)
+                }
+            } else {
+                Color.clear.frame(width: 36, height: 1)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                if message.isForwarded {
+                    Label("Forwarded", systemImage: "arrowshape.turn.up.right")
+                        .font(.system(size: 11).italic())
+                        .foregroundStyle(VerbaColor.muted)
+                }
+                if startsRun, !usesBubble {
+                    nameLine
+                }
+                if usesBubble {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if startsRun {
+                            if isMine {
+                                myBubbleLine
+                            } else {
+                                nameLine
+                            }
+                        }
+                        content
+                    }
+                    .modifier(VerbaBubbleStyle(isMine: isMine))
+                } else {
+                    content
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var myBubbleLine: some View {
+        HStack(spacing: 4) {
+            Text(verbatim: "\(author?.name ?? "") · \(message.time)")
+            if message.isPinned {
+                Image(systemName: "pin.fill").foregroundStyle(Color(hex: 0x9A6A00))
+            }
+            if message.isEdited {
+                Text("(edited)")
+            }
+            ticks
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(VerbaColor.muted)
+    }
+
+    private var nameLine: some View {
+        HStack(spacing: 6) {
+            profileButton {
+                Text(verbatim: author?.name ?? "")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+            }
+            if author?.isApp == true, author?.id != VerbaStore.aikuID {
+                Text(verbatim: "APP")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(VerbaColor.muted)
+                    .padding(.horizontal, 4)
+                    .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 3))
+            }
+            if message.isPinned {
+                Label("Pinned", systemImage: "pin.fill")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color(hex: 0x9A6A00))
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(VerbaColor.cautionSoft, in: RoundedRectangle(cornerRadius: 4))
+            }
+            if isMine {
+                ticks
+            }
+            Text(verbatim: message.time)
+                .font(.system(size: 12))
+                .foregroundStyle(VerbaColor.faint)
+            if message.isEdited {
+                Text("(edited)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(VerbaColor.faint)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var ticks: some View {
+        if let onOpenReceipts, !message.readBy.isEmpty || !message.deliveredTo.isEmpty {
+            Button(action: onOpenReceipts) {
+                tickIcon
+                    .frame(minWidth: 24, minHeight: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Who has read this")
+        } else {
+            tickIcon
+        }
+    }
+
+    @ViewBuilder
+    private var tickIcon: some View {
+        switch message.delivery {
+        case .read:
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 11)).foregroundStyle(VerbaColor.link)
+                .accessibilityLabel("Read")
+        case .delivered:
+            Image(systemName: "checkmark.circle").font(.system(size: 11)).foregroundStyle(VerbaColor.faint)
+                .accessibilityLabel("Delivered")
+        case .sent:
+            Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(VerbaColor.faint)
+                .accessibilityLabel("Sent")
+        case .sending, .failed:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if message.isDeleted {
+            Text("This message was deleted.")
+                .font(.system(size: 14).italic())
+                .foregroundStyle(VerbaColor.muted)
+        } else {
+            if let quote = message.quote {
+                quoteBox(quote)
+            }
+            if !message.body.isEmpty {
+                bodyText
+            }
+            if message.translation != nil {
+                Button(action: onToggleOriginal) {
+                    Text(L10n.text(showsOriginal ? "Show translation" : "Show original"))
+                        .font(.system(size: 12))
+                        .underline()
+                        .foregroundStyle(VerbaColor.muted)
+                }
+                .buttonStyle(.plain)
+            }
+            if let attachment = message.attachment {
+                attachmentView(attachment)
+            }
+            if let note = message.note {
+                Text(L10n.text(note))
+                    .font(.system(size: 12).italic())
+                    .foregroundStyle(VerbaColor.muted)
+                if note == "Answered privately to Sarah K." {
+                    VerbaSecondaryButton(title: "Share where I asked") {}
+                }
+            }
+            if let approval = message.approval {
+                approvalCard(approval)
+            }
+            if let alert = message.alert {
+                alertCard(alert)
+            }
+            if message.delivery == .failed {
+                HStack(spacing: 8) {
+                    Label("Not sent: no connection", systemImage: "exclamationmark.circle")
+                        .foregroundStyle(VerbaColor.badge)
+                    Label("Retry", systemImage: "arrow.clockwise").foregroundStyle(VerbaColor.link)
+                    Text("Delete").foregroundStyle(VerbaColor.link)
+                }
+                .font(.system(size: 12))
+            }
+            if message.replyCount > 0 {
+                threadLink
+            }
+            if !message.reactions.isEmpty {
+                reactions
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func profileButton<Label: View>(@ViewBuilder label: () -> Label) -> some View {
+        if let onOpenProfile, author?.isApp == false {
+            Button(action: onOpenProfile) {
+                label()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.format("Open %@'s profile", author?.name ?? ""))
+        } else {
+            label()
+        }
+    }
+
+    private var threadLink: some View {
+        Button {
+            onOpenThread?()
+        } label: {
+            HStack(spacing: 6) {
+                HStack(spacing: -4) {
+                    ForEach(replyAuthors.prefix(3)) { person in
+                        VerbaAvatar(person, size: 20, showsPresence: false)
+                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(VerbaColor.surface, lineWidth: 1.5))
+                    }
+                }
+                Text(L10n.format("%lld replies", message.replyCount))
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(VerbaColor.link)
+                if onOpenThread != nil {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(VerbaColor.faint)
+                }
+            }
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(onOpenThread == nil)
+        .accessibilityIdentifier("verba.thread.open")
+    }
+
+    private var bodyText: some View {
+        let text = (message.translation != nil && !showsOriginal) ? message.translation ?? message.body : message.body
+        return Text(Self.styledMentions(text))
+            .font(.system(size: 15))
+            .foregroundStyle(VerbaColor.text)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    static func styledMentions(_ text: String) -> AttributedString {
+        var attributed = AttributedString(text)
+        var searchStart = attributed.startIndex
+        while let atRange = attributed[searchStart...].range(of: "@") {
+            var end = atRange.upperBound
+            while end < attributed.endIndex, attributed.characters[end].isLetter {
+                end = attributed.index(afterCharacter: end)
+            }
+            if end > atRange.upperBound {
+                attributed[atRange.lowerBound..<end].foregroundColor = VerbaColor.link
+                attributed[atRange.lowerBound..<end].backgroundColor = VerbaColor.mentionSoft
+            }
+            searchStart = end
+        }
+        return attributed
+    }
+
+    private func quoteBox(_ quote: VerbaQuote) -> some View {
+        HStack(spacing: 8) {
+            Rectangle().fill(VerbaColor.accent).frame(width: 3)
+            Text(verbatim: "\(quote.author): \(quote.text)")
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.muted)
+                .lineLimit(2)
+                .padding(.vertical, 6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(VerbaColor.surfaceSoft)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+    }
+
+    @ViewBuilder
+    private func attachmentView(_ attachment: VerbaAttachment) -> some View {
+        switch attachment {
+        case .photo(let label):
+            Button {
+                onOpenAttachment?()
+            } label: {
+                if let url = message.imageURL {
+                    VerbaRemoteImage(url: url)
+                        .frame(width: 220, height: 160)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                } else {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(VerbaColor.accentSoft)
+                        .frame(width: 220, height: 140)
+                        .overlay(Text(verbatim: "[\(label)]").font(.system(size: 12)).foregroundStyle(VerbaColor.muted))
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityHint(Text(L10n.text("Opens the file")))
+        case .gif(let name):
+            if let url = message.imageURL {
+                VerbaRemoteImage(url: url, contentMode: .fit)
+                    .frame(width: 200, height: 160)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            } else {
+                VerbaGifTile(name: name)
+                    .frame(width: 160, height: 160)
+            }
+        case .voice(let seconds):
+            HStack(spacing: 10) {
+                Image(systemName: "play.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background(VerbaColor.accent, in: Circle())
+                HStack(spacing: 2) {
+                    ForEach(0..<26, id: \.self) { index in
+                        Capsule()
+                            .fill(index < 9 ? VerbaColor.accent : VerbaColor.lineStrong)
+                            .frame(width: 2.5, height: CGFloat([6, 12, 18, 10, 14, 8, 16, 20, 9][index % 9]))
+                    }
+                }
+                Text(verbatim: String(format: "%d:%02d", seconds / 60, seconds % 60))
+                    .font(.system(size: 12).monospacedDigit())
+                    .foregroundStyle(VerbaColor.muted)
+                Text(verbatim: "1x")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(VerbaColor.textSoft)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(VerbaColor.surface, in: Capsule())
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(VerbaColor.surfaceSoft, in: Capsule())
+            .accessibilityLabel("Voice message")
+        case .file(let name, let kind, let size):
+            fileCard(name: name, kind: kind, size: size)
+        }
+    }
+
+    private func fileCard(name: String, kind: String, size: String) -> some View {
+        HStack(spacing: 10) {
+            Button {
+                onOpenAttachment?()
+            } label: {
+                HStack(spacing: 10) {
+                Text(verbatim: kind)
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(Color(hex: 0xC2412D), in: RoundedRectangle(cornerRadius: 6))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: name)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(VerbaColor.text)
+                        .lineLimit(1)
+                    Text(verbatim: "\(kind) · \(size)")
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.muted)
+                }
+                Spacer(minLength: 8)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button {
+                onDownload?()
+            } label: {
+                Image(systemName: "arrow.down.to.line")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+                    .frame(width: 32, height: 32)
+                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Save to the phone")
+        }
+        .padding(.leading, 10)
+        .padding(.vertical, 4)
+        .frame(maxWidth: 300, alignment: .leading)
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+    }
+
+    private func approvalCard(_ approval: VerbaApproval) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("If you approve, Aiku does exactly this, once:")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(VerbaColor.text)
+            Text(verbatim: approval.instruction)
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.text)
+            if approval.isAnswered {
+                Text("Approved")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.primary)
+            } else {
+                HStack(spacing: 8) {
+                    VerbaPrimaryButton(title: "Approve", isCompact: true, action: onApprove)
+                    VerbaSecondaryButton(title: "No", action: onApprove)
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(VerbaColor.accentSoft, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.accent.opacity(0.35)))
+    }
+
+    private func alertCard(_ alert: VerbaAlertCard) -> some View {
+        let (label, tint, background): (String, Color, Color) = switch alert.state {
+        case .resolved(let by): (L10n.format("Resolved by %@", by), VerbaColor.primary, VerbaColor.successSoft)
+        case .taken(let by): (L10n.format("%@ is on it", by), Color(hex: 0xB45309), VerbaColor.cautionSoft)
+        case .backOn(let times): (L10n.format("Back on · Fired %lld times", times), Color(hex: 0xB45309), VerbaColor.cautionSoft)
+        case .needsSomeone: (L10n.text("Needs someone"), VerbaColor.badge, VerbaColor.dangerSoft)
+        }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(verbatim: label)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(tint)
+                Text(L10n.text(alert.lastSeen))
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            Text(verbatim: alert.text)
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.text)
+            if case .resolved = alert.state {
+                EmptyView()
+            } else {
+                HStack(spacing: 8) {
+                    if case .needsSomeone = alert.state {
+                        VerbaPrimaryButton(title: "I'm on it", isCompact: true) { onAlertAction?(.take) }
+                    }
+                    VerbaSecondaryButton(title: "Resolve", systemImage: "checkmark") { onAlertAction?(.resolve) }
+                    VerbaSecondaryButton(title: "Reply", systemImage: "arrowshape.turn.up.left") { onAlertAction?(.reply) }
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(background, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tint.opacity(0.35)))
+    }
+
+    private var reactions: some View {
+        HStack(spacing: 6) {
+            ForEach(message.reactions, id: \.emoji) { reaction in
+                Button {
+                    onReact(reaction.emoji)
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(verbatim: reaction.emoji).font(.system(size: 13))
+                        Text(verbatim: "\(reaction.count)")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(reaction.isMine ? VerbaColor.link : VerbaColor.textSoft)
+                    }
+                    .padding(.horizontal, 8)
+                    .frame(minHeight: 26)
+                    .background(reaction.isMine ? VerbaColor.mentionSoft : VerbaColor.surfaceSoft, in: Capsule())
+                    .overlay(Capsule().strokeBorder(reaction.isMine ? VerbaColor.link.opacity(0.5) : VerbaColor.line))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+enum VerbaAlertAction {
+    case take
+    case resolve
+    case reply
+}
+
+struct VerbaGifTile: View {
+    let name: String
+
+    private static let fills: [Color] = [Color(hex: 0xE4E0EC), Color(hex: 0xDFE8F1), Color(hex: 0xECE4DC)]
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 6)
+            .fill(Self.fills[abs(name.unicodeScalars.reduce(0) { $0 + Int($1.value) }) % Self.fills.count])
+            .overlay(alignment: .topLeading) {
+                Text(verbatim: "GIF")
+                    .font(.system(size: 9, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
+                    .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 3))
+                    .padding(5)
+            }
+            .overlay {
+                Text(verbatim: "[\(name)]")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color(hex: 0x6B6A73))
+                    .multilineTextAlignment(.center)
+                    .padding(4)
+            }
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: "GIF: \(name)"))
+    }
+}

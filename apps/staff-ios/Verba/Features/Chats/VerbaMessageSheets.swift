@@ -1,0 +1,466 @@
+import SwiftUI
+
+struct VerbaForwardSheet: View {
+    let message: VerbaMessage
+    let currentChatID: String
+    let onForwarded: (String) -> Void
+    let onClose: () -> Void
+    @State private var query = ""
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VerbaSheet(title: "Forward to…") {
+            Text("It arrives marked Forwarded, without who wrote it.")
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.muted)
+                .padding(.bottom, 10)
+            TextField(L10n.text("Find a chat"), text: $query)
+                .font(.system(size: 15))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+                .accessibilityIdentifier("verba.forward.search")
+                .padding(.bottom, 6)
+            if targets.isEmpty {
+                Text("No chat matches.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+                    .frame(minHeight: 44)
+            }
+            ForEach(targets) { chat in
+                Button {
+                    store.forward(message, to: chat.id)
+                    onForwarded(store.place(of: chat.id))
+                } label: {
+                    Text(verbatim: store.place(of: chat.id))
+                        .font(.system(size: 16))
+                        .foregroundStyle(VerbaColor.text)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            HStack {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    private var targets: [VerbaChat] {
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        let all = store.forwardTargets.filter { $0.id != currentChatID }
+        guard !needle.isEmpty else { return Array(all.prefix(6)) }
+        return Array(all.filter { store.place(of: $0.id).localizedCaseInsensitiveContains(needle) }.prefix(8))
+    }
+}
+
+struct VerbaSendLaterSheet: View {
+    let chatID: String
+    var title = "Send later"
+    var changingID: Int?
+    let onPick: (Date) -> Void
+    var onShowScheduled: (() -> Void)?
+    @State private var choosesTime = false
+    @State private var chosen = Date.now.addingTimeInterval(7200)
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VerbaSheet(title: title) {
+            let inAnHour = VerbaSchedule.inAnHour()
+            let tomorrow = VerbaSchedule.tomorrowAtNine()
+            VerbaSheetRow(systemImage: "clock", title: L10n.format("In an hour (%@)", VerbaSchedule.time(inAnHour))) {
+                onPick(inAnHour)
+            }
+            VerbaSheetRow(systemImage: "sunrise", title: L10n.format("Tomorrow at %@ (%@)", VerbaSchedule.time(tomorrow), VerbaSchedule.weekday(tomorrow))) {
+                onPick(tomorrow)
+            }
+            VerbaSheetRow(systemImage: "calendar", title: "Choose a time…") {
+                withAnimation { choosesTime.toggle() }
+            }
+            if choosesTime {
+                DatePicker(L10n.text("Send at"), selection: $chosen, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
+                    .font(.system(size: 15))
+                    .tint(VerbaColor.accent)
+                    .environment(\.locale, L10n.formatLocale)
+                    .padding(.leading, 38)
+                HStack {
+                    Spacer()
+                    VerbaPrimaryButton(title: "Schedule", isCompact: true) { onPick(chosen) }
+                        .accessibilityIdentifier("verba.sendLater.schedule")
+                }
+                .padding(.vertical, 4)
+            }
+            if let onShowScheduled {
+                VerbaSheetDivider()
+                VerbaSheetRow(systemImage: "paperplane", title: "Scheduled messages", action: onShowScheduled)
+            }
+            if let current = currentSchedule {
+                Text(L10n.format("Scheduled for %@.", VerbaSchedule.label(current)))
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.muted)
+                    .padding(.top, 6)
+            }
+        }
+    }
+}
+
+private extension VerbaSendLaterSheet {
+    var currentSchedule: Date? {
+        if let changingID {
+            return store.scheduledMessage(changingID)?.sendAt
+        }
+        return store.nextScheduled(in: chatID)?.sendAt
+    }
+}
+
+struct VerbaScheduledMessagesSheet: View {
+    let onChangeTime: (Int) -> Void
+    let onClose: () -> Void
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VerbaSheet(title: "Scheduled messages") {
+            if store.scheduled.isEmpty {
+                Text("Nothing is scheduled.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+                    .padding(.vertical, 8)
+            }
+            ForEach(store.scheduledByTime) { item in
+                row(item)
+                VerbaSheetDivider()
+            }
+            HStack {
+                Spacer()
+                VerbaSecondaryButton(title: "Close", action: onClose)
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    private func row(_ item: VerbaScheduledMessage) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: "\(store.place(of: item.chatID)) · \(VerbaSchedule.label(item.sendAt))")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(VerbaColor.text)
+            Text(verbatim: item.body)
+                .font(.system(size: 15))
+                .foregroundStyle(VerbaColor.text)
+            if let failure = item.failure {
+                Text(L10n.text(failure))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.badge)
+            }
+            HStack(spacing: 8) {
+                VerbaSecondaryButton(title: "Send now") { store.sendScheduledNow(item.id) }
+                VerbaSecondaryButton(title: "Change time") { onChangeTime(item.id) }
+                VerbaSecondaryButton(title: "Delete", tint: VerbaColor.badge) { store.deleteScheduled(item.id) }
+            }
+            .padding(.top, 4)
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+struct VerbaCreateTaskSheet: View {
+    let message: VerbaMessage
+    let authorName: String
+    let onCreated: () -> Void
+    let onClose: () -> Void
+    @State private var subject: String
+    @State private var details: String
+    @State private var priority: VerbaTaskPriority = .normal
+    @State private var due = Date.now
+    @State private var assigneeID = VerbaStore.meID
+    @State private var department: String?
+    @State private var showsSubjectError = false
+    private let store = VerbaStore.shared
+
+    init(message: VerbaMessage, authorName: String, onCreated: @escaping () -> Void, onClose: @escaping () -> Void) {
+        self.message = message
+        self.authorName = authorName
+        self.onCreated = onCreated
+        self.onClose = onClose
+        let firstLine = message.body.split(separator: "\n").first.map(String.init) ?? ""
+        _subject = State(initialValue: String(firstLine.prefix(80)))
+        _details = State(initialValue: L10n.format("Asked by %@ in Verba:", authorName) + "\n" + message.body)
+    }
+
+    var body: some View {
+        VerbaSheet(title: "Create a task") {
+            Text("Only the people in this chat can read this message. Its words are copied, and everyone who can open the task can read them. Keep private details out of the subject.")
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.text)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(VerbaColor.cautionSoft, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.cautionBorder))
+                .padding(.bottom, 10)
+            HStack(spacing: 2) {
+                VerbaFieldLabel(title: "Subject")
+                Text(verbatim: "*").foregroundStyle(VerbaColor.badge)
+            }
+            TextField("", text: $subject)
+                .font(.system(size: 15))
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(showsSubjectError ? VerbaColor.badge : VerbaColor.lineStrong))
+                .onChange(of: subject) { showsSubjectError = false }
+                .accessibilityIdentifier("verba.task.subject")
+            if showsSubjectError {
+                Text("Give the task a subject.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.badge)
+            }
+            VerbaFieldLabel(title: "Description")
+                .padding(.top, 10)
+            TextEditor(text: $details)
+                .font(.system(size: 15))
+                .scrollContentBackground(.hidden)
+                .padding(.horizontal, 7)
+                .frame(height: 88)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            HStack(alignment: .top, spacing: 10) {
+                field(title: "Priority") {
+                    Menu {
+                        ForEach(VerbaTaskPriority.allCases, id: \.self) { option in
+                            Button(L10n.text(option.rawValue)) { priority = option }
+                        }
+                    } label: {
+                        menuLabel(L10n.text(priority.rawValue))
+                    }
+                }
+                field(title: "Due") {
+                    DatePicker(L10n.text("Due"), selection: $due, in: Date.now..., displayedComponents: .date)
+                        .labelsHidden()
+                        .tint(VerbaColor.accent)
+                        .environment(\.locale, L10n.formatLocale)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+            }
+            .padding(.top, 10)
+            HStack(alignment: .top, spacing: 10) {
+                field(title: "Who does it") {
+                    Menu {
+                        Button(L10n.text("Me")) { assigneeID = VerbaStore.meID }
+                        ForEach(store.coworkers) { person in
+                            Button(person.name) { assigneeID = person.id }
+                        }
+                    } label: {
+                        menuLabel(assigneeID == VerbaStore.meID ? L10n.text("Me") : store.person(assigneeID)?.name ?? "")
+                    }
+                }
+                field(title: "and include a department") {
+                    Menu {
+                        Button(L10n.text("None")) { department = nil }
+                        ForEach(VerbaSchedule.departments, id: \.self) { name in
+                            Button(L10n.text(name)) { department = name }
+                        }
+                    } label: {
+                        menuLabel(department.map(L10n.text) ?? L10n.text("None"))
+                    }
+                }
+            }
+            .padding(.top, 10)
+            HStack(spacing: 10) {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+                VerbaPrimaryButton(title: "Create a task", isCompact: true, action: create)
+                    .accessibilityIdentifier("verba.task.create")
+            }
+            .padding(.top, 14)
+        }
+    }
+
+    private func field<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VerbaFieldLabel(title: title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func menuLabel(_ text: String) -> some View {
+        HStack {
+            Text(verbatim: text)
+                .font(.system(size: 15))
+                .foregroundStyle(VerbaColor.text)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 11))
+                .foregroundStyle(VerbaColor.muted)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 44)
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+        .contentShape(Rectangle())
+    }
+
+    private func create() {
+        guard !subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            showsSubjectError = true
+            return
+        }
+        onCreated()
+    }
+}
+
+struct VerbaRemindSheet: View {
+    let onPick: (Date) -> Void
+    let onClose: () -> Void
+    @State private var chosen = Date.now.addingTimeInterval(7200)
+
+    var body: some View {
+        VerbaSheet(title: "Remind me at a time…") {
+            DatePicker(L10n.text("Remind me at"), selection: $chosen, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
+                .font(.system(size: 15))
+                .tint(VerbaColor.accent)
+                .environment(\.locale, L10n.formatLocale)
+                .padding(.vertical, 4)
+            HStack(spacing: 10) {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+                VerbaPrimaryButton(title: "Remind me", isCompact: true) { onPick(chosen) }
+                    .accessibilityIdentifier("verba.remind.save")
+            }
+            .padding(.top, 10)
+        }
+    }
+}
+
+struct VerbaRaiseTicketSheet: View {
+    let message: VerbaMessage
+    let authorName: String
+    let onRaised: (String) -> Void
+    let onClose: () -> Void
+    @State private var subject: String
+    @State private var details: String
+    @State private var showsSubjectError = false
+    private let store = VerbaStore.shared
+
+    init(message: VerbaMessage, authorName: String, onRaised: @escaping (String) -> Void, onClose: @escaping () -> Void) {
+        self.message = message
+        self.authorName = authorName
+        self.onRaised = onRaised
+        self.onClose = onClose
+        let firstLine = message.body.split(separator: "\n").first.map(String.init) ?? ""
+        _subject = State(initialValue: String(firstLine.prefix(80)))
+        _details = State(initialValue: L10n.format("Asked by %@ in Verba:", authorName) + "\n" + message.body)
+    }
+
+    var body: some View {
+        VerbaSheet(title: "Raise a ticket") {
+            Text("The ticket goes to the help desk with this message's words. Keep private details out of the subject.")
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.muted)
+                .padding(.bottom, 10)
+            HStack(spacing: 2) {
+                VerbaFieldLabel(title: "Subject")
+                Text(verbatim: "*").foregroundStyle(VerbaColor.badge)
+            }
+            TextField("", text: $subject)
+                .font(.system(size: 15))
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(showsSubjectError ? VerbaColor.badge : VerbaColor.lineStrong))
+                .onChange(of: subject) { showsSubjectError = false }
+                .accessibilityIdentifier("verba.ticket.subject")
+            if showsSubjectError {
+                Text("Give the ticket a subject.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.badge)
+            }
+            VerbaFieldLabel(title: "Description")
+                .padding(.top, 10)
+            TextEditor(text: $details)
+                .font(.system(size: 15))
+                .scrollContentBackground(.hidden)
+                .padding(.horizontal, 7)
+                .frame(height: 88)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            HStack(spacing: 10) {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+                VerbaPrimaryButton(title: "Raise a ticket", isCompact: true, action: raise)
+                    .accessibilityIdentifier("verba.ticket.raise")
+            }
+            .padding(.top, 14)
+        }
+    }
+
+    private func raise() {
+        let trimmed = subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            showsSubjectError = true
+            return
+        }
+        onRaised(store.raiseTicket(subject: trimmed, from: message.id))
+    }
+}
+
+struct VerbaAddToTicketSheet: View {
+    let message: VerbaMessage
+    let onAdded: (String) -> Void
+    let onClose: () -> Void
+    @State private var query = ""
+    private let store = VerbaStore.shared
+
+    private var matches: [VerbaTicket] {
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        let open = store.tickets.reversed()
+        guard !needle.isEmpty else { return Array(open) }
+        return open.filter { $0.id.localizedCaseInsensitiveContains(needle) || $0.subject.localizedCaseInsensitiveContains(needle) }
+    }
+
+    var body: some View {
+        VerbaSheet(title: "Add to ticket…") {
+            TextField(L10n.text("Find a ticket"), text: $query)
+                .font(.system(size: 15))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+                .accessibilityIdentifier("verba.ticket.search")
+                .padding(.bottom, 6)
+            if matches.isEmpty {
+                Text("No open ticket matches.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+                    .frame(minHeight: 44)
+            }
+            ForEach(matches) { ticket in
+                Button {
+                    store.addToTicket(ticket.id, messageID: message.id)
+                    onAdded(ticket.id)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: ticket.id)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(VerbaColor.muted)
+                        Text(verbatim: ticket.subject)
+                            .font(.system(size: 16))
+                            .foregroundStyle(VerbaColor.text)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            HStack {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+            }
+            .padding(.top, 8)
+        }
+    }
+}

@@ -1,0 +1,716 @@
+import SwiftUI
+import UIKit
+
+struct VerbaChatView: View {
+    let chatID: String
+    var isTabRoot = false
+    @Environment(AppRouter.self) private var router
+    @Environment(ToastCenter.self) private var toasts
+    @Environment(VerbaTabs.self) private var tabs
+    @State private var tab: VerbaChatTab = .messages
+    @State private var draft = ""
+    @State private var pendingFiles: [VerbaPendingFile] = []
+    @State private var replyingTo: VerbaQuote?
+    @State private var sheet: VerbaChatSheet?
+    @State private var showsOriginal: Set<Int> = []
+    @State private var preview: VerbaPreviewStart?
+    @FocusState private var isComposing: Bool
+    private let store = VerbaStore.shared
+    private let settings = VerbaSettings.shared
+
+    var body: some View {
+        let chat = store.chat(chatID)
+        VStack(spacing: 0) {
+            header(chat)
+            if let chat, !chat.bookmarks.isEmpty {
+                bookmarks(chat.bookmarks)
+            }
+            tabs(chat)
+            switch tab {
+            case .messages:
+                messageList(chat)
+                if chat?.kind == .alerts {
+                    alertsFooter
+                } else {
+                    VerbaComposer(
+                        placeholder: L10n.format("Message %@", composerName(chat)),
+                        draft: $draft,
+                        replyingTo: $replyingTo,
+                        showsPolish: chat?.kind == .ops,
+                        isFocused: $isComposing,
+                        onSendLater: {
+                            sheet = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .scheduled : .sendLater
+                        },
+                        onAttach: { sheet = .attach },
+                        onEmoji: { sheet = .emoji },
+                        onGif: { sheet = .gif },
+                        mentionCandidates: mentionCandidates(chat),
+                        pendingFiles: $pendingFiles,
+                        quickReplies: chat?.isDesk == true ? [] : VerbaQuickReplies.replies(to: lastMessageFromOthers()),
+                        onQuickReply: { reply in
+                            store.send(L10n.text(reply), to: chatID, quote: nil)
+                        }
+                    ) {
+                        if pendingFiles.isEmpty {
+                            store.send(draft, to: chatID, quote: replyingTo)
+                        } else {
+                            store.send(draft, files: pendingFiles, to: chatID, quote: replyingTo)
+                        }
+                        draft = ""
+                        pendingFiles = []
+                        replyingTo = nil
+                    }
+                }
+            case .files:
+                VerbaChatFilesView(chatID: chatID)
+            case .stats:
+                VerbaChatStatsView()
+            case .team:
+                VerbaTeamVotesView(chatID: chatID)
+            case .people:
+                VerbaChatPeopleView(people: (chat?.memberIDs ?? []).compactMap(store.person)) { person in
+                    tabs.showProfile(person.id)
+                }
+            }
+        }
+        .background(VerbaColor.surface)
+        .verbaStatusBar(onDarkHeader: false)
+        .verbaSheet(item: $sheet) { current in
+            sheetContent(current, chat: chat)
+        }
+        .fullScreenCover(item: $preview) { start in
+            VerbaFilePreview(files: start.files, index: start.index) { preview = nil }
+        }
+        .onAppear {
+            tabs.visibleChatID = chatID
+        }
+        .task(id: chatID) {
+            if store.chat(chatID) == nil {
+                await store.refresh()
+            }
+            await store.loadMessages(chatID)
+        }
+        .refreshable {
+            await store.loadMessages(chatID)
+        }
+        .onDisappear {
+            if tabs.visibleChatID == chatID {
+                tabs.visibleChatID = nil
+            }
+        }
+    }
+
+    private func header(_ chat: VerbaChat?) -> some View {
+        HStack(spacing: 10) {
+            if isTabRoot {
+                VerbaMeButton(isOnDark: false)
+                    .padding(.leading, -8)
+            } else {
+                VerbaIconButton(systemName: "arrow.left", label: "Back", tint: VerbaColor.text) {
+                    router.back()
+                }
+                .padding(.leading, -8)
+            }
+            titleBlock(chat)
+                .layoutPriority(1)
+            Spacer(minLength: 0)
+            if let chat, chat.kind != .alerts {
+                VerbaIconButton(systemName: chat.isStarred ? "star.fill" : "star", label: chat.isStarred ? "Remove from Starred" : "Add to Starred", tint: chat.isStarred ? VerbaColor.star : VerbaColor.muted) {
+                    store.toggleStar(chat.id)
+                }
+                .frame(width: 34)
+                if chat.isDesk {
+                    VerbaIconButton(systemName: "magnifyingglass", label: "Search in this V·Desk", tint: VerbaColor.muted) {
+                        router.open(VerbaRoute.search)
+                    }
+                    .frame(width: 34)
+                    VerbaIconButton(systemName: "pin", label: "Pinned messages", tint: VerbaColor.muted) {
+                        sheet = .pinned
+                    }
+                    .frame(width: 34)
+                    VerbaIconButton(systemName: "ellipsis", label: "V·Desk options", tint: VerbaColor.muted) {
+                        sheet = .deskOptions
+                    }
+                    .frame(width: 34)
+                }
+                if chat.directPersonID != nil || chat.kind == .group || chat.kind == .team {
+                    VerbaIconButton(systemName: "phone", label: "Call", tint: VerbaColor.muted) {
+                        startCall(in: chat)
+                    }
+                    .frame(width: 34)
+                }
+            }
+            if chat?.isDesk != true {
+                VerbaIconButton(systemName: "magnifyingglass", label: "Search in chat", tint: VerbaColor.muted) {
+                    router.open(VerbaRoute.search)
+                }
+                .frame(width: 34)
+                VerbaIconButton(systemName: chat?.isMuted == true ? "bell.slash" : "bell", label: "Notifications for this chat", tint: VerbaColor.muted) {
+                    store.toggleMute(chatID)
+                }
+                .frame(width: 34)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 56)
+    }
+
+    @ViewBuilder
+    private func titleBlock(_ chat: VerbaChat?) -> some View {
+        let content = HStack(spacing: 10) {
+            if let personID = chat?.directPersonID, let person = store.person(personID) {
+                VerbaAvatar(person, size: 34, showsPresence: false)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: chat.map(titleText) ?? "")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+                    .lineLimit(1)
+                kicker(chat)
+                    .lineLimit(1)
+            }
+        }
+        if let personID = chat?.directPersonID {
+            Button {
+                tabs.showProfile(personID)
+            } label: {
+                content.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text(L10n.text("Opens the profile")))
+        } else {
+            content
+        }
+    }
+
+    private func startCall(in chat: VerbaChat) {
+        let calls = VerbaCallCenter.shared
+        if let personID = chat.directPersonID {
+            calls.call(personID, isVideo: false)
+        } else {
+            calls.startMeeting(title: store.title(of: chat), ringing: chat.memberIDs.filter { $0 != store.me.id && store.person($0)?.isApp == false })
+        }
+    }
+
+    private func openThread(_ messageID: Int) {
+        router.open(VerbaRoute.thread(chatID: chatID, messageID: messageID))
+    }
+
+    private func titleText(_ chat: VerbaChat) -> String {
+        chat.isDesk ? "# \(chat.title)" : store.title(of: chat)
+    }
+
+    @ViewBuilder
+    private func kicker(_ chat: VerbaChat?) -> some View {
+        if let chat {
+            switch chat.kind {
+            case .direct(let personID):
+                if let person = store.person(personID) {
+                    HStack(spacing: 4) {
+                        Circle().fill(person.isOnline ? VerbaColor.online : VerbaColor.faint).frame(width: 7, height: 7)
+                        Text(verbatim: [L10n.text(person.isOnline ? "Online" : "Away"), person.status].compactMap { $0 }.joined(separator: " · "))
+                            .truncationMode(.tail)
+                    }
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                }
+            case .ops:
+                Text("V·Ops chat").font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+            case .alerts:
+                Text("V·Ops chat").font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+            case .desk:
+                Text(L10n.format("V-Desk · %lld members", chat.memberCount)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+            case .group, .team:
+                Text(L10n.format("%lld people", chat.memberCount)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+            }
+        }
+    }
+
+    private func bookmarks(_ names: [String]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(names, id: \.self) { name in
+                    Label {
+                        Text(verbatim: name)
+                    } icon: {
+                        Image(systemName: "bookmark")
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(VerbaColor.textSoft)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 28)
+                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
+                }
+            }
+            .padding(.horizontal, 14)
+        }
+        .padding(.bottom, 6)
+    }
+
+    private func tabs(_ chat: VerbaChat?) -> some View {
+        let shown = VerbaChatTab.allCases.filter { item in
+            switch item {
+            case .people: !(chat?.isDesk ?? false)
+            case .team: chat?.kind == .team
+            default: true
+            }
+        }
+        return HStack(spacing: 0) {
+            ForEach(shown, id: \.self) { item in
+                Button {
+                    tab = item
+                } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: item.systemImage).font(.system(size: 14))
+                        Text(L10n.text(item.title)).font(.system(size: 11, weight: tab == item ? .bold : .regular))
+                    }
+                    .foregroundStyle(tab == item ? VerbaColor.text : VerbaColor.muted)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(tab == item ? VerbaColor.accent : .clear).frame(height: 2)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(tab == item ? .isSelected : [])
+            }
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(VerbaColor.line).frame(height: 1)
+        }
+    }
+
+    private func messageList(_ chat: VerbaChat?) -> some View {
+        let list = store.messages[chatID] ?? []
+        return ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if let problem = store.chatProblems[chatID], list.isEmpty {
+                        VStack(spacing: 10) {
+                            Text(verbatim: problem)
+                                .font(.system(size: 14))
+                                .foregroundStyle(VerbaColor.muted)
+                                .multilineTextAlignment(.center)
+                            VerbaSecondaryButton(title: "Try again") {
+                                Task { await store.loadMessages(chatID) }
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 60)
+                        .padding(.horizontal, 24)
+                    } else if list.isEmpty, store.messages[chatID] == nil {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 60)
+                    } else if list.isEmpty {
+                        Text("No messages yet. Say hello.")
+                            .font(.system(size: 14))
+                            .foregroundStyle(VerbaColor.muted)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 60)
+                    }
+                    ForEach(Array(list.enumerated()), id: \.element.id) { index, message in
+                        let previous = index > 0 ? list[index - 1] : nil
+                        if previous?.day != message.day {
+                            daySeparator(message.day)
+                        }
+                        VerbaMessageRow(
+                            message: message,
+                            author: store.person(message.authorID),
+                            startsRun: previous == nil || previous?.authorID != message.authorID || previous?.day != message.day || message.alert != nil,
+                            showsOriginal: showsOriginal.contains(message.id),
+                            onToggleOriginal: { toggleOriginal(message.id) },
+                            onReact: { emoji in store.toggleReaction(emoji, on: message.id, in: chatID) },
+                            onApprove: { store.answerApproval(of: message.id, in: chatID) },
+                            onLongPress: { sheet = .actions(message) },
+                            onOpenProfile: { tabs.showProfile(message.authorID) },
+                            onOpenThread: { openThread(message.id) },
+                            onOpenAttachment: { openPreview(message.id) },
+                            onDownload: { toasts.show(L10n.format("Saved %@ to the phone.", attachmentName(message))) },
+                            onAlertAction: { action in alertAction(action, on: message) },
+                            onOpenReceipts: { sheet = .receipts(message) },
+                            replyAuthors: replyAuthors(of: message.id)
+                        )
+                        .id(message.id)
+                    }
+                }
+                .padding(.bottom, 8)
+            }
+            .defaultScrollAnchor(.bottom)
+            .scrollDismissesKeyboard(.interactively)
+            .background(VerbaWallpaper(pattern: settings.wallpaperPattern, colourHex: settings.wallpaperHex))
+            .onChange(of: list.count) { _, _ in
+                if let last = list.last {
+                    withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                }
+            }
+        }
+    }
+
+    private func daySeparator(_ day: String) -> some View {
+        ZStack {
+            Rectangle().fill(VerbaColor.line).frame(height: 1)
+            Text(L10n.text(day))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(VerbaColor.text)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 24)
+                .background(VerbaColor.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(VerbaColor.lineStrong))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+
+    private var alertsFooter: some View {
+        Text("Only Aiku posts new messages in Alerts. Press Reply on an alert to talk about it.")
+            .font(.system(size: 13))
+            .foregroundStyle(VerbaColor.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 8))
+            .padding(12)
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ current: VerbaChatSheet, chat: VerbaChat?) -> some View {
+        switch current {
+        case .actions(let message):
+            VerbaMessageActions(
+                message: message,
+                hasTranslation: message.translation != nil,
+                onReact: { emoji in
+                    store.toggleReaction(emoji, on: message.id, in: chatID)
+                    sheet = nil
+                },
+                onReply: {
+                    replyingTo = VerbaQuote(author: authorName(message.authorID), text: message.body, messageID: message.id)
+                    sheet = nil
+                    isComposing = true
+                },
+                onCopy: {
+                    UIPasteboard.general.string = message.body
+                    sheet = nil
+                    toasts.show("Copied")
+                },
+                onTranslate: {
+                    toggleOriginal(message.id)
+                    sheet = nil
+                },
+                onDismiss: { sheet = nil },
+                onReplyInThread: chat?.kind == .alerts ? nil : {
+                    sheet = nil
+                    openThread(message.id)
+                },
+                onForward: { sheet = .forward(message) },
+                onCreateTask: { sheet = .createTask(message) },
+                onMoreReactions: { sheet = .reactions(message) },
+                onRaiseTicket: { sheet = .raiseTicket(message) },
+                onAddToTicket: { sheet = .addToTicket(message) },
+                onRemind: { date in remind(about: message, at: date) },
+                onRemindAtTime: { sheet = .remindAt(message) },
+                isDesk: chat?.isDesk == true,
+                onTogglePin: {
+                    store.togglePin(message.id, in: chatID)
+                    sheet = nil
+                    toasts.show(L10n.text(message.isPinned ? "Unpinned" : "Pinned to this V·Desk"))
+                },
+                onEditedVersions: message.earlierVersions.isEmpty ? nil : { sheet = .editedVersions(message) },
+                onEdit: { sheet = .editMessage(message) },
+                onDelete: { deleteMessage(message) },
+                onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) }
+            )
+        case .deskOptions:
+            if let chat {
+                VerbaDeskOptionsSheet(
+                    chat: chat,
+                    onChangeTopic: { sheet = .changeTopic },
+                    onRename: { sheet = .rename },
+                    onLeave: { leaveDesk(chat) },
+                    onArchive: { archiveDesk(chat) }
+                )
+            }
+        case .changeTopic:
+            VerbaTextEditSheet(title: "Change topic", label: "Topic", initial: chat?.topic ?? "", allowsEmpty: true, onSave: { topic in
+                store.changeTopic(chatID, to: topic)
+                sheet = nil
+                toasts.show("Topic changed")
+            }, onClose: { sheet = nil })
+        case .rename:
+            VerbaTextEditSheet(title: "Rename", label: "Name", initial: chat?.title ?? "", onSave: { name in
+                renameDesk(to: name)
+            }, onClose: { sheet = nil })
+        case .pinned:
+            VerbaPinnedSheet(chatID: chatID, onOpen: { _ in sheet = nil }, onUnpin: { messageID in
+                store.togglePin(messageID, in: chatID)
+            }, onClose: { sheet = nil })
+        case .editMessage(let message):
+            VerbaTextEditSheet(title: "Edit message", label: "", initial: message.body, isMultiline: true, onSave: { text in
+                store.edit(message.id, in: chatID, to: text)
+                sheet = nil
+            }, onClose: { sheet = nil })
+        case .editedVersions(let message):
+            VerbaEditedVersionsSheet(message: store.message(message.id, in: chatID) ?? message)
+        case .receipts(let message):
+            VerbaReceiptsSheet(message: message)
+        case .reactions(let message):
+            VerbaEmojiPickerSheet { emoji in
+                store.toggleReaction(emoji, on: message.id, in: chatID)
+                sheet = nil
+            }
+        case .emoji:
+            VerbaEmojiPickerSheet { emoji in
+                draft += emoji
+                sheet = nil
+            }
+        case .gif:
+            VerbaGifPickerSheet { name in
+                store.send(.gif(name: name), to: chatID)
+                sheet = nil
+            }
+        case .attach:
+            VerbaAttachSheet { attachment in
+                sheet = nil
+                guard pendingFiles.count < VerbaComposer.fileLimit else {
+                    toasts.show(L10n.format("Up to %lld files in one message.", VerbaComposer.fileLimit), tone: .warn)
+                    return
+                }
+                pendingFiles.append(attachment)
+            }
+        case .raiseTicket(let message):
+            VerbaRaiseTicketSheet(message: message, authorName: authorName(message.authorID), onRaised: { reference in
+                sheet = nil
+                toasts.show(L10n.format("Ticket %@ raised", reference))
+            }, onClose: { sheet = nil })
+        case .addToTicket(let message):
+            VerbaAddToTicketSheet(message: message, onAdded: { reference in
+                sheet = nil
+                toasts.show(L10n.format("Added to %@", reference))
+            }, onClose: { sheet = nil })
+        case .remindAt(let message):
+            VerbaRemindSheet(onPick: { date in remind(about: message, at: date) }, onClose: { sheet = nil })
+        case .forward(let message):
+            VerbaForwardSheet(message: message, currentChatID: chatID, onForwarded: { place in
+                sheet = nil
+                toasts.show(L10n.format("Forwarded to %@", place))
+            }, onClose: { sheet = nil })
+        case .createTask(let message):
+            VerbaCreateTaskSheet(message: message, authorName: authorName(message.authorID), onCreated: {
+                sheet = nil
+                toasts.show("Task created")
+            }, onClose: { sheet = nil })
+        case .sendLater:
+            VerbaSendLaterSheet(chatID: chatID, onPick: scheduleDraft, onShowScheduled: { sheet = .scheduled })
+        case .scheduled:
+            VerbaScheduledMessagesSheet(onChangeTime: { sheet = .changeTime($0) }, onClose: { sheet = nil })
+        case .changeTime(let id):
+            VerbaSendLaterSheet(chatID: chatID, title: "Change time", changingID: id, onPick: { date in
+                store.reschedule(id, to: date)
+                sheet = .scheduled
+            })
+        }
+    }
+
+    private func mentionCandidates(_ chat: VerbaChat?) -> [VerbaPerson] {
+        let memberIDs = chat?.memberIDs ?? []
+        let ids = memberIDs.isEmpty ? store.people.map(\.id) : memberIDs + [VerbaStore.aikuID]
+        var seen = Set<Int>()
+        return ids.compactMap { id in
+            guard seen.insert(id).inserted else { return nil }
+            return store.person(id)
+        }
+    }
+
+    private func lastMessageFromOthers() -> VerbaMessage? {
+        guard let last = store.messages[chatID]?.last(where: { !$0.isDeleted && $0.alert == nil }) else { return nil }
+        if last.authorID != VerbaStore.meID {
+            return last
+        }
+        return store.messages[chatID]?.last { $0.authorID != VerbaStore.meID && !$0.isDeleted && $0.alert == nil }
+            .flatMap { other in
+                let mineAfter = store.messages[chatID]?.filter { $0.id > other.id && $0.authorID == VerbaStore.meID } ?? []
+                return mineAfter.contains { !VerbaQuickReplies.isAcknowledgement($0.body) } ? nil : other
+            }
+    }
+
+    private func deleteMessage(_ message: VerbaMessage) {
+        store.delete(message.id, in: chatID)
+        sheet = nil
+        toasts.show("Message deleted")
+    }
+
+    private func renameDesk(to name: String) {
+        guard let chat = store.chat(chatID) else { return }
+        let newName = VerbaStore.deskName(name)
+        guard newName != chat.title else {
+            sheet = nil
+            return
+        }
+        guard !store.isDeskNameTaken(newName) else {
+            toasts.show("A V·Desk with this name already exists.", tone: .danger)
+            return
+        }
+        store.rename(chatID, to: newName)
+        sheet = nil
+        toasts.show(L10n.format("Renamed to #%@", newName))
+    }
+
+    private func leaveDesk(_ chat: VerbaChat) {
+        sheet = nil
+        store.leave(chat.id)
+        router.back()
+        toasts.show(L10n.format("You left #%@", chat.title), actionTitle: L10n.text("Undo")) {
+            VerbaStore.shared.join(chat.id)
+        }
+    }
+
+    private func archiveDesk(_ chat: VerbaChat) {
+        sheet = nil
+        store.archive(chat.id)
+        router.back()
+        toasts.show(L10n.format("#%@ archived", chat.title), actionTitle: L10n.text("Undo")) {
+            VerbaStore.shared.unarchive(chat.id)
+        }
+    }
+
+    private func remind(about message: VerbaMessage, at date: Date) {
+        store.remind(about: message.id, in: chatID, at: date)
+        sheet = nil
+        toasts.show(L10n.format("I'll remind you %@.", VerbaSchedule.label(date)))
+    }
+
+    private func openPreview(_ messageID: Int) {
+        let files = VerbaPickerItems.previewFiles(in: store.messages[chatID] ?? [])
+        guard let index = files.firstIndex(where: { $0.id == messageID }) else { return }
+        preview = VerbaPreviewStart(files: files, index: index)
+    }
+
+    private func attachmentName(_ message: VerbaMessage) -> String {
+        VerbaPickerItems.previewFiles(in: [message]).first?.name ?? ""
+    }
+
+    private func alertAction(_ action: VerbaAlertAction, on message: VerbaMessage) {
+        switch action {
+        case .take: store.takeAlert(message.id, in: chatID)
+        case .resolve: store.resolveAlert(message.id, in: chatID)
+        case .reply: openThread(message.id)
+        }
+    }
+
+    private func scheduleDraft(at date: Date) {
+        store.schedule(draft, to: chatID, at: date)
+        draft = ""
+        replyingTo = nil
+        sheet = nil
+        toasts.show(L10n.format("Scheduled for %@.", VerbaSchedule.label(date)))
+    }
+
+    private func composerName(_ chat: VerbaChat?) -> String {
+        guard let chat else { return "" }
+        return chat.isDesk ? "#\(chat.title)" : store.title(of: chat)
+    }
+
+    private func replyAuthors(of messageID: Int) -> [VerbaPerson] {
+        var seen: [Int] = []
+        for reply in store.replies(to: messageID).reversed() where !seen.contains(reply.authorID) {
+            seen.append(reply.authorID)
+        }
+        return seen.compactMap(store.person)
+    }
+
+    private func authorName(_ id: Int) -> String {
+        store.person(id)?.name ?? ""
+    }
+
+    private func toggleOriginal(_ id: Int) {
+        if showsOriginal.contains(id) {
+            showsOriginal.remove(id)
+        } else {
+            showsOriginal.insert(id)
+        }
+    }
+}
+
+enum VerbaChatTab: CaseIterable, Hashable {
+    case messages
+    case files
+    case stats
+    case people
+    case team
+
+    var title: String {
+        switch self {
+        case .team: "V·Team"
+        case .messages: "Messages"
+        case .files: "Files & links"
+        case .stats: "Stats"
+        case .people: "People"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .messages: "text.bubble"
+        case .files: "folder"
+        case .stats: "chart.bar"
+        case .people: "person.2"
+        case .team: "person.3"
+        }
+    }
+}
+
+enum VerbaChatSheet: Identifiable {
+    case actions(VerbaMessage)
+    case forward(VerbaMessage)
+    case createTask(VerbaMessage)
+    case sendLater
+    case scheduled
+    case changeTime(Int)
+    case reactions(VerbaMessage)
+    case emoji
+    case gif
+    case attach
+    case raiseTicket(VerbaMessage)
+    case addToTicket(VerbaMessage)
+    case remindAt(VerbaMessage)
+    case deskOptions
+    case changeTopic
+    case rename
+    case pinned
+    case editMessage(VerbaMessage)
+    case editedVersions(VerbaMessage)
+    case receipts(VerbaMessage)
+
+    var id: String {
+        switch self {
+        case .actions(let message): "actions-\(message.id)"
+        case .forward(let message): "forward-\(message.id)"
+        case .createTask(let message): "task-\(message.id)"
+        case .sendLater: "sendLater"
+        case .scheduled: "scheduled"
+        case .changeTime(let id): "changeTime-\(id)"
+        case .reactions(let message): "reactions-\(message.id)"
+        case .emoji: "emoji"
+        case .gif: "gif"
+        case .attach: "attach"
+        case .raiseTicket(let message): "raiseTicket-\(message.id)"
+        case .addToTicket(let message): "addToTicket-\(message.id)"
+        case .remindAt(let message): "remindAt-\(message.id)"
+        case .deskOptions: "deskOptions"
+        case .changeTopic: "changeTopic"
+        case .rename: "rename"
+        case .pinned: "pinned"
+        case .editMessage(let message): "edit-\(message.id)"
+        case .editedVersions(let message): "editedVersions-\(message.id)"
+        case .receipts(let message): "receipts-\(message.id)"
+        }
+    }
+}
+
+struct VerbaPreviewStart: Identifiable {
+    let files: [VerbaPreviewFile]
+    let index: Int
+
+    var id: Int { files[index].id }
+}

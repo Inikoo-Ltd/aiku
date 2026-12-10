@@ -1,6 +1,6 @@
 name: Aiku
 options:
-  bundleIdPrefix: com.inikoo
+  bundleIdPrefix: io.aiku
   developmentLanguage: en
   deploymentTarget:
     iOS: "17.0"
@@ -22,18 +22,19 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
-targets:
-  Aiku:
+targetTemplates:
+  StaffApp:
     type: application
     platform: iOS
     sources:
-      - Aiku
+      - Shared
+      - ${target_name}
     dependencies:
       - package: Sentry
     info:
-      path: Aiku/Resources/Info.plist
+      path: ${target_name}/Resources/Info.plist
       properties:
-        CFBundleDisplayName: Aiku
+        CFBundleDisplayName: ${target_name}
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
@@ -41,56 +42,116 @@ targets:
         AikuAPIBaseURL: $(API_BASE_URL)
         AikuMobileAppKey: $(AIKU_MOBILE_APP_KEY)
         AikuSentryDSN: $(AIKU_SENTRY_DSN)
+        AikuSharedKeychainGroup: $(AppIdentifierPrefix)io.aiku.staff.shared
         UILaunchScreen:
           UIColorName: LaunchBackground
           UIImageName: LaunchLogo
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSCameraUsageDescription: Aiku uses the camera to scan clocking QR codes and barcodes.
-        NSLocationWhenInUseUsageDescription: Aiku checks you are at your workplace when you clock in with a QR code.
-        NSLocalNetworkUsageDescription: Aiku connects to your organisation's Aiku server on this network.
+        NSLocalNetworkUsageDescription: ${target_name} connects to your organisation's Aiku server on this network.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        UIBackgroundModes: [fetch, processing]
-        BGTaskSchedulerPermittedIdentifiers: [com.inikoo.aiku.offline-sync, com.inikoo.aiku.offline-sync-processing]
+    entitlements:
+      path: ${target_name}/Resources/${target_name}.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
+          - $(AppIdentifierPrefix)io.aiku.staff.shared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(AIKU_BUNDLE_ID)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1"
-  AikuTests:
+targets:
+  Pika:
+    templates: [StaffApp]
+    info:
+      path: Pika/Resources/Info.plist
+      properties:
+        NSCameraUsageDescription: Pika uses the camera to scan barcodes.
+        UIBackgroundModes: [fetch, processing]
+        BGTaskSchedulerPermittedIdentifiers: [io.aiku.pika.offline-sync, io.aiku.pika.offline-sync-processing]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.aiku.pika$(BUNDLE_ID_SUFFIX)
+  Hiru:
+    templates: [StaffApp]
+    info:
+      path: Hiru/Resources/Info.plist
+      properties:
+        NSCameraUsageDescription: Hiru uses the camera to scan clocking QR codes.
+        NSLocationWhenInUseUsageDescription: Hiru checks you are at your workplace when you clock in with a QR code.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.aiku.hiru$(BUNDLE_ID_SUFFIX)
+  Verba:
+    templates: [StaffApp]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.aiku.verba$(BUNDLE_ID_SUFFIX)
+  PikaTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - AikuTests
+      - PikaTests
     dependencies:
-      - target: Aiku
+      - target: Pika
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(AIKU_BUNDLE_ID).tests
+        PRODUCT_BUNDLE_IDENTIFIER: io.aiku.pika$(BUNDLE_ID_SUFFIX).tests
         GENERATE_INFOPLIST_FILE: YES
-  AikuUITests:
+  HiruTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - HiruTests
+    dependencies:
+      - target: Hiru
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.aiku.hiru$(BUNDLE_ID_SUFFIX).tests
+        GENERATE_INFOPLIST_FILE: YES
+  PikaUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
-      - AikuUITests
+      - PikaUITests
     dependencies:
-      - target: Aiku
+      - target: Pika
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(AIKU_BUNDLE_ID).uitests
+        PRODUCT_BUNDLE_IDENTIFIER: io.aiku.pika$(BUNDLE_ID_SUFFIX).uitests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: Aiku
+        TEST_TARGET_NAME: Pika
 schemes:
-  Aiku:
+  Pika:
     build:
       targets:
-        Aiku: all
+        Pika: all
     test:
       config: Debug
       targets:
-        - AikuTests
-        - AikuUITests
+        - PikaTests
+        - PikaUITests
+    run:
+      config: Debug
+    archive:
+      config: Release
+  Hiru:
+    build:
+      targets:
+        Hiru: all
+    test:
+      config: Debug
+      targets:
+        - HiruTests
+    run:
+      config: Debug
+    archive:
+      config: Release
+  Verba:
+    build:
+      targets:
+        Verba: all
     run:
       config: Debug
     archive:

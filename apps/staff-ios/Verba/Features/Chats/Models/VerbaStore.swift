@@ -1,0 +1,819 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class VerbaStore {
+    static let shared = VerbaStore()
+
+    nonisolated static let meID = 0
+    nonisolated static let aikuID = -1
+    nonisolated static let unknownID = -2
+    nonisolated static let alertsChatID = "alerts"
+
+    nonisolated static func slackGuestID(for name: String) -> Int {
+        let hash = name.unicodeScalars.reduce(5381) { ($0 &* 33 &+ Int($1.value)) % 1_000_000 }
+        return -1000 - hash
+    }
+
+    var people: [VerbaPerson] = [VerbaPerson(id: meID, name: "", handle: "", isOnline: true)]
+    var chats: [VerbaChat] = []
+    var messages: [String: [VerbaMessage]] = [:]
+    var threadReplies: [Int: [VerbaMessage]] = [:]
+    var activity: [VerbaActivityItem] = []
+    var calls: [VerbaCallEntry] = []
+    var searchResults: [(chatID: String, message: VerbaMessage)] = []
+    var isSearching = false
+    var searchProblem: String?
+    var activityProblem: String?
+    var callsProblem: String?
+    var hasLoadedActivity = false
+    var hasLoadedCalls = false
+    var callsEnabled = true
+    var stories: [VerbaStory]
+    var updates: [VerbaUpdate]
+    var scheduled: [VerbaScheduledMessage] = []
+    var reminders: [VerbaReminder] = []
+    var teamPolls: [String: [VerbaTeamPoll]] = [:]
+    var tickets: [VerbaTicket] = []
+    private var nextTicketNumber = 1
+    var myStatusEmoji: String?
+    var myStatusText: String?
+    var notificationsPausedUntil: String?
+    private var nextMessageID = -1
+
+    var isLoading = false
+    var hasLoaded = false
+    var loadProblem: String?
+    var loadingChatIDs: Set<String> = []
+    var chatProblems: [String: String] = [:]
+    var deskCanWrite: [String: Bool] = [:]
+    private(set) var identity: VerbaRemoteIdentity?
+    private var participants: [String: [VerbaAPIParticipant]] = [:]
+    private var starredKeys: [String] = []
+    private var latestSlackTS: [String: String] = [:]
+    private let api = VerbaAPI()
+
+    init() {
+        stories = VerbaSample.stories
+        updates = VerbaSample.updates
+    }
+
+    private var refreshTask: Task<Void, Never>?
+
+    func refresh() async {
+        if let refreshTask {
+            await refreshTask.value
+            return
+        }
+        let task = Task { await performRefresh() }
+        refreshTask = task
+        await task.value
+        refreshTask = nil
+    }
+
+    private func performRefresh() async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            async let settingsAnswer = api.settings()
+            async let conversationsAnswer = api.conversations()
+            async let coworkersAnswer = api.coworkers()
+            async let desksAnswer = try? api.slackDesks()
+            let settings = try await settingsAnswer
+            let conversations = try await conversationsAnswer
+            let coworkers = (try? await coworkersAnswer) ?? []
+            let desks = await desksAnswer
+            apply(settings: settings, conversations: conversations, coworkers: coworkers, desks: desks)
+            loadProblem = nil
+            hasLoaded = true
+            try? await api.markDelivered()
+        } catch is CancellationError {
+            return
+        } catch {
+            loadProblem = error.localizedDescription
+        }
+    }
+
+    private func apply(settings: VerbaAPISettings, conversations: [VerbaAPIConversation], coworkers: [VerbaAPICoworker], desks: VerbaAPISlackDesks?) {
+        let identity = VerbaRemoteIdentity(myUserID: settings.userId)
+        self.identity = identity
+        starredKeys = settings.starred ?? []
+        callsEnabled = settings.callsEnabled ?? true
+        let starred = Set(starredKeys)
+        let now = Date()
+        var known: [Int: VerbaPerson] = [:]
+        for person in people where person.id < Self.aikuID {
+            known[person.id] = person
+        }
+        for coworker in coworkers {
+            known[coworker.id] = VerbaRemote.person(coworker, now: now)
+        }
+        for conversation in conversations {
+            participants[conversation.ulid] = conversation.participants ?? []
+            for participant in conversation.participants ?? [] where known[identity.local(participant.id)] == nil {
+                known[identity.local(participant.id)] = VerbaRemote.person(participant, identity: identity)
+            }
+        }
+        var me = person(Self.meID) ?? VerbaPerson(id: Self.meID, name: "", handle: "", isOnline: true)
+        if me.name.isEmpty, let name = settings.chatName, !name.isEmpty {
+            me.name = name
+        }
+        me.isOnline = true
+        me.statusEmoji = myStatusEmoji
+        me.statusText = myStatusText
+        known[Self.meID] = me
+        people = known.values.sorted { $0.id == Self.meID ? true : $1.id == Self.meID ? false : $0.name < $1.name }
+        let conversationChats = conversations.compactMap { VerbaRemote.chat($0, identity: identity, starred: starred) }
+        let deskChats = (desks?.slackChannels ?? []).filter { $0.inList != false || starred.contains("slack-\($0.id)") || ($0.unreadCount ?? 0) > 0 }.map { VerbaRemote.chat($0, isPrivate: false, starred: starred) }
+            + (desks?.slackPrivateChannels ?? []).map { VerbaRemote.chat($0, isPrivate: true, starred: starred) }
+        var seen = Set<String>()
+        chats = (conversationChats + deskChats).filter { seen.insert($0.id).inserted }
+    }
+
+    func loadMessages(_ chatID: String) async {
+        guard let chat = chat(chatID), let identity, !loadingChatIDs.contains(chatID) else { return }
+        loadingChatIDs.insert(chatID)
+        defer { loadingChatIDs.remove(chatID) }
+        do {
+            if let channelID = chat.slackChannelID {
+                let answer = try await api.slackMessages(channelID: channelID)
+                var guests: [Int: VerbaPerson] = [:]
+                let list = (answer.data ?? []).compactMap { VerbaRemote.slackMessage($0, identity: identity, people: &guests) }
+                    .sorted { $0.id < $1.id }
+                for guest in guests.values where person(guest.id) == nil {
+                    people.append(guest)
+                }
+                messages[chatID] = list
+                deskCanWrite[chatID] = answer.channel?.write?.allowed ?? false
+                update(chatID) {
+                    $0.topic = answer.channel?.topic ?? answer.channel?.purpose ?? $0.topic
+                    $0.memberCount = answer.channel?.memberCount ?? $0.memberCount
+                }
+                if let newest = (answer.data ?? []).compactMap(\.ts).max() {
+                    latestSlackTS[chatID] = newest
+                }
+            } else if let ulid = chat.ulid {
+                let answer = try await api.messages(ulid: ulid)
+                let members = participants[ulid] ?? []
+                messages[chatID] = answer.filter { $0.parentId == nil || $0.replyTo != nil }
+                    .map { VerbaRemote.message($0, identity: identity, participants: members) }
+            }
+            chatProblems[chatID] = nil
+            markRead(chatID)
+        } catch is CancellationError {
+            return
+        } catch {
+            chatProblems[chatID] = error.localizedDescription
+        }
+    }
+
+    private var ulidToChatID: [String: String] {
+        Dictionary(chats.compactMap { chat in chat.ulid.map { ($0, chat.id) } }, uniquingKeysWith: { first, _ in first })
+    }
+
+    func loadActivity() async {
+        guard let identity else { return }
+        do {
+            let page = try await api.activity()
+            let map = ulidToChatID
+            activity = (page.items ?? []).enumerated().map { VerbaRemote.activity($1, index: $0, identity: identity, ulidToChatID: map) }
+            activityProblem = nil
+            hasLoadedActivity = true
+            run { try await $0.markActivitySeen() }
+        } catch is CancellationError {
+            return
+        } catch {
+            activityProblem = error.localizedDescription
+        }
+    }
+
+    func loadCalls() async {
+        guard let identity else { return }
+        guard callsEnabled else {
+            calls = []
+            callsProblem = nil
+            hasLoadedCalls = true
+            return
+        }
+        do {
+            let rows = try await api.calls()
+            calls = rows.enumerated().map { VerbaRemote.call($1, index: $0, identity: identity) }
+            callsProblem = nil
+            hasLoadedCalls = true
+            run { try await $0.markCallsSeen() }
+        } catch is CancellationError {
+            return
+        } catch {
+            callsProblem = error.localizedDescription
+        }
+    }
+
+    func search(_ query: String, filter: VerbaSearchFilter) async {
+        let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let identity, words.count >= 2 || filter.hasAnyChoice else {
+            searchResults = []
+            return
+        }
+        var items: [URLQueryItem] = []
+        if filter.isFromMe { items.append(URLQueryItem(name: "from_me", value: "1")) }
+        if let personID = filter.personID { items.append(URLQueryItem(name: "from", value: String(identity.remote(personID)))) }
+        if filter.hasFile { items.append(URLQueryItem(name: "has_file", value: "1")) }
+        if let ulid = filter.chatID.flatMap(chat)?.ulid { items.append(URLQueryItem(name: "conversation", value: ulid)) }
+        if let days = filter.after.maxDaysAgo { items.append(URLQueryItem(name: "after", value: Self.isoDay(daysAgo: days))) }
+        if let days = filter.before.minDaysAgo { items.append(URLQueryItem(name: "before", value: Self.isoDay(daysAgo: days - 1))) }
+        isSearching = true
+        defer { isSearching = false }
+        do {
+            let hits = try await api.search(query: words.count >= 2 ? words : "", filters: items)
+            let map = ulidToChatID
+            searchResults = hits.compactMap { VerbaRemote.searchHit($0, identity: identity, ulidToChatID: map) }
+            searchProblem = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            searchProblem = error.localizedDescription
+        }
+    }
+
+    private static func isoDay(daysAgo: Int) -> String {
+        let date = Calendar.current.date(byAdding: .day, value: -daysAgo, to: Date()) ?? Date()
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
+    func directChat(with personID: Int) async -> String? {
+        if let existing = chats.first(where: { $0.directPersonID == personID }) {
+            return existing.id
+        }
+        guard let identity else { return nil }
+        do {
+            let conversation = try await api.startDirect(userID: identity.remote(personID))
+            participants[conversation.ulid] = conversation.participants ?? []
+            guard let chat = VerbaRemote.chat(conversation, identity: identity, starred: Set(starredKeys)) else { return nil }
+            if self.chat(chat.id) == nil {
+                chats.insert(chat, at: 0)
+            }
+            return chat.id
+        } catch {
+            return nil
+        }
+    }
+
+    private func run(_ work: @escaping @Sendable (VerbaAPI) async throws -> Void, failure: (@MainActor () -> Void)? = nil) {
+        let api = api
+        Task {
+            do {
+                try await work(api)
+            } catch {
+                failure?()
+            }
+        }
+    }
+
+    func setMe(name: String) {
+        guard !name.isEmpty, let index = people.firstIndex(where: { $0.id == Self.meID }) else { return }
+        people[index].name = name
+        people[index].statusEmoji = myStatusEmoji
+        people[index].statusText = myStatusText
+    }
+
+    func person(_ id: Int) -> VerbaPerson? {
+        people.first { $0.id == id }
+    }
+
+    var me: VerbaPerson {
+        person(Self.meID) ?? VerbaPerson(id: Self.meID, name: "", handle: "", isOnline: true)
+    }
+
+    var coworkers: [VerbaPerson] {
+        people.filter { $0.id != Self.meID && !$0.isApp }
+    }
+
+    func chat(_ id: String) -> VerbaChat? {
+        chats.first { $0.id == id }
+    }
+
+    func chats(in section: VerbaSection) -> [VerbaChat] {
+        chats.filter { chat in
+            guard chat.isMember, !chat.isArchived else { return false }
+            return switch (section, chat.kind) {
+            case (.ops, .ops): true
+            case (.verbs, .direct), (.verbs, .group), (.verbs, .team), (.verbs, .alerts): true
+            case (.desks, .desk): true
+            default: false
+            }
+        }
+    }
+
+    func groups(in section: VerbaSection, filter: String) -> [(group: VerbaListGroup, chats: [VerbaChat])] {
+        let query = filter.trimmingCharacters(in: .whitespaces)
+        let shown = chats(in: section).filter { query.isEmpty || title(of: $0).localizedCaseInsensitiveContains(query) }
+        let starred = shown.filter(\.isStarred)
+        let rest = shown.filter { !$0.isStarred }
+        var result: [(VerbaListGroup, [VerbaChat])] = []
+        switch section {
+        case .ops:
+            result = [(.starred, starred), (.work, rest)]
+        case .verbs:
+            result = [
+                (.alerts, rest.filter { $0.kind == .alerts }),
+                (.teams, rest.filter { $0.kind == .team }),
+                (.starred, starred),
+                (.verbs, rest.filter { $0.directPersonID != nil }),
+                (.groups, rest.filter { $0.kind == .group }),
+            ]
+        case .desks:
+            result = [
+                (.starred, starred),
+                (.general, rest.filter { $0.isDesk && !$0.isPrivateDesk }),
+                (.privateDesks, rest.filter(\.isPrivateDesk)),
+            ]
+        default:
+            break
+        }
+        return result.filter { !$0.1.isEmpty }.map { (group: $0.0, chats: $0.1) }
+    }
+
+    func unreadCount(in section: VerbaSection) -> Int {
+        switch section {
+        case .ops, .verbs, .desks:
+            chats(in: section).filter { $0.unread > 0 && !$0.isMuted && $0.kind != .alerts }.count
+        case .activity:
+            activity.filter(\.isUnread).count
+        case .calls:
+            calls.filter { $0.outcome == .missed }.count
+        case .alerts:
+            chat(Self.alertsChatID)?.unread ?? 0
+        case .home:
+            0
+        }
+    }
+
+    func title(of chat: VerbaChat) -> String {
+        if let personID = chat.directPersonID, let person = person(personID) {
+            return person.name
+        }
+        return chat.title
+    }
+
+    func toggleStar(_ chatID: String) {
+        guard let chat = chat(chatID) else { return }
+        update(chatID) { $0.isStarred.toggle() }
+        let key = chat.slackChannelID.map { "slack-\($0)" } ?? chat.ulid.map(VerbaRemote.starKey(ulid:))
+        guard let key else { return }
+        if chat.isStarred {
+            starredKeys.removeAll { $0 == key }
+        } else if !starredKeys.contains(key) {
+            starredKeys.append(key)
+        }
+        let keys = starredKeys
+        run({ try await $0.updateStarred(keys) }, failure: { [weak self] in self?.update(chatID) { $0.isStarred = chat.isStarred } })
+    }
+
+    func toggleMute(_ chatID: String) {
+        guard let chat = chat(chatID) else { return }
+        update(chatID) { $0.isMuted.toggle() }
+        guard let ulid = chat.ulid else { return }
+        run({ try await $0.toggleMute(ulid: ulid) }, failure: { [weak self] in self?.update(chatID) { $0.isMuted = chat.isMuted } })
+    }
+
+    func markRead(_ chatID: String) {
+        guard let chat = chat(chatID) else { return }
+        update(chatID) {
+            $0.unread = 0
+            $0.hasMention = false
+        }
+        if let ulid = chat.ulid {
+            run { try await $0.markRead(ulid: ulid) }
+        } else if let channelID = chat.slackChannelID, let ts = latestSlackTS[chatID] {
+            run { try await $0.markSlackRead(channelID: channelID, ts: ts) }
+        }
+    }
+
+    func archive(_ chatID: String) {
+        update(chatID) { $0.isArchived = true }
+    }
+
+    func unarchive(_ chatID: String) {
+        update(chatID) { $0.isArchived = false }
+    }
+
+    var archivedDesks: [VerbaChat] {
+        chats.filter { $0.isDesk && $0.isArchived && $0.isMember }
+    }
+
+    var publicDesks: [VerbaChat] {
+        chats.filter { $0.isDesk && !$0.isPrivateDesk && !$0.isArchived }
+            .sorted { $0.memberCount > $1.memberCount }
+    }
+
+    func join(_ chatID: String) {
+        update(chatID) {
+            $0.isMember = true
+            $0.memberCount += 1
+            if !$0.memberIDs.contains(Self.meID) {
+                $0.memberIDs.append(Self.meID)
+            }
+        }
+    }
+
+    func leave(_ chatID: String) {
+        update(chatID) {
+            $0.isMember = false
+            $0.isStarred = false
+            $0.memberCount = max(0, $0.memberCount - 1)
+            $0.memberIDs.removeAll { $0 == Self.meID }
+        }
+    }
+
+    func rename(_ chatID: String, to title: String) {
+        let trimmed = Self.deskName(title)
+        guard !trimmed.isEmpty else { return }
+        update(chatID) { $0.title = trimmed }
+    }
+
+    func changeTopic(_ chatID: String, to topic: String) {
+        let trimmed = topic.trimmingCharacters(in: .whitespacesAndNewlines)
+        update(chatID) { $0.topic = trimmed.isEmpty ? nil : trimmed }
+    }
+
+    func createDesk(name: String, topic: String, isPrivate: Bool) -> String? {
+        let title = Self.deskName(name)
+        guard !title.isEmpty else { return nil }
+        let trimmedTopic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
+        let id = "desk-\(title)-\(nextMessageID)"
+        nextMessageID += 1
+        chats.append(VerbaChat(id: id, title: title, kind: .desk(isPrivate: isPrivate), memberIDs: [Self.meID], memberCount: 1, topic: trimmedTopic.isEmpty ? nil : trimmedTopic))
+        return id
+    }
+
+    func isDeskNameTaken(_ name: String) -> Bool {
+        let title = Self.deskName(name)
+        return chats.contains { $0.isDesk && $0.title == title }
+    }
+
+    static func deskName(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "#", with: "")
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: "-")
+    }
+
+    func edit(_ messageID: Int, in chatID: String, to text: String) {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty, var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }), list[index].body != body else { return }
+        list[index].earlierVersions.insert(list[index].body, at: 0)
+        list[index].body = body
+        list[index].isEdited = true
+        list[index].translation = nil
+        messages[chatID] = list
+        guard chat(chatID)?.ulid != nil else { return }
+        run { try await $0.edit(messageID: messageID, body: body) }
+    }
+
+    func delete(_ messageID: Int, in chatID: String) {
+        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
+        list[index].isDeleted = true
+        list[index].body = ""
+        list[index].attachment = nil
+        list[index].reactions = []
+        list[index].isPinned = false
+        messages[chatID] = list
+        guard chat(chatID)?.ulid != nil else { return }
+        run { try await $0.delete(messageID: messageID) }
+    }
+
+    func togglePin(_ messageID: Int, in chatID: String) {
+        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
+        list[index].isPinned.toggle()
+        messages[chatID] = list
+        guard chat(chatID)?.ulid != nil else { return }
+        run { try await $0.togglePin(messageID: messageID) }
+    }
+
+    func pinned(in chatID: String) -> [VerbaMessage] {
+        (messages[chatID] ?? []).filter { $0.isPinned && !$0.isDeleted }
+    }
+
+    func markAllActivityRead() {
+        let keys = activity.filter(\.isUnread).compactMap(\.readKey)
+        for index in activity.indices {
+            activity[index].isUnread = false
+        }
+        for key in keys {
+            run { try await $0.markActivityRead(key: key) }
+        }
+    }
+
+    func openActivity(_ itemID: Int) {
+        guard let index = activity.firstIndex(where: { $0.id == itemID }) else { return }
+        let key = activity[index].isUnread ? activity[index].readKey : nil
+        activity[index].isUnread = false
+        if let key {
+            run { try await $0.markActivityRead(key: key) }
+        }
+    }
+
+    func send(_ text: String, to chatID: String, quote: VerbaQuote?) {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return }
+        post(VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, quote: quote, delivery: .sending), to: chatID, parentID: quote?.messageID, files: [])
+    }
+
+    func send(_ attachment: VerbaAttachment, to chatID: String) {
+        post(VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", attachment: attachment, delivery: .sending), to: chatID, parentID: nil, files: [])
+    }
+
+    func send(_ text: String, files: [VerbaPendingFile], to chatID: String, quote: VerbaQuote?) {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty || !files.isEmpty else { return }
+        post(VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, quote: quote, attachment: files.first?.attachment, delivery: .sending), to: chatID, parentID: quote?.messageID, files: files.map(\.upload))
+    }
+
+    func retry(_ messageID: Int, in chatID: String) {
+        guard let message = message(messageID, in: chatID), message.delivery == .failed else { return }
+        messages[chatID]?.removeAll { $0.id == messageID }
+        var again = message
+        again.delivery = .sending
+        post(again, to: chatID, parentID: nil, files: [])
+    }
+
+    private func takeLocalID() -> Int {
+        nextMessageID -= 1
+        return nextMessageID
+    }
+
+    private func post(_ pending: VerbaMessage, to chatID: String, parentID: Int?, files: [VerbaUploadFile]) {
+        guard let chat = chat(chatID) else { return }
+        messages[chatID, default: []].append(pending)
+        let api = api
+        let localID = pending.id
+        Task {
+            do {
+                if let channelID = chat.slackChannelID {
+                    try await api.sendSlack(channelID: channelID, text: pending.body)
+                    setDelivery(.sent, of: localID, in: chatID)
+                    await loadMessages(chatID)
+                } else if let ulid = chat.ulid {
+                    let sent = try await api.send(ulid: ulid, body: pending.body, parentID: parentID, files: files)
+                    replace(localID, in: chatID, with: sent)
+                }
+            } catch {
+                setDelivery(.failed, of: localID, in: chatID)
+            }
+        }
+    }
+
+    private func setDelivery(_ delivery: VerbaDelivery, of messageID: Int, in chatID: String) {
+        guard let index = messages[chatID]?.firstIndex(where: { $0.id == messageID }) else { return }
+        messages[chatID]?[index].delivery = delivery
+    }
+
+    private func replace(_ localID: Int, in chatID: String, with sent: VerbaAPIMessage) {
+        guard let identity, let index = messages[chatID]?.firstIndex(where: { $0.id == localID }) else { return }
+        let members = chat(chatID)?.ulid.flatMap { participants[$0] } ?? []
+        var message = VerbaRemote.message(sent, identity: identity, participants: members)
+        if message.attachment == nil {
+            message.attachment = messages[chatID]?[index].attachment
+        }
+        if messages[chatID]?.contains(where: { $0.id == sent.id }) == true {
+            messages[chatID]?.remove(at: index)
+        } else {
+            messages[chatID]?[index] = message
+        }
+    }
+
+    func remind(about messageID: Int, in chatID: String, at date: Date) {
+        nextMessageID += 1
+        reminders.append(VerbaReminder(id: nextMessageID, chatID: chatID, messageID: messageID, remindAt: date))
+    }
+
+    func raiseTicket(subject: String, from messageID: Int) -> String {
+        let reference = "HELP-\(nextTicketNumber)"
+        nextTicketNumber += 1
+        tickets.append(VerbaTicket(id: reference, subject: subject, messageIDs: [messageID]))
+        return reference
+    }
+
+    func addToTicket(_ reference: String, messageID: Int) {
+        guard let index = tickets.firstIndex(where: { $0.id == reference }) else { return }
+        if !tickets[index].messageIDs.contains(messageID) {
+            tickets[index].messageIDs.append(messageID)
+        }
+    }
+
+    func takeAlert(_ messageID: Int, in chatID: String) {
+        updateAlert(messageID, in: chatID, to: .taken(by: me.firstName))
+    }
+
+    func resolveAlert(_ messageID: Int, in chatID: String) {
+        updateAlert(messageID, in: chatID, to: .resolved(by: me.firstName))
+    }
+
+    private func updateAlert(_ messageID: Int, in chatID: String, to state: VerbaAlertCard.State) {
+        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }), let alert = list[index].alert else { return }
+        list[index].alert = VerbaAlertCard(state: state, lastSeen: alert.lastSeen, text: alert.text)
+        messages[chatID] = list
+    }
+
+    func place(of chatID: String) -> String {
+        guard let chat = chat(chatID) else { return "" }
+        return chat.isDesk ? "#\(chat.title)" : title(of: chat)
+    }
+
+    var forwardTargets: [VerbaChat] {
+        chats.filter { $0.kind != .alerts && $0.ulid != nil && $0.isMember && !$0.isArchived }
+    }
+
+    func forward(_ message: VerbaMessage, to chatID: String) {
+        guard message.id > 0, let ulid = chat(chatID)?.ulid else { return }
+        let copy = VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: message.body, attachment: message.attachment, isForwarded: true, delivery: .sending)
+        messages[chatID, default: []].append(copy)
+        let api = api
+        Task {
+            do {
+                try await api.forward(messageID: message.id, to: ulid)
+                setDelivery(.sent, of: copy.id, in: chatID)
+            } catch {
+                setDelivery(.failed, of: copy.id, in: chatID)
+            }
+        }
+    }
+
+    func schedule(_ text: String, to chatID: String, at date: Date) {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return }
+        nextMessageID += 1
+        scheduled.append(VerbaScheduledMessage(id: nextMessageID, chatID: chatID, body: body, sendAt: date))
+    }
+
+    func scheduledMessage(_ id: Int) -> VerbaScheduledMessage? {
+        scheduled.first { $0.id == id }
+    }
+
+    var scheduledByTime: [VerbaScheduledMessage] {
+        scheduled.sorted { $0.sendAt < $1.sendAt }
+    }
+
+    func nextScheduled(in chatID: String) -> VerbaScheduledMessage? {
+        scheduledByTime.first { $0.chatID == chatID && $0.failure == nil }
+    }
+
+    func sendScheduledNow(_ id: Int) {
+        guard let item = scheduledMessage(id) else { return }
+        scheduled.removeAll { $0.id == id }
+        send(item.body, to: item.chatID, quote: nil)
+    }
+
+    func reschedule(_ id: Int, to date: Date) {
+        guard let index = scheduled.firstIndex(where: { $0.id == id }) else { return }
+        scheduled[index].sendAt = date
+        scheduled[index].failure = nil
+    }
+
+    func deleteScheduled(_ id: Int) {
+        scheduled.removeAll { $0.id == id }
+    }
+
+    func polls(in chatID: String) -> [VerbaTeamPoll] {
+        teamPolls[chatID] ?? []
+    }
+
+    func vote(for optionName: String, in pollID: Int, chatID: String) {
+        guard var polls = teamPolls[chatID], let pollIndex = polls.firstIndex(where: { $0.id == pollID }), polls[pollIndex].stage == .voting else { return }
+        var poll = polls[pollIndex]
+        guard poll.myVote != optionName else { return }
+        if let previous = poll.myVote, let index = poll.options.firstIndex(where: { $0.name == previous }) {
+            poll.options[index].votes = max(0, poll.options[index].votes - 1)
+        }
+        if let index = poll.options.firstIndex(where: { $0.name == optionName }) {
+            poll.options[index].votes += 1
+            poll.myVote = optionName
+        }
+        polls[pollIndex] = poll
+        teamPolls[chatID] = polls
+    }
+
+    func isOptionTaken(_ name: String, in pollID: Int, chatID: String) -> Bool {
+        let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return polls(in: chatID).first { $0.id == pollID }?.options.contains { $0.name.lowercased() == wanted } ?? false
+    }
+
+    func addOption(_ name: String, to pollID: Int, chatID: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !isOptionTaken(trimmed, in: pollID, chatID: chatID),
+              var polls = teamPolls[chatID], let index = polls.firstIndex(where: { $0.id == pollID }), polls[index].stage == .collecting else { return }
+        polls[index].options.append(VerbaTeamPollOption(name: trimmed, votes: 0))
+        teamPolls[chatID] = polls
+    }
+
+    func isNameVoteRunning(in chatID: String) -> Bool {
+        polls(in: chatID).contains { $0.topic == .name }
+    }
+
+    func proposeTeamName(_ name: String, in chatID: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !isNameVoteRunning(in: chatID) else { return }
+        nextMessageID += 1
+        let until = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+        let poll = VerbaTeamPoll(
+            id: nextMessageID,
+            topic: .name,
+            organisationName: "Ancient Wisdom",
+            stage: .collecting,
+            until: until,
+            options: [VerbaTeamPollOption(name: VerbaTeamPoll.keepAsItIs, votes: 0), VerbaTeamPollOption(name: trimmed, votes: 0)]
+        )
+        teamPolls[chatID, default: []].insert(poll, at: 0)
+    }
+
+    func message(_ messageID: Int, in chatID: String) -> VerbaMessage? {
+        messages[chatID]?.first { $0.id == messageID }
+    }
+
+    func replies(to messageID: Int) -> [VerbaMessage] {
+        threadReplies[messageID] ?? []
+    }
+
+    func reply(_ text: String, to messageID: Int, in chatID: String, alsoSendToChannel: Bool) {
+        if chat(chatID)?.ulid != nil, let parent = message(messageID, in: chatID) {
+            send(text, to: chatID, quote: VerbaQuote(author: person(parent.authorID)?.name ?? "", text: parent.body, messageID: messageID))
+            return
+        }
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty, var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
+        nextMessageID += 1
+        let reply = VerbaMessage(id: nextMessageID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, delivery: .sent)
+        threadReplies[messageID, default: []].append(reply)
+        list[index].replyCount += 1
+        messages[chatID] = list
+        if alsoSendToChannel {
+            let parent = list[index]
+            send(body, to: chatID, quote: VerbaQuote(author: person(parent.authorID)?.name ?? "", text: parent.body))
+        }
+    }
+
+    private static func nowTime() -> String {
+        Date.now.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+    }
+
+    func toggleReaction(_ emoji: String, on messageID: Int, in chatID: String) {
+        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
+        let before = list[index].reactions
+        list[index].reactions = Self.toggled(emoji, in: before)
+        messages[chatID] = list
+        guard messageID > 0, chat(chatID)?.ulid != nil else { return }
+        run({ try await $0.react(messageID: messageID, emoji: emoji) }, failure: { [weak self] in
+            guard let self, let at = self.messages[chatID]?.firstIndex(where: { $0.id == messageID }) else { return }
+            self.messages[chatID]?[at].reactions = before
+        })
+    }
+
+    func toggleReplyReaction(_ emoji: String, on replyID: Int, parentID: Int) {
+        guard var list = threadReplies[parentID], let index = list.firstIndex(where: { $0.id == replyID }) else { return }
+        list[index].reactions = Self.toggled(emoji, in: list[index].reactions)
+        threadReplies[parentID] = list
+    }
+
+    private static func toggled(_ emoji: String, in current: [VerbaReaction]) -> [VerbaReaction] {
+        var reactions = current
+        if let existing = reactions.firstIndex(where: { $0.emoji == emoji }) {
+            if reactions[existing].isMine {
+                reactions[existing].count -= 1
+                reactions[existing].isMine = false
+                if reactions[existing].count <= 0 {
+                    reactions.remove(at: existing)
+                }
+            } else {
+                reactions[existing].count += 1
+                reactions[existing].isMine = true
+            }
+        } else {
+            reactions.append(VerbaReaction(emoji: emoji, count: 1, isMine: true))
+        }
+        return reactions
+    }
+
+    func answerApproval(of messageID: Int, in chatID: String) {
+        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
+        list[index].approval?.isAnswered = true
+        messages[chatID] = list
+    }
+
+    func setStatus(emoji: String?, text: String?) {
+        myStatusEmoji = emoji
+        myStatusText = text
+        guard let index = people.firstIndex(where: { $0.id == Self.meID }) else { return }
+        people[index].statusEmoji = emoji
+        people[index].statusText = text
+    }
+
+    private func update(_ chatID: String, _ change: (inout VerbaChat) -> Void) {
+        guard let index = chats.firstIndex(where: { $0.id == chatID }) else { return }
+        change(&chats[index])
+    }
+}

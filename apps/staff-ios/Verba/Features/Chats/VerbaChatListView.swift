@@ -1,0 +1,329 @@
+import SwiftUI
+
+struct VerbaChatListView: View {
+    let section: VerbaSection
+    @Environment(AppRouter.self) private var router
+    @Environment(VerbaTabs.self) private var tabs
+    @State private var filter = ""
+    @State private var collapsed: Set<VerbaListGroup> = []
+    @State private var actionsChat: VerbaChat?
+    @State private var showsNewChat = false
+    @State private var showsBrowseDesks = false
+    @State private var showsArchived = false
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VerbaHeaderBar {
+                HStack(spacing: 10) {
+                    VerbaMeButton()
+                    Label(L10n.text(headerTitle), systemImage: section.systemImage)
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(VerbaColor.sidebarStrong)
+                        .labelStyle(.titleAndIcon)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            } trailing: {
+                HStack(spacing: 0) {
+                    VerbaIconButton(systemName: "magnifyingglass", label: "Search Verba") {
+                        router.open(VerbaRoute.search)
+                    }
+                    VerbaIconButton(systemName: "envelope.open", label: "Mark all as read") {
+                        store.chats(in: section).forEach { store.markRead($0.id) }
+                    }
+                    if section != .ops {
+                        if section == .desks {
+                            VerbaIconButton(systemName: "plus", label: "Browse V·Desks") {
+                                showsBrowseDesks = true
+                            }
+                        } else {
+                            VerbaIconButton(systemName: "square.and.pencil", label: "New Verb") {
+                                showsNewChat = true
+                            }
+                        }
+                    }
+                }
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    filterField
+                        .padding(.bottom, 6)
+                    ForEach(store.groups(in: section, filter: filter), id: \.group) { entry in
+                        groupHeader(entry.group)
+                        if !collapsed.contains(entry.group) {
+                            ForEach(entry.chats) { chat in
+                                row(chat)
+                            }
+                        }
+                    }
+                    if section == .desks, !store.archivedDesks.isEmpty {
+                        archived
+                    }
+                    loadState
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 12)
+            }
+            .refreshable { await store.refresh() }
+            statusFooter
+        }
+        .background(VerbaColor.sidebar)
+        .verbaStatusBar(onDarkHeader: true)
+        .verbaSheet(item: $actionsChat) { chat in
+            actions(for: chat)
+        }
+        .verbaSheet(isPresented: $showsBrowseDesks) {
+            VerbaBrowseDesksSheet { chatID in
+                showsBrowseDesks = false
+                router.open(VerbaRoute.chat(id: chatID))
+            }
+        }
+        .verbaSheet(isPresented: $showsNewChat) {
+            VerbaNewChatSheet { chatID in
+                showsNewChat = false
+                router.open(VerbaRoute.chat(id: chatID))
+            }
+        }
+    }
+
+    private var archived: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Button {
+                withAnimation { showsArchived.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: showsArchived ? "chevron.down" : "chevron.right").font(.system(size: 10, weight: .semibold))
+                    Text(L10n.format("Archived (%lld)", store.archivedDesks.count))
+                }
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(VerbaColor.sidebarText)
+                .padding(.horizontal, 6)
+                .frame(minHeight: 36)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 6)
+            if showsArchived {
+                ForEach(store.archivedDesks) { desk in
+                    HStack(spacing: 8) {
+                        Image(systemName: desk.isPrivateDesk ? "lock" : "number").font(.system(size: 13))
+                        Text(verbatim: desk.title).font(.system(size: 15))
+                        Spacer()
+                        Button(L10n.text("Restore")) {
+                            store.unarchive(desk.id)
+                        }
+                        .font(.system(size: 13, weight: .semibold))
+                        .frame(minHeight: 36)
+                    }
+                    .foregroundStyle(VerbaColor.sidebarFaint)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 40)
+                }
+            }
+        }
+    }
+
+    private var headerTitle: String {
+        section == .desks ? "V·Desks" : section.title
+    }
+
+    @ViewBuilder
+    private var loadState: some View {
+        if let problem = store.loadProblem, !store.hasLoaded {
+            VStack(spacing: 10) {
+                Text(verbatim: problem)
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.sidebarFaint)
+                    .multilineTextAlignment(.center)
+                Button("Try again") {
+                    Task { await store.refresh() }
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(VerbaColor.sidebarText)
+                .frame(minHeight: 44)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 40)
+        } else if !store.hasLoaded {
+            ProgressView()
+                .tint(VerbaColor.sidebarText)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 40)
+        }
+    }
+
+    private var filterField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.sidebarFaint)
+            TextField("", text: $filter, prompt: Text(L10n.format("Filter %@", L10n.text(headerTitle))).foregroundStyle(VerbaColor.sidebarFaint))
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.sidebarStrong)
+                .tint(VerbaColor.sidebarStrong)
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 36)
+        .background(VerbaColor.sidebarChip, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func groupHeader(_ group: VerbaListGroup) -> some View {
+        Button {
+            if collapsed.contains(group) {
+                collapsed.remove(group)
+            } else {
+                collapsed.insert(group)
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: collapsed.contains(group) ? "chevron.right" : "chevron.down")
+                    .font(.system(size: 9, weight: .bold))
+                Text(L10n.text(group.title))
+                    .font(.system(size: 13, weight: .semibold))
+                Spacer()
+            }
+            .foregroundStyle(VerbaColor.sidebarText)
+            .padding(.horizontal, 6)
+            .frame(minHeight: 34)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 6)
+    }
+
+    private func row(_ chat: VerbaChat) -> some View {
+        let isUnread = (chat.unread > 0 || chat.hasMention) && !chat.isMuted
+        return HStack(spacing: 10) {
+            leading(chat)
+                .frame(width: 22)
+            Text(verbatim: store.title(of: chat))
+                .font(.system(size: 15, weight: isUnread ? .bold : .regular))
+                .foregroundStyle(chat.isMuted ? VerbaColor.sidebarFaint : (isUnread ? VerbaColor.sidebarStrong : VerbaColor.sidebarText))
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            if chat.isMuted {
+                Image(systemName: "bell.slash")
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.sidebarFaint)
+            } else if chat.hasMention {
+                VerbaCountBadge(count: 0, isMention: true)
+            } else if chat.unread > 0 {
+                VerbaCountBadge(count: chat.unread)
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(minHeight: 40)
+        .contentShape(Rectangle())
+        .onTapGesture { open(chat) }
+        .onLongPressGesture(minimumDuration: 0.4) { actionsChat = chat }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { open(chat) }
+        .accessibilityAction(named: Text(L10n.text("More actions"))) { actionsChat = chat }
+        .accessibilityIdentifier("verba.chat.\(chat.id)")
+    }
+
+    private func open(_ chat: VerbaChat) {
+        store.markRead(chat.id)
+        router.open(VerbaRoute.chat(id: chat.id))
+    }
+
+    @ViewBuilder
+    private func leading(_ chat: VerbaChat) -> some View {
+        switch chat.kind {
+        case .direct(let personID):
+            if let person = store.person(personID) {
+                VerbaAvatar(person, size: 20, ringColour: VerbaColor.sidebar)
+            }
+        case .group:
+            Text(verbatim: "\(chat.memberCount)")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(VerbaColor.sidebarText)
+        case .alerts:
+            Image(systemName: "light.beacon.max")
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.badge)
+        case .desk(let isPrivate):
+            Image(systemName: isPrivate ? "lock" : "number")
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.sidebarFaint)
+        case .ops, .team:
+            Image(systemName: "number")
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.sidebarFaint)
+        }
+    }
+
+    private var statusFooter: some View {
+        Button {
+            tabs.showsStatus = true
+        } label: {
+            HStack(spacing: 8) {
+                Circle().fill(VerbaColor.online).frame(width: 8, height: 8)
+                Text(verbatim: store.me.status ?? L10n.text("Set a status"))
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.sidebarText)
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .top) {
+            Rectangle().fill(VerbaColor.sidebarBorder).frame(height: 1)
+        }
+    }
+
+    private func actions(for chat: VerbaChat) -> some View {
+        VerbaSheet {
+            HStack(spacing: 10) {
+                leading(chat)
+                Text(verbatim: store.title(of: chat))
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+            }
+            .padding(.bottom, 4)
+            VerbaSheetDivider()
+            VerbaSheetRow(systemImage: "bubble.left.and.bubble.right", title: "Open") {
+                actionsChat = nil
+                router.open(VerbaRoute.chat(id: chat.id))
+            }
+            VerbaSheetRow(systemImage: "envelope.open", title: "Mark as read") {
+                store.markRead(chat.id)
+                actionsChat = nil
+            }
+            VerbaSheetRow(systemImage: chat.isStarred ? "star.slash" : "star", title: chat.isStarred ? "Remove from Starred" : "Add to Starred") {
+                store.toggleStar(chat.id)
+                actionsChat = nil
+            }
+            VerbaSheetRow(systemImage: chat.isMuted ? "bell" : "bell.slash", title: chat.isMuted ? "Unmute" : "Mute") {
+                store.toggleMute(chat.id)
+                actionsChat = nil
+            }
+            VerbaSheetRow(systemImage: "eye", title: "Watch: always in my list") {
+                actionsChat = nil
+            }
+            VerbaSheetDivider()
+            VerbaSheetRow(systemImage: "archivebox", title: "Archive") {
+                store.archive(chat.id)
+                actionsChat = nil
+            }
+        }
+    }
+}
+
+extension VerbaListGroup {
+    var title: String {
+        switch self {
+        case .alerts: "Alerts"
+        case .teams: "V-Teams"
+        case .starred: "Starred"
+        case .work: "Chats about work"
+        case .verbs: "Verbs"
+        case .groups: "Group chats"
+        case .general: "General"
+        case .privateDesks: "Private channels"
+        }
+    }
+}
