@@ -484,6 +484,28 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": [userID]])), as: VerbaAPIConversationEnvelope.self).data
     }
 
+    func scheduled() async throws -> VerbaJSON {
+        let data = try await client.send(Endpoint(path: path("scheduled")))
+        return try JSONDecoder().decode(VerbaJSON.self, from: data)
+    }
+
+    func schedule(ulid: String?, slackChannelID: Int?, text: String, sendAt: String) async throws {
+        let base = slackChannelID.map { "slack/\($0)/scheduled" } ?? "conversations/\(ulid ?? "")/scheduled"
+        _ = try await client.send(Endpoint(path: path(base), method: .post, body: json(["text": text, "send_at": sendAt])))
+    }
+
+    func reschedule(id: Int, sendAt: String) async throws {
+        _ = try await client.send(Endpoint(path: path("scheduled/\(id)"), method: .patch, body: json(["send_at": sendAt])))
+    }
+
+    func cancelScheduled(id: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("scheduled/\(id)"), method: .delete))
+    }
+
+    func sendScheduledNow(id: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("scheduled/\(id)/send"), method: .post))
+    }
+
     func home() async throws -> VerbaJSON {
         let data = try await client.send(Endpoint(path: path("home")))
         return try JSONDecoder().decode(VerbaJSON.self, from: data)

@@ -105,6 +105,7 @@ struct VerbaSendLaterSheet: View {
                     .padding(.top, 6)
             }
         }
+        .task { await store.loadScheduled() }
     }
 }
 
@@ -124,6 +125,11 @@ struct VerbaScheduledMessagesSheet: View {
 
     var body: some View {
         VerbaSheet(title: "Scheduled messages") {
+            if let problem = store.scheduledProblem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.badge)
+            }
             if store.scheduled.isEmpty {
                 Text("Nothing is scheduled.")
                     .font(.system(size: 14))
@@ -140,25 +146,28 @@ struct VerbaScheduledMessagesSheet: View {
             }
             .padding(.top, 4)
         }
+        .task { await store.loadScheduled() }
     }
 
     private func row(_ item: VerbaScheduledMessage) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: "\(store.place(of: item.chatID)) · \(VerbaSchedule.label(item.sendAt))")
+            Text(verbatim: "\(item.place.isEmpty ? store.place(of: item.chatID) : item.place) · \(VerbaSchedule.label(item.sendAt))")
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(VerbaColor.text)
             Text(verbatim: item.body)
                 .font(.system(size: 15))
                 .foregroundStyle(VerbaColor.text)
             if let failure = item.failure {
-                Text(L10n.text(failure))
+                Text(verbatim: failure)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(VerbaColor.badge)
             }
             HStack(spacing: 8) {
-                VerbaSecondaryButton(title: "Send now") { store.sendScheduledNow(item.id) }
+                if item.failure == nil {
+                    VerbaSecondaryButton(title: "Send now") { Task { await store.sendScheduledNow(item.id) } }
+                }
                 VerbaSecondaryButton(title: "Change time") { onChangeTime(item.id) }
-                VerbaSecondaryButton(title: "Delete", tint: VerbaColor.badge) { store.deleteScheduled(item.id) }
+                VerbaSecondaryButton(title: "Delete", tint: VerbaColor.badge) { Task { await store.deleteScheduled(item.id) } }
             }
             .padding(.top, 4)
         }

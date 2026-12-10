@@ -273,6 +273,19 @@ enum VerbaRemote {
         return nil
     }
 
+    static func scheduled(_ item: VerbaJSON, ulidToChatID: [String: String]) -> VerbaScheduledMessage? {
+        guard let id = item["id"]?.int, let sendAt = date(item["send_at"]?.string) else { return nil }
+        let failed = item["state"]?.string == "failed"
+        return VerbaScheduledMessage(
+            id: id,
+            chatID: chatID(fromURL: item["target"]?["url"]?.string, ulidToChatID: ulidToChatID),
+            place: item["target"]?["name"]?.string ?? "",
+            body: item["text"]?.string ?? "",
+            sendAt: sendAt,
+            failure: failed ? (item["failure_reason"]?.string ?? "The message was not sent.") : nil
+        )
+    }
+
     static func storyCategory(_ key: String?) -> String {
         switch key {
         case "celebration": "Celebrations"

@@ -35,6 +35,8 @@ final class VerbaStore {
     var hasLoadedHome = false
     var homeProblem: String?
     var scheduled: [VerbaScheduledMessage] = []
+    var scheduledProblem: String?
+    private var scheduleTimeZone = TimeZone.current
     var reminders: [VerbaReminder] = []
     var teamPolls: [String: [VerbaTeamPoll]] = [:]
     var tickets: [VerbaTicket] = []
@@ -665,11 +667,35 @@ final class VerbaStore {
         }
     }
 
-    func schedule(_ text: String, to chatID: String, at date: Date) {
+    func loadScheduled() async {
+        do {
+            let answer = try await api.scheduled()
+            let map = ulidToChatID
+            if case .array(let rows) = answer["data"] ?? .null {
+                scheduled = rows.compactMap { VerbaRemote.scheduled($0, ulidToChatID: map) }
+                if let name = rows.first?["timezone"]?.string, let zone = TimeZone(identifier: name) {
+                    scheduleTimeZone = zone
+                }
+            }
+            scheduledProblem = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            scheduledProblem = error.localizedDescription
+        }
+    }
+
+    func schedule(_ text: String, to chatID: String, at date: Date) async -> Bool {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty else { return }
-        nextMessageID += 1
-        scheduled.append(VerbaScheduledMessage(id: nextMessageID, chatID: chatID, body: body, sendAt: date))
+        guard !body.isEmpty, let chat = chat(chatID) else { return false }
+        do {
+            try await api.schedule(ulid: chat.ulid, slackChannelID: chat.slackChannelID, text: body, sendAt: serverSendAt(date))
+            await loadScheduled()
+            return true
+        } catch {
+            scheduledProblem = error.localizedDescription
+            return false
+        }
     }
 
     func scheduledMessage(_ id: Int) -> VerbaScheduledMessage? {
@@ -677,27 +703,46 @@ final class VerbaStore {
     }
 
     var scheduledByTime: [VerbaScheduledMessage] {
-        scheduled.sorted { $0.sendAt < $1.sendAt }
+        scheduled.sorted { ($0.failure != nil ? 0 : 1, $0.sendAt) < ($1.failure != nil ? 0 : 1, $1.sendAt) }
     }
 
     func nextScheduled(in chatID: String) -> VerbaScheduledMessage? {
         scheduledByTime.first { $0.chatID == chatID && $0.failure == nil }
     }
 
-    func sendScheduledNow(_ id: Int) {
-        guard let item = scheduledMessage(id) else { return }
-        scheduled.removeAll { $0.id == id }
-        send(item.body, to: item.chatID, quote: nil)
+    func sendScheduledNow(_ id: Int) async {
+        let chatID = scheduledMessage(id)?.chatID ?? ""
+        await changeScheduled { try await self.api.sendScheduledNow(id: id) }
+        if !chatID.isEmpty {
+            await loadMessages(chatID)
+        }
     }
 
-    func reschedule(_ id: Int, to date: Date) {
-        guard let index = scheduled.firstIndex(where: { $0.id == id }) else { return }
-        scheduled[index].sendAt = date
-        scheduled[index].failure = nil
+    func reschedule(_ id: Int, to date: Date) async {
+        let sendAt = serverSendAt(date)
+        await changeScheduled { try await self.api.reschedule(id: id, sendAt: sendAt) }
     }
 
-    func deleteScheduled(_ id: Int) {
-        scheduled.removeAll { $0.id == id }
+    func deleteScheduled(_ id: Int) async {
+        await changeScheduled { try await self.api.cancelScheduled(id: id) }
+    }
+
+    private func changeScheduled(_ work: @escaping () async throws -> Void) async {
+        do {
+            try await work()
+            scheduledProblem = nil
+        } catch {
+            scheduledProblem = error.localizedDescription
+        }
+        await loadScheduled()
+    }
+
+    private func serverSendAt(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = scheduleTimeZone
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter.string(from: date)
     }
 
     func polls(in chatID: String) -> [VerbaTeamPoll] {
