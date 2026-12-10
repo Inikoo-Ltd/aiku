@@ -1,0 +1,196 @@
+import SwiftUI
+
+struct VerbaActivityView: View {
+    @Environment(AppRouter.self) private var router
+    @State private var filter: Filter = .all
+    private let store = VerbaStore.shared
+
+    enum Filter: String, CaseIterable {
+        case all = "All"
+        case verbs = "Verbs"
+        case mentions = "Mentions"
+        case threads = "Threads"
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                VerbaMeButton(isOnDark: false)
+                Text("Activity")
+                    .font(.system(size: 22, weight: .heavy))
+                    .foregroundStyle(VerbaColor.text)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button {
+                    store.markAllActivityRead()
+                } label: {
+                    Label("Mark all as read", systemImage: "envelope.open")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(VerbaColor.textSoft)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 56)
+            HStack(spacing: 18) {
+                ForEach(Filter.allCases, id: \.self) { item in
+                    Button {
+                        filter = item
+                    } label: {
+                        Text(L10n.text(item.rawValue))
+                            .font(.system(size: 14, weight: filter == item ? .bold : .regular))
+                            .foregroundStyle(filter == item ? VerbaColor.text : VerbaColor.muted)
+                            .frame(minHeight: 36)
+                            .overlay(alignment: .bottom) {
+                                Rectangle().fill(filter == item ? VerbaColor.accent : .clear).frame(height: 2)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(VerbaColor.line).frame(height: 1)
+            }
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    let shown = store.activity.filter(includes)
+                    if let problem = store.activityProblem, !store.hasLoadedActivity {
+                        VerbaLoadProblem(message: problem) {
+                            Task { await store.loadActivity() }
+                        }
+                    } else if !store.hasLoadedActivity {
+                        ProgressView().padding(40)
+                    } else if shown.isEmpty {
+                        VStack(spacing: 6) {
+                            Text("All caught up").font(.system(size: 16, weight: .bold))
+                            Text("Mentions, direct messages, thread replies and call summaries from the last 30 days show here.")
+                                .font(.system(size: 13))
+                                .foregroundStyle(VerbaColor.muted)
+                                .multilineTextAlignment(.center)
+                        }
+                        .padding(32)
+                    }
+                    ForEach(shown) { item in
+                        row(item)
+                        Rectangle().fill(VerbaColor.line).frame(height: 1)
+                    }
+                }
+            }
+            .refreshable { await store.loadActivity() }
+        }
+        .background(VerbaColor.surface)
+        .task {
+            if store.identity == nil {
+                await store.refresh()
+            }
+            await store.loadActivity()
+        }
+        .verbaStatusBar(onDarkHeader: false)
+    }
+
+    private func includes(_ item: VerbaActivityItem) -> Bool {
+        switch (filter, item.kind) {
+        case (.all, _): true
+        case (.verbs, .direct): true
+        case (.mentions, .mention): true
+        case (.threads, .thread): true
+        default: false
+        }
+    }
+
+    private func row(_ item: VerbaActivityItem) -> some View {
+        let person = store.person(item.personID)
+        return Button {
+            store.openActivity(item.id)
+            if !item.chatID.isEmpty {
+                router.open(VerbaRoute.chat(id: item.chatID))
+            }
+        } label: {
+            HStack(alignment: .top, spacing: 10) {
+                Circle()
+                    .fill(item.isUnread ? VerbaColor.accent : .clear)
+                    .frame(width: 6, height: 6)
+                    .padding(.top, 18)
+                if let person {
+                    VerbaAvatar(person, size: 40, showsPresence: false)
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: kindIcon(item.kind))
+                                .font(.system(size: 8, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 16, height: 16)
+                                .background(kindColour(item.kind), in: Circle())
+                                .overlay(Circle().strokeBorder(VerbaColor.surface, lineWidth: 2))
+                                .offset(x: 4, y: 4)
+                        }
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline) {
+                        headline(item, name: person?.name ?? item.who ?? "")
+                            .font(.system(size: 14))
+                            .foregroundStyle(VerbaColor.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(L10n.text(item.time))
+                            .font(.system(size: 12))
+                            .foregroundStyle(VerbaColor.muted)
+                    }
+                    Text(MessageText.mentions(item.text))
+                        .font(.system(size: 14))
+                        .foregroundStyle(VerbaColor.text)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                    if case .thread(let replies) = item.kind {
+                        Text(L10n.format("%lld replies", replies))
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(VerbaColor.link)
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 12)
+            .background(item.isUnread ? VerbaColor.accentSoft.opacity(0.6) : .clear)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func headline(_ item: VerbaActivityItem, name: String) -> Text {
+        let who = Text(verbatim: name).bold().foregroundColor(VerbaColor.text)
+        let place = Text(verbatim: item.place ?? "").bold().foregroundColor(VerbaColor.text)
+        switch item.kind {
+        case .direct:
+            return who + Text(verbatim: " ") + Text("sent you a message")
+        case .mention:
+            return who + Text(verbatim: " ") + Text("mentioned you in") + Text(verbatim: " ") + place
+        case .thread:
+            return who + Text(verbatim: " ") + Text("replied in a thread in") + Text(verbatim: " ") + place
+        case .callSummary:
+            return who + Text(verbatim: " ") + Text("call summary is ready in") + Text(verbatim: " ") + place
+        }
+    }
+
+    private func kindIcon(_ kind: VerbaActivityKind) -> String {
+        switch kind {
+        case .direct: "bubble.left.fill"
+        case .mention: "at"
+        case .thread: "text.bubble.fill"
+        case .callSummary: "phone.fill"
+        }
+    }
+
+    private func kindColour(_ kind: VerbaActivityKind) -> Color {
+        switch kind {
+        case .direct: VerbaColor.link
+        case .mention: VerbaColor.badge
+        case .thread: VerbaColor.accent
+        case .callSummary: VerbaColor.primary
+        }
+    }
+}
+
+enum MessageText {
+    static func mentions(_ text: String) -> AttributedString {
+        VerbaMessageRow.styledMentions(text)
+    }
+}

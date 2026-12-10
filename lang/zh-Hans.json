@@ -1,4 +1,8 @@
 {
+    "Try again now": "立即重试",
+    "There is nothing to bring again right now": "目前没有需要再次导入的内容",
+    "Trying again now. The count goes up as your conversations come in": "正在重试。随着你的对话导入，数量会增加",
+    "Someone on Slack": "Slack 上的某人",
     "Everyone is up to date.": "所有人都已是最新版本。",
     ":count of :total people are not on the latest version.": ":total 人中有 :count 人不是最新版本。",
     ":app is not released yet.": ":app 尚未发布。",

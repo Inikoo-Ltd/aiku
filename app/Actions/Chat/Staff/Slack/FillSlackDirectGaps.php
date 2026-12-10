@@ -15,6 +15,7 @@ use App\Models\Chat\SlackMessage;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
@@ -30,6 +31,10 @@ class FillSlackDirectGaps
     use AsAction;
 
     public int $jobTries = 1;
+
+    private const int RATE_LIMIT_ATTEMPTS = 5;
+
+    private const int LONGEST_WAIT_SECONDS = 60;
 
     /**
      * @return array{channels: int, filled: int, complete: bool}
@@ -49,7 +54,7 @@ class FillSlackDirectGaps
             ->whereHas('members', fn ($query) => $query->where('slack_user_id', $slackPerson->slack_id));
         foreach ($channels->get() as $channel) {
             try {
-                $members = Arr::get($client->call('conversations.members', ['channel' => $channel->slack_id, 'limit' => 100]), 'members', []);
+                $members = Arr::get(self::patiently($client, 'conversations.members', ['channel' => $channel->slack_id, 'limit' => 100]), 'members', []);
                 StoreSlackDirectMessage::make()->addMembers($channel, array_filter((array) $members, 'is_string'));
 
                 $gaps = SlackMessage::where('slack_channel_id', $channel->id)->where('slack_user_id', $slackPerson->slack_id)->whereNull('data')->get(['ts', 'thread_ts']);
@@ -65,7 +70,7 @@ class FillSlackDirectGaps
                 foreach ($pages as [$method, $range]) {
                     $cursor = null;
                     do {
-                        $page = $client->call($method, array_filter([...$range, 'channel' => $channel->slack_id, 'inclusive' => true, 'limit' => 200, 'cursor' => $cursor]));
+                        $page = self::patiently($client, $method, array_filter([...$range, 'channel' => $channel->slack_id, 'inclusive' => true, 'limit' => 200, 'cursor' => $cursor]));
                         foreach ((array) Arr::get($page, 'messages', []) as $message) {
                             $ts = (string) Arr::get(is_array($message) ? $message : [], 'ts');
                             if (isset($wanted[$ts]) && Arr::get($message, 'user') === $slackPerson->slack_id && StoreSlackDirectMessage::make()->store($channel, $message)) {
@@ -89,6 +94,27 @@ class FillSlackDirectGaps
         }
 
         return $totals;
+    }
+
+    /**
+     * A Slack call that waits out Slack's rate limit a few times, as long as Slack asks, before giving up: the walk this runs in
+     * is a background job, and giving up at the first limit left the same gaps unfilled on every run.
+     *
+     * @param  array<string, mixed>  $parameters
+     * @return array<string, mixed>
+     */
+    public static function patiently(SlackWriteClient $client, string $method, array $parameters): array
+    {
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return $client->call($method, $parameters);
+            } catch (SlackWriteException $exception) {
+                if ($exception->slackError !== 'ratelimited' || $attempt >= self::RATE_LIMIT_ATTEMPTS) {
+                    throw $exception;
+                }
+                Sleep::for(min(self::LONGEST_WAIT_SECONDS, max(1, $exception->retryAfterSeconds ?: self::LONGEST_WAIT_SECONDS)))->seconds();
+            }
+        }
     }
 
     public function asJob(int $userId, ?string $teamId = null): void

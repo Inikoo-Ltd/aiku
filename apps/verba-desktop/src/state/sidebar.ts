@@ -131,8 +131,8 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
         { key: "notes", title: "", rows: keep(notesRows) },
         { key: "teams", title: t("V·Teams"), rows: keep(chatRows.filter((row) => !!row.conversation?.team)) },
         { key: "starred", title: t("Starred"), rows: keep(everyRow.filter((row) => isStarred(row.target)).sort(byNewest)) },
-        { key: "verbs", title: t("Verbs"), rows: keep(unstarred.filter((row) => !row.conversation?.team && (row.target.kind === "slack" || row.conversation?.type === "dm")).sort(byNewest)) },
         { key: "groups", title: t("Group chats"), rows: keep(unstarred.filter((row) => !!row.conversation && !row.conversation.team && row.conversation.type !== "dm").sort(byNewest)) },
+        { key: "verbs", title: t("Verbs"), rows: keep(unstarred.filter((row) => !row.conversation?.team && (row.target.kind === "slack" || row.conversation?.type === "dm")).sort(byNewest)) },
     ].filter((section) => section.rows.length)
 })
 

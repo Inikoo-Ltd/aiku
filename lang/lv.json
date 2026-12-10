@@ -1,4 +1,9 @@
 {
+    "Try again now": "Mēģināt vēlreiz tagad",
+    "There is nothing to bring again right now": "Pašlaik nav ko pārnest vēlreiz",
+    "Trying again now. The count goes up as your conversations come in": "Mēģinām vēlreiz. Skaits pieaug, kad ienāk jūsu sarunas",
+    "Someone on Slack": "Kāds Slack",
+    ":name (you)": ":name (jūs)",
     "Everyone is up to date.": "Visiem ir jaunākā versija.",
     ":count of :total people are not on the latest version.": ":count no :total cilvēkiem nav jaunākās versijas.",
     ":app is not released yet.": ":app vēl nav izlaista.",

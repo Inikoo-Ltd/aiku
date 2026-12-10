@@ -1,4 +1,9 @@
 {
+    "Try again now": "Zkusit znovu teď",
+    "There is nothing to bring again right now": "Teď není co znovu přenést",
+    "Trying again now. The count goes up as your conversations come in": "Zkoušíme to znovu. Počet roste, jak přicházejí vaše konverzace",
+    "Someone on Slack": "Někdo ve Slacku",
+    ":name (you)": ":name (vy)",
     "Everyone is up to date.": "Všichni mají aktuální verzi.",
     ":count of :total people are not on the latest version.": ":count z :total lidí nemá nejnovější verzi.",
     ":app is not released yet.": ":app ještě nebyla vydána.",

@@ -1,0 +1,244 @@
+import SwiftUI
+
+struct VerbaMeMenu: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(VerbaTabs.self) private var tabs
+    @Environment(AuthStore.self) private var authStore
+    @State private var showsPause = false
+    private let store = VerbaStore.shared
+    private let theme = ThemeStore.shared
+    private let pauseOptions = ["For 30 minutes", "For 1 hour", "For 4 hours", "For 8 hours", "Until I turn it back on"]
+
+    var body: some View {
+        VerbaSheet {
+            HStack(spacing: 12) {
+                VerbaAvatar(store.me, size: 44, showsPresence: false)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: store.me.name)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(VerbaColor.text)
+                    HStack(spacing: 4) {
+                        Circle().fill(VerbaColor.online).frame(width: 7, height: 7)
+                        Text("Active")
+                    }
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                    Button {
+                        tabs.showsMeMenu = false
+                        tabs.showsStatus = true
+                    } label: {
+                        Text(verbatim: store.me.status ?? L10n.text("Set a status"))
+                            .font(.system(size: 13))
+                            .foregroundStyle(VerbaColor.textSoft)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            VerbaSheetDivider()
+            Button {
+                withAnimation { showsPause.toggle() }
+            } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "bell.slash").foregroundStyle(VerbaColor.muted).frame(width: 24)
+                    Text("Pause notifications").font(.system(size: 16)).foregroundStyle(VerbaColor.text)
+                    Spacer()
+                    Image(systemName: showsPause ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.muted)
+                }
+                .frame(minHeight: 46)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if showsPause {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(pauseOptions, id: \.self) { option in
+                        Button {
+                            store.notificationsPausedUntil = option
+                            tabs.showsMeMenu = false
+                        } label: {
+                            Text(L10n.text(option))
+                                .font(.system(size: 15))
+                                .foregroundStyle(VerbaColor.text)
+                                .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.leading, 38)
+                .overlay(alignment: .leading) {
+                    Rectangle().fill(VerbaColor.line).frame(width: 1).padding(.leading, 26)
+                }
+            }
+            VerbaSheetDivider()
+            VerbaSheetRow(systemImage: "moon", title: theme.mode == .dark ? "Light mode" : "Dark mode") {
+                theme.mode = theme.mode == .dark ? .light : .dark
+            }
+            #if DEBUG
+            VerbaSheetRow(systemImage: "phone.arrow.down.left", title: "Preview an incoming call") {
+                tabs.showsMeMenu = false
+                Task {
+                    try? await Task.sleep(for: .seconds(1.2))
+                    VerbaCallCenter.shared.ring(from: 1, isVideo: true, place: "Returns team")
+                }
+            }
+            #endif
+            VerbaSheetRow(systemImage: "gearshape", title: "Settings") {
+                tabs.showsMeMenu = false
+                router.open(VerbaRoute.settings)
+            }
+            VerbaSheetRow(systemImage: "rectangle.portrait.and.arrow.right", title: "Sign out") {
+                tabs.showsMeMenu = false
+                Task { await authStore.signOut() }
+            }
+        }
+    }
+}
+
+struct VerbaStatusSheet: View {
+    @Environment(VerbaTabs.self) private var tabs
+    @State private var text = ""
+    @State private var emoji: String?
+    @State private var clearAfter = "Today"
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VerbaSheet(title: "Set a status") {
+            HStack(spacing: 8) {
+                Text(verbatim: emoji ?? "🙂").font(.system(size: 18))
+                TextField(L10n.text("What's your status?"), text: $text)
+                    .font(.system(size: 15))
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 44)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.accent, lineWidth: 1.5))
+            .padding(.bottom, 6)
+            ForEach(VerbaSample.statusPresets) { preset in
+                Button {
+                    emoji = preset.emoji
+                    text = L10n.text(preset.text)
+                    clearAfter = preset.clearsAfter
+                } label: {
+                    HStack(spacing: 12) {
+                        Text(verbatim: preset.emoji).font(.system(size: 17))
+                        Text(L10n.text(preset.text)).font(.system(size: 15)).foregroundStyle(VerbaColor.text)
+                        Spacer()
+                        Text(L10n.text(preset.clearsAfter)).font(.system(size: 13)).foregroundStyle(VerbaColor.muted)
+                    }
+                    .frame(minHeight: 42)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Text("Clear after")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(VerbaColor.text)
+                .padding(.top, 8)
+            Menu {
+                ForEach(["30 minutes", "1 hour", "Today", "This week", "Don't clear"], id: \.self) { option in
+                    Button(L10n.text(option)) { clearAfter = option }
+                }
+            } label: {
+                HStack {
+                    Text(L10n.text(clearAfter)).foregroundStyle(VerbaColor.text)
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+                }
+                .font(.system(size: 15))
+                .padding(.horizontal, 12)
+                .frame(height: 42)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            }
+            HStack(spacing: 8) {
+                VerbaSecondaryButton(title: "Clear status", tint: VerbaColor.badge) {
+                    store.setStatus(emoji: nil, text: nil)
+                    tabs.showsStatus = false
+                }
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel") { tabs.showsStatus = false }
+                VerbaPrimaryButton(title: "Save", isCompact: true) {
+                    let trimmed = text.trimmingCharacters(in: .whitespaces)
+                    store.setStatus(emoji: trimmed.isEmpty ? nil : emoji, text: trimmed.isEmpty ? nil : trimmed)
+                    tabs.showsStatus = false
+                }
+            }
+            .padding(.top, 12)
+        }
+        .onAppear {
+            emoji = store.myStatusEmoji
+            text = store.myStatusText ?? ""
+        }
+    }
+}
+
+struct VerbaNewChatSheet: View {
+    let onOpen: (String) -> Void
+    @State private var query = ""
+    @State private var picked: Set<Int> = []
+    @State private var groupName = ""
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VerbaSheet(title: "Start a chat") {
+            TextField(L10n.text("Find people"), text: $query)
+                .font(.system(size: 15))
+                .padding(.horizontal, 12)
+                .frame(height: 42)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            if !picked.isEmpty {
+                Text(L10n.format("With %@", picked.sorted().compactMap(store.person).map(\.name).joined(separator: ", ")))
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                    .padding(.top, 4)
+            }
+            VStack(spacing: 0) {
+                ForEach(store.coworkers.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }) { person in
+                    Button {
+                        if picked.contains(person.id) {
+                            picked.remove(person.id)
+                        } else {
+                            picked.insert(person.id)
+                        }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: picked.contains(person.id) ? "checkmark.square.fill" : "square")
+                                .font(.system(size: 18))
+                                .foregroundStyle(picked.contains(person.id) ? VerbaColor.accent : VerbaColor.faint)
+                            VerbaAvatar(person, size: 26, showsPresence: false)
+                            Text(verbatim: person.name).font(.system(size: 15)).foregroundStyle(VerbaColor.text)
+                            Spacer()
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 10)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+            .padding(.vertical, 8)
+            if picked.count > 1 {
+                Text("Group name (optional)").font(.system(size: 13, weight: .bold))
+                TextField(L10n.text("e.g. Returns team"), text: $groupName)
+                    .font(.system(size: 15))
+                    .padding(.horizontal, 12)
+                    .frame(height: 42)
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            }
+            HStack {
+                Spacer()
+                VerbaPrimaryButton(title: picked.count > 1 ? "Start group chat" : "Start chat", isCompact: true) {
+                    if picked.count == 1, let personID = picked.first, let chat = store.chats.first(where: { $0.directPersonID == personID }) {
+                        onOpen(chat.id)
+                    } else if picked.count > 1 {
+                        onOpen("group-smr")
+                    }
+                }
+                .disabled(picked.isEmpty)
+                .opacity(picked.isEmpty ? 0.5 : 1)
+            }
+            .padding(.top, 10)
+        }
+    }
+}

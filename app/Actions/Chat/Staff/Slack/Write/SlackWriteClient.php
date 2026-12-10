@@ -119,7 +119,7 @@ class SlackWriteClient
         }
 
         if ($response->status() === 429) {
-            throw new SlackWriteException('ratelimited', $method);
+            throw new SlackWriteException('ratelimited', $method, (int) $response->header('Retry-After'));
         }
         if (!$response->json('ok')) {
             $error = (string) $response->json('error', 'http_'.$response->status());

@@ -55,6 +55,20 @@ async function act(row: SidebarRow, action: (row: SidebarRow) => Promise<unknown
 }
 
 const connectionState = computed(() => (liveState.value === "offline" && !verba.loadError && verba.hasLoadedConversations ? "slow" : liveState.value))
+const myStatusLine = computed(() => [verba.myPresence?.staff_status?.emoji, verba.myPresence?.staff_status?.text].filter(Boolean).join(" "))
+const hasMyStatus = computed(() => myStatusLine.value !== "")
+const footerState = computed<{ dot: string | null, label: string }>(() => {
+    if (connectionState.value !== "connected") {
+        return { dot: connectionState.value, label: liveLabel.value }
+    }
+    if (hasMyStatus.value) {
+        return { dot: isDoNotDisturb.value ? "paused" : null, label: myStatusLine.value }
+    }
+    if (isDoNotDisturb.value) {
+        return { dot: "paused", label: t("Notifications paused") }
+    }
+    return { dot: "connected", label: t("Online") }
+})
 const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Connecting…"), slow: t("Online, new messages may take up to a minute"), offline: t("Offline, no connection") })[connectionState.value])
 </script>
 
@@ -137,11 +151,8 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
             </div>
         </FloatingLayer>
         <button type="button" class="status" :title="t(':status. Click to set your status.', { status: liveLabel })" @click="verba.isStatusDialogOpen = true">
-            <span class="dot" :class="isDoNotDisturb && liveState === 'connected' ? 'paused' : connectionState" />
-            <span v-if="verba.myPresence?.staff_status?.emoji || verba.myPresence?.staff_status?.text" class="my-status">
-                {{ verba.myPresence.staff_status.emoji }} {{ verba.myPresence.staff_status.text }}
-            </span>
-            <span v-else class="my-status muted">{{ liveState === "connected" ? (isDoNotDisturb ? t("Notifications paused") : t("Set a status")) : liveLabel }}</span>
+            <span v-if="footerState.dot" class="dot" :class="footerState.dot" />
+            <span class="my-status" :class="{ muted: !hasMyStatus }">{{ footerState.label }}</span>
         </button>
         <button type="button" class="shortcuts" :title="t('Keyboard shortcuts (Ctrl+/)')" @click="ui.isShortcutsOpen = true">
             <Icon :icon="faKeyboard" />

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aiku_app_label" translatable="false">Pika</string>
+    <color name="aiku_icon_background">#FF4F46E5</color>
+</resources>

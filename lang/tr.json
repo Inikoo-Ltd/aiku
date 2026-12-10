@@ -1,4 +1,9 @@
 {
+    "Try again now": "Şimdi yeniden dene",
+    "There is nothing to bring again right now": "Şu anda yeniden getirilecek bir şey yok",
+    "Trying again now. The count goes up as your conversations come in": "Yeniden deneniyor. Konuşmalarınız geldikçe sayı artar",
+    "Someone on Slack": "Slack'te biri",
+    ":name (you)": ":name (siz)",
     "Everyone is up to date.": "Herkes güncel.",
     ":count of :total people are not on the latest version.": ":total kişiden :count kişi en son sürümde değil.",
     ":app is not released yet.": ":app henüz yayınlanmadı.",

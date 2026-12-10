@@ -1,4 +1,9 @@
 {
+    "Try again now": "Próbáld újra most",
+    "There is nothing to bring again right now": "Most nincs mit újra áthozni",
+    "Trying again now. The count goes up as your conversations come in": "Újra próbáljuk. A szám nő, ahogy megérkeznek a beszélgetéseid",
+    "Someone on Slack": "Valaki a Slacken",
+    ":name (you)": ":name (te)",
     "Everyone is up to date.": "Mindenki naprakész.",
     ":count of :total people are not on the latest version.": ":total főből :count nem a legújabb verziót használja.",
     ":app is not released yet.": "Az :app még nem jelent meg.",

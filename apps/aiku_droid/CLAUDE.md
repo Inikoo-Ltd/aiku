@@ -1,8 +1,23 @@
 # aiku_droid
 
-Native Android staff app for aiku: warehouse work (inventory, locations, goods in, goods out, fulfilment) and clocking, built so more of aiku can be added later. Not a customer app. It uses Kotlin and Jetpack Compose, has one `:app` module, and its package is `io.aiku.droid`.
+Native Android staff apps for aiku, three apps from one Gradle project: **Pika** (warehouse work: inventory, locations, goods in, goods out, fulfilment), **Hiru** (clocking and HR) and **Verba** (staff chat). Not customer apps. They use Kotlin and Jetpack Compose. The code lives in the `:core` library (package `io.aiku.droid`); `:pika`, `:hiru` and `:verba` are thin app modules. See Three apps below.
 
 The Laravel, PHP, Vue and Pest rules in the aiku root do not apply here.
+
+## Three apps
+
+aiku_droid was split into three apps on 2026-12-09 (INI-469), following the "Pika, Hiru and Verba: splitting aiku_droid" design (Overview, Pika, Hiru and Verba pages).
+
+- **Modules:** `:core` is an Android library with all the code, resources and the manifest (activity, push service, file provider). `:pika` (`io.aiku.pika`), `:hiru` (`io.aiku.hiru`) and `:verba` (`io.aiku.verba`) hold only their name (`aiku_app_label`, the same in every language), launcher icon, sign-in and splash logo (`app_logo`, `app_logo_splash`, which override core's) and their `google-services.json`. SDK levels, the version, signing and Firebase are set once for all three in the root `build.gradle.kts`; the module's name is the app's key.
+- **Which app am I:** the manifest placeholder `aikuApp` puts the module name into the `io.aiku.app` meta-data; `AikuApp.of(context)` reads it into `AppContainer.app`, and the shell provides it as `LocalAikuApp`. Screens ask `app.hasWarehouseWork` (Pika), `app.hasClocking` (Hiru) or `app.hasVerba` (Verba), never the package name.
+- **What each app shows:**
+  - Pika: today's aiku_droid minus Clocking & HR and Verba. Bottom bar Home · My work · Scan · Inbox · Menu (Inbox took its slot back). No clocking card on Home, no Clocking & HR in Menu or Profile.
+  - Hiru: Clocking & HR, screen for screen. Bottom bar Home · Clocking · Inbox · Menu. No warehouse (`LocalWarehouses` is empty, so shared screens show their staff variant); Home starts with the clocking card, then Leave and Timesheets. The clocking screens mark the Clocking tab.
+  - Verba: the Verba screens. Bottom bar Home · V·Ops · Verbs · Desks · Activity · Calls (Calls only when calls are on), Verba Desktop's rail. It opens on Verba's Home section; a section's header names it and has a profile button, since there is no Menu.
+- **Screens per app:** `AppNavHost` registers the shared screens (Home, Inbox, Menu, Profile and its pages, state previews) in every app and each group only in its app. `RouteOwners.ownerOf(route)` says whose a route is.
+- **Links between the apps:** `AppNavigator.open` sends a route that belongs to another app to that app (`SiblingApps`): Ask CRM / V·Ops in Pika opens the record's chat in Verba, a record link in Verba opens it in Pika, clocking opens in Hiru. The route travels as two intent extras (class name and JSON, `RouteLinks`); `MainActivity` accepts only the apps' own route classes and hands them to `AppLinkInbox`, which the signed-in shell opens. When the other app is not installed, aiku web opens (there is no store listing yet).
+- **Push:** each app registers its own FCM token with `app: pika | hiru | verba` on `PUT push-token`. Until aiku sends each push only to its app, `PushRouting` drops the data pushes that are not the app's own (Verba pushes in Verba only; work notifications in Pika, in Hiru only without Pika). Work notifications carry a `notification` block, which Android shows by itself while the app is in the background, so they still arrive in every installed app until the backend routes them.
+- **Not done yet:** sign in once ("Continue as" from a sibling app), sign out everywhere, the backend's push routing per app, Pika's read-only clocking line (still to decide), the Verba Alerts tab, and moving each app's packages out of `:core` into their own modules. Each app's data (session, cache, offline queue) is its own.
 
 ## Fake data: the red dashed outline
 
@@ -89,7 +104,7 @@ Verba is the staff chat (the web's `/vx`), built from the "Aiku Mobile — Verba
 
 ## Navigation
 
-- One fixed bottom bar (`MainBar`, `MainTab`): Home · My work · Scan · Verba · Menu. It never changes per screen. The Scan slot shows only when the account has a warehouse. Verba took the Inbox slot on 2026-12-04 (INI-647, Louis): its icon is the web's two-circle Verba logo, the second circle turns red and the badge counts unread chats. The Inbox opens from the bell in Home's header, which carries the Inbox unread count.
+- One fixed bottom bar per app (`MainBar`, `MainTab`, see Three apps). It never changes per screen. Pika: Home · My work · Scan · Inbox · Menu; the Scan slot shows only when the account has a warehouse, and the bell in Home's header also opens the Inbox. Hiru: Home · Clocking · Inbox · Menu. Verba: Home · V·Ops · Verbs · Desks · Activity · Calls, with each section's unread count.
 - Menu (`MenuRoute`) lists every module and section the account can open, filtered by permission, plus Profile, Appearance and Log out.
 - Inside a module, `ModuleHeader(WarehouseSection.X)` draws the header (context line over the title, back to wherever you came from) and the section tabs in the web menu order. Section tabs are underlined tabs (accent text and bar on the active one) in every module, Clocking included: Louis chose tabs over the canvas pills on 2026-11-11. Fulfilment is not a module: its sections sit inside Goods in, Inventory and Goods out and need `view_fulfilment`.
 - The section tab row never scrolls by itself. Switching section hands the row's scroll position to the next screen (`TabHandoff` in `AppChrome.kt`), so the row stays exactly where it was when the tab was tapped. Louis rejected the jump to the active tab on 2026-11-11.
@@ -129,7 +144,7 @@ Release builds use `https://app.aiku.io` and none of the development settings.
 
 Pilot builds reach testers through Firebase App Distribution. There is no Play Console yet.
 
-- **Two Firebase projects, one per build type (Louis, 2026-11-19):** debug builds use `aiku-demo` (local backends), release builds use `aiku-production` (the production backend pushes through it). Put each project's `google-services.json` at `app/src/debug/google-services.json` and `app/src/release/google-services.json`; both are gitignored. A phone only receives pushes from the project its build was made with, so never ship a release build with the demo config. Without a release config the release build still succeeds, with push disabled (Gradle warns).
+- **Two Firebase projects, one per build type (Louis, 2026-11-19):** debug builds use `aiku-demo` (local backends), release builds use `aiku-production` (the production backend pushes through it). Put each project's `google-services.json` at `<app>/src/debug/google-services.json` and `<app>/src/release/google-services.json` for each of `pika`, `hiru` and `verba` (each package must be registered in both Firebase projects); all are gitignored. A phone only receives pushes from the project its build was made with, so never ship a release build with the demo config. Without a release config the release build still succeeds, with push disabled (Gradle warns).
 - App Distribution for pilot builds is in `aiku-production`.
 
 - **The release keystore, its passwords and the App Distribution service account file never go in git.** Louis or Raul create and keep the keystore. Keep all three outside the checkout and point to them from `local.properties`. `*.jks` and `*.keystore` are ignored as a second line of defence only.
@@ -138,13 +153,13 @@ Pilot builds reach testers through Firebase App Distribution. There is no Play C
   - `aiku.releaseStorePassword`, `aiku.releaseKeyAlias`, `aiku.releaseKeyPassword`.
   - `aiku.appDistributionCredentials`: optional, absolute path to the Firebase service account JSON. Without it the upload uses `GOOGLE_APPLICATION_CREDENTIALS` or a `firebase login` session.
   - `aiku.appDistributionGroups`: optional, comma-separated tester groups, default `warehouse-pilot`.
-- Without all four signing keys, or when the store file does not exist, the release build still succeeds but is unsigned (`app-release-unsigned.apk`). `assembleRelease` ends with a warning that says which key is missing, and `appDistributionUploadRelease` stops before uploading.
+- Without all four signing keys, or when the store file does not exist, the release build still succeeds but is unsigned (`<app>-release-unsigned.apk`). `assembleRelease` ends with a warning that says which key is missing, and `appDistributionUploadRelease` stops before uploading.
 - Versions are `aiku.versionCode` and `aiku.versionName` in `gradle.properties`, which is committed. For every build that leaves a developer's machine, raise `aiku.versionCode` by 1 and set `aiku.versionName` to match (0.1.0 → 0.1.1). The minimum-version check compares `versionCode`, and Android will not install a lower code over a higher one. The same keys in `local.properties` override them, for a one-off local build only.
 - R8 (minify) is off. It has not been checked on a device, and kotlinx-serialization, OkHttp and Firebase need keep rules. Turn it on only together with a check that the release build starts and signs in.
-- Upload to App Distribution (needs `app/src/release/google-services.json`):
+- Upload to App Distribution (needs `<app>/src/release/google-services.json`):
   1. Raise the version in `gradle.properties`.
-  2. Optionally put the testers' notes in `app/release-notes.txt`; the upload uses it when present.
-  3. Run `./gradlew :app:assembleRelease :app:appDistributionUploadRelease`. The upload task does not build the APK by itself.
+  2. Optionally put the testers' notes in `<app>/release-notes.txt`; the upload uses it when present.
+  3. Run `./gradlew :pika:assembleRelease :pika:appDistributionUploadRelease` (and the same for `:hiru` and `:verba`). The upload task does not build the APK by itself.
 
 ## Design
 
@@ -195,9 +210,9 @@ Every component staff can act on shows a clear focus state in the theme's colour
 
 All of these must pass before a change is finished:
 
-1. `./gradlew :app:assembleDebug`
-2. `./gradlew :app:lintDebug`
-3. `./gradlew :app:testDebugUnitTest`
+1. `./gradlew :pika:assembleDebug :hiru:assembleDebug :verba:assembleDebug`
+2. `./gradlew :core:lintDebug`
+3. `./gradlew :core:testDebugUnitTest`
 
 ## Conventions
 

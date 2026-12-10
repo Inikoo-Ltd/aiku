@@ -1,4 +1,9 @@
 {
+    "Try again now": "Pokušaj ponovno sada",
+    "There is nothing to bring again right now": "Trenutno nema ništa za ponovno prenijeti",
+    "Trying again now. The count goes up as your conversations come in": "Ponovno pokušavamo. Broj raste kako stižu vaši razgovori",
+    "Someone on Slack": "Netko na Slacku",
+    ":name (you)": ":name (vi)",
     "Everyone is up to date.": "Svi imaju najnoviju verziju.",
     ":count of :total people are not on the latest version.": ":count od :total osoba nema najnoviju verziju.",
     ":app is not released yet.": ":app još nije objavljena.",

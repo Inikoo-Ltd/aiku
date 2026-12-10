@@ -244,6 +244,7 @@ class EditProfile
             'consented_at'   => $isOn ? $connection->private_consented_at : null,
             'history'        => $isOn ? \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::progress($connection) : null,
             'withdraw_route' => ['name' => 'grp.chat.staff.slack.connect.private.delete', 'parameters' => $workspace->isMain() ? [] : ['team_id' => $workspace->teamId]],
+            'retry_route'    => ['name' => 'grp.chat.staff.slack.connect.private.retry', 'parameters' => $workspace->isMain() ? [] : ['team_id' => $workspace->teamId]],
         ];
     }
 

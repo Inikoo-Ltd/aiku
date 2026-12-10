@@ -1,4 +1,9 @@
 {
+    "Try again now": "अभी फिर से कोशिश करें",
+    "There is nothing to bring again right now": "अभी फिर से लाने के लिए कुछ नहीं है",
+    "Trying again now. The count goes up as your conversations come in": "फिर से कोशिश हो रही है। आपकी बातचीत आने के साथ गिनती बढ़ती है",
+    "Someone on Slack": "Slack पर कोई",
+    ":name (you)": ":name (आप)",
     "Everyone is up to date.": "सभी अप टू डेट हैं।",
     ":count of :total people are not on the latest version.": ":total में से :count लोग नवीनतम संस्करण पर नहीं हैं।",
     ":app is not released yet.": ":app अभी जारी नहीं हुआ है।",

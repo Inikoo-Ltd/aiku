@@ -1,4 +1,9 @@
 {
+    "Try again now": "Coba lagi sekarang",
+    "There is nothing to bring again right now": "Saat ini tidak ada yang perlu dibawa lagi",
+    "Trying again now. The count goes up as your conversations come in": "Mencoba lagi sekarang. Angkanya naik seiring percakapan Anda masuk",
+    "Someone on Slack": "Seseorang di Slack",
+    ":name (you)": ":name (Anda)",
     "Everyone is up to date.": "Semua sudah versi terbaru.",
     ":count of :total people are not on the latest version.": ":count dari :total orang belum memakai versi terbaru.",
     ":app is not released yet.": ":app belum dirilis.",

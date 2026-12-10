@@ -1,4 +1,9 @@
 {
+    "Try again now": "Riprova ora",
+    "There is nothing to bring again right now": "Al momento non c’è nulla da riportare",
+    "Trying again now. The count goes up as your conversations come in": "Nuovo tentativo in corso. Il numero sale man mano che arrivano le tue conversazioni",
+    "Someone on Slack": "Qualcuno su Slack",
+    ":name (you)": ":name (tu)",
     "Everyone is up to date.": "Tutti sono aggiornati.",
     ":count of :total people are not on the latest version.": ":count persone su :total non hanno l’ultima versione.",
     ":app is not released yet.": ":app non è ancora stata rilasciata.",

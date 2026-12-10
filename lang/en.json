@@ -1,4 +1,9 @@
 {
+    "Try again now": "Try again now",
+    "There is nothing to bring again right now": "There is nothing to bring again right now",
+    "Trying again now. The count goes up as your conversations come in": "Trying again now. The count goes up as your conversations come in",
+    "Someone on Slack": "Someone on Slack",
+    ":name (you)": ":name (you)",
     "Everyone is up to date.": "Everyone is up to date.",
     ":count of :total people are not on the latest version.": ":count of :total people are not on the latest version.",
     ":app is not released yet.": ":app is not released yet.",

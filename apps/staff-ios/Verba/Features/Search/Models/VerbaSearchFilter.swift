@@ -1,0 +1,50 @@
+import Foundation
+
+struct VerbaSearchFilter: Equatable, Sendable {
+    enum After: String, CaseIterable, Sendable {
+        case anyDate = "Any date"
+        case yesterday = "Yesterday"
+        case lastWeek = "Last 7 days"
+        case lastMonth = "Last 30 days"
+
+        var maxDaysAgo: Int? {
+            switch self {
+            case .anyDate: nil
+            case .yesterday: 1
+            case .lastWeek: 7
+            case .lastMonth: 30
+            }
+        }
+    }
+
+    enum Before: String, CaseIterable, Sendable {
+        case anyDate = "Any date"
+        case today = "Today"
+        case weekAgo = "7 days ago"
+        case monthAgo = "30 days ago"
+
+        var minDaysAgo: Int? {
+            switch self {
+            case .anyDate: nil
+            case .today: 1
+            case .weekAgo: 7
+            case .monthAgo: 30
+            }
+        }
+    }
+
+    var chatID: String?
+    var personID: Int?
+    var isFromMe = false
+    var after: After = .anyDate
+    var before: Before = .anyDate
+    var hasFile = false
+
+    var hasAnyChoice: Bool {
+        chatID != nil || personID != nil || isFromMe || hasFile || after != .anyDate || before != .anyDate
+    }
+
+    static func words(in query: String) -> [String] {
+        query.split(whereSeparator: \.isWhitespace).map(String.init)
+    }
+}

@@ -12,7 +12,7 @@ use RuntimeException;
 
 class SlackWriteException extends RuntimeException
 {
-    public function __construct(public readonly string $slackError, public readonly string $slackMethod)
+    public function __construct(public readonly string $slackError, public readonly string $slackMethod, public readonly int $retryAfterSeconds = 0)
     {
         parent::__construct("Slack $slackMethod failed: $slackError");
     }
