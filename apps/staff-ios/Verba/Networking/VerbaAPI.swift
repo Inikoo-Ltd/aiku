@@ -484,6 +484,14 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": [userID]])), as: VerbaAPIConversationEnvelope.self).data
     }
 
+    func remind(messageID: Int, remindAt: String) async throws {
+        _ = try await client.send(Endpoint(path: path("messages/\(messageID)/reminders"), method: .post, body: json(["remind_at": remindAt])))
+    }
+
+    func remind(slackChannelID: Int, ts: String, remindAt: String) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(slackChannelID)/reminders"), method: .post, body: json(["ts": ts, "remind_at": remindAt])))
+    }
+
     func scheduled() async throws -> VerbaJSON {
         let data = try await client.send(Endpoint(path: path("scheduled")))
         return try JSONDecoder().decode(VerbaJSON.self, from: data)

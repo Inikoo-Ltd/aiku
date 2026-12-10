@@ -37,7 +37,6 @@ final class VerbaStore {
     var scheduled: [VerbaScheduledMessage] = []
     var scheduledProblem: String?
     private var scheduleTimeZone = TimeZone.current
-    var reminders: [VerbaReminder] = []
     var teamPolls: [String: [VerbaTeamPoll]] = [:]
     var tickets: [VerbaTicket] = []
     private var nextTicketNumber = 1
@@ -56,6 +55,7 @@ final class VerbaStore {
     private var participants: [String: [VerbaAPIParticipant]] = [:]
     private var starredKeys: [String] = []
     private var latestSlackTS: [String: String] = [:]
+    private var slackTSByMessageID: [Int: String] = [:]
     private let api = VerbaAPI()
 
     private var refreshTask: Task<Void, Never>?
@@ -148,6 +148,11 @@ final class VerbaStore {
                 update(chatID) {
                     $0.topic = answer.channel?.topic ?? answer.channel?.purpose ?? $0.topic
                     $0.memberCount = answer.channel?.memberCount ?? $0.memberCount
+                }
+                for row in answer.data ?? [] {
+                    if let ts = row.ts {
+                        slackTSByMessageID[row.id] = ts
+                    }
                 }
                 if let newest = (answer.data ?? []).compactMap(\.ts).max() {
                     latestSlackTS[chatID] = newest
@@ -610,9 +615,20 @@ final class VerbaStore {
         }
     }
 
-    func remind(about messageID: Int, in chatID: String, at date: Date) {
-        nextMessageID += 1
-        reminders.append(VerbaReminder(id: nextMessageID, chatID: chatID, messageID: messageID, remindAt: date))
+    func remind(about messageID: Int, in chatID: String, at date: Date) async -> String? {
+        guard messageID > 0, let chat = chat(chatID) else { return L10n.text("This message cannot have a reminder yet.") }
+        let remindAt = serverSendAt(date)
+        do {
+            if let channelID = chat.slackChannelID {
+                guard let ts = slackTSByMessageID[messageID] else { return L10n.text("This message cannot have a reminder yet.") }
+                try await api.remind(slackChannelID: channelID, ts: ts, remindAt: remindAt)
+            } else {
+                try await api.remind(messageID: messageID, remindAt: remindAt)
+            }
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
     }
 
     func raiseTicket(subject: String, from messageID: Int) -> String {
