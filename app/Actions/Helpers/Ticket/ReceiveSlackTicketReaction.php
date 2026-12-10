@@ -115,7 +115,7 @@ class ReceiveSlackTicketReaction
             return response()->json(['ok' => true]);
         }
         if (in_array(Arr::get($event, 'type'), ['pin_added', 'pin_removed'], true)) {
-            dispatch(fn () => StoreSlackPin::make()->fromEvent($event));
+            $this->pin($event, (array) $request->input('authorizations.0', []), $workspace);
 
             return response()->json(['ok' => true]);
         }
@@ -238,7 +238,7 @@ class ReceiveSlackTicketReaction
 
         match (true) {
             in_array($type, ['user_change', 'team_join'], true)          => Arr::get($event, 'user.team_id') === $workspace->teamId ? StoreSlackUser::dispatch((array) Arr::get($event, 'user', [])) : null,
-            in_array($type, ['pin_added', 'pin_removed'], true)          => dispatch(fn () => StoreSlackPin::make()->fromEvent($event)),
+            in_array($type, ['pin_added', 'pin_removed'], true)          => $this->pin($event, $authorization, $workspace),
             in_array($type, ['reaction_added', 'reaction_removed'], true) => $this->reaction($event, $authorization, $workspace),
             in_array($type, UpdateSlackChannelFromEvent::EVENTS, true)    => $this->channelEvent($event, $botUserId, $workspace),
             $type === 'message' && in_array(Arr::get($event, 'channel_type'), StoreSlackDirectMessage::TYPES, true) => $this->directMessage($event, $authorization, $workspace),
@@ -260,6 +260,28 @@ class ReceiveSlackTicketReaction
         if (Arr::get($authorization, 'is_bot') === false) {
             rescue(fn () => StoreSlackDirectMessage::run($event, $authorization, $workspace), fn (Throwable $exception) => Log::warning('Slack direct message not stored', ['channel' => Arr::get($event, 'channel'), 'ts' => Arr::get($event, 'ts'), 'error' => $exception::class]), false);
         }
+    }
+
+    /**
+     * A pin in a public channel is queued as before. A pin event of a DM or private channel carries the message's words, so
+     * it is stored inline, never queued (HELP-5214); in a DM only when an opted-in person's own token delivers it, as reactions.
+     *
+     * @param  array<string, mixed>  $event
+     * @param  array<string, mixed>  $authorization
+     */
+    private function pin(array $event, array $authorization, SlackWorkspace $workspace): void
+    {
+        $channel = SlackChannel::where('slack_id', (string) Arr::get($event, 'channel_id'))->first(['id', 'is_public', 'direct_type']);
+        if (!$channel || $channel->is_public) {
+            dispatch(fn () => StoreSlackPin::make()->fromEvent($event));
+
+            return;
+        }
+        $deliveredBy = Arr::get($authorization, 'user_id');
+        if ($channel->direct_type && !(Arr::get($authorization, 'is_bot') === false && is_string($deliveredBy) && StoreSlackDirectMessage::hasOptedIn($deliveredBy, $workspace))) {
+            return;
+        }
+        rescue(fn () => StoreSlackPin::make()->fromEvent($event), report: false);
     }
 
     /**

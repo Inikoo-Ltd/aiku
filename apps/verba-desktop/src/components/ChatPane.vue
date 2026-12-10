@@ -558,7 +558,7 @@ defineExpose({ focusComposer })
                     <button type="button" class="icon-button" :title="t('Search in this V·Desk (Ctrl+F)')" :aria-label="t('Search in this V·Desk')" @click="searchInChat(verba.active)"><Icon :icon="faSearch" /></button>
                     <button type="button" class="icon-button" :title="t('Pinned (:count)', { count: slackHeader?.pinned_count ?? 0 })" :aria-label="t('Pinned messages')" @click="slackPanel = { mode: 'pins' }"><Icon :icon="faThumbtack" /></button>
                     <button type="button" class="icon-button" :title="t('Add a bookmark')" :aria-label="t('Add a bookmark')" @click="prompt = 'bookmark'"><Icon :icon="faBookmark" /></button>
-                    <button ref="deskMenuButton" type="button" class="icon-button" :title="t('V·Desk options')" :aria-label="t('V·Desk options')" @click="isDeskMenuOpen = true"><Icon :icon="faEllipsisH" /></button>
+                    <button v-if="!slackHeader?.is_private && !slackHeader?.is_direct" ref="deskMenuButton" type="button" class="icon-button" :title="t('V·Desk options')" :aria-label="t('V·Desk options')" @click="isDeskMenuOpen = true"><Icon :icon="faEllipsisH" /></button>
                 </template>
             </header>
             <nav v-if="slackHeader?.bookmarks?.length" class="bookmarks" :aria-label="t('Bookmarks')">
