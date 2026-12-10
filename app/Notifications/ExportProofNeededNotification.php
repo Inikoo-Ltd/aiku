@@ -8,7 +8,6 @@
 
 namespace App\Notifications;
 
-use App\Models\Inventory\Warehouse;
 use App\Models\Ordering\Order;
 use App\Notifications\Concerns\SendsMailThroughSes;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -20,7 +19,7 @@ class ExportProofNeededNotification extends Notification
 
     public bool $byEmail = true;
 
-    public function __construct(public Order $order, public Warehouse $warehouse)
+    public function __construct(public Order $order, public string $url)
     {
     }
 
@@ -55,7 +54,7 @@ class ExportProofNeededNotification extends Notification
 
     public function url(): string
     {
-        return route('grp.org.warehouses.show.dispatching.export_proof', [$this->order->organisation->slug, $this->warehouse->slug]);
+        return $this->url;
     }
 
     public function toMail($notifiable): MailMessage

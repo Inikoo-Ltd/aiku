@@ -15,7 +15,7 @@ use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
- * Uploads a proof of export from the Exports without proof list, for the warehouse, accounts and the shop's order staff (INI-726)
+ * Uploads a proof of export from the Exports without proof list, for accounts and the shop's order staff (INI-726)
  */
 class AttachOrderExportProof extends OrgAction
 {
@@ -38,14 +38,10 @@ class AttachOrderExportProof extends OrgAction
             return false;
         }
 
-        $warehouseId = $order->deliveryNotes()->orderByDesc('delivery_notes.id')->value('warehouse_id');
-
-        return $user->authTo(array_filter([
-            $warehouseId ? "dispatching.$warehouseId.edit" : null,
-            $warehouseId ? "supervisor-dispatching.$warehouseId" : null,
+        return $user->authTo([
             "accounting.$order->organisation_id.edit",
             "orders.$order->shop_id.edit",
-        ]));
+        ]);
     }
 
     public function authorize(ActionRequest $request): bool
@@ -59,6 +55,18 @@ class AttachOrderExportProof extends OrgAction
             'attachments'   => ['required', 'array'],
             'attachments.*' => ['required', 'file', 'max:50000'],
         ];
+    }
+
+    public function getValidationMessages(): array
+    {
+        return [
+            'attachments.*.max' => __('Each file must be 50 MB or smaller'),
+        ];
+    }
+
+    public function getValidationAttributes(): array
+    {
+        return ['attachments.*' => __('file')];
     }
 
     public function asController(Order $order, ActionRequest $request): void

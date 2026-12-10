@@ -5228,7 +5228,13 @@ test('a zero-rated UK export the customer courier took is listed until its proof
             ->and($this->user->notifications()->where('type', \App\Notifications\ExportProofNeededNotification::class)->count())->toBe(1)
             ->and($notify::run($order))->toBe(0);
 
-        $exportsPage = route('grp.org.warehouses.show.dispatching.export_proof', [$this->organisation->slug, $deliveryNote->warehouse->slug]);
+        expect($this->user->notifications()->where('type', \App\Notifications\ExportProofNeededNotification::class)->first()->data['route'])
+            ->toBe(route('grp.org.accounting.export_proof.index', [$this->organisation->slug]));
+
+        $this->get(route('grp.org.accounting.export_proof.index', [$this->organisation->slug]))->assertOk()->assertInertia(
+            fn (AssertableInertia $page) => $page->where('data.data.0.reference', $order->reference)->where('pageHead.model', 'Accounting')->etc()
+        );
+        $exportsPage = route('grp.org.shops.show.ordering.export_proof.index', [$this->organisation->slug, $this->shop->slug]);
         $this->get($exportsPage)->assertOk()->assertInertia(
             fn (AssertableInertia $page) => $page->where('data.data.0.reference', $order->reference)
                 ->where('data.data.0.proofs', [])
@@ -5241,6 +5247,9 @@ test('a zero-rated UK export the customer courier took is listed until its proof
         $this->post(route('grp.models.order.export_proof.attach', ['order' => $order->id]), [
             'attachments' => [UploadedFile::fake()->create('air-waybill.pdf', 10, 'application/pdf')],
         ])->assertSessionHasNoErrors();
+        $this->post(route('grp.models.order.export_proof.attach', ['order' => $order->id]), [
+            'attachments' => [UploadedFile::fake()->create('too-big.pdf', 51000, 'application/pdf')],
+        ])->assertSessionHasErrors(['attachments.0' => 'Each file must be 50 MB or smaller']);
         expect($order->refresh()->hasExportProof())->toBeTrue()
             ->and($order->only(['tax_category_id', 'net_amount', 'tax_amount', 'total_amount']))->toBe($amounts)
             ->and($isListed())->toBeTrue();

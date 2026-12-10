@@ -87,6 +87,7 @@ Route::prefix('receivables')->as('receivables.')->group(function () {
 });
 Route::redirect('/bank-review', '/org/{organisation}/accounting/bank-incoming');
 Route::get('/e-invoice-customers-missing-peppol-id', App\Actions\Accounting\EInvoice\UI\IndexCustomersMissingPeppolId::class)->name('customers_missing_peppol_id.index');
+Route::get('/exports-without-proof', [App\Actions\Dispatching\ExportProof\UI\IndexExportsWithoutOurShipment::class, 'inOrganisation'])->name('export_proof.index');
 Route::get('/company-details-requests', App\Actions\Accounting\EInvoice\UI\ShowCompanyDetailsRequests::class)->name('company_details_requests.index');
 Route::prefix('e-invoices-received')->as('received_e_invoices.')->group(function () {
     Route::get('/', App\Actions\Accounting\EInvoice\UI\IndexReceivedEInvoices::class)->name('index');

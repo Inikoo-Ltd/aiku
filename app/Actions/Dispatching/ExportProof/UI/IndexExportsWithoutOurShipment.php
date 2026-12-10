@@ -8,12 +8,12 @@
 
 namespace App\Actions\Dispatching\ExportProof\UI;
 
+use App\Actions\Accounting\UI\ShowAccountingDashboard;
 use App\Actions\Dispatching\ExportProof\AttachOrderExportProof;
 use App\Actions\OrgAction;
-use App\Actions\Traits\Authorisations\WithDispatchingAuthorisation;
-use App\Actions\UI\Dispatch\ShowDispatchHub;
+use App\Actions\Ordering\UI\ShowOrderingDashboard;
 use App\InertiaTable\InertiaTable;
-use App\Models\Inventory\Warehouse;
+use App\Models\Catalogue\Shop;
 use App\Models\Ordering\Order;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
@@ -31,28 +31,44 @@ use Spatie\QueryBuilder\AllowedFilter;
  */
 class IndexExportsWithoutOurShipment extends OrgAction
 {
-    use WithDispatchingAuthorisation;
-
     private const string HAS_PROOF_SQL = "exists (select 1 from model_has_attachments where model_has_attachments.model_type = 'Order' and model_has_attachments.model_id = orders.id and model_has_attachments.scope = '".Order::EXPORT_PROOF_ATTACHMENT_SCOPE."')";
+
+    public const string ACCOUNTING_ROUTE = 'grp.org.accounting.export_proof.index';
+
+    public const string SHOP_ROUTE = 'grp.org.shops.show.ordering.export_proof.index';
 
     public function authorize(ActionRequest $request): bool
     {
-        return self::canView($request->user(), $this->warehouse);
-    }
+        if (isset($this->shop)) {
+            return $request->user()->authTo(["orders.{$this->shop->id}.view", "accounting.{$this->organisation->id}.view"]);
+        }
 
-    public static function canView(User $user, Warehouse $warehouse): bool
-    {
-        return self::canViewDispatching($user, $warehouse) || $user->authTo("accounting.$warehouse->organisation_id.view");
+        return $request->user()->authTo("accounting.{$this->organisation->id}.view");
     }
 
     /**
-     * Whoever can open this list can open the proofs of export it shows, also of shops whose orders they do not see
+     * HMRC's proof of export applies to UK organisations only
      */
-    public static function canViewProofOf(User $user, Order $order): bool
+    public static function appliesTo(Organisation $organisation): bool
     {
-        $warehouse = $order->deliveryNotes()->orderByDesc('delivery_notes.id')->first()?->warehouse;
+        return $organisation->country?->code === 'GB';
+    }
 
-        return $warehouse && self::canView($user, $warehouse);
+    public static function canView(User $user, Order $order): bool
+    {
+        return $user->authTo(["accounting.$order->organisation_id.view", "orders.$order->shop_id.view"]);
+    }
+
+    /**
+     * Accounts people land on the whole organisation's list in Accounting, everyone else on the list of the order's shop
+     */
+    public static function urlFor(User $user, Order $order): string
+    {
+        if ($user->authTo("accounting.$order->organisation_id.view")) {
+            return route(self::ACCOUNTING_ROUTE, [$order->organisation->slug]);
+        }
+
+        return route(self::SHOP_ROUTE, [$order->organisation->slug, $order->shop->slug]);
     }
 
     public function handle(Organisation $organisation): LengthAwarePaginator
@@ -67,6 +83,7 @@ class IndexExportsWithoutOurShipment extends OrgAction
         return QueryBuilder::for(Order::class)
             ->exportedWithoutOurShipment()
             ->where('orders.organisation_id', $organisation->id)
+            ->when(isset($this->shop), fn ($query) => $query->where('orders.shop_id', $this->shop->id))
             ->leftJoin('customers', 'customers.id', 'orders.customer_id')
             ->leftJoin('shops', 'shops.id', 'orders.shop_id')
             ->leftJoin('addresses', 'addresses.id', 'orders.delivery_address_id')
@@ -92,14 +109,15 @@ class IndexExportsWithoutOurShipment extends OrgAction
             ->withQueryString();
     }
 
-    public function tableStructure(): Closure
+    public function tableStructure(int $count): Closure
     {
-        return function (InertiaTable $table) {
+        return function (InertiaTable $table) use ($count) {
             $table
                 ->withGlobalSearch()
                 ->withLabelRecord([__('Export'), __('Exports')])
                 ->withEmptyState([
                     'title' => __('Every zero-rated export left with our own shipment'),
+                    'count' => $count,
                 ])
                 ->column(key: 'reference', label: __('Order'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'dispatched_at', label: __('Dispatched'), canBeHidden: false, sortable: true)
@@ -112,10 +130,16 @@ class IndexExportsWithoutOurShipment extends OrgAction
         };
     }
 
-    public function asController(Organisation $organisation, Warehouse $warehouse, ActionRequest $request): LengthAwarePaginator
+    public function asController(Organisation $organisation, Shop $shop, ActionRequest $request): LengthAwarePaginator
     {
-        $this->warehouse = $warehouse;
-        $this->initialisationFromWarehouse($warehouse, $request);
+        $this->initialisationFromShop($shop, $request);
+
+        return $this->handle($organisation);
+    }
+
+    public function inOrganisation(Organisation $organisation, ActionRequest $request): LengthAwarePaginator
+    {
+        $this->initialisation($organisation, $request);
 
         return $this->handle($organisation);
     }
@@ -146,11 +170,11 @@ class IndexExportsWithoutOurShipment extends OrgAction
         return Inertia::render(
             'Org/Dispatching/ExportsWithoutOurShipment',
             [
-                'breadcrumbs' => $this->getBreadcrumbs($request->route()->originalParameters()),
+                'breadcrumbs' => $this->getBreadcrumbs($request->route()->getName(), $request->route()->originalParameters()),
                 'title'       => __('Exports without proof'),
                 'pageHead'    => [
-                    'title' => __('Exports the customer\'s courier took'),
-                    'model' => __('Goods Out'),
+                    'title' => __('Exports without proof'),
+                    'model' => isset($this->shop) ? __('Orders') : __('Accounting'),
                     'icon'  => [
                         'icon'  => ['fal', 'fa-passport'],
                         'title' => __('Exports without proof'),
@@ -159,19 +183,21 @@ class IndexExportsWithoutOurShipment extends OrgAction
                 'intro'       => __('These zero-rated orders left the UK without a shipment of ours. HMRC accepts the 0% only with a proof of export (customs export declaration with its MRN, a CMR or an air waybill) obtained within 3 months of the sale.'),
                 'data'        => $orders,
             ]
-        )->table($this->tableStructure());
+        )->table($this->tableStructure($orders->total()));
     }
 
-    public function getBreadcrumbs(array $routeParameters): array
+    public function getBreadcrumbs(string $routeName, array $routeParameters): array
     {
         return array_merge(
-            ShowDispatchHub::make()->getBreadcrumbs($routeParameters),
+            isset($this->shop)
+                ? ShowOrderingDashboard::make()->getBreadcrumbs($routeParameters)
+                : ShowAccountingDashboard::make()->getBreadcrumbs('grp.org.accounting.dashboard', $routeParameters),
             [
                 [
                     'type'   => 'simple',
                     'simple' => [
                         'route' => [
-                            'name'       => 'grp.org.warehouses.show.dispatching.export_proof',
+                            'name'       => $routeName,
                             'parameters' => $routeParameters,
                         ],
                         'label' => __('Exports without proof'),

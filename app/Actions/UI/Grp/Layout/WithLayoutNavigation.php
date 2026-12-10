@@ -10,6 +10,7 @@ namespace App\Actions\UI\Grp\Layout;
 
 use App\Actions\Accounting\EInvoice\UI\IndexCustomersMissingPeppolId;
 use App\Actions\Accounting\EInvoice\UI\ShowCompanyDetailsRequests;
+use App\Actions\Dispatching\ExportProof\UI\IndexExportsWithoutOurShipment;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\HumanResources\LeaveApprover;
 use App\Models\Inventory\Warehouse;
@@ -209,6 +210,16 @@ trait WithLayoutNavigation
                             'root'  => 'grp.org.accounting.customers_missing_peppol_id.',
                             'route' => [
                                 'name'       => 'grp.org.accounting.customers_missing_peppol_id.index',
+                                'parameters' => [$organisation->slug],
+                            ]
+                        ]] : []),
+                        ...(IndexExportsWithoutOurShipment::appliesTo($organisation) ? [[
+                            'label'   => __('Export proofs'),
+                            'tooltip' => __('Zero-rated exports the customer\'s own courier took, and their proof of export'),
+                            'icon'    => ['fal', 'fa-passport'],
+                            'root'  => 'grp.org.accounting.export_proof.',
+                            'route' => [
+                                'name'       => IndexExportsWithoutOurShipment::ACCOUNTING_ROUTE,
                                 'parameters' => [$organisation->slug],
                             ]
                         ]] : []),
