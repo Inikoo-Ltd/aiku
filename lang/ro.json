@@ -5602,6 +5602,8 @@
     ":count SKO removed from location|:count SKOs removed from location": ":count SKO eliminat din locație|:count SKO-uri eliminate din locație|:count de SKO-uri eliminate din locație",
     "Never remove empty SKOs": "Nu eliminați niciodată SKO-urile epuizate",
     "When the warehouse removes empty locations automatically, SKOs that run out here keep this location": "Când depozitul elimină automat locațiile goale, SKO-urile care se epuizează aici își păstrează această locație",
+    "Fulfilment picking location": "Locație de picking fulfilment",
+    "Fulfilment orders take stock from pallets here before pallets in storage": "Comenzile de fulfilment iau stocul din paleții de aici înaintea paleților din depozitare",
     "Nothing removed automatically yet": "Nimic eliminat automat încă",
     "removal": "eliminare",
     "removals": "eliminări",

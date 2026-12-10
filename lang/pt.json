@@ -11586,6 +11586,8 @@
     ":count SKO removed from location|:count SKOs removed from location": "SKO removido da localização: :count|SKOs removidos da localização: :count",
     "Never remove empty SKOs": "Nunca remover SKOs vazios",
     "When the warehouse removes empty locations automatically, SKOs that run out here keep this location": "Quando o armazém remove automaticamente as localizações vazias, os SKOs que se esgotam aqui mantêm esta localização",
+    "Fulfilment picking location": "Localização de picking de fulfilment",
+    "Fulfilment orders take stock from pallets here before pallets in storage": "As encomendas de fulfilment retiram stock das paletes daqui antes das paletes em armazenamento",
     "Only :quantity in stock in :location, can not consume more than that.": "Apenas :quantity em stock em :location; não é possível consumir mais do que isso.",
     "Nothing removed automatically yet": "Ainda nada removido automaticamente",
     "removal": "remoção",

@@ -11633,6 +11633,8 @@
     ":count SKO removed from location|:count SKOs removed from location": ":count 个 SKO 已从库位移除|:count 个 SKO 已从库位移除",
     "Never remove empty SKOs": "从不移除空 SKO",
     "When the warehouse removes empty locations automatically, SKOs that run out here keep this location": "当仓库自动移除空库位时，在此处用完的 SKO 仍保留此库位",
+    "Fulfilment picking location": "履约拣货库位",
+    "Fulfilment orders take stock from pallets here before pallets in storage": "履约订单先从此处的托盘取货，再从存储区的托盘取货",
     "Only :quantity in stock in :location, can not consume more than that.": ":location 中只有 :quantity 库存，消耗不能超过此数量。",
     "Nothing removed automatically yet": "尚无自动移除的记录",
     "removal": "移除记录",

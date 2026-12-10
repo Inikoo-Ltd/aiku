@@ -11304,6 +11304,8 @@
     ":count SKO removed from location|:count SKOs removed from location": ":count SKO quitado de la ubicación|:count SKO quitados de la ubicación",
     "Never remove empty SKOs": "No quitar nunca los SKO vacíos",
     "When the warehouse removes empty locations automatically, SKOs that run out here keep this location": "Cuando el almacén quita automáticamente las ubicaciones vacías, los SKO que se agotan aquí conservan esta ubicación",
+    "Fulfilment picking location": "Ubicación de picking de fulfilment",
+    "Fulfilment orders take stock from pallets here before pallets in storage": "Los pedidos de fulfilment toman el stock de los palés de aquí antes que de los palés en almacenamiento",
     "Nothing removed automatically yet": "Aún no se ha quitado nada automáticamente",
     "removal": "retirada",
     "removals": "retiradas",

@@ -11297,6 +11297,8 @@
     ":count SKO removed from location|:count SKOs removed from location": ":count SKO odstránené z lokácie|:count SKO odstránené z lokácie|:count SKO odstránených z lokácie",
     "Never remove empty SKOs": "Nikdy neodstraňovať prázdne SKO",
     "When the warehouse removes empty locations automatically, SKOs that run out here keep this location": "Keď sklad automaticky odstraňuje prázdne lokácie, SKO, ktoré sa tu minú, si túto lokáciu ponechajú",
+    "Fulfilment picking location": "Vychystávacia lokácia pre fulfilment",
+    "Fulfilment orders take stock from pallets here before pallets in storage": "Fulfilment objednávky berú tovar z paliet tu skôr ako z paliet v sklade",
     "Nothing removed automatically yet": "Zatiaľ nebolo nič automaticky odstránené",
     "removal": "odstránenie",
     "removals": "odstránenia",
