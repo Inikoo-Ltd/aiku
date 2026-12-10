@@ -50,14 +50,14 @@ class OrgStockFifoChangesExport implements FromCollection, WithMapping, WithHead
 
     public function map($row): array
     {
-        $previous = (float)$row->previous_fifo_per_sku;
+        $previous = $row->previous_fifo_per_sku === null ? null : (float)$row->previous_fifo_per_sku;
         $current  = (float)$row->fifo_per_sku;
 
         return [
             $row->date_key,
             $previous,
             $current,
-            $previous == 0.0 ? null : round(($current - $previous) / $previous * 100, 2),
+            !$previous ? null : round(($current - $previous) / $previous * 100, 2),
             (float)$row->quantity_in_locations,
             $row->org_stock_fifo_value === null ? null : (float)$row->org_stock_fifo_value,
             collect($row->reasons)->map(fn ($reason) => IndexOrgStockFifoChanges::reasonLabel($reason))->implode(', '),

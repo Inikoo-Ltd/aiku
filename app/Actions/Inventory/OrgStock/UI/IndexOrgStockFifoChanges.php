@@ -38,8 +38,10 @@ class IndexOrgStockFifoChanges extends OrgAction
 
         return OrgStockHistory::query()
             ->fromSub($withPrevious, 'changes')
-            ->whereNotNull('previous_fifo_per_sku')
-            ->whereRaw('abs(fifo_per_sku - previous_fifo_per_sku) >= ?', [self::MINIMUM_CHANGE]);
+            ->where(function ($query) {
+                $query->whereNull('previous_fifo_per_sku')
+                    ->orWhereRaw('abs(fifo_per_sku - previous_fifo_per_sku) >= ?', [self::MINIMUM_CHANGE]);
+            });
     }
 
     public function handle(OrgStock $orgStock, string $prefix): LengthAwarePaginator
@@ -69,7 +71,9 @@ class IndexOrgStockFifoChanges extends OrgAction
             $row->date_key      = substr((string)$row->date, 0, 10);
             $row->currency_code = $orgStock->organisation->currency->code;
             $row->reasons       = $reasonsByDate[$row->date_key] ?? [];
-            if (empty($row->reasons)) {
+            if (empty($row->reasons) && $row->previous_fifo_per_sku === null) {
+                $row->reasons = [['key' => 'first_value']];
+            } elseif (empty($row->reasons)) {
                 $stockDropped = $row->quantity_in_locations < $row->previous_quantity || $row->previous_quantity < $row->quantity_two_days_before;
                 $row->reasons = [['key' => $stockDropped ? 'older_purchase_ran_out' : 'no_movement']];
             }
@@ -89,6 +93,7 @@ class IndexOrgStockFifoChanges extends OrgAction
             'packing'                => __('Packing changed'),
             'locations'              => __('Stock moved between locations, layers re-costed'),
             'older_purchase_ran_out' => __('Stock from an older purchase ran out'),
+            'first_value'            => __('First FIFO value'),
             default                  => __('No stock movement that day'),
         };
     }
