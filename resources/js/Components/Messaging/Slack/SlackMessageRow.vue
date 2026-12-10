@@ -125,7 +125,6 @@ const isGone = computed(() => !!override.value?.is_deleted && !override.value.re
 
 const canAct = computed(() => !!write.value?.allowed && channelId.value !== null && !shown.value.is_deleted && !shown.value.is_system)
 const canReact = canAct
-const canPin = computed(() => canAct.value && !write.value?.direct)
 const profileUserId = computed(() => (props.channel || shown.value.author.is_bot || shown.value.author.user_id === myId.value ? null : shown.value.author.user_id))
 const KLIPY_GIF = /^https:\/\/static\.klipy\.com\/\S+\.(gif|webp)$/i
 const gifUrl = computed<string | null>(() => {
@@ -261,7 +260,7 @@ const toolbarMenu = computed<DeskToolbarMenuItem[]>(() => [
     { label: ctrans("Remind me in an hour"), icon: "fal fa-bell", command: () => remind(inAnHour(timezone.value)) },
     { label: ctrans("Remind me tomorrow at 9:00"), icon: "fal fa-bell", command: () => remind(tomorrowAtNine(timezone.value)) },
     { label: ctrans("Remind me at a time…"), icon: "fal fa-bell", command: () => (choosingReminder.value = true) },
-    ...(canPin.value ? [{ label: shown.value.is_pinned ? ctrans("Unpin from channel") : ctrans("Pin to channel"), icon: "fal fa-thumbtack", command: togglePin }] : []),
+    ...(canAct.value ? [{ label: shown.value.is_pinned ? ctrans("Unpin from channel") : ctrans("Pin to channel"), icon: "fal fa-thumbtack", command: togglePin }] : []),
     ...(isOwn.value
         ? [
             { label: ctrans("Edit message"), icon: "fal fa-pencil", command: startEdit },

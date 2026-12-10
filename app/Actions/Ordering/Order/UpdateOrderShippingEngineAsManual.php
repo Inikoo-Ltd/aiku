@@ -57,6 +57,7 @@ class UpdateOrderShippingEngineAsManual extends OrgAction
             [
                 'shipping_engine' => OrderShippingEngineEnum::MANUAL,
                 'shipping_amount' => Arr::get($modelData, 'shipping_amount'),
+                'is_shipping_tbc' => false,
             ]
         );
 

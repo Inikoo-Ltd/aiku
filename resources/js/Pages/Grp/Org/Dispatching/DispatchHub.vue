@@ -61,6 +61,7 @@ const props = defineProps<{
     can_edit?: boolean
     reports_route?: { name: string; parameters: Record<string, string> }
     gate_route?: { name: string; parameters: Record<string, string> } | null
+    export_proof_route?: { name: string; parameters: Record<string, string> } | null
     backlog_history?: any
     intervals: any
     settings: any
@@ -271,6 +272,13 @@ const trolleyRoute = (trolley: { slug: string }) =>
                     class="text-sm font-medium text-gray-700 hover:underline"
                 >
                     {{ ctrans("The gate") }} →
+                </Link>
+                <Link
+                    v-if="export_proof_route"
+                    :href="route(export_proof_route.name, export_proof_route.parameters)"
+                    class="text-sm font-medium text-gray-700 hover:underline"
+                >
+                    {{ ctrans("Exports without proof") }} →
                 </Link>
                 <Link
                     v-if="reports_route"

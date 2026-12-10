@@ -289,10 +289,10 @@ const markAsValid = () => {
 
 <template>
     <div class="relative">
-        <div class="relative">
-            <div class="flex flex-col gap-2 sm:flex-row">
+        <div class="relative z-10 [container-type:inline-size]">
+            <div class="flex flex-col gap-2 [@container(min-width:20rem)]:flex-row">
                 <Multiselect
-                    class="sm:!w-56 sm:shrink-0"
+                    class="[@container(min-width:20rem)]:!w-44 [@container(min-width:20rem)]:shrink-0"
                     searchable
                     :options="countryOptions"
                     :model-value="countryCode"

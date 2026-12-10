@@ -761,3 +761,65 @@ test('the QA list filters by ticket status, keeps tickets being QA checked whate
     get(route('grp.tickets.index'))->assertInertia(fn (AssertableInertia $page) => expect(collect($page->toArray()['props']['qa_checking'])->pluck('id')->all())
         ->toContain($checkingOpen->id, $checkingByOther->id)->not->toContain($done->id));
 });
+
+test('a QA pass closes a ticket with deployed code again: resolved when the fix is live, pending deploy when it is not, left alone without code', function () {
+    Mail::fake();
+    Notification::fake();
+    $engineer = User::factory()->create(['group_id' => $this->group->id]);
+    $qa       = User::factory()->create(['group_id' => $this->group->id]);
+    $reporter = User::factory()->create(['group_id' => $this->group->id]);
+    setPermissionsTeamId($this->group->id);
+    $engineer->assignRole('help-desk-clerk');
+    $qa->assignRole('qa');
+
+    $commit = fn (string $hash, $at) => ['hash' => $hash, 'subject' => 'fix', 'deployment_id' => 1, 'version' => 'v1', 'deployed_at' => $at->toIso8601String()];
+    $failThenPass = function (Ticket $ticket) use ($engineer, $qa) {
+        actingAs($qa);
+        patch(route('grp.models.ticket.update', $ticket->id), ['qa_status' => 'failed', 'qa_note' => 'Still wrong'])->assertRedirect();
+        $ticket->comments()->where('has_qa_verdict', TicketQaStatusEnum::FAILED->value)->update(['created_at' => now()->subHour()]);
+        actingAs($engineer);
+        patch(route('grp.models.ticket.update', $ticket->id), ['qa_status' => 'requested', 'qa_user_id' => $qa->id])->assertRedirect();
+    };
+    $makeTicket = function (string $subject, array $commits) use ($reporter, $engineer) {
+        $ticket = StoreTicket::make()->action($this->group, ['subject' => $subject, 'reporter_type' => 'User', 'reporter_id' => $reporter->id]);
+        UpdateTicket::make()->action($ticket, ['assignee_id' => $engineer->id, 'status' => TicketStatusEnum::IN_PROGRESS->value]);
+        $ticket->update(['data' => array_merge($ticket->refresh()->data ?? [], ['commits' => $commits])]);
+
+        return $ticket->refresh();
+    };
+
+    $live = $makeTicket('Fix deployed after the fail', [$commit('aaa1111', now()->subDays(2)), $commit('bbb2222', now()->subMinutes(10))]);
+    $failThenPass($live);
+    actingAs($qa);
+    patch(route('grp.models.ticket.update', $live->id), ['qa_status' => 'passed'])->assertRedirect();
+    expect($live->refresh()->status)->toBe(TicketStatusEnum::RESOLVED)
+        ->and($live->resolved_at)->not->toBeNull();
+
+    $onMain = $makeTicket('Fix not deployed yet', [$commit('ccc3333', now()->subDays(2))]);
+    $failThenPass($onMain);
+    actingAs($qa);
+    patch(route('grp.models.ticket.update', $onMain->id), ['qa_status' => 'passed'])->assertRedirect();
+    expect($onMain->refresh()->status)->toBe(TicketStatusEnum::PENDING_DEPLOY);
+
+    $neverFailed = $makeTicket('Passed first time', [$commit('ddd4444', now()->subDay())]);
+    actingAs($engineer);
+    patch(route('grp.models.ticket.update', $neverFailed->id), ['qa_status' => 'requested', 'qa_user_id' => $qa->id])->assertRedirect();
+    actingAs($qa);
+    patch(route('grp.models.ticket.update', $neverFailed->id), ['qa_status' => 'passed'])->assertRedirect();
+    expect($neverFailed->refresh()->status)->toBe(TicketStatusEnum::RESOLVED);
+
+    $noCode = $makeTicket('Data fix only', []);
+    actingAs($engineer);
+    patch(route('grp.models.ticket.update', $noCode->id), ['qa_status' => 'requested', 'qa_user_id' => $qa->id])->assertRedirect();
+    actingAs($qa);
+    patch(route('grp.models.ticket.update', $noCode->id), ['qa_status' => 'passed'])->assertRedirect();
+    expect($noCode->refresh()->status)->toBe(TicketStatusEnum::IN_PROGRESS);
+
+    $toldCustomer = $makeTicket('Customer waits for the closing note', [$commit('eee5555', now()->subDay())]);
+    $toldCustomer->update(['closes_source' => true]);
+    actingAs($engineer);
+    patch(route('grp.models.ticket.update', $toldCustomer->id), ['qa_status' => 'requested', 'qa_user_id' => $qa->id])->assertRedirect();
+    actingAs($qa);
+    patch(route('grp.models.ticket.update', $toldCustomer->id), ['qa_status' => 'passed'])->assertRedirect();
+    expect($toldCustomer->refresh()->status)->toBe(TicketStatusEnum::IN_PROGRESS);
+});

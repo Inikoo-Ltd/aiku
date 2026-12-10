@@ -181,6 +181,7 @@ class EditFulfilmentCustomer extends OrgAction
                                     'type'        => 'password',
                                     'label'       => __('Click & Drop API key'),
                                     'value'       => '',
+                                    'use_generate_password' => false,
                                     'information' => filled($fulfilmentCustomer->getRawOriginal('click_and_drop_api_key')) ? __('A key is saved. Enter a new one only to replace it.') : __('Saved encrypted. Used once a service code is saved too.'),
                                     'required'    => false,
                                 ],

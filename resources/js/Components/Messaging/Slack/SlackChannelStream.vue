@@ -249,7 +249,7 @@ const pinsLoading = ref(false)
 const pinsError = ref<string | null>(null)
 
 const isVerbaPhone = useIsVerbaPhone()
-const canBookmark = computed(() => !!write.value?.allowed && !write.value.direct)
+const canBookmark = computed(() => !!write.value?.allowed)
 const isInfoOpen = ref(false)
 const infoButton = ref<HTMLElement | null>(null)
 const channelTitle = computed(() => (props.channel.is_direct && props.channel.other_user_id
@@ -581,7 +581,7 @@ const updateListing = (isListed: boolean) => {
                                     <span class="truncate">{{ bookmark.title }}</span>
                                 </span>
                                 <button
-                                    v-if="write?.allowed && !write.direct && bookmark.url"
+                                    v-if="write?.allowed && bookmark.url"
                                     type="button"
                                     class="pointer-events-none absolute inset-y-px right-px flex items-center rounded-r bg-gradient-to-l from-white from-60% to-transparent pl-5 pr-1 text-xs text-[color:var(--vx-head-muted,#6b7280)] opacity-0 transition-opacity duration-150 hover:text-[color:var(--vx-head-accent,#1f2937)] focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/bookmark:pointer-events-auto group-hover/bookmark:opacity-100"
                                     v-tooltip="ctrans('Edit bookmark')"

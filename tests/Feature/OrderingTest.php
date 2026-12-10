@@ -5188,6 +5188,80 @@ test('a business collecting with a valid EU tax number pays local VAT until the 
     }
 });
 
+test('a zero-rated UK export the customer courier took is listed until its proof is attached, without touching its amounts (INI-726)', function () {
+    DB::beginTransaction();
+    try {
+        $uk = Country::where('code', 'GB')->first();
+        $this->organisation->forceFill(['country_id' => $uk->id])->save();
+        $addressIn = fn (string $countryCode) => \App\Models\Helpers\Address::create(array_merge(
+            \App\Models\Helpers\Address::factory()->definition(),
+            ['group_id' => $this->shop->group_id, 'country_code' => $countryCode, 'country_id' => Country::where('code', $countryCode)->value('id')]
+        ));
+
+        $order = StoreOrder::make()->action(freshCustomerLike($this->shop, $this->customer), Order::factory()->definition());
+        StoreTransaction::make()->action($order, $this->product->historicAsset, Transaction::factory()->definition());
+        $order        = SubmitOrder::make()->action($order);
+        $deliveryNote = SendOrderToWarehouse::make()->action($order, []);
+        $zeroRated    = TaxCategory::where('rate', 0)->first();
+        $standard     = TaxCategory::where('rate', '>', 0)->first();
+        $usAddress    = $addressIn('US');
+        $order->forceFill([
+            'state'               => OrderStateEnum::DISPATCHED,
+            'dispatched_at'       => now(),
+            'source_id'           => null,
+            'tax_category_id'     => $zeroRated->id,
+            'delivery_address_id' => $usAddress->id,
+        ])->save();
+
+        $isListed = fn () => Order::whereKey($order->id)->exportedWithoutOurShipment()->exists();
+        expect($isListed())->toBeTrue();
+
+        $order->update(['delivery_address_id' => $addressIn('IM')->id]);
+        expect($isListed())->toBeFalse();
+        $order->update(['delivery_address_id' => $usAddress->id, 'tax_category_id' => $standard->id]);
+        expect($isListed())->toBeFalse();
+        $order->update(['tax_category_id' => $zeroRated->id]);
+
+        $this->organisation->update(['settings' => array_merge($this->organisation->settings ?? [], ['export_proof' => ['notify_user_ids' => [$this->user->id]]])]);
+        $notify = \App\Actions\Dispatching\ExportProof\NotifyExportProofNeeded::class;
+        expect($notify::run($order->refresh()))->toBe(1)
+            ->and($this->user->notifications()->where('type', \App\Notifications\ExportProofNeededNotification::class)->count())->toBe(1)
+            ->and($notify::run($order))->toBe(0);
+
+        $exportsPage = route('grp.org.warehouses.show.dispatching.export_proof', [$this->organisation->slug, $deliveryNote->warehouse->slug]);
+        $this->get($exportsPage)->assertOk()->assertInertia(
+            fn (AssertableInertia $page) => $page->where('data.data.0.reference', $order->reference)
+                ->where('data.data.0.proofs', [])
+                ->where('data.data.0.can_attach', true)
+                ->where('data.data.0.due_by', now()->addMonths(3)->toDateString())
+                ->etc()
+        );
+
+        $amounts = $order->refresh()->only(['tax_category_id', 'net_amount', 'tax_amount', 'total_amount']);
+        $this->post(route('grp.models.order.export_proof.attach', ['order' => $order->id]), [
+            'attachments' => [UploadedFile::fake()->create('air-waybill.pdf', 10, 'application/pdf')],
+        ])->assertSessionHasNoErrors();
+        expect($order->refresh()->hasExportProof())->toBeTrue()
+            ->and($order->only(['tax_category_id', 'net_amount', 'tax_amount', 'total_amount']))->toBe($amounts)
+            ->and($isListed())->toBeTrue();
+
+        $this->get($exportsPage)->assertOk()->assertInertia(
+            fn (AssertableInertia $page) => $page->where('data.data.0.proofs.0.caption', 'air-waybill')->etc()
+        );
+        $this->get(route('grp.media.download', $order->attachments()->wherePivot('scope', Order::EXPORT_PROOF_ATTACHMENT_SCOPE)->first()->ulid))->assertOk();
+
+        $shipper = StoreShipper::make()->action($order->organisation, ['code' => 'ini726', 'name' => 'ini726', 'trade_as' => 'ini726']);
+        StoreShipment::make()->action($deliveryNote, $shipper, ['reference' => 'ini726', 'tracking' => 'ini726']);
+        expect($isListed())->toBeFalse()
+            ->and(\App\Actions\Dispatching\ExportProof\NotifyExportProofNeeded::run($order))->toBe(0);
+        $this->post(route('grp.models.order.export_proof.attach', ['order' => $order->id]), [
+            'attachments' => [UploadedFile::fake()->create('cmr.pdf', 10, 'application/pdf')],
+        ])->assertForbidden();
+    } finally {
+        DB::rollBack();
+    }
+});
+
 test('ticking collection on a delivery note stores the shop collection address, not the customer address', function () {
     DB::beginTransaction();
     try {

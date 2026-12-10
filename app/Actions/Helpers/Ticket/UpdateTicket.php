@@ -25,6 +25,7 @@ use App\Models\SysAdmin\User;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -74,8 +75,8 @@ class UpdateTicket extends OrgAction
            again. Only from Done - failing a ticket that is still in progress changes nothing,
            since it is already where it needs to be - and only when the caller is not setting a
            status itself, so an explicit choice always wins, and only when QA left "Reopen ticket
-           back" ticked. Passing and skipping never move a
-           ticket. The status block below does the rest: it clears resolved_at and closed_at and
+           back" ticked. Skipping never moves a ticket; passing is the block after this one.
+           The status block below does the rest: it clears resolved_at and closed_at and
            restores started_at, and the usual status notifications go out. */
         if (Arr::get($modelData, 'qa_status') === TicketQaStatusEnum::FAILED->value
             && $reopensOnQaFailure
@@ -83,6 +84,17 @@ class UpdateTicket extends OrgAction
             && !Arr::exists($modelData, 'status')
         ) {
             data_set($modelData, 'status', TicketStatusEnum::IN_PROGRESS->value);
+        }
+
+        if (Arr::get($modelData, 'qa_status') === TicketQaStatusEnum::PASSED->value
+            && $ticket->status === TicketStatusEnum::IN_PROGRESS
+            && !$ticket->closes_source
+            && !Arr::exists($modelData, 'status')
+        ) {
+            $passStatus = $this->statusOnQaPass($ticket);
+            if ($passStatus) {
+                data_set($modelData, 'status', $passStatus->value);
+            }
         }
 
         if (Arr::exists($modelData, 'assignee_id') && Arr::get($modelData, 'assignee_id') != $ticket->assignee_id) {
@@ -389,6 +401,30 @@ class UpdateTicket extends OrgAction
             'body'        => $body,
             'is_internal' => true,
         ]);
+    }
+
+    /* A QA fail reopens a done ticket, so a pass has to close it again or it stays in progress
+       with nothing left to do. Only for code work: a ticket with no deployed commit (a data
+       fix, an answer) is left for a person to close. The fix counts as live when a commit
+       reached production after the last QA fail; otherwise QA checked it on main ahead of the
+       deploy, and the next deployment closes it. */
+    private function statusOnQaPass(Ticket $ticket): ?TicketStatusEnum
+    {
+        $deployedAt = collect(data_get($ticket->data, 'commits', []))->pluck('deployed_at')->filter();
+        if ($deployedAt->isEmpty()) {
+            return null;
+        }
+
+        $lastFail = $ticket->comments()->where('has_qa_verdict', TicketQaStatusEnum::FAILED->value)->max('created_at');
+        if ($lastFail === null) {
+            return TicketStatusEnum::RESOLVED;
+        }
+
+        $lastFail = Carbon::parse($lastFail);
+
+        return $deployedAt->contains(fn (string $at) => Carbon::parse($at)->gt($lastFail))
+            ? TicketStatusEnum::RESOLVED
+            : TicketStatusEnum::PENDING_DEPLOY;
     }
 
     private function reporterHearsAboutStatus(Ticket $ticket, ?User $actor): bool

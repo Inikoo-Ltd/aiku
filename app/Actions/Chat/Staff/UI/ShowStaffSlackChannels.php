@@ -426,8 +426,8 @@ class ShowStaffSlackChannels extends OrgAction
 
     /**
      * A Slack DM or group DM is written to only with the person's own token and their private opt-in (INI-593), never by
-     * the stand-in bot; without them the box gives the reason. Messages, edits, deletes, reactions and files; no pins or
-     * bookmarks (direct).
+     * the stand-in bot; without them the box gives the reason. Messages, edits, deletes, reactions, pins, bookmarks and
+     * files; no channel changes (direct).
      *
      * @return array{allowed: bool, reason: string|null, stand_in: bool, direct: bool, connect_url: string|null, people?: list<array{id: string, label: string}>, channels?: list<array{id: string, label: string}>, member_count?: int, max_file_bytes?: int, max_large_file_bytes?: int|null}
      */

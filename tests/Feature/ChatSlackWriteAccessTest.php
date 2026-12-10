@@ -1158,7 +1158,7 @@ describe('writing in private Slack channels, INI-636', function () {
         expect(SlackMessage::where('slack_channel_id', $this->channel->id)->count())->toBe(2);
     });
 
-    test('a file keeps only its private copy, made at upload, never a public one, and pins, bookmarks and scheduled messages stay closed', function () {
+    test('a file keeps only its private copy, made at upload, never a public one, pins and bookmarks work, and scheduled messages stay closed', function () {
         \Illuminate\Support\Facades\Storage::fake('local');
         $fileId = 'FP'.Str::upper(Str::random(8));
         Http::fake([
@@ -1177,12 +1177,18 @@ describe('writing in private Slack channels, INI-636', function () {
 
         expect(SlackMessage::where('slack_channel_id', $this->channel->id)->where('ts', $this->ts)->value('sent_from_aiku'))->toBeTrue();
 
+        Http::fake(['slack.com/api/pins.add' => Http::response(['ok' => true])]);
+        actingAs($this->member)->postJson(($this->url)('pin.toggle'), ['ts' => $this->ts, 'pinned' => true])->assertOk()->assertJsonPath('pinned_count', 1);
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://slack.com/api/pins.add' && $request['channel'] === $this->channel->slack_id);
+        expect(SlackMessage::where('slack_channel_id', $this->channel->id)->where('ts', $this->ts)->value('pinned_at'))->not->toBeNull();
+        Http::fake(['slack.com/api/bookmarks.add' => Http::response(['ok' => true, 'bookmark' => ['id' => 'Bk1', 'title' => 'Plan', 'link' => 'https://example.com/plan', 'rank' => 'a']])]);
+        actingAs($this->member)->postJson(($this->url)('bookmarks.store'), ['title' => 'Plan', 'link' => 'https://example.com/plan'])->assertOk()->assertJsonPath('bookmarks.0.title', 'Plan');
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://slack.com/api/bookmarks.add' && $request['channel_id'] === $this->channel->slack_id);
+
         $sent = Http::recorded()->count();
         $schedule = StaffMessageSchedule::create(['group_id' => $this->group->id, 'user_id' => $this->member->id, 'slack_channel_id' => $this->channel->id, 'text' => 'Later', 'send_at' => now()->subMinute(), 'state' => StaffMessageSchedule::PENDING]);
         expect(SendStaffMessageSchedule::run($schedule))->toBeFalse()
             ->and($schedule->refresh()->state)->toBe(StaffMessageSchedule::FAILED);
-        actingAs($this->member)->postJson(($this->url)('pin.toggle'), ['ts' => $this->ts, 'pinned' => true])->assertForbidden();
-        actingAs($this->member)->postJson(($this->url)('bookmarks.store'), ['title' => 'x', 'link' => 'https://example.com'])->assertForbidden();
         expect(fn () => ScheduleStaffMessage::ensureSendable($this->member, $this->channel, null, 'Later', false))->toThrow(ValidationException::class)
             ->and(Http::recorded()->count())->toBe($sent);
         Event::assertNotDispatched(SlackChannelMessageChanged::class);
