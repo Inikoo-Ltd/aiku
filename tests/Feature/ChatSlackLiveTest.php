@@ -1147,3 +1147,70 @@ test('DM names for the whole list come in two queries and match naming each DM o
         ->and($queries)->toBeLessThanOrEqual(4)
         ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::directName($channels[2], $this->viewer))->toBe('Bob, Cat Real');
 });
+
+test('A Slack DM names the workspace of its gaps and says whose they are; a member asks a colleague to bring theirs once a day through Aiku, nobody else may ask, and a colleague who said yes drops out', function () {
+    slackDirectSetup($this);
+    \Illuminate\Support\Facades\Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-secret', 'name_suffix' => 'awa', 'name' => 'AW Advantage']]);
+    $viewerAwa = "UVIEWAWA{$this->s}";
+    $beeAwa    = "UBEEAWA{$this->s}";
+    SlackUser::create(['slack_id' => $viewerAwa, 'user_id' => $this->viewer->id, 'email' => $this->viewer->email, 'real_name' => 'Viewer Person', 'data' => ['team_id' => 'TAWA']]);
+    SlackUser::create(['slack_id' => $beeAwa, 'user_id' => $this->bee->id, 'email' => $this->bee->email, 'real_name' => 'Bee Person', 'data' => ['team_id' => 'TAWA']]);
+
+    $channel = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "DAWA{$this->s}", 'slack_team_id' => 'TAWA', 'direct_type' => 'im', 'is_private' => true, 'is_public' => false, 'is_member' => false]);
+    \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->addMembers($channel, [$viewerAwa, $beeAwa]);
+    foreach ([1 => [$viewerAwa, $this->viewer], 2 => [$beeAwa, $this->bee]] as $i => [$slackId, $author]) {
+        $channel->messages()->create([
+            'ts'            => ($this->ts)($i),
+            'sent_at'       => \Illuminate\Support\Carbon::createFromTimestamp((int) ($this->ts)($i)),
+            'slack_user_id' => $slackId,
+            'user_id'       => $author->id,
+        ]);
+    }
+
+    $messages = slackDirectStreamMessages($channel);
+    $rows     = \App\Actions\Chat\Staff\Slack\GetSlackChannelMessages::make()->rows($channel, $messages, $this->viewer);
+    expect(collect($rows)->pluck('workspace')->unique()->all())->toBe(['AW Advantage'])
+        ->and(collect($rows)->every(fn (array $row) => $row['is_gap']))->toBeTrue();
+
+    $gaps = \App\Actions\Chat\Staff\Slack\GetSlackDirectGaps::make()->handle($channel, $this->viewer);
+    expect($gaps['workspace'])->toBe('AW Advantage')
+        ->and($gaps['mine'])->toBeTrue()
+        ->and($gaps['bring_url'])->toBe(route('grp.profile.edit', ['section' => 'slack']))
+        ->and($gaps['others'])->toBe([['user_id' => $this->bee->id, 'name' => $this->bee->chatName(), 'asked' => false]])
+        ->and(\App\Actions\Chat\Staff\Slack\GetSlackDirectGaps::make()->handle($this->channel, $this->viewer))->toBeNull();
+
+    $asks = fn () => \App\Models\Chat\StaffMessage::where('body', 'like', '%would like to read your messages from AW Advantage%')
+        ->whereHas('conversation.participants', fn ($query) => $query->where('users.id', $this->bee->id))->count();
+    $ask  = fn (User $user, int $userId) => actingAs($user)->postJson(route('grp.chat.staff.slack.bring_ask.store', ['slackChannel' => $channel->id]), ['user_id' => $userId]);
+    $before = $asks();
+
+    $ask($this->stranger, $this->bee->id)->assertForbidden();
+    $ask($this->viewer, $this->stranger->id)->assertUnprocessable()->assertJsonValidationErrors('user_id');
+    $ask($this->viewer, $this->bee->id)->assertOk()->assertExactJson(['asked' => true]);
+    $ask($this->viewer, $this->bee->id)->assertOk()->assertExactJson(['asked' => true]);
+    expect($asks())->toBe($before + 1)
+        ->and(\App\Actions\Chat\Staff\Slack\GetSlackDirectGaps::make()->handle($channel, $this->viewer)['others'][0]['asked'])->toBeTrue();
+
+    $connection = \App\Models\Chat\SlackConnection::create([
+        'user_id'       => $this->bee->id,
+        'slack_user_id' => $beeAwa,
+        'team_id'       => 'TAWA',
+        'token'         => 'xoxp-test-'.$beeAwa,
+        'scopes'        => implode(',', [...\App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::USER_SCOPES, ...\App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::PRIVATE_SCOPES]),
+        'connected_at'  => now(),
+    ]);
+    $connection->grantPrivateConsent(\App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::PRIVATE_CONSENT_VERSION, \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::PRIVATE_TERMS_VERSION);
+
+    $gaps = \App\Actions\Chat\Staff\Slack\GetSlackDirectGaps::make()->handle($channel, $this->viewer);
+    expect($gaps['others'])->toBe([])
+        ->and($gaps['mine'])->toBeTrue()
+        ->and(\App\Actions\Chat\Staff\Slack\GetSlackDirectGaps::make()->handle($channel, $this->bee))->toMatchArray(['mine' => false, 'others' => [['user_id' => $this->viewer->id, 'name' => $this->viewer->chatName(), 'asked' => false]]]);
+});
+
+function slackDirectStreamMessages(SlackChannel $channel): \Illuminate\Support\Collection
+{
+    return \App\Actions\Chat\Staff\Slack\GetSlackChannelMessages::streamQuery($channel)
+        ->with(\App\Actions\Chat\Staff\Slack\GetSlackChannelMessages::relations())
+        ->orderBy('ts')
+        ->get(\App\Actions\Chat\Staff\Slack\GetSlackChannelMessages::COLUMNS);
+}
