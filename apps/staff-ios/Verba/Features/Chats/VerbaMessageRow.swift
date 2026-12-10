@@ -57,21 +57,10 @@ struct VerbaMessageRow: View {
                         .foregroundStyle(VerbaColor.muted)
                 }
                 VStack(alignment: .leading, spacing: 4) {
+                    myBubbleLine
                     content
                 }
                 .modifier(VerbaBubbleStyle(isMine: true))
-                HStack(spacing: 4) {
-                    if message.isPinned {
-                        Image(systemName: "pin.fill").foregroundStyle(Color(hex: 0x9A6A00))
-                    }
-                    if message.isEdited {
-                        Text("(edited)")
-                    }
-                    Text(verbatim: message.time)
-                    ticks
-                }
-                .font(.system(size: 11))
-                .foregroundStyle(VerbaColor.faint)
             }
         }
     }
@@ -91,11 +80,18 @@ struct VerbaMessageRow: View {
                         .font(.system(size: 11).italic())
                         .foregroundStyle(VerbaColor.muted)
                 }
-                if startsRun {
+                if startsRun, !usesBubble {
                     nameLine
                 }
                 if usesBubble {
                     VStack(alignment: .leading, spacing: 4) {
+                        if startsRun {
+                            if isMine {
+                                myBubbleLine
+                            } else {
+                                nameLine
+                            }
+                        }
                         content
                     }
                     .modifier(VerbaBubbleStyle(isMine: isMine))
@@ -105,6 +101,21 @@ struct VerbaMessageRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var myBubbleLine: some View {
+        HStack(spacing: 4) {
+            Text(verbatim: "\(author?.name ?? "") · \(message.time)")
+            if message.isPinned {
+                Image(systemName: "pin.fill").foregroundStyle(Color(hex: 0x9A6A00))
+            }
+            if message.isEdited {
+                Text("(edited)")
+            }
+            ticks
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(VerbaColor.muted)
     }
 
     private var nameLine: some View {

@@ -10,18 +10,152 @@ struct VerbaComposer: View {
     var onAttach: (() -> Void)?
     var onEmoji: (() -> Void)?
     var onGif: (() -> Void)?
+    var mentionCandidates: [VerbaPerson] = []
+    var pendingFiles: Binding<[VerbaAttachment]>?
+    var quickReplies: [String] = []
+    var onQuickReply: ((String) -> Void)?
     let onSend: () -> Void
     @State private var showsFormatting = true
     @State private var isRecording = false
 
+    static let fileLimit = 5
+
+    private var files: [VerbaAttachment] { pendingFiles?.wrappedValue ?? [] }
+
     private var canSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !files.isEmpty
+    }
+
+    private var mentionQuery: String? {
+        let token = draft.split(omittingEmptySubsequences: false) { $0 == " " || $0 == "\n" }.last ?? ""
+        guard token.hasPrefix("@") else { return nil }
+        return token.dropFirst().lowercased()
+    }
+
+    private var mentionMatches: [VerbaPerson] {
+        guard let query = mentionQuery else { return [] }
+        return Array(mentionCandidates.filter { person in
+            person.id != VerbaStore.meID && (query.isEmpty || person.handle.lowercased().hasPrefix(query) || person.name.lowercased().hasPrefix(query))
+        }.prefix(5))
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if !mentionMatches.isEmpty {
+                mentionList
+            } else if draft.isEmpty, files.isEmpty, replyingTo == nil, !quickReplies.isEmpty, !isRecording {
+                quickReplyRow
+            }
+            box
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
+    }
+
+    private var mentionList: some View {
+        VStack(spacing: 0) {
+            ForEach(mentionMatches) { person in
+                Button {
+                    insertMention(person)
+                } label: {
+                    HStack(spacing: 8) {
+                        VerbaAvatar(person, size: 22, showsPresence: false)
+                        Text(verbatim: person.name)
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(VerbaColor.text)
+                        Text(verbatim: "@\(person.handle)")
+                            .font(.system(size: 14))
+                            .foregroundStyle(VerbaColor.muted)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .background(person.id == mentionMatches.first?.id ? VerbaColor.surfaceSoft : .clear, in: RoundedRectangle(cornerRadius: 8))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: "\(person.name), @\(person.handle)"))
+            }
+        }
+        .padding(4)
+        .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(VerbaColor.lineStrong))
+    }
+
+    private var quickReplyRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(quickReplies, id: \.self) { reply in
+                    Button {
+                        onQuickReply?(reply)
+                    } label: {
+                        Text(L10n.text(reply))
+                            .font(.system(size: 13))
+                            .foregroundStyle(VerbaColor.text)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 32)
+                            .overlay(Capsule().strokeBorder(VerbaColor.lineStrong))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.vertical, 6)
+        }
+    }
+
+    private func insertMention(_ person: VerbaPerson) {
+        guard mentionQuery != nil, let atIndex = draft.lastIndex(of: "@") else { return }
+        draft = String(draft[..<atIndex]) + "@\(person.handle) "
+    }
+
+    private var fileChips: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            FlowLayout(spacing: 6, lineSpacing: 6) {
+                ForEach(Array(files.enumerated()), id: \.offset) { index, file in
+                    HStack(spacing: 4) {
+                        Text(verbatim: Self.fileName(file))
+                            .font(.system(size: 13))
+                            .foregroundStyle(VerbaColor.text)
+                            .lineLimit(1)
+                        Button {
+                            pendingFiles?.wrappedValue.remove(at: index)
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(VerbaColor.muted)
+                                .frame(width: 24, height: 24)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(L10n.format("Remove %@", Self.fileName(file))))
+                    }
+                    .padding(.leading, 8)
+                    .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 6))
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+    }
+
+    static func fileName(_ attachment: VerbaAttachment) -> String {
+        switch attachment {
+        case .photo(let label): label
+        case .file(let name, _, _): name
+        case .gif(let name): name
+        case .voice: L10n.text("Voice note")
+        }
+    }
+
+    private var box: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let replyingTo {
                 replyStrip(replyingTo)
+            }
+            if !files.isEmpty {
+                fileChips
             }
             if isRecording {
                 recordingBar
@@ -38,13 +172,17 @@ struct VerbaComposer: View {
                     .padding(.vertical, 8)
                     .accessibilityIdentifier("verba.composer")
                 actionBar
+                if !files.isEmpty {
+                    Text(L10n.format("Up to %lld files in one message.", Self.fileLimit))
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.muted)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 8)
+                }
             }
         }
         .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(VerbaColor.lineStrong))
-        .padding(.horizontal, 10)
-        .padding(.top, 6)
-        .padding(.bottom, 8)
     }
 
     private func replyStrip(_ quote: VerbaQuote) -> some View {

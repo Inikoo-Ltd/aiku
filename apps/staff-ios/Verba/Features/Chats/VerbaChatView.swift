@@ -9,6 +9,7 @@ struct VerbaChatView: View {
     @Environment(VerbaTabs.self) private var tabs
     @State private var tab: VerbaChatTab = .messages
     @State private var draft = ""
+    @State private var pendingFiles: [VerbaAttachment] = []
     @State private var replyingTo: VerbaQuote?
     @State private var sheet: VerbaChatSheet?
     @State private var showsOriginal: Set<Int> = []
@@ -42,10 +43,20 @@ struct VerbaChatView: View {
                         },
                         onAttach: { sheet = .attach },
                         onEmoji: { sheet = .emoji },
-                        onGif: { sheet = .gif }
+                        onGif: { sheet = .gif },
+                        mentionCandidates: mentionCandidates(chat),
+                        pendingFiles: $pendingFiles,
+                        quickReplies: chat?.isDesk == true ? [] : VerbaQuickReplies.replies(to: lastMessageFromOthers()),
+                        onQuickReply: { reply in
+                            store.send(L10n.text(reply), to: chatID, quote: nil)
+                        }
                     ) {
                         store.send(draft, to: chatID, quote: replyingTo)
+                        for file in pendingFiles {
+                            store.send(file, to: chatID)
+                        }
                         draft = ""
+                        pendingFiles = []
                         replyingTo = nil
                     }
                 }
@@ -53,6 +64,8 @@ struct VerbaChatView: View {
                 VerbaChatFilesView()
             case .stats:
                 VerbaChatStatsView()
+            case .team:
+                VerbaTeamVotesView(chatID: chatID)
             case .people:
                 VerbaChatPeopleView(people: (chat?.memberIDs ?? []).compactMap(store.person)) { person in
                     tabs.showProfile(person.id)
@@ -226,7 +239,13 @@ struct VerbaChatView: View {
     }
 
     private func tabs(_ chat: VerbaChat?) -> some View {
-        let shown = VerbaChatTab.allCases.filter { $0 != .people || !(chat?.isDesk ?? false) }
+        let shown = VerbaChatTab.allCases.filter { item in
+            switch item {
+            case .people: !(chat?.isDesk ?? false)
+            case .team: chat?.kind == .team
+            default: true
+            }
+        }
         return HStack(spacing: 0) {
             ForEach(shown, id: \.self) { item in
                 Button {
@@ -297,7 +316,6 @@ struct VerbaChatView: View {
                     }
                     if chat?.directPersonID != nil, let other = chat?.directPersonID.flatMap(store.person) {
                         typingLine(L10n.format("%@ is typing…", other.firstName))
-                        quickReplies
                     } else if chat?.kind == .ops {
                         typingLine(L10n.text("Sarah, Rina are typing…"))
                     }
@@ -338,26 +356,6 @@ struct VerbaChatView: View {
         .foregroundStyle(VerbaColor.muted)
         .padding(.horizontal, 16)
         .padding(.top, 8)
-    }
-
-    private var quickReplies: some View {
-        HStack(spacing: 6) {
-            ForEach(VerbaSample.quickReplies, id: \.self) { reply in
-                Button {
-                    store.send(L10n.text(reply), to: chatID, quote: nil)
-                } label: {
-                    Text(L10n.text(reply))
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(VerbaColor.text)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 30)
-                        .overlay(Capsule().strokeBorder(VerbaColor.lineStrong))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.top, 6)
     }
 
     private var alertsFooter: some View {
@@ -468,8 +466,12 @@ struct VerbaChatView: View {
             }
         case .attach:
             VerbaAttachSheet { attachment in
-                store.send(attachment, to: chatID)
                 sheet = nil
+                guard pendingFiles.count < VerbaComposer.fileLimit else {
+                    toasts.show(L10n.format("Up to %lld files in one message.", VerbaComposer.fileLimit), tone: .warn)
+                    return
+                }
+                pendingFiles.append(attachment)
             }
         case .raiseTicket(let message):
             VerbaRaiseTicketSheet(message: message, authorName: authorName(message.authorID), onRaised: { reference in
@@ -503,6 +505,28 @@ struct VerbaChatView: View {
                 sheet = .scheduled
             })
         }
+    }
+
+    private func mentionCandidates(_ chat: VerbaChat?) -> [VerbaPerson] {
+        let memberIDs = chat?.memberIDs ?? []
+        let ids = memberIDs.isEmpty ? store.people.map(\.id) : memberIDs + [VerbaStore.aikuID]
+        var seen = Set<Int>()
+        return ids.compactMap { id in
+            guard seen.insert(id).inserted else { return nil }
+            return store.person(id)
+        }
+    }
+
+    private func lastMessageFromOthers() -> VerbaMessage? {
+        guard let last = store.messages[chatID]?.last(where: { !$0.isDeleted && $0.alert == nil }) else { return nil }
+        if last.authorID != VerbaStore.meID {
+            return last
+        }
+        return store.messages[chatID]?.last { $0.authorID != VerbaStore.meID && !$0.isDeleted && $0.alert == nil }
+            .flatMap { other in
+                let mineAfter = store.messages[chatID]?.filter { $0.id > other.id && $0.authorID == VerbaStore.meID } ?? []
+                return mineAfter.contains { !VerbaQuickReplies.isAcknowledgement($0.body) } ? nil : other
+            }
     }
 
     private func deleteMessage(_ message: VerbaMessage) {
@@ -608,9 +632,11 @@ enum VerbaChatTab: CaseIterable, Hashable {
     case files
     case stats
     case people
+    case team
 
     var title: String {
         switch self {
+        case .team: "V·Team"
         case .messages: "Messages"
         case .files: "Files & links"
         case .stats: "Stats"
@@ -624,6 +650,7 @@ enum VerbaChatTab: CaseIterable, Hashable {
         case .files: "folder"
         case .stats: "chart.bar"
         case .people: "person.2"
+        case .team: "person.3"
         }
     }
 }

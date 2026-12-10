@@ -3,6 +3,8 @@ import SwiftUI
 struct VerbaSearchView: View {
     @Environment(AppRouter.self) private var router
     @State private var query = ""
+    @State private var filter = VerbaSearchFilter()
+    @State private var showsDeskResults = false
     @FocusState private var isFocused: Bool
     private let store = VerbaStore.shared
 
@@ -36,6 +38,7 @@ struct VerbaSearchView: View {
         .background(VerbaColor.surface)
         .verbaStatusBar(onDarkHeader: false)
         .onAppear { isFocused = true }
+        .onChange(of: query) { showsDeskResults = false }
     }
 
     private var suggestions: some View {
@@ -66,49 +69,180 @@ struct VerbaSearchView: View {
         }
     }
 
-    private var results: some View {
-        let found = store.messages.flatMap { chatID, list in
-            list.filter { $0.body.localizedCaseInsensitiveContains(query) }.map { (chatID, $0) }
+    private var found: [(chatID: String, message: VerbaMessage)] {
+        store.messages.flatMap { chatID, list in
+            list.filter { filter.matches($0, in: chatID, query: query, meID: VerbaStore.meID) }.map { (chatID: chatID, message: $0) }
         }
+        .sorted { ($0.message.id) > ($1.message.id) }
+    }
+
+    private var results: some View {
+        let all = found
+        let outsideDesks = all.filter { store.chat($0.chatID)?.isDesk != true }
+        let inDesks = all.filter { store.chat($0.chatID)?.isDesk == true }
+        let shown = showsDeskResults || outsideDesks.isEmpty ? outsideDesks + inDesks : outsideDesks
         return VStack(alignment: .leading, spacing: 10) {
-            if found.isEmpty {
+            filterChips
+            if filter.isFromMe {
+                Text("From me searches your Verba messages only.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            if all.isEmpty {
                 Text("Nothing found")
                     .font(.system(size: 14))
                     .foregroundStyle(VerbaColor.muted)
             }
-            ForEach(found, id: \.1.id) { chatID, message in
+            ForEach(shown, id: \.message.id) { item in
+                resultRow(chatID: item.chatID, message: item.message)
+            }
+            if !showsDeskResults, !inDesks.isEmpty, !outsideDesks.isEmpty {
                 Button {
-                    router.replace(with: VerbaRoute.chat(id: chatID))
+                    showsDeskResults = true
                 } label: {
-                    HStack(alignment: .top, spacing: 10) {
-                        if let author = store.person(message.authorID) {
-                            VerbaAvatar(author, size: 32, showsPresence: false)
-                        }
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
-                                Text(verbatim: store.person(message.authorID)?.name ?? "").font(.system(size: 13, weight: .bold))
-                                Text(verbatim: store.chat(chatID).map(store.title(of:)) ?? "").font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
-                                Spacer()
-                                Text(verbatim: "\(message.day) \(message.time)").font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
-                            }
-                            Text(highlighted(message.body))
-                                .font(.system(size: 14))
-                                .multilineTextAlignment(.leading)
-                        }
-                        .foregroundStyle(VerbaColor.text)
-                    }
-                    .padding(12)
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+                    Text("Show more from V·Desks")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(VerbaColor.muted)
+                        .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
             }
         }
     }
 
+    private func resultRow(chatID: String, message: VerbaMessage) -> some View {
+        Button {
+            router.replace(with: VerbaRoute.chat(id: chatID))
+        } label: {
+            HStack(alignment: .top, spacing: 10) {
+                if let author = store.person(message.authorID) {
+                    VerbaAvatar(author, size: 32, showsPresence: false)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) {
+                            metaLine(chatID: chatID, message: message)
+                        }
+                        VStack(alignment: .leading, spacing: 1) {
+                            metaLine(chatID: chatID, message: message)
+                        }
+                    }
+                    Text(highlighted(message.body))
+                        .font(.system(size: 14))
+                        .multilineTextAlignment(.leading)
+                }
+                .foregroundStyle(VerbaColor.text)
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(VerbaColor.line))
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func metaLine(chatID: String, message: VerbaMessage) -> some View {
+        Text(verbatim: store.person(message.authorID)?.name ?? "").font(.system(size: 14, weight: .black))
+        Text(verbatim: place(chatID)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+        Text(L10n.format("%@ at %@", L10n.text(message.day), message.time)).font(.system(size: 12)).foregroundStyle(VerbaColor.faint)
+    }
+
+    private func place(_ chatID: String) -> String {
+        guard let chat = store.chat(chatID) else { return "" }
+        switch chat.kind {
+        case .ops: return "V·Ops · \(chat.title)"
+        case .direct: return L10n.format("Verbs with %@", store.title(of: chat))
+        case .desk: return "#\(chat.title)"
+        default: return chat.title
+        }
+    }
+
+    private var filterChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                Menu {
+                    Button(L10n.text("Everywhere")) { filter.chatID = nil }
+                    ForEach(store.chats.filter { $0.kind != .alerts }) { chat in
+                        Button(store.title(of: chat)) { filter.chatID = chat.id }
+                    }
+                } label: {
+                    filterChip(label: "In", value: filter.chatID.flatMap(store.chat).map(store.title(of:)) ?? L10n.text("Everywhere"), isSet: filter.chatID != nil)
+                }
+                Menu {
+                    Button(L10n.text("Anyone")) { filter.personID = nil }
+                    ForEach(store.people.filter { $0.id != VerbaStore.meID }) { person in
+                        Button(person.name) {
+                            filter.personID = person.id
+                            filter.isFromMe = false
+                        }
+                    }
+                } label: {
+                    filterChip(label: "From", value: filter.personID.flatMap(store.person)?.name ?? L10n.text("Anyone"), isSet: filter.personID != nil)
+                }
+                toggleChip("From me", isOn: filter.isFromMe) {
+                    filter.isFromMe.toggle()
+                    if filter.isFromMe {
+                        filter.personID = nil
+                    }
+                }
+                Menu {
+                    ForEach(VerbaSearchFilter.After.allCases, id: \.self) { option in
+                        Button(L10n.text(option.rawValue)) { filter.after = option }
+                    }
+                } label: {
+                    filterChip(label: "After", value: L10n.text(filter.after.rawValue), isSet: filter.after != .anyDate)
+                }
+                Menu {
+                    ForEach(VerbaSearchFilter.Before.allCases, id: \.self) { option in
+                        Button(L10n.text(option.rawValue)) { filter.before = option }
+                    }
+                } label: {
+                    filterChip(label: "Before", value: L10n.text(filter.before.rawValue), isSet: filter.before != .anyDate)
+                }
+                toggleChip("Has a file", isOn: filter.hasFile) {
+                    filter.hasFile.toggle()
+                }
+            }
+        }
+    }
+
+    private func filterChip(label: String, value: String, isSet: Bool) -> some View {
+        HStack(spacing: 5) {
+            Text(L10n.text(label)).fontWeight(.bold).foregroundStyle(VerbaColor.muted)
+            Text(verbatim: value).foregroundStyle(isSet ? VerbaColor.text : VerbaColor.faint)
+        }
+        .font(.system(size: 13))
+        .padding(.horizontal, 12)
+        .frame(minHeight: 34)
+        .background(isSet ? VerbaColor.accentSoft : .clear, in: Capsule())
+        .overlay(Capsule().strokeBorder(VerbaColor.lineStrong))
+        .contentShape(Capsule())
+    }
+
+    private func toggleChip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(L10n.text(title))
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.text)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 34)
+                .background(isOn ? VerbaColor.accentSoft : .clear, in: Capsule())
+                .overlay(Capsule().strokeBorder(VerbaColor.lineStrong))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
     private func highlighted(_ text: String) -> AttributedString {
         var attributed = AttributedString(text)
-        if let range = attributed.range(of: query, options: .caseInsensitive) {
-            attributed[range].backgroundColor = VerbaColor.cautionSoft
+        for word in VerbaSearchFilter.words(in: query) {
+            var searchStart = attributed.startIndex
+            while let range = attributed[searchStart...].range(of: word, options: .caseInsensitive) {
+                attributed[range].backgroundColor = VerbaColor.cautionSoft
+                attributed[range].inlinePresentationIntent = .stronglyEmphasized
+                searchStart = range.upperBound
+            }
         }
         return attributed
     }

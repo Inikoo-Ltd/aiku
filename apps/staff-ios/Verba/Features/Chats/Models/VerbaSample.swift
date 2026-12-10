@@ -124,5 +124,4 @@ enum VerbaSample {
     ]
 
     static let quickReactions = ["✅", "👀", "🙌"]
-    static let quickReplies = ["Yes", "No", "I'll check"]
 }
