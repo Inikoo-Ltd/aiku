@@ -37702,5 +37702,21 @@
     "Select employee...": "Seleccione un empleado...",
     "Someone asks for leave that I approve": "Alguien solicita una ausencia que yo apruebo",
     "They will no longer be asked about leave requests. You can add them again later.": "Esta persona ya no recibirá solicitudes de ausencia para aprobar. Puede volver a añadirla más adelante.",
-    "You get this email because you approve leave requests.": "Recibe este correo porque aprueba solicitudes de ausencia."
+    "You get this email because you approve leave requests.": "Recibe este correo porque aprueba solicitudes de ausencia.",
+    "Against the 12 months before": "Frente a los 12 meses anteriores",
+    "Another supplier is preferred in every organisation that buys it from this supplier: no new orders are planned.": "Otro proveedor es el preferido en todas las organizaciones que compran este producto a este proveedor: no hay nuevos pedidos previstos.",
+    "Keep their own in :organisation": "Mantener su propio proveedor en :organisation",
+    "More information": "Se necesita más información",
+    "No new orders are planned for this item at present.": "Por el momento no hay nuevos pedidos previstos para este artículo.",
+    "No proposals yet": "Aún no hay propuestas",
+    "On open orders": "En pedidos abiertos",
+    "Packs sold in the last 12 whole months": "Packs vendidos en los últimos 12 meses completos",
+    "Packs sold in the last 12 whole months at your price, against the 12 months before. Click a product to see how it is shown on our websites.": "Packs vendidos en los últimos 12 meses completos a su precio, frente a los 12 meses anteriores. Haga clic en un producto para ver cómo se muestra en nuestras webs.",
+    "Preferred supplier for :code": "Proveedor preferido de :code",
+    "Tick any organisation that should stay with its current supplier:": "Marque las organizaciones que deban seguir con su proveedor actual:",
+    "Waiting for us": "Pendiente de nuestra respuesta",
+    "becomes the preferred supplier in every organisation that buys this product from it.": "pasa a ser el proveedor preferido en todas las organizaciones que le compran este producto.",
+    "in :organisation": "en :organisation",
+    "proposal": "propuesta",
+    "proposals": "propuestas"
 }

@@ -37047,5 +37047,21 @@
     "The value must be 0.5 or a whole number of days.": "Wartość musi wynosić 0,5 lub całkowitą liczbę dni.",
     "A half day leave is for one date only.": "Urlop na pół dnia dotyczy tylko jednej daty.",
     "Not a member of this channel: won't be notified.": "Nie jest członkiem tego kanału: nie dostanie powiadomienia.",
-    "You were mentioned in a private channel": "Wspomniano o Tobie na prywatnym kanale"
+    "You were mentioned in a private channel": "Wspomniano o Tobie na prywatnym kanale",
+    "Against the 12 months before": "W porównaniu z poprzednimi 12 miesiącami",
+    "Another supplier is preferred in every organisation that buys it from this supplier: no new orders are planned.": "W każdej organizacji, która kupuje ten produkt od tego dostawcy, preferowany jest inny dostawca: nie planujemy nowych zamówień.",
+    "Keep their own in :organisation": "Zachowaj własnego dostawcę w :organisation",
+    "More information": "Potrzeba więcej informacji",
+    "No new orders are planned for this item at present.": "Obecnie nie planujemy nowych zamówień tego produktu.",
+    "No proposals yet": "Brak propozycji",
+    "On open orders": "W otwartych zamówieniach",
+    "Packs sold in the last 12 whole months": "Sprzedane opakowania w ostatnich 12 pełnych miesiącach",
+    "Packs sold in the last 12 whole months at your price, against the 12 months before. Click a product to see how it is shown on our websites.": "Sprzedane opakowania w ostatnich 12 pełnych miesiącach po Państwa cenie, w porównaniu z poprzednimi 12 miesiącami. Kliknij produkt, aby zobaczyć, jak jest prezentowany na naszych stronach.",
+    "Preferred supplier for :code": "Preferowany dostawca dla :code",
+    "Tick any organisation that should stay with its current supplier:": "Zaznacz organizacje, które mają pozostać przy obecnym dostawcy:",
+    "Waiting for us": "Czeka na nas",
+    "becomes the preferred supplier in every organisation that buys this product from it.": "staje się preferowanym dostawcą w każdej organizacji, która kupuje od niego ten produkt.",
+    "in :organisation": "w :organisation",
+    "proposal": "propozycja",
+    "proposals": "propozycje"
 }

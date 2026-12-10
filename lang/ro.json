@@ -37001,5 +37001,21 @@
     "The value must be 0.5 or a whole number of days.": "Valoarea trebuie să fie 0,5 sau un număr întreg de zile.",
     "A half day leave is for one date only.": "Concediul de jumătate de zi este pentru o singură dată.",
     "Not a member of this channel: won't be notified.": "Nu este membru al acestui canal: nu va fi notificat.",
-    "You were mentioned in a private channel": "Ați fost menționat într-un canal privat"
+    "You were mentioned in a private channel": "Ați fost menționat într-un canal privat",
+    "Against the 12 months before": "Față de cele 12 luni anterioare",
+    "Another supplier is preferred in every organisation that buys it from this supplier: no new orders are planned.": "Un alt furnizor este preferat în fiecare organizație care cumpără acest produs de la acest furnizor: nu sunt planificate comenzi noi.",
+    "Keep their own in :organisation": "Păstrați furnizorul propriu în :organisation",
+    "More information": "Sunt necesare mai multe informații",
+    "No new orders are planned for this item at present.": "Momentan nu sunt planificate comenzi noi pentru acest articol.",
+    "No proposals yet": "Nicio propunere încă",
+    "On open orders": "În comenzi deschise",
+    "Packs sold in the last 12 whole months": "Pachete vândute în ultimele 12 luni întregi",
+    "Packs sold in the last 12 whole months at your price, against the 12 months before. Click a product to see how it is shown on our websites.": "Pachete vândute în ultimele 12 luni întregi la prețul dumneavoastră, față de cele 12 luni anterioare. Faceți clic pe un produs pentru a vedea cum apare pe site-urile noastre.",
+    "Preferred supplier for :code": "Furnizor preferat pentru :code",
+    "Tick any organisation that should stay with its current supplier:": "Bifați organizațiile care trebuie să rămână la furnizorul actual:",
+    "Waiting for us": "Așteaptă răspunsul nostru",
+    "becomes the preferred supplier in every organisation that buys this product from it.": "devine furnizorul preferat în fiecare organizație care cumpără acest produs de la el.",
+    "in :organisation": "în :organisation",
+    "proposal": "propunere",
+    "proposals": "propuneri"
 }

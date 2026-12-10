@@ -37807,5 +37807,21 @@
     "The value must be 0.5 or a whole number of days.": "数值必须为 0.5 或整数天数。",
     "A half day leave is for one date only.": "半天假只能选择一个日期。",
     "Not a member of this channel: won't be notified.": "不是此频道的成员：不会收到通知。",
-    "You were mentioned in a private channel": "有人在私密频道中提到了你"
+    "You were mentioned in a private channel": "有人在私密频道中提到了你",
+    "Against the 12 months before": "与之前 12 个月相比",
+    "Another supplier is preferred in every organisation that buys it from this supplier: no new orders are planned.": "所有向该供应商采购此产品的组织都已首选其他供应商：暂无新订单计划。",
+    "Keep their own in :organisation": "在 :organisation 保留其自有供应商",
+    "More information": "需要更多信息",
+    "No new orders are planned for this item at present.": "目前暂无此商品的新订单计划。",
+    "No proposals yet": "暂无提议",
+    "On open orders": "在未完成订单中",
+    "Packs sold in the last 12 whole months": "过去 12 个完整月份的已售包数",
+    "Packs sold in the last 12 whole months at your price, against the 12 months before. Click a product to see how it is shown on our websites.": "按您的价格计算的过去 12 个完整月份已售包数，并与之前 12 个月对比。点击产品可查看其在我们网站上的展示方式。",
+    "Preferred supplier for :code": ":code 的首选供应商",
+    "Tick any organisation that should stay with its current supplier:": "勾选应继续使用当前供应商的组织：",
+    "Waiting for us": "等待我方处理",
+    "becomes the preferred supplier in every organisation that buys this product from it.": "将成为所有向其采购此产品的组织的首选供应商。",
+    "in :organisation": "在 :organisation",
+    "proposal": "提议",
+    "proposals": "提议"
 }

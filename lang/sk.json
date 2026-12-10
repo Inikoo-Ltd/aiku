@@ -37719,5 +37719,21 @@
     "Select employee...": "Vyberte zamestnanca...",
     "Someone asks for leave that I approve": "Niekto žiada o dovolenku, ktorú schvaľujem",
     "They will no longer be asked about leave requests. You can add them again later.": "Táto osoba už nebude dostávať žiadosti o dovolenku na schválenie. Neskôr ju môžete znova pridať.",
-    "You get this email because you approve leave requests.": "Tento e-mail dostávate, pretože schvaľujete žiadosti o dovolenku."
+    "You get this email because you approve leave requests.": "Tento e-mail dostávate, pretože schvaľujete žiadosti o dovolenku.",
+    "Against the 12 months before": "Oproti predchádzajúcim 12 mesiacom",
+    "Another supplier is preferred in every organisation that buys it from this supplier: no new orders are planned.": "V každej organizácii, ktorá tento produkt nakupuje od tohto dodávateľa, je preferovaný iný dodávateľ: nové objednávky sa neplánujú.",
+    "Keep their own in :organisation": "Ponechať vlastného dodávateľa v :organisation",
+    "More information": "Potrebné ďalšie informácie",
+    "No new orders are planned for this item at present.": "Pre túto položku momentálne neplánujeme nové objednávky.",
+    "No proposals yet": "Zatiaľ žiadne návrhy",
+    "On open orders": "V otvorených objednávkach",
+    "Packs sold in the last 12 whole months": "Predané balenia za posledných 12 celých mesiacov",
+    "Packs sold in the last 12 whole months at your price, against the 12 months before. Click a product to see how it is shown on our websites.": "Predané balenia za posledných 12 celých mesiacov za vašu cenu, oproti predchádzajúcim 12 mesiacom. Kliknutím na produkt uvidíte, ako sa zobrazuje na našich webových stránkach.",
+    "Preferred supplier for :code": "Preferovaný dodávateľ pre :code",
+    "Tick any organisation that should stay with its current supplier:": "Označte každú organizáciu, ktorá má zostať pri svojom súčasnom dodávateľovi:",
+    "Waiting for us": "Čaká na nás",
+    "becomes the preferred supplier in every organisation that buys this product from it.": "sa stane preferovaným dodávateľom v každej organizácii, ktorá od neho tento produkt nakupuje.",
+    "in :organisation": "v :organisation",
+    "proposal": "návrh",
+    "proposals": "návrhy"
 }
