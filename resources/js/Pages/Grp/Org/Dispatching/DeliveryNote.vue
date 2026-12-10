@@ -83,6 +83,7 @@ library.add(faSmileWink, faEye, faRecycle, faTired, faFilePdf, faFolder, faBoxCh
 const props = defineProps<{
 	aurora_notice?: string | null
 	read_only_notice?: string | null
+	cross_dispatch_for?: { company: string, part_of: string | null } | null
     title: string,
     pageHead: PageHeadingTypes
     staff_chat?: { context_type: string; context_id: number; audiences: { key: string; label: string }[] }
@@ -1113,6 +1114,13 @@ const stopSocketListener = () => {
             <div class="text-xl font-bold uppercase">{{ ctrans("Process in Aurora") }}</div>
             <div class="text-base">{{ aurora_notice }}</div>
         </div>
+    </div>
+
+    <div v-if="cross_dispatch_for" class="mx-3 mt-3 flex items-center gap-x-2 rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-900">
+        <FontAwesomeIcon icon="fal fa-exchange-alt" fixed-width aria-hidden="true" />
+        {{ cross_dispatch_for.part_of
+            ? ctrans("Shipped for :company, part of their order :reference", { company: cross_dispatch_for.company, reference: cross_dispatch_for.part_of })
+            : ctrans("Shipped for :company", { company: cross_dispatch_for.company }) }}
     </div>
 
     <div v-if="read_only_notice" class="mx-3 mt-3 flex items-center gap-x-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600">

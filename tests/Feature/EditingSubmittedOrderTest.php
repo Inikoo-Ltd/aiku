@@ -14,6 +14,7 @@ use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
 use App\Actions\Dispatching\CrossDispatch\RouteNotPickedLinesToOtherWarehouse;
 use App\Actions\Dispatching\CrossDispatch\UpdateCrossDispatchSettings;
 use App\Actions\Dispatching\CrossDispatch\UI\IndexCrossDispatchSettings;
+use App\Actions\Ordering\Order\UpdateState\MoveOrderLinesToOtherWarehouse;
 use App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse;
 use App\Actions\Dispatching\Shipper\StoreShipper;
 use App\Actions\Inventory\OrgStock\StoreOrgStock;
@@ -4027,6 +4028,13 @@ test('staff send some lines of a wholesale order to another company\'s warehouse
         ->and($order->internal_notes)->toContain($splitOrder->reference)
         ->and($splitOrder->internal_notes)->toContain($order->reference)
         ->and($this->customer->fresh()->current_order_in_basket_id)->not->toBe($splitOrder->id);
+
+    $parts = MoveOrderLinesToOtherWarehouse::splitParts($order);
+    expect(collect($parts)->map(fn (array $part) => \Illuminate\Support\Arr::only($part, ['kind', 'reference', 'warehouse', 'lines']))->all())
+        ->toBe([['kind' => 'part', 'reference' => $splitOrder->reference, 'warehouse' => $dispatcher->name, 'lines' => 1]])
+        ->and(collect(MoveOrderLinesToOtherWarehouse::splitParts($splitOrder))->map(fn (array $part) => [$part['kind'], $part['reference']])->all())->toBe([['original', $order->reference]])
+        ->and(MoveOrderLinesToOtherWarehouse::crossDispatchFor($crossNote))->toBe(['company' => $this->organisation->name, 'part_of' => $order->reference])
+        ->and(MoveOrderLinesToOtherWarehouse::crossDispatchFor($homeNote->fresh()))->toBeNull();
 });
 
 test('a wholesale order sent to the warehouse goes whole to the sister company when only that ships it in one parcel, or sends on just the lines home is out of', function () {

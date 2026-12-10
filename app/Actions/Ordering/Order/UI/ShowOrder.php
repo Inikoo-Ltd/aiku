@@ -76,6 +76,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use App\Actions\Dispatching\CrossDispatch\RouteOrderToOtherWarehouse;
 use App\Actions\Dispatching\CrossDispatch\ChooseWarehouseForOrder;
+use App\Actions\Ordering\Order\UpdateState\MoveOrderLinesToOtherWarehouse;
 use App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse;
 use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
 use Illuminate\Support\Arr;
@@ -678,6 +679,7 @@ class ShowOrder extends OrgAction
                         'name'       => 'grp.org.shops.show.crm.customers.edit',
                         'parameters' => [$order->organisation->slug, $order->shop->slug, $order->customer->slug],
                     ] : null,
+                'split_parts'                 => MoveOrderLinesToOtherWarehouse::splitParts($order),
                 'split_pre_order'             => $order->splitPreOrder ? [
                     'reference' => $order->splitPreOrder->order->reference,
                     'slug'      => $order->splitPreOrder->order->slug,

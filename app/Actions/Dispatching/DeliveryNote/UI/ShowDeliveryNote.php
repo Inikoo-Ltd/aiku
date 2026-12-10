@@ -24,6 +24,7 @@ use App\Actions\Helpers\History\UI\IndexHistory;
 use App\Actions\Inventory\Warehouse\UI\ShowWarehouse;
 use App\Actions\Ordering\Order\UI\IndexDispatchedEmailsInOrder;
 use App\Actions\Ordering\Order\UI\ShowOrder;
+use App\Actions\Ordering\Order\UpdateState\MoveOrderLinesToOtherWarehouse;
 use App\Actions\Dispatching\DeliveryNote\WithDeliveryNoteLeaflets;
 use App\Actions\Dispatching\DeliveryNote\WithDeliveryNotePackaging;
 use App\Actions\Ordering\Order\WithOrderForbiddenCountryCheck;
@@ -1536,6 +1537,7 @@ class ShowDeliveryNote extends OrgAction
             'warning'       => $warning,
             'aurora_notice' => $this->getAuroraNotice($deliveryNote),
             'read_only_notice' => $this->parent instanceof Warehouse ? $this->getReadOnlyNotice($deliveryNote, $isEditable) : null,
+            'cross_dispatch_for' => MoveOrderLinesToOtherWarehouse::crossDispatchFor($deliveryNote),
             'is_editable'   => $isEditable,
             'packaging'     => $this->getDeliveryNotePackagingProp($deliveryNote),
             'inserts'       => $this->getDeliveryNoteInsertsProp($deliveryNote),

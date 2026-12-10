@@ -151,6 +151,58 @@ class MoveOrderLinesToOtherWarehouse extends OrgAction
     }
 
     /**
+     * The orders this one was split with, for the order page: on the original, each part shipped from a sister
+     * company with its warehouse and line count; on a part, the original it came from.
+     *
+     * @return list<array{kind: string, reference: string, warehouse: string|null, lines: int, route: array{name: string, parameters: array<int, string>}}>
+     */
+    public static function splitParts(Order $order): array
+    {
+        $ids = array_filter([...Arr::get($order->data ?? [], 'split_order_ids', []), Arr::get($order->data ?? [], 'split_from_order_id')]);
+        if (!$ids) {
+            return [];
+        }
+
+        $originalId = Arr::get($order->data ?? [], 'split_from_order_id');
+
+        return Order::whereIn('id', $ids)->with(['organisation', 'shop'])->orderBy('id')->get()->map(function (Order $part) use ($originalId) {
+            $crossNote = MoveOrderToWarehouse::make()->liveNotes($part)->first(fn (DeliveryNote $note) => $note->isCrossDispatch());
+
+            return [
+                'kind'      => $part->id === $originalId ? 'original' : 'part',
+                'reference' => $part->reference,
+                'warehouse' => $crossNote?->organisation->name,
+                'lines'     => $part->transactions()->where('model_type', 'Product')->count(),
+                'route'     => [
+                    'name'       => 'grp.org.shops.show.ordering.orders.show',
+                    'parameters' => [$part->organisation->slug, $part->shop->slug, $part->slug],
+                ],
+            ];
+        })->all();
+    }
+
+    /**
+     * The order a note shipped by a sister company belongs to, for the warehouse page: whose customer it is and,
+     * when the note carries lines split off another order, that order's reference.
+     *
+     * @return array{company: string, part_of: string|null}|null
+     */
+    public static function crossDispatchFor(DeliveryNote $deliveryNote): ?array
+    {
+        if (!$deliveryNote->isCrossDispatch()) {
+            return null;
+        }
+
+        $order      = $deliveryNote->orders()->orderBy('orders.id')->first();
+        $originalId = Arr::get($order?->data ?? [], 'split_from_order_id');
+
+        return [
+            'company' => $deliveryNote->shop->organisation->name,
+            'part_of' => $originalId ? Order::whereKey($originalId)->value('reference') : null,
+        ];
+    }
+
+    /**
      * Staff on either order see where the other part went.
      */
     private function noteOnBoth(Order $order, Order $splitOrder, Organisation $dispatcher): void
