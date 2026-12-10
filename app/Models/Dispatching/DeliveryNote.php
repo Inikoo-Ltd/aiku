@@ -229,6 +229,12 @@ class DeliveryNote extends Model implements Auditable
 
     public const string WAITING_SINCE_SQL = 'coalesce(delivery_notes.handling_blocked_at, delivery_notes.handling_at, delivery_notes.date)';
 
+    /**
+     * A note goes to a partner when its customer is an account of a partner organisation of the seller,
+     * in any shop (customers.as_organisation_id), the test PutDeliveryNotesOnPartnerShipment consolidates by.
+     */
+    public const string IS_PARTNER_CUSTOMER_SQL = 'exists (select 1 from customers partner_customers join org_partners partner_links on partner_links.organisation_id = partner_customers.as_organisation_id where partner_customers.id = delivery_notes.customer_id and partner_links.partner_id = delivery_notes.organisation_id)';
+
     public function waitingSince(): ?Carbon
     {
         $since = $this->handling_blocked_at ?? $this->handling_at ?? $this->date;
