@@ -1,4 +1,13 @@
 {
+    ":names reacted with :emoji": ":names memberi reaksi :emoji",
+    "Reactions": "Reaksi",
+    "See who reacted": "Lihat siapa yang bereaksi",
+    ":count others": {
+        "other": ":count lainnya"
+    },
+    ":count people not in Verba": {
+        "other": ":count orang di luar Verba"
+    },
     "Ask to join": "Minta bergabung",
     "Asked": "Sudah diminta",
     "Other private channels": "Kanal privat lainnya",

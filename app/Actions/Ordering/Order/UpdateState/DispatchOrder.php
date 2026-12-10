@@ -8,6 +8,7 @@
 
 namespace App\Actions\Ordering\Order\UpdateState;
 
+use App\Actions\Dispatching\ExportProof\NotifyExportProofNeeded;
 use App\Actions\Comms\Email\SendDispatchedOrderEmailToCustomer;
 use App\Actions\Comms\Email\SendDispatchedOrderEmailToSubscribers;
 use App\Actions\Comms\WhatsappOutbox\SendCustomerNotificationWhatsapp;
@@ -130,6 +131,7 @@ class DispatchOrder extends OrgAction
             SendDispatchedOrderEmailToSubscribers::dispatch($order);
             SendDispatchedOrderEmailToCustomer::dispatch($order);
             SendCustomerNotificationWhatsapp::dispatch($order->customer, OutboxCodeEnum::ORDER_DISPATCHED, $order);
+            NotifyExportProofNeeded::dispatch($order);
         }
 
         return $order;

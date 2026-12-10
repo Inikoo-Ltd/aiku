@@ -1,4 +1,19 @@
 {
+    ":names reacted with :emoji": ":names reagovali :emoji",
+    "Reactions": "Reakcie",
+    "See who reacted": "Kto reagoval",
+    ":count others": {
+        "one": ":count ďalší",
+        "few": ":count ďalší",
+        "many": ":count ďalších",
+        "other": ":count ďalších"
+    },
+    ":count people not in Verba": {
+        "one": ":count človek mimo Verby",
+        "few": ":count ľudia mimo Verby",
+        "many": ":count ľudí mimo Verby",
+        "other": ":count ľudí mimo Verby"
+    },
     "Ask to join": "Požiadať o pridanie",
     "Asked": "Požiadané",
     "Other private channels": "Ďalšie súkromné kanály",

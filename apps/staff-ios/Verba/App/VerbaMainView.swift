@@ -44,11 +44,13 @@ struct VerbaMainView: View {
         .verbaSheet(isPresented: $tabs.showsMeMenu) {
             VerbaMeMenu()
                 .environment(router)
+                .environment(toasts)
                 .environment(tabs)
         }
         .verbaSheet(isPresented: $tabs.showsStatus) {
             VerbaStatusSheet()
                 .environment(tabs)
+                .environment(toasts)
         }
         .verbaSheet(item: $tabs.profile) { target in
             VerbaProfileSheet(personID: target.id)

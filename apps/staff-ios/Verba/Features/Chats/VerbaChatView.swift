@@ -64,7 +64,7 @@ struct VerbaChatView: View {
             case .files:
                 VerbaChatFilesView(chatID: chatID)
             case .stats:
-                VerbaChatStatsView()
+                VerbaChatStatsView(chatID: chatID)
             case .team:
                 VerbaTeamVotesView(chatID: chatID)
             case .people:
@@ -465,8 +465,8 @@ struct VerbaChatView: View {
                 sheet = nil
             }
         case .gif:
-            VerbaGifPickerSheet { name in
-                store.send(.gif(name: name), to: chatID)
+            VerbaGifPickerSheet { gif in
+                store.sendGif(gif.url, to: chatID)
                 sheet = nil
             }
         case .attach:
@@ -479,12 +479,12 @@ struct VerbaChatView: View {
                 pendingFiles.append(attachment)
             }
         case .raiseTicket(let message):
-            VerbaRaiseTicketSheet(message: message, authorName: authorName(message.authorID), onRaised: { reference in
+            VerbaRaiseTicketSheet(message: message, chatID: chatID, authorName: authorName(message.authorID), onRaised: { reference in
                 sheet = nil
                 toasts.show(L10n.format("Ticket %@ raised", reference))
             }, onClose: { sheet = nil })
         case .addToTicket(let message):
-            VerbaAddToTicketSheet(message: message, onAdded: { reference in
+            VerbaAddToTicketSheet(message: message, chatID: chatID, onAdded: { reference in
                 sheet = nil
                 toasts.show(L10n.format("Added to %@", reference))
             }, onClose: { sheet = nil })
@@ -506,8 +506,8 @@ struct VerbaChatView: View {
             VerbaScheduledMessagesSheet(onChangeTime: { sheet = .changeTime($0) }, onClose: { sheet = nil })
         case .changeTime(let id):
             VerbaSendLaterSheet(chatID: chatID, title: "Change time", changingID: id, onPick: { date in
-                store.reschedule(id, to: date)
                 sheet = .scheduled
+                Task { await store.reschedule(id, to: date) }
             })
         }
     }
@@ -575,9 +575,14 @@ struct VerbaChatView: View {
     }
 
     private func remind(about message: VerbaMessage, at date: Date) {
-        store.remind(about: message.id, in: chatID, at: date)
         sheet = nil
-        toasts.show(L10n.format("I'll remind you %@.", VerbaSchedule.label(date)))
+        Task {
+            if let problem = await store.remind(about: message.id, in: chatID, at: date) {
+                toasts.show(problem, tone: .danger)
+            } else {
+                toasts.show(L10n.format("I'll remind you %@.", VerbaSchedule.label(date)))
+            }
+        }
     }
 
     private func openPreview(_ messageID: Int) {
@@ -599,11 +604,19 @@ struct VerbaChatView: View {
     }
 
     private func scheduleDraft(at date: Date) {
-        store.schedule(draft, to: chatID, at: date)
-        draft = ""
-        replyingTo = nil
+        let text = draft
         sheet = nil
-        toasts.show(L10n.format("Scheduled for %@.", VerbaSchedule.label(date)))
+        Task {
+            if await store.schedule(text, to: chatID, at: date) {
+                if draft == text {
+                    draft = ""
+                    replyingTo = nil
+                }
+                toasts.show(L10n.format("Scheduled for %@.", VerbaSchedule.label(date)))
+            } else {
+                toasts.show(store.scheduledProblem ?? L10n.text("The message was not sent."), tone: .danger)
+            }
+        }
     }
 
     private func composerName(_ chat: VerbaChat?) -> String {

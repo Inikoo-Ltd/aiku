@@ -50,7 +50,7 @@ trait WithSlackMessageWrite
     }
 
     /**
-     * Private channels (INI-636): asked separately from mayWrite, so pins, bookmarks, channel changes, scheduled sends and
+     * Private channels (INI-636): asked separately from mayWrite, so channel changes, scheduled sends and
      * MCP sends, which ask mayWrite, stay on public channels.
      */
     protected function writesPrivate(): bool

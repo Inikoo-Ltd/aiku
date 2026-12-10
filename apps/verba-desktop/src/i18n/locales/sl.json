@@ -1,4 +1,19 @@
 {
+    ":names reacted with :emoji": ":names so se odzvali z :emoji",
+    "Reactions": "Odzivi",
+    "See who reacted": "Kdo se je odzval",
+    ":count others": {
+        "one": "še :count",
+        "two": "še :count",
+        "few": "še :count",
+        "other": "še :count"
+    },
+    ":count people not in Verba": {
+        "one": ":count oseba zunaj Verbe",
+        "two": ":count osebi zunaj Verbe",
+        "few": ":count osebe zunaj Verbe",
+        "other": ":count oseb zunaj Verbe"
+    },
     "Ask to join": "Prosi za pridružitev",
     "Asked": "Zaprošeno",
     "Other private channels": "Drugi zasebni kanali",

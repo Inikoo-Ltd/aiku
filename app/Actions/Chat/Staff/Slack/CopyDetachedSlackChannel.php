@@ -21,6 +21,7 @@ use App\Models\Chat\StaffMessage;
 use App\Models\Chat\StaffMessageReaction;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -72,6 +73,9 @@ class CopyDetachedSlackChannel
             }
         } catch (Throwable $exception) {
             $this->report($conversation->slackChannel, ['state' => self::STATE_FAILED, 'reason' => MessageForPeople::of($exception)]);
+            if ($conversation->slackChannel->is_private) {
+                throw new \RuntimeException('Detach of private channel '.$conversation->slackChannel->id.' stopped: '.$exception::class);
+            }
 
             throw $exception;
         }
@@ -79,26 +83,40 @@ class CopyDetachedSlackChannel
 
     /**
      * True once the channel is detached; false when the time of this run is up and another run carries on. Every step
-     * can run again: messages and reactions are copied only where missing, the notice is posted once, and the channel
-     * is hidden from Slack paths only at the very end, so a run that fails leaves it where an admin can start again.
+     * can run again: messages and reactions are copied only where missing, the notice is posted once, and a public
+     * channel is hidden from Slack paths only at the very end, so a run that fails leaves it where an admin can start
+     * again. Nobody is in the V·Desk before it opens, so the last pass copies every reaction afresh, and one taken back in
+     * Slack meanwhile is gone here too. A private channel stays open in Slack (INI-722), so it is hidden as soon as the bulk copy matches, with its
+     * readers kept in detach.people: nothing new is stored after that, and the last pass misses nothing.
      */
     public function handle(StaffConversation $conversation, int $secondsPerRun = self::SECONDS_PER_RUN, int $batchSize = self::BATCH): bool
     {
         $channel  = $conversation->slackChannel;
         $deadline = microtime(true) + $secondsPerRun;
 
-        if (!$this->copyAll($conversation, $channel, $deadline, $batchSize)) {
-            return false;
-        }
-        $this->ensureCountsMatch($conversation, $channel);
+        if ($channel->detached_at === null) {
+            if (!$this->copyAll($conversation, $channel, $deadline, $batchSize)) {
+                return false;
+            }
+            $this->ensureCountsMatch($conversation, $channel);
 
-        $this->closeInSlack($conversation, $channel->refresh());
+            if ($channel->is_private) {
+                $this->report($channel, ['people' => $this->peopleJoining($channel->refresh())]);
+                $channel->refresh()->update(['detached_at' => now()]);
+            } else {
+                $this->closeInSlack($conversation, $channel->refresh());
+            }
+        }
+        StaffMessageReaction::whereIn('staff_message_id', StaffMessage::withTrashed()->where('staff_conversation_id', $conversation->id)->select('id'))->delete();
         $this->copyAll($conversation, $channel->refresh(), INF, $batchSize);
+        $this->copyChanges($conversation, $channel);
         $this->linkThreads($conversation, $channel);
         $this->ensureCountsMatch($conversation, $channel);
 
         $this->openToTeam($conversation, $channel);
-        $channel->update(['detached_at' => now()]);
+        if ($channel->detached_at === null) {
+            $channel->update(['detached_at' => now()]);
+        }
         $this->report($channel, ['state' => self::STATE_DONE, 'finished_at' => now()->toIso8601String(), 'counts' => $this->counts($conversation, $channel)]);
 
         return true;
@@ -161,34 +179,64 @@ class CopyDetachedSlackChannel
             return;
         }
         $nodes = FormatSlackMessages::make()->handle($messages);
-        $files   = SlackFile::whereIn('slack_message_id', $messages->pluck('id'))->where('is_private', false)->get()->groupBy('slack_message_id');
+        $files   = SlackFile::whereIn('slack_message_id', $messages->pluck('id'))->where('is_private', (bool) $conversation->slackChannel->is_private)->get()->groupBy('slack_message_id');
         $pinners = $this->aikuUserIds($messages->pluck('pinned_by_slack_user_id')->filter()->unique()->values()->all());
 
-        StaffMessage::insertOrIgnore($messages->map(function (SlackMessage $message) use ($conversation, $nodes, $files, $pinners) {
-            [$attachments, $missing] = $this->attachments($files->get($message->id, collect()));
-            $body = trim(FormatSlackMessages::plainText(self::withLinkAddresses($nodes[$message->id] ?? [])));
-            if ($missing !== []) {
-                $body = trim($body."\n".implode("\n", array_map(fn (string $name) => __('(:name was not brought over from Slack)', ['name' => $name]), $missing)));
-            }
-
-            return [
-                'staff_conversation_id' => $conversation->id,
-                'user_id'               => $message->user_id,
-                'slack_user_id'         => $message->slack_user_id ?? $message->data['bot_id'] ?? $message->data['user'] ?? 'unknown',
-                'slack_ts'              => $message->ts,
-                'body'                  => $message->subtype === 'tombstone' ? '' : $body,
-                'attachments'           => $attachments === [] ? null : json_encode($attachments),
-                'is_important'          => false,
-                'is_forwarded'          => false,
-                'pinned_at'             => $message->pinned_at?->format(StaffConversation::PRECISE_DATE_FORMAT),
-                'pinned_by_user_id'     => $pinners[$message->pinned_by_slack_user_id ?? ''] ?? null,
-                'created_at'            => $message->sent_at->format(StaffConversation::PRECISE_DATE_FORMAT),
-                'updated_at'            => ($message->edited_at ?? $message->sent_at)->format(StaffConversation::PRECISE_DATE_FORMAT),
-                'deleted_at'            => $message->deleted_at?->format(StaffConversation::PRECISE_DATE_FORMAT) ?? ($message->subtype === 'tombstone' ? $message->sent_at->format(StaffConversation::PRECISE_DATE_FORMAT) : null),
-            ];
-        })->all());
+        StaffMessage::insertOrIgnore($messages->map(fn (SlackMessage $message) => $this->row($conversation, $message, $nodes, $files, $pinners))->all());
 
         $this->copyReactions($conversation, $messages);
+    }
+
+    /**
+     * @param  array<int, list<array<string, mixed>>>  $nodes
+     * @param  Collection<int, Collection<int, SlackFile>>  $files
+     * @param  array<string, int>  $pinners
+     * @return array<string, mixed>
+     */
+    private function row(StaffConversation $conversation, SlackMessage $message, array $nodes, Collection $files, array $pinners): array
+    {
+        [$attachments, $missing] = $this->attachments($files->get($message->id, collect()));
+        $body = trim(FormatSlackMessages::plainText(self::withLinkAddresses($nodes[$message->id] ?? [])));
+        if ($missing !== []) {
+            $body = trim($body."\n".implode("\n", array_map(fn (string $name) => __('(:name was not brought over from Slack)', ['name' => $name]), $missing)));
+        }
+
+        return [
+            'staff_conversation_id' => $conversation->id,
+            'user_id'               => $message->user_id,
+            'slack_user_id'         => $message->slack_user_id ?? $message->data['bot_id'] ?? $message->data['user'] ?? 'unknown',
+            'slack_ts'              => $message->ts,
+            'body'                  => $message->subtype === 'tombstone' ? '' : $body,
+            'attachments'           => $attachments === [] ? null : json_encode($attachments),
+            'is_important'          => false,
+            'is_forwarded'          => false,
+            'pinned_at'             => $message->pinned_at?->format(StaffConversation::PRECISE_DATE_FORMAT),
+            'pinned_by_user_id'     => $pinners[$message->pinned_by_slack_user_id ?? ''] ?? null,
+            'created_at'            => $message->sent_at->format(StaffConversation::PRECISE_DATE_FORMAT),
+            'updated_at'            => ($message->edited_at ?? $message->sent_at)->format(StaffConversation::PRECISE_DATE_FORMAT),
+            'deleted_at'            => $message->deleted_at?->format(StaffConversation::PRECISE_DATE_FORMAT) ?? ($message->subtype === 'tombstone' ? $message->sent_at->format(StaffConversation::PRECISE_DATE_FORMAT) : null),
+        ];
+    }
+
+    /**
+     * What was edited, deleted or pinned in Slack after its message was copied, since the first start: the copy carries the
+     * last words, and a deletion there is a deletion here.
+     */
+    private function copyChanges(StaffConversation $conversation, SlackChannel $channel): void
+    {
+        $since = $channel->detach['first_started_at'] ?? $channel->detach['started_at'] ?? null;
+        if (!$since) {
+            return;
+        }
+        $this->copyable($channel)->where('slack_messages.updated_at', '>', $since)->orderBy('id')->chunk(self::BATCH, function (Collection $messages) use ($conversation) {
+            $nodes   = FormatSlackMessages::make()->handle($messages);
+            $files   = SlackFile::whereIn('slack_message_id', $messages->pluck('id'))->where('is_private', (bool) $conversation->slackChannel->is_private)->get()->groupBy('slack_message_id');
+            $pinners = $this->aikuUserIds($messages->pluck('pinned_by_slack_user_id')->filter()->unique()->values()->all());
+            foreach ($messages as $message) {
+                $row = Arr::only($this->row($conversation, $message, $nodes, $files, $pinners), ['body', 'attachments', 'pinned_at', 'pinned_by_user_id', 'updated_at', 'deleted_at']);
+                StaffMessage::withTrashed()->where('staff_conversation_id', $conversation->id)->where('slack_ts', $message->ts)->toBase()->update($row);
+            }
+        });
     }
 
     /**
@@ -297,12 +345,14 @@ class CopyDetachedSlackChannel
 
     /**
      * The notice goes first, so the archive event that follows is the last thing Slack people see in the channel. It is
-     * posted once: a run that starts again after Slack refused the archive does not post it twice.
+     * posted once: a run that starts again after Slack refused the archive does not post it twice. Nothing is done in Slack
+     * for a private channel (INI-722): no member's token is used without them asking and the bot never stands in, so a Slack
+     * owner posts the note and archives it by hand.
      */
     private function closeInSlack(StaffConversation $conversation, SlackChannel $channel): void
     {
         $admin = User::find($channel->detach['by_user_id'] ?? null);
-        if ($channel->is_archived || !$admin) {
+        if ($channel->is_private || $channel->is_archived || !$admin) {
             return;
         }
         if (empty($channel->detach['notice_ts'])) {
@@ -313,7 +363,8 @@ class CopyDetachedSlackChannel
     }
 
     /**
-     * The channel's Slack members who are aiku users and may join open V·Desks. A slack_channel_reads row is no sign of
+     * The channel's Slack members who are aiku users and may join open V·Desks; for a private channel exactly those who
+     * read it today (privateVisibleTo), so nobody gains or loses it by the move. A slack_channel_reads row is no sign of
      * reading: the channel list gives one to every channel it shows, so everyone else joins the open V·Desk themselves.
      *
      * @return list<int>
@@ -322,8 +373,13 @@ class CopyDetachedSlackChannel
     {
         $memberSlackIds = $channel->members()->pluck('slack_user_id')->all();
         $members        = $this->aikuUserIds($memberSlackIds);
+        $candidates     = User::whereIn('id', array_values($members))->where('group_id', $channel->group_id)->get();
 
-        return User::whereIn('id', array_values($members))->where('group_id', $channel->group_id)->get()
+        if ($channel->is_private) {
+            return $candidates->filter(fn (User $user) => $channel->isPrivateVisibleTo($user))->pluck('id')->values()->all();
+        }
+
+        return $candidates
             ->filter(fn (User $user) => StaffConversation::mayJoinOpenChannels($user) || ($user->status && array_intersect(SlackChannel::linkedSlackIds($user), $memberSlackIds) !== []))
             ->pluck('id')->values()->all();
     }
@@ -333,7 +389,7 @@ class CopyDetachedSlackChannel
      */
     private function openToTeam(StaffConversation $conversation, SlackChannel $channel): void
     {
-        $userIds = $this->peopleJoining($channel);
+        $userIds = $channel->is_private ? array_map('intval', $channel->detach['people'] ?? []) : $this->peopleJoining($channel);
         $reads   = DB::table('slack_channel_reads')->where('slack_channel_id', $channel->id)->pluck('last_read_ts', 'user_id');
 
         $conversation->addParticipants($userIds);
@@ -344,7 +400,7 @@ class CopyDetachedSlackChannel
             ]);
         }
         $conversation->update([
-            'is_open'         => true,
+            'is_open'         => !$channel->is_private,
             'last_message_at' => $conversation->messages()->max('created_at'),
         ]);
     }
@@ -361,7 +417,7 @@ class CopyDetachedSlackChannel
             'messages'  => ['slack' => $this->copyable($channel)->count(), 'aiku' => (clone $aiku)->count()],
             'reactions' => ['slack' => SlackMessageReaction::whereIn('slack_message_id', $slackIds)->count(), 'aiku' => StaffMessageReaction::whereIn('staff_message_id', (clone $aiku)->select('id'))->count()],
             'files'     => [
-                'slack' => SlackFile::whereIn('slack_message_id', $slackIds)->where('is_private', false)->where('state', SlackFileStateEnum::COPIED)->count(),
+                'slack' => SlackFile::whereIn('slack_message_id', $slackIds)->where('is_private', (bool) $channel->is_private)->where('state', SlackFileStateEnum::COPIED)->count(),
                 'aiku'  => (int) (clone $aiku)->sum(DB::raw('coalesce(jsonb_array_length(attachments), 0)')),
             ],
         ];

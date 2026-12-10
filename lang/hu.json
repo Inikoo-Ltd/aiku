@@ -9717,5 +9717,7 @@
     "Who to show": "Kit mutasson",
     "In a chat": "Csevegésben",
     "Choose which counters to show": "Válassza ki, mely számlálók látszódjanak",
-    "Still loading your store's products. Try again in a minute.": "Az üzlete termékei még betöltés alatt állnak. Próbálja újra egy perc múlva."
+    "Still loading your store's products. Try again in a minute.": "Az üzlete termékei még betöltés alatt állnak. Próbálja újra egy perc múlva.",
+    "The value must be 0.5 or a whole number of days.": "Az érték csak 0,5 vagy egész számú nap lehet.",
+    "A half day leave is for one date only.": "A félnapos szabadság csak egy napra szólhat."
 }

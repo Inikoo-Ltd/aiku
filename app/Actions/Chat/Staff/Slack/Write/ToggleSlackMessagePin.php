@@ -10,6 +10,7 @@ namespace App\Actions\Chat\Staff\Slack\Write;
 
 use App\Actions\Chat\Staff\Slack\StoreSlackPin;
 use App\Events\SlackChannelMessageChanged;
+use App\Events\SlackDirectMessageChanged;
 use App\Models\Chat\SlackChannel;
 use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\ActionRequest;
@@ -23,6 +24,16 @@ class ToggleSlackMessagePin
 {
     use AsAction;
     use WithSlackMessageWrite;
+
+    protected function writesDirect(): bool
+    {
+        return true;
+    }
+
+    protected function writesPrivate(): bool
+    {
+        return true;
+    }
 
     public function rules(): array
     {
@@ -49,7 +60,11 @@ class ToggleSlackMessagePin
         );
 
         StoreSlackPin::make()->handle($slackChannel, ['type' => 'message', 'message' => ['ts' => $message->ts], 'created' => time(), 'created_by' => $client->slackUserId()], $pinned);
-        rescue(fn () => SlackChannelMessageChanged::dispatch($slackChannel, $message->refresh(), 'pin'));
+        if ($slackChannel->is_public) {
+            rescue(fn () => SlackChannelMessageChanged::dispatch($slackChannel, $message->refresh(), 'pin'));
+        } else {
+            SlackDirectMessageChanged::announce($slackChannel, $message->refresh(), 'changed');
+        }
 
         return [
             'message'      => $this->row($slackChannel, $message->ts, $user),

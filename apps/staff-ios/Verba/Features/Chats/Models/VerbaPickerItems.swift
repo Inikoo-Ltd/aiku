@@ -23,8 +23,6 @@ enum VerbaPickerItems {
         VerbaEmojiGroup(title: "Things", emoji: ["☕", "🍕", "🎂", "🌴", "⚽", "🎵", "📷", "🔑"]),
     ]
 
-    static let gifs = ["thumbs up", "on it", "thank you", "celebrate", "high five", "coffee", "boxes", "truck", "waiting", "yes", "no", "facepalm"]
-
     static func firstEmoji(in text: String) -> String? {
         text.first { character in
             guard let first = character.unicodeScalars.first else { return false }

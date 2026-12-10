@@ -107,7 +107,7 @@ test('a Verba admin detaches a public channel: history, threads, reactions and f
     \App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::make()->upToNow($listedOnly, [$this->channel->id], onlyMissing: true);
 
     actingAs($this->admin)->getJson(route('grp.chat.staff.slack.detach.show', $this->channel->id))->assertOk()
-        ->assertJsonPath('counts', ['messages' => 5, 'files' => 2, 'members' => 2]);
+        ->assertJsonPath('counts', ['files_missing' => 0, 'messages' => 5, 'files' => 2, 'members' => 2, 'slack_members' => 3]);
     $ulid = actingAs($this->admin)->postJson(route('grp.chat.staff.slack.detach.store', $this->channel->id))->assertOk()->json('ulid');
     $conversation = StaffConversation::where('ulid', $ulid)->sole();
     expect($conversation->is_open)->toBeFalse()
@@ -173,12 +173,12 @@ test('a run that stops halfway carries on without copying anything twice, INI-47
         ->and($this->channel->refresh()->detach['counts']['messages'])->toEqual(['slack' => 12, 'aiku' => 12]);
 });
 
-test('only Verba admins detach, and only public channels that are not already detached, INI-479', function () {
+test('only Verba admins detach from the menu, and only public channels that are not already detached, INI-479', function () {
     $refused = fn (User $user, SlackChannel $channel) => actingAs($user)->postJson(route('grp.chat.staff.slack.detach.store', $channel->id))->assertUnprocessable();
 
     $refused($this->reader, $this->channel);
-    $refused($this->admin, SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GPRV{$this->s}", 'name' => 'secret', 'is_public' => false, 'is_private' => true]));
-    $refused($this->admin, SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "DDM{$this->s}", 'is_public' => false, 'is_private' => true, 'direct_type' => 'im']));
+    actingAs($this->admin)->postJson(route('grp.chat.staff.slack.detach.store', SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GPRV{$this->s}", 'name' => 'secret', 'is_public' => false, 'is_private' => true])->id))->assertForbidden();
+    actingAs($this->admin)->postJson(route('grp.chat.staff.slack.detach.store', SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "DDM{$this->s}", 'is_public' => false, 'is_private' => true, 'direct_type' => 'im'])->id))->assertForbidden();
     $refused($this->admin, SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "CIGN{$this->s}", 'name' => 'ignored', 'is_ignored' => true]));
 
     actingAs($this->admin)->postJson(route('grp.chat.staff.slack.detach.store', $this->channel->id))->assertOk();
@@ -326,4 +326,109 @@ test('an invite-only V·Desk gets a private Slack channel with its members on Sl
     actingAs($this->reader)->getJson(route('grp.chat.staff.conversations.slack-messages.index', $desk->ulid))->assertOk()
         ->assertJsonPath('channel.id', $channel->id)
         ->assertJsonPath('channel.live', 'grp.slack-direct.'.$this->reader->id);
+});
+
+describe('moving a private channel to Verba, INI-722', function () {
+    beforeEach(function () {
+        $this->member = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
+        $this->typed  = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
+        $this->memberId = "UMBR{$this->s}";
+        $this->typedId  = "UTYP{$this->s}";
+        SlackUser::create(['slack_id' => $this->memberId, 'user_id' => $this->member->id, 'email' => $this->member->email, 'real_name' => 'Mem Member']);
+        SlackUser::create(['slack_id' => $this->typedId, 'real_name' => 'Typ Typed']);
+        $this->typed->forceFill(['slack_user_id' => $this->typedId])->save();
+
+
+        $this->private = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GPRV{$this->s}", 'name' => "client-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_member' => true, 'data' => ['is_ext_shared' => true, 'purpose' => ['value' => 'Client work']]]);
+        foreach ([$this->readerId, $this->memberId, $this->typedId, $this->leaverId] as $slackUserId) {
+            SlackChannelMember::create(['slack_channel_id' => $this->private->id, 'slack_user_id' => $slackUserId]);
+        }
+        $this->postPrivate = fn (int $i, array $extra = []) => StoreSlackMessage::make()->store($this->private, array_merge(['type' => 'message', 'user' => $this->leaverId, 'text' => "Secret $i", 'ts' => ($this->ts)($i)], $extra));
+    });
+
+    test('an engineer moves it from the command as is: history, private files and pins copied, exactly its readers in an invite-only V·Desk, nothing in Slack', function () {
+        $question = ($this->postPrivate)(1);
+        ($this->postPrivate)(2, ['user' => $this->memberId, 'text' => 'Answer', 'thread_ts' => $question->ts]);
+        $withFile = ($this->postPrivate)(3, ['user' => $this->readerId, 'text' => 'Quote']);
+        $withFile->update(['pinned_at' => now()->subDay(), 'pinned_by_slack_user_id' => $this->memberId]);
+        SlackMessageReaction::create(['slack_message_id' => $question->id, 'slack_user_id' => $this->memberId, 'name' => '+1']);
+        $path = "slack-private-files/test-{$this->s}";
+        \Illuminate\Support\Facades\Storage::fake(\App\Actions\Chat\Staff\Slack\CopySlackMessageFile::PRIVATE_DISK)->put($path, '%PDF-1.4 quote');
+        $privateCopy = SlackFile::create(['group_id' => $this->group->id, 'slack_id' => "FQ{$this->s}", 'slack_message_id' => $withFile->id, 'is_private' => true, 'name' => 'quote.pdf', 'mime_type' => 'application/pdf', 'size' => 14, 'state' => 'copied', 'disk' => \App\Actions\Chat\Staff\Slack\CopySlackMessageFile::PRIVATE_DISK, 'path' => $path]);
+        SlackFile::create(['group_id' => $this->group->id, 'slack_id' => "FQ{$this->s}", 'slack_message_id' => $withFile->id, 'is_private' => false, 'name' => 'quote.pdf', 'state' => 'copied']);
+        expect(DetachSlackChannel::preview($this->private))->toEqual(['files_missing' => 0, 'messages' => 3, 'files' => 1, 'members' => 2, 'slack_members' => 4]);
+        $this->reader->update(['employed_in_organisation_id' => $this->organisation->id]);
+
+        $this->artisan('slack:detach-channel', ['slackChannel' => $this->private->id, '--by' => $this->admin->username])->assertExitCode(0);
+        $conversation = StaffConversation::where('slack_channel_id', $this->private->id)->sole();
+        expect($conversation->participants()->count())->toBe(0)
+            ->and($conversation->is_open)->toBeFalse();
+        expect(CopyDetachedSlackChannel::make()->handle($conversation->refresh(), -1, 2))->toBeFalse();
+        $this->travel(5)->seconds();
+        SlackMessageReaction::where('slack_message_id', $question->id)->delete();
+        SlackMessageReaction::create(['slack_message_id' => $question->id, 'slack_user_id' => $this->readerId, 'name' => 'eyes']);
+        $question->update(['text' => 'Secret 1, edited']);
+        StoreSlackMessage::make()->store($this->private, ['type' => 'message', 'user' => $this->leaverId, 'text' => 'Secret 1, edited', 'ts' => $question->ts, 'edited' => ['ts' => ($this->ts)(9)]]);
+        expect(CopyDetachedSlackChannel::make()->handle($conversation->refresh()))->toBeTrue();
+
+        $channel = $this->private->refresh();
+        $ulid    = $conversation->ulid;
+        $copies  = StaffMessage::withTrashed()->where('staff_conversation_id', $conversation->id)->get()->keyBy('slack_ts');
+        expect($channel->detached_at)->not->toBeNull()
+            ->and($channel->is_archived)->toBeFalse()
+            ->and($channel->detach['state'])->toBe('done')
+            ->and($channel->detach['counts'])->toEqual(['messages' => ['slack' => 3, 'aiku' => 3], 'reactions' => ['slack' => 1, 'aiku' => 1], 'files' => ['slack' => 1, 'aiku' => 1]])
+            ->and($copies[$question->ts]->body)->toBe('Secret 1, edited')
+            ->and($copies[$question->ts]->reactions()->get(['user_id', 'emoji'])->toArray())->toBe([['user_id' => $this->reader->id, 'emoji' => '👀']])
+            ->and($channel->detach['people'])->toEqualCanonicalizing([$this->reader->id, $this->member->id])
+            ->and($copies[($this->ts)(2)]->parent_id)->toBe($copies[$question->ts]->id)
+            ->and($copies[$withFile->ts]->pinned_by_user_id)->toBe($this->member->id)
+            ->and($copies[$withFile->ts]->attachments[0]['slack_file_id'])->toBe($privateCopy->id)
+            ->and($conversation->refresh()->is_open)->toBeFalse()
+            ->and($conversation->participants()->pluck('users.id')->sort()->values()->all())->toBe(collect([$this->reader->id, $this->member->id])->sort()->values()->all())
+            ->and(StaffConversation::openChannelsJoinableBy($this->admin)->whereKey($conversation->id)->exists())->toBeFalse()
+            ->and(SlackChannel::keptPrivate()->whereKey($channel->id)->exists())->toBeFalse()
+            ->and($channel->isPrivateVisibleTo($this->member))->toBeFalse();
+
+        actingAs($this->user)->get(route('grp.org.hr.staff_chat.show', [$this->organisation->slug, $ulid]))->assertNotFound();
+        expect(collect(\App\Actions\HumanResources\Employee\UI\IndexEmployeeUserActivity::make()->chats($this->member, 'chats')->items())->pluck('conversation_ulid'))->not->toContain($ulid);
+        expect(collect(actingAs($this->user)->get(route('grp.org.hr.staff_chat.index', [$this->organisation->slug]))->assertOk()->inertiaProps('conversations.data'))->pluck('ulid'))->not->toContain($ulid)
+            ->and(collect(actingAs($this->user)->get(route('grp.sysadmin.staff_chat.index'))->assertOk()->inertiaProps('conversations.data'))->pluck('ulid'))->not->toContain($ulid);
+
+        $rows = collect(actingAs($this->admin)->getJson(route('grp.chat.staff.conversations.index'))->assertOk()->json('data'));
+        expect($rows->firstWhere('ulid', $ulid))->toBeNull();
+        actingAs($this->admin)->get(route('grp.chat.staff.show', $ulid))->assertForbidden();
+
+        $file = fn (User $user) => actingAs($user)->get(route('grp.chat.staff.messages.attachments.show', ['staffMessage' => $copies[$withFile->ts]->id, 'index' => 0]));
+        expect($file($this->member)->assertOk()->streamedContent())->toBe('%PDF-1.4 quote');
+        $file($this->typed)->assertNotFound();
+        $file($this->admin)->assertNotFound();
+
+        actingAs($this->member)->get(route('grp.chat.staff.groups.slack.show', $channel->id))->assertRedirect(route('grp.chat.staff.show', $ulid));
+        actingAs($this->member)->get(route('grp.chat.staff.slack.show', $channel->id))->assertRedirect(route('grp.chat.staff.show', $ulid));
+        actingAs($this->typed)->get(route('grp.chat.staff.groups.slack.show', $channel->id))->assertForbidden();
+        actingAs($this->admin)->get(route('grp.chat.staff.slack.show', $channel->id))->assertForbidden();
+
+        Http::assertNothingSent();
+    });
+
+    test('never from a request, not even by a Verba admin or a member; the command takes Verba admins only, never a DM', function () {
+        actingAs($this->admin)->getJson(route('grp.chat.staff.slack.detach.show', $this->private->id))->assertForbidden();
+        actingAs($this->admin)->postJson(route('grp.chat.staff.slack.detach.store', $this->private->id))->assertForbidden();
+        actingAs($this->reader)->postJson(route('grp.chat.staff.slack.detach.store', $this->private->id))->assertForbidden();
+
+        expect(fn () => DetachSlackChannel::run($this->reader, $this->private))->toThrow(\Illuminate\Validation\ValidationException::class, 'Only Verba admins detach a Slack channel');
+        $dm = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "DPRV{$this->s}", 'is_public' => false, 'is_private' => true, 'direct_type' => 'im']);
+        expect(fn () => DetachSlackChannel::run($this->admin, $dm))->toThrow(\Illuminate\Validation\ValidationException::class, 'Only private Slack channels kept in aiku can be moved this way');
+        $unread = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GNOB{$this->s}", 'name' => "nobody-{$this->s}", 'is_public' => false, 'is_private' => true]);
+        SlackChannelMember::create(['slack_channel_id' => $unread->id, 'slack_user_id' => $this->leaverId]);
+        expect(fn () => DetachSlackChannel::run($this->admin, $unread))->toThrow(\Illuminate\Validation\ValidationException::class, 'Nobody reads this channel in aiku');
+
+        ($this->postPrivate)(1, ['files' => [['id' => "FMISS{$this->s}", 'name' => 'lost.pdf']]]);
+        $this->artisan('slack:detach-channel', ['slackChannel' => $this->private->id, '--by' => $this->admin->username])->assertExitCode(1);
+        expect(StaffConversation::where('slack_channel_id', $this->private->id)->exists())->toBeFalse();
+        $this->artisan('slack:detach-channel', ['slackChannel' => $this->private->id, '--by' => $this->admin->username, '--allow-missing-files' => true])->assertExitCode(0);
+        expect(StaffConversation::where('slack_channel_id', $this->private->id)->exists())->toBeTrue();
+        Http::assertNothingSent();
+    });
 });

@@ -42,7 +42,7 @@ class GetFulfilmentCharges
         $month        = $months->contains($month) ? $month : null;
 
         $monthTotals    = $this->monthTotals($firstMonth->subYear(), $lastMonth->endOfMonth());
-        $customerMonths = $this->customerMonths($firstMonth, $lastMonth->endOfMonth());
+        $customerMonths = $this->customerMonths($firstMonth->subYear(), $lastMonth->endOfMonth());
 
         return [
             'currency_code'      => $fulfilment->shop->currency->code,
@@ -53,7 +53,7 @@ class GetFulfilmentCharges
                 'amounts'   => $this->amountsOf($monthTotals->get($value)),
                 'last_year' => $this->amountsOf($monthTotals->get(CarbonImmutable::createFromFormat('Y-m-d', $value.'-01')->subYear()->format('Y-m'))),
             ])->all(),
-            'customers'          => $this->customers($customerMonths, $month),
+            'customers'          => $this->customers($customerMonths, $month ? collect([$month]) : $months),
             'ungrouped_services' => $this->ungroupedServices($firstMonth, $lastMonth->endOfMonth()),
         ];
     }
@@ -125,20 +125,25 @@ class GetFulfilmentCharges
         return $amounts->put('total', round($amounts->sum(), 2))->all();
     }
 
-    private function customers(Collection $customerMonths, ?string $month): array
+    /**
+     * @param  Collection<int, string>  $months
+     */
+    private function customers(Collection $customerMonths, Collection $months): array
     {
-        $rows = $customerMonths->when($month, fn (Collection $rows) => $rows->where('month', $month))->groupBy('customer_id');
+        $lastYearMonths = $months->map(fn (string $month) => CarbonImmutable::createFromFormat('Y-m-d', $month.'-01')->subYear()->format('Y-m'));
+        $current        = $customerMonths->whereIn('month', $months)->groupBy('customer_id');
+        $lastYear       = $customerMonths->whereIn('month', $lastYearMonths)->groupBy('customer_id');
+        $customerIds    = $current->keys()->merge($lastYear->keys())->unique();
 
         $customers = DB::table('customers')
             ->leftJoin('fulfilment_customers', 'fulfilment_customers.customer_id', 'customers.id')
-            ->whereIn('customers.id', $rows->keys()->filter())
+            ->whereIn('customers.id', $customerIds->filter())
             ->get(['customers.id', 'customers.name', 'customers.reference', 'fulfilment_customers.slug'])
             ->keyBy('id');
 
-        return $rows->keys()
-            ->map(function ($customerId) use ($rows, $customers) {
+        return $customerIds
+            ->map(function ($customerId) use ($current, $lastYear, $customers) {
                 $customer = $customers->get($customerId);
-                $amounts  = $rows->get($customerId, collect())->groupBy('charge_group')->map->sum('amount');
 
                 return [
                     'id'        => $customerId,
@@ -148,10 +153,11 @@ class GetFulfilmentCharges
                         'name'       => 'grp.org.fulfilments.show.crm.customers.show',
                         'parameters' => [$this->fulfilment->organisation->slug, $this->fulfilment->slug, $customer->slug],
                     ] : null,
-                    'amounts'   => $this->amountsOf($amounts),
+                    'amounts'   => $this->amountsOf($current->get($customerId, collect())->groupBy('charge_group')->map->sum('amount')),
+                    'last_year' => $this->amountsOf($lastYear->get($customerId, collect())->groupBy('charge_group')->map->sum('amount')),
                 ];
             })
-            ->sortByDesc(fn (array $row) => $row['amounts']['total'])
+            ->sortByDesc(fn (array $row) => [$row['amounts']['total'], $row['last_year']['total']])
             ->values()
             ->all();
     }

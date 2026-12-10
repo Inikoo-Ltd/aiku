@@ -4,7 +4,10 @@ import { computed, ref } from "vue"
 import { openPreview, previewItemsOf, previewKindOf } from "../state/preview"
 import type { Avatar, SlackMessage } from "../api/types"
 import { firstProblemOf, pinOnSlack, reactOnSlack } from "../api/verba"
-import { faCommentDots, faCopy, faEllipsisV, faHistory, faPencil, faSmilePlus, faThumbtack, faTrashAlt } from "../icons"
+import { faCommentDots, faCopy, faEllipsisV, faHistory, faPencil, faSmilePlus, faThumbtack, faTrashAlt, faUsers } from "../icons"
+import type { ReactionGroup } from "../state/reactionPeople"
+import ReactionHint from "./ReactionHint.vue"
+import ReactionsDialog from "./ReactionsDialog.vue"
 import { t, tp } from "../i18n"
 import { timeOf } from "../state/messageText"
 import { mentionsIn, renderMrkdwn, slackNodesText } from "../state/mrkdwn"
@@ -55,6 +58,12 @@ const sentAt = computed(() => props.message.sent_at ?? new Date(Number(props.mes
 const canAct = computed(() => !props.message.is_deleted && !props.message.is_system && !props.message.is_gap)
 
 const isMenuOpen = ref(false)
+const reactionGroups = computed<ReactionGroup[]>(() => (props.message.reactions ?? []).map((reaction) => ({ key: reaction.name, emoji: reaction.unicode ?? `:${reaction.name}:`, count: reaction.count, people: reaction.people ?? [] })))
+const hint = ref<{ anchor: HTMLElement, group: ReactionGroup } | null>(null)
+const isReactionsOpen = ref(false)
+const showHint = (event: MouseEvent, group: ReactionGroup | undefined) => {
+    hint.value = group ? { anchor: event.currentTarget as HTMLElement, group } : null
+}
 const isPickerOpen = ref(false)
 const menuButton = ref<HTMLElement | null>(null)
 const pickerButton = ref<HTMLElement | null>(null)
@@ -150,7 +159,7 @@ function onBodyClick(event: MouseEvent) {
                 <FileCard v-else :name="file.name" :url="file.url" :size="file.size" :can-preview="!!previewKindOf(file)" @open="openPreview(previewItems, file.url)" />
             </template>
             <div v-if="message.reactions?.length" class="footer">
-                <button v-for="reaction in message.reactions" :key="reaction.name" type="button" class="reaction" :class="{ mine: message.my_reactions?.includes(reaction.name) }" @click="toggleReaction(reaction.name, reaction.unicode)">{{ reaction.unicode ?? `:${reaction.name}:` }} {{ reaction.count }}</button>
+                <button v-for="reaction in message.reactions" :key="reaction.name" type="button" class="reaction" :class="{ mine: message.my_reactions?.includes(reaction.name) }" @click="toggleReaction(reaction.name, reaction.unicode)" @mouseenter="showHint($event, reactionGroups.find((group) => group.key === reaction.name))" @mouseleave="hint = null">{{ reaction.unicode ?? `:${reaction.name}:` }} {{ reaction.count }}</button>
             </div>
             <button v-if="message.reply_count && !inThread" type="button" class="replies" @click="emit('thread', message)">{{ tp("1 reply", ":count replies", message.reply_count) }}</button>
             <p v-if="problem" class="problem">{{ problem }}</p>
@@ -173,6 +182,7 @@ function onBodyClick(event: MouseEvent) {
                 <hr>
                 <button v-if="!inThread" type="button" @click="choose(() => emit('thread', message))"><Icon :icon="faCommentDots" /> {{ t("Reply in thread") }}</button>
                 <button v-if="text" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
+                <button v-if="reactionGroups.length" type="button" @click="choose(() => (isReactionsOpen = true))"><Icon :icon="faUsers" /> {{ t("See who reacted") }}</button>
                 <button type="button" @click="togglePin"><Icon :icon="faThumbtack" /> {{ message.is_pinned ? t("Unpin from channel") : t("Pin to channel") }}</button>
                 <button v-if="message.is_edited" type="button" @click="choose(() => emit('versions', message))"><Icon :icon="faHistory" /> {{ t("Edited versions") }}</button>
                 <template v-if="isMine">
@@ -182,6 +192,8 @@ function onBodyClick(event: MouseEvent) {
                 </template>
             </div>
         </FloatingLayer>
+        <ReactionHint v-if="hint" :anchor="hint.anchor" :group="hint.group" />
+        <ReactionsDialog v-if="isReactionsOpen" :groups="reactionGroups" @close="isReactionsOpen = false" />
     </article>
 </template>
 

@@ -7,7 +7,7 @@ import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
-import { activeConversation, avatarUrlOf, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
+import { activeConversation, avatarUrlOf, coworkerById, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
 import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
@@ -21,7 +21,10 @@ import VoicePlayer from "./VoicePlayer.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
 import { calls, startCallIn } from "../state/calls"
 import { copyImage } from "../state/copyImage"
-import { faDesktop, faPencil, faPhone, faPhoneSlash, faTrashAlt, faVideo } from "../icons"
+import { faDesktop, faPencil, faPhone, faPhoneSlash, faTrashAlt, faUsers, faVideo } from "../icons"
+import type { ReactionGroup } from "../state/reactionPeople"
+import ReactionHint from "./ReactionHint.vue"
+import ReactionsDialog from "./ReactionsDialog.vue"
 
 interface CallSummary {
     ulid?: string
@@ -85,6 +88,29 @@ const reactions = computed(() => {
     }
     return Object.entries(value).map(([emoji, userIds]) => ({ emoji, count: userIds.length, isMine: userIds.includes(verba.myId) }))
 })
+
+const personName = (userId: number) => {
+    if (userId === verba.myId) {
+        return t("You")
+    }
+    const participant = activeConversation.value?.participants.find((person) => person.id === userId)
+    const name = participant?.name ?? coworkerById(userId)?.name
+    return name ? nicknameOf(userId, name) : null
+}
+
+const reactionGroups = computed<ReactionGroup[]>(() => {
+    const value = props.message.reactions
+    if (!value || Array.isArray(value)) {
+        return []
+    }
+    return Object.entries(value).map(([emoji, userIds]) => ({ key: emoji, emoji, count: userIds.length, people: userIds.map(personName).filter((name): name is string => !!name) }))
+})
+
+const hint = ref<{ anchor: HTMLElement, group: ReactionGroup } | null>(null)
+const isReactionsOpen = ref(false)
+const showHint = (event: MouseEvent, group: ReactionGroup | undefined) => {
+    hint.value = group ? { anchor: event.currentTarget as HTMLElement, group } : null
+}
 
 const durationText = (seconds: number) => (seconds < 60
     ? tp(":count second", ":count seconds", seconds)
@@ -388,7 +414,7 @@ function onBodyClick(event: MouseEvent) {
                 <button type="button" @click="discardLocalMessage(message)">{{ t("Delete") }}</button>
             </p>
             <div v-if="reactions.length || (tick && isContinuation && !isBubbles)" class="footer">
-                <button v-for="reaction in reactions" :key="reaction.emoji" type="button" class="reaction" :class="{ mine: reaction.isMine }" @click="reactWith(reaction.emoji)">{{ reaction.emoji }} {{ reaction.count }}</button>
+                <button v-for="reaction in reactions" :key="reaction.emoji" type="button" class="reaction" :class="{ mine: reaction.isMine }" @click="reactWith(reaction.emoji)" @mouseenter="showHint($event, reactionGroups.find((group) => group.key === reaction.emoji))" @mouseleave="hint = null">{{ reaction.emoji }} {{ reaction.count }}</button>
                 <button v-if="tick && isContinuation && !isBubbles" ref="footerTickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
             </div>
             <p v-if="problem" class="problem">{{ problem }}</p>
@@ -427,6 +453,7 @@ function onBodyClick(event: MouseEvent) {
                 <button type="button" @click="choose(() => emit('reply', message))"><Icon :icon="faCommentDots" /> {{ t("Reply") }}</button>
                 <button v-if="shownText" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
                 <button v-if="copyableImage" type="button" @click="choose(copyShownImage)"><Icon :icon="faCopy" /> {{ t("Copy image") }}</button>
+                <button v-if="reactionGroups.length" type="button" @click="choose(() => (isReactionsOpen = true))"><Icon :icon="faUsers" /> {{ t("See who reacted") }}</button>
                 <button v-if="canEdit" type="button" @click="choose(() => emit('edit', message))"><Icon :icon="faPencil" /> {{ t("Edit message") }}</button>
                 <button v-if="canDelete" type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> {{ t("Delete message") }}</button>
                 <button v-if="!message.voice && !message.call" type="button" @click="choose(() => emit('forward', message))"><Icon :icon="faShare" /> {{ t("Forward…") }}</button>
@@ -441,6 +468,8 @@ function onBodyClick(event: MouseEvent) {
                 <button type="button" @click="choose(() => emit('remind', message, 'choose'))"><Icon :icon="faAlarmClock" /> {{ t("Remind me at a time…") }}</button>
             </div>
         </FloatingLayer>
+        <ReactionHint v-if="hint" :anchor="hint.anchor" :group="hint.group" />
+        <ReactionsDialog v-if="isReactionsOpen" :groups="reactionGroups" @close="isReactionsOpen = false" />
     </article>
 </template>
 

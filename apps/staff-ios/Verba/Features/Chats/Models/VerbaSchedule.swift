@@ -3,6 +3,7 @@ import Foundation
 struct VerbaScheduledMessage: Identifiable, Hashable, Sendable {
     let id: Int
     let chatID: String
+    var place = ""
     var body: String
     var sendAt: Date
     var failure: String?
@@ -64,15 +65,8 @@ enum VerbaSchedule {
     }
 }
 
-struct VerbaReminder: Identifiable, Hashable, Sendable {
-    let id: Int
-    let chatID: String
-    let messageID: Int
-    let remindAt: Date
-}
-
 struct VerbaTicket: Identifiable, Hashable, Sendable {
     let id: String
     let subject: String
-    var messageIDs: [Int] = []
+    var status = ""
 }

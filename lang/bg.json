@@ -9994,5 +9994,7 @@
     "Who to show": "Кого да покаже",
     "In a chat": "В чат",
     "Choose which counters to show": "Изберете кои броячи да се показват",
-    "Still loading your store's products. Try again in a minute.": "Продуктите от вашия магазин все още се зареждат. Опитайте отново след минута."
+    "Still loading your store's products. Try again in a minute.": "Продуктите от вашия магазин все още се зареждат. Опитайте отново след минута.",
+    "The value must be 0.5 or a whole number of days.": "Стойността трябва да е 0,5 или цял брой дни.",
+    "A half day leave is for one date only.": "Полудневният отпуск е само за една дата."
 }

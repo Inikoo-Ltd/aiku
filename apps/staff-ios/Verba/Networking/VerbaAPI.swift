@@ -218,6 +218,27 @@ struct VerbaAPICoworker: Decodable, Hashable, Sendable {
 
 struct VerbaAPICoworkers: Decodable, Sendable {
     var data: [VerbaAPICoworker]?
+    var me: VerbaAPIPresence?
+}
+
+struct VerbaAPIPresence: Decodable, Sendable {
+    struct Status: Decodable, Sendable {
+        var emoji: String?
+        var text: String?
+        var until: String?
+        var clearAfter: String?
+    }
+    struct QuietHours: Decodable, Sendable {
+        var from: String?
+        var to: String?
+    }
+    var staffStatus: Status?
+    var focusUntil: String?
+    var quietHours: QuietHours?
+}
+
+struct VerbaAPIPresenceEnvelope: Decodable, Sendable {
+    var data: VerbaAPIPresence?
 }
 
 struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
@@ -329,6 +350,34 @@ struct VerbaUploadFile: Hashable, Sendable {
     let data: Data
 }
 
+struct VerbaAPIChatStats: Decodable, Sendable {
+    struct Day: Decodable, Sendable {
+        var day: String?
+        var messages: Int?
+    }
+
+    struct Burst: Decodable, Sendable {
+        var messages: Int?
+        var minutes: Int?
+    }
+
+    struct Person: Decodable, Sendable {
+        var name: String?
+        var messages: Int?
+        var words: Int?
+    }
+
+    var messages: Int?
+    var words: Int?
+    var people: Int?
+    var activeDays: Int?
+    var busiestDay: Day?
+    var streak: Int?
+    var bestStreak: Int?
+    var longestBurst: Burst?
+    var topPeople: [Person]?
+}
+
 struct VerbaAPI: Sendable {
     var client: APIClient = .shared
 
@@ -397,8 +446,30 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("conversations")), as: VerbaAPIConversationList.self).data ?? []
     }
 
-    func coworkers() async throws -> [VerbaAPICoworker] {
-        try await client.send(Endpoint(path: path("coworkers")), as: VerbaAPICoworkers.self).data ?? []
+    func coworkers() async throws -> VerbaAPICoworkers {
+        try await client.send(Endpoint(path: path("coworkers")), as: VerbaAPICoworkers.self)
+    }
+
+    func updateStatus(emoji: String?, text: String?, until: Date?, clearAfter: String) async throws -> VerbaAPIPresence? {
+        let iso = ISO8601DateFormatter()
+        var status: [String: Any] = ["clear_after": clearAfter]
+        status["emoji"] = emoji ?? NSNull()
+        status["text"] = text ?? NSNull()
+        status["until"] = until.map { iso.string(from: $0) } ?? NSNull()
+        return try await client.send(Endpoint(path: path("presence"), method: .patch, body: json(["staff_status": status])), as: VerbaAPIPresenceEnvelope.self).data
+    }
+
+    func updateFocus(minutes: Int) async throws -> VerbaAPIPresence? {
+        try await client.send(Endpoint(path: path("presence"), method: .patch, body: json(["focus_minutes": minutes])), as: VerbaAPIPresenceEnvelope.self).data
+    }
+
+    func updateQuietHours(from: String?, to: String?) async throws -> VerbaAPIPresence? {
+        let quietHours: Any = from.flatMap { from in to.map { ["from": from, "to": $0] } } ?? NSNull()
+        return try await client.send(Endpoint(path: path("presence"), method: .patch, body: json(["quiet_hours": quietHours])), as: VerbaAPIPresenceEnvelope.self).data
+    }
+
+    func clearStatus() async throws -> VerbaAPIPresence? {
+        try await client.send(Endpoint(path: path("presence"), method: .patch, body: json(["staff_status": NSNull()])), as: VerbaAPIPresenceEnvelope.self).data
     }
 
     func slackDesks() async throws -> VerbaAPISlackDesks {
@@ -454,6 +525,86 @@ struct VerbaAPI: Sendable {
 
     func startDirect(userID: Int) async throws -> VerbaAPIConversation {
         try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": [userID]])), as: VerbaAPIConversationEnvelope.self).data
+    }
+
+    func raiseTicket(source: String, messageID: Int, subject: String, description: String) async throws -> String {
+        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket"), method: .post, body: json(["subject": subject, "description": description, "confirm_copy": true])))
+        return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? ""
+    }
+
+    func addToTicket(source: String, messageID: Int, reference: String) async throws -> String {
+        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket-comment"), method: .post, body: json(["ticket": reference, "confirm_copy": true])))
+        return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? reference
+    }
+
+    func searchTickets(_ search: String) async throws -> [VerbaJSON] {
+        let data = try await client.send(Endpoint(path: path("tickets/search"), queryItems: [URLQueryItem(name: "search", value: search)]))
+        if case .array(let rows) = try JSONDecoder().decode(VerbaJSON.self, from: data) { return rows }
+        return []
+    }
+
+    func teamRoom(ulid: String) async throws -> VerbaJSON {
+        let data = try await client.send(Endpoint(path: path("conversations/\(ulid)/team-room")))
+        return try JSONDecoder().decode(VerbaJSON.self, from: data)
+    }
+
+    func proposeTeamName(ulid: String, name: String) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/team-votes"), method: .post, body: json(["kind": "name", "name": name])))
+    }
+
+    func addTeamVoteOption(voteID: Int, field: String, value: String) async throws {
+        _ = try await client.send(Endpoint(path: path("team-votes/\(voteID)/options"), method: .post, body: json([field: value])))
+    }
+
+    func castTeamVote(voteID: Int, optionID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("team-votes/\(voteID)/vote"), method: .post, body: json(["option_id": optionID])))
+    }
+
+    func gifs(query: String, page: Int) async throws -> VerbaJSON {
+        var items = [URLQueryItem(name: "page", value: String(page))]
+        if !query.isEmpty { items.append(URLQueryItem(name: "q", value: query)) }
+        let data = try await client.send(Endpoint(path: path("gifs"), queryItems: items))
+        return try JSONDecoder().decode(VerbaJSON.self, from: data)
+    }
+
+    func remind(messageID: Int, remindAt: String) async throws {
+        _ = try await client.send(Endpoint(path: path("messages/\(messageID)/reminders"), method: .post, body: json(["remind_at": remindAt])))
+    }
+
+    func remind(slackChannelID: Int, ts: String, remindAt: String) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(slackChannelID)/reminders"), method: .post, body: json(["ts": ts, "remind_at": remindAt])))
+    }
+
+    func scheduled() async throws -> VerbaJSON {
+        let data = try await client.send(Endpoint(path: path("scheduled")))
+        return try JSONDecoder().decode(VerbaJSON.self, from: data)
+    }
+
+    func schedule(ulid: String?, slackChannelID: Int?, text: String, sendAt: String) async throws {
+        let base = slackChannelID.map { "slack/\($0)/scheduled" } ?? "conversations/\(ulid ?? "")/scheduled"
+        _ = try await client.send(Endpoint(path: path(base), method: .post, body: json(["text": text, "send_at": sendAt])))
+    }
+
+    func reschedule(id: Int, sendAt: String) async throws {
+        _ = try await client.send(Endpoint(path: path("scheduled/\(id)"), method: .patch, body: json(["send_at": sendAt])))
+    }
+
+    func cancelScheduled(id: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("scheduled/\(id)"), method: .delete))
+    }
+
+    func sendScheduledNow(id: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("scheduled/\(id)/send"), method: .post))
+    }
+
+    func home() async throws -> VerbaJSON {
+        let data = try await client.send(Endpoint(path: path("home")))
+        return try JSONDecoder().decode(VerbaJSON.self, from: data)
+    }
+
+    func chatStats(ulid: String?, slackChannelID: Int?, range: String) async throws -> VerbaAPIChatStats {
+        let base = slackChannelID.map { "slack/\($0)/stats" } ?? "conversations/\(ulid ?? "")/stats"
+        return try await client.send(Endpoint(path: path(base), queryItems: [URLQueryItem(name: "range", value: range)]), as: VerbaAPIChatStats.self)
     }
 
     func filesAndLinks(ulid: String?, slackChannelID: Int?, kind: String, cursor: String?) async throws -> VerbaJSON {

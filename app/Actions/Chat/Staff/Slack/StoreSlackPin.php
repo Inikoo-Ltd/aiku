@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Marks a kept message of a public channel as pinned or not; Slack is never asked for the message, and a pin of something
+ * Marks a kept message of a public channel, a DM or a private channel brought live (HELP-5214) as pinned or not; Slack is never asked for the message, and a pin of something
  * aiku does not hold is skipped. A pinned file counts as a pin of the message it was first shared in.
  */
 class StoreSlackPin
@@ -28,13 +28,14 @@ class StoreSlackPin
      */
     public function handle(SlackChannel $channel, array $item, bool $pinned, ?string $pinnedBy = null): ?SlackMessage
     {
-        if (!$channel->is_public || $channel->is_ignored || $channel->deleted_in_slack_at) {
+        $isOpen = $channel->is_public || $channel->direct_type || ($channel->is_private && SyncSlackPrivateChannels::isBroughtLive($channel));
+        if (!$isOpen || $channel->is_ignored || $channel->deleted_in_slack_at) {
             return null;
         }
 
         $message = match (Arr::get($item, 'type')) {
             'message' => $channel->messages()->where('ts', (string) Arr::get($item, 'message.ts'))->first(),
-            'file'    => $channel->messages()->whereKey(SlackFile::where('slack_id', (string) Arr::get($item, 'file.id'))->where('is_private', false)->value('slack_message_id'))->first(),
+            'file'    => $channel->messages()->whereKey(SlackFile::where('slack_id', (string) Arr::get($item, 'file.id'))->where('is_private', !$channel->is_public)->value('slack_message_id'))->first(),
             default   => null,
         };
         if (!$message) {

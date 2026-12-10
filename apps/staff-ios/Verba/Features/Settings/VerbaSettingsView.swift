@@ -322,9 +322,14 @@ private struct VerbaAvailabilitySettings: View {
             Spacer()
             VerbaPrimaryButton(title: "Save status", isCompact: true) {
                 let trimmed = text.trimmingCharacters(in: .whitespaces)
-                store.setStatus(emoji: trimmed.isEmpty ? nil : (emoji ?? "💬"), text: trimmed.isEmpty ? nil : trimmed)
-                settings.statusClearAfter = clearAfter
-                toasts.show(trimmed.isEmpty ? L10n.text("Status cleared") : L10n.text("Status saved"))
+                Task {
+                    if let failure = await store.setStatus(emoji: trimmed.isEmpty ? nil : (emoji ?? "💬"), text: trimmed.isEmpty ? nil : trimmed, clearAfter: clearAfter) {
+                        toasts.show(failure, tone: .danger)
+                    } else {
+                        settings.statusClearAfter = clearAfter
+                        toasts.show(trimmed.isEmpty ? L10n.text("Status cleared") : L10n.text("Status saved"))
+                    }
+                }
             }
         }
         VerbaSettingsHeading(title: "Do not disturb")
@@ -332,8 +337,16 @@ private struct VerbaAvailabilitySettings: View {
         FlowLayout(spacing: 6, lineSpacing: 6) {
             ForEach(VerbaDoNotDisturb.allCases, id: \.self) { option in
                 VerbaChoiceChip(title: option.title, isOn: doNotDisturb == option) {
+                    let previous = doNotDisturb
                     doNotDisturb = option
-                    settings.setDoNotDisturb(option)
+                    Task {
+                        if let failure = await store.setDoNotDisturb(option) {
+                            doNotDisturb = previous
+                            toasts.show(failure, tone: .danger)
+                        } else {
+                            doNotDisturb = settings.isDoNotDisturbOn ? settings.doNotDisturb : .off
+                        }
+                    }
                 }
             }
         }
@@ -353,10 +366,14 @@ private struct VerbaAvailabilitySettings: View {
         HStack {
             Spacer()
             VerbaPrimaryButton(title: "Save", isCompact: true) {
-                settings.hasQuietHours = hasQuietHours
-                settings.quietFromMinutes = Self.minutes(of: quietFrom)
-                settings.quietToMinutes = Self.minutes(of: quietTo)
-                toasts.show(L10n.text(hasQuietHours ? "Quiet hours saved" : "Quiet hours turned off"))
+                let isOn = hasQuietHours
+                Task {
+                    if let failure = await store.setQuietHours(fromMinutes: isOn ? Self.minutes(of: quietFrom) : nil, toMinutes: isOn ? Self.minutes(of: quietTo) : nil) {
+                        toasts.show(failure, tone: .danger)
+                    } else {
+                        toasts.show(L10n.text(isOn ? "Quiet hours saved" : "Quiet hours turned off"))
+                    }
+                }
             }
         }
         .onAppear(perform: load)
@@ -373,7 +390,7 @@ private struct VerbaAvailabilitySettings: View {
     private func load() {
         emoji = store.myStatusEmoji
         text = store.myStatusText ?? ""
-        clearAfter = settings.statusClearAfter
+        clearAfter = store.myStatusClearAfter ?? settings.statusClearAfter
         doNotDisturb = settings.isDoNotDisturbOn ? settings.doNotDisturb : .off
         hasQuietHours = settings.hasQuietHours
         quietFrom = Self.date(atMinutes: settings.quietFromMinutes)

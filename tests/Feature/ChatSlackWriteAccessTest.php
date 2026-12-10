@@ -1157,7 +1157,7 @@ describe('writing in private Slack channels, INI-636', function () {
         expect(SlackMessage::where('slack_channel_id', $this->channel->id)->count())->toBe(2);
     });
 
-    test('a file keeps only its private copy, made at upload, never a public one, and pins and bookmarks stay closed', function () {
+    test('a file keeps only its private copy, made at upload, never a public one, and pins and bookmarks work', function () {
         \Illuminate\Support\Facades\Storage::fake('local');
         $fileId = 'FP'.Str::upper(Str::random(8));
         Http::fake([
@@ -1176,10 +1176,14 @@ describe('writing in private Slack channels, INI-636', function () {
 
         expect(SlackMessage::where('slack_channel_id', $this->channel->id)->where('ts', $this->ts)->value('sent_from_aiku'))->toBeTrue();
 
-        $sent = Http::recorded()->count();
-        actingAs($this->member)->postJson(($this->url)('pin.toggle'), ['ts' => $this->ts, 'pinned' => true])->assertForbidden();
-        actingAs($this->member)->postJson(($this->url)('bookmarks.store'), ['title' => 'x', 'link' => 'https://example.com'])->assertForbidden();
-        expect(Http::recorded()->count())->toBe($sent);
+        Http::fake(['slack.com/api/pins.add' => Http::response(['ok' => true])]);
+        actingAs($this->member)->postJson(($this->url)('pin.toggle'), ['ts' => $this->ts, 'pinned' => true])->assertOk()->assertJsonPath('pinned_count', 1);
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://slack.com/api/pins.add' && $request['channel'] === $this->channel->slack_id);
+        expect(SlackMessage::where('slack_channel_id', $this->channel->id)->where('ts', $this->ts)->value('pinned_at'))->not->toBeNull();
+        Http::fake(['slack.com/api/bookmarks.add' => Http::response(['ok' => true, 'bookmark' => ['id' => 'Bk1', 'title' => 'Plan', 'link' => 'https://example.com/plan', 'rank' => 'a']])]);
+        actingAs($this->member)->postJson(($this->url)('bookmarks.store'), ['title' => 'Plan', 'link' => 'https://example.com/plan'])->assertOk()->assertJsonPath('bookmarks.0.title', 'Plan');
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://slack.com/api/bookmarks.add' && $request['channel_id'] === $this->channel->slack_id);
+
         Event::assertNotDispatched(SlackChannelMessageChanged::class);
     });
 

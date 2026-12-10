@@ -105,6 +105,7 @@ struct VerbaSendLaterSheet: View {
                     .padding(.top, 6)
             }
         }
+        .task { await store.loadScheduled() }
     }
 }
 
@@ -124,6 +125,11 @@ struct VerbaScheduledMessagesSheet: View {
 
     var body: some View {
         VerbaSheet(title: "Scheduled messages") {
+            if let problem = store.scheduledProblem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.badge)
+            }
             if store.scheduled.isEmpty {
                 Text("Nothing is scheduled.")
                     .font(.system(size: 14))
@@ -140,25 +146,28 @@ struct VerbaScheduledMessagesSheet: View {
             }
             .padding(.top, 4)
         }
+        .task { await store.loadScheduled() }
     }
 
     private func row(_ item: VerbaScheduledMessage) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: "\(store.place(of: item.chatID)) · \(VerbaSchedule.label(item.sendAt))")
+            Text(verbatim: "\(item.place.isEmpty ? store.place(of: item.chatID) : item.place) · \(VerbaSchedule.label(item.sendAt))")
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(VerbaColor.text)
             Text(verbatim: item.body)
                 .font(.system(size: 15))
                 .foregroundStyle(VerbaColor.text)
             if let failure = item.failure {
-                Text(L10n.text(failure))
+                Text(verbatim: failure)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(VerbaColor.badge)
             }
             HStack(spacing: 8) {
-                VerbaSecondaryButton(title: "Send now") { store.sendScheduledNow(item.id) }
+                if item.failure == nil {
+                    VerbaSecondaryButton(title: "Send now") { Task { await store.sendScheduledNow(item.id) } }
+                }
                 VerbaSecondaryButton(title: "Change time") { onChangeTime(item.id) }
-                VerbaSecondaryButton(title: "Delete", tint: VerbaColor.badge) { store.deleteScheduled(item.id) }
+                VerbaSecondaryButton(title: "Delete", tint: VerbaColor.badge) { Task { await store.deleteScheduled(item.id) } }
             }
             .padding(.top, 4)
         }
@@ -335,23 +344,40 @@ struct VerbaRemindSheet: View {
     }
 }
 
+struct VerbaCopyConsent: View {
+    @Binding var isConfirmed: Bool
+
+    var body: some View {
+        Toggle(isOn: $isConfirmed) {
+            Text("I understand this message's words are copied into the ticket, where the ticket's people can read them.")
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.text)
+        }
+        .tint(VerbaColor.accent)
+        .accessibilityIdentifier("verba.ticket.confirmCopy")
+    }
+}
+
 struct VerbaRaiseTicketSheet: View {
     let message: VerbaMessage
+    let chatID: String
     let authorName: String
     let onRaised: (String) -> Void
     let onClose: () -> Void
-    @State private var subject: String
+    @State private var subject = ""
     @State private var details: String
     @State private var showsSubjectError = false
+    @State private var confirmsCopy = false
+    @State private var isSending = false
+    @State private var problem: String?
     private let store = VerbaStore.shared
 
-    init(message: VerbaMessage, authorName: String, onRaised: @escaping (String) -> Void, onClose: @escaping () -> Void) {
+    init(message: VerbaMessage, chatID: String, authorName: String, onRaised: @escaping (String) -> Void, onClose: @escaping () -> Void) {
         self.message = message
+        self.chatID = chatID
         self.authorName = authorName
         self.onRaised = onRaised
         self.onClose = onClose
-        let firstLine = message.body.split(separator: "\n").first.map(String.init) ?? ""
-        _subject = State(initialValue: String(firstLine.prefix(80)))
         _details = State(initialValue: L10n.format("Asked by %@ in Verba:", authorName) + "\n" + message.body)
     }
 
@@ -385,10 +411,20 @@ struct VerbaRaiseTicketSheet: View {
                 .padding(.horizontal, 7)
                 .frame(height: 88)
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            VerbaCopyConsent(isConfirmed: $confirmsCopy)
+                .padding(.top, 10)
+            if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.badge)
+                    .padding(.top, 6)
+            }
             HStack(spacing: 10) {
                 Spacer()
                 VerbaSecondaryButton(title: "Cancel", action: onClose)
                 VerbaPrimaryButton(title: "Raise a ticket", isCompact: true, action: raise)
+                    .disabled(!confirmsCopy || isSending)
+                    .opacity(confirmsCopy && !isSending ? 1 : 0.5)
                     .accessibilityIdentifier("verba.ticket.raise")
             }
             .padding(.top, 14)
@@ -401,23 +437,31 @@ struct VerbaRaiseTicketSheet: View {
             showsSubjectError = true
             return
         }
-        onRaised(store.raiseTicket(subject: trimmed, from: message.id))
+        isSending = true
+        Task {
+            defer { isSending = false }
+            do {
+                let reference = try await store.raiseTicket(subject: trimmed, description: details, from: message.id, in: chatID)
+                onRaised(reference)
+            } catch {
+                problem = error.localizedDescription
+            }
+        }
     }
 }
 
 struct VerbaAddToTicketSheet: View {
     let message: VerbaMessage
+    let chatID: String
     let onAdded: (String) -> Void
     let onClose: () -> Void
     @State private var query = ""
+    @State private var found: [VerbaTicket] = []
+    @State private var hasSearched = false
+    @State private var confirmsCopy = false
+    @State private var isSending = false
+    @State private var problem: String?
     private let store = VerbaStore.shared
-
-    private var matches: [VerbaTicket] {
-        let needle = query.trimmingCharacters(in: .whitespaces)
-        let open = store.tickets.reversed()
-        guard !needle.isEmpty else { return Array(open) }
-        return open.filter { $0.id.localizedCaseInsensitiveContains(needle) || $0.subject.localizedCaseInsensitiveContains(needle) }
-    }
 
     var body: some View {
         VerbaSheet(title: "Add to ticket…") {
@@ -430,19 +474,25 @@ struct VerbaAddToTicketSheet: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
                 .accessibilityIdentifier("verba.ticket.search")
                 .padding(.bottom, 6)
-            if matches.isEmpty {
+            VerbaCopyConsent(isConfirmed: $confirmsCopy)
+                .padding(.bottom, 6)
+            if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.badge)
+            }
+            if hasSearched && found.isEmpty {
                 Text("No open ticket matches.")
                     .font(.system(size: 14))
                     .foregroundStyle(VerbaColor.muted)
                     .frame(minHeight: 44)
             }
-            ForEach(matches) { ticket in
+            ForEach(found) { ticket in
                 Button {
-                    store.addToTicket(ticket.id, messageID: message.id)
-                    onAdded(ticket.id)
+                    add(ticket)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: ticket.id)
+                        Text(verbatim: [ticket.id, ticket.status].filter { !$0.isEmpty }.joined(separator: " · "))
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(VerbaColor.muted)
                         Text(verbatim: ticket.subject)
@@ -455,12 +505,38 @@ struct VerbaAddToTicketSheet: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(!confirmsCopy || isSending)
+                .opacity(confirmsCopy ? 1 : 0.5)
             }
             HStack {
                 Spacer()
                 VerbaSecondaryButton(title: "Cancel", action: onClose)
             }
             .padding(.top, 8)
+        }
+        .task(id: query) {
+            try? await Task.sleep(for: .milliseconds(query.isEmpty ? 0 : 350))
+            guard !Task.isCancelled else { return }
+            do {
+                found = try await store.searchTickets(query.trimmingCharacters(in: .whitespaces))
+                hasSearched = true
+            } catch is CancellationError {
+                return
+            } catch {
+                problem = error.localizedDescription
+            }
+        }
+    }
+
+    private func add(_ ticket: VerbaTicket) {
+        isSending = true
+        Task {
+            defer { isSending = false }
+            do {
+                onAdded(try await store.addToTicket(ticket.id, messageID: message.id, in: chatID))
+            } catch {
+                problem = error.localizedDescription
+            }
         }
     }
 }

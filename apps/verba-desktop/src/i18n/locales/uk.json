@@ -1,4 +1,19 @@
 {
+    ":names reacted with :emoji": ":names відреагували :emoji",
+    "Reactions": "Реакції",
+    "See who reacted": "Хто відреагував",
+    ":count others": {
+        "one": "ще :count",
+        "few": "ще :count",
+        "many": "ще :count",
+        "other": "ще :count"
+    },
+    ":count people not in Verba": {
+        "one": ":count людина поза Verba",
+        "few": ":count людини поза Verba",
+        "many": ":count людей поза Verba",
+        "other": ":count людини поза Verba"
+    },
     "Ask to join": "Попросити приєднатися",
     "Asked": "Запит надіслано",
     "Other private channels": "Інші приватні канали",

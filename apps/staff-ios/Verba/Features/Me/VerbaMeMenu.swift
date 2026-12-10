@@ -4,10 +4,18 @@ struct VerbaMeMenu: View {
     @Environment(AppRouter.self) private var router
     @Environment(VerbaTabs.self) private var tabs
     @Environment(AuthStore.self) private var authStore
+    @Environment(ToastCenter.self) private var toasts
     @State private var showsPause = false
     private let store = VerbaStore.shared
     private let theme = ThemeStore.shared
-    private let pauseOptions = ["For 30 minutes", "For 1 hour", "For 4 hours", "For 8 hours", "Until I turn it back on"]
+    private let settings = VerbaSettings.shared
+    private let pauseOptions: [(choice: VerbaDoNotDisturb, title: String)] = [
+        (.thirtyMinutes, "For 30 minutes"), (.oneHour, "For 1 hour"), (.fourHours, "For 4 hours"), (.eightHours, "For 8 hours"), (.untilTurnedOff, "Until I turn it back on"),
+    ]
+
+    private var shownPauseOptions: [(choice: VerbaDoNotDisturb, title: String)] {
+        settings.isDoNotDisturbOn ? [(.off, "Turn notifications back on")] + pauseOptions : pauseOptions
+    }
 
     var body: some View {
         VerbaSheet {
@@ -52,12 +60,18 @@ struct VerbaMeMenu: View {
             .buttonStyle(.plain)
             if showsPause {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(pauseOptions, id: \.self) { option in
+                    ForEach(shownPauseOptions, id: \.choice) { option in
                         Button {
-                            store.notificationsPausedUntil = option
                             tabs.showsMeMenu = false
+                            Task {
+                                if let failure = await store.setDoNotDisturb(option.choice) {
+                                    toasts.show(failure, tone: .danger)
+                                } else {
+                                    toasts.show(L10n.text(option.choice == .off ? "Notifications are on" : "Notifications paused"))
+                                }
+                            }
                         } label: {
-                            Text(L10n.text(option))
+                            Text(L10n.text(option.title))
                                 .font(.system(size: 15))
                                 .foregroundStyle(VerbaColor.text)
                                 .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
@@ -98,9 +112,12 @@ struct VerbaMeMenu: View {
 
 struct VerbaStatusSheet: View {
     @Environment(VerbaTabs.self) private var tabs
+    @Environment(ToastCenter.self) private var toasts
     @State private var text = ""
     @State private var emoji: String?
-    @State private var clearAfter = "Today"
+    @State private var clearAfter: VerbaClearAfter = .today
+    @State private var isSaving = false
+    @State private var problem: String?
     private let store = VerbaStore.shared
 
     var body: some View {
@@ -124,7 +141,7 @@ struct VerbaStatusSheet: View {
                         Text(verbatim: preset.emoji).font(.system(size: 17))
                         Text(L10n.text(preset.text)).font(.system(size: 15)).foregroundStyle(VerbaColor.text)
                         Spacer()
-                        Text(L10n.text(preset.clearsAfter)).font(.system(size: 13)).foregroundStyle(VerbaColor.muted)
+                        Text(L10n.text(preset.clearsAfter.title)).font(.system(size: 13)).foregroundStyle(VerbaColor.muted)
                     }
                     .frame(minHeight: 42)
                     .contentShape(Rectangle())
@@ -136,12 +153,12 @@ struct VerbaStatusSheet: View {
                 .foregroundStyle(VerbaColor.text)
                 .padding(.top, 8)
             Menu {
-                ForEach(["30 minutes", "1 hour", "Today", "This week", "Don't clear"], id: \.self) { option in
-                    Button(L10n.text(option)) { clearAfter = option }
+                ForEach(VerbaClearAfter.allCases, id: \.self) { option in
+                    Button(L10n.text(option.title)) { clearAfter = option }
                 }
             } label: {
                 HStack {
-                    Text(L10n.text(clearAfter)).foregroundStyle(VerbaColor.text)
+                    Text(L10n.text(clearAfter.title)).foregroundStyle(VerbaColor.text)
                     Spacer()
                     Image(systemName: "chevron.down").font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
                 }
@@ -150,24 +167,46 @@ struct VerbaStatusSheet: View {
                 .frame(height: 42)
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
             }
+            if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.badge)
+                    .padding(.top, 8)
+            }
             HStack(spacing: 8) {
                 VerbaSecondaryButton(title: "Clear status", tint: VerbaColor.badge) {
-                    store.setStatus(emoji: nil, text: nil)
-                    tabs.showsStatus = false
+                    save(emoji: nil, text: nil)
                 }
+                .disabled(isSaving)
                 Spacer()
                 VerbaSecondaryButton(title: "Cancel") { tabs.showsStatus = false }
                 VerbaPrimaryButton(title: "Save", isCompact: true) {
                     let trimmed = text.trimmingCharacters(in: .whitespaces)
-                    store.setStatus(emoji: trimmed.isEmpty ? nil : emoji, text: trimmed.isEmpty ? nil : trimmed)
-                    tabs.showsStatus = false
+                    save(emoji: trimmed.isEmpty ? nil : (emoji ?? "💬"), text: trimmed.isEmpty ? nil : trimmed)
                 }
+                .disabled(isSaving)
             }
             .padding(.top, 12)
         }
         .onAppear {
             emoji = store.myStatusEmoji
             text = store.myStatusText ?? ""
+            clearAfter = store.myStatusClearAfter ?? .today
+        }
+    }
+
+    private func save(emoji: String?, text: String?) {
+        isSaving = true
+        problem = nil
+        Task {
+            let failure = await store.setStatus(emoji: emoji, text: text, clearAfter: clearAfter)
+            isSaving = false
+            if let failure {
+                problem = failure
+            } else {
+                tabs.showsStatus = false
+                toasts.show(text == nil && emoji == nil ? L10n.text("Status cleared") : L10n.text("Status saved"))
+            }
         }
     }
 }

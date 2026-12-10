@@ -1,4 +1,17 @@
 {
+    ":names reacted with :emoji": ":names reaģēja ar :emoji",
+    "Reactions": "Reakcijas",
+    "See who reacted": "Kas reaģēja",
+    ":count others": {
+        "zero": "vēl :count",
+        "one": "vēl :count",
+        "other": "vēl :count"
+    },
+    ":count people not in Verba": {
+        "zero": ":count cilvēku ārpus Verba",
+        "one": ":count cilvēks ārpus Verba",
+        "other": ":count cilvēki ārpus Verba"
+    },
     "Ask to join": "Lūgt pievienoties",
     "Asked": "Palūgts",
     "Other private channels": "Citi privātie kanāli",

@@ -21,7 +21,7 @@ const props = defineProps<{
         groups: { key: string; label: string }[]
         month: string | null
         months: { month: string; amounts: Amounts; last_year: Amounts }[]
-        customers: { id: number; name: string | null; reference: string | null; route: RouteTarget | null; amounts: Amounts }[]
+        customers: { id: number; name: string | null; reference: string | null; route: RouteTarget | null; amounts: Amounts; last_year: Amounts }[]
         ungrouped_services: { code: string; name: string; amount: number; route: RouteTarget }[]
     }
 }>()
@@ -38,7 +38,7 @@ const GROUP_COLOURS: Record<string, string> = {
     not_set: "#dc2626",
 }
 
-const money = (amount: number) => locale.currencyFormat(props.data?.currency_code ?? "GBP", Math.round(amount))
+const money = (amount: number) => locale.currencyFormat(props.data?.currency_code ?? "GBP", amount)
 
 const monthLabel = (month: string, withYear = true) =>
     new Date(`${month}-01T00:00:00`).toLocaleDateString(undefined, withYear ? { month: "short", year: "numeric" } : { month: "short" })
@@ -72,7 +72,7 @@ const chartData = computed(() => {
         labels: months.map((month) => monthLabel(month.month)),
         datasets: visibleGroups.value.map((group) => ({
             label: group.label,
-            data: months.map((month) => Math.round(month.amounts[group.key] ?? 0)),
+            data: months.map((month) => month.amounts[group.key] ?? 0),
             borderColor: GROUP_COLOURS[group.key],
             backgroundColor: GROUP_COLOURS[group.key],
             tension: 0,
@@ -181,6 +181,7 @@ const periodLabel = computed(() => (props.data?.month ? monthLabel(props.data.mo
                 </span>
                 <span class="text-xs text-gray-400">{{ ctrans("Same month last year below each amount. Click a month to see its customers.") }}</span>
             </template>
+            <div class="-mx-1 overflow-x-auto px-1">
             <table class="w-full text-xs">
                 <thead class="whitespace-nowrap text-gray-500">
                     <tr class="border-b border-gray-100">
@@ -218,6 +219,7 @@ const periodLabel = computed(() => (props.data?.month ? monthLabel(props.data.mo
                     </tr>
                 </tbody>
             </table>
+            </div>
         </DashboardWidgetBox>
 
         <DashboardWidgetBox storageKey="fulfilment_charges_customers_collapsed">
@@ -226,15 +228,20 @@ const periodLabel = computed(() => (props.data?.month ? monthLabel(props.data.mo
                         <FontAwesomeIcon icon="fal fa-users" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         {{ ctrans("Customers") }} · {{ periodLabel }}
                     </span>
-                    <LoadingIcon v-if="loading" />
+                    <span class="flex items-center gap-2 text-xs text-gray-400">
+                        {{ ctrans("Same period last year below each amount") }}
+                        <LoadingIcon v-if="loading" />
+                    </span>
                 </template>
                 <p v-if="!data.customers.length" class="py-6 text-center text-sm text-gray-400">{{ ctrans("Nothing invoiced in this period yet") }}</p>
-                <table v-else class="w-full text-xs">
+                <div v-else class="-mx-1 overflow-x-auto px-1">
+                <table class="w-full text-xs">
                     <thead class="whitespace-nowrap text-gray-500">
                         <tr class="border-b border-gray-100">
                             <th class="py-1.5 pr-2 text-left font-medium">{{ ctrans("Customer") }}</th>
                             <th v-for="group in visibleGroups" :key="group.key" class="px-2 py-1.5 text-right font-medium">{{ group.label }}</th>
-                            <th class="py-1.5 pl-2 text-right font-medium">{{ ctrans("Total") }}</th>
+                            <th class="px-2 py-1.5 text-right font-medium">{{ ctrans("Total") }}</th>
+                            <th class="py-1.5 pl-2 text-right font-medium">{{ ctrans("Change") }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -243,17 +250,24 @@ const periodLabel = computed(() => (props.data?.month ? monthLabel(props.data.mo
                                 <Link v-if="customer.route" :href="route(customer.route.name, customer.route.parameters)" class="text-gray-700 hover:underline">{{ customer.name }}</Link>
                                 <span v-else class="text-gray-700">{{ customer.name }}</span>
                             </td>
-                            <td
-                                v-for="group in visibleGroups"
-                                :key="group.key"
-                                class="whitespace-nowrap px-2 py-1.5 text-right text-sm tabular-nums text-gray-800"
-                            >
-                                {{ customer.amounts[group.key] ? money(customer.amounts[group.key]) : "–" }}
+                            <td v-for="group in visibleGroups" :key="group.key" class="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
+                                <div class="text-sm text-gray-800">{{ customer.amounts[group.key] ? money(customer.amounts[group.key]) : "–" }}</div>
+                                <div class="text-gray-400">{{ customer.last_year[group.key] ? money(customer.last_year[group.key]) : "–" }}</div>
                             </td>
-                            <td class="whitespace-nowrap py-1.5 pl-2 text-right text-sm font-semibold tabular-nums text-gray-800">{{ money(customer.amounts.total ?? 0) }}</td>
+                            <td class="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
+                                <div class="text-sm font-semibold text-gray-800">{{ money(customer.amounts.total ?? 0) }}</div>
+                                <div class="text-gray-400">{{ money(customer.last_year.total ?? 0) }}</div>
+                            </td>
+                            <td class="whitespace-nowrap py-1.5 pl-2 text-right tabular-nums" :class="changeClass(change(customer.amounts.total ?? 0, customer.last_year.total ?? 0))">
+                                <template v-if="change(customer.amounts.total ?? 0, customer.last_year.total ?? 0) !== null">
+                                    {{ change(customer.amounts.total ?? 0, customer.last_year.total ?? 0)! >= 0 ? "+" : "" }}{{ change(customer.amounts.total ?? 0, customer.last_year.total ?? 0) }}%
+                                </template>
+                                <template v-else>–</template>
+                            </td>
                         </tr>
                     </tbody>
                 </table>
+                </div>
         </DashboardWidgetBox>
     </div>
 </template>

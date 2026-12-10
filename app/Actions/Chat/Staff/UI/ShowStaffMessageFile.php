@@ -59,7 +59,7 @@ class ShowStaffMessageFile
     private function fromDetachedSlack(StaffMessage $staffMessage, int $slackFileId, ActionRequest $request): Response
     {
         $slackFile = SlackFile::where('id', $slackFileId)
-            ->where('is_private', false)
+            ->where('is_private', (bool) $staffMessage->conversation->slackChannel?->is_private)
             ->whereHas('message', fn ($query) => $query->withTrashed()
                 ->where('slack_channel_id', $staffMessage->conversation->slack_channel_id)
                 ->where('ts', $staffMessage->slack_ts))

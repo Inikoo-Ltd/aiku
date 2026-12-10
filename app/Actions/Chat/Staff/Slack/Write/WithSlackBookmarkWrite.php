@@ -14,11 +14,21 @@ use App\Models\Chat\SlackChannelBookmark;
 
 /**
  * What adding, editing and removing a channel bookmark from aiku share. Slack has no call to reorder bookmarks, so
- * none is offered.
+ * none is offered. Open in DMs and private channels too (HELP-5214), with the person's own token only.
  */
 trait WithSlackBookmarkWrite
 {
     use WithSlackMessageWrite;
+
+    protected function writesDirect(): bool
+    {
+        return true;
+    }
+
+    protected function writesPrivate(): bool
+    {
+        return true;
+    }
 
     /**
      * @return array<string, array<int, string>>

@@ -935,7 +935,7 @@ test('a customer click and drop key that cannot be read fails only that return i
     $result = StorePalletReturnsShipments::run($this->warehouse, $shipper->refresh(), [$palletReturn->id], 1)[0];
 
     expect($result['status'])->toBe('error')
-        ->and($result['message'])->toContain('cannot be read');
+        ->and($result['message'])->toBe("the customer's click & drop api key cannot be read, enter it again on their edit page");
     \Illuminate\Support\Facades\Http::assertNothingSent();
 });
 

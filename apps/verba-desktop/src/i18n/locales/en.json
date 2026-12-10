@@ -26,6 +26,7 @@
     ":name is typing…": ":name is typing…",
     ":name's screen": ":name's screen",
     ":names are typing…": ":names are typing…",
+    ":names reacted with :emoji": ":names reacted with :emoji",
     ":people in :organisations": ":people in :organisations",
     ":phase until :day": ":phase until :day",
     ":seconds s": ":seconds s",
@@ -690,6 +691,7 @@
     "Raise a ticket": "Raise a ticket",
     "React with :emoji": "React with :emoji",
     "Reaction not saved. :reason": "Reaction not saved. :reason",
+    "Reactions": "Reactions",
     "Read": "Read",
     "Read by everyone": "Read by everyone",
     "Recent": "Recent",
@@ -779,6 +781,7 @@
     "Searching": "Searching",
     "Searching…": "Searching…",
     "See earlier updates": "See earlier updates",
+    "See who reacted": "See who reacted",
     "Select": "Select",
     "Send": "Send",
     "Send a GIF": "Send a GIF",
@@ -1125,9 +1128,17 @@
         "one": ":count organisation",
         "other": ":count organisations"
     },
+    ":count others": {
+        "one": ":count other",
+        "other": ":count others"
+    },
     ":count people": {
         "one": ":count person",
         "other": ":count people"
+    },
+    ":count people not in Verba": {
+        "one": ":count person not in Verba",
+        "other": ":count people not in Verba"
     },
     ":count people will be rung when the meeting starts.": {
         "one": "1 person will be rung when the meeting starts.",
