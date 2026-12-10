@@ -81,10 +81,6 @@ class GetSeoPortfolio
                         'started_at'  => $audit->started_at,
                         'finished_at' => $audit->finished_at,
                     ] : null,
-                    'route'             => $site->shop ? [
-                        'name'       => 'grp.org.shops.show.seo.dashboard',
-                        'parameters' => [$site->shop->organisation->slug, $site->shop->slug],
-                    ] : null,
                     'health'            => $audits->get($websiteId)['health'] ?? null,
                     'previous_health'   => $audits->get($websiteId)['previous_health'] ?? null,
                     'visitors'          => $websiteId ? (int) ($visitors->get($websiteId)->current ?? 0) : null,

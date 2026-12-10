@@ -36,7 +36,6 @@ type WebsiteRow = {
     overview_route: routeType
     audit_routes: { estimate: routeType, start: routeType }
     last_audit: { state: "running" | "completed" | "blocked" | "failed", cost: number | null, started_at: string, finished_at: string | null } | null
-    route: routeType | null
     health: number | null
     previous_health: number | null
     visitors: number | null
@@ -313,7 +312,7 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
             <DataTable :value="rows" dataKey="id" sortField="visitors" :sortOrder="-1" removableSort size="small" class="text-sm">
                 <Column field="name" :header="ctrans('Website')" sortable>
                     <template #body="{ data: row }">
-                        <Link :href="row.route ? route(row.route.name, row.route.parameters) : route(row.overview_route.name, row.overview_route.parameters)" class="primaryLink">{{ row.domain }}</Link>
+                        <Link :href="route(row.overview_route.name, row.overview_route.parameters)" class="primaryLink">{{ row.domain }}</Link>
                         <div class="text-xs text-gray-500">
                             {{ row.shop ?? row.name }}
                             <span class="ml-1 capitalize">· {{ ctrans(row.ownership) }}</span>

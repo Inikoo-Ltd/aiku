@@ -19,7 +19,7 @@ defineProps<{
 const routeParams = route().params as Record<string, string>
 
 const pageViewsOfVisitorHref = (visitorId: number) => routeParams.shop
-    ? route("grp.org.shops.show.seo.page_views.visitor", [routeParams.organisation, routeParams.shop, visitorId])
+    ? route("grp.org.shops.show.web.analytics.traffic.visitor", [routeParams.organisation, routeParams.shop, routeParams.website, visitorId])
     : null
 
 const webUserHref = (webUser: { slug: string | null, customer_slug: string | null }) => routeParams.shop && webUser.slug && webUser.customer_slug

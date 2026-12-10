@@ -3615,14 +3615,18 @@ test('SEO customer journey filters the tracked orders by source, visits, amount,
     expect(collect($byCustomer['orders'])->pluck('purchase_id')->all())->toContain($returningPurchase)
         ->not->toContain($singleVisitPurchase);
 
-    $parameters = [$shop->organisation->slug, $shop->slug, 'tab' => SeoDashboardPageTabsEnum::JOURNEY->value, 'journey_days' => 30, 'journey_search' => $token, 'journey_visits' => '2-3'];
-    $page       = get(route('grp.org.shops.show.seo.dashboard', $parameters))->assertOk()->viewData('page');
+    // Traffic moved from the shop SEO dashboard to Website analytics (INI-717)
+    get(route('grp.org.shops.show.seo.dashboard', [$shop->organisation->slug, $shop->slug, 'tab' => SeoDashboardPageTabsEnum::JOURNEY->value]))
+        ->assertRedirect(route('grp.org.shops.show.web.analytics.traffic', [$shop->organisation->slug, $shop->slug, $website->slug, 'tab' => SeoDashboardPageTabsEnum::JOURNEY->value]));
+
+    $parameters = [$shop->organisation->slug, $shop->slug, $website->slug, 'tab' => SeoDashboardPageTabsEnum::JOURNEY->value, 'journey_days' => 30, 'journey_search' => $token, 'journey_visits' => '2-3'];
+    $page       = get(route('grp.org.shops.show.web.analytics.traffic', $parameters))->assertOk()->viewData('page');
     $journey    = $this->withHeaders([
         'X-Inertia'                   => 'true',
         'X-Inertia-Version'           => $page['version'],
-        'X-Inertia-Partial-Component' => 'Org/Web/SeoDashboard',
+        'X-Inertia-Partial-Component' => 'Org/Web/WebsiteTraffic',
         'X-Inertia-Partial-Data'      => SeoDashboardPageTabsEnum::JOURNEY->value,
-    ])->get(route('grp.org.shops.show.seo.dashboard', $parameters))->assertOk()->json('props.'.SeoDashboardPageTabsEnum::JOURNEY->value);
+    ])->get(route('grp.org.shops.show.web.analytics.traffic', $parameters))->assertOk()->json('props.'.SeoDashboardPageTabsEnum::JOURNEY->value);
 
     expect($journey['filters']['search'])->toBe($token)
         ->and($journey['filters']['visits'])->toBe('2-3')

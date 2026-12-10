@@ -7,7 +7,6 @@
 import { computed, provide, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
-import Button from "@/Components/Elements/Buttons/Button.vue"
 import Chart from "primevue/chart"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import DashboardSettings from "@/Components/DataDisplay/Dashboard/DashboardSettings.vue"
@@ -18,16 +17,9 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import TableWebpagesPerformance from "@/Components/Tables/Grp/Org/Web/TableWebpagesPerformance.vue"
 import TableWebsiteConversionCustomers from "@/Components/Tables/Grp/Org/Web/TableWebsiteConversionCustomers.vue"
 import SeoDashboardJourney from "@/Components/Seo/SeoDashboardJourney.vue"
-import SeoDashboardMissingPages from "@/Components/Seo/SeoDashboardMissingPages.vue"
 import SeoDashboardPageViews from "@/Components/Seo/SeoDashboardPageViews.vue"
 import SeoDashboardVisitors from "@/Components/Seo/SeoDashboardVisitors.vue"
-import SeoReportToggle from "@/Components/Seo/SeoReportToggle.vue"
-import SeoSearchConsoleCard from "@/Components/Seo/SeoSearchConsoleCard.vue"
-import SeoPageSpeedCard from "@/Components/Seo/SeoPageSpeedCard.vue"
 import { accentColor, comparedDataset, comparedSeries, comparedWithText, dailyChartOptions, fillCalendar, formatDay } from "@/Components/Seo/seoCharts"
-import type { PageSpeedSummary, SearchPerformance } from "@/Components/Seo/seoCharts"
-import TableSearchConsoleQueries from "@/Components/Tables/Grp/Org/Web/TableSearchConsoleQueries.vue"
-import TableWebpagesPageSpeed from "@/Components/Tables/Grp/Org/Web/TableWebpagesPageSpeed.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
@@ -37,9 +29,9 @@ import { Intervals, Settings } from "@/types/Components/Dashboard"
 import { routeType } from "@/types/route"
 import { Navigation } from "@/types/Tabs"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBrowser, faSearch, faMousePointer, faTachometerAltFast, faCashRegister } from "@fal"
+import { faBrowser, faCashRegister } from "@fal"
 
-library.add(faBrowser, faSearch, faMousePointer, faTachometerAltFast, faCashRegister)
+library.add(faBrowser, faCashRegister)
 
 type DailyTraffic = {
     day: string
@@ -111,11 +103,6 @@ const props = defineProps<{
     compare: CompareProp
     website: PerformanceWebsite | null
     performance: WebsitePerformance | null
-    search: SearchPerformance | null
-    page_speed_summary: PageSpeedSummary | null
-    page_speed?: object | null
-    groupLinks: { label: string, icon: string, route: routeType }[]
-    reportSubscription: { is_subscribed: boolean, route: routeType }
     pageTabs: {
         current: string
         navigation: Navigation
@@ -129,10 +116,7 @@ const props = defineProps<{
     page_views?: object | null
     journey?: object | null
     journey_order?: object | null
-    missing_pages?: object | null
     conversions?: object | null
-    search_queries?: object | null
-    search_opportunities?: object | null
 }>()
 
 const currentPageTab = ref(props.pageTabs.current)
@@ -154,7 +138,6 @@ const pageTabComponent = computed(() => ({
     visitors: SeoDashboardVisitors,
     page_views: SeoDashboardPageViews,
     journey: SeoDashboardJourney,
-    missing_pages: SeoDashboardMissingPages,
 } as Record<string, unknown>)[currentPageTab.value])
 
 const currentTab = ref(props.tabs.current)
@@ -176,14 +159,11 @@ const handleTabUpdate = (tabSlug: string) => {
 const tabComponent = computed(() => ({
     webpages: TableWebpagesPerformance,
     conversions: TableWebsiteConversionCustomers,
-    search_queries: TableSearchConsoleQueries,
-    search_opportunities: TableSearchConsoleQueries,
-    page_speed: TableWebpagesPageSpeed,
 })[currentTab.value])
 
-const reloadOnly = computed(() => ["intervals", "compare", "performance", "search", currentTab.value])
+const reloadOnly = computed(() => ["intervals", "compare", "performance", currentTab.value])
 
-const compareReloadOnly = computed(() => ["compare", "performance", "search", currentTab.value])
+const compareReloadOnly = computed(() => ["compare", "performance", currentTab.value])
 
 const locale = useLocaleStore()
 
@@ -455,14 +435,7 @@ const dailyChartSummary = computed(() => ctrans("Visitors and page views per day
 
 <template>
     <Head :title="capitalize(title)" />
-    <PageHeading :data="pageHead">
-        <template #other>
-            <SeoReportToggle :subscription="reportSubscription" />
-            <Link v-for="groupLink in groupLinks" :key="groupLink.route.name" :href="route(groupLink.route.name, groupLink.route.parameters)">
-                <Button type="tertiary" :icon="groupLink.icon" :label="groupLink.label" v-tooltip="ctrans('All shops together, at group level')" />
-            </Link>
-        </template>
-    </PageHeading>
+    <PageHeading :data="pageHead" />
     <Tabs :current="currentPageTab" :navigation="pageTabs.navigation" @update:tab="handlePageTabUpdate" />
 
     <component
@@ -479,7 +452,7 @@ const dailyChartSummary = computed(() => ctrans("Visitors and page views per day
                     <ComparePeriod
                         :compare="compare"
                         :reloadOnly="compareReloadOnly"
-                        :note="ctrans('The cards and charts above the tables are compared with this period. Google Search figures are compared over the days Google has sent.')" />
+                        :note="ctrans('The cards and charts above the tables are compared with this period.')" />
                 </template>
             </DashboardSettings>
         </div>
@@ -652,13 +625,9 @@ const dailyChartSummary = computed(() => ctrans("Visitors and page views per day
             </dl>
         </section>
 
-        <SeoSearchConsoleCard v-if="search" :search="search" :domain="website?.domain ?? ''" />
-
-        <SeoPageSpeedCard v-if="page_speed_summary" :summary="page_speed_summary" :historyRoute="website?.route ?? null" />
-
         <section
             v-if="website"
-            :aria-label="ctrans('Webpages and search queries')"
+            :aria-label="ctrans('Webpages and conversions')"
             :aria-busy="isLoadingOnTable"
             class="relative mx-4 mb-4 rounded-xl bg-white pb-3 pt-2 ring-1 ring-gray-200">
             <div v-if="isLoadingOnTable" class="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-white/60">

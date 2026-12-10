@@ -8,36 +8,26 @@
 
 namespace App\Actions\Web\Website\UI;
 
-use App\Actions\Catalogue\Shop\UI\ShowShop;
 use App\Actions\Helpers\Dashboard\DashboardIntervalFilters;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Actions\Traits\Dashboards\WithDashboardIntervalOption;
 use App\Actions\Traits\Dashboards\WithPerformanceDateResolution;
-use App\Actions\Web\SearchConsole\GetWebsiteSearchConsoleStats;
-use App\Actions\Web\SearchConsole\UI\IndexSearchConsoleQueries;
 use App\Actions\Web\Webpage\UI\IndexWebpagesPerformance;
-use App\Actions\Web\WebVital\GetWebsitePageSpeedSummary;
-use App\Actions\Web\WebVital\UI\IndexWebpagesPageSpeed;
-use App\Actions\Web\Crawl\AuditWebsite;
 use App\Actions\Web\Website\PruneWebsitePageViews;
 use App\Actions\Web\Website\PruneWebsiteVisitors;
-use App\Actions\Web\WebsiteNotFoundPath\PruneWebsiteNotFoundPaths;
-use App\Actions\Web\WebsiteNotFoundPath\UI\IndexWebsiteNotFoundPaths;
 use App\Actions\Web\WebsitePageView\GetWebsiteOrderJourney;
 use App\Actions\Web\WebsitePageView\GetWebsiteOrderJourneys;
 use App\Actions\Web\WebsitePageView\UI\IndexWebsitePageViews;
 use App\Actions\Web\WebsiteVisitor\UI\IndexWebsiteVisitors;
-use App\Http\Resources\Web\WebsiteNotFoundPathResource;
 use App\Http\Resources\Web\WebsitePageViewResource;
 use App\Http\Resources\Web\WebsiteVisitorResource;
 use App\Actions\Web\Website\GetWebsitePerformanceStats;
+use App\Actions\Web\Website\WithWebsiteAnalyticsSubNavigation;
 use App\Actions\Web\WebsiteConversionEvent\GetWebsiteCustomerConversions;
 use App\Actions\Web\WebsiteConversionEvent\UI\IndexWebsiteConversionCustomers;
 use App\Enums\UI\Web\SeoDashboardPageTabsEnum;
 use App\Enums\UI\Web\SeoDashboardTabsEnum;
-use App\Http\Resources\Web\SearchConsoleQueryResource;
-use App\Http\Resources\Web\WebpagePageSpeedResource;
 use App\Http\Resources\Web\WebpagePerformanceResource;
 use App\Http\Resources\Web\WebsiteConversionCustomerResource;
 use App\Enums\DateIntervals\DateIntervalEnum;
@@ -46,7 +36,6 @@ use App\Helpers\ComparePeriod;
 use App\Enums\Web\WebsiteConversionEvent\WebsiteConversionEventTypeEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
-use App\Models\Web\SeoReportSubscription;
 use App\Models\Web\Website;
 use Closure;
 use Illuminate\Support\Arr;
@@ -55,8 +44,13 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
 
-class ShowSeoDashboard extends OrgAction
+/**
+ * Traffic of a website: visitors, page views, customer journeys and conversions, moved as they were
+ * from the shop SEO dashboard (INI-717). Its SEO parts are tabs of the SEO site (INI-715).
+ */
+class ShowWebsiteTraffic extends OrgAction
 {
+    use WithWebsiteAnalyticsSubNavigation;
     use WithDashboardIntervalOption;
     use WithPerformanceDateResolution;
     use WithWebAuthorisation;
@@ -80,18 +74,22 @@ class ShowSeoDashboard extends OrgAction
      */
     private array $journeyFilters = [];
 
-    public function handle(Shop $shop): Shop
+    public const array PAGE_TABS = ['overview', 'visitors', 'page_views', 'journey'];
+
+    public const array TABLE_TABS = ['webpages', 'conversions'];
+
+    public function handle(Website $website): Website
     {
-        return $shop;
+        return $website;
     }
 
     /** @noinspection PhpUnusedParameterInspection */
-    public function asController(Organisation $organisation, Shop $shop, ActionRequest $request): Shop
+    public function asController(Organisation $organisation, Shop $shop, Website $website, ActionRequest $request): Website
     {
-        $this->initialisationFromShop($shop, $request)->withTab(SeoDashboardPageTabsEnum::values());
+        $this->initialisationFromShop($shop, $request)->withTab(self::PAGE_TABS);
 
         $this->compare  = ComparePeriod::fromRequest($request, ComparePeriodEnum::PREVIOUS_PERIOD);
-        $this->tableTab = SeoDashboardTabsEnum::tryFrom((string) $request->query('table')) ?? SeoDashboardTabsEnum::WEBPAGES;
+        $this->tableTab = in_array($request->query('table'), self::TABLE_TABS, true) ? SeoDashboardTabsEnum::from($request->query('table')) : SeoDashboardTabsEnum::WEBPAGES;
 
         $journeyDays             = (int) $request->query('journey_days');
         $this->journeyDays       = in_array($journeyDays, GetWebsiteOrderJourneys::DAY_OPTIONS, true) ? $journeyDays : GetWebsiteOrderJourneys::DAY_OPTIONS[0];
@@ -108,31 +106,32 @@ class ShowSeoDashboard extends OrgAction
             'search'  => $request->query('journey_search'),
         ]);
 
-        return $this->handle($shop);
+        return $this->handle($website);
     }
 
-    public function htmlResponse(Shop $shop, ActionRequest $request): Response
+    public function htmlResponse(Website $website, ActionRequest $request): Response
     {
-        $title        = __('SEO Dashboard');
+        $shop         = $website->shop;
+        $title        = __('Traffic');
         $userSettings = $request->user()->settings;
         $interval     = DateIntervalEnum::tryFrom(Arr::get($userSettings, 'selected_interval', 'all')) ?? DateIntervalEnum::ALL;
 
         [$fromDate, $toDate] = $this->resolvePerformanceDates($interval, $userSettings);
 
-        $visitorsIndex      = IndexWebsiteVisitors::make();
-        $notFoundPathsIndex = IndexWebsiteNotFoundPaths::make();
+        $visitorsIndex = IndexWebsiteVisitors::make();
 
         $inertiaResponse = Inertia::render(
-            'Org/Web/SeoDashboard',
+            'Org/Web/WebsiteTraffic',
             [
                 'breadcrumbs' => $this->getBreadcrumbs($request->route()->originalParameters()),
                 'title'       => $title,
                 'pageHead'    => [
-                    'icon'  => [
-                        'icon'  => ['fal', 'fa-search'],
-                        'title' => __('SEO')
+                    'icon'          => [
+                        'icon'  => ['fal', 'fa-chart-line'],
+                        'title' => __('Traffic')
                     ],
-                    'title' => $title,
+                    'title'         => $title,
+                    'subNavigation' => $this->getWebsiteAnalyticsNavigation($website),
                 ],
                 'intervals'   => [
                     'options'        => $this->dashboardIntervalOption(),
@@ -145,52 +144,29 @@ class ShowSeoDashboard extends OrgAction
                     $fromDate ? Carbon::parse($toDate ?? today())->startOfDay() : null,
                     ComparePeriodEnum::PREVIOUS_PERIOD
                 ),
-                'website'     => $shop->website ? [
-                    'name'   => $shop->website->name,
-                    'domain' => $shop->website->domain,
-                    'url'    => $shop->website->getUrl(),
+                'website'     => $website ? [
+                    'name'   => $website->name,
+                    'domain' => $website->domain,
+                    'url'    => $website->getUrl(),
                     'route'  => [
                         'name'       => 'grp.org.shops.show.web.websites.show',
-                        'parameters' => [$shop->organisation->slug, $shop->slug, $shop->website->slug],
+                        'parameters' => [$shop->organisation->slug, $shop->slug, $website->slug],
                     ],
                 ] : null,
-                'reportSubscription' => [
-                    'is_subscribed' => SeoReportSubscription::where('user_id', $request->user()->id)->where('shop_id', $shop->id)->exists(),
-                    'route'         => ['name' => 'grp.models.shop.seo.report_subscription.toggle', 'parameters' => [$shop->id]],
-                ],
-                'groupLinks'  => $request->user()->hasGroupAccess() ? [
-                    [
-                        'label' => __('SEO portfolio'),
-                        'icon'  => 'fal fa-globe',
-                        'route' => ['name' => 'grp.seo.sites.index', 'parameters' => []],
-                    ],
-                    [
-                        'label' => __('API usage'),
-                        'icon'  => 'fal fa-tachometer-alt',
-                        'route' => ['name' => 'grp.seo.api_usage', 'parameters' => []],
-                    ],
-                ] : [],
                 'pageTabs'    => [
                     'current'    => $this->tab,
-                    'navigation' => SeoDashboardPageTabsEnum::navigation(),
+                    'navigation' => SeoDashboardPageTabsEnum::navigationOnly(self::PAGE_TABS),
                 ],
                 'tabs'        => [
                     'current'    => $this->tableTab->value,
-                    'navigation' => SeoDashboardTabsEnum::navigation(),
+                    'navigation' => SeoDashboardTabsEnum::navigationOnly(self::TABLE_TABS),
                 ],
-                'performance' => $this->overviewProp(fn () => $shop->website
-                    ? GetWebsitePerformanceStats::run($shop->website, $fromDate, $toDate, $this->compare)
+                'performance' => $this->overviewProp(fn () => $website
+                    ? GetWebsitePerformanceStats::run($website, $fromDate, $toDate, $this->compare)
                     : null),
-                'search'      => $this->overviewProp(fn () => $shop->website
-                    ? GetWebsiteSearchConsoleStats::run($shop->website, $fromDate, $toDate, $this->compare)
-                    : null),
-                'page_speed_summary' => $this->overviewProp(fn () => $shop->website
-                    ? GetWebsitePageSpeedSummary::run($shop->website)
-                    : null),
-
                 SeoDashboardTabsEnum::WEBPAGES->value => $this->tabProp(
                     SeoDashboardTabsEnum::WEBPAGES,
-                    $shop->website,
+                    $website,
                     fn (Website $website) => WebpagePerformanceResource::collection(IndexWebpagesPerformance::run($website, $fromDate, $toDate, SeoDashboardTabsEnum::WEBPAGES->value))
                         ->additional([
                             'periods'         => IndexWebpagesPerformance::periods($website, $fromDate, $toDate),
@@ -200,7 +176,7 @@ class ShowSeoDashboard extends OrgAction
 
                 SeoDashboardPageTabsEnum::VISITORS->value => $this->tabProp(
                     SeoDashboardPageTabsEnum::VISITORS,
-                    $shop->website,
+                    $website,
                     fn (Website $website) => [
                         'table'          => WebsiteVisitorResource::collection($visitorsIndex->handle($website, SeoDashboardPageTabsEnum::VISITORS->value)),
                         'retention_days' => PruneWebsiteVisitors::RETENTION_DAYS,
@@ -209,22 +185,22 @@ class ShowSeoDashboard extends OrgAction
 
                 SeoDashboardPageTabsEnum::PAGE_VIEWS->value => $this->tabProp(
                     SeoDashboardPageTabsEnum::PAGE_VIEWS,
-                    $shop->website,
+                    $website,
                     fn (Website $website) => [
                         'table'          => WebsitePageViewResource::collection(IndexWebsitePageViews::make()->handle($website, prefix: SeoDashboardPageTabsEnum::PAGE_VIEWS->value)),
                         'retention_days' => PruneWebsitePageViews::RETENTION_DAYS,
                     ]
                 ),
 
-                SeoDashboardPageTabsEnum::JOURNEY->value => $this->journeyProp($shop->website),
+                SeoDashboardPageTabsEnum::JOURNEY->value => $this->journeyProp($website),
 
-                'journey_order' => Inertia::optional(fn () => $shop->website && $this->journeyPurchaseId
-                    ? GetWebsiteOrderJourney::run($shop->website, $this->journeyPurchaseId)
+                'journey_order' => Inertia::optional(fn () => $website && $this->journeyPurchaseId
+                    ? GetWebsiteOrderJourney::run($website, $this->journeyPurchaseId)
                     : null),
 
                 SeoDashboardTabsEnum::CONVERSIONS->value => $this->tabProp(
                     SeoDashboardTabsEnum::CONVERSIONS,
-                    $shop->website,
+                    $website,
                     function (Website $website) use ($fromDate, $toDate) {
                         $index     = IndexWebsiteConversionCustomers::make();
                         $customers = $index->handle($website, $fromDate, $toDate, SeoDashboardTabsEnum::CONVERSIONS->value, withTotals: true);
@@ -233,46 +209,13 @@ class ShowSeoDashboard extends OrgAction
                     }
                 ),
 
-                'conversion_detail' => Inertia::optional(fn () => $shop->website && $this->conversionCustomerId && $this->conversionType
-                    ? GetWebsiteCustomerConversions::run($shop->website, $this->conversionCustomerId, $this->conversionType, $fromDate, $toDate)
+                'conversion_detail' => Inertia::optional(fn () => $website && $this->conversionCustomerId && $this->conversionType
+                    ? GetWebsiteCustomerConversions::run($website, $this->conversionCustomerId, $this->conversionType, $fromDate, $toDate)
                     : null),
-
-                SeoDashboardTabsEnum::SEARCH_QUERIES->value => $this->tabProp(
-                    SeoDashboardTabsEnum::SEARCH_QUERIES,
-                    $shop->website,
-                    fn (Website $website) => SearchConsoleQueryResource::collection(IndexSearchConsoleQueries::run($website, $fromDate, $toDate, SeoDashboardTabsEnum::SEARCH_QUERIES->value))
-                ),
-
-                SeoDashboardTabsEnum::PAGE_SPEED->value => $this->tabProp(
-                    SeoDashboardTabsEnum::PAGE_SPEED,
-                    $shop->website,
-                    fn (Website $website) => WebpagePageSpeedResource::collection(IndexWebpagesPageSpeed::run($website, SeoDashboardTabsEnum::PAGE_SPEED->value))
-                ),
-
-                SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES->value => $this->tabProp(
-                    SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES,
-                    $shop->website,
-                    fn (Website $website) => SearchConsoleQueryResource::collection(IndexSearchConsoleQueries::run($website, $fromDate, $toDate, SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES->value, lowCtrOnly: true))
-                ),
-
-                SeoDashboardPageTabsEnum::MISSING_PAGES->value => $this->tabProp(
-                    SeoDashboardPageTabsEnum::MISSING_PAGES,
-                    $shop->website,
-                    fn (Website $website) => [
-                        'table'          => WebsiteNotFoundPathResource::collection($notFoundPathsIndex->handle($website, SeoDashboardPageTabsEnum::MISSING_PAGES->value)),
-                        'website'        => [
-                            'id'     => $website->id,
-                            'domain' => $website->domain,
-                            'url'    => AuditWebsite::publicBaseUrl($website),
-                        ],
-                        'retention_days' => PruneWebsiteNotFoundPaths::RETENTION_DAYS,
-                        'can_edit'       => $this->canEdit,
-                    ]
-                ),
             ]
         );
 
-        return $shop->website ? $inertiaResponse->table($this->tableStructure($shop->website, $fromDate, $toDate, $visitorsIndex, $notFoundPathsIndex)) : $inertiaResponse;
+        return $inertiaResponse->table($this->tableStructure($website, $fromDate, $toDate, $visitorsIndex));
     }
 
     /**
@@ -280,18 +223,15 @@ class ShowSeoDashboard extends OrgAction
      * filters when they are built, which every other tab would pay for. A change of the table tab
      * asks for `queryBuilderProps` along with the tab.
      */
-    private function tableStructure(Website $website, ?string $fromDate, ?string $toDate, IndexWebsiteVisitors $visitorsIndex, IndexWebsiteNotFoundPaths $notFoundPathsIndex): ?Closure
+    private function tableStructure(Website $website, ?string $fromDate, ?string $toDate, IndexWebsiteVisitors $visitorsIndex): ?Closure
     {
         return match (SeoDashboardPageTabsEnum::tryFrom((string) $this->tab)) {
             SeoDashboardPageTabsEnum::VISITORS      => $visitorsIndex->tableStructure($website, prefix: SeoDashboardPageTabsEnum::VISITORS->value),
             SeoDashboardPageTabsEnum::PAGE_VIEWS    => IndexWebsitePageViews::make()->tableStructure(prefix: SeoDashboardPageTabsEnum::PAGE_VIEWS->value),
-            SeoDashboardPageTabsEnum::MISSING_PAGES => $notFoundPathsIndex->tableStructure($website, SeoDashboardPageTabsEnum::MISSING_PAGES->value),
             SeoDashboardPageTabsEnum::OVERVIEW      => match ($this->tableTab) {
                 SeoDashboardTabsEnum::WEBPAGES             => IndexWebpagesPerformance::make()->tableStructure(prefix: SeoDashboardTabsEnum::WEBPAGES->value),
                 SeoDashboardTabsEnum::CONVERSIONS          => IndexWebsiteConversionCustomers::make()->tableStructure($website, $fromDate, $toDate, prefix: SeoDashboardTabsEnum::CONVERSIONS->value),
-                SeoDashboardTabsEnum::SEARCH_QUERIES       => IndexSearchConsoleQueries::make()->tableStructure(prefix: SeoDashboardTabsEnum::SEARCH_QUERIES->value),
-                SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES => IndexSearchConsoleQueries::make()->tableStructure(prefix: SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES->value, lowCtrOnly: true),
-                SeoDashboardTabsEnum::PAGE_SPEED           => IndexWebpagesPageSpeed::make()->tableStructure($website, prefix: SeoDashboardTabsEnum::PAGE_SPEED->value),
+                default                                    => null,
             },
             default                                 => null,
         };
@@ -327,16 +267,16 @@ class ShowSeoDashboard extends OrgAction
     public function getBreadcrumbs(array $routeParameters): array
     {
         return array_merge(
-            ShowShop::make()->getBreadcrumbs($routeParameters),
+            ShowWebsiteAnalyticsDashboard::make()->getBreadcrumbs('grp.org.shops.show.web.analytics.dashboard', Arr::only($routeParameters, ['organisation', 'shop', 'website'])),
             [
                 [
                     'type'   => 'simple',
                     'simple' => [
                         'route' => [
-                            'name'       => 'grp.org.shops.show.seo.dashboard',
-                            'parameters' => $routeParameters
+                            'name'       => 'grp.org.shops.show.web.analytics.traffic',
+                            'parameters' => Arr::only($routeParameters, ['organisation', 'shop', 'website']),
                         ],
-                        'label' => __('SEO Dashboard'),
+                        'label' => __('Traffic'),
                     ]
                 ]
             ]

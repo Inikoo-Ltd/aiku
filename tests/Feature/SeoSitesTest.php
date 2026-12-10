@@ -129,7 +129,7 @@ test('the SEO team adds an external site, listed with its labels in the portfoli
 
     $row = collect(GetSeoPortfolio::run()['websites'])->firstWhere('id', $site->id);
 
-    expect($row)->toMatchArray(['ownership' => 'external', 'status' => 'research', 'plan' => 'free', 'visitors' => null, 'route' => null]);
+    expect($row)->toMatchArray(['ownership' => 'external', 'status' => 'research', 'plan' => 'free', 'visitors' => null])->not->toHaveKey('route');
 });
 
 test('the SEO team edits labels of external sites and brand terms of any site', function () {
@@ -935,4 +935,32 @@ test('SEO > Site crawler lists the audit crawls of every SEO site, external ones
     expect(App\Actions\Web\Crawl\UI\IndexCrawls::make()->handle($this->website)->getCollection()->pluck('id')->all())->toContain($cacheWarming->id)->not->toContain($internalAudit->id);
 
     App\Models\Web\Crawl::whereKey([$externalAudit->id, $internalAudit->id, $cacheWarming->id])->delete();
+});
+
+test('traffic opens from Website analytics, and the old shop SEO dashboard addresses land on Traffic or on the SEO site, INI-717', function () {
+    Pest\Laravel\actingAs($this->user);
+
+    $site    = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $webpage = $this->website->webpages()->firstOrFail();
+    $old     = fn (string $name, array $extra = []) => route('grp.org.shops.show.seo.'.$name, [$this->organisation->slug, $this->shop->slug, ...$extra]);
+    $traffic = fn (string $name = '', array $extra = []) => route('grp.org.shops.show.web.analytics.traffic'.$name, [$this->organisation->slug, $this->shop->slug, $this->website->slug, ...$extra]);
+
+    Pest\Laravel\get($traffic('', ['tab' => 'visitors']))
+        ->assertOk()
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Org/Web/WebsiteTraffic', false)
+            ->where('pageTabs.current', 'visitors')
+            ->has('visitors.table'));
+    Pest\Laravel\get($traffic('.webpage', [$webpage->slug]))->assertOk();
+
+    Pest\Laravel\get($old('dashboard'))->assertStatus(301)->assertRedirect($traffic());
+    Pest\Laravel\get($old('dashboard', ['tab' => 'journey']))->assertRedirect($traffic('', ['tab' => 'journey']));
+    Pest\Laravel\get($old('visitors.index'))->assertRedirect($traffic('', ['tab' => 'visitors']));
+    Pest\Laravel\get($old('page_views.index'))->assertRedirect($traffic('', ['tab' => 'page_views']));
+    Pest\Laravel\get($old('visitors.webpage', [$webpage->slug]))->assertRedirect($traffic('.webpage', [$webpage->slug]));
+    Pest\Laravel\get($old('page_views.visitor', [123]))->assertRedirect($traffic('.visitor', [123]));
+    Pest\Laravel\get($old('not_found.index'))->assertRedirect(route('grp.seo.sites.missing_pages', $site->id));
+    Pest\Laravel\get($old('dashboard', ['tab' => 'missing_pages']))->assertRedirect(route('grp.seo.sites.missing_pages', $site->id));
+    Pest\Laravel\get($old('dashboard', ['table' => 'search_opportunities']))->assertRedirect(route('grp.seo.sites.search_console', [$site->id, 'tab' => 'search_opportunities']));
+    Pest\Laravel\get($old('dashboard', ['table' => 'page_speed']))->assertRedirect(route('grp.seo.sites.page_speed', $site->id));
 });
