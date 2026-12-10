@@ -112,6 +112,23 @@ class ShowStaffSlackChannels extends OrgAction
     }
 
     /**
+     * The aiku people in a Slack DM or group DM other than the viewer, active and in the viewer's group: whom a call
+     * started from it rings.
+     *
+     * @return list<int>
+     */
+    public static function directMemberUserIds(SlackChannel $slackChannel, User $viewer): array
+    {
+        return User::whereIn('id', SlackUser::whereIn('slack_id', $slackChannel->members()->select('slack_user_id'))->whereNotNull('user_id')->select('user_id'))
+            ->whereKeyNot($viewer->id)
+            ->where('group_id', $viewer->group_id)
+            ->where('status', true)
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
+    }
+
+    /**
      * A DM is named after the other people in it, as Slack does; a DM with oneself after oneself.
      */
     public static function directName(SlackChannel $slackChannel, ?User $viewer): string
@@ -543,6 +560,7 @@ class ShowStaffSlackChannels extends OrgAction
                     'is_listed'    => $slackChannel->is_private && !$slackChannel->direct_type ? $slackChannel->is_listed : null,
                     'brought_by'   => $slackChannel->is_private && $slackChannel->brought_by_user_id ? User::whereKey($slackChannel->brought_by_user_id)->first()?->chatName() : null,
                     'direct_gaps'  => GetSlackDirectGaps::make()->handle($slackChannel, $viewer),
+                    'member_user_ids' => $slackChannel->direct_type ? self::directMemberUserIds($slackChannel, $viewer) : null,
                     'member_count' => $slackChannel->members()->count(),
                     'is_mine'      => $slackChannel->is_public && !$slackChannel->direct_type ? $slackChannel->members()->whereIn('slack_user_id', SlackChannel::linkedSlackIds($viewer))->exists() : null,
                     'pinned_count' => $slackChannel->messages()->whereNotNull('pinned_at')->count(),

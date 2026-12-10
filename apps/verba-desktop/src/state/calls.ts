@@ -3,7 +3,7 @@ import { UserFacingError } from "../api/http"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { ConnectionQuality, DisconnectReason, LocalAudioTrack, LocalVideoTrack, Room, RoomEvent, Track, type Participant, type RemoteParticipant, type RemoteTrack } from "livekit-client"
 import { markRaw, reactive, shallowRef, watch, type Raw } from "vue"
-import { declineCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall } from "../api/calls"
+import { declineCall, inviteToCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
 import { devicePreferences, isWindowFocused, showPopup } from "../desktop/desktop"
 import { ringtone } from "./ringtone"
@@ -479,15 +479,18 @@ export async function rejoin(callUlid: string, kind: CallKind = "voice", withCam
     await connect(await joinCall(callUlid), withCamera)
 }
 
-export async function joinMeetingByCode(code: string) {
+export async function joinMeetingByCode(code: string, inviteUserIds: number[] = [], name?: string) {
     if (windowRole === "main") {
-        await openCallWindow({ type: "meeting", code, name: t("Meeting") })
+        await openCallWindow({ type: "meeting", code, name: name || t("Meeting"), inviteUserIds })
         return
     }
     if (calls.active) {
         await finishCall(true, true)
     }
     await connect(await joinMeeting(code), true)
+    if (calls.active && inviteUserIds.length) {
+        await inviteToCall(calls.active.call.ulid, inviteUserIds)
+    }
 }
 
 export async function declineIncoming() {

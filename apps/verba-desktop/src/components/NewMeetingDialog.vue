@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue"
-import { createMeeting, inviteToCall } from "../api/calls"
+import { createMeeting } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
 import { t, tp } from "../i18n"
 import { faCheck, faLink, faTimes, faVideo } from "../icons"
-import { calls, joinMeetingByCode } from "../state/calls"
+import { joinMeetingByCode } from "../state/calls"
 import { isOnline, verba } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -70,10 +70,7 @@ async function start() {
     problem.value = null
     try {
         const made = await ensureMeeting()
-        await joinMeetingByCode(made.code)
-        if (calls.active && pickedIds.value.length) {
-            await inviteToCall(calls.active.call.ulid, pickedIds.value)
-        }
+        await joinMeetingByCode(made.code, pickedIds.value, title.value.trim() || undefined)
         emit("close")
     } catch (error) {
         problem.value = firstProblemOf(error)

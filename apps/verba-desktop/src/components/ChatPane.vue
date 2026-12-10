@@ -2,7 +2,7 @@
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue"
 import type { Message } from "../api/types"
-import { firstProblemOf, type ChatPlace } from "../api/verba"
+import { firstProblemOf, startConversation, type ChatPlace } from "../api/verba"
 import { inAnHour, describeDay, describeHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { dayOf, relativeAgo } from "../state/messageText"
 import { activeConversation, activeDesk, conversationTitle, deskTitle, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, toggleMute, toggleStar, verba, coworkerById } from "../state/verba"
@@ -18,8 +18,8 @@ import { directDeskIds, directDeskOf, jumpToSlackMessage, refreshDesks, refreshS
 import { liveState } from "../live/liveConnection"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
-import type { CallKind } from "../api/calls"
-import { calls, startCallIn } from "../state/calls"
+import { createMeeting, type CallKind } from "../api/calls"
+import { calls, joinMeetingByCode, startCallIn } from "../state/calls"
 import { faChevronDown, faClock, faCommentDots, faDesktop, faPhone, faShield, faSignal, faVideo } from "../icons"
 import { chatWallpaperStyle } from "../theme/wallpaper"
 import PromptDialog from "./PromptDialog.vue"
@@ -99,6 +99,23 @@ async function call(kind: CallKind) {
     }
     try {
         await startCallIn(conversation.ulid, kind)
+    } catch (error) {
+        showToast(firstProblemOf(error))
+    }
+}
+
+const slackCallUserIds = computed(() => (slackHeader.value?.is_direct ? slackHeader.value.member_user_ids ?? [] : []))
+
+async function callSlackDirect() {
+    const userIds = slackCallUserIds.value
+    try {
+        if (userIds.length === 1) {
+            const conversation = await startConversation(userIds)
+            await startCallIn(conversation.ulid, "voice")
+            return
+        }
+        const meeting = await createMeeting(title.value.slice(0, 120))
+        await joinMeetingByCode(meeting.code, userIds, title.value)
     } catch (error) {
         showToast(firstProblemOf(error))
     }
@@ -555,6 +572,7 @@ defineExpose({ focusComposer })
                     <button v-if="activeConversation.context_url" type="button" class="icon-button" :title="t('Open the record in aiku')" :aria-label="t('Open the record in aiku')" @click="openUrl(activeConversation.context_url!)"><Icon :icon="faExternalLink" /></button>
                 </template>
                 <template v-if="verba.active.kind === 'slack'">
+                    <button v-if="slackCallUserIds.length" type="button" class="icon-button" :disabled="!!callBlockedReason" :title="callBlockedReason ?? t('Start a call')" :aria-label="t('Start a call')" @click="callSlackDirect()"><Icon :icon="faPhone" /></button>
                     <button type="button" class="icon-button" :title="t('Search in this V·Desk (Ctrl+F)')" :aria-label="t('Search in this V·Desk')" @click="searchInChat(verba.active)"><Icon :icon="faSearch" /></button>
                     <button type="button" class="icon-button" :title="t('Pinned (:count)', { count: slackHeader?.pinned_count ?? 0 })" :aria-label="t('Pinned messages')" @click="slackPanel = { mode: 'pins' }"><Icon :icon="faThumbtack" /></button>
                     <button type="button" class="icon-button" :title="t('Add a bookmark')" :aria-label="t('Add a bookmark')" @click="prompt = 'bookmark'"><Icon :icon="faBookmark" /></button>

@@ -73,7 +73,7 @@ async function runIntent(intent: CallIntent) {
         } else if (intent.type === "join") {
             await rejoin(intent.callUlid, intent.kind, intent.withCamera)
         } else {
-            await joinMeetingByCode(intent.code)
+            await joinMeetingByCode(intent.code, intent.inviteUserIds ?? [])
         }
     } catch (error) {
         problem.value = firstProblemOf(error)

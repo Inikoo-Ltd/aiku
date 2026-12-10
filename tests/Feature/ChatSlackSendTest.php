@@ -22,6 +22,7 @@ use App\Mcp\Tools\VerbaChannelSettingsTool;
 use App\Mcp\Tools\VerbaPreferencesTool;
 use App\Mcp\Tools\VerbaSendTool;
 use App\Mcp\Tools\VerbaTool;
+use App\Actions\Chat\Staff\UI\ShowStaffSlackChannels;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\StaffConversation;
 use App\Models\Chat\SlackConnection;
@@ -1741,4 +1742,19 @@ describe('scheduled messages and reminders, INI-471', function () {
             ->and($bells->first()->data['route'])->toBe(SearchSlackMessages::messageUrl($message))
             ->and(json_encode($bells->first()->data))->not->toContain('Ship the pallets');
     });
+});
+
+test('a Slack DM or group DM header lists the aiku people in it other than the reader, active ones only, so a call from it rings them; channels have none', function () {
+    $outsider = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
+    SlackUser::create(['slack_id' => "UGONE{$this->s}", 'user_id' => $outsider->id, 'email' => $outsider->email, 'real_name' => 'Gone Person']);
+    $outsider->update(['status' => false]);
+    $group = slackDirectForSend($this, 'mpim', ["UWRITE{$this->s}", "UREAD{$this->s}", "UBOB{$this->s}", "UGONE{$this->s}", "UNOAIKU{$this->s}"]);
+    $headerOf = fn (SlackChannel $channel, User $viewer) => ShowStaffSlackChannels::make()->channelProps($channel, $viewer);
+
+    expect($headerOf($group, $this->writer)['member_user_ids'])->toBe(collect([$this->reader->id, $this->bob->id])->sort()->values()->all())
+        ->and($headerOf($group, $this->bob)['member_user_ids'])->toBe(collect([$this->writer->id, $this->reader->id])->sort()->values()->all())
+        ->and($headerOf($this->general, $this->writer)['member_user_ids'])->toBeNull();
+
+    actingAs($this->writer)->get(route('grp.chat.staff.direct.slack.show', $group))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('slack_channel.member_user_ids', collect([$this->reader->id, $this->bob->id])->sort()->values()->all()));
 });

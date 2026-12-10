@@ -325,6 +325,7 @@ export interface SlackChannelHeader {
     is_private?: boolean
     live_channel?: string | null
     member_count?: number | null
+    member_user_ids?: number[] | null
     pinned_count?: number | null
     bookmarks?: SlackBookmark[] | null
     is_mine?: boolean
