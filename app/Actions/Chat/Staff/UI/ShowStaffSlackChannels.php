@@ -434,7 +434,7 @@ class ShowStaffSlackChannels extends OrgAction
     public function directWriteState(User $user, SlackChannel $slackChannel, ?SlackWorkspace $workspace = null): array
     {
         $allowed = true;
-        $reason  = self::isClosedDirect($slackChannel) ? __('This conversation is closed in Slack, the other person is no longer there.') : SlackWriteAccess::directReasonUnavailable($user, $workspace ?? SlackWorkspace::forChannel($slackChannel));
+        $reason  = self::isClosedDirect($slackChannel) ? __('This conversation is closed in Slack, the other person is no longer there.') : SlackWriteAccess::directReasonUnavailable($user, $workspace ?? SlackWorkspace::ofPersonIn($user, $slackChannel) ?? SlackWorkspace::forChannel($slackChannel));
         $state   = [
             'allowed'     => $allowed,
             'reason'      => $reason,
