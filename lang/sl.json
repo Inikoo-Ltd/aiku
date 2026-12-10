@@ -350,5 +350,12 @@
     "still being prepared in your portal, not sent to us yet": "še v pripravi v vašem portalu, nam še ni poslana",
     "sent to us, waiting to be confirmed": "poslana nam, čaka na potrditev",
     "Order :reference": "Naročilo :reference",
-    "cancelled": "preklicano"
+    "cancelled": "preklicano",
+    "Aura": "Aura",
+    "Messages from Aura": "Sporočila od Aure",
+    "Your chat with Aura": "Vaš klepet z Auro",
+    "Aura: :count unread": "Aura: neprebrano: :count",
+    "Who to show": "Koga prikazati",
+    "In a chat": "V klepetu",
+    "Choose which counters to show": "Izberite, katere števce želite prikazati"
 }

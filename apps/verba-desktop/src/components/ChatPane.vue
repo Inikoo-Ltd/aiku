@@ -24,6 +24,7 @@ import { faChevronDown, faClock, faCommentDots, faDesktop, faPhone, faShield, fa
 import { chatWallpaperStyle } from "../theme/wallpaper"
 import PromptDialog from "./PromptDialog.vue"
 import SlackEditDialogs from "./SlackEditDialogs.vue"
+import MessageEditDialogs from "./MessageEditDialogs.vue"
 import SlackSidePanel from "./SlackSidePanel.vue"
 import ChatFilesView from "./ChatFilesView.vue"
 import ChatPeopleView from "./ChatPeopleView.vue"
@@ -74,6 +75,7 @@ const remindingAt = ref<Message | null>(null)
 const toast = ref<string | null>(null)
 const slackPanel = ref<{ mode: "thread" | "pins", ts?: string } | null>(null)
 const slackDialog = ref<{ mode: "edit" | "remove" | "versions", message: SlackMessage } | null>(null)
+const messageDialog = ref<{ mode: "edit" | "remove", message: Message } | null>(null)
 const isDeskMenuOpen = ref(false)
 const isCallMenuOpen = ref(false)
 const callMenuButton = ref<HTMLElement | null>(null)
@@ -617,6 +619,8 @@ defineExpose({ focusComposer })
                             @forward="(message) => (forwarding = message)"
                             @record="(kind, message) => (recording = { kind, message })"
                             @remind="onRemind"
+                            @edit="(message) => (messageDialog = { mode: 'edit', message })"
+                            @remove="(message) => (messageDialog = { mode: 'remove', message })"
                         />
                         <SlackMessageItem
                             v-else-if="row.slackMessage && slackChannelId"
@@ -662,6 +666,7 @@ defineExpose({ focusComposer })
             @versions="(message) => (slackDialog = { mode: 'versions', message })"
             @jump="jumpInDesk"
         />
+        <MessageEditDialogs v-if="messageDialog" :mode="messageDialog.mode" :message="messageDialog.message" @close="messageDialog = null" />
         <SlackEditDialogs v-if="slackDialog && slackChannelId" :mode="slackDialog.mode" :channel-id="slackChannelId" :message="slackDialog.message" @close="slackDialog = null" />
         <FloatingLayer v-if="isCallMenuOpen" :anchor="callMenuButton" @close="isCallMenuOpen = false">
             <div class="menu call-menu" role="menu">

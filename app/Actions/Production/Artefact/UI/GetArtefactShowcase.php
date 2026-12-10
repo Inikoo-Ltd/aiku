@@ -93,6 +93,7 @@ class GetArtefactShowcase
                 'position'           => $task->pivot->position,
                 'units_per_artefact' => $task->pivot->units_per_artefact,
                 'standard_rate'      => $task->pivot->standard_rate ?? $task->standard_rate,
+                'mix_batch_kg'       => $task->is_recorded_in_kg ? $task->pivot->mix_batch_kg : null,
             ]),
         ];
     }

@@ -27,6 +27,7 @@ import StaffTaskRowActions from "@/Components/Tasks/StaffTaskRowActions.vue"
 import StaffTaskChatMembers from "@/Components/Tasks/StaffTaskChatMembers.vue"
 import VerticalScrollFade from "@/Components/Utils/VerticalScrollFade.vue"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
+import { useVerbaOpsJoin } from "@/Composables/useVerbaJoin"
 import { useStaffMessaging, type StaffConversation } from "@/Stores/staff-messaging"
 import { useStaffTaskMembers } from "@/Composables/useStaffTaskMembers"
 import { useLiveStaffTasks } from "@/Composables/useLiveStaffTasks"
@@ -80,6 +81,7 @@ const props = defineProps<{
     came_from: { type: string; url: string | null }[]
     conversation: StaffConversation | null
     can_edit: boolean
+    ops_closed?: boolean
     can_claim?: boolean
     due_access: StaffTaskDueAccess
     can_remove_collaborators: boolean
@@ -99,6 +101,8 @@ const props = defineProps<{
 }>()
 
 const store = useStaffMessaging()
+const { opsClosed } = useVerbaOpsJoin()
+const isOpsClosed = computed(() => !!props.ops_closed || opsClosed.value)
 const myId = computed(() => (usePage().props.auth as { user?: { id: number } } | undefined)?.user?.id ?? null)
 
 const firstName = (name: string) => name.split(" ")[0]
@@ -315,8 +319,8 @@ onUnmounted(() => {
                         <TicketAttachmentList v-if="task.attachments?.length" :files="task.attachments" compact class="mt-3" />
                     </template>
 
-                    <StaffTaskRowActions :reference="task.reference" :rows="task.row_actions ?? []" />
-                    <StaffTaskSubtasks ref="subtasksBox" :reference="task.reference" :subtasks="task.subtasks" :can-edit="can_edit" />
+                    <StaffTaskRowActions v-if="!isOpsClosed" :reference="task.reference" :rows="task.row_actions ?? []" />
+                    <StaffTaskSubtasks ref="subtasksBox" :reference="task.reference" :subtasks="task.subtasks" :can-edit="can_edit && !isOpsClosed" />
                 </section>
 
             <div class="flex border-b border-gray-200 lg:hidden" role="tablist">
@@ -356,7 +360,7 @@ onUnmounted(() => {
         </div>
 
         <div class="w-full shrink-0 space-y-4 p-4 max-lg:hidden lg:sticky lg:top-[60px] lg:max-h-[calc(100vh-60px)] lg:w-[26rem] lg:overflow-y-auto [scrollbar-width:thin] [scrollbar-color:theme(colors.gray.300)_transparent]">
-            <Teleport defer to="#task-card-controls" :disabled="isDesktop">
+            <Teleport v-if="!isOpsClosed" defer to="#task-card-controls" :disabled="isDesktop">
             <TicketControlPanel :ticket="panelSummary" :storage-key="isDesktop ? 'staff-task-control-panel' : 'staff-task-control-panel-mobile'" :default-open="isDesktop" :embedded="!isDesktop">
                 <StaffTaskControls ref="controls" :task="task" :can-edit="can_edit" :can-claim="can_claim" :due-access="due_access" :can-remove-collaborators="can_remove_collaborators" :can-reassign="can_reassign" :can-ask-for-help="can_ask_for_help" :can-add-department="can_add_department" :can-remove-department="can_remove_department" :department-options="department_options" :options="options" :project-options="project_options" :milestone-options="milestone_options" :can-change-project="can_change_project" :project-route="project_route" @updated="reloadTask" />
             </TicketControlPanel>

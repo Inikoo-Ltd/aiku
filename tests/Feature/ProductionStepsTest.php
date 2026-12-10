@@ -1275,6 +1275,30 @@ test('an hourly mixing step is for its named artisans only, is recorded in kg, p
         ->and($mixA->refresh()->assigneeId())->toBe($pieceWorker->id);
 });
 
+test('an hourly step with a target shows no pay bands on the recipe and keeps its mix batch on the showcase (HELP-5207)', function () {
+    $bandAttributes = ['group_id' => $this->production->group_id, 'organisation_id' => $this->production->organisation_id, 'effective_from' => now()->subYear()];
+    \App\Models\Production\ManufacturePayBand::query()->firstOrCreate(['production_id' => $this->production->id, 'code' => '0'], ['name' => 'Band 0', 'hourly_rate' => 12.71] + $bandAttributes);
+    \App\Models\Production\ManufacturePayBand::query()->firstOrCreate(['production_id' => $this->production->id, 'code' => '1'], ['name' => 'Band 1', 'hourly_rate' => 13, 'target_multiplier' => 1.025] + $bandAttributes);
+
+    $suffix   = rand(10000, 99999);
+    $mixTask  = StoreManufactureTask::make()->action($this->production, ['code' => 'MXH'.$suffix, 'name' => 'Mixing '.$suffix, 'is_piece_rate' => false, 'is_recorded_in_kg' => true]);
+    $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'MMH'.$suffix, 'name' => 'Mint '.$suffix]);
+    $artefact->manufactureTasks()->sync([
+        $mixTask->id               => ['position' => 1, 'units_per_artefact' => 0.060256, 'standard_rate' => 112.8, 'mix_batch_kg' => 28.2],
+        $this->manufactureTask->id => ['position' => 2, 'units_per_artefact' => 1, 'standard_rate' => 50],
+    ]);
+
+    $recipe = collect(GetArtefactManufactureTasks::run($artefact->refresh())['recipe'])->keyBy('id');
+    $mix    = collect(\App\Actions\Production\Artefact\UI\GetArtefactShowcase::make()->handle($artefact)['manufacture_tasks'])->firstWhere('id', $mixTask->id);
+
+    expect($recipe[$mixTask->id]['targets'])->toBe([])
+        ->and($recipe[$mixTask->id]['is_piece_rate'])->toBeFalse()
+        ->and((float) $recipe[$mixTask->id]['units_per_artefact'])->toBe(0.060256)
+        ->and($recipe[$this->manufactureTask->id]['targets'])->not->toBeEmpty()
+        ->and((float) $mix['mix_batch_kg'])->toBe(28.2)
+        ->and(collect(\App\Actions\Production\Artefact\GetArtefactDevelopmentProposal::run($artefact)['steps'])->pluck('mix_batch_kg')->all())->toBe([28.2, null]);
+});
+
 test('a mix with a batch size is asked and recorded in whole batches, rounded on the combined total, without growing the job', function () {
     $user = $this->guest->getUser();
     ManufactureTaskSession::where('user_id', $user->id)->where('state', ManufactureTaskSessionStateEnum::OPEN)

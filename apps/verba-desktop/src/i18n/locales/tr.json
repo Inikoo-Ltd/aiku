@@ -1,4 +1,7 @@
 {
+    "Delete message": "Mesajı sil",
+    "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.": "Enter kaydeder, Shift+Enter yeni satır ekler. Sohbetteki herkes onu düzenlenmiş olarak görür.",
+    "It is deleted for everyone in this chat.": "Bu sohbetteki herkes için silinir.",
     ":count of :total online match": ":total çevrimiçi kişiden :count eşleşiyor",
     ":people in :organisations": ":organisations içinde :people",
     "Find a person or organisation": "Kişi veya kuruluş bul",

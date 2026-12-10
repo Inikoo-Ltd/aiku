@@ -141,6 +141,26 @@ class ManufactureOvertime extends Model implements Auditable
         return $this->isPlanned() ? [['start' => $this->planned_start, 'end' => $this->planned_end, 'rate' => self::defaultRate($this->date->toDateString())]] : [];
     }
 
+    /**
+     * Where the working day really ends: approved slots running on from the end of the shift, one after another, move it
+     * to the end of the last of them (HELP-5205). A refused decision, or slots apart from the shift end, leave it as it is.
+     */
+    public function workEndsAt(Carbon $shiftEnd): Carbon
+    {
+        $end = $shiftEnd->copy();
+        if (!$this->isApproved()) {
+            return $end;
+        }
+
+        foreach ($this->plannedSlots() as $slot) {
+            if ($slot['start']->lessThanOrEqualTo($end) && $slot['end']->greaterThan($end)) {
+                $end = $slot['end']->copy()->setTimezone($shiftEnd->getTimezone());
+            }
+        }
+
+        return $end;
+    }
+
     public static function defaultRate(string $date): string
     {
         return Carbon::parse($date)->isWeekend() ? self::RATE_TIME_AND_HALF : self::RATE_NORMAL;

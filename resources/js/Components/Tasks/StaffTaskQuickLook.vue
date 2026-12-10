@@ -42,6 +42,7 @@ type QuickLookData = {
     linked_url: string | null
     tickets?: { id: number; reference: string; subject: string; status_label: string; status_icon: any }[]
     can_edit: boolean
+    ops_closed?: boolean
     can_claim?: boolean
     due_access: StaffTaskDueAccess
     can_remove_collaborators: boolean
@@ -211,7 +212,7 @@ onBeforeUnmount(() => desktopQuery?.removeEventListener("change", onDesktopQuery
                             <p v-else class="text-sm text-gray-400">{{ ctrans("No description") }}</p>
                             <TicketAttachmentList v-if="shown.attachments?.length" :files="shown.attachments" compact class="mt-3" />
 
-                            <StaffTaskRowActions :reference="shown.reference" :rows="shown.row_actions ?? []" />
+                            <StaffTaskRowActions v-if="!data?.ops_closed" :reference="shown.reference" :rows="shown.row_actions ?? []" />
                             <StaffTaskSubtasks ref="subtasksBox" :reference="shown.reference" :subtasks="shown.subtasks" :can-edit="data!.can_edit" />
 
                             <div class="mt-auto pb-2.5 pt-4">

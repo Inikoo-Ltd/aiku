@@ -577,7 +577,7 @@ async function forgetStoredMessage(ulid: string, id: number) {
     }
 }
 
-function removeMessage(payload: Record<string, unknown>) {
+export function removeMessage(payload: Record<string, unknown>) {
     const ulid = typeof payload.conversation_ulid === "string" ? payload.conversation_ulid : ""
     const id = Number(payload.id)
     if (!ulid || !(id > 0)) {
@@ -1154,6 +1154,10 @@ async function deliverLocal(localId: number) {
 }
 
 export const retryLocalMessage = (localId: number) => deliverLocal(localId)
+
+export function replaceMessage(message: Message) {
+    mergeMessage(message)
+}
 
 export function discardLocalMessage(message: Message) {
     pendingSends.delete(message.id)

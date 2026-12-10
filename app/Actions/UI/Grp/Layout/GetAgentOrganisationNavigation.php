@@ -57,6 +57,7 @@ class GetAgentOrganisationNavigation
                     $this->procurementSubSection(__('Ledger'), 'fa-book', 'grp.org.agent.accounting.ledger.', 'grp.org.agent.accounting.ledger.index', $organisation),
                     $this->procurementSubSection(__('Money requests'), 'fa-money-check-alt', 'grp.org.agent.accounting.deposit_requests.', 'grp.org.agent.accounting.deposit_requests.index', $organisation),
                     $this->procurementSubSection(__('Invoices'), 'fa-file-invoice', 'grp.org.agent.accounting.invoices.', 'grp.org.agent.accounting.invoices.index', $organisation),
+                    $this->procurementSubSection(__('Invoice commission'), 'fa-file-invoice-dollar', 'grp.org.agent.accounting.invoice_commission.', 'grp.org.agent.accounting.invoice_commission.index', $organisation),
                     ...($organisation->agent?->issuesMonthlyInvoices()
                         ? [$this->procurementSubSection(__('Commission & retainer'), 'fa-percent', 'grp.org.agent.accounting.commission.', 'grp.org.agent.accounting.commission.index', $organisation)]
                         : []),

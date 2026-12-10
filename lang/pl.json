@@ -37012,5 +37012,12 @@
     "Changed by you": "Zmienione przez ciebie",
     "The carriers could not be suggested. Try again.": "Nie udało się zaproponować przewoźników. Spróbuj ponownie.",
     "Carrier per return": "Przewoźnik dla każdego zwrotu",
-    "Choosing carriers…": "Wybieranie przewoźników…"
+    "Choosing carriers…": "Wybieranie przewoźników…",
+    "Aura": "Aura",
+    "Messages from Aura": "Wiadomości od Aury",
+    "Your chat with Aura": "Twój czat z Aurą",
+    "Aura: :count unread": "Aura: nieprzeczytane: :count",
+    "Who to show": "Kogo pokazać",
+    "In a chat": "Na czacie",
+    "Choose which counters to show": "Wybierz, które liczniki pokazywać"
 }

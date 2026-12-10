@@ -8,6 +8,7 @@
 
 namespace App\Actions\Tasks\UI;
 
+use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\Staff\Records\GetStaffMessageLinks;
 use App\Actions\OrgAction;
 use App\Actions\Tasks\SendStaffTaskBadgeUpdateToUsers;
@@ -188,7 +189,7 @@ class ShowStaffTask extends OrgAction
 
         $this->markNotificationsRead($staffTask, $viewer);
 
-        return Inertia::render('Tasks/StaffTask', [
+        return Inertia::render('Tasks/StaffTask', $this->withoutControlsWhenOpsClosed($viewer, [
             'breadcrumbs'  => $this->getBreadcrumbs($staffTask),
             'title'        => $staffTask->reference.' · '.$staffTask->subject,
             'pageHead'     => [
@@ -213,7 +214,25 @@ class ShowStaffTask extends OrgAction
             'options'      => $this->staffTaskEditOptions(),
             'listRoute'    => $this->tasksRoute('list_all'),
             ...$this->projectControls($staffTask, $viewer),
-        ]);
+        ]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $props
+     *
+     * @return array<string, mixed>
+     */
+    public function withoutControlsWhenOpsClosed(User $viewer, array $props): array
+    {
+        if (!SlackWriteAccess::opsClosedFor($viewer)) {
+            return $props;
+        }
+
+        return [
+            ...collect($props)->map(fn ($value, string $key) => str_starts_with($key, 'can_') ? false : $value)->all(),
+            'due_access' => ['can_set' => false, 'can_suggest' => false],
+            'ops_closed' => true,
+        ];
     }
 
     public function markNotificationsRead(StaffTask $staffTask, User $viewer): void

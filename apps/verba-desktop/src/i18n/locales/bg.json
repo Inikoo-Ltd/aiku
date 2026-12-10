@@ -1,4 +1,7 @@
 {
+    "Delete message": "Изтриване на съобщението",
+    "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.": "Enter записва, Shift+Enter добавя нов ред. Всички в чата го виждат отбелязано като редактирано.",
+    "It is deleted for everyone in this chat.": "Изтрива се за всички в този чат.",
     ":count of :total online match": ":count от :total на линия отговарят",
     ":people in :organisations": ":people в :organisations",
     "Find a person or organisation": "Намерете човек или организация",

@@ -31,11 +31,11 @@ class GetStaffTaskQuickLook
         $show         = ShowStaffTask::make();
         $task         = $show->handle($staffTask);
         $conversation = $task->conversation;
-        $canReadChat  = $conversation?->canBeAccessedBy($request->user()) ?? false;
+        $canReadChat  = $conversation && $conversation->canBeAccessedBy($request->user()) && !$conversation->isOpsClosedTo($request->user());
 
         $show->markNotificationsRead($task, $request->user());
 
-        return [
+        return $show->withoutControlsWhenOpsClosed($request->user(), [
             'task'          => StaffTaskResource::make($task)->resolve(),
             'linked_url'    => $show->linkedRecordUrl($task),
             'tickets'       => $task->ticketsVisibleTo($request->user()),
@@ -55,6 +55,6 @@ class GetStaffTaskQuickLook
                 )->resolve()
                 : null,
             'message_count' => $canReadChat ? $conversation->messages()->count() : 0,
-        ];
+        ]);
     }
 }

@@ -1396,23 +1396,27 @@ describe('out of stock forecast', function () {
         $orgStock->update(['quantity_available' => 0]);
 
         $partnerLink = ['group_id' => $this->group->id, 'organisation_id' => $organisation2->id, 'partner_id' => $this->organisation->id];
-        $existingLink = DB::table('org_partners')->where($partnerLink)->first();
-        if ($existingLink) {
-            DB::table('org_partners')->where('id', $existingLink->id)->update(['customer_id' => $deliveryNote->customer_id]);
-        } else {
-            DB::table('org_partners')->insert([...$partnerLink, 'customer_id' => $deliveryNote->customer_id, 'sources' => '{}']);
+        $addedLink   = !DB::table('org_partners')->where($partnerLink)->exists();
+        if ($addedLink) {
+            DB::table('org_partners')->insert([...$partnerLink, 'sources' => '{}']);
         }
+        $customer = $deliveryNote->customer;
+        $customer->update(['as_organisation_id' => $this->organisation->id]);
 
+        OrgStockHydrateOutOfStockForecast::run($orgStock->fresh());
+        $unlinkedSource = $orgStock->stats->refresh()->forecast_source;
+
+        $customer->update(['as_organisation_id' => $organisation2->id]);
         OrgStockHydrateOutOfStockForecast::run($orgStock->fresh());
         $stats = $orgStock->stats->refresh();
 
-        if ($existingLink) {
-            DB::table('org_partners')->where('id', $existingLink->id)->update(['customer_id' => $existingLink->customer_id]);
-        } else {
+        $customer->update(['as_organisation_id' => null]);
+        if ($addedLink) {
             DB::table('org_partners')->where($partnerLink)->delete();
         }
 
-        expect($stats->forecast_source)->toBeNull()
+        expect($unlinkedSource)->toBe('siblings')
+            ->and($stats->forecast_source)->toBeNull()
             ->and($stats->predicted_daily_usage)->toBeNull()
             ->and($stats->recommended_order_quantity)->toBeNull();
     });

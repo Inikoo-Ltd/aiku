@@ -10450,5 +10450,12 @@
     "Ask :name a follow-up": "Ställ en följdfråga till :name",
     "Hi, I am :name. Ask me about your stock, orders, deliveries or bill. I answer right away.": "Hej, jag är :name. Fråga mig om ert lagersaldo, era order, leveranser eller faktura. Jag svarar direkt.",
     "still being prepared in your portal, not sent to us yet": "fortfarande under förberedelse i er portal, ännu inte skickad till oss",
-    "sent to us, waiting to be confirmed": "skickad till oss, väntar på bekräftelse"
+    "sent to us, waiting to be confirmed": "skickad till oss, väntar på bekräftelse",
+    "Aura": "Aura",
+    "Messages from Aura": "Meddelanden från Aura",
+    "Your chat with Aura": "Din chatt med Aura",
+    "Aura: :count unread": "Aura: :count olästa",
+    "Who to show": "Vem som visas",
+    "In a chat": "I en chatt",
+    "Choose which counters to show": "Välj vilka räknare som visas"
 }

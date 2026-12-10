@@ -21,6 +21,7 @@ use App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
+use App\Models\Dispatching\DeliveryNote;
 use App\Models\Inventory\OrgStock;
 use App\Models\Procurement\OrgAgent;
 use App\Models\Procurement\OrgPartner;
@@ -752,8 +753,8 @@ class OrgStockHydrateOutOfStockForecast implements ShouldBeUnique
     {
         $query->selectRaw('1')
             ->from('delivery_notes')
-            ->join('org_partners', 'org_partners.customer_id', 'delivery_notes.customer_id')
-            ->whereColumn('delivery_notes.id', 'delivery_note_items.delivery_note_id');
+            ->whereColumn('delivery_notes.id', 'delivery_note_items.delivery_note_id')
+            ->whereRaw(DeliveryNote::IS_PARTNER_CUSTOMER_SQL);
     }
 
     /**
