@@ -11,17 +11,17 @@ namespace App\Actions\Web\Crawl\UI;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Actions\Web\Crawl\AuditWebsite;
-use App\Actions\Web\Website\UI\ShowSeoDashboard;
+use App\Actions\Web\Seo\UI\ShowSeoSiteOverview;
+use App\Enums\UI\Web\SeoSiteTabsEnum;
 use App\Enums\Web\Crawl\CrawlIssueSeverityEnum;
 use App\Enums\Web\Crawl\CrawlIssueTypeEnum;
 use App\Enums\Web\Crawl\CrawlStateEnum;
 use App\Enums\Web\Crawl\CrawlTypeEnum;
-use App\Models\Catalogue\Shop;
-use App\Models\SysAdmin\Organisation;
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Models\Web\Crawl;
 use App\Models\Web\CrawlPage;
-use App\Models\Web\Website;
-use Illuminate\Support\Arr;
+use App\Models\Web\SeoSite;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,11 +31,22 @@ class ShowSiteAudit extends OrgAction
 {
     use WithWebAuthorisation;
 
-    public function handle(Website $website): array
+    /**
+     * The audit crawls of an SEO site: full audits of our websites, every audit crawl of an external
+     * site (a Free one is capped, so never "full").
+     *
+     * @return Builder<Crawl>
+     */
+    public static function auditCrawls(SeoSite $site): Builder
     {
-        $audits = Crawl::where('website_id', $website->id)
+        return Crawl::where('seo_site_id', $site->id)
             ->where('type', CrawlTypeEnum::AUDIT)
-            ->where('is_full_audit', true)
+            ->when($site->ownership === SeoSiteOwnershipEnum::INTERNAL, fn (Builder $query) => $query->where('is_full_audit', true));
+    }
+
+    public function handle(SeoSite $site): array
+    {
+        $audits = self::auditCrawls($site)
             ->orderByDesc('id')
             ->limit(AuditWebsite::AUDITS_KEPT)
             ->get();
@@ -140,59 +151,63 @@ class ShowSiteAudit extends OrgAction
             ->all();
     }
 
-    public function asController(Organisation $organisation, Shop $shop, ActionRequest $request): Website
+    public function asController(SeoSite $seoSite, ActionRequest $request): SeoSite
     {
-        abort_unless($shop->website, 404);
+        $this->initialisationFromGroup(group(), $request);
 
-        $this->initialisationFromShop($shop, $request);
-
-        return $shop->website;
+        return $seoSite;
     }
 
-    public function htmlResponse(Website $website, ActionRequest $request): Response
+    public function htmlResponse(SeoSite $site, ActionRequest $request): Response
     {
         $title = __('Site audit');
 
         return Inertia::render(
             'Org/Web/SiteAudit',
             [
-                'breadcrumbs' => $this->getBreadcrumbs($request->route()->originalParameters()),
-                'title'       => $title,
+                'breadcrumbs' => ShowSeoSiteOverview::make()->getBreadcrumbs($site),
+                'title'       => $site->domain.' · '.$title,
                 'pageHead'    => [
-                    'icon'  => [
-                        'icon'  => ['fal', 'fa-clipboard-check'],
-                        'title' => $title,
-                    ],
-                    'title' => $title,
+                    'title' => $site->domain,
+                    'model' => __('SEO site'),
+                    'icon'  => ['icon' => ['fal', 'fa-globe'], 'title' => __('SEO site')],
                 ],
+                'site'        => ShowSeoSiteOverview::make()->siteHeader($site),
+                'workspace'   => SeoSiteTabsEnum::workspace($site, SeoSiteTabsEnum::SITE_AUDIT),
                 'website'     => [
-                    'domain' => $website->domain,
+                    'domain' => $site->domain,
                 ],
                 'canRunAudit' => $this->canEdit,
                 'runRoute'    => [
-                    'name'       => 'grp.models.website.site_audit.store',
-                    'parameters' => [$website->id],
+                    'name'       => 'grp.models.group.seo_site.site_audit.store',
+                    'parameters' => [$site->id],
                     'method'     => 'post',
                 ],
+                'routes'      => [
+                    'pages'  => ['name' => 'grp.seo.sites.site_audit.pages', 'parameters' => [$site->id]],
+                    'issue'  => ['name' => 'grp.seo.sites.site_audit.issue', 'parameters' => [$site->id]],
+                    'export' => ['name' => 'grp.seo.sites.site_audit.export', 'parameters' => [$site->id]],
+                ],
                 'severities'  => CrawlIssueSeverityEnum::labels(),
-                'audit'       => fn () => $this->handle($website),
+                'audit'       => fn () => $this->handle($site),
             ]
         );
     }
 
-    public function getBreadcrumbs(array $routeParameters): array
+    /**
+     * Breadcrumbs of the site audit sub-pages: the site, then the Site audit tab.
+     */
+    public function getBreadcrumbs(SeoSite $site): array
     {
-        $shopParameters = Arr::only($routeParameters, ['organisation', 'shop']);
-
         return array_merge(
-            ShowSeoDashboard::make()->getBreadcrumbs($shopParameters),
+            ShowSeoSiteOverview::make()->getBreadcrumbs($site),
             [
                 [
                     'type'   => 'simple',
                     'simple' => [
                         'route' => [
-                            'name'       => 'grp.org.shops.show.seo.site_audit.show',
-                            'parameters' => $shopParameters,
+                            'name'       => 'grp.seo.sites.site_audit',
+                            'parameters' => [$site->id],
                         ],
                         'label' => __('Site audit'),
                     ],

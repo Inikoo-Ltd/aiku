@@ -1804,7 +1804,6 @@ Route::name('website.')->prefix('website/{website:id}')->group(function () {
     Route::post('crawl', StoreCrawl::class)->name('crawl.store');
     Route::post('crawl-schedule', SaveCrawlSchedule::class)->name('crawl_schedule.save');
     Route::delete('crawl-schedule', DeleteCrawlSchedule::class)->name('crawl_schedule.delete');
-    Route::post('site-audit', StartSiteAudit::class)->name('site_audit.store');
     Route::post('site-audit/issues/{issueType}/ask-to-fix', AskWebmastersToFixSiteAuditIssue::class)->name('site_audit.ask_to_fix');
     Route::post('publish/header', [PublishWebsiteMarginal::class, 'header'])->name('publish.header');
     Route::post('publish/footer', [PublishWebsiteMarginal::class, 'footer'])->name('publish.footer');
@@ -2102,6 +2101,7 @@ Route::post('/group/seo-sites/{seoSite:id}/backlink-fetch', RunSeoBacklinkFetch:
 Route::post('/group/seo-sites/{seoSite:id}/ai-prompts', StoreSeoAiPrompt::class)->name('group.seo_site.ai_prompt.store');
 Route::patch('/group/seo-sites/{seoSite:id}/ai-brand-names', UpdateSeoAiBrandNames::class)->name('group.seo_site.ai_brand_names.update');
 Route::post('/group/seo-sites/{seoSite:id}/ai-visibility-run', RunSeoAiVisibility::class)->name('group.seo_site.ai_visibility_run.store');
+Route::post('/group/seo-sites/{seoSite:id}/site-audit', StartSiteAudit::class)->name('group.seo_site.site_audit.store');
 
 Route::patch('/{mailshot:id}/mailshot', UpdateMailshot::class)->name('shop.mailshot.update');
 Route::patch('/{mailshot:id}/mailshot/url-utm', UpdateMailshotUrlUtm::class)->name('shop.mailshot.url-utm.update');

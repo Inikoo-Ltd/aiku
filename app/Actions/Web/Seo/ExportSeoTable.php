@@ -98,7 +98,7 @@ class ExportSeoTable extends OrgAction
             'keyword_gap'       => $this->keywordGap($shop->seoSite, $request),
             'search_queries'    => $this->searchQueries($website, $request, false),
             'search_opportunities' => $this->searchQueries($website, $request, true),
-            'site_audit_issue_pages' => $this->siteAuditIssuePages($website, $request),
+            'site_audit_issue_pages' => $this->siteAuditIssuePages($shop->seoSite, $request),
             'ranking_history'   => $this->rankingHistory($shop->seoSite, $request),
             'domain_traffic'    => $this->domainTraffic($shop, $request),
         };
@@ -561,10 +561,12 @@ class ExportSeoTable extends OrgAction
         ];
     }
 
-    private function siteAuditIssuePages(Website $website, ActionRequest $request): array
+    private function siteAuditIssuePages(?SeoSite $site, ActionRequest $request): array
     {
+        abort_unless((bool) $site, 404);
+
         $issueType = CrawlIssueTypeEnum::tryFrom((string) $request->query('issue_type')) ?? abort(404);
-        $audit     = IndexSiteAuditIssuePages::make()->latestAudit($website) ?? abort(404);
+        $audit     = IndexSiteAuditIssuePages::make()->latestAudit($site) ?? abort(404);
 
         $rows = $this->allRows('', fn () => IndexSiteAuditIssuePages::make()->handle($audit, $issueType));
 
@@ -714,6 +716,7 @@ class ExportSeoTable extends OrgAction
             'ranking_history'  => $this->rankingHistory($seoSite, $request),
             'referring_domains' => $this->referringDomains($seoSite),
             'backlinks'        => $this->backlinks($seoSite),
+            'site_audit_issue_pages' => $this->siteAuditIssuePages($seoSite, $request),
             'keyword_gap'      => $this->keywordGap($seoSite, $request),
             default            => abort(404),
         };

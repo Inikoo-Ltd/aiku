@@ -651,20 +651,19 @@ test('the workspace of an SEO site shows a tab once its page exists, and interna
     );
     $tabs = fn (SeoSite $site) => array_keys(App\Enums\UI\Web\SeoSiteTabsEnum::workspace($site, App\Enums\UI\Web\SeoSiteTabsEnum::OVERVIEW)['navigation']);
 
-    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility'])
-        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility']);
+    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit'])
+        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit']);
 
     // Pages added by the module tickets
-    Illuminate\Support\Facades\Route::get('/seo-test-site-audit', fn () => '')->name('grp.seo.sites.site_audit');
     Illuminate\Support\Facades\Route::get('/seo-test-search-console', fn () => '')->name('grp.seo.sites.search_console');
     Illuminate\Support\Facades\Route::getRoutes()->refreshNameLookups();
 
-    $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($external, App\Enums\UI\Web\SeoSiteTabsEnum::SITE_AUDIT);
+    $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($internal, App\Enums\UI\Web\SeoSiteTabsEnum::SEARCH_CONSOLE);
 
     expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'search_console'])
         ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit'])
-        ->and($workspace['current'])->toBe('site_audit')
-        ->and($workspace['routes']['site_audit'])->toBe(['name' => 'grp.seo.sites.site_audit', 'parameters' => [$external->id]]);
+        ->and($workspace['current'])->toBe('search_console')
+        ->and($workspace['routes']['search_console'])->toBe(['name' => 'grp.seo.sites.search_console', 'parameters' => [$internal->id]]);
 });
 
 test('the SEO team manages the competitors of any SEO site from its Competitors tab, at most five, and the shop page redirects there', function () {
@@ -826,4 +825,58 @@ test('the AI visibility tab works for any SEO site: prompts, brand names, answer
     Pest\Laravel\get(route('grp.org.shops.show.seo.ai_visibility.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'prompts']))
         ->assertStatus(301)
         ->assertRedirectContains('/seo/sites/'.$internal->id.'/ai-visibility?tab=prompts');
+});
+
+test('the Site audit tab reads the latest audit crawl of any SEO site, a capped Free crawl included, and the shop pages redirect there, INI-714', function () {
+    Pest\Laravel\actingAs($this->user);
+    Illuminate\Support\Facades\Queue::fake();
+
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-crawl.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    App\Models\Web\Crawl::where('seo_site_id', $site->id)->delete();
+
+    $crawl = App\Models\Web\Crawl::create([
+        'seo_site_id' => $site->id, 'base_url' => 'https://aw-test-crawl.co.uk', 'type' => App\Enums\Web\Crawl\CrawlTypeEnum::AUDIT, 'state' => App\Enums\Web\Crawl\CrawlStateEnum::FINISH,
+        'trigger' => CrawlTriggerEnum::USER, 'depth' => 0, 'concurrency' => 1, 'max_pages' => 100, 'is_full_audit' => false,
+        'end_at' => now(), 'health_score' => 80, 'finish_reason' => 'completed', 'urls_processed' => 1, 'number_errors' => 1,
+    ]);
+    $page = App\Models\Web\CrawlPage::create(['crawl_id' => $crawl->id, 'url' => 'https://aw-test-crawl.co.uk/soap', 'url_hash' => md5('https://aw-test-crawl.co.uk/soap'), 'status_code' => 200, 'title' => 'Soap', 'link_depth' => 1]);
+    App\Models\Web\CrawlIssue::create(['crawl_id' => $crawl->id, 'crawl_page_id' => $page->id, 'type' => App\Enums\Web\Crawl\CrawlIssueTypeEnum::MISSING_H1, 'severity' => App\Enums\Web\Crawl\CrawlIssueTypeEnum::MISSING_H1->severity()]);
+
+    $props = json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.site_audit', $site->id))->assertOk()->viewData('page')['props']), true);
+
+    expect($props['audit']['latest']['id'])->toBe($crawl->id)
+        ->and(collect($props['audit']['issues'])->pluck('type')->all())->toBe(['missing_h1'])
+        ->and($props['workspace']['current'])->toBe('site_audit')
+        ->and($props['runRoute']['name'])->toBe('grp.models.group.seo_site.site_audit.store');
+
+    $issue = json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.site_audit.issue', [$site->id, 'missing_h1']))->assertOk()->viewData('page')['props']), true);
+
+    expect(collect($issue['data']['data'])->pluck('url')->all())->toBe(['https://aw-test-crawl.co.uk/soap'])
+        ->and($issue['askToFixRoute'])->toBeNull()
+        ->and($issue['webpageParameters'])->toBeNull();
+
+    Pest\Laravel\get(route('grp.seo.sites.site_audit.pages', $site->id))->assertOk();
+    Pest\Laravel\get(route('grp.seo.sites.site_audit.export', $site->id))->assertOk()->assertDownload();
+    Pest\Laravel\get(route('grp.seo.sites.export_table', [$site->id, 'site_audit_issue_pages', 'issue_type' => 'missing_h1']))->assertOk()->assertDownload();
+
+    // Run audit now starts the external site's crawl, not a website's
+    Pest\Laravel\post(route('grp.models.group.seo_site.site_audit.store', $site->id))->assertSessionHasNoErrors();
+    $started = App\Models\Web\Crawl::where('seo_site_id', $site->id)->latest('id')->first();
+
+    expect($started->id)->not->toBe($crawl->id)
+        ->and($started->website_id)->toBeNull()
+        ->and($started->max_pages)->toBe(App\Actions\Web\Crawl\AuditWebsite::FREE_MAX_PAGES);
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    Pest\Laravel\get(route('grp.org.shops.show.seo.site_audit.issue', [$this->organisation->slug, $this->shop->slug, 'missing_h1']))
+        ->assertStatus(301)
+        ->assertRedirectContains('/seo/sites/'.$internal->id.'/site-audit/issues/missing_h1');
+    Pest\Laravel\get(route('grp.org.shops.show.seo.site_audit.show', [$this->organisation->slug, $this->shop->slug]))
+        ->assertStatus(301)
+        ->assertRedirectContains('/seo/sites/'.$internal->id.'/site-audit');
+
+    App\Models\Web\Crawl::where('seo_site_id', $site->id)->delete();
 });

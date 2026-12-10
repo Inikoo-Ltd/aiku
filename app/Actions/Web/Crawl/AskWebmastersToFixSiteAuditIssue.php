@@ -12,7 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\Tasks\SendStaffTaskBadgeUpdateToUsers;
 use App\Actions\Tasks\StoreStaffTask;
 use App\Actions\Web\Crawl\UI\IndexSiteAuditIssuePages;
-use App\Actions\Web\Seo\WithSeoEditAuthorisation;
+use App\Actions\Web\Seo\WithSeoSiteAuthorisation;
 use App\Enums\Tasks\StaffTaskStatusEnum;
 use App\Enums\Web\Crawl\CrawlIssueTypeEnum;
 use App\Events\BroadcastStaffTaskChanged;
@@ -33,13 +33,13 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class AskWebmastersToFixSiteAuditIssue extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     public const string TASK_KIND = 'site_audit_issue';
 
     public function handle(Website $website, CrawlIssueTypeEnum $issueType, User $requester): StaffTask
     {
-        $audit = IndexSiteAuditIssuePages::make()->latestAudit($website);
+        $audit = $website->seoSite ? IndexSiteAuditIssuePages::make()->latestAudit($website->seoSite) : null;
         $pages = $audit ? CrawlIssue::where('crawl_id', $audit->id)->where('type', $issueType->value)->count() : 0;
 
         if ($pages === 0) {
@@ -65,7 +65,7 @@ class AskWebmastersToFixSiteAuditIssue extends OrgAction
                 'count'       => $pages,
                 'issue'       => $label,
                 'description' => CrawlIssueTypeEnum::descriptions()[$issueType->value],
-            ])."\n\n".__('The next audit that finds none closes this task.')."\n\n".route('grp.org.shops.show.seo.site_audit.issue', [$website->organisation->slug, $website->shop->slug, $issueType->value]),
+            ])."\n\n".__('The next audit that finds none closes this task.')."\n\n".route('grp.seo.sites.site_audit.issue', [$website->seoSite->id, $issueType->value]),
             'data'        => ['kind' => self::TASK_KIND, 'website_id' => $website->id, 'issue_type' => $issueType->value, 'shop_id' => $website->shop_id, 'organisation_id' => $website->organisation_id],
             'department'  => 'webmaster',
         ]);
@@ -102,7 +102,7 @@ class AskWebmastersToFixSiteAuditIssue extends OrgAction
 
     public function asController(Website $website, string $issueType, ActionRequest $request): StaffTask
     {
-        $this->initialisationFromShop($website->shop, $request);
+        $this->initialisationFromGroup($website->group, $request);
 
         return $this->handle($website, CrawlIssueTypeEnum::tryFrom($issueType) ?? abort(404), $request->user());
     }

@@ -12,6 +12,7 @@ use App\Enums\UI\Web\SeoSiteTabsEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
@@ -25,12 +26,18 @@ class RedirectShopSeoToSiteTab extends OrgAction
         return true;
     }
 
+    /**
+     * To the tab (route default `tab`), or to a page under it (route default `target`, a route name),
+     * keeping the other route parameters such as an issue type.
+     */
     public function asController(Organisation $organisation, Shop $shop, ActionRequest $request): RedirectResponse
     {
-        $tab = SeoSiteTabsEnum::from((string) $request->route('tab'));
+        $target = $request->route('target') ?? SeoSiteTabsEnum::from((string) $request->route('tab'))->routeName();
 
         abort_unless((bool) $shop->seoSite, 404);
 
-        return redirect()->route($tab->routeName(), [$shop->seoSite->id, ...$request->query()], 301);
+        $parameters = Arr::except($request->route()->parameters(), ['organisation', 'shop', 'tab', 'target']);
+
+        return redirect()->route($target, [$shop->seoSite->id, ...array_values($parameters), ...$request->query()], 301);
     }
 }

@@ -16,7 +16,7 @@ library.add(faFileExport)
 const props = defineProps<{
     table?: string
     routeName?: string
-    routeParameters?: string[]
+    routeParameters?: Array<string | number>
     tooltip?: string
     extra?: Record<string, string | number | null | undefined>
 }>()

@@ -11,9 +11,8 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Actions\Web\Crawl\UI\ShowSiteAudit;
 use App\Exports\Web\SiteAuditExport;
-use App\Models\Catalogue\Shop;
-use App\Models\SysAdmin\Organisation;
-use App\Models\Web\Website;
+use App\Models\Web\SeoSite;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionRequest;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -26,13 +25,13 @@ class ExportSiteAudit extends OrgAction
 {
     use WithWebAuthorisation;
 
-    public function handle(Website $website): BinaryFileResponse
+    public function handle(SeoSite $site): BinaryFileResponse
     {
-        $audit  = ShowSiteAudit::make()->handle($website);
+        $audit  = ShowSiteAudit::make()->handle($site);
         $latest = $audit['latest'] ?? abort(404);
 
         $overview = [
-            ['Website', $website->domain],
+            ['Website', $site->domain],
             ['Audit finished', $latest['end_at']?->toDateTimeString()],
             ['Health score', $latest['health_score']],
             ['Pages crawled', $latest['pages']],
@@ -53,17 +52,14 @@ class ExportSiteAudit extends OrgAction
 
         return Excel::download(
             new SiteAuditExport($latest['id'], $overview, $issueTypes),
-            now()->format('Y-m-d').'-site-audit-'.$website->slug.'.xlsx'
+            now()->format('Y-m-d').'-site-audit-'.Str::slug($site->domain).'.xlsx'
         );
     }
 
-    /** @noinspection PhpUnusedParameterInspection */
-    public function asController(Organisation $organisation, Shop $shop, ActionRequest $request): BinaryFileResponse
+    public function asController(SeoSite $seoSite, ActionRequest $request): BinaryFileResponse
     {
-        abort_unless($shop->website, 404);
+        $this->initialisationFromGroup(group(), $request);
 
-        $this->initialisationFromShop($shop, $request);
-
-        return $this->handle($shop->website);
+        return $this->handle($seoSite);
     }
 }

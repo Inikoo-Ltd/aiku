@@ -11,6 +11,8 @@ import Chart from "primevue/chart"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SeoExportButton from "@/Components/Seo/SeoExportButton.vue"
+import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
+import { Navigation } from "@/types/Tabs"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime, useRangeFromNow } from "@/Composables/useFormatTime"
@@ -57,9 +59,13 @@ type AuditData = {
     reviews: Array<{ id: number, url: string, title: string | null, score: number | null, summary: string, findings: Array<{ priority: string, area: string, finding: string, fix: string }> }>
 }
 
+/* The Site audit tab of an SEO site's workspace (INI-714) */
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes
+    site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
+    workspace: { current: string, navigation: Navigation, routes: Record<string, routeType> }
+    routes: { pages: routeType, issue: routeType, export: routeType }
     website: { domain: string }
     canRunAudit: boolean
     runRoute: routeType & { method: string }
@@ -68,8 +74,6 @@ const props = defineProps<{
 }>()
 
 const locale = useLocaleStore()
-
-const routeParams = route().params as Record<string, string>
 
 const severityDots: Record<Severity, string> = {
     error: "bg-red-500",
@@ -93,17 +97,9 @@ const runAudit = () => {
     })
 }
 
-const pagesRoute = computed(() => {
-    const params = route().params as Record<string, string>
+const pagesRoute = computed(() => route(props.routes.pages.name, props.routes.pages.parameters))
 
-    return route("grp.org.shops.show.seo.site_audit.pages", [params.organisation, params.shop])
-})
-
-const issueRoute = (issueType: string) => {
-    const params = route().params as Record<string, string>
-
-    return route("grp.org.shops.show.seo.site_audit.issue", [params.organisation, params.shop, issueType])
-}
+const issueRoute = (issueType: string) => route(props.routes.issue.name, [...(props.routes.issue.parameters as Array<string | number>), issueType])
 
 const issueChange = (issue: IssueSummary) => issue.previous_pages === null ? null : issue.pages - issue.previous_pages
 
@@ -211,8 +207,8 @@ const finishReasonText = computed(() => reasonText(props.audit.latest?.finish_re
         <template #other>
             <SeoExportButton
                 v-if="audit.latest"
-                routeName="grp.org.shops.show.seo.site_audit.export"
-                :routeParameters="[routeParams.organisation, routeParams.shop]"
+                :routeName="routes.export.name"
+                :routeParameters="routes.export.parameters as Array<string | number>"
                 :tooltip="ctrans('Download the latest audit as an Excel file: its numbers, the issue types, and every page with every issue found on it')" />
             <Button
                 v-if="canRunAudit"
@@ -224,6 +220,7 @@ const finishReasonText = computed(() => reasonText(props.audit.latest?.finish_re
                 @click="runAudit" />
         </template>
     </PageHeading>
+    <SeoSiteWorkspace :site="site" :tabs="workspace" />
 
     <div
         v-if="audit.running"
