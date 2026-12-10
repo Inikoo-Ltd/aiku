@@ -529,7 +529,7 @@ class GetGroupNavigation
         }
 
         if (!$user->hasGroupAccess()) {
-            $modules = $user->worksOnlyForAgents() ? ['tickets'] : ['tickets', 'projects', 'financials', 'verba'];
+            $modules = $user->worksOnlyForAgents() ? ['tickets', 'verba'] : ['tickets', 'projects', 'financials', 'verba'];
             if ($canSeeProductDevelopments) {
                 $modules[] = 'product-developments';
             }

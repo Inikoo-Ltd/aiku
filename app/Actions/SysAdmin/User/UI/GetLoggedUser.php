@@ -43,7 +43,7 @@ class GetLoggedUser
         $isEngineer = Ticket::canBeManagedBy($user) && $user->hasGroupAccess();
         $helping    = request()->attributes->get(StaffHelpGrant::REQUEST_ATTRIBUTE) !== null;
         $agentsOnly = $user->worksOnlyForAgents();
-        $dmJoin     = SlackWriteAccess::joinPending($user, ignoreJoinLater: true, worksOnlyForAgents: $agentsOnly);
+        $dmJoin     = SlackWriteAccess::joinPending($user, ignoreJoinLater: true);
 
         return [
             'id'           => $user->id,
@@ -127,6 +127,13 @@ class GetLoggedUser
         }
         $closed = SlackWriteAccess::opsDeadlinePassed();
 
-        return [...$pending, 'closed' => $closed, 'ask_today' => !$closed && Arr::get($user->settings, 'verba_ops_not_now_until', '') <= now($user->timezone_name)->toDateString()];
+        return [
+            ...$pending,
+            'closed'    => $closed,
+            'deadline'  => $closed || !SlackWriteAccess::opsDeadline() ? null : \Illuminate\Support\Carbon::parse(SlackWriteAccess::opsDeadline())->toIso8601String(),
+            'failure'   => Arr::get($user->settings, 'slack_connect_failure'),
+            'rehearsal' => !$closed && SlackWriteAccess::isOpsRehearsalDayFor($user),
+            'ask_today' => !$closed && Arr::get($user->settings, 'verba_ops_not_now_until', '') <= now($user->timezone_name)->toDateString(),
+        ];
     }
 }

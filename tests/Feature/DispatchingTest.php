@@ -9778,7 +9778,10 @@ test('a consolidated delivery note to a partner takes packed and finalised notes
         ->and($listTruck->deliveryNotes()->pluck('delivery_notes.id')->all())->toBe([$noteIds[0]]);
     DeliveryNote::whereIn('id', $noteIds)->update(['state' => DeliveryNoteStateEnum::FINALISED]);
     $this->get(route('grp.org.warehouses.show.dispatching.finalised.delivery-notes.shop', [...$warehouseRoute, 'partners']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('truck.trucks', fn ($trucks) => collect($trucks)->pluck('id')->contains($listTruck->id)));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('truck.trucks', fn ($trucks) => collect($trucks)->pluck('id')->contains($listTruck->id))
+            ->where('data.data', fn ($rows) => collect($rows)->pluck('id')->intersect($noteIds)->count() === 2));
+    $this->get(route('grp.org.warehouses.show.dispatching.finalised.delivery-notes.shop', [...$warehouseRoute, 'b2b']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('data.data', fn ($rows) => collect($rows)->pluck('id')->intersect($noteIds)->isEmpty()));
     $this->post($putOnRoute, ['delivery_note_ids' => [$noteIds[1]], 'partner_shipment_id' => $listTruck->id])->assertRedirect();
     expect($listTruck->deliveryNotes()->pluck('delivery_notes.id')->sort()->values()->all())->toBe(collect($noteIds)->sort()->values()->all());
     $this->post($putOnRoute, ['delivery_note_ids' => [$noteIds[1]], 'partner_shipment_id' => $listTruck->id])->assertSessionHasErrors('delivery_note_ids');

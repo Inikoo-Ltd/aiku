@@ -27,7 +27,9 @@ class GetStaffMessages
 
     public function authorize(ActionRequest $request): bool
     {
-        return $request->route('staffConversation')->canBeAccessedBy($request->user());
+        $conversation = $request->route('staffConversation');
+
+        return $conversation->canBeAccessedBy($request->user()) && !$conversation->isOpsClosedTo($request->user());
     }
 
     public function rules(): array

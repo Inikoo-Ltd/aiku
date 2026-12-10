@@ -71,7 +71,7 @@ class StoreSlackPrivateChannel
         }
 
         $invitees = User::whereIn('id', $userIds)->where('group_id', $user->group_id)->where('status', true)->whereKeyNot($user->id)->get()
-            ->reject(fn (User $invitee) => $invitee->worksOnlyForAgents());
+            ->reject(fn (User $invitee) => $invitee->isVerbaGuest());
         if ($invitees->isEmpty()) {
             $this->refuse(__('Choose at least one other person'), 'user_ids');
         }

@@ -56,7 +56,7 @@ class GetMobileVerbaSettings
      */
     public function handle(User $user): array
     {
-        $dmJoin   = SlackWriteAccess::joinPending($user, ignoreJoinLater: true, worksOnlyForAgents: $user->worksOnlyForAgents());
+        $dmJoin   = SlackWriteAccess::joinPending($user, ignoreJoinLater: true);
         $deadline = SlackWriteAccess::$opsDeadlineOverride ?? SlackWriteAccess::OPS_DEADLINE;
 
         return [

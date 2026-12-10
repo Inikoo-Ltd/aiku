@@ -17,6 +17,7 @@ use App\Actions\Catalogue\Shop\External\Faire\UpdateShippingFaireOrder;
 use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
 use App\Actions\Dispatching\DeliveryNote\Hydrators\DeliveryNoteHydrateShipments;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\FinaliseAndDispatchDeliveryNote;
+use App\Actions\Dispatching\DeliveryNote\UpdateState\FinaliseDeliveryNote;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiApcGbShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiDpdGbShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiDpdSkShipping;
@@ -33,6 +34,7 @@ use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\CrossDispatch\CrossDispatchRefusalEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
+use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\Shipment;
 use App\Models\Dispatching\Shipper;
@@ -217,10 +219,35 @@ class StoreShipment extends OrgAction
         ]);
 
         if ($parent instanceof DeliveryNote) {
-            $this->dispatchLabelledReplacement($parent->refresh());
+            $parent->refresh();
+            $this->dispatchLabelledReplacement($parent);
+            $this->finaliseLabelledNoteOfFinalisedOrder($parent);
         }
 
         return $shipment;
+    }
+
+    /**
+     * HELP-5203. An order invoiced before its label existed is finalised while FinaliseOrder leaves
+     * its note packed, waiting for the label. When the label arrives the note follows the order,
+     * as FinaliseOrder does when the label is already there.
+     *
+     * @throws \Throwable
+     */
+    private function finaliseLabelledNoteOfFinalisedOrder(DeliveryNote $deliveryNote): void
+    {
+        if ($deliveryNote->type != DeliveryNoteTypeEnum::ORDER
+            || $deliveryNote->state != DeliveryNoteStateEnum::PACKED
+            || $deliveryNote->hasUnprintedLeaflets()
+            || $deliveryNote->orders()->where('state', '!=', OrderStateEnum::FINALISED)->exists()) {
+            return;
+        }
+
+        try {
+            FinaliseDeliveryNote::make()->action($deliveryNote, true);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /**

@@ -197,9 +197,7 @@ class StaffConversation extends Model implements HasMedia
 
     public function isOpsClosedTo(User $user): bool
     {
-        return in_array($this->context_type, self::OPS_CONTEXTS, true)
-            && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::opsDeadlinePassed()
-            && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::opsJoinPending($user) !== null;
+        return in_array($this->context_type, self::OPS_CONTEXTS, true) && \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::opsClosedFor($user);
     }
 
     public function isWriteClosedTo(User $user): bool
@@ -286,7 +284,7 @@ class StaffConversation extends Model implements HasMedia
 
     public static function mayJoinOpenChannels(User $user): bool
     {
-        return $user->status && !$user->worksOnlyForAgents();
+        return $user->status && !$user->isVerbaGuest();
     }
 
     public function scopeTeams(Builder $query): Builder
