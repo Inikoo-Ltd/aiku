@@ -30,8 +30,10 @@ final class VerbaStore {
     var hasLoadedActivity = false
     var hasLoadedCalls = false
     var callsEnabled = true
-    var stories: [VerbaStory]
-    var updates: [VerbaUpdate]
+    var stories: [VerbaStory] = []
+    var recentPeopleIDs: [Int] = []
+    var hasLoadedHome = false
+    var homeProblem: String?
     var scheduled: [VerbaScheduledMessage] = []
     var reminders: [VerbaReminder] = []
     var teamPolls: [String: [VerbaTeamPoll]] = [:]
@@ -53,11 +55,6 @@ final class VerbaStore {
     private var starredKeys: [String] = []
     private var latestSlackTS: [String: String] = [:]
     private let api = VerbaAPI()
-
-    init() {
-        stories = VerbaSample.stories
-        updates = VerbaSample.updates
-    }
 
     private var refreshTask: Task<Void, Never>?
 
@@ -170,6 +167,30 @@ final class VerbaStore {
 
     private var ulidToChatID: [String: String] {
         Dictionary(chats.compactMap { chat in chat.ulid.map { ($0, chat.id) } }, uniquingKeysWith: { first, _ in first })
+    }
+
+    func loadHome() async {
+        guard let identity else { return }
+        do {
+            let answer = try await api.home()
+            let map = ulidToChatID
+            if case .array(let rows) = answer["stories"] ?? .null {
+                stories = rows.compactMap { VerbaRemote.story($0, ulidToChatID: map) }
+            } else {
+                stories = []
+            }
+            if case .array(let rows) = answer["people"] ?? .null {
+                recentPeopleIDs = rows.compactMap { $0["user_id"]?.int.map(identity.local) }
+            } else {
+                recentPeopleIDs = []
+            }
+            homeProblem = nil
+            hasLoadedHome = true
+        } catch is CancellationError {
+            return
+        } catch {
+            homeProblem = error.localizedDescription
+        }
     }
 
     func loadActivity() async {

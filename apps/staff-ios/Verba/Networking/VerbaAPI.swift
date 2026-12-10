@@ -484,6 +484,11 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": [userID]])), as: VerbaAPIConversationEnvelope.self).data
     }
 
+    func home() async throws -> VerbaJSON {
+        let data = try await client.send(Endpoint(path: path("home")))
+        return try JSONDecoder().decode(VerbaJSON.self, from: data)
+    }
+
     func chatStats(ulid: String?, slackChannelID: Int?, range: String) async throws -> VerbaAPIChatStats {
         let base = slackChannelID.map { "slack/\($0)/stats" } ?? "conversations/\(ulid ?? "")/stats"
         return try await client.send(Endpoint(path: path(base), queryItems: [URLQueryItem(name: "range", value: range)]), as: VerbaAPIChatStats.self)
