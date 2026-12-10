@@ -59,7 +59,7 @@ A rendelés oldaláról bővebben lásd: [A rendelések áttekintése](/docs/rev
 ## Mit küldünk vissza a Shopify-nak
 
 - Amikor a rendelést feladjuk, a Shopify-ban teljesítettnek jelöljük a követési számmal és hivatkozással. A Shopify értesíti a vevőjét.
-- Amikor egy Spanyolországból GLS-szel küldött csomagot kézbesítenek, a Shopify-ban <b>Szállítva</b> jelölést is beállítunk, általában a GLS általi kézbesítést követő egy órán belül. Ezt Ön nem tudja beállítani a Shopify-ban, ez tőlünk jön.
+- Amikor egy Spanyolországból GLS-szel vagy CTT-vel küldött csomagot kézbesítenek, a Shopify-ban <b>Szállítva</b> jelölést is beállítunk, általában a futár általi kézbesítést követő egy órán belül. Ezt Ön nem tudja beállítani a Shopify-ban, ez tőlünk jön.
 - Amikor egy rendelést törölnek, értesítjük a Shopify-t, hogy nem küldjük el: lezárjuk a kérést, vagy elutasítjuk, ha még nem fogadtuk el. A rendelés nyitva és kifizetve marad az Ön Shopify-ában, mert az áruházában soha nem töröljük és nem térítjük vissza a rendeléseket. A vevő pénzének visszatérítéséhez nyissa meg a rendelést a Shopify-ban, és válassza a <b>More actions → Cancel order</b> lehetőséget. A törölt rendelésen megnyomhatja a szinkronizáló gombot (<b>Rendelési állapot szinkronizálása</b>), hogy szükség esetén újra elküldje a törlést a Shopify-nak.
 
 ## Egy rendelés nincs a Rendelések között

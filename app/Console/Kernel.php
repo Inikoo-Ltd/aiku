@@ -18,6 +18,7 @@ use App\Actions\Catalogue\Shop\NotifyShopStockArrivals;
 use App\Actions\Catalogue\RebuildCatalogueRankings;
 use App\Actions\Dispatching\DeliveryNote\SweepStrandedDeliveryNotes;
 use App\Actions\Dispatching\Shipment\ApiCalls\FindPacketaPickupPoint;
+use App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipments;
 use App\Actions\Dispatching\Shipment\ApiCalls\TrackGlsEsShipments;
 use App\Actions\Inventory\LocationOrgStock\DisassociateEmptyLocationOrgStocks;
 use App\Actions\Inventory\OrgStock\ApplyScheduledOrgStockStateChanges;
@@ -273,6 +274,15 @@ class Kernel extends ConsoleKernel
                     monitorSlug: 'TrackGlsEsShipments',
                 ),
                 name: 'TrackGlsEsShipments',
+                type: 'job',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->job(TrackCttEsShipments::makeJob())->hourlyAt(20)->withoutOverlapping()->onOneServer()->sentryMonitor(
+                    monitorSlug: 'TrackCttEsShipments',
+                ),
+                name: 'TrackCttEsShipments',
                 type: 'job',
                 scheduledAt: now()->format('H:i')
             );

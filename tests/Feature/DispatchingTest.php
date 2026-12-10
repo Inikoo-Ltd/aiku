@@ -10945,3 +10945,51 @@ test('a waiting delivery note shows how many waiting items now have stock on a s
             ->where('delivery_note.totals.handling_blocked.not_ready.route_target.parameters.filter.ready_to_pick', 'not_all')
             ->etc());
 });
+
+test('ctt-es tracking asks each parcel and marks the shipment delivered only when every parcel is "Entregado"', function () {
+    Config::set('app.sandbox.shipper_ctt_token', [
+        'client_id'          => 'cid',
+        'client_secret'      => 'secret',
+        'grant_type'         => 'client_credentials',
+        'scope'              => 'all',
+        'client_center_code' => 'CC',
+    ]);
+    \Illuminate\Support\Facades\Cache::flush();
+    $history = fn (string $description, string $date) => \Illuminate\Support\Facades\Http::response(['data' => ['shipping_history' => ['events' => [
+        ['code' => '0000', 'description' => 'Manifestado', 'type' => 'STATUS', 'event_date' => '2026-12-01T09:00:00.000+00:00'],
+        ['code' => '9999', 'description' => $description, 'type' => 'STATUS', 'event_date' => $date],
+    ]]]], 200);
+    $parcelTwo = 'En reparto';
+    \Illuminate\Support\Facades\Http::fake([
+        '*oauth2/token'                        => \Illuminate\Support\Facades\Http::response(['access_token' => 'tok', 'expires_in' => 3600], 200),
+        '*/item-history-api/history/CTT9001*'  => fn () => $history('Entregado', now()->subHours(3)->toIso8601String()),
+        '*/item-history-api/history/CTT9002*'  => function () use (&$parcelTwo, $history) {
+            return $history($parcelTwo, now()->subHours(2)->toIso8601String());
+        },
+        '*/item-history-api/history/CTT8*'     => fn () => $history('No entregado', now()->subHour()->toIso8601String()),
+        '*/item-history-api/history/CTT7*'     => \Illuminate\Support\Facades\Http::response(['error' => 'forbidden'], 403),
+        '*' => \Illuminate\Support\Facades\Http::response(['shipping_data' => ['shipping_code' => 'CTT9', 'label' => base64_encode('l')]], 201),
+    ]);
+
+    $shipment = StoreShipment::make()->action(deliveryNoteForShipping($this), apiShipper($this, 'ctt-es'), []);
+    $shipment->update(['tracking' => 'CTT9', 'trackings' => ['CTT9'], 'number_parcels' => 2]);
+
+    $shipment = \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipment::run($shipment->fresh());
+    expect($shipment->delivered_at)->toBeNull()
+        ->and($shipment->carrier_status)->toBe('Entregado, En reparto')
+        ->and($shipment->tracked_at)->not->toBeNull();
+
+    $parcelTwo = 'Entregado';
+    $shipment  = \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipment::run($shipment->fresh());
+    expect($shipment->delivered_at->timestamp)->toBe(now()->subHours(2)->timestamp)
+        ->and($shipment->carrier_status)->toBe('Entregado');
+
+    $shipment->update(['tracking' => 'CTT8', 'trackings' => ['CTT8'], 'number_parcels' => 1, 'delivered_at' => null]);
+    $shipment = \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipment::run($shipment->fresh());
+    expect($shipment->delivered_at)->toBeNull()
+        ->and($shipment->carrier_status)->toBe('No entregado');
+
+    $shipment->update(['tracking' => 'CTT7', 'trackings' => ['CTT7']]);
+    expect(fn () => \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipment::run($shipment->fresh()))
+        ->toThrow(\RuntimeException::class, 'CTT Spain tracking refused: HTTP 403');
+});
