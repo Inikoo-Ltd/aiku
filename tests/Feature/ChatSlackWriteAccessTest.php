@@ -9,7 +9,6 @@
 /** @noinspection PhpUnhandledExceptionInspection */
 
 use App\Actions\Chat\Staff\Scheduled\ScheduleStaffMessage;
-use App\Actions\Chat\Staff\Scheduled\SendStaffMessageSchedule;
 use App\Models\Chat\StaffMessageSchedule;
 use App\Actions\Chat\Staff\Slack\AnnounceSlackPrivateMessage;
 use App\Actions\Chat\Staff\Slack\CopySlackMessageFile;
@@ -1158,7 +1157,7 @@ describe('writing in private Slack channels, INI-636', function () {
         expect(SlackMessage::where('slack_channel_id', $this->channel->id)->count())->toBe(2);
     });
 
-    test('a file keeps only its private copy, made at upload, never a public one, and pins, bookmarks and scheduled messages stay closed', function () {
+    test('a file keeps only its private copy, made at upload, never a public one, and pins and bookmarks stay closed', function () {
         \Illuminate\Support\Facades\Storage::fake('local');
         $fileId = 'FP'.Str::upper(Str::random(8));
         Http::fake([
@@ -1178,14 +1177,25 @@ describe('writing in private Slack channels, INI-636', function () {
         expect(SlackMessage::where('slack_channel_id', $this->channel->id)->where('ts', $this->ts)->value('sent_from_aiku'))->toBeTrue();
 
         $sent = Http::recorded()->count();
-        $schedule = StaffMessageSchedule::create(['group_id' => $this->group->id, 'user_id' => $this->member->id, 'slack_channel_id' => $this->channel->id, 'text' => 'Later', 'send_at' => now()->subMinute(), 'state' => StaffMessageSchedule::PENDING]);
-        expect(SendStaffMessageSchedule::run($schedule))->toBeFalse()
-            ->and($schedule->refresh()->state)->toBe(StaffMessageSchedule::FAILED);
         actingAs($this->member)->postJson(($this->url)('pin.toggle'), ['ts' => $this->ts, 'pinned' => true])->assertForbidden();
         actingAs($this->member)->postJson(($this->url)('bookmarks.store'), ['title' => 'x', 'link' => 'https://example.com'])->assertForbidden();
-        expect(fn () => ScheduleStaffMessage::ensureSendable($this->member, $this->channel, null, 'Later', false))->toThrow(ValidationException::class)
-            ->and(Http::recorded()->count())->toBe($sent);
+        expect(Http::recorded()->count())->toBe($sent);
         Event::assertNotDispatched(SlackChannelMessageChanged::class);
+    });
+
+    test('a member schedules a message in a private channel and it is sent as them at its minute; someone outside the channel cannot schedule there', function () {
+        $postTs = sprintf('%d.000300', now()->timestamp);
+        Http::fake(['slack.com/api/chat.postMessage' => fn (Request $request) => Http::response(['ok' => true, 'ts' => $postTs, 'message' => ['user' => ($this->slackIdOf)($this->member), 'text' => $request['text'], 'ts' => $postTs]])]);
+
+        expect(fn () => ScheduleStaffMessage::ensureSendable($this->outsider, $this->channel, null, 'Later', false))->toThrow(ValidationException::class);
+        $id = actingAs($this->member)->postJson(route('grp.chat.staff.slack.scheduled.store', ['slackChannel' => $this->channel->id]), ['text' => 'Later in private', 'send_at' => now()->addMinutes(5)->setTimezone($this->member->timezone_name)->format('Y-m-d H:i')])
+            ->assertCreated()->assertJsonPath('data.target.name', '#'.$this->channel->name)->json('data.id');
+
+        $this->travel(6)->minutes();
+        \App\Actions\Chat\Staff\Scheduled\SendDueStaffMessages::run();
+
+        expect(StaffMessageSchedule::find($id)->state)->toBe(StaffMessageSchedule::SENT);
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://slack.com/api/chat.postMessage' && $request['text'] === 'Later in private' && $request->hasHeader('Authorization', 'Bearer '.$this->token));
     });
 
     test('no words of a private channel are queued, and an archive Slack reports closes the box', function () {
