@@ -29,6 +29,9 @@ use App\Actions\Dispatching\DeliveryNoteItem\StoreDeliveryNoteItem;
 use App\Actions\Ordering\Order\AssignDefaultPackagingToOrderWithoutPackaging;
 use App\Actions\Ordering\Order\HasOrderHydrators;
 use App\Actions\Ordering\Order\UpdateOrder;
+use App\Actions\Ordering\Order\UpdateOrderIsShippingTBC;
+use App\Enums\Ordering\Order\OrderPayStatusEnum;
+use App\Enums\Ordering\Order\OrderToBePaidByEnum;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Ordering\WithOrderingEditAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
@@ -155,6 +158,53 @@ class SendOrderToWarehouse extends OrgAction
         }
 
         return true;
+    }
+
+    /**
+     * HELP-5224. An order to a zone whose shipping is to be confirmed was paid without its shipping and went straight to the
+     * warehouse: it was picked and packed before customer services quoted the shipping, and customers who never paid it
+     * left a packed order behind. It now waits in submitted until the agreed shipping is entered and paid; the payment
+     * sends it (PayOrder). Staff pressing a send button take the payment part on themselves (payment terms, unpaid release).
+     */
+    private function awaitingShipping(Order $order): bool
+    {
+        if ($this->dispatcher || $this->moved || $this->sentDespiteHold($order)) {
+            return false;
+        }
+
+        $reason = $this->shippingHoldReason($order, ignorePayment: $this->officeRelease);
+        if (!$reason) {
+            return false;
+        }
+
+        $note = collect([
+            self::withoutHeldNote($order->private_warehouse_note),
+            self::HELD_MARKER.' '.$reason,
+        ])->filter()->implode(' — ');
+
+        if ($note !== $order->private_warehouse_note) {
+            $this->update($order, ['private_warehouse_note' => $note]);
+        }
+
+        return true;
+    }
+
+    /** Why a to be confirmed shipping keeps the order from the warehouse, null when it does not */
+    public function shippingHoldReason(Order $order, bool $ignorePayment = false): ?string
+    {
+        if (!UpdateOrderIsShippingTBC::make()->getIsShippingTBC($order)) {
+            return null;
+        }
+
+        if ($order->shipping_tbc_amount === null) {
+            return __('shipping to be confirmed, quote it to the customer and enter it before picking');
+        }
+
+        if ($ignorePayment || $order->to_be_paid_by == OrderToBePaidByEnum::CASH_ON_DELIVERY || $order->pay_status == OrderPayStatusEnum::PAID) {
+            return null;
+        }
+
+        return __('waiting for the customer to pay the shipping');
     }
 
     /** Bottles filled to order hold the whole order until the artisan has filled them; FillToOrder::release sends it (HELP-4556) */
@@ -410,6 +460,10 @@ class SendOrderToWarehouse extends OrgAction
             return __(':products have no SKOs, fix the product composition before sending it to the warehouse', ['products' => $productCodes->implode(', ')]);
         }
 
+        if ($shippingHold = $this->shippingHoldReason($order)) {
+            return $shippingHold;
+        }
+
         $lines = FillToOrder::make()->pendingLines($order);
         if ($lines->isNotEmpty() && !self::sendsBeforeFilled($order->shop)) {
             return __('waiting for filling: :products', ['products' => $lines->map(fn ($line) => $line->transaction->model->code)->unique()->implode(', ')]);
@@ -503,7 +557,7 @@ class SendOrderToWarehouse extends OrgAction
 
         $this->recordOfficeRelease($order);
 
-        if ($this->missingAddress($order) || $this->missingComposition($order) || $this->waitingForFilling($order) || $this->awaitingOfficeApproval($order)) {
+        if ($this->missingAddress($order) || $this->missingComposition($order) || $this->awaitingShipping($order) || $this->waitingForFilling($order) || $this->awaitingOfficeApproval($order)) {
             return null;
         }
 

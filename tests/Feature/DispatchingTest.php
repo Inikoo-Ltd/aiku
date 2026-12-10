@@ -9515,6 +9515,40 @@ test('an order cannot be invoiced while its shipping cost is to be confirmed', f
         ->and(\App\Actions\Ordering\Order\GenerateInvoiceFromOrder::make()->action($order->refresh()))->toBeInstanceOf(\App\Models\Accounting\Invoice::class);
 });
 
+test('an order whose shipping is to be confirmed waits for the shipping to be entered and paid before the warehouse, HELP-5224', function () {
+    $order  = freshSubmittedOrder($this);
+    $schema = \App\Actions\Billables\ShippingZoneSchema\StoreShippingZoneSchema::make()->action($order->shop, \App\Models\Billables\ShippingZoneSchema::factory()->definition());
+    $zone   = \App\Actions\Billables\ShippingZone\StoreShippingZone::make()->action($schema, array_merge(\App\Models\Billables\ShippingZone::factory()->definition(), ['price' => ['type' => 'TBC']]));
+    $order->refresh()->deliveryNotes()->each(fn ($note) => $note->delete());
+    $order->update([
+        'state'               => OrderStateEnum::SUBMITTED,
+        'shipping_engine'     => \App\Enums\Ordering\Order\OrderShippingEngineEnum::AUTO,
+        'shipping_zone_id'    => $zone->id,
+        'shipping_tbc_amount' => null,
+        'pay_status'          => \App\Enums\Ordering\Order\OrderPayStatusEnum::PAID,
+    ]);
+
+    expect(SendOrderToWarehouse::make()->action($order->refresh(), ['warehouse_id' => $this->warehouse->id]))->toBeNull()
+        ->and($order->refresh()->state)->toBe(OrderStateEnum::SUBMITTED)
+        ->and(SendOrderToWarehouse::heldReason($order->private_warehouse_note))->toContain('shipping to be confirmed')
+        ->and(SendOrderToWarehouse::make()->blockedReason($order))->toContain('shipping to be confirmed');
+
+    /** The quote turns the goods-only payment into a part payment; the test shop's zones do not cover the address, so the recalculation is left out */
+    $order->update(['shipping_tbc_amount' => 40, 'pay_status' => \App\Enums\Ordering\Order\OrderPayStatusEnum::UNPAID]);
+
+    expect(SendOrderToWarehouse::make()->action($order->refresh(), ['warehouse_id' => $this->warehouse->id]))->toBeNull()
+        ->and($order->refresh()->state)->toBe(OrderStateEnum::SUBMITTED)
+        ->and(SendOrderToWarehouse::heldReason($order->private_warehouse_note))->toBe('waiting for the customer to pay the shipping')
+        ->and(SendOrderToWarehouse::make()->blockedReason($order))->toBe('waiting for the customer to pay the shipping');
+
+    $order->update(['pay_status' => \App\Enums\Ordering\Order\OrderPayStatusEnum::PAID]);
+
+    expect(SendOrderToWarehouse::make()->blockedReason($order->refresh()))->toBeNull()
+        ->and(SendOrderToWarehouse::make()->action($order, ['warehouse_id' => $this->warehouse->id]))->toBeInstanceOf(DeliveryNote::class)
+        ->and($order->refresh()->state)->toBe(OrderStateEnum::IN_WAREHOUSE)
+        ->and(SendOrderToWarehouse::heldReason($order->private_warehouse_note))->toBeNull();
+});
+
 test('a packed order whose first delivery note was cancelled can still be invoiced, HELP-4488', function () {
     [$cancelledDeliveryNote] = handlingDeliveryNoteWithPicking($this);
     $order                   = $cancelledDeliveryNote->orders->first();

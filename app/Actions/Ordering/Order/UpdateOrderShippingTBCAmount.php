@@ -8,6 +8,7 @@
 
 namespace App\Actions\Ordering\Order;
 
+use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Rules\WithNoStrictRules;
 use App\Actions\Traits\WithActionUpdate;
@@ -42,6 +43,13 @@ class UpdateOrderShippingTBCAmount extends OrgAction
 
         $order->refresh();
         CalculateOrderTotalAmounts::run(order: $order, forceRecalculate: true);
+
+        /** HELP-5224. A held order goes on once its shipping is entered and covered; otherwise its held note now says it waits for the payment */
+        $order->refresh();
+        if ($order->state == OrderStateEnum::SUBMITTED) {
+            rescue(fn () => SendOrderToWarehouse::make()->action($order, []));
+            $order->refresh();
+        }
 
         return $order;
 
