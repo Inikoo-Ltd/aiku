@@ -32,7 +32,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * What concerns one person in Verba over the last DAYS days, newest first: messages that mention them, and threads they
  * started, answered or were mentioned in (one row per thread, its newest answer by someone else), and their Verba direct messages, one row each.
  * Everything inside a direct message, a mention or a reply too, is that one row, so every tab and the unread count agree. Slack channels are asked
- * through SlackChannel::visibleTo, so private channels and Slack DMs stay out as in search and mentions; Verba chats
+ * through SlackChannel::visibleTo, plus mentions in the private channels the person is a member of now (privateVisibleTo,
+ * INI-723); threads of private channels and Slack DMs stay out; Verba chats
  * only where they are a participant and never past the moment they left. Nothing is stored but the time they last looked.
  */
 class GetVerbaActivity
@@ -163,6 +164,7 @@ class GetVerbaActivity
         $sources = [];
         if (in_array($kind, ['all', 'concerns', 'mentions'], true)) {
             $sources[] = $this->slackMentions($user, $from, $before, $strict, $limit);
+            $sources[] = $this->slackMentions($user, $from, $before, $strict, $limit, SlackChannel::privateVisibleTo($user));
             $sources[] = $this->staffMentions($user, $from, $before, $strict, $limit);
         }
         if (in_array($kind, ['all', 'concerns', 'threads'], true)) {
@@ -179,14 +181,18 @@ class GetVerbaActivity
         return collect($sources)->flatten(1)->sortByDesc(fn (array $row) => $row['at']->format('U.u'))->take($limit)->values();
     }
 
-    private function slackMentions(User $user, Carbon $from, ?Carbon $before, bool $strict, int $limit): Collection
+    /**
+     * Mentions in the public channels the person sees, or, with privateVisibleTo as $channels, in the private channels they
+     * are a member of right now (INI-723): removed from one, its rows are gone at the next read.
+     */
+    private function slackMentions(User $user, Carbon $from, ?Carbon $before, bool $strict, int $limit, ?Builder $channels = null): Collection
     {
         $mention = $this->mentionPattern($user);
         if ($mention === null) {
             return collect();
         }
 
-        return $this->between($this->slackMessagesOfOthers($user), 'sent_at', $from, $before, $strict)
+        return $this->between($this->slackMessagesOfOthers($user, $channels), 'sent_at', $from, $before, $strict)
             ->where('text', '~', $mention)
             ->latest('sent_at')->limit($limit)->get(['id', 'sent_at'])
             ->map(fn (SlackMessage $message) => ['kind' => 'mention', 'source' => 'slack', 'id' => $message->id, 'replies' => 0, 'at' => $message->sent_at]);
@@ -275,12 +281,12 @@ class GetVerbaActivity
             ->when($before, fn (Builder $query) => $query->where($column, '<', $before));
     }
 
-    private function slackMessagesOfOthers(User $user): Builder
+    private function slackMessagesOfOthers(User $user, ?Builder $channels = null): Builder
     {
         $ids = SlackChannel::linkedSlackIds($user);
 
         return SlackMessage::query()
-            ->whereIn('slack_channel_id', SlackChannel::visibleTo($user)->select('id'))
+            ->whereIn('slack_channel_id', ($channels ?? SlackChannel::visibleTo($user))->select('id'))
             ->where(fn (Builder $query) => $query->whereNull('subtype')->orWhereIn('subtype', array_filter(NotifySlackMentions::SUBTYPES)))
             ->where(fn (Builder $query) => $query->whereNull('user_id')->orWhere('user_id', '<>', $user->id))
             ->when($ids, fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNull('slack_user_id')->orWhereNotIn('slack_user_id', $ids)));

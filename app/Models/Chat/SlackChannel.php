@@ -305,7 +305,7 @@ class SlackChannel extends Model implements Auditable
     /**
      * Public channels by visibleTo, or private ones by privateVisibleTo. Only the paths that open one channel for reading
      * (stream, thread, versions, pins, files and links, read position) use it; lists, search, mentions, broadcasts and
-     * writes stay on visibleTo, so a private channel never reaches them.
+     * writes stay on visibleTo, so a private channel never reaches them (Activity asks privateVisibleTo itself for private mentions, INI-723).
      */
     public function scopeReadableBy(Builder $query, User $user): Builder
     {

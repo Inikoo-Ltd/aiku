@@ -23803,5 +23803,8 @@
     "Choose which counters to show": "कुन काउन्टरहरू देखाउने छान्नुहोस्",
     "Still loading your store's products. Try again in a minute.": "तपाईंको स्टोरका उत्पादनहरू अझै लोड हुँदैछन्। एक मिनेटपछि फेरि प्रयास गर्नुहोस्।",
     "The value must be 0.5 or a whole number of days.": "मान ०.५ वा पूरा दिनको संख्या हुनुपर्छ।",
-    "A half day leave is for one date only.": "आधा दिनको बिदा एउटा मितिको लागि मात्र हुन्छ।"
+    "A half day leave is for one date only.": "आधा दिनको बिदा एउटा मितिको लागि मात्र हुन्छ।",
+    "Not a member of this channel: won't be notified.": "यो च्यानलको सदस्य होइन: सूचना पाउने छैन।",
+    "You were mentioned in a private channel": "तपाईंलाई एउटा निजी च्यानलमा उल्लेख गरियो",
+    "Open Verba to read it": "पढ्न Verba खोल्नुहोस्"
 }

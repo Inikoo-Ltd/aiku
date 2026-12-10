@@ -134,7 +134,7 @@ class GetStaffCoworkers
     }
 
     /**
-     * @return array<int, array{id: int, name: string, avatar: array|null, organisation_ids: int[], employer: array{id: int, name: string}|null, is_bot: bool}>
+     * @return array<int, array{id: int, name: string, handle: string, avatar: array|null, organisation_ids: int[], employer: array{id: int, name: string}|null, is_bot: bool}>
      */
     protected function coworkerRows(int $groupId, string $query): array
     {
@@ -155,6 +155,7 @@ class GetStaffCoworkers
         return $users->map(fn (User $user) => [
             'id'               => $user->id,
             'name'             => $user->chatName(),
+            'handle'           => $user->nickname ?: $user->username,
             'avatar'           => $avatars[$user->id] ?? null,
             'organisation_ids' => $orgIds[$user->id] ?? [],
             'employer'         => $employers[$user->id] ?? null,
@@ -168,10 +169,13 @@ class GetStaffCoworkers
         $query = mb_strtolower(trim((string) $request->validated('q', '')));
 
         $rows = $query === ''
-            ? Cache::remember('staff-coworkers:'.$me->group_id, 60, fn () => $this->coworkerRows($me->group_id, ''))
+            ? Cache::remember('staff-coworkers:v2:'.$me->group_id, 60, fn () => $this->coworkerRows($me->group_id, ''))
             : $this->coworkerRows($me->group_id, $query);
 
         $rows = array_values(array_filter($rows, fn (array $row) => $row['id'] !== $me->id));
+        if ($me->isVerbaGuest()) {
+            $rows = array_map(fn (array $row) => array_diff_key($row, ['handle' => true]), $rows);
+        }
 
         // The rail's minute refresh only needs who is online or on the telephone: the full rows
         // (avatars in every size) were 280 KB per tab per minute.

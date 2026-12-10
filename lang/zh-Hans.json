@@ -37803,5 +37803,7 @@
     "Choose which counters to show": "选择要显示的计数器",
     "Still loading your store's products. Try again in a minute.": "仍在加载您店铺的产品。请一分钟后重试。",
     "The value must be 0.5 or a whole number of days.": "数值必须为 0.5 或整数天数。",
-    "A half day leave is for one date only.": "半天假只能选择一个日期。"
+    "A half day leave is for one date only.": "半天假只能选择一个日期。",
+    "Not a member of this channel: won't be notified.": "不是此频道的成员：不会收到通知。",
+    "You were mentioned in a private channel": "有人在私密频道中提到了你"
 }

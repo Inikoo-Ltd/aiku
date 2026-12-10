@@ -464,7 +464,8 @@ class ShowStaffSlackChannels extends OrgAction
     }
 
     /**
-     * A private channel's box (INI-636): as a DM's, plus here, channel and the public channels the person may mention.
+     * A private channel's box (INI-636): as a DM's, plus here, channel and the public channels the person may mention, and
+     * the people of the same workspace outside the channel after its members, marked outside so the box shows them grey (INI-723; never to a Verba guest).
      * Null (read only) where writing is not open: an archived channel, another workspace's, or someone who may not write.
      *
      * @return array<string, mixed>|null
@@ -476,9 +477,19 @@ class ShowStaffSlackChannels extends OrgAction
         }
         $state = $this->directWriteState($user, $slackChannel, SendSlackMessage::privateWorkspaceFor($user, $slackChannel));
 
-        return $state['reason'] ? $state : [
+        if ($state['reason']) {
+            return $state;
+        }
+        $teamId  = SendSlackMessage::privateWorkspaceFor($user, $slackChannel)?->slackTeamId();
+        $outside = $user->isVerbaGuest() || !$teamId ? [] : SlackUser::whereNotIn('slack_id', $slackChannel->members()->select('slack_user_id'))->where('is_bot', false)->where('is_deleted', false)
+            ->where('data->team_id', $teamId)
+            ->get(['slack_id', 'display_name', 'real_name'])
+            ->map(fn (SlackUser $person) => ['id' => $person->slack_id, 'label' => $person->display_name ?: $person->real_name ?: $person->slack_id, 'outside' => true])
+            ->sortBy('label')->values()->all();
+
+        return [
             ...$state,
-            'people'   => [['id' => '!here', 'label' => 'here'], ['id' => '!channel', 'label' => 'channel'], ...$state['people']],
+            'people'   => [['id' => '!here', 'label' => 'here'], ['id' => '!channel', 'label' => 'channel'], ...$state['people'], ...$outside],
             'channels' => $this->mentionableChannels($user, $slackChannel),
         ];
     }

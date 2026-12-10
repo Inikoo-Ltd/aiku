@@ -36997,5 +36997,7 @@
     "Report": "Raport",
     "Requested hours": "Ore solicitate",
     "The value must be 0.5 or a whole number of days.": "Valoarea trebuie să fie 0,5 sau un număr întreg de zile.",
-    "A half day leave is for one date only.": "Concediul de jumătate de zi este pentru o singură dată."
+    "A half day leave is for one date only.": "Concediul de jumătate de zi este pentru o singură dată.",
+    "Not a member of this channel: won't be notified.": "Nu este membru al acestui canal: nu va fi notificat.",
+    "You were mentioned in a private channel": "Ați fost menționat într-un canal privat"
 }

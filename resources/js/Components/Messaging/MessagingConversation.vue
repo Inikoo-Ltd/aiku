@@ -88,6 +88,7 @@ import SlackThreadPanel from "@/Components/Messaging/Slack/SlackThreadPanel.vue"
 import { directChatHorizon, slackMessagesBetween, useDirectSlackMessages } from "@/Composables/useDirectSlackMessages"
 import { keepPopoverInPanel } from "@/Composables/keepPopoverInPanel"
 import { useStickToBottom } from "@/Composables/useStickToBottom"
+import { useStaffHandles } from "@/Composables/useStaffHandles"
 
 library.add(faTimes, faChevronDown, faPaperPlane, faChevronLeft, faQuoteLeft, faPaperclip, faSmile, faExpandAlt, faCheck, faCheckDouble, faExclamationCircle, faComments, faCheckCircle, faCircle, faSpinner, faBan, faEye, faEyeSlash, faChevronRight, faLink, faExternalLink, faInfoCircle, faPencil, faShare, faSirenOn)
 
@@ -496,10 +497,20 @@ const mentionable = computed<StaffParticipant[]>(() => [
     ...(props.conversation.can_ask_aiku ? [AIKU] : []),
     ...participants.value.filter((participant) => participant.id !== myId.value),
 ])
-const mentionPeople = computed<DeskPerson[]>(() =>
-    mentionable.value
-        .map((participant) => ({ id: String(participant.id), label: participant.handle ?? participant.name ?? "", avatar: participant.avatar ?? null }))
-        .filter((person) => person.label))
+const staffHandles = useStaffHandles()
+const outsiders = computed<StaffParticipant[]>(() => {
+    if (props.conversation.type === "dm") return []
+    const inside = new Set(participants.value.map((participant) => participant.id))
+    return staffHandles.value
+        .filter((person) => !inside.has(person.id) && person.id !== myId.value)
+        .map((person) => ({ id: person.id, name: person.name, handle: person.handle, avatar: person.avatar ?? null }))
+})
+const NOT_TOLD = () => ctrans("Not a member of this channel: won't be notified.")
+const mentionPeople = computed<DeskPerson[]>(() => [
+    ...mentionable.value.map((participant) => ({ id: String(participant.id), label: participant.handle ?? participant.name ?? "", avatar: participant.avatar ?? null })),
+    ...outsiders.value.map((person) => ({ id: String(person.id), label: person.handle ?? "", avatar: person.avatar ?? null, outside: true })),
+].filter((person) => person.label))
+const outsiderIds = computed(() => new Set(outsiders.value.map((person) => person.id)))
 const composer = ref<InstanceType<typeof DeskMessageEditor> | null>(null)
 const textarea = ref<HTMLTextAreaElement | null>(null)
 const mentionQuery = ref<string | null>(null)
@@ -507,7 +518,7 @@ const mentionActiveIndex = ref(0)
 const mentionMatches = computed(() => {
     if (mentionQuery.value === null) return []
     const q = mentionQuery.value.toLowerCase()
-    return mentionable.value
+    return [...mentionable.value, ...outsiders.value]
         .filter((p) => p.name?.toLowerCase().startsWith(q) || p.handle?.toLowerCase().startsWith(q))
         .slice(0, 6)
 })
@@ -589,8 +600,12 @@ const renderBody = (message: StaffMessage, text: string) => {
         : own
             ? "underline decoration-current/50 underline-offset-2 hover:opacity-80"
             : "text-sky-600 underline decoration-sky-600/50 underline-offset-2 hover:text-sky-700"
+    const outside = new Set(outsiders.value.filter((person) => !message.mentions?.includes(person.id)).map((person) => person.handle?.toLowerCase()))
+    const notTold = escapeHtml(NOT_TOLD()).replace(/"/g, "&quot;")
     const withMentions = (segment: string) => linkReferences(segment, linkCls).replace(/@([\p{L}\p{N}._-]+)/gu, (full, handle) =>
-        handles.has(handle) ? `<span class="${cls}">@${escapeHtml(handle)}</span>` : full
+        handles.has(handle)
+            ? `<span class="${cls}">@${escapeHtml(handle)}</span>`
+            : outside.has(handle.toLowerCase()) ? `<span class="rounded bg-gray-100 px-0.5 text-gray-400" title="${notTold}">@${escapeHtml(handle)}</span>` : full
     )
 
     if (isDesk.value) {
@@ -2223,7 +2238,11 @@ const onReactionPick = (emoji: string) => {
                             <div class="h-5 w-5 rounded-full overflow-hidden bg-gray-200 shrink-0">
                                 <Image v-if="participant.avatar" :src="participant.avatar" :alt="participant.name" image-cover />
                             </div>
-                            <span class="truncate">{{ participant.name }}</span>
+                            <span v-if="outsiderIds.has(participant.id)" class="min-w-0 text-gray-400">
+                                <span class="block truncate">{{ participant.name }}</span>
+                                <span class="block text-xs leading-tight">{{ NOT_TOLD() }}</span>
+                            </span>
+                            <span v-else class="truncate">{{ participant.name }}</span>
                         </button>
                     </div>
                     <textarea

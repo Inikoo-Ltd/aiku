@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Slack;
 
 use App\Models\Chat\SlackChannel;
+use App\Models\Chat\SlackChannelMember;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -82,8 +83,56 @@ class FormatSlackMessages
             ->all();
 
         $this->fillNames($formatted, $userNames, $channelNames);
+        $this->markOutsiders($messages, $formatted);
 
         return $formatted;
+    }
+
+    /**
+     * In a private channel (not a DM), a mention of someone who is not in it gets outside: true, so Verba shows it grey:
+     * only members are told (INI-723). Public channels alert anyone who sees them (INI-428), so they mark nobody, nor does
+     * a channel with no member rows.
+     *
+     * @param  iterable<SlackMessage>  $messages
+     * @param  array<int, list<array<string, mixed>>>  $formatted
+     */
+    private function markOutsiders(iterable $messages, array &$formatted): void
+    {
+        $channelOf  = collect($messages)->mapWithKeys(fn ($message) => [$message->id => $message->slack_channel_id ?? null])->filter();
+        $channelIds = $channelOf->unique()->values()->all();
+        if ($this->userIds === [] || $channelIds === []) {
+            return;
+        }
+        $privateIds  = SlackChannel::whereIn('id', $channelIds)->where('is_public', false)->where('is_private', true)->whereNull('direct_type')->pluck('id');
+        $withMembers = SlackChannelMember::whereIn('slack_channel_id', $privateIds)->distinct()->pluck('slack_channel_id')->flip();
+        $members     = SlackChannelMember::whereIn('slack_channel_id', $withMembers->keys())->whereIn('slack_user_id', array_keys($this->userIds))
+            ->get(['slack_channel_id', 'slack_user_id'])
+            ->groupBy('slack_channel_id')
+            ->map(fn ($rows) => $rows->pluck('slack_user_id')->flip()->all());
+
+        foreach ($formatted as $messageId => &$nodes) {
+            $channelId = $channelOf->get($messageId);
+            if ($channelId !== null && $withMembers->has($channelId)) {
+                $this->markOutsidersIn($nodes, $members->get($channelId, []));
+            }
+        }
+    }
+
+    /**
+     * @param  array<mixed>  $nodes
+     * @param  array<string, int>  $members
+     */
+    private function markOutsidersIn(array &$nodes, array $members): void
+    {
+        foreach ($nodes as &$node) {
+            if (!is_array($node)) {
+                continue;
+            }
+            if (($node['type'] ?? null) === 'user' && is_string($node['id'] ?? null) && !isset($members[$node['id']])) {
+                $node['outside'] = true;
+            }
+            $this->markOutsidersIn($node, $members);
+        }
     }
 
     /**
