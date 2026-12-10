@@ -1,5 +1,45 @@
 [
     {
+        "version": "0.2.16",
+        "date": "2026-12-10",
+        "title": "Your notes on top, calls from any DM",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Chats",
+                "tone": "accent",
+                "items": [
+                    { "lead": "Personal notes on top.", "text": "The direct message you keep with yourself now sits at the top of Verbs as Personal notes, with its own note icon." },
+                    { "lead": "Clear names.", "text": "Direct messages are no longer named after you: a person you share them with shows by name, and conversations with Slack's own notices are gone from the list." },
+                    { "lead": "Copy a picture.", "text": "Copy image in a message's menu puts its picture on the clipboard, ready to paste anywhere." },
+                    { "lead": "Private channels you are not in.", "text": "They no longer open as empty chats: they sit under Other private channels, where Ask to join tells their members you would like in." }
+                ]
+            },
+            {
+                "heading": "Calls",
+                "tone": "green",
+                "items": [
+                    { "lead": "Call from a direct message.", "text": "Direct messages and group chats brought over from Slack have a call button: one person gets a call, several get a meeting they are all invited to." },
+                    { "lead": "Meetings keep their name.", "text": "A new meeting opens with the name you gave it, and everyone you picked is invited as it starts." }
+                ]
+            },
+            {
+                "heading": "Status",
+                "tone": "sky",
+                "items": [
+                    { "lead": "Back online in one click.", "text": "The status window has an Online button that clears your status, and shows which suggestion you picked." }
+                ]
+            },
+            {
+                "heading": "Linux",
+                "tone": "amber",
+                "items": [
+                    { "lead": "No more blank window.", "text": "Verba no longer opens to an empty window on Fedora and other systems where the graphics setup showed nothing." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.15",
         "date": "2026-12-10",
         "title": "See who is online, fix what you wrote",
