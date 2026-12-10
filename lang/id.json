@@ -24078,5 +24078,12 @@
     "This SKO has no barcode yet": "SKO ini belum memiliki barcode",
     "This product has no carton barcode nor units per carton": "Produk ini tidak memiliki barcode karton maupun jumlah unit per karton",
     "This product has no SKO yet": "Produk ini belum memiliki SKO",
-    "This product has no units per carton, so its cartons cannot be counted": "Produk ini tidak memiliki jumlah unit per karton, jadi kartonnya tidak dapat dihitung"
+    "This product has no units per carton, so its cartons cannot be counted": "Produk ini tidak memiliki jumlah unit per karton, jadi kartonnya tidak dapat dihitung",
+    "Aura": "Aura",
+    "Messages from Aura": "Pesan dari Aura",
+    "Your chat with Aura": "Obrolan Anda dengan Aura",
+    "Aura: :count unread": "Aura: :count belum dibaca",
+    "Who to show": "Siapa yang ditampilkan",
+    "In a chat": "Sedang mengobrol",
+    "Choose which counters to show": "Pilih penghitung yang ditampilkan"
 }

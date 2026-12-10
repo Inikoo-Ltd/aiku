@@ -9981,5 +9981,12 @@
     "Ask :name a follow-up": "Задайте на :name допълнителен въпрос",
     "Hi, I am :name. Ask me about your stock, orders, deliveries or bill. I answer right away.": "Здравейте, аз съм :name. Питайте ме за наличностите, поръчките, доставките или сметката Ви. Отговарям веднага.",
     "still being prepared in your portal, not sent to us yet": "още се подготвя във Вашия портал, още не е изпратена към нас",
-    "sent to us, waiting to be confirmed": "изпратена към нас, чака потвърждение"
+    "sent to us, waiting to be confirmed": "изпратена към нас, чака потвърждение",
+    "Aura": "Aura",
+    "Messages from Aura": "Съобщения от Aura",
+    "Your chat with Aura": "Вашият чат с Aura",
+    "Aura: :count unread": "Aura: :count непрочетени",
+    "Who to show": "Кого да покаже",
+    "In a chat": "В чат",
+    "Choose which counters to show": "Изберете кои броячи да се показват"
 }

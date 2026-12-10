@@ -23048,5 +23048,12 @@
     "This SKO has no barcode yet": "इस SKO का अभी तक बारकोड नहीं है",
     "This product has no carton barcode nor units per carton": "इस उत्पाद का न तो कार्टन बारकोड है, न ही प्रति कार्टन इकाइयाँ",
     "This product has no SKO yet": "इस उत्पाद का अभी तक SKO नहीं है",
-    "This product has no units per carton, so its cartons cannot be counted": "इस उत्पाद की प्रति कार्टन इकाइयाँ नहीं हैं, इसलिए इसके कार्टन गिने नहीं जा सकते"
+    "This product has no units per carton, so its cartons cannot be counted": "इस उत्पाद की प्रति कार्टन इकाइयाँ नहीं हैं, इसलिए इसके कार्टन गिने नहीं जा सकते",
+    "Aura": "Aura",
+    "Messages from Aura": "Aura के संदेश",
+    "Your chat with Aura": "Aura के साथ आपकी चैट",
+    "Aura: :count unread": "Aura: :count अपठित",
+    "Who to show": "किसे दिखाएँ",
+    "In a chat": "चैट में",
+    "Choose which counters to show": "चुनें कि कौन से काउंटर दिखाने हैं"
 }

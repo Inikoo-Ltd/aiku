@@ -27560,5 +27560,12 @@
     "Ask :name a follow-up": "Poser une question de suivi à :name",
     "Hi, I am :name. Ask me about your stock, orders, deliveries or bill. I answer right away.": "Bonjour, je suis :name. Posez-moi vos questions sur votre stock, vos commandes, livraisons ou votre facture. Je réponds immédiatement.",
     "still being prepared in your portal, not sent to us yet": "encore en préparation dans votre portail, pas encore envoyée chez nous",
-    "sent to us, waiting to be confirmed": "envoyée chez nous, en attente de confirmation"
+    "sent to us, waiting to be confirmed": "envoyée chez nous, en attente de confirmation",
+    "Aura": "Aura",
+    "Messages from Aura": "Messages d’Aura",
+    "Your chat with Aura": "Votre conversation avec Aura",
+    "Aura: :count unread": "Aura : :count non lus",
+    "Who to show": "Qui afficher",
+    "In a chat": "Dans une conversation",
+    "Choose which counters to show": "Choisissez les compteurs à afficher"
 }

@@ -37604,5 +37604,12 @@
     "Changed by you": "Alterado por si",
     "The carriers could not be suggested. Try again.": "Não foi possível sugerir as transportadoras. Tente novamente.",
     "Carrier per return": "Transportadora por devolução",
-    "Choosing carriers…": "A escolher transportadoras…"
+    "Choosing carriers…": "A escolher transportadoras…",
+    "Aura": "Aura",
+    "Messages from Aura": "Mensagens da Aura",
+    "Your chat with Aura": "O seu chat com a Aura",
+    "Aura: :count unread": "Aura: não lidas: :count",
+    "Who to show": "Quem mostrar",
+    "In a chat": "Num chat",
+    "Choose which counters to show": "Escolha que contadores mostrar"
 }

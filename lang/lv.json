@@ -2540,5 +2540,12 @@
     "One mix of :kg kg makes :pieces units|:count mixes of :kg kg make :pieces units": "Viens :kg kg maisījums dod :pieces vienības|:count maisījumi pa :kg kg dod :pieces vienības",
     "1 mix = :kg kg": "1 maisījums = :kg kg",
     "Raise to :quantity": "Palielināt līdz :quantity",
-    "Lost": "Pazudis"
+    "Lost": "Pazudis",
+    "Aura": "Aura",
+    "Messages from Aura": "Aura ziņas",
+    "Your chat with Aura": "Jūsu tērzēšana ar Aura",
+    "Aura: :count unread": "Aura: nelasītas: :count",
+    "Who to show": "Ko rādīt",
+    "In a chat": "Tērzēšanā",
+    "Choose which counters to show": "Izvēlieties, kurus skaitītājus rādīt"
 }

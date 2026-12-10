@@ -9587,5 +9587,12 @@
     "Ask :name a follow-up": "Postavite :name dodatno pitanje",
     "Hi, I am :name. Ask me about your stock, orders, deliveries or bill. I answer right away.": "Bok, ja sam :name. Pitajte me o zalihama, narudžbama, isporukama ili računu. Odgovaram odmah.",
     "still being prepared in your portal, not sent to us yet": "još se priprema u Vašem portalu, još nam nije poslana",
-    "sent to us, waiting to be confirmed": "poslana nam, čeka potvrdu"
+    "sent to us, waiting to be confirmed": "poslana nam, čeka potvrdu",
+    "Aura": "Aura",
+    "Messages from Aura": "Poruke od Aure",
+    "Your chat with Aura": "Vaš razgovor s Aurom",
+    "Aura: :count unread": "Aura: nepročitano: :count",
+    "Who to show": "Koga prikazati",
+    "In a chat": "U razgovoru",
+    "Choose which counters to show": "Odaberite koje brojače prikazati"
 }
