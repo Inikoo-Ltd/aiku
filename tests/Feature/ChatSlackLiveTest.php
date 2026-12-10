@@ -467,6 +467,36 @@ test('Slack DM history: the person Slack lists a DM as being with becomes a memb
         ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::directName($channel, $this->viewer))->toBe('Who Person');
 });
 
+test('Slack DM history: a DM Slack refuses is skipped with its error logged, the other DMs are still brought, a gone DM lets the walk finish and any other refusal is tried again next run', function () {
+    slackDirectSetup($this);
+    $a    = "UVIEW{$this->s}";
+    $kept = "DKEPT{$this->s}";
+    $gone = "DGONE{$this->s}";
+    $busy = "DBUSY{$this->s}";
+    \Illuminate\Support\Facades\Log::spy();
+    $refuse = [$gone => 'channel_not_found'];
+    slackDirectHistoryFake($this, [$gone => [], $kept => [($this->dm)($a, 1, ['channel' => $kept])], $busy => []], function (?string $channel) use (&$refuse) {
+        return isset($refuse[$channel]) ? \Illuminate\Support\Facades\Http::response(['ok' => false, 'error' => $refuse[$channel]]) : null;
+    });
+    ($this->connectPrivately)($this->viewer, $a);
+
+    $totals = \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::run($this->viewer);
+
+    expect($totals['finished'])->toBeTrue()
+        ->and(SlackMessage::where('slack_channel_id', SlackChannel::where('slack_id', $kept)->value('id'))->where('ts', ($this->ts)(1))->value('text'))->toBe("secret words 1 of $a");
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context) => $message === 'Slack DM history skipped' && $context['channel'] === $gone && $context['error'] === 'channel_not_found');
+
+    $refuse = [$busy => 'internal_error'];
+    \App\Models\Chat\SlackConnection::where('user_id', $this->viewer->id)->update(['direct_history_finished_at' => null, 'direct_history_started_at' => now()->addSecond()]);
+    \Illuminate\Support\Carbon::setTestNow(now()->addSeconds(2));
+
+    $again = \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::run($this->viewer);
+
+    expect($again['finished'])->toBeFalse()
+        ->and($again['failed'])->toBe(['1 conversations to retry']);
+    \Illuminate\Support\Carbon::setTestNow();
+});
+
 test('Slack DM history: A\'s walk keeps A\'s words and stores B\'s as gaps with no text, skips bots, reads threads, shows A the progress; B\'s walk fills B\'s gaps; members only, INI-433', function () {
     slackDirectSetup($this);
     $a  = "UVIEW{$this->s}";

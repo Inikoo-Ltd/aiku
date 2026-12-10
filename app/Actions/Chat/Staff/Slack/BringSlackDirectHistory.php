@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Slack;
 
 use App\Actions\Helpers\Ticket\Concerns\WithSlack;
+use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackConnection;
 use App\Models\Chat\SlackMessage;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -44,6 +46,11 @@ class BringSlackDirectHistory
     private const int LOCK_KEY = 433_000_433;
 
     private const int RUN_SECONDS = 45 * 60;
+
+    /**
+     * Slack's answers that will not change on a later run: the DM is gone or closed to this person.
+     */
+    private const array GONE_ERRORS = ['channel_not_found', 'not_in_channel', 'is_archived', 'method_not_supported_for_channel_type', 'access_denied'];
 
     public string $commandSignature = 'slack:bring-direct-history';
 
@@ -112,6 +119,7 @@ class BringSlackDirectHistory
             $this->connection->forceFill(['direct_history_total' => count($channels)])->save();
             $totals['conversations'] = count($channels);
             $startedAt               = $this->connection->direct_history_started_at;
+            $skippedForNow           = 0;
 
             foreach ($channels as $channel) {
                 if (!SyncSlackPrivateChannels::stillOptedIn($user->id, $this->workspace)) {
@@ -127,10 +135,25 @@ class BringSlackDirectHistory
 
                     return $totals;
                 }
-                $members = Arr::get($this->slackCall($client, 'conversations.members', ['channel' => $channel->slack_id, 'limit' => 100]), 'members', []);
-                StoreSlackDirectMessage::make()->addMembers($channel, [$slackPerson->slack_id, ...array_filter((array) $members, 'is_string')]);
-                // shortcut: resume state is per conversation, so if another person's walk stopped halfway, messages sent after it stopped and before this walk are not read; a forward read from the newest stored ts would close it.
-                $this->syncHistory($client, $channel);
+                try {
+                    $members = Arr::get($this->slackCall($client, 'conversations.members', ['channel' => $channel->slack_id, 'limit' => 100]), 'members', []);
+                    StoreSlackDirectMessage::make()->addMembers($channel, [$slackPerson->slack_id, ...array_filter((array) $members, 'is_string')]);
+                    // shortcut: resume state is per conversation, so if another person's walk stopped halfway, messages sent after it stopped and before this walk are not read; a forward read from the newest stored ts would close it.
+                    $this->syncHistory($client, $channel);
+                } catch (RuntimeException $exception) {
+                    $error = self::slackErrorOf($exception);
+                    if (in_array($error, SlackWriteClient::RECONNECT_ERRORS, true)) {
+                        throw $exception;
+                    }
+                    Log::warning('Slack DM history skipped', ['user_id' => $user->id, 'channel' => $channel->slack_id, 'error' => $error]);
+                    if (in_array($error, self::GONE_ERRORS, true)) {
+                        $totals['done']++;
+                    } else {
+                        $skippedForNow++;
+                    }
+
+                    continue;
+                }
                 if (!$channel->refresh()->history_synced_at?->gte($startedAt)) {
                     return $totals;
                 }
@@ -138,11 +161,16 @@ class BringSlackDirectHistory
             }
         } catch (Throwable $exception) {
             SyncSlackPrivateChannels::flagReconnect($this->connection, $exception);
-            $totals['failed'][] = $exception::class;
+            $totals['failed'][] = $exception instanceof RuntimeException ? 'slack: '.self::slackErrorOf($exception) : $exception::class;
 
             return $totals;
         }
 
+        if ($skippedForNow > 0) {
+            $totals['failed'][] = "$skippedForNow conversations to retry";
+
+            return $totals;
+        }
         if (!$gapsFilled) {
             $totals['failed'][] = 'gaps not all filled';
 
@@ -152,6 +180,14 @@ class BringSlackDirectHistory
         $totals['finished'] = true;
 
         return $totals;
+    }
+
+    /**
+     * The error code of a failed Slack call ("Slack conversations.history failed: ratelimited" gives "ratelimited"), never message text.
+     */
+    private static function slackErrorOf(RuntimeException $exception): string
+    {
+        return preg_match('/^Slack [\w.]+ failed: ([\w ]+)$/', $exception->getMessage(), $parts) ? $parts[1] : 'unknown';
     }
 
     /**
