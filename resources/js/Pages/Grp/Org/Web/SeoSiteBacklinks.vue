@@ -10,6 +10,7 @@ import { route } from "ziggy-js"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
+import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
 import SeoBacklinksOverview from "@/Components/Seo/SeoBacklinksOverview.vue"
 import SeoBacklinkGap from "@/Components/Seo/SeoBacklinkGap.vue"
 import TableSeoReferringDomains from "@/Components/Tables/Grp/Org/Web/TableSeoReferringDomains.vue"
@@ -21,21 +22,26 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { routeType } from "@/types/route"
 import { Navigation } from "@/types/Tabs"
 
+/* The Backlinks tab of an SEO site's workspace (INI-712) */
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes
+    site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
+    workspace: { current: string, navigation: Navigation, routes: Record<string, routeType> }
     tabs: { current: string, navigation: Navigation }
-    domain: string | null
+    domain: string
     isConfigured: boolean
     fetchRoute: routeType | null
     overview?: object | null
     referring_domains?: object | null
-    backlinks?: object | null
-    gap?: object | null
+    backlinks?: { paid_only?: boolean } | null
+    gap?: { paid_only?: boolean } | null
 }>()
 
 const currentTab = ref(props.tabs.current)
 const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
+
+const isPaidOnly = computed(() => Boolean((props[currentTab.value as keyof typeof props] as { paid_only?: boolean } | null | undefined)?.paid_only))
 
 const tabComponent = computed(() => ({
     overview: SeoBacklinksOverview,
@@ -75,10 +81,11 @@ const fetchNow = () => {
                 :label="ctrans('Fetch data')"
                 icon="fal fa-sync-alt"
                 :loading="isFetching"
-                v-tooltip="ctrans('Fetches the backlinks of this website and of its competitors now instead of waiting for the weekly run. A domain already fetched today is skipped. Costs a few cents of DataForSEO credit.')"
+                v-tooltip="ctrans('Fetches the backlinks of this site and of its competitors now instead of waiting for the weekly run. A domain already fetched today is skipped. Costs a few cents of DataForSEO credit.')"
                 @click="fetchNow" />
         </template>
     </PageHeading>
+    <SeoSiteWorkspace :site="site" :tabs="workspace" />
     <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
     <p v-if="fetchError" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-red-700 ring-1 ring-gray-200">
@@ -89,8 +96,8 @@ const fetchNow = () => {
         {{ ctrans("DataForSEO is not set up, so no backlink is fetched. Add DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD to the environment.") }}
     </p>
 
-    <p v-if="!domain" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-600 ring-1 ring-gray-200">
-        {{ ctrans("This shop has no website, so it has no backlinks.") }}
+    <p v-if="isPaidOnly" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-600 ring-1 ring-gray-200">
+        {{ currentTab === "gap" ? ctrans("The backlink gap is included in the Paid plan.") : ctrans("The list of every backlink is included in the Paid plan.") }}
     </p>
 
     <component

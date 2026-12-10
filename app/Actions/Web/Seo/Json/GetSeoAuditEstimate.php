@@ -84,6 +84,8 @@ class GetSeoAuditEstimate extends OrgAction
         $technologiesDue = FetchDomainProfile::isDue($profile?->technologies_date, FetchDomainProfile::TECHNOLOGIES_FRESH_DAYS);
         // WHOIS is Paid only (INI-676)
         $whoisDue = $site->hasPaidFeatures() && FetchDomainProfile::isDue($profile?->whois_date, FetchDomainProfile::WHOIS_FRESH_DAYS);
+        // The per-link list too, every four weeks (INI-712)
+        $linkListDue = $site->hasPaidFeatures() && FetchBacklinks::areBacklinksDue($site);
 
         $modules = [
             [
@@ -102,7 +104,8 @@ class GetSeoAuditEstimate extends OrgAction
                 'module'  => 'backlinks',
                 'label'   => __('Backlinks and referring domains'),
                 'domains' => $backlinksDue->count(),
-                'cost'    => $backlinksDue->sum(fn (string $domain) => self::BACKLINK_SUMMARY + self::REFERRING_DOMAINS_PAGE * $this->referringPages($domain, $domain === $site->domain && $site->ownership === SeoSiteOwnershipEnum::INTERNAL)),
+                'cost'    => $backlinksDue->sum(fn (string $domain) => self::BACKLINK_SUMMARY + self::REFERRING_DOMAINS_PAGE * $this->referringPages($domain, $domain === $site->domain && $site->ownership === SeoSiteOwnershipEnum::INTERNAL))
+                    + ($linkListDue ? self::REFERRING_DOMAINS_PAGE * FetchBacklinks::LINK_LIST_REQUESTS : 0),
             ],
             [
                 'module'  => 'domain_profile',

@@ -10,7 +10,7 @@ namespace App\Actions\Web\Seo\UI;
 use App\Actions\OrgAction;
 use App\InertiaTable\InertiaTable;
 use App\Models\Web\SeoBacklink;
-use App\Models\Web\Website;
+use App\Models\Web\SeoSite;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -21,7 +21,7 @@ class IndexSeoBacklinks extends OrgAction
 {
     public const int RECENT_DAYS = 30;
 
-    public function handle(Website $website, ?string $prefix = null): LengthAwarePaginator
+    public function handle(SeoSite $site, ?string $prefix = null): LengthAwarePaginator
     {
         if ($prefix) {
             InertiaTable::updateQueryBuilderParameters($prefix);
@@ -37,7 +37,7 @@ class IndexSeoBacklinks extends OrgAction
         });
 
         return QueryBuilder::for(SeoBacklink::class)
-            ->where('seo_backlinks.website_id', $website->id)
+            ->where('seo_backlinks.seo_site_id', $site->id)
             ->leftJoin('webpages', 'webpages.id', '=', 'seo_backlinks.target_webpage_id')
             ->defaultSort('-domain_rank')
             ->select([

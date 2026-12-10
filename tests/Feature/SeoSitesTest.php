@@ -651,20 +651,20 @@ test('the workspace of an SEO site shows a tab once its page exists, and interna
     );
     $tabs = fn (SeoSite $site) => array_keys(App\Enums\UI\Web\SeoSiteTabsEnum::workspace($site, App\Enums\UI\Web\SeoSiteTabsEnum::OVERVIEW)['navigation']);
 
-    expect($tabs($internal))->toBe(['overview', 'keywords', 'competitors'])
-        ->and($tabs($external))->toBe(['overview', 'keywords', 'competitors']);
+    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors'])
+        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors']);
 
     // Pages added by the module tickets
-    Illuminate\Support\Facades\Route::get('/seo-test-backlinks', fn () => '')->name('grp.seo.sites.backlinks');
+    Illuminate\Support\Facades\Route::get('/seo-test-ai-visibility', fn () => '')->name('grp.seo.sites.ai_visibility');
     Illuminate\Support\Facades\Route::get('/seo-test-search-console', fn () => '')->name('grp.seo.sites.search_console');
     Illuminate\Support\Facades\Route::getRoutes()->refreshNameLookups();
 
-    $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($external, App\Enums\UI\Web\SeoSiteTabsEnum::BACKLINKS);
+    $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($external, App\Enums\UI\Web\SeoSiteTabsEnum::AI_VISIBILITY);
 
-    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'search_console'])
-        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors'])
-        ->and($workspace['current'])->toBe('backlinks')
-        ->and($workspace['routes']['backlinks'])->toBe(['name' => 'grp.seo.sites.backlinks', 'parameters' => [$external->id]]);
+    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'search_console'])
+        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility'])
+        ->and($workspace['current'])->toBe('ai_visibility')
+        ->and($workspace['routes']['ai_visibility'])->toBe(['name' => 'grp.seo.sites.ai_visibility', 'parameters' => [$external->id]]);
 });
 
 test('the SEO team manages the competitors of any SEO site from its Competitors tab, at most five, and the shop page redirects there', function () {
@@ -708,4 +708,54 @@ test('the SEO team manages the competitors of any SEO site from its Competitors 
     Pest\Laravel\get(route('grp.org.shops.show.seo.competitors.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'comparison']))
         ->assertStatus(301)
         ->assertRedirectContains('/seo/sites/'.$internal->id.'/competitors?tab=comparison');
+});
+
+test('the Backlinks tab works for any SEO site: summary and referring domains on every plan, the link list and the gap on Paid, and the shop page redirects there, INI-712', function () {
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    Pest\Laravel\actingAs($this->user);
+
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-links.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    App\Models\Web\SeoBacklink::where('seo_site_id', $site->id)->delete();
+    App\Models\Web\SeoBacklinkSummary::where('domain', $site->domain)->delete();
+    App\Models\Web\SeoReferringDomain::where('domain', $site->domain)->delete();
+
+    $task = fn (array $result) => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'cost' => 0.01, 'tasks' => [['status_code' => 20000, 'result' => [$result]]]]);
+    Illuminate\Support\Facades\Http::fake([
+        '*backlinks/summary/live*'           => $task(['rank' => 40, 'backlinks' => 12, 'referring_domains' => 2, 'referring_main_domains' => 2]),
+        '*backlinks/referring_domains/live*' => $task(['total_count' => 2, 'items' => [['domain' => 'blog-a.com', 'rank' => 50, 'backlinks' => 10], ['domain' => 'blog-b.com', 'rank' => 20, 'backlinks' => 2]]]),
+        '*backlinks/backlinks/live*'         => $task(['items' => [['url_from' => 'https://blog-a.com/post', 'url_to' => 'https://aw-test-links.co.uk/soap', 'domain_from' => 'blog-a.com', 'domain_from_rank' => 50, 'anchor' => 'lavender soap', 'dofollow' => true]]]),
+    ]);
+    $props = fn (string $tab) => json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.backlinks', [$site->id, 'tab' => $tab]))->assertOk()->viewData('page')['props']), true);
+
+    // Free: the summary and the referring domains, not the link list
+    App\Actions\Web\Seo\FetchBacklinks::run($site);
+
+    expect(App\Models\Web\SeoBacklink::where('seo_site_id', $site->id)->count())->toBe(0)
+        ->and($props('overview')['overview']['latest']['referring_domains'])->toBe(2)
+        ->and(collect($props('referring_domains')['referring_domains']['data'])->pluck('referring_domain')->all())->toBe(['blog-a.com', 'blog-b.com'])
+        ->and($props('backlinks')['backlinks'])->toBe(['paid_only' => true])
+        ->and($props('gap')['gap'])->toBe(['paid_only' => true])
+        ->and($props('overview')['workspace']['current'])->toBe('backlinks')
+        ->and($props('overview')['fetchRoute'])->toBe(['name' => 'grp.models.group.seo_site.backlink_fetch.store', 'parameters' => [$site->id]]);
+
+    // Paid: the link list too, kept on the site without a website
+    $site->update(['plan' => SeoSitePlanEnum::PAID]);
+    expect(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['backlinks']['cost'])->toBe(0.24);
+
+    App\Actions\Web\Seo\FetchBacklinks::run($site);
+    $link = App\Models\Web\SeoBacklink::where('seo_site_id', $site->id)->sole();
+
+    expect($link->website_id)->toBeNull()
+        ->and($link->anchor)->toBe('lavender soap')
+        ->and(collect($props('backlinks')['backlinks']['data'])->pluck('anchor')->all())->toBe(['lavender soap'])
+        ->and($props('gap')['gap'])->toHaveKeys(['competitors', 'domains', 'max'])
+        ->and(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['backlinks']['cost'])->toBe(0.0);
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    Pest\Laravel\get(route('grp.org.shops.show.seo.backlinks.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'referring_domains']))
+        ->assertStatus(301)
+        ->assertRedirectContains('/seo/sites/'.$internal->id.'/backlinks?tab=referring_domains');
 });

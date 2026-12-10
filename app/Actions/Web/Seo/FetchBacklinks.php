@@ -41,6 +41,8 @@ class FetchBacklinks
 
     private const int ROWS_PER_REQUEST = 1000;
 
+    public const int LINK_LIST_REQUESTS = 4;
+
     private const int UPSERT_CHUNK = 500;
 
     public string $commandSignature = 'seo:fetch_backlinks {website? : Website slug} {--site= : SEO site id, internal or external} {--backlinks : Fetch the link lists of our websites even if they are not due}';
@@ -91,9 +93,9 @@ class FetchBacklinks
 
             $fetched += $this->fetchDomain($client, $eachSite->domain, $website, $maxReferringDomains);
 
-            // shortcut: the per-link list is for our own websites only; Paid external sites get it with INI-676
-            if ($website && ($forceBacklinks || $this->areBacklinksDue($website))) {
-                $this->fetchWebsiteBacklinks($client, $website, $eachSite->domain);
+            // The per-link list: our own websites and Paid external sites (INI-676, INI-712)
+            if ($eachSite->hasPaidFeatures() && ($forceBacklinks || self::areBacklinksDue($eachSite))) {
+                $this->fetchSiteBacklinks($client, $eachSite, $website);
             }
 
             foreach ($eachSite->competitors as $competitor) {
@@ -207,9 +209,9 @@ class FetchBacklinks
         return $offset >= $total;
     }
 
-    private function areBacklinksDue(Website $website): bool
+    public static function areBacklinksDue(SeoSite $site): bool
     {
-        $lastFetchedAt = SeoBacklink::where('website_id', $website->id)->max('fetched_at');
+        $lastFetchedAt = SeoBacklink::where('seo_site_id', $site->id)->max('fetched_at');
 
         return !$lastFetchedAt || Carbon::parse($lastFetchedAt)->lt(now()->subDays(self::BACKLINKS_REFRESH_DAYS));
     }
@@ -217,12 +219,14 @@ class FetchBacklinks
     /**
      * @throws DataForSeoException
      */
-    private function fetchWebsiteBacklinks(DataForSeoClient $client, Website $website, string $domain): void
+    private function fetchSiteBacklinks(DataForSeoClient $client, SeoSite $site, ?Website $website): void
     {
-        $lastFetchedAt = SeoBacklink::where('website_id', $website->id)->max('fetched_at');
+        $domain        = $site->domain;
+        $lastFetchedAt = SeoBacklink::where('seo_site_id', $site->id)->max('fetched_at');
         $since         = ($lastFetchedAt ? Carbon::parse($lastFetchedAt) : now()->subDays(30))->format('Y-m-d H:i:s P');
         $target        = ['target' => $domain, 'rank_scale' => 'one_hundred', 'include_subdomains' => true, 'exclude_internal_backlinks' => true, 'limit' => self::ROWS_PER_REQUEST];
 
+        // LINK_LIST_REQUESTS calls, each up to ROWS_PER_REQUEST links
         $requests = [
             [...$target, 'mode' => 'one_per_domain', 'order_by' => ['domain_from_rank,desc']],
             [...$target, 'mode' => 'as_is', 'filters' => ['is_broken', '=', true], 'order_by' => ['domain_from_rank,desc']],
@@ -230,25 +234,24 @@ class FetchBacklinks
             [...$target, 'mode' => 'as_is', 'backlinks_status_type' => 'lost', 'filters' => ['last_seen', '>', $since], 'order_by' => ['last_seen,desc']],
         ];
 
-        $webpageIdsByPath = $this->webpageIdsByPath($website);
+        $webpageIdsByPath = $website ? $this->webpageIdsByPath($website) : [];
 
         foreach ($requests as $request) {
             $items = Arr::get(Arr::first($this->call(fn () => $client->live('backlinks/backlinks/live', $request, $website)) ?? []), 'items') ?? [];
 
-            $this->storeBacklinks($website, $items, $webpageIdsByPath);
+            $this->storeBacklinks($site, $website, $items, $webpageIdsByPath);
         }
     }
 
-    private function storeBacklinks(Website $website, array $items, array $webpageIdsByPath): void
+    private function storeBacklinks(SeoSite $site, ?Website $website, array $items, array $webpageIdsByPath): void
     {
-        $now       = now();
-        $seoSiteId = SeoSite::idFor(websiteId: $website->id);
+        $now = now();
 
         $rows = collect($items)
             ->filter(fn (array $item) => Arr::get($item, 'url_from') && Arr::get($item, 'url_to'))
             ->map(fn (array $item) => [
-                'website_id'         => $website->id,
-                'seo_site_id'        => $seoSiteId,
+                'website_id'         => $website?->id,
+                'seo_site_id'        => $site->id,
                 'source_url'         => $item['url_from'],
                 'source_url_hash'    => md5($item['url_from']),
                 'source_domain'      => Str::lower((string) Arr::get($item, 'domain_from')),
@@ -259,7 +262,7 @@ class FetchBacklinks
                 'target_url'         => $item['url_to'],
                 'target_url_hash'    => md5($item['url_to']),
                 'target_path'        => '/'.trim((string) parse_url($item['url_to'], PHP_URL_PATH), '/'),
-                'target_webpage_id'  => $this->matchWebpageId($item['url_to'], $webpageIdsByPath),
+                'target_webpage_id'  => $webpageIdsByPath ? $this->matchWebpageId($item['url_to'], $webpageIdsByPath) : null,
                 'anchor'             => Str::limit((string) Arr::get($item, 'anchor'), 500, '') ?: null,
                 'link_type'          => Arr::get($item, 'item_type'),
                 'is_dofollow'        => (bool) Arr::get($item, 'dofollow', true),
@@ -279,8 +282,8 @@ class FetchBacklinks
         foreach (array_chunk($rows, self::UPSERT_CHUNK) as $chunk) {
             SeoBacklink::upsert(
                 $chunk,
-                ['website_id', 'source_url_hash', 'target_url_hash'],
-                ['seo_site_id', 'source_domain', 'source_title', 'domain_rank', 'page_rank', 'is_own_website', 'target_path', 'target_webpage_id', 'anchor', 'link_type', 'is_dofollow', 'is_broken', 'target_status_code', 'first_seen', 'last_seen', 'lost_at', 'fetched_at', 'updated_at']
+                ['seo_site_id', 'source_url_hash', 'target_url_hash'],
+                ['website_id', 'source_domain', 'source_title', 'domain_rank', 'page_rank', 'is_own_website', 'target_path', 'target_webpage_id', 'anchor', 'link_type', 'is_dofollow', 'is_broken', 'target_status_code', 'first_seen', 'last_seen', 'lost_at', 'fetched_at', 'updated_at']
             );
         }
     }

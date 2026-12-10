@@ -93,8 +93,8 @@ class ExportSeoTable extends OrgAction
             'tracked_keywords'  => $this->trackedKeywords($shop->seoSite),
             'top_pages'         => $this->topPages($website, $request),
             'missing_pages'     => $this->missingPages($website),
-            'referring_domains' => $this->referringDomains($website),
-            'backlinks'         => $this->backlinks($website),
+            'referring_domains' => $this->referringDomains($shop->seoSite),
+            'backlinks'         => $this->backlinks($shop->seoSite),
             'keyword_gap'       => $this->keywordGap($shop->seoSite, $request),
             'search_queries'    => $this->searchQueries($website, $request, false),
             'search_opportunities' => $this->searchQueries($website, $request, true),
@@ -485,13 +485,15 @@ class ExportSeoTable extends OrgAction
         ];
     }
 
-    private function referringDomains(Website $website): array
+    private function referringDomains(?SeoSite $site): array
     {
-        $domain   = StoreSerpResult::normaliseDomain($website->domain);
+        abort_unless((bool) $site, 404);
+
+        $domain   = $site->domain;
         $runs     = SeoBacklinkSummary::where('domain', $domain)->orderByDesc('date')->limit(2)->pluck('date');
         $newSince = $runs->count() === 2 ? Carbon::parse($runs->first())->startOfDay() : null;
 
-        $rows = $this->allRows('referring_domains', fn () => IndexSeoReferringDomains::make()->handle($website->shop, $domain, $newSince, 'referring_domains'));
+        $rows = $this->allRows('referring_domains', fn () => IndexSeoReferringDomains::make()->handle($site, $domain, $newSince, 'referring_domains'));
 
         return [
             ['Referring domain', 'Rank', 'Backlinks', 'Visits', 'Customers', 'Orders', 'Revenue', 'First seen', 'Our website', 'Lost'],
@@ -510,9 +512,11 @@ class ExportSeoTable extends OrgAction
         ];
     }
 
-    private function backlinks(Website $website): array
+    private function backlinks(?SeoSite $site): array
     {
-        $rows = $this->allRows('backlinks', fn () => IndexSeoBacklinks::make()->handle($website, 'backlinks'));
+        abort_unless($site?->hasPaidFeatures(), 404);
+
+        $rows = $this->allRows('backlinks', fn () => IndexSeoBacklinks::make()->handle($site, 'backlinks'));
 
         return [
             ['Linking page', 'Title', 'Linking domain', 'Domain rank', 'Our website', 'Anchor', 'Type', 'Dofollow', 'Our page', 'Our webpage', 'Broken', 'Status code', 'First seen', 'Last seen', 'Lost'],
@@ -708,6 +712,8 @@ class ExportSeoTable extends OrgAction
             'tracked_keywords' => $this->trackedKeywords($seoSite),
             'rankings'         => $this->rankings($seoSite),
             'ranking_history'  => $this->rankingHistory($seoSite, $request),
+            'referring_domains' => $this->referringDomains($seoSite),
+            'backlinks'        => $this->backlinks($seoSite),
             'keyword_gap'      => $this->keywordGap($seoSite, $request),
             default            => abort(404),
         };

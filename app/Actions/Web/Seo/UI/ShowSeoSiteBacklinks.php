@@ -11,15 +11,14 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Actions\Web\Seo\GetBacklinkGap;
 use App\Actions\Web\Seo\StoreSerpResult;
-use App\Actions\Web\Website\UI\ShowSeoDashboard;
 use App\Enums\UI\Web\SeoBacklinksTabsEnum;
+use App\Enums\UI\Web\SeoSiteTabsEnum;
 use App\Http\Resources\Web\SeoBacklinkResource;
 use App\Http\Resources\Web\SeoReferringDomainResource;
-use App\Models\Catalogue\Shop;
-use App\Models\SysAdmin\Organisation;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoCompetitor;
 use App\Models\Web\SeoReferringDomain;
+use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use Closure;
 use Illuminate\Support\Arr;
@@ -30,17 +29,17 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
 
-class ShowSeoBacklinks extends OrgAction
+class ShowSeoSiteBacklinks extends OrgAction
 {
     use WithWebAuthorisation;
 
     private const int HISTORY_RUNS = 26;
 
-    public function asController(Organisation $organisation, Shop $shop, ActionRequest $request): Shop
+    public function asController(SeoSite $seoSite, ActionRequest $request): SeoSite
     {
-        $this->initialisationFromShop($shop, $request)->withTab(SeoBacklinksTabsEnum::values());
+        $this->initialisationFromGroup(group(), $request)->withTab(SeoBacklinksTabsEnum::values());
 
-        return $shop;
+        return $seoSite;
     }
 
     private static function summary(?SeoBacklinkSummary $summary): ?array
@@ -56,12 +55,12 @@ class ShowSeoBacklinks extends OrgAction
         ] : null;
     }
 
-    private function overview(Shop $shop, string $domain): array
+    private function overview(SeoSite $site, string $domain): array
     {
         $summaries = SeoBacklinkSummary::where('domain', $domain)->orderByDesc('date')->limit(self::HISTORY_RUNS)->get();
 
         $links = DB::table('seo_backlinks')
-            ->where('website_id', $shop->website->id)
+            ->where('seo_site_id', $site->id)
             ->where('is_own_website', false)
             ->selectRaw('COUNT(*) FILTER (WHERE lost_at IS NULL AND first_seen >= ?) AS new', [now()->subDays(IndexSeoBacklinks::RECENT_DAYS)])
             ->selectRaw('COUNT(*) FILTER (WHERE lost_at >= ?) AS lost', [now()->subDays(IndexSeoBacklinks::RECENT_DAYS)])
@@ -69,7 +68,7 @@ class ShowSeoBacklinks extends OrgAction
             ->selectRaw('MAX(fetched_at) AS fetched_at')
             ->first();
 
-        $competitors     = $shop->seoCompetitors()->orderBy('domain')->get();
+        $competitors     = $site->competitors()->orderBy('domain')->get();
         $competitorLatest = SeoBacklinkSummary::query()
             ->whereIn('domain', $competitors->map(fn (SeoCompetitor $competitor) => StoreSerpResult::normaliseDomain($competitor->domain)))
             ->orderByDesc('date')
@@ -96,37 +95,37 @@ class ShowSeoBacklinks extends OrgAction
         ];
     }
 
-    private function referringDomains(Shop $shop, string $domain): mixed
+    private function referringDomains(SeoSite $site, string $domain): mixed
     {
         $runs     = SeoBacklinkSummary::where('domain', $domain)->orderByDesc('date')->limit(2)->pluck('date');
         $newSince = $runs->count() === 2 ? Carbon::parse($runs->first())->startOfDay() : null;
 
-        $referringDomains = IndexSeoReferringDomains::run($shop, $domain, $newSince, SeoBacklinksTabsEnum::REFERRING_DOMAINS->value);
+        $referringDomains = IndexSeoReferringDomains::run($site, $domain, $newSince, SeoBacklinksTabsEnum::REFERRING_DOMAINS->value);
 
         $referringDomains->getCollection()->each(fn (SeoReferringDomain $referringDomain) => $referringDomain->setAttribute(
             'is_new',
             $newSince && $referringDomain->lost_at === null && $referringDomain->first_fetched_at->gte($newSince)
-        )->setAttribute('currency_code', $shop->currency->code));
+        )->setAttribute('currency_code', $site->shop?->currency?->code));
 
         return SeoReferringDomainResource::collection($referringDomains);
     }
 
-    private function gap(Shop $shop, ActionRequest $request): array
+    private function gap(SeoSite $site, ActionRequest $request): array
     {
         $domains = array_values(array_filter(array_map('trim', explode(',', (string) $request->query('gap_domains', '')))));
         $result  = null;
         $error   = null;
 
-        if ($domains && $shop->seoSite) {
+        if ($domains) {
             try {
-                $result = GetBacklinkGap::run($shop->seoSite, $domains);
+                $result = GetBacklinkGap::run($site, $domains);
             } catch (ValidationException $e) {
                 $error = Arr::first(Arr::flatten($e->errors()));
             }
         }
 
         return [
-            'competitors' => $shop->seoCompetitors()->orderBy('domain')->pluck('domain')->all(),
+            'competitors' => $site->competitors()->orderBy('domain')->pluck('domain')->all(),
             'domains'     => $domains,
             'max'         => GetBacklinkGap::MAX_DOMAINS,
             'result'      => $result,
@@ -139,76 +138,60 @@ class ShowSeoBacklinks extends OrgAction
         return $this->tab === $tab->value ? $resolver : Inertia::optional($resolver);
     }
 
-    public function htmlResponse(Shop $shop, ActionRequest $request): Response
+    /**
+     * The per-link list and the gap are Paid-only for an external site (INI-676); the summary and
+     * referring domains are on every plan.
+     */
+    public function htmlResponse(SeoSite $site, ActionRequest $request): Response
     {
         $title  = __('Backlinks');
-        $domain = $shop->website ? StoreSerpResult::normaliseDomain($shop->website->domain) : null;
+        $domain = $site->domain;
+        $isPaid = $site->hasPaidFeatures();
 
         return Inertia::render(
-            'Org/Web/SeoBacklinks',
+            'Org/Web/SeoSiteBacklinks',
             [
-                'breadcrumbs'  => $this->getBreadcrumbs($request->route()->originalParameters()),
-                'title'        => $title,
+                'breadcrumbs'  => ShowSeoSiteOverview::make()->getBreadcrumbs($site),
+                'title'        => $site->domain.' · '.$title,
                 'pageHead'     => [
-                    'icon'  => [
-                        'icon'  => ['fal', 'fa-external-link-alt'],
-                        'title' => $title,
-                    ],
-                    'title' => $title,
+                    'title' => $site->domain,
+                    'model' => __('SEO site'),
+                    'icon'  => ['icon' => ['fal', 'fa-globe'], 'title' => __('SEO site')],
                 ],
+                'site'         => ShowSeoSiteOverview::make()->siteHeader($site),
+                'workspace'    => SeoSiteTabsEnum::workspace($site, SeoSiteTabsEnum::BACKLINKS),
                 'tabs'         => [
                     'current'    => $this->tab,
                     'navigation' => SeoBacklinksTabsEnum::navigation(),
                 ],
                 'domain'       => $domain,
                 'isConfigured' => DataForSeoClient::make() !== null,
-                'fetchRoute'   => $this->canEdit && $shop->website ? [
-                    'name'       => 'grp.models.shop.seo.backlink_fetch.store',
-                    'parameters' => [$shop->id],
+                'fetchRoute'   => $this->canEdit ? [
+                    'name'       => 'grp.models.group.seo_site.backlink_fetch.store',
+                    'parameters' => [$site->id],
                 ] : null,
 
                 SeoBacklinksTabsEnum::OVERVIEW->value => $this->tabProp(
                     SeoBacklinksTabsEnum::OVERVIEW,
-                    fn () => $domain ? $this->overview($shop, $domain) : null
+                    fn () => $this->overview($site, $domain)
                 ),
 
                 SeoBacklinksTabsEnum::REFERRING_DOMAINS->value => $this->tabProp(
                     SeoBacklinksTabsEnum::REFERRING_DOMAINS,
-                    fn () => $domain ? $this->referringDomains($shop, $domain) : null
+                    fn () => $this->referringDomains($site, $domain)
                 ),
 
                 SeoBacklinksTabsEnum::BACKLINKS->value => $this->tabProp(
                     SeoBacklinksTabsEnum::BACKLINKS,
-                    fn () => $shop->website ? SeoBacklinkResource::collection(IndexSeoBacklinks::run($shop->website, SeoBacklinksTabsEnum::BACKLINKS->value)) : null
+                    fn () => $isPaid ? SeoBacklinkResource::collection(IndexSeoBacklinks::run($site, SeoBacklinksTabsEnum::BACKLINKS->value)) : ['paid_only' => true]
                 ),
 
                 SeoBacklinksTabsEnum::GAP->value => $this->tabProp(
                     SeoBacklinksTabsEnum::GAP,
-                    fn () => $shop->website ? $this->gap($shop, $request) : null
+                    fn () => $isPaid ? $this->gap($site, $request) : ['paid_only' => true]
                 ),
             ]
-        )->table(IndexSeoReferringDomains::make()->tableStructure(prefix: SeoBacklinksTabsEnum::REFERRING_DOMAINS->value))
+        )->table(IndexSeoReferringDomains::make()->tableStructure(prefix: SeoBacklinksTabsEnum::REFERRING_DOMAINS->value, withShop: (bool) $site->shop))
             ->table(IndexSeoBacklinks::make()->tableStructure(prefix: SeoBacklinksTabsEnum::BACKLINKS->value));
-    }
-
-    public function getBreadcrumbs(array $routeParameters): array
-    {
-        $shopParameters = Arr::only($routeParameters, ['organisation', 'shop']);
-
-        return array_merge(
-            ShowSeoDashboard::make()->getBreadcrumbs($shopParameters),
-            [
-                [
-                    'type'   => 'simple',
-                    'simple' => [
-                        'route' => [
-                            'name'       => 'grp.org.shops.show.seo.backlinks.show',
-                            'parameters' => $shopParameters,
-                        ],
-                        'label' => __('Backlinks'),
-                    ],
-                ],
-            ]
-        );
     }
 }
