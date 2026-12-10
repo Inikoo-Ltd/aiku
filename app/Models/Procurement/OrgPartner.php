@@ -64,6 +64,7 @@ class OrgPartner extends Model implements Auditable
         'minimum_stock'           => 0,
         'max_shipping_percentage' => 7,
         'wholesale_routing'       => 'off',
+        'pick_time_routing'       => false,
         'tax_treatment'           => 'origin_shop_rules',
         'invoice_automatically'   => false,
     ];

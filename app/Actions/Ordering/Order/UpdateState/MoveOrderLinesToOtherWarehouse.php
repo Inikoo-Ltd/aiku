@@ -117,7 +117,7 @@ class MoveOrderLinesToOtherWarehouse extends OrgAction
                 $crossNote = RaiseCrossDispatchDeliveryNote::run($splitOrder->refresh(), $dispatcher, true);
                 $mover->carryOver($homeNote->refresh(), $crossNote);
 
-                $this->noteOnBoth($order, $splitOrder, $dispatcher);
+                self::noteOnBoth($order, $splitOrder, $dispatcher);
                 $order->customer_client_id
                     ? CustomerClientHydrateBasket::run($order->customer_client_id)
                     : CustomerHydrateBasket::run($order->customer_id);
@@ -205,7 +205,7 @@ class MoveOrderLinesToOtherWarehouse extends OrgAction
     /**
      * Staff on either order see where the other part went.
      */
-    private function noteOnBoth(Order $order, Order $splitOrder, Organisation $dispatcher): void
+    public static function noteOnBoth(Order $order, Order $splitOrder, Organisation $dispatcher): void
     {
         $append = fn (Order $target, string $note) => $target->update(['internal_notes' => trim(($target->internal_notes ? $target->internal_notes."\n" : '').$note)]);
 

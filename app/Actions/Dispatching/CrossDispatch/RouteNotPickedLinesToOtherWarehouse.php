@@ -8,6 +8,26 @@
 
 namespace App\Actions\Dispatching\CrossDispatch;
 
+use App\Actions\CRM\Customer\Hydrators\CustomerHydrateBasket;
+use App\Actions\CRM\Customer\PayOrderWithCustomerBalance;
+use App\Actions\Dropshipping\CustomerClient\Hydrators\CustomerClientHydrateBasket;
+use App\Actions\Ordering\Order\CalculateOrderTotalAmounts;
+use App\Actions\Ordering\Order\UpdateOrderShippingEngineAsManual;
+use App\Actions\Ordering\PreOrder\SplitOrderPreOrders;
+use App\Enums\Accounting\Payment\PaymentTypeEnum;
+use App\Enums\Dispatching\CrossDispatch\CrossDispatchRefusalEnum;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
+use App\Enums\Dispatching\Picking\PickingNotPickedReasonEnum;
+use App\Enums\Dispatching\Picking\PickingTypeEnum;
+use App\Enums\Ordering\Order\OrderChargesEngineEnum;
+use App\Enums\Ordering\Order\OrderStateEnum;
+use App\Enums\Ordering\Order\OrderStatusEnum;
+use App\Enums\Ordering\Transaction\TransactionStateEnum;
+use App\Enums\Ordering\Transaction\TransactionStatusEnum;
+use App\Models\Accounting\Invoice;
+use App\Models\Ordering\Transaction;
+use App\Models\SysAdmin\Organisation;
+use Illuminate\Support\Arr;
 use App\Actions\Ordering\Order\UpdateState\MoveOrderLinesToOtherWarehouse;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
@@ -33,14 +53,18 @@ class RouteNotPickedLinesToOtherWarehouse
      *
      * @return array<string, mixed>|null
      */
-    public function handle(Order $order): ?array
+    public function handle(Order $order, bool $live = false): ?array
     {
         if ($order->shop->type !== ShopTypeEnum::B2B || $order->salesChannel?->code === 'intercompany' || MoveOrderLinesToOtherWarehouse::orderRefusal($order)) {
             return null;
         }
 
         $notes = $order->deliveryNotes()->where('delivery_notes.state', '!=', DeliveryNoteStateEnum::CANCELLED)->get();
-        if ($notes->isEmpty() || $notes->contains(fn (DeliveryNote $note) => $note->isCrossDispatch())) {
+        if (
+            $notes->count() !== 1
+            || $notes->contains(fn (DeliveryNote $note) => $note->isCrossDispatch() || $note->type === DeliveryNoteTypeEnum::REPLACEMENT || $note->handling_blocked_at)
+            || DB::table('delivery_note_order')->where('delivery_note_id', $notes->first()->id)->count() !== 1
+        ) {
             return null;
         }
 
@@ -50,7 +74,9 @@ class RouteNotPickedLinesToOtherWarehouse
         }
 
         $pairs = OrgPartner::where('organisation_id', $order->organisation_id)->with('partner')->orderBy('id')->get()
-            ->filter(fn (OrgPartner $orgPartner) => $orgPartner->partner && $orgPartner->crossDispatchSettings()['wholesale_routing'] !== 'off');
+            ->filter(fn (OrgPartner $orgPartner) => $orgPartner->partner && ($live
+                ? $orgPartner->crossDispatchSettings()['pick_time_routing'] && $orgPartner->isCrossDispatchEnabled() && $orgPartner->crossDispatchSettings()['allow_wholesale']
+                : $orgPartner->crossDispatchSettings()['wholesale_routing'] !== 'off'));
         if ($pairs->isEmpty()) {
             return null;
         }
@@ -81,6 +107,129 @@ class RouteNotPickedLinesToOtherWarehouse
             'weight'          => $weight,
             'at'              => now()->toIso8601String(),
         ];
+    }
+
+    /**
+     * HELP-5173. The live move, for pairs with pick_time_routing on: run inside the invoice's transaction, right after
+     * the invoice credited the customer for the lines the home pickers could not find. Those lines go on a new order of
+     * the same customer, linked to this one, at the price this order sold them for, paid from that credit and no more,
+     * with no shipping, and raised in the sister company's warehouse, which checks stock, content, customs and the
+     * shipping limit again. Only whole products of lines sold at their submitted price move. All or nothing: any
+     * refusal throws, the caller's savepoint rolls it back, and the credit stays with the customer as today. Once per
+     * order.
+     *
+     * @throws \Throwable
+     */
+    public function send(Order $order, Invoice $invoice): ?Order
+    {
+        if (Arr::has($order->data ?? [], 'pick_route_order_id')) {
+            return null;
+        }
+
+        $decision = $this->handle($order, live: true);
+        if (($decision['decision'] ?? null) !== 'send') {
+            return null;
+        }
+
+        $sister    = Organisation::findOrFail($decision['organisation_id']);
+        $released  = round(abs((float) $order->payments()->where('payments.type', PaymentTypeEnum::REFUND)->where('payments.reference', 'like', 'cu-%')
+            ->where('payments.created_at', '>=', $invoice->created_at)->orderByDesc('payments.id')->value('payments.amount')), 2);
+        $billed    = DB::table('invoice_transactions')->where('invoice_id', $invoice->id)->whereNotNull('transaction_id')->groupBy('transaction_id')->selectRaw('transaction_id, sum(net_amount) as net')->pluck('net', 'transaction_id');
+        $originals = Transaction::whereIn('id', array_column($decision['lines'], 'transaction_id'))->get()->keyBy('id');
+
+        $itemsPerLine = array_count_values(array_column($decision['lines'], 'transaction_id'));
+        $lines        = [];
+        foreach ($decision['lines'] as $line) {
+            if ($itemsPerLine[$line['transaction_id']] > 1) {
+                continue;
+            }
+            $original = $originals->get($line['transaction_id']);
+            $units    = $line['units'];
+            if (
+                !$original || !$units || $original->agreed_unit_price !== null || (float) $original->quantity_bonus > 0 || $original->submitted_net_amount === null
+                || (float) $original->submitted_quantity_ordered !== (float) $original->quantity_ordered
+                || (float) $original->submitted_discount_factor !== (float) $original->current_discount_factor
+            ) {
+                continue;
+            }
+
+            $net = round((float) $original->submitted_net_amount - (float) ($billed[$original->id] ?? 0), 2);
+            if ($net <= 0) {
+                continue;
+            }
+
+            $lines[] = ['original' => $original, 'units' => $units, 'net' => $net];
+        }
+
+        if (!$lines || $released <= 0) {
+            return null;
+        }
+
+        $splitOrder = SplitOrderPreOrders::make()->storeSiblingOrder($order);
+        $splitOrder->update(['tax_category_id' => $order->tax_category_id, 'charges_engine' => OrderChargesEngineEnum::MANUAL]);
+        UpdateOrderShippingEngineAsManual::run($splitOrder, ['shipping_amount' => 0]);
+
+        foreach ($lines as ['original' => $original, 'units' => $units, 'net' => $net]) {
+            $share = $units / (float) $original->quantity_ordered;
+            $gross = round((float) $original->submitted_gross_amount * $share, 2);
+            $copy  = $original->replicate(['invoice_id', 'source_id', 'source_alt_id', 'fetched_at', 'last_fetched_at', 'platform_transaction_id', 'settled_at', 'dispatched_at', 'cancelled_at', 'in_warehouse_at', 'fail_status', 'out_of_stock_in_basket_at']);
+            $copy->fill([
+                'order_id'                   => $splitOrder->id,
+                'state'                      => TransactionStateEnum::SUBMITTED,
+                'status'                     => TransactionStatusEnum::PROCESSING,
+                'quantity_ordered'           => $units,
+                'submitted_quantity_ordered' => $units,
+                'quantity_bonus'             => 0,
+                'quantity_dispatched'        => 0,
+                'quantity_picked'            => 0,
+                'quantity_fail'              => 0,
+                'quantity_cancelled'         => 0,
+                'out_of_stock_in_basket'     => false,
+                'gross_amount'               => $gross,
+                'submitted_gross_amount'     => $gross,
+                'net_amount'                 => $net,
+                'submitted_net_amount'       => $net,
+                'org_net_amount'             => $net * (float) $original->org_exchange,
+                'grp_net_amount'             => $net * (float) $original->grp_exchange,
+                'estimated_weight'           => (float) $original->estimated_weight * $share,
+                'profit_amount'              => $original->profit_amount === null ? null : round((float) $original->profit_amount * $share, 2),
+                'commission_amount'          => $original->commission_amount === null ? null : round((float) $original->commission_amount * $share, 2),
+                'submitted_at'               => now(),
+            ]);
+            $copy->save();
+        }
+
+        CalculateOrderTotalAmounts::run($splitOrder->refresh(), calculateDiscounts: false);
+        $splitOrder->refresh();
+        if ((float) $splitOrder->total_amount <= 0 || (float) $splitOrder->total_amount > $released) {
+            throw ResolveCrossDispatch::refusal([['reason' => CrossDispatchRefusalEnum::NOTHING_TO_DISPATCH->value]]);
+        }
+
+        PayOrderWithCustomerBalance::make()->handle($splitOrder, false);
+        $splitOrder->refresh();
+        if (round((float) $splitOrder->payment_amount, 2) < round((float) $splitOrder->total_amount, 2)) {
+            throw ResolveCrossDispatch::refusal([['reason' => CrossDispatchRefusalEnum::NOTHING_TO_DISPATCH->value]]);
+        }
+
+        $splitOrder->update([
+            'state'        => OrderStateEnum::SUBMITTED,
+            'status'       => OrderStatusEnum::PROCESSING,
+            'submitted_at' => now(),
+            'data'         => array_merge($splitOrder->data ?? [], ['split_from_order_id' => $order->id]),
+        ]);
+        RaiseCrossDispatchDeliveryNote::run($splitOrder->refresh(), $sister, true);
+
+        $order->update([
+            'data' => array_merge($order->refresh()->data ?? [], [
+                'split_order_ids'     => array_merge(Arr::get($order->data, 'split_order_ids', []), [$splitOrder->id]),
+                'pick_route_order_id' => $splitOrder->id,
+                'pick_route_paid'     => round((float) $splitOrder->payment_amount, 2),
+            ]),
+        ]);
+        MoveOrderLinesToOtherWarehouse::noteOnBoth($order->refresh(), $splitOrder->refresh(), $sister);
+        $order->customer_client_id ? CustomerClientHydrateBasket::run($order->customer_client_id) : CustomerHydrateBasket::run($order->customer_id);
+
+        return $splitOrder->refresh();
     }
 
     public function recordShadow(Order $order): void
@@ -122,6 +271,13 @@ class RouteNotPickedLinesToOtherWarehouse
             ->where('product_has_org_stocks.quantity', '>', 0)
             ->whereRaw('(select count(*) from product_has_org_stocks as parts where parts.product_id = products.id) = 1')
             ->whereRaw("$missing > 0")
+            ->whereNull('delivery_note_items.waiting_warehouse_released_at')
+            ->whereNull('delivery_note_items.waiting_warehouse_cleared_at')
+            ->whereNull('delivery_note_items.replacement_reason')
+            ->whereNotExists(fn ($query) => $query->select(DB::raw(1))->from('pickings')
+                ->whereColumn('pickings.delivery_note_item_id', 'delivery_note_items.id')
+                ->where('pickings.type', PickingTypeEnum::NOT_PICK->value)
+                ->whereIn('pickings.not_picked_reason', [PickingNotPickedReasonEnum::CANCELLED_BY_CUSTOMER->value, PickingNotPickedReasonEnum::CANCELLED_BY_WAREHOUSE->value]))
             ->orderBy('delivery_note_items.id')
             ->get([
                 'transactions.id as transaction_id',
@@ -129,11 +285,13 @@ class RouteNotPickedLinesToOtherWarehouse
                 'org_stocks.stock_id',
                 'org_stocks.packed_in',
                 DB::raw("$missing as quantity"),
+                DB::raw("$missing / product_has_org_stocks.quantity as units"),
                 DB::raw("coalesce(products.price, 0) * $missing / product_has_org_stocks.quantity as goods_amount"),
                 DB::raw("coalesce(transactions.estimated_weight, 0) * $missing / coalesce(nullif(delivery_note_items.quantity_required, 0), 1) as weight"),
             ])
             ->map(fn ($line) => tap($line, function ($line) {
                 $line->quantity     = (float) $line->quantity;
+                $line->units        = floor((float) $line->units) == round((float) $line->units, 6) ? (int) round((float) $line->units) : 0;
                 $line->goods_amount = (float) $line->goods_amount;
                 $line->weight       = (float) $line->weight;
             }));
@@ -142,7 +300,7 @@ class RouteNotPickedLinesToOtherWarehouse
     /**
      * The missing lines the sister company holds as the same SKO, with stock for them after the pair's minimum.
      *
-     * @return array<int, array{transaction_id: int, org_stock_id: int, sister_org_stock_id: int, quantity: float, goods_amount: float, weight: float}>
+     * @return array<int, array{transaction_id: int, org_stock_id: int, sister_org_stock_id: int, quantity: float, units: int, goods_amount: float, weight: float}>
      */
     private function coveredLines(Collection $missing, OrgPartner $orgPartner): array
     {
@@ -175,6 +333,7 @@ class RouteNotPickedLinesToOtherWarehouse
                 'org_stock_id'        => $line->org_stock_id,
                 'sister_org_stock_id' => $sko->id,
                 'quantity'            => $line->quantity,
+                'units'               => $line->units,
                 'goods_amount'        => round($line->goods_amount, 2),
                 'weight'              => round($line->weight),
             ];
