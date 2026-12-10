@@ -204,6 +204,8 @@ export interface SlackDesk {
     other_user_id?: number | null
     is_notes?: boolean
     in_list?: boolean
+    member_count?: number | null
+    requested?: boolean
     last_message_at?: string | null
     unread_count: number
     unread_mentions: number

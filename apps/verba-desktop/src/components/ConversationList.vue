@@ -3,7 +3,8 @@ import { computed, reactive, ref } from "vue"
 import { liveState } from "../live/liveConnection"
 import { sidebarSections, type SidebarRow } from "../state/sidebar"
 import type { IconDefinition } from "../icons"
-import { archive, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, openTarget, reloadEverything, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
+import type { SlackDesk } from "../api/types"
+import { archive, askToJoinDesk, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, openTarget, reloadEverything, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
 import { faPhone, faVideo } from "../icons"
 import { startCallIn } from "../state/calls"
 import { faNotes } from "../icons"
@@ -18,7 +19,7 @@ import { firstProblemOf } from "../api/verba"
 import { ui } from "../state/ui"
 import { faCommentsSolid, faHashtagSolid, faShoppingCartSolid } from "../icons"
 import VOpsIcon from "./VOpsIcon.vue"
-import { phrase, t } from "../i18n"
+import { phrase, t, tp } from "../i18n"
 
 const SECTION_TITLES: Record<string, string> = { verbs: phrase("Verbs"), ops: phrase("V·Ops"), desks: phrase("V·Desks") }
 const SECTION_ICONS: Record<string, IconDefinition> = { verbs: faCommentsSolid, ops: faShoppingCartSolid, desks: faHashtagSolid }
@@ -37,6 +38,19 @@ const markRowRead = async (row: SidebarRow) => markTargetRead(row.target)
 const isNewChatOpen = ref(false)
 const isNewDeskOpen = ref(false)
 const problem = ref<string | null>(null)
+const askingFor = ref<number | null>(null)
+
+async function askToJoin(desk: SlackDesk) {
+    askingFor.value = desk.id
+    problem.value = null
+    try {
+        await askToJoinDesk(desk)
+    } catch (error) {
+        problem.value = t(":title: :problem", { title: desk.name ?? "", problem: firstProblemOf(error) })
+    } finally {
+        askingFor.value = null
+    }
+}
 
 const isClosed = (title: string, startsClosed?: boolean) => closedSections[title] ?? !!startsClosed
 
@@ -105,7 +119,14 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                 </button>
                 <template v-if="!section.title || !isClosed(section.key, section.startsClosed)">
                     <div v-for="row in section.rows" :key="row.key" class="row-wrap">
+                        <div v-if="row.listedDesk" class="row listed" :title="row.listedDesk.member_count ? tp(':count member', ':count members', row.listedDesk.member_count) : undefined">
+                            <span class="mark-wrap"><span class="mark glyph"><Icon :icon="faLock" /></span></span>
+                            <span class="name">{{ row.title }}</span>
+                            <span v-if="row.listedDesk.requested" class="asked">{{ t("Asked") }}</span>
+                            <button v-else type="button" class="ask" :disabled="askingFor === row.listedDesk.id" @click="askToJoin(row.listedDesk)">{{ t("Ask to join") }}</button>
+                        </div>
                         <button
+                            v-else
                             type="button"
                             class="row"
                             :class="{ active: isSameTarget(row.target, verba.active), unread: row.unread > 0, muted: row.isMuted, 'menu-open': menuFor?.row.key === row.key }"
@@ -127,7 +148,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                             <span v-if="row.hasMention" class="badge" :aria-label="t('You were mentioned')">@</span>
                             <span v-else-if="row.unread > 0" class="badge">{{ row.unread > 99 ? "99+" : row.unread }}</span>
                         </button>
-                        <button type="button" class="row-more" :aria-label="t('More for :title', { title: row.title })" @click.stop="openRowMenu(row, $event, null)"><Icon :icon="faEllipsisH" /></button>
+                        <button v-if="!row.listedDesk" type="button" class="row-more" :aria-label="t('More for :title', { title: row.title })" @click.stop="openRowMenu(row, $event, null)"><Icon :icon="faEllipsisH" /></button>
                     </div>
                 </template>
             </section>
@@ -342,6 +363,38 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
 
 .row-wrap {
     position: relative;
+}
+
+.row.listed {
+    cursor: default;
+    opacity: 0.8;
+}
+
+.row.listed:hover {
+    background: transparent;
+}
+
+.ask {
+    flex: none;
+    border: 0;
+    border-radius: 5px;
+    padding: 2px 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.ask:hover:not(:disabled) {
+    background: var(--desk-hover);
+}
+
+.asked {
+    flex: none;
+    font-size: 12px;
+    opacity: 0.7;
 }
 
 .row {
