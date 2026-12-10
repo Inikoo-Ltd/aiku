@@ -940,7 +940,8 @@ describe('staff messaging team', function () {
 
         expect($rows->firstWhere('id', $employed->id)['employer'])->toBe(['id' => $this->organisation->id, 'name' => $this->organisation->name])
             ->and($rows->firstWhere('id', $loose->id)['employer'])->toBeNull()
-            ->and($rows->firstWhere('id', $employed->id)['is_bot'])->toBeFalse();
+            ->and($rows->firstWhere('id', $employed->id)['is_bot'])->toBeFalse()
+            ->and($rows->firstWhere('id', $employed->id)['handle'])->toBe($employed->nickname ?: $employed->username);
     });
 
     test('the coworkers poll shares the group list between viewers but keeps team and closeness per viewer', function () {
