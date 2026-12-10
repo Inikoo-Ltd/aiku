@@ -41,7 +41,22 @@ struct VerbaCallsView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     let shown = store.calls.filter { !showsMissedOnly || $0.outcome == .missed || $0.outcome == .noAnswer }
-                    if shown.isEmpty {
+                    if !store.callsEnabled {
+                        VStack(spacing: 6) {
+                            Text("Calls are turned off").font(.system(size: 16, weight: .bold))
+                            Text("Calls are not set up on this Aiku yet.")
+                                .font(.system(size: 13))
+                                .foregroundStyle(VerbaColor.muted)
+                                .multilineTextAlignment(.center)
+                        }
+                        .padding(32)
+                    } else if let problem = store.callsProblem, !store.hasLoadedCalls {
+                        VerbaLoadProblem(message: problem) {
+                            Task { await store.loadCalls() }
+                        }
+                    } else if !store.hasLoadedCalls {
+                        ProgressView().padding(40)
+                    } else if shown.isEmpty {
                         VStack(spacing: 6) {
                             Text("No calls yet").font(.system(size: 16, weight: .bold))
                             Text("Voice and video calls with colleagues show here.")
@@ -54,14 +69,17 @@ struct VerbaCallsView: View {
                         row(call)
                         Rectangle().fill(VerbaColor.line).frame(height: 1)
                     }
-                    Text("Show older")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(VerbaColor.textSoft)
-                        .padding(16)
                 }
             }
         }
         .background(VerbaColor.surface)
+        .task {
+            if store.identity == nil {
+                await store.refresh()
+            }
+            await store.loadCalls()
+        }
+        .refreshable { await store.loadCalls() }
         .verbaStatusBar(onDarkHeader: false)
         .verbaSheet(item: $summaryCall) { call in
             VerbaCallSummarySheet(call: call) { summaryCall = nil }

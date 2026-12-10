@@ -83,10 +83,12 @@ struct VerbaProfileSheet: View {
     private func actions(_ person: VerbaPerson) -> some View {
         HStack(spacing: 8) {
             Button {
-                let chatID = store.directChatID(with: person.id)
-                tabs.profile = nil
-                if tabs.visibleChatID != chatID {
-                    router.open(VerbaRoute.chat(id: chatID))
+                Task {
+                    guard let chatID = await store.directChat(with: person.id) else { return }
+                    tabs.profile = nil
+                    if tabs.visibleChatID != chatID {
+                        router.open(VerbaRoute.chat(id: chatID))
+                    }
                 }
             } label: {
                 Label("Message", systemImage: "text.bubble")

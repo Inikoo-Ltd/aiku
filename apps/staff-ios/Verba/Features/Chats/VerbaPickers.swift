@@ -90,7 +90,7 @@ struct VerbaGifPickerSheet: View {
 }
 
 struct VerbaAttachSheet: View {
-    let onAttach: (VerbaAttachment) -> Void
+    let onAttach: (VerbaPendingFile) -> Void
     @State private var photo: PhotosPickerItem?
     @State private var importsFile = false
 
@@ -114,23 +114,34 @@ struct VerbaAttachSheet: View {
             VerbaSheetRow(systemImage: "doc", title: "Files") { importsFile = true }
         }
         .onChange(of: photo) { _, item in
-            guard item != nil else { return }
-            onAttach(.photo(label: L10n.text("Photo")))
+            guard let item else { return }
+            Task {
+                guard let data = try? await item.loadTransferable(type: Data.self) else { return }
+                let name = "photo-\(Int(Date().timeIntervalSince1970)).jpg"
+                onAttach(VerbaPendingFile(attachment: .photo(label: name), upload: VerbaUploadFile(name: name, mimeType: "image/jpeg", data: Self.jpeg(data))))
+            }
         }
         .fileImporter(isPresented: $importsFile, allowedContentTypes: [.item]) { result in
-            guard case .success(let url) = result else { return }
-            onAttach(Self.fileAttachment(url))
+            guard case .success(let url) = result, let file = Self.pendingFile(url) else { return }
+            onAttach(file)
         }
     }
 
-    private static func fileAttachment(_ url: URL) -> VerbaAttachment {
+    private static func jpeg(_ data: Data) -> Data {
+        UIImage(data: data)?.jpegData(compressionQuality: 0.85) ?? data
+    }
+
+    private static func pendingFile(_ url: URL) -> VerbaPendingFile? {
         let isScoped = url.startAccessingSecurityScopedResource()
         defer {
             if isScoped { url.stopAccessingSecurityScopedResource() }
         }
-        let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard let data = try? Data(contentsOf: url) else { return nil }
         let kind = url.pathExtension.isEmpty ? "FILE" : url.pathExtension.uppercased()
-        return .file(name: url.lastPathComponent, kind: kind, size: ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
+        let mimeType = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+        let isImage = mimeType.hasPrefix("image/")
+        let attachment: VerbaAttachment = isImage ? .photo(label: url.lastPathComponent) : .file(name: url.lastPathComponent, kind: kind, size: ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))
+        return VerbaPendingFile(attachment: attachment, upload: VerbaUploadFile(name: url.lastPathComponent, mimeType: mimeType, data: data))
     }
 }
 

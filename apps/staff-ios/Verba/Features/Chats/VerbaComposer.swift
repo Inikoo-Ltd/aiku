@@ -11,7 +11,7 @@ struct VerbaComposer: View {
     var onEmoji: (() -> Void)?
     var onGif: (() -> Void)?
     var mentionCandidates: [VerbaPerson] = []
-    var pendingFiles: Binding<[VerbaAttachment]>?
+    var pendingFiles: Binding<[VerbaPendingFile]>?
     var quickReplies: [String] = []
     var onQuickReply: ((String) -> Void)?
     let onSend: () -> Void
@@ -20,7 +20,7 @@ struct VerbaComposer: View {
 
     static let fileLimit = 5
 
-    private var files: [VerbaAttachment] { pendingFiles?.wrappedValue ?? [] }
+    private var files: [VerbaAttachment] { pendingFiles?.wrappedValue.map(\.attachment) ?? [] }
 
     private var canSend: Bool {
         !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !files.isEmpty

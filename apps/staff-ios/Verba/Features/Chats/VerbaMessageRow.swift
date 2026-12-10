@@ -330,17 +330,29 @@ struct VerbaMessageRow: View {
             Button {
                 onOpenAttachment?()
             } label: {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(VerbaColor.accentSoft)
-                    .frame(width: 220, height: 140)
-                    .overlay(Text(verbatim: "[\(label)]").font(.system(size: 12)).foregroundStyle(VerbaColor.muted))
+                if let url = message.imageURL {
+                    VerbaRemoteImage(url: url)
+                        .frame(width: 220, height: 160)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                } else {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(VerbaColor.accentSoft)
+                        .frame(width: 220, height: 140)
+                        .overlay(Text(verbatim: "[\(label)]").font(.system(size: 12)).foregroundStyle(VerbaColor.muted))
+                }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: label))
             .accessibilityHint(Text(L10n.text("Opens the file")))
         case .gif(let name):
-            VerbaGifTile(name: name)
-                .frame(width: 160, height: 160)
+            if let url = message.imageURL {
+                VerbaRemoteImage(url: url, contentMode: .fit)
+                    .frame(width: 200, height: 160)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            } else {
+                VerbaGifTile(name: name)
+                    .frame(width: 160, height: 160)
+            }
         case .voice(let seconds):
             HStack(spacing: 10) {
                 Image(systemName: "play.fill")

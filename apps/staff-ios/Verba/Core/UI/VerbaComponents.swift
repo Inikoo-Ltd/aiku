@@ -234,3 +234,21 @@ private struct VerbaFittedSheet<SheetContent: View>: View {
 
     @Environment(\.colorScheme) private var colorScheme
 }
+
+struct VerbaLoadProblem: View {
+    let message: String
+    let onRetry: () -> Void
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text(verbatim: message)
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.muted)
+                .multilineTextAlignment(.center)
+            VerbaSecondaryButton(title: "Try again", action: onRetry)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
+        .padding(.horizontal, 24)
+    }
+}

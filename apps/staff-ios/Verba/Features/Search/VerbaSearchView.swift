@@ -39,6 +39,11 @@ struct VerbaSearchView: View {
         .verbaStatusBar(onDarkHeader: false)
         .onAppear { isFocused = true }
         .onChange(of: query) { showsDeskResults = false }
+        .task(id: SearchKey(query: query, filter: filter)) {
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            await store.search(query, filter: filter)
+        }
     }
 
     private var suggestions: some View {
@@ -70,10 +75,7 @@ struct VerbaSearchView: View {
     }
 
     private var found: [(chatID: String, message: VerbaMessage)] {
-        store.messages.flatMap { chatID, list in
-            list.filter { filter.matches($0, in: chatID, query: query, meID: VerbaStore.meID) }.map { (chatID: chatID, message: $0) }
-        }
-        .sorted { ($0.message.id) > ($1.message.id) }
+        store.searchResults
     }
 
     private var results: some View {
@@ -88,7 +90,14 @@ struct VerbaSearchView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(VerbaColor.muted)
             }
-            if all.isEmpty {
+            if let problem = store.searchProblem {
+                Text(verbatim: problem)
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+            } else if store.isSearching, all.isEmpty {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+            } else if all.isEmpty {
                 Text("Nothing found")
                     .font(.system(size: 14))
                     .foregroundStyle(VerbaColor.muted)
@@ -303,4 +312,9 @@ struct VerbaSearchView: View {
         }
         .buttonStyle(.plain)
     }
+}
+
+private struct SearchKey: Equatable {
+    let query: String
+    let filter: VerbaSearchFilter
 }

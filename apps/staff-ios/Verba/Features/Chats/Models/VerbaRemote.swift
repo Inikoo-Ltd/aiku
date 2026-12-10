@@ -1,0 +1,309 @@
+import Foundation
+
+struct VerbaRemoteIdentity: Sendable {
+    let myUserID: Int
+
+    func local(_ userID: Int?) -> Int {
+        guard let userID else { return VerbaStore.unknownID }
+        return userID == myUserID ? VerbaStore.meID : userID
+    }
+
+    func remote(_ personID: Int) -> Int {
+        personID == VerbaStore.meID ? myUserID : personID
+    }
+}
+
+enum VerbaRemote {
+    static func date(_ text: String?) -> Date? {
+        guard let text, !text.isEmpty else { return nil }
+        let precise = ISO8601DateFormatter()
+        precise.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = precise.date(from: text) { return date }
+        let plain = ISO8601DateFormatter()
+        if let date = plain.date(from: text) { return date }
+        let trimmed = text.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
+        return plain.date(from: trimmed)
+    }
+
+    static func dayLabel(_ date: Date?, now: Date = Date()) -> String {
+        guard let date else { return "Today" }
+        let calendar = Calendar.current
+        if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return "Yesterday" }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_GB")
+        formatter.dateFormat = "EEEE d MMMM"
+        return formatter.string(from: date)
+    }
+
+    static func time(_ date: Date?) -> String {
+        guard let date else { return "" }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_GB")
+        formatter.dateFormat = "HH:mm"
+        return formatter.string(from: date)
+    }
+
+    static func person(_ coworker: VerbaAPICoworker, now: Date) -> VerbaPerson {
+        let name = coworker.name ?? ""
+        return VerbaPerson(
+            id: coworker.id,
+            name: name,
+            handle: handle(of: name),
+            statusEmoji: coworker.status?.emoji,
+            statusText: coworker.status?.text,
+            isOnline: coworker.isOnline(now: now),
+            isApp: coworker.isBot == true
+        )
+    }
+
+    static func person(_ participant: VerbaAPIParticipant, identity: VerbaRemoteIdentity) -> VerbaPerson {
+        let name = participant.name ?? ""
+        return VerbaPerson(id: identity.local(participant.id), name: name, handle: participant.handle ?? handle(of: name), isOnline: false)
+    }
+
+    static func handle(of name: String) -> String {
+        name.split(separator: " ").first.map { $0.lowercased() } ?? ""
+    }
+
+    static func chat(_ conversation: VerbaAPIConversation, identity: VerbaRemoteIdentity, starred: Set<String>) -> VerbaChat? {
+        guard conversation.myLeftAt == nil else { return nil }
+        let members = (conversation.participants ?? []).map { identity.local($0.id) }
+        let kind: VerbaChatKind
+        var id = conversation.ulid
+        if conversation.isAlertsFeed == true {
+            kind = .alerts
+            id = VerbaStore.alertsChatID
+        } else if conversation.contextType != nil {
+            kind = .ops
+        } else if conversation.team != nil {
+            kind = .team
+        } else if conversation.type == "dm" {
+            kind = .direct(personID: members.first { $0 != VerbaStore.meID } ?? VerbaStore.meID)
+        } else if conversation.isOpen == true {
+            kind = .desk(isPrivate: false)
+        } else {
+            kind = .group
+        }
+        return VerbaChat(
+            id: id,
+            title: conversation.contextLabel ?? conversation.name ?? "",
+            kind: kind,
+            unread: conversation.unreadCount ?? 0,
+            hasMention: conversation.hasMention ?? false,
+            isMuted: conversation.isMuted ?? false,
+            isStarred: starred.contains(starKey(ulid: conversation.ulid)),
+            memberIDs: members,
+            memberCount: members.count,
+            topic: conversation.purpose,
+            ulid: conversation.ulid,
+            canCall: conversation.canCall ?? false
+        )
+    }
+
+    static func chat(_ channel: VerbaAPISlackChannel, isPrivate: Bool, starred: Set<String>) -> VerbaChat {
+        VerbaChat(
+            id: "slack-\(channel.id)",
+            title: channel.name ?? "",
+            kind: .desk(isPrivate: isPrivate || channel.isPrivate == true),
+            unread: channel.unreadCount ?? 0,
+            hasMention: (channel.unreadMentions ?? 0) > 0,
+            isStarred: starred.contains("slack-\(channel.id)"),
+            isMember: channel.isMember ?? true,
+            isArchived: channel.isArchived ?? false,
+            slackChannelID: channel.id
+        )
+    }
+
+    static func starKey(ulid: String) -> String {
+        "dm-\(ulid)"
+    }
+
+    static func message(_ message: VerbaAPIMessage, identity: VerbaRemoteIdentity, participants: [VerbaAPIParticipant]) -> VerbaMessage {
+        let created = date(message.createdAt)
+        let mine = identity.local(message.userId) == VerbaStore.meID
+        let others = participants.filter { identity.local($0.id) != VerbaStore.meID }
+        let readers = mine ? receipts(others, at: created, of: \.lastReadAt, identity: identity) : []
+        let receivers = mine ? receipts(others, at: created, of: \.lastDeliveredAt, identity: identity) : []
+        var delivery = VerbaDelivery.sent
+        if mine, !others.isEmpty {
+            let readerIDs = Set(readers.map(\.personID))
+            let reachedIDs = readerIDs.union(receivers.map(\.personID))
+            if readerIDs.count == others.count {
+                delivery = .read
+            } else if reachedIDs.count == others.count {
+                delivery = .delivered
+            }
+        }
+        let myID = identity.myUserID
+        let reactions = (message.reactions?.userIDsByKey ?? [:])
+            .filter { !$0.value.isEmpty }
+            .sorted { $0.key < $1.key }
+            .map { VerbaReaction(emoji: $0.key, count: $0.value.count, isMine: $0.value.contains(myID)) }
+        return VerbaMessage(
+            id: message.id,
+            authorID: identity.local(message.userId),
+            day: dayLabel(created),
+            time: time(created),
+            body: message.gifUrl == nil && message.call == nil ? (message.body ?? "") : "",
+            quote: message.replyTo.map { VerbaQuote(author: $0.userName ?? "", text: $0.text ?? "", messageID: $0.id) },
+            attachment: attachment(of: message),
+            reactions: reactions,
+            isForwarded: message.isForwarded ?? false,
+            delivery: delivery,
+            note: message.call != nil ? (message.body ?? "") : nil,
+            isPinned: message.isPinned ?? false,
+            isEdited: message.isEdited ?? false,
+            readBy: readers,
+            deliveredTo: receivers,
+            imageURL: imageURL(of: message)
+        )
+    }
+
+    private static func imageURL(of message: VerbaAPIMessage) -> String? {
+        if let gif = message.gifUrl { return gif }
+        if let file = (message.attachments ?? []).first(where: { $0.isImage == true }) ?? message.file.flatMap({ $0.isImage == true ? $0 : nil }) {
+            return file.url
+        }
+        return message.image?["original2x"]?.string ?? message.image?["original_2x"]?.string ?? message.image?["original"]?.string
+    }
+
+    static func chatID(fromURL url: String?, ulidToChatID: [String: String]) -> String {
+        guard let url, let components = URLComponents(string: url) else { return "" }
+        let segments = components.path.split(separator: "/").map(String.init)
+        if let index = segments.firstIndex(of: "slack"), index + 1 < segments.count, let id = Int(segments[index + 1]) {
+            return "slack-\(id)"
+        }
+        for segment in segments.reversed() where segment.count == 26 {
+            return ulidToChatID[segment] ?? segment
+        }
+        return ""
+    }
+
+    static func relativeTime(_ date: Date?, now: Date = Date()) -> String {
+        guard let date else { return "" }
+        let minutes = Int(now.timeIntervalSince(date) / 60)
+        if minutes < 1 { return "now" }
+        if minutes < 60 { return "\(minutes) min" }
+        if Calendar.current.isDate(date, inSameDayAs: now) { return time(date) }
+        return "\(dayLabel(date, now: now)) \(time(date))"
+    }
+
+    static func activity(_ item: VerbaAPIActivityItem, index: Int, identity: VerbaRemoteIdentity, ulidToChatID: [String: String]) -> VerbaActivityItem {
+        let kind: VerbaActivityKind = switch item.kind {
+        case "mention": .mention
+        case "thread": .thread(replies: item.replies ?? 0)
+        case "summary": .callSummary
+        default: .direct
+        }
+        return VerbaActivityItem(
+            id: index,
+            personID: item.userId.map(identity.local) ?? VerbaStore.unknownID,
+            kind: kind,
+            place: item.where,
+            time: relativeTime(date(item.at)),
+            text: item.text ?? "",
+            isUnread: item.isUnread ?? false,
+            chatID: kind == .callSummary ? "" : chatID(fromURL: item.url, ulidToChatID: ulidToChatID),
+            who: item.who,
+            readKey: item.readKey
+        )
+    }
+
+    static func call(_ row: VerbaAPICallRow, index: Int, identity: VerbaRemoteIdentity) -> VerbaCallEntry {
+        let title = row.who ?? ""
+        let outcome: VerbaCallOutcome = switch row.status {
+        case "live": .live
+        case "missed", "declined": .missed
+        case "no_answer", "cancelled": .noAnswer
+        default: .answered(minutes: max(1, ((row.durationSeconds ?? 0) + 59) / 60))
+        }
+        let others = (row.participants ?? []).filter { identity.local($0.id) != VerbaStore.meID }.compactMap(\.name)
+        let started = date(row.startedAt)
+        return VerbaCallEntry(
+            id: index,
+            title: title,
+            initials: VerbaPerson(id: 0, name: title, handle: "", isOnline: false).initials,
+            colourSeed: row.otherUserId ?? abs(row.ulid.hashValue % 8),
+            isVideo: row.kind != nil && row.kind != "voice",
+            outcome: outcome,
+            time: "\(dayLabel(started)) \(time(started))",
+            people: others.count > 1 ? others.joined(separator: ", ") : nil,
+            summary: row.summary
+        )
+    }
+
+    static func searchHit(_ item: VerbaJSON, identity: VerbaRemoteIdentity, ulidToChatID: [String: String]) -> (chatID: String, message: VerbaMessage)? {
+        guard let id = item["message_id"]?.int, let ulid = item["conversation_ulid"]?.string else { return nil }
+        let sent = date(item["sent_at"]?.string)
+        let message = VerbaMessage(
+            id: id,
+            authorID: identity.local(item["user_id"]?.int),
+            day: dayLabel(sent),
+            time: time(sent),
+            body: item["text"]?.plainText ?? ""
+        )
+        return (ulidToChatID[ulid] ?? ulid, message)
+    }
+
+    private static func receipts(_ participants: [VerbaAPIParticipant], at created: Date?, of keyPath: KeyPath<VerbaAPIParticipant, String?>, identity: VerbaRemoteIdentity) -> [VerbaReceipt] {
+        guard let created else { return [] }
+        return participants.compactMap { participant in
+            guard let seen = date(participant[keyPath: keyPath]), seen >= created else { return nil }
+            return VerbaReceipt(personID: identity.local(participant.id), time: time(seen))
+        }
+    }
+
+    private static func attachment(of message: VerbaAPIMessage) -> VerbaAttachment? {
+        if let gif = message.gifUrl {
+            return .gif(name: URL(string: gif)?.lastPathComponent ?? "GIF")
+        }
+        if let seconds = message.voice?.duration {
+            return .voice(seconds: Int(seconds.rounded()))
+        }
+        if let file = message.attachments?.first ?? message.file {
+            if file.isImage == true {
+                return .photo(label: file.name ?? "")
+            }
+            return .file(name: file.name ?? "", kind: file.type ?? "", size: size(file.size))
+        }
+        if message.image != nil, message.image != .null {
+            return .photo(label: "")
+        }
+        return nil
+    }
+
+    static func size(_ bytes: Int?) -> String {
+        guard let bytes else { return "" }
+        return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    }
+
+    static func slackMessage(_ message: VerbaAPISlackMessage, identity: VerbaRemoteIdentity, people: inout [Int: VerbaPerson]) -> VerbaMessage? {
+        guard message.isDeleted != true else { return nil }
+        let sent = date(message.sentAt)
+        let author = message.author
+        let authorID: Int
+        if let userID = author?.userId {
+            authorID = identity.local(userID)
+        } else {
+            authorID = VerbaStore.slackGuestID(for: author?.name ?? "")
+            if people[authorID] == nil {
+                let name = author?.name ?? "Slack"
+                people[authorID] = VerbaPerson(id: authorID, name: name, handle: handle(of: name), isOnline: false, isApp: author?.isBot == true)
+            }
+        }
+        let mine = Set(message.myReactions ?? [])
+        return VerbaMessage(
+            id: message.id,
+            authorID: authorID,
+            day: dayLabel(sent),
+            time: time(sent),
+            body: message.nodes?.plainText.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
+            reactions: (message.reactions ?? []).compactMap { reaction in
+                guard let name = reaction.name else { return nil }
+                return VerbaReaction(emoji: reaction.unicode ?? ":\(name):", count: reaction.count ?? 1, isMine: mine.contains(name))
+            },
+            replyCount: message.replyCount ?? 0
+        )
+    }
+}

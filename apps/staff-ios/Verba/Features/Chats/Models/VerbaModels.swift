@@ -74,6 +74,13 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var bookmarks: [String] = []
     var isMember = true
     var isArchived = false
+    var ulid: String?
+    var canCall = false
+    var slackChannelID: Int?
+
+    var isSlack: Bool {
+        slackChannelID != nil
+    }
 
     var isDesk: Bool {
         if case .desk = kind { return true }
@@ -115,6 +122,13 @@ struct VerbaReaction: Hashable, Sendable {
 struct VerbaQuote: Hashable, Sendable {
     let author: String
     let text: String
+    var messageID: Int?
+}
+
+struct VerbaPendingFile: Identifiable, Hashable, Sendable {
+    let id = UUID()
+    let attachment: VerbaAttachment
+    let upload: VerbaUploadFile
 }
 
 struct VerbaApproval: Hashable, Sendable {
@@ -157,6 +171,7 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var earlierVersions: [String] = []
     var readBy: [VerbaReceipt] = []
     var deliveredTo: [VerbaReceipt] = []
+    var imageURL: String?
 }
 
 struct VerbaReceipt: Hashable, Sendable {
@@ -180,6 +195,8 @@ struct VerbaActivityItem: Identifiable, Hashable, Sendable {
     let text: String
     var isUnread: Bool
     let chatID: String
+    var who: String?
+    var readKey: String?
 }
 
 enum VerbaCallOutcome: Hashable, Sendable {

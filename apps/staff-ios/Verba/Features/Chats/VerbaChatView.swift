@@ -9,7 +9,7 @@ struct VerbaChatView: View {
     @Environment(VerbaTabs.self) private var tabs
     @State private var tab: VerbaChatTab = .messages
     @State private var draft = ""
-    @State private var pendingFiles: [VerbaAttachment] = []
+    @State private var pendingFiles: [VerbaPendingFile] = []
     @State private var replyingTo: VerbaQuote?
     @State private var sheet: VerbaChatSheet?
     @State private var showsOriginal: Set<Int> = []
@@ -51,9 +51,10 @@ struct VerbaChatView: View {
                             store.send(L10n.text(reply), to: chatID, quote: nil)
                         }
                     ) {
-                        store.send(draft, to: chatID, quote: replyingTo)
-                        for file in pendingFiles {
-                            store.send(file, to: chatID)
+                        if pendingFiles.isEmpty {
+                            store.send(draft, to: chatID, quote: replyingTo)
+                        } else {
+                            store.send(draft, files: pendingFiles, to: chatID, quote: replyingTo)
                         }
                         draft = ""
                         pendingFiles = []
@@ -81,8 +82,16 @@ struct VerbaChatView: View {
             VerbaFilePreview(files: start.files, index: start.index) { preview = nil }
         }
         .onAppear {
-            store.markRead(chatID)
             tabs.visibleChatID = chatID
+        }
+        .task(id: chatID) {
+            if store.chat(chatID) == nil {
+                await store.refresh()
+            }
+            await store.loadMessages(chatID)
+        }
+        .refreshable {
+            await store.loadMessages(chatID)
         }
         .onDisappear {
             if tabs.visibleChatID == chatID {
@@ -276,14 +285,24 @@ struct VerbaChatView: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    if chat?.isDesk == true {
-                        Text("Some messages here could not be brought over from Slack.")
-                            .font(.system(size: 12))
-                            .foregroundStyle(VerbaColor.muted)
+                    if let problem = store.chatProblems[chatID], list.isEmpty {
+                        VStack(spacing: 10) {
+                            Text(verbatim: problem)
+                                .font(.system(size: 14))
+                                .foregroundStyle(VerbaColor.muted)
+                                .multilineTextAlignment(.center)
+                            VerbaSecondaryButton(title: "Try again") {
+                                Task { await store.loadMessages(chatID) }
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 60)
+                        .padding(.horizontal, 24)
+                    } else if list.isEmpty, store.messages[chatID] == nil {
+                        ProgressView()
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                    }
-                    if list.isEmpty {
+                            .padding(.top, 60)
+                    } else if list.isEmpty {
                         Text("No messages yet. Say hello.")
                             .font(.system(size: 14))
                             .foregroundStyle(VerbaColor.muted)
@@ -314,11 +333,6 @@ struct VerbaChatView: View {
                         )
                         .id(message.id)
                     }
-                    if chat?.directPersonID != nil, let other = chat?.directPersonID.flatMap(store.person) {
-                        typingLine(L10n.format("%@ is typing…", other.firstName))
-                    } else if chat?.kind == .ops {
-                        typingLine(L10n.text("Sarah, Rina are typing…"))
-                    }
                 }
                 .padding(.bottom, 8)
             }
@@ -348,15 +362,6 @@ struct VerbaChatView: View {
         .padding(.vertical, 10)
     }
 
-    private func typingLine(_ text: String) -> some View {
-        HStack(spacing: 4) {
-            Text(verbatim: "•••").font(.system(size: 11, weight: .bold))
-            Text(verbatim: text).font(.system(size: 12))
-        }
-        .foregroundStyle(VerbaColor.muted)
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-    }
 
     private var alertsFooter: some View {
         Text("Only Aiku posts new messages in Alerts. Press Reply on an alert to talk about it.")
@@ -380,7 +385,7 @@ struct VerbaChatView: View {
                     sheet = nil
                 },
                 onReply: {
-                    replyingTo = VerbaQuote(author: authorName(message.authorID), text: message.body)
+                    replyingTo = VerbaQuote(author: authorName(message.authorID), text: message.body, messageID: message.id)
                     sheet = nil
                     isComposing = true
                 },

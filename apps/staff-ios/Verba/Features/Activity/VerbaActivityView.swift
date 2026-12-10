@@ -56,7 +56,13 @@ struct VerbaActivityView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     let shown = store.activity.filter(includes)
-                    if shown.isEmpty {
+                    if let problem = store.activityProblem, !store.hasLoadedActivity {
+                        VerbaLoadProblem(message: problem) {
+                            Task { await store.loadActivity() }
+                        }
+                    } else if !store.hasLoadedActivity {
+                        ProgressView().padding(40)
+                    } else if shown.isEmpty {
                         VStack(spacing: 6) {
                             Text("All caught up").font(.system(size: 16, weight: .bold))
                             Text("Mentions, direct messages, thread replies and call summaries from the last 30 days show here.")
@@ -70,14 +76,17 @@ struct VerbaActivityView: View {
                         row(item)
                         Rectangle().fill(VerbaColor.line).frame(height: 1)
                     }
-                    Text("Show older")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(VerbaColor.textSoft)
-                        .padding(16)
                 }
             }
+            .refreshable { await store.loadActivity() }
         }
         .background(VerbaColor.surface)
+        .task {
+            if store.identity == nil {
+                await store.refresh()
+            }
+            await store.loadActivity()
+        }
         .verbaStatusBar(onDarkHeader: false)
     }
 
@@ -95,7 +104,9 @@ struct VerbaActivityView: View {
         let person = store.person(item.personID)
         return Button {
             store.openActivity(item.id)
-            router.open(VerbaRoute.chat(id: item.chatID))
+            if !item.chatID.isEmpty {
+                router.open(VerbaRoute.chat(id: item.chatID))
+            }
         } label: {
             HStack(alignment: .top, spacing: 10) {
                 Circle()
@@ -116,7 +127,7 @@ struct VerbaActivityView: View {
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline) {
-                        headline(item, name: person?.name ?? "")
+                        headline(item, name: person?.name ?? item.who ?? "")
                             .font(.system(size: 14))
                             .foregroundStyle(VerbaColor.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)

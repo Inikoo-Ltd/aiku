@@ -6,6 +6,7 @@ struct VerbaMainView: View {
     @State private var tabs = VerbaTabs()
     @State private var showsWhatsNew = false
     @Environment(Session.self) private var session
+    @Environment(\.scenePhase) private var scenePhase
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
 
@@ -59,6 +60,13 @@ struct VerbaMainView: View {
             VerbaWhatsNewSheet(onClose: { showsWhatsNew = false })
                 .presentationDetents([.medium, .large])
                 .presentationCornerRadius(16)
+        }
+        .task {
+            await store.refresh()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await store.refresh() }
         }
         .task {
             guard VerbaSettings.shared.hasUnseenRelease else { return }

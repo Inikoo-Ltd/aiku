@@ -59,10 +59,12 @@ struct VerbaChatListView: View {
                     if section == .desks, !store.archivedDesks.isEmpty {
                         archived
                     }
+                    loadState
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 12)
             }
+            .refreshable { await store.refresh() }
             statusFooter
         }
         .background(VerbaColor.sidebar)
@@ -123,6 +125,31 @@ struct VerbaChatListView: View {
 
     private var headerTitle: String {
         section == .desks ? "V·Desks" : section.title
+    }
+
+    @ViewBuilder
+    private var loadState: some View {
+        if let problem = store.loadProblem, !store.hasLoaded {
+            VStack(spacing: 10) {
+                Text(verbatim: problem)
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.sidebarFaint)
+                    .multilineTextAlignment(.center)
+                Button("Try again") {
+                    Task { await store.refresh() }
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(VerbaColor.sidebarText)
+                .frame(minHeight: 44)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 40)
+        } else if !store.hasLoaded {
+            ProgressView()
+                .tint(VerbaColor.sidebarText)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 40)
+        }
     }
 
     private var filterField: some View {
