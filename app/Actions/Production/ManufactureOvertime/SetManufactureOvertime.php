@@ -10,12 +10,15 @@ namespace App\Actions\Production\ManufactureOvertime;
 
 use App\Actions\OrgAction;
 use App\Actions\Production\ManufactureArtisanDay\HydrateManufactureArtisanDays;
+use App\Actions\Production\ManufactureTaskSession\StopManufactureTaskSessionsAfterShift;
 use App\Actions\Production\ManufactureTaskSession\WithManufacturePayrollLock;
 use App\Enums\Production\ManufactureOvertime\ManufactureOvertimeCompensationEnum;
 use App\Enums\Production\ManufactureOvertime\ManufactureOvertimeDecisionEnum;
+use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionStateEnum;
 use App\Models\HumanResources\Employee;
 use App\Models\Production\ManufactureArtisanDay;
 use App\Models\Production\ManufactureOvertime;
+use App\Models\Production\ManufactureTaskSession;
 use App\Models\Production\Production;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
@@ -91,9 +94,46 @@ class SetManufactureOvertime extends OrgAction
                 'decided_at'              => now(),
             ]);
             $overtime->save();
+            $this->clearShiftEndFlagsCovered($overtime);
         });
 
         return $overtime;
+    }
+
+    /**
+     * Jobs flagged as left running at the end of the shift that ran on into the approved overtime are not left running:
+     * the flag is taken off, so they are paid without a supervisor setting their times (HELP-5205). One still running
+     * past the end of the overtime is flagged again then by production:stop_sessions_after_shift.
+     */
+    private function clearShiftEndFlagsCovered(ManufactureOvertime $overtime): void
+    {
+        $slots = $overtime->plannedSlots();
+        if (!$overtime->isApproved() || !$slots) {
+            return;
+        }
+
+        ManufactureTaskSession::where('production_id', $overtime->production_id)
+            ->where('employee_id', $overtime->employee_id)
+            ->whereNotNull('job_order_item_task_id')
+            ->whereBetween('left_open_after_shift_at', [$slots[0]['start'], max(array_column($slots, 'end'))])
+            ->whereNull('shift_end_resolved_at')
+            ->whereIn('state', [ManufactureTaskSessionStateEnum::OPEN, ManufactureTaskSessionStateEnum::CLOSED])
+            ->get()
+            ->each(function (ManufactureTaskSession $session) use ($overtime) {
+                $workEnd  = $overtime->workEndsAt($session->left_open_after_shift_at);
+                $endsBy   = $workEnd->copy()->addMinutes(StopManufactureTaskSessionsAfterShift::GRACE_MINUTES);
+                $covered  = $workEnd->greaterThan($session->left_open_after_shift_at)
+                    && !$session->shiftEndPause()
+                    && ($session->state == ManufactureTaskSessionStateEnum::OPEN ? now()->lessThanOrEqualTo($endsBy) : $session->ended_at->lessThanOrEqualTo($endsBy));
+                if ($covered) {
+                    $session->update([
+                        'left_open_after_shift_at'  => null,
+                        'shift_end_answer'          => null,
+                        'shift_end_acknowledged_at' => null,
+                        'shift_end_acknowledged_by' => null,
+                    ]);
+                }
+            });
     }
 
     /**

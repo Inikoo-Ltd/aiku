@@ -24,6 +24,8 @@ import { useStaffMessaging } from "@/Stores/staff-messaging"
 
 library.add(faPhone, faComment, faUser, faStar)
 
+const props = withDefaults(defineProps<{ variant?: "topbar" | "rail" | "header" }>(), { variant: "topbar" })
+
 const calls = useStaffCalls()
 const messaging = useStaffMessaging()
 const popover = ref()
@@ -78,6 +80,18 @@ const act = async (person: StaffQuickPerson, startCall: boolean) => {
 <template>
     <div v-if="calls.enabled" class="relative">
         <button
+            v-if="props.variant !== 'topbar'"
+            type="button"
+            :data-rail="props.variant === 'rail' ? 'quick_call' : 'calls_new'"
+            :class="props.variant === 'rail' ? 'relative flex h-7 w-7 items-center justify-center rounded-md text-[var(--chat-text)] hover:bg-[var(--chat-line)]' : 'text-xs text-[var(--chat-muted)] hover:text-[var(--chat-text)]'"
+            v-tooltip="{ content: ctrans('Quick call'), placement: 'left' }"
+            :aria-label="ctrans('Quick call')"
+            :aria-haspopup="!isPhone"
+            @click="open">
+            <FontAwesomeIcon icon="fal fa-phone" fixed-width aria-hidden="true" />
+        </button>
+        <button
+            v-else
             type="button"
             class="h-7 flex items-center rounded-md px-2 text-xs text-gray-500 ring-1 ring-gray-300 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
             :title="ctrans('Quick call')"

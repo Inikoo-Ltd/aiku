@@ -1,14 +1,24 @@
 [
     {
         "version": "0.2.15",
-        "date": "2026-12-09",
-        "title": "Deleted and edited messages",
+        "date": "2026-12-10",
+        "title": "See who is online, fix what you wrote",
         "image": null,
         "sections": [
             {
-                "heading": "Chats",
+                "heading": "People",
+                "tone": "green",
+                "items": [
+                    { "lead": "Who is online now.", "text": "The button next to Search Verba shows how many people are online. It opens a panel on the right listing them by the organisation they work for, A to Z, with a search, and it stays open across screens and restarts." },
+                    { "lead": "Reach them straight away.", "text": "Click a name to open your Verb with them, or use the call and video call buttons on their row." }
+                ]
+            },
+            {
+                "heading": "Messages",
                 "tone": "accent",
                 "items": [
+                    { "lead": "Edit your messages.", "text": "Right-click a message you sent, or open its menu, and choose Edit message. Everyone in the chat sees it marked as edited." },
+                    { "lead": "Delete your messages.", "text": "Delete message removes it for everyone in the chat, after asking first." },
                     { "lead": "Deleted means gone.", "text": "When someone deletes a message it disappears from the chat at once, together with any quote of it in replies, and the chat list stops showing it." },
                     { "lead": "Edits are marked.", "text": "A message that was changed after it was sent shows (edited) under it." }
                 ]

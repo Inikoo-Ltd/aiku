@@ -83,3 +83,8 @@ export const progressLabel = (made: number, required: number, step: Countable): 
 
 	return `${packCount(made, step.pack_size)} / ${packCount(required, step.pack_size)} ${unitWord(step)} (${formatNumber(Math.round(required * (step.pack_size ?? 1)))} ${pieceWord(step)})`
 }
+
+export const mixesPerHour = (kgPerHour: number, mixKg: number): number => Math.round(kgPerHour / mixKg * 100) / 100
+
+export const mixTargetLabel = (kgPerHour: number | string, mixKg: number | string): string =>
+	ctransChoice(":mixes mix/hour · :kg kg/hour|:mixes mixes/hour · :kg kg/hour", mixesPerHour(Number(kgPerHour), Number(mixKg)), { mixes: formatNumber(mixesPerHour(Number(kgPerHour), Number(mixKg))), kg: formatNumber(Number(kgPerHour)) })

@@ -25,6 +25,7 @@ return [
         'username' => env('NIGHTOWL_DB_USERNAME', 'nightowl'),
         'password' => env('NIGHTOWL_DB_PASSWORD', 'nightowl'),
         'retention_days' => env('NIGHTOWL_RETENTION_DAYS', 14),
+        'rollup_retention_days' => env('NIGHTOWL_ROLLUP_RETENTION_DAYS', 60),
     ],
 
     /*

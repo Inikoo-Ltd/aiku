@@ -37636,5 +37636,12 @@
     "Choosing carriers…": "Eligiendo transportistas…",
     "Products with labels on the next pages: :count": "Productos con etiquetas en las páginas siguientes: :count",
     "No labels for these products:": "No hay etiquetas para estos productos:",
-    "No SKO barcode yet, please contact the buyer": "Todavía no hay código de barras SKO, contacte con el comprador"
+    "No SKO barcode yet, please contact the buyer": "Todavía no hay código de barras SKO, contacte con el comprador",
+    "Aura": "Aura",
+    "Messages from Aura": "Mensajes de Aura",
+    "Your chat with Aura": "Su chat con Aura",
+    "Aura: :count unread": "Aura: :count sin leer",
+    "Who to show": "A quién mostrar",
+    "In a chat": "En un chat",
+    "Choose which counters to show": "Elija qué contadores mostrar"
 }

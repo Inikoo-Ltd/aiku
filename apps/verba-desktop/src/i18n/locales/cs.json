@@ -1,4 +1,7 @@
 {
+    "Delete message": "Smazat zprávu",
+    "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.": "Enter uloží, Shift+Enter přidá nový řádek. Všichni v chatu ji uvidí označenou jako upravenou.",
+    "It is deleted for everyone in this chat.": "Smaže se pro všechny v tomto chatu.",
     ":count of :total online match": ":count z :total online odpovídá",
     ":people in :organisations": ":people v :organisations",
     "Find a person or organisation": "Najít osobu nebo organizaci",

@@ -8,6 +8,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Tasks\RunStaffTaskRowAction;
 use App\Actions\Tasks\StoreStaffTask;
 use App\Actions\Tasks\StoreStaffTaskTicketLink;
@@ -33,6 +34,9 @@ class StaffTaskWriteTool extends Tool
 {
     public function handle(Request $request): Response
     {
+        if (SlackWriteAccess::opsClosedFor($request->user())) {
+            return Response::error('You have not connected your Slack to Verba, so V·Ops is closed to you. Connect it in Profile > Slack, then try again.');
+        }
         if ($request->filled('reference')) {
             return $this->changeStatus($request);
         }

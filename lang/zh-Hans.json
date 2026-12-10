@@ -37788,5 +37788,12 @@
     "Choosing carriers…": "正在选择承运商…",
     "Products with labels on the next pages: :count": "后续页面中有标签的产品：:count",
     "No labels for these products:": "以下产品没有标签：",
-    "No SKO barcode yet, please contact the buyer": "尚无 SKO 条码，请联系采购员"
+    "No SKO barcode yet, please contact the buyer": "尚无 SKO 条码，请联系采购员",
+    "Aura": "Aura",
+    "Messages from Aura": "来自 Aura 的消息",
+    "Your chat with Aura": "您与 Aura 的聊天",
+    "Aura: :count unread": "Aura：:count 条未读",
+    "Who to show": "显示谁",
+    "In a chat": "在聊天中",
+    "Choose which counters to show": "选择要显示的计数器"
 }

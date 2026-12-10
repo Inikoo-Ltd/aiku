@@ -71,6 +71,10 @@ class UpdateProfile extends OrgAction
         if (Arr::exists($modelData, 'verba_sidebar')) {
             $modelData['settings']['verba_sidebar'] = Arr::pull($modelData, 'verba_sidebar');
         }
+
+        if (Arr::exists($modelData, 'rail_people_filter')) {
+            $modelData['settings']['rail_people_filter'] = Arr::pull($modelData, 'rail_people_filter');
+        }
         if (Arr::exists($modelData, 'update_popup')) {
             $modelData['settings']['update_popup'] = (bool) Arr::pull($modelData, 'update_popup');
         }
@@ -154,12 +158,14 @@ class UpdateProfile extends OrgAction
 
         if (Arr::exists($modelData, 'rail_hidden_badges')) {
             $modelData['settings']['rail_hidden_badges'] = array_values(array_intersect(Arr::pull($modelData, 'rail_hidden_badges') ?? [], self::RAIL_BADGES));
+            $modelData['settings']['rail_badges_chosen'] = true;
         }
 
         if (Arr::exists($modelData, 'rail_parts')) {
             $shown = collect(Arr::pull($modelData, 'rail_parts'))->where('value', true)->pluck('key')->all();
 
             $modelData['settings']['rail_hidden_badges'] = array_values(array_diff(self::RAIL_BADGES, $shown));
+            $modelData['settings']['rail_badges_chosen'] = true;
         }
 
         if (Arr::exists($modelData, 'tickets_list_mine')) {
@@ -416,6 +422,7 @@ class UpdateProfile extends OrgAction
             'hide_logo'         => ['sometimes', 'boolean'],
             'verba_more_room'   => ['sometimes', 'boolean'],
             'verba_sidebar'     => ['sometimes', Rule::in(['verba', 'app', 'none'])],
+            'rail_people_filter' => ['sometimes', Rule::in(['all', 'org', 'team'])],
             'verba_send_on_drop' => ['sometimes', 'boolean'],
             'update_popup' => ['sometimes', 'boolean'],
             'verba_polish_button' => ['sometimes', Rule::in(['polish_and_send', 'polish'])],

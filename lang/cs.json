@@ -27660,5 +27660,12 @@
     "One mix of :kg kg makes :pieces units|:count mixes of :kg kg make :pieces units": "Jedna směs :kg kg dá :pieces jednotek|:count směsi po :kg kg dají :pieces jednotek|:count směsí po :kg kg dá :pieces jednotek",
     "1 mix = :kg kg": "1 směs = :kg kg",
     "Raise to :quantity": "Zvýšit na :quantity",
-    "This product has no units per carton, so its cartons cannot be counted": "Tento produkt nemá počet kusů v kartonu, takže jeho kartony nelze spočítat"
+    "This product has no units per carton, so its cartons cannot be counted": "Tento produkt nemá počet kusů v kartonu, takže jeho kartony nelze spočítat",
+    "Aura": "Aura",
+    "Messages from Aura": "Zprávy od Aury",
+    "Your chat with Aura": "Váš chat s Aurou",
+    "Aura: :count unread": "Aura: nepřečtené: :count",
+    "Who to show": "Koho zobrazit",
+    "In a chat": "V chatu",
+    "Choose which counters to show": "Vyberte, které počítadla zobrazit"
 }

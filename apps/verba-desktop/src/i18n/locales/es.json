@@ -1,4 +1,7 @@
 {
+    "Delete message": "Eliminar mensaje",
+    "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.": "Enter guarda, Mayús+Enter añade una línea nueva. Todos en el chat lo verán marcado como editado.",
+    "It is deleted for everyone in this chat.": "Se elimina para todos en este chat.",
     ":count of :total online match": ":count de :total en línea coinciden",
     ":people in :organisations": ":people en :organisations",
     "Find a person or organisation": "Buscar una persona u organización",

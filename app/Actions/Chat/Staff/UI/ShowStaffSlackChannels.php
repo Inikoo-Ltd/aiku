@@ -14,6 +14,7 @@ use App\Actions\Chat\Staff\Slack\Write\StartSlackConnection;
 use App\Actions\Chat\Staff\Slack\FormatSlackMessages;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\Chat\Staff\Slack\GetSlackChannelMessages;
+use App\Actions\Chat\Staff\Slack\GetSlackDirectGaps;
 use App\Actions\Chat\Staff\Slack\GetSlackChannelUnreadCounts;
 use App\Actions\Chat\Staff\Slack\MarkSlackChannelRead;
 use App\Actions\Chat\Staff\Slack\ResolveSlackEmoji;
@@ -378,10 +379,10 @@ class ShowStaffSlackChannels extends OrgAction
      *
      * @return array{allowed: bool, reason: string|null, stand_in: bool, direct: bool, connect_url: string|null, people?: list<array{id: string, label: string}>, channels?: list<array{id: string, label: string}>, member_count?: int, max_file_bytes?: int, max_large_file_bytes?: int|null}
      */
-    public function directWriteState(User $user, SlackChannel $slackChannel): array
+    public function directWriteState(User $user, SlackChannel $slackChannel, ?SlackWorkspace $workspace = null): array
     {
         $allowed = true;
-        $reason  = self::isClosedDirect($slackChannel) ? __('This conversation is closed in Slack, the other person is no longer there.') : SlackWriteAccess::directReasonUnavailable($user, \App\Actions\Chat\Staff\Slack\SlackWorkspace::forChannel($slackChannel));
+        $reason  = self::isClosedDirect($slackChannel) ? __('This conversation is closed in Slack, the other person is no longer there.') : SlackWriteAccess::directReasonUnavailable($user, $workspace ?? SlackWorkspace::forChannel($slackChannel));
         $state   = [
             'allowed'     => $allowed,
             'reason'      => $reason,
@@ -418,21 +419,21 @@ class ShowStaffSlackChannels extends OrgAction
         if (!SendSlackMessage::mayWritePrivate($user, $slackChannel)) {
             return null;
         }
-        $state = $this->directWriteState($user, $slackChannel);
+        $state = $this->directWriteState($user, $slackChannel, SendSlackMessage::privateWorkspaceFor($user, $slackChannel));
 
         return $state['reason'] ? $state : [
             ...$state,
             'people'   => [['id' => '!here', 'label' => 'here'], ['id' => '!channel', 'label' => 'channel'], ...$state['people']],
-            'channels' => $this->mentionableChannels($user),
+            'channels' => $this->mentionableChannels($user, $slackChannel),
         ];
     }
 
     /**
      * @return list<array{id: string, label: string}>
      */
-    private function mentionableChannels(User $user): array
+    private function mentionableChannels(User $user, SlackChannel $here): array
     {
-        return SlackChannel::visibleTo($user)->orderBy('name')->get(['slack_id', 'name', 'slack_team_id'])->map(fn (SlackChannel $channel) => ['id' => $channel->slack_id, 'label' => (string) $channel->name])->all();
+        return SlackChannel::visibleTo($user)->where(fn ($query) => $here->slack_team_id === null ? $query->whereNull('slack_team_id') : $query->where('slack_team_id', $here->slack_team_id))->orderBy('name')->get(['slack_id', 'name', 'slack_team_id'])->map(fn (SlackChannel $channel) => ['id' => $channel->slack_id, 'label' => (string) $channel->name])->all();
     }
 
     public static function isClosedDirect(SlackChannel $slackChannel): bool
@@ -474,7 +475,7 @@ class ShowStaffSlackChannels extends OrgAction
         return [
             ...$state,
             'people'       => [['id' => '!here', 'label' => 'here'], ['id' => '!channel', 'label' => 'channel'], ...$people],
-            'channels'     => $this->mentionableChannels($user),
+            'channels'     => $this->mentionableChannels($user, $slackChannel),
             'member_count' => $members->count(),
             'max_file_bytes' => \App\Actions\Chat\Staff\Slack\Write\UploadSlackFile::maxBytes(),
             'max_large_file_bytes' => \App\Actions\Chat\Staff\Slack\Write\UploadSlackLargeFile::maxBytes(),
@@ -504,6 +505,7 @@ class ShowStaffSlackChannels extends OrgAction
                     'live_channel' => $slackChannel->is_public ? \App\Events\SlackChannelMessageChanged::channelName($slackChannel) : null,
                     'is_listed'    => $slackChannel->is_private && !$slackChannel->direct_type ? $slackChannel->is_listed : null,
                     'brought_by'   => $slackChannel->is_private && $slackChannel->brought_by_user_id ? User::whereKey($slackChannel->brought_by_user_id)->first()?->chatName() : null,
+                    'direct_gaps'  => GetSlackDirectGaps::make()->handle($slackChannel, $viewer),
                     'member_count' => $slackChannel->members()->count(),
                     'is_mine'      => $slackChannel->is_public && !$slackChannel->direct_type ? $slackChannel->members()->whereIn('slack_user_id', SlackChannel::linkedSlackIds($viewer))->exists() : null,
                     'pinned_count' => $slackChannel->messages()->whereNotNull('pinned_at')->count(),

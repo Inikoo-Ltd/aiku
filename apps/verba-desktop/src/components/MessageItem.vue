@@ -20,7 +20,7 @@ import ImageAttachment from "./ImageAttachment.vue"
 import VoicePlayer from "./VoicePlayer.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
 import { calls, startCallIn } from "../state/calls"
-import { faDesktop, faPhone, faPhoneSlash, faVideo } from "../icons"
+import { faDesktop, faPencil, faPhone, faPhoneSlash, faTrashAlt, faVideo } from "../icons"
 
 interface CallSummary {
     ulid?: string
@@ -33,7 +33,7 @@ interface CallSummary {
 
 const props = defineProps<{ message: Message, isBubbles: boolean, ownOnRight: boolean, isContinuation?: boolean }>()
 const isFresh = !!props.message.created_at && Date.now() - new Date(props.message.created_at).getTime() < 8000 && !props.message.local_state && props.message.user_id !== verba.myId
-const emit = defineEmits<{ person: [userId: number], reply: [message: Message], forward: [message: Message], record: [kind: "task" | "ticket" | "add", message: Message], remind: [message: Message, when: "hour" | "tomorrow" | "choose"] }>()
+const emit = defineEmits<{ person: [userId: number], reply: [message: Message], forward: [message: Message], record: [kind: "task" | "ticket" | "add", message: Message], remind: [message: Message, when: "hour" | "tomorrow" | "choose"], edit: [message: Message], remove: [message: Message] }>()
 
 const QUICK_REACTIONS = ["✅", "👀", "🙌"]
 
@@ -43,6 +43,11 @@ const authorAvatar = computed(() => {
     return participant?.avatar?.original ?? verba.avatars[String(props.message.user_id)]?.original ?? null
 })
 const isOnRight = computed(() => props.ownOnRight && isMine.value)
+const canDelete = computed(() => {
+    const message = props.message
+    return isMine.value && message.id > 0 && !message.local_state && !message.call && !message.voice && !message.question && !message.alert && !message.approval && !message.assistant
+})
+const canEdit = computed(() => canDelete.value && !props.message.is_forwarded && !!props.message.body?.trim())
 const isPickerOpen = ref(false)
 const isMenuOpen = ref(false)
 const showOriginal = ref(false)
@@ -417,6 +422,8 @@ function onBodyClick(event: MouseEvent) {
                 <hr>
                 <button type="button" @click="choose(() => emit('reply', message))"><Icon :icon="faCommentDots" /> {{ t("Reply") }}</button>
                 <button v-if="shownText" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
+                <button v-if="canEdit" type="button" @click="choose(() => emit('edit', message))"><Icon :icon="faPencil" /> {{ t("Edit message") }}</button>
+                <button v-if="canDelete" type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> {{ t("Delete message") }}</button>
                 <button v-if="!message.voice && !message.call" type="button" @click="choose(() => emit('forward', message))"><Icon :icon="faShare" /> {{ t("Forward…") }}</button>
                 <button v-if="translation" type="button" @click="choose(() => (showOriginal = !showOriginal))"><Icon :icon="faLanguage" /> {{ showOriginal ? t("Show translation") : t("Show original") }}</button>
                 <hr>
@@ -433,6 +440,10 @@ function onBodyClick(event: MouseEvent) {
 </template>
 
 <style scoped>
+.danger-item {
+    color: #b4233f;
+}
+
 .call-card {
     display: flex;
     align-items: center;

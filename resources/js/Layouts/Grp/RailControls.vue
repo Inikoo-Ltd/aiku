@@ -66,8 +66,12 @@ const cacheHiddenBadges = (keys: string[]) => {
 
 const hiddenBadges = ref<string[]>(readCachedHiddenBadges() ?? [...(layout.user?.settings?.rail_hidden_badges ?? [])])
 const isHiddenBadge = (key: string) => hiddenBadges.value.includes(key)
-const isOffRail = (key: string) => !layout.messagingSidebar.show && isHiddenBadge(key)
-const dimmedClass = (key: string) => layout.messagingSidebar.show && isHiddenBadge(key) ? '[&>:not(.rail-eye)>button]:opacity-40' : ''
+const isEditingRail = ref(false)
+watch(() => layout.messagingSidebar.show, (shown) => {
+    if (!shown) isEditingRail.value = false
+})
+const isOffRail = (key: string) => !isEditingRail.value && isHiddenBadge(key)
+const dimmedClass = (key: string) => isEditingRail.value && isHiddenBadge(key) ? '[&>:not(.rail-eye)>button]:opacity-40' : ''
 
 watch(() => layout.user?.settings?.rail_hidden_badges, (savedKeys) => {
     if (!Array.isArray(savedKeys)) return
@@ -100,8 +104,6 @@ const myTasksOnRail = computed(() => hasTaskBadges.value && shownOnRail('tasks',
 const createdTasksOnRail = computed(() => (createdTasks.value?.open ?? 0) > 0 && shownOnRail('tasks_created', true))
 const reviewTasks = computed(() => layout.task_badges?.review ?? null)
 const reviewTasksOnRail = computed(() => (reviewTasks.value?.open ?? 0) > 0 && shownOnRail('tasks_review', true))
-const hasOrderBadges = computed(() => (layout?.dispatching_waiting_count ?? 0) + (layout?.dispatching_production_count ?? 0) + (layout?.crm_waiting_count ?? 0) + (layout?.crm_return_count ?? 0) + (layout?.faire_skipped_count ?? 0) > 0)
-const hasCatalogueBadges = computed(() => (layout?.master_updated_count ?? 0) + (layout?.products_need_review_count ?? 0) > 0)
 const ticketsOnRail = computed(() => shownOnRail('tickets_queue', Boolean(layout.ticket_badges?.queue)) || shownOnRail('tickets_mine', Boolean(layout.ticket_badges?.mine && (myTicketsCount.value > 0 || myTicketsUnread.value > 0))))
 const ordersOnRail = computed(() => ([['dispatching_waiting', layout?.dispatching_waiting_count], ['dispatching_production', layout?.dispatching_production_count], ['crm_waiting', layout?.crm_waiting_count], ['crm_return', layout?.crm_return_count], ['faire_skipped', layout?.faire_skipped_count]] as [string, number][]).some(([key, count]) => shownOnRail(key, (count ?? 0) > 0)))
 const catalogueOnRail = computed(() => ([['master_updated', layout?.master_updated_count], ['products_need_review', layout?.products_need_review_count]] as [string, number][]).some(([key, count]) => shownOnRail(key, (count ?? 0) > 0)))
@@ -196,6 +198,17 @@ onBeforeUnmount(clearCollapseTimer)
         <DesktopAlertsSwitch v-if="!layout.messagingSidebar.show" compact class="order-first" />
         <slot v-if="!layout.messagingSidebar.show" name="afterAvatar" />
         <span v-if="layout.messagingSidebar.show" ref="nameElement" v-tooltip="fullName" class="min-w-0 flex-1 truncate text-sm text-white">{{ fittedName }}</span>
+        <button
+            v-if="layout.messagingSidebar.show"
+            type="button"
+            data-rail="edit_badges"
+            class="shrink-0 rounded px-1.5 py-0.5 text-xxs hover:bg-[var(--chat-line)]"
+            :class="isEditingRail ? 'text-[var(--chat-text)] bg-[var(--chat-line)]' : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'"
+            v-tooltip="isEditingRail ? undefined : ctrans('Choose which counters to show')"
+            @click="isEditingRail = !isEditingRail">
+            <template v-if="isEditingRail">{{ ctrans("Done") }}</template>
+            <FontAwesomeIcon v-else icon="fal fa-pencil" fixed-width :aria-label="ctrans('Choose which counters to show')" />
+        </button>
         <DesktopAlertsSwitch v-if="layout.messagingSidebar.show" />
         </div>
 
@@ -211,7 +224,7 @@ onBeforeUnmount(clearCollapseTimer)
                 <FontAwesomeIcon :icon="faBell" class="w-4 shrink-0 text-center text-xs text-white" :class="layout.messagingSidebar.show ? '' : 'mb-1'" fixed-width v-tooltip="ctrans('Notifications')" aria-hidden="true" />
                 <!-- Badge: Notifications -->
                 <div class="relative flex shrink-0 items-center justify-center" :class="dimmedClass('notifications')">
-                    <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('notifications')" @toggle="toggleBadge('notifications')" />
+                    <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('notifications')" @toggle="toggleBadge('notifications')" />
                     <Popover width="w-96" position="right-full mr-2 top-0" fit-viewport arrow="right">
                         <template #button>
                             <div data-rail="notifications"
@@ -245,7 +258,7 @@ onBeforeUnmount(clearCollapseTimer)
         <FontAwesomeIcon icon="fal fa-life-ring" class="w-4 shrink-0 text-center text-white xtext-[var(--chat-muted)] text-xs" :class="layout.messagingSidebar.show ? '' : 'mb-1'" fixed-width v-tooltip="ctrans('Tickets')" aria-hidden="true" />
         <!-- Badge: Ticket work queue (engineers and QA) -->
         <div v-if="shownOnRail('tickets_queue', Boolean(layout.ticket_badges?.queue))" class="relative flex items-center justify-center shrink-0" :class="dimmedClass('tickets_queue')">
-            <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('tickets_queue')" @toggle="toggleBadge('tickets_queue')" />
+            <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('tickets_queue')" @toggle="toggleBadge('tickets_queue')" />
             <Popover width="w-72" position="right-full mr-2 top-0" fit-viewport arrow="right">
                 <template #button="{ open }">
                     <div data-rail="tickets_to_fix" v-tooltip="ctrans('Tickets to fix')" class="relative w-8 h-8 flex items-center justify-center opacity-80 hover:opacity-100 cursor-pointer font-medium tabular-nums bg-lime-300 text-lime-900" :class="!layout.messagingSidebar.show && layout.ticket_badges?.mine && (myTicketsCount > 0 || myTicketsUnread > 0) ? 'rounded-t-md' : 'rounded-md'">
@@ -261,7 +274,7 @@ onBeforeUnmount(clearCollapseTimer)
 
         <!-- Badge: My tickets -->
         <div v-if="shownOnRail('tickets_mine', Boolean(layout.ticket_badges?.mine && (myTicketsCount > 0 || myTicketsUnread > 0)))" class="relative flex items-center justify-center shrink-0" :class="dimmedClass('tickets_mine')">
-            <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('tickets_mine')" @toggle="toggleBadge('tickets_mine')" />
+            <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('tickets_mine')" @toggle="toggleBadge('tickets_mine')" />
             <Popover width="w-72" position="right-full mr-2 top-0" fit-viewport arrow="right">
                 <template #button="{ open }">
                     <div data-rail="tickets_i_reported" v-tooltip="myTicketsWaiting ? ctrans('Tickets I reported · :count waiting for your answer', { count: String(myTicketsWaiting) }) : ctrans('Tickets I reported')" class="relative w-8 h-8 flex items-center justify-center opacity-80 hover:opacity-100 cursor-pointer font-medium tabular-nums bg-lime-100 text-lime-900" :class="!layout.messagingSidebar.show && layout.ticket_badges?.queue ? 'rounded-b-md' : 'rounded-md'">
@@ -294,7 +307,7 @@ onBeforeUnmount(clearCollapseTimer)
                 <FontAwesomeIcon :icon="faTasks" class="w-4 shrink-0 text-center text-xs text-white" :class="layout.messagingSidebar.show ? '' : 'mb-1'" fixed-width v-tooltip="ctrans('Tasks')" aria-hidden="true" />
                 <!-- Badge: My tasks -->
                 <div v-if="myTasksOnRail" class="relative flex shrink-0 items-center justify-center" :class="dimmedClass('tasks')">
-                    <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('tasks')" @toggle="toggleBadge('tasks')" />
+                    <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('tasks')" @toggle="toggleBadge('tasks')" />
                     <Popover width="w-72" position="right-full mr-2 top-0" fit-viewport arrow="right">
                         <template #button>
                             <div data-rail="my_tasks" v-tooltip="ctrans('My tasks')" class="relative flex h-8 w-8 cursor-pointer items-center justify-center bg-cyan-300 font-medium tabular-nums text-cyan-900 opacity-80 hover:opacity-100" :class="!layout.messagingSidebar.show && createdTasksOnRail ? 'rounded-t-md' : 'rounded-md'">
@@ -310,7 +323,7 @@ onBeforeUnmount(clearCollapseTimer)
                 </div>
                 <!-- Badge: Tasks I created -->
                 <div v-if="createdTasksOnRail && createdTasks" class="relative flex shrink-0 items-center justify-center" :class="dimmedClass('tasks_created')">
-                    <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('tasks_created')" @toggle="toggleBadge('tasks_created')" />
+                    <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('tasks_created')" @toggle="toggleBadge('tasks_created')" />
                     <Popover width="w-80" position="right-full mr-2 top-0" fit-viewport arrow="right">
                         <template #button>
                             <div data-rail="tasks_i_created"
@@ -331,7 +344,7 @@ onBeforeUnmount(clearCollapseTimer)
                 </div>
                 <!-- Badge: To review & publish -->
                 <div v-if="reviewTasksOnRail && reviewTasks" class="relative flex shrink-0 items-center justify-center" :class="[dimmedClass('tasks_review'), !layout.messagingSidebar.show ? 'mt-1' : '']">
-                    <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('tasks_review')" @toggle="toggleBadge('tasks_review')" />
+                    <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('tasks_review')" @toggle="toggleBadge('tasks_review')" />
                     <Popover width="w-80" position="right-full mr-2 top-0" fit-viewport arrow="right">
                         <template #button>
                             <div data-rail="to_review_publish" v-tooltip="ctrans('To review & publish')" class="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-md bg-teal-200 font-medium tabular-nums text-teal-900 opacity-80 hover:opacity-100">
@@ -353,7 +366,7 @@ onBeforeUnmount(clearCollapseTimer)
                 <FontAwesomeIcon :icon="faLightbulbOn" class="w-4 shrink-0 text-center text-xs text-white" :class="layout.messagingSidebar.show ? '' : 'mb-1'" fixed-width v-tooltip="ctrans('Product development')" aria-hidden="true" />
                 <!-- Badge: Developments waiting on me -->
                 <div class="relative flex shrink-0 items-center justify-center" :class="dimmedClass('developments')">
-                    <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('developments')" @toggle="toggleBadge('developments')" />
+                    <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('developments')" @toggle="toggleBadge('developments')" />
                     <Popover width="w-80" position="right-full mr-2 top-0" fit-viewport arrow="right">
                         <template #button>
                             <div data-rail="developments"
@@ -387,11 +400,11 @@ onBeforeUnmount(clearCollapseTimer)
             <FontAwesomeIcon icon="fas fa-circle" class="absolute top-0 -right-0.5 text-orange-500 text-[5px]" fixed-width aria-hidden="true" />
         </button>
 
-        <div v-if="(!layout.messagingSidebar.show || hasOrderBadges) && !isFolded('orders')" :class="layout.messagingSidebar.show ? 'flex flex-wrap items-center gap-2' : 'contents'">
+        <div v-if="(!layout.messagingSidebar.show || ordersOnRail) && !isFolded('orders')" :class="layout.messagingSidebar.show ? 'flex flex-wrap items-center gap-2' : 'contents'">
         <FontAwesomeIcon v-if="layout.messagingSidebar.show" icon="fal fa-shopping-cart" class="w-4 shrink-0 text-center text-white xtext-[var(--chat-muted)] text-xs" fixed-width v-tooltip="ctrans('Orders')" aria-hidden="true" />
         <!-- Badge: Warehouse Waiting Items -->
         <div v-if="shownOnRail('dispatching_waiting', layout?.dispatching_waiting_count > 0)" class="relative flex items-center justify-center shrink-0" :class="[layout.messagingSidebar.show ? '' : 'h-9 w-9', dimmedClass('dispatching_waiting')]">
-            <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('dispatching_waiting')" @toggle="toggleBadge('dispatching_waiting')" />
+            <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('dispatching_waiting')" @toggle="toggleBadge('dispatching_waiting')" />
             <Popover width="w-80" position="right-full mr-2 top-0" fit-viewport arrow="right">
                 <template #button="{ open }">
                     <div data-rail="orders_waiting_in_the_warehouse" v-tooltip="ctrans('Orders waiting in the warehouse')" class="relative bg-amber-300 text-amber-700 rounded-md w-8 h-8 flex items-center justify-center opacity-70 hover:opacity-100 cursor-pointer font-medium tabular-nums">
@@ -408,7 +421,7 @@ onBeforeUnmount(clearCollapseTimer)
 
         <!-- Badge: Warehouse Items Waiting for Production -->
         <div v-if="shownOnRail('dispatching_production', layout?.dispatching_production_count > 0)" class="relative flex items-center justify-center shrink-0" :class="[layout.messagingSidebar.show ? '' : 'h-9 w-9', dimmedClass('dispatching_production')]">
-            <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('dispatching_production')" @toggle="toggleBadge('dispatching_production')" />
+            <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('dispatching_production')" @toggle="toggleBadge('dispatching_production')" />
             <Popover width="w-80" position="right-full mr-2 top-0" fit-viewport arrow="right">
                 <template #button="{ open }">
                     <div data-rail="items_waiting_for_production" v-tooltip="ctrans('Items waiting for production')" class="relative bg-teal-300 text-teal-800 rounded-md w-8 h-8 flex items-center justify-center opacity-70 hover:opacity-100 cursor-pointer font-medium tabular-nums">
@@ -423,7 +436,7 @@ onBeforeUnmount(clearCollapseTimer)
 
         <!-- Badge: CRM Waiting Items -->
         <div v-if="shownOnRail('crm_waiting', layout?.crm_waiting_count > 0)" class="relative flex items-center justify-center shrink-0" :class="[layout.messagingSidebar.show ? '' : 'h-9 w-9', dimmedClass('crm_waiting')]">
-            <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('crm_waiting')" @toggle="toggleBadge('crm_waiting')" />
+            <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('crm_waiting')" @toggle="toggleBadge('crm_waiting')" />
             <Popover width="w-80" position="right-full mr-2 top-0" fit-viewport arrow="right">
                 <template #button="{ open }">
                     <div data-rail="orders_waiting_in_crm" v-tooltip="ctrans('Orders waiting in CRM')" class="relative bg-purple-300 text-purple-700 rounded-md w-8 h-8 flex items-center justify-center opacity-70 hover:opacity-100 cursor-pointer font-medium tabular-nums">
@@ -440,7 +453,7 @@ onBeforeUnmount(clearCollapseTimer)
 
         <!-- Badge: CRM Return Items -->
         <div v-if="shownOnRail('crm_return', layout?.crm_return_count > 0)" class="relative flex items-center justify-center shrink-0" :class="[layout.messagingSidebar.show ? '' : 'h-9 w-9', dimmedClass('crm_return')]">
-            <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('crm_return')" @toggle="toggleBadge('crm_return')" />
+            <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('crm_return')" @toggle="toggleBadge('crm_return')" />
             <Popover width="w-80" position="right-full mr-2 top-0" fit-viewport arrow="right">
                 <template #button="{ open }">
                     <div data-rail="orders_with_returns" v-tooltip="ctrans('Orders with returns')" class="relative bg-blue-300 text-blue-700 rounded-md w-8 h-8 flex items-center justify-center opacity-70 hover:opacity-100 cursor-pointer font-medium tabular-nums">
@@ -457,7 +470,7 @@ onBeforeUnmount(clearCollapseTimer)
 
         <!-- Badge: Faire orders that could not be imported -->
         <div v-if="shownOnRail('faire_skipped', layout?.faire_skipped_count > 0)" class="relative flex items-center justify-center shrink-0" :class="[layout.messagingSidebar.show ? '' : 'h-9 w-9', dimmedClass('faire_skipped')]">
-            <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('faire_skipped')" @toggle="toggleBadge('faire_skipped')" />
+            <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('faire_skipped')" @toggle="toggleBadge('faire_skipped')" />
             <Popover width="w-80" position="right-full mr-2 top-0" fit-viewport arrow="right">
                 <template #button="{ open }">
                     <div data-rail="faire_orders_not_imported" v-tooltip="ctrans('Faire orders not imported')" class="relative bg-sky-300 text-sky-700 rounded-md w-8 h-8 flex items-center justify-center opacity-70 hover:opacity-100 cursor-pointer font-medium tabular-nums">
@@ -485,11 +498,11 @@ onBeforeUnmount(clearCollapseTimer)
             <FontAwesomeIcon icon="fas fa-circle" class="absolute top-0 -right-0.5 text-rose-500 text-[5px]" fixed-width aria-hidden="true" />
         </button>
 
-        <div v-if="(!layout.messagingSidebar.show || hasCatalogueBadges) && !isFolded('catalogue')" :class="layout.messagingSidebar.show ? 'flex flex-wrap items-center gap-2' : 'contents'">
+        <div v-if="(!layout.messagingSidebar.show || catalogueOnRail) && !isFolded('catalogue')" :class="layout.messagingSidebar.show ? 'flex flex-wrap items-center gap-2' : 'contents'">
         <FontAwesomeIcon v-if="layout.messagingSidebar.show" icon="fal fa-cube" class="w-4 shrink-0 text-center text-white xtext-[var(--chat-muted)] text-xs" fixed-width v-tooltip="ctrans('Catalogue')" aria-hidden="true" />
         <!-- Badge: Products not following master prices -->
         <div v-if="shownOnRail('master_updated', layout?.master_updated_count > 0)" class="relative flex items-center justify-center shrink-0" :class="[layout.messagingSidebar.show ? '' : 'h-9 w-9', dimmedClass('master_updated')]">
-            <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('master_updated')" @toggle="toggleBadge('master_updated')" />
+            <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('master_updated')" @toggle="toggleBadge('master_updated')" />
             <Popover width="w-80" position="right-full mr-2 top-0" fit-viewport arrow="right">
                 <template #button="{ open }">
                     <div data-rail="prices_not_matching_master" v-tooltip="ctrans('Prices not matching master')" class="relative bg-rose-300 text-rose-700 rounded-md w-8 h-8 flex items-center justify-center opacity-70 hover:opacity-100 cursor-pointer font-medium tabular-nums">
@@ -506,7 +519,7 @@ onBeforeUnmount(clearCollapseTimer)
 
         <!-- Badge: Master name or description changed, shop keeps its own translation -->
         <div v-if="shownOnRail('products_need_review', layout?.products_need_review_count > 0)" class="relative flex items-center justify-center shrink-0" :class="[layout.messagingSidebar.show ? '' : 'h-9 w-9', dimmedClass('products_need_review')]">
-            <RailBadgeVisibilityToggle v-if="layout.messagingSidebar.show" :hidden="isHiddenBadge('products_need_review')" @toggle="toggleBadge('products_need_review')" />
+            <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('products_need_review')" @toggle="toggleBadge('products_need_review')" />
             <Popover width="w-80" position="right-full mr-2 top-0" fit-viewport arrow="right">
                 <template #button="{ open }">
                     <div data-rail="master_text_changed" v-tooltip="ctrans('Master text changed')" class="relative bg-emerald-300 text-emerald-700 rounded-md w-8 h-8 flex items-center justify-center opacity-70 hover:opacity-100 cursor-pointer font-medium tabular-nums">

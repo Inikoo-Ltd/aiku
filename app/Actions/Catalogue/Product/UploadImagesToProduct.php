@@ -12,6 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithCatalogueEditAuthorisation;
 use App\Actions\Traits\WithAttachMediaToModel;
 use App\Actions\Traits\WithUploadModelImages;
+use App\Actions\Traits\WithUploadedImagesResponse;
 use App\Models\Catalogue\Product;
 use App\Models\Masters\MasterAsset;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,7 @@ class UploadImagesToProduct extends OrgAction
 {
     use WithCatalogueEditAuthorisation;
     use WithUploadModelImages;
+    use WithUploadedImagesResponse;
     use WithAttachMediaToModel;
 
     public function handle(Product $model, string $scope, array $modelData, bool $updateDependants = false): array
@@ -79,10 +81,10 @@ class UploadImagesToProduct extends OrgAction
         return $this->imageUploadRules();
     }
 
-    public function asController(Product $product, ActionRequest $request): void
+    public function asController(Product $product, ActionRequest $request): array
     {
         $this->initialisationFromShop($product->shop, $request);
 
-        $this->handle($product, 'image', $this->validatedData, true);
+        return $this->handle($product, 'image', $this->validatedData, true);
     }
 }
