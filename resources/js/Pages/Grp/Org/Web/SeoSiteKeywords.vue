@@ -14,6 +14,7 @@ import TableSeoTrackedKeywords from "@/Components/Tables/Grp/Org/Web/TableSeoTra
 import SeoRankings from "@/Components/Seo/SeoRankings.vue"
 import SeoContentBriefs from "@/Components/Seo/SeoContentBriefs.vue"
 import { capitalize } from "@/Composables/capitalize"
+import { ctrans } from "@/Composables/useTrans"
 import { useTabChange } from "@/Composables/tab-change"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { Navigation } from "@/types/Tabs"
@@ -34,7 +35,7 @@ const props = defineProps<{
     keywordFilters: SeoKeywordFilterOptions
     research?: object | null
     tracked_keywords?: object
-    rankings?: object
+    rankings?: { paid_only?: boolean } | null
     content_briefs?: object
 }>()
 
@@ -55,7 +56,12 @@ const tabComponent = computed(() => ({
     <SeoSiteWorkspace :site="site" :tabs="workspace" />
     <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
+    <p v-if="currentTab === 'rankings' && rankings?.paid_only" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-600 ring-1 ring-gray-200">
+        {{ ctrans("Rank tracking is included in the Paid plan.") }}
+    </p>
+
     <component
+        v-else
         :is="tabComponent"
         :key="currentTab"
         :data="props[currentTab]"

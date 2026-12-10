@@ -208,3 +208,46 @@ test('a SERP check records the result-page features that show our website, HELP-
         ->and($trackedKeyword->serp_features)->toBe(['local_pack', 'featured_snippet', 'ai_overview'])
         ->and($trackedKeyword->position)->toBe(4);
 });
+
+test('an external site tracks rankings on the Paid plan only, a check reads its own domain and competitors, and alerts open the site tab, INI-711', function () {
+    $site = App\Models\Web\SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => "$this->token-rival.co.uk", 'country_code' => 'GB'],
+        ['ownership' => App\Enums\Web\Seo\SeoSiteOwnershipEnum::EXTERNAL, 'status' => App\Enums\Web\Seo\SeoSiteStatusEnum::RESEARCH, 'plan' => App\Enums\Web\Seo\SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $competitor     = $site->competitors()->create(['domain' => "$this->token-other.com"]);
+    $trackedKeyword = $site->trackedKeywords()->create(['keyword' => "$this->token soap", 'country_code' => 'GB', 'language_code' => 'en', 'device' => SeoKeywordDeviceEnum::DESKTOP, 'frequency' => 'on_request']);
+    $rankings       = fn () => get(route('grp.seo.sites.keywords', [$site->id, 'tab' => 'rankings']))->assertOk()->viewData('page')['props'];
+
+    // Free: no SERP checks, the tab says so
+    expect($trackedKeyword->shop_id)->toBeNull()
+        ->and(array_keys($rankings()['tabs']['navigation']))->toBe(['research', 'tracked_keywords', 'rankings'])
+        ->and($rankings()['rankings'])->toBe(['paid_only' => true])
+        ->and(App\Actions\Web\Seo\PostSerpTasks::make()->requestableKeywords($site)->count())->toBe(0);
+    post(route('grp.models.group.seo_site.keyword_checks.store', $site->id))->assertSessionHasErrors('checks');
+
+    // Paid: the keyword can be checked, and the check is read for the site's domain and competitors
+    $site->update(['plan' => App\Enums\Web\Seo\SeoSitePlanEnum::PAID]);
+
+    expect(App\Actions\Web\Seo\PostSerpTasks::make()->requestableKeywords($site)->pluck('id')->all())->toBe([$trackedKeyword->id]);
+
+    StoreSerpResult::run($trackedKeyword, [
+        'datetime' => now()->toDateTimeString(),
+        'items'    => [
+            ['type' => 'organic', 'rank_group' => 1, 'domain' => "$this->token-other.com", 'url' => "https://$this->token-other.com/soap"],
+            ['type' => 'organic', 'rank_group' => 2, 'domain' => "www.$this->token-rival.co.uk", 'url' => "https://www.$this->token-rival.co.uk/soap"],
+        ],
+    ]);
+
+    $props = $rankings();
+
+    expect($trackedKeyword->refresh()->position)->toBe(2)
+        ->and(App\Models\Web\SeoCompetitorRanking::where('tracked_keyword_id', $trackedKeyword->id)->where('competitor_id', $competitor->id)->value('position'))->toBe(1)
+        ->and($props['rankings']['summary']['top_3'])->toBe(1)
+        ->and($props['rankings']['competitors'][0]['top_3'])->toBe(1)
+        ->and($props['rankings']['checkNow']['route'])->toBe(['name' => 'grp.models.group.seo_site.keyword_checks.store', 'parameters' => [$site->id]])
+        ->and(collect($props['rankings']['table']['data'] ?? json_decode(json_encode($props['rankings']['table']), true)['data'])->pluck('keyword')->all())->toBe(["$this->token soap"]);
+
+    $alert = new App\Notifications\SeoRankingAlertsNotification($site, collect());
+
+    expect($alert->toArray($this->user)['route'])->toBe(['name' => 'grp.seo.sites.keywords', 'parameters' => [$site->id, 'tab' => 'rankings']]);
+});

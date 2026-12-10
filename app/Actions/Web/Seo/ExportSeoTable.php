@@ -89,7 +89,7 @@ class ExportSeoTable extends OrgAction
 
         return match ($table) {
             'research'          => $this->research($shop->seoSite, $request),
-            'rankings'          => $this->rankings($shop),
+            'rankings'          => $this->rankings($shop->seoSite),
             'tracked_keywords'  => $this->trackedKeywords($shop->seoSite),
             'top_pages'         => $this->topPages($website, $request),
             'missing_pages'     => $this->missingPages($website),
@@ -99,7 +99,7 @@ class ExportSeoTable extends OrgAction
             'search_queries'    => $this->searchQueries($website, $request, false),
             'search_opportunities' => $this->searchQueries($website, $request, true),
             'site_audit_issue_pages' => $this->siteAuditIssuePages($website, $request),
-            'ranking_history'   => $this->rankingHistory($shop, $request),
+            'ranking_history'   => $this->rankingHistory($shop->seoSite, $request),
             'domain_traffic'    => $this->domainTraffic($shop, $request),
         };
     }
@@ -197,9 +197,11 @@ class ExportSeoTable extends OrgAction
         ];
     }
 
-    private function rankings(Shop $shop): array
+    private function rankings(?SeoSite $site): array
     {
-        $rows = $this->allRows('rankings', fn () => IndexSeoRankings::make()->variants($shop, 'rankings'));
+        abort_unless((bool) $site, 404);
+
+        $rows = $this->allRows('rankings', fn () => IndexSeoRankings::make()->variants($site, 'rankings'));
 
         return [
             ['Keyword', 'Country', 'Check', 'Position', 'Previous position', 'Last checked', 'Ranking page', 'Monthly searches', 'KD', 'Intent', 'Tags', 'Search Console position (28 days)', 'On the results page', 'In AI Overview', 'Alert', 'Competitors'],
@@ -615,13 +617,15 @@ class ExportSeoTable extends OrgAction
     /**
      * Each check of each tracked keyword in the period: one row per keyword, country, device and day.
      */
-    private function rankingHistory(Shop $shop, ActionRequest $request): array
+    private function rankingHistory(?SeoSite $site, ActionRequest $request): array
     {
+        abort_unless((bool) $site, 404);
+
         [$fromDate, $toDate] = $this->dates($request);
 
         $rows = DB::table('seo_keyword_rankings')
             ->join('seo_tracked_keywords', 'seo_tracked_keywords.id', '=', 'seo_keyword_rankings.tracked_keyword_id')
-            ->where('seo_tracked_keywords.shop_id', $shop->id)
+            ->where('seo_tracked_keywords.seo_site_id', $site->id)
             ->when($fromDate, fn ($query) => $query->where('seo_keyword_rankings.date', '>=', Carbon::parse($fromDate)->toDateString()))
             ->when($toDate, fn ($query) => $query->where('seo_keyword_rankings.date', '<=', Carbon::parse($toDate)->toDateString()))
             ->orderByDesc('seo_keyword_rankings.date')
@@ -702,6 +706,8 @@ class ExportSeoTable extends OrgAction
         [$headings, $rows] = match ($table) {
             'research'         => $this->research($seoSite, $request),
             'tracked_keywords' => $this->trackedKeywords($seoSite),
+            'rankings'         => $this->rankings($seoSite),
+            'ranking_history'  => $this->rankingHistory($seoSite, $request),
             'keyword_gap'      => $this->keywordGap($seoSite, $request),
             default            => abort(404),
         };

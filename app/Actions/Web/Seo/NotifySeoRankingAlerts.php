@@ -7,16 +7,16 @@
 
 namespace App\Actions\Web\Seo;
 
-use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\User;
 use App\Models\Web\SeoRankingAlert;
+use App\Models\Web\SeoSite;
 use App\Notifications\SeoRankingAlertsNotification;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Tells the people watching a keyword when it fell, once the Google checks have been collected:
- * one notification per person and shop. Every alert is marked as handled, watched or not.
+ * one notification per person and SEO site. Every alert is marked as handled, watched or not.
  */
 class NotifySeoRankingAlerts
 {
@@ -41,7 +41,7 @@ class NotifySeoRankingAlerts
             ->groupBy('user_id');
 
         $users = User::whereIn('id', $watchers->keys())->where('status', true)->get()->keyBy('id');
-        $shops = Shop::whereIn('id', $alerts->pluck('trackedKeyword.shop_id')->unique())->with('organisation')->get()->keyBy('id');
+        $sites = SeoSite::whereIn('id', $alerts->pluck('trackedKeyword.seo_site_id')->unique())->with('shop')->get()->keyBy('id');
         $sent  = 0;
 
         foreach ($watchers as $userId => $watched) {
@@ -52,9 +52,9 @@ class NotifySeoRankingAlerts
             }
 
             $alerts->whereIn('tracked_keyword_id', $watched->pluck('tracked_keyword_id'))
-                ->groupBy('trackedKeyword.shop_id')
-                ->each(function ($shopAlerts, $shopId) use ($user, $shops, &$sent) {
-                    $user->notify(new SeoRankingAlertsNotification($shops[$shopId], $shopAlerts->values()));
+                ->groupBy('trackedKeyword.seo_site_id')
+                ->each(function ($siteAlerts, $siteId) use ($user, $sites, &$sent) {
+                    $user->notify(new SeoRankingAlertsNotification($sites[$siteId], $siteAlerts->values()));
                     $sent++;
                 });
         }

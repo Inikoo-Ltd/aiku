@@ -59,11 +59,11 @@ class ShowSeoSiteKeywords extends OrgAction
     }
 
     /**
-     * Rankings and content briefs still read a shop, so only our own sites have them for now.
+     * Content briefs still read a shop, so only our own sites have them for now (INI-715).
      */
     private function subTabs(SeoSite $site): array
     {
-        return $site->shop ? SeoKeywordsTabsEnum::navigation() : SeoKeywordsTabsEnum::navigationOnly([SeoKeywordsTabsEnum::RESEARCH->value, SeoKeywordsTabsEnum::TRACKED_KEYWORDS->value]);
+        return $site->shop ? SeoKeywordsTabsEnum::navigation() : SeoKeywordsTabsEnum::navigationOnly([SeoKeywordsTabsEnum::RESEARCH->value, SeoKeywordsTabsEnum::TRACKED_KEYWORDS->value, SeoKeywordsTabsEnum::RANKINGS->value]);
     }
 
     /**
@@ -145,36 +145,43 @@ class ShowSeoSiteKeywords extends OrgAction
             ->all();
     }
 
-    private function rankings(Shop $shop): array
+    /**
+     * Rank tracking is a DataForSEO cost per keyword, so an external site has it on the Paid plan only (INI-676).
+     */
+    private function rankings(SeoSite $site): array
     {
+        if (!$site->hasPaidFeatures()) {
+            return ['paid_only' => true];
+        }
+
         return [
-            ...GetSeoRankingsOverview::run($shop),
-            'domain'       => $shop->website?->domain,
+            ...GetSeoRankingsOverview::run($site),
+            'domain'       => $site->domain,
             'isConfigured' => DataForSeoClient::make() !== null,
             'depths'       => [
                 'weekly' => PostSerpTasks::WEEKLY_DEPTH,
                 'daily'  => PostSerpTasks::DAILY_DEPTH,
             ],
             'costPerPage'  => PostSerpTasks::COST_PER_PAGE,
-            'checkNow'     => $this->checkNow($shop),
-            'table'        => SeoRankingResource::collection(IndexSeoRankings::run($shop, SeoKeywordsTabsEnum::RANKINGS->value)),
+            'checkNow'     => $this->checkNow($site),
+            'table'        => SeoRankingResource::collection(IndexSeoRankings::run($site, SeoKeywordsTabsEnum::RANKINGS->value)),
         ];
     }
 
     /**
      * @return array{keywords: int, cost: float, route: array{name: string, parameters: array<int, int>}}|null
      */
-    private function checkNow(Shop $shop): ?array
+    private function checkNow(SeoSite $site): ?array
     {
         if (!$this->canEdit) {
             return null;
         }
 
         return [
-            ...PostSerpTasks::make()->requestable($shop),
+            ...PostSerpTasks::make()->requestable($site),
             'route' => [
-                'name'       => 'grp.models.shop.seo.keyword_checks.store',
-                'parameters' => [$shop->id],
+                'name'       => 'grp.models.group.seo_site.keyword_checks.store',
+                'parameters' => [$site->id],
             ],
         ];
     }
@@ -329,7 +336,7 @@ class ShowSeoSiteKeywords extends OrgAction
 
                 SeoKeywordsTabsEnum::RANKINGS->value => $this->tabProp(
                     SeoKeywordsTabsEnum::RANKINGS,
-                    fn () => $shop ? $this->rankings($shop) : null
+                    fn () => $this->rankings($site)
                 ),
 
                 SeoKeywordsTabsEnum::CONTENT_BRIEFS->value => $this->tabProp(

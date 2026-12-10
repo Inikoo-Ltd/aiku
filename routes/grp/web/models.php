@@ -1632,8 +1632,6 @@ Route::name('banner.')->prefix('banner/{banner:id}')->group(function () {
 });
 
 Route::name('shop.')->prefix('shop/{shop:id}')->group(function () {
-    Route::post('seo/rank-checks', RunSeoRankChecks::class)->name('seo.rank_checks.store');
-    Route::post('seo/keyword-checks', CheckSeoKeywordsNow::class)->name('seo.keyword_checks.store');
     Route::post('seo/content-briefs', StoreSeoContentBrief::class)->name('seo.content_brief.store');
     Route::post('seo/backlink-fetch', RunSeoBacklinkFetch::class)->name('seo.backlink_fetch.store');
     Route::post('seo/report-subscription', ToggleSeoReportSubscription::class)->name('seo.report_subscription.toggle');
@@ -2102,6 +2100,8 @@ Route::post('/group/seo-sites/{seoSite:id}/tracked-keywords/bulk', StoreSeoTrack
 Route::delete('/group/seo-sites/{seoSite:id}/tracked-keywords', DeleteSeoTrackedKeywords::class)->name('group.seo_site.tracked_keywords.delete');
 Route::post('/group/seo-sites/{seoSite:id}/keyword-tags', StoreSeoKeywordTag::class)->name('group.seo_site.keyword_tag.store');
 Route::post('/group/seo-sites/{seoSite:id}/keyword-tags/assign', SetSeoKeywordTags::class)->name('group.seo_site.keyword_tags.assign');
+Route::post('/group/seo-sites/{seoSite:id}/keyword-checks', CheckSeoKeywordsNow::class)->name('group.seo_site.keyword_checks.store');
+Route::post('/group/seo-sites/{seoSite:id}/rank-checks', RunSeoRankChecks::class)->name('group.seo_site.rank_checks.store');
 
 Route::patch('/{mailshot:id}/mailshot', UpdateMailshot::class)->name('shop.mailshot.update');
 Route::patch('/{mailshot:id}/mailshot/url-utm', UpdateMailshotUrlUtm::class)->name('shop.mailshot.url-utm.update');

@@ -8,7 +8,7 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\OrgAction;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\Web\SeoTrackedKeyword;
 use App\Services\DataForSeo\DataForSeoException;
 use Illuminate\Http\RedirectResponse;
@@ -17,22 +17,26 @@ use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
- * Check now: queues a Google check for the shop's active tracked keywords, or for the ones chosen,
+ * Check now: queues a Google check for the site's active tracked keywords, or for the ones chosen,
  * without waiting for the schedule. The results are collected by the scheduler within minutes to an
  * hour. Each check is billed and counts against the SEO API budget.
  */
 class CheckSeoKeywordsNow extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     /**
      * @param  array<int, int>|null  $trackedKeywordIds
      * @throws ValidationException
      */
-    public function handle(Shop $shop, ?array $trackedKeywordIds = null): int
+    public function handle(SeoSite $site, ?array $trackedKeywordIds = null): int
     {
+        if (!$site->hasPaidFeatures()) {
+            throw ValidationException::withMessages(['checks' => __('Rank tracking is included in the Paid plan.')]);
+        }
+
         try {
-            return PostSerpTasks::make()->requested($shop, $trackedKeywordIds);
+            return PostSerpTasks::make()->requested($site, $trackedKeywordIds);
         } catch (DataForSeoException $e) {
             throw ValidationException::withMessages(['checks' => $e->getMessage()]);
         }
@@ -42,18 +46,19 @@ class CheckSeoKeywordsNow extends OrgAction
     {
         return [
             'tracked_keyword_ids'   => ['sometimes', 'array', 'min:1'],
-            'tracked_keyword_ids.*' => ['integer', Rule::exists(SeoTrackedKeyword::class, 'id')->where('shop_id', $this->shop->id)],
+            'tracked_keyword_ids.*' => ['integer', Rule::exists(SeoTrackedKeyword::class, 'id')->where('seo_site_id', $this->site->id)],
         ];
     }
 
     /**
      * @throws ValidationException
      */
-    public function asController(Shop $shop, ActionRequest $request): int
+    public function asController(SeoSite $seoSite, ActionRequest $request): int
     {
-        $this->initialisationFromShop($shop, $request);
+        $this->site = $seoSite;
+        $this->initialisationFromGroup($seoSite->group, $request);
 
-        return $this->handle($shop, $this->validatedData['tracked_keyword_ids'] ?? null);
+        return $this->handle($seoSite, $this->validatedData['tracked_keyword_ids'] ?? null);
     }
 
     public function htmlResponse(int $posted): RedirectResponse
@@ -62,7 +67,7 @@ class CheckSeoKeywordsNow extends OrgAction
             return back()->with('notification', [
                 'status'      => 'error',
                 'title'       => __('No keyword was checked'),
-                'description' => __('The keywords were checked today or are waiting for their result, the website is not live, or DataForSEO is not set up.'),
+                'description' => __('The keywords were checked today or are waiting for their result, the website is not live, the site is not on the Paid plan, or DataForSEO is not set up.'),
             ]);
         }
 

@@ -27,6 +27,10 @@ beforeEach(function () {
         $this->shop
     ) = createShop();
 
+    // Tracked keywords belong to the shop's SEO site (INI-711)
+    App\Actions\Web\Seo\SyncSeoSites::make()->syncWebsite(createWebsite($this->shop)->refresh());
+    $this->shop->refresh();
+
     $this->lookerKey = $this->user->createToken('looker', ['seo-read'])->plainTextToken;
 });
 
