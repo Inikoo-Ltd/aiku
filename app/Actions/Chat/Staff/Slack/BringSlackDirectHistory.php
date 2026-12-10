@@ -18,6 +18,7 @@ use App\Models\SysAdmin\User;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Laravel\Nightwatch\Facades\Nightwatch;
@@ -47,6 +48,8 @@ class BringSlackDirectHistory
 
     private const int RUN_SECONDS = 45 * 60;
 
+    private const int WAIT_FOR_WALK_SECONDS = 120;
+
     /**
      * Slack's answers that will not change on a later run: the DM is gone or closed to this person.
      */
@@ -72,6 +75,8 @@ class BringSlackDirectHistory
         $this->workspace = $workspace ?? SlackWorkspace::main();
         $totals = ['conversations' => 0, 'done' => 0, 'finished' => false, 'timed_out' => false, 'failed' => []];
         if (!DB::selectOne('select pg_try_advisory_lock(?) as locked', [self::LOCK_KEY], false)->locked) {
+            self::queueAfterTheCurrentWalk($user->id, $this->workspace->teamId);
+
             return $totals;
         }
         try {
@@ -155,6 +160,10 @@ class BringSlackDirectHistory
                     continue;
                 }
                 if (!$channel->refresh()->history_synced_at?->gte($startedAt)) {
+                    if (!SlackChannel::keptDirect()->whereKey($channel->id)->exists()) {
+                        continue;
+                    }
+
                     return $totals;
                 }
                 $totals['done']++;
@@ -254,6 +263,31 @@ class BringSlackDirectHistory
     }
 
     /**
+     * Only one walk runs at a time. A walk asked for while another runs waits for it instead of giving up its turn, which used to
+     * skip that person until the next day; one waiting walk per person is enough.
+     */
+    public static function queueAfterTheCurrentWalk(int $userId, ?string $teamId): void
+    {
+        self::queueFor($userId, $teamId, self::WAIT_FOR_WALK_SECONDS);
+    }
+
+    /**
+     * Queues this person's walk unless one is already waiting for them; false when one was.
+     */
+    public static function queueFor(int $userId, ?string $teamId, int $delaySeconds = 0): bool
+    {
+        if (!Cache::add("slack-direct-history-waiting:$userId", true, $delaySeconds + self::WAIT_FOR_WALK_SECONDS * 2)) {
+            return false;
+        }
+        $pending = self::dispatch($userId, $teamId);
+        if ($delaySeconds > 0) {
+            $pending->delay(now()->addSeconds($delaySeconds));
+        }
+
+        return true;
+    }
+
+    /**
      * People who opted in whose walk has not finished, oldest connection first.
      */
     public static function waiting(): \Illuminate\Database\Eloquent\Builder
@@ -293,6 +327,7 @@ class BringSlackDirectHistory
 
     public function asJob(int $userId, ?string $teamId = null): void
     {
+        Cache::forget("slack-direct-history-waiting:$userId");
         $workspace = SlackWorkspace::forTeam($teamId);
         if ($workspace && $user = User::find($userId)) {
             $this->handle($user, null, $workspace);

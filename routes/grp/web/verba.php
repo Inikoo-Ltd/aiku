@@ -48,6 +48,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
         Route::delete('/slack-connect', \App\Actions\Chat\Staff\Slack\Write\DisconnectSlackAccount::class)->name('slack.connect.delete');
         Route::post('/slack-connect/private', \App\Actions\Chat\Staff\Slack\Write\StartSlackPrivateConnection::class)->name('slack.connect.private.start');
         Route::delete('/slack-connect/private', \App\Actions\Chat\Staff\Slack\Write\WithdrawSlackPrivateConsent::class)->name('slack.connect.private.delete');
+        Route::post('/slack-connect/private/retry', \App\Actions\Chat\Staff\Slack\Write\RetrySlackDirectHistory::class)->name('slack.connect.private.retry');
         Route::post('/slack-connect/ask-link', \App\Actions\Chat\Staff\Slack\Write\RequestSlackLink::class)->name('slack.connect.ask-link');
         Route::post('/slack-connect/event', \App\Actions\Chat\Staff\Slack\Write\RecordVerbaJoinEvent::class)->withoutMiddleware('throttle:10,1,slack-connect')->middleware('throttle:60,1')->name('slack.connect.event');
     });

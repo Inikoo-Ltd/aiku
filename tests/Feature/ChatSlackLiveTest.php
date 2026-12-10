@@ -467,6 +467,71 @@ test('Slack DM history: the person Slack lists a DM as being with becomes a memb
         ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::directName($channel, $this->viewer))->toBe('Who Person');
 });
 
+test('Slack DM history: Try again now queues the person\'s walk once, only while it has not finished, from the settings button', function () {
+    slackDirectSetup($this);
+    \Illuminate\Support\Facades\Queue::fake();
+    $connection = ($this->connectPrivately)($this->viewer, "UVIEW{$this->s}");
+    \Illuminate\Support\Facades\Cache::forget("slack-direct-history-waiting:{$this->viewer->id}");
+    $walks = fn () => \Illuminate\Support\Facades\Queue::pushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, fn ($job) => $job->getAction() instanceof \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory && $job->getParameters()[0] === $this->viewer->id)->count();
+    $before = $walks();
+
+    actingAs($this->viewer)->post(route('grp.chat.staff.slack.connect.private.retry'))->assertRedirect();
+    actingAs($this->viewer)->post(route('grp.chat.staff.slack.connect.private.retry'))->assertRedirect();
+
+    expect($walks() - $before)->toBe(1);
+
+    \Illuminate\Support\Facades\Cache::forget("slack-direct-history-waiting:{$this->viewer->id}");
+    $connection->forceFill(['direct_history_finished_at' => now()])->save();
+    expect(\App\Actions\Chat\Staff\Slack\Write\RetrySlackDirectHistory::run($this->viewer, \App\Actions\Chat\Staff\Slack\SlackWorkspace::main()))->toBeFalse()
+        ->and($walks() - $before)->toBe(1);
+});
+
+test('Slack DM history: a DM that turns out to be with Slackbot during the walk is passed over, and the walk goes on and finishes', function () {
+    slackDirectSetup($this);
+    $a     = "UVIEW{$this->s}";
+    $bot   = "DBOT{$this->s}";
+    $human = "DHUMAN{$this->s}";
+    \Illuminate\Support\Facades\Queue::fake();
+    \Illuminate\Support\Sleep::fake();
+    \Illuminate\Support\Facades\Http::fake(function (\Illuminate\Http\Client\Request $request) use ($a, $bot, $human) {
+        $method  = \Illuminate\Support\Str::afterLast(parse_url($request->url(), PHP_URL_PATH), '/');
+        $channel = $request->data()['channel'] ?? null;
+
+        return match (true) {
+            $method === 'users.conversations'                               => \Illuminate\Support\Facades\Http::response(['ok' => true, 'channels' => [['id' => $bot, 'is_im' => true], ['id' => $human, 'is_im' => true]]]),
+            $method === 'conversations.members' && $channel === $bot         => \Illuminate\Support\Facades\Http::response(['ok' => true, 'members' => [$a, 'USLACKBOT']]),
+            $method === 'conversations.members'                             => \Illuminate\Support\Facades\Http::response(['ok' => true, 'members' => [$a]]),
+            $method === 'conversations.history' && $channel === $human       => \Illuminate\Support\Facades\Http::response(['ok' => true, 'messages' => [($this->dm)($a, 1, ['channel' => $human])]]),
+            default                                                         => \Illuminate\Support\Facades\Http::response(['ok' => true, 'messages' => []]),
+        };
+    });
+    ($this->connectPrivately)($this->viewer, $a);
+
+    $totals = \App\Actions\Chat\Staff\Slack\BringSlackDirectHistory::run($this->viewer);
+
+    expect($totals['finished'])->toBeTrue()
+        ->and(SlackMessage::where('slack_channel_id', SlackChannel::where('slack_id', $human)->value('id'))->where('ts', ($this->ts)(1))->value('text'))->toBe("secret words 1 of $a")
+        ->and(SlackChannel::keptDirect()->where('slack_id', $bot)->exists())->toBeFalse();
+});
+
+test('Slack DM gaps: a rate-limited Slack call waits as long as Slack asks and tries again instead of leaving the gaps for another day', function () {
+    slackDirectSetup($this);
+    ($this->connectPrivately)($this->viewer, "UVIEW{$this->s}");
+    \Illuminate\Support\Sleep::fake();
+    \Illuminate\Support\Facades\Http::fake([
+        'slack.com/api/conversations.members' => \Illuminate\Support\Facades\Http::sequence()
+            ->push(['ok' => false, 'error' => 'ratelimited'], 429, ['Retry-After' => '7'])
+            ->push(['ok' => true, 'members' => ["UVIEW{$this->s}"]]),
+    ]);
+    $client = \App\Actions\Chat\Staff\Slack\Write\SlackWriteClient::for($this->viewer, \App\Actions\Chat\Staff\Slack\SlackWorkspace::main());
+
+    $answer = \App\Actions\Chat\Staff\Slack\FillSlackDirectGaps::patiently($client, 'conversations.members', ['channel' => "DANY{$this->s}"]);
+
+    expect($answer['members'])->toBe(["UVIEW{$this->s}"]);
+    \Illuminate\Support\Sleep::assertSleptTimes(1);
+    \Illuminate\Support\Sleep::assertSequence([\Illuminate\Support\Sleep::for(7)->seconds()]);
+});
+
 test('Slack DM history: a DM Slack refuses is skipped with its error logged, the other DMs are still brought, a gone DM lets the walk finish and any other refusal is tried again next run', function () {
     slackDirectSetup($this);
     $a    = "UVIEW{$this->s}";
