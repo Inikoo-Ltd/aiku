@@ -1,0 +1,37 @@
+package io.aiku.droid.push
+
+import com.google.firebase.messaging.FirebaseMessagingService
+import com.google.firebase.messaging.RemoteMessage
+import io.aiku.droid.AikuDroidApplication
+import io.aiku.droid.AppContainer
+
+class AikuMessagingService : FirebaseMessagingService() {
+
+    private val container: AppContainer get() = (application as AikuDroidApplication).container
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onNewToken(token: String) {
+        container.pushRegistration.onNewToken(token)
+    }
+
+    override fun onMessageReceived(message: RemoteMessage) {
+        val data = message.data
+        if (!PushRouting.shows(container.app, data, container.siblingApps::isInstalled)) {
+            return
+        }
+        if (PushData.isVerba(data)) {
+            if (container.sessions.session.value != null && PushData.showsVerba(data, container.settings.isVerbaPushOn.value)) {
+                VerbaNotifications(applicationContext).show(VerbaPushMessage(data))
+            }
+            container.pushInbox.messageArrived()
+            return
+        }
+        val title = message.notification?.title.orEmpty()
+        val body = message.notification?.body.orEmpty()
+        val tag = PushData.tagOf(data) ?: message.notification?.tag ?: message.messageId.orEmpty()
+        if (title.isNotBlank() || body.isNotBlank()) {
+            container.workNotifications.show(WorkMessage(title = title, body = body, data = data, tag = tag))
+        }
+        container.pushInbox.messageArrived()
+    }
+}

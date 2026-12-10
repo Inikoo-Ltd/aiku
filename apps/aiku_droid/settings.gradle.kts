@@ -24,4 +24,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "aiku_droid"
-include(":app")
+include(":core")
+include(":pika")
+include(":hiru")
+include(":verba")
