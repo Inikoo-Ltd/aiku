@@ -37693,5 +37693,14 @@
     "The value must be 0.5 or a whole number of days.": "El valor debe ser 0,5 o un número entero de días.",
     "A half day leave is for one date only.": "Una ausencia de media jornada es solo para una fecha.",
     "Not a member of this channel: won't be notified.": "No es miembro de este canal: no recibirá aviso.",
-    "You were mentioned in a private channel": "Te han mencionado en un canal privado"
+    "You were mentioned in a private channel": "Te han mencionado en un canal privado",
+    ":name asks for leave": ":name solicita una ausencia",
+    ":type, :from to :to": ":type, del :from al :to",
+    "New leave approver": "Nuevo aprobador de ausencias",
+    "Open leave requests": "Abrir solicitudes de ausencia",
+    "Requests go to the approver of the employee's department. Leave it empty for someone who can approve every department: they are only told when a department has no approver of its own, or that approver is on leave.": "Las solicitudes van al aprobador del departamento del empleado. Déjelo vacío para alguien que pueda aprobar todos los departamentos: solo recibe un aviso cuando un departamento no tiene aprobador propio o ese aprobador está de ausencia.",
+    "Select employee...": "Seleccione un empleado...",
+    "Someone asks for leave that I approve": "Alguien solicita una ausencia que yo apruebo",
+    "They will no longer be asked about leave requests. You can add them again later.": "Esta persona ya no recibirá solicitudes de ausencia para aprobar. Puede volver a añadirla más adelante.",
+    "You get this email because you approve leave requests.": "Recibe este correo porque aprueba solicitudes de ausencia."
 }

@@ -37710,5 +37710,14 @@
     "The value must be 0.5 or a whole number of days.": "Hodnota musí byť 0,5 alebo celý počet dní.",
     "A half day leave is for one date only.": "Poldenné voľno je len na jeden dátum.",
     "Not a member of this channel: won't be notified.": "Nie je členom tohto kanála: nedostane upozornenie.",
-    "You were mentioned in a private channel": "Spomenuli vás v súkromnom kanáli"
+    "You were mentioned in a private channel": "Spomenuli vás v súkromnom kanáli",
+    ":name asks for leave": ":name žiada o dovolenku",
+    ":type, :from to :to": ":type, od :from do :to",
+    "New leave approver": "Nový schvaľovateľ dovolenky",
+    "Open leave requests": "Otvoriť žiadosti o dovolenku",
+    "Requests go to the approver of the employee's department. Leave it empty for someone who can approve every department: they are only told when a department has no approver of its own, or that approver is on leave.": "Žiadosti idú schvaľovateľovi oddelenia zamestnanca. Nechajte prázdne pre niekoho, kto môže schvaľovať všetky oddelenia: upozornenie dostane, len keď oddelenie nemá vlastného schvaľovateľa alebo je tento schvaľovateľ na dovolenke.",
+    "Select employee...": "Vyberte zamestnanca...",
+    "Someone asks for leave that I approve": "Niekto žiada o dovolenku, ktorú schvaľujem",
+    "They will no longer be asked about leave requests. You can add them again later.": "Táto osoba už nebude dostávať žiadosti o dovolenku na schválenie. Neskôr ju môžete znova pridať.",
+    "You get this email because you approve leave requests.": "Tento e-mail dostávate, pretože schvaľujete žiadosti o dovolenku."
 }
