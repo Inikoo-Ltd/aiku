@@ -2,6 +2,20 @@
 
 Tauri 2 app with its own Vue 3 UI. It talks to aiku only through the mobile API (`/app/api/mobile/verba/...`), like aiku_droid.
 
+## Running it locally
+
+Verba Desktop talks to an aiku you run yourself. `npm run local` starts it as **Verba Local** (`src-tauri/tauri.local.conf.json`, identifier `io.aiku.verba-local`), so it runs beside an installed Verba: its own single instance, keychain entry, data folder, SQLite store and log. Never run plain `npx tauri dev` while the installed Verba is open: it shares the installed app's identity, exits at once because Verba is already running, and its sign-in would replace the installed one's.
+
+1. **aiku:** a local aiku answering at `https://app.aiku.test` (Valet), signed-in users with a password, and its database and Redis reachable. Run its migrations: Verba needs the newest ones (message edits, staff app devices).
+2. **App key:** aiku only answers apps whose `X-Aiku-App-Key` is listed in `MOBILE_APP_KEYS` (comma-separated) in aiku's `.env`. Make up a long random key, add it there, and use the same key below. Never commit a key: this repository is public.
+3. **Verba's settings:** copy `.env.example` to `.env.local` (git ignores it), set `VITE_AIKU_API_BASE_URL` to the local aiku and `VITE_AIKU_APP_KEY` to the key from step 2.
+4. **Tools:** Node 22 and Rust (stable, MSVC on Windows), then `npm install`. On Windows, WebView2 must be up to date for calls.
+5. **Run:** `npm run local`. The first Rust build takes a few minutes. Sign in with a local aiku username and password.
+6. **Calls (optional):** they need a LiveKit server. Set aiku's `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (a secret of at least 32 characters, or calls stay off), and restart Verba Local, which reads `calls_enabled` at sign-in.
+7. **Live updates (optional):** aiku sends them through Pusher/Soketi with a 1 second connect timeout. If that host is slow from your network, every action that sends one answers 500; set `BROADCAST_DRIVER=log` in aiku's `.env` to work without live updates.
+
+Problems show in the terminal and in `verba.log` in Verba Local's log folder; aiku's own errors are in its `storage/logs/laravel.log`.
+
 ## Every release ships a What's new
 
 - `whats-new.json` holds the release notes, newest first. Every version bump in `src-tauri/tauri.conf.json` gets a new entry at the top, written in the same change.
