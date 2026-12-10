@@ -609,6 +609,7 @@ test('a member may list a private channel by name so others ask to join; the mes
 
     actingAs($outsider)->post(route('grp.chat.staff.groups.slack.join_request.store', $channel->id))->assertRedirect();
     actingAs($outsider)->post(route('grp.chat.staff.groups.slack.join_request.store', $channel->id))->assertRedirect();
+    actingAs($outsider)->postJson(route('grp.chat.staff.groups.slack.join_request.store', $channel->id))->assertOk()->assertJson(['requested' => true]);
     Notification::assertSentToTimes($member, \App\Notifications\SlackJoinRequestNotification::class, 1);
     Notification::assertNotSentTo([$outsider, $unlinked], \App\Notifications\SlackJoinRequestNotification::class);
     expect($listed($outsider)[0][$channel->id]['requested'])->toBeTrue();
