@@ -78,7 +78,7 @@ class StoreEmployee extends OrgAction
 
         $positions = Arr::get($modelData, 'positions', []);
         data_forget($modelData, 'positions');
-        $positions = $this->reorganisePositionsSlugsToIds($positions);
+        $positions = $this->reorganisePositionsSlugsToIds($positions, $organisation);
         $positions = $this->keepWithheldJobPositionsAsTheyWere($positions, $parent instanceof Workplace ? $parent->organisation : $parent, $this->asAction ? null : request()->user());
 
         $employee = DB::transaction(function () use ($parent, $modelData, $positions, $credentials, $contactAddressData, $contractData) {

@@ -4047,6 +4047,43 @@ test('the job positions ticked on the new employee form are saved with the emplo
         ->and($goodsInScopes)->toBe(['Warehouse' => [$warehouse->id]]);
 });
 
+test('a new employee only gets job positions of their own organisation', function () {
+    $sysAdmin = JobPosition::where('group_id', $this->organisation->group_id)->whereNull('organisation_id')->where('code', 'sys-admin')->firstOrFail();
+    $reports  = JobPosition::where('organisation_id', $this->organisation->id)->where('code', 'rep')->firstOrFail();
+
+    $orgAdmin = JobPosition::where('organisation_id', $this->organisation->id)->where('code', 'org-admin')->firstOrFail();
+    actingAs(StoreEmployee::make()->action($this->organisation, [
+        'worker_number'   => 'ini-729-admin',
+        'alias'           => 'ini-729-admin',
+        'contact_name'    => 'Ini Admin',
+        'state'           => EmployeeStateEnum::WORKING,
+        'type'            => EmployeeTypeEnum::EMPLOYEE,
+        'employment_type' => EmploymentTypeEnum::FULL_TIME,
+        'positions'       => [['slug' => $orgAdmin->slug, 'scopes' => []]],
+        'username'        => 'ini-729-admin',
+        'password'        => 'secret-password-123',
+    ])->getUser());
+
+    $this->post(route('grp.models.org.employee.store', $this->organisation->id), [
+        'contact_name'    => 'Crafted Positions',
+        'type'            => EmployeeTypeEnum::EMPLOYEE->value,
+        'employment_type' => EmploymentTypeEnum::FULL_TIME->value,
+        'worker_number'   => 'AWN-INI-729',
+        'alias'           => 'Crafted',
+        'state'           => EmployeeStateEnum::WORKING->value,
+        'username'        => 'crafted-ini-729',
+        'password'        => 'Abcdefgh1234',
+        'positions'       => [
+            ['slug' => $sysAdmin->slug, 'scopes' => []],
+            ['slug' => $reports->slug, 'scopes' => []],
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $employee = Employee::where('organisation_id', $this->organisation->id)->where('alias', 'Crafted')->firstOrFail();
+
+    expect($employee->jobPositions()->pluck('code')->all())->toBe(['rep']);
+});
+
 test('a human resources supervisor can open the organisation clockings and employee analytics pages', function () {
     config(['employee-analytics.enabled' => true]);
     setPermissionsTeamId($this->organisation->group_id);
