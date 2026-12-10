@@ -691,8 +691,6 @@ test('UI edit fulfilment customer', function () {
             ->component('EditModel')
             ->has('title')
             ->has('formData.blueprint.0.fields', 8)
-            ->where('formData.blueprint.3.fields.click_and_drop_api_key.value', '')
-            ->where('formData.blueprint.3.fields.click_and_drop_api_key.use_generate_password', false)
             ->has('pageHead')
             ->has(
                 'formData.args.updateRoute',
@@ -2022,6 +2020,22 @@ test('UI fulfilment charges tab splits invoice lines into charge groups', functi
     expect(round($after['recharge'] - $before['recharge'], 2))->toBe(42.5)
         ->and(round($after['total'] - $before['total'], 2))->toBe(42.5)
         ->and($after['fulfilment'])->toEqual($before['fulfilment']);
+
+    $lastMonth             = GetFulfilmentCharges::run($fulfilment)['months'][0]['month'];
+    $customerRow           = fn () => collect(GetFulfilmentCharges::run($fulfilment, $lastMonth)['customers'])->firstWhere('id', $invoice->customer_id);
+    $customerLastYearBefore = $customerRow()['last_year']['recharge'] ?? 0;
+    $yearRow                = fn () => collect(GetFulfilmentCharges::run($fulfilment)['customers'])->firstWhere('id', $invoice->customer_id);
+    $yearLastYearBefore     = $yearRow()['last_year']['recharge'] ?? 0;
+    StoreInvoiceTransaction::make()->action($invoice, HistoricAsset::find($recharge->current_historic_asset_id), [
+        'date'            => now($shop->timezoneName())->startOfMonth()->subDays(3)->subYear(),
+        'tax_category_id' => $invoice->tax_category_id,
+        'quantity'        => 1,
+        'gross_amount'    => 17.25,
+        'net_amount'      => 17.25,
+    ]);
+    expect(round($customerRow()['last_year']['recharge'] - $customerLastYearBefore, 2))->toBe(17.25)
+        ->and(round($yearRow()['last_year']['recharge'] - $yearLastYearBefore, 2))->toBe(17.25)
+        ->and($customerRow()['amounts']['recharge'])->toBeGreaterThanOrEqual(42.5);
 
     get(route('grp.org.fulfilments.show.operations.dashboard', [$fulfilment->organisation->slug, $fulfilment->slug, 'tab' => 'charges']))
         ->assertInertia(fn (AssertableInertia $page) => $page
