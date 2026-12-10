@@ -68,5 +68,5 @@ enum VerbaSchedule {
 struct VerbaTicket: Identifiable, Hashable, Sendable {
     let id: String
     let subject: String
-    var messageIDs: [Int] = []
+    var status = ""
 }

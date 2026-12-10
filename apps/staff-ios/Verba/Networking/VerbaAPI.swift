@@ -484,6 +484,22 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": [userID]])), as: VerbaAPIConversationEnvelope.self).data
     }
 
+    func raiseTicket(source: String, messageID: Int, subject: String, description: String) async throws -> String {
+        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket"), method: .post, body: json(["subject": subject, "description": description, "confirm_copy": true])))
+        return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? ""
+    }
+
+    func addToTicket(source: String, messageID: Int, reference: String) async throws -> String {
+        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket-comment"), method: .post, body: json(["ticket": reference, "confirm_copy": true])))
+        return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? reference
+    }
+
+    func searchTickets(_ search: String) async throws -> [VerbaJSON] {
+        let data = try await client.send(Endpoint(path: path("tickets/search"), queryItems: [URLQueryItem(name: "search", value: search)]))
+        if case .array(let rows) = try JSONDecoder().decode(VerbaJSON.self, from: data) { return rows }
+        return []
+    }
+
     func gifs(query: String, page: Int) async throws -> VerbaJSON {
         var items = [URLQueryItem(name: "page", value: String(page))]
         if !query.isEmpty { items.append(URLQueryItem(name: "q", value: query)) }

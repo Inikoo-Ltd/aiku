@@ -479,12 +479,12 @@ struct VerbaChatView: View {
                 pendingFiles.append(attachment)
             }
         case .raiseTicket(let message):
-            VerbaRaiseTicketSheet(message: message, authorName: authorName(message.authorID), onRaised: { reference in
+            VerbaRaiseTicketSheet(message: message, chatID: chatID, authorName: authorName(message.authorID), onRaised: { reference in
                 sheet = nil
                 toasts.show(L10n.format("Ticket %@ raised", reference))
             }, onClose: { sheet = nil })
         case .addToTicket(let message):
-            VerbaAddToTicketSheet(message: message, onAdded: { reference in
+            VerbaAddToTicketSheet(message: message, chatID: chatID, onAdded: { reference in
                 sheet = nil
                 toasts.show(L10n.format("Added to %@", reference))
             }, onClose: { sheet = nil })

@@ -38,8 +38,6 @@ final class VerbaStore {
     var scheduledProblem: String?
     private var scheduleTimeZone = TimeZone.current
     var teamPolls: [String: [VerbaTeamPoll]] = [:]
-    var tickets: [VerbaTicket] = []
-    private var nextTicketNumber = 1
     var myStatusEmoji: String?
     var myStatusText: String?
     var notificationsPausedUntil: String?
@@ -638,17 +636,22 @@ final class VerbaStore {
         }
     }
 
-    func raiseTicket(subject: String, from messageID: Int) -> String {
-        let reference = "HELP-\(nextTicketNumber)"
-        nextTicketNumber += 1
-        tickets.append(VerbaTicket(id: reference, subject: subject, messageIDs: [messageID]))
-        return reference
+    private func recordSource(of chatID: String) -> String {
+        chat(chatID)?.slackChannelID == nil ? "verba" : "slack"
     }
 
-    func addToTicket(_ reference: String, messageID: Int) {
-        guard let index = tickets.firstIndex(where: { $0.id == reference }) else { return }
-        if !tickets[index].messageIDs.contains(messageID) {
-            tickets[index].messageIDs.append(messageID)
+    func raiseTicket(subject: String, description: String, from messageID: Int, in chatID: String) async throws -> String {
+        try await api.raiseTicket(source: recordSource(of: chatID), messageID: messageID, subject: subject, description: description)
+    }
+
+    func addToTicket(_ reference: String, messageID: Int, in chatID: String) async throws -> String {
+        try await api.addToTicket(source: recordSource(of: chatID), messageID: messageID, reference: reference)
+    }
+
+    func searchTickets(_ search: String) async throws -> [VerbaTicket] {
+        try await api.searchTickets(search).compactMap { row in
+            guard let reference = row["reference"]?.string else { return nil }
+            return VerbaTicket(id: reference, subject: row["subject"]?.string ?? "", status: row["status_label"]?.string ?? "")
         }
     }
 
