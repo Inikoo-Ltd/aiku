@@ -643,7 +643,7 @@ test('the SEO menu holds the SEO tools of the group SEO team, WebOps keeps the r
     Pest\Laravel\get($old('/websites/crawler/12/structure'))->assertStatus(301)->assertRedirectContains('/seo/crawler/12/structure');
 });
 
-test('the workspace of an SEO site shows a tab once its page exists, and internal-only tabs never for an external site', function () {
+test('the workspace of an SEO site shows every tab of our own sites, and never the internal-only tabs of an external site', function () {
     $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
     $external = SeoSite::firstOrCreate(
         ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-workspace.co.uk', 'country_code' => 'GB'],
@@ -651,16 +651,9 @@ test('the workspace of an SEO site shows a tab once its page exists, and interna
     );
     $tabs = fn (SeoSite $site) => array_keys(App\Enums\UI\Web\SeoSiteTabsEnum::workspace($site, App\Enums\UI\Web\SeoSiteTabsEnum::OVERVIEW)['navigation']);
 
-    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit'])
-        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit']);
-
-    // Pages added by the module tickets
-    Illuminate\Support\Facades\Route::get('/seo-test-search-console', fn () => '')->name('grp.seo.sites.search_console');
-    Illuminate\Support\Facades\Route::getRoutes()->refreshNameLookups();
-
     $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($internal, App\Enums\UI\Web\SeoSiteTabsEnum::SEARCH_CONSOLE);
 
-    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'search_console'])
+    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'search_console', 'page_speed', 'missing_pages', 'content'])
         ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit'])
         ->and($workspace['current'])->toBe('search_console')
         ->and($workspace['routes']['search_console'])->toBe(['name' => 'grp.seo.sites.search_console', 'parameters' => [$internal->id]]);
@@ -879,4 +872,38 @@ test('the Site audit tab reads the latest audit crawl of any SEO site, a capped 
         ->assertRedirectContains('/seo/sites/'.$internal->id.'/site-audit');
 
     App\Models\Web\Crawl::where('seo_site_id', $site->id)->delete();
+});
+
+test('our own SEO site has Search Console, Page speed, Missing pages and Content tabs, an external one none of them, INI-715', function () {
+    Pest\Laravel\actingAs($this->user);
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $external = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-internal-tabs.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en']
+    );
+
+    $webpage = $this->website->webpages()->first() ?? App\Actions\Web\Webpage\StoreWebpage::make()->action($this->website, ['code' => 'seo-content-test', 'url' => 'seo-content-test', 'type' => App\Enums\Web\Webpage\WebpageTypeEnum::CONTENT, 'sub_type' => App\Enums\Web\Webpage\WebpageSubTypeEnum::CONTENT]);
+    $suggestion = App\Models\Web\SeoContentSuggestion::create([
+        'website_id' => $this->website->id, 'webpage_id' => $webpage->id, 'field' => 'description', 'current_value' => null, 'suggestion' => 'A clear meta description of this test page.',
+        'reason' => 'missing_meta_description', 'state' => App\Enums\Web\Seo\SeoContentSuggestionStateEnum::PENDING,
+    ]);
+
+    foreach (['search_console' => 'search_queries', 'page_speed' => 'data', 'missing_pages' => 'missing_pages', 'content' => 'suggestions'] as $tab => $prop) {
+        $props = json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.'.$tab, $internal->id))->assertOk()->viewData('page')['props']), true);
+
+        expect($props['workspace']['current'])->toBe($tab)
+            ->and($props)->toHaveKey($prop);
+
+        Pest\Laravel\get(route('grp.seo.sites.'.$tab, $external->id))->assertNotFound();
+    }
+
+    $content = json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.content', $internal->id))->viewData('page')['props']), true);
+
+    expect(collect($content['suggestions'])->firstWhere('id', $suggestion->id)['webpage']['code'])->toBe($webpage->code)
+        ->and($content['content_briefs']['storeRoute'])->toBe(['name' => 'grp.models.group.seo_site.content_brief.store', 'parameters' => [$internal->id]]);
+
+    Pest\Laravel\patch(route('grp.models.seo_content_suggestion.dismiss', $suggestion->id))->assertSessionHasNoErrors();
+
+    expect($suggestion->refresh()->state)->toBe(App\Enums\Web\Seo\SeoContentSuggestionStateEnum::DISMISSED);
 });

@@ -10,21 +10,17 @@ namespace App\Actions\Web\Seo\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
-use App\Actions\Web\Seo\GenerateSeoContentBrief;
 use App\Actions\Web\Seo\GetKeywordIdeas;
 use App\Actions\Web\Seo\GetSeoRankingsOverview;
 use App\Actions\Web\Seo\PostSerpTasks;
 use App\Enums\UI\Web\SeoKeywordsTabsEnum;
 use App\Enums\UI\Web\SeoSiteTabsEnum;
-use App\Enums\Web\Seo\SeoContentBriefStateEnum;
 use App\Enums\Web\Seo\SeoKeywordFrequencyEnum;
 use App\Enums\Web\Seo\SeoResearchScopeEnum;
 use App\Http\Resources\Web\SeoRankingResource;
 use App\Http\Resources\Web\SeoTrackedKeywordResource;
-use App\Models\Catalogue\Shop;
 use App\Models\Helpers\Country;
 use App\Models\Helpers\Language;
-use App\Models\Web\SeoContentBrief;
 use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use Closure;
@@ -49,21 +45,19 @@ class ShowSeoSiteKeywords extends OrgAction
 
     private const int SEARCH_CONSOLE_ROWS = 50;
 
-    private const int CONTENT_BRIEFS = 50;
-
     public function asController(SeoSite $seoSite, ActionRequest $request): SeoSite
     {
-        $this->initialisationFromGroup(group(), $request)->withTab(array_keys($this->subTabs($seoSite)));
+        $this->initialisationFromGroup(group(), $request)->withTab(array_keys($this->subTabs()));
 
         return $seoSite;
     }
 
     /**
-     * Content briefs still read a shop, so only our own sites have them for now (INI-715).
+     * Content briefs moved to the Content tab of our own sites (INI-715).
      */
-    private function subTabs(SeoSite $site): array
+    private function subTabs(): array
     {
-        return $site->shop ? SeoKeywordsTabsEnum::navigation() : SeoKeywordsTabsEnum::navigationOnly([SeoKeywordsTabsEnum::RESEARCH->value, SeoKeywordsTabsEnum::TRACKED_KEYWORDS->value, SeoKeywordsTabsEnum::RANKINGS->value]);
+        return SeoKeywordsTabsEnum::navigation();
     }
 
     /**
@@ -186,40 +180,6 @@ class ShowSeoSiteKeywords extends OrgAction
         ];
     }
 
-    private function contentBriefs(Shop $shop): array
-    {
-        return [
-            'results'      => GenerateSeoContentBrief::RESULTS,
-            'isConfigured' => DataForSeoClient::make() !== null,
-            'storeRoute'   => $this->canEdit ? [
-                'name'       => 'grp.models.shop.seo.content_brief.store',
-                'parameters' => [$shop->id],
-            ] : null,
-            'briefs'       => $shop->seoContentBriefs()
-                ->with('requestedBy:id,contact_name,username')
-                ->latest('created_at')
-                ->limit(self::CONTENT_BRIEFS)
-                ->get()
-                ->map(fn (SeoContentBrief $brief) => [
-                    'id'            => $brief->id,
-                    'keyword'       => $brief->keyword,
-                    'country_code'  => $brief->country_code,
-                    'language_code' => $brief->language_code,
-                    'state'         => $brief->state === SeoContentBriefStateEnum::PENDING && !$brief->isBeingWritten() ? SeoContentBriefStateEnum::FAILED->value : $brief->state->value,
-                    'error'         => $brief->state === SeoContentBriefStateEnum::PENDING && !$brief->isBeingWritten() ? __('The brief was not finished. Write it again.') : $brief->error,
-                    'title'         => Arr::get($brief->brief ?? [], 'title'),
-                    'pages_read'    => Arr::get($brief->stats ?? [], 'pages_read'),
-                    'median_words'  => Arr::get($brief->stats ?? [], 'median_words'),
-                    'requested_by'  => $brief->requestedBy?->contact_name ?? $brief->requestedBy?->username,
-                    'created_at'    => $brief->created_at?->toIso8601String(),
-                    'show_route'    => ['name' => 'grp.json.seo_content_brief.show', 'parameters' => [$brief->id]],
-                    'retry_route'   => $this->canEdit ? ['name' => 'grp.models.seo_content_brief.retry', 'parameters' => [$brief->id]] : null,
-                    'delete_route'  => $this->canEdit ? ['name' => 'grp.models.seo_content_brief.delete', 'parameters' => [$brief->id]] : null,
-                ])
-                ->all(),
-        ];
-    }
-
     /**
      * The shop's tags with how many keywords carry each, and the result-page features seen in the
      * latest checks with how many keywords show them and how many show our website in them.
@@ -269,7 +229,6 @@ class ShowSeoSiteKeywords extends OrgAction
     {
         $title = __('Keywords');
         $query = $this->researchQuery($site, $request);
-        $shop  = $site->shop;
 
         return Inertia::render(
             'Org/Web/SeoSiteKeywords',
@@ -285,7 +244,7 @@ class ShowSeoSiteKeywords extends OrgAction
                 'workspace'   => SeoSiteTabsEnum::workspace($site, SeoSiteTabsEnum::KEYWORDS),
                 'tabs'        => [
                     'current'    => $this->tab,
-                    'navigation' => $this->subTabs($site),
+                    'navigation' => $this->subTabs(),
                 ],
                 'canEdit'     => $this->canEdit,
                 'routes'      => [
@@ -337,11 +296,6 @@ class ShowSeoSiteKeywords extends OrgAction
                 SeoKeywordsTabsEnum::RANKINGS->value => $this->tabProp(
                     SeoKeywordsTabsEnum::RANKINGS,
                     fn () => $this->rankings($site)
-                ),
-
-                SeoKeywordsTabsEnum::CONTENT_BRIEFS->value => $this->tabProp(
-                    SeoKeywordsTabsEnum::CONTENT_BRIEFS,
-                    fn () => $shop ? $this->contentBriefs($shop) : null
                 ),
             ]
         )->table(IndexSeoTrackedKeywords::make()->tableStructure(prefix: SeoKeywordsTabsEnum::TRACKED_KEYWORDS->value))

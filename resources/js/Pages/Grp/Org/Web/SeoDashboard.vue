@@ -22,15 +22,15 @@ import SeoDashboardMissingPages from "@/Components/Seo/SeoDashboardMissingPages.
 import SeoDashboardPageViews from "@/Components/Seo/SeoDashboardPageViews.vue"
 import SeoDashboardVisitors from "@/Components/Seo/SeoDashboardVisitors.vue"
 import SeoReportToggle from "@/Components/Seo/SeoReportToggle.vue"
+import SeoSearchConsoleCard from "@/Components/Seo/SeoSearchConsoleCard.vue"
+import SeoPageSpeedCard from "@/Components/Seo/SeoPageSpeedCard.vue"
+import { accentColor, comparedDataset, comparedSeries, comparedWithText, dailyChartOptions, fillCalendar, formatDay } from "@/Components/Seo/seoCharts"
+import type { PageSpeedSummary, SearchPerformance } from "@/Components/Seo/seoCharts"
 import TableSearchConsoleQueries from "@/Components/Tables/Grp/Org/Web/TableSearchConsoleQueries.vue"
 import TableWebpagesPageSpeed from "@/Components/Tables/Grp/Org/Web/TableWebpagesPageSpeed.vue"
-import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
-import { coreWebVitalRating, formatCoreWebVital, ratingStyles } from "@/Components/DataDisplay/coreWebVitals"
-import type { CoreWebVital } from "@/Components/DataDisplay/coreWebVitals"
 import Tabs from "@/Components/Navigation/Tabs.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
-import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { Intervals, Settings } from "@/types/Components/Dashboard"
@@ -86,38 +86,6 @@ type WebsitePerformance = PerformanceSummary & {
     conversions_tracked_since: string | null
     comparison: PerformanceComparison | null
     daily: DailyTraffic[]
-}
-
-type DailySearch = {
-    day: string
-    clicks: number
-    impressions: number
-}
-
-type DeviceVitals = { lcp: number | null, inp: number | null, cls: number | null, samples?: number } | null
-
-type PageSpeedSummary = {
-    crux: { period_start: string | null, period_end: string | null, devices: Record<"phone" | "desktop", DeviceVitals> } | null
-    visitors: { days: number, devices: Record<"phone" | "desktop", DeviceVitals> } | null
-}
-
-type SearchSummary = {
-    days_with_data: number
-    first_day: string | null
-    last_day: string | null
-    clicks: number
-    impressions: number
-    ctr: number
-    position: number | null
-    daily: DailySearch[]
-}
-
-type SearchPerformance = SearchSummary & {
-    is_connected: boolean
-    site_url: string | null
-    service_account_email: string | null
-    latest_stored_day: string | null
-    comparison: (SearchSummary & { from: string, to: string, label: string | null }) | null
 }
 
 type PerformanceWebsite = {
@@ -213,62 +181,6 @@ const tabComponent = computed(() => ({
     page_speed: TableWebpagesPageSpeed,
 })[currentTab.value])
 
-type SpeedSource = "crux" | "visitors"
-
-const speedSource = ref<SpeedSource>(props.page_speed_summary?.crux ? "crux" : "visitors")
-
-const speedSourceOptions = [
-    { label: ctrans("Google"), value: "crux" },
-    { label: ctrans("Our visitors"), value: "visitors" },
-]
-
-const speedDevices = [
-    { key: "phone" as const, label: ctrans("Mobile") },
-    { key: "desktop" as const, label: ctrans("Desktop") },
-]
-
-const speedMetrics: Array<{ key: CoreWebVital, label: string, description: string }> = [
-    { key: "lcp", label: "LCP", description: ctrans("Largest Contentful Paint: how long until the main content shows. Good is 2.5 s or less") },
-    { key: "inp", label: "INP", description: ctrans("Interaction to Next Paint: how fast the page reacts to a tap or click. Good is 200 ms or less") },
-    { key: "cls", label: "CLS", description: ctrans("Cumulative Layout Shift: how much the page jumps while loading. Good is 0.1 or less") },
-]
-
-const speedData = computed(() => props.page_speed_summary?.[speedSource.value] ?? null)
-
-const speedPeriodText = computed(() => {
-    if (speedSource.value === "crux") {
-        const crux = props.page_speed_summary?.crux
-
-        return crux?.period_end
-            ? ctrans("Chrome users, 28 days to :date", { date: useFormatTime(`${crux.period_end}T00:00:00`, { formatTime: "mdy" }) })
-            : ""
-    }
-
-    const visitors = props.page_speed_summary?.visitors
-
-    return visitors ? ctrans("Measured in visitors' browsers, last :days days", { days: visitors.days }) : ""
-})
-
-const deviceVerdict = (vitals: DeviceVitals) => {
-    if (!vitals) {
-        return null
-    }
-
-    const ratings = speedMetrics.map((metric) => coreWebVitalRating(metric.key, vitals[metric.key])).filter((rating) => rating !== null)
-
-    if (!ratings.length) {
-        return null
-    }
-
-    return ratings.includes("poor") ? "poor" : ratings.includes("needs_improvement") ? "needs_improvement" : "good"
-}
-
-const verdictText = (rating: "good" | "needs_improvement" | "poor") => ({
-    good: ctrans("Passes Core Web Vitals"),
-    needs_improvement: ctrans("Needs improvement"),
-    poor: ctrans("Fails Core Web Vitals"),
-})[rating]
-
 const reloadOnly = computed(() => ["intervals", "compare", "performance", "search", currentTab.value])
 
 const compareReloadOnly = computed(() => ["compare", "performance", "search", currentTab.value])
@@ -279,8 +191,6 @@ const isLoadingOnTable = ref(false)
 provide("isLoadingOnTable", isLoadingOnTable)
 
 const hasData = computed(() => (props.performance?.days_with_data ?? 0) > 0)
-
-const formatDay = (day: string, pattern: string) => useFormatTime(`${day}T00:00:00`, { formatTime: pattern })
 
 const periodText = computed(() => {
     if (!props.performance?.first_day || !props.performance?.last_day) {
@@ -317,14 +227,6 @@ const formatPercentage = (percentage: number) => `${percentage.toFixed(1)}%`
 const comparison = computed(() => props.performance?.comparison ?? null)
 
 const comparisonHasData = computed(() => (comparison.value?.days_with_data ?? 0) > 0)
-
-const comparedWithText = (compared: { label: string | null, from: string, to: string } | null | undefined) => compared
-    ? ctrans("Compared with :period, :from to :to", {
-        period: (compared.label ?? "").toLowerCase(),
-        from: formatDay(compared.from, "mdy"),
-        to: formatDay(compared.to, "mdy"),
-    })
-    : ""
 
 type Delta = {
     previous: number | null
@@ -384,63 +286,7 @@ const deviceSessions = computed<ShareSegment[]>(() => {
     ].map((segment) => ({ ...segment, percentage: percentageOf(segment.value, performance.sessions) }))
 })
 
-const accentColor = () => getComputedStyle(document.documentElement).getPropertyValue("--app-accent").trim() || "#4f46e5"
-
-const toDayKey = (date: Date) => [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-].join("-")
-
-const fillCalendar = <Key extends string>(records: Array<{ day: string } & Record<Key, number>>, keys: Key[]) => {
-    const toCalendarDay = (day: string, record?: Record<Key, number>) => ({
-        day,
-        ...Object.fromEntries(keys.map((key) => [key, record?.[key] ?? null])),
-    }) as { day: string } & Record<Key, number | null>
-
-    if (records.length < 2) {
-        return records.map((record) => toCalendarDay(record.day, record))
-    }
-
-    const recordsByDay = new Map(records.map((record) => [record.day, record]))
-    const calendar = []
-    const cursor = new Date(`${records[0].day}T00:00:00`)
-    const lastDay = new Date(`${records[records.length - 1].day}T00:00:00`)
-
-    while (cursor <= lastDay) {
-        const day = toDayKey(cursor)
-
-        calendar.push(toCalendarDay(day, recordsByDay.get(day)))
-        cursor.setDate(cursor.getDate() + 1)
-    }
-
-    return calendar
-}
-
 const dailyTraffic = computed(() => fillCalendar(props.performance?.daily ?? [], ["visitors", "page_views"]))
-
-/**
- * The compared period's values of one figure on the days of the chart: the backend has already
- * moved each compared day onto the matching day of the period.
- */
-const comparedSeries = <Row extends { day: string }>(days: { day: string }[], compared: Row[] | undefined, value: (record: Row) => number) => {
-    const byDay = new Map((compared ?? []).map((record) => [record.day, value(record)]))
-
-    return days.map((record) => byDay.get(record.day) ?? null)
-}
-
-const comparedDataset = (figure: string, period: string | null | undefined, data: (number | null)[], extra: Record<string, unknown> = {}) => ({
-    label: ctrans(":figure, :period", { figure, period: (period ?? "").toLowerCase() }),
-    data,
-    spanGaps: false,
-    borderColor: accentColor(),
-    backgroundColor: accentColor(),
-    borderWidth: 1.5,
-    borderDash: [2, 3],
-    pointRadius: 0,
-    tension: 0.25,
-    ...extra,
-})
 
 const showDailyChart = computed(() => (props.performance?.daily.length ?? 0) > 1)
 
@@ -475,20 +321,6 @@ const dailyChartData = computed(() => {
         ],
     }
 })
-
-const dailyChartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    animation: false,
-    interaction: { mode: "index", intersect: false },
-    plugins: {
-        legend: { position: "bottom", align: "start", labels: { boxWidth: 12, boxHeight: 2, color: "#4b5563" } },
-    },
-    scales: {
-        x: { grid: { display: false }, ticks: { color: "#6b7280", maxTicksLimit: 8, maxRotation: 0 } },
-        y: { beginAtZero: true, border: { display: false }, grid: { color: "#f3f4f6" }, ticks: { color: "#6b7280", precision: 0, maxTicksLimit: 5 } },
-    },
-}
 
 type ConversionMetricKey = "add_to_baskets" | "checkouts" | "purchases" | "revenue" | "conversion_rate" | "average_order_value"
 
@@ -613,97 +445,6 @@ const conversionChartData = computed(() => {
 const conversionChartSummary = computed(() => ctrans("Add to basket, checkouts and purchases per day, :from to :to", {
     from: props.performance?.first_day ? formatDay(props.performance.first_day, "mdy") : "",
     to: props.performance?.last_day ? formatDay(props.performance.last_day, "mdy") : "",
-}))
-
-const isSearchConnected = computed(() => props.search?.is_connected ?? false)
-
-const hasSearchData = computed(() => (props.search?.days_with_data ?? 0) > 0)
-
-const searchPeriodText = computed(() => {
-    if (!props.search?.first_day || !props.search?.last_day) {
-        return ""
-    }
-
-    return ctrans(":from to :to, :days days with data", {
-        from: formatDay(props.search.first_day, "mdy"),
-        to: formatDay(props.search.last_day, "mdy"),
-        days: locale.number(props.search.days_with_data),
-    })
-})
-
-const latestSearchDayText = computed(() => props.search?.latest_stored_day
-    ? ctrans("Latest day from Google: :day", { day: formatDay(props.search.latest_stored_day, "mdy") })
-    : "")
-
-const searchComparison = computed(() => props.search?.comparison ?? null)
-
-const searchComparisonHasData = computed(() => (searchComparison.value?.days_with_data ?? 0) > 0)
-
-const searchMetrics = computed(() => {
-    const search = props.search
-
-    if (!search) {
-        return []
-    }
-
-    const compared = searchComparison.value
-
-    return [
-        { label: ctrans("Impressions"), value: locale.number(search.impressions), current: search.impressions, delta: compared ? { previous: compared.impressions, format: locale.number } : null },
-        { label: ctrans("CTR"), value: `${locale.number(search.ctr)}%`, current: search.ctr, delta: compared ? { previous: compared.ctr, unit: "points" as const, format: (value: number) => `${locale.number(value)}%` } : null },
-        { label: ctrans("Avg. position"), value: search.position !== null ? locale.number(search.position) : "-", current: search.position, delta: compared ? { previous: compared.position, unit: "difference" as const, better: "down" as const, format: locale.number } : null },
-    ]
-})
-
-const dailySearch = computed(() => fillCalendar(props.search?.daily ?? [], ["clicks", "impressions"]))
-
-const showSearchChart = computed(() => (props.search?.daily.length ?? 0) > 1)
-
-const searchChartData = computed(() => {
-    const pointRadius = dailySearch.value.length > 45 ? 0 : 2
-
-    return {
-        labels: dailySearch.value.map((record) => formatDay(record.day, "d MMM")),
-        datasets: [
-            {
-                label: ctrans("Clicks"),
-                data: dailySearch.value.map((record) => record.clicks),
-                yAxisID: "y",
-                spanGaps: false,
-                borderColor: accentColor(),
-                backgroundColor: accentColor(),
-                borderWidth: 2,
-                pointRadius,
-                tension: 0.25,
-            },
-            {
-                label: ctrans("Impressions"),
-                data: dailySearch.value.map((record) => record.impressions),
-                yAxisID: "impressions",
-                spanGaps: false,
-                borderColor: "#9ca3af",
-                backgroundColor: "#9ca3af",
-                borderWidth: 1.5,
-                borderDash: [4, 3],
-                pointRadius,
-                tension: 0.25,
-            },
-            ...(searchComparison.value ? [comparedDataset(ctrans("Clicks"), searchComparison.value.label, comparedSeries(dailySearch.value, searchComparison.value.daily, (record) => record.clicks), { yAxisID: "y" })] : []),
-        ],
-    }
-})
-
-const searchChartOptions = {
-    ...dailyChartOptions,
-    scales: {
-        ...dailyChartOptions.scales,
-        impressions: { position: "right", beginAtZero: true, border: { display: false }, grid: { display: false }, ticks: { color: "#9ca3af", precision: 0, maxTicksLimit: 5 } },
-    },
-}
-
-const searchChartSummary = computed(() => ctrans("Google Search clicks and impressions per day, :from to :to", {
-    from: props.search?.first_day ? formatDay(props.search.first_day, "mdy") : "",
-    to: props.search?.last_day ? formatDay(props.search.last_day, "mdy") : "",
 }))
 
 const dailyChartSummary = computed(() => ctrans("Visitors and page views per day, :from to :to", {
@@ -911,141 +652,9 @@ const dailyChartSummary = computed(() => ctrans("Visitors and page views per day
             </dl>
         </section>
 
-        <section
-            v-if="search"
-            :aria-label="ctrans('Google Search performance')"
-            :aria-busy="isLoadingOnTable"
-            class="relative mx-4 mb-4 rounded-xl bg-white ring-1 ring-gray-200">
-            <div v-if="isLoadingOnTable" class="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-white/60">
-                <LoadingIcon class="text-3xl text-[--app-accent-strong]" />
-            </div>
+        <SeoSearchConsoleCard v-if="search" :search="search" :domain="website?.domain ?? ''" />
 
-            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 pt-4">
-                <p class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
-                    <span class="font-medium text-gray-900">{{ ctrans("Google Search") }}</span>
-                    <span v-if="search.site_url" class="break-all text-gray-600">{{ search.site_url }}</span>
-                </p>
-                <span v-if="hasSearchData" class="text-right text-xs text-gray-500">
-                    {{ searchPeriodText }}
-                    <span v-if="searchComparison" class="block">{{ comparedWithText(searchComparison) }}</span>
-                </span>
-            </div>
-
-            <div v-if="!isSearchConnected" class="px-5 pb-5 pt-3 text-sm text-gray-600">
-                <p>{{ ctrans("Aiku cannot read Google Search Console for :domain yet.", { domain: website?.domain ?? "" }) }}</p>
-                <p v-if="search.service_account_email" class="mt-1">
-                    {{ ctrans("Add this account as a user on the domain's Search Console property:") }}
-                    <span class="break-all font-mono text-xs text-gray-900">{{ search.service_account_email }}</span>
-                </p>
-                <p v-else class="mt-1">{{ ctrans("No Google service account is set up on this installation.") }}</p>
-            </div>
-
-            <p v-else-if="!search.latest_stored_day" class="px-5 pb-5 pt-3 text-sm text-gray-600">
-                {{ ctrans("Search Console data is fetched every night. The first fetch loads the last 16 months.") }}
-            </p>
-
-            <p v-else-if="!hasSearchData" class="px-5 pb-5 pt-3 text-sm text-gray-600">
-                {{ ctrans("No Google Search data in this period. Google sends it two to three days late.") }}
-                <span class="text-gray-500">{{ latestSearchDayText }}</span>
-            </p>
-
-            <template v-else>
-                <div
-                    class="grid grid-cols-1 gap-x-8 gap-y-6 px-5 pb-5 pt-5"
-                    :class="{ 'lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]': showSearchChart }">
-                    <div class="flex flex-col justify-between gap-y-5">
-                        <div>
-                            <div class="flex flex-wrap items-center gap-x-2">
-                                <span class="text-4xl font-semibold tabular-nums tracking-tight text-gray-900">{{ locale.number(search.clicks) }}</span>
-                                <DeltaBadge v-if="searchComparison" :current="search.clicks" :previous="searchComparison.clicks" :unavailable="!searchComparisonHasData" :label="searchComparison.label ?? undefined" :format="locale.number" />
-                            </div>
-                            <div class="mt-1 text-sm text-gray-600">{{ ctrans("Clicks") }}</div>
-                            <div class="text-xs text-gray-500">{{ latestSearchDayText }}</div>
-                        </div>
-
-                        <dl class="space-y-1 text-sm">
-                            <div v-for="metric in searchMetrics" :key="metric.label" class="flex items-center gap-2">
-                                <dt class="text-gray-600">{{ metric.label }}</dt>
-                                <dd class="ml-auto flex items-center gap-1.5 tabular-nums text-gray-900">
-                                    <DeltaBadge
-                                        v-if="metric.delta"
-                                        :current="metric.current"
-                                        :previous="metric.delta.previous"
-                                        :unit="metric.delta.unit"
-                                        :better="metric.delta.better"
-                                        :format="metric.delta.format"
-                                        :unavailable="!searchComparisonHasData"
-                                        :label="searchComparison?.label ?? undefined" />
-                                    {{ metric.value }}
-                                </dd>
-                            </div>
-                        </dl>
-                    </div>
-
-                    <div v-if="showSearchChart" class="min-w-0">
-                        <div class="h-56 sm:h-64" role="img" :aria-label="searchChartSummary">
-                            <Chart type="line" :data="searchChartData" :options="searchChartOptions" class="h-full" />
-                        </div>
-                    </div>
-                </div>
-            </template>
-        </section>
-
-        <section
-            v-if="page_speed_summary"
-            :aria-label="ctrans('Page speed')"
-            class="relative mx-4 mb-4 rounded-xl bg-white ring-1 ring-gray-200">
-            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-4">
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                    <span class="font-medium text-gray-900">{{ ctrans("Page speed") }}</span>
-                    <SegmentedToggle v-model="speedSource" :options="speedSourceOptions" :aria-label="ctrans('Data source')" />
-                </div>
-                <span v-if="speedPeriodText" class="text-xs text-gray-500">{{ speedPeriodText }}</span>
-            </div>
-
-            <p v-if="!speedData" class="px-5 pb-5 pt-3 text-sm text-gray-600">
-                {{
-                    speedSource === "crux"
-                        ? ctrans("Google has not reported this website yet. It needs enough Chrome visits over 28 days, and the report is fetched every Tuesday.")
-                        : ctrans("Not enough page loads measured in visitors' browsers in the last 28 days.")
-                }}
-            </p>
-
-            <div v-else class="grid grid-cols-1 gap-x-8 gap-y-5 px-5 pb-5 pt-4 sm:grid-cols-2">
-                <div v-for="device in speedDevices" :key="device.key">
-                    <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-                        <h3 class="text-sm font-medium text-gray-900">{{ device.label }}</h3>
-                        <span
-                            v-if="deviceVerdict(speedData.devices[device.key])"
-                            class="inline-flex items-center gap-1.5 text-xs"
-                            :class="ratingStyles[deviceVerdict(speedData.devices[device.key])!].text">
-                            <span class="size-2 rounded-full" :class="ratingStyles[deviceVerdict(speedData.devices[device.key])!].dot" aria-hidden="true" />
-                            {{ verdictText(deviceVerdict(speedData.devices[device.key])!) }}
-                        </span>
-                        <span v-else class="text-xs text-gray-500">{{ ctrans("No data") }}</span>
-                    </div>
-
-                    <dl v-if="speedData.devices[device.key]" class="mt-2 divide-y divide-gray-100 text-sm">
-                        <div v-for="metric in speedMetrics" :key="metric.key" class="flex items-center gap-2 py-1.5">
-                            <dt class="text-gray-600" v-tooltip="metric.description">{{ metric.label }}</dt>
-                            <dd class="ml-auto flex items-center gap-1.5 tabular-nums text-gray-900">
-                                {{ formatCoreWebVital(metric.key, speedData.devices[device.key]?.[metric.key]) }}
-                                <span
-                                    v-if="coreWebVitalRating(metric.key, speedData.devices[device.key]?.[metric.key])"
-                                    class="size-2 rounded-full"
-                                    :class="ratingStyles[coreWebVitalRating(metric.key, speedData.devices[device.key]?.[metric.key])!].dot"
-                                    :title="ratingStyles[coreWebVitalRating(metric.key, speedData.devices[device.key]?.[metric.key])!].label" />
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
-            </div>
-
-            <div v-if="website" class="border-t border-gray-100 px-5 py-3 text-xs text-gray-500">
-                {{ ctrans("75th percentile of real page loads.") }}
-                <Link :href="route(website.route.name, website.route.parameters)" class="text-gray-700 underline underline-offset-2 hover:text-gray-900">{{ ctrans("See the weekly history") }}</Link>
-            </div>
-        </section>
+        <SeoPageSpeedCard v-if="page_speed_summary" :summary="page_speed_summary" :historyRoute="website?.route ?? null" />
 
         <section
             v-if="website"

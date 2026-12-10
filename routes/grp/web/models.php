@@ -1632,7 +1632,6 @@ Route::name('banner.')->prefix('banner/{banner:id}')->group(function () {
 });
 
 Route::name('shop.')->prefix('shop/{shop:id}')->group(function () {
-    Route::post('seo/content-briefs', StoreSeoContentBrief::class)->name('seo.content_brief.store');
     Route::post('seo/report-subscription', ToggleSeoReportSubscription::class)->name('seo.report_subscription.toggle');
     Route::post('email-chat', [StartCustomerEmailChat::class, 'inShop'])->name('email_chat.store');
     Route::patch('customer-email-template/{customerEmailTemplate:id}', UpdateCustomerEmailTemplate::class)->name('customer_email_template.update');
@@ -2102,6 +2101,7 @@ Route::post('/group/seo-sites/{seoSite:id}/ai-prompts', StoreSeoAiPrompt::class)
 Route::patch('/group/seo-sites/{seoSite:id}/ai-brand-names', UpdateSeoAiBrandNames::class)->name('group.seo_site.ai_brand_names.update');
 Route::post('/group/seo-sites/{seoSite:id}/ai-visibility-run', RunSeoAiVisibility::class)->name('group.seo_site.ai_visibility_run.store');
 Route::post('/group/seo-sites/{seoSite:id}/site-audit', StartSiteAudit::class)->name('group.seo_site.site_audit.store');
+Route::post('/group/seo-sites/{seoSite:id}/content-briefs', [StoreSeoContentBrief::class, 'inSeoSite'])->name('group.seo_site.content_brief.store');
 
 Route::patch('/{mailshot:id}/mailshot', UpdateMailshot::class)->name('shop.mailshot.update');
 Route::patch('/{mailshot:id}/mailshot/url-utm', UpdateMailshotUrlUtm::class)->name('shop.mailshot.url-utm.update');

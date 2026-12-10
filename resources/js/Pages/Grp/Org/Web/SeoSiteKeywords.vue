@@ -12,7 +12,6 @@ import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
 import SeoKeywordResearch from "@/Components/Seo/SeoKeywordResearch.vue"
 import TableSeoTrackedKeywords from "@/Components/Tables/Grp/Org/Web/TableSeoTrackedKeywords.vue"
 import SeoRankings from "@/Components/Seo/SeoRankings.vue"
-import SeoContentBriefs from "@/Components/Seo/SeoContentBriefs.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { useTabChange } from "@/Composables/tab-change"
@@ -36,7 +35,6 @@ const props = defineProps<{
     research?: object | null
     tracked_keywords?: object
     rankings?: { paid_only?: boolean } | null
-    content_briefs?: object
 }>()
 
 const currentTab = ref(props.tabs.current)
@@ -46,7 +44,6 @@ const tabComponent = computed(() => ({
     research: SeoKeywordResearch,
     tracked_keywords: TableSeoTrackedKeywords,
     rankings: SeoRankings,
-    content_briefs: SeoContentBriefs,
 })[currentTab.value])
 </script>
 

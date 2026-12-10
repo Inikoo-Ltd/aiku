@@ -21,6 +21,7 @@ trait WithSeoEditAuthorisation
             return true;
         }
 
-        return $this->canEditSeo($request->user(), $this->shop);
+        // The group SEO team works on every shop's SEO from the SEO menu (INI-715)
+        return $this->canEditSeo($request->user(), $this->shop) || $this->canViewGroupSeo($request->user());
     }
 }

@@ -11,7 +11,7 @@ import { ctrans } from "@/Composables/useTrans"
 defineOptions({ inheritAttrs: false })
 
 defineProps<{
-    data: { table: object, website: { id: number, domain: string, url: string }, retention_days: number, can_edit: boolean }
+    data: { table: object, website: { id: number, domain: string, url: string, shop?: string }, retention_days: number, can_edit: boolean }
     tab: string
 }>()
 </script>
