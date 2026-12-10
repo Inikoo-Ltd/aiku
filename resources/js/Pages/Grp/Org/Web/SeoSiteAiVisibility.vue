@@ -11,6 +11,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChartLine, faComments, faLink, faSyncAlt } from "@fal"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
+import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SeoAiVisibilityOverview from "@/Components/Seo/SeoAiVisibilityOverview.vue"
 import SeoAiPrompts from "@/Components/Seo/SeoAiPrompts.vue"
@@ -24,12 +25,14 @@ import { Navigation } from "@/types/Tabs"
 
 library.add(faChartLine, faComments, faLink, faSyncAlt)
 
+/* The AI visibility tab of an SEO site's workspace (INI-713) */
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes
+    site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
+    workspace: { current: string, navigation: Navigation, routes: Record<string, routeType> }
     tabs: { current: string, navigation: Navigation }
     canEdit: boolean
-    isUsable: boolean
     isConfigured: boolean
     runRoute: routeType | null
     overview?: object | null
@@ -76,10 +79,11 @@ const run = () => {
                 :label="ctrans('Fetch data')"
                 icon="fal fa-sync-alt"
                 :loading="isRunning"
-                v-tooltip="ctrans('Asks ChatGPT the prompts that are due and fetches how often AI answers mention this website and its competitors, now instead of waiting for the schedule. Done once a day at most. Costs about 10 cents of DataForSEO credit and 0.4 cent per prompt.')"
+                v-tooltip="ctrans('Asks ChatGPT the prompts that are due and fetches how often AI answers mention this site and its competitors, now instead of waiting for the schedule. Done once a day at most. Costs about 10 cents of DataForSEO credit and 0.4 cent per prompt.')"
                 @click="run" />
         </template>
     </PageHeading>
+    <SeoSiteWorkspace :site="site" :tabs="workspace" />
     <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
     <p v-if="runError" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-red-700 ring-1 ring-gray-200">
@@ -90,12 +94,7 @@ const run = () => {
         {{ ctrans("DataForSEO is not set up, so no prompt is sent to ChatGPT. Add DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD to the environment.") }}
     </p>
 
-    <p v-if="!isUsable" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-600 ring-1 ring-gray-200">
-        {{ ctrans("This shop needs a website before ChatGPT's answers can be checked for it.") }}
-    </p>
-
     <component
-        v-else
         :is="tabComponent"
         :key="currentTab"
         :data="props[currentTab as keyof typeof props]"

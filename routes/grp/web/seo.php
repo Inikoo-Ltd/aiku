@@ -20,6 +20,7 @@ use App\Actions\Web\Seo\UI\ExportSeoAuditPdf;
 use App\Actions\Web\Seo\UI\ShowSeoApiUsage;
 use App\Actions\Web\Seo\UI\ShowSeoPortfolio;
 use App\Actions\Web\Seo\ExportSeoTable;
+use App\Actions\Web\Seo\UI\ShowSeoSiteAiVisibility;
 use App\Actions\Web\Seo\UI\ShowSeoSiteBacklinks;
 use App\Actions\Web\Seo\UI\ShowSeoSiteCompetitors;
 use App\Actions\Web\Seo\UI\ShowSeoSiteKeywords;
@@ -31,6 +32,7 @@ Route::get('sites/{seoSite:id}', ShowSeoSiteOverview::class)->name('sites.show')
 Route::get('sites/{seoSite:id}/keywords', ShowSeoSiteKeywords::class)->name('sites.keywords');
 Route::get('sites/{seoSite:id}/backlinks', ShowSeoSiteBacklinks::class)->name('sites.backlinks');
 Route::get('sites/{seoSite:id}/competitors', ShowSeoSiteCompetitors::class)->name('sites.competitors');
+Route::get('sites/{seoSite:id}/ai-visibility', ShowSeoSiteAiVisibility::class)->name('sites.ai_visibility');
 Route::get('sites/{seoSite:id}/export/{table}', [ExportSeoTable::class, 'inSite'])->name('sites.export_table');
 Route::get('sites/{seoSite:id}/audits/{seoAudit:id}/pdf', ExportSeoAuditPdf::class)->withoutScopedBindings()->name('sites.audit_pdf');
 Route::get('api-usage', ShowSeoApiUsage::class)->name('api_usage');

@@ -1634,9 +1634,6 @@ Route::name('banner.')->prefix('banner/{banner:id}')->group(function () {
 Route::name('shop.')->prefix('shop/{shop:id}')->group(function () {
     Route::post('seo/content-briefs', StoreSeoContentBrief::class)->name('seo.content_brief.store');
     Route::post('seo/report-subscription', ToggleSeoReportSubscription::class)->name('seo.report_subscription.toggle');
-    Route::post('seo/ai-prompts', StoreSeoAiPrompt::class)->name('seo.ai_prompt.store');
-    Route::patch('seo/ai-brand-names', UpdateSeoAiBrandNames::class)->name('seo.ai_brand_names.update');
-    Route::post('seo/ai-visibility-run', RunSeoAiVisibility::class)->name('seo.ai_visibility_run.store');
     Route::post('email-chat', [StartCustomerEmailChat::class, 'inShop'])->name('email_chat.store');
     Route::patch('customer-email-template/{customerEmailTemplate:id}', UpdateCustomerEmailTemplate::class)->name('customer_email_template.update');
     Route::patch('customers/shop-type', UpdateCustomersShopType::class)->name('customers.shop_type.update');
@@ -2102,6 +2099,9 @@ Route::post('/group/seo-sites/{seoSite:id}/keyword-tags/assign', SetSeoKeywordTa
 Route::post('/group/seo-sites/{seoSite:id}/keyword-checks', CheckSeoKeywordsNow::class)->name('group.seo_site.keyword_checks.store');
 Route::post('/group/seo-sites/{seoSite:id}/rank-checks', RunSeoRankChecks::class)->name('group.seo_site.rank_checks.store');
 Route::post('/group/seo-sites/{seoSite:id}/backlink-fetch', RunSeoBacklinkFetch::class)->name('group.seo_site.backlink_fetch.store');
+Route::post('/group/seo-sites/{seoSite:id}/ai-prompts', StoreSeoAiPrompt::class)->name('group.seo_site.ai_prompt.store');
+Route::patch('/group/seo-sites/{seoSite:id}/ai-brand-names', UpdateSeoAiBrandNames::class)->name('group.seo_site.ai_brand_names.update');
+Route::post('/group/seo-sites/{seoSite:id}/ai-visibility-run', RunSeoAiVisibility::class)->name('group.seo_site.ai_visibility_run.store');
 
 Route::patch('/{mailshot:id}/mailshot', UpdateMailshot::class)->name('shop.mailshot.update');
 Route::patch('/{mailshot:id}/mailshot/url-utm', UpdateMailshotUrlUtm::class)->name('shop.mailshot.url-utm.update');

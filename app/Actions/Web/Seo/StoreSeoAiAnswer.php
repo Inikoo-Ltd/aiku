@@ -9,11 +9,11 @@ namespace App\Actions\Web\Seo;
 
 use App\Actions\Web\Webpage\WithWebpageIdsByPath;
 use App\Enums\Web\Website\WebsiteStateEnum;
-use App\Models\Catalogue\Shop;
 use App\Models\Web\SeoAiAnswer;
 use App\Models\Web\SeoAiCitation;
 use App\Models\Web\SeoAiPrompt;
 use App\Models\Web\SeoCompetitor;
+use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -24,7 +24,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
 /**
  * Reads one ChatGPT answer from the DataForSEO LLM Scraper (advanced) into whether it names our brand
  * and the competitors, and which sources it cites. A brand is named when the answer links to its
- * domain or writes one of its names (ours are the shop's AI brand names); image captions do not
+ * domain or writes one of its names (ours are the SEO site's AI brand names); image captions do not
  * count. Its place is its entry in the list the answer is built on (its headings, numbered items or
  * bold lines), because the scraper's brand entities carry descriptions, not names.
  */
@@ -32,8 +32,6 @@ class StoreSeoAiAnswer
 {
     use AsObject;
     use WithWebpageIdsByPath;
-
-    public const string BRAND_NAMES_SETTING = 'seo.ai_brand_names';
 
     /**
      * @var array<string, Website>|null
@@ -48,36 +46,40 @@ class StoreSeoAiAnswer
     /**
      * @return array<int, string>
      */
-    public static function brandNames(Shop $shop): array
+    /**
+     * The names set for the site, else our shop's and website's names, else the site's brand terms (INI-713).
+     */
+    public static function brandNames(SeoSite $site): array
     {
-        $names = Arr::get($shop->settings ?? [], self::BRAND_NAMES_SETTING);
-
-        if (is_array($names) && $names !== []) {
-            return array_values($names);
+        if ($site->ai_brand_names) {
+            return array_values($site->ai_brand_names);
         }
 
-        return collect([$shop->name, $shop->website?->name])->filter()->unique(fn (string $name) => mb_strtolower($name))->values()->all();
+        $names = collect([$site->shop?->name, $site->website?->name])->filter()->unique(fn (string $name) => mb_strtolower($name))->values()->all();
+
+        return $names ?: array_values($site->brand_terms ?? []);
     }
 
     public function handle(SeoAiPrompt $prompt, array $result): SeoAiAnswer
     {
-        $shop      = $prompt->shop;
+        $site      = $prompt->seoSite;
         $date      = Carbon::parse(Arr::get($result, 'datetime') ?? now())->toDateString();
         $markdown  = (string) Arr::get($result, 'markdown');
         $text      = preg_replace('/!\[[^\]]*]\([^)]*\)/u', '', $markdown) ?? $markdown;
         $entries   = $this->listEntries($text);
         $sources   = $this->sources($result);
-        $ourDomain = (string) $shop->website?->domain;
-        $ourNames  = self::brandNames($shop);
+        $ourDomain = (string) $site?->domain;
+        $ourNames  = $site ? self::brandNames($site) : [];
+        $siteCompetitors = $site?->competitors ?? collect();
 
-        $competitors = $shop->seoCompetitors->map(fn (SeoCompetitor $competitor) => [
+        $competitors = $siteCompetitors->map(fn (SeoCompetitor $competitor) => [
             'competitor_id'  => $competitor->id,
             'is_mentioned'   => $this->isNamed($text, $competitor->domain, array_filter([$competitor->label])),
             'is_cited'       => $sources->contains(fn (array $source) => StoreSerpResult::isDomain($source['domain'], $competitor->domain)),
             'brand_position' => $this->place($entries, $competitor->domain, array_filter([$competitor->label])),
         ])->values()->all();
 
-        return DB::transaction(function () use ($prompt, $shop, $date, $result, $markdown, $text, $entries, $sources, $ourDomain, $ourNames, $competitors) {
+        return DB::transaction(function () use ($prompt, $siteCompetitors, $date, $result, $markdown, $text, $entries, $sources, $ourDomain, $ourNames, $competitors) {
             $answer = SeoAiAnswer::updateOrCreate(
                 ['prompt_id' => $prompt->id, 'platform' => SeoAiAnswer::CHAT_GPT, 'date' => $date],
                 [
@@ -96,7 +98,7 @@ class StoreSeoAiAnswer
             $answer->citations()->delete();
 
             $now = now();
-            SeoAiCitation::insert($sources->values()->map(function (array $source, int $index) use ($answer, $shop, $now) {
+            SeoAiCitation::insert($sources->values()->map(function (array $source, int $index) use ($answer, $siteCompetitors, $now) {
                 $website = $this->ourWebsite($source['domain']);
 
                 return [
@@ -105,7 +107,7 @@ class StoreSeoAiAnswer
                     'url'           => $source['url'],
                     'domain'        => $source['domain'],
                     'title'         => $source['title'],
-                    'competitor_id' => $shop->seoCompetitors->first(fn (SeoCompetitor $competitor) => StoreSerpResult::isDomain($source['domain'], $competitor->domain))?->id,
+                    'competitor_id' => $siteCompetitors->first(fn (SeoCompetitor $competitor) => StoreSerpResult::isDomain($source['domain'], $competitor->domain))?->id,
                     'website_id'    => $website?->id,
                     'webpage_id'    => $website ? $this->matchWebpageId($source['url'], $this->webpageIds($website)) : null,
                     'created_at'    => $now,

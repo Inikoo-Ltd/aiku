@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $website_id
  * @property int|null $shop_id
  * @property array $brand_terms
+ * @property array|null $ai_brand_names
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Group $group
@@ -60,7 +61,8 @@ class SeoSite extends Model
             'ownership'   => SeoSiteOwnershipEnum::class,
             'status'      => SeoSiteStatusEnum::class,
             'plan'        => SeoSitePlanEnum::class,
-            'brand_terms' => 'array',
+            'brand_terms'    => 'array',
+            'ai_brand_names' => 'array',
         ];
     }
 
@@ -131,6 +133,11 @@ class SeoSite extends Model
     public function competitors(): HasMany
     {
         return $this->hasMany(SeoCompetitor::class);
+    }
+
+    public function aiPrompts(): HasMany
+    {
+        return $this->hasMany(SeoAiPrompt::class);
     }
 
     public function trackedKeywords(): HasMany

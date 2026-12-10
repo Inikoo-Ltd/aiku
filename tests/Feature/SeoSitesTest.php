@@ -651,20 +651,20 @@ test('the workspace of an SEO site shows a tab once its page exists, and interna
     );
     $tabs = fn (SeoSite $site) => array_keys(App\Enums\UI\Web\SeoSiteTabsEnum::workspace($site, App\Enums\UI\Web\SeoSiteTabsEnum::OVERVIEW)['navigation']);
 
-    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors'])
-        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors']);
+    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility'])
+        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility']);
 
     // Pages added by the module tickets
-    Illuminate\Support\Facades\Route::get('/seo-test-ai-visibility', fn () => '')->name('grp.seo.sites.ai_visibility');
+    Illuminate\Support\Facades\Route::get('/seo-test-site-audit', fn () => '')->name('grp.seo.sites.site_audit');
     Illuminate\Support\Facades\Route::get('/seo-test-search-console', fn () => '')->name('grp.seo.sites.search_console');
     Illuminate\Support\Facades\Route::getRoutes()->refreshNameLookups();
 
-    $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($external, App\Enums\UI\Web\SeoSiteTabsEnum::AI_VISIBILITY);
+    $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($external, App\Enums\UI\Web\SeoSiteTabsEnum::SITE_AUDIT);
 
-    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'search_console'])
-        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility'])
-        ->and($workspace['current'])->toBe('ai_visibility')
-        ->and($workspace['routes']['ai_visibility'])->toBe(['name' => 'grp.seo.sites.ai_visibility', 'parameters' => [$external->id]]);
+    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'search_console'])
+        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit'])
+        ->and($workspace['current'])->toBe('site_audit')
+        ->and($workspace['routes']['site_audit'])->toBe(['name' => 'grp.seo.sites.site_audit', 'parameters' => [$external->id]]);
 });
 
 test('the SEO team manages the competitors of any SEO site from its Competitors tab, at most five, and the shop page redirects there', function () {
@@ -758,4 +758,72 @@ test('the Backlinks tab works for any SEO site: summary and referring domains on
     Pest\Laravel\get(route('grp.org.shops.show.seo.backlinks.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'referring_domains']))
         ->assertStatus(301)
         ->assertRedirectContains('/seo/sites/'.$internal->id.'/backlinks?tab=referring_domains');
+});
+
+test('the AI visibility tab works for any SEO site: prompts, brand names, answers and citations of its own domain, and the shop page redirects there, INI-713', function () {
+    config(['services.dataforseo.login' => null, 'services.dataforseo.password' => null]);
+    Pest\Laravel\actingAs($this->user);
+
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-ai.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $site->aiPrompts()->delete();
+    $site->competitors()->delete();
+    $rival = $site->competitors()->create(['domain' => 'rival-candles.co.uk', 'label' => 'Rival Candles']);
+
+    Pest\Laravel\post(route('grp.models.group.seo_site.ai_prompt.store', $site->id), ['prompt' => 'Where can I buy scented candles in bulk?', 'country_code' => 'gb', 'language_code' => 'en'])->assertSessionHasNoErrors();
+    Pest\Laravel\post(route('grp.models.group.seo_site.ai_prompt.store', $site->id), ['prompt' => 'Where can I buy scented candles in bulk?', 'country_code' => 'GB', 'language_code' => 'en'])->assertSessionHasErrors('prompt');
+    Pest\Laravel\patch(route('grp.models.group.seo_site.ai_brand_names.update', $site->id), ['names' => ['AI Test Candles', 'ai test candles']])->assertSessionHasNoErrors();
+
+    $prompt = $site->aiPrompts()->sole();
+
+    expect($prompt->shop_id)->toBeNull()
+        ->and($site->refresh()->ai_brand_names)->toBe(['AI Test Candles'])
+        ->and(App\Actions\Web\Seo\StoreSeoAiAnswer::brandNames($site))->toBe(['AI Test Candles']);
+
+    App\Actions\Web\Seo\StoreSeoAiAnswer::make()->handle($prompt, [
+        'datetime' => now()->toDateTimeString(),
+        'model'    => 'gpt-test',
+        'markdown' => "Good places:\n\n1. **AI Test Candles** sells in bulk\n2. **Rival Candles** has trade prices\n",
+        'sources'  => [
+            ['url' => 'https://www.aw-test-ai.co.uk/bulk', 'title' => 'Bulk candles'],
+            ['url' => 'https://rival-candles.co.uk/trade', 'title' => 'Trade'],
+        ],
+    ]);
+
+    $props = fn (string $tab) => json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.ai_visibility', [$site->id, 'tab' => $tab]))->assertOk()->viewData('page')['props']), true);
+    $latest = $props('prompts')['prompts']['prompts'][0]['latest'];
+    $cited  = $props('cited_pages')['cited_pages'];
+    $ours   = $props('overview')['overview']['brands'][0];
+
+    expect($latest['is_mentioned'])->toBeTrue()
+        ->and($latest['brand_position'])->toBe(1)
+        ->and($latest['is_cited'])->toBeTrue()
+        ->and($latest['our_citations'])->toBe([['url' => 'https://www.aw-test-ai.co.uk/bulk', 'title' => 'Bulk candles']])
+        ->and($latest['competitors'])->toBe([['name' => 'Rival Candles', 'is_mentioned' => true, 'is_cited' => true]])
+        ->and(collect($cited['pages'])->pluck('url')->all())->toBe(['https://www.aw-test-ai.co.uk/bulk'])
+        ->and(collect($cited['domains'])->firstWhere('domain', 'aw-test-ai.co.uk')['is_ours'])->toBeTrue()
+        ->and(collect($cited['domains'])->firstWhere('domain', 'rival-candles.co.uk')['competitor'])->toBe('Rival Candles')
+        ->and($ours['domain'])->toBe('aw-test-ai.co.uk')
+        ->and($ours['mention_rate'])->toEqual(100)
+        ->and($props('overview')['workspace']['current'])->toBe('ai_visibility')
+        ->and($props('overview')['runRoute'])->toBe(['name' => 'grp.models.group.seo_site.ai_visibility_run.store', 'parameters' => [$site->id]]);
+
+    Pest\Laravel\post(route('grp.models.group.seo_site.ai_visibility_run.store', $site->id))->assertSessionHasErrors('fetch');
+
+    // Scheduled runs keep to our live websites; an external site's prompts run on demand
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    Illuminate\Support\Facades\Queue::fake();
+    $prompt->update(['last_run_at' => null, 'queued_at' => null]);
+
+    App\Actions\Web\Seo\AskSeoAiPrompts::run();
+    Illuminate\Support\Facades\Queue::assertNotPushed(App\Actions\Web\Seo\AskSeoAiPrompt::class, fn ($job) => $job->parameters[0]->is($prompt));
+
+    expect(App\Actions\Web\Seo\AskSeoAiPrompts::run($site))->toBe(1);
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    Pest\Laravel\get(route('grp.org.shops.show.seo.ai_visibility.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'prompts']))
+        ->assertStatus(301)
+        ->assertRedirectContains('/seo/sites/'.$internal->id.'/ai-visibility?tab=prompts');
 });

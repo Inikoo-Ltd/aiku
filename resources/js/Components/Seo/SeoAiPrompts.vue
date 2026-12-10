@@ -52,6 +52,7 @@ type Option = { value: string, label: string }
 type PromptsData = {
     prompts: Prompt[]
     days: number
+    isScheduled: boolean
     brandNames: string[]
     maxBrandNames: number
     brandNamesRoute: routeType & { method: string }
@@ -192,11 +193,11 @@ const promptMarket = (prompt: Prompt) => {
         <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Prompts')">
             <div class="border-b border-gray-100 px-5 py-3">
                 <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Prompts") }}</h2>
-                <p class="text-xs text-gray-500">{{ ctrans("Each active prompt goes to ChatGPT once a week with web search on, as a user in its country sees it. Ten to twenty per brand is enough.") }}</p>
+                <p class="text-xs text-gray-500">{{ data.isScheduled ? ctrans("Each active prompt goes to ChatGPT once a week with web search on, as a user in its country sees it. Ten to twenty per brand is enough.") : ctrans("Each active prompt goes to ChatGPT when you press Fetch data, at most once a week, with web search on, as a user in its country sees it. Ten to twenty per brand is enough.") }}</p>
             </div>
 
             <p v-if="!data.prompts.length" class="px-5 py-4 text-sm text-gray-600">
-                {{ ctrans("No prompt yet. Write the questions a customer asks before buying what this shop sells.") }}
+                {{ ctrans("No prompt yet. Write the questions a customer asks before buying what this site sells.") }}
             </p>
 
             <table v-else class="w-full text-sm">

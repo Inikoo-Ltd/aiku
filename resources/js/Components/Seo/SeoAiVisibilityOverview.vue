@@ -49,6 +49,7 @@ type MentionsPlatform = {
 
 type OverviewData = {
     days: number
+    isScheduled: boolean
     prompts: { active: number, answered: number }
     brands: BrandRow[]
     trend: TrendWeek[]
@@ -157,7 +158,7 @@ const mentionChange = (row: MentionsPlatform["rows"][number]) => {
         </section>
 
         <p v-if="!data.prompts.active && !ours?.answers" class="rounded-xl bg-white px-5 py-4 text-sm text-gray-600 ring-1 ring-gray-200">
-            {{ ctrans("No prompt yet. Add the questions a customer would ask ChatGPT in the Prompts tab; they are sent every week.") }}
+            {{ data.isScheduled ? ctrans("No prompt yet. Add the questions a customer would ask ChatGPT in the Prompts tab; they are sent every week.") : ctrans("No prompt yet. Add the questions a customer would ask ChatGPT in the Prompts tab; they are sent when you press Fetch data.") }}
         </p>
 
         <section v-if="ours?.answers" class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Share of voice')">

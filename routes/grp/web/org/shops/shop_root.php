@@ -22,7 +22,6 @@ use App\Actions\Web\Crawl\UI\IndexSiteAuditIssuePages;
 use App\Actions\Web\Crawl\UI\IndexSiteAuditPages;
 use App\Actions\Web\Crawl\UI\ShowSiteAudit;
 use App\Actions\Web\Seo\ExportSeoTable;
-use App\Actions\Web\Seo\UI\ShowSeoAiVisibility;
 use App\Actions\Web\Seo\UI\RedirectShopSeoToSiteTab;
 use App\Actions\Web\ShoppingAssistant\UI\ShowShoppingAssistantConversation;
 use App\Actions\Web\ShoppingAssistant\UI\ShowShoppingAssistantPerformance;
@@ -154,7 +153,7 @@ Route::prefix('{shop}')->name('show.')
                 Route::get('keywords', RedirectShopSeoToSiteTab::class)->defaults('tab', 'keywords')->name('keywords.show');
                 Route::get('backlinks', RedirectShopSeoToSiteTab::class)->defaults('tab', 'backlinks')->name('backlinks.show');
                 Route::get('competitors', RedirectShopSeoToSiteTab::class)->defaults('tab', 'competitors')->name('competitors.show');
-                Route::get('ai-visibility', ShowSeoAiVisibility::class)->name('ai_visibility.show');
+                Route::get('ai-visibility', RedirectShopSeoToSiteTab::class)->defaults('tab', 'ai_visibility')->name('ai_visibility.show');
                 Route::get('export/{table}', ExportSeoTable::class)->name('export');
             });
 
