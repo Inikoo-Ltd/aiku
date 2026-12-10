@@ -214,6 +214,8 @@ class ProcessInboundEmail
             return null;
         }
 
+        $orderOnCancelledReturns = $orderEmailCustomer ? ImportPalletReturnFromOrderEmail::onCancelledReturns($orderEmailCustomer, $subject, $rawHtml) : null;
+
         // Held for the Fulfilment order emails routine, which reads it; a held email it leaves comes back here.
         $held            = AiOrderEmail::where('gmail_message_id', $gmailMessageId)->first();
         $aiOrderCustomer = $held ? null : ImportPalletReturnFromAiOrderEmail::fulfilmentCustomerForSender($shop, $from['address']);
@@ -366,7 +368,8 @@ class ProcessInboundEmail
                     'precedence'       => GmailMessageParser::header($raw, 'Precedence'),
                     'auto_submitted'   => GmailMessageParser::header($raw, 'Auto-Submitted'),
                 ])],
-                $pendingAttachments ? ['gmail_pending_attachments' => $pendingAttachments] : []
+                $pendingAttachments ? ['gmail_pending_attachments' => $pendingAttachments] : [],
+                $orderOnCancelledReturns ? ['order_email_on_cancelled_returns' => $orderOnCancelledReturns] : []
             ),
         ]);
 

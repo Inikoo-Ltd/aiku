@@ -37,6 +37,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * @property mixed $cancel_at
  * @property mixed $unique_stored_item_count
  * @property mixed $customer_has_platform_id
+ * @property mixed $from_order_email
  */
 class PalletReturnsResource extends JsonResource
 {
@@ -117,6 +118,7 @@ class PalletReturnsResource extends JsonResource
             'cancel_at'                => $this->cancel_at,
             'unique_stored_item_count' => $uniqueStoredItemsCount,
             'customer_has_platform_id' => $this->customer_has_platform_id ?? null,
+            'from_order_email'         => (bool) ($this->from_order_email ?? false),
         ];
     }
 }

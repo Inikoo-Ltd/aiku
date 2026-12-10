@@ -3839,7 +3839,7 @@ test('the dispatching company invoices the ordering company once per period for 
         ->and((float) $invoice->net_amount)->toBe(44.25)
         ->and($invoice->invoiceTransactions()->orderBy('id')->get()->map(fn ($line) => [$line->model_type, (float) $line->net_amount, $line->is_partner, $line->asset_id])->all())
         ->toBe([['Charge', 31.5, true, null], ['Charge', 18.75, true, null], ['Charge', -6.0, true, null]])
-        ->and(\App\Models\Dispatching\CrossDispatchCharge::whereNotNull('invoice_id')->pluck('invoice_id', 'id')->all())->toBe([$firstCharge->id => $invoice->id, $secondCharge->id => $invoice->id])
+        ->and(\App\Models\Dispatching\CrossDispatchCharge::whereNotNull('invoice_id')->orderBy('id')->pluck('invoice_id', 'id')->all())->toBe([$firstCharge->id => $invoice->id, $secondCharge->id => $invoice->id])
         ->and($credit->fresh()->invoice_id)->toBe($invoice->id)
         ->and($order->fresh()->invoices()->where('type', \App\Enums\Accounting\Invoice\InvoiceTypeEnum::INVOICE)->count())->toBe(1);
 
@@ -4032,7 +4032,7 @@ test('a wholesale order sent to the warehouse goes whole to the sister company w
     [$products, $skos, $dispatcher] = otherWarehouseStockFixture($this, 'none');
     $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B]);
     $orgPartner = ResolveCrossDispatch::direction($this->organisation->id, $dispatcher->id);
-    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['allow_wholesale' => true, 'max_shipping_percentage' => null]);
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['allow_wholesale' => true, 'max_shipping_percentage' => null, 'wholesale_routing' => 'automatic']);
     foreach (['in_stock', 'at_zero'] as $key) {
         $theirSko = OrgStock::where('organisation_id', $dispatcher->id)->where('stock_id', $skos[$key]->stock_id)->sole();
         $location = \App\Actions\Inventory\Location\StoreLocation::make()->action($dispatcher->warehouses()->first(), \App\Models\Inventory\Location::factory()->definition());
@@ -4080,4 +4080,49 @@ test('a wholesale order sent to the warehouse goes whole to the sister company w
     UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['allow_wholesale' => false, 'max_shipping_percentage' => null]);
     $switchedOff = $submit([[$products['at_zero'], 3]]);
     expect(SendOrderToWarehouse::make()->action($switchedOff, [])->organisation_id)->toBe($this->organisation->id);
+});
+
+test('in shadow a pair switched off records on each wholesale order what the routing would do, and every order still ships from home', function () {
+    [$products, $skos, $dispatcher] = otherWarehouseStockFixture($this, 'none');
+    $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B]);
+    $orgPartner = ResolveCrossDispatch::direction($this->organisation->id, $dispatcher->id);
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['enabled' => false, 'allow_wholesale' => false, 'max_shipping_percentage' => null, 'wholesale_routing' => 'shadow']);
+    foreach (['in_stock', 'at_zero'] as $key) {
+        $theirSko = OrgStock::where('organisation_id', $dispatcher->id)->where('stock_id', $skos[$key]->stock_id)->sole();
+        $location = \App\Actions\Inventory\Location\StoreLocation::make()->action($dispatcher->warehouses()->first(), \App\Models\Inventory\Location::factory()->definition());
+        \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action(orgStock: $theirSko, location: $location, modelData: ['quantity' => 1000, 'type' => \App\Enums\Inventory\LocationStock\LocationStockTypeEnum::PICKING, 'fetched_at' => now()], strict: false);
+    }
+    $submit = function (array $lines): \App\Models\Ordering\Order {
+        $order = StoreOrder::make()->action($this->customer, []);
+        foreach ($lines as [$product, $quantity]) {
+            StoreTransaction::make()->action($order, $product->historicAsset, ['quantity_ordered' => $quantity]);
+        }
+
+        return SubmitOrder::make()->action($order->refresh())->fresh();
+    };
+    $shadowOf = fn (\App\Models\Ordering\Order $order) => \Illuminate\Support\Arr::only($order->fresh()->data['wholesale_route_shadow'] ?? [], ['decision', 'reason', 'organisation_id', 'lines']);
+
+    $covered = $submit([[$products['in_stock'], 2]]);
+    expect(SendOrderToWarehouse::make()->action($covered, [])->organisation_id)->toBe($this->organisation->id)
+        ->and($covered->fresh()->data['wholesale_route_shadow'] ?? null)->toBeNull();
+
+    $whole = $submit([[$products['at_zero'], 3]]);
+    expect(SendOrderToWarehouse::make()->action($whole, [])->organisation_id)->toBe($this->organisation->id)
+        ->and($shadowOf($whole))->toEqual(['decision' => 'whole', 'reason' => null, 'organisation_id' => $dispatcher->id, 'lines' => []]);
+
+    OrgStock::where('organisation_id', $dispatcher->id)->where('stock_id', $skos['in_stock']->stock_id)->delete();
+    $mixed     = $submit([[$products['in_stock'], 2], [$products['at_zero'], 3]]);
+    $shortLine = $mixed->transactions()->where('model_id', $products['at_zero']->id)->value('id');
+    expect(SendOrderToWarehouse::make()->action($mixed, [])->organisation_id)->toBe($this->organisation->id)
+        ->and($shadowOf($mixed))->toEqual(['decision' => 'split', 'reason' => null, 'organisation_id' => $dispatcher->id, 'lines' => [$shortLine]])
+        ->and($mixed->fresh()->transactions()->where('model_type', 'Product')->count())->toBe(2)
+        ->and($mixed->fresh()->data['split_order_ids'] ?? null)->toBeNull();
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['max_shipping_percentage' => 7]);
+    $overLimit = $submit([[$products['in_stock'], 2], [$products['at_zero'], 3]]);
+    SendOrderToWarehouse::make()->action($overLimit, []);
+    expect($shadowOf($overLimit)['decision'])->toBe('home')
+        ->and($shadowOf($overLimit)['reason'])->toBe('no_carrier_rate');
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['wholesale_routing' => 'off']);
 });

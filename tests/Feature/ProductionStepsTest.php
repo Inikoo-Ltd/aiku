@@ -1314,8 +1314,15 @@ test('a mix with a batch size is asked and recorded in whole batches, rounded on
 
     $jobOrderLine = collect(get(route('grp.org.productions.show.operations.job-orders.show', [$this->organisation->slug, $this->production->slug, $mixA->jobOrder->slug]))
         ->viewData('page')['props']['items'])->first();
-    expect($jobOrderLine['tasks'][0])->toMatchArray(['quantity_required' => 54.1, 'unit' => 'kg', 'mix_batch_kg' => 50])
+    expect($jobOrderLine['tasks'][0])->toMatchArray(['quantity_required' => 54.1, 'unit' => 'kg', 'mix_batch_kg' => 50, 'shared_mix' => ['lines' => 2, 'mixes' => 2, 'kg' => 100.0]])
         ->and($jobOrderLine['whole_mixes'])->toBe(['mix_kg' => 50.0, 'pieces_per_mix' => 500, 'suggested_quantity' => null, 'shared' => true]);
+
+    $boardUrl = route('grp.org.productions.show.to_produce.index', [$this->organisation->slug, $this->production->slug]);
+    $board    = get($boardUrl)->viewData('page');
+    $options  = get($boardUrl, ['X-Inertia' => 'true', 'X-Inertia-Version' => $board['version'], 'X-Inertia-Partial-Component' => $board['component'], 'X-Inertia-Partial-Data' => 'manualJobOrder'])
+        ->assertOk()->json('props.manualJobOrder.artefacts');
+    expect($options)->toBeArray()
+        ->and(collect($options)->flatMap(fn (array $option) => $option['steps'])->every(fn (array $step) => array_key_exists('mix', $step)))->toBeTrue();
 
     $session = StartManufactureTaskSession::make()->action($user, $mixA->refresh());
     expect(fn () => CloseManufactureTaskSession::make()->action($session, ['quantity_made' => 94.1]))->toThrow(ValidationException::class, 'whole batches of 50 kg');
@@ -1492,7 +1499,7 @@ test('a mix entered on Making by mistake is moved to the mix step and Making goe
         ->and($jobOrder->data['corrections'][0])->not->toHaveKeys(['from_job', 'line_to']);
 
     $making->update(['quantity_required' => 40]);
-    expect((float) $making->followRecipeWhenNothingRecorded()->quantity_required)->toBe(40.0);
+    expect((float) $making->comeDownToLine()->quantity_required)->toBe(40.0);
 });
 
 test('a supervisor moves an entry recorded on the wrong line to the line really made, growing it back when it was closed short (HELP-4526)', function () {
@@ -3031,4 +3038,61 @@ test('on the floor a split step is for its sharers only: each starts beside the 
     \App\Actions\Production\JobOrderItem\UpdateJobOrderItem::make()->action($line->refresh(), ['quantity' => 1300]);
     expect($making->allotments()->pluck('quantity', 'employee_id')->map(fn ($quantity) => (float) $quantity)->all())
         ->toBe([$artisanB->id => 956.0, $artisanC->id => 344.0]);
+});
+
+test('HELP-5182 later steps recorded at a grown size come down with the line when their entries are corrected or voided', function () {
+    $user = $this->guest->getUser();
+    ManufactureTaskSession::where('user_id', $user->id)->where('state', ManufactureTaskSessionStateEnum::OPEN)
+        ->update(['state' => ManufactureTaskSessionStateEnum::CLOSED, 'ended_at' => now()]);
+
+    $suffix   = rand(10000, 99999);
+    $newTask  = fn (string $code) => StoreManufactureTask::make()->action($this->production, ['code' => $code.$suffix, 'name' => $code.' '.$suffix, 'is_piece_rate' => true]);
+    $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'LB'.$suffix, 'name' => 'Lip balm '.$suffix]);
+    $artefact->manufactureTasks()->sync([
+        $newTask('POU')->id => ['position' => 1, 'units_per_artefact' => 1],
+        $newTask('LAB')->id => ['position' => 2, 'units_per_artefact' => 1],
+        $newTask('PAC')->id => ['position' => 3, 'units_per_artefact' => 0.1667],
+    ]);
+
+    $record  = fn (\App\Models\Production\JobOrderItemTask $step, float $quantity) => CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $step->refresh()), ['quantity_made' => $quantity]);
+    $correct = fn (ManufactureTaskSession $session, float $quantity) => \App\Actions\Production\ManufactureTaskSession\CorrectManufactureTaskSessionQuantity::make()->action($session->refresh(), ['quantity_made' => $quantity], 'Martina');
+    $grownLine = function () use ($artefact, $record) {
+        $jobOrder = StoreJobOrder::make()->action($this->production, []);
+        $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => 384]);
+        ConfirmJobOrder::make()->action($jobOrder);
+        $steps   = $item->tasks()->orderBy('position')->get()->all();
+        $pouring = $record($steps[0], 384);
+        $jobOrder->refresh()->update(['data' => array_merge($jobOrder->data ?? [], ['overproductions' => [['session_id' => $pouring->id, 'quantity' => 18]]])]);
+
+        return [$item, $steps, $pouring];
+    };
+
+    [$item, [$pour, $label, $pack], $pouring] = $grownLine();
+    $labelling = $record($label, 384);
+    $packing   = $record($pack, 64);
+
+    $correct($pouring, 378);
+    expect((int) $item->refresh()->quantity)->toBe(378)
+        ->and((float) $label->refresh()->quantity_required)->toBe(384.0)
+        ->and((float) $pack->refresh()->quantity_required)->toBe(64.0);
+
+    $correct($labelling, 378);
+    $correct($packing, 63);
+    expect((float) $label->refresh()->quantity_required)->toBe(378.0)
+        ->and($label->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+        ->and((float) $pack->refresh()->quantity_required)->toBe(63.0)
+        ->and($pack->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+        ->and($pour->refresh()->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+        ->and((int) $item->refresh()->quantity)->toBe(378);
+
+    [$item, [, $label], $pouring] = $grownLine();
+    $record($label, 200);
+    $second = $record($label, 184);
+    $correct($pouring, 378);
+    expect((float) $label->refresh()->quantity_required)->toBe(384.0);
+
+    \App\Actions\Production\ManufactureTaskSession\VoidManufactureTaskSession::make()->action($second->refresh());
+    expect((float) $label->refresh()->quantity_required)->toBe(378.0)
+        ->and((float) $label->quantity_made)->toBe(200.0)
+        ->and($label->state)->toBe(JobOrderItemTaskStateEnum::IN_PROGRESS);
 });

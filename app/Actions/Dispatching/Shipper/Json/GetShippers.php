@@ -11,6 +11,7 @@
 namespace App\Actions\Dispatching\Shipper\Json;
 
 use App\Actions\OrgAction;
+use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\SysAdmin\Authorisation\WarehousePermissionsEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\SysAdmin\Organisation;
@@ -43,10 +44,14 @@ class GetShippers extends OrgAction
         return $request->user()->authTo($permissionNames);
     }
 
+    /**
+     * Only the pallet return and fulfilment picking pages ask for the organisation's shippers.
+     */
     public function asController(Organisation $organisation, ActionRequest $request): LengthAwarePaginator
     {
         $this->initialisation($organisation, $request);
-        return $this->handle($organisation);
+
+        return $this->handle($organisation, shopType: ShopTypeEnum::FULFILMENT);
     }
 
     /**
@@ -57,11 +62,11 @@ class GetShippers extends OrgAction
     {
         $this->initialisation($deliveryNote->organisation, $request);
 
-        return $this->handle($deliveryNote->organisation);
+        return $this->handle($deliveryNote->organisation, shopType: $deliveryNote->shop->type);
     }
 
 
-    public function handle(Organisation $organisation, $prefix = null): LengthAwarePaginator
+    public function handle(Organisation $organisation, $prefix = null, ?ShopTypeEnum $shopType = null): LengthAwarePaginator
     {
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(function ($query) use ($value) {
@@ -73,6 +78,10 @@ class GetShippers extends OrgAction
         $queryBuilder = QueryBuilder::for(Shipper::class);
         $queryBuilder->where('organisation_id', $organisation->id)
             ->where('status', true);
+
+        if ($shopType) {
+            $queryBuilder->servingShopType($shopType);
+        }
 
         if (!$this->isDispatchSupervisor($organisation)) {
             $queryBuilder->whereRaw("coalesce((settings->>'supervisor_only')::boolean, false) = false");

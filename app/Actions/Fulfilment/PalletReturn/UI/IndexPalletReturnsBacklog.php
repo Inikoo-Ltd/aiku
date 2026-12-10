@@ -91,6 +91,7 @@ class IndexPalletReturnsBacklog extends OrgAction
                 'pallet_returns.type',
                 'pallet_returns.total_amount',
                 'currencies.code as currency_code',
+                DB::raw(IndexPalletReturns::FROM_ORDER_EMAIL),
                 DB::raw(
                     "(
                     SELECT COUNT(DISTINCT stored_item_id)

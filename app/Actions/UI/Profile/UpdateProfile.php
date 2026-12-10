@@ -68,6 +68,9 @@ class UpdateProfile extends OrgAction
         if (Arr::exists($modelData, 'verba_more_room')) {
             $modelData['settings']['verba_more_room'] = (bool) Arr::pull($modelData, 'verba_more_room');
         }
+        if (Arr::exists($modelData, 'verba_sidebar')) {
+            $modelData['settings']['verba_sidebar'] = Arr::pull($modelData, 'verba_sidebar');
+        }
         if (Arr::exists($modelData, 'update_popup')) {
             $modelData['settings']['update_popup'] = (bool) Arr::pull($modelData, 'update_popup');
         }
@@ -412,6 +415,7 @@ class UpdateProfile extends OrgAction
             'chat_signature'    => ['sometimes', 'nullable', 'string', 'max:2000'],
             'hide_logo'         => ['sometimes', 'boolean'],
             'verba_more_room'   => ['sometimes', 'boolean'],
+            'verba_sidebar'     => ['sometimes', Rule::in(['verba', 'app', 'none'])],
             'verba_send_on_drop' => ['sometimes', 'boolean'],
             'update_popup' => ['sometimes', 'boolean'],
             'verba_polish_button' => ['sometimes', Rule::in(['polish_and_send', 'polish'])],

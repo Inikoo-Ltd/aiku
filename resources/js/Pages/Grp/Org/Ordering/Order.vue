@@ -1145,7 +1145,7 @@ const onChangeGiftMessage = (val: boolean) => {
 // Section: change shipping price (in Summary)
 const isLoadingUpdateShippingTbcAmount = ref(false)
 const updateShippingTbcAmount = (value: number, oldValue: number | null) => {
-    if (Number(value) === Number(oldValue)) {
+    if (value === null || (oldValue !== null && Number(value) === Number(oldValue))) {
         return
     }
     router.patch(

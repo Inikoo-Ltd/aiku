@@ -85,7 +85,7 @@ class PurchaseOrderLabelsTool extends Tool
             'filename'       => PdfPurchaseOrderLabels::make()->filename($purchaseOrder),
             'url'            => PdfPurchaseOrderLabels::make()->url($purchaseOrder, $levels, $codes, $sizes, $standard, $batch),
             'expires_at'     => now()->addDays(PdfPurchaseOrderLabels::LINK_DAYS)->toDateString(),
-            'pages'          => $pages,
+            'pages'          => $pages + ($skipped ? 1 : 0),
             'labels'         => array_values(array_map(fn (array $item) => [
                 'code'   => $item['code'],
                 'level'  => $item['level'],

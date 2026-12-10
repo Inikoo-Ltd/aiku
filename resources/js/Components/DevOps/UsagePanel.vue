@@ -362,7 +362,7 @@ const comparedModules = computed(() => {
             </UsageTable>
 
             <UsageTable v-else-if="current === 'people'" :title="ctrans('People')" :rows="report.people" row-key="user_id" :label-header="ctrans('User')"
-                :columns="[columns.people[0], columns.people[1], { key: 'pages', label: ctrans('Pages') }, columns.people[3], { key: 'top_module', label: ctrans('Top module'), format: 'text' }, { key: 'department', label: ctrans('Department'), format: 'text' }]" default-sort="seconds" clickable
+                :columns="[{ key: 'department', label: ctrans('Department'), format: 'text' }, columns.people[0], columns.people[1], { key: 'pages', label: ctrans('Pages') }, columns.people[3], { key: 'top_module', label: ctrans('Top module'), format: 'text' }]" default-sort="seconds" clickable
                 :search="row => `${row.name} ${row.username ?? ''} ${row.department ?? ''}`" :note="ctrans('Hours are time with clicks, typing or scrolling in Aiku in the browser, not hours worked')" @open="row => open('person', String(row.user_id))">
                 <template #toolbar><SegmentedToggle :model-value="current" :options="peopleViews" :aria-label="ctrans('People')" @update:model-value="selectSection" /></template>
                 <template #label="{ row }">{{ row.name }}</template>

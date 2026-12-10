@@ -27648,5 +27648,17 @@
     "Ask :name a follow-up": "Zeptejte se :name na doplňující otázku",
     "Hi, I am :name. Ask me about your stock, orders, deliveries or bill. I answer right away.": "Dobrý den, jsem :name. Ptejte se mě na zásoby, objednávky, dodávky nebo účet. Odpovídám hned.",
     "still being prepared in your portal, not sent to us yet": "stále se připravuje ve vašem portálu, zatím nám nebyla odeslána",
-    "sent to us, waiting to be confirmed": "odeslána nám, čeká na potvrzení"
+    "sent to us, waiting to be confirmed": "odeslána nám, čeká na potvrzení",
+    "Products with labels on the next pages: :count": "Produkty se štítky na dalších stránkách: :count",
+    "No labels for these products:": "Pro tyto produkty nejsou štítky:",
+    "No SKO barcode yet, please contact the buyer": "Zatím bez čárového kódu SKO, kontaktujte prosím nákupčího",
+    "This SKO has no barcode yet": "Toto SKO zatím nemá čárový kód",
+    "This product has no carton barcode nor units per carton": "Tento produkt nemá čárový kód kartonu ani počet kusů v kartonu",
+    "This product has no SKO yet": "Tento produkt zatím nemá SKO",
+    ":made / :required mix · :kg kg|:made / :required mixes · :kg kg": ":made / :required směs · :kg kg|:made / :required směsi · :kg kg|:made / :required směsí · :kg kg",
+    "Mix shared by :lines open lines: :mixes mix · :kg kg left in all|Mix shared by :lines open lines: :mixes mixes · :kg kg left in all": "Směs sdílená :lines otevřenými řádky: :mixes směs · celkem :kg kg|Směs sdílená :lines otevřenými řádky: :mixes směsi · celkem :kg kg|Směs sdílená :lines otevřenými řádky: :mixes směsí · celkem :kg kg",
+    "One mix of :kg kg makes :pieces units|:count mixes of :kg kg make :pieces units": "Jedna směs :kg kg dá :pieces jednotek|:count směsi po :kg kg dají :pieces jednotek|:count směsí po :kg kg dá :pieces jednotek",
+    "1 mix = :kg kg": "1 směs = :kg kg",
+    "Raise to :quantity": "Zvýšit na :quantity",
+    "This product has no units per carton, so its cartons cannot be counted": "Tento produkt nemá počet kusů v kartonu, takže jeho kartony nelze spočítat"
 }

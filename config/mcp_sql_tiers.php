@@ -236,6 +236,7 @@ return [
             'payments', 'model_has_payments', 'payment_*', 'org_payment_service_provider*', 'credit_transactions', 'top_ups', 'top_up_*',
             'order_payment_api_points', 'adjustments', 'intrastat_*', '*_accounting_stats', 'invoice_transaction_date_repairs',
             'invoice_e_invoice_transmissions', 'received_e_invoices', 'cost_of_goods_months', 'cross_dispatch_charges', 'cross_dispatch_credits',
+            'courier_invoices', 'courier_invoice_lines',
         ],
 
         'hr' => [
@@ -252,7 +253,7 @@ return [
             'audits', 'failed_jobs', 'job_exceptions', 'job_statistics', 'queue_statistics', 'queries', 'query_has_models', 'scheduled_task_logs',
             'deployments', 'app_deployments', 'ci_runs', 'ci_metric_snapshots', 'committers', 'servers', 'server_metric*', 'disaster_recovery_rehearsals', 'debug_webhooks', 'payment_gateway_logs',
             'fetch*', 'chunks', 'uploads', 'upload_records', 'mcp_*', 'ai_usages', 'notifications', 'retina_api_requests', 'aiku_*',
-            'staff_conversations', 'staff_conversation_participants', 'staff_team_referendums', 'staff_team_referendum_options', 'staff_calls', 'staff_call_participants', 'staff_call_invites', 'staff_meetings', 'staff_help_grants', 'verba_questions', 'staff_alerts', 'e_invoice_api_calls', 'mobile_offline_*',
+            'staff_conversations', 'staff_conversation_participants', 'staff_conversation_events', 'staff_app_devices', 'staff_team_referendums', 'staff_team_referendum_options', 'staff_calls', 'staff_call_participants', 'staff_call_invites', 'staff_meetings', 'staff_help_grants', 'verba_questions', 'staff_alerts', 'e_invoice_api_calls', 'mobile_offline_*',
             'model_has_attachments', 'external_subscriber_*', 'web_vital_samples', 'rail_usage', 'ui_usage', 'ui_usage_hours', 'aura_button_usage', 'verba_join_usage', 'restricted_country_region_logs', 'subscription_events',
         ],
     ],

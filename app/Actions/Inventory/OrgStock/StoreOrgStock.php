@@ -59,7 +59,10 @@ class StoreOrgStock extends OrgAction
          * in an organisation that already carries the code is born without one rather than being
          * rejected by the database.
          */
-        $barcode = $stock->barcode;
+        $barcode = Stock::whereKey($stock->id)->value('barcode');
+        if (blank($barcode)) {
+            $barcode = null;
+        }
         if ($barcode !== null && OrgStock::where('organisation_id', $organisation->id)->where('barcode', $barcode)->exists()) {
             $barcode = null;
         }

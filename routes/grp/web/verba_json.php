@@ -30,6 +30,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/conversations/{staffConversation}/files-links', \App\Actions\Chat\Staff\Json\GetStaffConversationFilesAndLinks::class)->name('conversations.files-links');
     Route::get('/conversations/{staffConversation}/stats', \App\Actions\Chat\Staff\Json\GetChatStats::class)->middleware('throttle:30,1,verba-stats')->name('conversations.stats');
     Route::post('/conversations/{staffConversation}/messages', \App\Actions\Chat\Staff\SendStaffMessage::class)->name('conversations.messages.store');
+    Route::post('/conversations/{staffConversation}/video-chunks', \App\Actions\Chat\Staff\UploadStaffVideoChunk::class)->middleware('throttle:600,1,verba-video-chunks')->name('conversations.video-chunks.store');
     Route::get('/tabs', [\App\Actions\Chat\Staff\StaffChatTabs::class, 'show'])->name('tabs.show');
     Route::post('/tabs', \App\Actions\Chat\Staff\StaffChatTabs::class)->name('tabs.update');
     Route::get('/slack-direct-unread', \App\Actions\Chat\Staff\Json\GetSlackDirectUnread::class)->name('slack.direct-unread');

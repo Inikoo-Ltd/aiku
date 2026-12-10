@@ -230,7 +230,7 @@ test('a store whose host refuses our server is told to ask its host, not to chec
 
     expect($messages)->toHaveCount(1)
         ->and($messages[0])->toContain('blocking our servers')
-        ->and($messages[0])->toContain('65.109.156.60, 65.109.156.41, 65.109.156.59, 157.180.99.45');
+        ->and($messages[0])->toContain('65.109.156.60, 65.109.156.59, 2a01:4f9:3080:1324::2, 2a01:4f9:3080:1325::2, 65.109.156.41, 157.180.99.45');
 });
 
 test('a forbidden reply or an html page is not a working connection', function () {

@@ -88,6 +88,7 @@ class GetLoggedUser
                 'verba_team_welcome_seen' => (bool) Arr::get($user->settings, 'verba_team_welcome_seen', false),
                 'chat_nicknames' => (object) SetStaffNickname::of($user),
                 'verba_more_room' => (bool) (Arr::get($user->settings, 'verba_more_room') ?? true),
+                'verba_sidebar' => Arr::get($user->settings, 'verba_sidebar') ?? 'verba',
                 'verba_send_on_drop' => (bool) Arr::get($user->settings, 'verba_send_on_drop', false),
                 'update_popup' => (bool) Arr::get($user->settings, 'update_popup', false),
                 'verba_polish_button' => Arr::get($user->settings, 'verba_polish_button') ?? 'polish_and_send',

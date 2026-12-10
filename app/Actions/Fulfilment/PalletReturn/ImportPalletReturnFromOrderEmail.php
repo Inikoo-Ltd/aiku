@@ -8,6 +8,7 @@
 
 namespace App\Actions\Fulfilment\PalletReturn;
 
+use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\PalletReturn;
@@ -57,6 +58,25 @@ class ImportPalletReturnFromOrderEmail
 
         // An order already in Aiku: a resend or a correction, for a person to read.
         return $created === [] ? null : $created;
+    }
+
+    /**
+     * HELP-5187. An order email left in the inbox only because its PO is on returns that were all
+     * cancelled: maybe cancelled for a reason, so a person decides, with a button to make it anyway.
+     *
+     * @return array{fulfilment_customer_id: int, order: string, cancelled_returns: array<int, string>}|null
+     */
+    public static function onCancelledReturns(FulfilmentCustomer $fulfilmentCustomer, ?string $subject, string $html): ?array
+    {
+        $importer = ImportPalletReturnsFromPickNotice::make();
+        $order    = self::parse($subject, $html, array_keys($importer->storedItemsByCode($fulfilmentCustomer)));
+        $returns  = $order ? ImportPalletReturnsFromPickNotice::returnsByOrderNumber($fulfilmentCustomer)->get($order['order'], []) : [];
+
+        if ($returns === [] || array_diff(array_column($returns, 'state'), [PalletReturnStateEnum::CANCEL->value]) !== []) {
+            return null;
+        }
+
+        return ['fulfilment_customer_id' => $fulfilmentCustomer->id, 'order' => $order['order'], 'cancelled_returns' => array_column($returns, 'reference')];
     }
 
     /**

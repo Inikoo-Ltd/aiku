@@ -16,9 +16,10 @@ use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 use Maatwebsite\Excel\Events\AfterSheet;
 
-class StoredItemExport implements FromQuery, WithHeadings, ShouldAutoSize, WithMapping, WithEvents
+class StoredItemExport implements FromQuery, WithHeadings, ShouldAutoSize, WithMapping, WithEvents, WithStrictNullComparison
 {
     use Exportable;
 
@@ -40,14 +41,15 @@ class StoredItemExport implements FromQuery, WithHeadings, ShouldAutoSize, WithM
         $storedItem = $row;
         return [
             $storedItem->reference,
-            $storedItem->name
+            $storedItem->name,
+            $storedItem->units_per_carton,
         ];
     }
 
     public function headings(): array
     {
         return [
-            ['Reference DO NOT MODIFY', 'Name']
+            ['Reference DO NOT MODIFY', 'Name', 'Units per carton (0 = not in cartons)']
         ];
     }
 
@@ -56,7 +58,7 @@ class StoredItemExport implements FromQuery, WithHeadings, ShouldAutoSize, WithM
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $event->sheet->getDelegate()->getStyle('A1:B1')->getFont()->setBold(true);
+                $event->sheet->getDelegate()->getStyle('A1:C1')->getFont()->setBold(true);
             }
         ];
     }

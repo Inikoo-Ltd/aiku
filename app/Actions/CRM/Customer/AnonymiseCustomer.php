@@ -85,6 +85,7 @@ class AnonymiseCustomer extends OrgAction
             $this->anonymiseClaims($customer);
             $this->anonymiseDispatchedEmailRecipients($customer, $webUserIds->all());
             $this->unsubscribeFromAllComms($customer);
+            $customer->mitSavedCard()->delete();
             $this->scrubEarlierAudits($customer, $webUserIds->all());
 
             $customer->delete();
@@ -143,6 +144,7 @@ class AnonymiseCustomer extends OrgAction
         DB::transaction(function () use ($customer) {
             $customer->webUsers()->get()->each(fn (WebUser $webUser) => $webUser->delete());
             $this->unsubscribeFromAllComms($customer);
+            $customer->mitSavedCard()->delete();
             $customer->forceFill([
                 'data' => array_merge((array)$customer->data, ['deleted' => ['cause' => self::HELD_DELETED_CAUSE, 'at' => now()->toIso8601String()]]),
             ])->saveQuietly();

@@ -93,6 +93,7 @@ class UpdateRetinaStoredItem extends RetinaAction
             ],
             'name'      => ['sometimes','nullable',  'max:250', 'string'],
             'state'     => ['sometimes', 'required', Rule::enum(StoredItemStateEnum::class)],
+            'units_per_carton' => ['sometimes', 'required', 'integer', 'min:0'],
         ];
     }
 

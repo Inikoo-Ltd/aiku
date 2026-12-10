@@ -194,7 +194,7 @@ trait WithLayoutNavigation
                                 'parameters' => [$organisation->slug],
                             ]
                         ],
-                        ...(Arr::get($organisation->settings, 'e_invoicing.countries') || ReceivedEInvoice::where('organisation_id', $organisation->id)->exists() ? [[
+                        ...(Arr::get($organisation->settings, 'e_invoicing.countries') || Arr::get($organisation->settings, 'accounts_payable.gmail.email') || ReceivedEInvoice::where('organisation_id', $organisation->id)->exists() ? [[
                             'label' => __('E-invoices received'),
                             'icon'  => ['fal', 'fa-inbox-in'],
                             'root'  => 'grp.org.accounting.received_e_invoices.',

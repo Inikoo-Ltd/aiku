@@ -111,6 +111,9 @@ class DiscontinueOrgStocks extends OrgAction
                     $orgStock->update(['data' => Arr::except($orgStock->data, [self::SCHEDULED_KEY])]);
                 }
 
+                $state              = self::resolveState($orgStock, $state);
+                $record['to_state'] = $state->value;
+
                 if ($state === OrgStockStateEnum::ACTIVE) {
                     $activatedIds[] = $orgStock->id;
                 }
@@ -221,6 +224,42 @@ class DiscontinueOrgStocks extends OrgAction
         }
 
         return ['reactivated' => $reactivated, 'refused' => $refused, 'failed' => $failed, 'families_reopened' => $familiesReopened];
+    }
+
+    /**
+     * Discontinuing is never chosen, it follows from the stock: asked to discontinue, an SKO with
+     * stock on the shelves sells it off first, one without is discontinued at once.
+     */
+    public static function resolveState(OrgStock $orgStock, OrgStockStateEnum $state): OrgStockStateEnum
+    {
+        if (!in_array($state, [OrgStockStateEnum::DISCONTINUING, OrgStockStateEnum::DISCONTINUED], true)) {
+            return $state;
+        }
+
+        return $orgStock->quantity_in_locations > 0 ? OrgStockStateEnum::DISCONTINUING : OrgStockStateEnum::DISCONTINUED;
+    }
+
+    /**
+     * Called when the stock of an SKO changes: the last unit of a discontinuing SKO leaving the
+     * shelves discontinues it.
+     */
+    public function discontinueWhenSoldOut(OrgStock $orgStock): bool
+    {
+        if ($orgStock->state !== OrgStockStateEnum::DISCONTINUING || $orgStock->quantity_in_locations > 0) {
+            return false;
+        }
+
+        UpdateOrgStock::make()->action($orgStock, ['state' => OrgStockStateEnum::DISCONTINUED->value]);
+        $this->audit($orgStock, 'state_change', [
+            'from_state'   => OrgStockStateEnum::DISCONTINUING->value,
+            'to_state'     => OrgStockStateEnum::DISCONTINUED->value,
+            'scope'        => 'organisation',
+            'reason'       => 'last stock gone',
+            'effective_at' => now()->toIso8601String(),
+            'source'       => 'stock',
+        ]);
+
+        return true;
     }
 
     /**

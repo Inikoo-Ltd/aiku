@@ -29,6 +29,7 @@ use App\Actions\Chat\ChatSession\TrashChatSession;
 use App\Actions\Chat\ChatSession\UnmarkChatSessionAsSpam;
 use App\Actions\Chat\ChatSession\SendChatMessage;
 use App\Actions\Chat\ChatSession\VerifyChatImageMessage;
+use App\Actions\Fulfilment\PalletReturn\ImportOrderEmailOverCancelledReturns;
 use App\Actions\Chat\ChatSession\StoreTicketFromChatSession;
 use App\Actions\Chat\ChatSession\StoreStaffTaskFromChatSession;
 use App\Actions\Chat\MetaChatSession\AssignMetaChatToAgent;
@@ -120,6 +121,7 @@ Route::name('agents.')->prefix('agents')->group(function () {
     Route::delete('/messages/{chatSession:ulid}/{chatMessage}/redact-attachment', [RedactChatMessage::class, 'inAttachment'])->name('messages.redact_attachment');
     Route::delete('/messages/{chatSession:ulid}/{chatMessage}/retract', RetractChatMessage::class)->name('messages.retract');
     Route::post('/messages/{chatMessage}/verify-image', VerifyChatImageMessage::class)->name('messages.verify_image');
+    Route::post('/messages/{chatMessage}/order-over-cancelled-returns', ImportOrderEmailOverCancelledReturns::class)->name('messages.order_over_cancelled_returns');
     Route::patch('/sessions/{chatSession:ulid}/close', CloseChatSession::class)->name('sessions.close');
     Route::patch('/sessions/{chatSession:ulid}/reopen', ReopenChatSession::class)->name('sessions.reopen');
     Route::patch('/sessions/{chatSession:ulid}/spam', MarkChatSessionAsSpam::class)->name('sessions.spam');

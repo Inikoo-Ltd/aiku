@@ -9,6 +9,7 @@
 
 namespace App\Actions\Dispatching\Shipper\UI;
 
+use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithOrganisationDispatchingEditAuthorisation;
 use App\Models\Dispatching\Shipper;
@@ -69,6 +70,15 @@ class EditShipper extends OrgAction
                                     'type'  => 'input',
                                     'label' => __('Tracking url (put {tracking} where the tracking number goes)'),
                                     'value' => $shipper->tracking_url,
+                                ],
+                                'shop_types'   => [
+                                    'type'        => 'multiselect-tags',
+                                    'label'       => __('Only for these shop types'),
+                                    'placeholder' => __('Every shop'),
+                                    'options'     => collect(ShopTypeEnum::labels())->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values()->all(),
+                                    'labelProp'   => 'label',
+                                    'valueProp'   => 'value',
+                                    'value'       => (array) data_get($shipper->settings, 'shop_types', []),
                                 ],
                             ]
                         ]

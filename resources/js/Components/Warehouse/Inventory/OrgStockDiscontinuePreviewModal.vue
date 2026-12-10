@@ -74,15 +74,20 @@ const emits = defineEmits<{ (e: "onClose"): void; (e: "onDone"): void }>()
 
 const stateOptions = computed(() => [
     { value: "active", label: ctrans("Active"), meaning: ctrans("Normal ordering and selling") },
-    { value: "suspended", label: ctrans("Hold"), meaning: ctrans("Stops ordering; sells what is left") },
-    { value: "discontinuing", label: ctrans("Discontinued"), meaning: ctrans("No ordering; sells until stock runs out") },
-    { value: "discontinued", label: ctrans("Retired"), meaning: ctrans("Archived; not for sale") },
+    { value: "discontinued", label: ctrans("Discontinue"), meaning: ctrans("No more ordering. With stock it sells what is left and is discontinued when the last unit goes; without stock it is discontinued now") },
 ])
 
-const stateLabel = (value: string) => stateOptions.value.find((option) => option.value === value)?.label ?? value
+const stateLabels = computed<Record<string, string>>(() => ({
+    active: ctrans("Active"),
+    discontinuing: ctrans("Discontinuing"),
+    discontinued: ctrans("Discontinued"),
+    suspended: ctrans("Suspended"),
+}))
+
+const stateLabel = (value: string) => stateLabels.value[value] ?? value
 
 const form = ref({
-    state: "discontinuing",
+    state: "discontinued",
     reason: "",
     effective_at: "",
     organisation_states: {} as Record<string, string>,
@@ -109,8 +114,9 @@ const changeableOrganisationCodes = computed(() => {
 })
 
 const newStateFor = (preview: Preview) => {
-    if (scope.value === "organisation") return form.value.state
-    return form.value.organisation_states[preview.organisation] || form.value.state
+    const state = scope.value === "organisation" ? form.value.state : form.value.organisation_states[preview.organisation] || form.value.state
+    if (state !== "discontinued") return state
+    return preview.quantity > 0 ? "discontinuing" : "discontinued"
 }
 
 const followState = "follow"
@@ -137,21 +143,13 @@ const stateCopy = computed<Record<string, { title: string; note: string }>>(() =
         title: ctrans("Reactivate preview"),
         note: ctrans("Ordering and selling go back to normal."),
     },
-    suspended: {
-        title: ctrans("Hold preview"),
-        note: ctrans("No new ordering. Customer stores are never touched and keep selling what is left in stock."),
-    },
-    discontinuing: {
+    discontinued: {
         title: ctrans("Discontinue preview"),
         note: ctrans("Customer stores are never touched: their own stock sync counts down to zero and they delist it themselves."),
     },
-    discontinued: {
-        title: ctrans("Retire preview"),
-        note: ctrans("Customer stores are never touched: their own stock sync shows zero straight away and they delist it themselves."),
-    },
 }))
 
-const selectedCopy = computed(() => stateCopy.value[form.value.state] ?? stateCopy.value.discontinuing)
+const selectedCopy = computed(() => stateCopy.value[form.value.state] ?? stateCopy.value.discontinued)
 
 const selectedMeaning = computed(() => stateOptions.value.find((option) => option.value === form.value.state)?.meaning ?? "")
 
@@ -253,7 +251,7 @@ const loadPreview = async () => {
 
 watch(() => props.isOpen, (isOpen) => {
     if (isOpen) {
-        form.value.state = props.initialState ?? "discontinuing"
+        form.value.state = props.initialState === "active" ? "active" : "discontinued"
         loadPreview()
     }
 }, { immediate: true })
