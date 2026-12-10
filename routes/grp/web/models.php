@@ -858,6 +858,7 @@ use App\Actions\UI\Notification\MarkNotificationAsUnread;
 use App\Actions\UI\Profile\GetProfileAppLoginQRCode;
 use App\Actions\UI\Profile\RecordRailClick;
 use App\Actions\UI\Profile\RecordUiUsage;
+use App\Actions\DevOps\StaffApps\RecordVerbaWebAppVisit;
 use App\Actions\UI\Profile\UpdateProfile;
 use App\Actions\Web\Crawl\StopCrawlFromCrawler;
 use App\Actions\Web\Crawl\StoreCrawl;
@@ -1021,6 +1022,7 @@ Route::post('/profile/rail-click', RecordRailClick::class)->name('profile.rail-c
 Route::post('video-upload-url', CreateVideoUploadUrl::class)->name('video_upload_url');
 Route::post('video-uploads', ConvertVideoUpload::class)->name('video_uploads.store');
 Route::post('/profile/ui-usage', RecordUiUsage::class)->middleware([Sample::never(), 'throttle:30,1'])->name('profile.ui-usage');
+Route::post('/profile/verba-web-app', RecordVerbaWebAppVisit::class)->middleware([Sample::never(), 'throttle:30,1'])->name('profile.verba-web-app');
 Route::post('/chat/aura-button-click', RecordAuraButtonClick::class)->name('chat.aura-button-click');
 
 Route::post('dashboard/break-cache', BreakDashboardTimeSeriesCache::class)->name('dashboard.break_cache');

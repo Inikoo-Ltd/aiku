@@ -7,6 +7,7 @@
 
 import { computed, shallowRef, watch } from "vue"
 import { usePage } from "@inertiajs/vue3"
+import axios from "axios"
 import { isIosDevice, isPushSupported, isStandaloneApp, useWebPushDevice } from "@/Composables/useWebPushDevice"
 
 type BadgeNavigator = Navigator & { setAppBadge?: (count?: number) => Promise<void>, clearAppBadge?: () => Promise<void> }
@@ -45,6 +46,37 @@ if (isOldVerbaWebApp) {
     if (manifest) {
         manifest.href = OLD_WEB_APP_MANIFEST
     }
+}
+
+const OLD_WEB_APP_DEVICE = "verba-web-app-device"
+
+let isOldVerbaWebAppReported = false
+
+const oldWebAppDeviceKey = (): string | null => {
+    try {
+        const known = localStorage.getItem(OLD_WEB_APP_DEVICE)
+        if (known) {
+            return known
+        }
+        const created = crypto.randomUUID()
+        localStorage.setItem(OLD_WEB_APP_DEVICE, created)
+        return created
+    } catch {
+        return null
+    }
+}
+
+/** Tells aiku this window is the old Verba web app, once per load, so Devops > Apps counts who still uses it. */
+export function reportOldVerbaWebApp() {
+    const deviceKey = isOldVerbaWebApp && !isOldVerbaWebAppReported ? oldWebAppDeviceKey() : null
+    if (!deviceKey) {
+        return
+    }
+    isOldVerbaWebAppReported = true
+    const os = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform
+    axios.post(route("grp.models.profile.verba-web-app"), {}, {
+        headers: { "X-Aiku-App": "verba", "X-Aiku-Device": deviceKey, "X-Aiku-Os": os, "X-Background-Request": "1" },
+    }).catch(() => null)
 }
 
 const showUnreadOnIcon = (count: number) => {

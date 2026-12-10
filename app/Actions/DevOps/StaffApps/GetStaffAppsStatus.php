@@ -121,6 +121,9 @@ class GetStaffAppsStatus
      */
     protected function platformVersions(StaffAppEnum $app, string $platform, array $mobile, ?array $release): array
     {
+        if ($platform === 'web_app') {
+            return ['availability' => 'retired', 'live_version' => null, 'released_at' => null, 'minimum_version' => null, 'file' => null];
+        }
         if ($app === StaffAppEnum::VERBA_DESKTOP) {
             $files = collect(StaffAppEnum::desktopDownloads($platform))->map(fn (string $download) => VerbaDesktopReleases::platform($download))->filter()->first();
 
