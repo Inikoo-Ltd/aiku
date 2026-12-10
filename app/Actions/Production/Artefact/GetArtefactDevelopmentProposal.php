@@ -104,6 +104,7 @@ class GetArtefactDevelopmentProposal
             'units_per_artefact' => (float) $step->units_per_artefact,
             'target'             => $target,
             'is_piece_rate'      => (bool) $step->manufactureTask->is_piece_rate,
+            'mix_batch_kg'       => $step->manufactureTask->is_recorded_in_kg && $step->mix_batch_kg ? (float) $step->mix_batch_kg : null,
             'sessions_count'     => $counted->count(),
             'excluded_count'     => $sessions->count() - $counted->count(),
             'artisans_count'     => $artisans,

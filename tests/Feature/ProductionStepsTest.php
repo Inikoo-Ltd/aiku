@@ -1295,7 +1295,8 @@ test('an hourly step with a target shows no pay bands on the recipe and keeps it
         ->and($recipe[$mixTask->id]['is_piece_rate'])->toBeFalse()
         ->and((float) $recipe[$mixTask->id]['units_per_artefact'])->toBe(0.060256)
         ->and($recipe[$this->manufactureTask->id]['targets'])->not->toBeEmpty()
-        ->and((float) $mix['mix_batch_kg'])->toBe(28.2);
+        ->and((float) $mix['mix_batch_kg'])->toBe(28.2)
+        ->and(collect(\App\Actions\Production\Artefact\GetArtefactDevelopmentProposal::run($artefact)['steps'])->pluck('mix_batch_kg')->all())->toBe([28.2, null]);
 });
 
 test('a mix with a batch size is asked and recorded in whole batches, rounded on the combined total, without growing the job', function () {
