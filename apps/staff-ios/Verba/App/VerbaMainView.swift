@@ -4,6 +4,7 @@ struct VerbaMainView: View {
     @State private var router = AppRouter()
     @State private var toasts = ToastCenter()
     @State private var tabs = VerbaTabs()
+    @State private var showsWhatsNew = false
     @Environment(Session.self) private var session
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
@@ -54,6 +55,16 @@ struct VerbaMainView: View {
                 .environment(tabs)
                 .environment(toasts)
         }
+        .sheet(isPresented: $showsWhatsNew) {
+            VerbaWhatsNewSheet(onClose: { showsWhatsNew = false })
+                .presentationDetents([.medium, .large])
+                .presentationCornerRadius(16)
+        }
+        .task {
+            guard VerbaSettings.shared.hasUnseenRelease else { return }
+            try? await Task.sleep(for: .seconds(1))
+            showsWhatsNew = true
+        }
         .fullScreenCover(isPresented: callScreenShown) {
             VerbaCallScreen()
                 .environment(toasts)
@@ -99,6 +110,8 @@ struct VerbaMainView: View {
         case .chat(let id): VerbaChatView(chatID: id)
         case .thread(let chatID, let messageID): VerbaThreadView(chatID: chatID, messageID: messageID)
         case .search: VerbaSearchView()
+        case .settings: VerbaSettingsView()
+        case .settingsPage(let page): VerbaSettingsPageView(page: page)
         }
     }
 }

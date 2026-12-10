@@ -222,6 +222,14 @@ struct VerbaMessageActions: View {
     var onAddToTicket: (() -> Void)?
     var onRemind: ((Date) -> Void)?
     var onRemindAtTime: (() -> Void)?
+    var isDesk = false
+    var onTogglePin: (() -> Void)?
+    var onEditedVersions: (() -> Void)?
+    var onEdit: (() -> Void)?
+    var onDelete: (() -> Void)?
+    var onReceipts: (() -> Void)?
+
+    private var isMine: Bool { message.authorID == VerbaStore.meID }
 
     var body: some View {
         VerbaSheet {
@@ -248,6 +256,42 @@ struct VerbaMessageActions: View {
                 .accessibilityLabel("More reactions")
             }
             VerbaSheetDivider()
+            if isDesk {
+                deskRows
+            } else {
+                chatRows
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var deskRows: some View {
+        VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread ?? onReply)
+        VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        VerbaSheetRow(systemImage: message.isPinned ? "pin.slash" : "pin", title: message.isPinned ? "Unpin from channel" : "Pin to channel", action: onTogglePin ?? onDismiss)
+        if let onEditedVersions {
+            VerbaSheetRow(systemImage: "clock.arrow.circlepath", title: "Edited versions", action: onEditedVersions)
+        }
+        ownRows
+    }
+
+    @ViewBuilder
+    private var ownRows: some View {
+        if isMine {
+            if let onReceipts {
+                VerbaSheetRow(systemImage: "checkmark.circle", title: "Who has read this", action: onReceipts)
+            }
+            if !message.body.isEmpty, let onEdit {
+                VerbaSheetRow(systemImage: "pencil", title: "Edit", action: onEdit)
+            }
+            if let onDelete {
+                VerbaSheetRow(systemImage: "trash", title: "Delete", tint: Color(hex: 0xB4233F), action: onDelete)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var chatRows: some View {
             VerbaSheetRow(systemImage: "bubble.left", title: "Reply", action: onReply)
             if let onReplyInThread {
                 VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread)
@@ -265,7 +309,13 @@ struct VerbaMessageActions: View {
             VerbaSheetRow(systemImage: "alarm", title: "Remind me in an hour") { remind(at: VerbaSchedule.inAnHour()) }
             VerbaSheetRow(systemImage: "alarm", title: "Remind me tomorrow at 9:00") { remind(at: VerbaSchedule.tomorrowAtNine()) }
             VerbaSheetRow(systemImage: "alarm", title: "Remind me at a time…", action: onRemindAtTime ?? onDismiss)
-        }
+            if isMine {
+                VerbaSheetDivider()
+                if let onEditedVersions {
+                    VerbaSheetRow(systemImage: "clock.arrow.circlepath", title: "Edited versions", action: onEditedVersions)
+                }
+                ownRows
+            }
     }
 
     private func remind(at date: Date) {

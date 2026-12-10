@@ -15,6 +15,7 @@ struct VerbaChatView: View {
     @State private var preview: VerbaPreviewStart?
     @FocusState private var isComposing: Bool
     private let store = VerbaStore.shared
+    private let settings = VerbaSettings.shared
 
     var body: some View {
         let chat = store.chat(chatID)
@@ -96,6 +97,20 @@ struct VerbaChatView: View {
                     store.toggleStar(chat.id)
                 }
                 .frame(width: 34)
+                if chat.isDesk {
+                    VerbaIconButton(systemName: "magnifyingglass", label: "Search in this V·Desk", tint: VerbaColor.muted) {
+                        router.open(VerbaRoute.search)
+                    }
+                    .frame(width: 34)
+                    VerbaIconButton(systemName: "pin", label: "Pinned messages", tint: VerbaColor.muted) {
+                        sheet = .pinned
+                    }
+                    .frame(width: 34)
+                    VerbaIconButton(systemName: "ellipsis", label: "V·Desk options", tint: VerbaColor.muted) {
+                        sheet = .deskOptions
+                    }
+                    .frame(width: 34)
+                }
                 if chat.directPersonID != nil || chat.kind == .group || chat.kind == .team {
                     VerbaIconButton(systemName: "phone", label: "Call", tint: VerbaColor.muted) {
                         startCall(in: chat)
@@ -103,14 +118,16 @@ struct VerbaChatView: View {
                     .frame(width: 34)
                 }
             }
-            VerbaIconButton(systemName: "magnifyingglass", label: "Search in chat", tint: VerbaColor.muted) {
-                router.open(VerbaRoute.search)
+            if chat?.isDesk != true {
+                VerbaIconButton(systemName: "magnifyingglass", label: "Search in chat", tint: VerbaColor.muted) {
+                    router.open(VerbaRoute.search)
+                }
+                .frame(width: 34)
+                VerbaIconButton(systemName: chat?.isMuted == true ? "bell.slash" : "bell", label: "Notifications for this chat", tint: VerbaColor.muted) {
+                    store.toggleMute(chatID)
+                }
+                .frame(width: 34)
             }
-            .frame(width: 34)
-            VerbaIconButton(systemName: chat?.isMuted == true ? "bell.slash" : "bell", label: "Notifications for this chat", tint: VerbaColor.muted) {
-                store.toggleMute(chatID)
-            }
-            .frame(width: 34)
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 56)
@@ -273,6 +290,7 @@ struct VerbaChatView: View {
                             onOpenAttachment: { openPreview(message.id) },
                             onDownload: { toasts.show(L10n.format("Saved %@ to the phone.", attachmentName(message))) },
                             onAlertAction: { action in alertAction(action, on: message) },
+                            onOpenReceipts: { sheet = .receipts(message) },
                             replyAuthors: replyAuthors(of: message.id)
                         )
                         .id(message.id)
@@ -288,6 +306,7 @@ struct VerbaChatView: View {
             }
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
+            .background(VerbaWallpaper(pattern: settings.wallpaperPattern, colourHex: settings.wallpaperHex))
             .onChange(of: list.count) { _, _ in
                 if let last = list.last {
                     withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
@@ -387,8 +406,51 @@ struct VerbaChatView: View {
                 onRaiseTicket: { sheet = .raiseTicket(message) },
                 onAddToTicket: { sheet = .addToTicket(message) },
                 onRemind: { date in remind(about: message, at: date) },
-                onRemindAtTime: { sheet = .remindAt(message) }
+                onRemindAtTime: { sheet = .remindAt(message) },
+                isDesk: chat?.isDesk == true,
+                onTogglePin: {
+                    store.togglePin(message.id, in: chatID)
+                    sheet = nil
+                    toasts.show(L10n.text(message.isPinned ? "Unpinned" : "Pinned to this V·Desk"))
+                },
+                onEditedVersions: message.earlierVersions.isEmpty ? nil : { sheet = .editedVersions(message) },
+                onEdit: { sheet = .editMessage(message) },
+                onDelete: { deleteMessage(message) },
+                onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) }
             )
+        case .deskOptions:
+            if let chat {
+                VerbaDeskOptionsSheet(
+                    chat: chat,
+                    onChangeTopic: { sheet = .changeTopic },
+                    onRename: { sheet = .rename },
+                    onLeave: { leaveDesk(chat) },
+                    onArchive: { archiveDesk(chat) }
+                )
+            }
+        case .changeTopic:
+            VerbaTextEditSheet(title: "Change topic", label: "Topic", initial: chat?.topic ?? "", allowsEmpty: true, onSave: { topic in
+                store.changeTopic(chatID, to: topic)
+                sheet = nil
+                toasts.show("Topic changed")
+            }, onClose: { sheet = nil })
+        case .rename:
+            VerbaTextEditSheet(title: "Rename", label: "Name", initial: chat?.title ?? "", onSave: { name in
+                renameDesk(to: name)
+            }, onClose: { sheet = nil })
+        case .pinned:
+            VerbaPinnedSheet(chatID: chatID, onOpen: { _ in sheet = nil }, onUnpin: { messageID in
+                store.togglePin(messageID, in: chatID)
+            }, onClose: { sheet = nil })
+        case .editMessage(let message):
+            VerbaTextEditSheet(title: "Edit message", label: "", initial: message.body, isMultiline: true, onSave: { text in
+                store.edit(message.id, in: chatID, to: text)
+                sheet = nil
+            }, onClose: { sheet = nil })
+        case .editedVersions(let message):
+            VerbaEditedVersionsSheet(message: store.message(message.id, in: chatID) ?? message)
+        case .receipts(let message):
+            VerbaReceiptsSheet(message: message)
         case .reactions(let message):
             VerbaEmojiPickerSheet { emoji in
                 store.toggleReaction(emoji, on: message.id, in: chatID)
@@ -440,6 +502,46 @@ struct VerbaChatView: View {
                 store.reschedule(id, to: date)
                 sheet = .scheduled
             })
+        }
+    }
+
+    private func deleteMessage(_ message: VerbaMessage) {
+        store.delete(message.id, in: chatID)
+        sheet = nil
+        toasts.show("Message deleted")
+    }
+
+    private func renameDesk(to name: String) {
+        guard let chat = store.chat(chatID) else { return }
+        let newName = VerbaStore.deskName(name)
+        guard newName != chat.title else {
+            sheet = nil
+            return
+        }
+        guard !store.isDeskNameTaken(newName) else {
+            toasts.show("A V·Desk with this name already exists.", tone: .danger)
+            return
+        }
+        store.rename(chatID, to: newName)
+        sheet = nil
+        toasts.show(L10n.format("Renamed to #%@", newName))
+    }
+
+    private func leaveDesk(_ chat: VerbaChat) {
+        sheet = nil
+        store.leave(chat.id)
+        router.back()
+        toasts.show(L10n.format("You left #%@", chat.title), actionTitle: L10n.text("Undo")) {
+            VerbaStore.shared.join(chat.id)
+        }
+    }
+
+    private func archiveDesk(_ chat: VerbaChat) {
+        sheet = nil
+        store.archive(chat.id)
+        router.back()
+        toasts.show(L10n.format("#%@ archived", chat.title), actionTitle: L10n.text("Undo")) {
+            VerbaStore.shared.unarchive(chat.id)
         }
     }
 
@@ -540,6 +642,13 @@ enum VerbaChatSheet: Identifiable {
     case raiseTicket(VerbaMessage)
     case addToTicket(VerbaMessage)
     case remindAt(VerbaMessage)
+    case deskOptions
+    case changeTopic
+    case rename
+    case pinned
+    case editMessage(VerbaMessage)
+    case editedVersions(VerbaMessage)
+    case receipts(VerbaMessage)
 
     var id: String {
         switch self {
@@ -556,6 +665,13 @@ enum VerbaChatSheet: Identifiable {
         case .raiseTicket(let message): "raiseTicket-\(message.id)"
         case .addToTicket(let message): "addToTicket-\(message.id)"
         case .remindAt(let message): "remindAt-\(message.id)"
+        case .deskOptions: "deskOptions"
+        case .changeTopic: "changeTopic"
+        case .rename: "rename"
+        case .pinned: "pinned"
+        case .editMessage(let message): "edit-\(message.id)"
+        case .editedVersions(let message): "editedVersions-\(message.id)"
+        case .receipts(let message): "receipts-\(message.id)"
         }
     }
 }

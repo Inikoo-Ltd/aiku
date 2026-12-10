@@ -14,11 +14,69 @@ struct VerbaMessageRow: View {
     var onOpenAttachment: (() -> Void)?
     var onDownload: (() -> Void)?
     var onAlertAction: ((VerbaAlertAction) -> Void)?
+    var onOpenReceipts: (() -> Void)?
     var replyAuthors: [VerbaPerson] = []
+    private let settings = VerbaSettings.shared
 
     private var isMine: Bool { message.authorID == VerbaStore.meID }
 
+    private var usesBubble: Bool {
+        settings.messageStyle == .bubbles && message.alert == nil && !message.isDeleted
+    }
+
+    private var isOnRight: Bool {
+        usesBubble && isMine && settings.ownSide == .right
+    }
+
     var body: some View {
+        Group {
+            if isOnRight {
+                rightRow
+            } else {
+                standardRow
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, startsRun || isOnRight ? 10 : 2)
+        .contentShape(Rectangle())
+        .onLongPressGesture(minimumDuration: 0.4) {
+            guard !message.isDeleted, message.alert == nil else { return }
+            onLongPress()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: Text(L10n.text("Message actions"))) { onLongPress() }
+    }
+
+    private var rightRow: some View {
+        HStack(alignment: .top, spacing: 0) {
+            Spacer(minLength: 56)
+            VStack(alignment: .trailing, spacing: 3) {
+                if message.isForwarded {
+                    Label("Forwarded", systemImage: "arrowshape.turn.up.right")
+                        .font(.system(size: 11).italic())
+                        .foregroundStyle(VerbaColor.muted)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    content
+                }
+                .modifier(VerbaBubbleStyle(isMine: true))
+                HStack(spacing: 4) {
+                    if message.isPinned {
+                        Image(systemName: "pin.fill").foregroundStyle(Color(hex: 0x9A6A00))
+                    }
+                    if message.isEdited {
+                        Text("(edited)")
+                    }
+                    Text(verbatim: message.time)
+                    ticks
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(VerbaColor.faint)
+            }
+        }
+    }
+
+    private var standardRow: some View {
         HStack(alignment: .top, spacing: 10) {
             if startsRun, let author {
                 profileButton {
@@ -36,19 +94,17 @@ struct VerbaMessageRow: View {
                 if startsRun {
                     nameLine
                 }
-                content
+                if usesBubble {
+                    VStack(alignment: .leading, spacing: 4) {
+                        content
+                    }
+                    .modifier(VerbaBubbleStyle(isMine: isMine))
+                } else {
+                    content
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 14)
-        .padding(.top, startsRun ? 10 : 2)
-        .contentShape(Rectangle())
-        .onLongPressGesture(minimumDuration: 0.4) {
-            guard !message.isDeleted, message.alert == nil else { return }
-            onLongPress()
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAction(named: Text(L10n.text("Message actions"))) { onLongPress() }
     }
 
     private var nameLine: some View {
@@ -89,6 +145,21 @@ struct VerbaMessageRow: View {
 
     @ViewBuilder
     private var ticks: some View {
+        if let onOpenReceipts, !message.readBy.isEmpty || !message.deliveredTo.isEmpty {
+            Button(action: onOpenReceipts) {
+                tickIcon
+                    .frame(minWidth: 24, minHeight: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Who has read this")
+        } else {
+            tickIcon
+        }
+    }
+
+    @ViewBuilder
+    private var tickIcon: some View {
         switch message.delivery {
         case .read:
             Image(systemName: "checkmark.circle.fill").font(.system(size: 11)).foregroundStyle(VerbaColor.link)

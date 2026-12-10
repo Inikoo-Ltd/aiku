@@ -72,6 +72,8 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var memberCount: Int = 0
     var topic: String?
     var bookmarks: [String] = []
+    var isMember = true
+    var isArchived = false
 
     var isDesk: Bool {
         if case .desk = kind { return true }
@@ -152,6 +154,14 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var isPinned = false
     var isEdited = false
     var isDeleted = false
+    var earlierVersions: [String] = []
+    var readBy: [VerbaReceipt] = []
+    var deliveredTo: [VerbaReceipt] = []
+}
+
+struct VerbaReceipt: Hashable, Sendable {
+    let personID: Int
+    let time: String
 }
 
 enum VerbaActivityKind: Hashable, Sendable {

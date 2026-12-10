@@ -8,6 +8,8 @@ struct VerbaChatListView: View {
     @State private var collapsed: Set<VerbaListGroup> = []
     @State private var actionsChat: VerbaChat?
     @State private var showsNewChat = false
+    @State private var showsBrowseDesks = false
+    @State private var showsArchived = false
     private let store = VerbaStore.shared
 
     var body: some View {
@@ -30,8 +32,14 @@ struct VerbaChatListView: View {
                         store.chats(in: section).forEach { store.markRead($0.id) }
                     }
                     if section != .ops {
-                        VerbaIconButton(systemName: section == .desks ? "plus" : "square.and.pencil", label: section == .desks ? "New V-Desk" : "New Verb") {
-                            showsNewChat = true
+                        if section == .desks {
+                            VerbaIconButton(systemName: "plus", label: "Browse V·Desks") {
+                                showsBrowseDesks = true
+                            }
+                        } else {
+                            VerbaIconButton(systemName: "square.and.pencil", label: "New Verb") {
+                                showsNewChat = true
+                            }
                         }
                     }
                 }
@@ -48,15 +56,8 @@ struct VerbaChatListView: View {
                             }
                         }
                     }
-                    if section == .desks {
-                        HStack(spacing: 6) {
-                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
-                            Text(L10n.format("Archived (%lld)", 3))
-                        }
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(VerbaColor.sidebarText)
-                        .padding(.horizontal, 6)
-                        .padding(.top, 10)
+                    if section == .desks, !store.archivedDesks.isEmpty {
+                        archived
                     }
                 }
                 .padding(.horizontal, 10)
@@ -69,10 +70,53 @@ struct VerbaChatListView: View {
         .verbaSheet(item: $actionsChat) { chat in
             actions(for: chat)
         }
+        .verbaSheet(isPresented: $showsBrowseDesks) {
+            VerbaBrowseDesksSheet { chatID in
+                showsBrowseDesks = false
+                router.open(VerbaRoute.chat(id: chatID))
+            }
+        }
         .verbaSheet(isPresented: $showsNewChat) {
             VerbaNewChatSheet { chatID in
                 showsNewChat = false
                 router.open(VerbaRoute.chat(id: chatID))
+            }
+        }
+    }
+
+    private var archived: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Button {
+                withAnimation { showsArchived.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: showsArchived ? "chevron.down" : "chevron.right").font(.system(size: 10, weight: .semibold))
+                    Text(L10n.format("Archived (%lld)", store.archivedDesks.count))
+                }
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(VerbaColor.sidebarText)
+                .padding(.horizontal, 6)
+                .frame(minHeight: 36)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 6)
+            if showsArchived {
+                ForEach(store.archivedDesks) { desk in
+                    HStack(spacing: 8) {
+                        Image(systemName: desk.isPrivateDesk ? "lock" : "number").font(.system(size: 13))
+                        Text(verbatim: desk.title).font(.system(size: 15))
+                        Spacer()
+                        Button(L10n.text("Restore")) {
+                            store.unarchive(desk.id)
+                        }
+                        .font(.system(size: 13, weight: .semibold))
+                        .frame(minHeight: 36)
+                    }
+                    .foregroundStyle(VerbaColor.sidebarFaint)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 40)
+                }
             }
         }
     }

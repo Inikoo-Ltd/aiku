@@ -5,6 +5,8 @@ enum VerbaRoute: Hashable, Sendable {
     case chat(id: String)
     case thread(chatID: String, messageID: Int)
     case search
+    case settings
+    case settingsPage(VerbaSettingsPage)
 }
 
 struct VerbaProfileTarget: Identifiable, Hashable {

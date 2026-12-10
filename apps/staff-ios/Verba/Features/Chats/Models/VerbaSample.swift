@@ -42,6 +42,11 @@ enum VerbaSample {
         VerbaChat(id: "random", title: "random", kind: .desk(isPrivate: false), memberCount: 120),
         VerbaChat(id: "managers", title: "managers", kind: .desk(isPrivate: true), memberCount: 6),
         VerbaChat(id: "returns-desk", title: "returns-team", kind: .desk(isPrivate: true), unread: 1, memberCount: 8, topic: "Returns"),
+        VerbaChat(id: "carriers", title: "carriers", kind: .desk(isPrivate: false), memberCount: 14, topic: "Carrier news and contacts", isMember: false),
+        VerbaChat(id: "training", title: "training", kind: .desk(isPrivate: false), memberCount: 23, topic: "Courses and how-tos", isMember: false),
+        VerbaChat(id: "xmas-2025", title: "xmas-2025", kind: .desk(isPrivate: false), memberCount: 41, topic: "Christmas 2025 rush", isArchived: true),
+        VerbaChat(id: "old-warehouse", title: "old-warehouse", kind: .desk(isPrivate: false), memberCount: 30, isArchived: true),
+        VerbaChat(id: "temp-staff", title: "temp-staff", kind: .desk(isPrivate: true), memberCount: 9, isArchived: true),
     ]
 
     static let alertsID = "alerts"
@@ -50,9 +55,9 @@ enum VerbaSample {
         "dm-sarah": [
             VerbaMessage(id: 1, authorID: 1, day: "Yesterday", time: "16:02", body: "Can you check why AR24811 is still in picking?"),
             VerbaMessage(id: 2, authorID: 1, day: "Yesterday", time: "16:02", body: "The customer asked twice."),
-            VerbaMessage(id: 3, authorID: 0, day: "Yesterday", time: "16:10", body: "On it. Two lines wait for stock from goods in.", reactions: [VerbaReaction(emoji: "✅", count: 1, isMine: false), VerbaReaction(emoji: "👀", count: 2, isMine: true)], delivery: .read),
+            VerbaMessage(id: 3, authorID: 0, day: "Yesterday", time: "16:10", body: "On it. Two lines wait for stock from goods in.", reactions: [VerbaReaction(emoji: "✅", count: 1, isMine: false), VerbaReaction(emoji: "👀", count: 2, isMine: true)], delivery: .read, readBy: [VerbaReceipt(personID: 1, time: "16:11")]),
             VerbaMessage(id: 4, authorID: 1, day: "Today", time: "09:14", body: "Did the stock arrive?", quote: VerbaQuote(author: "Louis Perez", text: "On it. Two lines wait for stock from goods in.")),
-            VerbaMessage(id: 5, authorID: 0, day: "Today", time: "09:16", body: "Yes, here is the bay.", attachment: .photo(label: "photo: bay C-07-4"), delivery: .read),
+            VerbaMessage(id: 5, authorID: 0, day: "Today", time: "09:16", body: "Yes, here is the bay.", attachment: .photo(label: "photo: bay C-07-4"), delivery: .read, readBy: [VerbaReceipt(personID: 1, time: "09:17")]),
             VerbaMessage(id: 6, authorID: 1, day: "Today", time: "09:18", body: "Perfecto, gracias. Le digo al cliente.", translation: "Perfect, thanks. I'll tell the customer."),
             VerbaMessage(id: 7, authorID: 1, day: "Today", time: "09:18", body: "", attachment: .voice(seconds: 24), note: "Writing out what was said…"),
             VerbaMessage(id: 8, authorID: 1, day: "Today", time: "09:20", body: "Christmas carrier cut-offs, final list:", attachment: .file(name: "Carrier-cutoffs-2026.pdf", kind: "PDF", size: "482 KB"), isForwarded: true),
@@ -61,16 +66,18 @@ enum VerbaSample {
         "ar24811": [
             VerbaMessage(id: 20, authorID: 1, day: "Today", time: "09:14", body: "Customer asks if the bath bombs can ship today with the rest. Are they in stock? @Aiku check please"),
             VerbaMessage(id: 21, authorID: 90, day: "Today", time: "09:14", body: "", note: "Answered privately to Sarah K."),
-            VerbaMessage(id: 22, authorID: 0, day: "Today", time: "09:16", body: "Picking them now from C-07-4, all 12 there. Ships on the 15:30 pickup.", delivery: .read),
+            VerbaMessage(id: 22, authorID: 0, day: "Today", time: "09:16", body: "Picking them now from C-07-4, all 12 there. Ships on the 15:30 pickup.", delivery: .read, readBy: [VerbaReceipt(personID: 1, time: "09:17"), VerbaReceipt(personID: 2, time: "09:30")], deliveredTo: [VerbaReceipt(personID: 3, time: "09:16")]),
             VerbaMessage(id: 23, authorID: 90, day: "Today", time: "09:17", body: "I can tell the customer.", approval: VerbaApproval(instruction: "Email the customer: \"Your order ships today on the 15:30 pickup.\"")),
             VerbaMessage(id: 24, authorID: 90, day: "Today", time: "09:18", body: "", note: "Aiku is working on it…"),
             VerbaMessage(id: 25, authorID: 0, day: "Today", time: "09:19", body: "Label printed.", delivery: .failed),
         ],
         "warehouse": [
+            VerbaMessage(id: 39, authorID: 6, day: "Mon", time: "11:20", body: "Bay map is in the bookmarks. Ask before moving a bay.", isPinned: true),
             VerbaMessage(id: 40, authorID: 2, day: "Today", time: "08:02", body: "Van 2 leaves at 15:30 today, not 16:00.", reactions: [VerbaReaction(emoji: "👍", count: 4, isMine: false), VerbaReaction(emoji: "🚚", count: 2, isMine: false)], replyCount: 3, isPinned: true),
             VerbaMessage(id: 41, authorID: 91, day: "Today", time: "08:30", body: "12 orders waiting for stock at Europa Drive."),
-            VerbaMessage(id: 42, authorID: 3, day: "Today", time: "09:05", body: "Bay C-07 restocked.", isEdited: true),
+            VerbaMessage(id: 42, authorID: 3, day: "Today", time: "09:05", body: "Bay C-07 restocked.", isEdited: true, earlierVersions: ["Bay C-07 restocked this morning."]),
             VerbaMessage(id: 43, authorID: 4, day: "Today", time: "09:10", body: "", isDeleted: true),
+            VerbaMessage(id: 44, authorID: 0, day: "Today", time: "09:12", body: "Van 3 is booked for tomorrow at 10:00.", delivery: .delivered, readBy: [VerbaReceipt(personID: 2, time: "09:13")], deliveredTo: [VerbaReceipt(personID: 3, time: "09:12"), VerbaReceipt(personID: 4, time: "09:12")]),
         ],
         alertsID: [
             VerbaMessage(id: 60, authorID: 90, day: "Today", time: "06:52", body: "", alert: VerbaAlertCard(state: .resolved(by: "Louis"), lastSeen: "Last seen 14 h ago", text: "✔️ Test alert from Iteru, please ignore")),

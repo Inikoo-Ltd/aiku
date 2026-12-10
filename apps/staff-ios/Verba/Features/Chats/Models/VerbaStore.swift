@@ -71,7 +71,8 @@ final class VerbaStore {
 
     func chats(in section: VerbaSection) -> [VerbaChat] {
         chats.filter { chat in
-            switch (section, chat.kind) {
+            guard chat.isMember, !chat.isArchived else { return false }
+            return switch (section, chat.kind) {
             case (.ops, .ops): true
             case (.verbs, .direct), (.verbs, .group), (.verbs, .team), (.verbs, .alerts): true
             case (.desks, .desk): true
@@ -147,7 +148,103 @@ final class VerbaStore {
     }
 
     func archive(_ chatID: String) {
-        chats.removeAll { $0.id == chatID }
+        update(chatID) { $0.isArchived = true }
+    }
+
+    func unarchive(_ chatID: String) {
+        update(chatID) { $0.isArchived = false }
+    }
+
+    var archivedDesks: [VerbaChat] {
+        chats.filter { $0.isDesk && $0.isArchived && $0.isMember }
+    }
+
+    var publicDesks: [VerbaChat] {
+        chats.filter { $0.isDesk && !$0.isPrivateDesk && !$0.isArchived }
+            .sorted { $0.memberCount > $1.memberCount }
+    }
+
+    func join(_ chatID: String) {
+        update(chatID) {
+            $0.isMember = true
+            $0.memberCount += 1
+            if !$0.memberIDs.contains(Self.meID) {
+                $0.memberIDs.append(Self.meID)
+            }
+        }
+    }
+
+    func leave(_ chatID: String) {
+        update(chatID) {
+            $0.isMember = false
+            $0.isStarred = false
+            $0.memberCount = max(0, $0.memberCount - 1)
+            $0.memberIDs.removeAll { $0 == Self.meID }
+        }
+    }
+
+    func rename(_ chatID: String, to title: String) {
+        let trimmed = Self.deskName(title)
+        guard !trimmed.isEmpty else { return }
+        update(chatID) { $0.title = trimmed }
+    }
+
+    func changeTopic(_ chatID: String, to topic: String) {
+        let trimmed = topic.trimmingCharacters(in: .whitespacesAndNewlines)
+        update(chatID) { $0.topic = trimmed.isEmpty ? nil : trimmed }
+    }
+
+    func createDesk(name: String, topic: String, isPrivate: Bool) -> String? {
+        let title = Self.deskName(name)
+        guard !title.isEmpty else { return nil }
+        let trimmedTopic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
+        let id = "desk-\(title)-\(nextMessageID)"
+        nextMessageID += 1
+        chats.append(VerbaChat(id: id, title: title, kind: .desk(isPrivate: isPrivate), memberIDs: [Self.meID], memberCount: 1, topic: trimmedTopic.isEmpty ? nil : trimmedTopic))
+        return id
+    }
+
+    func isDeskNameTaken(_ name: String) -> Bool {
+        let title = Self.deskName(name)
+        return chats.contains { $0.isDesk && $0.title == title }
+    }
+
+    static func deskName(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "#", with: "")
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: "-")
+    }
+
+    func edit(_ messageID: Int, in chatID: String, to text: String) {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty, var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }), list[index].body != body else { return }
+        list[index].earlierVersions.insert(list[index].body, at: 0)
+        list[index].body = body
+        list[index].isEdited = true
+        list[index].translation = nil
+        messages[chatID] = list
+    }
+
+    func delete(_ messageID: Int, in chatID: String) {
+        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
+        list[index].isDeleted = true
+        list[index].body = ""
+        list[index].attachment = nil
+        list[index].reactions = []
+        list[index].isPinned = false
+        messages[chatID] = list
+    }
+
+    func togglePin(_ messageID: Int, in chatID: String) {
+        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
+        list[index].isPinned.toggle()
+        messages[chatID] = list
+    }
+
+    func pinned(in chatID: String) -> [VerbaMessage] {
+        (messages[chatID] ?? []).filter { $0.isPinned && !$0.isDeleted }
     }
 
     func markAllActivityRead() {

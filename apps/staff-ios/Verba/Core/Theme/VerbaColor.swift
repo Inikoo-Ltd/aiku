@@ -2,15 +2,18 @@ import SwiftUI
 import UIKit
 
 enum VerbaColor {
-    static let rail = Color(hex: 0x2B0A2C)
-    static let sidebar = Color(hex: 0x3F0E40)
-    static let sidebarText = Color.white.opacity(0.72)
-    static let sidebarStrong = Color.white
-    static let sidebarFaint = Color.white.opacity(0.45)
-    static let sidebarChip = Color.white.opacity(0.1)
-    static let sidebarBorder = Color.white.opacity(0.12)
-    static let sidebarActive = Color.white.opacity(0.92)
-    static let sidebarActiveText = Color(hex: 0x39063A)
+    @MainActor private static var sidebarTheme: VerbaSidebarTheme { VerbaSettings.shared.sidebarTheme }
+    @MainActor private static var sidebarInk: Color { sidebarTheme.isLight ? Color(hex: 0x1D1C1D) : .white }
+    @MainActor static var isSidebarDark: Bool { !sidebarTheme.isLight }
+    @MainActor static var rail: Color { Color(hex: sidebarTheme.railHex) }
+    @MainActor static var sidebar: Color { Color(hex: sidebarTheme.sidebarHex) }
+    @MainActor static var sidebarText: Color { sidebarInk.opacity(0.72) }
+    @MainActor static var sidebarStrong: Color { sidebarInk }
+    @MainActor static var sidebarFaint: Color { sidebarInk.opacity(0.45) }
+    @MainActor static var sidebarChip: Color { sidebarInk.opacity(sidebarTheme.isLight ? 0.07 : 0.1) }
+    @MainActor static var sidebarBorder: Color { sidebarInk.opacity(sidebarTheme.isLight ? 0.1 : 0.12) }
+    @MainActor static var sidebarActive: Color { sidebarTheme == .classic ? Color.white.opacity(0.92) : Color(hex: sidebarTheme.accentHex) }
+    @MainActor static var sidebarActiveText: Color { sidebarTheme == .classic ? Color(hex: 0x39063A) : .white }
     static let accent = Color(hex: 0x7C5CFF)
     static let badge = Color(hex: 0xCD2553)
     static let primary = Color(hex: 0x007A5A)

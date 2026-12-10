@@ -6,6 +6,7 @@ struct VerbaHomeView: View {
     @State private var category = "All"
     @State private var peopleQuery = ""
     @State private var showsNewChat = false
+    @State private var showsBrowseDesks = false
     private let store = VerbaStore.shared
     private let categories = ["All", "Announcements", "Operations", "People"]
 
@@ -31,7 +32,7 @@ struct VerbaHomeView: View {
                         .foregroundStyle(VerbaColor.text)
                     HStack(spacing: 10) {
                         homeAction("New Verb", systemImage: "square.and.pencil") { showsNewChat = true }
-                        homeAction("Browse V-Desks", systemImage: "number") { tabs.select(.desks, router: router) }
+                        homeAction("Browse V-Desks", systemImage: "number") { showsBrowseDesks = true }
                     }
                     highlights
                     updates
@@ -41,8 +42,17 @@ struct VerbaHomeView: View {
                 .padding(16)
             }
             .background(VerbaColor.canvas)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VerbaUpdateCard()
+            }
         }
         .verbaStatusBar(onDarkHeader: true)
+        .verbaSheet(isPresented: $showsBrowseDesks) {
+            VerbaBrowseDesksSheet { chatID in
+                showsBrowseDesks = false
+                router.open(VerbaRoute.chat(id: chatID))
+            }
+        }
         .verbaSheet(isPresented: $showsNewChat) {
             VerbaNewChatSheet { chatID in
                 showsNewChat = false

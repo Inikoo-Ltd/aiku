@@ -86,7 +86,7 @@ struct VerbaMeMenu: View {
             #endif
             VerbaSheetRow(systemImage: "gearshape", title: "Settings") {
                 tabs.showsMeMenu = false
-                router.open(ShellRoute.profile)
+                router.open(VerbaRoute.settings)
             }
             VerbaSheetRow(systemImage: "rectangle.portrait.and.arrow.right", title: "Sign out") {
                 tabs.showsMeMenu = false

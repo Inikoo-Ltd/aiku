@@ -44,6 +44,17 @@ final class VerbaStatusBarHost: UIViewController {
 
 extension View {
     func verbaStatusBar(onDarkHeader isDark: Bool) -> some View {
-        onAppear { VerbaStatusBar.show(onDarkHeader: isDark) }
+        modifier(VerbaStatusBarModifier(isOnDarkHeader: isDark))
+    }
+}
+
+private struct VerbaStatusBarModifier: ViewModifier {
+    let isOnDarkHeader: Bool
+
+    func body(content: Content) -> some View {
+        let isDark = isOnDarkHeader && VerbaColor.isSidebarDark
+        content
+            .onAppear { VerbaStatusBar.show(onDarkHeader: isDark) }
+            .onChange(of: isDark) { _, newValue in VerbaStatusBar.show(onDarkHeader: newValue) }
     }
 }
