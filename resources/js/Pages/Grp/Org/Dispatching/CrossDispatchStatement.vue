@@ -13,7 +13,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faFileInvoiceDollar } from "@fal"
 import { capitalize } from "@/Composables/capitalize"
-import { ctrans } from "@/Composables/useTrans"
+import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 
@@ -105,13 +105,13 @@ function issueInvoice() {
 			<div>
 				<div class="font-semibold text-gray-700">{{ ctrans("Ready to invoice, shipped until :date", { date: summary.ready.until }) }}</div>
 				<div class="mt-1 text-gray-600">
-					{{ ctrans(":notes delivery notes, :credits returns, total :total", { notes: summary.ready.notes, credits: summary.ready.credits, total: money(summary.ready.total) }) }}
+					{{ ctrans(":notes, :returns, total :total", { notes: ctransChoice(":count delivery note|:count delivery notes", summary.ready.notes), returns: ctransChoice(":count return|:count returns", summary.ready.credits), total: money(summary.ready.total) }) }}
 				</div>
 				<div v-if="summary.ready.without_shipping" class="mt-1 text-xs text-amber-600">
-					{{ ctrans(":count of them have no shipping cost recorded, so their shipping is not charged.", { count: summary.ready.without_shipping }) }}
+					{{ ctransChoice(":count of them has no shipping cost recorded, so its shipping is not charged.|:count of them have no shipping cost recorded, so their shipping is not charged.", summary.ready.without_shipping) }}
 				</div>
 				<div v-if="summary.ready.waiting_for_cost" class="mt-1 text-xs text-gray-500">
-					{{ ctrans(":count wait for their goods cost and go on the next invoice.", { count: summary.ready.waiting_for_cost }) }}
+					{{ ctransChoice(":count waits for its goods cost and goes on the next invoice.|:count wait for their goods cost and go on the next invoice.", summary.ready.waiting_for_cost) }}
 				</div>
 				<div class="mt-1 text-xs text-gray-500">
 					{{ summary.invoice_automatically ? ctrans("Invoiced by itself when each period ends.") : ctrans("Nothing is invoiced until an accounts user presses Issue invoice.") }}
