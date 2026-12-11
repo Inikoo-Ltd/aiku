@@ -16,6 +16,13 @@ import Dialog from "primevue/dialog"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import SeoExportButton from "@/Components/Seo/SeoExportButton.vue"
+import SeoKpi from "@/Components/Seo/Ui/SeoKpi.vue"
+import { bandFor, bandOf } from "@/Components/Seo/Ui/seoUi"
+import { library } from "@fortawesome/fontawesome-svg-core"
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { faPencil, faPlay, faArrowRight, faSearch, faGlobe } from "@fal"
+
+library.add(faPencil, faPlay, faArrowRight, faSearch, faGlobe)
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { routeType } from "@/types/route"
@@ -92,12 +99,14 @@ const planOptions = [
     { value: "free", label: ctrans("Free") },
 ]
 
+const search = ref("")
 const ownership = ref("all")
 const status = ref("active")
 const plan = ref("all")
 
 const rows = computed(() => (props.data?.websites ?? []).filter((row) =>
-    (ownership.value === "all" || row.ownership === ownership.value)
+    (search.value.trim() === "" || `${row.domain} ${row.shop ?? row.name ?? ""}`.toLowerCase().includes(search.value.trim().toLowerCase()))
+    && (ownership.value === "all" || row.ownership === ownership.value)
     && (status.value === "all" || row.status === status.value)
     && (plan.value === "all" || row.plan === plan.value)
 ))
@@ -196,6 +205,10 @@ const locale = useLocaleStore()
 
 const MIN_FOR_PERCENT = 20
 
+// Change badges of the SEO menu (INI-731)
+const BETTER = "mt-0.5 inline-block rounded bg-green-50 px-1 text-xs font-medium text-green-700"
+const WORSE = "mt-0.5 inline-block rounded bg-red-50 px-1 text-xs font-medium text-red-700"
+
 const change = (current: number | null, previous: number | null) => {
     if (current === null || previous === null || current === previous) {
         return null
@@ -204,14 +217,14 @@ const change = (current: number | null, previous: number | null) => {
     const difference = current - previous
 
     if (previous === 0) {
-        return { text: ctrans("New"), class: "text-green-700" }
+        return { text: ctrans("New"), class: BETTER }
     }
 
     const text = Math.max(current, previous) < MIN_FOR_PERCENT
         ? `${difference > 0 ? "+" : ""}${locale.number(difference)}`
         : `${difference > 0 ? "+" : ""}${locale.number(Math.round(difference / previous * 1000) / 10)}%`
 
-    return { text, class: difference > 0 ? "text-green-700" : "text-red-700" }
+    return { text: (difference > 0 ? "▲ " : "▼ ") + text.replace(/^[+-]/, ""), class: difference > 0 ? BETTER : WORSE }
 }
 
 const healthChange = (row: WebsiteRow) => {
@@ -221,10 +234,13 @@ const healthChange = (row: WebsiteRow) => {
 
     const difference = Math.round((row.health - row.previous_health) * 10) / 10
 
-    return { text: `${difference > 0 ? "+" : ""}${locale.number(difference)}`, class: difference > 0 ? "text-green-700" : "text-red-700" }
+    return { text: `${difference > 0 ? "▲ " : "▼ "}${locale.number(Math.abs(difference))}`, class: difference > 0 ? BETTER : WORSE }
 }
 
-const healthClass = (health: number) => health >= 90 ? "text-green-700" : health >= 70 ? "text-amber-700" : "text-red-700"
+const health = (value: number) => bandOf(bandFor(value))
+
+// The site's own favicon, the globe when it has none (INI-731)
+const failedFavicons = ref<Record<number, boolean>>({})
 
 const totals = computed(() => {
     const websites = rows.value
@@ -244,29 +260,16 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
 
 <template>
     <div v-if="data" class="space-y-4 px-4 py-4">
-        <section :aria-label="ctrans('Portfolio totals')" class="rounded-xl bg-white ring-1 ring-gray-200">
-            <dl class="flex flex-wrap items-start gap-x-10 gap-y-3 px-5 py-4">
-                <div>
-                    <dt class="text-xs text-gray-500">{{ ctrans("SEO sites") }}</dt>
-                    <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-gray-900">{{ locale.number(rows.length) }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-gray-500">{{ ctrans("Visitors, last :days days", { days: data.days }) }}</dt>
-                    <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-gray-900">{{ locale.number(totals.visitors) }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-gray-500">{{ ctrans("Google clicks, last :days days", { days: data.days }) }}</dt>
-                    <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-gray-900">{{ locale.number(totals.clicks) }}</dd>
-                    <dd class="text-xs text-gray-500">{{ ctrans(":count websites with Search Console", { count: totals.withSearch }) }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-gray-500">{{ ctrans("Tracked keywords in the top 10") }}</dt>
-                    <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-gray-900">{{ ctrans(":top of :tracked", { top: locale.number(totals.top10), tracked: locale.number(totals.tracked) }) }}</dd>
-                </div>
-                <div class="ml-auto">
-                    <SeoExportButton routeName="grp.seo.sites.export" />
-                </div>
-            </dl>
+        <section :aria-label="ctrans('Portfolio totals')" class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
+            <div class="flex flex-wrap items-start gap-4 px-5 py-4">
+                <dl class="grid flex-1 grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4 md:divide-x md:divide-gray-100 [&>*:not(:first-child)]:md:pl-6">
+                    <SeoKpi :label="ctrans('SEO sites')" :value="locale.number(rows.length)" :sub="ctrans(':count audited', { count: totals.audited })" />
+                    <SeoKpi :label="ctrans('Visitors, last :days days', { days: data.days })" :value="locale.number(totals.visitors)" />
+                    <SeoKpi :label="ctrans('Google clicks, last :days days', { days: data.days })" :value="locale.number(totals.clicks)" :sub="ctrans(':count websites with Search Console', { count: totals.withSearch })" />
+                    <SeoKpi :label="ctrans('Tracked keywords in the top 10')" :value="ctrans(':top of :tracked', { top: locale.number(totals.top10), tracked: locale.number(totals.tracked) })" />
+                </dl>
+                <SeoExportButton routeName="grp.seo.sites.export" />
+            </div>
             <p class="border-t border-gray-100 px-5 py-2 text-xs text-gray-500">
                 {{ ctrans("Visitors :from to :to against the :days days before.", { from: useFormatTime(data.traffic.from), to: useFormatTime(data.traffic.to), days: data.days }) }}
                 <template v-if="data.search">{{ ctrans("Google clicks :from to :to, the last day Search Console has.", { from: useFormatTime(data.search.from), to: useFormatTime(data.search.to) }) }}</template>
@@ -275,6 +278,11 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
         </section>
 
         <section class="flex flex-wrap items-center gap-2" :aria-label="ctrans('Filters')">
+            <label class="relative">
+                <span class="sr-only">{{ ctrans("Search a domain") }}</span>
+                <FontAwesomeIcon icon="fal fa-search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+                <InputText v-model="search" class="h-10 w-56 !pl-9" :placeholder="ctrans('Search a domain')" />
+            </label>
             <Select v-model="ownership" :options="ownershipOptions" optionLabel="label" optionValue="value" class="h-10 w-40 items-center" :aria-label="ctrans('Ownership')" />
             <Select v-model="status" :options="statusOptions" optionLabel="label" optionValue="value" class="h-10 w-40 items-center" :aria-label="ctrans('Status')" />
             <Select v-model="plan" :options="planOptions" optionLabel="label" optionValue="value" class="h-10 w-40 items-center" :aria-label="ctrans('Plan')" />
@@ -308,27 +316,37 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
             </div>
         </form>
 
-        <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Websites')">
+        <section class="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Websites')">
             <DataTable :value="rows" dataKey="id" sortField="visitors" :sortOrder="-1" removableSort size="small" class="text-sm">
                 <Column field="name" :header="ctrans('Website')" sortable>
                     <template #body="{ data: row }">
-                        <Link :href="route(row.overview_route.name, row.overview_route.parameters)" class="primaryLink">{{ row.domain }}</Link>
-                        <div class="text-xs text-gray-500">
-                            {{ row.shop ?? row.name }}
-                            <span class="ml-1 capitalize">· {{ ctrans(row.ownership) }}</span>
-                            <span v-if="row.status !== 'active'" class="capitalize">· {{ ctrans(row.status) }}</span>
-                            <span v-if="row.plan" class="capitalize">· {{ ctrans(row.plan) }}</span>
-                            <span v-if="row.country_code">· {{ row.country_code }}</span>
+                        <div class="flex items-start gap-2.5">
+                            <img v-if="!failedFavicons[row.id]" :src="`https://${row.domain}/favicon.ico`" alt="" width="20" height="20" class="mt-0.5 size-5 shrink-0 rounded" loading="lazy" @error="failedFavicons[row.id] = true">
+                            <FontAwesomeIcon v-else icon="fal fa-globe" class="mt-0.5 size-5 shrink-0 text-gray-400" aria-hidden="true" />
+                            <div class="min-w-0">
+                                <Link :href="route(row.overview_route.name, row.overview_route.parameters)" class="font-semibold text-gray-900 hover:text-[--app-accent-strong] hover:underline">{{ row.domain }}</Link>
+                                <div class="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-gray-500">
+                                    <span class="truncate">{{ row.shop ?? row.name }}</span>
+                                    <span class="rounded px-1.5 py-px text-[11px] font-medium capitalize ring-1 ring-inset" :class="row.ownership === 'internal' ? 'bg-[--app-accent-soft] text-[--app-accent-deep] ring-[--app-accent-muted]' : 'bg-gray-50 text-gray-700 ring-gray-500/20'">{{ ctrans(row.ownership) }}</span>
+                                    <span v-if="row.status !== 'active'" class="rounded bg-gray-50 px-1.5 py-px text-[11px] font-medium capitalize text-gray-700 ring-1 ring-inset ring-gray-500/20">{{ ctrans(row.status) }}</span>
+                                    <span v-if="row.plan" class="rounded px-1.5 py-px text-[11px] font-medium capitalize ring-1 ring-inset" :class="row.plan === 'paid' ? 'bg-amber-50 text-amber-800 ring-amber-600/20' : 'bg-gray-50 text-gray-700 ring-gray-500/20'">{{ ctrans(row.plan) }}</span>
+                                    <span v-if="row.country_code" class="text-[11px] font-medium text-gray-600">{{ row.country_code }}</span>
+                                </div>
+                            </div>
                         </div>
                     </template>
                 </Column>
-                <Column v-if="addSite" :header="ctrans('Actions')" class="w-40">
+                <Column v-if="addSite" :header="ctrans('Actions')" class="w-32">
                     <template #body="{ data: row }">
                         <div class="flex gap-1">
-                            <Button type="tertiary" size="xs" :label="ctrans('Edit')" @click="openEdit(row)" />
-                            <Button type="tertiary" size="xs" :label="ctrans('Audit')" @click="openAudit(row)" />
-                            <Link :href="route(row.overview_route.name, row.overview_route.parameters)">
-                                <Button type="tertiary" size="xs" :label="ctrans('Overview')" />
+                            <button type="button" class="grid size-8 place-items-center rounded-md text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[--app-accent]" v-tooltip="ctrans('Edit')" :aria-label="ctrans('Edit :domain', { domain: row.domain })" @click="openEdit(row)">
+                                <FontAwesomeIcon icon="fal fa-pencil" aria-hidden="true" />
+                            </button>
+                            <button type="button" class="grid size-8 place-items-center rounded-md text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[--app-accent]" v-tooltip="ctrans('Run an audit')" :aria-label="ctrans('Audit :domain', { domain: row.domain })" @click="openAudit(row)">
+                                <FontAwesomeIcon icon="fal fa-play" aria-hidden="true" />
+                            </button>
+                            <Link :href="route(row.overview_route.name, row.overview_route.parameters)" class="grid size-8 place-items-center rounded-md text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[--app-accent]" v-tooltip="ctrans('Overview')" :aria-label="ctrans('Overview of :domain', { domain: row.domain })">
+                                <FontAwesomeIcon icon="fal fa-arrow-right" aria-hidden="true" />
                             </Link>
                         </div>
                     </template>
@@ -336,7 +354,10 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                 <Column :header="ctrans('Last audit')">
                     <template #body="{ data: row }">
                         <template v-if="row.last_audit">
-                            <span class="capitalize" :class="auditClass(row.last_audit.state)">{{ ctrans(row.last_audit.state) }}</span>
+                            <span class="inline-flex items-center gap-1.5 capitalize" :class="auditClass(row.last_audit.state)">
+                                <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                                {{ ctrans(row.last_audit.state) }}
+                            </span>
                             <span class="block text-xs text-gray-500">
                                 {{ useFormatTime(row.last_audit.finished_at ?? row.last_audit.started_at) }}
                                 <template v-if="row.last_audit.cost !== null"> · {{ money(row.last_audit.cost) }}</template>
@@ -348,9 +369,14 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                 <Column field="health" sortable :pt="numericPt">
                     <template #header><span v-tooltip="ctrans('Site health of the latest audit, with the change since the audit before')">{{ ctrans("Site health") }}</span></template>
                     <template #body="{ data: row }">
-                        <span v-if="row.health !== null" :class="healthClass(row.health)">{{ locale.number(row.health) }}%</span>
+                        <div v-if="row.health !== null" class="flex items-center justify-end gap-2">
+                            <span class="h-1.5 w-12 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
+                                <span class="block h-full rounded-full" :class="health(row.health).bar" :style="{ width: `${row.health}%` }" />
+                            </span>
+                            <span class="font-medium" :class="health(row.health).text">{{ locale.number(row.health) }}%</span>
+                        </div>
                         <span v-else class="text-gray-400">-</span>
-                        <span v-if="healthChange(row)" class="block text-xs" :class="healthChange(row)!.class">{{ healthChange(row)!.text }}</span>
+                        <span v-if="healthChange(row)" :class="healthChange(row)!.class">{{ healthChange(row)!.text }}</span>
                     </template>
                 </Column>
                 <Column field="visitors" sortable :pt="numericPt">
@@ -358,7 +384,7 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                     <template #body="{ data: row }">
                         <span v-if="row.visitors === null" class="text-gray-400" v-tooltip="ctrans('Not an Aiku website, so no visitor tracking')">-</span>
                         <template v-else>{{ locale.number(row.visitors) }}</template>
-                        <span v-if="change(row.visitors, row.previous_visitors)" class="block text-xs" :class="change(row.visitors, row.previous_visitors)!.class">{{ change(row.visitors, row.previous_visitors)!.text }}</span>
+                        <br v-if="change(row.visitors, row.previous_visitors)"><span v-if="change(row.visitors, row.previous_visitors)" :class="change(row.visitors, row.previous_visitors)!.class">{{ change(row.visitors, row.previous_visitors)!.text }}</span>
                     </template>
                 </Column>
                 <Column field="clicks" sortable :pt="numericPt">
@@ -366,7 +392,7 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                     <template #body="{ data: row }">
                         <template v-if="row.clicks !== null">
                             {{ locale.number(row.clicks) }}
-                            <span v-if="change(row.clicks, row.previous_clicks)" class="block text-xs" :class="change(row.clicks, row.previous_clicks)!.class">{{ change(row.clicks, row.previous_clicks)!.text }}</span>
+                            <br v-if="change(row.clicks, row.previous_clicks)"><span v-if="change(row.clicks, row.previous_clicks)" :class="change(row.clicks, row.previous_clicks)!.class">{{ change(row.clicks, row.previous_clicks)!.text }}</span>
                         </template>
                         <span v-else class="text-gray-400" v-tooltip="ctrans('No Search Console data for this website')">-</span>
                     </template>
