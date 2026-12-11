@@ -20,6 +20,7 @@ import {
     openTarget,
     otherParticipant,
     startChatWith,
+    personName,
     verba,
     type ChatTarget,
 } from "../state/verba"
@@ -176,7 +177,7 @@ function placeRow(group: string, place: Place): Row | null {
 
 const people = computed(() => [
     { id: verba.myId, name: t("Me") },
-    ...verba.coworkers.filter((coworker) => coworker.id !== verba.myId).map((coworker) => ({ id: coworker.id, name: coworker.name })),
+    ...verba.coworkers.filter((coworker) => coworker.id !== verba.myId).map((coworker) => ({ id: coworker.id, name: personName(coworker.id, coworker.name) })),
 ])
 
 const isDateMode = computed(() => mode.value?.kind === "before" || mode.value?.kind === "after")

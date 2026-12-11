@@ -79,6 +79,16 @@ No server, database, system or library error text ever reaches the screen: not S
 - Device and call failures map the error name to a fixed sentence (`deviceProblemOf` in `src/state/calls.ts`); the raw text goes to the log.
 - Never interpolate `error.message`, `String(error)` or a server field into visible text without these checks.
 
+## People are named one way, everywhere
+
+Wherever a person is shown (a message author, a mention, a list, a call tile, a notification, a typing line, a title or tooltip), the name is, in this order:
+
+1. The nickname the reader set for them (`verba.settings.nicknames`).
+2. Their own chat nickname.
+3. Their full name.
+
+aiku sends steps 2 and 3 as one name (`User::chatName()`, and `SlackUser::shownNames()` for Slack people, which falls back to their Slack name before the login username). The app adds step 1: show every person through `personName(userId, name)` from `src/state/verba.ts`, never a bare `.name` or `.user_name`. Code that can't import the app state (Slack text in `mrkdwn.ts`, calls in `calls.ts`) uses `namedPerson` from `mrkdwn.ts`, which the app wires to the same rule. Match search and pickers on both the nickname and the name.
+
 ## Conventions
 
 - No code comments; clear code instead.

@@ -12,7 +12,7 @@
         @foreach($skipped as $item)
             <tr>
                 <td style="font-weight: bold; padding: 0.5mm 2mm 0.5mm 0; white-space: nowrap; vertical-align: top;">{{ $item['code'] }}</td>
-                <td style="padding: 0.5mm 0; vertical-align: top;">{{ __($item['skipped']) }}</td>
+                <td style="padding: 0.5mm 0; vertical-align: top;">{{ $item['skipped'] }}</td>
             </tr>
         @endforeach
     </table>

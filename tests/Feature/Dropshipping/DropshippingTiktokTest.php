@@ -1459,6 +1459,22 @@ test('a sent order is charged per parcel, item and free gift at the customer agr
     ];
     $tiktokUser->customerSalesChannel->update(['settings' => $settings]);
 
+    $automaticPick = \App\Actions\Billables\Service\StoreService::make()->action($shop, [
+        'price' => 0.20,
+        'unit'  => 'service',
+        'code'                => 'AUTO-PICK-'.$palletReturn->id,
+        'name'                => 'Pick per item',
+        'state'               => \App\Enums\Billables\Service\ServiceStateEnum::ACTIVE,
+        'is_auto_assign'      => true,
+        'auto_assign_trigger' => 'PalletReturn',
+        'auto_assign_subject' => 'StoredItem',
+    ]);
+    \App\Actions\Fulfilment\FulfilmentTransaction\StoreFulfilmentTransaction::make()->action($palletReturn->refresh(), [
+        'is_auto_assign'    => true,
+        'historic_asset_id' => $automaticPick->refresh()->asset->current_historic_asset_id,
+        'quantity'          => 2,
+    ]);
+
     $order                 = tiktokOrder($palletReturn->platform_order_id, [['product_id' => 'TT-FUL', 'units' => 3], ['product_id' => 'TT-GIFT']], ['status' => 'DELIVERED']);
     $order['line_items'][2]['display_status'] = 'CANCELLED';
     $order['line_items'][3]['is_gift']        = true;
@@ -1472,9 +1488,11 @@ test('a sent order is charged per parcel, item and free gift at the customer agr
         ->and((float) $charged('pick')->quantity)->toBe(2.0)
         ->and((float) $charged('pick')->net_amount)->toBe(0.2)
         ->and((float) $charged('gift')->quantity)->toBe(1.0)
+        ->and($palletReturn->transactions()->where('is_auto_assign', true)->count())->toBe(0)
         ->and($palletReturn->recurring_bill_id)->toBe($currentBill->id)
         ->and($formerBill->transactions()->where('pallet_return_id', $palletReturn->id)->count())->toBe(0)
         ->and($currentBill->transactions()->where('pallet_return_id', $palletReturn->id)->where('asset_id', $services['consignment']->asset_id)->value('net_amount'))->toEqual(0.6);
+    $automaticPick->update(['is_auto_assign' => false]);
 
     [$earlierUser, $earlierReturn] = tiktokFulfilmentOrder($this, ordered: 1, onPallet: 5);
     $earlierReturn->update(['created_at' => now()->subDays(2)]);
@@ -1515,6 +1533,29 @@ test('a sent order is charged per parcel, item and free gift at the customer agr
             ->toBe($case === 'packed' ? [$services['pick']->asset_id => 2.0] : [])
             ->and($cancelledReturn->fulfilmentCustomer->currentRecurringBill->transactions()->where('pallet_return_id', $cancelledReturn->id)->count())->toBe($case === 'packed' ? 1 : 0);
     }
+});
+
+test('shopify fulfilled orders are taken only when they carry one of the channel tags or were assigned to one of its locations, and every order without rules, HELP-5057', function () {
+    $sync  = \App\Actions\Dropshipping\Shopify\Fulfilment\SyncShopifyFulfilmentOrders::make();
+    $rules = function (array $rules) use ($sync) {
+        $shopifyUser = new \App\Models\Dropshipping\ShopifyUser();
+        $shopifyUser->setRelation('customerSalesChannel', (new \App\Models\Dropshipping\CustomerSalesChannel())->forceFill(['settings' => [$sync::RULES => $rules]]));
+
+        return $sync->rules($shopifyUser);
+    };
+    $order = fn (array $tags, array $locationIds) => [
+        'tags'              => $tags,
+        'fulfillmentOrders' => ['edges' => array_map(fn ($id) => ['node' => ['assignedLocation' => ['location' => ['id' => "gid://shopify/Location/$id"]]]], $locationIds)],
+    ];
+
+    expect($sync->passesRules($rules([]), $order([], [])))->toBeTrue()
+        ->and($sync->passesRules($rules(['tags' => [], 'location_ids' => []]), $order(['wholesale'], [7])))->toBeTrue()
+        ->and($sync->passesRules($rules(['tags' => ['AW Pack']]), $order(['retail', 'aw pack'], [])))->toBeTrue()
+        ->and($sync->passesRules($rules(['tags' => ['AW Pack']]), $order(['retail'], [])))->toBeFalse()
+        ->and($sync->passesRules($rules(['location_ids' => ['gid://shopify/Location/7']]), $order([], [3, 7])))->toBeTrue()
+        ->and($sync->passesRules($rules(['location_ids' => [7]]), $order([], [3])))->toBeFalse()
+        ->and($sync->passesRules($rules(['tags' => ['aw pack'], 'location_ids' => [7]]), $order(['AW PACK'], [3])))->toBeFalse()
+        ->and($sync->passesRules($rules(['tags' => ['aw pack'], 'location_ids' => [7]]), $order(['AW PACK'], [7])))->toBeTrue();
 });
 
 test('tiktok cancelling a fulfilment order cancels it, and with the channel switch off nothing moves, HELP-4974', function () {

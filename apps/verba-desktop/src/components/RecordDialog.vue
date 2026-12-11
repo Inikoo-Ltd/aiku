@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from "vue"
 import type { Message, MessageDraft, TaskOptions, TicketMatch } from "../api/types"
 import { addMessageToTicket, createTaskFromMessage, firstProblemOf, loadMessageDraft, loadTaskOptions, raiseTicketFromMessage, searchTickets } from "../api/verba"
 import { t } from "../i18n"
-import { verba } from "../state/verba"
+import { verba, personName } from "../state/verba"
 
 const props = defineProps<{ kind: "task" | "ticket" | "add", message: Message }>()
 const emit = defineEmits<{ close: [], done: [reference: string] }>()
@@ -107,7 +107,7 @@ async function save() {
                         <select v-model="assigneeId">
                             <option :value="null">{{ t("Nobody in particular") }}</option>
                             <option :value="verba.myId">{{ t("Me") }}</option>
-                            <option v-for="coworker in verba.coworkers" :key="coworker.id" :value="coworker.id">{{ coworker.name }}</option>
+                            <option v-for="coworker in verba.coworkers" :key="coworker.id" :value="coworker.id">{{ personName(coworker.id, coworker.name) }}</option>
                         </select>
                     </label>
                     <label>{{ assigneeId ? t("and include a department") : t("or a department") }}

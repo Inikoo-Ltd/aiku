@@ -51,7 +51,7 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
                     <span class="line"><span v-if="person.handle" class="muted-text">@{{ person.handle }}</span><span class="activity" :class="activityOf(person.id).tone">{{ activityOf(person.id).text }}</span></span>
                     <span v-if="statusOf(person.id)" class="status">{{ statusOf(person.id) }}</span>
                 </span>
-                <button v-if="person.id !== verba.myId" type="button" class="message" :title="t('Message :name', { name: person.name })" :aria-label="t('Message :name', { name: person.name })" @click.stop="startChatWith([person.id])"><Icon :icon="faCommentDots" /></button>
+                <button v-if="person.id !== verba.myId" type="button" class="message" :title="t('Message :name', { name: nicknameOf(person.id, person.name) })" :aria-label="t('Message :name', { name: person.name })" @click.stop="startChatWith([person.id])"><Icon :icon="faCommentDots" /></button>
             </div>
         </div>
     </section>

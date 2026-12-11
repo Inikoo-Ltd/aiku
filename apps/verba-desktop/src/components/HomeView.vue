@@ -7,7 +7,7 @@ import { faArrowRight, faBox, faBullhorn, faCake, faChartLine, faChevronDown, fa
 import { session } from "../session/session"
 import { startCallIn } from "../state/calls"
 import { openVerbaLink } from "../state/links"
-import { isOnline, startChatWith, openTarget, verba } from "../state/verba"
+import { isOnline, startChatWith, openTarget, verba, personName } from "../state/verba"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import NewChatDialog from "./NewChatDialog.vue"
@@ -92,9 +92,9 @@ const pickPeople = computed(() => {
     const text = pickQuery.value.trim().toLowerCase()
     if (!text) {
         const known = [...(feed.value?.starred ?? []), ...(feed.value?.people ?? [])]
-        return known.filter((person, index) => known.findIndex((other) => other.user_id === person.user_id) === index).slice(0, 8).map((person) => ({ id: person.user_id, name: person.name, avatar: avatarUrl(person.avatar) }))
+        return known.filter((person, index) => known.findIndex((other) => other.user_id === person.user_id) === index).slice(0, 8).map((person) => ({ id: person.user_id, name: personName(person.user_id, person.name), avatar: avatarUrl(person.avatar) }))
     }
-    return verba.coworkers.filter((coworker) => coworker.id !== verba.myId && coworker.name.toLowerCase().includes(text)).slice(0, 8).map((coworker) => ({ id: coworker.id, name: coworker.name, avatar: coworker.avatar?.original ?? null }))
+    return verba.coworkers.filter((coworker) => coworker.id !== verba.myId && (coworker.name.toLowerCase().includes(text) || personName(coworker.id, coworker.name).toLowerCase().includes(text))).slice(0, 8).map((coworker) => ({ id: coworker.id, name: personName(coworker.id, coworker.name), avatar: coworker.avatar?.original ?? null }))
 })
 
 const canCall = computed(() => !!verba.settings?.calls_enabled)
@@ -241,13 +241,13 @@ onMounted(async () => {
                         <template v-if="foundPeople">
                             <p v-if="!foundPeople.length" class="quiet">{{ t("Nobody found") }}</p>
                             <div v-for="person in foundPeople" :key="`f${person.id}`" class="person">
-                                <button type="button" class="person-main" :title="t('Message :name', { name: person.name })" @click="messagePerson(person.id)">
-                                    <span class="avatar"><PersonAvatar :name="person.name" :url="person.avatar?.original" :colour-id="person.id" :size="32" /><span class="presence" :class="{ online: isOnline(person.id) }" /></span>
-                                    <span class="name">{{ person.name }}</span>
+                                <button type="button" class="person-main" :title="t('Message :name', { name: personName(person.id, person.name) })" @click="messagePerson(person.id)">
+                                    <span class="avatar"><PersonAvatar :name="personName(person.id, person.name)" :url="person.avatar?.original" :colour-id="person.id" :size="32" /><span class="presence" :class="{ online: isOnline(person.id) }" /></span>
+                                    <span class="name">{{ personName(person.id, person.name) }}</span>
                                 </button>
-                                <button type="button" class="tool" :title="t('Message :name', { name: person.name })" :aria-label="t('Message :name', { name: person.name })" @click="messagePerson(person.id)"><Icon :icon="faCommentDots" /></button>
-                                <button v-if="canCall" type="button" class="tool" :title="t('Call :name', { name: person.name })" :aria-label="t('Call :name', { name: person.name })" @click="callPerson(person.id, 'voice')"><Icon :icon="faPhone" /></button>
-                                <button v-if="canCall" type="button" class="tool" :title="t('Video call :name', { name: person.name })" :aria-label="t('Video call :name', { name: person.name })" @click="callPerson(person.id, 'video')"><Icon :icon="faVideo" /></button>
+                                <button type="button" class="tool" :title="t('Message :name', { name: personName(person.id, person.name) })" :aria-label="t('Message :name', { name: personName(person.id, person.name) })" @click="messagePerson(person.id)"><Icon :icon="faCommentDots" /></button>
+                                <button v-if="canCall" type="button" class="tool" :title="t('Call :name', { name: personName(person.id, person.name) })" :aria-label="t('Call :name', { name: personName(person.id, person.name) })" @click="callPerson(person.id, 'voice')"><Icon :icon="faPhone" /></button>
+                                <button v-if="canCall" type="button" class="tool" :title="t('Video call :name', { name: personName(person.id, person.name) })" :aria-label="t('Video call :name', { name: personName(person.id, person.name) })" @click="callPerson(person.id, 'video')"><Icon :icon="faVideo" /></button>
                             </div>
                         </template>
 
@@ -257,11 +257,11 @@ onMounted(async () => {
                                     <h3>{{ group.title }}</h3>
                                     <div v-for="person in group.list" :key="group.key + person.conversation_ulid" class="person">
                                         <button type="button" class="person-main" @click="openTarget({ kind: 'verba', ulid: person.conversation_ulid })">
-                                            <span class="avatar"><PersonAvatar :name="person.name" :url="avatarUrl(person.avatar)" :colour-id="person.user_id" :size="32" /><span class="presence" :class="{ online: isOnline(person.user_id) }" /></span>
-                                            <span class="name">{{ person.name }}</span>
+                                            <span class="avatar"><PersonAvatar :name="personName(person.user_id, person.name)" :url="avatarUrl(person.avatar)" :colour-id="person.user_id" :size="32" /><span class="presence" :class="{ online: isOnline(person.user_id) }" /></span>
+                                            <span class="name">{{ personName(person.user_id, person.name) }}</span>
                                         </button>
-                                        <button v-if="canCall" type="button" class="tool" :title="t('Call :name', { name: person.name })" :aria-label="t('Call :name', { name: person.name })" @click="callKnown(person, 'voice')"><Icon :icon="faPhone" /></button>
-                                        <button v-if="canCall" type="button" class="tool" :title="t('Video call :name', { name: person.name })" :aria-label="t('Video call :name', { name: person.name })" @click="callKnown(person, 'video')"><Icon :icon="faVideo" /></button>
+                                        <button v-if="canCall" type="button" class="tool" :title="t('Call :name', { name: personName(person.user_id, person.name) })" :aria-label="t('Call :name', { name: personName(person.user_id, person.name) })" @click="callKnown(person, 'voice')"><Icon :icon="faPhone" /></button>
+                                        <button v-if="canCall" type="button" class="tool" :title="t('Video call :name', { name: personName(person.user_id, person.name) })" :aria-label="t('Video call :name', { name: personName(person.user_id, person.name) })" @click="callKnown(person, 'video')"><Icon :icon="faVideo" /></button>
                                     </div>
                                 </template>
                             </template>

@@ -13,7 +13,7 @@ import ReactionsDialog from "./ReactionsDialog.vue"
 import { t, tp } from "../i18n"
 import { timeOf } from "../state/messageText"
 import { mentionsIn, renderMrkdwn, slackNodesText } from "../state/mrkdwn"
-import { directDeskIds, discardSlackLocalMessage, replaceSlackMessage, retrySlackLocalMessage, verba } from "../state/verba"
+import { directDeskIds, discardSlackLocalMessage, replaceSlackMessage, retrySlackLocalMessage, verba, personName } from "../state/verba"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -46,7 +46,7 @@ function onBodyOut(event: MouseEvent) {
 
 const QUICK_REACTIONS = ["✅", "👀", "🙌"]
 
-const authorName = computed(() => props.message.author?.name ?? "Slack")
+const authorName = computed(() => (props.message.author?.name ? personName(props.message.author.user_id, props.message.author.name) : "Slack"))
 const avatarUrl = computed(() => {
     const avatar = props.message.author?.avatar
     return typeof avatar === "string" ? avatar : (avatar as Avatar | null | undefined)?.original ?? null

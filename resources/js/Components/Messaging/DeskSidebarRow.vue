@@ -8,7 +8,9 @@
 import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 import { Link, router } from "@inertiajs/vue3"
-import { onBeforeUnmount } from "vue"
+import { computed, onBeforeUnmount } from "vue"
+import { useNow } from "@vueuse/core"
+import { formatChatAge } from "@/Composables/chatTime"
 import type { VisitOptions } from "@inertiajs/core"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -42,12 +44,20 @@ const props = defineProps<{
     swatch?: string | null
     workspace?: string | null
     team?: { crest: StaffTeamCrestData; logo: object | null; region: string | null } | null
+    lastAt?: string | null
 }>()
 
 const emit = defineEmits<{ select: []; toggleStar: [] }>()
 
 const hasDot = () => (props.mentions ?? props.unread ?? 0) > 0
 const unreadText = () => ((props.unread ?? 0) > 99 ? "99+" : String(props.unread))
+const isPerson = computed(() => !props.team && !props.iconOnly && (!!props.userId || !!props.avatar || !!props.groupSize || props.icon === undefined || props.icon === "fab fa-slack"))
+const now = useNow({ interval: 60_000 })
+const railAge = computed(() => {
+    now.value
+    const timestamp = Date.parse(props.lastAt ?? "")
+    return timestamp ? formatChatAge(timestamp) : ""
+})
 const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase()
 
 const linkAs = () => (props.href ? (props.visit ? "a" : Link) : "button")
@@ -85,28 +95,34 @@ const onClick = (event: MouseEvent) => {
         v-if="compact"
         :is="linkAs()"
         v-bind="linkProps()"
-        class="relative mx-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
-        :class="isActive ? 'ring-2 ring-[var(--desk-strong)]' : 'hover:ring-2 hover:ring-[var(--desk-chip-strong)]'"
+        class="group/rail mx-auto flex w-10 shrink-0 flex-col items-center gap-y-0.5"
         :aria-label="label"
         v-tooltip.right="label"
         @click="onClick"
         @mouseenter="startPrefetch"
         @mouseleave="stopPrefetch">
-        <StaffTeamCrest v-if="team" :name="label" :crest="team.crest" :logo="team.logo" :region="team.region" :size="30" />
-        <span v-else-if="groupSize" class="flex h-full w-full items-center justify-center rounded-md bg-[var(--desk-chip-strong)] text-xs font-bold text-[var(--desk-strong)]">{{ groupSize }}</span>
-        <span v-else-if="icon === undefined || avatar" class="h-full w-full overflow-hidden rounded-md bg-[var(--desk-chip-strong)]">
-            <Image v-if="avatar" :src="avatar" :alt="label" image-cover />
-            <FontAwesomeIcon v-else icon="fal fa-user" class="flex h-full items-center justify-center text-sm" fixed-width aria-hidden="true" />
-        </span>
-        <span v-else-if="iconOnly" class="flex h-full w-full items-center justify-center rounded-md text-[15px]" :class="isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : 'hover:bg-[var(--desk-hover)]'">
-            <FontAwesomeIcon :icon="icon" fixed-width aria-hidden="true" />
-        </span>
-        <span v-else class="flex h-full w-full items-center justify-center rounded-md bg-[var(--desk-chip)] text-xs font-bold text-[var(--desk-strong)]" :class="isMuted && 'opacity-70'">{{ initials() }}</span>
-        <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-[var(--desk-sidebar)]" :user-id="userId" />
         <span
-            v-if="hasDot() && !isActive"
-            class="absolute -top-0.5 right-0.5 z-[1] h-2.5 w-2.5 rounded-full border-2 border-[var(--desk-sidebar)] bg-[var(--desk-badge)]"
-            :aria-label="ctrans(':count unread', { count: unreadText() })" />
+            class="relative flex shrink-0 items-center justify-center"
+            :class="[isPerson ? 'h-7 w-7 rounded-full' : 'h-9 w-9 rounded-md', isActive ? 'ring-2 ring-[var(--desk-strong)]' : 'group-hover/rail:ring-2 group-hover/rail:ring-[var(--desk-chip-strong)]']">
+            <StaffTeamCrest v-if="team" :name="label" :crest="team.crest" :logo="team.logo" :region="team.region" :size="30" />
+            <span v-else-if="groupSize" class="flex h-full w-full items-center justify-center rounded-full bg-[var(--desk-chip-strong)] text-[11px] font-bold text-[var(--desk-strong)]">{{ groupSize }}</span>
+            <span v-else-if="icon === undefined || avatar" class="h-full w-full overflow-hidden rounded-full bg-[var(--desk-chip-strong)]">
+                <Image v-if="avatar" :src="avatar" :alt="label" image-cover />
+                <FontAwesomeIcon v-else icon="fal fa-user" class="flex h-full items-center justify-center text-xs" fixed-width aria-hidden="true" />
+            </span>
+            <span v-else-if="iconOnly" class="flex h-full w-full items-center justify-center rounded-md text-[15px]" :class="isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : 'hover:bg-[var(--desk-hover)]'">
+                <FontAwesomeIcon :icon="icon" fixed-width aria-hidden="true" />
+            </span>
+            <span v-else class="flex h-full w-full items-center justify-center bg-[var(--desk-chip)] font-bold text-[var(--desk-strong)]" :class="[isPerson ? 'rounded-full text-[10px]' : 'rounded-md text-xs', isMuted && 'opacity-70']">{{ initials() }}</span>
+            <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-[var(--desk-sidebar)]" :user-id="userId" />
+            <span
+                v-if="hasDot() && !isActive && !railAge"
+                class="absolute -top-0.5 right-0 z-[1] h-2.5 w-2.5 rounded-full border-2 border-[var(--desk-sidebar)] bg-[var(--desk-badge)]"
+                :aria-label="ctrans(':count unread', { count: unreadText() })" />
+        </span>
+        <span v-if="railAge" class="whitespace-nowrap text-[9px] leading-none tabular-nums" :class="(unread ?? 0) > 0 ? 'font-bold text-[var(--desk-badge)]' : 'text-[var(--desk-text)] opacity-60'">
+            <template v-if="(unread ?? 0) > 0">{{ unreadText() }} · </template>{{ railAge }}
+        </span>
     </component>
     <div v-else class="verba-row group/row relative mx-2 my-[4px]">
         <component

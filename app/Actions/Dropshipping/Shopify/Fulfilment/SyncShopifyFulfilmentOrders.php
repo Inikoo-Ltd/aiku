@@ -26,6 +26,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Sentry;
@@ -37,6 +38,10 @@ use Throwable;
  * Shopify shows such an order fulfilled, it is brought into aiku, charged and dispatched without moving
  * stock, the same way as TikTok (packed from stock already taken out of storage). Only for channels with
  * settings.sync_fulfilment_orders_from_platform on and a platform_order_charges.from date.
+ *
+ * settings.platform_order_rules narrows which orders are taken, when a customer packs only some of their store's orders
+ * with us: tags (the order carries at least one, case ignored) and location_ids (Shopify assigned at least one of its
+ * fulfilment orders to one of those locations, gid or numeric id). An empty or missing rule takes every order.
  */
 class SyncShopifyFulfilmentOrders
 {
@@ -45,6 +50,8 @@ class SyncShopifyFulfilmentOrders
 
     private const int MAX_PAGES = 40;
 
+    public const string RULES = 'platform_order_rules';
+
     public string $commandSignature = 'shopify:sync-fulfilment-orders {--days=2 : how many days back to read fulfilled orders}';
 
     public function handle(ShopifyUser $shopifyUser, array $order): void
@@ -52,6 +59,10 @@ class SyncShopifyFulfilmentOrders
         $orderId = Arr::get($order, 'id');
 
         if (blank($orderId) || Arr::get($order, 'displayFulfillmentStatus') !== 'FULFILLED' || Arr::get($order, 'cancelledAt')) {
+            return;
+        }
+
+        if (!$this->passesRules($this->rules($shopifyUser), $order)) {
             return;
         }
 
@@ -77,6 +88,43 @@ class SyncShopifyFulfilmentOrders
         } catch (Throwable $exception) {
             Sentry::captureException($exception);
         }
+    }
+
+    /**
+     * @return array{tags: array<int, string>, location_ids: array<int, string>}
+     */
+    public function rules(ShopifyUser $shopifyUser): array
+    {
+        $rules = Arr::get($shopifyUser->customerSalesChannel?->settings ?? [], self::RULES, []);
+
+        return [
+            'tags'         => collect(Arr::wrap(Arr::get($rules, 'tags')))->filter()->map(fn ($tag) => mb_strtolower(trim($tag)))->values()->all(),
+            'location_ids' => collect(Arr::wrap(Arr::get($rules, 'location_ids')))->filter()->map(fn ($id) => $this->numericId($id))->values()->all(),
+        ];
+    }
+
+    /**
+     * @param array{tags: array<int, string>, location_ids: array<int, string>} $rules
+     */
+    public function passesRules(array $rules, array $order): bool
+    {
+        if ($rules['tags'] && collect(Arr::get($order, 'tags', []))->map(fn ($tag) => mb_strtolower(trim($tag)))->intersect($rules['tags'])->isEmpty()) {
+            return false;
+        }
+
+        if ($rules['location_ids']) {
+            $locations = collect(data_get($order, 'fulfillmentOrders.edges', []))
+                ->map(fn ($edge) => $this->numericId(data_get($edge, 'node.assignedLocation.location.id')));
+
+            return $locations->intersect($rules['location_ids'])->isNotEmpty();
+        }
+
+        return true;
+    }
+
+    private function numericId(mixed $id): string
+    {
+        return Str::afterLast((string) $id, '/');
     }
 
     /**
@@ -187,9 +235,12 @@ class SyncShopifyFulfilmentOrders
      */
     private function syncChannel(ShopifyUser $shopifyUser, Carbon $from, int $days): void
     {
-        $query = <<<'QUERY'
-            query getFulfilledFulfilmentOrders($query: String!, $after: String) {
-                orders(first: 25, after: $after, query: $query, sortKey: UPDATED_AT) {
+        $rules      = $this->rules($shopifyUser);
+        $ruleFields = ($rules['tags'] ? 'tags ' : '').($rules['location_ids'] ? 'fulfillmentOrders(first: 10) { edges { node { assignedLocation { location { id } } } } }' : '');
+
+        $query = <<<QUERY
+            query getFulfilledFulfilmentOrders(\$query: String!, \$after: String) {
+                orders(first: 25, after: \$after, query: \$query, sortKey: UPDATED_AT) {
                     edges {
                         node {
                             id
@@ -199,6 +250,7 @@ class SyncShopifyFulfilmentOrders
                             cancelledAt
                             note
                             displayFulfillmentStatus
+                            $ruleFields
                             customer { id email firstName lastName phone }
                             shippingAddress { firstName lastName address1 address2 city province countryCodeV2 zip phone company }
                             lineItems(first: 50) {

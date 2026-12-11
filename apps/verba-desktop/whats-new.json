@@ -1,5 +1,51 @@
 [
     {
+        "version": "0.2.20",
+        "date": "2026-12-11",
+        "title": "Everyone by the name you know them by",
+        "image": null,
+        "sections": [
+            {
+                "heading": "People",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Your nicknames, everywhere.",
+                        "text": "A nickname you give someone now shows wherever they appear: messages, mentions, replies, calls, Home, the Online list, pickers and search. Without one, you see their own chat nickname, then their full name."
+                    },
+                    {
+                        "lead": "Find people by nickname.",
+                        "text": "Pickers and search match the nickname you gave someone as well as their real name."
+                    }
+                ]
+            },
+            {
+                "heading": "Writing",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "Room for long messages.",
+                        "text": "The message box grows as you write, in chats and threads, up to half the window, then scrolls."
+                    },
+                    {
+                        "lead": "Undo that works.",
+                        "text": "Ctrl+Z steps back through formatting, emoji and mentions as well as typing, also when you edit a message."
+                    }
+                ]
+            },
+            {
+                "heading": "Mentions",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "The right people when you type @.",
+                        "text": "Suggestions in V·Desks match what you type, names starting with it first, each with their picture."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.19",
         "date": "2026-12-11",
         "title": "Threads that keep up, edits in place",

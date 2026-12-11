@@ -7,7 +7,7 @@ import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
-import { activeConversation, avatarUrlOf, replaceMessage, coworkerById, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
+import { activeConversation, avatarUrlOf, replaceMessage, coworkerById, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba, personName } from "../state/verba"
 import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
@@ -122,7 +122,7 @@ const reactions = computed(() => {
     return Object.entries(value).map(([emoji, userIds]) => ({ emoji, count: userIds.length, isMine: userIds.includes(verba.myId) }))
 })
 
-const personName = (userId: number) => {
+const reactorName = (userId: number) => {
     if (userId === verba.myId) {
         return t("You")
     }
@@ -136,7 +136,7 @@ const reactionGroups = computed<ReactionGroup[]>(() => {
     if (!value || Array.isArray(value)) {
         return []
     }
-    return Object.entries(value).map(([emoji, userIds]) => ({ key: emoji, emoji, count: userIds.length, people: userIds.map(personName).filter((name): name is string => !!name) }))
+    return Object.entries(value).map(([emoji, userIds]) => ({ key: emoji, emoji, count: userIds.length, people: userIds.map(reactorName).filter((name): name is string => !!name) }))
 })
 
 const hint = ref<{ anchor: HTMLElement, group: ReactionGroup } | null>(null)
@@ -373,7 +373,7 @@ function onBodyClick(event: MouseEvent) {
 <template>
     <article class="message" :class="{ bubbles: isBubbles, mine: isMine, right: isOnRight, highlighted: verba.highlightedMessageId === message.id, 'menu-open': isMenuOpen || isPickerOpen, 'local-sending': message.local_state === 'sending', continued: isContinuation, fresh: isFresh }" :data-message-id="message.id" @contextmenu="onContextMenu">
         <span v-if="!isOnRight && isContinuation" class="gutter-time">{{ timeOf(message.created_at) }}</span>
-        <PersonAvatar v-else-if="!isOnRight" class="hoverable" :name="message.user_name" :url="authorAvatar" :colour-id="message.user_id" @mouseenter="hoverPerson($event, message.user_id)" @mouseleave="leavePerson" @click="emit('person', message.user_id)" />
+        <PersonAvatar v-else-if="!isOnRight" class="hoverable" :name="personName(message.user_id, message.user_name)" :url="authorAvatar" :colour-id="message.user_id" @mouseenter="hoverPerson($event, message.user_id)" @mouseleave="leavePerson" @click="emit('person', message.user_id)" />
         <div class="body">
             <div v-if="message.is_forwarded" class="forwarded"><Icon :icon="faShare" /> {{ t("Forwarded") }}</div>
             <div v-if="!isContinuation || isBubbles" class="meta">
@@ -381,7 +381,7 @@ function onBodyClick(event: MouseEvent) {
                 <button v-if="tick" ref="tickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
                 <span>{{ timeOf(message.created_at) }}</span>
             </div>
-            <button v-if="message.reply_to" type="button" class="reply" :title="t('Go to the message this replies to')" @click="jumpToMessage(message.reply_to.id)">{{ message.reply_to.user_name }}: {{ plainTextOf(message.reply_to.text) }}</button>
+            <button v-if="message.reply_to" type="button" class="reply" :title="t('Go to the message this replies to')" @click="jumpToMessage(message.reply_to.id)">{{ personName(message.reply_to.user_id, message.reply_to.user_name ?? "") }}: {{ plainTextOf(message.reply_to.text) }}</button>
             <div v-if="message.alert" class="alert-card" :class="message.alert.status">
                 <div class="alert-head">
                     <span class="alert-status"><Icon :icon="message.alert.status === 'resolved' ? faCheckCircle : faSiren" /> {{ alertStatusLabel }}</span>

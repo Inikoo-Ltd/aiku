@@ -48,7 +48,7 @@ import { keepEncrypted, readEncrypted } from "../session/localVault"
 import { applySidebarTheme } from "../theme/themes"
 import { loadLiveCalls, type StaffCall } from "../api/calls"
 import { nameChatsWith, receiveCallEvent, resetCalls } from "./calls"
-import { mentionsIn, slackNodesText } from "./mrkdwn"
+import { mentionsIn, setPersonNamer, slackNodesText } from "./mrkdwn"
 import { clearDrafts } from "./drafts"
 import { session } from "../session/session"
 import { notificationTextOf, plainTextOf } from "./messageText"
@@ -217,6 +217,13 @@ export function isCoworkerOnline(coworker: Coworker, now = Date.now()): boolean 
 export function nicknameOf(userId: number, fallback: string): string {
     return verba.settings?.nicknames?.[String(userId)] || fallback
 }
+
+export function personName(userId: number | string | null | undefined, name: string): string {
+    const id = Number(userId)
+    return Number.isInteger(id) && id > 0 ? nicknameOf(id, name) : name
+}
+
+setPersonNamer(personName)
 
 export function otherParticipant(conversation: Conversation) {
     return conversation.participants.find((participant) => participant.id !== verba.myId)
@@ -733,7 +740,7 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
         desk.unread_mentions += 1
     }
     if (isDirect || mentionsMe) {
-        const sender = message?.author?.name ?? deskTitle(desk)
+        const sender = message?.author?.name ? personName(message.author.user_id, message.author.name) : deskTitle(desk)
         void showPopup(sender, message ? notificationTextOf(slackNodesText(message.nodes)) || t("New message") : t("New message"), target)
     }
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { personName } from "../state/verba"
 import { t } from "../i18n"
 import { channelLabelOf } from "../state/slackChannelNames"
 
@@ -44,9 +45,9 @@ const isWebLink = (url: unknown) => typeof url === "string" && /^https?:\/\//i.t
         <code v-else-if="node.type === 'code'">{{ node.text }}</code>
         <a v-else-if="node.type === 'link' && isWebLink(node.url)" :href="node.url" data-external="1">{{ node.text || node.url }}</a>
         <template v-else-if="node.type === 'link'">{{ node.text || node.url }}</template>
-        <template v-else-if="node.type === 'user' && plainMentions">@{{ node.user_name ?? node.name ?? t("unknown") }}</template>
-        <button v-else-if="node.type === 'user' && typeof node.user_id === 'number'" type="button" class="mention" :class="{ 'mention-me': node.user_id === myId }" :data-user-id="node.user_id">@{{ node.user_name ?? node.name ?? t("unknown") }}</button>
-        <span v-else-if="node.type === 'user'" class="mention">@{{ node.user_name ?? node.name ?? t("unknown") }}</span>
+        <template v-else-if="node.type === 'user' && plainMentions">@{{ personName(node.user_id, node.user_name ?? node.name ?? t("unknown")) }}</template>
+        <button v-else-if="node.type === 'user' && typeof node.user_id === 'number'" type="button" class="mention" :class="{ 'mention-me': node.user_id === myId }" :data-user-id="node.user_id">@{{ personName(node.user_id, node.user_name ?? node.name ?? t("unknown")) }}</button>
+        <span v-else-if="node.type === 'user'" class="mention">@{{ personName(node.user_id, node.user_name ?? node.name ?? t("unknown")) }}</span>
         <span v-else-if="node.type === 'channel'" class="slack-tag">#{{ channelLabelOf(node) }}</span>
         <span v-else-if="node.type === 'group'" class="slack-tag">{{ node.label ?? `@${t("group")}` }}</span>
         <span v-else-if="node.type === 'broadcast'" class="slack-tag broadcast">@{{ node.range }}</span>

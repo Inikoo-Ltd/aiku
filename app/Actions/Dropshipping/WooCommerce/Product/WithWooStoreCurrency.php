@@ -37,13 +37,13 @@ trait WithWooStoreCurrency
         $storeCurrency = Currency::where('code', $storeCurrencyCode)->first();
 
         if (!$storeCurrency) {
-            return [null, "The WooCommerce store sells in $storeCurrencyCode, a currency we do not know, the price was not sent"];
+            return [null, __('The WooCommerce store sells in :currency, a currency we do not know', ['currency' => $storeCurrencyCode])];
         }
 
         $exchange = GetCurrencyExchange::run($shopCurrency, $storeCurrency);
 
         if (!$exchange) {
-            return [null, "The WooCommerce store sells in $storeCurrencyCode and the {$shopCurrency->code} to $storeCurrencyCode exchange rate is not available, the price was not sent"];
+            return [null, __('The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available', ['currency' => $storeCurrencyCode, 'from' => $shopCurrency->code])];
         }
 
         return [number_format((float) $price * $exchange, 2, '.', ''), null];

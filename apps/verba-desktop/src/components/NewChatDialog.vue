@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import { firstProblemOf } from "../api/verba"
 import { t } from "../i18n"
-import { startChatWith, verba } from "../state/verba"
+import { startChatWith, verba, personName } from "../state/verba"
 import { faCheck, faTimes } from "../icons"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -51,16 +51,16 @@ async function start() {
             <p class="muted-text intro">{{ t("Pick one person for a Verb, or a few for a group chat.") }}</p>
             <input v-model="query" :placeholder="t('Find people')" :aria-label="t('Find people')" autofocus>
             <div v-if="chosen.length" class="chips">
-                <button v-for="person in chosen" :key="person!.id" type="button" class="chip" :title="t('Remove :name', { name: person!.name })" @click="toggle(person!.id)">
-                    <PersonAvatar :name="person!.name" :url="person!.avatar?.original" :colour-id="person!.id" :size="20" :radius="999" />
-                    <span>{{ person!.name }}</span>
+                <button v-for="person in chosen" :key="person!.id" type="button" class="chip" :title="t('Remove :name', { name: personName(person!.id, person!.name) })" @click="toggle(person!.id)">
+                    <PersonAvatar :name="personName(person!.id, person!.name)" :url="person!.avatar?.original" :colour-id="person!.id" :size="20" :radius="999" />
+                    <span>{{ personName(person!.id, person!.name) }}</span>
                     <Icon :icon="faTimes" />
                 </button>
             </div>
             <div class="people" role="listbox" aria-multiselectable="true">
                 <button v-for="coworker in matches" :key="coworker.id" type="button" class="person" role="option" :aria-selected="chosenIds.includes(coworker.id)" :class="{ chosen: chosenIds.includes(coworker.id) }" @click="toggle(coworker.id)">
-                    <PersonAvatar :name="coworker.name" :url="coworker.avatar?.original_2x ?? coworker.avatar?.original" :colour-id="coworker.id" :size="30" :radius="999" />
-                    <span class="name">{{ coworker.name }}</span>
+                    <PersonAvatar :name="personName(coworker.id, coworker.name)" :url="coworker.avatar?.original_2x ?? coworker.avatar?.original" :colour-id="coworker.id" :size="30" :radius="999" />
+                    <span class="name">{{ personName(coworker.id, coworker.name) }}</span>
                     <span class="check" aria-hidden="true"><Icon v-if="chosenIds.includes(coworker.id)" :icon="faCheck" /></span>
                 </button>
                 <p v-if="!matches.length" class="muted-text">{{ t("Nobody matches.") }}</p>

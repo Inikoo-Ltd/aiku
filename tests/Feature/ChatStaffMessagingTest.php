@@ -2869,9 +2869,12 @@ test('a new V·Desk is private and lives in aiku, anyone in it invites more peop
     actingAs($outsider)->postJson(route('grp.chat.staff.conversations.join', $desk->ulid))->assertForbidden();
     actingAs($outsider)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$outsider->id]])->assertForbidden();
 
-    actingAs($member)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$noSlack->id, $onSlack->id]])
+    actingAs($member)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$onSlack->id]])
         ->assertUnprocessable()->assertJsonValidationErrors('user_ids');
-    expect($desk->isActiveParticipant($noSlack))->toBeFalse();
+    $partial = actingAs($member)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$noSlack->id, $onSlack->id]])->assertSuccessful();
+    expect($desk->isActiveParticipant($noSlack))->toBeTrue()
+        ->and($desk->isActiveParticipant($onSlack))->toBeFalse()
+        ->and($partial->json('not_invited'))->toContain($onSlack->chatName());
     actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [$onSlack->id], 'name' => 'slack-only'])->assertJsonValidationErrors('user_ids');
 
     $response = actingAs($member)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$noSlack->id]])->assertSuccessful();
