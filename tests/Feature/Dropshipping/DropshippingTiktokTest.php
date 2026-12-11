@@ -1462,9 +1462,12 @@ test('a sent order is charged per parcel, item and free gift at the customer agr
     $automaticPick = \App\Actions\Billables\Service\StoreService::make()->action($shop, [
         'price' => 0.20,
         'unit'  => 'service',
-        'code'  => 'AUTO-PICK-'.$palletReturn->id,
-        'name'  => 'Pick per item',
-        'state' => \App\Enums\Billables\Service\ServiceStateEnum::ACTIVE,
+        'code'                => 'AUTO-PICK-'.$palletReturn->id,
+        'name'                => 'Pick per item',
+        'state'               => \App\Enums\Billables\Service\ServiceStateEnum::ACTIVE,
+        'is_auto_assign'      => true,
+        'auto_assign_trigger' => 'PalletReturn',
+        'auto_assign_subject' => 'StoredItem',
     ]);
     \App\Actions\Fulfilment\FulfilmentTransaction\StoreFulfilmentTransaction::make()->action($palletReturn->refresh(), [
         'is_auto_assign'    => true,
@@ -1489,6 +1492,7 @@ test('a sent order is charged per parcel, item and free gift at the customer agr
         ->and($palletReturn->recurring_bill_id)->toBe($currentBill->id)
         ->and($formerBill->transactions()->where('pallet_return_id', $palletReturn->id)->count())->toBe(0)
         ->and($currentBill->transactions()->where('pallet_return_id', $palletReturn->id)->where('asset_id', $services['consignment']->asset_id)->value('net_amount'))->toEqual(0.6);
+    $automaticPick->update(['is_auto_assign' => false]);
 
     [$earlierUser, $earlierReturn] = tiktokFulfilmentOrder($this, ordered: 1, onPallet: 5);
     $earlierReturn->update(['created_at' => now()->subDays(2)]);
