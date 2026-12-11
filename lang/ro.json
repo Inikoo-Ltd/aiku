@@ -37169,5 +37169,9 @@
     "The video did not finish uploading. Send it again.": "Videoclipul nu s-a încărcat complet. Trimiteți-l din nou.",
     "Too many videos are still uploading. Send those first.": "Prea multe videoclipuri se încarcă încă. Trimiteți-le mai întâi pe acelea.",
     "This piece of the video came out of order. Send the video again.": "Această parte a videoclipului a sosit în ordine greșită. Trimiteți videoclipul din nou.",
-    "A video can be up to :size.": "Un videoclip poate avea cel mult :size."
+    "A video can be up to :size.": "Un videoclip poate avea cel mult :size.",
+    "Mobile logo": "Logo pentru mobil",
+    "Logo height": "Înălțimea logo-ului",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Decupează aproape de logo: spațiul gol din jur îl face să pară mai mic.",
+    "Use PNG with a transparent background.": "Folosește PNG cu fundal transparent."
 }

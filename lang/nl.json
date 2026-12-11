@@ -10530,5 +10530,9 @@
     "The video did not finish uploading. Send it again.": "De video is niet volledig geüpload. Verstuur hem opnieuw.",
     "Too many videos are still uploading. Send those first.": "Er worden nog te veel video's geüpload. Verstuur die eerst.",
     "This piece of the video came out of order. Send the video again.": "Dit deel van de video kwam in de verkeerde volgorde binnen. Verstuur de video opnieuw.",
-    "A video can be up to :size.": "Een video mag maximaal :size zijn."
+    "A video can be up to :size.": "Een video mag maximaal :size zijn.",
+    "Mobile logo": "Mobiel logo",
+    "Logo height": "Logohoogte",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Snijd dicht rond het logo bij: lege ruimte eromheen laat het kleiner lijken.",
+    "Use PNG with a transparent background.": "Gebruik PNG met een transparante achtergrond."
 }

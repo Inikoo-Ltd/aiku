@@ -27683,5 +27683,9 @@
     "The video did not finish uploading. Send it again.": "La vidéo n'a pas fini d'être téléversée. Envoyez-la à nouveau.",
     "Too many videos are still uploading. Send those first.": "Trop de vidéos sont encore en cours de téléversement. Envoyez-les d'abord.",
     "This piece of the video came out of order. Send the video again.": "Cette partie de la vidéo est arrivée dans le désordre. Envoyez à nouveau la vidéo.",
-    "A video can be up to :size.": "Une vidéo peut faire jusqu'à :size."
+    "A video can be up to :size.": "Une vidéo peut faire jusqu'à :size.",
+    "Mobile logo": "Logo mobile",
+    "Logo height": "Hauteur du logo",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Recadrez au plus près du logo : l'espace vide autour le fait paraître plus petit.",
+    "Use PNG with a transparent background.": "Utilisez un PNG avec un fond transparent."
 }

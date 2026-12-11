@@ -23153,5 +23153,9 @@
     "The video did not finish uploading. Send it again.": "वीडियो पूरी तरह अपलोड नहीं हुआ। इसे फिर से भेजें।",
     "Too many videos are still uploading. Send those first.": "बहुत सारे वीडियो अभी भी अपलोड हो रहे हैं। पहले उन्हें भेजें।",
     "This piece of the video came out of order. Send the video again.": "वीडियो का यह हिस्सा क्रम से बाहर आया। वीडियो फिर से भेजें।",
-    "A video can be up to :size.": "एक वीडियो अधिकतम :size का हो सकता है।"
+    "A video can be up to :size.": "एक वीडियो अधिकतम :size का हो सकता है।",
+    "Mobile logo": "मोबाइल लोगो",
+    "Logo height": "लोगो की ऊँचाई",
+    "Crop close to the logo: empty space around it makes it look smaller.": "लोगो के पास से क्रॉप करें: आसपास की खाली जगह से यह छोटा दिखता है।",
+    "Use PNG with a transparent background.": "पारदर्शी बैकग्राउंड वाला PNG इस्तेमाल करें।"
 }

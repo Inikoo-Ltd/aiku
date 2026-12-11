@@ -37215,5 +37215,9 @@
     "The video did not finish uploading. Send it again.": "Film nie został wysłany do końca. Wyślij go ponownie.",
     "Too many videos are still uploading. Send those first.": "Zbyt wiele filmów jest jeszcze wysyłanych. Najpierw wyślij je.",
     "This piece of the video came out of order. Send the video again.": "Ta część filmu dotarła w złej kolejności. Wyślij film ponownie.",
-    "A video can be up to :size.": "Film może mieć maksymalnie :size."
+    "A video can be up to :size.": "Film może mieć maksymalnie :size.",
+    "Mobile logo": "Logo mobilne",
+    "Logo height": "Wysokość logo",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Przytnij blisko logo: pusta przestrzeń wokół sprawia, że wygląda na mniejsze.",
+    "Use PNG with a transparent background.": "Użyj PNG z przezroczystym tłem."
 }

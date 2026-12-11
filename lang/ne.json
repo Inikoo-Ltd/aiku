@@ -23892,5 +23892,9 @@
     "The video did not finish uploading. Send it again.": "भिडियो अपलोड पूरा भएन। फेरि पठाउनुहोस्।",
     "Too many videos are still uploading. Send those first.": "धेरै भिडियोहरू अझै अपलोड हुँदैछन्। पहिले ती पठाउनुहोस्।",
     "This piece of the video came out of order. Send the video again.": "भिडियोको यो भाग क्रम बाहिर आयो। भिडियो फेरि पठाउनुहोस्।",
-    "A video can be up to :size.": "भिडियो बढीमा :size सम्म हुन सक्छ।"
+    "A video can be up to :size.": "भिडियो बढीमा :size सम्म हुन सक्छ।",
+    "Mobile logo": "मोबाइल लोगो",
+    "Logo height": "लोगोको उचाइ",
+    "Crop close to the logo: empty space around it makes it look smaller.": "लोगोको नजिकबाट काट्नुहोस्: वरिपरिको खाली ठाउँले यसलाई सानो देखाउँछ।",
+    "Use PNG with a transparent background.": "पारदर्शी पृष्ठभूमि भएको PNG प्रयोग गर्नुहोस्।"
 }

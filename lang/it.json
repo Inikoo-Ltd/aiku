@@ -13715,5 +13715,9 @@
     "The video did not finish uploading. Send it again.": "Il caricamento del video non è stato completato. Invialo di nuovo.",
     "Too many videos are still uploading. Send those first.": "Troppi video sono ancora in caricamento. Invia prima quelli.",
     "This piece of the video came out of order. Send the video again.": "Questa parte del video è arrivata fuori ordine. Invia di nuovo il video.",
-    "A video can be up to :size.": "Un video può essere al massimo di :size."
+    "A video can be up to :size.": "Un video può essere al massimo di :size.",
+    "Mobile logo": "Logo per mobile",
+    "Logo height": "Altezza del logo",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Ritaglia vicino al logo: lo spazio vuoto intorno lo fa sembrare più piccolo.",
+    "Use PNG with a transparent background.": "Usa un PNG con sfondo trasparente."
 }

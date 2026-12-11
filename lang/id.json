@@ -24183,5 +24183,9 @@
     "The video did not finish uploading. Send it again.": "Video belum selesai diunggah. Kirim lagi.",
     "Too many videos are still uploading. Send those first.": "Terlalu banyak video yang masih diunggah. Kirim yang itu dulu.",
     "This piece of the video came out of order. Send the video again.": "Bagian video ini datang tidak berurutan. Kirim ulang videonya.",
-    "A video can be up to :size.": "Video maksimal :size."
+    "A video can be up to :size.": "Video maksimal :size.",
+    "Mobile logo": "Logo seluler",
+    "Logo height": "Tinggi logo",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Potong rapat di sekitar logo: ruang kosong di sekitarnya membuatnya tampak lebih kecil.",
+    "Use PNG with a transparent background.": "Gunakan PNG dengan latar belakang transparan."
 }

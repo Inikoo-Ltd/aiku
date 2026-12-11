@@ -37887,5 +37887,9 @@
     "The video did not finish uploading. Send it again.": "Video sa nedokončilo nahrávať. Pošlite ho znova.",
     "Too many videos are still uploading. Send those first.": "Príliš veľa videí sa ešte nahráva. Najprv pošlite tie.",
     "This piece of the video came out of order. Send the video again.": "Táto časť videa prišla v nesprávnom poradí. Pošlite video znova.",
-    "A video can be up to :size.": "Video môže mať najviac :size."
+    "A video can be up to :size.": "Video môže mať najviac :size.",
+    "Mobile logo": "Mobilné logo",
+    "Logo height": "Výška loga",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Orežte tesne okolo loga: prázdne miesto okolo neho ho zmenšuje.",
+    "Use PNG with a transparent background.": "Použite PNG s priehľadným pozadím."
 }

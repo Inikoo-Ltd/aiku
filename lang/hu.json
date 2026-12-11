@@ -9798,5 +9798,9 @@
     "The video did not finish uploading. Send it again.": "A videó feltöltése nem fejeződött be. Küldje el újra.",
     "Too many videos are still uploading. Send those first.": "Túl sok videó feltöltése van még folyamatban. Először azokat küldje el.",
     "This piece of the video came out of order. Send the video again.": "A videó ezen része rossz sorrendben érkezett. Küldje el újra a videót.",
-    "A video can be up to :size.": "Egy videó legfeljebb :size lehet."
+    "A video can be up to :size.": "Egy videó legfeljebb :size lehet.",
+    "Mobile logo": "Mobil logó",
+    "Logo height": "Logó magassága",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Vágja körül szorosan a logót: a körülötte lévő üres hely kisebbnek mutatja.",
+    "Use PNG with a transparent background.": "Használjon átlátszó hátterű PNG-t."
 }

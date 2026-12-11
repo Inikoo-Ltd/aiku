@@ -9681,5 +9681,9 @@
     "The video did not finish uploading. Send it again.": "Videozapis nije do kraja učitan. Pošaljite ga ponovno.",
     "Too many videos are still uploading. Send those first.": "Još se učitava previše videozapisa. Najprije pošaljite njih.",
     "This piece of the video came out of order. Send the video again.": "Ovaj dio videozapisa stigao je pogrešnim redoslijedom. Pošaljite videozapis ponovno.",
-    "A video can be up to :size.": "Videozapis može imati najviše :size."
+    "A video can be up to :size.": "Videozapis može imati najviše :size.",
+    "Mobile logo": "Mobilni logo",
+    "Logo height": "Visina loga",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Obrežite tik uz logo: prazan prostor oko njega čini ga manjim.",
+    "Use PNG with a transparent background.": "Koristite PNG s prozirnom pozadinom."
 }

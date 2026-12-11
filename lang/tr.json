@@ -17024,5 +17024,9 @@
     "The video did not finish uploading. Send it again.": "Videonun yüklenmesi tamamlanmadı. Tekrar gönderin.",
     "Too many videos are still uploading. Send those first.": "Hâlâ çok fazla video yükleniyor. Önce onları gönderin.",
     "This piece of the video came out of order. Send the video again.": "Videonun bu parçası sırasız geldi. Videoyu tekrar gönderin.",
-    "A video can be up to :size.": "Bir video en fazla :size olabilir."
+    "A video can be up to :size.": "Bir video en fazla :size olabilir.",
+    "Mobile logo": "Mobil logo",
+    "Logo height": "Logo yüksekliği",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Logoya yakın kırpın: etrafındaki boşluk logonun daha küçük görünmesine neden olur.",
+    "Use PNG with a transparent background.": "Şeffaf arka planlı PNG kullanın."
 }

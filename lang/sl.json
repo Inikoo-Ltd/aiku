@@ -441,5 +441,9 @@
     "The video did not finish uploading. Send it again.": "Videoposnetek se ni do konca naložil. Pošljite ga znova.",
     "Too many videos are still uploading. Send those first.": "Nalaga se še preveč videoposnetkov. Najprej pošljite te.",
     "This piece of the video came out of order. Send the video again.": "Ta del videoposnetka je prispel v napačnem vrstnem redu. Pošljite videoposnetek znova.",
-    "A video can be up to :size.": "Videoposnetek je lahko velik največ :size."
+    "A video can be up to :size.": "Videoposnetek je lahko velik največ :size.",
+    "Mobile logo": "Mobilni logotip",
+    "Logo height": "Višina logotipa",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Obrežite tesno ob logotipu: prazen prostor okoli njega ga naredi manjšega.",
+    "Use PNG with a transparent background.": "Uporabite PNG s prosojnim ozadjem."
 }

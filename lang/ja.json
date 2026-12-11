@@ -2085,5 +2085,9 @@
     "The video did not finish uploading. Send it again.": "動画のアップロードが完了しませんでした。もう一度送信してください。",
     "Too many videos are still uploading. Send those first.": "アップロード中の動画が多すぎます。先にそれらを送信してください。",
     "This piece of the video came out of order. Send the video again.": "動画のこの部分が順番どおりに届きませんでした。動画をもう一度送信してください。",
-    "A video can be up to :size.": "動画は最大 :size までです。"
+    "A video can be up to :size.": "動画は最大 :size までです。",
+    "Mobile logo": "モバイル用ロゴ",
+    "Logo height": "ロゴの高さ",
+    "Crop close to the logo: empty space around it makes it look smaller.": "ロゴの周りをぴったりトリミングしてください。周囲の余白があるとロゴが小さく見えます。",
+    "Use PNG with a transparent background.": "背景が透明なPNGを使用してください。"
 }

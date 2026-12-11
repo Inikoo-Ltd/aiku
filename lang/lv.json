@@ -2627,5 +2627,9 @@
     "The video did not finish uploading. Send it again.": "Video augšupielāde netika pabeigta. Nosūtiet to vēlreiz.",
     "Too many videos are still uploading. Send those first.": "Joprojām tiek augšupielādēts pārāk daudz video. Vispirms nosūtiet tos.",
     "This piece of the video came out of order. Send the video again.": "Šī video daļa pienāca nepareizā secībā. Nosūtiet video vēlreiz.",
-    "A video can be up to :size.": "Video var būt līdz :size."
+    "A video can be up to :size.": "Video var būt līdz :size.",
+    "Mobile logo": "Mobilais logotips",
+    "Logo height": "Logotipa augstums",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Apgrieziet cieši ap logotipu: tukša vieta ap to liek tam izskatīties mazākam.",
+    "Use PNG with a transparent background.": "Izmantojiet PNG ar caurspīdīgu fonu."
 }

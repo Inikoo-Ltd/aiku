@@ -10075,5 +10075,9 @@
     "The video did not finish uploading. Send it again.": "Видеото не завърши качването. Изпратете го отново.",
     "Too many videos are still uploading. Send those first.": "Твърде много видеоклипове все още се качват. Първо изпратете тях.",
     "This piece of the video came out of order. Send the video again.": "Тази част от видеото пристигна в грешен ред. Изпратете видеото отново.",
-    "A video can be up to :size.": "Видеото може да бъде до :size."
+    "A video can be up to :size.": "Видеото може да бъде до :size.",
+    "Mobile logo": "Мобилно лого",
+    "Logo height": "Височина на логото",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Изрежете плътно около логото: празното пространство около него го прави да изглежда по-малко.",
+    "Use PNG with a transparent background.": "Използвайте PNG с прозрачен фон."
 }

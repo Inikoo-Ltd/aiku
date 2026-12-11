@@ -27499,5 +27499,9 @@
     "The video did not finish uploading. Send it again.": "The video did not finish uploading. Send it again.",
     "Too many videos are still uploading. Send those first.": "Too many videos are still uploading. Send those first.",
     "This piece of the video came out of order. Send the video again.": "This piece of the video came out of order. Send the video again.",
-    "A video can be up to :size.": "A video can be up to :size."
+    "A video can be up to :size.": "A video can be up to :size.",
+    "Mobile logo": "Mobile logo",
+    "Logo height": "Logo height",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Crop close to the logo: empty space around it makes it look smaller.",
+    "Use PNG with a transparent background.": "Use PNG with a transparent background."
 }

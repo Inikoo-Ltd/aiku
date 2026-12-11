@@ -10544,5 +10544,9 @@
     "The video did not finish uploading. Send it again.": "Videon laddades inte upp helt. Skicka den igen.",
     "Too many videos are still uploading. Send those first.": "För många videor laddas fortfarande upp. Skicka dem först.",
     "This piece of the video came out of order. Send the video again.": "Den här delen av videon kom i fel ordning. Skicka videon igen.",
-    "A video can be up to :size.": "En video får vara högst :size."
+    "A video can be up to :size.": "En video får vara högst :size.",
+    "Mobile logo": "Mobillogotyp",
+    "Logo height": "Logotypens höjd",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Beskär tätt runt logotypen: tomt utrymme runt den får den att se mindre ut.",
+    "Use PNG with a transparent background.": "Använd PNG med transparent bakgrund."
 }
