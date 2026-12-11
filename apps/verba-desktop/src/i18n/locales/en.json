@@ -291,6 +291,7 @@
     "Emoji :emoji, change": "Emoji :emoji, change",
     "Emoji :emoji, change it": "Emoji :emoji, change it",
     "Emoji categories": "Emoji categories",
+    "Enter saves, Shift+Enter adds a new line, Esc cancels": "Enter saves, Shift+Enter adds a new line, Esc cancels",
     "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.": "Enter saves, Shift+Enter adds a new line. Everyone in the chat sees it marked as edited.",
     "Enter sends · Ctrl+Enter polishes and sends": "Enter sends · Ctrl+Enter polishes and sends",
     "Enter your code": "Enter your code",
@@ -561,7 +562,6 @@
     "Not delivered yet": "Not delivered yet",
     "Not saved after the call.": "Not saved after the call.",
     "Not scheduled: :problem": "Not scheduled: :problem",
-    "Not sent: :problem. Your message is still in the box.": "Not sent: :problem. Your message is still in the box.",
     "Not sent: :reason": "Not sent: :reason",
     "Not sure": "Not sure",
     "Nothing found": "Nothing found",
@@ -720,6 +720,7 @@
     "Renamed.": "Renamed.",
     "Replaced :day :time": "Replaced :day :time",
     "replied in a thread": "replied in a thread",
+    "replied to a thread:": "replied to a thread:",
     "Reply": "Reply",
     "Reply in thread": "Reply in thread",
     "Reply…": "Reply…",
@@ -930,6 +931,7 @@
     "The voice note is not on this server.": "The voice note is not on this server.",
     "The window you shared closed, so sharing stopped.": "The window you shared closed, so sharing stopped.",
     "Theme": "Theme",
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.",
     "This :type could not be shown here. Download it to open it.": "This :type could not be shown here. Download it to open it.",
     "This call could not be opened.": "This call could not be opened.",
     "This chat could not be opened. It may have been archived, or you are no longer in it.": "This chat could not be opened. It may have been archived, or you are no longer in it.",
@@ -1103,6 +1105,10 @@
     ":count action items": {
         "one": "1 action item",
         "other": ":count action items"
+    },
+    ":count apps": {
+        "one": ":count app",
+        "other": ":count apps"
     },
     ":count hours ahead of you": {
         "one": "1 hour ahead of you",

@@ -123,10 +123,7 @@ const moduleDescriptorFactories: Record<string, () => Record<string, any>> = {
         },
         computedStyle: { iconsDefaultWidth: 32, padding: '0 5px 0 5px', hideContentOnMobile: false },
     }),
-    [MODULE_TYPES.html]: () => ({
-        html: { html: '<div style="padding:10px;text-align:center">Custom HTML</div>' },
-        computedStyle: { hideContentOnMobile: false },
-    }),
+    [MODULE_TYPES.html]: () => cloneDefault(workshopDefaults.modules.html),
     [MODULE_TYPES.video]: () => ({
         style: { width: '100%', ...defaultPadding('10px') },
         video: {

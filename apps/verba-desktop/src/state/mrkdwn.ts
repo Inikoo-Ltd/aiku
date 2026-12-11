@@ -6,7 +6,7 @@ const urlPattern = /\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g
 
 export type Mention = { name: string, userId: number }
 
-type RenderOptions = { mentions?: Mention[], myId?: number, plainMentions?: boolean }
+type RenderOptions = { mentions?: Mention[], myId?: number, plainMentions?: boolean, linkedOnly?: boolean }
 
 const escapeForPattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
@@ -29,8 +29,8 @@ function formatInline(escaped: string, options: RenderOptions = {}): string {
     if (options.plainMentions) {
         return formatted
     }
-    return linkMentions(formatted, options)
-        .replace(/(^|\s)@([\p{L}\p{N}._-]+)/gu, "$1<span class=\"mention\">@$2</span>")
+    const linked = linkMentions(formatted, options)
+    return options.linkedOnly ? linked : linked.replace(/(^|\s)@([\p{L}\p{N}._-]+)/gu, "$1<span class=\"mention\">@$2</span>")
 }
 
 export function renderMrkdwn(text: string, options: RenderOptions = {}): string {

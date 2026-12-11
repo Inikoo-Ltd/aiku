@@ -2009,5 +2009,8 @@
     "Who to show": "表示する人",
     "In a chat": "チャット中",
     "Choose which counters to show": "表示するカウンターを選択",
-    "Still loading your store's products. Try again in a minute.": "ストアの商品をまだ読み込んでいます。1分後にもう一度お試しください。"
+    "Still loading your store's products. Try again in a minute.": "ストアの商品をまだ読み込んでいます。1分後にもう一度お試しください。",
+    "My leave": "自分の休暇",
+    "Team off (darker = more of the team)": "チームの休み（濃いほど多くのメンバーが休み）",
+    "Away": "不在"
 }

@@ -232,7 +232,7 @@ trait WithMailshotStyleChanges
     private function hasLegacyUnsubscribe(array $layout): bool
     {
         return collect(Arr::get($layout, 'page.rows', []))->contains(fn (array $row) => collect($row['columns'] ?? [])->contains(
-            fn (array $column) => collect($column['modules'] ?? [])->contains(fn (array $module) => self::blockType($module) === 'html' && Str::contains((string) Arr::get($module, 'descriptor.html.html'), 'unsubscribe', true))
+            fn (array $column) => collect($column['modules'] ?? [])->contains(fn (array $module) => self::isUnsubscribeHtml($module))
         ));
     }
 }

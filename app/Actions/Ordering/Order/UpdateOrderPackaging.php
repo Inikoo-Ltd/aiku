@@ -14,15 +14,19 @@ use App\Actions\Ordering\Transaction\StoreTransactionFromPackaging;
 use App\Actions\OrgAction;
 use App\Enums\Catalogue\Packaging\PackagingStateEnum;
 use App\Models\Billables\Leaflet;
+use App\Models\Billables\ModelHasLeaflet;
 use App\Models\Billables\Packaging;
 use App\Models\Ordering\Order;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateOrderPackaging extends OrgAction
 {
+    private Order $order;
+
     public function handle(Order $order, array $modelData): Order
     {
         DB::transaction(function () use ($order, $modelData) {
@@ -40,6 +44,10 @@ class UpdateOrderPackaging extends OrgAction
             if (Arr::has($modelData, 'personalised_message') && $order->shop->offersPersonalisedMessage()) {
                 $orderData['personalised_message'] = Arr::get($modelData, 'personalised_message');
             }
+
+            $orderData['data'] = array_merge($order->data ?? [], [
+                'insert_files' => $this->insertFiles($order, $modelData, $leafletIds),
+            ]);
 
             $order->update($orderData);
         });
@@ -75,6 +83,26 @@ class UpdateOrderPackaging extends OrgAction
             'gross_amount'     => $packaging->price,
             'net_amount'       => $packaging->price,
         ]);
+    }
+
+    /**
+     * The file picked for each ticked insert. A caller that sends no choice keeps the ones
+     * already on the order; an unticked insert loses its choice.
+     *
+     * @param array<int, int> $leafletIds
+     *
+     * @return array<int, int>
+     */
+    private function insertFiles(Order $order, array $modelData, array $leafletIds): array
+    {
+        $insertFiles = Arr::has($modelData, 'insert_files')
+            ? (array) Arr::get($modelData, 'insert_files', [])
+            : (array) Arr::get($order->data ?? [], 'insert_files', []);
+
+        return collect($insertFiles)
+            ->filter(fn ($fileId, $leafletId) => $fileId && in_array((int) $leafletId, $leafletIds, true))
+            ->mapWithKeys(fn ($fileId, $leafletId) => [(int) $leafletId => (int) $fileId])
+            ->all();
     }
 
     /** @param array<int, int> $leafletIds */
@@ -122,12 +150,36 @@ class UpdateOrderPackaging extends OrgAction
                 Rule::exists('leaflets', 'id')->where('shop_id', $this->shop->id),
             ],
             'personalised_message' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'insert_files'   => ['sometimes', 'array'],
+            'insert_files.*' => ['nullable', 'integer'],
         ];
+    }
+
+    public function afterValidator(Validator $validator): void
+    {
+        foreach ((array) $this->get('insert_files', []) as $leafletId => $fileId) {
+            if (!$fileId) {
+                continue;
+            }
+
+            $belongsToCustomer = ModelHasLeaflet::where('id', $fileId)
+                ->where('model_type', 'Customer')
+                ->where('model_id', $this->order->customer_id)
+                ->where('shop_id', $this->order->shop_id)
+                ->where('leaflet_id', (int) $leafletId)
+                ->whereNotNull('media_id')
+                ->exists();
+
+            if (!$belongsToCustomer) {
+                $validator->errors()->add('insert_files', __('This file is not one of the customer\'s files for this insert.'));
+            }
+        }
     }
 
     public function action(Order $order, array $modelData): Order
     {
         $this->asAction = true;
+        $this->order    = $order;
         $this->initialisationFromShop($order->shop, $modelData);
 
         return $this->handle($order, $this->validatedData);
@@ -135,6 +187,7 @@ class UpdateOrderPackaging extends OrgAction
 
     public function asController(Order $order, ActionRequest $request): Order
     {
+        $this->order = $order;
         $this->initialisationFromShop($order->shop, $request);
 
         return $this->handle($order, $this->validatedData);

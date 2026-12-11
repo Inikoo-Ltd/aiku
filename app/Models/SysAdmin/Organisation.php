@@ -284,6 +284,8 @@ class Organisation extends Model implements HasMedia, Auditable
     use HasAddresses;
     use HasHistory;
 
+    protected $hidden = ['settings'];
+
     protected $casts = [
         'data'                         => 'array',
         'settings'                     => 'array',

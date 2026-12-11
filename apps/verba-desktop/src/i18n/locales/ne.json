@@ -1,4 +1,11 @@
 {
+    "replied to a thread:": "थ्रेडमा जवाफ दियो:",
+    "Enter saves, Shift+Enter adds a new line, Esc cancels": "Enter ले सुरक्षित गर्छ, Shift+Enter ले नयाँ पङ्क्ति थप्छ, Esc ले रद्द गर्छ",
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "उनीहरू Slack मा यो च्यानलमा छन् तर aiku खाता जोडिएको छैन, त्यसैले उनीहरूको Slack नाम मात्र थाहा छ।",
+    ":count apps": {
+        "one": ":count एप",
+        "other": ":count एप"
+    },
     ":names reacted with :emoji": ":names ले :emoji ले प्रतिक्रिया दिनुभयो",
     "Reactions": "प्रतिक्रियाहरू",
     "See who reacted": "कसले प्रतिक्रिया दियो हेर्नुहोस्",
@@ -539,7 +546,6 @@
     "Not delivered yet": "अझै पुगेको छैन",
     "Not saved after the call.": "कलपछि सुरक्षित गरिएको छैन।",
     "Not scheduled: :problem": "तालिकामा राखिएन: :problem",
-    "Not sent: :problem. Your message is still in the box.": "पठाइएन: :problem। तपाईंको सन्देश अझै बाकसमा छ।",
     "Not sent: :reason": "पठाइएन: :reason",
     "Not sure": "पक्का छैन",
     "Nothing found": "केही फेला परेन",

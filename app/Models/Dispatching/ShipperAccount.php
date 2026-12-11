@@ -59,6 +59,8 @@ class ShipperAccount extends Model implements Auditable
     ];
     protected $guarded = [];
 
+    protected $hidden = ['credentials'];
+
     protected array $auditInclude = [
         'code',
         'status',

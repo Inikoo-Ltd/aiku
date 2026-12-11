@@ -54,6 +54,10 @@ class SubmitWhatsappTemplateDraft extends StoreWhatsappMessageTemplate
             }
         }
 
+        if ($bodyPlacementError = $this->bodyVariablePlacementError($modelData['body'])) {
+            return ['ok' => false, 'message' => $bodyPlacementError];
+        }
+
         if (in_array($modelData['header_format'], ['IMAGE', 'VIDEO', 'DOCUMENT'], true)) {
             $media = $draft->headerMedia;
 

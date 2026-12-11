@@ -18391,6 +18391,9 @@
     "The file could not be read from storage.": "File tidak dapat dibaca dari penyimpanan.",
     "The file could not be uploaded": "Berkas tidak dapat diunggah",
     "The file from :language is reused unless you pick another one.": "File dari :language digunakan kembali kecuali Anda memilih yang lain.",
+    "The saved file is kept unless you pick another one.": "File yang tersimpan tetap dipakai kecuali Anda memilih file lain.",
+    "The message cannot start with a variable. Put some text before it.": "Pesan tidak boleh diawali dengan variabel. Tambahkan teks sebelumnya.",
+    "The message cannot end with a variable. Put some text after it, even a full stop.": "Pesan tidak boleh diakhiri dengan variabel. Tambahkan teks sesudahnya, cukup tanda titik pun boleh.",
     "The file is too large to upload. Make it smaller, or upload it to the website and link to it in the script.": "File terlalu besar untuk diunggah. Perkecil ukurannya, atau unggah ke situs web dan tautkan di dalam skrip.",
     "The file was refused": "File ditolak",
     "The final pallet cost is confirmed when the goods arrive.": "Biaya palet final dikonfirmasi saat barang tiba.",
@@ -24095,5 +24098,10 @@
     "Choose which counters to show": "Pilih penghitung yang ditampilkan",
     "Still loading your store's products. Try again in a minute.": "Produk toko Anda masih dimuat. Coba lagi dalam satu menit.",
     "The value must be 0.5 or a whole number of days.": "Nilai harus 0,5 atau jumlah hari yang bulat.",
-    "A half day leave is for one date only.": "Cuti setengah hari hanya untuk satu tanggal."
+    "A half day leave is for one date only.": "Cuti setengah hari hanya untuk satu tanggal.",
+    "Not a member of this channel: won't be notified.": "Bukan anggota channel ini: tidak akan diberi tahu.",
+    "You were mentioned in a private channel": "Anda disebut di channel privat",
+    "Open Verba to read it": "Buka Verba untuk membacanya",
+    "My leave": "Cuti saya",
+    "Team off (darker = more of the team)": "Tim tidak masuk (lebih gelap = lebih banyak anggota tim)"
 }

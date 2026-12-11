@@ -22,6 +22,7 @@ import StaffChatContextButtons from "@/Components/Messaging/StaffChatContextButt
 import StaffTaskPanel from "@/Components/Tasks/StaffTaskPanel.vue"
 import type { OutOfStockLine } from "@/Components/Chat/EmailCustomerDialog.vue"
 import PreOrderPanel from "@/Components/Ordering/PreOrderPanel.vue"
+import OrderPackagingInserts from "@/Components/Ordering/OrderPackagingInserts.vue"
 import ProductionReviewBar from "@/Components/Ordering/ProductionReviewBar.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import BoxNote from "@/Components/Pallet/BoxNote.vue"
@@ -146,6 +147,7 @@ interface UploadSection {
 const props = defineProps<{
     pre_order?: any
     split_pre_order?: { reference: string, slug: string } | null
+    split_parts?: { kind: 'part' | 'original', reference: string, warehouse: string | null, lines: number, route: routeType }[]
     e_invoice_dic_missing?: { name: string, parameters: (string | number)[] } | null
     aurora_notice?: string | null
     send_to_warehouse_hold?: { reason: string, route: routeType, other_warehouses?: { name: string, can_ship: boolean, shortfall: string | null, route: routeType }[] } | null
@@ -205,6 +207,7 @@ const props = defineProps<{
     }
 
     upload_spreadsheet?: UploadPallet
+    packaging_inserts?: InstanceType<typeof OrderPackagingInserts>['$props']['data'] | null
     delivery_address_management: {
         can_open_address_management: boolean
         updateRoute: routeType
@@ -1788,6 +1791,15 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
 
     <OrderWarehouseRouter v-if="warehouse_router" :data="warehouse_router" />
     <OrderMoveWarehouse v-if="move_warehouse" :data="move_warehouse" />
+    <div v-if="split_parts?.length" class="flex flex-wrap items-center gap-x-6 gap-y-1 m-3 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm text-gray-700">
+        <div v-for="part in split_parts" :key="part.reference" class="flex items-center gap-2">
+            <FontAwesomeIcon icon="fal fa-warehouse" class="text-gray-400" fixed-width aria-hidden="true" />
+            <span v-if="part.kind === 'original'">{{ ctrans("Lines split off order") }}</span>
+            <span v-else-if="part.warehouse">{{ part.lines === 1 ? ctrans("1 line ships from :warehouse on order", { warehouse: part.warehouse }) : ctrans(":count lines ship from :warehouse on order", { count: part.lines, warehouse: part.warehouse }) }}</span>
+            <span v-else>{{ part.lines === 1 ? ctrans("1 line split into order") : ctrans(":count lines split into order", { count: part.lines }) }}</span>
+            <Link :href="route(part.route.name, part.route.parameters)" class="whitespace-nowrap font-semibold hover:underline">{{ part.reference }}</Link>
+        </div>
+    </div>
 
     <PageHeading :data="pageHeadWithUploadInAddGroup">
         <template #button-add-product="{ action }">
@@ -2322,6 +2334,8 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                             <div class="mt-1" v-html="delivery_address_management.addresses.earlier_delivery_address.previous_address"></div>
                             <div v-if="!delivery_address_management.addresses.earlier_delivery_address.confirmed" class="mt-1">{{ ctrans("Check with the customer before this order is picked.") }}</div>
                         </div>
+
+                        <OrderPackagingInserts v-if="packaging_inserts" :data="packaging_inserts" />
                     </div>
 
                 </div>

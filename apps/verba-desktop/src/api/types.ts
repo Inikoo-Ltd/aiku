@@ -245,6 +245,7 @@ export interface SlackMessage {
     reply_users?: { name: string }[]
     latest_reply_at?: string | null
     thread_ts?: string | null
+    is_broadcast?: boolean
     is_deleted?: boolean
     sent_at?: string | null
     reply_count?: number
@@ -256,6 +257,9 @@ export interface SlackMessage {
     text?: string | null
     reactions?: SlackReaction[]
     files?: FileAttachment[]
+    local_state?: "sending" | "failed"
+    local_error?: string | null
+    local_files?: { name: string, kind: "image" | "video" | "file", url: string | null, size: number }[]
 }
 
 export interface SlackBookmark {
@@ -336,6 +340,14 @@ export interface SlackChannelHeader {
     write?: { allowed: boolean, reason?: string | null } | null
 }
 
+export interface SlackDeskMember {
+    key: string
+    user_id: number | null
+    name: string
+    avatar?: Avatar | null
+    is_bot: boolean
+}
+
 export interface SlackMessagePage {
     channel: SlackChannelHeader | null
     data: SlackMessage[]
@@ -363,6 +375,7 @@ export interface Coworker {
     on_call?: boolean
     employer?: { id: number, name: string } | null
     is_bot?: boolean
+    handle?: string | null
 }
 
 export interface SearchHit {

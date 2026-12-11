@@ -1,4 +1,13 @@
 {
+    "replied to a thread:": "odpowiedział(a) w wątku:",
+    "Enter saves, Shift+Enter adds a new line, Esc cancels": "Enter zapisuje, Shift+Enter dodaje wiersz, Esc anuluje",
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "Są w tym kanale na Slacku, ale nie mają powiązanego konta aiku, więc znana jest tylko ich nazwa ze Slacka.",
+    ":count apps": {
+        "one": ":count aplikacja",
+        "few": ":count aplikacje",
+        "many": ":count aplikacji",
+        "other": ":count aplikacji"
+    },
     ":names reacted with :emoji": ":names zareagowali :emoji",
     "Reactions": "Reakcje",
     "See who reacted": "Kto zareagował",
@@ -545,7 +554,6 @@
     "Not delivered yet": "Jeszcze nie dostarczono",
     "Not saved after the call.": "Nie jest zapisywane po rozmowie.",
     "Not scheduled: :problem": "Nie zaplanowano: :problem",
-    "Not sent: :problem. Your message is still in the box.": "Nie wysłano: :problem. Wiadomość nadal jest w polu.",
     "Not sent: :reason": "Nie wysłano: :reason",
     "Not sure": "Nie jestem pewien",
     "Nothing found": "Nic nie znaleziono",

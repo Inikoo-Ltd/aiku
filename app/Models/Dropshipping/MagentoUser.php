@@ -56,6 +56,8 @@ class MagentoUser extends Model implements Auditable
 
     protected $guarded = [];
 
+    protected $hidden = ['password', 'settings'];
+
     protected $casts = [
         'data'      => 'array',
         'settings'  => 'array',

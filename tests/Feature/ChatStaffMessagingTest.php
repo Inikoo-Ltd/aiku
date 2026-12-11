@@ -2731,7 +2731,7 @@ test('Verba lives at /vx, /chat/staff redirects there permanently keeping the pa
     $verba      = collect($navigation['verba']['topMenu']['subSections'])->map(fn (array $subSection) => $subSection['label'] ?? $subSection['tooltip'])->all();
     $chat       = collect($navigation['chat']['topMenu']['subSections'])->pluck('label')->all();
 
-    expect($verba)->toBe(['V·Ops', 'Verbs (DMs)', 'V·Desks', __('Analytics'), ...($this->user->authTo('verba-admin') || App\Models\Chat\StaffMessageAccessRequest::isOwnGroupAdmin($this->user) ? [__('Settings')] : [])])
+    expect($verba)->toBe(['V·Ops', 'Verbs (DMs)', 'V·Desks', __('People'), __('Analytics'), ...($this->user->authTo('verba-admin') || App\Models\Chat\StaffMessageAccessRequest::isOwnGroupAdmin($this->user) ? [__('Settings')] : [])])
         ->and($chat)->not->toContain(__('Verba'));
 
     setPermissionsTeamId($this->user->group_id);
@@ -2793,7 +2793,7 @@ test('staff without group access get the Verba menu without Analytics and Settin
 
     $verba = collect($navigation['verba']['topMenu']['subSections'])->map(fn (array $subSection) => $subSection['label'] ?? $subSection['tooltip'])->all();
 
-    expect($verba)->toBe(['V·Ops', 'Verbs (DMs)', 'V·Desks']);
+    expect($verba)->toBe(['V·Ops', 'Verbs (DMs)', 'V·Desks', __('People')]);
 });
 
 test('a named group is a Verbration: it is never merged into the DM with the same person, lives on its own tab, and its plain link moves there', function () {
@@ -4306,6 +4306,14 @@ test('the login page takes the device off whoever was logged in on it last', fun
 });
 
 test('Verba Desktop is the only Verba app: the browser is never offered Verba as a web app to install', function () {
-    expect(file_exists(public_path('verba.webmanifest')))->toBeFalse()
-        ->and(file_get_contents(resource_path('views/app-grp.blade.php')))->not->toContain('verba.webmanifest');
+    expect(file_get_contents(resource_path('views/app-grp.blade.php')))->not->toContain('verba.webmanifest');
+});
+
+test('an old Verba web app from Chrome is narrowed to /vx so it stops opening every Aiku link', function () {
+    $manifest = json_decode(file_get_contents(public_path('verba.webmanifest')), true);
+
+    expect($manifest['id'])->toBe('/vx')
+        ->and($manifest['scope'])->toBe('/vx')
+        ->and($manifest)->not->toHaveKey('launch_handler')
+        ->and(file_get_contents(resource_path('js/Composables/useVerbaApp.ts')))->toContain('/verba.webmanifest');
 });

@@ -28,6 +28,8 @@ class UserPushSubscription extends Model
 {
     protected $guarded = [];
 
+    protected $hidden = ['auth_token'];
+
     protected $casts = [
         'last_used_at' => 'datetime',
     ];

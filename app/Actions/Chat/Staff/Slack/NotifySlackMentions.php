@@ -44,7 +44,7 @@ class NotifySlackMentions
         }
 
         $channel = $message->channel;
-        $users   = $this->linkedUsers(array_diff($mentioned, [(string) $message->slack_user_id]))
+        $users   = self::linkedUsers(array_diff($mentioned, [(string) $message->slack_user_id]))
             ->reject(fn (User $user) => $user->id === $message->user_id)
             ->filter(fn (User $user) => UserNotificationEnum::SLACK_MENTION->channelsFor($user) !== [] && $channel->isVisibleTo($user));
         if ($users->isEmpty()) {
@@ -89,7 +89,7 @@ class NotifySlackMentions
     /**
      * @return list<string>
      */
-    private function newlyMentioned(SlackMessage $message): array
+    public function newlyMentioned(SlackMessage $message): array
     {
         if ($message->wasRecentlyCreated) {
             return self::mentionsIn($message->text);
@@ -115,7 +115,7 @@ class NotifySlackMentions
      * @param  array<int, string>  $slackIds
      * @return \Illuminate\Support\Collection<int, User>
      */
-    private function linkedUsers(array $slackIds)
+    public static function linkedUsers(array $slackIds)
     {
         if ($slackIds === []) {
             return collect();

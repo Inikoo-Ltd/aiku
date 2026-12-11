@@ -31,20 +31,15 @@ class NotifyExportProofNeeded
             return 0;
         }
 
-        $warehouse = $order->deliveryNotes()->orderByDesc('delivery_notes.id')->first()?->warehouse;
-        if (!$warehouse) {
-            return 0;
-        }
-
         $slug  = 'export-proof-'.$order->id;
         $users = User::whereIn('id', Arr::get($order->organisation->settings, 'export_proof.notify_user_ids') ?: [])
             ->where('status', true)
             ->get()
-            ->filter(fn (User $user) => IndexExportsWithoutOurShipment::canView($user, $warehouse))
+            ->filter(fn (User $user) => IndexExportsWithoutOurShipment::canView($user, $order))
             ->reject(fn (User $user) => $user->notifications()->where('type', ExportProofNeededNotification::class)->where('data', 'like', '%"slug":"'.$slug.'"%')->exists());
 
         foreach ($users as $user) {
-            $notification = new ExportProofNeededNotification($order, $warehouse);
+            $notification = new ExportProofNeededNotification($order, IndexExportsWithoutOurShipment::urlFor($user, $order));
             NotifyUserOnChosenChannels::run(
                 $user,
                 UserNotificationEnum::EXPORT_PROOF_NEEDED,

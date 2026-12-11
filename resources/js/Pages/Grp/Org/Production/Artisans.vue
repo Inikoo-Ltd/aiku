@@ -81,6 +81,7 @@ interface ArtisanSession extends TimeEditFields {
     move_targets_route: null | { name: string, parameters: object }
     quantity_rejected: number
     earned: number | null
+    is_paid: boolean
     units_per_hour: number | null
     standard_rate: number | null
     edited_tiers: null | { source: 'artefact' | 'family', thresholds: Record<string, number> }
@@ -164,6 +165,9 @@ interface ActivityTotal {
     number_sessions: number
 }
 
+type ProductCost = { quantity_made: number, hours: number, earned: number }
+type CountedIn = { unit: string | null, pack_size: number | null, unit_name: string | null, piece_name: string | null }
+
 type Props = {
     title: string
     pageHead: PageHeadingTypes
@@ -237,6 +241,15 @@ type Props = {
         non_productive: NonProductiveSummary
         jobs: ArtisanJob[]
     }[]
+    product_costs: (ProductCost & {
+        artefact_code: string | null
+        task_name: string | null
+        unit: string | null
+        pack_size: number | null
+        unit_name: string | null
+        piece_name: string | null
+        artisans: (ProductCost & { user_id: number, worker: string })[]
+    })[]
 }
 
 const props = defineProps<Props>()
@@ -875,6 +888,29 @@ function sessionHours(session: { started_at: string, ended_at: string, break_min
 
 const locale = useLocaleStore()
 const money = (amount: number | null) => amount === null ? '' : locale.currencyFormat(props.currency_code, amount)
+const isCountedInPieces = (countedIn: CountedIn) => !countedIn.unit && !countedIn.pack_size
+const formatCost = (cost: number | null, countedIn?: CountedIn) => {
+    if (cost === null) return ''
+    const amount = props.currency_code === 'GBP' && cost < 1 ? `${(cost * 100).toFixed(1)}p` : locale.currencyFormatUnitCost(props.currency_code, cost)
+    return countedIn && !isCountedInPieces(countedIn) ? `${amount} / ${unitWord(countedIn)}` : amount
+}
+const paidCost = (sessions: ArtisanSession[]): number | null => {
+    const paid = sessions.filter(session => session.state === 'closed' && session.is_paid && session.earned !== null && session.quantity_made > 0)
+    if (!paid.length) return null
+    return paid.reduce((sum, session) => sum + (session.earned ?? 0), 0) / paid.reduce((sum, session) => sum + session.quantity_made, 0)
+}
+const stepCost = (step: ArtisanJobStep) => step.sessions.length ? formatCost(paidCost(step.sessions), step.sessions[0]) : ''
+const jobCost = (job: ArtisanJob) => {
+    if (job.steps.length === 1) return stepCost(job.steps[0])
+    if (!job.steps.every(step => step.sessions.every(isCountedInPieces))) return ''
+    const stepCosts = job.steps.map(step => paidCost(step.sessions))
+    return stepCosts.some(cost => cost === null) ? '' : formatCost(stepCosts.reduce((sum: number, cost) => sum + (cost ?? 0), 0))
+}
+const artisanCost = (jobs: ArtisanJob[]) => formatCost(paidCost(jobs.flatMap(job => job.steps.flatMap(step => step.sessions)).filter(isCountedInPieces)))
+const expandedProductCosts = ref<Set<string>>(new Set())
+function toggleProductCost(key: string) {
+    expandedProductCosts.value.has(key) ? expandedProductCosts.value.delete(key) : expandedProductCosts.value.add(key)
+}
 const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleString(undefined, { maximumFractionDigits: 2 })
 
 </script>
@@ -1095,6 +1131,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                     <th class="py-2 px-3 text-left font-medium whitespace-nowrap">{{ ctrans('Other work') }}</th>
                     <th class="py-2 px-3 text-right font-medium whitespace-nowrap">{{ ctrans('Under target') }}</th>
                     <th v-if="can_see_pay" class="py-2 px-3 text-right font-medium whitespace-nowrap">{{ ctrans('Earned') }}</th>
+                    <th v-if="can_see_pay" class="py-2 px-3 text-right font-medium whitespace-nowrap">{{ ctrans('Cost/piece') }}</th>
                     <th></th>
                 </tr>
             </thead>
@@ -1125,6 +1162,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                         <span v-if="artisan.under_target_open" class="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800">{{ artisan.under_target_open }}</span>
                     </td>
                     <td v-if="can_see_pay" class="py-2 px-3 text-right font-semibold text-gray-800">{{ money(artisan.earned) }}</td>
+                    <td v-if="can_see_pay" class="py-2 px-3 text-right text-gray-600 whitespace-nowrap">{{ artisanCost(artisan.jobs) }}</td>
                     <td class="py-2 text-right">
                         <button type="button" class="text-gray-400" :aria-expanded="expanded.has(artisan.user_id)" :aria-label="artisan.worker" @click.stop="toggle(artisan.user_id)">
                             <FontAwesomeIcon :icon="['fal', expanded.has(artisan.user_id) ? 'chevron-up' : 'chevron-down']" fixed-width aria-hidden="true" />
@@ -1135,7 +1173,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                 <template v-if="expanded.has(artisan.user_id)">
 
                     <tr v-if="artisan.bands.length" class="border-t border-gray-100">
-                        <td colspan="10" class="py-1.5 pl-4 pr-4">
+                        <td colspan="11" class="py-1.5 pl-4 pr-4">
                             <div class="flex flex-wrap items-center gap-2 text-xs">
                                 <span class="font-medium text-gray-700">{{ ctrans('Pay bands') }}</span>
                                 <span v-for="split in artisan.bands" :key="split.band" class="rounded px-1.5 py-0.5 font-medium whitespace-nowrap" :class="bandClass(split.band)">
@@ -1156,6 +1194,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                             <td class="py-1.5 px-3 text-right">{{ clockHours(artisan.non_productive.hours) }}</td>
                             <td colspan="5"></td>
                             <td v-if="can_see_pay" class="py-1.5 px-3 text-right">{{ artisan.non_productive.pay === null ? '—' : money(artisan.non_productive.pay) }}</td>
+                            <td v-if="can_see_pay"></td>
                             <td></td>
                         </tr>
                         <template v-for="session in expandedNonProductive.has(artisan.user_id) ? artisan.non_productive.sessions : []" :key="session.id">
@@ -1178,6 +1217,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                                 <td class="py-1.5 px-3 text-right">{{ sessionHours(session) }}</td>
                                 <td colspan="5"></td>
                                 <td v-if="can_see_pay" class="py-1.5 px-3 text-right">{{ session.pay === null ? '—' : money(session.pay) }}</td>
+                                <td v-if="can_see_pay"></td>
                                 <td class="py-1.5 pl-3 text-right whitespace-nowrap">
                                     <button v-if="session.times_route" type="button" class="text-xs font-medium text-gray-700 hover:underline" @click="openTimes(session, artisan.worker)">{{ ctrans('Edit times') }}</button>
                                     <button v-if="session.undo_move_route" type="button" class="text-xs font-medium text-gray-700 hover:underline disabled:opacity-40" :disabled="processing" @click="undoPreparationMove(session)">{{ ctrans('Keep as preparation') }}</button>
@@ -1185,7 +1225,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                                 </td>
                             </tr>
                             <tr v-if="session.time_edit">
-                                <td colspan="10" class="pl-12 pb-1 text-xs text-gray-500">
+                                <td colspan="11" class="pl-12 pb-1 text-xs text-gray-500">
                                     {{ ctrans('Times edited (:reason)', { reason: session.time_edit.reason ?? '' }) }}:
                                     {{ ctrans('first recorded :from to :to', { from: clockTime(session.time_edit.original_started_at), to: clockTime(session.time_edit.original_ended_at) }) }}
                                     <template v-if="session.time_edit.note"> · {{ session.time_edit.note }}</template>
@@ -1207,6 +1247,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                             </td>
                             <td colspan="2"></td>
                             <td v-if="can_see_pay" class="py-1.5 px-3 text-right">{{ money(job.earned) }}</td>
+                            <td v-if="can_see_pay" class="py-1.5 px-3 text-right whitespace-nowrap">{{ jobCost(job) }}</td>
                             <td></td>
                         </tr>
                         <template v-for="step in job.steps" :key="step.manufacture_task_id">
@@ -1221,6 +1262,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                                 </td>
                                 <td colspan="2"></td>
                                 <td v-if="can_see_pay" class="py-1 px-3 text-right">{{ money(step.earned) }}</td>
+                                <td v-if="can_see_pay" class="py-1 px-3 text-right whitespace-nowrap">{{ stepCost(step) }}</td>
                                 <td></td>
                             </tr>
                             <template v-for="session in step.sessions" :key="session.id">
@@ -1261,6 +1303,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                                         </span>
                                     </td>
                                     <td v-if="can_see_pay" class="py-1.5 px-3 text-right">{{ money(session.earned) }}</td>
+                                    <td v-if="can_see_pay" class="py-1.5 px-3 text-right text-gray-500 whitespace-nowrap">{{ formatCost(paidCost([session]), session) }}</td>
                                     <td class="py-1.5 pl-3 text-right whitespace-nowrap">
                                         <button v-if="session.review_route && reviewing !== session.id" type="button" class="text-xs font-medium text-gray-700 hover:underline" @click="openReview(session)">{{ session.under_target_review ? ctrans('Change reason') : ctrans('Log reason') }}</button>
                                         <button v-if="session.times_route" type="button" class="ml-3 text-xs font-medium text-gray-700 hover:underline" @click="openTimes(session, artisan.worker)">{{ ctrans('Edit times') }}</button>
@@ -1270,7 +1313,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                                     </td>
                                 </tr>
                                 <tr v-if="session.time_edit">
-                                    <td colspan="10" class="pl-12 pb-1 text-xs text-gray-500">
+                                    <td colspan="11" class="pl-12 pb-1 text-xs text-gray-500">
                                         {{ ctrans('Times edited (:reason)', { reason: session.time_edit.reason ?? '' }) }}:
                                         {{ ctrans('first recorded :from to :to', { from: clockTime(session.time_edit.original_started_at), to: clockTime(session.time_edit.original_ended_at) }) }}
                                         <template v-if="session.time_edit.note"> · {{ session.time_edit.note }}</template>
@@ -1278,20 +1321,20 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                                     </td>
                                 </tr>
                                 <tr v-if="session.band_override">
-                                    <td colspan="10" class="pl-12 pb-1 text-xs text-gray-500">
+                                    <td colspan="11" class="pl-12 pb-1 text-xs text-gray-500">
                                         {{ ctrans('Band changed from :from to :to (:reason)', { from: session.band_override.calculated_band ?? '—', to: session.band_override.band === 'D' ? ctrans('Development') : session.band_override.band, reason: session.band_override.reason ?? '' }) }}
                                         <template v-if="session.band_override.note"> · {{ session.band_override.note }}</template>
                                         — {{ session.band_override.overridden_by }}, {{ clockTime(session.band_override.overridden_at) }}
                                     </td>
                                 </tr>
                                 <tr v-if="session.under_target_review?.note && reviewing !== session.id">
-                                    <td colspan="10" class="pl-12 pb-1 text-xs text-gray-500">
+                                    <td colspan="11" class="pl-12 pb-1 text-xs text-gray-500">
                                         {{ session.under_target_review.note }}
                                         <span v-if="session.under_target_review.reviewed_by">— {{ session.under_target_review.reviewed_by }}</span>
                                     </td>
                                 </tr>
                                 <tr v-if="correcting === session.id || reviewing === session.id">
-                                    <td colspan="10" class="pl-12 pr-2">
+                                    <td colspan="11" class="pl-12 pr-2">
                                         <div v-if="correcting === session.id" class="mb-2 rounded border border-amber-200 bg-amber-50 p-2 text-sm">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span>{{ ctrans(':code · :step was entered as :quantity', { code: session.artefact_code, step: session.task_name, quantity: session.quantity_made }) }}<template v-if="session.pack_size"> {{ ctrans('packs of :size', { size: session.pack_size }) }}</template>.</span>
@@ -1338,6 +1381,53 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                 </template>
             </tbody>
         </table>
+        </div>
+
+        <div v-if="can_see_pay && product_costs.length" class="mt-10">
+            <div class="mb-2 flex items-center gap-3">
+                <h2 class="text-base font-semibold text-gray-800">{{ ctrans('Cost per piece by product') }}</h2>
+                <span class="text-xs text-gray-500">{{ ctrans('Pay ÷ units made, for the work shown above') }}</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-auto text-sm tabular-nums">
+                    <thead class="whitespace-nowrap">
+                        <tr class="border-b border-gray-200 text-xs text-gray-500">
+                            <th class="py-2 pr-6 text-left font-medium">{{ ctrans('Product') }}</th>
+                            <th class="py-2 pr-6 text-left font-medium">{{ ctrans('Step') }}</th>
+                            <th class="py-2 px-3 text-right font-medium">{{ ctrans('Artisans') }}</th>
+                            <th class="py-2 px-3 text-right font-medium">{{ ctrans('Time (h:mm)') }}</th>
+                            <th class="py-2 px-3 text-right font-medium">{{ ctrans('Units') }}</th>
+                            <th class="py-2 px-3 text-right font-medium">{{ ctrans('Earned') }}</th>
+                            <th class="py-2 pl-3 text-right font-medium">{{ ctrans('Cost/piece') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template v-for="product in product_costs" :key="`${product.artefact_code}|${product.task_name}`">
+                            <tr class="cursor-pointer border-b border-gray-100 text-gray-700 hover:bg-gray-50" :aria-expanded="expandedProductCosts.has(`${product.artefact_code}|${product.task_name}`)" @click="toggleProductCost(`${product.artefact_code}|${product.task_name}`)">
+                                <td class="py-1.5 pr-6 font-medium whitespace-nowrap">
+                                    <FontAwesomeIcon :icon="['fal', expandedProductCosts.has(`${product.artefact_code}|${product.task_name}`) ? 'chevron-up' : 'chevron-down']" fixed-width class="mr-1 text-gray-400" aria-hidden="true" />
+                                    {{ product.artefact_code }}
+                                </td>
+                                <td class="py-1.5 pr-6 whitespace-nowrap">{{ product.task_name }}</td>
+                                <td class="py-1.5 px-3 text-right">{{ product.artisans.length }}</td>
+                                <td class="py-1.5 px-3 text-right">{{ clockHours(product.hours) }}</td>
+                                <td class="py-1.5 px-3 text-right">{{ quantityLabel(product.quantity_made) }}</td>
+                                <td class="py-1.5 px-3 text-right">{{ money(product.earned) }}</td>
+                                <td class="py-1.5 pl-3 text-right font-semibold whitespace-nowrap">{{ formatCost(product.quantity_made ? product.earned / product.quantity_made : null, product) }}</td>
+                            </tr>
+                            <template v-if="expandedProductCosts.has(`${product.artefact_code}|${product.task_name}`)">
+                                <tr v-for="row in product.artisans" :key="row.user_id" class="text-gray-500">
+                                    <td colspan="3" class="py-1 pl-6 pr-3 whitespace-nowrap">{{ row.worker }}</td>
+                                    <td class="py-1 px-3 text-right">{{ clockHours(row.hours) }}</td>
+                                    <td class="py-1 px-3 text-right">{{ quantityLabel(row.quantity_made) }}</td>
+                                    <td class="py-1 px-3 text-right">{{ money(row.earned) }}</td>
+                                    <td class="py-1 pl-3 text-right whitespace-nowrap">{{ formatCost(row.quantity_made ? row.earned / row.quantity_made : null, product) }}</td>
+                                </tr>
+                            </template>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         <div class="mt-10">

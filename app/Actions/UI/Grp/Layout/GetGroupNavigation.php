@@ -430,6 +430,16 @@ class GetGroupNavigation
                             'name' => 'grp.chat.staff.slack.index',
                         ],
                     ],
+                    ...(!$user->isVerbaGuest() ? [[
+                        'label'      => null,
+                        'alignRight' => true,
+                        'tooltip' => __('People'),
+                        'icon'    => ['fal', 'fa-address-book'],
+                        'root'    => 'grp.chat.staff.people.',
+                        'route'   => [
+                            'name' => 'grp.chat.staff.people.index',
+                        ],
+                    ]] : []),
                     ...($user->hasGroupAccess() ? [[
                         'label'      => null,
                         'alignRight' => true,

@@ -17,6 +17,7 @@ import type {
     Profile,
     RealtimeServer,
     ScheduledMessage,
+    SlackDeskMember,
     SearchHit,
     SignedInUser,
     ActivityItem,
@@ -366,6 +367,11 @@ export const loadScheduled = () => apiRequest<{ data: ScheduledMessage[] }>("GET
 export const scheduleMessage = (ulid: string, text: string, sendAt: string, parentId?: number | null) =>
     apiRequest<{ data: ScheduledMessage }>("POST", `verba/conversations/${ulid}/scheduled`, { text, send_at: sendAt, parent_id: parentId || undefined }).then((response) => response.data)
 
+export const loadSlackMembers = (channelId: number) => apiRequest<SlackDeskMember[]>("GET", `verba/slack/${channelId}/members`)
+
+export const scheduleSlackMessage = (channelId: number, text: string, sendAt: string, notifyEveryone = false) =>
+    apiRequest<{ data: ScheduledMessage }>("POST", `verba/slack/${channelId}/scheduled`, { text, send_at: sendAt, notify_everyone: notifyEveryone || undefined }).then((response) => response.data)
+
 export const rescheduleMessage = (id: number, sendAt: string, text?: string) =>
     apiRequest<{ data: ScheduledMessage }>("PATCH", `verba/scheduled/${id}`, { send_at: sendAt, text }).then((response) => response.data)
 
@@ -523,8 +529,6 @@ export const searchSlackPeople = (query: string) => apiRequest<{ slack_id: strin
 export const loadDeskDirectory = () => apiRequest<{ data: { id: number, name: string, topic?: string | null, member_count?: number | null, is_mine: boolean }[] }>("GET", "verba/slack-channels").then((response) => response.data)
 
 export const createPublicDesk = (name: string, description?: string) => apiRequest<{ id: number, warning?: string | null }>("POST", "verba/slack-channels", { name, description: description || undefined })
-
-export const createPrivateDesk = (name: string, userIds: number[]) => apiRequest<{ id: number }>("POST", "verba/groups/slack", { name, user_ids: userIds })
 
 export const changeDesk = (channelId: number, operation: "join" | "leave" | "rename" | "topic" | "purpose" | "archive", value?: string) =>
     apiRequest<{ ok: boolean, member_count?: number }>("PATCH", `verba/slack/${channelId}/channel`, { operation, name: operation === "rename" ? value : undefined, text: operation === "topic" || operation === "purpose" ? value : undefined })

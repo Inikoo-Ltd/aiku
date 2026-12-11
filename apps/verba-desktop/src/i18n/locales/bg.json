@@ -1,4 +1,11 @@
 {
+    "replied to a thread:": "отговори в нишка:",
+    "Enter saves, Shift+Enter adds a new line, Esc cancels": "Enter записва, Shift+Enter добавя нов ред, Esc отказва",
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "Те са в този канал в Slack, но нямат свързан акаунт в aiku, затова се знае само името им в Slack.",
+    ":count apps": {
+        "one": ":count приложение",
+        "other": ":count приложения"
+    },
     ":names reacted with :emoji": ":names реагираха с :emoji",
     "Reactions": "Реакции",
     "See who reacted": "Виж кой реагира",
@@ -539,7 +546,6 @@
     "Not delivered yet": "Още не е доставено",
     "Not saved after the call.": "Не се запазва след разговора.",
     "Not scheduled: :problem": "Не е насрочено: :problem",
-    "Not sent: :problem. Your message is still in the box.": "Не е изпратено: :problem. Съобщението Ви още е в полето.",
     "Not sent: :reason": "Не е изпратено: :reason",
     "Not sure": "Не съм сигурен",
     "Nothing found": "Нищо не е намерено",

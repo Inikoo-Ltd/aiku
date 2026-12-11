@@ -7,7 +7,7 @@ import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
-import { activeConversation, avatarUrlOf, coworkerById, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
+import { activeConversation, avatarUrlOf, replaceMessage, coworkerById, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
 import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
@@ -21,6 +21,8 @@ import VoicePlayer from "./VoicePlayer.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
 import { calls, startCallIn } from "../state/calls"
 import { copyImage } from "../state/copyImage"
+import { editStaffMessage } from "../api/verba"
+import InlineMessageEditor from "./InlineMessageEditor.vue"
 import { faDesktop, faPencil, faPhone, faPhoneSlash, faTrashAlt, faUsers, faVideo } from "../icons"
 import type { ReactionGroup } from "../state/reactionPeople"
 import ReactionHint from "./ReactionHint.vue"
@@ -35,7 +37,7 @@ interface CallSummary {
     joined?: string[]
 }
 
-const props = defineProps<{ message: Message, isBubbles: boolean, ownOnRight: boolean, isContinuation?: boolean }>()
+const props = defineProps<{ message: Message, isBubbles: boolean, ownOnRight: boolean, isContinuation?: boolean, isLastInGroup?: boolean }>()
 const isFresh = !!props.message.created_at && Date.now() - new Date(props.message.created_at).getTime() < 8000 && !props.message.local_state && props.message.user_id !== verba.myId
 const emit = defineEmits<{ person: [userId: number], reply: [message: Message], forward: [message: Message], record: [kind: "task" | "ticket" | "add", message: Message], remind: [message: Message, when: "hour" | "tomorrow" | "choose"], edit: [message: Message], remove: [message: Message] }>()
 
@@ -60,6 +62,26 @@ const pickerButton = ref<HTMLElement | null>(null)
 const menuPoint = ref<{ x: number, y: number } | null>(null)
 const pickerPoint = ref<{ x: number, y: number } | null>(null)
 const problem = ref<string | null>(null)
+const isEditing = ref(false)
+const isSavingEdit = ref(false)
+const editProblem = ref<string | null>(null)
+
+async function saveEdit(text: string) {
+    if (text === (props.message.body ?? "").trim()) {
+        isEditing.value = false
+        return
+    }
+    isSavingEdit.value = true
+    editProblem.value = null
+    try {
+        replaceMessage(await editStaffMessage(props.message.id, text))
+        isEditing.value = false
+    } catch (error) {
+        editProblem.value = firstProblemOf(error)
+    } finally {
+        isSavingEdit.value = false
+    }
+}
 
 const translation = computed(() => {
     const translations = props.message.translations
@@ -73,13 +95,24 @@ const translation = computed(() => {
 const shownText = computed(() => plainTextOf(translation.value && !showOriginal.value ? translation.value : props.message.body))
 const chatOfMessage = computed(() => verba.conversations.find((conversation) => conversation.ulid === props.message.conversation_ulid) ?? activeConversation.value)
 const isOneToOne = computed(() => chatOfMessage.value?.type === "dm" && !chatOfMessage.value.team && !chatOfMessage.value.context_type)
-const mentionable = computed(() => (chatOfMessage.value?.participants ?? []).flatMap((participant) => [
-    ...(participant.handle ? [{ name: participant.handle, userId: participant.id }] : []),
-    { name: participant.name, userId: participant.id },
-]))
+const mentionable = computed(() => {
+    const text = shownText.value.toLowerCase()
+    if (!text.includes("@")) {
+        return []
+    }
+    const participants = chatOfMessage.value?.participants ?? []
+    const inChatIds = new Set(participants.map((participant) => participant.id))
+    return [
+        ...participants.flatMap((participant) => [
+            ...(participant.handle ? [{ name: participant.handle, userId: participant.id }] : []),
+            ...(isOneToOne.value ? [] : [{ name: participant.name, userId: participant.id }]),
+        ]),
+        ...verba.coworkers.filter((coworker) => coworker.handle && !inChatIds.has(coworker.id) && text.includes(`@${coworker.handle.toLowerCase()}`)).map((coworker) => ({ name: coworker.handle!, userId: coworker.id })),
+    ]
+})
 const html = computed(() => (props.message.gif_url && shownText.value === props.message.gif_url
     ? ""
-    : renderMrkdwn(shownText.value, isOneToOne.value ? { plainMentions: true } : { mentions: mentionable.value, myId: verba.myId })))
+    : renderMrkdwn(shownText.value, { mentions: mentionable.value, myId: verba.myId, linkedOnly: isOneToOne.value })))
 
 const reactions = computed(() => {
     const value = props.message.reactions
@@ -182,6 +215,7 @@ const tick = computed(() => {
     }
     return { label: t("Delivered"), isDouble: true, isRead: false }
 })
+const showsFooterTick = computed(() => !!tick.value && !!props.isContinuation && !props.isBubbles && props.isLastInGroup !== false)
 
 const isReceiptsOpen = ref(false)
 const tickButton = ref<HTMLElement | null>(null)
@@ -369,6 +403,7 @@ function onBodyClick(event: MouseEvent) {
                 </span>
                 <button type="button" class="button call-back" :disabled="isCallingBack || !!calls.active" @click="callBack"><Icon :icon="callCard.callKind === 'video' ? faVideo : faPhone" /> {{ callCard.actionLabel }}</button>
             </div>
+            <InlineMessageEditor v-else-if="isEditing" :text="message.body ?? ''" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="isEditing = false" />
             <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
             <span v-if="message.is_edited" class="edited">{{ t("(edited)") }}</span>
             <button v-if="translation" type="button" class="translate-toggle" @click="showOriginal = !showOriginal">{{ showOriginal ? t("Show translation") : t("Show original") }}</button>
@@ -408,14 +443,15 @@ function onBodyClick(event: MouseEvent) {
                     <span v-else class="local-file"><Icon :icon="faPaperclip" /> <span class="local-file-name">{{ file.name }}</span><span v-if="message.local_state === 'sending'" class="local-spinner small" /></span>
                 </template>
             </div>
-            <p v-if="message.local_state === 'failed'" class="local-state failed">
+            <p v-if="message.local_state === 'sending' && !message.local_files?.length && !message.local_voice" class="local-state"><span class="local-spinner small" /> {{ t("Sending…") }}</p>
+            <p v-else-if="message.local_state === 'failed'" class="local-state failed">
                 <Icon :icon="faExclamationCircle" /> {{ t("Not sent: :reason", { reason: message.local_error ?? "" }) }}
                 <button type="button" @click="retryLocalMessage(message.id)"><Icon :icon="faRedo" /> {{ t("Retry") }}</button>
                 <button type="button" @click="discardLocalMessage(message)">{{ t("Delete") }}</button>
             </p>
-            <div v-if="reactions.length || (tick && isContinuation && !isBubbles)" class="footer">
+            <div v-if="reactions.length || showsFooterTick" class="footer">
                 <button v-for="reaction in reactions" :key="reaction.emoji" type="button" class="reaction" :class="{ mine: reaction.isMine }" @click="reactWith(reaction.emoji)" @mouseenter="showHint($event, reactionGroups.find((group) => group.key === reaction.emoji))" @mouseleave="hint = null">{{ reaction.emoji }} {{ reaction.count }}</button>
-                <button v-if="tick && isContinuation && !isBubbles" ref="footerTickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
+                <button v-if="tick && showsFooterTick" ref="footerTickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
             </div>
             <p v-if="problem" class="problem">{{ problem }}</p>
         </div>
@@ -454,7 +490,7 @@ function onBodyClick(event: MouseEvent) {
                 <button v-if="shownText" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
                 <button v-if="copyableImage" type="button" @click="choose(copyShownImage)"><Icon :icon="faCopy" /> {{ t("Copy image") }}</button>
                 <button v-if="reactionGroups.length" type="button" @click="choose(() => (isReactionsOpen = true))"><Icon :icon="faUsers" /> {{ t("See who reacted") }}</button>
-                <button v-if="canEdit" type="button" @click="choose(() => emit('edit', message))"><Icon :icon="faPencil" /> {{ t("Edit message") }}</button>
+                <button v-if="canEdit" type="button" @click="choose(() => { editProblem = null; isEditing = true })"><Icon :icon="faPencil" /> {{ t("Edit message") }}</button>
                 <button v-if="canDelete" type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> {{ t("Delete message") }}</button>
                 <button v-if="!message.voice && !message.call" type="button" @click="choose(() => emit('forward', message))"><Icon :icon="faShare" /> {{ t("Forward…") }}</button>
                 <button v-if="translation" type="button" @click="choose(() => (showOriginal = !showOriginal))"><Icon :icon="faLanguage" /> {{ showOriginal ? t("Show translation") : t("Show original") }}</button>
@@ -561,11 +597,14 @@ function onBodyClick(event: MouseEvent) {
 
 .gutter-time {
     width: 36px;
+    height: 22px;
     flex: none;
-    font-size: 11px;
+    display: flex;
+    justify-content: flex-end;
+    font-size: 10px;
     line-height: 22px;
+    white-space: nowrap;
     color: var(--chat-faint);
-    text-align: right;
     visibility: hidden;
 }
 

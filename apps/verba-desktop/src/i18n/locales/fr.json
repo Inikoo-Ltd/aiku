@@ -1,4 +1,12 @@
 {
+    "replied to a thread:": "a répondu dans un fil :",
+    "Enter saves, Shift+Enter adds a new line, Esc cancels": "Entrée enregistre, Maj+Entrée ajoute une ligne, Échap annule",
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "Ils sont dans ce canal sur Slack mais n’ont pas de compte aiku associé, seul leur nom Slack est donc connu.",
+    ":count apps": {
+        "one": ":count application",
+        "many": ":count d’applications",
+        "other": ":count applications"
+    },
     ":names reacted with :emoji": ":names ont réagi avec :emoji",
     "Reactions": "Réactions",
     "See who reacted": "Voir qui a réagi",
@@ -542,7 +550,6 @@
     "Not delivered yet": "Pas encore remis",
     "Not saved after the call.": "Non enregistré après l'appel.",
     "Not scheduled: :problem": "Non programmé : :problem",
-    "Not sent: :problem. Your message is still in the box.": "Non envoyé : :problem. Votre message est toujours dans la zone de saisie.",
     "Not sent: :reason": "Non envoyé : :reason",
     "Not sure": "Pas sûr",
     "Nothing found": "Aucun résultat",

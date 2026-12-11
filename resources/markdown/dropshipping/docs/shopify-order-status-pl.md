@@ -59,7 +59,7 @@ Więcej o stronie zamówienia: zob. [Przeglądanie zamówień](/docs/reviewing-o
 ## Co odsyłamy do Shopify
 
 - Gdy zamówienie zostanie wysłane, oznaczamy je w Shopify jako zrealizowane wraz z numerem i linkiem do śledzenia. Shopify powiadamia Państwa klienta.
-- Gdy paczka wysłana przez nas z Hiszpanii przez GLS zostanie dostarczona, oznaczamy ją w Shopify także jako <b>Dostarczony</b>, zwykle w ciągu godziny od doręczenia przez GLS. Nie można tego ustawić samodzielnie w Shopify; pochodzi to od nas.
+- Gdy paczka wysłana przez nas z Hiszpanii przez GLS lub CTT zostanie dostarczona, oznaczamy ją w Shopify także jako <b>Dostarczony</b>, zwykle w ciągu godziny od doręczenia przez przewoźnika. Nie można tego ustawić samodzielnie w Shopify; pochodzi to od nas.
 - Gdy zamówienie zostaje anulowane, informujemy Shopify, że go nie wyślemy: zamykamy żądanie lub odrzucamy je, jeśli jeszcze go nie przyjęliśmy. Zamówienie pozostaje w Państwa Shopify otwarte i opłacone, ponieważ nigdy nie anulujemy ani nie zwracamy zamówień w Państwa sklepie. Aby zwrócić środki klientowi, należy otworzyć zamówienie w Shopify i wybrać <b>More actions → Cancel order</b>. Przy anulowanym zamówieniu można w razie potrzeby kliknąć przycisk synchronizacji (<b>Synchronizuj stan zamówienia</b>), aby ponownie wysłać anulowanie do Shopify.
 
 ## Zamówienia nie ma w Zamówienia

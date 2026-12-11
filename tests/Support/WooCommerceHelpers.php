@@ -157,6 +157,7 @@ function wooFake(array $handlers = []): void
     $handlers = array_merge([
         'GET settings'                                     => Http::response(wooSettingsGroups()),
         'GET settings/products/woocommerce_dimension_unit' => Http::response(['value' => 'cm']),
+        'GET settings/general/woocommerce_currency'        => wooError('woocommerce_rest_cannot_view', 'Sorry, you cannot list resources.', 403),
     ], $handlers);
 
     Http::swap(new Factory(app(Dispatcher::class)));

@@ -10466,5 +10466,11 @@
     "Choose which counters to show": "Välj vilka räknare som visas",
     "Still loading your store's products. Try again in a minute.": "Produkterna från din butik laddas fortfarande. Försök igen om en minut.",
     "The value must be 0.5 or a whole number of days.": "Värdet måste vara 0,5 eller ett helt antal dagar.",
-    "A half day leave is for one date only.": "Halvdagsledighet gäller bara ett datum."
+    "A half day leave is for one date only.": "Halvdagsledighet gäller bara ett datum.",
+    "Not a member of this channel: won't be notified.": "Inte medlem i den här kanalen: får ingen avisering.",
+    "You were mentioned in a private channel": "Du nämndes i en privat kanal",
+    "Open Verba to read it": "Öppna Verba för att läsa det",
+    "My leave": "Min ledighet",
+    "Team off (darker = more of the team)": "Teamet ledigt (mörkare = fler i teamet)",
+    "Away": "Borta"
 }

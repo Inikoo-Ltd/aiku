@@ -11,6 +11,7 @@ namespace App\Actions\Retina\Accounting\MitSavedCard;
 
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithActionUpdate;
+use App\Actions\Traits\WithRetinaCustomerOwnedRouteModels;
 use App\Models\Accounting\MitSavedCard;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsController;
@@ -21,6 +22,7 @@ class DeleteMitSavedCard extends RetinaAction
     use AsController;
     use WithAttributes;
     use WithActionUpdate;
+    use WithRetinaCustomerOwnedRouteModels;
 
     public function handle(MitSavedCard $mitSavedCard): void
     {

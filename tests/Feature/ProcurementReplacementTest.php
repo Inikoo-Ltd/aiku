@@ -151,13 +151,21 @@ test('a free replacement keeps price 0 when its quantity changes', function () {
 test('once the replacement draft is submitted the next replacement opens a numbered order', function () {
     [, , , $purchaseOrder, $line] = replacementFixture($this);
 
+    expect(StorePurchaseOrderTransactionReplacement::nextReplacementReferenceOf($purchaseOrder))->toBe($purchaseOrder->reference.'-replacement');
+
     $first = StorePurchaseOrderTransactionReplacement::make()->action($line, ['quantity' => 2, 'is_free' => false]);
+
+    expect(StorePurchaseOrderTransactionReplacement::nextReplacementReferenceOf($purchaseOrder))->toBe($purchaseOrder->reference.'-replacement');
+
     UpdatePurchaseOrderStateToSubmitted::make()->handle($first->purchaseOrder);
+
+    expect(StorePurchaseOrderTransactionReplacement::nextReplacementReferenceOf($purchaseOrder))->toBe($purchaseOrder->reference.'-replacement-2');
 
     $second = StorePurchaseOrderTransactionReplacement::make()->action($line, ['quantity' => 2, 'is_free' => false]);
 
     expect($second->purchaseOrder->reference)->toBe($purchaseOrder->reference.'-replacement-2')
-        ->and($second->purchaseOrder->state)->toBe(PurchaseOrderStateEnum::IN_PROCESS);
+        ->and($second->purchaseOrder->state)->toBe(PurchaseOrderStateEnum::IN_PROCESS)
+        ->and(StorePurchaseOrderTransactionReplacement::nextReplacementReferenceOf($purchaseOrder))->toBe($purchaseOrder->reference.'-replacement-2');
 });
 
 test('a replacement draft is not the supplier draft for normal lines', function () {

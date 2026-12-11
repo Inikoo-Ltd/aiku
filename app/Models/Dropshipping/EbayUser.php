@@ -71,6 +71,8 @@ class EbayUser extends Model implements Auditable
 
     protected $guarded = [];
 
+    protected $hidden = ['settings'];
+
     protected $casts = [
         'data'      => 'array',
         'settings'  => 'array',

@@ -13,8 +13,10 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Inventory\WithInventoryAuthorisation;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum;
 use App\Enums\UI\Procurement\OrgStockStockHistoryTabsEnum;
+use App\Http\Resources\Inventory\OrgStockFifoChangesResource;
 use App\Http\Resources\Inventory\OrgStockMovementsResource;
 use App\Models\Inventory\OrgStock;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -83,10 +85,32 @@ class ShowOrgStockStockHistory extends OrgAction
                     fn () => OrgStockMovementsResource::collection(IndexOrgStockMovements::run($orgStock, OrgStockStockHistoryTabsEnum::PURCHASE_HISTORY->value, type: OrgStockMovementTypeEnum::PURCHASE))
                     : Inertia::optional(fn () => OrgStockMovementsResource::collection(IndexOrgStockMovements::run($orgStock, OrgStockStockHistoryTabsEnum::PURCHASE_HISTORY->value, type: OrgStockMovementTypeEnum::PURCHASE))),
 
+                OrgStockStockHistoryTabsEnum::FIFO->value => $this->tab == OrgStockStockHistoryTabsEnum::FIFO->value ?
+                    fn () => $this->getFifo($orgStock)
+                    : Inertia::optional(fn () => $this->getFifo($orgStock)),
+
             ]
         )
+        ->table(IndexOrgStockFifoChanges::make()->tableStructure(OrgStockStockHistoryTabsEnum::FIFO->value))
         ->table(IndexOrgStockMovements::make()->tableStructure($orgStock, prefix: OrgStockStockHistoryTabsEnum::STOCK_HISTORY->value))
         ->table(IndexOrgStockMovements::make()->tableStructure($orgStock, prefix: OrgStockStockHistoryTabsEnum::PURCHASE_HISTORY->value));
+    }
+
+    private function getFifo(OrgStock $orgStock): AnonymousResourceCollection
+    {
+        $indexAction = IndexOrgStockFifoChanges::make();
+
+        return OrgStockFifoChangesResource::collection($indexAction->handle($orgStock, OrgStockStockHistoryTabsEnum::FIFO->value))
+            ->additional([
+                'export_route' => [
+                    'name'       => request()->route()->getName().'.export',
+                    'parameters' => request()->route()->originalParameters(),
+                ],
+                'chart' => [
+                    'currency_code' => $orgStock->organisation->currency->code,
+                    'points'        => $indexAction->getChart($orgStock),
+                ],
+            ]);
     }
 
     public function getBreadcrumbs(OrgStock $orgStock, string $routeName, array $routeParameters): array

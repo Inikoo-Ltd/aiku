@@ -8,6 +8,7 @@
 
 namespace App\Actions\Ordering\Order\UpdateState;
 
+use App\Actions\Dispatching\CrossDispatch\RouteNotPickedLinesToOtherWarehouse;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStatePacked;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\FinaliseDeliveryNote;
 use App\Actions\Ordering\Order\GenerateInvoiceFromOrder;
@@ -23,6 +24,7 @@ use App\Models\Dispatching\DeliveryNote;
 use App\Models\Ordering\Order;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 use Lorisleiva\Actions\ActionRequest;
 use App\Actions\Traits\Authorisations\Ordering\WithOrderPaymentAuthorisation;
 
@@ -54,7 +56,12 @@ class FinaliseOrder extends OrgAction
                     UpdateDeliveryNoteStatePacked::make()->ensurePicksMatchInvoice($deliveryNote, $order, $sharedInvoice);
                 }
             } else {
-                GenerateInvoiceFromOrder::make()->action($order);
+                $invoice = GenerateInvoiceFromOrder::make()->action($order);
+                rescue(
+                    fn () => DB::transaction(fn () => RouteNotPickedLinesToOtherWarehouse::make()->send($order->refresh(), $invoice)),
+                    report: fn (Throwable $exception) => !$exception instanceof ValidationException
+                );
+                $order->refresh();
             }
         });
 
@@ -74,6 +81,8 @@ class FinaliseOrder extends OrgAction
             $this->orderHydrators($order);
             $this->orderHandlingHydrators($order, $oldState);
             $this->orderHandlingHydrators($order, OrderStateEnum::FINALISED);
+
+            rescue(fn () => DB::transaction(fn () => RouteNotPickedLinesToOtherWarehouse::make()->recordShadow($order)));
 
             if (!$fromDeliveryNote) {
                 /** @var DeliveryNote $deliveryNote */

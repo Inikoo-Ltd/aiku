@@ -959,7 +959,7 @@ class IndexClockingEmployees extends OrgAction
                     'start_date' => $cell['leave']['start_date'],
                     'end_date'   => $cell['leave']['end_date'],
                     'status'     => $cell['leave']['status'],
-                    'type_label' => __('Off'),
+                    'type_label' => __('Away'),
                     'code'       => '',
                     'color'      => '#94a3b8',
                     'text_color' => '#ffffff',

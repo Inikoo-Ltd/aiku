@@ -40,6 +40,8 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
+use Inertia\Testing\AssertableInertia;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
@@ -2234,4 +2236,79 @@ test('a whatsapp conversation taken with assign to me can be given back by its h
     $session->events()->delete();
     $session->assignments()->forceDelete();
     $session->forceDelete();
+});
+
+test('a whatsapp template draft saved with a header image shows that image again when reopened', function () {
+    actingAs($this->user);
+    $shopParameters = [$this->organisation->slug, $this->shop->slug];
+    $name           = 'draft_banner_'.strtolower(Str::random(6));
+
+    $this->post(route('grp.org.shops.show.chat.whatsapp_templates.draft.store', $shopParameters), [
+        'name'          => $name,
+        'language'      => 'en_GB',
+        'category'      => 'MARKETING',
+        'header_format' => 'IMAGE',
+        'header_media'  => UploadedFile::fake()->image('banner.png', 400, 200),
+        'body'          => 'Hello',
+    ])->assertRedirect();
+
+    $draft = MetaMessageTemplate::where('shop_id', $this->shop->id)->where('name', $name)->firstOrFail();
+
+    expect($draft->header_media_id)->not->toBeNull();
+
+    $this->get(route('grp.org.shops.show.chat.whatsapp_templates.draft.edit', [...$shopParameters, $draft->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Org/Chat/CreateWhatsappTemplate')
+            ->where('draft.header_format', 'IMAGE')
+            ->where('draft.header_media.name', 'banner.png')
+            ->where('draft.header_media.url.original', fn ($url) => filled($url)));
+
+    $draft->headerMedia?->delete();
+    $draft->forceDelete();
+});
+
+test('a whatsapp template whose message starts or ends with a variable is refused before reaching Meta', function (string $body, string $error) {
+    Http::fake();
+    actingAs($this->user);
+    $shopParameters = [$this->organisation->slug, $this->shop->slug];
+    $name           = 'edge_variable_'.strtolower(Str::random(6));
+
+    $this->post(route('grp.org.shops.show.chat.whatsapp_templates.store', $shopParameters), [
+        'name'          => $name,
+        'language'      => 'en_GB',
+        'category'      => 'MARKETING',
+        'header_format' => 'NONE',
+        'body'          => $body,
+    ])->assertSessionHasErrors(['body' => $error]);
+
+    Http::assertNothingSent();
+    expect(MetaMessageTemplate::where('shop_id', $this->shop->id)->where('name', $name)->exists())->toBeFalse();
+})->with([
+    'starts with a variable' => ['  [Customer First Name], your order is ready', 'The message cannot start with a variable. Put some text before it.'],
+    'ends with a variable'   => ['Your order is ready, [Customer First Name]', 'The message cannot end with a variable. Put some text after it, even a full stop.'],
+]);
+
+test('a whatsapp template draft whose message starts with a variable is not submitted to Meta', function () {
+    Http::fake();
+    actingAs($this->user);
+    $shopParameters = [$this->organisation->slug, $this->shop->slug];
+    $name           = 'edge_draft_'.strtolower(Str::random(6));
+
+    $this->post(route('grp.org.shops.show.chat.whatsapp_templates.draft.store', $shopParameters), [
+        'name'          => $name,
+        'language'      => 'en_GB',
+        'category'      => 'MARKETING',
+        'header_format' => 'NONE',
+        'body'          => '[Customer First Name], your order is ready.',
+    ])->assertRedirect();
+
+    $draft = MetaMessageTemplate::where('shop_id', $this->shop->id)->where('name', $name)->firstOrFail();
+
+    $this->post(route('grp.org.shops.show.chat.whatsapp_templates.draft.submit', [...$shopParameters, $draft->id]))
+        ->assertSessionHas('notification.description', 'The message cannot start with a variable. Put some text before it.');
+
+    Http::assertNothingSent();
+    expect($draft->refresh()->status)->toBe('DRAFT');
+
+    $draft->forceDelete();
 });

@@ -110,7 +110,7 @@ class UpdateEmployee extends OrgAction
 
         if (Arr::has($modelData, 'job_positions')) {
             $jobPositions = Arr::pull($modelData, 'job_positions', []);
-            $jobPositions = $this->reorganisePositionsSlugsToIds($jobPositions);
+            $jobPositions = $this->reorganisePositionsSlugsToIds($jobPositions, $employee->organisation);
             $jobPositions = $this->keepWithheldJobPositionsAsTheyWere($jobPositions, $employee->organisation, $this->asAction ? null : request()->user(), $employee);
             SyncEmployeeJobPositions::run($employee, $jobPositions);
         }

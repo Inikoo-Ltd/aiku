@@ -26,6 +26,7 @@ enum StaffAppEnum: string
         'windows' => 'Windows',
         'macos'   => 'macOS',
         'linux'   => 'Linux',
+        'web_app' => 'Old Chrome app',
     ];
 
     public static function labels(): array
@@ -74,7 +75,7 @@ enum StaffAppEnum: string
      */
     public function platforms(): array
     {
-        return $this === self::VERBA_DESKTOP ? ['windows', 'macos', 'linux'] : ['android', 'ios'];
+        return $this === self::VERBA_DESKTOP ? ['windows', 'macos', 'linux', 'web_app'] : ['android', 'ios'];
     }
 
     public function folder(string $platform): ?string
@@ -95,6 +96,7 @@ enum StaffAppEnum: string
                 'windows' => __('Installer for one user, updates itself'),
                 'macos'   => __('Disk image, updates itself'),
                 'linux'   => __('AppImage, updates itself'),
+                'web_app' => __('Installed from Chrome before Verba Desktop, no longer offered'),
             ][$platform] ?? '-',
             default                                         => __('Not started yet'),
         };
@@ -104,7 +106,7 @@ enum StaffAppEnum: string
     {
         return match (true) {
             $this === self::PIKA && $platform === 'android' => 'io.aiku.droid',
-            $this === self::VERBA_DESKTOP                   => 'io.aiku.verba',
+            $this === self::VERBA_DESKTOP && $platform !== 'web_app' => 'io.aiku.verba',
             default                                         => null,
         };
     }

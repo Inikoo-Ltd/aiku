@@ -6,6 +6,10 @@
  * Copyright (c) 2023, Inikoo LTD
  */
 
+use App\Actions\CRM\Customer\Inserts\DeleteCustomerInsertFile;
+use App\Actions\CRM\Customer\Inserts\DownloadCustomerInsertFile;
+use App\Actions\CRM\Customer\Inserts\SetDefaultCustomerInsertFile;
+use App\Actions\CRM\Customer\Inserts\StoreCustomerInsertFile;
 use App\Actions\CRM\CustomerClaim\ApproveCustomerClaim;
 use App\Actions\Inventory\PalletMovement\UpdatePalletLedgerSettings;
 use App\Actions\Inventory\PalletMovement\StorePalletCount;
@@ -854,6 +858,7 @@ use App\Actions\UI\Notification\MarkNotificationAsUnread;
 use App\Actions\UI\Profile\GetProfileAppLoginQRCode;
 use App\Actions\UI\Profile\RecordRailClick;
 use App\Actions\UI\Profile\RecordUiUsage;
+use App\Actions\DevOps\StaffApps\RecordVerbaWebAppVisit;
 use App\Actions\UI\Profile\UpdateProfile;
 use App\Actions\Web\Crawl\StopCrawlFromCrawler;
 use App\Actions\Web\Crawl\StoreCrawl;
@@ -1017,6 +1022,7 @@ Route::post('/profile/rail-click', RecordRailClick::class)->name('profile.rail-c
 Route::post('video-upload-url', CreateVideoUploadUrl::class)->name('video_upload_url');
 Route::post('video-uploads', ConvertVideoUpload::class)->name('video_uploads.store');
 Route::post('/profile/ui-usage', RecordUiUsage::class)->middleware([Sample::never(), 'throttle:30,1'])->name('profile.ui-usage');
+Route::post('/profile/verba-web-app', RecordVerbaWebAppVisit::class)->middleware([Sample::never(), 'throttle:30,1'])->name('profile.verba-web-app');
 Route::post('/chat/aura-button-click', RecordAuraButtonClick::class)->name('chat.aura-button-click');
 
 Route::post('dashboard/break-cache', BreakDashboardTimeSeriesCache::class)->name('dashboard.break_cache');
@@ -1927,6 +1933,10 @@ Route::name('customer.')->prefix('customer/{customer:id}')->group(function () {
     Route::delete('tags/{tag:id}/delete', [DeleteTag::class, 'inCustomer'])->name('tags.delete');
     Route::post('tags/attach', [AttachTagsToModel::class, 'inCustomer'])->name('tags.attach');
     Route::delete('tags/{tag:id}/detach', [DetachTagFromModel::class, 'inCustomer'])->name('tags.detach');
+    Route::post('insert-file', StoreCustomerInsertFile::class)->name('insert_file.store');
+    Route::patch('insert-file/{customerLeaflet:id}/default', SetDefaultCustomerInsertFile::class)->name('insert_file.set_default')->withoutScopedBindings();
+    Route::delete('insert-file/{customerLeaflet:id}', DeleteCustomerInsertFile::class)->name('insert_file.delete')->withoutScopedBindings();
+    Route::get('insert-file/{customerLeaflet:id}/download', DownloadCustomerInsertFile::class)->name('insert_file.download')->withoutScopedBindings();
 });
 
 Route::name('customer_sales_channel.')->prefix('customer-sales-channel/{customerSalesChannel:id}')->group(function () {

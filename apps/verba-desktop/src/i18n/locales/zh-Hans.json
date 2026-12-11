@@ -1,4 +1,10 @@
 {
+    "replied to a thread:": "在话题中回复：",
+    "Enter saves, Shift+Enter adds a new line, Esc cancels": "按 Enter 保存，Shift+Enter 换行，Esc 取消",
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "他们在 Slack 的这个频道里，但没有关联 aiku 账户，所以只知道他们的 Slack 名字。",
+    ":count apps": {
+        "other": ":count 个应用"
+    },
     ":names reacted with :emoji": ":names 用 :emoji 做出了回应",
     "Reactions": "回应",
     "See who reacted": "查看谁做出了回应",
@@ -536,7 +542,6 @@
     "Not delivered yet": "尚未送达",
     "Not saved after the call.": "通话结束后不保存。",
     "Not scheduled: :problem": "未能定时：:problem",
-    "Not sent: :problem. Your message is still in the box.": "未发送：:problem。您的消息仍保留在输入框中。",
     "Not sent: :reason": "未发送：:reason",
     "Not sure": "不确定",
     "Nothing found": "未找到内容",

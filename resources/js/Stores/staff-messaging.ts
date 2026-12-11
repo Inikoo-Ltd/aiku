@@ -1151,6 +1151,55 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             }
         },
 
+        slackDirectConversation(channelId: number): StaffConversation | undefined {
+            const otherId = Object.entries(this.slackDirects).find(([, direct]) => direct.channel_id === channelId)?.[0]
+            const myId = currentUserId()
+            return otherId === undefined ? undefined : this.conversations.find((c) => c.type === "dm" && !c.context_type && c.participants.some((p) => String(p.id) === otherId) && c.participants.some((p) => p.id === myId))
+        },
+
+        async slackDirectArrived(channelId: number, ts: string, authorId: number | null | undefined) {
+            const myId = currentUserId()
+            let conversation = this.slackDirectConversation(channelId)
+            if (!conversation) {
+                await Promise.all([this.loadSlackDirects(), this.fetchConversations()])
+                conversation = this.slackDirectConversation(channelId)
+            } else {
+                await this.loadSlackDirects()
+            }
+            if (!conversation) return
+
+            const ulid = conversation.ulid
+            conversation.last_message_at = new Date().toISOString()
+            conversation.last_message_user_id = authorId ?? null
+            const index = this.conversations.indexOf(conversation)
+            if (index > 0) {
+                this.conversations.splice(index, 1)
+                this.conversations.unshift(conversation)
+            }
+            if (!authorId || authorId === myId) return
+
+            const showsWindows = !(this.usesTabs && isVerbaPage())
+            const isOpen = (showsWindows && this.openWindows.some((w) => w.ulid === ulid && !w.minimised)) || this.fullViewUlid === ulid
+            if (!isOpen && alertWayIsOn("colleague", "popup") && !conversation.is_muted) this.showAsBubble(ulid)
+
+            const isSeen = (isOpen && document.hasFocus()) || isOpenInFront(ulid)
+            if (!isAlerting(conversation) || isSeen) return
+            const name = conversation.participants.find((p) => p.id === authorId)?.name ?? conversation.name ?? ""
+            alertOnce({
+                event: "colleague",
+                key: `slack:${channelId}:${ts}`,
+                title: name,
+                body: ctrans("New message"),
+                tag: `staff-${ulid}`,
+                sound: chosenAlertSound("colleague"),
+                spoken: ctrans("You have a message from :name", { name }),
+                url: route("grp.chat.staff.show", ulid),
+                isPushed: false,
+                quietForMs: 5 * 60_000,
+                onOpen: () => this.openConversation(ulid),
+            })
+        },
+
         async toggleMute(ulid: string) {
             const conversation = this.conversationByUlid(ulid)
             if (!conversation) return

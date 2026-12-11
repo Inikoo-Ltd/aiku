@@ -201,6 +201,11 @@ test('a callback that cannot be trusted stores nothing and explains itself on th
         ->and(session(StartSlackConnection::ERROR_KEY))->not->toContain($this->token)
         ->and($user->refresh()->settings['slack_connect_failure']['reason'] ?? null)->toBe($case === 'denied' ? null : session(StartSlackConnection::ERROR_KEY));
 
+    if ($case === 'wrong person') {
+        $signedIn = SlackUser::where('user_id', $other->id)->first();
+        $linked   = SlackUser::where('user_id', $user->id)->first();
+        expect(session(StartSlackConnection::ERROR_KEY))->toContain(($signedIn->real_name ?: $signedIn->name))->toContain(($linked->real_name ?: $linked->name));
+    }
     if (in_array($case, ['bad state', 'no state', 'denied'])) {
         Http::assertNothingSent();
     }

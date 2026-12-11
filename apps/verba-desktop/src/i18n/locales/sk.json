@@ -1,4 +1,13 @@
 {
+    "replied to a thread:": "odpovedal(a) vo vlákne:",
+    "Enter saves, Shift+Enter adds a new line, Esc cancels": "Enter uloží, Shift+Enter pridá riadok, Esc zruší",
+    "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "Sú v tomto kanáli na Slacku, ale nemajú prepojený účet aiku, takže je známe len ich meno na Slacku.",
+    ":count apps": {
+        "one": ":count aplikácia",
+        "few": ":count aplikácie",
+        "many": ":count aplikácie",
+        "other": ":count aplikácií"
+    },
     ":names reacted with :emoji": ":names reagovali :emoji",
     "Reactions": "Reakcie",
     "See who reacted": "Kto reagoval",
@@ -545,7 +554,6 @@
     "Not delivered yet": "Zatiaľ nedoručené",
     "Not saved after the call.": "Po hovore sa neukladá.",
     "Not scheduled: :problem": "Nenaplánované: :problem",
-    "Not sent: :problem. Your message is still in the box.": "Neodoslané: :problem. Správa zostala v poli.",
     "Not sent: :reason": "Neodoslané: :reason",
     "Not sure": "Nie som si istý",
     "Nothing found": "Nič sa nenašlo",

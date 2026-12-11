@@ -826,6 +826,10 @@ test('customer services can override a shipping rule lock to record the carrier 
 
     expect($deliveryNote->canOverrideShipperRuleBy($user))->toBeTrue();
 
+    $orderPageNote = collect(ShowOrder::make()->getOrderBoxStats($deliveryNote->orders()->first())['delivery_notes'])->firstWhere('id', $deliveryNote->id);
+    expect($orderPageNote['shipper_directive']['locked_shipper_id'])->toBe($lockedShipper->id)
+        ->and($orderPageNote['shipper_directive']['can_override_lock'])->toBeTrue();
+
     $shipment = StoreShipment::make()->action($deliveryNote, $shipper, ['tracking' => 'DHL-IT-1']);
     expect($shipment->shipper_id)->toBe($shipper->id);
 
@@ -4797,7 +4801,20 @@ test('carrier api ctt-es success', function () {
 
     $shipment = StoreShipment::make()->action($deliveryNote, $shipper, []);
     expect($shipment)->toBeInstanceOf(Shipment::class);
+
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), '/manifest/v2.0/shippings')
+        && $request['shipping_type_code'] === (in_array($request['recipient_country_code'], ['ES', 'PT'], true) ? 'C24' : 'CIES'));
 });
+
+test('ctt-es books spain and portugal as CTT 24h and every other country as CTT Internacional Economy', function (?string $countryCode, string $shippingTypeCode) {
+    expect(\App\Actions\Dispatching\Shipment\ApiCalls\CallApiCttEsShipping::make()->getShippingTypeCode($countryCode))->toBe($shippingTypeCode);
+})->with([
+    ['ES', 'C24'],
+    ['PT', 'C24'],
+    ['FR', 'CIES'],
+    ['DE', 'CIES'],
+    ['IT', 'CIES'],
+]);
 
 test('carrier api vigo books the pallet and stores the url-decoded pdf label, cancelling the booking when no label comes back', function (bool $labelComes) {
     Config::set('app.sandbox.shipper_vigo_token', json_encode(['api_key' => 'k', 'service' => 'ND', 'unit_code' => 'K', 'item_type' => 'FULL']));
@@ -7246,21 +7263,6 @@ test('UI dispatch hub pickers/packers live view', function () {
     );
 });
 
-test('UI exports without proof page lists the customer courier exports with their proof (INI-726)', function () {
-    $response = get(route('grp.org.warehouses.show.dispatching.export_proof', [
-        $this->organisation->slug,
-        $this->warehouse->slug,
-    ]));
-    $response->assertOk();
-    $response->assertInertia(
-        fn (AssertableInertia $page) => $page
-            ->component('Org/Dispatching/ExportsWithoutOurShipment')
-            ->has('data.data')
-            ->has('intro')
-            ->etc()
-    );
-});
-
 test('UI dispatch reports accept date range and channel', function () {
     $response = get(route('grp.org.warehouses.show.dispatching.reports', [
         $this->organisation->slug,
@@ -9526,6 +9528,66 @@ test('an order cannot be invoiced while its shipping cost is to be confirmed', f
         ->and(\App\Actions\Ordering\Order\GenerateInvoiceFromOrder::make()->action($order->refresh()))->toBeInstanceOf(\App\Models\Accounting\Invoice::class);
 });
 
+test('an order whose shipping is to be confirmed waits for the shipping to be entered and paid before the warehouse, HELP-5224', function () {
+    $order = freshSubmittedOrder($this);
+    expect(SendOrderToWarehouse::holdsUntilShippingPaid($order->shop))->toBeFalse();
+    \App\Actions\Catalogue\Shop\UpdateShop::make()->action($order->shop, ['hold_orders_until_shipping_paid' => true]);
+    $order->unsetRelation('shop');
+    expect(SendOrderToWarehouse::holdsUntilShippingPaid($order->shop))->toBeTrue();
+
+    $schema = \App\Actions\Billables\ShippingZoneSchema\StoreShippingZoneSchema::make()->action($order->shop, \App\Models\Billables\ShippingZoneSchema::factory()->definition());
+    $zone   = \App\Actions\Billables\ShippingZone\StoreShippingZone::make()->action($schema, array_merge(\App\Models\Billables\ShippingZone::factory()->definition(), ['price' => ['type' => 'TBC']]));
+    $order->refresh()->deliveryNotes()->each(fn ($note) => $note->delete());
+    $order->update([
+        'state'               => OrderStateEnum::SUBMITTED,
+        'shipping_engine'     => \App\Enums\Ordering\Order\OrderShippingEngineEnum::AUTO,
+        'shipping_zone_id'    => $zone->id,
+        'shipping_tbc_amount' => null,
+        'pay_status'          => \App\Enums\Ordering\Order\OrderPayStatusEnum::PAID,
+    ]);
+
+    expect(SendOrderToWarehouse::make()->action($order->refresh(), ['warehouse_id' => $this->warehouse->id]))->toBeNull()
+        ->and($order->refresh()->state)->toBe(OrderStateEnum::SUBMITTED)
+        ->and(SendOrderToWarehouse::heldReason($order->private_warehouse_note))->toContain('shipping to be confirmed')
+        ->and(SendOrderToWarehouse::make()->blockedReason($order))->toContain('shipping to be confirmed');
+
+    /** The quote turns the goods-only payment into a part payment; the test shop's zones do not cover the address, so the recalculation is left out */
+    $order->update(['shipping_tbc_amount' => 40, 'pay_status' => \App\Enums\Ordering\Order\OrderPayStatusEnum::UNPAID]);
+
+    expect(SendOrderToWarehouse::make()->action($order->refresh(), ['warehouse_id' => $this->warehouse->id]))->toBeNull()
+        ->and($order->refresh()->state)->toBe(OrderStateEnum::SUBMITTED)
+        ->and(SendOrderToWarehouse::heldReason($order->private_warehouse_note))->toBe('waiting for the customer to pay the shipping')
+        ->and(SendOrderToWarehouse::make()->blockedReason($order))->toBe('waiting for the customer to pay the shipping');
+
+    $order->update(['pay_status' => \App\Enums\Ordering\Order\OrderPayStatusEnum::PAID]);
+
+    expect(SendOrderToWarehouse::make()->blockedReason($order->refresh()))->toBeNull()
+        ->and(SendOrderToWarehouse::make()->action($order, ['warehouse_id' => $this->warehouse->id]))->toBeInstanceOf(DeliveryNote::class)
+        ->and($order->refresh()->state)->toBe(OrderStateEnum::IN_WAREHOUSE)
+        ->and(SendOrderToWarehouse::heldReason($order->private_warehouse_note))->toBeNull();
+
+    \App\Actions\Catalogue\Shop\UpdateShop::make()->action($order->shop, ['hold_orders_until_shipping_paid' => false]);
+});
+
+test('a shop that does not hold orders for the shipping sends a paid to be confirmed order to the warehouse as before, HELP-5224', function () {
+    $order  = freshSubmittedOrder($this);
+    $schema = \App\Actions\Billables\ShippingZoneSchema\StoreShippingZoneSchema::make()->action($order->shop, \App\Models\Billables\ShippingZoneSchema::factory()->definition());
+    $zone   = \App\Actions\Billables\ShippingZone\StoreShippingZone::make()->action($schema, array_merge(\App\Models\Billables\ShippingZone::factory()->definition(), ['price' => ['type' => 'TBC']]));
+    \App\Actions\Catalogue\Shop\UpdateShop::make()->action($order->shop, ['hold_orders_until_shipping_paid' => false]);
+    $order->refresh()->deliveryNotes()->each(fn ($note) => $note->delete());
+    $order->update([
+        'state'               => OrderStateEnum::SUBMITTED,
+        'shipping_engine'     => \App\Enums\Ordering\Order\OrderShippingEngineEnum::AUTO,
+        'shipping_zone_id'    => $zone->id,
+        'shipping_tbc_amount' => null,
+        'pay_status'          => \App\Enums\Ordering\Order\OrderPayStatusEnum::PAID,
+    ]);
+
+    expect(SendOrderToWarehouse::make()->blockedReason($order->refresh()))->toBeNull()
+        ->and(SendOrderToWarehouse::make()->action($order, ['warehouse_id' => $this->warehouse->id]))->toBeInstanceOf(DeliveryNote::class)
+        ->and($order->refresh()->state)->toBe(OrderStateEnum::IN_WAREHOUSE);
+});
+
 test('a packed order whose first delivery note was cancelled can still be invoiced, HELP-4488', function () {
     [$cancelledDeliveryNote] = handlingDeliveryNoteWithPicking($this);
     $order                   = $cancelledDeliveryNote->orders->first();
@@ -10955,4 +11017,52 @@ test('a waiting delivery note shows how many waiting items now have stock on a s
             ->where('delivery_note.totals.handling_blocked.ready.route_target.parameters.filter.ready_to_pick', 'all')
             ->where('delivery_note.totals.handling_blocked.not_ready.route_target.parameters.filter.ready_to_pick', 'not_all')
             ->etc());
+});
+
+test('ctt-es tracking asks each parcel and marks the shipment delivered only when every parcel is "Entregado"', function () {
+    Config::set('app.sandbox.shipper_ctt_token', [
+        'client_id'          => 'cid',
+        'client_secret'      => 'secret',
+        'grant_type'         => 'client_credentials',
+        'scope'              => 'all',
+        'client_center_code' => 'CC',
+    ]);
+    \Illuminate\Support\Facades\Cache::flush();
+    $history = fn (string $description, string $date) => \Illuminate\Support\Facades\Http::response(['data' => ['shipping_history' => ['events' => [
+        ['code' => '0000', 'description' => 'Manifestado', 'type' => 'STATUS', 'event_date' => '2026-12-01T09:00:00.000+00:00'],
+        ['code' => '9999', 'description' => $description, 'type' => 'STATUS', 'event_date' => $date],
+    ]]]], 200);
+    $parcelTwo = 'En reparto';
+    \Illuminate\Support\Facades\Http::fake([
+        '*oauth2/token'                        => \Illuminate\Support\Facades\Http::response(['access_token' => 'tok', 'expires_in' => 3600], 200),
+        '*/item-history-api/history/CTT9001*'  => fn () => $history('Entregado', now()->subHours(3)->toIso8601String()),
+        '*/item-history-api/history/CTT9002*'  => function () use (&$parcelTwo, $history) {
+            return $history($parcelTwo, now()->subHours(2)->toIso8601String());
+        },
+        '*/item-history-api/history/CTT8*'     => fn () => $history('No entregado', now()->subHour()->toIso8601String()),
+        '*/item-history-api/history/CTT7*'     => \Illuminate\Support\Facades\Http::response(['error' => 'forbidden'], 403),
+        '*' => \Illuminate\Support\Facades\Http::response(['shipping_data' => ['shipping_code' => 'CTT9', 'label' => base64_encode('l')]], 201),
+    ]);
+
+    $shipment = StoreShipment::make()->action(deliveryNoteForShipping($this), apiShipper($this, 'ctt-es'), []);
+    $shipment->update(['tracking' => 'CTT9', 'trackings' => ['CTT9'], 'number_parcels' => 2]);
+
+    $shipment = \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipment::run($shipment->fresh());
+    expect($shipment->delivered_at)->toBeNull()
+        ->and($shipment->carrier_status)->toBe('Entregado, En reparto')
+        ->and($shipment->tracked_at)->not->toBeNull();
+
+    $parcelTwo = 'Entregado';
+    $shipment  = \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipment::run($shipment->fresh());
+    expect($shipment->delivered_at->timestamp)->toBe(now()->subHours(2)->timestamp)
+        ->and($shipment->carrier_status)->toBe('Entregado');
+
+    $shipment->update(['tracking' => 'CTT8', 'trackings' => ['CTT8'], 'number_parcels' => 1, 'delivered_at' => null]);
+    $shipment = \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipment::run($shipment->fresh());
+    expect($shipment->delivered_at)->toBeNull()
+        ->and($shipment->carrier_status)->toBe('No entregado');
+
+    $shipment->update(['tracking' => 'CTT7', 'trackings' => ['CTT7']]);
+    expect(fn () => \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipment::run($shipment->fresh()))
+        ->toThrow(\RuntimeException::class, 'CTT Spain tracking refused: HTTP 403');
 });

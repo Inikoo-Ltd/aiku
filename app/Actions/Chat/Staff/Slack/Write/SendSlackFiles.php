@@ -70,6 +70,7 @@ class SendSlackFiles
     public function handle(User $user, SlackChannel $slackChannel, array $fileIds, ?string $text, ?string $threadTs, string $idempotencyKey, bool $notifyEveryone = false): array
     {
         $this->ensureMayWrite($user, $slackChannel);
+        $this->ensureOpenDirect($slackChannel);
         if (!$slackChannel->is_private && !SlackChannel::kept()->whereKey($slackChannel->id)->exists()) {
             $this->refuse(__('Files cannot be sent to this channel.'));
         }

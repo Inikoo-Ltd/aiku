@@ -149,6 +149,7 @@ class ShopifyUser extends Authenticatable implements HasMedia, Auditable, IShopM
     protected $hidden = [
         'password',
         'remember_token',
+        'shopify_offline_refresh_token',
     ];
 
     public function getSlugOptions(): SlugOptions

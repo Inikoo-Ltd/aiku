@@ -1314,13 +1314,14 @@ class MatchBankTransactions
      * in the line's currency whose number is a prefix and those digits; when several shops have that number, the one order owing exactly the
      * amount received (DPD SK pays SK29284 as VS 29284 while AWS29284 and FR29284 exist too), else the one whose total is that amount
      * rounded to 5 cents, as cash on delivery is (113.00 for SK24958 of 112.98, already paid), else the one already paid that amount (DPD
-     * collected 327.71 on SK26391 of 344.49).
+     * collected 327.71 on SK26391 of 344.49). Some payers write the symbols into the message instead, as /VS29298/SS/KS.
      *
      * @return list<string>
      */
     public function variableSymbolOrderReferences(BankTransaction $bankTransaction): array
     {
-        $variableSymbol = (string)($bankTransaction->data['movement']['column5']['value'] ?? $bankTransaction->data['transaction']['variableSymbol'] ?? '');
+        preg_match('~/VS([0-9]{3,8})(?:/|$)~i', (string)$bankTransaction->reference, $referenceSymbol);
+        $variableSymbol = (string)($bankTransaction->data['movement']['column5']['value'] ?? $bankTransaction->data['transaction']['variableSymbol'] ?? null) ?: ($referenceSymbol[1] ?? '');
         if (!preg_match('/^[0-9]{3,8}$/', $variableSymbol)) {
             return [];
         }
@@ -1344,10 +1345,14 @@ class MatchBankTransactions
     }
 
     /**
+     * Slovak payment symbols written into the message (/VSSK29298/SS/KS, as GLS SK pays cash on delivery) lose their
+     * VS, SS and KS markers first, so the order number stands on its own.
+     *
      * @return list<string> upper-cased order-number-shaped words, e.g. PL31515 or DEU123456; customers sometimes write PL 31515 or PL-31515
      */
     public function orderReferenceTokens(?string $reference): array
     {
+        $reference = preg_replace('~/(?:VS|SS|KS)(?=[A-Za-z0-9])~i', '/ ', (string)$reference);
         preg_match_all('/(?<![A-Za-z0-9])([A-Za-z]{2,5})[ -]?([0-9]{3,8})(?![A-Za-z0-9])/', (string)$reference, $matches, PREG_SET_ORDER);
         preg_match_all('/(?<![A-Za-z0-9])([A-Za-z]{1,4}[iI])([0-9]{2,4}) ([0-9]{2,4})(?![A-Za-z0-9])/', (string)$reference, $spacedInvoices, PREG_SET_ORDER);
 

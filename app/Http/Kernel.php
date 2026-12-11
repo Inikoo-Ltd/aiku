@@ -47,6 +47,7 @@ use App\Http\Middleware\ResetWebUserPasswordMiddleware;
 use App\Http\Middleware\RetinaAuthenticate;
 use App\Http\Middleware\ServeStaticWebsite;
 use App\Http\Middleware\SetWebsiteLocale;
+use App\Http\Middleware\SendNoBareRecords;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\HandleInertiaGrpRequests;
 use App\Http\Middleware\IrisRelaxAuthenticate;
@@ -167,7 +168,8 @@ class Kernel extends HttpKernel
             LogUserRequestMiddleware::class,
             HandleInertiaGrpRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
-            AddFrameOptionsHeader::class
+            AddFrameOptionsHeader::class,
+            SendNoBareRecords::class.':'.SendNoBareRecords::STAFF,
         ],
         'two_fa'      => [
             \App\Http\Middleware\EnforcesTwoFAMiddleware::class,
@@ -196,6 +198,7 @@ class Kernel extends HttpKernel
             AddLinkHeadersForPreloadedAssets::class,
             AddFrameOptionsHeader::class,
             LogAikuPublicPageVisit::class,
+            SendNoBareRecords::class,
         ],
         'analytics'   => [
             DetectIrisWebsite::class,
@@ -223,7 +226,8 @@ class Kernel extends HttpKernel
             AddLinkHeadersForPreloadedAssets::class,
             //CaptureTrafficSourceMiddleWare::class,
             AddFrameOptionsHeader::class,
-            PreventCachingSsrFallback::class
+            PreventCachingSsrFallback::class,
+            SendNoBareRecords::class,
         ],
         'retina'      => [
             DisableSSR::class,
@@ -242,7 +246,8 @@ class Kernel extends HttpKernel
             HandleRetinaInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             CaptureTrafficSourceMiddleWare::class,
-            AddFrameOptionsHeader::class
+            AddFrameOptionsHeader::class,
+            SendNoBareRecords::class,
         ],
         'pupil'       => [
             DisableSSR::class,
@@ -257,6 +262,7 @@ class Kernel extends HttpKernel
             HandlePupilInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             SameSiteSession::class,
+            SendNoBareRecords::class,
         ],
 
 

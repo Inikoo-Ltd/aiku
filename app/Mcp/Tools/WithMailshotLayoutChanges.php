@@ -28,9 +28,9 @@ trait WithMailshotLayoutChanges
         '8-4'     => [8, 4],
     ];
 
-    public const array ADDABLE_BLOCKS = ['heading', 'text', 'paragraph', 'list', 'button', 'image', 'divider', 'spacer'];
+    public const array ADDABLE_BLOCKS = ['heading', 'text', 'paragraph', 'list', 'button', 'image', 'divider', 'spacer', 'html'];
 
-    public const array LAYOUT_ACTIONS = ['add_row', 'add_block', 'remove', 'move', 'duplicate', 'style', 'set_link', 'set_image'];
+    public const array LAYOUT_ACTIONS = ['add_row', 'add_block', 'remove', 'move', 'duplicate', 'style', 'set_link', 'set_image', 'set_html', 'replace_body'];
 
     public const array HEADING_LEVELS = ['h1', 'h2', 'h3'];
 
@@ -106,6 +106,8 @@ trait WithMailshotLayoutChanges
             'style'     => $this->styleItem($layout, $change, $aliases),
             'set_link'  => $this->setLink($layout, $change, $aliases, $context),
             'set_image' => $this->setPicture($layout, $change, $aliases, $context),
+            'set_html'  => $this->setHtml($layout, $change, $aliases, $context),
+            'replace_body' => $this->replaceBody($layout, $change, $aliases, $context),
             default     => throw new DomainException('unknown action, use one of '.implode(', ', self::LAYOUT_ACTIONS)),
         };
     }
@@ -220,6 +222,9 @@ trait WithMailshotLayoutChanges
                 $href                        = trim((string) ($change['href'] ?? ''));
                 $descriptor['image']['href'] = $href === '' ? '' : $this->checkedLink($href, $context);
                 break;
+            case 'html':
+                $descriptor['html']['html'] = $this->checkedHtml((string) ($change['html'] ?? ''), $context);
+                break;
         }
 
         return $descriptor;
@@ -246,6 +251,49 @@ trait WithMailshotLayoutChanges
         }
 
         return str_starts_with(strtolower($text), '<p') ? $text : "<p>$text</p>";
+    }
+
+    private function setHtml(array &$layout, array $change, array $aliases, array $context): string
+    {
+        $found  = $this->locate($layout, $change['id'] ?? null, $aliases);
+        $module = $this->assertBlockFree($layout, $found);
+        if (self::blockType($module) !== 'html') {
+            throw new DomainException('set_html needs a custom HTML block');
+        }
+
+        $html   = $this->checkedHtml((string) ($change['html'] ?? ''), $context);
+        $module = &$layout['page']['rows'][$found['row']]['columns'][$found['column']]['modules'][$found['module']];
+        $before = $this->quoted($module);
+        Arr::set($module, 'descriptor.html.html', $html);
+
+        return Str::squish('html '.$before.' → '.$this->quoted($module).' ('.mb_strlen($html).' characters)');
+    }
+
+    /**
+     * Every row above the unsubscribe part gives way to one row holding one HTML block; locked rows stay.
+     */
+    private function replaceBody(array &$layout, array $change, array &$aliases, array $context): string
+    {
+        $descriptor = $this->blockDescriptor('html', $change, $context);
+        $ref        = $this->newRef($layout, $change, $aliases);
+
+        $removed = 0;
+        for ($rowIndex = $this->footerIndex($layout) - 1; $rowIndex >= 0; $rowIndex--) {
+            if (!$this->rowIsLocked($layout['page']['rows'][$rowIndex])) {
+                array_splice($layout['page']['rows'], $rowIndex, 1);
+                $removed++;
+            }
+        }
+
+        $position = $this->footerIndex($layout);
+        $this->addRow($layout, ['columns' => '12', 'position' => $position], $aliases);
+        $module = ['type' => self::MODULE_PREFIX.'html', 'uuid' => (string) Str::uuid(), 'locked' => false, 'descriptor' => $descriptor];
+        if ($ref) {
+            $aliases[$ref] = $module['uuid'];
+        }
+        $layout['page']['rows'][$position]['columns'][0]['modules'][] = $module;
+
+        return Str::squish('replace the body: remove '.$removed.' rows'.($position ? ', keep '.$position.' locked rows' : '').', add one HTML block '.$this->quoted($module).' ('.mb_strlen($descriptor['html']['html']).' characters)');
     }
 
     private function removeItem(array &$layout, array $change, array $aliases): string
@@ -386,7 +434,7 @@ trait WithMailshotLayoutChanges
         $row    = $layout['page']['rows'][$found['row']];
         $module = $row['columns'][$found['column']]['modules'][$found['module']];
         if (Arr::get($row, 'locked') === true || $this->blockIsLocked($module)) {
-            throw new DomainException('that block is locked (the unsubscribe part, custom HTML or a locked row) and cannot be changed by the assistant');
+            throw new DomainException('that block is locked (the unsubscribe part, custom HTML holding it, or a locked row) and cannot be changed by the assistant');
         }
 
         return $module;
@@ -400,7 +448,7 @@ trait WithMailshotLayoutChanges
 
     private function blockIsLocked(array $module): bool
     {
-        return Arr::get($module, 'locked') === true || in_array(self::blockType($module), self::LOCKED_BLOCKS, true);
+        return self::isLockedBlock($module);
     }
 
     /**
@@ -436,8 +484,7 @@ trait WithMailshotLayoutChanges
         foreach (Arr::get($layout, 'page.rows', []) as $rowIndex => $row) {
             foreach ($row['columns'] ?? [] as $column) {
                 foreach ($column['modules'] ?? [] as $module) {
-                    $type = self::blockType($module);
-                    if ($type === 'unsubscribe' || ($type === 'html' && Str::contains((string) Arr::get($module, 'descriptor.html.html'), 'unsubscribe', true))) {
+                    if (self::blockType($module) === 'unsubscribe' || self::isUnsubscribeHtml($module)) {
                         return $rowIndex;
                     }
                 }

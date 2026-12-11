@@ -11,8 +11,10 @@ use App\Actions\Catalogue\Product\StoreProduct;
 use App\Actions\Catalogue\Shop\External\Faire\UpdateFaireOrder;
 use App\Actions\Dispatching\CrossDispatch\GetCrossDispatchCoverage;
 use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
+use App\Actions\Dispatching\CrossDispatch\RouteNotPickedLinesToOtherWarehouse;
 use App\Actions\Dispatching\CrossDispatch\UpdateCrossDispatchSettings;
 use App\Actions\Dispatching\CrossDispatch\UI\IndexCrossDispatchSettings;
+use App\Actions\Ordering\Order\UpdateState\MoveOrderLinesToOtherWarehouse;
 use App\Actions\Ordering\Order\UpdateState\MoveOrderToWarehouse;
 use App\Actions\Dispatching\Shipper\StoreShipper;
 use App\Actions\Inventory\OrgStock\StoreOrgStock;
@@ -4026,6 +4028,13 @@ test('staff send some lines of a wholesale order to another company\'s warehouse
         ->and($order->internal_notes)->toContain($splitOrder->reference)
         ->and($splitOrder->internal_notes)->toContain($order->reference)
         ->and($this->customer->fresh()->current_order_in_basket_id)->not->toBe($splitOrder->id);
+
+    $parts = MoveOrderLinesToOtherWarehouse::splitParts($order);
+    expect(collect($parts)->map(fn (array $part) => \Illuminate\Support\Arr::only($part, ['kind', 'reference', 'warehouse', 'lines']))->all())
+        ->toBe([['kind' => 'part', 'reference' => $splitOrder->reference, 'warehouse' => $dispatcher->name, 'lines' => 1]])
+        ->and(collect(MoveOrderLinesToOtherWarehouse::splitParts($splitOrder))->map(fn (array $part) => [$part['kind'], $part['reference']])->all())->toBe([['original', $order->reference]])
+        ->and(MoveOrderLinesToOtherWarehouse::crossDispatchFor($crossNote))->toBe(['company' => $this->organisation->name, 'part_of' => $order->reference])
+        ->and(MoveOrderLinesToOtherWarehouse::crossDispatchFor($homeNote->fresh()))->toBeNull();
 });
 
 test('a wholesale order sent to the warehouse goes whole to the sister company when only that ships it in one parcel, or sends on just the lines home is out of', function () {
@@ -4125,4 +4134,103 @@ test('in shadow a pair switched off records on each wholesale order what the rou
         ->and($shadowOf($overLimit)['reason'])->toBe('no_carrier_rate');
 
     UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['wholesale_routing' => 'off']);
+});
+
+test('in shadow the lines home pickers could not find are checked against the sister company when the order is invoiced', function () {
+    [$products, $skos, $dispatcher] = otherWarehouseStockFixture($this, 'none');
+    $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B]);
+    $orgPartner = ResolveCrossDispatch::direction($this->organisation->id, $dispatcher->id);
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['enabled' => false, 'allow_wholesale' => false, 'max_shipping_percentage' => null, 'wholesale_routing' => 'shadow']);
+    $theirSko = OrgStock::where('organisation_id', $dispatcher->id)->where('stock_id', $skos['in_stock']->stock_id)->sole();
+    $location = \App\Actions\Inventory\Location\StoreLocation::make()->action($dispatcher->warehouses()->first(), \App\Models\Inventory\Location::factory()->definition());
+    \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action(orgStock: $theirSko, location: $location, modelData: ['quantity' => 1000, 'type' => \App\Enums\Inventory\LocationStock\LocationStockTypeEnum::PICKING, 'fetched_at' => now()], strict: false);
+
+    $order = StoreOrder::make()->action($this->customer, []);
+    StoreTransaction::make()->action($order, $products['in_stock']->historicAsset, ['quantity_ordered' => 2]);
+    $order = SubmitOrder::make()->action($order->refresh())->fresh();
+    $note  = SendOrderToWarehouse::make()->action($order, []);
+    $route = fn () => RouteNotPickedLinesToOtherWarehouse::make()->handle($order->fresh());
+
+    expect($note->organisation_id)->toBe($this->organisation->id)
+        ->and($route())->toBeNull();
+
+    $note->deliveryNoteItems()->update(['quantity_not_picked' => DB::raw('quantity_required * 3'), 'quantity_picked' => 0]);
+    $line     = $order->transactions()->where('model_id', $products['in_stock']->id)->value('id');
+    $required = (float) $note->deliveryNoteItems()->value('quantity_required');
+    expect(\Illuminate\Support\Arr::only($route(), ['decision', 'reason', 'organisation_id', 'missing_lines']))->toEqual(['decision' => 'send', 'reason' => null, 'organisation_id' => $dispatcher->id, 'missing_lines' => 1])
+        ->and($route()['lines'][0]['transaction_id'])->toBe($line)
+        ->and($route()['lines'][0]['sister_org_stock_id'])->toBe($theirSko->id)
+        ->and($route()['lines'][0]['quantity'])->toBe($required);
+
+    RouteNotPickedLinesToOtherWarehouse::make()->recordShadow($order);
+    expect($order->fresh()->data['pick_route_shadow']['decision'])->toBe('send');
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['max_shipping_percentage' => 7]);
+    expect(\Illuminate\Support\Arr::only($route(), ['decision', 'reason']))->toEqual(['decision' => 'home', 'reason' => 'no_carrier_rate']);
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['max_shipping_percentage' => null]);
+
+    DB::table('org_stocks')->where('id', $theirSko->id)->update(['quantity_available' => 0]);
+    expect(\Illuminate\Support\Arr::only($route(), ['decision', 'reason', 'lines']))->toEqual(['decision' => 'home', 'reason' => 'sister_cannot_take_them', 'lines' => []]);
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['wholesale_routing' => 'off']);
+    expect($route())->toBeNull();
+});
+
+test('with pick time routing on, the lines home pickers could not find go on a linked order paid from their credit and shipped from the sister company, once', function () {
+    [$products, $skos, $dispatcher] = otherWarehouseStockFixture($this, 'none');
+    $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B]);
+    $orgPartner = ResolveCrossDispatch::direction($this->organisation->id, $dispatcher->id);
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['enabled' => true, 'allow_wholesale' => true, 'max_shipping_percentage' => null, 'wholesale_routing' => 'off', 'pick_time_routing' => true]);
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $dispatcher, ['enabled' => true]);
+    $theirSko = OrgStock::where('organisation_id', $dispatcher->id)->where('stock_id', $skos['in_stock']->stock_id)->sole();
+    $location = \App\Actions\Inventory\Location\StoreLocation::make()->action($dispatcher->warehouses()->first(), \App\Models\Inventory\Location::factory()->definition());
+    \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action(orgStock: $theirSko, location: $location, modelData: ['quantity' => 1000, 'type' => \App\Enums\Inventory\LocationStock\LocationStockTypeEnum::PICKING, 'fetched_at' => now()], strict: false);
+    $cash = \App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProviderAccount::make()->action(
+        $this->organisation,
+        \App\Models\Accounting\PaymentServiceProvider::where('type', \App\Enums\Accounting\PaymentServiceProvider\PaymentServiceProviderTypeEnum::CASH->value)->first(),
+        ['code' => 'ACC'.mt_rand(1000, 9999), 'name' => 'Cash Account Pick Route']
+    );
+
+    $invoiceShort = function (int $picked, bool $waited = false) use ($products, $cash): array {
+        $order = StoreOrder::make()->action($this->customer, []);
+        StoreTransaction::make()->action($order, $products['in_stock']->historicAsset, ['quantity_ordered' => 2]);
+        $order = SubmitOrder::make()->action($order->refresh())->fresh();
+        $note  = SendOrderToWarehouse::make()->action($order, []);
+        $paid  = (float) $order->fresh()->total_amount;
+        \App\Actions\Ordering\Order\PayOrder::make()->action($order->fresh(), $cash, ['amount' => $paid, 'status' => \App\Enums\Accounting\Payment\PaymentStatusEnum::SUCCESS, 'state' => \App\Enums\Accounting\Payment\PaymentStateEnum::COMPLETED]);
+        $required = (float) $note->deliveryNoteItems()->value('quantity_required');
+        $note->deliveryNoteItems()->update(['quantity_picked' => $required * $picked / 2, 'quantity_not_picked' => $required * (2 - $picked) / 2, 'state' => 'picked']);
+        if ($waited) {
+            $note->updateQuietly(['handling_blocked_at' => now()]);
+        }
+        $balance = (float) $this->customer->fresh()->balance;
+        \App\Actions\Ordering\Order\UpdateState\FinaliseOrder::make()->action($order->fresh(), true);
+
+        return [$order->fresh(), $paid, $balance];
+    };
+
+    [$order, $paid, $balanceBefore] = $invoiceShort(1);
+    $split   = \App\Models\Ordering\Order::find($order->data['pick_route_order_id'] ?? 0);
+    $invoice = $order->invoices()->where('type', \App\Enums\Accounting\Invoice\InvoiceTypeEnum::INVOICE)->sole();
+    expect($split)->not->toBeNull()
+        ->and($split->data['split_from_order_id'])->toBe($order->id)
+        ->and($split->transactions()->where('model_type', 'Product')->pluck('quantity_ordered')->map(fn ($quantity) => (float) $quantity)->all())->toBe([1.0])
+        ->and((float) $split->shipping_amount)->toBe(0.0)
+        ->and(round((float) $invoice->total_amount + (float) $split->total_amount, 2))->toBe(round($paid, 2))
+        ->and(round((float) $split->payment_amount, 2))->toBe(round((float) $split->total_amount, 2))
+        ->and(round((float) $this->customer->fresh()->balance, 2))->toBe(round($balanceBefore, 2))
+        ->and($split->deliveryNotes()->sole()->organisation_id)->toBe($dispatcher->id)
+        ->and((float) $order->data['pick_route_paid'])->toBe(round((float) $split->total_amount, 2))
+        ->and(\App\Actions\Dispatching\CrossDispatch\RouteNotPickedLinesToOtherWarehouse::make()->send($order, $invoice))->toBeNull();
+
+    [$waited] = $invoiceShort(1, true);
+    expect($waited->data['pick_route_order_id'] ?? null)->toBeNull();
+
+    DB::table('org_stocks')->where('id', $theirSko->id)->update(['quantity_available' => 0]);
+    [$refused, $paidRefused, $balanceRefused] = $invoiceShort(1);
+    $refusedInvoice = $refused->invoices()->where('type', \App\Enums\Accounting\Invoice\InvoiceTypeEnum::INVOICE)->sole();
+    expect($refused->data['pick_route_order_id'] ?? null)->toBeNull()
+        ->and(round((float) $this->customer->fresh()->balance - $balanceRefused, 2))->toBe(round($paidRefused - (float) $refusedInvoice->total_amount, 2));
+
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['pick_time_routing' => false]);
 });

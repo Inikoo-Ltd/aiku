@@ -1,6 +1,6 @@
 [package]
 name = "verba-desktop"
-version = "0.2.16"
+version = "0.2.18"
 description = "Verba, the aiku staff chat, on the desktop"
 edition = "2021"
 

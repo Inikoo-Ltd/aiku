@@ -32,6 +32,7 @@ export interface DeskPerson {
     id: string
     label: string
     avatar?: { original?: string | null } | null
+    outside?: boolean
 }
 
 type Suggestion = { kind: "@" | "#"; person: DeskPerson } | { kind: ":"; name: string; unicode: string }
@@ -177,7 +178,10 @@ const editor = useEditor({
         Mention.configure({
             HTMLAttributes: { class: "desk-mention" },
             renderText: ({ node }) => `${node.attrs.mentionSuggestionChar ?? "@"}${node.attrs.label ?? node.attrs.id}`,
-            renderHTML: ({ options, node }) => ["span", { ...options.HTMLAttributes, "data-type": "mention" }, `${node.attrs.mentionSuggestionChar ?? "@"}${node.attrs.label ?? node.attrs.id}`],
+            renderHTML: ({ options, node }) => {
+                const isOutside = node.attrs.mentionSuggestionChar !== "#" && props.people.some((person) => person.outside && person.id === node.attrs.id)
+                return ["span", { ...options.HTMLAttributes, "data-type": "mention", ...(isOutside ? { class: "desk-mention is-outside", title: ctrans("Not a member of this channel: won't be notified.") } : {}) }, `${node.attrs.mentionSuggestionChar ?? "@"}${node.attrs.label ?? node.attrs.id}`]
+            },
             suggestions: [
                 {
                     char: "@",
@@ -292,7 +296,14 @@ defineExpose({
                 :class="index === suggest.index ? 'bg-[#1264a3] text-white' : 'text-gray-900'"
                 @mouseenter="suggest.index = index"
                 @mousedown.prevent="choose(index)">
-                <template v-if="item.kind === '@'">
+                <template v-if="item.kind === '@' && item.person.outside">
+                    <TicketUserAvatar :name="item.person.label" :avatar="item.person.avatar ?? null" size="xs" square class="opacity-50" />
+                    <span class="min-w-0" :class="index === suggest.index ? 'text-white/80' : 'text-gray-400'">
+                        <span class="block truncate">{{ item.person.label }}</span>
+                        <span class="block truncate text-xs leading-tight">{{ ctrans("Not a member of this channel: won't be notified.") }}</span>
+                    </span>
+                </template>
+                <template v-else-if="item.kind === '@'">
                     <TicketUserAvatar :name="item.person.label" :avatar="item.person.avatar ?? null" size="xs" square />
                     <span class="truncate font-bold">{{ item.person.label }}</span>
                 </template>
@@ -399,5 +410,9 @@ defineExpose({
     background: rgba(29, 155, 209, 0.1);
     color: #1264a3;
     padding: 0 2px;
+}
+.desk-editor :deep(.desk-mention.is-outside) {
+    background: #f3f4f6;
+    color: #9ca3af;
 }
 </style>

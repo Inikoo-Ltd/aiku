@@ -108,6 +108,7 @@ class UploadSlackFile
     public function handle(User $user, SlackChannel $slackChannel, UploadedFile $file): array
     {
         $this->ensureMayWrite($user, $slackChannel);
+        $this->ensureOpenDirect($slackChannel);
         if (!$slackChannel->is_private && !SlackChannel::kept()->whereKey($slackChannel->id)->exists()) {
             $this->refuse(__('Files cannot be sent to this channel.'));
         }

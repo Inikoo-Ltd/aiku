@@ -1172,6 +1172,38 @@ test('a declined card does not corrupt the amount still outstanding', function (
         ->and($order->pay_status)->toBe(App\Enums\Ordering\Order\OrderPayStatusEnum::UNPAID);
 });
 
+test('a customer can only set as default or delete their own saved cards, and the card token never reaches the browser', function () {
+    $website = createWebsite($this->shop);
+    $website->update(['status' => true]);
+    $webUser       = createWebUser($this->customer);
+    $otherCustomer = App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, [
+        'contact_name' => 'Other Card Holder',
+        'company_name' => 'Other Card Holder Ltd',
+        'email'        => 'other-card-holder'.random_int(1000, 99999).'@testmail.com',
+    ]);
+
+    $ownCard   = createMitSavedCard($this->customer, 2);
+    $otherCard = createMitSavedCard($otherCustomer, 2);
+    $cards     = 'http://'.$website->domain.'/app/models/mit-saved-card/';
+    $asOwner   = fn () => $this->actingAs($webUser->fresh(), 'retina');
+
+    $asOwner()->patchJson($cards.$otherCard->id.'/set-to-default')->assertForbidden();
+    $asOwner()->deleteJson($cards.$otherCard->id.'/delete')->assertForbidden();
+
+    expect($otherCard->fresh())->not->toBeNull()
+        ->and($otherCard->fresh()->priority)->toBe(2);
+
+    $asOwner()->patchJson($cards.$ownCard->id.'/set-to-default')
+        ->assertOk()
+        ->assertJsonPath('priority', 1)
+        ->assertJsonMissingPath('token');
+
+    $asOwner()->deleteJson($cards.$ownCard->id.'/delete')->assertOk();
+
+    expect(App\Models\Accounting\MitSavedCard::find($ownCard->id))->toBeNull()
+        ->and($otherCard->fresh())->not->toBeNull();
+});
+
 test('a staff payment link is bound to the order and its capture pays a submitted order without touching its state', function () {
     GetCurrencyExchange::shouldRun()->andReturn(1);
 

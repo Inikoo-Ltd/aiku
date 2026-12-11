@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, useForm } from "@inertiajs/vue3"
-import { ref } from "vue"
+import { computed, ref } from "vue"
 import Dialog from "primevue/dialog"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
@@ -32,7 +32,7 @@ const props = defineProps<{
 
 const showCreateModal = ref(false)
 
-const levelOptions = [1, 2, 3, 4, 5].map((level) => ({ value: level, label: ctrans("Level :level", { level }) }))
+const levelOptions = computed(() => [1, 2, 3, 4, 5].map((level) => ({ value: level, label: ctrans("Level :level", { level }) })))
 
 const departmentLabel = (department: string | null) =>
 	props.departmentOptions.find((option) => option.value === department)?.label ?? department

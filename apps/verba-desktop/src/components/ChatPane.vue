@@ -28,6 +28,7 @@ import MessageEditDialogs from "./MessageEditDialogs.vue"
 import SlackSidePanel from "./SlackSidePanel.vue"
 import ChatFilesView from "./ChatFilesView.vue"
 import ChatPeopleView from "./ChatPeopleView.vue"
+import DeskPeopleView from "./DeskPeopleView.vue"
 import ChatStatsView from "./ChatStatsView.vue"
 import TeamRoomPanel from "./TeamRoomPanel.vue"
 import Composer from "./Composer.vue"
@@ -52,7 +53,7 @@ const chatTabs = computed(() => [
     { id: "messages" as ChatView, label: phrase("Messages"), icon: faCommentDots, activeIcon: faCommentDotsSolid },
     { id: "files" as ChatView, label: phrase("Files & links"), icon: faFolder, activeIcon: faFolderSolid },
     { id: "stats" as ChatView, label: phrase("Stats"), icon: faChartBar, activeIcon: faChartBarSolid },
-    ...(activeConversation.value ? [{ id: "people" as ChatView, label: phrase("People"), icon: faUsers, activeIcon: faUsersSolid }] : []),
+    ...(activeConversation.value || verba.active?.kind === "slack" ? [{ id: "people" as ChatView, label: phrase("People"), icon: faUsers, activeIcon: faUsersSolid }] : []),
     ...(activeConversation.value?.team ? [{ id: "team" as ChatView, label: phrase("Team votes"), icon: faShield, activeIcon: faShieldSolid }] : []),
 ])
 
@@ -594,6 +595,7 @@ defineExpose({ focusComposer })
                 <ChatFilesView v-if="chatPlace && chatView === 'files'" :place="chatPlace" @open-messages="chatView = 'messages'" />
                 <ChatStatsView v-else-if="chatPlace && chatView === 'stats'" :place="chatPlace" />
                 <ChatPeopleView v-else-if="chatView === 'people' && activeConversation" :participants="activeConversation.participants" @person="(userId) => (personId = userId)" />
+                <DeskPeopleView v-else-if="chatView === 'people' && verba.active?.kind === 'slack'" :channel-id="verba.active.id" @person="(userId) => (personId = userId)" />
                 <div v-else-if="chatView === 'team' && activeConversation" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" /></div>
             </Transition>
 
@@ -625,13 +627,14 @@ defineExpose({ focusComposer })
                 </div>
                 <section v-for="group in dayGroups" :key="group.key" class="day-group">
                     <div v-if="group.day" class="day">{{ group.day }}</div>
-                    <template v-for="row in group.rows" :key="row.key">
+                    <template v-for="(row, rowIndex) in group.rows" :key="row.key">
                         <MessageItem
                             v-if="row.verbaMessage"
                             :message="row.verbaMessage"
                             :is-bubbles="isBubbles"
                             :own-on-right="ownOnRight"
                             :is-continuation="row.isContinuation"
+                            :is-last-in-group="!group.rows[rowIndex + 1]?.isContinuation"
                             @person="(userId) => (personId = userId)"
                             @reply="(message) => { verba.replyTo = message; composer?.focus() }"
                             @forward="(message) => (forwarding = message)"
@@ -677,6 +680,7 @@ defineExpose({ focusComposer })
             :channel-id="slackChannelId"
             :mode="slackPanel.mode"
             :thread-ts="slackPanel.ts"
+            :write-blocked-reason="writeBlockedReason"
             @close="slackPanel = null"
             @person="(userId) => (personId = userId)"
             @edit="(message) => (slackDialog = { mode: 'edit', message })"

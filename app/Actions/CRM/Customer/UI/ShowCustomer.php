@@ -34,6 +34,7 @@ use App\Actions\Traits\WithWebUserMeta;
 use App\Actions\UI\Dashboards\ShowGroupDashboard;
 use App\Actions\Retina\UI\Dashboard\GetRetinaB2BDashboardInsights;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Actions\CRM\Customer\Inserts\GetCustomerInsertFiles;
 use App\Enums\UI\CRM\CustomerDropshippingTabsEnum;
 use App\Enums\UI\CRM\CustomerTabsEnum;
 use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantReport;
@@ -122,6 +123,10 @@ class ShowCustomer extends OrgAction
         $canSeeMerlin = $tabs === CustomerTabsEnum::class && $this->canSeeMerlin($customer, $request);
         if (!$canSeeMerlin) {
             unset($navigation[CustomerTabsEnum::MERLIN->value]);
+        }
+        $showsInserts = $tabs === CustomerDropshippingTabsEnum::class && $customer->shop->hasPackagingAndInserts();
+        if (!$showsInserts) {
+            unset($navigation[CustomerDropshippingTabsEnum::INSERTS->value]);
         }
         $webUsersMeta = $this->getWebUserMeta($customer, $request);
 
@@ -289,6 +294,10 @@ class ShowCustomer extends OrgAction
                     fn () => $this->getRetinaDashboard($customer)
                     : Inertia::optional(fn () => $this->getRetinaDashboard($customer)),
 
+                CustomerDropshippingTabsEnum::INSERTS->value => $showsInserts ? ($this->tab == CustomerDropshippingTabsEnum::INSERTS->value ?
+                    fn () => $this->getInsertsTab($customer, $permissions)
+                    : Inertia::optional(fn () => $this->getInsertsTab($customer, $permissions))) : null,
+
                 $tabs::API_REQUESTS->value => $this->tab == $tabs::API_REQUESTS->value ?
                     fn () => RetinaApiRequestsResource::collection(IndexRetinaApiRequests::run($customer, $tabs::API_REQUESTS->value))
                     : Inertia::optional(fn () => RetinaApiRequestsResource::collection(IndexRetinaApiRequests::run($customer, $tabs::API_REQUESTS->value))),
@@ -349,6 +358,24 @@ class ShowCustomer extends OrgAction
         ->table(ShowShoppingAssistantPerformance::make()->tableStructure(websiteLocked: true, prefix: CustomerTabsEnum::MERLIN->value, customerLocked: true));
     }
 
+
+    /**
+     * @param array<string, bool> $permissions
+     *
+     * @return array<string, mixed>
+     */
+    private function getInsertsTab(Customer $customer, array $permissions): array
+    {
+        return [
+            'leaflets'         => GetCustomerInsertFiles::run($customer),
+            'can_edit'         => $permissions['edit'] || request()->user()->authTo("orders.{$customer->shop_id}.edit"),
+            'store_file_route' => [
+                'name'       => 'grp.models.customer.insert_file.store',
+                'parameters' => ['customer' => $customer->id],
+            ],
+            'customer_id'      => $customer->id,
+        ];
+    }
 
     public function jsonResponse(Customer $customer): CustomersResource
     {

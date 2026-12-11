@@ -191,6 +191,8 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
         'password',
         'remember_token',
         'google2fa_secret',
+        'legacy_password',
+        'password_history',
     ];
 
     protected $casts = [

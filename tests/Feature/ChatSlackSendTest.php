@@ -1000,6 +1000,65 @@ test('without the private opt-in, or with a Slack connection that needs renewing
         ->assertInertia(fn (AssertableInertia $page) => $page->where('slack_channel.write.reason', 'This conversation is closed in Slack, the other person is no longer there.')->where('slack_channel.write.connect_url', null));
 });
 
+test('a DM whose other person has left Slack refuses new messages before Slack is asked (Slack would accept them), and says so under the box; a group DM with a leaver stays open, HELP-5230', function () {
+    Config::set('services.slack.team_id', 'T1');
+    SlackUser::create(['slack_id' => "UGONE{$this->s}", 'real_name' => 'Gone Person', 'is_deleted' => true]);
+    $gone  = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UGONE{$this->s}"]);
+    $group = slackDirectForSend($this, 'mpim', ["UWRITE{$this->s}", "UREAD{$this->s}", "UGONE{$this->s}"]);
+    optInPrivately($this);
+
+    ($this->send)($gone, 'Are you there?')->assertUnprocessable()->assertJsonPath('errors.slack.0', 'This conversation is closed in Slack, the other person is no longer there.');
+    expect(($this->posts)())->toHaveCount(0)
+        ->and(($this->messages)($gone))->toHaveCount(0);
+
+    actingAs($this->writer)->get(route('grp.chat.staff.direct.slack.show', $gone))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('slack_channel.write.reason', 'This conversation is closed in Slack, the other person is no longer there.'));
+    actingAs($this->writer)->get(route('grp.chat.staff.direct.slack.show', $group))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('slack_channel.write.reason', null));
+
+    $listed = collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->channels($this->writer, direct: true))->keyBy('id');
+    expect($listed[$gone->id]['is_closed'])->toBeTrue()
+        ->and($listed[$group->id]['is_closed'])->toBeFalse();
+});
+
+test('People lists current staff by default and ex-staff on their filter, each with the viewer\'s own last DM linked, so a leaver\'s old DM is still found, HELP-5230', function () {
+    Config::set('services.slack.team_id', 'T1');
+    optInPrivately($this);
+    SlackUser::create(['slack_id' => "UGONE{$this->s}", 'real_name' => "Gone {$this->s}", 'is_deleted' => true]);
+    $gone = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UGONE{$this->s}"]);
+    SlackMessage::create(['slack_channel_id' => $gone->id, 'ts' => '1765000000.000001', 'slack_user_id' => "UGONE{$this->s}", 'sent_at' => '2026-12-01 10:00:00']);
+    $leaver = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id, 'status' => false, 'contact_name' => "Leaver {$this->s}"]);
+    $this->reader->forceFill(['contact_name' => "Current {$this->s}", 'nickname' => null])->save();
+    $people = fn (array $query) => collect(actingAs($this->writer)->get(route('grp.chat.staff.people.index', $query))->assertOk()->viewData('page')['props']['people']['data'])->keyBy('name');
+
+    $current = $people(['people_filter' => ['global' => $this->s]]);
+    expect($current->keys()->all())->toBe(["Current {$this->s}"])
+        ->and($current["Current {$this->s}"]['last_dm'])->toBeNull();
+
+    $exStaff = $people(['people_filter' => ['global' => $this->s], 'people_elements' => ['state' => 'ex_staff']]);
+    expect($exStaff->keys()->sort()->values()->all())->toBe(["Gone {$this->s}", "Leaver {$this->s}"])
+        ->and($exStaff["Gone {$this->s}"]['last_dm']['url'])->toBe(route('grp.chat.staff.direct.slack.show', $gone->id))
+        ->and($exStaff["Leaver {$this->s}"]['last_dm'])->toBeNull()
+        ->and($exStaff["Leaver {$this->s}"]['user_id'])->toBe($leaver->id);
+
+    $sameName = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id, 'status' => false, 'contact_name' => "Same Name {$this->s}"]);
+    SlackUser::create(['slack_id' => "USAME{$this->s}", 'real_name' => "Same Name {$this->s}", 'is_deleted' => true]);
+    $sameDm = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "USAME{$this->s}"]);
+    SlackMessage::create(['slack_channel_id' => $sameDm->id, 'ts' => '1765000000.000002', 'slack_user_id' => "USAME{$this->s}", 'sent_at' => '2026-11-20 10:00:00']);
+    User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id, 'status' => false, 'contact_name' => "Mail Person {$this->s}", 'email' => "mail-{$this->s}@example.com"]);
+    SlackUser::create(['slack_id' => "UMAIL{$this->s}", 'real_name' => "Mailer {$this->s}", 'email' => "MAIL-{$this->s}@example.com", 'is_deleted' => true]);
+    User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id, 'status' => false, 'contact_name' => "First {$this->s} Surname"]);
+    SlackUser::create(['slack_id' => "UFIRST{$this->s}", 'real_name' => "First {$this->s}", 'is_deleted' => true]);
+
+    $merged = $people(['people_filter' => ['global' => $this->s], 'people_elements' => ['state' => 'ex_staff']]);
+    expect($merged->keys()->sort()->values()->all())->toBe(["First {$this->s}", "First {$this->s} Surname", "Gone {$this->s}", "Leaver {$this->s}", "Mail Person {$this->s}", "Same Name {$this->s}"])
+        ->and($merged["Same Name {$this->s}"]['user_id'])->toBe($sameName->id)
+        ->and($merged["Same Name {$this->s}"]['last_dm']['url'])->toBe(route('grp.chat.staff.direct.slack.show', $sameDm->id));
+
+    actingAs($this->bob)->get(route('grp.chat.staff.people.index', ['people_filter' => ['global' => $this->s], 'people_elements' => ['state' => 'ex_staff']]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('people.data', fn ($rows) => collect($rows)->every(fn ($row) => $row['last_dm'] === null)));
+});
+
 test('starting a chat in Verba opens the Slack DM or group DM with those people, or opens one in Slack, whenever the starter is opted in, even over an older Verba DM, which then points to it; a call, a named chat, someone without a Slack person, a starter not opted in or Slack failing get a Verba chat, INI-593', function () {
     Config::set('services.slack.team_id', 'T1');
     $dm      = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);

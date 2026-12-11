@@ -13,6 +13,7 @@ use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantSettings;
 use App\Actions\Chat\WithChatAgentAuthorisation;
 use App\Actions\Chat\WithChatNavigation;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
+use App\Actions\Dispatching\ExportProof\UI\IndexExportsWithoutOurShipment;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dashboards\ShopDashboardSectionsEnum;
 use App\Models\SysAdmin\User;
@@ -785,6 +786,16 @@ class GetShopNavigation
                                 "parameters" => [$shop->organisation->slug, $shop->slug],
                             ],
                         ],
+                        ...(IndexExportsWithoutOurShipment::appliesTo($shop->organisation) ? [[
+                            "label"   => __("Export proofs"),
+                            "tooltip" => __("Zero-rated exports the customer's own courier took, and their proof of export"),
+                            "icon"    => ["fal", "fa-passport"],
+                            'root'    => 'grp.org.shops.show.ordering.export_proof.',
+                            "route"   => [
+                                "name"       => IndexExportsWithoutOurShipment::SHOP_ROUTE,
+                                "parameters" => [$shop->organisation->slug, $shop->slug],
+                            ],
+                        ]] : []),
                         [
                             "label"   => __("Delivery notes"),
                             "tooltip" => __("Delivery notes"),

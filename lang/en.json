@@ -20892,6 +20892,9 @@
     "The file could not be read. Use a CSV or Excel file with one keyword per row in the first column.": "The file could not be read. Use a CSV or Excel file with one keyword per row in the first column.",
     "The file could not be uploaded": "The file could not be uploaded",
     "The file from :language is reused unless you pick another one.": "The file from :language is reused unless you pick another one.",
+    "The saved file is kept unless you pick another one.": "The saved file is kept unless you pick another one.",
+    "The message cannot start with a variable. Put some text before it.": "The message cannot start with a variable. Put some text before it.",
+    "The message cannot end with a variable. Put some text after it, even a full stop.": "The message cannot end with a variable. Put some text after it, even a full stop.",
     "The file is empty: Meta exported no figures for this metric and period": "The file is empty: Meta exported no figures for this metric and period",
     "The file is too large to upload. Make it smaller, or upload it to the website and link to it in the script.": "The file is too large to upload. Make it smaller, or upload it to the website and link to it in the script.",
     "The file was refused": "The file was refused",
@@ -27428,5 +27431,17 @@
     "Choose a webmaster": "Choose a webmaster",
     "No webmaster assigned": "No webmaster assigned",
     "Nobody is picked in Assign to, so the task waits in the webmaster department until someone takes it. It is better to assign it to a webmaster. Send it anyway?": "Nobody is picked in Assign to, so the task waits in the webmaster department until someone takes it. It is better to assign it to a webmaster. Send it anyway?",
-    "Send without webmaster": "Send without webmaster"
+    "Send without webmaster": "Send without webmaster",
+    ":name asks for leave": ":name asks for leave",
+    ":type, :from to :to": ":type, :from to :to",
+    "New leave approver": "New leave approver",
+    "Open leave requests": "Open leave requests",
+    "Requests go to the approver of the employee's department. Leave it empty for someone who can approve every department: they are only told when a department has no approver of its own, or that approver is on leave.": "Requests go to the approver of the employee's department. Leave it empty for someone who can approve every department: they are only told when a department has no approver of its own, or that approver is on leave.",
+    "Select employee...": "Select employee...",
+    "Someone asks for leave that I approve": "Someone asks for leave that I approve",
+    "They will no longer be asked about leave requests. You can add them again later.": "They will no longer be asked about leave requests. You can add them again later.",
+    "You get this email because you approve leave requests.": "You get this email because you approve leave requests.",
+    "All departments": "All departments",
+    "My leave": "My leave",
+    "Team off (darker = more of the team)": "Team off (darker = more of the team)"
 }

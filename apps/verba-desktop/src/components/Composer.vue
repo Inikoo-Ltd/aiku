@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { MENTION_MARK, markEveryoneMentions, notifiesEveryone } from "../state/slackMentions"
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue"
 import { entryForCode, findEmoji, loadEmoji, preloadEmojiWhenIdle, withTone, type EmojiEntry } from "../state/emojiData"
 import { emojiPreferences, loadEmojiPreferences, rememberEmoji } from "../state/emojiPreferences"
 import { fileTypeOf } from "../state/fileTypes"
 import { openPreview, previewKindOf, type PreviewKind } from "../state/preview"
-import { firstProblemOf, polishText, scheduleMessage, searchSlackPeople } from "../api/verba"
+import { firstProblemOf, polishText, postSlackMessage, scheduleMessage, scheduleSlackMessage, searchSlackPeople } from "../api/verba"
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
@@ -22,7 +23,9 @@ import { drafts, dropHeldVoice, heldVoices, holdVoice } from "../state/drafts"
 import { devicePreferences } from "../desktop/desktop"
 import VoicePlayer from "./VoicePlayer.vue"
 
-const props = defineProps<{ placeholder: string, writeBlockedReason?: string | null }>()
+const props = defineProps<{ placeholder: string, writeBlockedReason?: string | null, threadTs?: string | null }>()
+const emit = defineEmits<{ threadSent: [] }>()
+const alsoToChannel = ref(false)
 
 const MAX_FILES = 5
 const MAX_FILE_BYTES = 25 * 1024 * 1024
@@ -153,8 +156,19 @@ let recordingTimer: ReturnType<typeof setInterval> | undefined
 let sendRecordingWhenStopped = false
 let holdRecordingFor: string | null = null
 
-const targetKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? verba.active.ulid : `slack-${verba.active.id}`) : ""))
+const threadChannelId = computed(() => (props.threadTs && verba.active?.kind === "slack" ? verba.active.id : null))
+const targetKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? verba.active.ulid : `slack-${verba.active.id}${props.threadTs ? `-thread-${props.threadTs}` : ""}`) : ""))
 const isVerba = computed(() => verba.active?.kind === "verba")
+const canSchedule = computed(() => {
+    const target = verba.active
+    if (props.threadTs) {
+        return false
+    }
+    if (target?.kind === "verba") {
+        return true
+    }
+    return target?.kind === "slack" && !props.writeBlockedReason
+})
 const polishLabel = computed(() => (verba.settings?.polish_button === "polish" ? t("Polish with AI") : t("Polish & send")))
 const canSend = computed(() => !isSending.value && !props.writeBlockedReason && (!!draft.value.trim() || files.value.length > 0))
 const isTooLong = computed(() => draft.value.length > MAX_TEXT)
@@ -175,7 +189,7 @@ watch(targetKey, (key, previousKey) => {
 
 const quickReplies = computed(() => {
     const target = verba.active
-    if (target?.kind !== "verba" || draft.value || files.value.length) {
+    if (target?.kind !== "verba" || props.threadTs || draft.value || files.value.length) {
         return []
     }
     const last = verba.messages[target.ulid]?.at(-1)
@@ -198,7 +212,7 @@ watch(mentionQuery, (query) => {
     }, 200)
 })
 
-const mentionChoices = computed<{ id: number | string, name: string, handle: string, slackId?: string }[]>(() => {
+const mentionChoices = computed<{ id: number | string, name: string, handle: string, slackId?: string, detail?: string }[]>(() => {
     const query = mentionQuery.value
     if (query === null) {
         return []
@@ -211,21 +225,28 @@ const mentionChoices = computed<{ id: number | string, name: string, handle: str
     if (!conversation) {
         return []
     }
-    return conversation.participants
-        .filter((participant) => participant.id !== verba.myId && participant.handle)
-        .filter((participant) => !query || participant.name.toLowerCase().includes(query.toLowerCase()) || participant.handle!.toLowerCase().includes(query.toLowerCase()))
-        .slice(0, 6)
+    const wanted = query.toLowerCase()
+    const matches = (name: string, handle: string) => !wanted || name.toLowerCase().includes(wanted) || handle.toLowerCase().includes(wanted)
+    const inChat = conversation.participants
+        .filter((participant) => participant.id !== verba.myId && participant.handle && matches(participant.name, participant.handle))
         .map((participant) => ({ id: participant.id, name: participant.name, handle: participant.handle! }))
+    const inChatIds = new Set(conversation.participants.map((participant) => participant.id))
+    const others = wanted
+        ? verba.coworkers
+            .filter((coworker) => coworker.id !== verba.myId && !coworker.is_bot && coworker.handle && !inChatIds.has(coworker.id) && matches(coworker.name, coworker.handle))
+            .map((coworker) => ({ id: coworker.id, name: coworker.name, handle: coworker.handle!, detail: coworker.employer?.name ?? undefined }))
+        : []
+    return [...inChat, ...others].slice(0, 7)
 })
-
-const MENTION_MARK = String.fromCharCode(0xe000)
 
 function withSlackMentions(body: string): string {
     let text = body
     for (const [label, slackId] of slackMentionIds) {
-        text = text.split(`@${label}`).join(`${MENTION_MARK}${slackId.startsWith("!") ? slackId : `@${slackId}`}${MENTION_MARK}`)
+        if (!slackId.startsWith("!")) {
+            text = text.split(`@${label}`).join(`${MENTION_MARK}@${slackId}${MENTION_MARK}`)
+        }
     }
-    return text
+    return markEveryoneMentions(text)
 }
 
 function insertAtCaret(text: string, selectInside = 0) {
@@ -386,18 +407,38 @@ async function send(body = draft.value) {
         await sendToActiveChat(outgoing)
         return
     }
+    if (threadChannelId.value !== null) {
+        await sendInThread(threadChannelId.value, body)
+        return
+    }
+    const outgoing = { body: withSlackMentions(body), files: files.value }
+    slackMentionIds.clear()
+    if (body === draft.value) {
+        draft.value = ""
+    }
+    files.value = []
+    drafts.delete(targetKey.value)
+    mentionQuery.value = null
+    problem.value = null
+    textarea.value?.focus()
+    await sendToActiveChat(outgoing)
+}
+
+async function sendInThread(channelId: number, body: string) {
     isSending.value = true
     problem.value = null
     try {
-        await sendToActiveChat({ body: withSlackMentions(body), files: files.value })
+        await postSlackMessage(channelId, withSlackMentions(body), { threadTs: props.threadTs, alsoToChannel: alsoToChannel.value, notifyEveryone: notifiesEveryone(body) })
         slackMentionIds.clear()
         if (body === draft.value) {
             draft.value = ""
         }
-        files.value = []
         drafts.delete(targetKey.value)
+        mentionQuery.value = null
+        alsoToChannel.value = false
+        emit("threadSent")
     } catch (error) {
-        problem.value = t("Not sent: :problem. Your message is still in the box.", { problem: firstProblemOf(error) })
+        problem.value = t("Not sent: :reason", { reason: firstProblemOf(error) })
     } finally {
         isSending.value = false
         textarea.value?.focus()
@@ -475,13 +516,19 @@ async function sendLater(date: Date) {
     isChoosingTime.value = false
     openPanel.value = null
     const target = verba.active
-    if (target?.kind !== "verba" || !draft.value.trim()) {
+    const text = draft.value.trim()
+    if (!target || !text) {
         return
     }
     problem.value = null
     try {
-        await scheduleMessage(target.ulid, draft.value.trim(), serverDateTime(date), verba.replyTo?.id)
+        if (target.kind === "verba") {
+            await scheduleMessage(target.ulid, text, serverDateTime(date), verba.replyTo?.id)
+        } else {
+            await scheduleSlackMessage(target.id, withSlackMentions(text), serverDateTime(date), notifiesEveryone(text))
+        }
         draft.value = ""
+        slackMentionIds.clear()
         verba.replyTo = null
         notice.value = t("Scheduled for :day :hour.", { day: describeDay(date), hour: describeHour(date) })
         setTimeout(() => (notice.value = null), 5000)
@@ -573,7 +620,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
 </script>
 
 <template>
-    <form class="composer" @submit.prevent="send()">
+    <form class="composer" :class="{ 'in-thread': !!threadTs }" @submit.prevent="send()">
         <div v-if="quickReplies.length" class="quick-replies">
             <button v-for="reply in quickReplies" :key="reply" type="button" class="chip" @click="send(reply)">{{ reply }}</button>
         </div>
@@ -638,17 +685,17 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                     </button>
                 </div>
                 <div v-else-if="mentionChoices.length" class="menu mentions">
-                    <button v-for="participant in mentionChoices" :key="participant.id" type="button" class="mention-choice" @click="chooseMention(participant.handle!, participant.slackId)"><PersonAvatar :name="participant.name" :url="typeof participant.id === 'number' ? avatarUrlOf(participant.id) : null" :colour-id="typeof participant.id === 'number' ? participant.id : 0" :size="22" :radius="999" /><span class="mention-name">{{ participant.name }}</span> <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}</span></button>
+                    <button v-for="participant in mentionChoices" :key="participant.id" type="button" class="mention-choice" @click="chooseMention(participant.handle!, participant.slackId)"><PersonAvatar :name="participant.name" :url="typeof participant.id === 'number' ? avatarUrlOf(participant.id) : null" :colour-id="typeof participant.id === 'number' ? participant.id : 0" :size="22" :radius="999" /><span class="mention-name">{{ participant.name }}</span> <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}<template v-if="participant.detail"> · {{ participant.detail }}</template></span></button>
                 </div>
                 <div class="tools">
-                    <template v-if="!!verba.active">
+                    <template v-if="!!verba.active && !threadTs">
                         <button type="button" class="tool round" :title="t('Attach files')" :aria-label="t('Attach files')" @click="fileInput?.click()"><Icon :icon="faPlus" /></button>
                         <input ref="fileInput" type="file" multiple hidden @change="addFiles(($event.target as HTMLInputElement).files ?? []); ($event.target as HTMLInputElement).value = ''">
                     </template>
                     <button type="button" class="tool" :class="{ on: isFormattingShown }" :title="isFormattingShown ? t('Hide formatting') : t('Show formatting')" :aria-pressed="isFormattingShown" :aria-label="t('Formatting')" @click="toggleFormatting"><span class="format-label">Aa</span></button>
                     <button type="button" class="tool" :title="t('Emoji')" :aria-label="t('Emoji')" @click="togglePanel('emoji', $event)"><Icon :icon="faSmile" /></button>
                     <button type="button" class="tool" :title="t('Mention someone')" :aria-label="t('Mention someone')" @mousedown.prevent @click="toggleMention"><Icon :icon="faAt" /></button>
-                    <template v-if="!!verba.active">
+                    <template v-if="!!verba.active && !threadTs">
                         <button type="button" class="tool gif" :title="t('Send a GIF')" :aria-label="t('Send a GIF')" @click="togglePanel('gif', $event)">GIF</button>
                         <span class="divider" aria-hidden="true" />
                         <button type="button" class="tool" :title="t('Record a voice note')" :aria-label="t('Record a voice note')" :disabled="isSending" @click="startRecording"><Icon :icon="faMicrophone" /></button>
@@ -660,7 +707,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                         <button type="submit" class="send" :disabled="!canSend || isTooLong" :aria-label="t('Send')" :title="t('Enter sends · Ctrl+Enter polishes and sends')">
                             <Icon :icon="faPaperPlane" />
                         </button>
-                        <template v-if="isVerba">
+                        <template v-if="canSchedule">
                             <span class="send-divider" aria-hidden="true" />
                             <button type="button" class="send later" :aria-label="t('Send later')" :title="t('Send later')" @click="togglePanel('later', $event)"><Icon :icon="faChevronDown" /></button>
                         </template>
@@ -679,6 +726,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                 <button type="button" @click="isScheduledOpen = true; openPanel = null"><Icon :icon="faList" /> {{ t("Scheduled messages") }}</button>
             </div>
         </FloatingLayer>
+        <label v-if="threadTs && !writeBlockedReason" class="also-to-channel"><input v-model="alsoToChannel" type="checkbox"> {{ t("Also send to channel") }}</label>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
         <p v-if="notice" class="muted-text">{{ notice }}</p>
         <TimeDialog v-if="isChoosingTime" :title="t('Send later')" :action-label="t('Schedule')" @choose="sendLater" @close="isChoosingTime = false" />
@@ -692,6 +740,19 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
     display: flex;
     flex-direction: column;
     gap: 6px;
+}
+
+.composer.in-thread {
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--chat-line);
+}
+
+.also-to-channel {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--chat-muted);
 }
 
 .quick-replies {
