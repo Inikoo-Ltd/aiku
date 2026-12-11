@@ -71,6 +71,16 @@ const menuButton = ref<HTMLElement | null>(null)
 const pickerButton = ref<HTMLElement | null>(null)
 const menuPoint = ref<{ x: number, y: number } | null>(null)
 const problem = ref<string | null>(null)
+const isThreadReplyInChannel = computed(() => !props.inThread && !!props.message.thread_ts && props.message.thread_ts !== props.message.ts && (props.message.is_broadcast ?? true))
+const threadParentPreview = computed(() => {
+    if (!isThreadReplyInChannel.value) {
+        return ""
+    }
+    const parent = verba.slackMessages[props.channelId]?.find((candidate) => candidate.ts === props.message.thread_ts)
+    const parentText = parent ? (parent.nodes ? slackNodesText(parent.nodes) : parent.text ?? "") : ""
+    const firstLine = parentText.replace(/\s+/g, " ").trim()
+    return firstLine.length > 90 ? `${firstLine.slice(0, 90)}…` : firstLine
+})
 const editText = ref<string | null>(null)
 const isSavingEdit = ref(false)
 const editProblem = ref<string | null>(null)
@@ -184,6 +194,7 @@ function onBodyClick(event: MouseEvent) {
                 <span v-if="message.author?.is_bot" class="tag">{{ t("APP") }}</span>
                 <span v-if="message.is_pinned" class="tag pinned"><Icon :icon="faThumbtack" /> {{ t("Pinned") }}</span>
             </div>
+            <button v-if="isThreadReplyInChannel" type="button" class="thread-origin" @click="emit('thread', message)">{{ t("replied to a thread:") }} <strong v-if="threadParentPreview">{{ threadParentPreview }}</strong></button>
             <p v-if="message.is_deleted" class="muted-text">{{ t("This message was deleted.") }}</p>
             <InlineMessageEditor v-else-if="editText !== null" :text="editText" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="editText = null" />
             <div v-else-if="nodes" class="text nodes" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes" :my-id="verba.myId" :plain-mentions="isOneToOne" /></div>
@@ -527,6 +538,31 @@ function onBodyClick(event: MouseEvent) {
 .reaction.mine {
     border-color: #9cc3ec;
     background: color-mix(in srgb, #1d9bd1 12%, var(--surface));
+}
+
+.thread-origin {
+    display: block;
+    max-width: 100%;
+    margin: 0 0 2px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--chat-muted);
+    font-size: 13px;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.thread-origin strong {
+    color: var(--link);
+    font-weight: 700;
+}
+
+.thread-origin:hover strong {
+    text-decoration: underline;
 }
 
 .replies {

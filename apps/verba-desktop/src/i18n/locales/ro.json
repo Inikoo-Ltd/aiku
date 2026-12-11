@@ -1,4 +1,5 @@
 {
+    "replied to a thread:": "a răspuns într-un fir:",
     "Enter saves, Shift+Enter adds a new line, Esc cancels": "Enter salvează, Shift+Enter adaugă un rând, Esc anulează",
     "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "Sunt în acest canal pe Slack, dar nu au un cont aiku asociat, așa că se știe doar numele lor din Slack.",
     ":count apps": {
@@ -549,7 +550,6 @@
     "Not delivered yet": "Încă nelivrat",
     "Not saved after the call.": "Nu se salvează după apel.",
     "Not scheduled: :problem": "Neprogramat: :problem",
-    "Not sent: :problem. Your message is still in the box.": "Netrimis: :problem. Mesajul dvs. este încă în casetă.",
     "Not sent: :reason": "Netrimis: :reason",
     "Not sure": "Nu sunt sigur",
     "Nothing found": "Nu s-a găsit nimic",

@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { ref, watch } from "vue"
+import { onBeforeUnmount, ref, watch } from "vue"
 import type { SlackMessage } from "../api/types"
-import { firstProblemOf, loadSlackPins, loadSlackThread, postSlackMessage } from "../api/verba"
+import { firstProblemOf, loadSlackPins, loadSlackThread } from "../api/verba"
 import { faTimes } from "../icons"
 import { t, tp } from "../i18n"
-import { refreshSlackChannel } from "../state/verba"
+import { refreshSlackChannel, slackLiveTicks } from "../state/verba"
+import Composer from "./Composer.vue"
 import Icon from "./Icon.vue"
 import SlackMessageItem from "./SlackMessageItem.vue"
 
-const props = defineProps<{ channelId: number, mode: "thread" | "pins", threadTs?: string | null }>()
+const props = defineProps<{ channelId: number, mode: "thread" | "pins", threadTs?: string | null, writeBlockedReason?: string | null }>()
 const emit = defineEmits<{ close: [], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage], jump: [ts: string], person: [userId: number] }>()
 
 const parent = ref<SlackMessage | null>(null)
@@ -23,9 +24,6 @@ function keepUpdated(updated: SlackMessage) {
     pins.value = updated.is_pinned === false ? pins.value.filter((message) => message.ts !== updated.ts) : pins.value.map((message) => (message.ts === updated.ts ? updated : message))
 }
 const nextCursor = ref<string | null>(null)
-const draft = ref("")
-const alsoToChannel = ref(false)
-const isSending = ref(false)
 const problem = ref<string | null>(null)
 
 async function load(more = false) {
@@ -49,37 +47,19 @@ async function load(more = false) {
     }
 }
 
-async function reply() {
-    const text = draft.value.trim()
-    if (!text || !props.threadTs || isSending.value) {
-        return
-    }
-    isSending.value = true
-    problem.value = null
-    try {
-        await postSlackMessage(props.channelId, text, { threadTs: props.threadTs, alsoToChannel: alsoToChannel.value, notifyEveryone: /(^|\s)@(channel|here|everyone)\b/.test(text) })
-        draft.value = ""
-        alsoToChannel.value = false
-        await load()
-        await refreshSlackChannel(props.channelId)
-    } catch (error) {
-        problem.value = t("Not sent: :reason", { reason: firstProblemOf(error) })
-    } finally {
-        isSending.value = false
-    }
-}
-
-function onKeydown(event: KeyboardEvent) {
-    if (event.isComposing || event.keyCode === 229) {
-        return
-    }
-    if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault()
-        void reply()
-    }
+async function onThreadSent() {
+    await load()
+    await refreshSlackChannel(props.channelId)
 }
 
 watch(() => [props.channelId, props.mode, props.threadTs], () => void load(), { immediate: true })
+
+let liveTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => slackLiveTicks[props.channelId], () => {
+    clearTimeout(liveTimer)
+    liveTimer = setTimeout(() => void load(), 400)
+})
+onBeforeUnmount(() => clearTimeout(liveTimer))
 
 defineExpose({ reload: () => load() })
 </script>
@@ -105,13 +85,7 @@ defineExpose({ reload: () => load() })
                 <p v-if="!pins.length" class="muted-text">{{ t("Nothing is pinned here.") }}</p>
             </template>
         </div>
-        <form v-if="mode === 'thread'" class="reply" @submit.prevent="reply">
-            <textarea v-model="draft" rows="2" :placeholder="t('Reply…')" :aria-label="t('Reply in thread')" @keydown="onKeydown" />
-            <div class="reply-tools">
-                <label><input v-model="alsoToChannel" type="checkbox"> {{ t("Also send to channel") }}</label>
-                <button type="submit" class="button primary" :disabled="!draft.trim() || isSending">{{ t("Reply") }}</button>
-            </div>
-        </form>
+        <Composer v-if="mode === 'thread' && threadTs" :placeholder="t('Reply…')" :thread-ts="threadTs" :write-blocked-reason="writeBlockedReason" @thread-sent="onThreadSent" />
     </aside>
 </template>
 
@@ -160,31 +134,4 @@ header {
     text-align: left;
 }
 
-.reply {
-    padding: 10px 12px 12px;
-    border-top: 1px solid var(--chat-line);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.reply textarea {
-    border: 1px solid var(--chat-line-strong);
-    border-radius: 8px;
-    padding: 8px 10px;
-    resize: none;
-}
-
-.reply-tools {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 13px;
-}
-
-.reply-tools label {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-}
 </style>

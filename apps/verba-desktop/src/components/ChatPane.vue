@@ -680,6 +680,7 @@ defineExpose({ focusComposer })
             :channel-id="slackChannelId"
             :mode="slackPanel.mode"
             :thread-ts="slackPanel.ts"
+            :write-blocked-reason="writeBlockedReason"
             @close="slackPanel = null"
             @person="(userId) => (personId = userId)"
             @edit="(message) => (slackDialog = { mode: 'edit', message })"

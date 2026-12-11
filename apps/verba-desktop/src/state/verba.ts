@@ -694,8 +694,11 @@ async function refreshNewestSlackPage(channelId: number) {
     }
 }
 
+export const slackLiveTicks = reactive<Record<number, number>>({})
+
 function receiveSlackMessage(payload: Record<string, unknown>) {
     const channelId = Number(payload.channel_id)
+    slackLiveTicks[channelId] = (slackLiveTicks[channelId] ?? 0) + 1
     const desk = allDesks.value.find((candidate) => candidate.id === channelId)
     const pairedChat = verbaDmForDesk(channelId)
     const target: ChatTarget = pairedChat ? { kind: "verba", ulid: pairedChat.ulid } : { kind: "slack", id: channelId }

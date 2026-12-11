@@ -245,6 +245,7 @@ export interface SlackMessage {
     reply_users?: { name: string }[]
     latest_reply_at?: string | null
     thread_ts?: string | null
+    is_broadcast?: boolean
     is_deleted?: boolean
     sent_at?: string | null
     reply_count?: number

@@ -1,4 +1,5 @@
 {
+    "replied to a thread:": "je odgovoril(a) v niti:",
     "Enter saves, Shift+Enter adds a new line, Esc cancels": "Enter shrani, Shift+Enter doda vrstico, Esc prekliče",
     "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "V tem kanalu na Slacku so, vendar nimajo povezanega računa aiku, zato je znano le njihovo ime na Slacku.",
     ":count apps": {
@@ -553,7 +554,6 @@
     "Not delivered yet": "Še ni dostavljeno",
     "Not saved after the call.": "Po klicu ni shranjeno.",
     "Not scheduled: :problem": "Ni načrtovano: :problem",
-    "Not sent: :problem. Your message is still in the box.": "Ni poslano: :problem. Vaše sporočilo je še vedno v polju.",
     "Not sent: :reason": "Ni poslano: :reason",
     "Not sure": "Nisem prepričan",
     "Nothing found": "Ni zadetkov",
