@@ -166,19 +166,28 @@ class UpdatePurchaseOrderStateToSubmitted extends OrgAction
      */
     public function estimateDeliveryDays(PurchaseOrder $purchaseOrder): ?int
     {
-        if ($purchaseOrder->supplier_id) {
-            $measured = $this->measureLeadTimeOfOrders(
-                fn (QueryBuilder $query) => $query
-                    ->where('purchase_orders.organisation_id', $purchaseOrder->organisation_id)
-                    ->where('purchase_orders.supplier_id', $purchaseOrder->supplier_id)
-                    ->where('purchase_orders.id', '!=', $purchaseOrder->id)
-            )['measured_lead_time_days'];
+        return $this->measureSupplierLeadTime($purchaseOrder)['measured_lead_time_days'] ?? $this->medianProductDeliveryDays($purchaseOrder);
+    }
 
-            if ($measured !== null) {
-                return $measured;
-            }
+    /**
+     * @return array{measured_lead_time_days: int|null, lead_time_samples: int}
+     */
+    public function measureSupplierLeadTime(PurchaseOrder $purchaseOrder): array
+    {
+        if (!$purchaseOrder->supplier_id) {
+            return ['measured_lead_time_days' => null, 'lead_time_samples' => 0];
         }
 
+        return $this->measureLeadTimeOfOrders(
+            fn (QueryBuilder $query) => $query
+                ->where('purchase_orders.organisation_id', $purchaseOrder->organisation_id)
+                ->where('purchase_orders.supplier_id', $purchaseOrder->supplier_id)
+                ->where('purchase_orders.id', '!=', $purchaseOrder->id)
+        );
+    }
+
+    public function medianProductDeliveryDays(PurchaseOrder $purchaseOrder): ?int
+    {
         $medianDays = $purchaseOrder->purchaseOrderTransactions()
             ->whereIn('purchase_order_transactions.state', [PurchaseOrderTransactionStateEnum::SUBMITTED, PurchaseOrderTransactionStateEnum::CONFIRMED])
             ->join('supplier_products', 'supplier_products.id', 'purchase_order_transactions.supplier_product_id')
