@@ -479,7 +479,9 @@ describe('packing change guard', function () {
             ->and($valuation['fifo'])->toEqualWithDelta(9.0533, 0.0001)
             ->and($valuation['wac'])->toEqualWithDelta(9.0533, 0.0001)
             ->and($valuation['fifo'] * 36)->toEqualWithDelta(325.92, 0.001)
-            ->and((float) $orgStock->sku_value)->toBe(9.053333);
+            ->and((float) $orgStock->sku_value)->toBe(9.053333)
+            ->and(\App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::make()->getLppPerSku($orgStock, now()))->toEqualWithDelta(9.0533, 0.0001)
+            ->and((float) $orgStock->lpp_per_sku)->toEqualWithDelta(9.0533, 0.0001);
     });
 
     test('converting is refused when the sko is already valued as the new pack, HELP-5221', function () {
