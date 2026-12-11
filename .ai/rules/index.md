@@ -6,6 +6,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | --- | --- |
 | app/Actions/Accounting/** | .ai/rules/accounting.md |
 | app/Actions/Procurement/** | .ai/rules/actions-procurement.md |
+| app/Actions/**/UI/Edit*.php | .ai/rules/actions-u-i.md |
 | app/Actions/**/*TimeSeries*.php, app/Actions/** | .ai/rules/actions.md |
 | app/Actions/SupplyChain/AgentPayment/** | .ai/rules/agent-payment.md |
 | app/Actions/Dropshipping/Allegro/** | .ai/rules/allegro.md |
