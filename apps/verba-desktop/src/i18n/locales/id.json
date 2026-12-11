@@ -1175,5 +1175,7 @@
     "Remove from category": "Keluarkan dari kategori",
     "Its :count chats go back to their usual place. No chat or message is deleted.": {
         "other": ":count obrolannya kembali ke tempat biasanya. Tidak ada obrolan atau pesan yang dihapus."
-    }
+    },
+    ":name in": ":name di",
+    "No categories yet": "Belum ada kategori"
 }

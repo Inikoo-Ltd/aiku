@@ -1213,5 +1213,7 @@
         "one": "Njezin :count razgovor vraća se na uobičajeno mjesto. Nijedan razgovor ni poruka se ne briše.",
         "few": "Njezina :count razgovora vraćaju se na uobičajeno mjesto. Nijedan razgovor ni poruka se ne briše.",
         "other": "Njezinih :count razgovora vraća se na uobičajeno mjesto. Nijedan razgovor ni poruka se ne briše."
-    }
+    },
+    ":name in": ":name u",
+    "No categories yet": "Još nema kategorija"
 }

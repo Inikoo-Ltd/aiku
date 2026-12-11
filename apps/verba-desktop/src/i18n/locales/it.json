@@ -1213,5 +1213,7 @@
         "one": "La sua chat torna al solito posto. Nessuna chat o messaggio viene eliminato.",
         "many": "Le sue :count chat tornano al solito posto. Nessuna chat o messaggio viene eliminato.",
         "other": "Le sue :count chat tornano al solito posto. Nessuna chat o messaggio viene eliminato."
-    }
+    },
+    ":name in": ":name in",
+    "No categories yet": "Ancora nessuna categoria"
 }

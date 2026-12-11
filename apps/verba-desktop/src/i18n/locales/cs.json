@@ -1232,5 +1232,7 @@
         "few": "Její :count chaty se vrátí na obvyklé místo. Žádný chat ani zpráva se nesmaže.",
         "many": "Jejích :count chatu se vrátí na obvyklé místo. Žádný chat ani zpráva se nesmaže.",
         "other": "Jejích :count chatů se vrátí na obvyklé místo. Žádný chat ani zpráva se nesmaže."
-    }
+    },
+    ":name in": ":name v",
+    "No categories yet": "Zatím žádné kategorie"
 }

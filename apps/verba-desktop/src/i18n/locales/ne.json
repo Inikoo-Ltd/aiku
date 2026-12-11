@@ -1194,5 +1194,7 @@
     "Its :count chats go back to their usual place. No chat or message is deleted.": {
         "one": "यसको च्याट आफ्नो सामान्य ठाउँमा फर्किन्छ। कुनै च्याट वा सन्देश मेटिँदैन।",
         "other": "यसका :count च्याटहरू आफ्नो सामान्य ठाउँमा फर्किन्छन्। कुनै च्याट वा सन्देश मेटिँदैन।"
-    }
+    },
+    ":name in": ":name यसमा",
+    "No categories yet": "अहिलेसम्म कुनै श्रेणी छैन"
 }

@@ -1213,5 +1213,7 @@
         "one": "Conversația ei revine la locul obișnuit. Nicio conversație și niciun mesaj nu se șterg.",
         "few": "Cele :count conversații ale ei revin la locul obișnuit. Nicio conversație și niciun mesaj nu se șterg.",
         "other": "Cele :count de conversații ale ei revin la locul obișnuit. Nicio conversație și niciun mesaj nu se șterg."
-    }
+    },
+    ":name in": ":name în",
+    "No categories yet": "Încă nu există categorii"
 }

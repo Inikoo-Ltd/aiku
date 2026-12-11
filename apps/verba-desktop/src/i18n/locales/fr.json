@@ -1213,5 +1213,7 @@
         "one": "Sa discussion retourne à sa place habituelle. Aucune discussion ni aucun message n’est supprimé.",
         "many": "Ses :count discussions retournent à leur place habituelle. Aucune discussion ni aucun message n’est supprimé.",
         "other": "Ses :count discussions retournent à leur place habituelle. Aucune discussion ni aucun message n’est supprimé."
-    }
+    },
+    ":name in": ":name dans",
+    "No categories yet": "Pas encore de catégorie"
 }

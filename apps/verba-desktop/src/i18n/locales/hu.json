@@ -1194,5 +1194,7 @@
     "Its :count chats go back to their usual place. No chat or message is deleted.": {
         "one": "A csevegése visszakerül a szokott helyére. Egy csevegés vagy üzenet sem törlődik.",
         "other": "A :count csevegése visszakerül a szokott helyére. Egy csevegés vagy üzenet sem törlődik."
-    }
+    },
+    ":name in": ":name helye",
+    "No categories yet": "Még nincs kategória"
 }

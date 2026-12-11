@@ -1213,5 +1213,7 @@
         "one": "Su chat vuelve a su lugar de siempre. No se elimina ningún chat ni mensaje.",
         "many": "Sus :count chats vuelven a su lugar de siempre. No se elimina ningún chat ni mensaje.",
         "other": "Sus :count chats vuelven a su lugar de siempre. No se elimina ningún chat ni mensaje."
-    }
+    },
+    ":name in": ":name en",
+    "No categories yet": "Aún no hay categorías"
 }

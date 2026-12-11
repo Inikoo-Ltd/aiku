@@ -1194,5 +1194,7 @@
     "Its :count chats go back to their usual place. No chat or message is deleted.": {
         "one": "De chat gaat terug naar zijn gewone plek. Er wordt geen chat of bericht verwijderd.",
         "other": "De :count chats gaan terug naar hun gewone plek. Er wordt geen chat of bericht verwijderd."
-    }
+    },
+    ":name in": ":name in",
+    "No categories yet": "Nog geen categorieën"
 }

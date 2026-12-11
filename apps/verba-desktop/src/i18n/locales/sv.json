@@ -1194,5 +1194,7 @@
     "Its :count chats go back to their usual place. No chat or message is deleted.": {
         "one": "Dess chatt går tillbaka till sin vanliga plats. Ingen chatt eller inget meddelande tas bort.",
         "other": "Dess :count chattar går tillbaka till sin vanliga plats. Ingen chatt eller inget meddelande tas bort."
-    }
+    },
+    ":name in": ":name i",
+    "No categories yet": "Inga kategorier än"
 }

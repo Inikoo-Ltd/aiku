@@ -1232,5 +1232,7 @@
         "two": "Njena :count pogovora se vrneta na običajno mesto. Noben pogovor ali sporočilo se ne izbriše.",
         "few": "Njeni :count pogovori se vrnejo na običajno mesto. Noben pogovor ali sporočilo se ne izbriše.",
         "other": "Njenih :count pogovorov se vrne na običajno mesto. Noben pogovor ali sporočilo se ne izbriše."
-    }
+    },
+    ":name in": ":name v",
+    "No categories yet": "Še ni kategorij"
 }

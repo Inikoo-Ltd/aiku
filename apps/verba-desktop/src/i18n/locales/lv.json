@@ -1213,5 +1213,7 @@
         "zero": "Tās :count sarunas atgriežas ierastajā vietā. Neviena saruna vai ziņa netiek dzēsta.",
         "one": "Tās :count saruna atgriežas ierastajā vietā. Neviena saruna vai ziņa netiek dzēsta.",
         "other": "Tās :count sarunas atgriežas ierastajā vietā. Neviena saruna vai ziņa netiek dzēsta."
-    }
+    },
+    ":name in": ":name atrodas",
+    "No categories yet": "Vēl nav kategoriju"
 }

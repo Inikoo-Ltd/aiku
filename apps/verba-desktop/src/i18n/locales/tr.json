@@ -1194,5 +1194,7 @@
     "Its :count chats go back to their usual place. No chat or message is deleted.": {
         "one": "Sohbeti olağan yerine döner. Hiçbir sohbet veya mesaj silinmez.",
         "other": ":count sohbeti olağan yerine döner. Hiçbir sohbet veya mesaj silinmez."
-    }
+    },
+    ":name in": ":name şurada",
+    "No categories yet": "Henüz kategori yok"
 }

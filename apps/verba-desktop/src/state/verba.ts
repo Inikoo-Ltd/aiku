@@ -797,7 +797,7 @@ async function loadSettingsIntoState() {
     await whileSignedIn(loadVerbaSettings(), (settings) => {
         verba.settings = settings
         if (Array.isArray(settings.categories)) {
-            applyCategories(settings.categories)
+            acceptServerCategories(settings.categories)
         }
         applySidebarTheme(settings.chat_theme)
     })
@@ -1334,9 +1334,20 @@ function cleanCategories(value: unknown): ChatCategory[] {
     })
 }
 
+let confirmedCategories: ChatCategory[] = []
+let waitingCategories: ChatCategory[] | null = null
+let categorySaving: Promise<void> | null = null
+
 function applyCategories(categories: unknown) {
     verba.categories = cleanCategories(categories)
     void writePreference(CATEGORIES_PREFERENCE, JSON.stringify(verba.categories))
+}
+
+function acceptServerCategories(categories: unknown) {
+    confirmedCategories = cleanCategories(categories)
+    if (!waitingCategories && !categorySaving) {
+        applyCategories(confirmedCategories)
+    }
 }
 
 async function restoreCategories() {
@@ -1346,6 +1357,7 @@ async function restoreCategories() {
     }
     try {
         verba.categories = cleanCategories(JSON.parse(stored))
+        confirmedCategories = verba.categories
     } catch {
         verba.categories = []
     }
@@ -1356,29 +1368,37 @@ function receiveChatLists(payload: Record<string, unknown>) {
         verba.settings.starred = payload.starred.filter((key): key is string => typeof key === "string")
     }
     if (Array.isArray(payload.categories)) {
-        applyCategories(payload.categories)
+        acceptServerCategories(payload.categories)
     }
 }
 
-let categorySaving: Promise<void> = Promise.resolve()
+async function sendWaitingCategories() {
+    try {
+        while (waitingCategories) {
+            const sending = waitingCategories
+            waitingCategories = null
+            try {
+                const settings = await updateVerbaSettings({ chat_categories: sending })
+                verba.settings = settings
+                confirmedCategories = Array.isArray(settings.categories) ? cleanCategories(settings.categories) : sending
+            } catch (error) {
+                if (!waitingCategories) {
+                    applyCategories(confirmedCategories)
+                    throw error
+                }
+            }
+        }
+        applyCategories(confirmedCategories)
+    } finally {
+        categorySaving = null
+    }
+}
 
 function saveCategories(next: ChatCategory[]): Promise<void> {
-    const previous = verba.categories
     applyCategories(next)
-    const saving = categorySaving.then(async () => {
-        try {
-            const settings = await updateVerbaSettings({ chat_categories: verba.categories })
-            verba.settings = settings
-            if (Array.isArray(settings.categories)) {
-                applyCategories(settings.categories)
-            }
-        } catch (error) {
-            applyCategories(previous)
-            throw error
-        }
-    })
-    categorySaving = saving.catch(() => undefined)
-    return saving
+    waitingCategories = verba.categories
+    categorySaving ??= sendWaitingCategories()
+    return categorySaving
 }
 
 export const categoriesIn = (section: ChatCategorySection) => verba.categories.filter((category) => category.section === section)

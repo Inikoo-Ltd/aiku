@@ -8,7 +8,7 @@ import { archive, askToJoinDesk, canAddCategory, categoriesIn, categoryOf, CATEG
 import { faPhone, faVideo } from "../icons"
 import { startCallIn } from "../state/calls"
 import { faNotes } from "../icons"
-import { faArrowDown, faArrowUp, faCheck, faChevronDown, faFolder, faFolderPlus, faPencil, faTimes, faTrashAlt } from "../icons"
+import { faArrowDown, faArrowUp, faCheck, faFolder, faFolderPlus, faPencil, faTrashAlt } from "../icons"
 import { faArchive, faBell, faBellSlash, faChevronRight, faCommentPlus, faComments, faEnvelopeOpen, faEllipsisH, faEye, faHashtag, faKeyboard, faLock, faPlus, faSearch, faSiren, faStarRegular, faStarSolid } from "../icons"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -40,6 +40,36 @@ const BACK_TO_NORMAL = new Set(["groups", "verbs", "ops-chats", "desks-general",
 const currentPart = computed<ChatCategorySection | null>(() => PARTS.find((part) => part === verba.section) ?? null)
 const canCategorise = (row: SidebarRow) => !row.listedDesk && !row.conversation?.team && !row.conversation?.is_alerts_feed && row.mark !== "notes"
 const isCategoryListOpen = ref(false)
+const isSubmenuOnLeft = ref(false)
+const listMenuAt = ref<{ x: number, y: number } | null>(null)
+
+function openCategoryList(event: Event) {
+    const item = event.currentTarget as HTMLElement
+    const menu = item.closest(".menu") as HTMLElement | null
+    isSubmenuOnLeft.value = !!menu && menu.getBoundingClientRect().right + 240 > window.innerWidth
+    isCategoryListOpen.value = true
+}
+
+function closeCategoryListFrom(event: MouseEvent) {
+    const item = (event.target as HTMLElement).closest("button")
+    if (item && !item.classList.contains("move-to-category") && !item.closest(".submenu")) {
+        isCategoryListOpen.value = false
+    }
+}
+
+function openListMenu(event: MouseEvent) {
+    if (!currentPart.value || (event.target as HTMLElement).closest(".row-wrap, .section-head")) {
+        return
+    }
+    event.preventDefault()
+    menuFor.value = null
+    listMenuAt.value = { x: event.clientX, y: event.clientY }
+}
+
+function newCategoryFromList() {
+    listMenuAt.value = null
+    startNewCategory(null)
+}
 const categoryPrompt = ref<{ part: ChatCategorySection, row: SidebarRow | null } | null>(null)
 const deletingCategory = ref<{ id: string, name: string, count: number } | null>(null)
 const headingMenu = ref<{ section: SidebarSection, anchor: HTMLElement } | null>(null)
@@ -154,6 +184,13 @@ function dragOver(section: SidebarSection, event: DragEvent) {
     }
 }
 
+function dragLeave(section: SidebarSection, event: DragEvent) {
+    const next = event.relatedTarget as Node | null
+    if (dropKey.value === section.key && !(next && (event.currentTarget as HTMLElement).contains(next))) {
+        dropKey.value = null
+    }
+}
+
 function dropOn(section: SidebarSection) {
     const row = draggingRow.value
     const allowed = canDropOn(section)
@@ -231,7 +268,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
             <Icon :icon="faSearch" />
             <input v-model="verba.filter" :placeholder="t('Filter :section', { section: sectionTitle })" :aria-label="t('Filter :section', { section: sectionTitle })" @keydown.esc.stop="verba.filter = ''">
         </label>
-        <div class="list themed-scroll on-dark">
+        <div class="list themed-scroll on-dark" @contextmenu="openListMenu">
             <div v-if="verba.loadError && !verba.conversations.length" class="notice error-box">
                 <strong>{{ t("Could not load your chats") }}</strong>
                 <span>{{ verba.loadError }}</span>
@@ -245,8 +282,8 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
             </div>
             <p v-else-if="!sidebarSections.length" class="notice">{{ verba.filter ? t("No chats match.") : t("No chats here yet.") }}</p>
             <p v-if="problem" class="notice problem-line">{{ problem }}</p>
-            <section v-for="section in sidebarSections" :key="section.key">
-                <div v-if="section.title" class="section-head" :class="{ 'drop-target': dropKey === section.key }" @dragover="dragOver(section, $event)" @dragleave.self="dropKey === section.key && (dropKey = null)" @drop.prevent="dropOn(section)">
+            <section v-for="section in sidebarSections" :key="section.key" class="list-section" :class="{ 'drop-target': dropKey === section.key }" @dragover="dragOver(section, $event)" @dragleave="dragLeave(section, $event)" @drop.prevent="dropOn(section)">
+                <div v-if="section.title" class="section-head">
                     <input v-if="section.categoryId && renamingId === section.categoryId" v-model="renameText" v-focus class="rename-input" :maxlength="CATEGORY_NAME_LENGTH" :aria-label="t('Category name')" @keydown.enter.prevent="finishRename(true)" @keydown.esc.stop.prevent="finishRename(false)" @blur="finishRename(true)">
                     <button v-else type="button" class="section-title" :aria-expanded="!isClosed(section.key, section.startsClosed)" @click.stop="toggleSection(section.key, section.startsClosed)">
                         <Icon :icon="faChevronRight" class="chevron" :class="{ open: !isClosed(section.key, section.startsClosed) }" />
@@ -295,19 +332,28 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                 </template>
             </section>
         </div>
-        <FloatingLayer v-if="menuFor" :anchor="menuFor.point ? null : menuFor.anchor" :point="menuFor.point" @close="menuFor = null">
+        <FloatingLayer v-if="listMenuAt" :point="listMenuAt" @close="listMenuAt = null">
             <div class="menu" role="menu">
+                <button type="button" :disabled="!currentPart || !canAddCategory(currentPart)" @click="newCategoryFromList"><Icon :icon="faFolderPlus" /> {{ t("New category") }}</button>
+                <button type="button" @click="listMenuAt = null; markEverythingRead()"><Icon :icon="faEnvelopeOpen" /> {{ t("Mark all as read") }}</button>
+            </div>
+        </FloatingLayer>
+        <FloatingLayer v-if="menuFor" :anchor="menuFor.point ? null : menuFor.anchor" :point="menuFor.point" @close="menuFor = null">
+            <div class="menu row-menu" role="menu" @mouseover="closeCategoryListFrom">
                 <button type="button" @click="act(menuFor.row, (row) => openTarget(row.target))"><Icon :icon="faComments" /> {{ t("Open") }}</button>
                 <button v-if="menuFor.row.unread > 0 || menuFor.row.hasMention" type="button" @click="act(menuFor.row, (row) => markRowRead(row))"><Icon :icon="faEnvelopeOpen" /> {{ t("Mark as read") }}</button>
                 <button type="button" @click="act(menuFor.row, (row) => toggleStar(row.target))"><Icon :icon="isStarred(menuFor.row.target) ? faStarSolid : faStarRegular" /> {{ isStarred(menuFor.row.target) ? t("Remove from Starred") : t("Add to Starred") }}</button>
-                <template v-if="currentPart && canCategorise(menuFor.row)">
-                    <button type="button" :aria-expanded="isCategoryListOpen" @click.stop="isCategoryListOpen = !isCategoryListOpen"><Icon :icon="faFolder" /> {{ t("Move to category") }} <Icon :icon="isCategoryListOpen ? faChevronDown : faChevronRight" class="menu-end" /></button>
-                    <div v-if="isCategoryListOpen" class="menu-sub">
-                        <button v-for="category in categoriesIn(currentPart)" :key="category.id" type="button" @click="chooseCategory(menuFor.row, category.id)"><Icon :icon="categoryOf(menuFor.row.target)?.id === category.id ? faCheck : faFolder" /> <span class="menu-label">{{ category.name }}</span></button>
-                        <button v-if="canAddCategory(currentPart)" type="button" @click="startNewCategory(menuFor.row)"><Icon :icon="faFolderPlus" /> {{ t("New category…") }}</button>
-                        <button v-if="categoryOf(menuFor.row.target)" type="button" @click="chooseCategory(menuFor.row, null)"><Icon :icon="faTimes" /> {{ t("Remove from category") }}</button>
+                <div v-if="currentPart && canCategorise(menuFor.row)" class="submenu-anchor">
+                    <button type="button" class="move-to-category" :class="{ open: isCategoryListOpen }" aria-haspopup="menu" :aria-expanded="isCategoryListOpen" @mouseenter="openCategoryList" @click.stop="openCategoryList"><Icon :icon="faFolder" /> {{ t("Move to category") }} <Icon :icon="faChevronRight" class="menu-end" /></button>
+                    <div v-if="isCategoryListOpen" class="menu submenu" :class="{ left: isSubmenuOnLeft }" role="menu">
+                        <p class="submenu-title">{{ t(":name in", { name: menuFor.row.title }) }}</p>
+                        <button v-for="category in categoriesIn(currentPart)" :key="category.id" type="button" @click="chooseCategory(menuFor.row, category.id)"><span class="menu-label">{{ category.name }}</span> <Icon v-if="categoryOf(menuFor.row.target)?.id === category.id" :icon="faCheck" class="menu-end tick" /></button>
+                        <p v-if="!categoriesIn(currentPart).length" class="submenu-empty">{{ t("No categories yet") }}</p>
+                        <hr>
+                        <button v-if="canAddCategory(currentPart)" type="button" @click="startNewCategory(menuFor.row)">{{ t("New category…") }}</button>
+                        <button v-if="categoryOf(menuFor.row.target)" type="button" @click="chooseCategory(menuFor.row, null)">{{ t("Remove from category") }}</button>
                     </div>
-                </template>
+                </div>
                 <template v-if="canCallRow(menuFor.row)">
                     <button type="button" @click="act(menuFor.row, (row) => startCallIn(row.conversation!.ulid, 'voice'))"><Icon :icon="faPhone" /> {{ t("Voice call") }}</button>
                     <button type="button" @click="act(menuFor.row, (row) => startCallIn(row.conversation!.ulid, 'video'))"><Icon :icon="faVideo" /> {{ t("Video call") }}</button>
@@ -527,7 +573,11 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
     border-radius: 6px;
 }
 
-.section-head.drop-target {
+.list-section {
+    border-radius: 8px;
+}
+
+.list-section.drop-target {
     outline: 1px dashed var(--desk-accent);
     outline-offset: -1px;
     background: color-mix(in srgb, var(--desk-accent) 18%, transparent);
@@ -598,8 +648,47 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
     opacity: 0.4;
 }
 
-.menu-sub {
-    padding-left: 14px;
+.submenu-anchor {
+    position: relative;
+}
+
+.move-to-category.open {
+    background: var(--desk-hover, rgba(127, 127, 127, 0.14));
+}
+
+.submenu {
+    position: absolute !important;
+    left: calc(100% + 6px);
+    top: -6px;
+    min-width: 200px;
+    max-width: 260px;
+}
+
+.submenu.left {
+    left: auto;
+    right: calc(100% + 6px);
+}
+
+.submenu-title {
+    margin: 4px 10px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    opacity: 0.6;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.submenu-empty {
+    margin: 2px 10px 4px;
+    font-size: 12.5px;
+    opacity: 0.6;
+}
+
+.tick {
+    color: var(--desk-accent);
 }
 
 .menu-end {

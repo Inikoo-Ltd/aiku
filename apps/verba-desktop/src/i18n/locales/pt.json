@@ -1213,5 +1213,7 @@
         "one": "A sua conversa volta ao lugar habitual. Nenhuma conversa ou mensagem é eliminada.",
         "many": "As suas :count conversas voltam ao lugar habitual. Nenhuma conversa ou mensagem é eliminada.",
         "other": "As suas :count conversas voltam ao lugar habitual. Nenhuma conversa ou mensagem é eliminada."
-    }
+    },
+    ":name in": ":name em",
+    "No categories yet": "Ainda sem categorias"
 }
