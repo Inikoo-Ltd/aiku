@@ -1849,6 +1849,28 @@ test('the day plan lists the materials its open steps need, the check asks the w
         ->and($item->refresh()->state)->toBe(\App\Enums\Production\ProductionMaterialRequestItem\ProductionMaterialRequestItemStateEnum::DELIVERED)
         ->and($request->refresh()->state)->toBe(\App\Enums\Production\ProductionMaterialRequest\ProductionMaterialRequestStateEnum::DELIVERED);
 
+    // HELP-5243: 7 left on the shelves (the factory does not count) is above the warehouse's 2, so no warning;
+    // the warehouse threshold or the SKO's own minimum stock at 7 warns, and nothing left is the LAST ONE.
+    // Crossing the line gives the warehouse's buyer one reorder task for the SKO; a later drop goes into that task
+    $deliverer = \App\Actions\Dispatching\ProductionMaterials\DeliverProductionMaterialRequestItem::make();
+    $settings  = \App\Actions\Inventory\Warehouse\UpdateWarehouseProductionMaterialSettings::make();
+    expect(\App\Actions\Dispatching\ProductionMaterials\DeliverProductionMaterialRequestItem::shelvesLeft($item))->toBe(7.0)
+        ->and($deliverer->checkRunningLow($item, 3, $user))->toBeNull();
+    $settings->action($warehouse, ['production_material_low_threshold' => 7, 'production_material_buyer_id' => $user->id]);
+    $warning = $deliverer->checkRunningLow($item->refresh(), 3, $user);
+    $reorder = \App\Models\Tasks\StaffTask::where('data->kind', \App\Actions\Dispatching\ProductionMaterials\AskBuyerToReorderProductionMaterial::TASK_KIND)->where('model_id', $boxStock->id)->sole();
+    expect($warning)->toMatchArray(['code' => $boxStock->code, 'left' => 7.0, 'threshold' => 7.0, 'last' => false, 'task' => ['reference' => $reorder->reference, 'assignee' => $user->chatName()]])
+        ->and($reorder->assignee_id)->toBe($user->id)
+        ->and($reorder->model_type)->toBe('OrgStock');
+    $settings->action($warehouse->refresh(), ['production_material_low_threshold' => 2]);
+    $boxStock->update(['minimum_stock' => 8]);
+    expect($deliverer->checkRunningLow($item->refresh(), 3, $user))->toMatchArray(['left' => 7.0, 'threshold' => 8.0, 'last' => false]);
+    $boxStock->update(['minimum_stock' => null]);
+    $boxShelf->update(['quantity' => 0]);
+    expect($deliverer->checkRunningLow($item->refresh(), 3, $user))->toMatchArray(['left' => 0.0, 'last' => true, 'task' => ['reference' => $reorder->reference, 'assignee' => $user->chatName()]])
+        ->and(\App\Models\Tasks\StaffTask::where('data->kind', \App\Actions\Dispatching\ProductionMaterials\AskBuyerToReorderProductionMaterial::TASK_KIND)->count())->toBe(1);
+    $boxShelf->update(['quantity' => 7]);
+
     $pickingRank = \Illuminate\Support\Facades\DB::table('locations')->whereIn('id', [$shelf->id, $factory->id])
         ->selectRaw('id, '.\App\Actions\Dispatching\PartnerStaging\PartnerBayPickingOrder::sql('0').' as rank')
         ->pluck('rank', 'id');
