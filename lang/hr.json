@@ -9623,5 +9623,10 @@
     "Open Verba to read it": "Otvorite Verbu da biste pročitali",
     "My leave": "Moj dopust",
     "Team off (darker = more of the team)": "Tim odsutan (tamnije = više članova tima)",
-    "Away": "Odsutan"
+    "Away": "Odsutan",
+    "Shipping to be confirmed": "Dostava za potvrdu",
+    "Hold orders until the shipping is paid": "Zadrži narudžbe dok se dostava ne plati",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Za zone dostave čija se dostava tek treba potvrditi. Uključeno: narudžba čeka kao predana dok ne unesete dostavu dogovorenu s kupcem i on je ne plati, zatim sama odlazi u skladište. Isključeno: odlazi u skladište kad je roba plaćena, a dostavu unosite prije fakturiranja.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "dostava za potvrdu, pošaljite ponudu kupcu i unesite je prije prikupljanja",
+    "waiting for the customer to pay the shipping": "čeka se da kupac plati dostavu"
 }

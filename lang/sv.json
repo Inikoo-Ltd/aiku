@@ -10486,5 +10486,10 @@
     "Open Verba to read it": "Öppna Verba för att läsa det",
     "My leave": "Min ledighet",
     "Team off (darker = more of the team)": "Teamet ledigt (mörkare = fler i teamet)",
-    "Away": "Borta"
+    "Away": "Borta",
+    "Shipping to be confirmed": "Frakt att bekräfta",
+    "Hold orders until the shipping is paid": "Håll kvar beställningar tills frakten är betald",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "För leveranszoner vars frakt ska bekräftas. På: beställningen väntar som inlämnad tills du anger frakten som avtalats med kunden och kunden betalar den, sedan går den till lagret av sig själv. Av: den går till lagret när varorna är betalda och du anger frakten före faktureringen.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "frakt att bekräfta, ge kunden en offert och ange den före plockningen",
+    "waiting for the customer to pay the shipping": "väntar på att kunden betalar frakten"
 }

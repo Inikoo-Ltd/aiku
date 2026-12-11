@@ -23836,5 +23836,10 @@
     "You were mentioned in a private channel": "तपाईंलाई एउटा निजी च्यानलमा उल्लेख गरियो",
     "Open Verba to read it": "पढ्न Verba खोल्नुहोस्",
     "My leave": "मेरो बिदा",
-    "Team off (darker = more of the team)": "टोली अनुपस्थित (गाढा = टोलीका धेरै सदस्य)"
+    "Team off (darker = more of the team)": "टोली अनुपस्थित (गाढा = टोलीका धेरै सदस्य)",
+    "Shipping to be confirmed": "ढुवानी पुष्टि हुन बाँकी",
+    "Hold orders until the shipping is paid": "ढुवानी भुक्तानी नभएसम्म अर्डर रोक्नुहोस्",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "ढुवानी पुष्टि हुन बाँकी रहेका डेलिभरी क्षेत्रहरूका लागि। अन: ग्राहकसँग सहमति भएको ढुवानी तपाईंले प्रविष्ट नगरेसम्म र ग्राहकले भुक्तानी नगरेसम्म अर्डर पेश गरिएको अवस्थामा पर्खन्छ, त्यसपछि आफैं गोदाममा जान्छ। अफ: सामानको भुक्तानी भएपछि गोदाममा जान्छ र तपाईंले इनभ्वाइस बनाउनुअघि ढुवानी प्रविष्ट गर्नुहुन्छ।",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "ढुवानी पुष्टि हुन बाँकी, ग्राहकलाई मूल्य दिनुहोस् र पिकिङअघि प्रविष्ट गर्नुहोस्",
+    "waiting for the customer to pay the shipping": "ग्राहकले ढुवानी भुक्तानी गर्ने प्रतीक्षामा"
 }

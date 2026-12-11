@@ -27467,5 +27467,10 @@
     "You get this email because you approve leave requests.": "You get this email because you approve leave requests.",
     "All departments": "All departments",
     "My leave": "My leave",
-    "Team off (darker = more of the team)": "Team off (darker = more of the team)"
+    "Team off (darker = more of the team)": "Team off (darker = more of the team)",
+    "Shipping to be confirmed": "Shipping to be confirmed",
+    "Hold orders until the shipping is paid": "Hold orders until the shipping is paid",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "shipping to be confirmed, quote it to the customer and enter it before picking",
+    "waiting for the customer to pay the shipping": "waiting for the customer to pay the shipping"
 }

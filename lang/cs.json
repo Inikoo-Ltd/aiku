@@ -27709,5 +27709,10 @@
     "You were mentioned in a private channel": "Byli jste zmíněni v soukromém kanálu",
     "Open Verba to read it": "Otevřete Verbu a přečtěte si to",
     "My leave": "Moje volno",
-    "Team off (darker = more of the team)": "Tým mimo práci (tmavší = více lidí z týmu)"
+    "Team off (darker = more of the team)": "Tým mimo práci (tmavší = více lidí z týmu)",
+    "Shipping to be confirmed": "Doprava k potvrzení",
+    "Hold orders until the shipping is paid": "Pozdržet objednávky, dokud nebude doprava zaplacena",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Pro zóny doručení, u kterých se doprava teprve potvrzuje. Zapnuto: objednávka čeká jako podaná, dokud nezadáte dopravu dohodnutou se zákazníkem a ten ji nezaplatí, poté jde do skladu sama. Vypnuto: jde do skladu, jakmile je zboží zaplaceno, a dopravu zadáte před fakturací.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "doprava k potvrzení, nabídněte ji zákazníkovi a zadejte ji před vychystáním",
+    "waiting for the customer to pay the shipping": "čeká se, až zákazník zaplatí dopravu"
 }

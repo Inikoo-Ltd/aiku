@@ -381,5 +381,10 @@
     "Still loading your store's products. Try again in a minute.": "Izdelki iz vaše trgovine se še nalagajo. Poskusite znova čez minuto.",
     "My leave": "Moj dopust",
     "Team off (darker = more of the team)": "Ekipa odsotna (temneje = več članov ekipe)",
-    "Away": "Odsoten"
+    "Away": "Odsoten",
+    "Shipping to be confirmed": "Dostava še ni potrjena",
+    "Hold orders until the shipping is paid": "Zadrži naročila, dokler dostava ni plačana",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Za območja dostave, katerih dostava še ni potrjena. Vklopljeno: naročilo čaka kot oddano, dokler ne vnesete dostave, dogovorjene s stranko, in je stranka ne plača, nato samo odide v skladišče. Izklopljeno: odide v skladišče, ko je blago plačano, dostavo pa vnesete pred izstavitvijo računa.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "dostava še ni potrjena, pošljite ponudbo stranki in jo vnesite pred pobiranjem",
+    "waiting for the customer to pay the shipping": "čakanje, da stranka plača dostavo"
 }

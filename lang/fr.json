@@ -27631,5 +27631,10 @@
     "You were mentioned in a private channel": "Vous avez été mentionné dans un canal privé",
     "Open Verba to read it": "Ouvrez Verba pour le lire",
     "My leave": "Mes congés",
-    "Team off (darker = more of the team)": "Équipe absente (plus foncé = plus de l'équipe)"
+    "Team off (darker = more of the team)": "Équipe absente (plus foncé = plus de l'équipe)",
+    "Shipping to be confirmed": "Livraison à confirmer",
+    "Hold orders until the shipping is paid": "Retenir les commandes jusqu'au paiement de la livraison",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Pour les zones de livraison dont la livraison est à confirmer. Activé : la commande attend à l'état soumis jusqu'à ce que vous saisissiez la livraison convenue avec le client et qu'il la paie, puis elle part seule à l'entrepôt. Désactivé : elle part à l'entrepôt dès que les articles sont payés et vous saisissez la livraison avant la facturation.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "livraison à confirmer, faites un devis au client et saisissez-la avant la préparation",
+    "waiting for the customer to pay the shipping": "en attente du paiement de la livraison par le client"
 }

@@ -24127,5 +24127,10 @@
     "You were mentioned in a private channel": "Anda disebut di channel privat",
     "Open Verba to read it": "Buka Verba untuk membacanya",
     "My leave": "Cuti saya",
-    "Team off (darker = more of the team)": "Tim tidak masuk (lebih gelap = lebih banyak anggota tim)"
+    "Team off (darker = more of the team)": "Tim tidak masuk (lebih gelap = lebih banyak anggota tim)",
+    "Shipping to be confirmed": "Ongkos kirim menunggu konfirmasi",
+    "Hold orders until the shipping is paid": "Tahan pesanan sampai ongkos kirim dibayar",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Untuk zona pengiriman yang ongkos kirimnya masih harus dikonfirmasi. Aktif: pesanan menunggu dalam status diajukan sampai Anda memasukkan ongkos kirim yang disepakati dengan pelanggan dan pelanggan membayarnya, lalu pesanan masuk ke gudang dengan sendirinya. Nonaktif: pesanan masuk ke gudang saat barang dibayar dan Anda memasukkan ongkos kirim sebelum faktur dibuat.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "ongkos kirim menunggu konfirmasi, beri penawaran ke pelanggan dan masukkan sebelum picking",
+    "waiting for the customer to pay the shipping": "menunggu pelanggan membayar ongkos kirim"
 }

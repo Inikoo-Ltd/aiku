@@ -2026,5 +2026,10 @@
     "Still loading your store's products. Try again in a minute.": "ストアの商品をまだ読み込んでいます。1分後にもう一度お試しください。",
     "My leave": "自分の休暇",
     "Team off (darker = more of the team)": "チームの休み（濃いほど多くのメンバーが休み）",
-    "Away": "不在"
+    "Away": "不在",
+    "Shipping to be confirmed": "送料確認待ち",
+    "Hold orders until the shipping is paid": "送料が支払われるまで注文を保留",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "送料の確認が必要な配送ゾーン向けです。オン：顧客と合意した送料を入力し、顧客が支払うまで注文は提出済みのまま待機し、その後自動的に倉庫へ送られます。オフ：商品の支払いが済むと倉庫へ送られ、送料は請求書作成前に入力します。",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "送料確認待ち、顧客に見積もりを提示し、ピッキング前に入力してください",
+    "waiting for the customer to pay the shipping": "顧客の送料支払い待ち"
 }

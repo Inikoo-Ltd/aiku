@@ -7685,5 +7685,10 @@
     "Still loading your store's products. Try again in a minute.": "Товари вашого магазину ще завантажуються. Спробуйте ще раз за хвилину.",
     "My leave": "Моя відпустка",
     "Team off (darker = more of the team)": "Відсутні з команди (темніше = більше людей з команди)",
-    "Away": "Відсутній"
+    "Away": "Відсутній",
+    "Shipping to be confirmed": "Доставка до підтвердження",
+    "Hold orders until the shipping is paid": "Затримувати замовлення, доки доставку не оплачено",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Для зон доставки, вартість доставки яких ще треба підтвердити. Увімкнено: замовлення чекає як надіслане, доки ви не введете погоджену з клієнтом доставку і клієнт її не оплатить, потім воно саме йде на склад. Вимкнено: воно йде на склад, коли товари оплачено, а доставку ви вводите перед виставленням рахунку.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "доставка до підтвердження, надайте клієнту розрахунок і введіть її перед комплектуванням",
+    "waiting for the customer to pay the shipping": "очікуємо, поки клієнт оплатить доставку"
 }

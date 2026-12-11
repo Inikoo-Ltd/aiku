@@ -9740,5 +9740,10 @@
     "Open Verba to read it": "Nyissa meg a Verbát az elolvasáshoz",
     "My leave": "Saját szabadságom",
     "Team off (darker = more of the team)": "Távol lévő csapattagok (sötétebb = több csapattag)",
-    "Away": "Távol"
+    "Away": "Távol",
+    "Shipping to be confirmed": "Megerősítendő szállítás",
+    "Hold orders until the shipping is paid": "Rendelések visszatartása a szállítás kifizetéséig",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Azokhoz a szállítási zónákhoz, amelyek szállítási díját még meg kell erősíteni. Be: a rendelés beküldve állapotban vár, amíg meg nem adja a vevővel egyeztetett szállítást és a vevő ki nem fizeti, ezután magától a raktárba kerül. Ki: a raktárba kerül, amint az árut kifizették, és a szállítást a számlázás előtt adja meg.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "megerősítendő szállítás, adjon árajánlatot a vevőnek, és adja meg a komissiózás előtt",
+    "waiting for the customer to pay the shipping": "várakozás arra, hogy a vevő kifizesse a szállítást"
 }

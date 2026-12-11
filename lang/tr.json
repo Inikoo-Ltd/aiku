@@ -16968,5 +16968,10 @@
     "You were mentioned in a private channel": "Özel bir kanalda sizden bahsedildi",
     "Open Verba to read it": "Okumak için Verba'yı açın",
     "My leave": "İzinlerim",
-    "Team off (darker = more of the team)": "Ekipten izinde olanlar (koyu = ekipten daha fazla kişi)"
+    "Team off (darker = more of the team)": "Ekipten izinde olanlar (koyu = ekipten daha fazla kişi)",
+    "Shipping to be confirmed": "Kargo onaylanacak",
+    "Hold orders until the shipping is paid": "Kargo ödenene kadar siparişleri beklet",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Kargo ücretinin onaylanması gereken teslimat bölgeleri için. Açık: sipariş, müşteriyle anlaşılan kargoyu girip müşteri ödeyene kadar gönderildi durumunda bekler, ardından kendiliğinden depoya gider. Kapalı: ürünler ödendiğinde depoya gider ve kargoyu faturalamadan önce girersiniz.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "kargo onaylanacak, müşteriye teklif verin ve toplamadan önce girin",
+    "waiting for the customer to pay the shipping": "müşterinin kargoyu ödemesi bekleniyor"
 }

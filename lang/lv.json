@@ -2570,5 +2570,10 @@
     "Still loading your store's products. Try again in a minute.": "Jūsu veikala produkti vēl tiek ielādēti. Mēģiniet vēlreiz pēc minūtes.",
     "My leave": "Mans atvaļinājums",
     "Team off (darker = more of the team)": "Komanda prombūtnē (tumšāks = vairāk komandas)",
-    "Away": "Prombūtnē"
+    "Away": "Prombūtnē",
+    "Shipping to be confirmed": "Piegāde vēl jāapstiprina",
+    "Hold orders until the shipping is paid": "Aizturēt pasūtījumus, līdz piegāde ir apmaksāta",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Piegādes zonām, kurām piegāde vēl jāapstiprina. Ieslēgts: pasūtījums gaida kā nosūtīts, līdz ievadāt ar klientu saskaņoto piegādi un klients to apmaksā, pēc tam tas pats nonāk noliktavā. Izslēgts: tas nonāk noliktavā, kad preces ir apmaksātas, un piegādi ievadāt pirms rēķina izrakstīšanas.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "piegāde vēl jāapstiprina, piedāvājiet cenu klientam un ievadiet to pirms komplektēšanas",
+    "waiting for the customer to pay the shipping": "gaida, kamēr klients apmaksās piegādi"
 }

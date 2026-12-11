@@ -23097,5 +23097,10 @@
     "You were mentioned in a private channel": "किसी निजी चैनल में आपका उल्लेख किया गया",
     "Open Verba to read it": "पढ़ने के लिए Verba खोलें",
     "My leave": "मेरी छुट्टी",
-    "Team off (darker = more of the team)": "टीम अनुपस्थित (गहरा = टीम के अधिक लोग)"
+    "Team off (darker = more of the team)": "टीम अनुपस्थित (गहरा = टीम के अधिक लोग)",
+    "Shipping to be confirmed": "शिपिंग की पुष्टि होनी है",
+    "Hold orders until the shipping is paid": "शिपिंग का भुगतान होने तक ऑर्डर रोकें",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "उन डिलीवरी ज़ोन के लिए जिनकी शिपिंग की पुष्टि होनी है। चालू: ऑर्डर सबमिट किया गया स्थिति में तब तक रुका रहता है जब तक आप ग्राहक से तय शिपिंग दर्ज नहीं करते और ग्राहक उसका भुगतान नहीं करता, फिर वह अपने आप गोदाम में चला जाता है। बंद: सामान का भुगतान होते ही वह गोदाम में चला जाता है और आप चालान बनाने से पहले शिपिंग दर्ज करते हैं।",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "शिपिंग की पुष्टि होनी है, ग्राहक को कोटेशन दें और पिकिंग से पहले उसे दर्ज करें",
+    "waiting for the customer to pay the shipping": "ग्राहक द्वारा शिपिंग भुगतान की प्रतीक्षा"
 }

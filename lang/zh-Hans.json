@@ -37901,5 +37901,10 @@
     "Tick the products with damaged units to order them again": "勾选有损坏商品的产品以重新订购",
     "Total :total": "合计 :total",
     "Up to :max units of this line can be replaced": "此行最多可补发 :max 件",
-    "We pay the supplier for these units at the current supplier price, like any other line": "我们按当前供应商价格为这些商品付款,与其他行相同"
+    "We pay the supplier for these units at the current supplier price, like any other line": "我们按当前供应商价格为这些商品付款,与其他行相同",
+    "Shipping to be confirmed": "运费待确认",
+    "Hold orders until the shipping is paid": "运费付清前暂缓订单",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "适用于运费待确认的配送区域。开启：订单保持已提交状态，直到您录入与客户商定的运费且客户付款后，自动进入仓库。关闭：货款付清后即进入仓库，您在开票前录入运费。",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "运费待确认，请向客户报价并在拣货前录入",
+    "waiting for the customer to pay the shipping": "等待客户支付运费"
 }

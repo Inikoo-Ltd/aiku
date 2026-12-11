@@ -37717,5 +37717,10 @@
     "Tick the products with damaged units to order them again": "Marque os produtos com unidades danificadas para os voltar a encomendar",
     "Total :total": "Total :total",
     "Up to :max units of this line can be replaced": "É possível substituir até :max unidades desta linha",
-    "We pay the supplier for these units at the current supplier price, like any other line": "Pagamos ao fornecedor estas unidades ao preço atual do fornecedor, como qualquer outra linha"
+    "We pay the supplier for these units at the current supplier price, like any other line": "Pagamos ao fornecedor estas unidades ao preço atual do fornecedor, como qualquer outra linha",
+    "Shipping to be confirmed": "Envio a confirmar",
+    "Hold orders until the shipping is paid": "Reter as encomendas até o envio ser pago",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Para zonas de entrega cujo envio está a confirmar. Ligado: a encomenda aguarda como submetida até introduzir o envio acordado com o cliente e este o pagar, depois segue sozinha para o armazém. Desligado: segue para o armazém quando os artigos são pagos e introduz o envio antes da faturação.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "envio a confirmar, faça um orçamento ao cliente e introduza-o antes da recolha",
+    "waiting for the customer to pay the shipping": "à espera de que o cliente pague o envio"
 }

@@ -37095,5 +37095,10 @@
     "Tick the products with damaged units to order them again": "Bifați produsele cu unități deteriorate pentru a le comanda din nou",
     "Total :total": "Total :total",
     "Up to :max units of this line can be replaced": "Se pot înlocui până la :max unități de pe această linie",
-    "We pay the supplier for these units at the current supplier price, like any other line": "Plătim furnizorului aceste unități la prețul actual al furnizorului, ca pentru orice altă linie"
+    "We pay the supplier for these units at the current supplier price, like any other line": "Plătim furnizorului aceste unități la prețul actual al furnizorului, ca pentru orice altă linie",
+    "Shipping to be confirmed": "Expediere de confirmat",
+    "Hold orders until the shipping is paid": "Reține comenzile până la plata expedierii",
+    "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Pentru zonele de livrare a căror expediere trebuie confirmată. Activat: comanda așteaptă ca trimisă până când introduceți expedierea convenită cu clientul și acesta o plătește, apoi ajunge singură în depozit. Dezactivat: ajunge în depozit când mărfurile sunt plătite, iar expedierea o introduceți înainte de facturare.",
+    "shipping to be confirmed, quote it to the customer and enter it before picking": "expediere de confirmat, faceți o ofertă clientului și introduceți-o înainte de colectare",
+    "waiting for the customer to pay the shipping": "se așteaptă ca clientul să plătească expedierea"
 }
