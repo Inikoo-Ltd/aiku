@@ -23136,5 +23136,16 @@
     "Below minimum stock": "न्यूनतम स्टॉक से कम",
     "Minimum stock levels": "न्यूनतम स्टॉक स्तर",
     "Set minimum levels": "न्यूनतम स्तर सेट करें",
-    "Failed to save the minimum stock": "न्यूनतम स्टॉक सहेजा नहीं जा सका"
+    "Failed to save the minimum stock": "न्यूनतम स्टॉक सहेजा नहीं जा सका",
+    "Product in development": "विकासाधीन उत्पाद",
+    "Pay as development": "विकास के रूप में भुगतान करें",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count सत्र (:hours घं) इस उत्पाद पर, अभी लॉक न हुए वेतन सप्ताहों में, गति के अनुसार भुगतान किया गया। विकास के रूप में भुगतान करें?|:count सत्र (:hours घं) इस उत्पाद पर, अभी लॉक न हुए वेतन सप्ताहों में, गति के अनुसार भुगतान किए गए। विकास के रूप में भुगतान करें?",
+    "First time made": "पहली बार बनाया गया",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Aiku में पहली बार बनाया गया: गति के अनुसार भुगतान से पहले विकास में बदलें?",
+    "First time made in Aiku: switch the product to development?": "Aiku में पहली बार बनाया गया: उत्पाद को विकास में बदलें?",
+    "First time made in Aiku: :steps. Switch to development?": "Aiku में पहली बार बनाया गया: :steps. विकास में बदलें?",
+    "Switch to development": "विकास में बदलें",
+    "Also pay the sessions of weeks not yet locked as development": "अभी लॉक न हुए सप्ताहों के सत्रों का भी विकास के रूप में भुगतान करें",
+    "Band changed from :from to :to (:reason)": "बैंड :from से :to में बदला गया (:reason)",
+    "Choose a band": "बैंड चुनें"
 }

@@ -10513,5 +10513,16 @@
     "Minimum stock levels": "Minimale voorraadniveaus",
     "Set minimum levels": "Minimale niveaus instellen",
     "Shortfall": "Tekort",
-    "Failed to save the minimum stock": "Minimale voorraad opslaan mislukt"
+    "Failed to save the minimum stock": "Minimale voorraad opslaan mislukt",
+    "Product in development": "Product in ontwikkeling",
+    "Pay as development": "Betalen als ontwikkeling",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count sessie (:hours u) op dit product, in loonweken die nog niet zijn vergrendeld, is op snelheid betaald. Als ontwikkeling betalen?|:count sessies (:hours u) op dit product, in loonweken die nog niet zijn vergrendeld, zijn op snelheid betaald. Als ontwikkeling betalen?",
+    "First time made": "Voor het eerst gemaakt",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Voor het eerst gemaakt in Aiku: naar ontwikkeling zetten voordat het op snelheid wordt betaald?",
+    "First time made in Aiku: switch the product to development?": "Voor het eerst gemaakt in Aiku: het product naar ontwikkeling zetten?",
+    "First time made in Aiku: :steps. Switch to development?": "Voor het eerst gemaakt in Aiku: :steps. Naar ontwikkeling zetten?",
+    "Switch to development": "Naar ontwikkeling zetten",
+    "Also pay the sessions of weeks not yet locked as development": "Ook de sessies van nog niet vergrendelde weken als ontwikkeling betalen",
+    "Band changed from :from to :to (:reason)": "Schaal gewijzigd van :from naar :to (:reason)",
+    "Choose a band": "Kies een schaal"
 }

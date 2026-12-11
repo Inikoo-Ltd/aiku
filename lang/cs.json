@@ -27744,5 +27744,16 @@
     "Minimum stock": "Minimální zásoba",
     "Below minimum, not on order": "Pod minimem, neobjednáno",
     "Below minimum, on order": "Pod minimem, objednáno",
-    "SKOs whose stock fell below the minimum set on them": "SKO, jejichž zásoba klesla pod nastavené minimum"
+    "SKOs whose stock fell below the minimum set on them": "SKO, jejichž zásoba klesla pod nastavené minimum",
+    "Product in development": "Produkt ve vývoji",
+    "Pay as development": "Zaplatit jako vývoj",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count relace (:hours h) na tomto produktu v dosud neuzamčených výplatních týdnech byla zaplacena podle rychlosti. Zaplatit ji jako vývoj?|:count relace (:hours h) na tomto produktu v dosud neuzamčených výplatních týdnech byly zaplaceny podle rychlosti. Zaplatit je jako vývoj?|:count relací (:hours h) na tomto produktu v dosud neuzamčených výplatních týdnech bylo zaplaceno podle rychlosti. Zaplatit je jako vývoj?",
+    "First time made": "Poprvé vyrobeno",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Poprvé vyrobeno v Aiku: přepnout na vývoj dříve, než bude zaplaceno podle rychlosti?",
+    "First time made in Aiku: switch the product to development?": "Poprvé vyrobeno v Aiku: přepnout produkt na vývoj?",
+    "First time made in Aiku: :steps. Switch to development?": "Poprvé vyrobeno v Aiku: :steps. Přepnout na vývoj?",
+    "Switch to development": "Přepnout na vývoj",
+    "Also pay the sessions of weeks not yet locked as development": "Zaplatit jako vývoj i relace z dosud neuzamčených týdnů",
+    "Band changed from :from to :to (:reason)": "Pásmo změněno z :from na :to (:reason)",
+    "Choose a band": "Vyberte pásmo"
 }

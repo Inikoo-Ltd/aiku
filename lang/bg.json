@@ -10058,5 +10058,16 @@
     "Minimum stock levels": "Минимални нива на наличност",
     "Set minimum levels": "Задаване на минимални нива",
     "Shortfall": "Недостиг",
-    "Failed to save the minimum stock": "Минималната наличност не беше запазена"
+    "Failed to save the minimum stock": "Минималната наличност не беше запазена",
+    "Product in development": "Продукт в разработка",
+    "Pay as development": "Плащане като разработка",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count сесия (:hours ч) по този продукт, в още незаключени седмици за заплащане, е платена по скорост. Да се плати ли като разработка?|:count сесии (:hours ч) по този продукт, в още незаключени седмици за заплащане, са платени по скорост. Да се платят ли като разработка?",
+    "First time made": "Изработва се за първи път",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Изработва се за първи път в Aiku: да се превключи ли към разработка, преди да се плати по скорост?",
+    "First time made in Aiku: switch the product to development?": "Изработва се за първи път в Aiku: да се превключи ли продуктът към разработка?",
+    "First time made in Aiku: :steps. Switch to development?": "Изработва се за първи път в Aiku: :steps. Превключване към разработка?",
+    "Switch to development": "Превключване към разработка",
+    "Also pay the sessions of weeks not yet locked as development": "Плащане като разработка и на сесиите от още незаключените седмици",
+    "Band changed from :from to :to (:reason)": "Нивото е променено от :from на :to (:reason)",
+    "Choose a band": "Изберете ниво"
 }

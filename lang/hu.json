@@ -9781,5 +9781,16 @@
     "Minimum stock levels": "Minimális készletszintek",
     "Set minimum levels": "Minimális szintek beállítása",
     "Shortfall": "Hiány",
-    "Failed to save the minimum stock": "Nem sikerült menteni a minimális készletet"
+    "Failed to save the minimum stock": "Nem sikerült menteni a minimális készletet",
+    "Product in development": "Fejlesztés alatt álló termék",
+    "Pay as development": "Fizetés fejlesztésként",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count munkamenet (:hours ó) ezen a terméken, még le nem zárt bérhetekben, sebesség szerint lett kifizetve. Fejlesztésként fizeti?|:count munkamenet (:hours ó) ezen a terméken, még le nem zárt bérhetekben, sebesség szerint lett kifizetve. Fejlesztésként fizeti?",
+    "First time made": "Először gyártva",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Először gyártva az Aikuban: átállítja fejlesztésre, mielőtt sebesség szerint fizetnék?",
+    "First time made in Aiku: switch the product to development?": "Először gyártva az Aikuban: átállítja a terméket fejlesztésre?",
+    "First time made in Aiku: :steps. Switch to development?": "Először gyártva az Aikuban: :steps. Átállítja fejlesztésre?",
+    "Switch to development": "Átállítás fejlesztésre",
+    "Also pay the sessions of weeks not yet locked as development": "A még le nem zárt hetek munkameneteit is fejlesztésként fizeti",
+    "Band changed from :from to :to (:reason)": "Sáv módosítva: :from → :to (:reason)",
+    "Choose a band": "Válasszon sávot"
 }

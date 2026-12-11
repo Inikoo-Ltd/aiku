@@ -17007,5 +17007,16 @@
     "Below minimum stock": "Minimum stokun altında",
     "Minimum stock levels": "Minimum stok seviyeleri",
     "Set minimum levels": "Minimum seviyeleri ayarla",
-    "Failed to save the minimum stock": "Minimum stok kaydedilemedi"
+    "Failed to save the minimum stock": "Minimum stok kaydedilemedi",
+    "Product in development": "Geliştirme aşamasındaki ürün",
+    "Pay as development": "Geliştirme olarak öde",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count oturum (:hours sa) bu üründe, henüz kilitlenmemiş ödeme haftalarında hıza göre ödendi. Geliştirme olarak ödensin mi?|:count oturum (:hours sa) bu üründe, henüz kilitlenmemiş ödeme haftalarında hıza göre ödendi. Geliştirme olarak ödensin mi?",
+    "First time made": "İlk kez üretiliyor",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Aiku'da ilk kez üretiliyor: hıza göre ödenmeden önce geliştirmeye alınsın mı?",
+    "First time made in Aiku: switch the product to development?": "Aiku'da ilk kez üretiliyor: ürün geliştirmeye alınsın mı?",
+    "First time made in Aiku: :steps. Switch to development?": "Aiku'da ilk kez üretiliyor: :steps. Geliştirmeye alınsın mı?",
+    "Switch to development": "Geliştirmeye al",
+    "Also pay the sessions of weeks not yet locked as development": "Henüz kilitlenmemiş haftaların oturumlarını da geliştirme olarak öde",
+    "Band changed from :from to :to (:reason)": "Bant :from yerine :to olarak değiştirildi (:reason)",
+    "Choose a band": "Bir bant seçin"
 }

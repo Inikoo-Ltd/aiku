@@ -424,5 +424,16 @@
     "Set minimum levels": "Nastavi minimalne ravni",
     "Shortfall": "Primanjkljaj",
     "Not set": "Ni nastavljeno",
-    "Failed to save the minimum stock": "Minimalne zaloge ni bilo mogoče shraniti"
+    "Failed to save the minimum stock": "Minimalne zaloge ni bilo mogoče shraniti",
+    "Product in development": "Izdelek v razvoju",
+    "Pay as development": "Plačaj kot razvoj",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count seja (:hours h) na tem izdelku v še nezaklenjenih plačilnih tednih je bila plačana po hitrosti. Jo plačam kot razvoj?|:count seji (:hours h) na tem izdelku v še nezaklenjenih plačilnih tednih sta bili plačani po hitrosti. Ju plačam kot razvoj?|:count seje (:hours h) na tem izdelku v še nezaklenjenih plačilnih tednih so bile plačane po hitrosti. Jih plačam kot razvoj?|:count sej (:hours h) na tem izdelku v še nezaklenjenih plačilnih tednih je bilo plačanih po hitrosti. Jih plačam kot razvoj?",
+    "First time made": "Prvič izdelano",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Prvič izdelano v Aiku: preklopiti na razvoj, preden se plača po hitrosti?",
+    "First time made in Aiku: switch the product to development?": "Prvič izdelano v Aiku: preklopiti izdelek na razvoj?",
+    "First time made in Aiku: :steps. Switch to development?": "Prvič izdelano v Aiku: :steps. Preklopiti na razvoj?",
+    "Switch to development": "Preklopi na razvoj",
+    "Also pay the sessions of weeks not yet locked as development": "Kot razvoj plačaj tudi seje še nezaklenjenih tednov",
+    "Band changed from :from to :to (:reason)": "Razred spremenjen iz :from v :to (:reason)",
+    "Choose a band": "Izberite razred"
 }

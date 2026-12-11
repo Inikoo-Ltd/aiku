@@ -2610,5 +2610,16 @@
     "Below minimum stock": "Zem minimālā krājuma",
     "Minimum stock levels": "Minimālā krājuma līmeņi",
     "Set minimum levels": "Iestatīt minimālos līmeņus",
-    "Failed to save the minimum stock": "Neizdevās saglabāt minimālo krājumu"
+    "Failed to save the minimum stock": "Neizdevās saglabāt minimālo krājumu",
+    "Product in development": "Produkts izstrādē",
+    "Pay as development": "Apmaksāt kā izstrādi",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count sesijas (:hours h) šim produktam vēl neslēgtās algas nedēļās ir apmaksātas pēc ātruma. Apmaksāt tās kā izstrādi?|:count sesija (:hours h) šim produktam vēl neslēgtās algas nedēļās ir apmaksāta pēc ātruma. Apmaksāt to kā izstrādi?|:count sesijas (:hours h) šim produktam vēl neslēgtās algas nedēļās ir apmaksātas pēc ātruma. Apmaksāt tās kā izstrādi?",
+    "First time made": "Izgatavots pirmo reizi",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Izgatavots pirmo reizi Aiku: pārslēgt uz izstrādi, pirms tiek apmaksāts pēc ātruma?",
+    "First time made in Aiku: switch the product to development?": "Izgatavots pirmo reizi Aiku: pārslēgt produktu uz izstrādi?",
+    "First time made in Aiku: :steps. Switch to development?": "Izgatavots pirmo reizi Aiku: :steps. Pārslēgt uz izstrādi?",
+    "Switch to development": "Pārslēgt uz izstrādi",
+    "Also pay the sessions of weeks not yet locked as development": "Apmaksāt kā izstrādi arī vēl neslēgto nedēļu sesijas",
+    "Band changed from :from to :to (:reason)": "Pakāpe mainīta no :from uz :to (:reason)",
+    "Choose a band": "Izvēlieties pakāpi"
 }

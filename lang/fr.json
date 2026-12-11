@@ -27666,5 +27666,16 @@
     "Minimum stock": "Stock minimum",
     "Below minimum, not on order": "Sous le minimum, non commandé",
     "Below minimum, on order": "Sous le minimum, en commande",
-    "SKOs whose stock fell below the minimum set on them": "SKO dont le stock est passé sous le minimum défini"
+    "SKOs whose stock fell below the minimum set on them": "SKO dont le stock est passé sous le minimum défini",
+    "Product in development": "Produit en développement",
+    "Pay as development": "Payer comme développement",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count session (:hours h) sur ce produit, dans des semaines de paie pas encore verrouillées, a été payée à la vitesse. La payer comme développement ?|:count sessions (:hours h) sur ce produit, dans des semaines de paie pas encore verrouillées, ont été payées à la vitesse. Les payer comme développement ?",
+    "First time made": "Première fabrication",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Première fabrication dans Aiku : le passer en développement avant qu'il soit payé à la vitesse ?",
+    "First time made in Aiku: switch the product to development?": "Première fabrication dans Aiku : passer le produit en développement ?",
+    "First time made in Aiku: :steps. Switch to development?": "Première fabrication dans Aiku : :steps. Passer en développement ?",
+    "Switch to development": "Passer en développement",
+    "Also pay the sessions of weeks not yet locked as development": "Payer aussi comme développement les sessions des semaines pas encore verrouillées",
+    "Band changed from :from to :to (:reason)": "Palier changé de :from à :to (:reason)",
+    "Choose a band": "Choisissez un palier"
 }

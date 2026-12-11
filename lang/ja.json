@@ -2068,5 +2068,16 @@
     "Minimum stock levels": "最低在庫レベル",
     "Set minimum levels": "最低レベルを設定",
     "Shortfall": "不足数",
-    "Failed to save the minimum stock": "最低在庫を保存できませんでした"
+    "Failed to save the minimum stock": "最低在庫を保存できませんでした",
+    "Product in development": "開発中の製品",
+    "Pay as development": "開発として支払う",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count件のセッション（:hours時間）がこの製品で、まだロックされていない給与週に速度で支払われました。開発として支払いますか？|:count件のセッション（:hours時間）がこの製品で、まだロックされていない給与週に速度で支払われました。開発として支払いますか？",
+    "First time made": "初回製造",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Aikuで初回製造：速度で支払われる前に開発に切り替えますか？",
+    "First time made in Aiku: switch the product to development?": "Aikuで初回製造：製品を開発に切り替えますか？",
+    "First time made in Aiku: :steps. Switch to development?": "Aikuで初回製造：:steps。開発に切り替えますか？",
+    "Switch to development": "開発に切り替える",
+    "Also pay the sessions of weeks not yet locked as development": "まだロックされていない週のセッションも開発として支払う",
+    "Band changed from :from to :to (:reason)": "バンドを:fromから:toに変更（:reason）",
+    "Choose a band": "バンドを選択"
 }

@@ -7726,5 +7726,16 @@
     "Minimum stock levels": "Рівні мінімального запасу",
     "Set minimum levels": "Встановити мінімальні рівні",
     "Shortfall": "Нестача",
-    "Failed to save the minimum stock": "Не вдалося зберегти мінімальний запас"
+    "Failed to save the minimum stock": "Не вдалося зберегти мінімальний запас",
+    "Product in development": "Продукт у розробці",
+    "Pay as development": "Оплатити як розробку",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count сесія (:hours год) на цьому продукті, у ще не закритих платіжних тижнях, оплачена за швидкістю. Оплатити її як розробку?|:count сесії (:hours год) на цьому продукті, у ще не закритих платіжних тижнях, оплачені за швидкістю. Оплатити їх як розробку?|:count сесій (:hours год) на цьому продукті, у ще не закритих платіжних тижнях, оплачені за швидкістю. Оплатити їх як розробку?",
+    "First time made": "Виготовляється вперше",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Виготовляється в Aiku вперше: перевести в розробку, перш ніж оплачувати за швидкістю?",
+    "First time made in Aiku: switch the product to development?": "Виготовляється в Aiku вперше: перевести продукт у розробку?",
+    "First time made in Aiku: :steps. Switch to development?": "Виготовляється в Aiku вперше: :steps. Перевести в розробку?",
+    "Switch to development": "Перевести в розробку",
+    "Also pay the sessions of weeks not yet locked as development": "Оплатити як розробку також сесії ще не закритих тижнів",
+    "Band changed from :from to :to (:reason)": "Рівень змінено з :from на :to (:reason)",
+    "Choose a band": "Виберіть рівень"
 }

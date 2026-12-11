@@ -13698,5 +13698,16 @@
     "Below minimum stock": "Sotto la scorta minima",
     "Minimum stock levels": "Livelli di scorta minima",
     "Set minimum levels": "Imposta livelli minimi",
-    "Failed to save the minimum stock": "Impossibile salvare la scorta minima"
+    "Failed to save the minimum stock": "Impossibile salvare la scorta minima",
+    "Product in development": "Prodotto in sviluppo",
+    "Pay as development": "Paga come sviluppo",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count sessione (:hours h) su questo prodotto, in settimane di paga non ancora bloccate, è stata pagata a velocità. Pagarla come sviluppo?|:count sessioni (:hours h) su questo prodotto, in settimane di paga non ancora bloccate, sono state pagate a velocità. Pagarle come sviluppo?",
+    "First time made": "Prima produzione",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Prima produzione in Aiku: passarlo a sviluppo prima che venga pagato a velocità?",
+    "First time made in Aiku: switch the product to development?": "Prima produzione in Aiku: passare il prodotto a sviluppo?",
+    "First time made in Aiku: :steps. Switch to development?": "Prima produzione in Aiku: :steps. Passare a sviluppo?",
+    "Switch to development": "Passa a sviluppo",
+    "Also pay the sessions of weeks not yet locked as development": "Paga come sviluppo anche le sessioni delle settimane non ancora bloccate",
+    "Band changed from :from to :to (:reason)": "Fascia cambiata da :from a :to (:reason)",
+    "Choose a band": "Scegli una fascia"
 }

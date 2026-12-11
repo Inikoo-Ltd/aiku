@@ -9664,5 +9664,16 @@
     "Minimum stock levels": "Razine minimalne zalihe",
     "Set minimum levels": "Postavi minimalne razine",
     "Shortfall": "Manjak",
-    "Failed to save the minimum stock": "Spremanje minimalne zalihe nije uspjelo"
+    "Failed to save the minimum stock": "Spremanje minimalne zalihe nije uspjelo",
+    "Product in development": "Proizvod u razvoju",
+    "Pay as development": "Plati kao razvoj",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count sesija (:hours h) na ovom proizvodu, u još nezaključanim tjednima plaće, plaćena je prema brzini. Platiti je kao razvoj?|:count sesije (:hours h) na ovom proizvodu, u još nezaključanim tjednima plaće, plaćene su prema brzini. Platiti ih kao razvoj?|:count sesija (:hours h) na ovom proizvodu, u još nezaključanim tjednima plaće, plaćeno je prema brzini. Platiti ih kao razvoj?",
+    "First time made": "Prvi put izrađeno",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Prvi put izrađeno u Aiku: prebaciti u razvoj prije nego što se plati prema brzini?",
+    "First time made in Aiku: switch the product to development?": "Prvi put izrađeno u Aiku: prebaciti proizvod u razvoj?",
+    "First time made in Aiku: :steps. Switch to development?": "Prvi put izrađeno u Aiku: :steps. Prebaciti u razvoj?",
+    "Switch to development": "Prebaci u razvoj",
+    "Also pay the sessions of weeks not yet locked as development": "Platiti kao razvoj i sesije još nezaključanih tjedana",
+    "Band changed from :from to :to (:reason)": "Razred promijenjen iz :from u :to (:reason)",
+    "Choose a band": "Odaberite razred"
 }

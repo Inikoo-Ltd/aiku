@@ -10527,5 +10527,16 @@
     "Minimum stock levels": "Minimilagernivåer",
     "Set minimum levels": "Ange miniminivåer",
     "Shortfall": "Underskott",
-    "Failed to save the minimum stock": "Det gick inte att spara minimilagret"
+    "Failed to save the minimum stock": "Det gick inte att spara minimilagret",
+    "Product in development": "Produkt under utveckling",
+    "Pay as development": "Betala som utveckling",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count session (:hours h) på denna produkt, i lönveckor som ännu inte är låsta, betalades efter hastighet. Betala den som utveckling?|:count sessioner (:hours h) på denna produkt, i lönveckor som ännu inte är låsta, betalades efter hastighet. Betala dem som utveckling?",
+    "First time made": "Tillverkas för första gången",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Tillverkas för första gången i Aiku: byta till utveckling innan det betalas efter hastighet?",
+    "First time made in Aiku: switch the product to development?": "Tillverkas för första gången i Aiku: byta produkten till utveckling?",
+    "First time made in Aiku: :steps. Switch to development?": "Tillverkas för första gången i Aiku: :steps. Byta till utveckling?",
+    "Switch to development": "Byt till utveckling",
+    "Also pay the sessions of weeks not yet locked as development": "Betala även sessioner i ännu inte låsta veckor som utveckling",
+    "Band changed from :from to :to (:reason)": "Nivå ändrad från :from till :to (:reason)",
+    "Choose a band": "Välj en nivå"
 }

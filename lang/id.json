@@ -24166,5 +24166,16 @@
     "Below minimum stock": "Di bawah stok minimum",
     "Minimum stock levels": "Tingkat stok minimum",
     "Set minimum levels": "Atur tingkat minimum",
-    "Failed to save the minimum stock": "Gagal menyimpan stok minimum"
+    "Failed to save the minimum stock": "Gagal menyimpan stok minimum",
+    "Product in development": "Produk dalam pengembangan",
+    "Pay as development": "Bayar sebagai pengembangan",
+    ":count session (:hours h) on this product, in pay weeks not yet locked, was paid by speed. Pay it as development?|:count sessions (:hours h) on this product, in pay weeks not yet locked, were paid by speed. Pay them as development?": ":count sesi (:hours j) pada produk ini, di minggu gaji yang belum dikunci, dibayar berdasarkan kecepatan. Bayar sebagai pengembangan?|:count sesi (:hours j) pada produk ini, di minggu gaji yang belum dikunci, dibayar berdasarkan kecepatan. Bayar sebagai pengembangan?",
+    "First time made": "Pertama kali dibuat",
+    "First time made in Aiku: switch it to development before it is paid by speed?": "Pertama kali dibuat di Aiku: alihkan ke pengembangan sebelum dibayar berdasarkan kecepatan?",
+    "First time made in Aiku: switch the product to development?": "Pertama kali dibuat di Aiku: alihkan produk ke pengembangan?",
+    "First time made in Aiku: :steps. Switch to development?": "Pertama kali dibuat di Aiku: :steps. Alihkan ke pengembangan?",
+    "Switch to development": "Alihkan ke pengembangan",
+    "Also pay the sessions of weeks not yet locked as development": "Bayar juga sesi dari minggu yang belum dikunci sebagai pengembangan",
+    "Band changed from :from to :to (:reason)": "Band diubah dari :from ke :to (:reason)",
+    "Choose a band": "Pilih band"
 }
