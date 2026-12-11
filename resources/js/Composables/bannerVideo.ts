@@ -1,6 +1,6 @@
 export type BannerVideo = { kind: "file" | "iframe", src: string }
 
-const youtubeId = (url: URL): string | null => {
+export const youtubeId = (url: URL): string | null => {
 	const host = url.hostname.replace(/^(www|m)\./, "")
 	if (host === "youtu.be") {
 		return url.pathname.split("/")[1] || null
@@ -12,7 +12,7 @@ const youtubeId = (url: URL): string | null => {
 	return null
 }
 
-const vimeoVideo = (url: URL): { id: string, hash: string | null } | null => {
+export const vimeoVideo = (url: URL): { id: string, hash: string | null } | null => {
 	if (url.hostname !== "vimeo.com" && !url.hostname.endsWith(".vimeo.com")) {
 		return null
 	}

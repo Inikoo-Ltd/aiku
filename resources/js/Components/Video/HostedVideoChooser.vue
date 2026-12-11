@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue"
+import { computed, ref, watch } from "vue"
 import axios from "axios"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
@@ -13,15 +13,17 @@ import { useHostedVideoUpload } from "@/Composables/useHostedVideoUpload"
 type HostedVideo = { url: string; poster: string | null; title: string | null }
 
 const props = defineProps<{
-	chooseOnly?: boolean
+	savesUploadOnModel?: boolean
 	disabled?: boolean
 }>()
 
 const emits = defineEmits<{
 	(e: "chosen", url: string): void
+	(e: "uploaded", key: string): void
 }>()
 
-const { upload, progress, isConverting, error } = useHostedVideoUpload()
+const { upload, sendToStorage, progress, isConverting, error } = useHostedVideoUpload()
+const isBusy = computed(() => props.disabled || progress.value !== null || isConverting.value)
 const fileInput = ref<HTMLInputElement | null>(null)
 
 const isGalleryOpen = ref(false)
@@ -64,6 +66,13 @@ const onFileChosen = async (event: Event) => {
 	if (!file) {
 		return
 	}
+	if (props.savesUploadOnModel) {
+		const key = await sendToStorage(file)
+		if (key) {
+			emits("uploaded", key)
+		}
+		return
+	}
 	const url = await upload(file)
 	if (url) {
 		emits("chosen", url)
@@ -74,19 +83,19 @@ const onFileChosen = async (event: Event) => {
 <template>
 	<div class="space-y-2">
 		<div class="flex flex-wrap items-center gap-2">
-			<Button v-if="!props.chooseOnly" type="tertiary" :label="ctrans('Upload video')" :disabled="props.disabled || progress !== null || isConverting" @click="fileInput?.click()">
+			<Button type="tertiary" :label="ctrans('Upload video')" :disabled="isBusy" @click="fileInput?.click()">
 				<template #icon>
 					<FontAwesomeIcon :icon="faUpload" fixed-width />
 				</template>
 			</Button>
-			<Button type="tertiary" :label="ctrans('Choose from our videos')" :disabled="props.disabled || progress !== null || isConverting" @click="openGallery">
+			<Button type="tertiary" :label="ctrans('Choose from our videos')" :disabled="isBusy" @click="openGallery">
 				<template #icon>
 					<FontAwesomeIcon :icon="faFilm" fixed-width />
 				</template>
 			</Button>
-			<input v-if="!props.chooseOnly" ref="fileInput" type="file" accept="video/mp4,video/quicktime,video/x-m4v,video/webm,.mp4,.mov,.m4v,.webm" class="hidden" @change="onFileChosen" />
+			<input ref="fileInput" type="file" accept="video/mp4,video/quicktime,video/x-m4v,video/webm,.mp4,.mov,.m4v,.webm" class="hidden" @change="onFileChosen" />
 		</div>
-		<p v-if="!props.chooseOnly" class="text-xs text-gray-400">{{ ctrans("MP4, MOV, M4V or WebM, up to 2 GB") }}</p>
+		<p class="text-xs text-gray-400">{{ ctrans("MP4, MOV, M4V or WebM, up to 2 GB") }}</p>
 
 		<div v-if="progress !== null" class="space-y-1">
 			<div class="h-1.5 overflow-hidden rounded bg-gray-100">

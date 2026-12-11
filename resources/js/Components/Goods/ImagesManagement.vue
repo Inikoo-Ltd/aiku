@@ -3,9 +3,8 @@ import { computed, onBeforeUnmount, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { useUploadLimits } from "@/Composables/useUploadLimits"
-import { notify } from "@kyvg/vue3-notification"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faImage, faMusic, faPencil, faPhotoVideo, faUnlink, faUpload, faVideo, faInfoCircle, faTimes, faCheck } from "@fal"
+import { faImage, faMusic, faPencil, faPhotoVideo, faUnlink, faUpload, faVideo, faTimes } from "@fal"
 import AudioWaveform from "@/Components/Pure/AudioWaveform.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import GalleryDialog from "@/Components/Utils/GalleryManagement/GalleryDialog.vue"
@@ -15,7 +14,7 @@ import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
 import ProgressBar from "primevue/progressbar"
 import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
-import HostedVideoChooser from "@/Components/Video/HostedVideoChooser.vue"
+import VideoPicker from "@/Components/Video/VideoPicker.vue"
 import Tag from "@/Components/Tag.vue"
 import { capitalize } from "lodash-es"
 import { resolveImageDropAction, type DraggedImage } from "@/Composables/useImageDropAction"
@@ -64,8 +63,6 @@ const selectedImageToPlace = ref<DraggedImage | null>(null)
 const loadingSubmit = ref<null | number | string>(null)
 const isModalEditVideo = ref(false)
 const selectedVideoToUpdate = ref<any>(null)
-const videoFileInput = ref<HTMLInputElement | null>(null)
-const videoUploadProgress = ref<number | null>(null)
 const videoError = ref<string | null>(null)
 const convertingVideoColumn = ref<string | null>(null)
 const readyVideoColumn = ref<string | null>(null)
@@ -80,15 +77,13 @@ const altInput = ref<string>("")
 const isModalGallery = ref(false)
 
 
-/* ---------------------------
-   Helpers
----------------------------- */
-function notifySuccess(msg: string) {
-    notify({ title: ctrans("Success"), text: msg, type: "success" })
-}
+const listError = ref<string | null>(null)
+const boxErrors = ref<Record<string, string>>({})
+const altError = ref<string | null>(null)
 
-function notifyError(msg: string) {
-    notify({ title: ctrans("Error"), text: msg, type: "error" })
+function setBoxError(column: string, message: string | null) {
+    const { [column]: _removed, ...others } = boxErrors.value
+    boxErrors.value = message ? { ...others, [column]: message } : others
 }
 
 /* ---------------------------
@@ -102,43 +97,24 @@ function onSubmitImage(payload: any, categoryBox: any) {
             preserveScroll: true,
             preserveState: true,
             only: ["images_category_box"],
-            onStart: () => (
+            onStart: () => {
                 loadingSubmit.value = categoryBox.column_in_db
-            ),
+                setBoxError(categoryBox.column_in_db, null)
+            },
             onSuccess: () => {
                 router.reload({ only: ["images"] })
-                notifySuccess(
-                    ctrans("Successfully set image for :category", { category: categoryBox.label })
-                )
             },
-            onError: (e) => {
-                console.error(e)
-                notifyError(ctrans("Failed to set image"))
+            onError: (errors) => {
+                setBoxError(categoryBox.column_in_db, errors[categoryBox.column_in_db] || ctrans("Failed to set image"))
             },
             onFinish: () => (loadingSubmit.value = null),
         }
     )
 }
 
-function normalizeVideoUrl(url: string): string {
-    if (!url) return ""
-
-    // YouTube: standardize to embed link
-    const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/)
-    if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`
-
-    // Vimeo: convert to embed
-    const vimeoMatch = url.match(/vimeo\.com\/(\d+)/)
-    if (vimeoMatch) return `https://player.vimeo.com/video/${vimeoMatch[1]}`
-
-    // Default: return as-is
-    return url
-}
-
 function openVideoDialog(categoryBox: any) {
     selectedVideoToUpdate.value = { ...categoryBox }
     videoError.value = null
-    videoUploadProgress.value = null
     readyVideoColumn.value = null
     isModalEditVideo.value = true
 }
@@ -204,7 +180,7 @@ function waitForConvertedVideo(column: string, previousUrl: string) {
 
 onBeforeUnmount(stopWaitingForConvertedVideo)
 
-function saveVideo(payload: Record<string, string>, onSaved: () => void) {
+function saveVideo(payload: Record<string, string | null>, onSaved: () => void) {
     router.patch(
         route(props.data.images_update_route.name, props.data.images_update_route.parameters),
         payload,
@@ -225,64 +201,25 @@ function saveVideo(payload: Record<string, string>, onSaved: () => void) {
     )
 }
 
-function onHostedVideoChosen(url: string) {
-    selectedVideoToUpdate.value.url = url
-    onSubmitVideoUrl()
+function onVideoChosen(url: string) {
+    videoError.value = null
+    saveVideo({ [selectedVideoToUpdate.value.column_in_db]: url }, () => (isModalEditVideo.value = false))
 }
 
-function onSubmitVideoUrl() {
+function onVideoRemoved() {
     videoError.value = null
-    saveVideo(
-        { [selectedVideoToUpdate.value.column_in_db]: normalizeVideoUrl(selectedVideoToUpdate.value?.url || "") },
-        () => (isModalEditVideo.value = false)
-    )
+    saveVideo({ [selectedVideoToUpdate.value.column_in_db]: null }, () => (isModalEditVideo.value = false))
 }
 
 /**
- * The file goes from the browser straight to the video storage, so its size is not limited by Aiku's request time.
- * A plain XMLHttpRequest, not axios: the storage only accepts the Content-Type header, and axios adds others.
+ * The model's own update action converts the uploaded file and saves it, so the dialog can be closed meanwhile.
  */
-function putVideoFile(url: string, file: File, contentType: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const request = new XMLHttpRequest()
-        request.open("PUT", url)
-        request.setRequestHeader("Content-Type", contentType)
-        request.upload.onprogress = (event) => {
-            if (event.lengthComputable) {
-                videoUploadProgress.value = Math.round((event.loaded / event.total) * 100)
-            }
-        }
-        request.onload = () => (request.status >= 200 && request.status < 300 ? resolve() : reject(new Error(String(request.status))))
-        request.onerror = () => reject(new Error("network"))
-        request.send(file)
-    })
-}
-
-async function onUploadVideoFile(event: Event) {
-    const input = event.target as HTMLInputElement
-    const file = input.files?.[0]
-    input.value = ""
-    if (!file) return
-
+function onVideoUploaded(key: string) {
     const column = selectedVideoToUpdate.value.column_in_db
     const previousUrl = savedVideoUrl(column)
     videoError.value = null
     readyVideoColumn.value = null
-    videoUploadProgress.value = 0
-
-    try {
-        const { data } = await axios.post(route("grp.models.video_upload_url"), {
-            extension: file.name.split(".").pop()?.toLowerCase() || "",
-            size: file.size,
-        })
-        await putVideoFile(data.url, file, data.content_type)
-        saveVideo({ video_upload: data.key }, () => waitForConvertedVideo(column, previousUrl))
-    } catch (e: any) {
-        const errors = e?.response?.data?.errors
-        videoError.value = errors?.extension?.[0] || errors?.size?.[0] || ctrans("The video could not be uploaded. Please try again.")
-    } finally {
-        videoUploadProgress.value = null
-    }
+    saveVideo({ video_upload: key }, () => waitForConvertedVideo(column, previousUrl))
 }
 
 
@@ -415,6 +352,7 @@ async function uploadFiles(files: FileList | File[], loadingKey: string = "uploa
 
     try {
         loadingSubmit.value = loadingKey
+        listError.value = null
 
         for (const batch of batchesUnderPostLimit(Array.from(files))) {
             const formData = new FormData()
@@ -428,10 +366,13 @@ async function uploadFiles(files: FileList | File[], loadingKey: string = "uploa
             uploadedMediaIds.push(...(data?.media_ids ?? []))
         }
 
-        notifySuccess(ctrans("Image(s) uploaded successfully"))
     } catch (e: any) {
-        console.error(e)
-        notifyError(e?.response?.status === 422 ? ctrans("Only JPG, PNG or GIF images are allowed") : ctrans("Failed to upload image(s)"))
+        const message = e?.response?.status === 422 ? ctrans("Only JPG, PNG or GIF images are allowed") : ctrans("Failed to upload image(s)")
+        if (loadingKey === "upload") {
+            listError.value = message
+        } else {
+            setBoxError(loadingKey, message)
+        }
     } finally {
         loadingSubmit.value = null
         if (reloadList || !uploadedMediaIds.length) {
@@ -497,15 +438,18 @@ async function onPickGalleryImages(selectedImages: any[]) {
             images: selectedImages.map((image) => image.id),
         })
 
-        notifySuccess(ctrans("Image(s) added successfully"))
+        listError.value = null
         isModalGallery.value = false
         router.reload({ only: ["images"] })
     } catch (e) {
-        console.error(e)
-        notifyError(ctrans("Failed to add image(s) from gallery"))
+        listError.value = ctrans("Failed to add image(s) from gallery")
     } finally {
         loadingSubmit.value = null
     }
+}
+
+function audioBoxColumn(): string {
+    return props.data.images_category_box?.find((categoryBox) => categoryBox.type === "audio")?.column_in_db ?? "audio"
 }
 
 async function uploadAudioFile(event: Event) {
@@ -523,11 +467,10 @@ async function uploadAudioFile(event: Event) {
             formData,
             { headers: { "Content-Type": "multipart/form-data" } }
         )
-        notifySuccess(ctrans("Sound sample uploaded successfully"))
+        setBoxError(audioBoxColumn(), null)
         router.reload({ only: ["images"] })
     } catch (e) {
-        console.error(e)
-        notifyError(ctrans("Failed to upload sound sample"))
+        setBoxError(audioBoxColumn(), ctrans("Failed to upload sound sample"))
     } finally {
         loadingSubmit.value = null
         input.value = ""
@@ -544,6 +487,7 @@ function onDeletefilesInBox(categoryBox: any) {
 function openEditAlt(item: any) {
     selectedImageToEditAlt.value = item
     altInput.value = item?.alt ?? ""
+    altError.value = null
     isModalEditAlt.value = true
 }
 
@@ -562,11 +506,10 @@ function onSubmitAlt() {
             preserveState: true,
             onStart: () => (loadingSubmit.value = "alt"),
             onSuccess: () => {
-                notifySuccess(ctrans("Alt text updated"))
                 router.reload({ only: ["images"] })
                 isModalEditAlt.value = false
             },
-            onError: () => notifyError(ctrans("Failed to update alt text")),
+            onError: (errors) => (altError.value = errors.alt || ctrans("Failed to update alt text")),
             onFinish: () => (loadingSubmit.value = null),
         }
     )
@@ -586,10 +529,10 @@ function onDeleteFilesInList(categoryBox: any) {
             only: ["images_category_box"],
             onStart: () => (loadingSubmit.value = categoryBox.column_in_db ?? categoryBox.id),
             onSuccess: () => {
-                notifySuccess(ctrans("File deleted successfully"))
+                listError.value = null
                 router.reload({ only: ["images"] })
             },
-            onError: () => notifyError(ctrans("Failed to delete file")),
+            onError: () => (listError.value = ctrans("Failed to delete file")),
             onFinish: () => (loadingSubmit.value = null),
         }
     )
@@ -616,9 +559,9 @@ function onDeleteFilesInList(categoryBox: any) {
                 <li v-for="categoryBox in props.data.images_category_box" :key="categoryBox.column_in_db"
                     class="relative flex flex-col overflow-hidden rounded-xl border bg-gray-50 transition duration-300 ease-in-out"
                     :class="{
-                        'border-blue-500 ring-2 ring-blue-300 bg-blue-50 shadow-md': activeCategory === categoryBox.column_in_db,
+                        'border-[var(--app-accent)] ring-2 ring-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] shadow-md': activeCategory === categoryBox.column_in_db,
                         ' cursor-not-allowed': !editable,
-                        'border-dashed border-blue-400 cursor-pointer': selectedImageToPlace && categoryBox.type === 'image'
+                        'border-dashed border-[var(--app-accent)] cursor-pointer': selectedImageToPlace && categoryBox.type === 'image'
                     }" @click="onPlaceSelectedImage(categoryBox)" v-bind="editable && categoryBox.type === 'image'
                         ? {
                             onDragover: (e) => e.preventDefault(),
@@ -658,7 +601,7 @@ function onDeleteFilesInList(categoryBox: any) {
                                 :class="loadingSubmit !== null ? 'text-gray-300 pointer-events-none' : 'text-red-600 cursor-pointer'" v-tooltip="ctrans('Delete audio')" fixed-width />
                             <FontAwesomeIcon v-if="(categoryBox.images || categoryBox.url) && editable" :icon="faUnlink"
                                 @click.stop="() => onDeletefilesInBox(categoryBox)" class="text-xs"
-                                :class="loadingSubmit !== null ? 'text-gray-300 pointer-events-none' : 'text-red-600 cursor-pointer'" v-tooltip="ctrans('Delete image')" fixed-width />
+                                :class="loadingSubmit !== null ? 'text-gray-300 pointer-events-none' : 'text-red-600 cursor-pointer'" v-tooltip="categoryBox.type == 'video' ? ctrans('Remove video') : ctrans('Delete image')" fixed-width />
                         </div>
                     </div>
 
@@ -709,7 +652,7 @@ function onDeleteFilesInList(categoryBox: any) {
                         <div v-else class="flex flex-col items-center justify-center text-gray-400">
                             <FontAwesomeIcon :icon="faVideo" class="mb-1 text-2xl" fixed-width />
                             <span class="text-[12px] font-medium">
-                                {{ ctrans("Click to edit video here") }}
+                                {{ ctrans("Click to add a video") }}
                             </span>
                         </div>
 
@@ -721,11 +664,13 @@ function onDeleteFilesInList(categoryBox: any) {
 
                         <!-- Drag overlay -->
                         <div v-show="activeCategory === categoryBox.column_in_db && editable"
-                            class="absolute inset-0 bg-blue-200 bg-opacity-30 border-2 border-dashed border-blue-500 rounded-md pointer-events-none">
+                            class="absolute inset-0 bg-[var(--app-accent-soft)] opacity-50 border-2 border-dashed border-[var(--app-accent)] rounded-md pointer-events-none">
                         </div>
                     </div>
 
-
+                    <p v-if="boxErrors[categoryBox.column_in_db]" class="px-3 py-1.5 text-xs text-red-600">
+                        {{ boxErrors[categoryBox.column_in_db] }}
+                    </p>
                 </li>
             </TransitionGroup>
         </div>
@@ -751,8 +696,10 @@ function onDeleteFilesInList(categoryBox: any) {
                 </div>
             </div>
 
+            <p v-if="listError" class="mb-2 text-xs text-red-600">{{ listError }}</p>
+
             <div v-if="editable" class="mb-2 rounded px-2 py-1 text-[11px]"
-                :class="selectedImageToPlace ? 'bg-blue-50 text-blue-700' : 'text-gray-400'">
+                :class="selectedImageToPlace ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'text-gray-400'">
                 {{ selectedImageToPlace
                     ? ctrans("Now pick the media box for this image, or click it again to cancel")
                     : ctrans("Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box") }}
@@ -760,12 +707,12 @@ function onDeleteFilesInList(categoryBox: any) {
 
             <!-- Drop Zone -->
             <div class="relative flex-1 overflow-y-auto rounded-lg  transition scrollbar-thin scrollbar-thumb-gray-300 hover:scrollbar-thumb-gray-400"
-                :class="isDragOver ? 'border-blue-400 bg-blue-50 shadow-md' : 'border-gray-200'"
+                :class="isDragOver ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] shadow-md' : 'border-gray-200'"
                 @dragover.prevent="isDragOver = true" @dragleave="isDragOver = false"
                 @drop.prevent="onDropFile($event); isDragOver = false">
                 <!-- Overlay  drag -->
                 <div v-if="isDragOver && editable" class="absolute inset-0 z-10 flex flex-col items-center justify-center
-             bg-blue-50/80 backdrop-blur-sm text-blue-500 pointer-events-none">
+             bg-[var(--app-accent-soft)] backdrop-blur-sm text-[var(--app-accent)] pointer-events-none">
                     <FontAwesomeIcon :icon="faUpload" class="text-3xl mb-2" fixed-width />
                     <p class="text-sm font-medium">{{ ctrans("Drop files to upload") }}</p>
                 </div>
@@ -785,8 +732,8 @@ function onDeleteFilesInList(categoryBox: any) {
 
                     <!-- if has gambar -->
                     <article v-else v-for="item in props.data.images" :key="item.id" class="group flex items-center justify-between gap-3 p-1 bg-white mb-1 border
-              hover:shadow-md hover:border-blue-400 transition" :draggable="editable" :class="{
-                            'border-blue-500 ring-2 ring-blue-300 bg-blue-50': selectedImageToPlace?.id === item?.id,
+              hover:shadow-md hover:border-[var(--app-accent)] transition" :draggable="editable" :class="{
+                            'border-[var(--app-accent)] ring-2 ring-[var(--app-accent-muted)] bg-[var(--app-accent-soft)]': selectedImageToPlace?.id === item?.id,
                             'cursor-pointer': editable
                         }" @click="onToggleImageToPlace(item)"
                         @dragstart="(e) => editable ? onStartDrag(e, item) : null"
@@ -824,7 +771,7 @@ function onDeleteFilesInList(categoryBox: any) {
                                     </span>                                    
                                     <button v-if="canEdit && data?.update_image_alt_route" type="button"
                                         @click.stop="openEditAlt(item)"
-                                        class="text-gray-400 hover:text-blue-600 transition"
+                                        class="text-gray-400 hover:text-[var(--app-accent)] transition"
                                         v-tooltip="ctrans('Edit alt text')">
                                         <FontAwesomeIcon :icon="faPencil" class="text-[10px]" fixed-width />
                                     </button>
@@ -862,26 +809,8 @@ function onDeleteFilesInList(categoryBox: any) {
     <GalleryDialog v-model:visible="isModalGallery" :header="ctrans('Select Images')" :tabs="['images_uploaded', 'stock_images']"
         @submitSelectedImages="onPickGalleryImages" />
 
-    <Dialog v-model:visible="isModalEditVideo" modal :header="ctrans('Video')" :style="{ width: '40rem' }">
+    <Dialog v-model:visible="isModalEditVideo" modal :header="selectedVideoToUpdate?.label || ctrans('Video')" :style="{ width: '40rem' }">
         <div class="space-y-4">
-            <div class="flex items-center gap-2">
-                <InputText v-model="selectedVideoToUpdate.url" placeholder="https://youtube.com/..." class="w-full"
-                    :disabled="videoUploadProgress !== null || isVideoConverting" />
-                <Button type="tertiary" class="shrink-0" :label="ctrans('Upload video')"
-                    :disabled="videoUploadProgress !== null || loadingSubmit === 'video'" @click="videoFileInput?.click()">
-                    <template #icon>
-                        <FontAwesomeIcon :icon="faUpload" fixed-width aria-hidden="true" />
-                    </template>
-                </Button>
-                <input ref="videoFileInput" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm"
-                    class="hidden" @change="onUploadVideoFile" />
-            </div>
-
-            <HostedVideoChooser choose-only :disabled="videoUploadProgress !== null || isVideoConverting || loadingSubmit === 'video'"
-                @chosen="onHostedVideoChosen" />
-
-            <ProgressBar v-if="videoUploadProgress !== null" :value="videoUploadProgress" />
-
             <div v-if="isVideoConverting" class="space-y-2">
                 <ProgressBar mode="indeterminate" class="h-1.5" />
                 <p class="text-sm text-gray-600">
@@ -896,25 +825,18 @@ function onDeleteFilesInList(categoryBox: any) {
                 {{ ctrans("The video is ready and saved.") }}
             </p>
 
-            <div v-if="!isVideoConverting && selectedVideoToUpdate?.url" class="w-full aspect-video">
-                <HostedOrEmbedVideo class="w-full h-full rounded-md" :src="selectedVideoToUpdate.url" />
-            </div>
+            <VideoPicker v-if="!isVideoConverting" saves-upload-on-model :src="selectedVideoToUpdate?.url"
+                :disabled="loadingSubmit === 'video'"
+                @chosen="onVideoChosen" @uploaded="onVideoUploaded" @removed="onVideoRemoved" />
 
-            <p v-if="videoError" class="text-xs text-red-500">{{ videoError }}</p>
+            <p v-if="videoError" class="text-xs text-red-600">{{ videoError }}</p>
         </div>
 
         <template #footer>
             <div class="flex w-full gap-2">
-                <Button type="tertiary" class="shrink-0" :label="isVideoConverting || isVideoReady ? ctrans('Close') : ctrans('Cancel')"
-                    @click="isModalEditVideo = false">
+                <Button type="tertiary" class="shrink-0" :label="ctrans('Close')" @click="isModalEditVideo = false">
                     <template #icon>
                         <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
-                    </template>
-                </Button>
-                <Button v-if="!isVideoConverting && !isVideoReady" type="primary" full :label="ctrans('Save link')"
-                    :loading="loadingSubmit === 'video'" :disabled="videoUploadProgress !== null" @click="onSubmitVideoUrl()">
-                    <template #icon>
-                        <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
                     </template>
                 </Button>
             </div>
@@ -928,6 +850,7 @@ function onDeleteFilesInList(categoryBox: any) {
             </p>
             
             <InputText v-model="altInput" :placeholder="ctrans('Describe the image for SEO & accessibility')" class="w-full" />
+            <p v-if="altError" class="text-xs text-red-600">{{ altError }}</p>
         </div>
 
         <template #footer>
