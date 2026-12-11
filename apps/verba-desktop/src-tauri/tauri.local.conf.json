@@ -1,5 +1,14 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Verba Local",
-  "identifier": "io.aiku.verba-local"
+  "identifier": "io.aiku.verba-local",
+  "bundle": {
+    "icon": [
+      "icons-local/32x32.png",
+      "icons-local/128x128.png",
+      "icons-local/128x128@2x.png",
+      "icons-local/icon.icns",
+      "icons-local/icon.ico"
+    ]
+  }
 }

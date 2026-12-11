@@ -1,4 +1,6 @@
 {
+    "replied to a thread:": "відповів(ла) у гілці:",
+    "Enter saves, Shift+Enter adds a new line, Esc cancels": "Enter зберігає, Shift+Enter додає рядок, Esc скасовує",
     "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "Вони є в цьому каналі в Slack, але не мають пов’язаного облікового запису aiku, тож відоме лише їхнє ім’я в Slack.",
     ":count apps": {
         "one": ":count застосунок",
@@ -552,7 +554,6 @@
     "Not delivered yet": "Ще не доставлено",
     "Not saved after the call.": "Не зберігається після дзвінка.",
     "Not scheduled: :problem": "Не заплановано: :problem",
-    "Not sent: :problem. Your message is still in the box.": "Не надіслано: :problem. Ваше повідомлення все ще в полі.",
     "Not sent: :reason": "Не надіслано: :reason",
     "Not sure": "Не впевнений",
     "Nothing found": "Нічого не знайдено",

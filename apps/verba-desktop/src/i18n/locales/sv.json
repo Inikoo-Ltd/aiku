@@ -1,4 +1,6 @@
 {
+    "replied to a thread:": "svarade i en tråd:",
+    "Enter saves, Shift+Enter adds a new line, Esc cancels": "Enter sparar, Skift+Enter lägger till en rad, Esc avbryter",
     "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "De finns i den här kanalen på Slack men har inget kopplat aiku-konto, så bara deras Slack-namn är känt.",
     ":count apps": {
         "one": ":count app",
@@ -544,7 +546,6 @@
     "Not delivered yet": "Inte levererat än",
     "Not saved after the call.": "Sparas inte efter samtalet.",
     "Not scheduled: :problem": "Inte schemalagt: :problem",
-    "Not sent: :problem. Your message is still in the box.": "Inte skickat: :problem. Ditt meddelande finns kvar i rutan.",
     "Not sent: :reason": "Inte skickat: :reason",
     "Not sure": "Osäker",
     "Nothing found": "Inget hittades",

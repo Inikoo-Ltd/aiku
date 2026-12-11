@@ -694,8 +694,11 @@ async function refreshNewestSlackPage(channelId: number) {
     }
 }
 
+export const slackLiveTicks = reactive<Record<number, number>>({})
+
 function receiveSlackMessage(payload: Record<string, unknown>) {
     const channelId = Number(payload.channel_id)
+    slackLiveTicks[channelId] = (slackLiveTicks[channelId] ?? 0) + 1
     const desk = allDesks.value.find((candidate) => candidate.id === channelId)
     const pairedChat = verbaDmForDesk(channelId)
     const target: ChatTarget = pairedChat ? { kind: "verba", ulid: pairedChat.ulid } : { kind: "slack", id: channelId }
@@ -859,6 +862,7 @@ export function stopVerba() {
     clearTimeout(deskReloadTimer)
     clearTimeout(activityRefreshTimer)
     pendingSends.clear()
+    pendingSlackSends.clear()
     loadingChats.clear()
     loadingDesks.clear()
     desksMissedWhileLoading.clear()
@@ -1092,21 +1096,7 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
         return
     }
     if (target.kind === "slack") {
-        const text = outgoing.body?.trim() ?? ""
-        const notifyEveryone = notifiesEveryone(text)
-        if (outgoing.voice) {
-            const [fileId, transcript] = await Promise.all([
-                uploadSlackFile(target.id, outgoing.voice.file, "voice-message.webm"),
-                transcribeVoice(outgoing.voice.file).catch(() => ""),
-            ])
-            await sendSlackFiles(target.id, { fileIds: [fileId], text: `🎤 ${transcript.trim() || t("Voice message")}` })
-        } else if (outgoing.files?.length) {
-            const fileIds = await Promise.all(outgoing.files.map((file) => uploadSlackFile(target.id, file)))
-            await sendSlackFiles(target.id, { fileIds, text, notifyEveryone })
-        } else if (text) {
-            await postSlackMessage(target.id, text, { notifyEveryone })
-        }
-        await refreshNewestSlackPage(target.id)
+        await sendToSlackChannel(target.id, outgoing)
         return
     }
     const replyTo = verba.replyTo
@@ -1121,10 +1111,7 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
         reply_to: replyTo ? { id: replyTo.id, user_id: replyTo.user_id, user_name: replyTo.user_name, text: replyTo.body ?? "" } : null,
         created_at: new Date().toISOString(),
         local_state: "sending",
-        local_files: (outgoing.files ?? []).map((file) => {
-            const kind = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : "file"
-            return { name: file.name, kind, url: kind === "file" ? null : URL.createObjectURL(file), size: file.size }
-        }),
+        local_files: localFilesOf(outgoing),
         local_voice: outgoing.voice ? { url: URL.createObjectURL(outgoing.voice.file), seconds: outgoing.voice.seconds } : null,
     }
     verba.messages[target.ulid] ??= []
@@ -1135,6 +1122,94 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
 
 let nextLocalId = 0
 const pendingSends = new Map<number, { ulid: string, outgoing: OutgoingMessage }>()
+const pendingSlackSends = new Map<number, { channelId: number, outgoing: OutgoingMessage }>()
+
+function localFilesOf(outgoing: OutgoingMessage) {
+    return (outgoing.files ?? []).map((file) => {
+        const kind: "image" | "video" | "file" = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : "file"
+        return { name: file.name, kind, url: kind === "file" ? null : URL.createObjectURL(file), size: file.size }
+    })
+}
+
+async function postToSlackChannel(channelId: number, outgoing: OutgoingMessage) {
+    const text = outgoing.body?.trim() ?? ""
+    const notifyEveryone = notifiesEveryone(text)
+    if (outgoing.voice) {
+        const [fileId, transcript] = await Promise.all([
+            uploadSlackFile(channelId, outgoing.voice.file, "voice-message.webm"),
+            transcribeVoice(outgoing.voice.file).catch(() => ""),
+        ])
+        await sendSlackFiles(channelId, { fileIds: [fileId], text: `🎤 ${transcript.trim() || t("Voice message")}` })
+    } else if (outgoing.files?.length) {
+        const fileIds = await Promise.all(outgoing.files.map((file) => uploadSlackFile(channelId, file)))
+        await sendSlackFiles(channelId, { fileIds, text, notifyEveryone })
+    } else if (text) {
+        await postSlackMessage(channelId, text, { notifyEveryone })
+    }
+}
+
+async function sendToSlackChannel(channelId: number, outgoing: OutgoingMessage) {
+    if (!outgoing.voice && !outgoing.files?.length && !outgoing.body?.trim()) {
+        return
+    }
+    nextLocalId -= 1
+    const local: SlackMessage = {
+        id: nextLocalId,
+        ts: (Date.now() / 1000).toFixed(6),
+        sent_at: new Date().toISOString(),
+        author: { user_id: verba.myId, name: verba.settings?.chat_name ?? session.user?.name ?? "", avatar: avatarUrlOf(verba.myId) },
+        text: outgoing.voice ? `🎤 ${t("Voice message")}` : outgoing.body?.trim() ?? "",
+        local_state: "sending",
+        local_files: localFilesOf(outgoing),
+    }
+    verba.slackMessages[channelId] = [...(verba.slackMessages[channelId] ?? []), local]
+    pendingSlackSends.set(local.id, { channelId, outgoing })
+    await deliverSlackLocal(local.id)
+}
+
+function slackLocalMessage(localId: number, channelId: number) {
+    return verba.slackMessages[channelId]?.find((message) => message.id === localId)
+}
+
+function dropSlackLocal(localId: number, channelId: number) {
+    const loaded = verba.slackMessages[channelId]
+    if (loaded) {
+        verba.slackMessages[channelId] = loaded.filter((message) => message.id !== localId)
+    }
+}
+
+async function deliverSlackLocal(localId: number) {
+    const pending = pendingSlackSends.get(localId)
+    if (!pending) {
+        return
+    }
+    const local = slackLocalMessage(localId, pending.channelId)
+    if (local) {
+        local.local_state = "sending"
+        local.local_error = null
+    }
+    try {
+        await postToSlackChannel(pending.channelId, pending.outgoing)
+        pendingSlackSends.delete(localId)
+        await refreshNewestSlackPage(pending.channelId).catch(() => undefined)
+        dropSlackLocal(localId, pending.channelId)
+        local?.local_files?.forEach((file) => file.url && setTimeout(() => URL.revokeObjectURL(file.url!), 5000))
+    } catch (error) {
+        const failed = slackLocalMessage(localId, pending.channelId)
+        if (failed) {
+            failed.local_state = "failed"
+            failed.local_error = firstProblemOf(error)
+        }
+    }
+}
+
+export const retrySlackLocalMessage = (localId: number) => deliverSlackLocal(localId)
+
+export function discardSlackLocalMessage(channelId: number, message: SlackMessage) {
+    pendingSlackSends.delete(message.id)
+    message.local_files?.forEach((file) => file.url && URL.revokeObjectURL(file.url))
+    dropSlackLocal(message.id, channelId)
+}
 
 function localMessage(localId: number, ulid: string) {
     return verba.messages[ulid]?.find((message) => message.id === localId)

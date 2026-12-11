@@ -1,4 +1,6 @@
 {
+    "replied to a thread:": "respondió en un hilo:",
+    "Enter saves, Shift+Enter adds a new line, Esc cancels": "Enter guarda, Mayús+Enter añade una línea, Esc cancela",
     "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "Están en este canal en Slack pero no tienen una cuenta de aiku vinculada, así que solo se conoce su nombre de Slack.",
     ":count apps": {
         "one": ":count aplicación",
@@ -548,7 +550,6 @@
     "Not delivered yet": "Aún no entregado",
     "Not saved after the call.": "No se guarda después de la llamada.",
     "Not scheduled: :problem": "No programado: :problem",
-    "Not sent: :problem. Your message is still in the box.": "No enviado: :problem. Su mensaje sigue en el cuadro.",
     "Not sent: :reason": "No enviado: :reason",
     "Not sure": "No estoy seguro",
     "Nothing found": "No se encontró nada",

@@ -245,6 +245,7 @@ export interface SlackMessage {
     reply_users?: { name: string }[]
     latest_reply_at?: string | null
     thread_ts?: string | null
+    is_broadcast?: boolean
     is_deleted?: boolean
     sent_at?: string | null
     reply_count?: number
@@ -256,6 +257,9 @@ export interface SlackMessage {
     text?: string | null
     reactions?: SlackReaction[]
     files?: FileAttachment[]
+    local_state?: "sending" | "failed"
+    local_error?: string | null
+    local_files?: { name: string, kind: "image" | "video" | "file", url: string | null, size: number }[]
 }
 
 export interface SlackBookmark {

@@ -80,7 +80,15 @@ interface TemplateButton {
 
 // A draft carries the builder input it was saved with; a language variant carries the
 // wording of the template it copies, minus the language itself.
-const reusedHeaderMedia = computed(() => props.variantOf?.header_media ?? null)
+const reusedHeaderMedia = computed(() => props.draft?.header_media ?? props.variantOf?.header_media ?? null)
+
+const reusedHeaderMediaUrl = computed<string | null>(() => {
+    const url = reusedHeaderMedia.value?.url
+
+    if (!url) return null
+
+    return typeof url === "string" ? url : url.original ?? null
+})
 
 const seed: Record<string, any> = props.draft ?? (props.variantOf ? { name: props.variantOf.name, ...props.variantOf.input } : {})
 
@@ -266,6 +274,22 @@ const unknownTags = computed(() => {
     return [...new Set(found)].filter((name) => !props.mergeTags.some((tag) => tag.value === `[${name}]`))
 })
 
+const isKnownTag = (name: string | undefined) => !!name && props.mergeTags.some((tag) => tag.value === `[${name}]`)
+
+const bodyVariablePlacementError = computed(() => {
+    const text = form.body.trim()
+
+    if (isKnownTag(text.match(/^\[([^\[\]]+)\]/)?.[1])) {
+        return ctrans("The message cannot start with a variable. Put some text before it.")
+    }
+
+    if (isKnownTag(text.match(/\[([^\[\]]+)\]$/)?.[1])) {
+        return ctrans("The message cannot end with a variable. Put some text after it, even a full stop.")
+    }
+
+    return ""
+})
+
 const handleClickOutsideTags = (event: MouseEvent) => {
     if (isTagPickerOpen.value && tagPickerContainer.value && !tagPickerContainer.value.contains(event.target as Node)) {
         isTagPickerOpen.value = false
@@ -388,6 +412,12 @@ const removeButton = (index: number) => form.buttons.splice(index, 1)
 
 const mediaPreview = ref<string | null>(null)
 
+const headerImagePreview = computed<string | null>(() => {
+    if (form.header_format !== "IMAGE") return null
+    if (form.header_media) return mediaPreview.value
+
+    return reusedHeaderMediaUrl.value
+})
 
 const headerMediaRule = computed(() => {
     const key = form.header_format.toLowerCase()
@@ -441,6 +471,7 @@ const canSubmit = computed(() =>
     && !nameError.value
     && !!form.body.trim()
     && unknownTags.value.length === 0
+    && !bodyVariablePlacementError.value
     && linkButtonCount.value <= 2
     && form.buttons.every((button) =>
         !!button.text.trim()
@@ -622,9 +653,12 @@ const themeActiveCard = {
                                 :accept="headerAccept" />
                         </label>
 
-                        <p v-if="reusedHeaderMedia && !form.header_media" class="text-[11px] text-gray-400">
+                        <p v-if="draft?.header_media && !form.header_media" class="text-[11px] text-gray-400">
+                            {{ ctrans("The saved file is kept unless you pick another one.") }}
+                        </p>
+                        <p v-else-if="variantOf?.header_media && !form.header_media" class="text-[11px] text-gray-400">
                             {{ ctrans("The file from :language is reused unless you pick another one.", {
-                                language: variantOf!.language,
+                                language: variantOf.language,
                             }) }}
                         </p>
                         <p class="text-xs text-gray-400">
@@ -721,6 +755,10 @@ const themeActiveCard = {
 
                     <Message v-if="unknownTags.length" severity="error" :closable="false" class="text-xs">
                         {{ ctrans("Not a known variable:") }} {{ unknownTags.map((tag) => `[${tag}]`).join(", ") }}
+                    </Message>
+
+                    <Message v-if="bodyVariablePlacementError" severity="error" :closable="false" class="text-xs">
+                        {{ bodyVariablePlacementError }}
                     </Message>
 
                     <div v-if="usedTags.length" class="rounded-xl bg-gray-50 p-4 space-y-2">
@@ -872,7 +910,7 @@ const themeActiveCard = {
                         :buttons="form.buttons"
                         :businessName="businessName"
                         :mergeTags="mergeTags"
-                        :mediaPreview="mediaPreview" />
+                        :mediaPreview="headerImagePreview" />
 
                     <div class="rounded-xl bg-gray-50 border border-gray-200 p-4 text-xs text-gray-500 leading-relaxed">
                         <div class="font-medium text-gray-600 mb-1.5">{{ ctrans("Before you submit") }}</div>

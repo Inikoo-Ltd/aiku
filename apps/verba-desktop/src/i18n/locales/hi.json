@@ -1,4 +1,6 @@
 {
+    "replied to a thread:": "ने एक थ्रेड में जवाब दिया:",
+    "Enter saves, Shift+Enter adds a new line, Esc cancels": "Enter सहेजता है, Shift+Enter नई पंक्ति जोड़ता है, Esc रद्द करता है",
     "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "वे Slack पर इस चैनल में हैं, पर उनका कोई aiku खाता जुड़ा नहीं है, इसलिए केवल उनका Slack नाम पता है।",
     ":count apps": {
         "one": ":count ऐप",
@@ -544,7 +546,6 @@
     "Not delivered yet": "अभी तक नहीं पहुंचा",
     "Not saved after the call.": "कॉल के बाद सहेजा नहीं गया।",
     "Not scheduled: :problem": "शेड्यूल नहीं हुआ: :problem",
-    "Not sent: :problem. Your message is still in the box.": "भेजा नहीं गया: :problem। आपका संदेश अभी बॉक्स में है।",
     "Not sent: :reason": "भेजा नहीं गया: :reason",
     "Not sure": "पक्का नहीं",
     "Nothing found": "कुछ नहीं मिला",

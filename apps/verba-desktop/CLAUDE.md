@@ -4,15 +4,41 @@ Tauri 2 app with its own Vue 3 UI. It talks to aiku only through the mobile API 
 
 ## Running it locally
 
-Verba Desktop talks to an aiku you run yourself. `npm run local` starts it as **Verba Local** (`src-tauri/tauri.local.conf.json`, identifier `io.aiku.verba-local`), so it runs beside an installed Verba: its own single instance, keychain entry, data folder, SQLite store and log. Never run plain `npx tauri dev` while the installed Verba is open: it shares the installed app's identity, exits at once because Verba is already running, and its sign-in would replace the installed one's.
+Verba Desktop talks to an aiku you run yourself. `npm run local` starts it as **Verba Local** (`src-tauri/tauri.local.conf.json`, identifier `io.aiku.verba-local`, its icon in inverted colours from `src-tauri/icons-local/`), so it runs beside an installed Verba and is easy to tell apart: its own single instance, keychain entry, data folder, SQLite store and log. Never run plain `npx tauri dev` while the installed Verba is open: it shares the installed app's identity, exits at once because Verba is already running, and its sign-in would replace the installed one's.
+
+### What you need
+
+| | Windows | macOS | Linux (Debian/Ubuntu) |
+| --- | --- | --- | --- |
+| Node | 22 (`nvm install 22`) | 22 | 22 |
+| Rust | stable via `rustup`, MSVC toolchain | stable via `rustup` | stable via `rustup` |
+| Build tools | Visual Studio Build Tools 2022, "Desktop development with C++" | Xcode Command Line Tools (`xcode-select --install`) | `build-essential` |
+| Web engine | Microsoft Edge WebView2 Runtime, kept up to date (calls need a recent one) | built in | `libwebkit2gtk-4.1-dev` |
+| Other system packages | none | none | `libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev patchelf file`, and for calls `gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-nice` (the same list as `.github/workflows/verba-desktop.yml`) |
+
+Everything else comes from the lock files: `npm install` (Vue 3, Vite 6, the Tauri 2 CLI and plugins, LiveKit) and Cargo on the first build (Tauri 2, rusqlite, keyring and the rest of `src-tauri/Cargo.toml`). Nothing is installed globally.
+
+### Quick install
+
+1. Install the tools in the table above for your system.
+2. Have a local aiku running (below), then from `apps/verba-desktop`:
+   ```
+   npm install
+   cp .env.example .env.local
+   ```
+3. In `.env.local` set `VITE_AIKU_API_BASE_URL` to your aiku (`https://app.aiku.test`) and `VITE_AIKU_APP_KEY` to your local app key (below).
+4. `npm run local`. The first Rust build takes several minutes; later starts take seconds. Sign in with a local aiku username and password.
+
+### The aiku side
 
 1. **aiku:** a local aiku answering at `https://app.aiku.test` (Valet), signed-in users with a password, and its database and Redis reachable. Run its migrations: Verba needs the newest ones (message edits, staff app devices).
-2. **App key:** aiku only answers apps whose `X-Aiku-App-Key` is listed in `MOBILE_APP_KEYS` (comma-separated) in aiku's `.env`. Make up a long random key, add it there, and use the same key below. Never commit a key: this repository is public.
-3. **Verba's settings:** copy `.env.example` to `.env.local` (git ignores it), set `VITE_AIKU_API_BASE_URL` to the local aiku and `VITE_AIKU_APP_KEY` to the key from step 2.
-4. **Tools:** Node 22 and Rust (stable, MSVC on Windows), then `npm install`. On Windows, WebView2 must be up to date for calls.
-5. **Run:** `npm run local`. The first Rust build takes a few minutes. Sign in with a local aiku username and password.
-6. **Calls (optional):** they need a LiveKit server. Set aiku's `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (a secret of at least 32 characters, or calls stay off), and restart Verba Local, which reads `calls_enabled` at sign-in.
-7. **Live updates (optional):** aiku sends them through Pusher/Soketi with a 1 second connect timeout. If that host is slow from your network, every action that sends one answers 500; set `BROADCAST_DRIVER=log` in aiku's `.env` to work without live updates.
+2. **App key:** aiku only answers apps whose `X-Aiku-App-Key` is listed in `MOBILE_APP_KEYS` (comma-separated) in aiku's `.env`. Make up a long random key, add it there, and use the same key in `.env.local`. Never commit a key: this repository is public.
+3. **Calls (optional):** they need a LiveKit server. Set aiku's `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (a secret of at least 32 characters, or calls stay off), and restart Verba Local, which reads `calls_enabled` at sign-in.
+4. **Live updates (optional):** aiku sends them through Pusher/Soketi with a 1 second connect timeout. If that host is slow from your network, every action that sends one answers 500; set `BROADCAST_DRIVER=log` in aiku's `.env` to work without live updates.
+
+### Checks before a commit
+
+`npm run typecheck`, `npm run i18n:extract` then `npm run i18n:check` (no problems), and for a store change `cargo test --lib store::tests` in `src-tauri`. `npm run build` also checks What's new.
 
 Problems show in the terminal and in `verba.log` in Verba Local's log folder; aiku's own errors are in its `storage/logs/laravel.log`.
 
