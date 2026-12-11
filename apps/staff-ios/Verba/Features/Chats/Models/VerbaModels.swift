@@ -73,6 +73,8 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var canCall = false
     var slackChannelID: Int?
     var pinnedCount = 0
+    var canInvite = false
+    var isOpenChannel = false
 
     var isSlack: Bool {
         slackChannelID != nil

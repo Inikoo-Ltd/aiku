@@ -573,6 +573,18 @@ final class VerbaStore {
 
     func loadDeskDirectory() async {
         do {
+            let api = api
+            async let verbaChannels = api.openChannels()
+            let openListings = ((try? await verbaChannels) ?? []).map { channel in
+                VerbaDeskListing(
+                    chatID: channel.ulid,
+                    ulid: channel.ulid,
+                    title: channel.name ?? "",
+                    topic: channel.purpose,
+                    memberCount: channel.memberCount ?? 0,
+                    isMember: false
+                )
+            }
             deskDirectory = try await api.slackDirectory().map { desk in
                 VerbaDeskListing(
                     chatID: "slack-\(desk.id)",
@@ -582,12 +594,58 @@ final class VerbaStore {
                     memberCount: desk.memberCount ?? 0,
                     isMember: desk.isMine ?? false
                 )
-            }
+            } + openListings
+            deskDirectory.sort { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
             deskDirectoryProblem = nil
         } catch is CancellationError {
             return
         } catch {
             deskDirectoryProblem = error.localizedDescription
+        }
+    }
+
+    func joinOpenChannel(ulid: String) async -> String? {
+        do {
+            _ = try await api.joinOpenChannel(ulid: ulid)
+            await refresh()
+            deskDirectory.removeAll { $0.ulid == ulid }
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func leaveConversation(_ chatID: String) async -> String? {
+        guard let ulid = chat(chatID)?.ulid else { return nil }
+        do {
+            try await api.leaveConversation(ulid: ulid)
+            chats.removeAll { $0.id == chatID }
+            messages[chatID] = nil
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func addMembers(_ personIDs: [Int], to chatID: String) async -> (problem: String?, notice: String?) {
+        guard let ulid = chat(chatID)?.ulid, let identity, !personIDs.isEmpty else { return (nil, nil) }
+        do {
+            let answer = try await api.addMembers(ulid: ulid, userIDs: personIDs.map(identity.remote))
+            await refresh()
+            return (nil, answer.notInvited)
+        } catch {
+            return (error.localizedDescription, nil)
+        }
+    }
+
+    func setAccess(of chatID: String, isOpen: Bool) async -> String? {
+        guard let ulid = chat(chatID)?.ulid else { return nil }
+        do {
+            try await api.setAccess(ulid: ulid, isOpen: isOpen)
+            await refresh()
+            return nil
+        } catch {
+            return error.localizedDescription
         }
     }
 
@@ -1298,7 +1356,8 @@ final class VerbaStore {
 struct VerbaDeskListing: Identifiable, Hashable, Sendable {
     var id: String { chatID }
     let chatID: String
-    let slackChannelID: Int
+    var slackChannelID: Int?
+    var ulid: String?
     var title: String
     var topic: String?
     var memberCount: Int

@@ -232,7 +232,13 @@ struct VerbaBrowseDesksSheet: View {
     private func join(_ desk: VerbaDeskListing) {
         isWorking = true
         Task {
-            let problem = await store.joinDesk(slackChannelID: desk.slackChannelID)
+            let problem: String? = if let ulid = desk.ulid {
+                await store.joinOpenChannel(ulid: ulid)
+            } else if let channelID = desk.slackChannelID {
+                await store.joinDesk(slackChannelID: channelID)
+            } else {
+                nil
+            }
             isWorking = false
             if let problem {
                 toasts.show(problem, tone: .danger)

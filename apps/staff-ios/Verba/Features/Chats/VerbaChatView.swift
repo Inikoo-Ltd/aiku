@@ -78,8 +78,11 @@ struct VerbaChatView: View {
             case .team:
                 VerbaTeamVotesView(chatID: chatID)
             case .people:
-                VerbaChatPeopleView(people: (chat?.memberIDs ?? []).compactMap(store.person)) { person in
+                VerbaChatPeopleView(chatID: chatID, people: (chat?.memberIDs ?? []).compactMap(store.person)) { person in
                     tabs.showProfile(person.id)
+                } onLeft: {
+                    toasts.show(L10n.text("You left the chat"))
+                    router.back()
                 }
             }
         }
@@ -322,7 +325,7 @@ struct VerbaChatView: View {
     private func tabs(_ chat: VerbaChat?) -> some View {
         let shown = VerbaChatTab.allCases.filter { item in
             switch item {
-            case .people: !(chat?.isDesk ?? false)
+            case .people: chat?.isSlack != true
             case .team: chat?.kind == .team
             default: true
             }

@@ -111,6 +111,7 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var participants: [VerbaAPIParticipant]?
     var myLeftAt: String?
     var canCall: Bool?
+    var canInvite: Bool?
     var lastMessageAt: String?
     var lastMessage: String?
     var unreadCount: Int?
@@ -127,6 +128,22 @@ struct VerbaAPIConversationList: Decodable, Sendable {
 
 struct VerbaAPIConversationEnvelope: Decodable, Sendable {
     let data: VerbaAPIConversation
+}
+
+struct VerbaAPIInviteAnswer: Decodable, Sendable {
+    let data: VerbaAPIConversation
+    var notInvited: String?
+}
+
+struct VerbaAPIOpenChannel: Decodable, Sendable {
+    let ulid: String
+    var name: String?
+    var purpose: String?
+    var memberCount: Int?
+}
+
+struct VerbaAPIOpenChannels: Decodable, Sendable {
+    var data: [VerbaAPIOpenChannel]?
 }
 
 struct VerbaAPIReplyTo: Decodable, Hashable, Sendable {
@@ -821,6 +838,26 @@ struct VerbaAPI: Sendable {
 
     func markDelivered() async throws {
         _ = try await client.send(Endpoint(path: path("delivered"), method: .post))
+    }
+
+    func openChannels() async throws -> [VerbaAPIOpenChannel] {
+        try await client.send(Endpoint(path: path("open-channels")), as: VerbaAPIOpenChannels.self).data ?? []
+    }
+
+    func joinOpenChannel(ulid: String) async throws -> VerbaAPIConversation {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/join"), method: .post), as: VerbaAPIConversationEnvelope.self).data
+    }
+
+    func leaveConversation(ulid: String) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/leave"), method: .post))
+    }
+
+    func addMembers(ulid: String, userIDs: [Int]) async throws -> VerbaAPIInviteAnswer {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/members"), method: .post, body: json(["user_ids": userIDs])), as: VerbaAPIInviteAnswer.self)
+    }
+
+    func setAccess(ulid: String, isOpen: Bool) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/access"), method: .patch, body: json(["is_open": isOpen])))
     }
 
     func archive(ulid: String) async throws {

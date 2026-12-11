@@ -99,7 +99,9 @@ enum VerbaRemote {
             topic: conversation.purpose,
             ulid: conversation.ulid,
             canCall: conversation.canCall ?? false,
-            pinnedCount: conversation.pinnedCount ?? 0
+            pinnedCount: conversation.pinnedCount ?? 0,
+            canInvite: conversation.canInvite ?? false,
+            isOpenChannel: conversation.isOpen ?? false
         )
     }
 
