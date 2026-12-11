@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Author: Raul Perusquia <raul@inikoo.com>
+ * Author: Raul Perusquia
  * Created: Sun, 22 Nov 2026 Malaysia Time, Kuala Lumpur, Malaysia
  * Copyright (c) 2026, Raul A Perusquia Flores
  */
@@ -11,13 +11,18 @@
 use App\Actions\Accounting\EInvoice\FetchReceivedEInvoices;
 use App\Actions\Accounting\EInvoice\MatchReceivedEInvoice;
 use App\Actions\Accounting\EInvoice\ReadUblDocument;
+use App\Actions\Accounting\EInvoice\ResolveReceivedEInvoice;
+use App\Actions\Accounting\EInvoice\SetReceivedEInvoiceVendor;
+use App\Actions\Accounting\RunningCosts\GetRunningCosts;
 use App\Actions\SupplyChain\Supplier\StoreSupplier;
 use App\Enums\Accounting\ReceivedEInvoice\ReceivedEInvoiceMatchStateEnum;
+use App\Models\Accounting\BankPayeeTaxId;
 use App\Models\Accounting\ReceivedEInvoice;
 use App\Models\SupplyChain\Supplier;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 
@@ -56,8 +61,8 @@ beforeEach(function () {
                 'id'             => (int)$this->transactionId,
                 'state'          => 'NEW',
                 'receivedAt'     => '2027-01-15T10:00:00Z',
-                'senderName'     => 'OBALY Trnava s.r.o.',
-                'senderId'       => '0245:2022405020',
+                'senderName'     => 'Acme Packaging',
+                'senderId'       => '0245:2000000020',
                 'transmissionId' => 'tx-'.$this->transactionId,
             ]]]),
             $path === "/api/v1/in-transaction/download-doc/$this->transactionId" => Http::response($this->xml, 200, ['Content-Type' => 'application/xml']),
@@ -100,7 +105,7 @@ test('peppol bis 3 examples are read', function () {
         'net_amount'          => '1325',
         'tax_amount'          => '331.25',
         'total_amount'        => '1656.25',
-        'supplier_name'       => 'SupplierOfficialName Ltd',
+        'supplier_name'       => 'SupplierOfficialName',
         'supplier_peppol_id'  => '0088:9482348239847239874',
         'supplier_vat_number' => 'GB1232434',
         'buyer_reference'     => '0150abc',
@@ -113,11 +118,11 @@ test('peppol bis 3 examples are read', function () {
         ->and($read('Allowance-example.xml')['tax_amount'])->toBe('1225.00')
         ->and($read('sales-order-example.xml')['order_reference'])->toBeNull()
         ->and($read('sk-invoice.xml'))->toMatchArray([
-            'supplier_peppol_id'      => '0245:2022405020',
-            'supplier_vat_number'     => 'SK2022405020',
-            'supplier_tax_number'     => '2022405020',
-            'supplier_company_number' => '36231401',
-            'supplier_name'           => 'OBALY Trnava s.r.o.',
+            'supplier_peppol_id'      => '0245:2000000020',
+            'supplier_vat_number'     => 'SK2000000020',
+            'supplier_tax_number'     => '2000000020',
+            'supplier_company_number' => '12345678',
+            'supplier_name'           => 'Acme Packaging',
             'order_reference'         => 'SK-PO-0042',
             'total_amount'            => '246.00',
         ]);
@@ -127,7 +132,7 @@ test('peppol bis 3 examples are read', function () {
 });
 
 test('a received e-invoice is stored unchanged, read, suggested and only then acknowledged', function () {
-    $supplier = StoreSupplier::make()->action(parent: $this->organisation->group, modelData: array_merge(Supplier::factory()->definition(), ['name' => 'OBALY Trnava s.r.o', 'company_name' => 'OBALY Trnava s.r.o']));
+    $supplier = StoreSupplier::make()->action(parent: $this->organisation->group, modelData: array_merge(Supplier::factory()->definition(), ['name' => 'Acme Packaging', 'company_name' => 'Acme Packaging']));
 
     $stats = FetchReceivedEInvoices::run($this->organisation);
 
@@ -277,7 +282,7 @@ function fakeAccountsPayableGmail(string $messageId, string $invoice, string $st
                 'internalDate' => (string)now()->getTimestampMs(),
                 'payload'      => [
                     'mimeType' => 'multipart/mixed',
-                    'headers'  => [['name' => 'From', 'value' => 'Acme Billing <billing@acme.test>'], ['name' => 'Subject', 'value' => 'Invoice 4711']],
+                    'headers'  => [['name' => 'From', 'value' => 'Billing <billing@example.test>'], ['name' => 'Subject', 'value' => 'Invoice 4711']],
                     'parts'    => [
                         ['mimeType' => 'text/plain', 'filename' => '', 'body' => ['data' => $encode('Please find attached')]],
                         ['mimeType' => 'application/pdf', 'filename' => 'INV-4711.pdf', 'body' => ['attachmentId' => 'att-invoice', 'size' => strlen($invoice)]],
@@ -308,8 +313,8 @@ function fakeAccountsPayableGmail(string $messageId, string $invoice, string $st
                     'net_total'               => 100,
                     'vat_total'               => 20,
                     'total_payable'           => '120.00',
-                    'supplier_name'           => 'Acme Ltd',
-                    'supplier_vat_number'     => 'SK2022405020',
+                    'supplier_name'           => 'Acme',
+                    'supplier_vat_number'     => 'SK2000000020',
                     'supplier_company_number' => null,
                     'order_reference'         => null,
                 ])]]]]);
@@ -341,7 +346,7 @@ test('pdfs mailed to the accounts payable mailbox are filed once, read, and set 
         ->and($rows['INV-4711.pdf']->currency_code)->toBe('EUR')
         ->and((float)$rows['INV-4711.pdf']->total_amount)->toBe(120.0)
         ->and($rows['INV-4711.pdf']->match_state)->toBe(ReceivedEInvoiceMatchStateEnum::UNMATCHED)
-        ->and($rows['INV-4711.pdf']->match_data['email']['from'])->toBe('billing@acme.test')
+        ->and($rows['INV-4711.pdf']->match_data['email']['from'])->toBe('billing@example.test')
         ->and($rows['INV-4711.pdf']->match_data)->toHaveKey('suggestion')
         ->and($rows['statement.PDF']->match_state)->toBe(ReceivedEInvoiceMatchStateEnum::IGNORED)
         ->and($rows['statement.PDF']->document_number)->toBeNull();
@@ -355,7 +360,7 @@ test('pdfs mailed to the accounts payable mailbox are filed once, read, and set 
     get(route('grp.org.accounting.received_e_invoices.index', [$this->organisation->slug]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.data', fn ($rows) => collect($rows)->contains(fn ($row) => $row['document_number'] === 'INV-4711' && $row['sender_peppol_id'] === 'billing@acme.test' && $row['pdf_url'] !== null)));
+            ->where('data.data', fn ($rows) => collect($rows)->contains(fn ($row) => $row['document_number'] === 'INV-4711' && $row['sender_peppol_id'] === 'billing@example.test' && $row['pdf_url'] !== null)));
 });
 
 test('the accounts payable mailbox fetch hands each message over until its pdfs are read; an AI outage is retried, a bad reading up to three times', function () {
@@ -397,4 +402,102 @@ test('the accounts payable mailbox fetch hands each message over until its pdfs 
     }
     expect($state['reads'] - $readsBefore)->toBe(6)
         ->and(\Illuminate\Support\Facades\Cache::has(\App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::settledKey($this->organisation, $stubborn)))->toBeTrue();
+});
+
+function receivedDocument($organisation, array $attributes): ReceivedEInvoice
+{
+    return ReceivedEInvoice::create(array_merge([
+        'group_id'                => $organisation->group_id,
+        'organisation_id'         => $organisation->id,
+        'provider'                => 'gmail',
+        'provider_transaction_id' => Str::uuid()->toString(),
+        'received_at'             => now(),
+        'document_type'           => 'invoice',
+        'currency_code'           => $organisation->currency->code,
+        'supplier_name'           => 'Carrier',
+        'supplier_vat_number'     => 'ESB00000001',
+    ], $attributes));
+}
+
+test('a copy of a document already received is linked to it and never counted twice, and set-aside rows are neither', function () {
+    $invoice = receivedDocument($this->organisation, ['document_number' => 'T-1000', 'issue_date' => now()->subMonth()->toDateString(), 'net_amount' => 1000, 'total_amount' => 1210]);
+    $detail  = receivedDocument($this->organisation, ['document_number' => 'T-1000', 'issue_date' => now()->subMonth()->toDateString(), 'net_amount' => 1000, 'supplier_vat_number' => 'es-b 00000001']);
+    $other   = receivedDocument($this->organisation, ['document_number' => 'T-1000', 'supplier_vat_number' => 'SK2000000002', 'net_amount' => 50, 'total_amount' => 60]);
+    $credit  = receivedDocument($this->organisation, ['document_number' => 'T-1000', 'document_type' => 'credit_note', 'net_amount' => -10, 'total_amount' => -10]);
+    $nextYear = receivedDocument($this->organisation, ['document_number' => 'T-1000', 'issue_date' => now()->subMonth()->addYear()->toDateString(), 'net_amount' => 1000, 'total_amount' => 1210]);
+    $samePrefix = receivedDocument($this->organisation, ['document_number' => 'T-1000', 'supplier_vat_number' => 'PTB00000001', 'issue_date' => now()->subMonth()->toDateString(), 'net_amount' => 1000, 'total_amount' => 1210]);
+    foreach ([$detail, $invoice, $other, $credit, $nextYear, $samePrefix] as $document) {
+        ResolveReceivedEInvoice::run($document);
+    }
+
+    expect($invoice->refresh()->duplicate_of_id)->toBeNull()
+        ->and($detail->refresh()->duplicate_of_id)->toBe($invoice->id)
+        ->and($detail->supplier_tax_id)->toBe('ES:B00000001')
+        ->and($other->refresh()->duplicate_of_id)->toBeNull()
+        ->and($credit->refresh()->duplicate_of_id)->toBeNull()
+        ->and($nextYear->refresh()->duplicate_of_id)->toBeNull()
+        ->and($samePrefix->refresh()->duplicate_of_id)->toBeNull();
+
+    MatchReceivedEInvoice::make()->action($invoice, ['match_state' => 'ignored']);
+    expect($invoice->refresh()->duplicate_of_id)->toBeNull()->and($detail->refresh()->duplicate_of_id)->toBeNull();
+
+    MatchReceivedEInvoice::make()->action($invoice, ['match_state' => 'unmatched']);
+    expect($detail->refresh()->duplicate_of_id)->toBe($invoice->id);
+});
+
+test('a vendor is given once per VAT number, and the running costs count each document once, net, by its vendor category', function () {
+    $month   = now()->startOfMonth()->subMonth();
+    $lines   = fn (array $costs) => [
+        'last'    => collect($costs['months'])->firstWhere('month', $month->format('Y-m')),
+        'now'     => collect($costs['months'])->firstWhere('month', now()->format('Y-m')),
+        'waiting' => $costs['waiting'],
+    ];
+    $before  = $lines(GetRunningCosts::make()->handle($this->organisation, $month, now()));
+    $invoice = receivedDocument($this->organisation, ['document_number' => 'G-1', 'supplier_vat_number' => 'ESB00000002', 'issue_date' => $month->toDateString(), 'net_amount' => 1000, 'total_amount' => 1210]);
+    $copy    = receivedDocument($this->organisation, ['document_number' => 'G-1', 'supplier_vat_number' => 'ESB00000002', 'issue_date' => $month->toDateString(), 'net_amount' => 1000]);
+    $credit  = receivedDocument($this->organisation, ['document_number' => 'G-C1', 'supplier_vat_number' => 'ESB00000002', 'document_type' => 'credit_note', 'issue_date' => $month->toDateString(), 'net_amount' => 100, 'total_amount' => 100]);
+    $stock   = receivedDocument($this->organisation, ['document_number' => 'S-1', 'supplier_vat_number' => 'SK1111111111', 'supplier_name' => 'Boxes', 'issue_date' => $month->toDateString(), 'net_amount' => 500, 'total_amount' => 600]);
+    $noVat   = receivedDocument($this->organisation, ['document_number' => 'N-1', 'supplier_vat_number' => null, 'supplier_name' => 'Window cleaner', 'issue_date' => now()->toDateString(), 'net_amount' => 40, 'total_amount' => 40]);
+    foreach ([$invoice, $copy, $credit, $stock, $noVat] as $document) {
+        ResolveReceivedEInvoice::run($document);
+    }
+    $supplier = StoreSupplier::make()->action(parent: $this->organisation->group, modelData: Supplier::factory()->definition());
+    MatchReceivedEInvoice::make()->action($stock, ['match_state' => 'matched', 'supplier_id' => $supplier->id]);
+
+    expect(fn () => SetReceivedEInvoiceVendor::make()->action($invoice, ['name' => '...', 'category' => 'services']))->toThrow(ValidationException::class)
+        ->and(fn () => SetReceivedEInvoiceVendor::make()->action($invoice, ['name' => 'Carrier', 'category' => 'staff']))->toThrow(ValidationException::class);
+
+    SetReceivedEInvoiceVendor::make()->action($invoice, ['name' => 'Carrier Spain', 'category' => 'services']);
+    $payeeId = $invoice->refresh()->bank_payee_id;
+    expect($payeeId)->not->toBeNull()
+        ->and($copy->refresh()->bank_payee_id)->toBe($payeeId)
+        ->and($credit->refresh()->bank_payee_id)->toBe($payeeId)
+        ->and(BankPayeeTaxId::where('organisation_id', $this->organisation->id)->where('tax_id', 'ES:B00000002')->value('bank_payee_id'))->toBe($payeeId)
+        ->and(\App\Models\Accounting\BankPayee::find($payeeId)->key)->toBe("invoice:{$this->organisation->id}:carrier spain");
+
+    $later = receivedDocument($this->organisation, ['document_number' => 'G-2', 'supplier_vat_number' => 'ES-B00000002', 'issue_date' => now()->toDateString(), 'net_amount' => 7, 'total_amount' => 8.47]);
+    expect(ResolveReceivedEInvoice::run($later)->bank_payee_id)->toBe($payeeId);
+    ResolveReceivedEInvoice::run(receivedDocument($this->organisation, ['document_number' => 'Z-1', 'supplier_vat_number' => 'ES-B00000002', 'currency_code' => 'ZZZ', 'issue_date' => now()->toDateString(), 'net_amount' => 99, 'total_amount' => 99]));
+
+    $after = $lines(GetRunningCosts::make()->handle($this->organisation, $month, now()));
+    expect($after['last']['services'] - $before['last']['services'])->toEqual(900.0)
+        ->and($after['last']['documents'] - $before['last']['documents'])->toBe(2)
+        ->and($after['last']['left_out'] - $before['last']['left_out'])->toEqual(500.0)
+        ->and($after['now']['services'] - $before['now']['services'])->toEqual(7.0)
+        ->and($after['now']['unassigned'] - $before['now']['unassigned'])->toEqual(40.0)
+        ->and($after['now']['total'] - $before['now']['total'])->toEqual(47.0)
+        ->and($after['waiting']['without_vendor'] - $before['waiting']['without_vendor'])->toBe(1)
+        ->and($after['waiting']['copies'] - $before['waiting']['copies'])->toBe(1)
+        ->and($after['waiting']['not_converted'] - $before['waiting']['not_converted'])->toBe(1);
+
+    SetReceivedEInvoiceVendor::make()->action($noVat, ['name' => 'Window cleaner', 'category' => 'other']);
+    expect($invoice->refresh()->bank_payee_id)->toBe($payeeId);
+    SetReceivedEInvoiceVendor::make()->action($invoice, ['clear' => true]);
+    expect($copy->refresh()->bank_payee_id)->toBeNull()
+        ->and(BankPayeeTaxId::where('organisation_id', $this->organisation->id)->where('tax_id', 'ES:B00000002')->exists())->toBeFalse();
+
+    actingAs(createAdminGuest($this->organisation->group)->getUser());
+    get(route('grp.org.accounting.running_costs.index', [$this->organisation->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Org/Accounting/RunningCosts')->has('runningCosts.months', 12));
 });

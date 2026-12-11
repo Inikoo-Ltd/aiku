@@ -10,7 +10,11 @@ namespace App\Actions\Accounting\EInvoice\UI;
 
 use App\Actions\Accounting\UI\ShowAccountingDashboard;
 use App\Actions\OrgAction;
+use App\Actions\Accounting\EInvoice\SetReceivedEInvoiceVendor;
 use App\Actions\SupplyChain\Supplier\GetSupplierOptionFields;
+use App\Enums\Accounting\BankPayee\BankPayeeCategoryEnum;
+use App\Models\Accounting\BankPayee;
+use App\Models\SysAdmin\User;
 use App\Actions\Traits\Authorisations\WithAccountingAuthorisation;
 use App\Enums\Accounting\ReceivedEInvoice\ReceivedEInvoiceMatchStateEnum;
 use App\Http\Resources\Accounting\ReceivedEInvoicesResource;
@@ -51,6 +55,8 @@ class IndexReceivedEInvoices extends OrgAction
             ->leftJoin('suppliers', 'suppliers.id', '=', 'received_e_invoices.supplier_id')
             ->leftJoin('purchase_orders', 'purchase_orders.id', '=', 'received_e_invoices.purchase_order_id')
             ->leftJoin('stock_deliveries', 'stock_deliveries.id', '=', 'received_e_invoices.stock_delivery_id')
+            ->leftJoin('bank_payees', 'bank_payees.id', '=', 'received_e_invoices.bank_payee_id')
+            ->leftJoin('received_e_invoices as originals', 'originals.id', '=', 'received_e_invoices.duplicate_of_id')
             ->select([
                 'received_e_invoices.id',
                 'received_e_invoices.received_at',
@@ -75,6 +81,13 @@ class IndexReceivedEInvoices extends OrgAction
                 'suppliers.full_name as matched_supplier_name',
                 'purchase_orders.reference as purchase_order_reference',
                 'stock_deliveries.reference as stock_delivery_reference',
+                'received_e_invoices.supplier_vat_number',
+                'received_e_invoices.supplier_tax_id',
+                'received_e_invoices.bank_payee_id',
+                'bank_payees.name as vendor_name',
+                'bank_payees.category as vendor_category',
+                'received_e_invoices.duplicate_of_id',
+                'originals.document_number as original_document_number',
             ]);
 
         return QueryBuilder::for($query)
@@ -98,6 +111,7 @@ class IndexReceivedEInvoices extends OrgAction
                 ->column(key: 'issue_date', label: __('Issued'), sortable: true)
                 ->column(key: 'due_date', label: __('Due'), sortable: true)
                 ->column(key: 'total_amount', label: __('Total'), sortable: true, align: 'right')
+                ->column(key: 'vendor', label: __('Vendor'))
                 ->column(key: 'match', label: __('Supplier / order'))
                 ->column(key: 'files', label: __('Files'))
                 ->column(key: 'actions', label: '');
@@ -128,9 +142,34 @@ class IndexReceivedEInvoices extends OrgAction
                 'organisationId'   => $this->organisation->id,
                 'matchStates'      => ReceivedEInvoiceMatchStateEnum::labels(),
                 'suppliers'        => Inertia::once(fn () => $this->supplierOptions()),
+                'vendors'          => $this->vendorOptions($request->user()),
+                'vendorCategories' => collect(SetReceivedEInvoiceVendor::CATEGORIES)->mapWithKeys(fn (BankPayeeCategoryEnum $category) => [$category->value => $category->label()])->all(),
                 'data'             => ReceivedEInvoicesResource::collection($rows),
             ]
         )->table($this->tableStructure());
+    }
+
+    /**
+     * Vendors typed for or already given to this organisation's documents, and, for who may see itemised Bank
+     * outgoing, the payees this organisation's banks paid, of a category an invoice can come from.
+     *
+     * @return list<array{id: int, name: string, category: string}>
+     */
+    private function vendorOptions(User $user): array
+    {
+        $organisationId = $this->organisation->id;
+
+        return BankPayee::where('group_id', $this->organisation->group_id)
+            ->whereIn('category', array_map(fn (BankPayeeCategoryEnum $category) => $category->value, SetReceivedEInvoiceVendor::CATEGORIES))
+            ->where(fn ($query) => $query
+                ->where('key', 'like', "invoice:$organisationId:%")
+                ->orWhereIn('id', fn ($query) => $query->select('bank_payee_id')->from('received_e_invoices')->where('organisation_id', $organisationId)->whereNotNull('bank_payee_id'))
+                ->when($user->canSeeItemisedBankOutgoing($this->organisation), fn ($query) => $query
+                    ->orWhereIn('key', fn ($query) => $query->select('payee_key')->from('bank_transactions')->where('organisation_id', $organisationId)->whereNotNull('payee_key'))))
+            ->orderBy('name')
+            ->get(['id', 'name', 'category'])
+            ->map(fn (BankPayee $payee) => ['id' => $payee->id, 'name' => $payee->name, 'category' => $payee->category->value])
+            ->all();
     }
 
     /**

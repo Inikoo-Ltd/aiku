@@ -62,7 +62,7 @@ class MatchReceivedEInvoice extends OrgAction
                 ]),
             ]);
 
-            return $receivedEInvoice;
+            return ResolveReceivedEInvoice::run($receivedEInvoice);
         });
     }
 

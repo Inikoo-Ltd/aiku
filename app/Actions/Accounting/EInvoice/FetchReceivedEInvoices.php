@@ -175,6 +175,8 @@ class FetchReceivedEInvoices
             'billing_reference'       => $this->limit($header['billing_reference']),
             'sender_peppol_id'        => $receivedEInvoice->sender_peppol_id ?? $this->limit($header['supplier_peppol_id']),
         ]);
+
+        ResolveReceivedEInvoice::run($receivedEInvoice);
     }
 
     private function limit(mixed $value): ?string

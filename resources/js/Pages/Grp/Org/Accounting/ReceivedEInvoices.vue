@@ -17,9 +17,9 @@ import { SupplierOptionFields, supplierOptionFilterFields } from "@/types/suppli
 import SupplierSelectOption from "@/Components/SupplyChain/SupplierSelectOption.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faInboxIn, faFileCode, faLink, faTimes, faCheck, faExclamationTriangle } from "@fal"
+import { faInboxIn, faFileCode, faLink, faTimes, faCheck, faExclamationTriangle, faCopy, faTag, faUnlink } from "@fal"
 import { faFilePdf } from "@fas"
-library.add(faInboxIn, faFileCode, faFilePdf, faLink, faTimes, faCheck, faExclamationTriangle)
+library.add(faInboxIn, faFileCode, faFilePdf, faLink, faTimes, faCheck, faExclamationTriangle, faCopy, faTag, faUnlink)
 
 interface Supplier extends SupplierOptionFields {
     id: number
@@ -51,6 +51,19 @@ interface ReceivedEInvoice {
     stock_delivery_reference: string | null
     xml_url: string | null
     pdf_url: string | null
+    supplier_vat_number: string | null
+    has_tax_id: boolean
+    bank_payee_id: number | null
+    vendor_name: string | null
+    vendor_category: string | null
+    duplicate_of_id: number | null
+    original_document_number: string | null
+}
+
+interface Vendor {
+    id: number
+    name: string
+    category: string
 }
 
 const props = defineProps<{
@@ -61,6 +74,8 @@ const props = defineProps<{
     organisationId: number
     matchStates: Record<string, string>
     suppliers: Supplier[]
+    vendors: Vendor[]
+    vendorCategories: Record<string, string>
 }>()
 
 const locale = useLocaleStore()
@@ -113,6 +128,56 @@ const submit = () => {
     })
 }
 
+const vendorOptions = computed(() => props.vendors.map((vendor) => ({ value: vendor.id, label: vendor.name, category: props.vendorCategories[vendor.category] ?? "" })))
+const categoryOptions = computed(() => Object.entries(props.vendorCategories).map(([value, label]) => ({ value, label })))
+const vendorModeOptions = [
+    { value: "existing", label: ctrans("Existing vendor") },
+    { value: "new", label: ctrans("New vendor") },
+]
+
+const needsVendor = (item: ReceivedEInvoice) =>
+    item.match_state !== "ignored" && item.duplicate_of_id === null && item.supplier_id === null && (item.document_type === "invoice" || item.document_type === "credit_note")
+
+const vendorEditing = ref<ReceivedEInvoice | null>(null)
+const vendorVisible = computed({
+    get: () => vendorEditing.value !== null,
+    set: (value: boolean) => {
+        if (!value) vendorEditing.value = null
+    },
+})
+const vendorForm = ref({ mode: "existing", bank_payee_id: null as number | null, name: "", category: "services" })
+const vendorErrors = ref<Record<string, string>>({})
+const isSavingVendor = ref(false)
+
+const openVendor = (item: ReceivedEInvoice) => {
+    vendorEditing.value = item
+    vendorErrors.value = {}
+    vendorForm.value = {
+        mode: item.bank_payee_id ? "existing" : "new",
+        bank_payee_id: item.bank_payee_id,
+        name: item.sender_name ?? "",
+        category: "services",
+    }
+}
+
+const canSaveVendor = computed(() => (vendorForm.value.mode === "existing" ? vendorForm.value.bank_payee_id !== null : vendorForm.value.name.trim() !== "" && !!vendorForm.value.category))
+
+const saveVendor = (clear = false) => {
+    if (!vendorEditing.value) return
+    isSavingVendor.value = true
+    const payload = clear
+        ? { clear: true }
+        : vendorForm.value.mode === "existing"
+          ? { bank_payee_id: vendorForm.value.bank_payee_id }
+          : { name: vendorForm.value.name, category: vendorForm.value.category }
+    router.post(route("grp.models.org.received_e_invoice.vendor", [props.organisationId, vendorEditing.value.id]), payload, {
+        preserveScroll: true,
+        onSuccess: () => (vendorEditing.value = null),
+        onError: (formErrors) => (vendorErrors.value = formErrors as Record<string, string>),
+        onFinish: () => (isSavingVendor.value = false),
+    })
+}
+
 const stateClass = (state: string) =>
     ({ matched: "bg-green-50 text-green-700", ignored: "bg-gray-100 text-gray-500", unmatched: "bg-amber-50 text-amber-700" })[state] ?? ""
 </script>
@@ -145,8 +210,26 @@ const stateClass = (state: string) =>
         <template #cell(total_amount)="{ item }">
             <span class="whitespace-nowrap tabular-nums">{{ item.total_amount === null || !item.currency_code ? "-" : locale.currencyFormat(item.currency_code, item.total_amount) }}</span>
         </template>
+        <template #cell(vendor)="{ item }">
+            <div v-if="item.duplicate_of_id" class="whitespace-nowrap text-xs text-gray-400">
+                <FontAwesomeIcon :icon="faCopy" fixed-width aria-hidden="true" />
+                {{ ctrans("Copy of :number, not counted", { number: item.original_document_number ?? "" }) }}
+            </div>
+            <template v-else-if="item.vendor_name">
+                <component :is="canEdit ? 'button' : 'div'" type="button" class="whitespace-nowrap text-left" :class="canEdit ? 'hover:underline' : ''" @click="canEdit && openVendor(item)">{{ item.vendor_name }}</component>
+                <div class="whitespace-nowrap text-xs text-gray-400">{{ vendorCategories[item.vendor_category ?? ""] ?? item.vendor_category }}</div>
+            </template>
+            <template v-else-if="needsVendor(item)">
+                <Button v-if="canEdit" type="tertiary" size="xs" :label="ctrans('Set vendor')" @click="openVendor(item)">
+                    <template #icon>
+                        <FontAwesomeIcon :icon="faTag" fixed-width aria-hidden="true" />
+                    </template>
+                </Button>
+                <span v-else class="whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-700">{{ ctrans("No vendor") }}</span>
+            </template>
+        </template>
         <template #cell(match)="{ item }">
-            <span class="whitespace-nowrap rounded px-1.5 py-0.5 text-xs" :class="stateClass(item.match_state)">{{ matchStates[item.match_state] }}</span>
+            <span v-if="item.match_state !== 'unmatched' || (!item.bank_payee_id && !item.duplicate_of_id)" class="whitespace-nowrap rounded px-1.5 py-0.5 text-xs" :class="stateClass(item.match_state)">{{ matchStates[item.match_state] }}</span>
             <template v-if="item.match_state === 'matched'">
                 <div class="whitespace-nowrap">{{ item.supplier_name }} <span class="text-xs text-gray-400">{{ item.supplier_code }}</span></div>
                 <div v-if="item.purchase_order_reference || item.stock_delivery_reference" class="whitespace-nowrap text-xs text-gray-500">
@@ -176,6 +259,62 @@ const stateClass = (state: string) =>
             </Button>
         </template>
     </Table>
+
+    <Dialog v-model:visible="vendorVisible" modal :header="ctrans('Vendor of :number', { number: vendorEditing?.document_number ?? '' })" :style="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
+        <div v-if="vendorEditing" class="space-y-3 text-sm">
+            <div class="text-xs text-gray-500">
+                {{ vendorEditing.sender_name }}<template v-if="vendorEditing.supplier_vat_number"> · {{ vendorEditing.supplier_vat_number }}</template>
+            </div>
+            <SegmentedToggle v-if="vendors.length" v-model="vendorForm.mode" :options="vendorModeOptions" :ariaLabel="ctrans('Vendor')" />
+            <label v-if="vendorForm.mode === 'existing' && vendors.length" class="block">
+                <span class="text-xs text-gray-600">{{ ctrans("Vendor") }} <span class="text-red-500">*</span></span>
+                <Select v-model="vendorForm.bank_payee_id" :options="vendorOptions" optionLabel="label" optionValue="value" filter class="w-full" :placeholder="ctrans('Choose a vendor')">
+                    <template #option="{ option }">
+                        <div class="flex w-full justify-between gap-3">
+                            <span>{{ option.label }}</span>
+                            <span class="text-xs text-gray-400">{{ option.category }}</span>
+                        </div>
+                    </template>
+                </Select>
+                <span v-if="vendorErrors.bank_payee_id" class="text-xs text-red-500">{{ vendorErrors.bank_payee_id }}</span>
+            </label>
+            <template v-else>
+                <label class="block">
+                    <span class="text-xs text-gray-600">{{ ctrans("Name") }} <span class="text-red-500">*</span></span>
+                    <InputText v-model="vendorForm.name" class="w-full" />
+                    <span v-if="vendorErrors.name" class="text-xs text-red-500">{{ vendorErrors.name }}</span>
+                </label>
+                <label class="block">
+                    <span class="text-xs text-gray-600">{{ ctrans("Cost category") }} <span class="text-red-500">*</span></span>
+                    <Select v-model="vendorForm.category" :options="categoryOptions" optionLabel="label" optionValue="value" class="w-full" />
+                    <span v-if="vendorErrors.category" class="text-xs text-red-500">{{ vendorErrors.category }}</span>
+                    <span v-else-if="vendorForm.category === 'suppliers' || vendorForm.category === 'own_companies'" class="text-xs text-amber-700">{{ ctrans("Not counted in running costs: stock is in the cost of goods.") }}</span>
+                </label>
+            </template>
+            <p class="text-xs text-gray-500">
+                {{ vendorEditing.has_tax_id ? ctrans("Every document with VAT number :vat, received before or after, gets this vendor.", { vat: vendorEditing.supplier_vat_number ?? "" }) : ctrans("This document has no VAT number: only it gets this vendor.") }}
+            </p>
+        </div>
+        <template #footer>
+            <div class="flex w-full gap-2">
+                <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="vendorVisible = false">
+                    <template #icon>
+                        <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
+                    </template>
+                </Button>
+                <Button v-if="vendorEditing?.bank_payee_id" type="tertiary" class="shrink-0" :label="ctrans('Remove vendor')" :loading="isSavingVendor" @click="saveVendor(true)">
+                    <template #icon>
+                        <FontAwesomeIcon :icon="faUnlink" class="text-amber-600" fixed-width aria-hidden="true" />
+                    </template>
+                </Button>
+                <Button type="primary" full :label="ctrans('Save')" :loading="isSavingVendor" :disabled="!canSaveVendor" @click="saveVendor()">
+                    <template #icon>
+                        <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
+                    </template>
+                </Button>
+            </div>
+        </template>
+    </Dialog>
 
     <Dialog v-model:visible="visible" modal :header="ctrans('Match :number', { number: editing?.document_number ?? '' })" :style="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
         <div v-if="editing" class="space-y-3 text-sm">

@@ -158,4 +158,14 @@ class ReceivedEInvoice extends Model
     {
         return $this->belongsTo(StockDelivery::class);
     }
+
+    public function bankPayee(): BelongsTo
+    {
+        return $this->belongsTo(BankPayee::class);
+    }
+
+    public function duplicateOf(): BelongsTo
+    {
+        return $this->belongsTo(ReceivedEInvoice::class, 'duplicate_of_id');
+    }
 }
