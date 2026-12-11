@@ -86,15 +86,6 @@ class UpdateOrgStockTradeUnits extends OrgAction
             ]);
         }
 
-        if ($stockStrategy === 'convert' && SyncOrgStockTradeUnits::conversionMisvalues($orgStock, $tradeUnitsData)) {
-            throw ValidationException::withMessages([
-                'stock_strategy' => __(
-                    'Converting would value each :code SKO at :times times its current value, far from what the other organisations pay for the same item: the counts already look like they are in the new packing. Keep the counts instead.',
-                    ['code' => $orgStock->code, 'times' => round(1 / $conversionRatio, 2)]
-                ),
-            ]);
-        }
-
         $orgStock = SyncOrgStockTradeUnits::run($orgStock, $tradeUnitsData, $stockStrategy, $this->actingUserId);
 
         $orgStock->unsetRelation('products');

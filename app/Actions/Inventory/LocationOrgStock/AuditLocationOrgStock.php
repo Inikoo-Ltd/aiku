@@ -25,6 +25,7 @@ use App\Events\BroadcastLowStockAuditedStart;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementReasonEnum;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum;
 use App\Models\Inventory\LocationOrgStock;
+use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\OrgStockMovement;
 use App\Models\SysAdmin\User;
 use Illuminate\Validation\ValidationException;
@@ -72,7 +73,7 @@ class AuditLocationOrgStock extends OrgAction
 
                 $exchangeRate = GetCurrencyExchange::run($locationOrgStock->organisation->currency, $locationOrgStock->group->currency);
 
-                $countWarning = $this->countWarning($locationOrgStock, (float)$newQuantity, $costPerSku, $exchangeRate);
+                $countWarning = $this->countWarning($locationOrgStock, (float)$newQuantity, $this->warningCostPerSku($locationOrgStock->orgStock, $costPerSku), $exchangeRate);
                 if ($countWarning && !$isCountWarningConfirmed && $this->refusesUnconfirmedCountWarning) {
                     throw ValidationException::withMessages(['count_warning' => json_encode([$countWarning + ['location_code' => $locationOrgStock->location->code]])]);
                 }
@@ -196,12 +197,24 @@ class AuditLocationOrgStock extends OrgAction
         ];
     }
 
+    /**
+     * The stock value adds or takes a counted difference at the SKO's FIFO value, not at the last
+     * purchase price, so the warning prices it the same way. After a packing change converted the
+     * counts, the two can be 100× apart: BLDB-04 in SK was recounted on 28 Nov 2026 at €8.34 a box by
+     * the last purchase price (€165, no warning) while the stock took the boxes at €916.66 (+€16.5k,
+     * HELP-5221).
+     */
+    private function warningCostPerSku(OrgStock $orgStock, float $lppPerSku): float
+    {
+        return (float) $orgStock->sku_value > 0 ? (float) $orgStock->sku_value : $lppPerSku;
+    }
+
     public function countWarningFor(LocationOrgStock $locationOrgStock, float $newQuantity): ?array
     {
         return $this->countWarning(
             $locationOrgStock,
             $newQuantity,
-            $this->getLppPerSku($locationOrgStock->orgStock, Carbon::now()),
+            $this->warningCostPerSku($locationOrgStock->orgStock, $this->getLppPerSku($locationOrgStock->orgStock, Carbon::now())),
             GetCurrencyExchange::run($locationOrgStock->organisation->currency, $locationOrgStock->group->currency)
         );
     }

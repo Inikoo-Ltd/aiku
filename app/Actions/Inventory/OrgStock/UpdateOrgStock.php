@@ -188,7 +188,6 @@ class UpdateOrgStock extends OrgAction
             'estimated_lead_time_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:365'],
             'minimum_stock'            => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999'],
             'name'         => ['sometimes', 'string', 'max:255'],
-            'packed_in'    => ['sometimes', 'nullable', 'numeric', 'min:1'],
             'barcode'      => [
                 'sometimes',
                 'nullable',
