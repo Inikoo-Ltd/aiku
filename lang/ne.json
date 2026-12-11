@@ -23857,5 +23857,9 @@
     "Ex-staff": "पूर्व कर्मचारी",
     "Last DM": "अन्तिम प्रत्यक्ष सन्देश",
     "Only for these shop types": "यी पसल प्रकारहरूका लागि मात्र",
-    ":shipper is not used for :shop_type shops.": ":shipper :shop_type पसलहरूका लागि प्रयोग गरिँदैन।"
+    ":shipper is not used for :shop_type shops.": ":shipper :shop_type पसलहरूका लागि प्रयोग गरिँदैन।",
+    "Mobile logo": "मोबाइल लोगो",
+    "Logo height": "लोगोको उचाइ",
+    "Crop close to the logo: empty space around it makes it look smaller.": "लोगोको नजिकबाट काट्नुहोस्: वरिपरिको खाली ठाउँले यसलाई सानो देखाउँछ।",
+    "Use PNG with a transparent background.": "पारदर्शी पृष्ठभूमि भएको PNG प्रयोग गर्नुहोस्।"
 }

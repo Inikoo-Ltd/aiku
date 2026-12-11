@@ -27730,5 +27730,9 @@
     "Ex-staff": "Bývalí zaměstnanci",
     "Last DM": "Poslední soukromá zpráva",
     "Only for these shop types": "Pouze pro tyto typy obchodů",
-    ":shipper is not used for :shop_type shops.": ":shipper se nepoužívá pro obchody typu :shop_type."
+    ":shipper is not used for :shop_type shops.": ":shipper se nepoužívá pro obchody typu :shop_type.",
+    "Mobile logo": "Mobilní logo",
+    "Logo height": "Výška loga",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Ořízněte těsně kolem loga: prázdné místo kolem něj ho zmenšuje.",
+    "Use PNG with a transparent background.": "Použijte PNG s průhledným pozadím."
 }

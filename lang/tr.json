@@ -16989,5 +16989,9 @@
     "Ex-staff": "Eski çalışanlar",
     "Last DM": "Son doğrudan mesaj",
     "Only for these shop types": "Yalnızca bu mağaza türleri için",
-    ":shipper is not used for :shop_type shops.": ":shipper, :shop_type mağazaları için kullanılmaz."
+    ":shipper is not used for :shop_type shops.": ":shipper, :shop_type mağazaları için kullanılmaz.",
+    "Mobile logo": "Mobil logo",
+    "Logo height": "Logo yüksekliği",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Logoya yakın kırpın: etrafındaki boşluk logonun daha küçük görünmesine neden olur.",
+    "Use PNG with a transparent background.": "Şeffaf arka planlı PNG kullanın."
 }

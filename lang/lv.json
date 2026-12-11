@@ -2591,5 +2591,9 @@
     "Ex-staff": "Bijušie darbinieki",
     "Last DM": "Pēdējā tiešā ziņa",
     "Only for these shop types": "Tikai šiem veikalu veidiem",
-    ":shipper is not used for :shop_type shops.": ":shipper netiek izmantots :shop_type veikaliem."
+    ":shipper is not used for :shop_type shops.": ":shipper netiek izmantots :shop_type veikaliem.",
+    "Mobile logo": "Mobilais logotips",
+    "Logo height": "Logotipa augstums",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Apgrieziet cieši ap logotipu: tukša vieta ap to liek tam izskatīties mazākam.",
+    "Use PNG with a transparent background.": "Izmantojiet PNG ar caurspīdīgu fonu."
 }

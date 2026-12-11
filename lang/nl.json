@@ -10493,5 +10493,9 @@
     "Ex-staff": "Oud-medewerkers",
     "Last DM": "Laatste direct bericht",
     "Only for these shop types": "Alleen voor deze winkeltypes",
-    ":shipper is not used for :shop_type shops.": ":shipper wordt niet gebruikt voor :shop_type-winkels."
+    ":shipper is not used for :shop_type shops.": ":shipper wordt niet gebruikt voor :shop_type-winkels.",
+    "Mobile logo": "Mobiel logo",
+    "Logo height": "Logohoogte",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Snijd dicht rond het logo bij: lege ruimte eromheen laat het kleiner lijken.",
+    "Use PNG with a transparent background.": "Gebruik PNG met een transparante achtergrond."
 }

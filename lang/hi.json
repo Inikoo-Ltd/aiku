@@ -23118,5 +23118,9 @@
     "Ex-staff": "पूर्व कर्मचारी",
     "Last DM": "अंतिम सीधा संदेश",
     "Only for these shop types": "केवल इन दुकान प्रकारों के लिए",
-    ":shipper is not used for :shop_type shops.": ":shipper का उपयोग :shop_type दुकानों के लिए नहीं किया जाता है।"
+    ":shipper is not used for :shop_type shops.": ":shipper का उपयोग :shop_type दुकानों के लिए नहीं किया जाता है।",
+    "Mobile logo": "मोबाइल लोगो",
+    "Logo height": "लोगो की ऊँचाई",
+    "Crop close to the logo: empty space around it makes it look smaller.": "लोगो के पास से क्रॉप करें: आसपास की खाली जगह से यह छोटा दिखता है।",
+    "Use PNG with a transparent background.": "पारदर्शी बैकग्राउंड वाला PNG इस्तेमाल करें।"
 }

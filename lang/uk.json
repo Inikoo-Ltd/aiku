@@ -7706,5 +7706,9 @@
     "Ex-staff": "Колишні працівники",
     "Last DM": "Останнє особисте повідомлення",
     "Only for these shop types": "Лише для цих типів магазинів",
-    ":shipper is not used for :shop_type shops.": ":shipper не використовується для магазинів типу :shop_type."
+    ":shipper is not used for :shop_type shops.": ":shipper не використовується для магазинів типу :shop_type.",
+    "Mobile logo": "Мобільний логотип",
+    "Logo height": "Висота логотипа",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Обріжте впритул до логотипа: порожнє місце навколо робить його меншим.",
+    "Use PNG with a transparent background.": "Використовуйте PNG із прозорим фоном."
 }

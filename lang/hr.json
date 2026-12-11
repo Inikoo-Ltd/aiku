@@ -9644,5 +9644,9 @@
     "Ex-staff": "Bivši zaposlenici",
     "Last DM": "Posljednja izravna poruka",
     "Only for these shop types": "Samo za ove vrste trgovina",
-    ":shipper is not used for :shop_type shops.": ":shipper se ne koristi za trgovine vrste :shop_type."
+    ":shipper is not used for :shop_type shops.": ":shipper se ne koristi za trgovine vrste :shop_type.",
+    "Mobile logo": "Mobilni logo",
+    "Logo height": "Visina loga",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Obrežite tik uz logo: prazan prostor oko njega čini ga manjim.",
+    "Use PNG with a transparent background.": "Koristite PNG s prozirnom pozadinom."
 }

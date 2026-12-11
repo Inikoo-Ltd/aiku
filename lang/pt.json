@@ -37752,5 +37752,9 @@
     "Export proofs": "Provas de exportação",
     "Zero-rated exports the customer's own courier took, and their proof of export": "Exportações com taxa zero levadas pela estafeta do próprio cliente, e a sua prova de exportação",
     "Only for these shop types": "Apenas para estes tipos de loja",
-    ":shipper is not used for :shop_type shops.": ":shipper não é usado para lojas :shop_type."
+    ":shipper is not used for :shop_type shops.": ":shipper não é usado para lojas :shop_type.",
+    "Mobile logo": "Logótipo para telemóvel",
+    "Logo height": "Altura do logótipo",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Recorte rente ao logótipo: o espaço vazio à volta faz com que pareça mais pequeno.",
+    "Use PNG with a transparent background.": "Use PNG com fundo transparente."
 }

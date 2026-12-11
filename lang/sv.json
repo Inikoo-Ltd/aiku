@@ -10507,5 +10507,9 @@
     "Ex-staff": "Tidigare anställda",
     "Last DM": "Senaste direktmeddelande",
     "Only for these shop types": "Endast för dessa butikstyper",
-    ":shipper is not used for :shop_type shops.": ":shipper används inte för :shop_type-butiker."
+    ":shipper is not used for :shop_type shops.": ":shipper används inte för :shop_type-butiker.",
+    "Mobile logo": "Mobillogotyp",
+    "Logo height": "Logotypens höjd",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Beskär tätt runt logotypen: tomt utrymme runt den får den att se mindre ut.",
+    "Use PNG with a transparent background.": "Använd PNG med transparent bakgrund."
 }

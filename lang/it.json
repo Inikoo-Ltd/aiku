@@ -13679,5 +13679,9 @@
     "Ex-staff": "Ex dipendenti",
     "Last DM": "Ultimo messaggio diretto",
     "Only for these shop types": "Solo per questi tipi di negozio",
-    ":shipper is not used for :shop_type shops.": ":shipper non è usato per i negozi :shop_type."
+    ":shipper is not used for :shop_type shops.": ":shipper non è usato per i negozi :shop_type.",
+    "Mobile logo": "Logo per mobile",
+    "Logo height": "Altezza del logo",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Ritaglia vicino al logo: lo spazio vuoto intorno lo fa sembrare più piccolo.",
+    "Use PNG with a transparent background.": "Usa un PNG con sfondo trasparente."
 }

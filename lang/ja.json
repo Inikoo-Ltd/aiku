@@ -2047,5 +2047,9 @@
     "Ex-staff": "元スタッフ",
     "Last DM": "最後のDM",
     "Only for these shop types": "これらのショップタイプのみ",
-    ":shipper is not used for :shop_type shops.": ":shipper は :shop_type ショップでは使用されません。"
+    ":shipper is not used for :shop_type shops.": ":shipper は :shop_type ショップでは使用されません。",
+    "Mobile logo": "モバイル用ロゴ",
+    "Logo height": "ロゴの高さ",
+    "Crop close to the logo: empty space around it makes it look smaller.": "ロゴの周りをぴったりトリミングしてください。周囲の余白があるとロゴが小さく見えます。",
+    "Use PNG with a transparent background.": "背景が透明なPNGを使用してください。"
 }

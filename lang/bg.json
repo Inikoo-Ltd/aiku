@@ -10038,5 +10038,9 @@
     "Ex-staff": "Бивши служители",
     "Last DM": "Последно лично съобщение",
     "Only for these shop types": "Само за тези видове магазини",
-    ":shipper is not used for :shop_type shops.": ":shipper не се използва за магазини от тип :shop_type."
+    ":shipper is not used for :shop_type shops.": ":shipper не се използва за магазини от тип :shop_type.",
+    "Mobile logo": "Мобилно лого",
+    "Logo height": "Височина на логото",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Изрежете плътно около логото: празното пространство около него го прави да изглежда по-малко.",
+    "Use PNG with a transparent background.": "Използвайте PNG с прозрачен фон."
 }

@@ -37130,5 +37130,9 @@
     "Export proofs": "Dovezi de export",
     "Zero-rated exports the customer's own courier took, and their proof of export": "Exporturi cu cotă zero preluate de curierul propriu al clientului și dovada lor de export",
     "Only for these shop types": "Doar pentru aceste tipuri de magazin",
-    ":shipper is not used for :shop_type shops.": ":shipper nu este folosit pentru magazinele :shop_type."
+    ":shipper is not used for :shop_type shops.": ":shipper nu este folosit pentru magazinele :shop_type.",
+    "Mobile logo": "Logo pentru mobil",
+    "Logo height": "Înălțimea logo-ului",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Decupează aproape de logo: spațiul gol din jur îl face să pară mai mic.",
+    "Use PNG with a transparent background.": "Folosește PNG cu fundal transparent."
 }

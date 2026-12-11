@@ -9761,5 +9761,9 @@
     "Ex-staff": "Volt munkatársak",
     "Last DM": "Utolsó közvetlen üzenet",
     "Only for these shop types": "Csak ezekhez a bolttípusokhoz",
-    ":shipper is not used for :shop_type shops.": "A(z) :shipper nem használható :shop_type boltokhoz."
+    ":shipper is not used for :shop_type shops.": "A(z) :shipper nem használható :shop_type boltokhoz.",
+    "Mobile logo": "Mobil logó",
+    "Logo height": "Logó magassága",
+    "Crop close to the logo: empty space around it makes it look smaller.": "Vágja körül szorosan a logót: a körülötte lévő üres hely kisebbnek mutatja.",
+    "Use PNG with a transparent background.": "Használjon átlátszó hátterű PNG-t."
 }
