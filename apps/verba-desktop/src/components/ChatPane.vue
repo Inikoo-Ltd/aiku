@@ -627,13 +627,14 @@ defineExpose({ focusComposer })
                 </div>
                 <section v-for="group in dayGroups" :key="group.key" class="day-group">
                     <div v-if="group.day" class="day">{{ group.day }}</div>
-                    <template v-for="row in group.rows" :key="row.key">
+                    <template v-for="(row, rowIndex) in group.rows" :key="row.key">
                         <MessageItem
                             v-if="row.verbaMessage"
                             :message="row.verbaMessage"
                             :is-bubbles="isBubbles"
                             :own-on-right="ownOnRight"
                             :is-continuation="row.isContinuation"
+                            :is-last-in-group="!group.rows[rowIndex + 1]?.isContinuation"
                             @person="(userId) => (personId = userId)"
                             @reply="(message) => { verba.replyTo = message; composer?.focus() }"
                             @forward="(message) => (forwarding = message)"

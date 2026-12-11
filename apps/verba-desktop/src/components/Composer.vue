@@ -401,22 +401,17 @@ async function send(body = draft.value) {
         await sendToActiveChat(outgoing)
         return
     }
-    isSending.value = true
-    problem.value = null
-    try {
-        await sendToActiveChat({ body: withSlackMentions(body), files: files.value })
-        slackMentionIds.clear()
-        if (body === draft.value) {
-            draft.value = ""
-        }
-        files.value = []
-        drafts.delete(targetKey.value)
-    } catch (error) {
-        problem.value = t("Not sent: :problem. Your message is still in the box.", { problem: firstProblemOf(error) })
-    } finally {
-        isSending.value = false
-        textarea.value?.focus()
+    const outgoing = { body: withSlackMentions(body), files: files.value }
+    slackMentionIds.clear()
+    if (body === draft.value) {
+        draft.value = ""
     }
+    files.value = []
+    drafts.delete(targetKey.value)
+    mentionQuery.value = null
+    problem.value = null
+    textarea.value?.focus()
+    await sendToActiveChat(outgoing)
 }
 
 async function polish(alsoSend = verba.settings?.polish_button !== "polish") {
