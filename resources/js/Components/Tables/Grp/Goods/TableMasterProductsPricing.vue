@@ -21,6 +21,7 @@ import Image from "@common/Components/Image.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import PureMultiplePriceCurrency from "@/Components/Pure/PureMultiplePriceCurrency.vue"
 import EffectiveCostBreakdownPopover from "@/Components/Masters/EffectiveCostBreakdownPopover.vue"
+import CompetitorPriceRange from "@/Components/Masters/CompetitorPriceRange.vue"
 import { useForm, router } from "@inertiajs/vue3"
 import { faPencil, faSave, faLink } from "@fal"
 library.add(faExclamationTriangle, faSpinnerThird, faPencil, faSave)
@@ -44,6 +45,7 @@ interface MasterProductPricing {
     unit: string | null
     effective_cost: string | number | null
     effective_cost_breakdown?: { flagged: boolean, trade_units: any[] } | null
+    competitor_prices?: { competitor: string, competitor_slug: string, retail: boolean, price: number | null, difference: number | null, url: string | null }[]
     image_thumbnail: object | null
     trade_units_label: string | null
     price: string | number | null
@@ -885,6 +887,13 @@ const marginPct = (masterProduct: MasterProductPricing, code: string): string | 
             <div v-else-if="masterProduct.price_tip_note" class="ml-auto w-36 text-right text-xs text-gray-400">
                 {{ masterProduct.price_tip_note }}
             </div>
+            <CompetitorPriceRange
+                v-if="masterProduct.competitor_prices?.length"
+                class="mt-1"
+                :prices="masterProduct.competitor_prices"
+                :currency-code="masterProduct.currency_code"
+                :competitors-url="`${productRoute(masterProduct)}?tab=competitors`"
+            />
         </template>
 
         <template #cell(rrp)="{ item: masterProduct }">
