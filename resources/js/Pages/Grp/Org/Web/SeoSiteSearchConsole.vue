@@ -99,7 +99,7 @@ provide("isLoadingOnTable", isLoadingOnTable)
     <section
         :aria-label="ctrans('Search queries and webpages')"
         :aria-busy="isLoadingOnTable"
-        class="relative mx-4 mb-4 rounded-xl bg-white pb-3 pt-2 ring-1 ring-gray-200">
+        class="relative mx-4 mb-4 rounded-xl bg-white pb-3 pt-2 shadow-sm ring-1 ring-gray-200">
         <div v-if="isLoadingOnTable" class="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-white/60">
             <LoadingIcon class="text-3xl text-[--app-accent-strong]" />
         </div>

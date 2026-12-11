@@ -37,7 +37,7 @@ defineProps<{
         <SeoPageSpeedCard :summary="summary" :historyRoute="historyRoute" />
     </div>
 
-    <section :aria-label="ctrans('Page speed per webpage')" class="mx-4 mb-4 rounded-xl bg-white pb-3 pt-2 ring-1 ring-gray-200">
+    <section :aria-label="ctrans('Page speed per webpage')" class="mx-4 mb-4 rounded-xl bg-white pb-3 pt-2 shadow-sm ring-1 ring-gray-200">
         <TableWebpagesPageSpeed :data="data" tab="page_speed" />
     </section>
 </template>

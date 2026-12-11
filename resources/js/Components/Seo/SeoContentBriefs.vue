@@ -233,13 +233,13 @@ const copy = async () => {
 
 <template>
     <div v-if="data" class="space-y-4 px-4 py-4">
-        <p v-if="!data.isConfigured" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-gray-700 ring-1 ring-gray-200">
+        <p v-if="!data.isConfigured" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-gray-700 shadow-sm ring-1 ring-gray-200">
             {{ ctrans("DataForSEO is not set up, so Google cannot be read for a brief. Add DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD to the environment.") }}
         </p>
 
         <form
             v-if="data.storeRoute"
-            class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 ring-1 ring-gray-200 md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
+            class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
             @submit.prevent="writeBrief">
             <label class="flex flex-col gap-1 text-sm">
                 <span class="font-medium text-gray-700">{{ ctrans("Keyword") }}</span>
@@ -266,11 +266,11 @@ const copy = async () => {
             </p>
         </form>
 
-        <p v-if="openError" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-red-700 ring-1 ring-gray-200">{{ openError }}</p>
+        <p v-if="openError" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-red-700 shadow-sm ring-1 ring-gray-200">{{ openError }}</p>
 
-        <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Content briefs')">
+        <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Content briefs')">
             <div class="border-b border-gray-100 px-5 py-3">
-                <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Content briefs") }}</h2>
+                <h2 class="text-sm font-semibold text-gray-900">{{ ctrans("Content briefs") }}</h2>
                 <p class="text-xs text-gray-500">{{ ctrans("Each brief is built from the pages Google ranks for the keyword on the day it is written: what they cover, how long they are and the questions Google shows. Lengths are measured, the rest is written by AI from those pages.") }}</p>
             </div>
 

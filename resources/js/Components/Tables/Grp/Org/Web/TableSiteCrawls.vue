@@ -10,6 +10,7 @@ import { route } from "ziggy-js"
 import Table from "@/Components/Table/Table.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { bandFor, bandOf } from "@/Components/Seo/Ui/seoUi"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 
@@ -91,7 +92,13 @@ const healthClass = (score: number | null) => {
         </template>
 
         <template #cell(health_score)="{ item: crawl }: { item: CrawlRow }">
-            <span class="font-medium tabular-nums" :class="healthClass(crawl.health_score)">{{ crawl.health_score === null ? "-" : locale.number(crawl.health_score) }}</span>
+            <span v-if="crawl.health_score !== null" class="inline-flex items-center justify-end gap-2">
+                <span class="hidden h-1.5 w-12 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true">
+                    <span class="block h-full rounded-full" :class="bandOf(bandFor(crawl.health_score)).bar" :style="{ width: `${crawl.health_score}%` }" />
+                </span>
+                <span class="font-medium tabular-nums" :class="healthClass(crawl.health_score)">{{ locale.number(crawl.health_score) }}</span>
+            </span>
+            <span v-else class="text-gray-400">-</span>
         </template>
 
         <template #cell(issues)="{ item: crawl }: { item: CrawlRow }">

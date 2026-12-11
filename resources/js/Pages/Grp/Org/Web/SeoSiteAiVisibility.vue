@@ -86,11 +86,11 @@ const run = () => {
     <SeoSiteWorkspace :site="site" :tabs="workspace" />
     <SeoSubNav :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
-    <p v-if="runError" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-red-700 ring-1 ring-gray-200">
+    <p v-if="runError" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-red-700 shadow-sm ring-1 ring-gray-200">
         {{ runError }}
     </p>
 
-    <p v-if="!isConfigured" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-700 ring-1 ring-gray-200">
+    <p v-if="!isConfigured" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-700 shadow-sm ring-1 ring-gray-200">
         {{ ctrans("DataForSEO is not set up, so no prompt is sent to ChatGPT. Add DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD to the environment.") }}
     </p>
 

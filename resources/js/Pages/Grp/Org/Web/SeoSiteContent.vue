@@ -68,9 +68,12 @@ const dismiss = (item: SiteSuggestion) => visit(`dismiss-${item.id}`, route(item
     <PageHeading :data="pageHead" />
     <SeoSiteWorkspace :site="site" :tabs="workspace" />
 
-    <section :aria-label="ctrans('Suggestions waiting')" class="mx-4 mt-4 rounded-xl bg-white ring-1 ring-gray-200">
+    <section :aria-label="ctrans('Suggestions waiting')" class="mx-4 mt-4 rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
         <div class="border-b border-gray-100 px-5 py-3">
-            <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Suggestions waiting") }}</h2>
+            <h2 class="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                {{ ctrans("Suggestions waiting") }}
+                <span v-if="suggestions.length" class="rounded-full bg-[--app-accent-soft] px-2 py-px text-xs font-semibold tabular-nums text-[--app-accent-deep]">{{ suggestions.length }}</span>
+            </h2>
             <p class="text-xs text-gray-500">{{ ctrans("Titles and meta descriptions written by AI for the webpages the audit flags or that get many Google impressions and few clicks. Nothing is published until someone uses it.") }}</p>
         </div>
 
@@ -80,20 +83,24 @@ const dismiss = (item: SiteSuggestion) => visit(`dismiss-${item.id}`, route(item
 
         <ul v-else class="divide-y divide-gray-100">
             <li v-for="item in suggestions" :key="item.id" class="px-5 py-3 text-sm">
-                <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span>
-                        <Link :href="route(item.webpage.route.name, item.webpage.route.parameters)" class="font-medium text-gray-900 underline-offset-2 hover:underline">{{ item.webpage.code }}</Link>
-                        <span class="ml-2 text-gray-600">{{ fieldLabels[item.field] }}</span>
+                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <span class="flex flex-wrap items-center gap-2">
+                        <Link :href="route(item.webpage.route.name, item.webpage.route.parameters)" class="font-semibold text-gray-900 underline-offset-2 hover:underline">{{ item.webpage.code }}</Link>
+                        <span class="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-700">{{ fieldLabels[item.field] }}</span>
                     </span>
-                    <span class="text-xs text-gray-500">{{ reasonLabels[item.reason] ?? item.reason }}</span>
+                    <span class="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800 ring-1 ring-inset ring-amber-600/20">{{ reasonLabels[item.reason] ?? item.reason }}</span>
                 </div>
-                <p class="mt-1 text-xs text-gray-500">
-                    {{ ctrans("Now") }}: <span class="text-gray-700">{{ item.current_value || ctrans("Not set") }}</span>
+                <p class="mt-2 text-xs text-gray-500">
+                    <span class="font-medium uppercase tracking-wide">{{ ctrans("Now") }}</span>
+                    <span class="ml-2" :class="item.current_value ? 'text-gray-700' : 'italic text-gray-400'">{{ item.current_value || ctrans("Not set") }}</span>
                 </p>
                 <Textarea v-model="drafts[item.id]" class="mt-2 w-full text-sm" autoResize :rows="item.field === 'title' ? 1 : 3" :disabled="!canEdit" :aria-label="ctrans('Suggested :field', { field: fieldLabels[item.field] })" />
-                <div v-if="canEdit" class="mt-1 flex justify-end gap-2">
+                <div class="mt-1 flex items-center justify-between gap-2">
+                    <span class="text-xs tabular-nums text-gray-500">{{ ctrans(":count characters", { count: (drafts[item.id] ?? "").length }) }}</span>
+                    <div v-if="canEdit" class="flex gap-2">
                     <Button type="tertiary" size="xs" :label="ctrans('Dismiss')" :loading="busy === `dismiss-${item.id}`" @click="dismiss(item)" />
                     <Button type="primary" size="xs" :label="ctrans('Use this')" :loading="busy === `accept-${item.id}`" :disabled="!(drafts[item.id] ?? '').trim()" @click="accept(item)" />
+                    </div>
                 </div>
             </li>
         </ul>

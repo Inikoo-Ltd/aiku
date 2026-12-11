@@ -119,7 +119,7 @@ const searchChartSummary = computed(() => ctrans("Google Search clicks and impre
     <section
         :aria-label="ctrans('Google Search performance')"
         :aria-busy="isLoadingOnTable"
-        class="relative mx-4 mb-4 rounded-xl bg-white ring-1 ring-gray-200">
+        class="relative mx-4 mb-4 rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
         <div v-if="isLoadingOnTable" class="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-white/60">
             <LoadingIcon class="text-3xl text-[--app-accent-strong]" />
         </div>
