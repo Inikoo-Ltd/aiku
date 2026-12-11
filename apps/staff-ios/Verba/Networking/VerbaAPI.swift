@@ -301,6 +301,10 @@ struct VerbaAPISlackMessage: Decodable, Hashable, Sendable {
     var isSystem: Bool?
     var sentAt: String?
     var replyCount: Int?
+    var threadTs: String?
+    var isPinned: Bool?
+    var isEdited: Bool?
+    var text: String?
     var author: VerbaAPISlackAuthor?
     var nodes: VerbaJSON?
     var reactions: [VerbaAPISlackReaction]?
@@ -316,6 +320,12 @@ struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
     var purpose: String?
     var memberCount: Int?
     var write: VerbaAPISlackWrite?
+}
+
+struct VerbaAPISlackThread: Decodable, Sendable {
+    var parent: VerbaAPISlackMessage?
+    var replies: [VerbaAPISlackMessage]?
+    var nextCursor: String?
 }
 
 struct VerbaAPISlackMessages: Decodable, Sendable {
@@ -786,8 +796,39 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("slack/\(channelID)/messages")), as: VerbaAPISlackMessages.self)
     }
 
-    func sendSlack(channelID: Int, text: String) async throws {
-        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .post, body: json(["text": text, "idempotency_key": UUID().uuidString])))
+    func sendSlack(channelID: Int, text: String, threadTS: String? = nil, alsoToChannel: Bool = false) async throws {
+        var body: [String: Any] = ["text": text, "idempotency_key": UUID().uuidString]
+        if let threadTS {
+            body["thread_ts"] = threadTS
+            body["also_to_channel"] = alsoToChannel
+        }
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .post, body: json(body)))
+    }
+
+    func slackThread(channelID: Int, ts: String) async throws -> VerbaAPISlackThread {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/thread"), queryItems: [URLQueryItem(name: "ts", value: ts)]), as: VerbaAPISlackThread.self)
+    }
+
+    func reactSlack(channelID: Int, ts: String, name: String?, emoji: String, add: Bool) async throws {
+        var body: [String: Any] = ["ts": ts, "add": add]
+        if let name {
+            body["name"] = name
+        } else {
+            body["emoji"] = emoji
+        }
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/reactions"), method: .post, body: json(body)))
+    }
+
+    func pinSlack(channelID: Int, ts: String, pinned: Bool) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/pin"), method: .post, body: json(["ts": ts, "pinned": pinned])))
+    }
+
+    func editSlack(channelID: Int, ts: String, text: String) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .patch, body: json(["ts": ts, "text": text])))
+    }
+
+    func deleteSlack(channelID: Int, ts: String) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .delete, body: json(["ts": ts])))
     }
 
     func markSlackRead(channelID: Int, ts: String) async throws {

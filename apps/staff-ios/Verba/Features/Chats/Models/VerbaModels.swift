@@ -118,6 +118,7 @@ struct VerbaReaction: Hashable, Sendable {
     let emoji: String
     var count: Int
     var isMine: Bool
+    var slackName: String?
 }
 
 struct VerbaQuote: Hashable, Sendable {

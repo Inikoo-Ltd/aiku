@@ -371,9 +371,11 @@ enum VerbaRemote {
             body: message.nodes?.plainText.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
             reactions: (message.reactions ?? []).compactMap { reaction in
                 guard let name = reaction.name else { return nil }
-                return VerbaReaction(emoji: reaction.unicode ?? ":\(name):", count: reaction.count ?? 1, isMine: mine.contains(name))
+                return VerbaReaction(emoji: reaction.unicode ?? ":\(name):", count: reaction.count ?? 1, isMine: mine.contains(name), slackName: name)
             },
-            replyCount: message.replyCount ?? 0
+            replyCount: message.replyCount ?? 0,
+            isPinned: message.isPinned ?? false,
+            isEdited: message.isEdited ?? false
         )
     }
 }

@@ -78,6 +78,11 @@ struct VerbaChatView: View {
         }
         .background(VerbaColor.surface)
         .verbaStatusBar(onDarkHeader: false)
+        .onChange(of: store.writeProblem) { _, problem in
+            if let problem {
+                toasts.show(problem.text, tone: .danger)
+            }
+        }
         .verbaSheet(item: $sheet) { current in
             sheetContent(current, chat: chat)
         }
@@ -339,6 +344,8 @@ struct VerbaChatView: View {
                             onDownload: { toasts.show(L10n.format("Saved %@ to the phone.", attachmentName(message))) },
                             onAlertAction: { action in alertAction(action, on: message) },
                             onOpenReceipts: { sheet = .receipts(message) },
+                            onRetry: { store.retry(message.id, in: chatID) },
+                            onDiscard: { store.discardUnsent(message.id, in: chatID) },
                             replyAuthors: replyAuthors(of: message.id)
                         )
                         .id(message.id)
