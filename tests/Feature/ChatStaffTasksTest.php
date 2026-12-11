@@ -25,6 +25,7 @@ use function Pest\Laravel\patchJson;
 
 require_once __DIR__.'/../Support/ChatHelpers.php';
 require_once __DIR__.'/../Support/MobileFulfilmentOutboundHelpers.php';
+require_once __DIR__.'/../Support/InventoryHelpers.php';
 
 beforeAll(function () {
     loadDB();
@@ -1573,4 +1574,76 @@ test('a task carries returns with a cancel button that only its worker presses, 
 
     \App\Mcp\Servers\AikuServer::actingAs($noAccess)->tool(\App\Mcp\Tools\StaffTaskWriteTool::class, ['subject' => 'Peek', 'assignee' => 'me', 'organisation' => $this->organisation->code, 'row_action' => 'cancel_pallet_return', 'records' => $other->reference])
         ->assertHasErrors(["You cannot see return $other->reference"]);
+});
+
+describe('live record cards in messages, INI-732', function () {
+    beforeEach(function () {
+        \Tests\Feature\ensureFirstWarehouseHasCountry($this->organisation);
+        [$orgStocks, $product] = createProduct($this->shop);
+        $order                 = createOrder($this->customer, $product);
+
+        $supplier      = \App\Actions\SupplyChain\Supplier\StoreSupplier::make()->action($this->organisation->group, \App\Models\SupplyChain\Supplier::factory()->definition());
+        \App\Actions\SupplyChain\SupplierProduct\StoreSupplierProduct::make()->action($supplier, array_merge(\App\Models\SupplyChain\SupplierProduct::factory()->definition(), ['stock_id' => $orgStocks[0]->stock_id]));
+        $orgSupplier   = \App\Models\Procurement\OrgSupplier::where('supplier_id', $supplier->id)->where('organisation_id', $this->organisation->id)->first()
+            ?? \App\Actions\Procurement\OrgSupplier\StoreOrgSupplier::make()->action($this->organisation, $supplier);
+        $purchaseOrder = \App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder::make()->action($orgSupplier, \App\Models\Procurement\PurchaseOrder::factory()->definition());
+
+        $ticket = \App\Actions\Helpers\Ticket\StoreTicket::make()->action($this->organisation->group, ['subject' => 'Card ticket', 'is_confidential' => true]);
+        $ticket->update(['assignee_id' => $this->user->id]);
+        $task   = \App\Actions\Tasks\StoreStaffTask::run($this->user, ['subject' => 'Card task', 'department' => 'warehouse']);
+
+        $org  = $this->organisation->slug;
+        $shop = $this->shop->slug;
+
+        $this->recordUrls = [
+            'order'          => route('grp.org.shops.show.ordering.orders.show', [$org, $shop, $order->slug]),
+            'customer'       => route('grp.org.shops.show.crm.customers.show', [$org, $shop, $this->customer->slug]),
+            'product'        => route('grp.org.shops.show.catalogue.families.show.products.show', [$org, $shop, 'any-family', $product->slug]),
+            'org_stock'      => route('grp.org.warehouses.show.inventory.org_stock_families.show.org_stocks.show', [$org, 'any-warehouse', 'any-family', $orgStocks[0]->slug]),
+            'purchase_order' => route('grp.org.procurement.purchase_orders.show', [$org, $purchaseOrder->slug]),
+            'ticket'         => route('grp.tickets.show', $ticket->reference),
+            'task'           => route('grp.tasks.show', $task->reference),
+        ];
+        $this->cards = fn ($viewer, array $urls) => $this->actingAs($viewer)
+            ->postJson(route('grp.chat.staff.record-cards'), ['urls' => array_values($urls)])->assertOk()->json('cards');
+    });
+
+    test('someone who may open each record gets a live card for each link', function () {
+        $cards = ($this->cards)($this->user, $this->recordUrls);
+
+        foreach ($this->recordUrls as $kind => $url) {
+            expect($cards[$url]['kind'] ?? null)->toBe($kind)
+                ->and($cards[$url]['url'])->toBe($url)
+                ->and($cards[$url]['title'])->not->toBeEmpty();
+        }
+    });
+
+    test('a colleague who may not open a record gets no card, not even that it exists', function () {
+        $outsider = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+
+        expect(($this->cards)($outsider, $this->recordUrls))->toBe([]);
+    });
+
+    test('links to another site, missing records and non-show pages get no card', function () {
+        $order = $this->recordUrls['order'];
+
+        expect(($this->cards)($this->user, [
+            str_replace(parse_url($order, PHP_URL_HOST), 'evil.example', $order),
+            preg_replace('#/[^/]+$#', '/no-such-order', $order),
+            route('grp.org.shops.show.ordering.orders.index', [$this->organisation->slug, $this->shop->slug]),
+            'not a url',
+        ]))->toBe([]);
+    });
+
+    test('the record decides the permission, not the shop written in the link', function () {
+        $seller = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+        $otherShop = \App\Models\Catalogue\Shop::where('group_id', $this->organisation->group_id)->whereKeyNot($this->shop->id)->first() ?? \App\Actions\Catalogue\Shop\StoreShop::make()->action($this->organisation, \App\Models\Catalogue\Shop::factory()->definition());
+        $seller->givePermissionTo("orders.$otherShop->id.view");
+        $seller->refresh();
+        expect($seller->authTo("orders.$otherShop->id.view"))->toBeTrue();
+
+        $rewritten = str_replace('/shops/'.$this->shop->slug.'/', '/shops/'.$otherShop->slug.'/', $this->recordUrls['order']);
+
+        expect(($this->cards)($seller, [$rewritten]))->toBe([]);
+    });
 });
