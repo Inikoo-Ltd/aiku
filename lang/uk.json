@@ -7704,5 +7704,7 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "Магазин WooCommerce продає в :currency, валюті, якої ми не знаємо",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Магазин WooCommerce продає в :currency, а курс обміну з :from на :currency недоступний",
     "Ex-staff": "Колишні працівники",
-    "Last DM": "Останнє особисте повідомлення"
+    "Last DM": "Останнє особисте повідомлення",
+    "Only for these shop types": "Лише для цих типів магазинів",
+    ":shipper is not used for :shop_type shops.": ":shipper не використовується для магазинів типу :shop_type."
 }

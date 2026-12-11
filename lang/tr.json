@@ -16987,5 +16987,7 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce mağazası bilmediğimiz bir para birimi olan :currency ile satış yapıyor",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce mağazası :currency ile satış yapıyor ve :from - :currency döviz kuru mevcut değil",
     "Ex-staff": "Eski çalışanlar",
-    "Last DM": "Son doğrudan mesaj"
+    "Last DM": "Son doğrudan mesaj",
+    "Only for these shop types": "Yalnızca bu mağaza türleri için",
+    ":shipper is not used for :shop_type shops.": ":shipper, :shop_type mağazaları için kullanılmaz."
 }

@@ -10505,5 +10505,7 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce-butiken säljer i :currency, en valuta vi inte känner till",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce-butiken säljer i :currency och växelkursen från :from till :currency är inte tillgänglig",
     "Ex-staff": "Tidigare anställda",
-    "Last DM": "Senaste direktmeddelande"
+    "Last DM": "Senaste direktmeddelande",
+    "Only for these shop types": "Endast för dessa butikstyper",
+    ":shipper is not used for :shop_type shops.": ":shipper används inte för :shop_type-butiker."
 }

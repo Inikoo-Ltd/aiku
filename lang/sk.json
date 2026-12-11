@@ -37846,5 +37846,7 @@
     "Open exports without proof": "Otvoriť exporty bez dokladu",
     "A zero-rated order of my organisation left the UK with the customer's own courier, so we need its proof of export": "Objednávka mojej organizácie s nulovou sadzbou opustila Spojené kráľovstvo s vlastným kuriérom zákazníka, preto potrebujeme jej doklad o vývoze",
     "Export proofs": "Doklady o vývoze",
-    "Zero-rated exports the customer's own courier took, and their proof of export": "Exporty s nulovou sadzbou, ktoré prevzal vlastný kuriér zákazníka, a ich doklad o vývoze"
+    "Zero-rated exports the customer's own courier took, and their proof of export": "Exporty s nulovou sadzbou, ktoré prevzal vlastný kuriér zákazníka, a ich doklad o vývoze",
+    "Only for these shop types": "Len pre tieto typy obchodov",
+    ":shipper is not used for :shop_type shops.": ":shipper sa nepoužíva pre obchody typu :shop_type."
 }

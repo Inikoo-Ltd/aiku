@@ -37934,5 +37934,7 @@
     "Open exports without proof": "打开缺少证明的出口",
     "A zero-rated order of my organisation left the UK with the customer's own courier, so we need its proof of export": "我所在组织的一笔零税率订单由客户自己的快递带离英国，因此我们需要其出口证明",
     "Export proofs": "出口证明",
-    "Zero-rated exports the customer's own courier took, and their proof of export": "由客户自己的快递带走的零税率出口及其出口证明"
+    "Zero-rated exports the customer's own courier took, and their proof of export": "由客户自己的快递带走的零税率出口及其出口证明",
+    "Only for these shop types": "仅限这些店铺类型",
+    ":shipper is not used for :shop_type shops.": ":shipper 不用于 :shop_type 店铺。"
 }

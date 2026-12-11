@@ -27518,5 +27518,7 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "Der WooCommerce-Shop verkauft in :currency, einer Währung, die wir nicht kennen",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Der WooCommerce-Shop verkauft in :currency und der Wechselkurs von :from zu :currency ist nicht verfügbar",
     "Ex-staff": "Ehemalige Mitarbeiter",
-    "Last DM": "Letzte Direktnachricht"
+    "Last DM": "Letzte Direktnachricht",
+    "Only for these shop types": "Nur für diese Shop-Typen",
+    ":shipper is not used for :shop_type shops.": ":shipper wird für :shop_type-Shops nicht verwendet."
 }

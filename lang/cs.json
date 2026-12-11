@@ -27728,5 +27728,7 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "Obchod WooCommerce prodává v :currency, měně, kterou neznáme",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Obchod WooCommerce prodává v :currency a směnný kurz z :from na :currency není k dispozici",
     "Ex-staff": "Bývalí zaměstnanci",
-    "Last DM": "Poslední soukromá zpráva"
+    "Last DM": "Poslední soukromá zpráva",
+    "Only for these shop types": "Pouze pro tyto typy obchodů",
+    ":shipper is not used for :shop_type shops.": ":shipper se nepoužívá pro obchody typu :shop_type."
 }

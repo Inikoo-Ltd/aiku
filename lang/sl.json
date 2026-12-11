@@ -400,5 +400,7 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "Trgovina WooCommerce prodaja v valuti :currency, ki je ne poznamo",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Trgovina WooCommerce prodaja v valuti :currency, menjalni tečaj iz :from v :currency pa ni na voljo",
     "Ex-staff": "Nekdanji zaposleni",
-    "Last DM": "Zadnje neposredno sporočilo"
+    "Last DM": "Zadnje neposredno sporočilo",
+    "Only for these shop types": "Samo za te vrste trgovin",
+    ":shipper is not used for :shop_type shops.": ":shipper se ne uporablja za trgovine vrste :shop_type."
 }

@@ -37128,5 +37128,7 @@
     "Open exports without proof": "Deschide exporturile fără dovadă",
     "A zero-rated order of my organisation left the UK with the customer's own courier, so we need its proof of export": "O comandă cu cotă zero a organizației mele a părăsit Regatul Unit cu curierul propriu al clientului, deci avem nevoie de dovada ei de export",
     "Export proofs": "Dovezi de export",
-    "Zero-rated exports the customer's own courier took, and their proof of export": "Exporturi cu cotă zero preluate de curierul propriu al clientului și dovada lor de export"
+    "Zero-rated exports the customer's own courier took, and their proof of export": "Exporturi cu cotă zero preluate de curierul propriu al clientului și dovada lor de export",
+    "Only for these shop types": "Doar pentru aceste tipuri de magazin",
+    ":shipper is not used for :shop_type shops.": ":shipper nu este folosit pentru magazinele :shop_type."
 }

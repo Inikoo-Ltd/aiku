@@ -10036,5 +10036,7 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce магазинът продава в :currency, валута, която не познаваме",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce магазинът продава в :currency, а обменният курс от :from към :currency не е наличен",
     "Ex-staff": "Бивши служители",
-    "Last DM": "Последно лично съобщение"
+    "Last DM": "Последно лично съобщение",
+    "Only for these shop types": "Само за тези видове магазини",
+    ":shipper is not used for :shop_type shops.": ":shipper не се използва за магазини от тип :shop_type."
 }

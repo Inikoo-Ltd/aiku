@@ -37829,5 +37829,7 @@
     "Open exports without proof": "Abrir exportaciones sin prueba",
     "A zero-rated order of my organisation left the UK with the customer's own courier, so we need its proof of export": "Un pedido con tipo cero de mi organización salió del Reino Unido con el transportista del propio cliente, así que necesitamos su prueba de exportación",
     "Export proofs": "Pruebas de exportación",
-    "Zero-rated exports the customer's own courier took, and their proof of export": "Exportaciones con tipo cero que se llevó el transportista del propio cliente, y su prueba de exportación"
+    "Zero-rated exports the customer's own courier took, and their proof of export": "Exportaciones con tipo cero que se llevó el transportista del propio cliente, y su prueba de exportación",
+    "Only for these shop types": "Solo para estos tipos de tienda",
+    ":shipper is not used for :shop_type shops.": ":shipper no se usa para las tiendas :shop_type."
 }

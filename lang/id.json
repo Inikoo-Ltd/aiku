@@ -24146,5 +24146,7 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "Toko WooCommerce menjual dalam :currency, mata uang yang tidak kami kenal",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Toko WooCommerce menjual dalam :currency dan kurs :from ke :currency tidak tersedia",
     "Ex-staff": "Mantan staf",
-    "Last DM": "DM terakhir"
+    "Last DM": "DM terakhir",
+    "Only for these shop types": "Hanya untuk jenis toko ini",
+    ":shipper is not used for :shop_type shops.": ":shipper tidak digunakan untuk toko :shop_type."
 }

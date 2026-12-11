@@ -23116,5 +23116,7 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce स्टोर :currency में बेचता है, जो मुद्रा हम नहीं जानते",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce स्टोर :currency में बेचता है और :from से :currency की विनिमय दर उपलब्ध नहीं है",
     "Ex-staff": "पूर्व कर्मचारी",
-    "Last DM": "अंतिम सीधा संदेश"
+    "Last DM": "अंतिम सीधा संदेश",
+    "Only for these shop types": "केवल इन दुकान प्रकारों के लिए",
+    ":shipper is not used for :shop_type shops.": ":shipper का उपयोग :shop_type दुकानों के लिए नहीं किया जाता है।"
 }
