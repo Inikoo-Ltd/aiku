@@ -76,9 +76,19 @@ class EditSupplierProduct extends OrgAction
                     $request->route()->getName(),
                     $request->route()->originalParameters()
                 ),
+                'navigation'  => [
+                    'previous' => ShowSupplierProduct::make()->getPrevious($supplierProduct, $request),
+                    'next'     => ShowSupplierProduct::make()->getNext($supplierProduct, $request),
+                ],
                 'pageHead'    => [
-                    'title'   => $supplierProduct->code,
-                    'actions' => [
+                    'title'      => $supplierProduct->code,
+                    'model'      => __('Edit supplier product'),
+                    'afterTitle' => ['label' => $supplierProduct->name],
+                    'icon'       => [
+                        'icon'  => ['fal', 'box-usd'],
+                        'title' => __('Supplier product'),
+                    ],
+                    'actions'    => [
                         [
                             'type'  => 'button',
                             'style' => 'exitEdit',
@@ -92,14 +102,16 @@ class EditSupplierProduct extends OrgAction
                 'formData'    => [
                     'blueprint' => [
                         [
+                            'label'  => __('Supplier product'),
                             'title'  => __('Supplier product'),
                             'icon'   => 'fal fa-box-usd',
                             'fields' => [
                                 'code' => [
                                     'type'     => 'input',
-                                    'label'    => __('Code'),
-                                    'value'    => $supplierProduct->code,
-                                    'required' => true,
+                                    'label'       => __('Code'),
+                                    'information' => __('Must be unique within this supplier. The page link stays the same. From now on every purchase order, including ones already sent to the supplier, shows the new code, and searches find the SKOs by it; the old code stays in the product history.'),
+                                    'value'       => $supplierProduct->code,
+                                    'required'    => true,
                                 ],
                                 'name' => [
                                     'type'     => 'input',
