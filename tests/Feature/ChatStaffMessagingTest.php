@@ -2686,7 +2686,7 @@ test('Slack channels are read in the staff chat by linked staff only: the list, 
         ->and($byText['Message 49 👍']['author'])->toBe([
             'key'     => 'user-'.$viewer->id,
             'user_id' => $viewer->id,
-            'name'    => $viewer->chatName(),
+            'name'    => \App\Models\Chat\SlackUser::shownName($viewer, 'Viewer Person'),
             'avatar'  => $viewer->image_id ? User::chatAvatarOf($viewer->imageSources(0, 48)) : null,
             'is_bot'  => false,
         ])

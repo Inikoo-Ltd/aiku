@@ -1660,7 +1660,7 @@ describe('live record cards in messages, INI-732', function () {
 
     test('the record decides the permission, not the shop written in the link', function () {
         $seller = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
-        $otherShop = \App\Models\Catalogue\Shop::where('group_id', $this->organisation->group_id)->whereKeyNot($this->shop->id)->first() ?? \App\Actions\Catalogue\Shop\StoreShop::make()->action($this->organisation, \App\Models\Catalogue\Shop::factory()->definition());
+        $otherShop = \App\Models\Catalogue\Shop::where('group_id', $this->organisation->group_id)->whereKeyNot($this->shop->id)->oldest('id')->get()->first(fn (\App\Models\Catalogue\Shop $shop) => \App\Models\SysAdmin\Permission::where('name', "orders.$shop->id.view")->exists()) ?? \App\Actions\Catalogue\Shop\StoreShop::make()->action($this->organisation, \App\Models\Catalogue\Shop::factory()->definition());
         $seller->givePermissionTo("orders.$otherShop->id.view");
         $seller->refresh();
         expect($seller->authTo("orders.$otherShop->id.view"))->toBeTrue();

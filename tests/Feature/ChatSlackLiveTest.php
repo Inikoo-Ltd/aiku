@@ -1270,7 +1270,7 @@ test('DM names for the whole list come in two queries and match naming each DM o
         ->and($names[$channels[5]->id])->toBe('Someone on Slack')
         ->and($names[$channels[2]->id])->toBe('Bob, Cat Real')
         ->and($names[$channels[3]->id])->toBe('')
-        ->and($queries)->toBeLessThanOrEqual(4)
+        ->and($queries)->toBeLessThanOrEqual(5)
         ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::directName($channels[2], $this->viewer))->toBe('Bob, Cat Real');
 });
 

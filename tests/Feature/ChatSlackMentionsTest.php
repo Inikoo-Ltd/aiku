@@ -72,7 +72,7 @@ test('a live Slack mention rings the bell of the linked aiku user with the autho
     $notifications = ($this->mentions)($this->bob);
     expect($notifications)->toHaveCount(1)
         ->and($notifications[0]->data['title'])->toBe("Ann{$this->s} mentioned you in #general-{$this->s}")
-        ->and($notifications[0]->data['body'])->toBe("Hi @Bob Slack, the blue pallets are in #general-{$this->s}")
+        ->and($notifications[0]->data['body'])->toBe("Hi @Bob{$this->s}, the blue pallets are in #general-{$this->s}")
         ->and($notifications[0]->data['slack_message_id'])->toBe($message->id)
         ->and($notifications[0]->data['route'])->toBe(route('grp.chat.staff.slack.show', ['slackChannel' => $this->general->id, 'around' => $message->ts]))
         ->and(($this->mentions)($this->cat))->toHaveCount(0);

@@ -51,7 +51,7 @@ class CreateWhatsappMessageTemplate extends OrgAction
                     'id'           => $draft->id,
                     'name'         => $draft->name,
                     'header_media' => $draft->headerMedia ? [
-                        'name' => $draft->headerMedia->file_name,
+                        'name' => $draft->headerMedia->name,
                         'url'  => $draft->imageSources(0, 0, 'headerMedia'),
                     ] : null,
                 ] + Arr::get($draft->data ?? [], 'draft', []) : null,
@@ -64,7 +64,7 @@ class CreateWhatsappMessageTemplate extends OrgAction
                     'languages' => $this->siblingLanguages($shop, $source)->values(),
                     'input'     => GetWhatsappTemplateBuilderInput::run($source),
                     'header_media' => $source->headerMedia ? [
-                        'name' => $source->headerMedia->file_name,
+                        'name' => $source->headerMedia->name,
                         'url'  => $source->imageSources(0, 0, 'headerMedia'),
                     ] : null,
                 ] : null,
