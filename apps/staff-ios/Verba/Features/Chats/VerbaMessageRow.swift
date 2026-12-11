@@ -7,7 +7,7 @@ struct VerbaMessageRow: View {
     let showsOriginal: Bool
     let onToggleOriginal: () -> Void
     let onReact: (String) -> Void
-    let onApprove: () -> Void
+    let onApprove: (Bool) -> Void
     let onLongPress: () -> Void
     var onOpenProfile: (() -> Void)?
     var onOpenThread: (() -> Void)?
@@ -17,6 +17,7 @@ struct VerbaMessageRow: View {
     var onOpenReceipts: (() -> Void)?
     var onRetry: (() -> Void)?
     var onDiscard: (() -> Void)?
+    var isWorking = false
     var replyAuthors: [VerbaPerson] = []
     private let settings = VerbaSettings.shared
 
@@ -217,9 +218,6 @@ struct VerbaMessageRow: View {
                 Text(L10n.text(note))
                     .font(.system(size: 12).italic())
                     .foregroundStyle(VerbaColor.muted)
-                if note == "Answered privately to Sarah K." {
-                    VerbaSecondaryButton(title: "Share where I asked") {}
-                }
             }
             if let approval = message.approval {
                 approvalCard(approval)
@@ -451,21 +449,37 @@ struct VerbaMessageRow: View {
 
     private func approvalCard(_ approval: VerbaApproval) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("If you approve, Aiku does exactly this, once:")
+            Text(verbatim: approval.tool)
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(VerbaColor.text)
-            Text(verbatim: approval.instruction)
-                .font(.system(size: 14))
-                .foregroundStyle(VerbaColor.text)
-            if approval.isAnswered {
-                Text("Approved")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(VerbaColor.primary)
-            } else {
-                HStack(spacing: 8) {
-                    VerbaPrimaryButton(title: "Approve", isCompact: true, action: onApprove)
-                    VerbaSecondaryButton(title: "No", action: onApprove)
+            if approval.status == .pending {
+                if let details = approval.details {
+                    ScrollView {
+                        Text(verbatim: details)
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundStyle(VerbaColor.text)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                    }
+                    .frame(maxHeight: 220)
+                    .padding(8)
+                    .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 6))
                 }
+                Text("Nothing has been done yet. If you approve, Aiku does exactly this, once.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                HStack(spacing: 8) {
+                    VerbaPrimaryButton(title: "Approve", isCompact: true) { onApprove(true) }
+                    VerbaSecondaryButton(title: "No") { onApprove(false) }
+                    if isWorking {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                .disabled(isWorking)
+            } else {
+                Text(approvalOutcome(approval.status))
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
             }
         }
         .padding(12)
@@ -474,41 +488,68 @@ struct VerbaMessageRow: View {
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.accent.opacity(0.35)))
     }
 
+    private func approvalOutcome(_ status: VerbaApproval.Status) -> LocalizedStringKey {
+        switch status {
+        case .approved: "You approved this"
+        case .declined: "You said no, nothing was done"
+        case .expired, .pending: "This ran out of time, nothing was done"
+        }
+    }
+
     private func alertCard(_ alert: VerbaAlertCard) -> some View {
-        let (label, tint, background): (String, Color, Color) = switch alert.state {
-        case .resolved(let by): (L10n.format("Resolved by %@", by), VerbaColor.primary, VerbaColor.successSoft)
-        case .taken(let by): (L10n.format("%@ is on it", by), Color(hex: 0xB45309), VerbaColor.cautionSoft)
-        case .backOn(let times): (L10n.format("Back on · Fired %lld times", times), Color(hex: 0xB45309), VerbaColor.cautionSoft)
-        case .needsSomeone: (L10n.text("Needs someone"), VerbaColor.badge, VerbaColor.dangerSoft)
+        let tint: Color = switch alert.status {
+        case .resolved: VerbaColor.primary
+        case .acknowledged: Color(hex: 0xB45309)
+        case .open: VerbaColor.badge
+        }
+        let background: Color = switch alert.status {
+        case .resolved: VerbaColor.successSoft
+        case .acknowledged: VerbaColor.cautionSoft
+        case .open: VerbaColor.dangerSoft
         }
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text(verbatim: label)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Circle().fill(tint).frame(width: 8, height: 8)
+                Text(verbatim: alertStateText(alert))
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(tint)
-                Text(L10n.text(alert.lastSeen))
+            }
+            if alert.occurrences > 1 {
+                Text(verbatim: L10n.format("Seen %lld times, last %@", alert.occurrences, VerbaRemote.time(alert.lastSeenAt)))
                     .font(.system(size: 12))
                     .foregroundStyle(VerbaColor.muted)
             }
-            Text(verbatim: alert.text)
-                .font(.system(size: 14))
-                .foregroundStyle(VerbaColor.text)
-            if case .resolved = alert.state {
-                EmptyView()
-            } else {
+            if alert.status == .resolved, let note = alert.resolutionNote, !note.isEmpty {
+                Text(verbatim: note)
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.text)
+            }
+            if alert.status != .resolved {
                 HStack(spacing: 8) {
-                    if case .needsSomeone = alert.state {
+                    if alert.status == .open {
                         VerbaPrimaryButton(title: "I'm on it", isCompact: true) { onAlertAction?(.take) }
                     }
                     VerbaSecondaryButton(title: "Resolve", systemImage: "checkmark") { onAlertAction?(.resolve) }
                     VerbaSecondaryButton(title: "Reply", systemImage: "arrowshape.turn.up.left") { onAlertAction?(.reply) }
+                    if isWorking {
+                        ProgressView().controlSize(.small)
+                    }
                 }
+                .disabled(isWorking)
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(background, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tint.opacity(0.35)))
+    }
+
+    private func alertStateText(_ alert: VerbaAlertCard) -> String {
+        switch alert.status {
+        case .resolved: L10n.format("Resolved by %@, %@", alert.resolvedBy ?? "", VerbaRemote.time(alert.resolvedAt))
+        case .acknowledged: L10n.format("%@ is on it, since %@", alert.acknowledgedBy ?? "", VerbaRemote.time(alert.acknowledgedAt))
+        case .open: L10n.text("Open, nobody is on it yet")
+        }
     }
 
     private var reactions: some View {

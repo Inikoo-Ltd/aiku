@@ -336,7 +336,7 @@ struct VerbaChatView: View {
                             showsOriginal: showsOriginal.contains(message.id),
                             onToggleOriginal: { toggleOriginal(message.id) },
                             onReact: { emoji in store.toggleReaction(emoji, on: message.id, in: chatID) },
-                            onApprove: { store.answerApproval(of: message.id, in: chatID) },
+                            onApprove: { approve in store.decideApproval(of: message.id, in: chatID, approve: approve) },
                             onLongPress: { sheet = .actions(message) },
                             onOpenProfile: { tabs.showProfile(message.authorID) },
                             onOpenThread: { openThread(message.id) },
@@ -346,6 +346,7 @@ struct VerbaChatView: View {
                             onOpenReceipts: { sheet = .receipts(message) },
                             onRetry: { store.retry(message.id, in: chatID) },
                             onDiscard: { store.discardUnsent(message.id, in: chatID) },
+                            isWorking: store.workingCards.contains(message.id),
                             replyAuthors: replyAuthors(of: message.id)
                         )
                         .id(message.id)

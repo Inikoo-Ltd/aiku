@@ -150,21 +150,35 @@ struct VerbaPendingFile: Identifiable, Hashable, Sendable {
 }
 
 struct VerbaApproval: Hashable, Sendable {
-    let instruction: String
-    var isAnswered = false
+    enum Status: String, Sendable {
+        case pending
+        case approved
+        case declined
+        case expired
+    }
+
+    let ulid: String
+    var status: Status
+    let tool: String
+    let details: String?
 }
 
 struct VerbaAlertCard: Hashable, Sendable {
-    enum State: Hashable, Sendable {
-        case resolved(by: String)
-        case taken(by: String)
-        case backOn(times: Int)
-        case needsSomeone
+    enum Status: String, Sendable {
+        case open
+        case acknowledged
+        case resolved
     }
 
-    let state: State
-    let lastSeen: String
-    let text: String
+    let id: Int
+    var status: Status
+    var occurrences: Int
+    var lastSeenAt: Date?
+    var acknowledgedBy: String?
+    var acknowledgedAt: Date?
+    var resolvedBy: String?
+    var resolvedAt: Date?
+    var resolutionNote: String?
 }
 
 struct VerbaMessage: Identifiable, Hashable, Sendable {

@@ -22,6 +22,7 @@ final class VerbaStore {
     var threadReplies: [Int: [VerbaMessage]] = [:]
     var threadProblems: [Int: String] = [:]
     var writeProblem: VerbaWriteProblem?
+    var workingCards: Set<Int> = []
     var activity: [VerbaActivityItem] = []
     var calls: [VerbaCallEntry] = []
     var searchResults: [(chatID: String, message: VerbaMessage)] = []
@@ -763,16 +764,31 @@ final class VerbaStore {
     }
 
     func takeAlert(_ messageID: Int, in chatID: String) {
-        updateAlert(messageID, in: chatID, to: .taken(by: me.firstName))
+        changeAlert(messageID, in: chatID) { api, id in try await api.acknowledgeAlert(id: id) }
     }
 
     func resolveAlert(_ messageID: Int, in chatID: String) {
-        updateAlert(messageID, in: chatID, to: .resolved(by: me.firstName))
+        changeAlert(messageID, in: chatID) { api, id in try await api.resolveAlert(id: id) }
     }
 
-    private func updateAlert(_ messageID: Int, in chatID: String, to state: VerbaAlertCard.State) {
-        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }), let alert = list[index].alert else { return }
-        list[index].alert = VerbaAlertCard(state: state, lastSeen: alert.lastSeen, text: alert.text)
+    private func changeAlert(_ messageID: Int, in chatID: String, _ call: @escaping @Sendable (VerbaAPI, Int) async throws -> VerbaAPIAlert) {
+        guard let alert = message(messageID, in: chatID)?.alert, alert.status != .resolved, !workingCards.contains(messageID) else { return }
+        workingCards.insert(messageID)
+        let api = api
+        Task {
+            do {
+                let answer = try await call(api, alert.id)
+                changeMessage(messageID, in: chatID) { $0.alert = VerbaRemote.alert(answer) }
+            } catch {
+                writeProblem = VerbaWriteProblem(text: error.localizedDescription)
+            }
+            workingCards.remove(messageID)
+        }
+    }
+
+    private func changeMessage(_ messageID: Int, in chatID: String, _ change: (inout VerbaMessage) -> Void) {
+        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
+        change(&list[index])
         messages[chatID] = list
     }
 
@@ -1001,10 +1017,20 @@ final class VerbaStore {
         return reactions
     }
 
-    func answerApproval(of messageID: Int, in chatID: String) {
-        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
-        list[index].approval?.isAnswered = true
-        messages[chatID] = list
+    func decideApproval(of messageID: Int, in chatID: String, approve: Bool) {
+        guard let approval = message(messageID, in: chatID)?.approval, approval.status == .pending, !workingCards.contains(messageID) else { return }
+        workingCards.insert(messageID)
+        let api = api
+        Task {
+            do {
+                let status = try await api.decideApproval(ulid: approval.ulid, approve: approve)
+                let decided = VerbaApproval.Status(rawValue: status ?? "").flatMap { $0 == .pending ? nil : $0 } ?? .expired
+                changeMessage(messageID, in: chatID) { $0.approval?.status = decided }
+            } catch {
+                writeProblem = VerbaWriteProblem(text: error.localizedDescription)
+            }
+            workingCards.remove(messageID)
+        }
     }
 
     func setStatus(emoji: String?, text: String?, clearAfter: VerbaClearAfter) async -> String? {

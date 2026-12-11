@@ -141,7 +141,7 @@ enum VerbaRemote {
             .filter { !$0.value.isEmpty }
             .sorted { $0.key < $1.key }
             .map { VerbaReaction(emoji: $0.key, count: $0.value.count, isMine: $0.value.contains(myID)) }
-        return VerbaMessage(
+        var mapped = VerbaMessage(
             id: message.id,
             authorID: identity.local(message.userId),
             day: dayLabel(created),
@@ -158,6 +158,27 @@ enum VerbaRemote {
             readBy: readers,
             deliveredTo: receivers,
             imageURL: imageURL(of: message)
+        )
+        mapped.approval = message.approval.map(approval)
+        mapped.alert = message.alert.map(alert)
+        return mapped
+    }
+
+    static func approval(_ approval: VerbaAPIApproval) -> VerbaApproval {
+        VerbaApproval(ulid: approval.ulid, status: VerbaApproval.Status(rawValue: approval.status ?? "") ?? .expired, tool: approval.tool ?? "", details: approval.details)
+    }
+
+    static func alert(_ alert: VerbaAPIAlert) -> VerbaAlertCard {
+        VerbaAlertCard(
+            id: alert.id,
+            status: VerbaAlertCard.Status(rawValue: alert.status ?? "") ?? .open,
+            occurrences: alert.occurrences ?? 1,
+            lastSeenAt: date(alert.lastSeenAt),
+            acknowledgedBy: alert.acknowledgedBy,
+            acknowledgedAt: date(alert.acknowledgedAt),
+            resolvedBy: alert.resolvedBy,
+            resolvedAt: date(alert.resolvedAt),
+            resolutionNote: alert.resolutionNote
         )
     }
 

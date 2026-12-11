@@ -165,7 +165,32 @@ struct VerbaAPIMessage: Decodable, Hashable, Sendable {
     var voice: VerbaAPIVoice?
     var gifUrl: String?
     var call: VerbaJSON?
+    var approval: VerbaAPIApproval?
+    var alert: VerbaAPIAlert?
     var createdAt: String?
+}
+
+struct VerbaAPIApproval: Decodable, Hashable, Sendable {
+    let ulid: String
+    var status: String?
+    var tool: String?
+    var details: String?
+}
+
+struct VerbaAPIAlert: Decodable, Hashable, Sendable {
+    let id: Int
+    var status: String?
+    var occurrences: Int?
+    var lastSeenAt: String?
+    var acknowledgedBy: String?
+    var acknowledgedAt: String?
+    var resolvedBy: String?
+    var resolvedAt: String?
+    var resolutionNote: String?
+}
+
+struct VerbaAPIApprovalDecision: Decodable, Sendable {
+    var status: String?
 }
 
 struct VerbaAPIMessages: Decodable, Sendable {
@@ -670,6 +695,18 @@ struct VerbaAPI: Sendable {
 
     func archive(ulid: String) async throws {
         _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/archive"), method: .post))
+    }
+
+    func acknowledgeAlert(id: Int) async throws -> VerbaAPIAlert {
+        try await client.send(Endpoint(path: path("alerts/\(id)/acknowledge"), method: .post), as: VerbaAPIAlert.self)
+    }
+
+    func resolveAlert(id: Int) async throws -> VerbaAPIAlert {
+        try await client.send(Endpoint(path: path("alerts/\(id)/resolve"), method: .post), as: VerbaAPIAlert.self)
+    }
+
+    func decideApproval(ulid: String, approve: Bool) async throws -> String? {
+        try await client.send(Endpoint(path: path("approvals/\(ulid)"), method: .post, body: json(["approve": approve])), as: VerbaAPIApprovalDecision.self).status
     }
 
     func setWatching(ulid: String, isWatching: Bool) async throws {
