@@ -27741,10 +27741,8 @@
     "The agent already received :units units of this line, it can not order fewer": "Agent už z tohoto řádku přijal :units kusů, nelze objednat méně",
     "To fill the container": "Pro naplnění kontejneru",
     "Zero cancels this line": "Nula zruší tento řádek",
-    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": "Soubor :name nelze odeslat. Posílejte obrázky, videa, PDF, Word, Excel, CSV, PowerPoint, textové soubory nebo ZIP.",
-    ":name is over 1 GB.": "Soubor :name má více než 1 GB.",
-    "The video did not finish uploading. Send it again.": "Video se nedokončilo nahrávat. Pošlete ho znovu.",
-    "Too many videos are still uploading. Send those first.": "Stále se nahrává příliš mnoho videí. Nejprve pošlete ta.",
-    "This piece of the video came out of order. Send the video again.": "Tato část videa dorazila ve špatném pořadí. Pošlete video znovu.",
-    "A video can be up to :size.": "Video může mít nejvýše :size."
+    "Minimum stock": "Minimální zásoba",
+    "Below minimum, not on order": "Pod minimem, neobjednáno",
+    "Below minimum, on order": "Pod minimem, objednáno",
+    "SKOs whose stock fell below the minimum set on them": "SKO, jejichž zásoba klesla pod nastavené minimum"
 }

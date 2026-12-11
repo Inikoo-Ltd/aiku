@@ -37761,10 +37761,8 @@
     "The agent already received :units units of this line, it can not order fewer": "O agente já recebeu :units unidades desta linha, não é possível encomendar menos",
     "To fill the container": "Para encher o contentor",
     "Zero cancels this line": "Zero cancela esta linha",
-    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name não pode ser enviado. Envie imagens, vídeos, PDF, Word, Excel, CSV, PowerPoint, texto ou ficheiros ZIP.",
-    ":name is over 1 GB.": ":name tem mais de 1 GB.",
-    "The video did not finish uploading. Send it again.": "O vídeo não terminou de carregar. Envie-o novamente.",
-    "Too many videos are still uploading. Send those first.": "Ainda há demasiados vídeos a carregar. Envie esses primeiro.",
-    "This piece of the video came out of order. Send the video again.": "Esta parte do vídeo chegou fora de ordem. Envie o vídeo novamente.",
-    "A video can be up to :size.": "Um vídeo pode ter até :size."
+    "Minimum stock": "Stock mínimo",
+    "Below minimum, not on order": "Abaixo do mínimo, não encomendado",
+    "Below minimum, on order": "Abaixo do mínimo, encomendado",
+    "SKOs whose stock fell below the minimum set on them": "SKO cujo stock desceu abaixo do mínimo definido"
 }
