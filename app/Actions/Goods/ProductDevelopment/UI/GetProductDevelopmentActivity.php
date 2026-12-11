@@ -140,6 +140,9 @@ class GetProductDevelopmentActivity
                 RecordProductDevelopmentActivity::COMPONENT_PURCHASE_CONFIRMED => [($new['confirmed'] ?? true) ? __('Confirmed :component is bought', ['component' => $new['component'] ?? '']) : __('Took back the purchase of :component', ['component' => $new['component'] ?? '']), $this->noteChange(__('Note'), $new['note'] ?? null)],
                 RecordProductDevelopmentActivity::COMPONENT_PURCHASE_ORDER_LINKED => [__('Linked purchase order :reference to :component', ['reference' => $new['purchase_order'] ?? '', 'component' => $new['component'] ?? '']), []],
                 RecordProductDevelopmentActivity::COMPONENT_PURCHASE_ORDER_UNLINKED => [__('Unlinked purchase order :reference from :component', ['reference' => $new['purchase_order'] ?? '', 'component' => $new['component'] ?? '']), []],
+                RecordProductDevelopmentActivity::PACKAGING_SENT_TO_RECIPE => [($new['packaging'] ?? '') !== ''
+                    ? __('Put the packaging of :sku on the recipe of :artefact: :packaging', ['sku' => $new['sku'] ?? '', 'artefact' => $new['artefact'] ?? '', 'packaging' => $new['packaging']])
+                    : __('Took the packaging of :sku off the recipe of :artefact', ['sku' => $new['sku'] ?? '', 'artefact' => $new['artefact'] ?? '']), []],
                 RecordProductDevelopmentActivity::SAMPLE_STARTED => [__('Started :sample', ['sample' => $new['sample'] ?? '']), []],
                 RecordProductDevelopmentActivity::FORMULATION_ADDED => [__('Added the formulation stage :formulation to :sku', ['formulation' => $new['formulation'] ?? '', 'sku' => $new['sku'] ?? '']), []],
                 RecordProductDevelopmentActivity::TRIAL_RUN_FORMULATED => [__('Recorded the formulation of :sample in :job_order', ['sample' => $new['sample'] ?? '', 'job_order' => $new['job_order'] ?? '']), []],

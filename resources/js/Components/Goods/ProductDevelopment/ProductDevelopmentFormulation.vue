@@ -155,7 +155,16 @@ interface Sku {
     samples: Sample[]
     components: Component[]
     can_add_component: boolean
+    packaging: Packaging | null
     routes: { sample_store: routeType, component_store: routeType, formulation_store: routeType }
+}
+
+interface Packaging {
+    lines: { raw_material_id: number, code: string, description: string | null, quantity: number }[]
+    is_sent: boolean
+    is_up_to_date: boolean
+    can_send: boolean
+    route: routeType
 }
 
 const props = defineProps<{
@@ -421,6 +430,22 @@ function sendJob() {
 }
 
 /* Packaging & components */
+
+const packagingErrors = ref<Record<number, string>>({})
+
+function sendPackaging(sku: Sku) {
+    if (!sku.packaging) {
+        return
+    }
+    router.post(route(sku.packaging.route.name, sku.packaging.route.parameters), {}, {
+        preserveScroll: true,
+        only,
+        onStart: () => working.value = `packaging-${sku.id}`,
+        onFinish: () => working.value = null,
+        onSuccess: () => delete packagingErrors.value[sku.id],
+        onError: (errors) => packagingErrors.value[sku.id] = firstError(errors),
+    })
+}
 
 const newComponent = ref<{ trade_unit_id: number | null, quantity: number | null, note: string }>({ trade_unit_id: null, quantity: null, note: "" })
 const componentErrors = ref<Record<string, string>>({})
@@ -915,6 +940,20 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                 </Button>
                             </div>
                             <p v-if="!componentDialog && Object.keys(componentErrors).length" class="mt-1 text-xs text-red-600">{{ firstError(componentErrors) }}</p>
+                            <div v-if="selected.packaging" class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2" :class="selected.packaging.is_up_to_date ? 'border-gray-200' : 'border-amber-200 bg-amber-50'">
+                                <div class="min-w-0 text-sm">
+                                    <span class="font-medium text-gray-800">{{ ctrans("Packing step of the recipe") }}</span>
+                                    <span v-if="selected.packaging.lines.length" class="ml-1.5 text-gray-600">{{ selected.packaging.lines.map((line) => `${line.code} × ${formatQuantity(line.quantity)}`).join(", ") }}</span>
+                                    <span v-else class="ml-1.5 text-gray-400">{{ ctrans("No packaging yet") }}</span>
+                                    <div v-if="!selected.packaging.is_up_to_date" class="text-xs text-amber-700">
+                                        {{ selected.packaging.is_sent ? ctrans("Packaging & components changed since it was sent") : selected.packaging.can_send ? ctrans("The trial runs are approved: send the packaging to the recipe") : ctrans("Not sent to the recipe yet") }}
+                                    </div>
+                                    <p v-if="packagingErrors[selected.id]" class="mt-1 text-xs text-red-600">{{ packagingErrors[selected.id] }}</p>
+                                </div>
+                                <Button v-if="selected.packaging.can_send" type="tertiary" size="xs" :label="selected.packaging.is_sent ? ctrans('Update the recipe') : ctrans('Send to the recipe')" :loading="working === `packaging-${selected.id}`" @click="sendPackaging(selected)">
+                                    <template #icon><FontAwesomeIcon icon="fal fa-paper-plane" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                                </Button>
+                            </div>
                         </div>
                     </section>
                 </div>

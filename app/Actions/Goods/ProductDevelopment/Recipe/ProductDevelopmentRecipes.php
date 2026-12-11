@@ -25,6 +25,9 @@ use App\Enums\Goods\ProductDevelopment\ProductDevelopmentMemberRoleEnum;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Enums\Production\Artefact\ArtefactStateEnum;
 use App\Models\Goods\ProductDevelopment;
+use App\Models\Goods\ProductDevelopmentComponent;
+use App\Enums\Goods\ProductDevelopment\ProductDevelopmentStatusEnum;
+use Illuminate\Support\Facades\DB;
 use App\Models\Goods\ProductDevelopmentFormulation;
 use App\Models\Goods\ProductDevelopmentItem;
 use App\Models\Goods\ProductDevelopmentSample;
@@ -40,6 +43,8 @@ use App\Models\Production\RecipeStepRawMaterial;
  */
 class ProductDevelopmentRecipes
 {
+    public const string PACKING_TASK_CODE = 'PACK';
+
     /**
      * Links the SKU to an experiment of the production unit: a new artefact in process, or one already in
      * process for its trade unit. A launched product is never changed directly: the development gets a branch
@@ -126,7 +131,7 @@ class ProductDevelopmentRecipes
      */
     public static function recipe(Artefact $artefact): array
     {
-        $recipeSteps = $artefact->recipeSteps()->with('manufactureTask')->get();
+        $recipeSteps = $artefact->recipeSteps()->with('manufactureTask')->get()->reject(fn (ArtefactManufactureTask $step) => self::isPackingStep($step));
         $linesByStep = RecipeStepRawMaterial::whereIn('artefact_manufacture_task_id', $recipeSteps->pluck('id'))
             ->with('rawMaterial')
             ->orderBy('id')
@@ -157,6 +162,105 @@ class ProductDevelopmentRecipes
                 'percent' => $totals[$line['unit']] > 0 ? round($line['quantity'] / $totals[$line['unit']] * 100, 2) : null,
             ])->sortByDesc('quantity')->values()->all(),
         ];
+    }
+
+    /**
+     * The Packing step holds the packaging of the finished product (HELP-5248): it is kept out of the formulation and
+     * filled from Packaging & Components once the trial runs are approved (SendProductDevelopmentPackagingToRecipe).
+     */
+    public static function isPackingStep(ArtefactManufactureTask $step): bool
+    {
+        return self::isPackingTaskCode((string) $step->manufactureTask?->code);
+    }
+
+    /**
+     * PACK, or PACK-{production code} where another production of the organisation already uses PACK, as
+     * GetDefaultManufactureTask does with PROD.
+     */
+    public static function isPackingTaskCode(string $code): bool
+    {
+        $code = strtoupper($code);
+
+        return $code === self::PACKING_TASK_CODE || str_starts_with($code, self::PACKING_TASK_CODE.'-');
+    }
+
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<\App\Models\Production\ManufactureTask> $query
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<\App\Models\Production\ManufactureTask>
+     */
+    public static function wherePackingTask($query)
+    {
+        return $query->where(fn ($query) => $query->whereRaw('upper(code) = ?', [self::PACKING_TASK_CODE])->orWhereRaw('upper(code) like ?', [self::PACKING_TASK_CODE.'-%']));
+    }
+
+    /**
+     * The raw materials on the artefact's Packing step, per piece.
+     *
+     * @return array<int, array{raw_material_id: int, code: string, description: string|null, quantity: float}>
+     */
+    public static function packaging(Artefact $artefact): array
+    {
+        $packingStepIds = $artefact->recipeSteps()->with('manufactureTask')->get()->filter(fn (ArtefactManufactureTask $step) => self::isPackingStep($step))->pluck('id');
+
+        return RecipeStepRawMaterial::whereIn('artefact_manufacture_task_id', $packingStepIds)
+            ->with('rawMaterial')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (RecipeStepRawMaterial $line) => [
+                'raw_material_id' => $line->raw_material_id,
+                'code'            => $line->rawMaterial->code,
+                'description'     => $line->rawMaterial->description,
+                'quantity'        => (float) $line->quantity_per_unit,
+            ])->values()->all();
+    }
+
+    /**
+     * The codes of the raw materials among these that are listed in Packaging & Components of an open development
+     * of a SKU made on this artefact: they go on its Packing step, never into a trial formulation (HELP-5248).
+     *
+     * @param array<int, int> $rawMaterialIds
+     *
+     * @return array<int, string>
+     */
+    public static function packagingCodes(int $artefactId, array $rawMaterialIds): array
+    {
+        return self::packagingRawMaterials($artefactId, $rawMaterialIds)->orderBy('code')->pluck('code')->all();
+    }
+
+    /**
+     * Only a new experiment keeps its packaging apart: a branch redesigns a launched product whose recipe holds its
+     * packaging wherever the factory put it, often on Making, and merges back into it.
+     *
+     * @param array<int, int> $rawMaterialIds
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<RawMaterial>
+     */
+    public static function packagingRawMaterials(int $artefactId, array $rawMaterialIds)
+    {
+        if ($rawMaterialIds === [] || !Artefact::whereKey($artefactId)->whereNull('branched_from_id')->exists()) {
+            return RawMaterial::whereRaw('false');
+        }
+
+        $componentTradeUnits = ProductDevelopmentComponent::query()
+            ->join('product_development_items', 'product_development_items.id', 'product_development_components.product_development_item_id')
+            ->join('product_developments', 'product_developments.id', 'product_development_items.product_development_id')
+            ->where('product_development_items.artefact_id', $artefactId)
+            ->whereIn('product_developments.status', [ProductDevelopmentStatusEnum::ACTIVE, ProductDevelopmentStatusEnum::ON_HOLD])
+            ->select('product_development_components.trade_unit_id');
+
+        return RawMaterial::whereIn('id', $rawMaterialIds)
+            ->where(fn ($query) => $query
+                ->whereIn('trade_unit_id', $componentTradeUnits)
+                ->orWhereIn('org_stock_id', DB::table('model_has_trade_units')->where('model_type', 'OrgStock')->whereIn('trade_unit_id', $componentTradeUnits)->select('model_id')));
+    }
+
+    /**
+     * @param array<int, string> $codes
+     */
+    public static function packagingInFormulationMessage(array $codes): string
+    {
+        return __(':codes: listed in Packaging & Components. Packaging goes on the Packing step once the trial runs are approved, not in the formulation', ['codes' => implode(', ', $codes)]);
     }
 
     /**

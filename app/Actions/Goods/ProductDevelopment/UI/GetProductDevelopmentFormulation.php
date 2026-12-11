@@ -11,6 +11,7 @@ namespace App\Actions\Goods\ProductDevelopment\UI;
 
 use App\Actions\Goods\ProductDevelopment\Recipe\FormulationPercentages;
 use App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentRecipes;
+use App\Actions\Goods\ProductDevelopment\Recipe\SendProductDevelopmentPackagingToRecipe;
 use App\Actions\Goods\ProductDevelopment\Recipe\SetProductDevelopmentSampleUnits;
 use App\Actions\Goods\ProductDevelopment\UploadProductDevelopmentFiles;
 use App\Actions\Traits\Authorisations\WithProductDevelopmentAuthorisation;
@@ -175,11 +176,44 @@ class GetProductDevelopmentFormulation
                 ],
             ])->values()->all(),
             'can_add_component' => $canManage,
+            'packaging' => $this->packaging($item, $artefact, (bool) $final, $canEdit),
             'routes'   => [
                 'sample_store'    => ['name' => 'grp.models.product_development.item.sample.store', 'parameters' => ['productDevelopmentItem' => $item->id]],
                 'component_store' => ['name' => 'grp.models.product_development.item.component.store', 'parameters' => ['productDevelopmentItem' => $item->id]],
                 'formulation_store' => ['name' => 'grp.models.product_development.item.formulation.store', 'parameters' => ['productDevelopmentItem' => $item->id]],
             ],
+        ];
+    }
+
+    /**
+     * The packaging on the Packing step of the SKU's recipe, and whether it still has to be sent there from
+     * Packaging & Components: the last step once the trial runs are approved (HELP-5248).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function packaging(ProductDevelopmentItem $item, ?Artefact $artefact, bool $isApproved, bool $canEdit): ?array
+    {
+        if (!SendProductDevelopmentPackagingToRecipe::isFor($artefact)) {
+            return null;
+        }
+
+        $lines = ProductDevelopmentRecipes::packaging($artefact);
+        if (!$isApproved && $lines === []) {
+            return null;
+        }
+
+        $components = SendProductDevelopmentPackagingToRecipe::rawMaterialsOf($item, $artefact);
+        $onStep     = collect($lines)->pluck('raw_material_id');
+        $isUpToDate = $components->count() === $item->components->count()
+            && $components->pluck('id')->diff($onStep)->isEmpty()
+            && $onStep->diff($components->pluck('id'))->isEmpty();
+
+        return [
+            'lines'       => $lines,
+            'is_sent'     => $lines !== [],
+            'is_up_to_date' => $isUpToDate,
+            'can_send'    => $canEdit && $isApproved && $artefact->state === ArtefactStateEnum::IN_PROCESS && !$isUpToDate,
+            'route'       => ['name' => 'grp.models.product_development.item.packaging_to_recipe', 'parameters' => ['productDevelopmentItem' => $item->id]],
         ];
     }
 

@@ -13,6 +13,8 @@ use App\Actions\OrgAction;
 use App\Actions\Production\RawMaterial\Hydrators\RawMaterialHydrateFromOrgStock;
 use App\Actions\Production\JobOrderItemTask\GenerateJobOrderItemTasks;
 use App\Enums\Production\JobOrder\JobOrderStateEnum;
+use App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentRecipes;
+use App\Models\Goods\ProductDevelopmentItem;
 use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactManufactureTask;
 use App\Models\Production\JobOrderItem;
@@ -234,6 +236,12 @@ class SetArtefactsRecipe extends OrgAction
             }
         }
 
+        if ($packaging = $this->packagingInFormulation($steps)) {
+            $validator->errors()->add('steps', $packaging);
+
+            return;
+        }
+
         if ($this->asAction) {
             return;
         }
@@ -289,6 +297,34 @@ class SetArtefactsRecipe extends OrgAction
         if ($message) {
             $validator->errors()->add('confirm_open_jobs', $message);
         }
+    }
+
+    /**
+     * Packaging listed in Packaging & Components of an open development stays off the experiment's formulation: it
+     * goes on the Packing step only (HELP-5248).
+     */
+    private function packagingInFormulation(Collection $steps): ?string
+    {
+        $developmentArtefactIds = ProductDevelopmentItem::whereIn('artefact_id', (array) $this->get('artefacts'))->pluck('artefact_id')->unique();
+        if ($developmentArtefactIds->isEmpty()) {
+            return null;
+        }
+
+        $packingTaskIds = ProductDevelopmentRecipes::wherePackingTask(ManufactureTask::whereIn('id', $steps->pluck('manufacture_task_id')))->pluck('id');
+        $formulation    = $steps->reject(fn (array $step) => $packingTaskIds->contains($step['manufacture_task_id']));
+
+        foreach ($developmentArtefactIds as $artefactId) {
+            $rawMaterialIds = $formulation
+                ->flatMap(fn (array $step) => collect($step['artefact_raw_materials'] ?? [])->firstWhere('artefact_id', $artefactId)['raw_materials'] ?? $step['raw_materials'] ?? [])
+                ->map(fn (array $line) => (int) $line['raw_material_id'])
+                ->unique()->values()->all();
+
+            if ($codes = ProductDevelopmentRecipes::packagingCodes((int) $artefactId, $rawMaterialIds)) {
+                return Artefact::whereKey($artefactId)->value('code').': '.ProductDevelopmentRecipes::packagingInFormulationMessage($codes);
+            }
+        }
+
+        return null;
     }
 
     public function getValidationMessages(): array

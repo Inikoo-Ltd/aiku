@@ -40,7 +40,8 @@ use Lorisleiva\Actions\ActionRequest;
  * quantities they make the sample with. They become the recipe of the SKU's experiment in Production, and a
  * copy is kept on the job order and on the trial run, so the development always knows what it was made from.
  * A blend or intermediate is recorded as the share of each ingredient in the sample (HELP-4852, see
- * FormulationPercentages); the finished product per piece, with its packaging.
+ * FormulationPercentages); the finished product per piece, without its packaging: that goes on the recipe's Packing
+ * step from Packaging & Components once the trial runs are approved (HELP-5248).
  */
 class RecordTrialRunFormulation extends OrgAction
 {
@@ -328,7 +329,14 @@ class RecordTrialRunFormulation extends OrgAction
             return;
         }
 
-        $stepIds = $artefact->recipeSteps()->pluck('id')->all();
+        $stepIds = self::formulationSteps($artefact)->pluck('id')->all();
+        $lines   = FormulationPercentages::isForSample($sample) ? (array) $this->get('lines', []) : collect((array) $this->get('steps', []))->flatMap(fn ($step) => (array) Arr::get($step, 'raw_materials', []))->all();
+        if ($codes = ProductDevelopmentRecipes::packagingCodes($artefact->id, array_map(fn ($line) => (int) Arr::get($line, 'raw_material_id'), $lines))) {
+            $validator->errors()->add('formulation', ProductDevelopmentRecipes::packagingInFormulationMessage($codes));
+
+            return;
+        }
+
         if (FormulationPercentages::isForSample($sample)) {
             if (!in_array((int) $this->get('recipe_step_id'), $stepIds, true)) {
                 $validator->errors()->add('formulation', __('This step is not in the recipe of :code', ['code' => $artefact->code]));
@@ -398,7 +406,7 @@ class RecordTrialRunFormulation extends OrgAction
      */
     public static function formSteps(Artefact $artefact): array
     {
-        return $artefact->recipeSteps()->with(['manufactureTask', 'rawMaterials.rawMaterial'])->get()->map(fn ($step) => [
+        return self::formulationSteps($artefact)->load('rawMaterials.rawMaterial')->map(fn ($step) => [
             'id'            => $step->id,
             'name'          => $step->name(),
             'raw_materials' => $step->rawMaterials->map(fn ($line) => [
@@ -409,6 +417,16 @@ class RecordTrialRunFormulation extends OrgAction
                 'quantity_per_unit' => (float) $line->quantity_per_unit,
             ])->values()->all(),
         ])->values()->all();
+    }
+
+    /**
+     * The recipe steps a trial run formulates: all but the Packing step, which holds the packaging (HELP-5248).
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, \App\Models\Production\ArtefactManufactureTask>
+     */
+    public static function formulationSteps(Artefact $artefact): \Illuminate\Database\Eloquent\Collection
+    {
+        return $artefact->recipeSteps()->with('manufactureTask')->get()->reject(fn ($step) => ProductDevelopmentRecipes::isPackingStep($step))->values();
     }
 
     /**

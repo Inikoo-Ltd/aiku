@@ -55,6 +55,7 @@ use App\Actions\Goods\ProductDevelopment\Recipe\CreateProductDevelopmentSampleJo
 use App\Actions\Goods\ProductDevelopment\Recipe\CancelProductDevelopmentSample;
 use App\Actions\Goods\ProductDevelopment\Recipe\DeleteProductDevelopmentComponent;
 use App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent;
+use App\Actions\Goods\ProductDevelopment\Recipe\SendProductDevelopmentPackagingToRecipe;
 use App\Actions\Goods\ProductDevelopment\Recipe\UpdateProductDevelopmentComponent;
 use App\Actions\Goods\ProductDevelopment\Recipe\ReviewProductDevelopmentSample;
 use App\Actions\Goods\ProductDevelopment\Recipe\SetProductDevelopmentSampleUnits;
@@ -2532,6 +2533,7 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::delete('photo/{productDevelopmentFile:id}', RemoveProductDevelopmentPhoto::class)->name('photo.remove')->withoutScopedBindings();
     Route::post('{productDevelopment:id}/sample-job', CreateProductDevelopmentSampleJob::class)->name('sample_job.store')->withoutScopedBindings();
     Route::post('item/{productDevelopmentItem:id}/component', StoreProductDevelopmentComponent::class)->name('item.component.store')->withoutScopedBindings();
+    Route::post('item/{productDevelopmentItem:id}/packaging-to-recipe', SendProductDevelopmentPackagingToRecipe::class)->name('item.packaging_to_recipe')->withoutScopedBindings();
     Route::patch('component/{productDevelopmentComponent:id}', UpdateProductDevelopmentComponent::class)->name('component.update')->withoutScopedBindings();
     Route::delete('component/{productDevelopmentComponent:id}', DeleteProductDevelopmentComponent::class)->name('component.delete')->withoutScopedBindings();
     Route::patch('component/{productDevelopmentComponent:id}/approval', ApproveProductDevelopmentComponent::class)->name('component.approval')->withoutScopedBindings();
