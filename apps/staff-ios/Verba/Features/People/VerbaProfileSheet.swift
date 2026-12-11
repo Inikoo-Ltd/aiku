@@ -7,6 +7,7 @@ struct VerbaProfileSheet: View {
     @Environment(VerbaTabs.self) private var tabs
     @Environment(ToastCenter.self) private var toasts
     private let store = VerbaStore.shared
+    @State private var card: VerbaAPIProfileCard?
 
     var body: some View {
         if let person = store.person(personID) {
@@ -34,7 +35,18 @@ struct VerbaProfileSheet: View {
             .padding(.horizontal, 20)
             .padding(.top, 28)
             .padding(.bottom, 16)
+            .task(id: personID) {
+                card = try? await store.profileCard(of: personID)
+            }
         }
+    }
+
+    private var organisation: VerbaAPIProfileCard.Organisation? {
+        card?.organisations?.first
+    }
+
+    private var timeZone: TimeZone? {
+        card?.timezone.flatMap(TimeZone.init(identifier:))
     }
 
     private var isMe: Bool { personID == VerbaStore.meID }
@@ -61,16 +73,22 @@ struct VerbaProfileSheet: View {
                         .accessibilityLabel("Edit your status")
                     }
                 }
-                HStack(spacing: 6) {
-                    Text(verbatim: person.organisationCode)
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(VerbaColor.textSoft)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(VerbaColor.accentSoft, in: RoundedRectangle(cornerRadius: 3))
-                    Text(verbatim: person.organisationName)
-                        .font(.system(size: 13))
-                        .foregroundStyle(VerbaColor.textSoft)
+                if let organisation {
+                    HStack(spacing: 6) {
+                        if let code = organisation.code {
+                            Text(verbatim: code.uppercased())
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(VerbaColor.textSoft)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .background(VerbaColor.accentSoft, in: RoundedRectangle(cornerRadius: 3))
+                        }
+                        if let name = organisation.name {
+                            Text(verbatim: name)
+                                .font(.system(size: 13))
+                                .foregroundStyle(VerbaColor.textSoft)
+                        }
+                    }
                 }
                 Text(person.isOnline ? "Active now" : "Away")
                     .font(.system(size: 13, weight: .semibold))
@@ -134,38 +152,43 @@ struct VerbaProfileSheet: View {
 
     private func details(_ person: VerbaPerson) -> some View {
         VStack(spacing: 0) {
-            if let offset = person.utcOffsetHours {
+            if let timeZone {
                 detailRow(systemImage: "clock", title: "Local time") {
                     HStack(spacing: 6) {
-                        Text(verbatim: localTime(offsetHours: offset))
+                        Text(verbatim: localTime(in: timeZone))
                             .font(.system(size: 14, weight: .semibold))
-                        Text(verbatim: offsetLabel(offset))
+                        Text(verbatim: offsetLabel(timeZone))
                             .font(.system(size: 10, weight: .bold))
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
                             .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 3))
                     }
                     .foregroundStyle(VerbaColor.text)
-                    if let difference = differenceText(offsetHours: offset) {
+                    if card?.isOutsideHours == true {
+                        Text("Outside working hours")
+                            .font(.system(size: 12))
+                            .foregroundStyle(VerbaColor.muted)
+                    }
+                    if let difference = differenceText(timeZone) {
                         Text(verbatim: difference)
                             .font(.system(size: 12))
                             .foregroundStyle(VerbaColor.muted)
                     }
                 }
             }
-            if let city = person.officeCity {
+            if let workplace = card?.workplace, let place = workplace.name ?? workplace.locality {
                 detailRow(systemImage: "mappin.and.ellipse", title: "Office") {
-                    Text(verbatim: city)
+                    Text(verbatim: place)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(VerbaColor.text)
-                    if let country = person.officeCountry {
-                        Text(verbatim: country)
+                    if let whereabouts = whereabouts(of: workplace) {
+                        Text(verbatim: whereabouts)
                             .font(.system(size: 12))
                             .foregroundStyle(VerbaColor.muted)
                     }
                 }
             }
-            if let until = person.onLeaveUntil {
+            if let until = leaveUntil {
                 detailRow(systemImage: "calendar", title: "On leave") {
                     Text(L10n.format("Until %@", until))
                         .font(.system(size: 14, weight: .semibold))
@@ -202,19 +225,45 @@ struct VerbaProfileSheet: View {
         VerbaCallCenter.shared.call(personID, isVideo: isVideo)
     }
 
-    private func localTime(offsetHours: Int) -> String {
+    private var leaveUntil: String? {
+        guard let text = card?.leaveUntil else { return nil }
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.dateFormat = "yyyy-MM-dd"
+        guard let day = VerbaRemote.date(text) ?? parser.date(from: String(text.prefix(10))) else { return text }
+        let formatter = DateFormatter()
+        formatter.locale = L10n.formatLocale
+        formatter.setLocalizedDateFormatFromTemplate("d MMM")
+        return formatter.string(from: day)
+    }
+
+    private func whereabouts(of workplace: VerbaAPIProfileCard.Workplace) -> String? {
+        var parts = [workplace.locality, workplace.area].compactMap { $0 }.filter { !$0.isEmpty }
+        if workplace.name == nil || workplace.name == workplace.locality {
+            parts.removeAll { $0 == workplace.locality }
+        }
+        if let code = workplace.countryCode, let country = L10n.formatLocale.localizedString(forRegionCode: code) {
+            parts.append(country)
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+
+    private func localTime(in zone: TimeZone) -> String {
         var style = Date.FormatStyle.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
-        style.timeZone = TimeZone(secondsFromGMT: offsetHours * 3600) ?? .gmt
+        style.timeZone = zone
         return Date.now.formatted(style)
     }
 
-    private func offsetLabel(_ hours: Int) -> String {
-        hours >= 0 ? "UTC+\(hours)" : "UTC\(hours)"
+    private func offsetLabel(_ zone: TimeZone) -> String {
+        let seconds = zone.secondsFromGMT()
+        let hours = seconds / 3600
+        let minutes = abs(seconds % 3600) / 60
+        let sign = seconds >= 0 ? "+" : "-"
+        return minutes == 0 ? "UTC\(sign)\(abs(hours))" : String(format: "UTC%@%d:%02d", sign, abs(hours), minutes)
     }
 
-    private func differenceText(offsetHours: Int) -> String? {
-        let mine = TimeZone.current.secondsFromGMT() / 3600
-        let difference = offsetHours - mine
+    private func differenceText(_ zone: TimeZone) -> String? {
+        let difference = (zone.secondsFromGMT() - TimeZone.current.secondsFromGMT()) / 3600
         if difference == 0 { return L10n.text("Same time as you") }
         return difference < 0
             ? L10n.format("%lld h behind you", -difference)

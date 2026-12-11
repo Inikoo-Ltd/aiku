@@ -254,7 +254,10 @@ enum VerbaRemote {
             outcome: outcome,
             time: "\(dayLabel(started)) \(time(started))",
             people: others.count > 1 ? others.joined(separator: ", ") : nil,
-            summary: row.summary,
+            summary: row.summaryPreview,
+            isSummaryPending: row.summary == "pending",
+            hasUnreadSummary: row.summary == "unread",
+            actionItemsCount: row.actionItemsCount ?? 0,
             callUlid: row.ulid,
             conversationUlid: row.conversationUlid,
             otherPersonID: row.otherUserId.map(identity.local)

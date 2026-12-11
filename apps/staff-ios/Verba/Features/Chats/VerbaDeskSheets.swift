@@ -341,20 +341,54 @@ struct VerbaTextEditSheet: View {
 
 struct VerbaEditedVersionsSheet: View {
     let message: VerbaMessage
+    let chatID: String
+    @State private var versions: [VerbaEditedVersion] = []
+    @State private var problem: String?
+    @State private var isLoading = true
 
     var body: some View {
         VerbaSheet(title: "Edited versions") {
-            version(label: "Now", text: message.body)
-            ForEach(Array(message.earlierVersions.enumerated()), id: \.offset) { index, text in
+            version(label: L10n.text("Now"), text: message.body)
+            if isLoading, versions.isEmpty {
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: 60)
+            } else if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.badge)
+            } else if versions.isEmpty {
+                Text("No earlier versions were kept.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            ForEach(Array(versions.enumerated()), id: \.offset) { index, earlier in
                 VerbaSheetDivider()
-                version(label: index == message.earlierVersions.count - 1 ? "First version" : "Earlier", text: text)
+                version(label: label(for: earlier, isFirst: index == versions.count - 1), text: earlier.text)
             }
         }
+        .task(id: message.id) {
+            do {
+                versions = try await VerbaStore.shared.editedVersions(of: message.id, in: chatID)
+                problem = nil
+            } catch {
+                problem = error.localizedDescription
+            }
+            isLoading = false
+        }
+    }
+
+    private func label(for version: VerbaEditedVersion, isFirst: Bool) -> String {
+        let name = L10n.text(isFirst ? "First version" : "Earlier")
+        guard let replacedAt = version.replacedAt else { return name }
+        let formatter = DateFormatter()
+        formatter.locale = L10n.formatLocale
+        formatter.setLocalizedDateFormatFromTemplate("d MMM HH:mm")
+        return L10n.format("%@ · replaced %@", name, formatter.string(from: replacedAt))
     }
 
     private func version(label: String, text: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(L10n.text(label)).font(.system(size: 11, weight: .bold)).foregroundStyle(VerbaColor.muted)
+            Text(verbatim: label).font(.system(size: 11, weight: .bold)).foregroundStyle(VerbaColor.muted)
             Text(verbatim: text).font(.system(size: 15)).foregroundStyle(VerbaColor.text)
         }
         .padding(.vertical, 4)

@@ -441,7 +441,7 @@ struct VerbaChatView: View {
                     sheet = nil
                     toasts.show(L10n.text(message.isPinned ? "Unpinned" : "Pinned to this V·Desk"))
                 },
-                onEditedVersions: message.earlierVersions.isEmpty ? nil : { sheet = .editedVersions(message) },
+                onEditedVersions: hasEditedVersions(message) ? { sheet = .editedVersions(message) } : nil,
                 onEdit: { sheet = .editMessage(message) },
                 onDelete: { deleteMessage(message) },
                 onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) }
@@ -477,7 +477,7 @@ struct VerbaChatView: View {
                 sheet = nil
             }, onClose: { sheet = nil })
         case .editedVersions(let message):
-            VerbaEditedVersionsSheet(message: store.message(message.id, in: chatID) ?? message)
+            VerbaEditedVersionsSheet(message: store.message(message.id, in: chatID) ?? message, chatID: chatID)
         case .receipts(let message):
             VerbaReceiptsSheet(message: message)
         case .reactions(let message):
@@ -643,6 +643,11 @@ struct VerbaChatView: View {
         let files = VerbaPickerItems.previewFiles(in: store.messages[chatID] ?? [])
         guard let index = files.firstIndex(where: { $0.id == messageID }) else { return }
         preview = VerbaPreviewStart(files: files, index: index)
+    }
+
+    private func hasEditedVersions(_ message: VerbaMessage) -> Bool {
+        if !message.earlierVersions.isEmpty { return true }
+        return message.isEdited && store.chat(chatID)?.isSlack == true
     }
 
     private var voiceAction: ((VerbaRecordedVoice) -> Void)? {

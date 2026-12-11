@@ -8,12 +8,6 @@ struct VerbaPerson: Identifiable, Hashable, Sendable {
     var statusText: String?
     var isOnline: Bool
     var isApp = false
-    var organisationCode = "AW"
-    var organisationName = "Ancient Wisdom"
-    var officeCity: String?
-    var officeCountry: String?
-    var utcOffsetHours: Int?
-    var onLeaveUntil: String?
 
     var initials: String {
         let words = name.split(separator: " ").prefix(2)
@@ -252,16 +246,16 @@ struct VerbaCallEntry: Identifiable, Hashable, Sendable {
     var people: String?
     var summary: String?
     var isSummaryPending = false
-    var transcript: [VerbaTranscriptLine] = []
+    var hasUnreadSummary = false
+    var actionItemsCount = 0
     var callUlid: String?
     var conversationUlid: String?
     var otherPersonID: Int?
 }
 
-struct VerbaTranscriptLine: Hashable, Sendable {
-    let speaker: String
-    let time: String
+struct VerbaEditedVersion: Hashable, Sendable {
     let text: String
+    let replacedAt: Date?
 }
 
 struct VerbaGif: Identifiable, Hashable, Sendable {

@@ -1094,6 +1094,29 @@ final class VerbaStore {
         return reactions
     }
 
+    func callSummary(callUlid: String) async throws -> [VerbaAPICallSummary.Recording] {
+        let answer = try await api.callSummary(callUlid: callUlid)
+        for index in calls.indices where calls[index].callUlid == callUlid {
+            calls[index].hasUnreadSummary = false
+        }
+        return answer.recordings ?? []
+    }
+
+    func profileCard(of personID: Int) async throws -> VerbaAPIProfileCard? {
+        guard personID > 0, person(personID)?.isApp != true, let identity else { return nil }
+        return try await api.profileCard(userID: identity.remote(personID))
+    }
+
+    func editedVersions(of messageID: Int, in chatID: String) async throws -> [VerbaEditedVersion] {
+        guard let channelID = chat(chatID)?.slackChannelID, let ts = slackTSByMessageID[messageID] else {
+            return (message(messageID, in: chatID)?.earlierVersions ?? []).map { VerbaEditedVersion(text: $0, replacedAt: nil) }
+        }
+        let answer = try await api.slackVersions(channelID: channelID, ts: ts)
+        return (answer.versions ?? []).map {
+            VerbaEditedVersion(text: $0.nodes?.plainText.trimmingCharacters(in: .whitespacesAndNewlines) ?? "", replacedAt: VerbaRemote.date($0.replacedAt))
+        }
+    }
+
     func polish(_ text: String) async throws -> VerbaAPIPolish {
         try await api.polish(text)
     }

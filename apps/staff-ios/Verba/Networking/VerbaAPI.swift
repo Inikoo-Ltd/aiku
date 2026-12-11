@@ -406,6 +406,76 @@ struct VerbaAPICallRow: Decodable, Hashable, Sendable {
     var conversationUlid: String?
     var participants: [VerbaAPICallPerson]?
     var summary: String?
+    var summaryPreview: String?
+    var actionItemsCount: Int?
+}
+
+struct VerbaAPICallSummary: Decodable, Sendable {
+    struct Call: Decodable, Sendable {
+        var title: String?
+        var kind: String?
+        var startedAt: String?
+    }
+
+    struct Written: Decodable, Hashable, Sendable {
+        var summary: String?
+        var decisions: [String]?
+        var actionItems: [String]?
+    }
+
+    struct Line: Decodable, Hashable, Sendable {
+        var at: Int?
+        var speaker: String?
+        var text: String?
+    }
+
+    struct Recording: Decodable, Hashable, Sendable {
+        let ulid: String
+        var status: String?
+        var startedBy: String?
+        var startedAt: String?
+        var durationSeconds: Int?
+        var summary: Written?
+        var transcript: [Line]?
+    }
+
+    var call: Call?
+    var recordings: [Recording]?
+}
+
+struct VerbaAPIProfileCard: Decodable, Sendable {
+    struct Organisation: Decodable, Hashable, Sendable {
+        var code: String?
+        var name: String?
+    }
+
+    struct Workplace: Decodable, Hashable, Sendable {
+        var name: String?
+        var locality: String?
+        var area: String?
+        var countryCode: String?
+    }
+
+    let id: Int
+    var organisations: [Organisation]?
+    var timezone: String?
+    var workplace: Workplace?
+    var isOutsideHours: Bool?
+    var leaveUntil: String?
+}
+
+struct VerbaAPIProfileCardEnvelope: Decodable, Sendable {
+    let data: VerbaAPIProfileCard
+}
+
+struct VerbaAPISlackVersions: Decodable, Sendable {
+    struct Version: Decodable, Sendable {
+        let id: Int
+        var replacedAt: String?
+        var nodes: VerbaJSON?
+    }
+
+    var versions: [Version]?
 }
 
 struct VerbaAPICallPage: Decodable, Sendable {
@@ -874,6 +944,18 @@ struct VerbaAPI: Sendable {
 
     func pins(ulid: String) async throws -> [VerbaAPIMessage] {
         try await client.send(Endpoint(path: path("conversations/\(ulid)/pins")), as: VerbaAPIMessages.self).data ?? []
+    }
+
+    func callSummary(callUlid: String) async throws -> VerbaAPICallSummary {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/summary")), as: VerbaAPICallSummary.self)
+    }
+
+    func profileCard(userID: Int) async throws -> VerbaAPIProfileCard {
+        try await client.send(Endpoint(path: path("people/\(userID)")), as: VerbaAPIProfileCardEnvelope.self).data
+    }
+
+    func slackVersions(channelID: Int, ts: String) async throws -> VerbaAPISlackVersions {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/versions"), queryItems: [URLQueryItem(name: "ts", value: ts)]), as: VerbaAPISlackVersions.self)
     }
 
     func slackPins(channelID: Int) async throws -> [VerbaAPISlackMessage] {
