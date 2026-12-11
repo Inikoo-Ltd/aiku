@@ -9,11 +9,13 @@ namespace App\Actions\Chat\Whatsapp\Templates;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWhatsappTemplateEditAuthorisation;
+use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Enums\CRM\Livechat\WhatsappTemplateTagEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Chat\MetaMessageTemplate;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
@@ -35,8 +37,21 @@ class UpdateWhatsappTemplateTags extends OrgAction
     {
         return [
             'merge_tags'   => ['present', 'array', 'max:10'],
-            'merge_tags.*' => ['nullable', Rule::in(array_column(WhatsappTemplateTagEnum::cases(), 'value'))],
+            'merge_tags.*' => ['nullable', Rule::in(array_map(fn (WhatsappTemplateTagEnum $tag) => $tag->value, $this->allowedTags()))],
         ];
+    }
+
+    /**
+     * @return array<int, WhatsappTemplateTagEnum>
+     */
+    protected function allowedTags(): array
+    {
+        $template   = request()->route('metaMessageTemplate');
+        $outboxCode = $template instanceof MetaMessageTemplate
+            ? OutboxCodeEnum::tryFrom((string) Arr::get($template->data ?? [], 'outbox_code'))
+            : null;
+
+        return $outboxCode ? WhatsappTemplateTagEnum::forOutbox($outboxCode) : WhatsappTemplateTagEnum::cases();
     }
 
     public function handle(MetaMessageTemplate $metaMessageTemplate, array $modelData): MetaMessageTemplate

@@ -40,7 +40,7 @@ class GetSlackChannelPins
             ->limit(self::LIMIT)
             ->get(GetSlackChannelMessages::COLUMNS);
 
-        return GetSlackChannelMessages::make()->rows($slackChannel, $messages);
+        return GetSlackChannelMessages::make()->rows($slackChannel, $messages, request()->user());
     }
 
     /**

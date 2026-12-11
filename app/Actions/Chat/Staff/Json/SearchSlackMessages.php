@@ -87,7 +87,7 @@ class SearchSlackMessages
             ->cursorPaginate($perPage, ['id', 'slack_channel_id', 'ts', 'thread_ts', 'slack_user_id', 'user_id', 'subtype', 'text', 'sent_at', 'data'], GetSlackChannelMessages::CURSOR_NAME, $filters['cursor'] ?? null);
 
         return [
-            'data'        => $this->rows($page->getCollection(), $this->terms($search)),
+            'data'        => $this->rows($page->getCollection(), $this->terms($search), $user),
             'next_cursor' => $page->nextCursor()?->encode(),
             'too_short'   => false,
         ];
@@ -98,9 +98,9 @@ class SearchSlackMessages
      * @param  list<string>  $terms
      * @return list<array<string, mixed>>
      */
-    private function rows(Collection $messages, array $terms): array
+    private function rows(Collection $messages, array $terms, User $user): array
     {
-        $nodes   = FormatSlackMessages::make()->handle($messages);
+        $nodes   = FormatSlackMessages::make()->namingPrivateChannelsFor($user)->handle($messages);
         $userIds = $messages->map(fn (SlackMessage $message) => $this->linkedUserId($message))->filter()->unique()->values()->all();
         $users   = $userIds === [] ? collect() : User::whereIn('id', $userIds)->with('image')
             ->get(['id', 'username', 'nickname', 'contact_name', 'image_id'])->keyBy('id');

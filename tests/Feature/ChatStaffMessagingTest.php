@@ -2265,17 +2265,18 @@ test('Slack markup in a message becomes display nodes: styles, code, quotes, lis
     ])->and($plain($withEmoji))->toBe("Done ✅ 👍🏼 :our_logo: at 10:30:45\n");
 });
 
-test('Slack mentions and channel references are named from slack_users and slack_channels in one query each for a page of messages, INI-432', function () {
+test('Slack mentions and channel references are named from slack_users and slack_channels in one query each for a page of messages; a public channel moved to Verba keeps its name, a private one is marked but never named, INI-432', function () {
     $s     = strtoupper(Str::random(6));
     $group = $this->organisation->group;
     \App\Models\Chat\SlackUser::create(['slack_id' => "UFMTA$s", 'name' => 'ann.handle', 'real_name' => 'Ann Example', 'display_name' => 'Annie']);
     \App\Models\Chat\SlackUser::create(['slack_id' => "UFMTB$s", 'name' => 'bob.handle', 'real_name' => 'Bob Example']);
     SlackChannel::create(['group_id' => $group->id, 'slack_id' => "CFMT$s", 'name' => 'warehouse-news', 'is_member' => true]);
-    SlackChannel::create(['group_id' => $group->id, 'slack_id' => "CPRIV$s", 'name' => 'private-pay-talk', 'is_member' => true, 'is_public' => false]);
+    SlackChannel::create(['group_id' => $group->id, 'slack_id' => "CPRIV$s", 'name' => 'private-pay-talk', 'is_member' => true, 'is_public' => false, 'is_private' => true]);
+    SlackChannel::create(['group_id' => $group->id, 'slack_id' => "CMOVED$s", 'name' => 'moved-to-verba', 'is_member' => true, 'detached_at' => now()]);
 
     $messages = [
         new SlackMessage(['id' => 1, 'text' => "<@UFMTA$s> please ask <@UFMTB$s> in <#CFMT$s>", 'data' => []]),
-        new SlackMessage(['id' => 2, 'text' => "<@UNOBODY$s> wrote in <#CGONE$s|old-name> and <#CGONE2$s> and <#CPRIV$s>", 'data' => []]),
+        new SlackMessage(['id' => 2, 'text' => "<@UNOBODY$s> wrote in <#CGONE$s|old-name> and <#CGONE2$s> and <#CPRIV$s> and <#CMOVED$s>", 'data' => []]),
         new SlackMessage(['id' => 3, 'text' => '', 'data' => ['blocks' => [['type' => 'rich_text', 'elements' => [['type' => 'rich_text_section', 'elements' => [
             ['type' => 'user', 'user_id' => "UFMTA$s"], ['type' => 'text', 'text' => ' see '], ['type' => 'channel', 'channel_id' => "CFMT$s"],
             ['type' => 'usergroup', 'usergroup_id' => 'S0TEAM1'], ['type' => 'broadcast', 'range' => 'here'],
@@ -2291,9 +2292,16 @@ test('Slack mentions and channel references are named from slack_users and slack
     $plain = fn (int $id) => \App\Actions\Chat\Staff\Slack\FormatSlackMessages::plainText($formatted[$id]);
     expect($queries)->toBe(2)
         ->and($plain(1))->toBe("@Annie please ask @Bob Example in #warehouse-news\n")
-        ->and($plain(2))->toBe("@unknown wrote in #unknown and #unknown and #unknown\n")
+        ->and($plain(2))->toBe("@unknown wrote in #unknown and #unknown and #private channel and #moved-to-verba\n")
+        ->and(json_encode($formatted))->not->toContain('private-pay-talk')
         ->and($formatted[2][0]['children'][0])->toEqual(['type' => 'user', 'id' => "UNOBODY$s", 'name' => null, 'user_id' => null])
         ->and($plain(3))->toBe("@Annie see #warehouse-news@group@here\n");
+
+    $qa        = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'gp-qa', 'scopes' => []]]]))->getUser();
+    $forQa     = \App\Actions\Chat\Staff\Slack\FormatSlackMessages::make()->namingPrivateChannelsFor($qa)->handle($messages);
+    $forOthers = \App\Actions\Chat\Staff\Slack\FormatSlackMessages::make()->namingPrivateChannelsFor(null)->handle($messages);
+    expect(\App\Actions\Chat\Staff\Slack\FormatSlackMessages::plainText($forQa[2]))->toBe("@unknown wrote in #unknown and #unknown and #private-pay-talk and #moved-to-verba\n")
+        ->and(json_encode($forOthers))->not->toContain('private-pay-talk');
 });
 
 test('nothing written in Slack becomes markup or an unsafe link: script tags, javascript and data links, colours and broken markup, INI-432', function () {

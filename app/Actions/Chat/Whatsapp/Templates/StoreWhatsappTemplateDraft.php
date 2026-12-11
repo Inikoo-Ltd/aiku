@@ -34,6 +34,7 @@ class StoreWhatsappTemplateDraft extends StoreWhatsappMessageTemplate
         return [
             'name'                   => ['required', 'string', 'max:512', 'regex:/^[a-z0-9_]+$/', $this->uniqueName()],
             'category'               => ['sometimes', Rule::in(self::CATEGORIES)],
+            'outbox_code'            => ['nullable', Rule::in(self::notificationOutboxCodes())],
             'language'               => ['sometimes', 'string', 'max:10'],
 
             'header_format'          => ['sometimes', Rule::in(self::HEADER_FORMATS)],
@@ -106,6 +107,7 @@ class StoreWhatsappTemplateDraft extends StoreWhatsappMessageTemplate
                 'category'   => Arr::get($modelData, 'category'),
                 'status'     => self::STATUS,
                 'components' => $components['components'],
+                'outbox_code' => Arr::get($modelData, 'outbox_code'),
                 // The builder's own input, so reopening the draft shows exactly what was
                 // typed instead of the compiled {{n}} form Meta would receive.
                 'draft'      => $this->draftInput($modelData),
@@ -130,6 +132,7 @@ class StoreWhatsappTemplateDraft extends StoreWhatsappMessageTemplate
     {
         return [
             'category'      => Arr::get($modelData, 'category'),
+            'outbox_code'   => Arr::get($modelData, 'outbox_code'),
             'language'      => Arr::get($modelData, 'language'),
             'header_format' => Arr::get($modelData, 'header_format', 'NONE'),
             'header_text'   => Arr::get($modelData, 'header_text'),

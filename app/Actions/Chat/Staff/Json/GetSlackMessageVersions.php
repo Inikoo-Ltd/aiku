@@ -45,7 +45,7 @@ class GetSlackMessageVersions
             ->limit(self::LIMIT)
             ->get(['id', 'text', 'data', 'replaced_at']);
 
-        $nodes = $versions->isEmpty() ? [] : FormatSlackMessages::make()->handle($versions);
+        $nodes = $versions->isEmpty() ? [] : FormatSlackMessages::make()->namingPrivateChannelsFor(request()->user())->handle($versions);
 
         return [
             'versions' => $versions->map(fn (SlackMessageVersion $version) => [
