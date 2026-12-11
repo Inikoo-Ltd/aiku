@@ -1347,12 +1347,16 @@ test('HELP-5237 buyers keep the terms with a supplier in one place, shipping by 
 
     $terms = \App\Actions\SupplyChain\Supplier\GetSupplierTerms::run($supplier->fresh());
     expect($terms['shipping_by'])->toBe('Delivery to agent')
+        ->and($terms['incoterm'])->toBe('FOB')
+        ->and($terms['port_of_import'])->toBeNull()
         ->and($terms['deposit'])->toBe('40%')
         ->and($terms['supplier_agreement'])->toBeNull();
 
     $blueprint = collect($this->get(route('grp.supply-chain.suppliers.edit', $supplier->slug))->viewData('page')['props']['formData']['blueprint'])->keyBy('key');
     expect(array_keys($blueprint['terms']['fields']))->toBe(['currency_id', 'delivery_type', 'incoterm', 'port_of_export', 'port_of_import', 'payment_terms', 'default_deposit_percentage', 'terms_note'])
         ->and(collect($blueprint['terms']['fields']['delivery_type']['options'])->pluck('value')->all())->toBe(['container', 'lcl', 'air', 'parcel', 'sea', 'to_agent'])
+        ->and($blueprint['terms']['fields']['incoterm'])->not->toHaveKey('showIf')
+        ->and($blueprint['terms']['fields']['port_of_export']['showIf']['values'])->toBe(['container', 'lcl', 'sea'])
         ->and($blueprint['settings']['fields'])->toHaveKey('production_waiting_time')
         ->and(collect(\App\Enums\GoodsIn\StockDelivery\StockDeliveryTypeEnum::selectOptions())->pluck('value')->all())->toBe(['container', 'lcl', 'air', 'parcel']);
 

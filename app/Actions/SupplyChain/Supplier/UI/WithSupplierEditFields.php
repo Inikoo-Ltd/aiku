@@ -135,11 +135,13 @@ trait WithSupplierEditFields
                         'mode'        => 'single'
                     ],
                     'incoterm' => [
-                        'type'        => 'input',
+                        'type'        => 'select',
                         'label'       => __('Incoterm'),
-                        'placeholder' => 'FOB',
+                        'placeholder' => __('Select an incoterm'),
+                        'information' => __('The port of export and import are asked only when it ships by sea.'),
+                        'options'     => array_map(fn (string $code) => ['label' => $code, 'value' => $code], CreateSupplier::INCOTERMS),
                         'value'       => Arr::get($supplier->data, 'incoterm'),
-                        'showIf'      => ['field' => 'delivery_type', 'values' => StockDeliveryTypeEnum::valuesSailingWithBillOfLading()],
+                        'mode'        => 'single',
                     ],
                     'port_of_export' => [
                         'type'        => 'input',

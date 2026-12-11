@@ -31,7 +31,7 @@ class CreateSupplier extends OrgAction
 {
     use WithSupplyChainEditAuthorisation;
 
-    private const INCOTERMS = ['EXW', 'FCA', 'FAS', 'FOB', 'CFR', 'CIF', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP'];
+    public const INCOTERMS = ['EXW', 'FCA', 'FAS', 'FOB', 'CFR', 'CIF', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP'];
 
     private ?Agent $agent = null;
 
@@ -223,7 +223,6 @@ class CreateSupplier extends OrgAction
                         'value'   => null,
                         'mode'    => 'single',
                         'options' => array_map(fn ($code) => ['label' => $code, 'value' => $code], self::INCOTERMS),
-                        'showIf'  => ['field' => 'delivery_type', 'values' => StockDeliveryTypeEnum::valuesSailingWithBillOfLading()],
                     ],
                     'port_of_export' => [
                         'type'   => 'input',

@@ -28,7 +28,6 @@ trait WithSupplierJsonColumns
     ];
 
     private const BILL_OF_LADING_FIELDS = [
-        'incoterm',
         'port_of_export',
         'port_of_import',
     ];
