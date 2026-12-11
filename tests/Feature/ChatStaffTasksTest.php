@@ -1635,6 +1635,29 @@ describe('live record cards in messages, INI-732', function () {
         ]))->toBe([]);
     });
 
+    test('a card offers only the buttons its reader may press, each worked out on the record', function () {
+        $cards = ($this->cards)($this->user, $this->recordUrls);
+        $task  = \App\Models\Tasks\StaffTask::where('reference', basename($this->recordUrls['task']))->first();
+        $ticket = \App\Models\Helpers\Ticket::where('reference', basename($this->recordUrls['ticket']))->first();
+
+        expect(collect($cards[$this->recordUrls['order']]['actions'])->pluck('audience')->all())->toBe(['warehouse', 'crm'])
+            ->and(collect($cards[$this->recordUrls['task']]['actions'])->pluck('key')->all())->toBe($task->canBeClaimedBy($this->user) ? ['claim'] : [])
+            ->and($cards[$this->recordUrls['ticket']]['actions'])->toBe([])
+            ->and($cards[$this->recordUrls['customer']]['actions'])->toBe([]);
+
+        $ticket->update(['assignee_id' => null]);
+        $engineer = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+        $engineer->givePermissionTo('help-desk.assign');
+        $engineer->refresh();
+        $ticket->update(['is_confidential' => false]);
+
+        $engineerCards = ($this->cards)($engineer, [$this->recordUrls['ticket'], $this->recordUrls['task']]);
+
+        expect(\App\Models\Helpers\Ticket::canBeAssignedBy($engineer))->toBeTrue()
+            ->and($engineerCards[$this->recordUrls['ticket']]['actions'])->toBe([['key' => 'assign_me', 'ticket_id' => $ticket->id, 'user_id' => $engineer->id]])
+            ->and(collect($engineerCards[$this->recordUrls['task']]['actions'] ?? [])->pluck('key')->all())->not->toContain('claim');
+    });
+
     test('the record decides the permission, not the shop written in the link', function () {
         $seller = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
         $otherShop = \App\Models\Catalogue\Shop::where('group_id', $this->organisation->group_id)->whereKeyNot($this->shop->id)->first() ?? \App\Actions\Catalogue\Shop\StoreShop::make()->action($this->organisation, \App\Models\Catalogue\Shop::factory()->definition());

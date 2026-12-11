@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Records;
 
+use App\Actions\Chat\Staff\OpenStaffContextConversation;
 use App\Enums\CRM\Customer\CustomerStateEnum;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Enums\Helpers\Ticket\TicketStatusEnum;
@@ -79,7 +80,7 @@ class GetStaffMessageRecordCards
                 if (!$this->mayOpen($viewer, $record)) {
                     continue;
                 }
-                $card = $this->card($record);
+                $card = $this->card($record) + ['actions' => $this->actions($viewer, $record)];
                 foreach ($keys[$key] as $url) {
                     $cards[$url] = $card + ['url' => $url];
                 }
@@ -163,6 +164,26 @@ class GetStaffMessageRecordCards
             $record instanceof PurchaseOrder => $viewer->authTo("procurement.$record->organisation_id.view"),
             $record instanceof Ticket, $record instanceof StaffTask => $record->isVisibleTo($viewer),
             default                          => false,
+        };
+    }
+
+    /**
+     * Buttons the reader may press on the card (INI-732 phase 2). Each one calls the record's existing endpoint,
+     * which checks again on the server, so this list only decides what is shown.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function actions(User $viewer, mixed $record): array
+    {
+        return match (true) {
+            $record instanceof Order => OpenStaffContextConversation::make()->contextCanBeViewedBy($record, $viewer)
+                ? [['key' => 'ask', 'audience' => 'warehouse', 'context_type' => 'Order', 'context_id' => $record->id], ['key' => 'ask', 'audience' => 'crm', 'context_type' => 'Order', 'context_id' => $record->id]]
+                : [],
+            $record instanceof StaffTask => $record->canBeClaimedBy($viewer) ? [['key' => 'claim', 'reference' => $record->reference]] : [],
+            $record instanceof Ticket => Ticket::canBeAssignedBy($viewer) && $record->status->isOpen() && $record->assignee_id !== $viewer->id
+                ? [['key' => 'assign_me', 'ticket_id' => $record->id, 'user_id' => $viewer->id]]
+                : [],
+            default => [],
         };
     }
 

@@ -101,7 +101,13 @@ export interface MessageRecordCard {
     amount?: { value: number; currency: string | null } | null
     date?: string | null
     figures?: { label: string; value: number | null }[]
+    actions?: MessageRecordCardAction[]
 }
+
+export type MessageRecordCardAction =
+    | { key: "ask"; audience: "warehouse" | "crm"; context_type: string; context_id: number }
+    | { key: "claim"; reference: string }
+    | { key: "assign_me"; ticket_id: number; user_id: number }
 
 export const MAX_CARDS_PER_MESSAGE = 3
 const MAX_CARD_URLS = 20
@@ -133,6 +139,8 @@ const queueCard = (url: string) => {
 }
 
 export const recordCard = (url: string) => cards[url] ?? null
+
+export const refreshRecordCard = (url: string) => queueCard(url)
 
 export const showRecordCards = (urls: string[]) => urls.forEach((url) => {
     cardsShown.set(url, (cardsShown.get(url) ?? 0) + 1)
