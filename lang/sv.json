@@ -10869,5 +10869,7 @@
     "No purchase orders dispatched to invoice": "Inga avsända inköpsorder att fakturera",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count order utelämnad, dess agentavgift debiterades på dess container: :references|:count order utelämnade, deras agentavgift debiterades på deras containrar: :references",
     "Commission in :currency": "Provision i :currency",
-    "No exchange rate to :currency available": "Ingen växelkurs till :currency tillgänglig"
+    "No exchange rate to :currency available": "Ingen växelkurs till :currency tillgänglig",
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Dra en bild till en mediaruta, eller klicka på den för att placera den utan att dra. Du kan också släppa en fil från datorn direkt på en mediaruta",
+    "Upload a new image here": "Ladda upp en ny bild här"
 }

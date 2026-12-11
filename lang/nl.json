@@ -10854,5 +10854,7 @@
     "No purchase orders dispatched to invoice": "Geen verzonden inkooporders om te factureren",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count bestelling uitgesloten, de agentkosten ervan zijn op de container in rekening gebracht: :references|:count bestellingen uitgesloten, de agentkosten ervan zijn op de containers in rekening gebracht: :references",
     "Commission in :currency": "Commissie in :currency",
-    "No exchange rate to :currency available": "Geen wisselkoers naar :currency beschikbaar"
+    "No exchange rate to :currency available": "Geen wisselkoers naar :currency beschikbaar",
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Sleep een afbeelding naar een mediavak, of klik erop om hem te plaatsen zonder te slepen. Je kunt ook een bestand van je computer direct op een mediavak neerzetten",
+    "Upload a new image here": "Upload hier een nieuwe afbeelding"
 }

@@ -774,5 +774,8 @@
     "No purchase orders dispatched to invoice": "Ni odpremljenih nabavnih nalogov za zaračunavanje",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count naročilo izpuščeno, njegova agentova pristojbina je bila zaračunana na zabojniku: :references|:count naročili izpuščeni, njuna agentova pristojbina je bila zaračunana na zabojnikih: :references|:count naročila izpuščena, njihova agentova pristojbina je bila zaračunana na zabojnikih: :references|:count naročil izpuščenih, njihova agentova pristojbina je bila zaračunana na zabojnikih: :references",
     "Commission in :currency": "Provizija v :currency",
-    "No exchange rate to :currency available": "Tečaj za :currency ni na voljo"
+    "No exchange rate to :currency available": "Tečaj za :currency ni na voljo",
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Povlecite sliko v medijsko polje ali kliknite nanjo, da jo postavite brez vlečenja. Datoteko z računalnika lahko spustite tudi neposredno na medijsko polje",
+    "Upload a new image here": "Tukaj naložite novo sliko",
+    "Drop or click to upload": "Spustite ali kliknite za nalaganje"
 }
