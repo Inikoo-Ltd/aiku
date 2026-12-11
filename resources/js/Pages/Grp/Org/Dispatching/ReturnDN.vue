@@ -25,6 +25,7 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faBoxCheck } from '@fas'
 import BoxStatsInDNReturn from '@/Components/Warehouse/DeliveryNotes/BoxStatsInDNReturn.vue'
+import StaffChatContextButtons from '@/Components/Messaging/StaffChatContextButtons.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import PureMultiselectInfiniteScroll from '@/Components/Pure/PureMultiselectInfiniteScroll.vue'
 import { notify } from '@kyvg/vue3-notification'
@@ -35,6 +36,7 @@ import { cloneDeep, set } from 'lodash'
 const props = defineProps<{
     title: string,
     pageHead: PageHeadingTypes
+    staff_chat?: { context_type: string; context_id: number; audiences: { key: string; label: string }[]; chats?: { audience: string; ulid: string }[] }
     tabs: TSTabs
 	timelines: {}[]
     delivery_note: {
@@ -335,7 +337,7 @@ const confirmAndSubmitRefund = () => {
 		</template>
 
 		<template #other>
-
+			<StaffChatContextButtons v-if="staff_chat" :context="staff_chat" vops />
 		</template>
 		
 		<template #button-group-change-handler="{ action }">

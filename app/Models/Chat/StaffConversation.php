@@ -47,7 +47,7 @@ class StaffConversation extends Model implements HasMedia
 {
     use HasImage;
 
-    public const array OPS_CONTEXTS = ['StaffTask', 'Order', 'DeliveryNote', 'PickingSession', 'Ticket'];
+    public const array OPS_CONTEXTS = ['StaffTask', 'Order', 'DeliveryNote', 'PickingSession', 'ReturnDeliveryNote', 'Ticket'];
 
     public const string PRECISE_DATE_FORMAT = 'Y-m-d H:i:s.uP';
 

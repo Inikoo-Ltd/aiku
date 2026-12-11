@@ -17,6 +17,7 @@ use App\Models\Chat\SlackMessage;
 use App\Models\Chat\StaffMessage;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Inventory\PickingSession;
+use App\Models\GoodsIn\ReturnDeliveryNote;
 use App\Models\Ordering\Order;
 use App\Models\SysAdmin\User;
 use App\Models\Tasks\StaffTask;
@@ -96,6 +97,7 @@ class GetStaffConversations
                     DeliveryNote::class   => ['organisation', 'warehouse'],
                     Order::class          => ['organisation', 'shop'],
                     PickingSession::class => ['organisation', 'warehouse'],
+                    ReturnDeliveryNote::class => ['organisation', 'warehouse'],
                     ChatSession::class    => ['shop.organisation'],
                     StaffTask::class      => [
                         'collaborators',

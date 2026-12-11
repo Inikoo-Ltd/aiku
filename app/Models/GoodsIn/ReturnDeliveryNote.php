@@ -145,6 +145,35 @@ class ReturnDeliveryNote extends Model implements Auditable
         return $this->belongsTo(DeliveryNote::class);
     }
 
+    /**
+     * Who may read the return and its V·Ops chats (HELP-5238): the same people as its delivery note, the warehouse's
+     * dispatching, returns and goods-in staff and the shop's order and CRM staff.
+     */
+    public function canBeViewedBy(User $user): bool
+    {
+        $permissions = [
+            "dispatching.$this->warehouse_id.view",
+            "supervisor-dispatching.$this->warehouse_id",
+            "fulfilment.$this->warehouse_id.view",
+            "supervisor-fulfilment.$this->warehouse_id",
+            "returns.$this->warehouse_id",
+            "incoming.$this->warehouse_id.view",
+            "supervisor-incoming.$this->warehouse_id",
+            "orders.$this->shop_id.view",
+            "orders.$this->shop_id.edit",
+            "crm.$this->shop_id.view",
+            "org-admin.$this->organisation_id",
+            "warehouses-view.$this->organisation_id",
+            "accounting.$this->organisation_id.view",
+        ];
+
+        if ($this->shop?->fulfilment) {
+            $permissions[] = "fulfilment-shop.{$this->shop->fulfilment->id}.view";
+        }
+
+        return $user->authTo($permissions);
+    }
+
     public function returnDeliveryNoteItem(): HasMany
     {
         return $this->hasMany(ReturnDeliveryNoteItem::class);
