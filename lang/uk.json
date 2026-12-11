@@ -7943,5 +7943,17 @@
     "dispatch undone": "відправлення скасовано",
     "goods :amount": "товар :amount",
     "shipping :amount": "доставка :amount",
-    "shipping not recorded": "доставку не зареєстровано"
+    "shipping not recorded": "доставку не зареєстровано",
+    "Add another time": "Додати ще один час",
+    "Each overtime time must end after it starts on the same day: enter a time running past midnight on its own": "Кожен час понаднормової роботи має закінчуватися після початку в той самий день: час, що переходить через північ, введіть окремо",
+    "Leave the times empty to keep each day's own times": "Залиште час порожнім, щоб кожен день зберіг свій власний час",
+    "Normal rate": "Звичайна ставка",
+    "Overtime at 1.5x": "Понаднормові за 1,5x",
+    "Overtime slots cannot overlap": "Часи понаднормової роботи не можуть перетинатися",
+    "Overtime: 1.5 × Band 0": "Понаднормові: 1,5 × Рівень 0",
+    "Paid: each time at the rate you choose. Overtime approved with no times is paid at 1.5 × Band 0 on Saturday and Sunday and as normal hours on weekdays.": "Оплачується: кожен час за ставкою, яку ви оберете. Понаднормові, схвалені без часу, оплачуються за 1,5 × Рівень 0 у суботу й неділю та як звичайні години в будні.",
+    "Paid: weekend and weekday days are selected together, so Saturday and Sunday are paid at 1.5 × Band 0 and weekdays as normal hours. To choose the rate of each time, save weekend and weekday days separately.": "Оплачується: вихідні та будні дні вибрано разом, тому субота й неділя оплачуються за 1,5 × Рівень 0, а будні — як звичайні години. Щоб обрати ставку для кожного часу, збережіть вихідні та будні дні окремо.",
+    "Pay rate": "Ставка",
+    "The planned overtime must end after it starts": "Запланована понаднормова робота має закінчуватися після початку",
+    "Clocked hours (clocked breaks left out) are paid at the National Living Wage (band 0). The tablet hours are split into bands, and clocked time not on the tablet is band 0. Each band adds what it pays above the National Living Wage, for its hours. Tablet time beyond the clocked time is not paid. Hourly workers are paid their clocked hours at band 0, apart from machine maintenance (band 2) and development, which keep their own rate. Jobs left running after the end of the shift are not counted until their times are checked. Overtime at 1.5x (weekend overtime approved as paid, and overtime clocked in a time the manager set at 1.5 × Band 0 on any day) is paid at 1.5 × Band 0 instead, with no band or Guru bonus (its band split is shown under it, for information). Overtime approved as time off in lieu is not paid: it is shown under TOIL hours and added to the balance.": "Відмічені години (без відмічених перерв) оплачуються за National Living Wage (рівень 0). Години з планшета розподіляються за рівнями, а відмічений час, якого немає на планшеті, — це рівень 0. Кожен рівень додає за свої години те, що він платить понад National Living Wage. Час на планшеті понад відмічений час не оплачується. Погодинним працівникам відмічені години оплачуються за рівнем 0, крім обслуговування машин (рівень 2) і розробки, які зберігають власну ставку. Роботи, залишені запущеними після кінця зміни, не враховуються, доки їхній час не перевірено. Понаднормові за 1,5x (понаднормові у вихідні, схвалені як оплачувані, і понаднормові, відмічені в час, який керівник у будь-який день встановив на 1,5 × Рівень 0) натомість оплачуються за 1,5 × Рівень 0, без бонусу рівня чи Guru (їх розподіл за рівнями показано нижче для інформації). Понаднормові, схвалені як відгул, не оплачуються: вони показані в годинах відгулу й додаються до залишку."
 }

@@ -2288,5 +2288,17 @@
     "dispatch undone": "出荷取消済み",
     "goods :amount": "商品 :amount",
     "shipping :amount": "送料 :amount",
-    "shipping not recorded": "送料未記録"
+    "shipping not recorded": "送料未記録",
+    "Add another time": "時間帯を追加",
+    "Each overtime time must end after it starts on the same day: enter a time running past midnight on its own": "各残業時間帯は同じ日のうちに開始後に終了する必要があります。深夜0時をまたぐ時間帯は別に入力してください",
+    "Leave the times empty to keep each day's own times": "時間を空欄にすると、各日の時間がそのまま保持されます",
+    "Normal rate": "通常レート",
+    "Overtime at 1.5x": "1.5倍の残業",
+    "Overtime slots cannot overlap": "残業時間帯は重複できません",
+    "Overtime: 1.5 × Band 0": "残業：1.5 × バンド 0",
+    "Paid: each time at the rate you choose. Overtime approved with no times is paid at 1.5 × Band 0 on Saturday and Sunday and as normal hours on weekdays.": "支払い：各時間帯は選択したレートで支払われます。時間帯なしで承認された残業は、土曜日と日曜日は 1.5 × バンド 0、平日は通常の時間として支払われます。",
+    "Paid: weekend and weekday days are selected together, so Saturday and Sunday are paid at 1.5 × Band 0 and weekdays as normal hours. To choose the rate of each time, save weekend and weekday days separately.": "支払い：週末と平日が一緒に選択されているため、土曜日と日曜日は 1.5 × バンド 0、平日は通常の時間として支払われます。時間帯ごとにレートを選ぶには、週末と平日を別々に保存してください。",
+    "Pay rate": "支払いレート",
+    "The planned overtime must end after it starts": "予定残業は開始後に終了する必要があります",
+    "Clocked hours (clocked breaks left out) are paid at the National Living Wage (band 0). The tablet hours are split into bands, and clocked time not on the tablet is band 0. Each band adds what it pays above the National Living Wage, for its hours. Tablet time beyond the clocked time is not paid. Hourly workers are paid their clocked hours at band 0, apart from machine maintenance (band 2) and development, which keep their own rate. Jobs left running after the end of the shift are not counted until their times are checked. Overtime at 1.5x (weekend overtime approved as paid, and overtime clocked in a time the manager set at 1.5 × Band 0 on any day) is paid at 1.5 × Band 0 instead, with no band or Guru bonus (its band split is shown under it, for information). Overtime approved as time off in lieu is not paid: it is shown under TOIL hours and added to the balance.": "打刻時間（打刻した休憩を除く）は National Living Wage（バンド 0）で支払われます。タブレットの時間はバンドに分けられ、タブレットにない打刻時間はバンド 0 になります。各バンドは、その時間について National Living Wage を上回る分を加算します。打刻時間を超えるタブレット時間は支払われません。時給制の作業者には打刻時間がバンド 0 で支払われますが、機械メンテナンス（バンド 2）と開発は独自のレートを保ちます。シフト終了後も実行中のままの作業は、時間が確認されるまで計算されません。1.5倍の残業（支払いとして承認された週末残業、およびマネージャーが任意の日に 1.5 × バンド 0 に設定した時間帯に打刻された残業）は、代わりに 1.5 × バンド 0 で支払われ、バンドボーナスや Guru ボーナスはありません（バンドの内訳は参考として下に表示されます）。代休として承認された残業は支払われません：代休時間に表示され、残高に加算されます。"
 }

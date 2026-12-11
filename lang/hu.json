@@ -9998,5 +9998,17 @@
     "dispatch undone": "kiszállítás visszavonva",
     "goods :amount": "áru :amount",
     "shipping :amount": "fuvar :amount",
-    "shipping not recorded": "fuvar nincs rögzítve"
+    "shipping not recorded": "fuvar nincs rögzítve",
+    "Add another time": "Újabb idősáv hozzáadása",
+    "Each overtime time must end after it starts on the same day: enter a time running past midnight on its own": "Minden túlórasávnak ugyanazon a napon, a kezdete után kell véget érnie: az éjfélen átnyúló sávot külön adja meg",
+    "Leave the times empty to keep each day's own times": "Hagyja üresen az időket, hogy minden nap megtartsa a saját idejét",
+    "Normal rate": "Normál díj",
+    "Overtime at 1.5x": "Túlóra 1,5x",
+    "Overtime slots cannot overlap": "A túlórasávok nem fedhetik egymást",
+    "Overtime: 1.5 × Band 0": "Túlóra: 1,5 × 0. sáv",
+    "Paid: each time at the rate you choose. Overtime approved with no times is paid at 1.5 × Band 0 on Saturday and Sunday and as normal hours on weekdays.": "Fizetett: minden idősáv az Ön által választott díjjal. Az idősávok nélkül jóváhagyott túlórát szombaton és vasárnap 1,5 × 0. sáv díjjal, hétköznap normál órákként fizetjük.",
+    "Paid: weekend and weekday days are selected together, so Saturday and Sunday are paid at 1.5 × Band 0 and weekdays as normal hours. To choose the rate of each time, save weekend and weekday days separately.": "Fizetett: hétvégi és hétköznapi napok együtt vannak kiválasztva, ezért a szombatot és a vasárnapot 1,5 × 0. sáv díjjal, a hétköznapokat normál órákként fizetjük. Az egyes idősávok díjának kiválasztásához mentse külön a hétvégi és a hétköznapi napokat.",
+    "Pay rate": "Díj",
+    "The planned overtime must end after it starts": "A tervezett túlórának a kezdete után kell véget érnie",
+    "Clocked hours (clocked breaks left out) are paid at the National Living Wage (band 0). The tablet hours are split into bands, and clocked time not on the tablet is band 0. Each band adds what it pays above the National Living Wage, for its hours. Tablet time beyond the clocked time is not paid. Hourly workers are paid their clocked hours at band 0, apart from machine maintenance (band 2) and development, which keep their own rate. Jobs left running after the end of the shift are not counted until their times are checked. Overtime at 1.5x (weekend overtime approved as paid, and overtime clocked in a time the manager set at 1.5 × Band 0 on any day) is paid at 1.5 × Band 0 instead, with no band or Guru bonus (its band split is shown under it, for information). Overtime approved as time off in lieu is not paid: it is shown under TOIL hours and added to the balance.": "A blokkolt órákat (a blokkolt szünetek nélkül) a National Living Wage szerint (0. sáv) fizetjük. A tableten rögzített órák sávokra oszlanak, a tableten nem szereplő blokkolt idő a 0. sávba tartozik. Minden sáv a saját óráiért hozzáadja azt, amit a National Living Wage felett fizet. A blokkolt időn túli tablet-idő nem fizetett. Az órabéreseknek a blokkolt óráikat a 0. sávban fizetjük, kivéve a gépkarbantartást (2. sáv) és a fejlesztést, amelyek megtartják saját díjukat. A műszak vége után futva hagyott munkák addig nem számítanak, amíg az idejüket nem ellenőrzik. A túlóra 1,5x (a fizetettként jóváhagyott hétvégi túlóra, valamint az olyan idősávban blokkolt túlóra, amelyet a vezető bármely napon 1,5 × 0. sávra állított) ehelyett 1,5 × 0. sáv díjjal fizetett, sáv- és Guru-bónusz nélkül (sávonkénti bontása tájékoztatásul alatta látható). A szabadidőként jóváhagyott túlóra nem fizetett: a szabadidő-órák között jelenik meg, és hozzáadódik az egyenleghez."
 }

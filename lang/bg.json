@@ -10275,5 +10275,17 @@
     "dispatch undone": "изпращането е отменено",
     "goods :amount": "стока :amount",
     "shipping :amount": "доставка :amount",
-    "shipping not recorded": "доставката не е записана"
+    "shipping not recorded": "доставката не е записана",
+    "Add another time": "Добавяне на още един час",
+    "Each overtime time must end after it starts on the same day: enter a time running past midnight on its own": "Всеки час на извънреден труд трябва да завършва след началото си в същия ден: въведете отделно час, който минава след полунощ",
+    "Leave the times empty to keep each day's own times": "Оставете часовете празни, за да запази всеки ден собствените си часове",
+    "Normal rate": "Нормална ставка",
+    "Overtime at 1.5x": "Извънреден труд по 1,5x",
+    "Overtime slots cannot overlap": "Часовете на извънреден труд не могат да се припокриват",
+    "Overtime: 1.5 × Band 0": "Извънреден труд: 1,5 × Клас 0",
+    "Paid: each time at the rate you choose. Overtime approved with no times is paid at 1.5 × Band 0 on Saturday and Sunday and as normal hours on weekdays.": "Платен: всеки час по ставката, която изберете. Извънреден труд, одобрен без часове, се плаща по 1,5 × Клас 0 в събота и неделя и като нормални часове в делничните дни.",
+    "Paid: weekend and weekday days are selected together, so Saturday and Sunday are paid at 1.5 × Band 0 and weekdays as normal hours. To choose the rate of each time, save weekend and weekday days separately.": "Платен: почивни и делнични дни са избрани заедно, затова събота и неделя се плащат по 1,5 × Клас 0, а делничните дни като нормални часове. За да изберете ставката на всеки час, запазете почивните и делничните дни отделно.",
+    "Pay rate": "Ставка",
+    "The planned overtime must end after it starts": "Планираният извънреден труд трябва да завършва след началото си",
+    "Clocked hours (clocked breaks left out) are paid at the National Living Wage (band 0). The tablet hours are split into bands, and clocked time not on the tablet is band 0. Each band adds what it pays above the National Living Wage, for its hours. Tablet time beyond the clocked time is not paid. Hourly workers are paid their clocked hours at band 0, apart from machine maintenance (band 2) and development, which keep their own rate. Jobs left running after the end of the shift are not counted until their times are checked. Overtime at 1.5x (weekend overtime approved as paid, and overtime clocked in a time the manager set at 1.5 × Band 0 on any day) is paid at 1.5 × Band 0 instead, with no band or Guru bonus (its band split is shown under it, for information). Overtime approved as time off in lieu is not paid: it is shown under TOIL hours and added to the balance.": "Отчетените часове (без отчетените почивки) се плащат по National Living Wage (клас 0). Часовете от таблета се разделят на класове, а отчетеното време, което не е в таблета, е клас 0. Всеки клас добавя за своите часове това, което плаща над National Living Wage. Времето в таблета над отчетеното време не се плаща. На почасовите работници отчетените часове се плащат по клас 0, с изключение на поддръжката на машини (клас 2) и разработката, които запазват собствената си ставка. Задачите, оставени да текат след края на смяната, не се броят, докато времената им не бъдат проверени. Извънредният труд по 1,5x (извънреден труд през уикенда, одобрен като платен, и извънреден труд, отчетен в час, който ръководителят е задал на 1,5 × Клас 0 в който и да е ден) вместо това се плаща по 1,5 × Клас 0, без бонус за клас или Guru (разделянето му по класове е показано отдолу, за информация). Извънредният труд, одобрен като почивка, не се плаща: показва се в часовете за почивка и се добавя към салдото."
 }

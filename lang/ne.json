@@ -24091,5 +24091,17 @@
     "dispatch undone": "डिस्प्याच फिर्ता गरियो",
     "goods :amount": "सामान :amount",
     "shipping :amount": "ढुवानी :amount",
-    "shipping not recorded": "ढुवानी रेकर्ड छैन"
+    "shipping not recorded": "ढुवानी रेकर्ड छैन",
+    "Add another time": "अर्को समय थप्नुहोस्",
+    "Each overtime time must end after it starts on the same day: enter a time running past midnight on its own": "ओभरटाइमको हरेक समय उही दिन सुरु भएपछि सकिनुपर्छ: मध्यरात पार गर्ने समय छुट्टै प्रविष्ट गर्नुहोस्",
+    "Leave the times empty to keep each day's own times": "हरेक दिनको आफ्नै समय राख्न समय खाली छोड्नुहोस्",
+    "Normal rate": "सामान्य दर",
+    "Overtime at 1.5x": "1.5x मा ओभरटाइम",
+    "Overtime slots cannot overlap": "ओभरटाइमका समयहरू एकअर्कामा खप्टिन सक्दैनन्",
+    "Overtime: 1.5 × Band 0": "ओभरटाइम: 1.5 × ब्यान्ड 0",
+    "Paid: each time at the rate you choose. Overtime approved with no times is paid at 1.5 × Band 0 on Saturday and Sunday and as normal hours on weekdays.": "भुक्तानी: हरेक समय तपाईंले रोजेको दरमा। समय बिना स्वीकृत ओभरटाइम शनिबार र आइतबार 1.5 × ब्यान्ड 0 मा र कार्यदिनमा सामान्य घण्टाको रूपमा भुक्तानी हुन्छ।",
+    "Paid: weekend and weekday days are selected together, so Saturday and Sunday are paid at 1.5 × Band 0 and weekdays as normal hours. To choose the rate of each time, save weekend and weekday days separately.": "भुक्तानी: सप्ताहान्त र कार्यदिन सँगै छानिएका छन्, त्यसैले शनिबार र आइतबार 1.5 × ब्यान्ड 0 मा र कार्यदिन सामान्य घण्टाको रूपमा भुक्तानी हुन्छन्। हरेक समयको दर छान्न सप्ताहान्त र कार्यदिन छुट्टाछुट्टै सेभ गर्नुहोस्।",
+    "Pay rate": "भुक्तानी दर",
+    "The planned overtime must end after it starts": "योजना गरिएको ओभरटाइम सुरु भएपछि सकिनुपर्छ",
+    "Clocked hours (clocked breaks left out) are paid at the National Living Wage (band 0). The tablet hours are split into bands, and clocked time not on the tablet is band 0. Each band adds what it pays above the National Living Wage, for its hours. Tablet time beyond the clocked time is not paid. Hourly workers are paid their clocked hours at band 0, apart from machine maintenance (band 2) and development, which keep their own rate. Jobs left running after the end of the shift are not counted until their times are checked. Overtime at 1.5x (weekend overtime approved as paid, and overtime clocked in a time the manager set at 1.5 × Band 0 on any day) is paid at 1.5 × Band 0 instead, with no band or Guru bonus (its band split is shown under it, for information). Overtime approved as time off in lieu is not paid: it is shown under TOIL hours and added to the balance.": "दर्ता गरिएका घण्टा (दर्ता गरिएका ब्रेक बाहेक) National Living Wage (ब्यान्ड 0) मा भुक्तानी हुन्छन्। ट्याब्लेटका घण्टा ब्यान्डमा बाँडिन्छन्, र ट्याब्लेटमा नभएको दर्ता समय ब्यान्ड 0 हो। हरेक ब्यान्डले आफ्ना घण्टाका लागि National Living Wage भन्दा माथि तिर्ने रकम थप्छ। दर्ता समयभन्दा बढी ट्याब्लेट समयको भुक्तानी हुँदैन। घण्टाको हिसाबमा काम गर्नेहरूलाई दर्ता घण्टा ब्यान्ड 0 मा भुक्तानी हुन्छ, मेसिन मर्मत (ब्यान्ड 2) र विकास बाहेक, जसको आफ्नै दर रहन्छ। सिफ्ट सकिएपछि चलिरहन छोडिएका कामहरू तिनका समय जाँच नभएसम्म गनिँदैनन्। 1.5x मा ओभरटाइम (भुक्तानीसहित स्वीकृत सप्ताहान्त ओभरटाइम, र कुनै पनि दिन म्यानेजरले 1.5 × ब्यान्ड 0 मा तोकेको समयमा दर्ता भएको ओभरटाइम) को सट्टा 1.5 × ब्यान्ड 0 मा भुक्तानी हुन्छ, ब्यान्ड वा Guru बोनस बिना (यसको ब्यान्ड विभाजन जानकारीका लागि तल देखाइन्छ)। बिदाको सट्टा स्वीकृत ओभरटाइमको भुक्तानी हुँदैन: यो बिदाका घण्टामा देखिन्छ र ब्यालेन्समा थपिन्छ।"
 }
