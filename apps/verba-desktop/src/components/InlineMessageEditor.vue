@@ -3,6 +3,7 @@ import { nextTick, onMounted, ref } from "vue"
 import { t } from "../i18n"
 import { faBold, faBracketsCurly, faCode, faItalic, faListOl, faListUl, faQuoteRight, faStrikethrough } from "../icons"
 import Icon from "./Icon.vue"
+import { replaceText } from "../state/textField"
 
 const props = defineProps<{ text: string, isSaving?: boolean, problem?: string | null }>()
 const emit = defineEmits<{ save: [text: string], cancel: [] }>()
@@ -25,39 +26,41 @@ onMounted(async () => {
     field.value?.setSelectionRange(draft.value.length, draft.value.length)
 })
 
-function keepCaret(start: number, end: number) {
-    void nextTick(() => {
-        fit()
-        field.value?.focus()
-        field.value?.setSelectionRange(start, end)
-    })
-}
-
 function wrap(before: string, after = before) {
     const element = field.value
-    const start = element?.selectionStart ?? draft.value.length
-    const end = element?.selectionEnd ?? draft.value.length
+    if (!element) {
+        return
+    }
+    const start = element.selectionStart
+    const end = element.selectionEnd
     const selected = draft.value.slice(start, end)
-    draft.value = draft.value.slice(0, start) + before + selected + after + draft.value.slice(end)
-    keepCaret(start + before.length, start + before.length + selected.length)
+    replaceText(element, start, end, before + selected + after, start + before.length, start + before.length + selected.length)
+    void nextTick(fit)
 }
 
 function list(isNumbered: boolean) {
     const element = field.value
-    const selectionStart = element?.selectionStart ?? draft.value.length
-    const selectionEnd = element?.selectionEnd ?? draft.value.length
+    if (!element) {
+        return
+    }
+    const selectionStart = element.selectionStart
+    const selectionEnd = element.selectionEnd
     const start = draft.value.lastIndexOf("\n", selectionStart - 1) + 1
     const nextBreak = draft.value.indexOf("\n", selectionEnd)
     const end = nextBreak === -1 ? draft.value.length : nextBreak
     const lines = draft.value.slice(start, end).split("\n").map((line, index) => `${isNumbered ? `${index + 1}.` : "•"} ${line.replace(/^(\d+\.|•|-)\s+/, "")}`).join("\n")
-    draft.value = draft.value.slice(0, start) + lines + draft.value.slice(end)
-    keepCaret(start + lines.length, start + lines.length)
+    replaceText(element, start, end, lines)
+    void nextTick(fit)
 }
 
 function quote() {
-    const start = draft.value.lastIndexOf("\n", (field.value?.selectionStart ?? 0) - 1) + 1
-    draft.value = `${draft.value.slice(0, start)}> ${draft.value.slice(start)}`
-    keepCaret(start + 2, start + 2)
+    const element = field.value
+    if (!element) {
+        return
+    }
+    const start = draft.value.lastIndexOf("\n", element.selectionStart - 1) + 1
+    replaceText(element, start, start, "> ")
+    void nextTick(fit)
 }
 
 function save() {
