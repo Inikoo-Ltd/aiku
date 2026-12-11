@@ -196,7 +196,7 @@ const quickReplies = computed(() => {
     return last && last.user_id !== verba.myId ? quickRepliesFor(plainTextOf(last.body)) : []
 })
 
-const slackPeople = ref<{ slack_id: string, name: string }[]>([])
+const slackPeople = ref<{ slack_id: string, name: string, user_id?: number | null }[]>([])
 const slackMentionIds = new Map<string, string>()
 const EVERYONE_MENTIONS = [{ slack_id: "!here", name: "here" }, { slack_id: "!channel", name: "channel" }]
 let peopleTimer: ReturnType<typeof setTimeout> | undefined
@@ -212,14 +212,14 @@ watch(mentionQuery, (query) => {
     }, 200)
 })
 
-const mentionChoices = computed<{ id: number | string, name: string, handle: string, slackId?: string, detail?: string }[]>(() => {
+const mentionChoices = computed<{ id: number | string, name: string, handle: string, slackId?: string, detail?: string, userId?: number | null }[]>(() => {
     const query = mentionQuery.value
     if (query === null) {
         return []
     }
     if (!isVerba.value) {
         const everyone = EVERYONE_MENTIONS.filter((choice) => choice.name.startsWith(query.toLowerCase()))
-        return [...everyone, ...slackPeople.value].map((person) => ({ id: person.slack_id, name: person.name, handle: person.name, slackId: person.slack_id })).slice(0, 7)
+        return [...everyone, ...slackPeople.value].map((person) => ({ id: person.slack_id, name: person.name, handle: person.name, slackId: person.slack_id, userId: "user_id" in person ? (person.user_id as number | null | undefined) : null })).slice(0, 7)
     }
     const conversation = activeConversation.value
     if (!conversation) {
@@ -685,7 +685,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                     </button>
                 </div>
                 <div v-else-if="mentionChoices.length" class="menu mentions">
-                    <button v-for="participant in mentionChoices" :key="participant.id" type="button" class="mention-choice" @click="chooseMention(participant.handle!, participant.slackId)"><PersonAvatar :name="participant.name" :url="typeof participant.id === 'number' ? avatarUrlOf(participant.id) : null" :colour-id="typeof participant.id === 'number' ? participant.id : 0" :size="22" :radius="999" /><span class="mention-name">{{ participant.name }}</span> <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}<template v-if="participant.detail"> · {{ participant.detail }}</template></span></button>
+                    <button v-for="participant in mentionChoices" :key="participant.id" type="button" class="mention-choice" @click="chooseMention(participant.handle!, participant.slackId)"><PersonAvatar :name="participant.name" :url="participant.userId ? avatarUrlOf(participant.userId) : typeof participant.id === 'number' ? avatarUrlOf(participant.id) : null" :colour-id="participant.userId ?? (typeof participant.id === 'number' ? participant.id : 0)" :size="22" :radius="999" /><span class="mention-name">{{ participant.name }}</span> <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}<template v-if="participant.detail"> · {{ participant.detail }}</template></span></button>
                 </div>
                 <div class="tools">
                     <template v-if="!!verba.active && !threadTs">

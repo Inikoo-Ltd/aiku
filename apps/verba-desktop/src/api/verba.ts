@@ -524,7 +524,7 @@ export function searchSlack(filters: { q: string, channel?: number | null, perso
     return apiRequest<{ data: SlackSearchHit[], next_cursor: string | null, too_short?: boolean }>("GET", `verba/slack-search?${parameters}`)
 }
 
-export const searchSlackPeople = (query: string) => apiRequest<{ slack_id: string, name: string }[]>("GET", `verba/slack-search/people?q=${encodeURIComponent(query)}`)
+export const searchSlackPeople = (query: string) => apiRequest<{ slack_id: string, name: string, user_id?: number | null }[]>("GET", `verba/slack-search/people?q=${encodeURIComponent(query)}`)
 
 export const loadDeskDirectory = () => apiRequest<{ data: { id: number, name: string, topic?: string | null, member_count?: number | null, is_mine: boolean }[] }>("GET", "verba/slack-channels").then((response) => response.data)
 
