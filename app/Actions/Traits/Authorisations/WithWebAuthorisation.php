@@ -23,6 +23,13 @@ trait WithWebAuthorisation
         $routeName = $request->route()->getName();
         $user = $request->user();
 
+        // The SEO menu is the group SEO team's (INI-708)
+        if (str_starts_with($routeName, 'grp.seo.')) {
+            $this->canEdit = $this->canViewGroupSeo($user);
+
+            return $this->canEdit;
+        }
+
         // Helper for org supervisor routes
         $orgSupervisorRoutes = [
             'grp.org.websites.',
@@ -44,13 +51,6 @@ trait WithWebAuthorisation
 
         if (str_starts_with($routeName, 'grp.overview.')) {
             return $user->authTo("group-overview");
-        }
-
-        if (str_starts_with($routeName, 'grp.org.shops.show.seo.')) {
-            $this->canEdit      = $this->canEditSeo($user, $this->shop);
-            $this->isSupervisor = $this->canEdit;
-
-            return $this->canViewSeo($user, $this->shop);
         }
 
         if (str_starts_with($routeName, 'grp.org.shops.show.web.')) {

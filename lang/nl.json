@@ -10883,5 +10883,14 @@
     "Commission in :currency": "Commissie in :currency",
     "No exchange rate to :currency available": "Geen wisselkoers naar :currency beschikbaar",
     "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Sleep een afbeelding naar een mediavak, of klik erop om hem te plaatsen zonder te slepen. Je kunt ook een bestand van je computer direct op een mediavak neerzetten",
-    "Upload a new image here": "Upload hier een nieuwe afbeelding"
+    "Upload a new image here": "Upload hier een nieuwe afbeelding",
+    "An audit of this site is already running.": "Er loopt al een audit van deze site.",
+    "The audit was interrupted.": "De audit is onderbroken.",
+    "The audit stopped on an unexpected error.": "De audit is gestopt door een onverwachte fout.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "De geschatte kosten van deze audit ($:cost) zijn hoger dan wat er over is van het maandelijkse SEO API-budget ($:left).",
+    "The audit could not be started.": "De audit kon niet worden gestart.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights gaf geen meetwaarden terug.",
+    "This domain points to a private network address, not a public website.": "Dit domein verwijst naar een privénetwerkadres, niet naar een openbare website.",
+    ":url is not a public internet address.": ":url is geen openbaar internetadres.",
+    "Redirected to :url, which is not a public internet address.": "Doorgestuurd naar :url, dat geen openbaar internetadres is."
 }

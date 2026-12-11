@@ -2984,5 +2984,14 @@
     "No exchange rate to :currency available": "Nav pieejams maiņas kurss uz :currency",
     "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Velciet attēlu uz multivides lodziņu vai noklikšķiniet uz tā, lai to ievietotu bez vilkšanas. Failu no datora varat nomest arī tieši uz multivides lodziņa",
     "Upload a new image here": "Augšupielādējiet šeit jaunu attēlu",
-    "Drop or click to upload": "Nometiet vai noklikšķiniet, lai augšupielādētu"
+    "Drop or click to upload": "Nometiet vai noklikšķiniet, lai augšupielādētu",
+    "An audit of this site is already running.": "Šīs vietnes audits jau tiek veikts.",
+    "The audit was interrupted.": "Audits tika pārtraukts.",
+    "The audit stopped on an unexpected error.": "Audits apstājās negaidītas kļūdas dēļ.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Šī audita aplēstās izmaksas ($:cost) pārsniedz ikmēneša SEO API budžeta atlikumu ($:left).",
+    "The audit could not be started.": "Auditu neizdevās sākt.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights neatgrieza nevienu mērījumu.",
+    "This domain points to a private network address, not a public website.": "Šis domēns norāda uz privāta tīkla adresi, nevis publisku vietni.",
+    ":url is not a public internet address.": ":url nav publiska interneta adrese.",
+    "Redirected to :url, which is not a public internet address.": "Pāradresēts uz :url, kas nav publiska interneta adrese."
 }

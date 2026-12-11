@@ -23,7 +23,7 @@ class GetSeoContentBrief extends OrgAction
 
     public function authorize(ActionRequest $request): bool
     {
-        return $this->canViewSeo($request->user(), $this->shop);
+        return $this->canViewSeo($request->user(), $this->shop) || $this->canViewGroupSeo($request->user());
     }
 
     public function handle(SeoContentBrief $brief): array

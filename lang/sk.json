@@ -38268,5 +38268,15 @@
     "What it costs to run this organisation, from the invoices its vendors send to the accounts payable mailbox and over Peppol: net of VAT, by invoice date, in :currency. Stock purchases are in the cost of goods and are left out.": "Koľko stojí prevádzka tejto organizácie, podľa faktúr, ktoré dodávatelia posielajú do schránky záväzkov a cez Peppol: bez DPH, podľa dátumu faktúry, v :currency. Nákupy zásob sú v nákladoch na tovar a nie sú zahrnuté.",
     "Without a vendor: :count": "Bez dodávateľa: :count",
     "— means no invoices received for that month": "— znamená, že za ten mesiac neprišli žiadne faktúry",
-    "Currency not converted: :count": "Mena neprepočítaná: :count"
+    "Currency not converted: :count": "Mena neprepočítaná: :count",
+    "An audit of this site is already running.": "Audit tejto stránky už prebieha.",
+    "The audit was interrupted.": "Audit bol prerušený.",
+    "The audit stopped on an unexpected error.": "Audit sa zastavil pre neočakávanú chybu.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Odhadovaná cena tohto auditu ($:cost) je vyššia než zostatok mesačného rozpočtu SEO API ($:left).",
+    "The audit could not be started.": "Audit sa nepodarilo spustiť.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights nevrátil žiadne merania.",
+    "This domain points to a private network address, not a public website.": "Táto doména smeruje na adresu v súkromnej sieti, nie na verejnú webovú stránku.",
+    ":url is not a public internet address.": ":url nie je verejná internetová adresa.",
+    "Redirected to :url, which is not a public internet address.": "Presmerované na :url, čo nie je verejná internetová adresa.",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "Adresy URL na :domain, ktoré ľudia otvorili, ale nemajú stránku. Tie s mnohými zobrazeniami alebo spätnými odkazmi presmerujte na stránku, ktorú ľudia hľadali. Cesty, ktoré neboli videné :days dní, sa odstránia."
 }

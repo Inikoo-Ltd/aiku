@@ -28,6 +28,11 @@ class EnrichCrawlPages
 
     public function handle(Crawl $crawl): void
     {
+        // A crawl of an external SEO site: none of this data is ours
+        if ($crawl->website_id === null) {
+            return;
+        }
+
         $from = now()->subDays(self::DAYS)->startOfDay();
 
         if (DB::table('web_vital_samples')->where('website_id', $crawl->website_id)->where('created_at', '>=', $from)->exists()) {

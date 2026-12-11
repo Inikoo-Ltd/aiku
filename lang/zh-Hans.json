@@ -38316,5 +38316,15 @@
     "Or paste a video link": "或粘贴视频链接",
     "Or paste any of these:": "或粘贴以下任意一种：",
     "This link cannot be played. Use a YouTube link or a link to an .mp4 file.": "此链接无法播放。请使用 YouTube 链接或 .mp4 文件链接。",
-    "Vimeo videos are no longer used. Upload the video or choose one of ours instead.": "不再使用 Vimeo 视频。请上传视频或从我们的视频中选择。"
+    "Vimeo videos are no longer used. Upload the video or choose one of ours instead.": "不再使用 Vimeo 视频。请上传视频或从我们的视频中选择。",
+    "An audit of this site is already running.": "此网站的审核已在进行中。",
+    "The audit was interrupted.": "审核已中断。",
+    "The audit stopped on an unexpected error.": "审核因意外错误而停止。",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "此次审核的预计费用($:cost)超过了 SEO API 月度预算的剩余额度($:left)。",
+    "The audit could not be started.": "无法启动审核。",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights 未返回任何测量数据。",
+    "This domain points to a private network address, not a public website.": "此域名指向私有网络地址，而不是公开网站。",
+    ":url is not a public internet address.": ":url 不是公共互联网地址。",
+    "Redirected to :url, which is not a public internet address.": "已重定向到 :url，该地址不是公共互联网地址。",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": ":domain 上有人打开但没有页面的 URL。将访问次数或反向链接多的重定向到其原本要访问的页面。:days 天内未出现的路径将被移除。"
 }

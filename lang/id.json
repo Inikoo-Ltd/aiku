@@ -24537,5 +24537,15 @@
     "No purchase orders dispatched to invoice": "Tidak ada purchase order terkirim yang perlu difakturkan",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count pesanan tidak disertakan, biaya agennya sudah dibebankan pada kontainernya: :references|:count pesanan tidak disertakan, biaya agennya sudah dibebankan pada kontainernya: :references",
     "Commission in :currency": "Komisi dalam :currency",
-    "No exchange rate to :currency available": "Tidak tersedia kurs ke :currency"
+    "No exchange rate to :currency available": "Tidak tersedia kurs ke :currency",
+    "An audit of this site is already running.": "Audit situs ini sedang berjalan.",
+    "The audit was interrupted.": "Audit terhenti.",
+    "The audit stopped on an unexpected error.": "Audit berhenti karena kesalahan tak terduga.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Perkiraan biaya audit ini ($:cost) melebihi sisa anggaran bulanan API SEO ($:left).",
+    "The audit could not be started.": "Audit tidak dapat dimulai.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights tidak mengembalikan pengukuran apa pun.",
+    "This domain points to a private network address, not a public website.": "Domain ini mengarah ke alamat jaringan privat, bukan situs web publik.",
+    ":url is not a public internet address.": ":url bukan alamat internet publik.",
+    "Redirected to :url, which is not a public internet address.": "Dialihkan ke :url, yang bukan alamat internet publik.",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URL di :domain yang dibuka orang tetapi tidak memiliki halaman. Alihkan yang memiliki banyak kunjungan atau backlink ke halaman yang seharusnya dituju. Jalur yang tidak terlihat selama :days hari akan dihapus."
 }

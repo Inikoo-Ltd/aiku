@@ -7,7 +7,7 @@
 
 namespace App\Actions\Web\Seo;
 
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoDomainTraffic;
 use App\Services\DataForSeo\DataForSeoClient;
@@ -21,7 +21,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
 /**
  * Our domain next to up to four others: backlink rank, referring domains and backlinks (3.1),
  * organic keywords, estimated traffic and the share of their keywords per intent (Labs), and the
- * monthly search traffic with its history (3.5), in the shop's market. With `$fetchMissing`, a
+ * monthly search traffic with its history (3.5), in the SEO site's market. With `$fetchMissing`, a
  * domain without data is fetched; the backlink summary and the traffic history of a typed-in domain
  * are fetched once a month at most. A traffic fetch that fails leaves the rest of the comparison.
  */
@@ -40,9 +40,9 @@ class GetDomainComparison
      * @throws ValidationException
      * @throws DataForSeoException
      */
-    public function handle(Shop $shop, array $domains, bool $fetchMissing): array
+    public function handle(SeoSite $site, array $domains, bool $fetchMissing): array
     {
-        $ourDomain = StoreSerpResult::normaliseDomain($shop->website->domain);
+        $ourDomain = StoreSerpResult::normaliseDomain($site->domain);
         $domains   = self::domains($domains, $ourDomain);
 
         if (count($domains) > self::MAX_DOMAINS) {
@@ -53,17 +53,17 @@ class GetDomainComparison
 
         if ($fetchMissing) {
             try {
-                FetchDomainTraffic::run($allDomains, $shop->country->code, $shop->language->code, $shop->website);
+                FetchDomainTraffic::run($allDomains, $site->country_code, $site->language_code, $site->website);
             } catch (DataForSeoException|ValidationException) {
             }
         }
 
-        $traffic = $this->traffic($shop, $allDomains);
+        $traffic = $this->traffic($site, $allDomains);
 
         return collect($allDomains)
-            ->map(function (string $domain) use ($shop, $ourDomain, $fetchMissing, $traffic) {
-                $overview = FetchDomainKeywords::run($domain, $shop->country->code, $shop->language->code, $shop->website, $fetchMissing);
-                $backlinks = $this->backlinkSummary($shop, $domain, $fetchMissing);
+            ->map(function (string $domain) use ($site, $ourDomain, $fetchMissing, $traffic) {
+                $overview = FetchDomainKeywords::run($domain, $site->country_code, $site->language_code, $site->website, $fetchMissing);
+                $backlinks = $this->backlinkSummary($site, $domain, $fetchMissing);
 
                 return [
                     'domain'            => $domain,
@@ -75,7 +75,7 @@ class GetDomainComparison
                     'estimated_traffic' => $overview ? (float) $overview->estimated_traffic : null,
                     'top_3'             => $overview?->top_3,
                     'top_10'            => $overview?->top_10,
-                    'intents'           => $overview ? $this->intentShares($domain, $shop) : [],
+                    'intents'           => $overview ? $this->intentShares($domain, $site) : [],
                     'fetched_at'        => $overview?->date->toDateString(),
                     ...$this->trafficFigures($traffic->get($domain, collect())),
                 ];
@@ -100,7 +100,7 @@ class GetDomainComparison
     /**
      * @throws DataForSeoException
      */
-    private function backlinkSummary(Shop $shop, string $domain, bool $fetchMissing): ?SeoBacklinkSummary
+    private function backlinkSummary(SeoSite $site, string $domain, bool $fetchMissing): ?SeoBacklinkSummary
     {
         $summary = SeoBacklinkSummary::where('domain', $domain)->orderByDesc('date')->first();
         $client  = DataForSeoClient::make();
@@ -109,7 +109,7 @@ class GetDomainComparison
             return $summary;
         }
 
-        $result = Arr::first($client->live('backlinks/summary/live', ['target' => $domain, 'rank_scale' => 'one_hundred', 'include_subdomains' => true, 'exclude_internal_backlinks' => true], $shop->website));
+        $result = Arr::first($client->live('backlinks/summary/live', ['target' => $domain, 'rank_scale' => 'one_hundred', 'include_subdomains' => true, 'exclude_internal_backlinks' => true], $site->website));
 
         if (!$result) {
             return $summary;
@@ -133,12 +133,12 @@ class GetDomainComparison
      * @param  array<int, string>  $domains
      * @return Collection<string, Collection<int, SeoDomainTraffic>>
      */
-    private function traffic(Shop $shop, array $domains): Collection
+    private function traffic(SeoSite $site, array $domains): Collection
     {
         return SeoDomainTraffic::query()
             ->whereIn('domain', $domains)
-            ->where('country_code', $shop->country->code)
-            ->where('language_code', strtolower($shop->language->code))
+            ->where('country_code', $site->country_code)
+            ->where('language_code', strtolower($site->language_code))
             ->where('month', '>=', today()->startOfMonth()->subMonths(self::TRAFFIC_MONTHS + 1))
             ->orderBy('month')
             ->get()
@@ -172,12 +172,12 @@ class GetDomainComparison
     /**
      * @return array<string, int> percentage of the stored keywords per intent
      */
-    private function intentShares(string $domain, Shop $shop): array
+    private function intentShares(string $domain, SeoSite $site): array
     {
         $counts = DB::table('seo_domain_keywords')
             ->where('domain', $domain)
-            ->where('country_code', $shop->country->code)
-            ->where('language_code', strtolower($shop->language->code))
+            ->where('country_code', $site->country_code)
+            ->where('language_code', strtolower($site->language_code))
             ->whereNotNull('intent')
             ->groupBy('intent')
             ->selectRaw('intent, COUNT(*) AS keywords')

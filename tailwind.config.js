@@ -10,6 +10,8 @@ module.exports = {
         './storage/framework/views/*.php',
         './resources/views/**/*.blade.php',
         './resources/js/**/*.vue',
+        // class maps of the SEO menu look (INI-731)
+        './resources/js/Components/Seo/Ui/*.ts',
     ],
 
     theme: {

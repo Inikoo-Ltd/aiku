@@ -8097,5 +8097,14 @@
     "Commission in :currency": "Комісія в :currency",
     "No exchange rate to :currency available": "Курс обміну на :currency недоступний",
     "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Перетягніть зображення в медіаполе або натисніть на нього, щоб розмістити без перетягування. Також можна перетягнути файл із комп'ютера прямо на медіаполе",
-    "Upload a new image here": "Завантажте сюди нове зображення"
+    "Upload a new image here": "Завантажте сюди нове зображення",
+    "An audit of this site is already running.": "Аудит цього сайту вже виконується.",
+    "The audit was interrupted.": "Аудит було перервано.",
+    "The audit stopped on an unexpected error.": "Аудит зупинився через неочікувану помилку.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Орієнтовна вартість цього аудиту ($:cost) перевищує залишок місячного бюджету SEO API ($:left).",
+    "The audit could not be started.": "Не вдалося запустити аудит.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights не повернув жодних вимірювань.",
+    "This domain points to a private network address, not a public website.": "Цей домен вказує на адресу приватної мережі, а не на публічний вебсайт.",
+    ":url is not a public internet address.": ":url не є публічною інтернет-адресою.",
+    "Redirected to :url, which is not a public internet address.": "Перенаправлено на :url, що не є публічною інтернет-адресою."
 }

@@ -23,7 +23,7 @@ class ToggleSeoKeywordWatch extends OrgAction
 
     public function authorize(ActionRequest $request): bool
     {
-        return $this->canViewSeo($request->user(), $this->shop);
+        return $this->canViewGroupSeo($request->user());
     }
 
     public function handle(SeoTrackedKeyword $trackedKeyword, User $user): bool
@@ -41,7 +41,7 @@ class ToggleSeoKeywordWatch extends OrgAction
 
     public function asController(SeoTrackedKeyword $seoTrackedKeyword, ActionRequest $request): bool
     {
-        $this->initialisationFromShop($seoTrackedKeyword->shop, $request);
+        $this->initialisationFromGroup(group(), $request);
 
         return $this->handle($seoTrackedKeyword, $request->user());
     }

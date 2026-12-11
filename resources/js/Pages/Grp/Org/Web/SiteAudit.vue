@@ -11,7 +11,12 @@ import Chart from "primevue/chart"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SeoExportButton from "@/Components/Seo/SeoExportButton.vue"
+import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
+import SeoScoreGauge from "@/Components/Seo/Ui/SeoScoreGauge.vue"
+import SeoDelta from "@/Components/Seo/Ui/SeoDelta.vue"
+import { Navigation } from "@/types/Tabs"
 import { capitalize } from "@/Composables/capitalize"
+import { accentColor } from "@/Components/Seo/seoCharts"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime, useRangeFromNow } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
@@ -19,9 +24,9 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { routeType } from "@/types/route"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faInfoCircle } from "@fal"
+import { faInfoCircle, faSpider, faClipboardCheck } from "@fal"
 
-library.add(faInfoCircle)
+library.add(faInfoCircle, faSpider, faClipboardCheck)
 
 type Severity = "error" | "warning" | "notice"
 
@@ -57,9 +62,13 @@ type AuditData = {
     reviews: Array<{ id: number, url: string, title: string | null, score: number | null, summary: string, findings: Array<{ priority: string, area: string, finding: string, fix: string }> }>
 }
 
+/* The Site audit tab of an SEO site's workspace (INI-714) */
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes
+    site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
+    workspace: { current: string, navigation: Navigation, routes: Record<string, routeType> }
+    routes: { pages: routeType, issue: routeType, export: routeType, crawls: routeType }
     website: { domain: string }
     canRunAudit: boolean
     runRoute: routeType & { method: string }
@@ -69,12 +78,29 @@ const props = defineProps<{
 
 const locale = useLocaleStore()
 
-const routeParams = route().params as Record<string, string>
-
 const severityDots: Record<Severity, string> = {
     error: "bg-red-500",
     warning: "bg-amber-500",
     notice: "bg-gray-400",
+}
+
+// Severity colours of the tiles and the share bars (INI-731)
+const severityTiles: Record<Severity, string> = {
+    error: "bg-red-50 ring-red-600/10",
+    warning: "bg-amber-50 ring-amber-600/10",
+    notice: "bg-gray-50 ring-gray-500/10",
+}
+
+const severityBars: Record<Severity, string> = {
+    error: "bg-red-400",
+    warning: "bg-amber-400",
+    notice: "bg-gray-400",
+}
+
+const previousTotal = (severity: Severity) => {
+    const previous = props.audit.previous
+
+    return previous ? { error: previous.errors, warning: previous.warnings, notice: previous.notices }[severity] : null
 }
 
 const isRunning = computed(() => props.audit.running !== null)
@@ -84,26 +110,29 @@ const { start: startPolling, stop: stopPolling } = usePoll(5000, { only: ["audit
 watch(isRunning, (running) => running ? startPolling() : stopPolling(), { immediate: true })
 
 const isStarting = ref(false)
+const runError = ref<string | null>(null)
 
 const runAudit = () => {
+    runError.value = null
+
     router.post(route(props.runRoute.name, props.runRoute.parameters), {}, {
         preserveScroll: true,
         onStart: () => isStarting.value = true,
         onFinish: () => isStarting.value = false,
+        onError: (errors) => { runError.value = Object.values(errors)[0] as string },
+        onHttpException: () => {
+            runError.value = ctrans("The audit could not be started.")
+
+            return false
+        },
     })
 }
 
-const pagesRoute = computed(() => {
-    const params = route().params as Record<string, string>
+const isWebUrl = (url: string) => /^https?:\/\//i.test(url)
 
-    return route("grp.org.shops.show.seo.site_audit.pages", [params.organisation, params.shop])
-})
+const pagesRoute = computed(() => route(props.routes.pages.name, props.routes.pages.parameters))
 
-const issueRoute = (issueType: string) => {
-    const params = route().params as Record<string, string>
-
-    return route("grp.org.shops.show.seo.site_audit.issue", [params.organisation, params.shop, issueType])
-}
+const issueRoute = (issueType: string) => route(props.routes.issue.name, [...(props.routes.issue.parameters as Array<string | number>), issueType])
 
 const issueChange = (issue: IssueSummary) => issue.previous_pages === null ? null : issue.pages - issue.previous_pages
 
@@ -142,17 +171,7 @@ const coverageText = computed(() => {
     return ctrans(":checked of :found URLs checked", { checked: locale.number(latest.pages), found: locale.number(Math.max(latest.urls_found, latest.pages)) })
 })
 
-const healthChange = computed(() => {
-    if (!props.audit.latest || !props.audit.previous) {
-        return null
-    }
-
-    return Math.round((props.audit.latest.health_score - props.audit.previous.health_score) * 10) / 10
-})
-
 const formatChange = (change: number) => change > 0 ? `+${locale.number(change)}` : locale.number(change)
-
-const accentColor = () => getComputedStyle(document.documentElement).getPropertyValue("--app-accent").trim() || "#4f46e5"
 
 const showTrend = computed(() => props.audit.history.length > 1)
 
@@ -209,10 +228,13 @@ const finishReasonText = computed(() => reasonText(props.audit.latest?.finish_re
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead">
         <template #other>
+            <Link :href="route(routes.crawls.name, routes.crawls.parameters)">
+                <Button type="tertiary" icon="fal fa-spider" :label="ctrans('All crawls')" v-tooltip="ctrans('Every audit crawl of this site in the Site crawler')" />
+            </Link>
             <SeoExportButton
                 v-if="audit.latest"
-                routeName="grp.org.shops.show.seo.site_audit.export"
-                :routeParameters="[routeParams.organisation, routeParams.shop]"
+                :routeName="routes.export.name"
+                :routeParameters="routes.export.parameters as Array<string | number>"
                 :tooltip="ctrans('Download the latest audit as an Excel file: its numbers, the issue types, and every page with every issue found on it')" />
             <Button
                 v-if="canRunAudit"
@@ -222,8 +244,10 @@ const finishReasonText = computed(() => reasonText(props.audit.latest?.finish_re
                 :loading="isStarting"
                 :disabled="isRunning || isStarting"
                 @click="runAudit" />
+            <p v-if="runError" role="alert" class="w-full text-right text-xs text-red-600">{{ runError }}</p>
         </template>
     </PageHeading>
+    <SeoSiteWorkspace :site="site" :tabs="workspace" />
 
     <div
         v-if="audit.running"
@@ -247,7 +271,7 @@ const finishReasonText = computed(() => reasonText(props.audit.latest?.finish_re
 
     <section
         v-if="!audit.latest"
-        class="mx-4 my-4 rounded-xl bg-white px-5 py-6 text-sm text-gray-600 ring-1 ring-gray-200">
+        class="mx-4 my-4 rounded-xl bg-white px-5 py-6 text-sm text-gray-600 shadow-sm ring-1 ring-gray-200">
         <p class="font-medium text-gray-900">{{ ctrans("No audit has finished for :domain yet.", { domain: website.domain }) }}</p>
         <p class="mt-1">
             {{ ctrans("An audit reads the sitemap and follows the links on every page, then lists broken pages, redirects, and missing or duplicate titles and descriptions. Audits run every week.") }}
@@ -257,30 +281,34 @@ const finishReasonText = computed(() => reasonText(props.audit.latest?.finish_re
     <template v-else>
         <section
             :aria-label="ctrans('Latest audit')"
-            class="mx-4 mt-4 rounded-xl bg-white ring-1 ring-gray-200">
+            class="mx-4 mt-4 rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
             <div class="flex flex-wrap items-end gap-x-10 gap-y-4 px-5 py-4">
-                <div>
-                    <div class="text-xs text-gray-500">{{ ctrans("Site health") }}</div>
-                    <div class="mt-0.5 flex items-baseline gap-x-2">
-                        <span class="text-3xl font-semibold tabular-nums tracking-tight text-gray-900">{{ locale.number(audit.latest.health_score) }}%</span>
-                        <span v-if="healthChange" class="text-sm tabular-nums" :class="healthChange > 0 ? 'text-green-700' : 'text-red-700'">
-                            {{ formatChange(healthChange) }}
-                        </span>
-                    </div>
-                    <div class="text-xs text-gray-500">
-                        {{ ctrans(":clean of :pages pages have no errors", { clean: locale.number(audit.latest.pages - audit.latest.pages_with_errors), pages: locale.number(audit.latest.pages) }) }}
+                <div class="flex items-center gap-4">
+                    <SeoScoreGauge :score="audit.latest.health_score" :label="ctrans('Site health')" />
+                    <div>
+                        <div class="text-xs font-medium text-gray-500">{{ ctrans("Site health") }}</div>
+                        <div class="mt-0.5 flex items-baseline gap-x-2">
+                            <span class="text-2xl font-semibold tabular-nums tracking-tight text-gray-900">{{ locale.number(audit.latest.health_score) }}%</span>
+                            <SeoDelta :current="audit.latest.health_score" :previous="audit.previous?.health_score" />
+                        </div>
+                        <div class="text-xs text-gray-500">
+                            {{ ctrans(":clean of :pages pages have no errors", { clean: locale.number(audit.latest.pages - audit.latest.pages_with_errors), pages: locale.number(audit.latest.pages) }) }}
+                        </div>
                     </div>
                 </div>
 
-                <dl class="flex gap-x-8">
-                    <div v-for="section in issueSections" :key="section.severity">
-                        <dt class="flex items-center gap-1.5 text-xs text-gray-500">
+                <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                    <a v-for="section in issueSections" :key="section.severity" :href="`#issues-${section.severity}`" class="block min-w-[6.5rem] rounded-lg px-3 py-2 ring-1 ring-inset hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]" :class="severityTiles[section.severity]">
+                        <span class="flex items-center gap-1.5 text-xs font-medium text-gray-600">
                             <span class="size-2 rounded-full" :class="severityDots[section.severity]" aria-hidden="true" />
                             {{ section.label }}
-                        </dt>
-                        <dd class="mt-0.5 text-xl font-medium tabular-nums text-gray-900">{{ locale.number(section.total) }}</dd>
-                    </div>
-                </dl>
+                        </span>
+                        <span class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                            <span class="text-xl font-semibold tabular-nums text-gray-900">{{ locale.number(section.total) }}</span>
+                            <SeoDelta :current="section.total" :previous="previousTotal(section.severity)" better="down" />
+                        </span>
+                    </a>
+                </div>
 
                 <div class="ml-auto text-right text-xs text-gray-500">
                     <div class="font-medium text-gray-900">{{ website.domain }}</div>
@@ -303,9 +331,9 @@ const finishReasonText = computed(() => reasonText(props.audit.latest?.finish_re
         <section
             v-if="audit.reviews?.length"
             aria-labelledby="ai-reviews"
-            class="mx-4 mt-4 rounded-xl bg-white ring-1 ring-gray-200">
+            class="mx-4 mt-4 rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
             <div class="border-b border-gray-100 px-5 py-3">
-                <h2 id="ai-reviews" class="text-sm font-medium text-gray-900">{{ ctrans("Review of the most visited pages") }}</h2>
+                <h2 id="ai-reviews" class="text-sm font-semibold text-gray-900">{{ ctrans("Review of the most visited pages") }}</h2>
                 <p class="text-xs text-gray-500">{{ ctrans("The home page and the pages with the most Google clicks, read by AI after the audit. Weakest first.") }}</p>
             </div>
             <ul class="divide-y divide-gray-100">
@@ -324,13 +352,14 @@ const finishReasonText = computed(() => reasonText(props.audit.latest?.finish_re
                                 <div v-if="finding.fix" class="text-gray-600">{{ finding.fix }}</div>
                             </li>
                         </ol>
-                        <a :href="review.url" target="_blank" rel="noopener noreferrer" class="ml-10 mt-2 inline-block text-xs underline underline-offset-2">{{ review.url }}</a>
+                        <a v-if="isWebUrl(review.url)" :href="review.url" target="_blank" rel="noopener noreferrer" class="ml-10 mt-2 inline-block text-xs underline underline-offset-2">{{ review.url }}</a>
+                        <span v-else class="ml-10 mt-2 inline-block text-xs text-gray-600">{{ review.url }}</span>
                     </details>
                 </li>
             </ul>
         </section>
 
-        <p v-if="!audit.issues.length" class="mx-4 mt-4 rounded-xl bg-white px-5 py-5 text-sm text-gray-600 ring-1 ring-gray-200">
+        <p v-if="!audit.issues.length" class="mx-4 mt-4 rounded-xl bg-white px-5 py-5 text-sm text-gray-600 shadow-sm ring-1 ring-gray-200">
             {{ ctrans("The latest audit found no issues.") }}
         </p>
 
@@ -339,10 +368,10 @@ const finishReasonText = computed(() => reasonText(props.audit.latest?.finish_re
                 v-for="section in issueSections"
                 :key="section.severity"
                 :aria-labelledby="`issues-${section.severity}`"
-                class="mx-4 mt-4 rounded-xl bg-white ring-1 ring-gray-200">
+                class="mx-4 mt-4 scroll-mt-4 rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
                 <div class="flex items-baseline gap-2 border-b border-gray-100 px-5 py-3">
                     <span class="size-2 shrink-0 self-center rounded-full" :class="severityDots[section.severity]" aria-hidden="true" />
-                    <h2 :id="`issues-${section.severity}`" class="text-sm font-medium text-gray-900">{{ section.label }}</h2>
+                    <h2 :id="`issues-${section.severity}`" class="text-sm font-semibold text-gray-900">{{ section.label }}</h2>
                     <span class="text-xs text-gray-500">{{ ctrans(":count issues", { count: locale.number(section.total) }) }}</span>
                 </div>
 
@@ -374,13 +403,21 @@ const finishReasonText = computed(() => reasonText(props.audit.latest?.finish_re
                             </button>
                         </div>
 
-                        <span class="hidden shrink-0 text-xs tabular-nums text-gray-500 sm:inline">
-                            {{ ctrans(":share% of pages", { share: locale.number(shareOfPages(issue.pages)) }) }}
+                        <span class="hidden shrink-0 items-center gap-2 sm:flex">
+                            <span class="h-1.5 w-24 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
+                                <span class="block h-full rounded-full" :class="severityBars[section.severity]" :style="{ width: `${Math.max(issue.pages ? 2 : 0, shareOfPages(issue.pages))}%` }" />
+                            </span>
+                            <span class="w-24 text-xs tabular-nums text-gray-500">{{ ctrans(":share% of pages", { share: locale.number(shareOfPages(issue.pages)) }) }}</span>
                         </span>
 
-                        <span v-if="hasPreviousAudit" class="w-36 shrink-0 text-right text-xs tabular-nums">
-                            <span v-if="issueChange(issue)" :class="issueChange(issue)! > 0 ? 'text-red-700' : 'text-green-700'">
-                                {{ ctrans(":change since last audit", { change: formatChange(issueChange(issue)!) }) }}
+                        <span v-if="hasPreviousAudit" class="w-20 shrink-0 text-right text-xs tabular-nums">
+                            <span
+                                v-if="issueChange(issue)"
+                                class="rounded px-1.5 py-0.5 font-medium"
+                                :class="issueChange(issue)! > 0 ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'"
+                                v-tooltip="ctrans(':change since last audit', { change: formatChange(issueChange(issue)!) })">
+                                <span aria-hidden="true">{{ issueChange(issue)! > 0 ? "▲" : "▼" }} {{ locale.number(Math.abs(issueChange(issue)!)) }}</span>
+                                <span class="sr-only">{{ ctrans(":change since last audit", { change: formatChange(issueChange(issue)!) }) }}</span>
                             </span>
                             <span v-else class="text-gray-400">{{ ctrans("No change") }}</span>
                         </span>

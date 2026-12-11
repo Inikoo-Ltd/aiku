@@ -42,9 +42,9 @@ const locale = useLocaleStore()
 
 <template>
     <div v-if="data" class="space-y-4 px-4 py-4">
-        <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Our cited pages')">
+        <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Our cited pages')">
             <div class="border-b border-gray-100 px-5 py-3">
-                <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Our pages ChatGPT cites") }}</h2>
+                <h2 class="text-sm font-semibold text-gray-900">{{ ctrans("Our pages ChatGPT cites") }}</h2>
                 <p class="text-xs text-gray-500">{{ ctrans("Pages of this website given as a source in the answers of the last :days days, by the number of prompts citing them.", { days: data.days }) }}</p>
             </div>
 
@@ -77,9 +77,9 @@ const locale = useLocaleStore()
             </table>
         </section>
 
-        <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Most cited websites')">
+        <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Most cited websites')">
             <div class="border-b border-gray-100 px-5 py-3">
-                <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Websites ChatGPT cites most") }}</h2>
+                <h2 class="text-sm font-semibold text-gray-900">{{ ctrans("Websites ChatGPT cites most") }}</h2>
                 <p class="text-xs text-gray-500">{{ ctrans("The sources ChatGPT trusts for our prompts. Those that are not competitors are places worth being listed or linked from.") }}</p>
             </div>
 
@@ -94,7 +94,7 @@ const locale = useLocaleStore()
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
-                    <tr v-for="domain in data.domains" :key="domain.domain" :class="domain.is_ours ? 'bg-[--app-accent-soft]' : ''">
+                    <tr v-for="domain in data.domains" :key="domain.domain" :class="domain.is_ours ? 'bg-[var(--app-accent-soft)]' : ''">
                         <td class="px-5 py-2">
                             {{ domain.domain }}
                             <span v-if="domain.is_ours" class="ml-1 text-xs text-gray-500">{{ ctrans("ours") }}</span>

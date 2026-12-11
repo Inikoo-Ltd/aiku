@@ -52,6 +52,7 @@ type Option = { value: string, label: string }
 type PromptsData = {
     prompts: Prompt[]
     days: number
+    isScheduled: boolean
     brandNames: string[]
     maxBrandNames: number
     brandNamesRoute: routeType & { method: string }
@@ -149,7 +150,7 @@ const promptMarket = (prompt: Prompt) => {
     <div v-if="data" class="space-y-4 px-4 py-4">
         <form
             v-if="canEdit"
-            class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 ring-1 ring-gray-200 md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
+            class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
             @submit.prevent="addPrompt">
             <label class="flex flex-col gap-1 text-sm">
                 <span class="font-medium text-gray-700">{{ ctrans("Prompt") }}</span>
@@ -169,10 +170,10 @@ const promptMarket = (prompt: Prompt) => {
             </p>
         </form>
 
-        <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Brand names')">
+        <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Brand names')">
             <div class="flex flex-wrap items-end gap-3 px-5 py-3">
                 <div class="min-w-0 flex-1">
-                    <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Our brand names") }}</h2>
+                    <h2 class="text-sm font-semibold text-gray-900">{{ ctrans("Our brand names") }}</h2>
                     <p class="text-xs text-gray-500">{{ ctrans("An answer names us when it writes one of these or links to our domain. Spaces, hyphens and capitals do not matter; image captions do not count.") }}</p>
                     <InputChips
                         v-if="canEdit"
@@ -189,14 +190,14 @@ const promptMarket = (prompt: Prompt) => {
             </div>
         </section>
 
-        <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Prompts')">
+        <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Prompts')">
             <div class="border-b border-gray-100 px-5 py-3">
-                <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Prompts") }}</h2>
-                <p class="text-xs text-gray-500">{{ ctrans("Each active prompt goes to ChatGPT once a week with web search on, as a user in its country sees it. Ten to twenty per brand is enough.") }}</p>
+                <h2 class="text-sm font-semibold text-gray-900">{{ ctrans("Prompts") }}</h2>
+                <p class="text-xs text-gray-500">{{ data.isScheduled ? ctrans("Each active prompt goes to ChatGPT once a week with web search on, as a user in its country sees it. Ten to twenty per brand is enough.") : ctrans("Each active prompt goes to ChatGPT when you press Fetch data, at most once a week, with web search on, as a user in its country sees it. Ten to twenty per brand is enough.") }}</p>
             </div>
 
             <p v-if="!data.prompts.length" class="px-5 py-4 text-sm text-gray-600">
-                {{ ctrans("No prompt yet. Write the questions a customer asks before buying what this shop sells.") }}
+                {{ ctrans("No prompt yet. Write the questions a customer asks before buying what this site sells.") }}
             </p>
 
             <table v-else class="w-full text-sm">
@@ -289,7 +290,7 @@ const promptMarket = (prompt: Prompt) => {
                 <template v-if="shownPrompt.latest.citations.length">
                     <h3 class="mt-5 text-xs font-medium text-gray-700">{{ ctrans("Sources cited") }}</h3>
                     <ol class="mt-1 list-decimal space-y-1 pl-5 text-sm">
-                        <li v-for="citation in shownPrompt.latest.citations" :key="citation.url" :class="citation.is_ours ? 'font-medium text-[--app-accent-strong]' : 'text-gray-700'">
+                        <li v-for="citation in shownPrompt.latest.citations" :key="citation.url" :class="citation.is_ours ? 'font-medium text-[var(--app-accent-strong)]' : 'text-gray-700'">
                             <a :href="citation.url" target="_blank" rel="noopener noreferrer nofollow" class="underline-offset-2 hover:underline focus-visible:underline">{{ citation.title || citation.url }}</a>
                             <span class="ml-1 text-xs text-gray-500">{{ citation.domain }}</span>
                         </li>

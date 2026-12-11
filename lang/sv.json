@@ -10898,5 +10898,14 @@
     "Commission in :currency": "Provision i :currency",
     "No exchange rate to :currency available": "Ingen växelkurs till :currency tillgänglig",
     "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Dra en bild till en mediaruta, eller klicka på den för att placera den utan att dra. Du kan också släppa en fil från datorn direkt på en mediaruta",
-    "Upload a new image here": "Ladda upp en ny bild här"
+    "Upload a new image here": "Ladda upp en ny bild här",
+    "An audit of this site is already running.": "En granskning av den här webbplatsen pågår redan.",
+    "The audit was interrupted.": "Granskningen avbröts.",
+    "The audit stopped on an unexpected error.": "Granskningen stoppades av ett oväntat fel.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Den beräknade kostnaden för granskningen ($:cost) är högre än vad som återstår av månadens budget för SEO-API:et ($:left).",
+    "The audit could not be started.": "Granskningen kunde inte startas.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights returnerade inga mätvärden.",
+    "This domain points to a private network address, not a public website.": "Den här domänen pekar på en privat nätverksadress, inte på en offentlig webbplats.",
+    ":url is not a public internet address.": ":url är inte en offentlig internetadress.",
+    "Redirected to :url, which is not a public internet address.": "Omdirigerad till :url, som inte är en offentlig internetadress."
 }

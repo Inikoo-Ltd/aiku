@@ -17380,5 +17380,14 @@
     "No purchase orders dispatched to invoice": "Faturalandırılacak sevk edilmiş satın alma siparişi yok",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count sipariş hariç tutuldu, acente ücreti konteynerine yansıtıldı: :references|:count sipariş hariç tutuldu, acente ücretleri konteynerlerine yansıtıldı: :references",
     "Commission in :currency": ":currency cinsinden komisyon",
-    "No exchange rate to :currency available": ":currency para birimine döviz kuru mevcut değil"
+    "No exchange rate to :currency available": ":currency para birimine döviz kuru mevcut değil",
+    "An audit of this site is already running.": "Bu sitenin denetimi zaten sürüyor.",
+    "The audit was interrupted.": "Denetim yarıda kesildi.",
+    "The audit stopped on an unexpected error.": "Denetim beklenmeyen bir hata nedeniyle durdu.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Bu denetimin tahmini maliyeti ($:cost), aylık SEO API bütçesinden kalan tutarı ($:left) aşıyor.",
+    "The audit could not be started.": "Denetim başlatılamadı.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights hiçbir ölçüm döndürmedi.",
+    "This domain points to a private network address, not a public website.": "Bu alan adı herkese açık bir web sitesine değil, özel bir ağ adresine işaret ediyor.",
+    ":url is not a public internet address.": ":url herkese açık bir internet adresi değil.",
+    "Redirected to :url, which is not a public internet address.": ":url adresine yönlendirildi; bu herkese açık bir internet adresi değil."
 }

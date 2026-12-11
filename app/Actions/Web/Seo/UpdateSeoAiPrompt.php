@@ -14,7 +14,7 @@ use Lorisleiva\Actions\ActionRequest;
 
 class UpdateSeoAiPrompt extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     public function handle(SeoAiPrompt $prompt, array $modelData): SeoAiPrompt
     {
@@ -32,7 +32,7 @@ class UpdateSeoAiPrompt extends OrgAction
 
     public function asController(SeoAiPrompt $seoAiPrompt, ActionRequest $request): SeoAiPrompt
     {
-        $this->initialisationFromShop($seoAiPrompt->shop, $request);
+        $this->initialisationFromGroup(group(), $request);
 
         return $this->handle($seoAiPrompt, $this->validatedData);
     }

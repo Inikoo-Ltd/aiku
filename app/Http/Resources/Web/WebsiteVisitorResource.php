@@ -7,7 +7,6 @@
 
 namespace App\Http\Resources\Web;
 
-use App\Actions\SysAdmin\WithLogRequest;
 use App\Enums\CRM\TrafficSource\TrafficSourcesTypeEnum;
 use App\Enums\Web\WebsiteVisitor\WebsiteVisitorChannelEnum;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -38,8 +37,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class WebsiteVisitorResource extends JsonResource
 {
-    use WithLogRequest;
-
     public function toArray($request): array
     {
         $location = array_filter([
@@ -58,17 +55,17 @@ class WebsiteVisitorResource extends JsonResource
             'device_type' => [
                 'label'   => ucfirst($this->device_type),
                 'tooltip' => $this->device_type,
-                'icon'    => $this->getDeviceIcon($this->device_type)
+                'icon'    => $this->visitorDeviceIcon($this->device_type)
             ],
             'browser'     => [
                 'label'   => $this->browser,
                 'tooltip' => $this->browser,
-                'icon'    => $this->getBrowserIcon($this->browser)
+                'icon'    => $this->visitorBrowserIcon($this->browser)
             ],
             'os'          => [
                 'label'   => $this->os,
                 'tooltip' => $this->os,
-                'icon'    => $this->getPlatformIcon($this->os)
+                'icon'    => $this->visitorOsIcon($this->os)
             ],
             'location'    => $location,
             'traffic_source_type' => $this->traffic_source_type ? [
@@ -86,6 +83,44 @@ class WebsiteVisitorResource extends JsonResource
             'referrer_url'  => $this->referrer_url,
             'is_new_visitor' => $this->is_new_visitor,
         ];
+    }
+
+    protected function visitorDeviceIcon(?string $deviceType): ?string
+    {
+        return match (strtolower((string)$deviceType)) {
+            'desktop' => 'far fa-desktop-alt',
+            'smartphone', 'phablet', 'mobile', 'feature phone' => 'fas fa-mobile-alt',
+            'tablet' => 'fas fa-tablet-alt',
+            'bot' => 'fas fa-robot',
+            default => null,
+        };
+    }
+
+    protected function visitorBrowserIcon(?string $browser): ?string
+    {
+        $browser = strtolower((string)$browser);
+
+        return match (true) {
+            str_contains($browser, 'edge') => 'fab fa-edge',
+            str_contains($browser, 'chrome') => 'fab fa-chrome',
+            str_contains($browser, 'safari') => 'fab fa-safari',
+            str_contains($browser, 'firefox') => 'fab fa-firefox-browser',
+            str_contains($browser, 'opera') => 'fab fa-opera',
+            default => null,
+        };
+    }
+
+    protected function visitorOsIcon(?string $os): ?string
+    {
+        $os = strtolower((string)$os);
+
+        return match (true) {
+            str_contains($os, 'android') => 'fab fa-android',
+            in_array($os, ['ios', 'ipados', 'mac', 'macos', 'os x']) => 'fab fa-apple',
+            str_contains($os, 'windows') => 'fab fa-windows',
+            str_contains($os, 'linux'), str_contains($os, 'ubuntu') => 'fab fa-linux',
+            default => null,
+        };
     }
 
     protected function sourceDetail(): ?string

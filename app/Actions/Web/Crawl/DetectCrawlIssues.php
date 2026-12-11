@@ -10,6 +10,7 @@ namespace App\Actions\Web\Crawl;
 
 use App\Enums\Web\Crawl\CrawlIssueSeverityEnum;
 use App\Enums\Web\Crawl\CrawlIssueTypeEnum;
+use App\Enums\Web\Crawl\CrawlLinkKindEnum;
 use App\Enums\Web\Crawl\CrawlStateEnum;
 use App\Enums\Web\Crawl\CrawlTypeEnum;
 use App\Models\Web\Crawl;
@@ -103,6 +104,7 @@ class DetectCrawlIssues
         $this->detectHreflangIssues($crawl, $pages, $indexablePages);
         $this->detectFactIssues($crawl, $pages);
         $this->detectUnlinkedCanonicals($crawl, $pages);
+        $this->detectBrokenInternalLinks($crawl, $pages);
 
         if ($homePage) {
             $this->detectOversizedSitemaps($homePage, $sitemapFiles);
@@ -1103,6 +1105,28 @@ class DetectCrawlIssues
         }
 
         return strtolower($parts['scheme']).'://'.strtolower($parts['host']).(isset($parts['port']) ? ':'.$parts['port'] : '').($parts['path'] ?? '/').(isset($parts['query']) ? '?'.$parts['query'] : '');
+    }
+
+    /**
+     * Pages with links to a page of the website that answers 4xx or 5xx or failed (INI-679), on the
+     * linking page, so fixing the links clears it.
+     */
+    private function detectBrokenInternalLinks(Crawl $crawl, Collection $pages): void
+    {
+        DB::table('crawl_links')
+            ->join('crawl_pages as target', fn ($join) => $join->on('target.crawl_id', '=', 'crawl_links.crawl_id')->on('target.url_hash', '=', 'crawl_links.to_url_hash'))
+            ->where('crawl_links.crawl_id', $crawl->id)
+            ->where('crawl_links.kind', CrawlLinkKindEnum::HYPERLINK->value)
+            ->where('crawl_links.is_internal', true)
+            ->where(fn ($query) => $query->whereNull('target.status_code')->orWhere('target.status_code', '>=', 400))
+            ->groupBy('crawl_links.from_url_hash')
+            ->selectRaw('crawl_links.from_url_hash, COUNT(DISTINCT crawl_links.to_url_hash) AS broken, JSON_AGG(DISTINCT crawl_links.to_url) AS links')
+            ->get()
+            ->each(function ($row) use ($pages) {
+                if ($page = $pages->get($row->from_url_hash)) {
+                    $this->addIssue($page, CrawlIssueTypeEnum::BROKEN_INTERNAL_LINK, ['count' => (int) $row->broken, 'links' => array_slice(json_decode($row->links, true), 0, self::DUPLICATES_SHOWN)]);
+                }
+            });
     }
 
     private function isHtmlPage(object $page): bool

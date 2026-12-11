@@ -10,7 +10,7 @@ namespace App\Actions\Web\Seo\UI;
 
 use App\Actions\OrgAction;
 use App\InertiaTable\InertiaTable;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\Web\SeoTrackedKeyword;
 use App\Services\QueryBuilder;
 use Closure;
@@ -27,7 +27,7 @@ class IndexSeoTrackedKeywords extends OrgAction
 {
     use WithSeoKeywordFilters;
 
-    public function handle(Shop $shop, ?string $prefix = null): LengthAwarePaginator
+    public function handle(SeoSite $site, ?string $prefix = null): LengthAwarePaginator
     {
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where('seo_tracked_keywords.keyword', 'ilike', '%'.addcslashes(strip_tags($value), '%_\\').'%');
@@ -38,9 +38,9 @@ class IndexSeoTrackedKeywords extends OrgAction
         }
 
         $keywords = QueryBuilder::for(SeoTrackedKeyword::class)
-            ->where('seo_tracked_keywords.shop_id', $shop->id)
+            ->where('seo_tracked_keywords.seo_site_id', $site->id)
             ->leftJoin('seo_keywords', function ($join) {
-                $join->on('seo_keywords.shop_id', '=', 'seo_tracked_keywords.shop_id')
+                $join->on('seo_keywords.seo_site_id', '=', 'seo_tracked_keywords.seo_site_id')
                     ->on('seo_keywords.keyword', '=', 'seo_tracked_keywords.keyword')
                     ->on('seo_keywords.country_code', '=', 'seo_tracked_keywords.country_code')
                     ->on('seo_keywords.language_code', '=', 'seo_tracked_keywords.language_code');
@@ -69,8 +69,8 @@ class IndexSeoTrackedKeywords extends OrgAction
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
 
-        $this->attachCountries($shop, $keywords);
-        $this->attachTags($shop->id, $keywords->getCollection());
+        $this->attachCountries($site, $keywords);
+        $this->attachTags($site->id, $keywords->getCollection());
 
         return $keywords;
     }
@@ -78,13 +78,13 @@ class IndexSeoTrackedKeywords extends OrgAction
     /**
      * Sets `countries` on every keyword of the page: one entry per country, the biggest market first.
      */
-    private function attachCountries(Shop $shop, LengthAwarePaginator $keywords): void
+    private function attachCountries(SeoSite $site, LengthAwarePaginator $keywords): void
     {
         $countries = SeoTrackedKeyword::query()
-            ->where('seo_tracked_keywords.shop_id', $shop->id)
+            ->where('seo_tracked_keywords.seo_site_id', $site->id)
             ->whereIn('seo_tracked_keywords.keyword', $keywords->getCollection()->pluck('keyword'))
             ->leftJoin('seo_keywords', function ($join) {
-                $join->on('seo_keywords.shop_id', '=', 'seo_tracked_keywords.shop_id')
+                $join->on('seo_keywords.seo_site_id', '=', 'seo_tracked_keywords.seo_site_id')
                     ->on('seo_keywords.keyword', '=', 'seo_tracked_keywords.keyword')
                     ->on('seo_keywords.country_code', '=', 'seo_tracked_keywords.country_code')
                     ->on('seo_keywords.language_code', '=', 'seo_tracked_keywords.language_code');
@@ -106,7 +106,7 @@ class IndexSeoTrackedKeywords extends OrgAction
     /**
      * One row per keyword, country and language.
      */
-    public function markets(Shop $shop, ?string $prefix = null): LengthAwarePaginator
+    public function markets(SeoSite $site, ?string $prefix = null): LengthAwarePaginator
     {
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where('seo_tracked_keywords.keyword', 'ilike', '%'.addcslashes(strip_tags($value), '%_\\').'%');
@@ -117,9 +117,9 @@ class IndexSeoTrackedKeywords extends OrgAction
         }
 
         $markets = QueryBuilder::for(SeoTrackedKeyword::class)
-            ->where('seo_tracked_keywords.shop_id', $shop->id)
+            ->where('seo_tracked_keywords.seo_site_id', $site->id)
             ->leftJoin('seo_keywords', function ($join) {
-                $join->on('seo_keywords.shop_id', '=', 'seo_tracked_keywords.shop_id')
+                $join->on('seo_keywords.seo_site_id', '=', 'seo_tracked_keywords.seo_site_id')
                     ->on('seo_keywords.keyword', '=', 'seo_tracked_keywords.keyword')
                     ->on('seo_keywords.country_code', '=', 'seo_tracked_keywords.country_code')
                     ->on('seo_keywords.language_code', '=', 'seo_tracked_keywords.language_code');
@@ -143,7 +143,7 @@ class IndexSeoTrackedKeywords extends OrgAction
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
 
-        $this->attachTags($shop->id, $markets->getCollection());
+        $this->attachTags($site->id, $markets->getCollection());
 
         return $markets;
     }

@@ -15,17 +15,24 @@ use App\Enums\Web\Crawl\CrawlLinkPositionEnum;
 use App\Enums\Web\Crawl\CrawlStateEnum;
 use App\Enums\Web\Crawl\CrawlTriggerEnum;
 use App\Enums\Web\Crawl\CrawlTypeEnum;
+use App\Enums\Web\Seo\SeoSitePlanEnum;
 use App\Enums\Web\Website\WebsiteStateEnum;
 use App\Models\Web\Crawl;
 use App\Models\SysAdmin\User;
 use App\Models\Web\CrawlPage;
+use App\Models\Web\SeoAudit;
+use App\Models\Web\SeoSite;
+use App\Actions\Web\Seo\ScoreSeoAudit;
+use App\Enums\Web\Seo\SeoAuditStateEnum;
 use App\Models\Web\Website;
 use App\Services\SiteAudit\AuditedHtml;
 use App\Services\SiteAudit\CustomExtraction;
 use App\Services\SiteAudit\RichResultsTest;
+use App\Services\SiteAudit\PublicHost;
 use App\Services\SiteAudit\RobotsTxt;
 use App\Services\SiteAudit\SerpPixelWidth;
 use GuzzleHttp\Psr7\Uri;
+use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -37,6 +44,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use RuntimeException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
@@ -48,6 +56,31 @@ class AuditWebsite implements ShouldBeUnique
     public const string USER_AGENT = 'Mozilla/5.0 (compatible; AikuSiteAuditBot/1.0)';
 
     public const string AUDIT_HEADER = 'X-Aiku-Site-Audit';
+
+    /** Crawls of sites that are not ours (INI-670): their own agent, with the page that explains it (INI-692) */
+    public const string EXTERNAL_USER_AGENT = 'AikuSiteAuditBot/1.0 (+https://aiku.io/bot)';
+
+    /** About two pages a second, one at a time, on a site that is not ours */
+    private const int EXTERNAL_MS_PER_PAGE = 500;
+
+    public const int FREE_MAX_PAGES = 500;
+
+    public const int PAID_MAX_PAGES = 10000;
+
+    private const int EXTERNAL_PAGE_MAX_BYTES = 10 * 1024 * 1024;
+
+    private const int EXTERNAL_SITEMAP_MAX_BYTES = 50 * 1024 * 1024;
+
+    /** External links and images checked per external crawl */
+    public const int EXTERNAL_RESOURCES_MAX = 1000;
+
+    /** Batches answered 429 or 503 in a row before an external crawl stops as blocked */
+    private const int RATE_LIMITED_BATCHES_MAX = 5;
+
+    private const int RATE_LIMIT_PAUSE_MAX_SECONDS = 120;
+
+    /** Statuses that mean the site refuses the crawler; an external crawl stops instead of asking as a browser */
+    private const array REFUSED_STATUSES = [401, 403];
 
     public const int DEFAULT_CONCURRENCY = 2;
 
@@ -195,6 +228,8 @@ class AuditWebsite implements ShouldBeUnique
     /** @var array{max_depth: int|null, include: array<int, string>, exclude: array<int, string>, respect_robots_txt: bool, crawl_subdomains: bool, check_external_links: bool, check_images: bool} */
     private array $config = self::DEFAULT_CONFIG;
 
+    private int $rateLimitedBatches = 0;
+
     public function getJobUniqueId(Crawl $crawl, int $part = 0, bool $untilFinished = false, int $waits = 0): string
     {
         return $crawl->id.'-'.$part.'-'.$waits;
@@ -308,14 +343,12 @@ class AuditWebsite implements ShouldBeUnique
 
     private function start(): void
     {
-        $website = $this->crawl->website;
-
         $this->stopOtherAudits();
 
-        $baseUrl                = self::publicBaseUrl($website);
+        $baseUrl                = $this->baseUrl();
         $this->host             = $this->hostWithoutWww(parse_url($baseUrl, PHP_URL_HOST) ?? '');
         $this->robotsTxt        = $this->fetchRobotsTxt($baseUrl);
-        $this->webpageIdsByPath = $this->webpageIdsByPath($website);
+        $this->webpageIdsByPath = $this->crawl->website ? $this->webpageIdsByPath($this->crawl->website) : [];
 
         if ($this->isListMode()) {
             foreach ($this->config['urls'] as $listedUrl) {
@@ -361,11 +394,22 @@ class AuditWebsite implements ShouldBeUnique
         Cache::forget(self::progressKey($this->crawl));
 
         if ($finishReason === 'completed' && $this->crawl->is_full_audit) {
-            AskWebmastersToFixSiteAuditIssue::closeFixed($this->crawl);
-            ReviewSiteAuditPagesWithAi::dispatch($this->crawl);
+            if ($this->crawl->website_id) {
+                AskWebmastersToFixSiteAuditIssue::closeFixed($this->crawl);
+            }
+
+            // External sites: AI page review is Paid only (INI-679)
+            if ($this->crawl->website_id || $this->crawl->seoSite?->hasPaidFeatures()) {
+                ReviewSiteAuditPagesWithAi::dispatch($this->crawl);
+            }
         }
 
-        $this->pruneOldAudits($this->crawl->website);
+        $this->pruneOldAudits($this->crawl);
+
+        // The audit of an external site scored Site Health before its crawl ended
+        if ($this->isExternal() && $audit = SeoAudit::where('seo_site_id', $this->crawl->seo_site_id)->where('state', SeoAuditStateEnum::COMPLETED)->orderByDesc('id')->first()) {
+            ScoreSeoAudit::make()->handle($audit, 'site_health');
+        }
 
         return $this->crawl;
     }
@@ -405,10 +449,8 @@ class AuditWebsite implements ShouldBeUnique
             return false;
         }
 
-        $website = $this->crawl->website;
-
-        $this->host             = $this->hostWithoutWww(parse_url(self::publicBaseUrl($website), PHP_URL_HOST) ?? '');
-        $this->webpageIdsByPath = $this->webpageIdsByPath($website);
+        $this->host             = $this->hostWithoutWww(parse_url($this->baseUrl(), PHP_URL_HOST) ?? '');
+        $this->webpageIdsByPath = $this->crawl->website ? $this->webpageIdsByPath($this->crawl->website) : [];
         $this->robotsTxt        = $progress['robots_txt'];
         $this->queue            = $progress['queue'];
         $this->sitemapQueue     = $progress['sitemap_queue'] ?? [];
@@ -461,16 +503,43 @@ class AuditWebsite implements ShouldBeUnique
 
             $batch          = array_splice($this->queue, 0, $batchSize);
             $batchStartedAt = microtime(true);
+            $refused        = array_filter($batch, fn (array $item) => !$this->mayFetch($item['url']));
 
             $responses = Http::pool(fn (Pool $pool) => array_map(
                 fn (array $item) => $pool->as($item['url'])
-                    ->withHeaders(['User-Agent' => self::USER_AGENT, self::AUDIT_HEADER => (string) $this->crawl->id])
-                    ->withOptions(['allow_redirects' => false])
+                    ->withHeaders(['User-Agent' => $this->userAgent(), self::AUDIT_HEADER => (string) $this->crawl->id])
+                    ->withOptions(['allow_redirects' => false, ...$this->sizeLimit(self::EXTERNAL_PAGE_MAX_BYTES)])
                     ->connectTimeout(10)
                     ->timeout(30)
                     ->get($item['url']),
-                $batch
+                array_diff_key($batch, $refused)
             ));
+
+            foreach ($refused as $item) {
+                $responses[$item['url']] = $this->notPublic($item['url']);
+            }
+
+            if ($this->isExternal()) {
+                if ($this->isRefused($batch, $responses)) {
+                    return 'blocked_by_site';
+                }
+
+                $limited = array_values(array_filter($batch, fn (array $item) => ($responses[$item['url']] ?? null) instanceof Response && in_array($responses[$item['url']]->status(), [429, 503], true)));
+
+                if ($limited !== []) {
+                    if (++$this->rateLimitedBatches >= self::RATE_LIMITED_BATCHES_MAX) {
+                        return 'blocked';
+                    }
+
+                    // Asked again after a pause that grows with each limited batch: 10s, 20s, 40s, 80s
+                    array_unshift($this->queue, ...$limited);
+                    $batch = array_values(array_filter($batch, fn (array $item) => !in_array($item, $limited, true)));
+                    Sleep::sleep(min(self::RATE_LIMIT_PAUSE_MAX_SECONDS, 5 * 2 ** $this->rateLimitedBatches));
+                    $this->crawl->touch();
+                } else {
+                    $this->rateLimitedBatches = 0;
+                }
+            }
 
             $rows = [];
 
@@ -498,7 +567,9 @@ class AuditWebsite implements ShouldBeUnique
      */
     private function pace(float $batchStartedAt, int $pages): void
     {
-        $waitMicroseconds = (int) (($pages * self::MIN_MS_PER_PAGE / 1000 / max(1, $this->crawl->concurrency) - (microtime(true) - $batchStartedAt)) * 1_000_000);
+        $msPerPage = max($this->isExternal() ? self::EXTERNAL_MS_PER_PAGE : self::MIN_MS_PER_PAGE, (int) (($this->robotsTxt->crawlDelay() ?? 0) * 1000));
+
+        $waitMicroseconds = (int) (($pages * $msPerPage / 1000 / max(1, $this->crawl->concurrency) - (microtime(true) - $batchStartedAt)) * 1_000_000);
 
         if ($waitMicroseconds > 0) {
             Sleep::usleep($waitMicroseconds);
@@ -539,7 +610,7 @@ class AuditWebsite implements ShouldBeUnique
     {
         $request = fn (Pool $pool, array $resource, string $method) => $pool->as($resource['url'])
             ->withHeaders(['User-Agent' => self::USER_AGENT])
-            ->withOptions(['allow_redirects' => ['max' => 5]])
+            ->withOptions(['allow_redirects' => $this->isExternal() ? PublicHost::redirects() : ['max' => 5]])
             ->connectTimeout(10)
             ->timeout(20)
             ->send($method, $resource['url']);
@@ -550,9 +621,16 @@ class AuditWebsite implements ShouldBeUnique
         foreach ($resources as $resource) {
             try {
                 new Uri($resource['url']);
-                $requestable[] = $resource;
             } catch (InvalidArgumentException $exception) {
                 $responses[$resource['url']] = $exception;
+
+                continue;
+            }
+
+            if ($this->mayFetch($resource['url'])) {
+                $requestable[] = $resource;
+            } else {
+                $responses[$resource['url']] = $this->notPublic($resource['url']);
             }
         }
 
@@ -1141,7 +1219,78 @@ class AuditWebsite implements ShouldBeUnique
      */
     public static function config(Crawl $crawl): array
     {
-        return array_replace(self::DEFAULT_CONFIG, array_intersect_key($crawl->config ?? [], self::DEFAULT_CONFIG));
+        $config = array_replace(self::DEFAULT_CONFIG, array_intersect_key($crawl->config ?? [], self::DEFAULT_CONFIG));
+
+        // A site that is not ours: robots.txt can't be switched off, and the crawl stays on its exact host (INI-669, INI-670)
+        if ($crawl->website_id === null) {
+            $config['respect_robots_txt'] = true;
+            $config['crawl_subdomains']   = false;
+        }
+
+        return $config;
+    }
+
+    /**
+     * A crawl of an external SEO site: no website in Aiku behind it.
+     */
+    private function isExternal(): bool
+    {
+        return $this->crawl->website_id === null;
+    }
+
+    private function mayFetch(string $url): bool
+    {
+        return !$this->isExternal() || PublicHost::allows($url);
+    }
+
+    private function notPublic(string $url): RuntimeException
+    {
+        return new RuntimeException(__(':url is not a public internet address.', ['url' => $url]));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function sizeLimit(int $maxBytes): array
+    {
+        return $this->isExternal() ? ['curl' => [CURLOPT_MAXFILESIZE_LARGE => $maxBytes]] : [];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function externalRedirects(int $maxBytes): array
+    {
+        return $this->isExternal() ? ['allow_redirects' => PublicHost::redirects(), ...$this->sizeLimit($maxBytes)] : [];
+    }
+
+    private function userAgent(): string
+    {
+        return $this->isExternal() ? self::EXTERNAL_USER_AGENT : self::USER_AGENT;
+    }
+
+    private function baseUrl(): string
+    {
+        return $this->crawl->base_url ?? self::publicBaseUrl($this->crawl->website);
+    }
+
+    /**
+     * Whether the site refuses the crawler: its home page answers 401 or 403, or a firewall challenge.
+     *
+     * @param  array<int, array{url: string, depth: int, link_depth: int|null}>  $batch
+     */
+    private function isRefused(array $batch, mixed $responses): bool
+    {
+        foreach ($batch as $item) {
+            $response = $responses[$item['url']] ?? null;
+
+            if ($item['depth'] === 0 && $response instanceof Response
+                && (in_array($response->status(), self::REFUSED_STATUSES, true) || $response->header('cf-mitigated') === 'challenge')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1180,6 +1329,11 @@ class AuditWebsite implements ShouldBeUnique
         }
 
         if (($kind === 'link' && !$this->config['check_external_links']) || ($kind === 'image' && !$this->config['check_images'])) {
+            return;
+        }
+
+        // One request at a time, so an external site gets the first EXTERNAL_RESOURCES_MAX links and images checked, not hours of them
+        if ($this->isExternal() && count($this->resourcesSeen) >= self::EXTERNAL_RESOURCES_MAX) {
             return;
         }
 
@@ -1270,8 +1424,12 @@ class AuditWebsite implements ShouldBeUnique
 
     private function fetchRobotsTxt(string $baseUrl): RobotsTxt
     {
+        if (!$this->mayFetch($baseUrl)) {
+            return RobotsTxt::allowAll();
+        }
+
         try {
-            $response = Http::withHeaders(['User-Agent' => self::USER_AGENT])->connectTimeout(10)->timeout(20)->get($baseUrl.'/robots.txt');
+            $response = Http::withHeaders(['User-Agent' => $this->userAgent()])->withOptions($this->externalRedirects(self::EXTERNAL_PAGE_MAX_BYTES))->connectTimeout(10)->timeout(20)->get($baseUrl.'/robots.txt');
         } catch (Throwable) {
             return RobotsTxt::allowAll();
         }
@@ -1300,8 +1458,12 @@ class AuditWebsite implements ShouldBeUnique
 
             $sitemapsRead[$sitemapUrl] = true;
 
+            if (!$this->mayFetch($sitemapUrl)) {
+                continue;
+            }
+
             try {
-                $response = Http::withHeaders(['User-Agent' => self::USER_AGENT])->connectTimeout(10)->timeout(60)->get($sitemapUrl);
+                $response = Http::withHeaders(['User-Agent' => $this->userAgent()])->withOptions($this->externalRedirects(self::EXTERNAL_SITEMAP_MAX_BYTES))->connectTimeout(10)->timeout(60)->get($sitemapUrl);
             } catch (Throwable) {
                 continue;
             }
@@ -1372,7 +1534,7 @@ class AuditWebsite implements ShouldBeUnique
 
     private function stopOtherAudits(): void
     {
-        Crawl::where('website_id', $this->crawl->website_id)
+        $this->ownCrawls($this->crawl)
             ->where('type', CrawlTypeEnum::AUDIT)
             ->where('id', '!=', $this->crawl->id)
             ->where('state', '!=', CrawlStateEnum::FINISH)
@@ -1419,9 +1581,9 @@ class AuditWebsite implements ShouldBeUnique
      * Keeps the latest `AUDITS_KEPT` full audits and as many limited crawls, so crawls started to
      * look at one part of the website never push the full audits behind the health history out.
      */
-    private function pruneOldAudits(Website $website): void
+    private function pruneOldAudits(Crawl $crawl): void
     {
-        $newestIds = fn (bool $isFullAudit, int $limit) => Crawl::where('website_id', $website->id)
+        $newestIds = fn (bool $isFullAudit, int $limit) => $this->ownCrawls($crawl)
             ->where('type', CrawlTypeEnum::AUDIT)
             ->where('is_full_audit', $isFullAudit)
             ->orderByDesc('id')
@@ -1431,19 +1593,29 @@ class AuditWebsite implements ShouldBeUnique
         $keptIds = $newestIds(true, self::AUDITS_KEPT)->merge($newestIds(false, self::AUDITS_KEPT))->values();
         $linkKeptIds = $newestIds(true, self::LINK_AUDITS_KEPT)->merge($newestIds(false, self::LINK_AUDITS_KEPT))->values();
 
-        Crawl::where('website_id', $website->id)
+        $this->ownCrawls($crawl)
             ->where('type', CrawlTypeEnum::AUDIT)
             ->whereNotIn('id', $keptIds)
             ->where('running', false)
             ->delete();
 
-        $crawlIdsWithoutLinks = Crawl::where('website_id', $website->id)
+        $crawlIdsWithoutLinks = $this->ownCrawls($crawl)
             ->where('type', CrawlTypeEnum::AUDIT)
             ->where('running', false)
             ->whereNotIn('id', $linkKeptIds)
             ->pluck('id');
 
         DB::table('crawl_links')->whereIn('crawl_id', $crawlIdsWithoutLinks)->delete();
+    }
+
+    /**
+     * The crawls of the same website, or of the same external SEO site.
+     */
+    private function ownCrawls(Crawl $crawl): \Illuminate\Database\Eloquent\Builder
+    {
+        return $crawl->website_id
+            ? Crawl::where('website_id', $crawl->website_id)
+            : Crawl::whereNull('website_id')->where('seo_site_id', $crawl->seo_site_id);
     }
 
     /**
@@ -1477,6 +1649,7 @@ class AuditWebsite implements ShouldBeUnique
     {
         /** @var Crawl $crawl */
         $crawl = $website->crawls()->create([
+            'seo_site_id' => $website->seoSite?->id,
             'type'        => CrawlTypeEnum::AUDIT,
             'state'       => CrawlStateEnum::READY,
             'trigger'     => $trigger,
@@ -1490,6 +1663,65 @@ class AuditWebsite implements ShouldBeUnique
         ]);
 
         return $crawl;
+    }
+
+    /**
+     * An audit crawl of an external SEO site (INI-679): one page at a time from the host its domain
+     * redirects to, and up to `FREE_MAX_PAGES` pages on the Free plan, `PAID_MAX_PAGES` on Paid.
+     */
+    public static function startForSeoSite(SeoSite $site, CrawlTriggerEnum $trigger, ?User $user = null): Crawl
+    {
+        $isPaid = $site->plan === SeoSitePlanEnum::PAID;
+
+        /** @var Crawl $crawl */
+        $crawl = Crawl::create([
+            'seo_site_id'   => $site->id,
+            'base_url'      => self::finalBaseUrl($site->domain),
+            'type'          => CrawlTypeEnum::AUDIT,
+            'state'         => CrawlStateEnum::READY,
+            'trigger'       => $trigger,
+            'depth'         => 0,
+            'concurrency'   => 1,
+            'max_pages'     => $isPaid ? self::PAID_MAX_PAGES : self::FREE_MAX_PAGES,
+            'user_id'       => $user?->id,
+            'is_full_audit' => self::isFullAudit($isPaid ? null : self::FREE_MAX_PAGES, null),
+        ]);
+
+        return $crawl;
+    }
+
+    /**
+     * Scheme and host the domain's home page ends on after its redirects, e.g. https://www.example.com.
+     */
+    public static function finalBaseUrl(string $domain): string
+    {
+        $url     = 'https://'.$domain.'/';
+        $safeUrl = $url;
+
+        for ($hops = 0; $hops < 5; $hops++) {
+            if (!PublicHost::allows($url)) {
+                break;
+            }
+
+            $safeUrl = $url;
+
+            try {
+                $response = Http::withHeaders(['User-Agent' => self::EXTERNAL_USER_AGENT])->withOptions(['allow_redirects' => false])
+                    ->connectTimeout(10)->timeout(20)->get($url);
+            } catch (Throwable) {
+                break;
+            }
+
+            if (!$response->redirect() || !($location = $response->header('Location'))) {
+                break;
+            }
+
+            $url = (string) UriResolver::resolve(new Uri($url), new Uri($location));
+        }
+
+        $finalUrl = parse_url(PublicHost::allows($url) ? $url : $safeUrl);
+
+        return isset($finalUrl['scheme'], $finalUrl['host']) ? $finalUrl['scheme'].'://'.strtolower($finalUrl['host']) : 'https://'.$domain;
     }
 
     public function getCommandSignature(): string

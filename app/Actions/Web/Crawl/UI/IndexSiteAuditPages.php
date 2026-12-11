@@ -11,14 +11,12 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Http\Resources\Web\SiteAuditPageResource;
 use App\InertiaTable\InertiaTable;
-use App\Models\Catalogue\Shop;
-use App\Models\SysAdmin\Organisation;
 use App\Models\Web\Crawl;
+use App\Models\Web\SeoSite;
 use App\Models\Web\CrawlPage;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,6 +33,8 @@ class IndexSiteAuditPages extends OrgAction
     use WithWebAuthorisation;
 
     private ?Crawl $audit = null;
+
+    private SeoSite $site;
 
     public function handle(Crawl $audit, ?string $prefix = null): LengthAwarePaginator
     {
@@ -113,13 +113,12 @@ class IndexSiteAuditPages extends OrgAction
     }
 
     /** @noinspection PhpUnusedParameterInspection */
-    public function asController(Organisation $organisation, Shop $shop, ActionRequest $request): LengthAwarePaginator
+    public function asController(SeoSite $seoSite, ActionRequest $request): LengthAwarePaginator
     {
-        abort_unless($shop->website, 404);
+        $this->site = $seoSite;
+        $this->initialisationFromGroup(group(), $request);
 
-        $this->initialisationFromShop($shop, $request);
-
-        $this->audit = IndexSiteAuditIssuePages::make()->latestAudit($shop->website);
+        $this->audit = IndexSiteAuditIssuePages::make()->latestAudit($seoSite);
         abort_unless($this->audit, 404);
 
         return $this->handle($this->audit);
@@ -132,7 +131,7 @@ class IndexSiteAuditPages extends OrgAction
         return Inertia::render(
             'Org/Web/SiteAuditPages',
             [
-                'breadcrumbs' => $this->getBreadcrumbs($request->route()->originalParameters()),
+                'breadcrumbs' => $this->getBreadcrumbs(),
                 'title'       => $title,
                 'pageHead'    => [
                     'icon'  => [
@@ -147,23 +146,23 @@ class IndexSiteAuditPages extends OrgAction
                         ],
                     ],
                 ],
-                'websiteSlug' => $this->audit->website->slug,
+                'webpageParameters' => IndexSiteAuditIssuePages::webpageParameters($this->site),
                 'data'        => SiteAuditPageResource::collection($pages),
             ]
         )->table($this->tableStructure());
     }
 
-    public function getBreadcrumbs(array $routeParameters): array
+    public function getBreadcrumbs(): array
     {
         return array_merge(
-            ShowSiteAudit::make()->getBreadcrumbs(Arr::only($routeParameters, ['organisation', 'shop'])),
+            ShowSiteAudit::make()->getBreadcrumbs($this->site),
             [
                 [
                     'type'   => 'simple',
                     'simple' => [
                         'route' => [
-                            'name'       => 'grp.org.shops.show.seo.site_audit.pages',
-                            'parameters' => $routeParameters,
+                            'name'       => 'grp.seo.sites.site_audit.pages',
+                            'parameters' => [$this->site->id],
                         ],
                         'label' => __('Pages read'),
                     ],

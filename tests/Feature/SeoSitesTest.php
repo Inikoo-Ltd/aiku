@@ -1,0 +1,1109 @@
+<?php
+
+/*
+ * Author: stewicca <stewicalf@gmail.com>
+ * Copyright (c) 2026, Steven Wicca Alfredo
+ */
+
+use App\Actions\Web\Crawl\AuditWebsite;
+use App\Actions\Web\Seo\CompareSeoAudits;
+use App\Actions\Web\Seo\GetSeoPortfolio;
+use App\Actions\Web\Seo\Json\GetSeoAuditEstimate;
+use App\Actions\Web\Seo\RunSeoAudit;
+use App\Actions\Web\Seo\ScoreSeoAudit;
+use App\Actions\Web\Seo\StoreSeoCompetitor;
+use App\Actions\Web\Seo\StoreSeoSite;
+use App\Actions\Web\Seo\StoreSerpResult;
+use App\Actions\Web\Seo\SyncSeoSites;
+use App\Actions\Web\Seo\TakeSeoAuditSnapshot;
+use App\Actions\Web\Seo\UpdateSeoApiBudget;
+use App\Actions\Web\Seo\UpdateSeoSite;
+use App\Enums\Web\Crawl\CrawlTriggerEnum;
+use App\Enums\Web\Seo\SeoAuditStateEnum;
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
+use App\Enums\Web\Seo\SeoSitePlanEnum;
+use App\Enums\Web\Seo\SeoSiteStatusEnum;
+use App\Enums\Web\Website\WebsiteStateEnum;
+use App\Models\Web\SeoApiRequest;
+use App\Models\Web\SeoSite;
+use App\Services\SeoApi\SeoApiBudget;
+use App\Services\SeoApi\SeoApiContext;
+use Illuminate\Support\Facades\DB;
+
+beforeAll(function () {
+    loadDB();
+});
+
+beforeEach(function () {
+    list($this->organisation, $this->user, $this->shop) = createShop();
+    $this->website = createWebsite($this->shop);
+});
+
+test('a website gets one Internal SEO site, and syncing again changes nothing', function () {
+    SyncSeoSites::run();
+    $count = SeoSite::count();
+    SyncSeoSites::run();
+
+    expect(SeoSite::count())->toBe($count);
+
+    $site = SeoSite::where('website_id', $this->website->id)->sole();
+
+    expect($site->ownership)->toBe(SeoSiteOwnershipEnum::INTERNAL)
+        ->and($site->domain)->toBe(StoreSerpResult::normaliseDomain($this->website->domain))
+        ->and($site->shop_id)->toBe($this->shop->id)
+        ->and($site->country_code)->toBe($this->shop->country->code)
+        ->and($site->plan)->toBeNull();
+});
+
+test('a closed website is Inactive and stays our own', function () {
+    $this->website->update(['state' => WebsiteStateEnum::CLOSED]);
+
+    $site = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+
+    expect($site->status)->toBe(SeoSiteStatusEnum::INACTIVE)
+        ->and(SeoSite::ownDomains())->toContain($site->domain);
+});
+
+test('group domains outside Aiku are our own, external sites are not', function () {
+    SyncSeoSites::run();
+
+    SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'puckator.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE]
+    );
+
+    expect(SeoSite::ownDomains())->toContain('hatinest.co.uk', 'emmyjaneboutique.com')
+        ->not->toContain('puckator.co.uk');
+});
+
+test('brand terms are guessed from the domain name', function () {
+    expect(SyncSeoSites::brandTerms('www.awgifts.sk'))->toBe(['awgifts'])
+        ->and(SyncSeoSites::brandTerms('aw-dropship.eu'))->toBe(['aw-dropship', 'aw dropship']);
+});
+
+test('new SEO rows are keyed on their SEO site, which is required, INI-720', function () {
+    $site = SyncSeoSites::make()->syncWebsite($this->website);
+    App\Models\Web\SeoCompetitor::where('domain', 'aw-test-rival.co.uk')->delete();
+    $this->website->crawlSchedule()->delete();
+
+    $competitor = StoreSeoCompetitor::make()->handle($site, ['domain' => 'aw-test-rival.co.uk']);
+    $schedule   = App\Actions\Web\Crawl\SaveCrawlSchedule::make()->handle($this->website, ['frequency' => 'weekly', 'weekday' => 1, 'hour' => 3, 'is_active' => false]);
+    $audit      = App\Actions\Web\Crawl\AuditWebsite::startFor($this->website, CrawlTriggerEnum::USER);
+
+    expect($competitor->seo_site_id)->toBe($site->id)
+        ->and($competitor->brand_terms)->toBe(['aw-test-rival', 'aw test rival'])
+        ->and($schedule->seo_site_id)->toBe($site->id)
+        ->and($audit->seo_site_id)->toBe($site->id)
+        ->and(fn () => App\Models\Web\SeoCompetitor::create(['domain' => 'aw-test-no-site.co.uk']))->toThrow(Illuminate\Database\QueryException::class);
+
+    $audit->delete();
+});
+
+test('scheduled fetches cover our live websites only; an external site keeps competitors without a shop', function () {
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $internal->update(['status' => SeoSiteStatusEnum::ACTIVE]);
+
+    $external = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'puckator.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE]
+    );
+    $external->competitors()->firstOrCreate(['domain' => 'somethingdifferentwholesale.com']);
+
+    $onSchedule = SeoSite::onSchedule()->pluck('id');
+
+    expect($onSchedule)->toContain($internal->id)
+        ->not->toContain($external->id)
+        ->and(SeoSite::where('domain', 'hatinest.co.uk')->value('id'))->not->toBeIn($onSchedule->all());
+});
+
+test('the SEO team adds an external site, listed with its labels in the portfolio', function () {
+    SeoSite::where('domain', 'aw-test-prospect.co.uk')->delete();
+
+    $site = StoreSeoSite::make()->action(group(), ['domain' => 'https://www.AW-Test-Prospect.co.uk/shop', 'country_code' => 'gb', 'language_code' => 'EN', 'status' => 'research', 'plan' => 'free']);
+
+    expect($site->domain)->toBe('aw-test-prospect.co.uk')
+        ->and($site->ownership)->toBe(SeoSiteOwnershipEnum::EXTERNAL)
+        ->and($site->country_code)->toBe('GB')
+        ->and($site->language_code)->toBe('en')
+        ->and($site->brand_terms)->toBe(['aw-test-prospect', 'aw test prospect']);
+
+    expect(fn () => StoreSeoSite::make()->action(group(), ['domain' => 'aw-test-prospect.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'status' => 'research', 'plan' => 'free']))
+        ->toThrow(Illuminate\Validation\ValidationException::class);
+
+    $row = collect(GetSeoPortfolio::run()['websites'])->firstWhere('id', $site->id);
+
+    expect($row)->toMatchArray(['ownership' => 'external', 'status' => 'research', 'plan' => 'free', 'visitors' => null])->not->toHaveKey('route');
+});
+
+test('the SEO team edits labels of external sites and brand terms of any site', function () {
+    $external = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'puckator.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE]
+    );
+
+    UpdateSeoSite::make()->action($external, ['status' => 'active', 'plan' => 'paid', 'brand_terms' => ' Puckator , puckator ltd,,PUCKATOR ']);
+
+    expect($external->refresh()->status)->toBe(SeoSiteStatusEnum::ACTIVE)
+        ->and($external->plan)->toBe(SeoSitePlanEnum::PAID)
+        ->and($external->brand_terms)->toBe(['puckator', 'puckator ltd']);
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+
+    UpdateSeoSite::make()->action($internal, ['brand_terms' => ['aw gifts']]);
+    expect($internal->refresh()->brand_terms)->toBe(['aw gifts']);
+
+    expect(fn () => UpdateSeoSite::make()->action($internal, ['status' => 'research']))
+        ->toThrow(Illuminate\Validation\ValidationException::class);
+});
+
+test('API requests made during an audit are traced to its site and audit', function () {
+    $site = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+
+    $request = SeoApiContext::run($site->id, null, fn () => SeoApiRequest::create(['provider' => 'dataforseo', 'endpoint' => 'test/endpoint', 'is_success' => true, 'rows' => 1, 'duration_ms' => 1, 'cost' => 0.01]));
+    $outside = SeoApiRequest::create(['provider' => 'dataforseo', 'endpoint' => 'test/endpoint', 'is_success' => true, 'rows' => 1, 'duration_ms' => 1, 'cost' => 0.01]);
+
+    expect($request->seo_site_id)->toBe($site->id)
+        ->and($outside->seo_site_id)->toBeNull();
+
+    $request->delete();
+    $outside->delete();
+});
+
+test('an audit is blocked when the monthly SEO API budget is spent', function () {
+    $site   = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $budget = SeoApiBudget::monthlyBudget();
+
+    UpdateSeoApiBudget::make()->handle(group(), 0);
+
+    try {
+        $audit = RunSeoAudit::run($site);
+    } finally {
+        UpdateSeoApiBudget::make()->handle(group(), $budget);
+    }
+
+    expect($audit->state)->toBe(SeoAuditStateEnum::BLOCKED)
+        ->and($audit->finished_at)->not->toBeNull()
+        ->and((float) $audit->cost)->toBe(0.0);
+});
+
+test('the audit estimate counts only data that is not fresh', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-estimate.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+
+    $estimate = GetSeoAuditEstimate::make()->handle($site);
+    $modules  = collect($estimate['modules'])->keyBy('module');
+
+    expect($estimate['domains'])->toBe(1)
+        ->and($modules['keywords']['domains'])->toBe(1)
+        ->and($modules['ai_mentions']['cost'])->toBeGreaterThan(0)
+        ->and($estimate['total'])->toBeGreaterThan(0);
+
+    App\Models\Web\SeoBacklinkSummary::updateOrCreate(['domain' => 'aw-test-estimate.co.uk', 'date' => today()], ['backlinks' => 1, 'referring_domains' => 1, 'referring_main_domains' => 1]);
+
+    expect(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['backlinks']['cost'])->toBe(0.0);
+});
+
+test('an audit keeps a snapshot of its figures and compares with an earlier one', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-snapshot.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $overview = fn (int $keywords, string $date) => App\Models\Web\SeoDomainOverview::updateOrCreate(
+        ['domain' => 'aw-test-snapshot.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'date' => $date],
+        ['organic_keywords' => $keywords, 'estimated_traffic' => $keywords * 2, 'top_3' => 1, 'top_10' => 5, 'stored_keywords' => 0]
+    );
+    App\Models\Web\SeoDomainOverview::where('domain', 'aw-test-snapshot.co.uk')->delete();
+    $audit = fn (string $version) => $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now(), 'formula_version' => $version, 'figures' => TakeSeoAuditSnapshot::run($site->refresh())]);
+
+    $overview(100, today()->subMonth()->toDateString());
+    $previous = $audit('1.0');
+
+    $overview(130, today()->toDateString());
+    $current = $audit('1.0');
+
+    expect($previous->refresh()->figures['site']['keywords'])->toBe(100)
+        ->and($current->figures['site']['keywords'])->toBe(130);
+
+    $comparison = CompareSeoAudits::run($current, $previous);
+
+    expect($comparison['figures']['keywords'])->toMatchArray(['current' => 130, 'previous' => 100, 'change' => 30])
+        ->and($comparison['formula_changed'])->toBeFalse()
+        ->and(CompareSeoAudits::run($current, tap($previous)->update(['formula_version' => '0.9']))['formula_changed'])->toBeTrue();
+});
+
+test('RelLog, bands and registrable domains follow the scoring spec', function () {
+    expect(ScoreSeoAudit::relLog(10, [5, 10, 20]))->toBe(50.0)
+        ->and(round(ScoreSeoAudit::relLog(100, [10]), 2))->toBe(75.0)
+        ->and(round(ScoreSeoAudit::relLog(1, [10]), 2))->toBe(25.0)
+        ->and(ScoreSeoAudit::relLog(10000, [10]))->toBe(100.0)
+        ->and(ScoreSeoAudit::relLog(0, [10]))->toBe(0.0)
+        ->and(ScoreSeoAudit::relLog(0, [0, 0]))->toBe(50.0)
+        ->and(ScoreSeoAudit::band(89.99, ['weak' => 0, 'fair' => 40, 'good' => 70, 'excellent' => 90]))->toBe('good')
+        ->and(ScoreSeoAudit::registrableDomain('shop.example.co.uk'))->toBe('example.co.uk')
+        ->and(ScoreSeoAudit::registrableDomain('www.blog.example.com'))->toBe('example.com')
+        ->and(ScoreSeoAudit::registrableDomain('gabriella.blogspot.com'))->toBe('gabriella.blogspot.com');
+});
+
+test('Authority Rating counts strong outside links against competitors, and its points lost add up', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-authority.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $links = function (string $domain, array $ranks, int $backlinks = 100, int $broken = 0) {
+        App\Models\Web\SeoBacklinkSummary::updateOrCreate(['domain' => $domain, 'date' => today()], ['backlinks' => $backlinks, 'broken_backlinks' => $broken, 'referring_domains' => count($ranks), 'referring_main_domains' => count($ranks)]);
+        App\Models\Web\SeoReferringDomain::where('domain', $domain)->delete();
+        foreach ($ranks as $referring => $rank) {
+            App\Models\Web\SeoReferringDomain::create(['domain' => $domain, 'referring_domain' => $referring, 'rank' => $rank, 'backlinks' => 1, 'is_own_website' => false, 'dofollow_pages' => 1, 'spam_score' => 0, 'first_fetched_at' => now(), 'last_fetched_at' => now()]);
+        }
+    };
+
+    // Two subdomains of one site count once, at the higher rank; spam and group links do not count
+    $links('aw-test-authority.co.uk', ['news.example.com' => 80, 'shop.example.com' => 40, 'other.org' => 20], 100, 10);
+    App\Models\Web\SeoReferringDomain::create(['domain' => 'aw-test-authority.co.uk', 'referring_domain' => 'spammy.biz', 'rank' => 90, 'backlinks' => 1, 'is_own_website' => false, 'dofollow_pages' => 1, 'spam_score' => 80, 'first_fetched_at' => now(), 'last_fetched_at' => now()]);
+    App\Models\Web\SeoReferringDomain::create(['domain' => 'aw-test-authority.co.uk', 'referring_domain' => 'awgifts.sk', 'rank' => 90, 'backlinks' => 1, 'is_own_website' => true, 'dofollow_pages' => 1, 'spam_score' => 0, 'first_fetched_at' => now(), 'last_fetched_at' => now()]);
+
+    $site->competitors()->delete();
+    foreach (['aw-test-rival-a.com' => 50, 'aw-test-rival-b.com' => 60, 'aw-test-rival-c.com' => 70] as $rival => $rank) {
+        $site->competitors()->create(['domain' => $rival]);
+        $links($rival, ['ref.'.$rival => $rank]);
+    }
+
+    $audit = $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]);
+    $score = ScoreSeoAudit::run($audit)->scores()->where('score_key', 'authority_rating')->sole();
+    $parts = collect($score->components)->keyBy('key');
+
+    expect($score->details['link_power'])->toBe(0.68)
+        ->and($score->benchmark)->toBe(['type' => 'competitors', 'domains' => 3])
+        ->and($parts['link_power']['benchmark_median'])->toBe(0.36)
+        ->and($parts['link_health']['toxic_share'])->toBe(0.3333)
+        ->and($parts['link_health']['broken_share'])->toBe(0.1)
+        ->and(round(100 - (float) $score->score, 2))->toEqualWithDelta(collect($score->components)->sum('points_lost'), 0.01)
+        ->and($audit->refresh()->formula_version)->toBe('1.0');
+
+    $site->competitors()->delete();
+    $again = ScoreSeoAudit::run($audit)->scores()->where('score_key', 'authority_rating')->sole();
+
+    expect($again->missing)->toContain('link_power');
+});
+
+test('Visibility leaves out brand traffic, scores share of voice and AI Overview share, and its points lost add up', function () {
+    $site     = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $country  = $site->country_code;
+    $language = $site->language_code;
+    $site->update(['brand_terms' => ['awtestbrand']]);
+    $site->competitors()->delete();
+    $site->trackedKeywords()->where('keyword', 'like', 'aw test vis%')->delete();
+    App\Models\Web\SeoKeyword::where('seo_site_id', $site->id)->where('keyword', 'like', 'aw test vis%')->delete();
+
+    $overview = fn (string $domain, float $traffic, int $top10) => App\Models\Web\SeoDomainOverview::updateOrCreate(
+        ['domain' => $domain, 'country_code' => $country, 'language_code' => $language, 'date' => today()],
+        ['organic_keywords' => 10, 'estimated_traffic' => $traffic, 'top_3' => 1, 'top_10' => $top10, 'stored_keywords' => 1]
+    );
+
+    $overview($site->domain, 1000, 50);
+    App\Models\Web\SeoDomainKeyword::where('domain', $site->domain)->where('country_code', $country)->where('language_code', $language)->delete();
+    App\Models\Web\SeoDomainKeyword::insert([
+        ['domain' => $site->domain, 'country_code' => $country, 'language_code' => $language, 'keyword' => 'awtestbrand shop', 'position' => 1, 'estimated_traffic' => 400, 'fetched_at' => now(), 'created_at' => now(), 'updated_at' => now()],
+        ['domain' => $site->domain, 'country_code' => $country, 'language_code' => $language, 'keyword' => 'crystals', 'position' => 3, 'estimated_traffic' => 100, 'fetched_at' => now(), 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    foreach (['aw-test-vis-a.com', 'aw-test-vis-b.com', 'aw-test-vis-c.com'] as $rival) {
+        $site->competitors()->create(['domain' => $rival, 'brand_terms' => []]);
+        $overview($rival, 600, 50);
+    }
+
+    foreach ([['aw test vis one', 1, true], ['aw test vis two', 30, false]] as [$keyword, $position, $inAiOverview]) {
+        $site->trackedKeywords()->create(['keyword' => $keyword, 'country_code' => $country, 'language_code' => $language, 'device' => 'desktop', 'frequency' => 'weekly', 'is_active' => true, 'last_checked_at' => now(), 'position' => $position, 'serp_features' => ['ai_overview'], 'in_ai_overview' => $inAiOverview]);
+        App\Models\Web\SeoKeyword::create(['seo_site_id' => $site->id, 'keyword' => $keyword, 'country_code' => $country, 'language_code' => $language, 'avg_monthly_searches' => 100, 'source' => 'test', 'fetched_at' => now()]);
+    }
+
+    $audit = $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]);
+    $score = ScoreSeoAudit::run($audit)->scores()->where('score_key', 'visibility')->sole();
+    $parts = collect($score->components)->keyBy('key');
+
+    expect($score->details['non_brand_traffic'])->toEqual(600)
+        ->and($parts['O1']['score'])->toEqual(50)
+        ->and($parts['O2']['score'])->toEqual(50)
+        ->and($parts['O3']['score'])->toEqual(50)
+        ->and($parts['A2']['score'])->toEqual(50)
+        ->and($score->missing)->toContain('A1')
+        ->and((float) $score->score)->toBe(50.0)
+        ->and(round(100 - (float) $score->score, 2))->toEqualWithDelta(collect($score->components)->sum('points_lost'), 0.01);
+});
+
+test('Site Health weighs pages by depth, its points lost add up, clearing an issue restores its share, and gates cap it', function () {
+    $site  = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $crawl = App\Models\Web\Crawl::create(['website_id' => $this->website->id, 'seo_site_id' => $site->id, 'type' => 'audit', 'state' => 'finish', 'finish_reason' => 'completed', 'trigger' => 'user', 'depth' => 0, 'concurrency' => 1, 'is_full_audit' => true]);
+
+    $page = fn (string $path, int $depth, int $status = 200) => DB::table('crawl_pages')->insertGetId(['crawl_id' => $crawl->id, 'url' => 'https://'.$site->domain.$path, 'url_hash' => md5('https://'.$site->domain.$path), 'depth' => $depth, 'status_code' => $status, 'is_indexable' => true]);
+
+    $home  = $page('/', 0);
+    $pages = collect(range(1, 59))->map(fn ($i) => $page('/p'.$i, 1));
+
+    // Half the depth-1 pages miss their meta description: share = 30 × 0.5 / (1 + 59 × 0.5)
+    foreach ($pages->take(30) as $pageId) {
+        DB::table('crawl_issues')->insert(['crawl_id' => $crawl->id, 'crawl_page_id' => $pageId, 'type' => 'missing_meta_description', 'severity' => 'warning', 'created_at' => now()]);
+    }
+
+    $audit = $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]);
+    $score = fn () => ScoreSeoAudit::run($audit)->scores()->where('score_key', 'site_health')->sole();
+
+    $health = $score();
+    $meta   = collect($health->components)->firstWhere('group', 'meta_descriptions');
+
+    expect($meta['points_lost'])->toEqual(round(5 * 15 / 30.5, 2))
+        ->and($meta['pages'])->toBe(30)
+        ->and((float) $health->score)->toBe(round(100 - 5 * 15 / 30.5, 2))
+        ->and($health->gate)->toBeNull()
+        ->and((float) $health->margin)->toBe(0.0)
+        ->and($health->details['sub_scores']['on_page'])->toEqual(round(100 - 2 * 5 * 15 / 30.5, 2))
+        ->and(round(100 - $health->details['score_before_gate'], 2))->toEqualWithDelta(collect($health->components)->sum('points_lost'), 0.01);
+
+    DB::table('crawl_issues')->where('crawl_id', $crawl->id)->delete();
+    expect((float) $score()->score)->toBe(100.0);
+
+    DB::table('crawl_pages')->where('id', $home)->update(['status_code' => 500]);
+    $gated = $score();
+
+    expect($gated->gate)->toBe('homepage_unavailable')
+        ->and((float) $gated->score)->toBe(30.0);
+});
+
+test('a snapshot keeps the top keywords by estimated traffic and pages by the traffic they bring; Free sites store fewer keywords', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-top.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $site->update(['plan' => SeoSitePlanEnum::FREE]);
+    App\Models\Web\SeoDomainKeyword::where('domain', 'aw-test-top.co.uk')->delete();
+    $keyword = fn (string $keyword, int $position, float $traffic, string $url, array $features = []) => App\Models\Web\SeoDomainKeyword::create([
+        'domain'            => 'aw-test-top.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'keyword' => $keyword, 'position' => $position,
+        'url'               => $url, 'search_volume' => 1000, 'estimated_traffic' => $traffic, 'serp_features' => $features, 'fetched_at' => now(),
+    ]);
+    $keyword('candles', 4, 50, 'https://aw-test-top.co.uk/candles', ['ai_overview']);
+    $keyword('soap', 1, 300, 'https://aw-test-top.co.uk/soap');
+    $keyword('soap bars', 12, 20, 'https://aw-test-top.co.uk/soap');
+    // No estimated traffic: last, not first (Postgres sorts NULL first in DESC)
+    App\Models\Web\SeoDomainKeyword::create(['domain' => 'aw-test-top.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'keyword' => 'soap dish', 'position' => 40, 'url' => 'https://aw-test-top.co.uk/dish', 'fetched_at' => now()]);
+
+    $figures = TakeSeoAuditSnapshot::run($site);
+
+    expect(collect($figures['top_keywords'])->pluck('keyword')->all())->toBe(['soap', 'candles', 'soap bars', 'soap dish'])
+        ->and($figures['top_keywords'][1]['serp_features'])->toBe(['ai_overview'])
+        ->and($figures['top_pages'][0])->toEqual(['url' => 'https://aw-test-top.co.uk/soap', 'keywords' => 2, 'estimated_traffic' => 320])
+        ->and($site->keywordLimit())->toBe(100)
+        ->and(tap($site)->update(['plan' => SeoSitePlanEnum::PAID])->keywordLimit())->toBe(App\Actions\Web\Seo\FetchDomainKeywords::MAX_KEYWORDS);
+});
+
+test('a domain overview keeps traffic value, all positions, keyword movement and paid search, and ranked keywords are asked by estimated traffic', function () {
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    App\Models\Web\SeoDomainOverview::where('domain', 'aw-test-overview.co.uk')->delete();
+    $task = fn (array $result) => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'cost' => 0.01, 'tasks' => [['status_code' => 20000, 'result' => [$result]]]]);
+    Illuminate\Support\Facades\Http::fake([
+        '*locations_and_languages*' => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'tasks' => [['status_code' => 20000, 'result' => [['location_code' => 2826, 'location_type' => 'Country', 'country_iso_code' => 'GB', 'available_languages' => [['language_code' => 'en']]]]]]]),
+        '*ranked_keywords*'         => $task(['items_count' => 1, 'metrics' => ['organic' => [
+            'pos_1'  => 2, 'pos_2_3' => 3, 'pos_4_10' => 5, 'pos_11_20' => 10, 'etv' => 120.5, 'count' => 20,
+            'estimated_paid_traffic_cost' => 88.4, 'is_new' => 4, 'is_up' => 3, 'is_down' => 2, 'is_lost' => 1,
+        ]], 'items' => [['keyword_data' => ['keyword' => 'soap', 'keyword_info' => ['search_volume' => 500]], 'ranked_serp_element' => ['serp_item' => ['rank_group' => 1, 'etv' => 90, 'url' => 'https://aw-test-overview.co.uk/soap']]]]]),
+        '*domain_rank_overview*'    => $task(['items' => [['metrics' => ['paid' => ['count' => 7, 'etv' => 30.2, 'estimated_paid_traffic_cost' => 12.6]]]]]),
+    ]);
+
+    $overview = App\Actions\Web\Seo\FetchDomainKeywords::run('aw-test-overview.co.uk', 'GB', 'en', null, true, 100);
+
+    expect($overview->only(['organic_keywords', 'top_3', 'top_10', 'new_keywords', 'up_keywords', 'down_keywords', 'lost_keywords', 'paid_keywords', 'stored_keywords']))
+        ->toEqual(['organic_keywords' => 20, 'top_3' => 5, 'top_10' => 10, 'new_keywords' => 4, 'up_keywords' => 3, 'down_keywords' => 2, 'lost_keywords' => 1, 'paid_keywords' => 7, 'stored_keywords' => 1])
+        ->and((float) $overview->traffic_value)->toBe(88.4)
+        ->and((float) $overview->paid_traffic)->toBe(30.2)
+        ->and($overview->refresh()->positions)->toBe(['1' => 2, '2_3' => 3, '4_10' => 5, '11_20' => 10]);
+
+    Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), 'ranked_keywords')
+        && $request->data()[0]['order_by'] === ['ranked_serp_element.serp_item.etv,desc'] && $request->data()[0]['limit'] === 100);
+});
+
+test('an external site is crawled from the host it redirects to, as our bot, within robots.txt, on that host only', function () {
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    Illuminate\Support\Sleep::fake();
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-crawl.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $html = fn (string $body) => Illuminate\Support\Facades\Http::response("<html><head><title>Test</title></head><body>$body</body></html>", 200, ['Content-Type' => 'text/html']);
+    Illuminate\Support\Facades\Http::fake([
+        'https://aw-test-crawl.co.uk/'            => Illuminate\Support\Facades\Http::response('', 301, ['Location' => 'https://www.aw-test-crawl.co.uk/']),
+        'https://www.aw-test-crawl.co.uk/robots.txt' => Illuminate\Support\Facades\Http::response("User-agent: *\nDisallow: /private\nCrawl-delay: 3"),
+        'https://www.aw-test-crawl.co.uk/sitemap.xml' => Illuminate\Support\Facades\Http::response('', 404),
+        'https://www.aw-test-crawl.co.uk/a'       => $html('<p>A</p>'),
+        'https://www.aw-test-crawl.co.uk/'        => $html('<a href="/a">A</a><a href="/private/x">X</a><a href="https://shop.aw-test-crawl.co.uk/b">B</a>'),
+        '*'                                       => Illuminate\Support\Facades\Http::response('', 404),
+    ]);
+
+    $crawl = AuditWebsite::startForSeoSite($site, CrawlTriggerEnum::USER);
+
+    expect($crawl->base_url)->toBe('https://www.aw-test-crawl.co.uk')
+        ->and($crawl->website_id)->toBeNull()
+        ->and($crawl->concurrency)->toBe(1)
+        ->and($crawl->max_pages)->toBe(AuditWebsite::FREE_MAX_PAGES)
+        ->and(AuditWebsite::config(tap($crawl)->update(['config' => ['respect_robots_txt' => false, 'crawl_subdomains' => true]]))['respect_robots_txt'])->toBeTrue();
+
+    $crawl = AuditWebsite::make()->handle($crawl->refresh(), 0, true);
+
+    expect($crawl->finish_reason)->toBe('completed')
+        ->and(DB::table('crawl_pages')->where('crawl_id', $crawl->id)->orderBy('url')->pluck('url')->all())->toBe(['https://www.aw-test-crawl.co.uk/', 'https://www.aw-test-crawl.co.uk/a'])
+        ->and(App\Services\SiteAudit\RobotsTxt::parse("User-agent: *\nCrawl-delay: 3", 'AikuSiteAuditBot')->crawlDelay())->toBe(3.0);
+
+    Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->url() === 'https://www.aw-test-crawl.co.uk/a' && $request->header('User-Agent')[0] === AuditWebsite::EXTERNAL_USER_AGENT);
+    Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => str_contains($request->url(), '/private'));
+    // Crawl-delay of 3 seconds: two pages, one at a time
+    Illuminate\Support\Sleep::assertSlept(fn ($duration) => $duration->totalMicroseconds > 2_000_000, 2);
+});
+
+test('an external crawl stops as Blocked by site when refused, and as blocked after repeated 429s; Site Health then says so', function () {
+    Illuminate\Support\Sleep::fake();
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-blocked.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en']
+    );
+    $status = 403;
+    Illuminate\Support\Facades\Http::fake(function ($request) use (&$status) {
+        return Illuminate\Support\Facades\Http::response('', $request->url() === 'https://aw-test-blocked.co.uk/' ? $status : 404);
+    });
+    $crawlWith = function (int $answer) use ($site, &$status) {
+        $status = $answer;
+
+        return AuditWebsite::make()->handle(AuditWebsite::startForSeoSite($site, CrawlTriggerEnum::USER), 0, true);
+    };
+
+    expect($crawlWith(403)->finish_reason)->toBe('blocked_by_site')
+        ->and($crawlWith(429)->finish_reason)->toBe('blocked');
+
+    $audit = $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]);
+    ScoreSeoAudit::make()->handle($audit, 'site_health');
+
+    expect($audit->scores()->where('score_key', 'site_health')->first()->details['reason'])->toBe('blocked')
+        ->and($audit->scores()->count())->toBe(1);
+});
+
+test('a page linking to a broken page of the site gets broken_internal_link, and robots.txt blocking the homepage caps Site Health', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-derived.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en']
+    );
+    App\Models\Web\Crawl::where('seo_site_id', $site->id)->delete();
+    $crawl = App\Models\Web\Crawl::create(['seo_site_id' => $site->id, 'type' => 'audit', 'state' => 'finish', 'finish_reason' => 'completed', 'trigger' => 'user', 'depth' => 0, 'concurrency' => 1, 'is_full_audit' => true]);
+    $url   = fn (string $path) => 'https://www.aw-test-derived.co.uk'.$path;
+    $page  = fn (string $path, int $depth, int $status = 200) => DB::table('crawl_pages')->insertGetId([
+        'crawl_id' => $crawl->id, 'url' => $url($path), 'url_hash' => md5($url($path)), 'depth' => $depth, 'link_depth' => $depth, 'status_code' => $status, 'is_indexable' => $status === 200,
+        'content_type' => 'text/html', 'title' => 'Page '.$path, 'canonical' => $url($path),
+    ]);
+    $link = fn (string $from, string $to) => DB::table('crawl_links')->insert(['crawl_id' => $crawl->id, 'from_url_hash' => md5($url($from)), 'to_url' => $url($to), 'to_url_hash' => md5($url($to)), 'kind' => 'hyperlink', 'is_internal' => true]);
+
+    $home = $page('/', 0);
+    $page('/gone', 1, 404);
+    collect(range(1, 55))->each(fn ($i) => $page('/p'.$i, 1));
+    $link('/', '/gone');
+    $link('/', '/p1');
+    $link('/p1', '/p2');
+
+    App\Actions\Web\Crawl\DetectCrawlIssues::run($crawl);
+    $broken = DB::table('crawl_issues')->where('crawl_id', $crawl->id)->where('type', 'broken_internal_link')->get();
+
+    expect($broken)->toHaveCount(1)
+        ->and($broken->first()->crawl_page_id)->toBe($home)
+        ->and(json_decode($broken->first()->details, true))->toMatchArray(['count' => 1, 'links' => [$url('/gone')]]);
+
+    DB::table('crawl_resources')->insert(['crawl_id' => $crawl->id, 'kind' => AuditWebsite::BLOCKED_BY_ROBOTS, 'url' => $url('/'), 'url_hash' => md5('robots'.$crawl->id), 'fetch_error' => 'Blocked by robots.txt', 'created_at' => now()]);
+    $audit = $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]);
+    $health = ScoreSeoAudit::make()->handle($audit, 'site_health')->scores()->where('score_key', 'site_health')->sole();
+
+    expect($health->gate)->toBe('homepage_blocked_by_robots')
+        ->and((float) $health->score)->toBe(30.0)
+        ->and(collect($health->components)->firstWhere('group', 'broken_internal_links')['pages'])->toBe(1);
+});
+
+test('the AI review of an external crawl picks the home page and the pages its keywords bring most traffic to', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-review.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en']
+    );
+    App\Models\Web\SeoDomainKeyword::where('domain', 'aw-test-review.co.uk')->delete();
+    $crawl = App\Models\Web\Crawl::create(['seo_site_id' => $site->id, 'type' => 'audit', 'state' => 'finish', 'finish_reason' => 'completed', 'trigger' => 'user', 'depth' => 0, 'concurrency' => 1, 'is_full_audit' => true]);
+    $url   = fn (string $path) => 'https://www.aw-test-review.co.uk'.$path;
+    foreach (['/' => 0, '/soap' => 1, '/candles' => 1, '/quiet' => 1] as $path => $depth) {
+        DB::table('crawl_pages')->insert(['crawl_id' => $crawl->id, 'url' => $url($path), 'url_hash' => md5($url($path)), 'depth' => $depth, 'link_depth' => $depth, 'status_code' => 200, 'is_indexable' => true]);
+    }
+    foreach ([['soap', '/soap', 50], ['candles', '/candles', 200], ['candle gifts', '/candles', 30]] as [$keyword, $path, $traffic]) {
+        App\Models\Web\SeoDomainKeyword::create(['domain' => 'aw-test-review.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'keyword' => $keyword, 'position' => 3, 'url' => $url($path), 'search_volume' => 100, 'estimated_traffic' => $traffic, 'fetched_at' => now()]);
+    }
+
+    expect(App\Actions\Web\Crawl\ReviewSiteAuditPagesWithAi::make()->pagesToReview($crawl)->pluck('url')->all())->toBe([$url('/'), $url('/candles'), $url('/soap')]);
+});
+
+test('PageSpeed of the home page keeps the score, real-user Core Web Vitals of the page or its origin and lab measures, once a week, in the snapshot', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-speed.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    App\Models\Web\SeoPageSpeed::where('seo_site_id', $site->id)->delete();
+    $field   = ['metrics' => ['LARGEST_CONTENTFUL_PAINT_MS' => ['percentile' => 2300], 'INTERACTION_TO_NEXT_PAINT' => ['percentile' => 180], 'CUMULATIVE_LAYOUT_SHIFT_SCORE' => ['percentile' => 12]]];
+    $lab     = ['finalDisplayedUrl' => 'https://www.aw-test-speed.co.uk/', 'categories' => ['performance' => ['score' => 0.67]], 'audits' => ['largest-contentful-paint' => ['numericValue' => 3120.4], 'cumulative-layout-shift' => ['numericValue' => 0.0412], 'total-blocking-time' => ['numericValue' => 410.7]]];
+    Illuminate\Support\Facades\Http::fake(function ($request) use ($field, $lab) {
+        return Illuminate\Support\Facades\Http::response($request->data()['strategy'] === 'mobile'
+            ? ['loadingExperience' => $field, 'lighthouseResult' => $lab]
+            : ['loadingExperience' => ['metrics' => []], 'originLoadingExperience' => $field, 'lighthouseResult' => $lab]);
+    });
+
+    expect(App\Actions\Web\Seo\FetchSeoPageSpeed::run($site))->toBe(['mobile' => 'stored', 'desktop' => 'stored'])
+        ->and(App\Actions\Web\Seo\FetchSeoPageSpeed::run($site))->toBe(['mobile' => 'fresh', 'desktop' => 'fresh']);
+
+    $performance = TakeSeoAuditSnapshot::run($site)['performance'];
+
+    expect($performance['mobile'])->toMatchArray(['score' => 67, 'field_scope' => 'page', 'lcp_ms' => 2300, 'inp_ms' => 180, 'cls' => 0.12, 'lab_lcp_ms' => 3120, 'lab_cls' => 0.041, 'lab_tbt_ms' => 411, 'url' => 'https://www.aw-test-speed.co.uk/'])
+        ->and($performance['desktop']['field_scope'])->toBe('origin');
+    Illuminate\Support\Facades\Http::assertSentCount(2);
+});
+
+test('a domain profile keeps technologies for 30 days and WHOIS for 90, WHOIS only on Paid, and the snapshot and estimate use it', function () {
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-profile.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $site->update(['plan' => SeoSitePlanEnum::FREE]);
+    App\Models\Web\SeoDomainProfile::where('domain', 'aw-test-profile.co.uk')->delete();
+    $task = fn (array $result) => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'cost' => 0.01, 'tasks' => [['status_code' => 20000, 'result' => [$result]]]]);
+    Illuminate\Support\Facades\Http::fake([
+        '*domain_technologies*' => $task(['technologies' => ['web_development' => ['javascript_frameworks' => ['Vue.js']]]]),
+        '*whois*'               => $task(['items' => [['registrar' => 'Tucows Domains Inc.', 'created_datetime' => '2001-11-23 16:06:29 +00:00', 'expiration_datetime' => '2027-11-22 23:59:59 +00:00']]]),
+    ]);
+
+    $estimate = fn () => collect(GetSeoAuditEstimate::make()->handle($site->refresh())['modules'])->keyBy('module')['domain_profile']['cost'];
+
+    // Free: technologies only, WHOIS left out
+    expect($estimate())->toBe(0.01);
+    App\Actions\Web\Seo\FetchDomainProfile::run('aw-test-profile.co.uk', withWhois: $site->hasPaidFeatures());
+    Illuminate\Support\Facades\Http::assertSentCount(1);
+    expect(TakeSeoAuditSnapshot::run($site)['profile'])->toMatchArray(['whois_included' => false, 'registrar' => null])
+        ->and($estimate())->toEqual(0);
+
+    // Switched to Paid: WHOIS on the next audit
+    $site->update(['plan' => SeoSitePlanEnum::PAID]);
+    expect($estimate())->toBe(0.12);
+    App\Actions\Web\Seo\FetchDomainProfile::run('aw-test-profile.co.uk', withWhois: $site->hasPaidFeatures());
+    App\Actions\Web\Seo\FetchDomainProfile::run('aw-test-profile.co.uk', withWhois: $site->hasPaidFeatures());
+
+    Illuminate\Support\Facades\Http::assertSentCount(2);
+    expect(TakeSeoAuditSnapshot::run($site)['profile'])->toMatchArray([
+        'technologies' => ['web_development' => ['javascript_frameworks' => ['Vue.js']]],
+        'registrar'    => 'Tucows Domains Inc.', 'registered_at' => '2001-11-23', 'expires_at' => '2027-11-22',
+    ])->and($estimate())->toEqual(0);
+
+    App\Models\Web\SeoDomainProfile::where('domain', 'aw-test-profile.co.uk')->update(['technologies_date' => today()->subDays(30)]);
+
+    expect($estimate())->toBe(0.01);
+});
+
+test('an audit exports as a PDF with the figures and sources of its snapshot, the same for Free and Paid', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-pdf.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $figures = [
+        'country_code' => 'GB',
+        'site'         => ['domain' => 'aw-test-pdf.co.uk', 'keywords' => 1234, 'estimated_traffic' => 5678.9, 'positions' => ['1' => 3, '2_3' => 4], 'data_dates' => ['overview' => '2026-12-01']],
+        'top_keywords' => [['keyword' => 'lavender soap', 'position' => 2, 'search_volume' => 900, 'estimated_traffic' => 120.5, 'url' => 'https://aw-test-pdf.co.uk/soap', 'intent' => null, 'serp_features' => ['ai_overview']]],
+        'competitors'  => [['domain' => 'rival-soaps.co.uk', 'keywords' => 4321]],
+    ];
+    $audit = fn (SeoSitePlanEnum $plan) => $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'plan' => $plan, 'started_at' => now(), 'finished_at' => now(), 'figures' => $figures]);
+
+    $response = App\Actions\Web\Seo\UI\ExportSeoAuditPdf::make()->handle($site, $audit(SeoSitePlanEnum::FREE));
+
+    expect($response->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and(substr($response->getContent(), 0, 4))->toBe('%PDF');
+
+    $html = fn (SeoSitePlanEnum $plan) => view('seo.audit-pdf', ['site' => $site, 'audit' => $audit($plan), 'figures' => $figures, 'scores' => collect(), 'comparison' => null, 'topKeywords' => 25])->render();
+    $free = $html(SeoSitePlanEnum::FREE);
+
+    expect($free)->toContain('1,234')->toContain('5,678.9')->toContain('lavender soap')->toContain('rival-soaps.co.uk')->toContain('4,321')
+        ->toContain('Source: DataForSEO. Keywords from 2026-12-01')
+        ->not->toContain('watermark')
+        ->and(str_replace(' · Paid</div>', ' · Free</div>', $html(SeoSitePlanEnum::PAID)))->toBe($free);
+});
+
+test('the SEO menu holds the SEO tools of the group SEO team, WebOps keeps the rest, and the old SEO URLs redirect', function () {
+    $navigation = App\Actions\UI\Grp\Layout\GetGroupNavigation::make()->handle($this->user);
+
+    expect(collect($navigation['seo']['topMenu']['subSections'])->pluck('route.name')->all())->toBe(['grp.seo.sites.index', 'grp.seo.crawler.index', 'grp.seo.api_usage'])
+        ->and(collect($navigation['website']['topMenu']['subSections'])->pluck('route.name')->all())->toBe(['grp.websites.index', 'grp.websites.google_tag_manager.index'])
+        ->and(parse_url(route('grp.seo.sites.show', 46), PHP_URL_PATH))->toBe('/seo/sites/46');
+
+    $old = fn (string $path) => str_replace('/seo/sites', $path, route('grp.seo.sites.index'));
+
+    Pest\Laravel\actingAs($this->user);
+    Pest\Laravel\get($old('/websites/seo/portfolio'))->assertStatus(301)->assertRedirectContains('/seo/sites');
+    Pest\Laravel\get($old('/websites/seo/sites/46'))->assertStatus(301)->assertRedirectContains('/seo/sites/46');
+    Pest\Laravel\get($old('/websites/crawler/12/structure'))->assertStatus(301)->assertRedirectContains('/seo/crawler/12/structure');
+});
+
+test('the workspace of an SEO site shows every tab of our own sites, and never the internal-only tabs of an external site', function () {
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $external = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-workspace.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $tabs = fn (SeoSite $site) => array_keys(App\Enums\UI\Web\SeoSiteTabsEnum::workspace($site, App\Enums\UI\Web\SeoSiteTabsEnum::OVERVIEW)['navigation']);
+
+    $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($internal, App\Enums\UI\Web\SeoSiteTabsEnum::SEARCH_CONSOLE);
+
+    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'search_console', 'page_speed', 'missing_pages', 'content'])
+        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit'])
+        ->and($workspace['current'])->toBe('search_console')
+        ->and($workspace['routes']['search_console'])->toBe(['name' => 'grp.seo.sites.search_console', 'parameters' => [$internal->id]]);
+});
+
+test('the SEO team manages the competitors of any SEO site from its Competitors tab, at most five, and the shop page redirects there', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-rivals.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $site->competitors()->delete();
+    Pest\Laravel\actingAs($this->user);
+    $add = fn (string $domain) => Pest\Laravel\post(route('grp.models.group.seo_site.competitor.store', $site->id), ['domain' => $domain]);
+
+    $add('https://www.Rival-One.co.uk/shop')->assertSessionHasNoErrors();
+    $add('rival-one.co.uk')->assertSessionHasErrors('domain');
+    $add('aw-test-rivals.co.uk')->assertSessionHasErrors('domain');
+    foreach (['rival-two.co.uk', 'rival-three.co.uk', 'rival-four.co.uk', 'rival-five.co.uk'] as $domain) {
+        $add($domain)->assertSessionHasNoErrors();
+    }
+    $add('rival-six.co.uk')->assertSessionHasErrors('domain');
+
+    $competitor = $site->competitors()->where('domain', 'rival-one.co.uk')->sole();
+
+    expect($site->competitors()->count())->toBe(5)
+        ->and($competitor->brand_terms)->toBe(['rival-one', 'rival one']);
+
+    Pest\Laravel\patch(route('grp.models.seo_competitor.update', $competitor->id), ['label' => 'Rival', 'brand_terms' => 'Rival One, RIVAL, rival'])->assertSessionHasNoErrors();
+    expect($competitor->refresh()->only(['label', 'brand_terms']))->toBe(['label' => 'Rival', 'brand_terms' => ['rival one', 'rival']]);
+
+    Pest\Laravel\delete(route('grp.models.seo_competitor.delete', $competitor->id));
+    expect($site->competitors()->count())->toBe(4);
+
+    Pest\Laravel\get(route('grp.seo.sites.competitors', [$site->id, 'tab' => 'keyword_gap']))
+        ->assertOk()
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Org/Web/SeoSiteCompetitors', false)
+            ->where('workspace.current', 'competitors')
+            ->where('maxCompetitors', 5)
+            ->where('keyword_gap.paid_only', true));
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    Pest\Laravel\get(route('grp.org.shops.show.seo.competitors.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'comparison']))
+        ->assertStatus(301)
+        ->assertRedirectContains('/seo/sites/'.$internal->id.'/competitors?tab=comparison');
+});
+
+test('the Backlinks tab works for any SEO site: summary and referring domains on every plan, the link list and the gap on Paid, and the shop page redirects there, INI-712', function () {
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    Pest\Laravel\actingAs($this->user);
+
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-links.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    App\Models\Web\SeoBacklink::where('seo_site_id', $site->id)->delete();
+    App\Models\Web\SeoBacklinkSummary::where('domain', $site->domain)->delete();
+    App\Models\Web\SeoReferringDomain::where('domain', $site->domain)->delete();
+
+    $task = fn (array $result) => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'cost' => 0.01, 'tasks' => [['status_code' => 20000, 'result' => [$result]]]]);
+    Illuminate\Support\Facades\Http::fake([
+        '*backlinks/summary/live*'           => $task(['rank' => 40, 'backlinks' => 12, 'referring_domains' => 2, 'referring_main_domains' => 2]),
+        '*backlinks/referring_domains/live*' => $task(['total_count' => 2, 'items' => [['domain' => 'blog-a.com', 'rank' => 50, 'backlinks' => 10], ['domain' => 'blog-b.com', 'rank' => 20, 'backlinks' => 2]]]),
+        '*backlinks/backlinks/live*'         => $task(['items' => [['url_from' => 'https://blog-a.com/post', 'url_to' => 'https://aw-test-links.co.uk/soap', 'domain_from' => 'blog-a.com', 'domain_from_rank' => 50, 'anchor' => 'lavender soap', 'dofollow' => true]]]),
+    ]);
+    $props = fn (string $tab) => json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.backlinks', [$site->id, 'tab' => $tab]))->assertOk()->viewData('page')['props']), true);
+
+    // Free: the summary and the referring domains, not the link list
+    App\Actions\Web\Seo\FetchBacklinks::run($site);
+
+    expect(App\Models\Web\SeoBacklink::where('seo_site_id', $site->id)->count())->toBe(0)
+        ->and($props('overview')['overview']['latest']['referring_domains'])->toBe(2)
+        ->and(collect($props('referring_domains')['referring_domains']['data'])->pluck('referring_domain')->all())->toBe(['blog-a.com', 'blog-b.com'])
+        ->and($props('backlinks')['backlinks'])->toBe(['paid_only' => true])
+        ->and($props('gap')['gap'])->toBe(['paid_only' => true])
+        ->and($props('overview')['workspace']['current'])->toBe('backlinks')
+        ->and($props('overview')['fetchRoute'])->toBe(['name' => 'grp.models.group.seo_site.backlink_fetch.store', 'parameters' => [$site->id]]);
+
+    // Paid: the link list too, kept on the site without a website
+    $site->update(['plan' => SeoSitePlanEnum::PAID]);
+    expect(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['backlinks']['cost'])->toBe(0.24);
+
+    App\Actions\Web\Seo\FetchBacklinks::run($site);
+    $link = App\Models\Web\SeoBacklink::where('seo_site_id', $site->id)->sole();
+
+    expect($link->website_id)->toBeNull()
+        ->and($link->anchor)->toBe('lavender soap')
+        ->and(collect($props('backlinks')['backlinks']['data'])->pluck('anchor')->all())->toBe(['lavender soap'])
+        ->and($props('gap')['gap'])->toHaveKeys(['competitors', 'domains', 'max'])
+        ->and(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['backlinks']['cost'])->toBe(0.0);
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    Pest\Laravel\get(route('grp.org.shops.show.seo.backlinks.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'referring_domains']))
+        ->assertStatus(301)
+        ->assertRedirectContains('/seo/sites/'.$internal->id.'/backlinks?tab=referring_domains');
+});
+
+test('the AI visibility tab works for any SEO site: prompts, brand names, answers and citations of its own domain, and the shop page redirects there, INI-713', function () {
+    config(['services.dataforseo.login' => null, 'services.dataforseo.password' => null]);
+    Pest\Laravel\actingAs($this->user);
+
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-ai.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $site->aiPrompts()->delete();
+    $site->competitors()->delete();
+    $rival = $site->competitors()->create(['domain' => 'rival-candles.co.uk', 'label' => 'Rival Candles']);
+
+    Pest\Laravel\post(route('grp.models.group.seo_site.ai_prompt.store', $site->id), ['prompt' => 'Where can I buy scented candles in bulk?', 'country_code' => 'gb', 'language_code' => 'en'])->assertSessionHasNoErrors();
+    Pest\Laravel\post(route('grp.models.group.seo_site.ai_prompt.store', $site->id), ['prompt' => 'Where can I buy scented candles in bulk?', 'country_code' => 'GB', 'language_code' => 'en'])->assertSessionHasErrors('prompt');
+    Pest\Laravel\patch(route('grp.models.group.seo_site.ai_brand_names.update', $site->id), ['names' => ['AI Test Candles', 'ai test candles']])->assertSessionHasNoErrors();
+
+    $prompt = $site->aiPrompts()->sole();
+
+    expect($site->refresh()->ai_brand_names)->toBe(['AI Test Candles'])
+        ->and(App\Actions\Web\Seo\StoreSeoAiAnswer::brandNames($site))->toBe(['AI Test Candles']);
+
+    App\Actions\Web\Seo\StoreSeoAiAnswer::make()->handle($prompt, [
+        'datetime' => now()->toDateTimeString(),
+        'model'    => 'gpt-test',
+        'markdown' => "Good places:\n\n1. **AI Test Candles** sells in bulk\n2. **Rival Candles** has trade prices\n",
+        'sources'  => [
+            ['url' => 'https://www.aw-test-ai.co.uk/bulk', 'title' => 'Bulk candles'],
+            ['url' => 'https://rival-candles.co.uk/trade', 'title' => 'Trade'],
+        ],
+    ]);
+
+    $props = fn (string $tab) => json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.ai_visibility', [$site->id, 'tab' => $tab]))->assertOk()->viewData('page')['props']), true);
+    $latest = $props('prompts')['prompts']['prompts'][0]['latest'];
+    $cited  = $props('cited_pages')['cited_pages'];
+    $ours   = $props('overview')['overview']['brands'][0];
+
+    expect($latest['is_mentioned'])->toBeTrue()
+        ->and($latest['brand_position'])->toBe(1)
+        ->and($latest['is_cited'])->toBeTrue()
+        ->and($latest['our_citations'])->toBe([['url' => 'https://www.aw-test-ai.co.uk/bulk', 'title' => 'Bulk candles']])
+        ->and($latest['competitors'])->toBe([['name' => 'Rival Candles', 'is_mentioned' => true, 'is_cited' => true]])
+        ->and(collect($cited['pages'])->pluck('url')->all())->toBe(['https://www.aw-test-ai.co.uk/bulk'])
+        ->and(collect($cited['domains'])->firstWhere('domain', 'aw-test-ai.co.uk')['is_ours'])->toBeTrue()
+        ->and(collect($cited['domains'])->firstWhere('domain', 'rival-candles.co.uk')['competitor'])->toBe('Rival Candles')
+        ->and($ours['domain'])->toBe('aw-test-ai.co.uk')
+        ->and($ours['mention_rate'])->toEqual(100)
+        ->and($props('overview')['workspace']['current'])->toBe('ai_visibility')
+        ->and($props('overview')['runRoute'])->toBe(['name' => 'grp.models.group.seo_site.ai_visibility_run.store', 'parameters' => [$site->id]]);
+
+    Pest\Laravel\post(route('grp.models.group.seo_site.ai_visibility_run.store', $site->id))->assertSessionHasErrors('fetch');
+
+    // Scheduled runs keep to our live websites; an external site's prompts run on demand
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    Illuminate\Support\Facades\Queue::fake();
+    $prompt->update(['last_run_at' => null, 'queued_at' => null]);
+
+    App\Actions\Web\Seo\AskSeoAiPrompts::run();
+    Illuminate\Support\Facades\Queue::assertNotPushed(App\Actions\Web\Seo\AskSeoAiPrompt::class, fn ($job) => $job->parameters[0]->is($prompt));
+
+    expect(App\Actions\Web\Seo\AskSeoAiPrompts::run($site))->toBe(1);
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    Pest\Laravel\get(route('grp.org.shops.show.seo.ai_visibility.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'prompts']))
+        ->assertStatus(301)
+        ->assertRedirectContains('/seo/sites/'.$internal->id.'/ai-visibility?tab=prompts');
+});
+
+test('the Site audit tab reads the latest audit crawl of any SEO site, a capped Free crawl included, and the shop pages redirect there, INI-714', function () {
+    Pest\Laravel\actingAs($this->user);
+    Illuminate\Support\Facades\Queue::fake();
+
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-crawl.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    App\Models\Web\Crawl::where('seo_site_id', $site->id)->delete();
+
+    $crawl = App\Models\Web\Crawl::create([
+        'seo_site_id' => $site->id, 'base_url' => 'https://aw-test-crawl.co.uk', 'type' => App\Enums\Web\Crawl\CrawlTypeEnum::AUDIT, 'state' => App\Enums\Web\Crawl\CrawlStateEnum::FINISH,
+        'trigger' => CrawlTriggerEnum::USER, 'depth' => 0, 'concurrency' => 1, 'max_pages' => 100, 'is_full_audit' => false,
+        'end_at' => now(), 'health_score' => 80, 'finish_reason' => 'completed', 'urls_processed' => 1, 'number_errors' => 1,
+    ]);
+    $page = App\Models\Web\CrawlPage::create(['crawl_id' => $crawl->id, 'url' => 'https://aw-test-crawl.co.uk/soap', 'url_hash' => md5('https://aw-test-crawl.co.uk/soap'), 'status_code' => 200, 'title' => 'Soap', 'link_depth' => 1]);
+    App\Models\Web\CrawlIssue::create(['crawl_id' => $crawl->id, 'crawl_page_id' => $page->id, 'type' => App\Enums\Web\Crawl\CrawlIssueTypeEnum::MISSING_H1, 'severity' => App\Enums\Web\Crawl\CrawlIssueTypeEnum::MISSING_H1->severity()]);
+
+    $props = json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.site_audit', $site->id))->assertOk()->viewData('page')['props']), true);
+
+    expect($props['audit']['latest']['id'])->toBe($crawl->id)
+        ->and(collect($props['audit']['issues'])->pluck('type')->all())->toBe(['missing_h1'])
+        ->and($props['workspace']['current'])->toBe('site_audit')
+        ->and($props['runRoute']['name'])->toBe('grp.models.group.seo_site.site_audit.store');
+
+    $issue = json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.site_audit.issue', [$site->id, 'missing_h1']))->assertOk()->viewData('page')['props']), true);
+
+    expect(collect($issue['data']['data'])->pluck('url')->all())->toBe(['https://aw-test-crawl.co.uk/soap'])
+        ->and($issue['askToFixRoute'])->toBeNull()
+        ->and($issue['webpageParameters'])->toBeNull();
+
+    Pest\Laravel\get(route('grp.seo.sites.site_audit.pages', $site->id))->assertOk();
+    Pest\Laravel\get(route('grp.seo.sites.site_audit.export', $site->id))->assertOk()->assertDownload();
+    Pest\Laravel\get(route('grp.seo.sites.export_table', [$site->id, 'site_audit_issue_pages', 'issue_type' => 'missing_h1']))->assertOk()->assertDownload();
+
+    // Run audit now starts the external site's crawl, not a website's
+    Pest\Laravel\post(route('grp.models.group.seo_site.site_audit.store', $site->id))->assertSessionHasNoErrors();
+    $started = App\Models\Web\Crawl::where('seo_site_id', $site->id)->latest('id')->first();
+
+    expect($started->id)->not->toBe($crawl->id)
+        ->and($started->website_id)->toBeNull()
+        ->and($started->max_pages)->toBe(App\Actions\Web\Crawl\AuditWebsite::FREE_MAX_PAGES);
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    Pest\Laravel\get(route('grp.org.shops.show.seo.site_audit.issue', [$this->organisation->slug, $this->shop->slug, 'missing_h1']))
+        ->assertStatus(301)
+        ->assertRedirectContains('/seo/sites/'.$internal->id.'/site-audit/issues/missing_h1');
+    Pest\Laravel\get(route('grp.org.shops.show.seo.site_audit.show', [$this->organisation->slug, $this->shop->slug]))
+        ->assertStatus(301)
+        ->assertRedirectContains('/seo/sites/'.$internal->id.'/site-audit');
+
+    App\Models\Web\Crawl::where('seo_site_id', $site->id)->delete();
+});
+
+test('our own SEO site has Search Console, Page speed, Missing pages and Content tabs, an external one none of them, INI-715', function () {
+    Pest\Laravel\actingAs($this->user);
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $external = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-internal-tabs.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en']
+    );
+
+    $webpage = $this->website->webpages()->first() ?? App\Actions\Web\Webpage\StoreWebpage::make()->action($this->website, ['code' => 'seo-content-test', 'url' => 'seo-content-test', 'type' => App\Enums\Web\Webpage\WebpageTypeEnum::CONTENT, 'sub_type' => App\Enums\Web\Webpage\WebpageSubTypeEnum::CONTENT]);
+    $suggestion = App\Models\Web\SeoContentSuggestion::create([
+        'website_id' => $this->website->id, 'webpage_id' => $webpage->id, 'field' => 'description', 'current_value' => null, 'suggestion' => 'A clear meta description of this test page.',
+        'reason' => 'missing_meta_description', 'state' => App\Enums\Web\Seo\SeoContentSuggestionStateEnum::PENDING,
+    ]);
+
+    foreach (['search_console' => 'search_queries', 'page_speed' => 'data', 'missing_pages' => 'missing_pages', 'content' => 'suggestions'] as $tab => $prop) {
+        $props = json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.'.$tab, $internal->id))->assertOk()->viewData('page')['props']), true);
+
+        expect($props['workspace']['current'])->toBe($tab)
+            ->and($props)->toHaveKey($prop);
+
+        Pest\Laravel\get(route('grp.seo.sites.'.$tab, $external->id))->assertNotFound();
+    }
+
+    $content = json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.content', $internal->id))->viewData('page')['props']), true);
+
+    expect(collect($content['suggestions'])->firstWhere('id', $suggestion->id)['webpage']['code'])->toBe($webpage->code)
+        ->and($content['content_briefs']['storeRoute'])->toBe(['name' => 'grp.models.group.seo_site.content_brief.store', 'parameters' => [$internal->id]]);
+
+    Pest\Laravel\patch(route('grp.models.seo_content_suggestion.dismiss', $suggestion->id))->assertSessionHasNoErrors();
+
+    expect($suggestion->refresh()->state)->toBe(App\Enums\Web\Seo\SeoContentSuggestionStateEnum::DISMISSED);
+});
+
+test('SEO > Site crawler lists the audit crawls of every SEO site, external ones included, and WebOps only the cache warming crawls, INI-716', function () {
+    Pest\Laravel\actingAs($this->user);
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $external = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-crawler-split.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $crawl = fn (array $attributes) => App\Models\Web\Crawl::create([
+        'base_url' => 'https://example.test', 'state' => App\Enums\Web\Crawl\CrawlStateEnum::FINISH, 'trigger' => CrawlTriggerEnum::USER, 'depth' => 0, 'concurrency' => 1, ...$attributes,
+    ]);
+
+    $externalAudit = $crawl(['seo_site_id' => $external->id, 'type' => App\Enums\Web\Crawl\CrawlTypeEnum::AUDIT, 'name' => 'split external']);
+    $internalAudit = $crawl(['website_id' => $this->website->id, 'type' => App\Enums\Web\Crawl\CrawlTypeEnum::AUDIT, 'name' => 'split internal']);
+    $cacheWarming  = $crawl(['website_id' => $this->website->id, 'type' => App\Enums\Web\Crawl\CrawlTypeEnum::HTML, 'name' => 'split warming']);
+
+    $listed = fn (array $query = []) => collect(json_decode(json_encode(Pest\Laravel\get(route('grp.seo.crawler.index', [...$query, 'filter' => ['global' => 'split']]))->assertOk()->viewData('page')['props']['data']), true)['data']);
+
+    expect($listed()->pluck('id')->sort()->values()->all())->toBe(collect([$externalAudit->id, $internalAudit->id])->sort()->values()->all())
+        ->and($listed()->firstWhere('id', $externalAudit->id)['website_domain'])->toBe('aw-test-crawler-split.co.uk')
+        ->and($listed(['site' => $external->id])->pluck('id')->all())->toBe([$externalAudit->id])
+        ->and($listed(['site' => $internal->id])->pluck('id')->all())->toBe([$internalAudit->id]);
+
+    app()->instance('request', Illuminate\Http\Request::create('/'));
+    expect(App\Actions\Web\Crawl\UI\IndexCrawls::make()->handle($this->website)->getCollection()->pluck('id')->all())->toContain($cacheWarming->id)->not->toContain($internalAudit->id);
+
+    App\Models\Web\Crawl::whereKey([$externalAudit->id, $internalAudit->id, $cacheWarming->id])->delete();
+});
+
+test('traffic opens from Website analytics, and the old shop SEO dashboard addresses land on Traffic or on the SEO site, INI-717', function () {
+    Pest\Laravel\actingAs($this->user);
+
+    $site    = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $webpage = $this->website->webpages()->firstOrFail();
+    $old     = fn (string $name, array $extra = []) => route('grp.org.shops.show.seo.'.$name, [$this->organisation->slug, $this->shop->slug, ...$extra]);
+    $traffic = fn (string $name = '', array $extra = []) => route('grp.org.shops.show.web.analytics.traffic'.$name, [$this->organisation->slug, $this->shop->slug, $this->website->slug, ...$extra]);
+
+    Pest\Laravel\get($traffic('', ['tab' => 'visitors']))
+        ->assertOk()
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Org/Web/WebsiteTraffic', false)
+            ->where('pageTabs.current', 'visitors')
+            ->has('visitors.table'));
+    Pest\Laravel\get($traffic('.webpage', [$webpage->slug]))->assertOk();
+
+    Pest\Laravel\get($old('dashboard'))->assertStatus(301)->assertRedirect($traffic());
+    Pest\Laravel\get($old('dashboard', ['tab' => 'journey']))->assertRedirect($traffic('', ['tab' => 'journey']));
+    Pest\Laravel\get($old('visitors.index'))->assertRedirect($traffic('', ['tab' => 'visitors']));
+    Pest\Laravel\get($old('page_views.index'))->assertRedirect($traffic('', ['tab' => 'page_views']));
+    Pest\Laravel\get($old('visitors.webpage', [$webpage->slug]))->assertRedirect($traffic('.webpage', [$webpage->slug]));
+    Pest\Laravel\get($old('page_views.visitor', [123]))->assertRedirect($traffic('.visitor', [123]));
+    Pest\Laravel\get($old('not_found.index'))->assertRedirect(route('grp.seo.sites.missing_pages', $site->id));
+    Pest\Laravel\get($old('dashboard', ['tab' => 'missing_pages']))->assertRedirect(route('grp.seo.sites.missing_pages', $site->id));
+    Pest\Laravel\get($old('dashboard', ['table' => 'search_opportunities']))->assertRedirect(route('grp.seo.sites.search_console', [$site->id, 'tab' => 'search_opportunities']));
+    Pest\Laravel\get($old('dashboard', ['table' => 'page_speed']))->assertRedirect(route('grp.seo.sites.page_speed', $site->id));
+});
+
+test('the SEO team subscribes to the weekly report of any SEO site, and an external site gets the parts that need no website of ours, INI-718', function () {
+    Pest\Laravel\actingAs($this->user);
+    Illuminate\Support\Facades\Notification::fake();
+
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-weekly.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en']
+    );
+    App\Models\Web\SeoReportSubscription::where('seo_site_id', $site->id)->delete();
+    $site->trackedKeywords()->create([
+        'keyword' => 'weekly soap', 'country_code' => 'GB', 'language_code' => 'en', 'device' => App\Enums\Web\Seo\SeoKeywordDeviceEnum::DESKTOP, 'frequency' => 'weekly',
+        'position' => 3, 'previous_position' => 8, 'last_checked_at' => now(), 'previous_checked_at' => now()->subWeek(),
+    ]);
+    App\Models\Web\SeoBacklinkSummary::updateOrCreate(['domain' => $site->domain, 'date' => today()], ['backlinks' => 10, 'referring_domains' => 4, 'referring_main_domains' => 4]);
+
+    $header = fn () => json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.show', $site->id))->assertOk()->viewData('page')['props']['site']), true)['report_subscription'];
+
+    expect($header())->toBe(['is_subscribed' => false, 'route' => ['name' => 'grp.models.group.seo_site.report_subscription.toggle', 'parameters' => [$site->id]]]);
+
+    Pest\Laravel\post(route('grp.models.group.seo_site.report_subscription.toggle', $site->id))->assertSessionHasNoErrors();
+
+    expect($header()['is_subscribed'])->toBeTrue()
+        ->and(collect(App\Actions\Web\Seo\GetSeoWeeklyReport::run($site))->pluck('title')->all())->toBe([__('Tracked keywords'), __('Backlinks')]);
+
+    App\Actions\Web\Seo\SendSeoWeeklyReports::run();
+
+    Illuminate\Support\Facades\Notification::assertSentTo($this->user, App\Notifications\SeoWeeklyReportNotification::class);
+
+    Pest\Laravel\post(route('grp.models.group.seo_site.report_subscription.toggle', $site->id));
+    expect($header()['is_subscribed'])->toBeFalse();
+});
+
+test('no shop page shows SEO any more: the shop menu has no SEO, the old shop export lands on the SEO site, and Traffic exports its own tables, INI-719', function () {
+    Pest\Laravel\actingAs($this->user);
+
+    $site = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+
+    expect(App\Actions\UI\Grp\Layout\GetShopNavigation::make()->handle($this->shop->refresh(), $this->user))->not->toHaveKey('seo');
+
+    Pest\Laravel\get(route('grp.org.shops.show.seo.export', [$this->organisation->slug, $this->shop->slug, 'tracked_keywords']))
+        ->assertStatus(301)
+        ->assertRedirect(route('grp.seo.sites.export_table', [$site->id, 'tracked_keywords']));
+
+    Pest\Laravel\get(route('grp.org.shops.show.web.analytics.traffic.export', [$this->organisation->slug, $this->shop->slug, $this->website->slug, 'top_pages']))->assertOk()->assertDownload();
+    Pest\Laravel\get(route('grp.org.shops.show.web.analytics.traffic.export', [$this->organisation->slug, $this->shop->slug, $this->website->slug, 'tracked_keywords']))->assertNotFound();
+});
+
+test('starting an audit while one is running is refused and queues nothing; a running audit started 3 hours ago is failed and a new one starts', function () {
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    Illuminate\Support\Facades\Queue::fake();
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-start.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $site->audits()->delete();
+    $budget = SeoApiBudget::monthlyBudget();
+    UpdateSeoApiBudget::make()->handle(group(), SeoApiBudget::monthSpend() + 1000);
+    Pest\Laravel\actingAs($this->user);
+    $start = fn () => Pest\Laravel\post(route('grp.models.group.seo_site.audit.store', $site->id));
+
+    try {
+        $stale = $site->audits()->create(['state' => SeoAuditStateEnum::RUNNING, 'started_at' => now()->subHours(3)]);
+        $start()->assertSessionHasNoErrors();
+        $start()->assertSessionHasErrors('audit');
+    } finally {
+        UpdateSeoApiBudget::make()->handle(group(), $budget);
+    }
+
+    expect($stale->refresh()->state)->toBe(SeoAuditStateEnum::FAILED)
+        ->and($stale->error)->toBe('The audit was interrupted.')
+        ->and($site->audits()->where('state', SeoAuditStateEnum::RUNNING)->count())->toBe(1);
+    RunSeoAudit::assertPushed(1);
+});
+
+test('an audit whose estimated cost is more than the budget left is refused', function () {
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    Illuminate\Support\Facades\Queue::fake();
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-over-budget.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $site->audits()->delete();
+    $budget = SeoApiBudget::monthlyBudget();
+    UpdateSeoApiBudget::make()->handle(group(), SeoApiBudget::monthSpend() + 0.01);
+    Pest\Laravel\actingAs($this->user);
+
+    try {
+        Pest\Laravel\post(route('grp.models.group.seo_site.audit.store', $site->id))->assertSessionHasErrors('audit');
+    } finally {
+        UpdateSeoApiBudget::make()->handle(group(), $budget);
+    }
+
+    expect($site->audits()->count())->toBe(0);
+    RunSeoAudit::assertNotPushed();
+});
+
+test('an unexpected error during an audit leaves it failed with a short message, not running', function () {
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    Illuminate\Support\Facades\Http::fake();
+    $site = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    App\Actions\Web\Seo\FetchCompetitorResearch::shouldRun()->andThrow(new RuntimeException('secret detail'));
+
+    $audit = RunSeoAudit::run($site);
+
+    expect($audit->refresh()->state)->toBe(SeoAuditStateEnum::FAILED)
+        ->and($audit->error)->not->toContain('secret detail')
+        ->and($audit->finished_at)->not->toBeNull();
+});
+
+test('a domain profile error other than the budget leaves the audit completed', function () {
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    Illuminate\Support\Facades\Http::fake();
+    $site = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    App\Actions\Web\Seo\FetchCompetitorResearch::shouldRun();
+    App\Actions\Web\Seo\FetchCompetitorTraffic::shouldRun();
+    App\Actions\Web\Seo\FetchBacklinks::shouldRun();
+    App\Actions\Web\Seo\FetchSeoAiMentions::shouldRun();
+    app()->instance(App\Actions\Web\Seo\FetchSeoPageSpeed::class, Mockery::mock(App\Actions\Web\Seo\FetchSeoPageSpeed::class)->shouldReceive('handle')->andReturn([])->getMock());
+    app()->instance(App\Actions\Web\Seo\FetchDomainProfile::class, Mockery::mock(App\Actions\Web\Seo\FetchDomainProfile::class)->shouldReceive('handle')->andThrow(new App\Services\DataForSeo\DataForSeoException('Task not found', 40400))->getMock());
+
+    $audit = RunSeoAudit::run($site);
+
+    expect($audit->refresh()->state)->toBe(SeoAuditStateEnum::COMPLETED)
+        ->and($audit->scores()->count())->toBe(3);
+});
+
+test('re-scoring Site Health keeps the formula version the audit was scored with', function () {
+    $site  = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $audit = ScoreSeoAudit::run($site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]));
+    $version = $audit->refresh()->formula_version;
+    $newer   = App\Models\Web\SeoScoreConfig::create(['formula_version' => 'test9.9', 'config' => App\Models\Web\SeoScoreConfig::current()->config]);
+
+    try {
+        ScoreSeoAudit::make()->handle($audit, 'site_health');
+    } finally {
+        $newer->delete();
+    }
+
+    expect($audit->refresh()->formula_version)->toBe($version)
+        ->and($audit->scores()->where('score_key', 'site_health')->sole()->formula_version)->toBe($version);
+});

@@ -19,7 +19,7 @@ defineProps<{
 <template>
     <div>
         <AnalyticsRetentionNotice
-            :summary="ctrans('Showing the last :days days of page views, whatever the interval above.', { days: data.retention_days })"
+            :summary="ctrans('Showing the last :days days of page views.', { days: data.retention_days })"
             :detail="ctrans('Older page views are deleted every night.')" />
         <TableWebsitePageViews :data="data.table" :tab="tab" />
     </div>

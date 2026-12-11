@@ -388,7 +388,7 @@ test('UI show family edit page tab lays out the webpage and content fields with 
     $webpage->update(['title' => 'Wholesale <b>Aroma</b> Diffusers', 'seo_data' => ['structured_data' => ['@context' => 'https://schema.org', '@type' => 'FAQPage']]]);
 
     SeoTrackedKeyword::create([
-        'shop_id'           => $this->shop->id,
+        'seo_site_id'       => App\Actions\Web\Seo\SyncSeoSites::make()->syncWebsite($this->shop->refresh()->website)->id,
         'keyword'           => 'aroma diffusers',
         'country_code'      => 'GB',
         'language_code'     => 'en',

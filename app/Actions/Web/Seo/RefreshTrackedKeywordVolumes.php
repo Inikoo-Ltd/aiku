@@ -7,7 +7,7 @@
 
 namespace App\Actions\Web\Seo;
 
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\Web\SeoTrackedKeyword;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\DataForSeoException;
@@ -42,7 +42,7 @@ class RefreshTrackedKeywordVolumes
     /**
      * @throws DataForSeoException
      */
-    public function handle(?Shop $shop = null): int
+    public function handle(?SeoSite $site = null): int
     {
         $client = DataForSeoClient::make();
 
@@ -54,9 +54,9 @@ class RefreshTrackedKeywordVolumes
 
         $groups = SeoTrackedKeyword::query()
             ->where('seo_tracked_keywords.is_active', true)
-            ->when($shop, fn ($query) => $query->where('seo_tracked_keywords.shop_id', $shop->id))
+            ->when($site, fn ($query) => $query->where('seo_tracked_keywords.seo_site_id', $site->id))
             ->leftJoin('seo_keywords', function ($join) {
-                $join->on('seo_keywords.shop_id', '=', 'seo_tracked_keywords.shop_id')
+                $join->on('seo_keywords.seo_site_id', '=', 'seo_tracked_keywords.seo_site_id')
                     ->on('seo_keywords.keyword', '=', 'seo_tracked_keywords.keyword')
                     ->on('seo_keywords.country_code', '=', 'seo_tracked_keywords.country_code')
                     ->on('seo_keywords.language_code', '=', 'seo_tracked_keywords.language_code');
@@ -65,12 +65,16 @@ class RefreshTrackedKeywordVolumes
                 ->whereNull('seo_keywords.fetched_at')
                 ->orWhere('seo_keywords.fetched_at', '<', now()->subDays(self::REFRESH_DAYS)))
             ->distinct()
-            ->get(['seo_tracked_keywords.shop_id', 'seo_tracked_keywords.keyword', 'seo_tracked_keywords.country_code', 'seo_tracked_keywords.language_code'])
-            ->groupBy(fn (SeoTrackedKeyword $trackedKeyword) => "$trackedKeyword->shop_id|$trackedKeyword->country_code|$trackedKeyword->language_code");
+            ->get(['seo_tracked_keywords.seo_site_id', 'seo_tracked_keywords.keyword', 'seo_tracked_keywords.country_code', 'seo_tracked_keywords.language_code'])
+            ->groupBy(fn (SeoTrackedKeyword $trackedKeyword) => "$trackedKeyword->seo_site_id|$trackedKeyword->country_code|$trackedKeyword->language_code");
 
         foreach ($groups as $trackedKeywords) {
             $first = $trackedKeywords->first();
-            $shop  = Shop::find($first->shop_id);
+            $site  = SeoSite::find($first->seo_site_id);
+
+            if (!$site) {
+                continue;
+            }
 
             try {
                 [$locationCode, $languageCode] = GetKeywordIdeas::make()->location($client, $first->country_code, $first->language_code);
@@ -84,7 +88,7 @@ class RefreshTrackedKeywordVolumes
                     'location_code'     => $locationCode,
                     'language_code'     => $languageCode,
                     'include_serp_info' => false,
-                ], $shop->website), '0.items') ?? [];
+                ], $site->website), '0.items') ?? [];
 
                 $ideas = collect($items)
                     ->map(fn (array $item) => GetKeywordIdeas::idea($item))
@@ -96,7 +100,7 @@ class RefreshTrackedKeywordVolumes
 
                 $ideas = $ideas->values()->all();
 
-                GetKeywordIdeas::make()->store($shop, $ideas, $first->country_code, $first->language_code);
+                GetKeywordIdeas::make()->store($site, $ideas, $first->country_code, $first->language_code);
 
                 $refreshed += count($ideas);
             }

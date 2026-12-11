@@ -269,8 +269,14 @@ class GenerateSeoContentBrief
             return ['url' => $result['url'], 'webpage_id' => null, 'clicks' => null, 'impressions' => null, 'position' => (float) $result['position']];
         }
 
+        $siteId = $brief->shop->seoSite?->id;
+
+        if (!$siteId) {
+            return null;
+        }
+
         $tracked = SeoTrackedKeyword::query()
-            ->where('shop_id', $brief->shop_id)
+            ->where('seo_site_id', $siteId)
             ->where('keyword', Str::lower($brief->keyword))
             ->where('country_code', $brief->country_code)
             ->whereNotNull('ranking_url')

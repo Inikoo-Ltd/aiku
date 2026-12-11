@@ -1,0 +1,499 @@
+<!--
+  - Author: stewicca <stewicalf@gmail.com>
+  - Copyright (c) 2026, Steven Wicca Alfredo
+  -->
+
+<script setup lang="ts">
+import { computed, ref } from "vue"
+import { Head, Link, router } from "@inertiajs/vue3"
+import { route } from "ziggy-js"
+import Select from "primevue/select"
+import Column from "primevue/column"
+import DataTable from "primevue/datatable"
+import ToggleSwitch from "primevue/toggleswitch"
+import PageHeading from "@/Components/Headings/PageHeading.vue"
+import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
+import SeoCard from "@/Components/Seo/Ui/SeoCard.vue"
+import SeoKpi from "@/Components/Seo/Ui/SeoKpi.vue"
+import SeoDelta from "@/Components/Seo/Ui/SeoDelta.vue"
+import SeoScoreGauge from "@/Components/Seo/Ui/SeoScoreGauge.vue"
+import SeoBarList from "@/Components/Seo/Ui/SeoBarList.vue"
+import { compact, positionClass, youTag } from "@/Components/Seo/Ui/seoUi"
+import { library } from "@fortawesome/fontawesome-svg-core"
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { faFilePdf, faExclamationTriangle, faChevronRight } from "@fal"
+import { Navigation } from "@/types/Tabs"
+import { ctrans } from "@/Composables/useTrans"
+import { capitalize } from "@/Composables/capitalize"
+import { useFormatTime } from "@/Composables/useFormatTime"
+import { useLocaleStore } from "@/Stores/locale"
+import { routeType } from "@/types/route"
+import { PageHeadingTypes } from "@/types/PageHeading"
+
+type Component = { key?: string, group?: string, pillar?: string, weight?: number, weight_used?: number, score?: number, value?: number, benchmark_median?: number, points_lost: number, pages?: number, share?: number }
+
+type Score = {
+    score: number | null
+    previous_score: number | null
+    band: string | null
+    gate: string | null
+    margin: number | null
+    components: Component[]
+    missing: string[]
+    benchmark: { type: string, domains: number } | null
+    details: Record<string, any> | null
+    issues_route: routeType | null
+}
+
+type DomainFigures = Record<string, number | string | null | Record<string, string | null>> & { domain: string }
+
+type TopKeyword = { keyword: string, position: number, search_volume: number | null, estimated_traffic: number | null, url: string | null, intent: string | null, serp_features: string[] }
+
+const props = defineProps<{
+    title: string
+    pageHead: PageHeadingTypes
+    site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
+    tabs: { current: string, navigation: Navigation, routes: Record<string, routeType> }
+    audits: { id: number, date: string, cost: number | null }[]
+    audit: { id: number, date: string, formula_version: string | null, figures: { site: DomainFigures, competitors: DomainFigures[], top_keywords?: TopKeyword[], top_pages?: { url: string, keywords: number, estimated_traffic: number }[] } | null, scores: Record<string, Score> } | null
+    comparison: { previous_audit_id: number, previous_date: string | null, formula_changed: boolean, figures: Record<string, { current: number | null, previous: number | null, change: number | null }> } | null
+    routes: { self: routeType, portfolio: routeType, pdf: routeType | null }
+}>()
+
+library.add(faFilePdf, faExclamationTriangle, faChevronRight)
+
+const locale = useLocaleStore()
+
+const SCORES = [
+    { key: "site_health", label: ctrans("Site Health"), source: ctrans("Aiku crawler") },
+    { key: "visibility", label: ctrans("Visibility"), source: ctrans("DataForSEO Labs and AI mentions, tracked keywords") },
+    { key: "authority_rating", label: ctrans("Authority Rating"), source: ctrans("DataForSEO Backlinks") },
+]
+
+const FIGURES: Record<string, string> = {
+    keywords: ctrans("Organic keywords"),
+    estimated_traffic: ctrans("Estimated traffic"),
+    traffic_value: ctrans("Traffic value (USD)"),
+    top_3: ctrans("Keywords in the top 3"),
+    top_10: ctrans("Keywords in the top 10"),
+    new_keywords: ctrans("New keywords"),
+    up_keywords: ctrans("Keywords moved up"),
+    down_keywords: ctrans("Keywords moved down"),
+    lost_keywords: ctrans("Lost keywords"),
+    paid_keywords: ctrans("Paid keywords"),
+    paid_traffic: ctrans("Paid traffic"),
+    paid_traffic_value: ctrans("Paid traffic cost (USD)"),
+    rank: ctrans("DataForSEO rank (includes group links)"),
+    backlinks: ctrans("Backlinks"),
+    referring_domains: ctrans("Referring domains"),
+    referring_main_domains: ctrans("Referring main domains"),
+    broken_backlinks: ctrans("Broken backlinks"),
+    spam_score: ctrans("Spam score"),
+    ai_mentions: ctrans("AI mentions"),
+    ai_search_volume: ctrans("AI search volume"),
+}
+
+const COMPONENT_LABELS: Record<string, string> = {
+    O1: ctrans("Non-brand traffic"),
+    O2: ctrans("Keywords in the top 10"),
+    O3: ctrans("Share of voice, tracked keywords"),
+    A1: ctrans("AI mentions"),
+    A2: ctrans("AI Overview share"),
+    link_power: ctrans("Link power"),
+    link_health: ctrans("Link health"),
+    crawl: ctrans("Audit crawl"),
+}
+
+const REASONS: Record<string, string> = {
+    too_few_pages: ctrans("Not shown: fewer than 50 pages were crawled."),
+    no_audit_crawl: ctrans("Not shown yet: the site has not been crawled. An audit of an external site starts its crawl, which takes a while."),
+    blocked_by_site: ctrans("Blocked by site: it refused our crawler (401/403 or a firewall). We don't try again as a browser."),
+    blocked: ctrans("Blocked: the site kept answering 429 or 503, so the crawl stopped."),
+    blocked_by_robots: ctrans("Not shown: robots.txt does not let our crawler open any page."),
+}
+
+const GATES: Record<string, string> = {
+    homepage_blocked_by_robots: ctrans("robots.txt blocks the homepage"),
+    homepage_unavailable: ctrans("The homepage does not answer 200 or is not indexable"),
+    error_urls: ctrans("A fifth or more of the crawled URLs fail"),
+    homepage_not_https: ctrans("The homepage is not served over HTTPS"),
+}
+
+const auditOptions = computed(() => props.audits.map((audit) => ({ value: audit.id, label: useFormatTime(audit.date) + (audit.cost !== null ? ` · $${locale.number(audit.cost)}` : "") })))
+
+const pick = (audit: number, compare?: number | null) => router.get(route(props.routes.self.name, props.routes.self.parameters), { audit, ...(compare ? { compare } : {}) }, { preserveScroll: true })
+
+const bandClass = (band: string | null) => ({ excellent: "text-green-700", good: "text-green-600", fair: "text-amber-700", weak: "text-red-700" } as Record<string, string>)[band ?? ""] ?? "text-gray-500"
+
+const number = (value: unknown) => typeof value === "number" ? locale.number(Math.round(value * 100) / 100) : "-"
+
+const change = (current: number | null, previous: number | null) => {
+    if (current === null || previous === null || current === previous) {
+        return null
+    }
+
+    const difference = Math.round((current - previous) * 100) / 100
+
+    return { text: (difference > 0 ? "+" : "") + locale.number(difference), class: difference > 0 ? "text-green-700" : "text-red-700" }
+}
+
+const topLost = (score: Score) => [...score.components].sort((a, b) => b.points_lost - a.points_lost).filter((component) => component.points_lost > 0).slice(0, 5)
+
+const topTenOnly = ref(false)
+
+const SUMMARY = ["keywords", "estimated_traffic", "traffic_value", "paid_traffic"]
+
+const SUMMARY_HINTS: Record<string, string> = {
+    estimated_traffic: ctrans("Monthly visits from Google, estimated from positions and search volume"),
+    traffic_value: ctrans("What the estimated traffic would cost in Google Ads"),
+    paid_traffic: ctrans("Monthly visits from Google Ads"),
+}
+
+type PageSpeed = { date: string, url: string, score: number | null, field_scope: string | null, lcp_ms: number | null, inp_ms: number | null, cls: number | null, lab_lcp_ms: number | null, lab_cls: number | null, lab_tbt_ms: number | null }
+
+const performance = computed(() => (props.audit?.figures as { performance?: Record<string, PageSpeed | null> } | null)?.performance ?? null)
+
+// Google's thresholds: good up to the first value, poor above the second
+const rate = (value: number | null, good: number, poor: number) => value === null ? "text-gray-400" : value <= good ? "text-green-700" : value <= poor ? "text-amber-700" : "text-red-700"
+
+const vitals = (speed: PageSpeed) => {
+    const field = speed.field_scope !== null
+    const lcp = field ? speed.lcp_ms : speed.lab_lcp_ms
+    const cls = field ? speed.cls : speed.lab_cls
+
+    return [
+        { label: "LCP", value: lcp === null ? "-" : `${locale.number(Math.round(lcp / 100) / 10)} s`, class: rate(lcp, 2500, 4000) },
+        { label: "INP", value: field && speed.inp_ms !== null ? `${locale.number(speed.inp_ms)} ms` : "-", class: rate(field ? speed.inp_ms : null, 200, 500) },
+        { label: "CLS", value: cls === null ? "-" : locale.number(cls), class: rate(cls, 0.1, 0.25) },
+    ]
+}
+
+type DomainProfile = { technologies: Record<string, Record<string, string[]>> | null, technologies_date: string | null, whois_included?: boolean, registrar: string | null, registered_at: string | null, expires_at: string | null, whois_date: string | null }
+
+const profile = computed(() => (props.audit?.figures as { profile?: DomainProfile | null } | null)?.profile ?? null)
+
+// "web_development" > "javascript_frameworks": ["React"] becomes one row per kind of technology
+const technologies = computed(() => Object.values(profile.value?.technologies ?? {})
+    .flatMap((kinds) => Object.entries(kinds).map(([kind, names]) => ({ kind: kind.replaceAll("_", " "), names: names.join(", ") }))))
+
+// Top 3 green, the rest of page one in the accent colour, pages 2-3 lighter, deeper results grey (INI-731)
+const POSITION_BARS: Record<string, string> = { "1": "bg-green-500", "2_3": "bg-green-400", "4_10": "bg-[var(--app-accent)]", "11_20": "bg-[var(--app-accent-muted)]", "21_30": "bg-[var(--app-accent-muted)]" }
+
+const positions = computed(() => {
+    const counts = props.audit?.figures?.site.positions as Record<string, number> | null | undefined
+    if (!counts) {
+        return []
+    }
+
+    return Object.entries(counts).map(([range, count]) => ({ key: range, label: range.replace("_", "–"), value: count, display: number(count), barClass: POSITION_BARS[range] ?? "bg-gray-300" }))
+})
+
+const movements = computed(() => props.audit?.figures ? [
+    { key: "new", label: ctrans("New"), value: props.audit.figures.site.new_keywords, class: "bg-green-50 text-green-800 ring-green-600/20" },
+    { key: "up", label: ctrans("Up"), value: props.audit.figures.site.up_keywords, class: "bg-green-50 text-green-800 ring-green-600/20" },
+    { key: "down", label: ctrans("Down"), value: props.audit.figures.site.down_keywords, class: "bg-red-50 text-red-800 ring-red-600/20" },
+    { key: "lost", label: ctrans("Lost"), value: props.audit.figures.site.lost_keywords, class: "bg-red-50 text-red-800 ring-red-600/20" },
+] : [])
+
+// Full numbers up to 9,999, then 12.3K / 4.5M, in the user's locale
+const short = (value: number | null | undefined) => compact(value, locale.locale_iso || locale.language.code)
+
+const figure = (key: string) => {
+    const value = props.audit?.figures?.site[key]
+
+    return typeof value === "number" ? value : null
+}
+
+const KPIS = [
+    { key: "keywords", label: ctrans("Organic keywords"), hint: ctrans("Keywords the site ranks for in Google, in its country") },
+    { key: "estimated_traffic", label: ctrans("Organic traffic"), hint: SUMMARY_HINTS.estimated_traffic },
+    { key: "traffic_value", label: ctrans("Traffic value"), hint: SUMMARY_HINTS.traffic_value, money: true },
+    { key: "referring_domains", label: ctrans("Referring domains"), hint: ctrans("Domains linking to the site") },
+    { key: "backlinks", label: ctrans("Backlinks"), hint: ctrans("Links to the site") },
+    { key: "ai_mentions", label: ctrans("AI mentions"), hint: ctrans("Times AI answers mention the site, from DataForSEO LLM Mentions") },
+]
+
+const lostRows = (score: Score) => topLost(score).map((component) => ({
+    key: component.key ?? component.group ?? "",
+    label: componentLabel(component) ?? "",
+    value: component.points_lost,
+    display: `−${number(component.points_lost)}`,
+    note: component.pages ? ctrans(":count pages", { count: component.pages }) : undefined,
+    barClass: "bg-red-300",
+}))
+
+const competitorRows = computed(() => props.audit?.figures ? [{ ...props.audit.figures.site, ours: true }, ...(props.audit.figures.competitors ?? []).map((competitor) => ({ ...competitor, ours: false }))] : [])
+
+const competitorMax = (key: string) => Math.max(...competitorRows.value.map((row) => typeof row[key] === "number" ? row[key] as number : 0), 1)
+
+const topPages = computed(() => (props.audit?.figures?.top_pages ?? []).map((page) => ({ key: page.url, label: page.url.replace(/^https?:\/\/(www\.)?/, ""), value: page.estimated_traffic, display: short(page.estimated_traffic), note: ctrans(":count kw", { count: page.keywords }) })))
+
+const topKeywords = computed(() => (props.audit?.figures?.top_keywords ?? []).filter((keyword) => !topTenOnly.value || keyword.position <= 10))
+
+const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { class: "!text-right tabular-nums" } }
+
+const componentLabel = (component: Component) => component.group ? ctrans(component.group.replaceAll("_", " ")) : (COMPONENT_LABELS[component.key ?? ""] ?? component.key)
+</script>
+
+
+<template>
+    <Head :title="capitalize(title)" />
+    <PageHeading :data="pageHead" />
+    <SeoSiteWorkspace :site="site" :tabs="tabs" />
+
+    <div class="space-y-4 bg-gray-50/60 px-4 py-4">
+        <section v-if="audit" class="flex flex-wrap items-end justify-between gap-3" :aria-label="ctrans('Snapshots')">
+            <div class="flex flex-wrap items-end gap-3 text-sm">
+                <label class="flex flex-col gap-1">
+                    <span class="text-xs font-medium text-gray-500">{{ ctrans("Audit") }}</span>
+                    <Select :modelValue="audit.id" :options="auditOptions" optionLabel="label" optionValue="value" class="h-10 w-56 items-center" @update:modelValue="(id: number) => pick(id)" />
+                </label>
+                <label v-if="audits.length > 1" class="flex flex-col gap-1">
+                    <span class="text-xs font-medium text-gray-500">{{ ctrans("Compared with") }}</span>
+                    <Select :modelValue="comparison?.previous_audit_id ?? null" :options="auditOptions.filter((option) => option.value !== audit!.id)" optionLabel="label" optionValue="value" class="h-10 w-56 items-center" @update:modelValue="(id: number) => pick(audit!.id, id)" />
+                </label>
+            </div>
+            <a v-if="routes.pdf" :href="route(routes.pdf.name, routes.pdf.parameters)" target="_blank" rel="noopener" class="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-3 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">
+                <FontAwesomeIcon icon="fal fa-file-pdf" aria-hidden="true" />
+                {{ ctrans("Export PDF") }}
+            </a>
+        </section>
+
+        <p v-if="comparison?.formula_changed" role="alert" class="flex items-center gap-2 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-800 ring-1 ring-amber-600/20">
+            <FontAwesomeIcon icon="fal fa-exclamation-triangle" aria-hidden="true" />
+            {{ ctrans("The two audits were scored with different formula versions, so their scores are not directly comparable.") }}
+        </p>
+
+        <section v-if="!audit" class="rounded-xl bg-white px-5 py-10 text-center text-sm text-gray-500 shadow-sm ring-1 ring-gray-200">
+            {{ ctrans("No SEO audit yet: it scores keywords, traffic, backlinks and AI mentions against the competitors.") }}
+            <Link :href="route(routes.portfolio.name, routes.portfolio.parameters)" class="primaryLink">{{ ctrans("Run one from the list of SEO sites.") }}</Link>
+            <template v-if="site.ownership === 'internal'">
+                <br>
+                {{ ctrans("The crawl of the site's pages is in") }}
+                <Link :href="route('grp.seo.sites.site_audit', [site.id])" class="primaryLink">{{ ctrans("Site audit") }}</Link>.
+            </template>
+        </section>
+
+        <template v-else>
+            <section v-if="audit.figures" class="rounded-xl bg-white px-5 py-4 shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Key figures')">
+                <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 xl:grid-cols-6 xl:divide-x xl:divide-gray-100 [&>*:not(:first-child)]:xl:pl-6">
+                    <SeoKpi
+                        v-for="kpi in KPIS"
+                        :key="kpi.key"
+                        :label="kpi.label"
+                        :hint="kpi.hint"
+                        :value="(kpi.money ? '$' : '') + short(figure(kpi.key))"
+                        :current="comparison?.figures[kpi.key]?.current"
+                        :previous="comparison?.figures[kpi.key]?.previous"
+                        percent />
+                </dl>
+            </section>
+
+            <section class="grid gap-4 lg:grid-cols-3" :aria-label="ctrans('Scores')">
+                <SeoCard v-for="meta in SCORES" :key="meta.key" :title="meta.label" :source="meta.source">
+                    <template v-if="audit.scores[meta.key]">
+                        <p v-if="audit.scores[meta.key].gate" class="mb-3 flex items-center gap-2 rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-800 ring-1 ring-red-600/20">
+                            <FontAwesomeIcon icon="fal fa-exclamation-triangle" aria-hidden="true" />
+                            {{ GATES[audit.scores[meta.key].gate!] ?? audit.scores[meta.key].gate }}
+                        </p>
+
+                        <div class="flex items-center gap-4">
+                            <SeoScoreGauge :score="audit.scores[meta.key].score" :band="audit.scores[meta.key].band" :label="meta.label" />
+                            <div class="min-w-0 space-y-1 text-xs text-gray-500">
+                                <p v-if="audit.scores[meta.key].score === null" class="text-sm text-gray-600">
+                                    {{ REASONS[audit.scores[meta.key].details?.reason ?? ""] ?? ctrans("Not available for this audit.") }}
+                                </p>
+                                <p v-if="change(audit.scores[meta.key].score, audit.scores[meta.key].previous_score)" class="flex items-center gap-1">
+                                    <SeoDelta :current="audit.scores[meta.key].score" :previous="audit.scores[meta.key].previous_score" />
+                                    {{ ctrans("since the previous audit") }}
+                                </p>
+                                <p v-if="audit.scores[meta.key].margin">± {{ number(audit.scores[meta.key].margin) }} {{ ctrans("margin") }}</p>
+                                <p v-if="audit.scores[meta.key].details?.sub_scores">
+                                    {{ ctrans("Technical :technical · On-page :on_page", { technical: number(audit.scores[meta.key].details!.sub_scores.technical), on_page: number(audit.scores[meta.key].details!.sub_scores.on_page) }) }}
+                                </p>
+                                <p v-if="audit.scores[meta.key].benchmark">
+                                    {{ audit.scores[meta.key].benchmark!.type === "competitors" ? ctrans("Against :count competitors", { count: audit.scores[meta.key].benchmark!.domains }) : audit.scores[meta.key].benchmark!.type === "country" ? ctrans("Against :count sites of the same country", { count: audit.scores[meta.key].benchmark!.domains }) : ctrans("No benchmark: fewer than 3 domains to compare with") }}
+                                </p>
+                                <p v-if="audit.scores[meta.key].missing.length" class="text-amber-700">
+                                    {{ ctrans("Not available: :parts", { parts: audit.scores[meta.key].missing.map((key) => COMPONENT_LABELS[key] ?? key).join(", ") }) }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <template v-if="topLost(audit.scores[meta.key]).length">
+                            <h3 class="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Most points lost") }}</h3>
+                            <SeoBarList :rows="lostRows(audit.scores[meta.key])" label-width="minmax(0, 9rem)" capitalize />
+                        </template>
+                    </template>
+                    <p v-else class="text-sm text-gray-500">{{ ctrans("Not available for this audit.") }}</p>
+
+                    <template v-if="audit.scores[meta.key]?.issues_route" #footer>
+                        <Link :href="route(audit.scores[meta.key].issues_route!.name, audit.scores[meta.key].issues_route!.parameters)" class="inline-flex items-center gap-1 font-medium text-[var(--app-accent-strong)] hover:underline">
+                            {{ ctrans("See the issues of the audit crawl") }}
+                            <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[10px]" aria-hidden="true" />
+                        </Link>
+                    </template>
+                </SeoCard>
+            </section>
+
+            <section class="grid gap-4 lg:grid-cols-2">
+                <SeoCard v-if="positions.length" :title="ctrans('Organic positions')" :source="ctrans('Keywords per position range, DataForSEO Labs')">
+                    <SeoBarList :rows="positions" label-width="3.5rem" />
+                    <ul class="mt-4 flex flex-wrap gap-2" :aria-label="ctrans('Since the previous DataForSEO update')">
+                        <li v-for="movement in movements" :key="movement.key" class="rounded-md px-2 py-1 text-xs ring-1 ring-inset" :class="movement.class">
+                            <span class="font-semibold tabular-nums">{{ number(movement.value) }}</span> {{ movement.label }}
+                        </li>
+                        <li class="self-center text-xs text-gray-500">{{ ctrans("since the previous update") }}</li>
+                    </ul>
+                </SeoCard>
+
+                <SeoCard v-if="performance && (performance.mobile || performance.desktop)" :title="ctrans('Performance of the home page')" :source="ctrans('Google PageSpeed Insights, :date', { date: performance.mobile?.date ?? performance.desktop?.date ?? '-' })">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <article v-for="device in ['mobile', 'desktop']" :key="device" class="flex flex-col items-center rounded-lg bg-gray-50 p-3 text-center">
+                            <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ device === "mobile" ? ctrans("Mobile") : ctrans("Desktop") }}</h3>
+                            <template v-if="performance[device]">
+                                <SeoScoreGauge class="mt-2" size="sm" :score="performance[device]!.score" :label="ctrans('PageSpeed score')" />
+                                <dl class="mt-2 grid w-full grid-cols-3 gap-2 text-sm">
+                                    <div v-for="vital in vitals(performance[device]!)" :key="vital.label">
+                                        <dt class="text-xs text-gray-500">{{ vital.label }}</dt>
+                                        <dd class="font-medium tabular-nums" :class="vital.class">{{ vital.value }}</dd>
+                                    </div>
+                                </dl>
+                                <p class="mt-2 text-xs text-gray-500">
+                                    {{ performance[device]!.field_scope === "page" ? ctrans("Core Web Vitals of real Chrome users of this page, last 28 days.") : performance[device]!.field_scope === "origin" ? ctrans("Core Web Vitals of real Chrome users of the whole site, last 28 days.") : ctrans("Chrome has too few real users here: lab measures, no INP.") }}
+                                </p>
+                            </template>
+                            <p v-else class="mt-2 text-sm text-gray-500">{{ ctrans("Not measured in this audit.") }}</p>
+                        </article>
+                    </div>
+                </SeoCard>
+            </section>
+
+            <section v-if="audit.figures?.top_keywords?.length" class="grid gap-4 xl:grid-cols-3">
+                <SeoCard class="xl:col-span-2" :title="ctrans('Top organic keywords')" :source="ctrans('By estimated traffic, DataForSEO Labs')" :padded="false">
+                    <template #actions>
+                        <label class="flex items-center gap-2 text-xs text-gray-600">
+                            <ToggleSwitch v-model="topTenOnly" />
+                            {{ ctrans("Top 10 only") }}
+                        </label>
+                    </template>
+                    <div class="overflow-x-auto">
+                        <DataTable :value="topKeywords" dataKey="keyword" sortField="estimated_traffic" :sortOrder="-1" removableSort size="small" class="text-sm" paginator :rows="20">
+                            <Column field="keyword" :header="ctrans('Keyword')" sortable>
+                                <template #body="{ data: row }">
+                                    <span class="font-medium text-gray-900">{{ row.keyword }}</span>
+                                    <span v-if="row.serp_features.includes('ai_overview')" class="ml-1 rounded bg-[var(--app-accent-soft)] px-1 text-xs text-[var(--app-accent-deep)]" v-tooltip="ctrans('The results page shows an AI Overview')">AI</span>
+                                    <a v-if="row.url" :href="row.url" target="_blank" rel="noopener" class="block max-w-md truncate text-xs text-gray-500 hover:underline">{{ row.url }}</a>
+                                </template>
+                            </Column>
+                            <Column field="position" :header="ctrans('Position')" sortable :pt="numericPt">
+                                <template #body="{ data: row }">
+                                    <span class="inline-block min-w-[2rem] rounded-md px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums" :class="positionClass(row.position)">{{ row.position }}</span>
+                                </template>
+                            </Column>
+                            <Column field="search_volume" :header="ctrans('Volume')" sortable :pt="numericPt">
+                                <template #body="{ data: row }">{{ number(row.search_volume) }}</template>
+                            </Column>
+                            <Column field="estimated_traffic" :header="ctrans('Est. traffic')" sortable :pt="numericPt">
+                                <template #body="{ data: row }">{{ short(row.estimated_traffic) }}</template>
+                            </Column>
+                        </DataTable>
+                    </div>
+                </SeoCard>
+                <SeoCard v-if="topPages.length" :title="ctrans('Top pages')" :source="ctrans('Estimated traffic of the stored keywords landing on each page')">
+                    <SeoBarList :rows="topPages" label-width="minmax(0, 11rem)" />
+                </SeoCard>
+            </section>
+
+            <SeoCard v-if="audit.figures?.competitors?.length" :title="ctrans('Competitive positioning')" :source="ctrans('This site against its competitors, same audit')" :padded="false">
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[40rem] text-sm">
+                        <thead class="whitespace-nowrap text-xs text-gray-500">
+                            <tr class="border-b border-gray-100">
+                                <th scope="col" class="px-5 py-2 text-left font-medium">{{ ctrans("Domain") }}</th>
+                                <th v-for="key in ['keywords', 'estimated_traffic', 'top_10', 'referring_main_domains', 'ai_mentions']" :key="key" scope="col" class="px-5 py-2 text-right font-medium">{{ FIGURES[key] }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <tr v-for="row in competitorRows" :key="row.domain" :class="row.ours ? 'bg-[var(--app-accent-soft)]/60 font-semibold' : ''">
+                                <th scope="row" class="px-5 py-2 text-left font-[inherit] text-gray-900">
+                                    {{ row.domain }}
+                                    <span v-if="row.ours" :class="youTag">{{ ctrans("You") }}</span>
+                                </th>
+                                <td v-for="key in ['keywords', 'estimated_traffic', 'top_10', 'referring_main_domains', 'ai_mentions']" :key="key" class="px-5 py-2 text-right tabular-nums">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true">
+                                            <span class="block h-full rounded-full" :class="row.ours ? 'bg-[var(--app-accent)]' : 'bg-gray-400'" :style="{ width: `${(typeof row[key] === 'number' ? row[key] as number : 0) / competitorMax(key) * 100}%` }" />
+                                        </span>
+                                        {{ short(typeof row[key] === "number" ? row[key] as number : null) }}
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </SeoCard>
+
+            <SeoCard v-if="profile" :title="ctrans('Domain and technologies')">
+                <div class="grid gap-6 md:grid-cols-3">
+                    <div>
+                        <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Domain") }}</h3>
+                        <p v-if="profile.whois_included === false" class="mt-2 text-sm text-gray-500">{{ ctrans("WHOIS is included in the Paid plan.") }}</p>
+                        <dl v-else class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                            <dt class="text-gray-500">{{ ctrans("Registrar") }}</dt>
+                            <dd class="text-gray-900">{{ profile.registrar ?? "-" }}</dd>
+                            <dt class="text-gray-500">{{ ctrans("Registered") }}</dt>
+                            <dd class="text-gray-900">{{ profile.registered_at ? useFormatTime(profile.registered_at) : "-" }}</dd>
+                            <dt class="text-gray-500">{{ ctrans("Expires") }}</dt>
+                            <dd class="text-gray-900">{{ profile.expires_at ? useFormatTime(profile.expires_at) : "-" }}</dd>
+                        </dl>
+                        <p v-if="profile.whois_included !== false" class="mt-2 text-xs text-gray-500">{{ ctrans("WHOIS from DataForSEO, :date.", { date: profile.whois_date ?? "-" }) }}</p>
+                    </div>
+                    <div class="md:col-span-2">
+                        <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Technologies") }}</h3>
+                        <dl v-if="technologies.length" class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                            <template v-for="row in technologies" :key="row.kind">
+                                <dt class="capitalize text-gray-500">{{ row.kind }}</dt>
+                                <dd class="text-gray-900">{{ row.names }}</dd>
+                            </template>
+                        </dl>
+                        <p v-else class="mt-2 text-sm text-gray-500">{{ ctrans("DataForSEO has not detected the technologies of this site.") }}</p>
+                        <p class="mt-2 text-xs text-gray-500">{{ ctrans("Source: DataForSEO Domain Analytics, :date.", { date: profile.technologies_date ?? "-" }) }}</p>
+                    </div>
+                </div>
+            </SeoCard>
+
+            <details v-if="audit.figures" class="group rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
+                <summary class="flex cursor-pointer list-none items-center justify-between rounded-xl px-5 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]">
+                    {{ ctrans("All figures of this audit") }}
+                    <FontAwesomeIcon icon="fal fa-chevron-right" class="text-xs text-gray-500 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
+                </summary>
+                <div class="overflow-x-auto border-t border-gray-100">
+                    <table class="w-full text-sm">
+                        <thead class="whitespace-nowrap text-xs text-gray-500">
+                            <tr>
+                                <th scope="col" class="px-5 py-2 text-left font-medium">{{ ctrans("Figure") }}</th>
+                                <th scope="col" class="px-5 py-2 text-right font-medium">{{ useFormatTime(audit.date) }}</th>
+                                <th v-if="comparison" scope="col" class="px-5 py-2 text-right font-medium">{{ comparison.previous_date ? useFormatTime(comparison.previous_date) : ctrans("Previous") }}</th>
+                                <th v-if="comparison" scope="col" class="px-5 py-2 text-right font-medium">{{ ctrans("Change") }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <tr v-for="(label, key) in FIGURES" :key="key" class="hover:bg-gray-50">
+                                <th scope="row" class="px-5 py-1.5 text-left font-normal text-gray-700">{{ label }}</th>
+                                <td class="px-5 py-1.5 text-right tabular-nums text-gray-900">{{ number(audit.figures.site[key]) }}</td>
+                                <td v-if="comparison" class="px-5 py-1.5 text-right tabular-nums text-gray-500">{{ number(comparison.figures[key]?.previous) }}</td>
+                                <td v-if="comparison" class="px-5 py-1.5 text-right">
+                                    <SeoDelta :current="comparison.figures[key]?.current" :previous="comparison.figures[key]?.previous" :better="key === 'lost_keywords' || key === 'down_keywords' || key === 'broken_backlinks' || key === 'spam_score' ? 'down' : 'up'" />
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="border-t border-gray-100 px-5 py-2 text-xs text-gray-500">
+                    {{ ctrans("Source: DataForSEO. Keywords from :overview, backlinks from :backlinks, AI mentions from :ai. Figures differ from Semrush, which uses other data.", { overview: audit.figures.site.data_dates?.overview ?? "-", backlinks: audit.figures.site.data_dates?.backlinks ?? "-", ai: audit.figures.site.data_dates?.ai ?? "-" }) }}
+                </p>
+            </details>
+        </template>
+    </div>
+</template>

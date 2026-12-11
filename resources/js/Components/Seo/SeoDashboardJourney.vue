@@ -300,7 +300,7 @@ const money = (order: JourneyOrder) => order.currency_code
         <template v-else>
             <div ref="tableTop" class="mb-2 flex min-h-8 scroll-mt-4 flex-wrap items-center justify-between gap-2">
                 <p class="flex items-center gap-1.5 text-sm text-gray-600" aria-live="polite" data-test="journey-count">
-                    <FontAwesomeIcon v-if="hasFilters" icon="fal fa-filter" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon v-if="hasFilters" icon="fal fa-filter" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     {{ countText }}
                 </p>
                 <Button v-if="hasFilters" type="tertiary" size="s" icon="fal fa-times" :label="ctrans('Clear filters')" data-test="journey-clear" @click="clearFilters" />
@@ -332,7 +332,7 @@ const money = (order: JourneyOrder) => order.currency_code
                         <tr
                             v-for="order in data.orders"
                             :key="order.purchase_id"
-                            class="cursor-pointer hover:bg-[--app-accent-soft] focus-visible:bg-[--app-accent-soft]"
+                            class="cursor-pointer hover:bg-[var(--app-accent-soft)] focus-visible:bg-[var(--app-accent-soft)]"
                             tabindex="0"
                             @click="openJourney(order.purchase_id)"
                             @keydown.enter="openJourney(order.purchase_id)">
@@ -350,7 +350,7 @@ const money = (order: JourneyOrder) => order.currency_code
                                     <span
                                         v-for="(group, index) in collapsedSources(order.sources)"
                                         :key="`${order.purchase_id}-${index}`"
-                                        class="rounded border border-[--app-accent-muted] bg-[--app-accent-soft] px-1.5 text-xs text-gray-700">
+                                        class="rounded border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-1.5 text-xs text-gray-700">
                                         {{ group.text }}<template v-if="group.count > 1"> ×{{ group.count }}</template>
                                     </span>
                                     <span v-if="!order.sources.length" class="text-gray-400">-</span>

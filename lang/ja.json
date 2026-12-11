@@ -2443,5 +2443,14 @@
     "No exchange rate to :currency available": ":currency への為替レートがありません",
     "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "画像をメディアボックスにドラッグするか、クリックしてドラッグせずに配置します。パソコンのファイルをメディアボックスに直接ドロップすることもできます",
     "Upload a new image here": "ここに新しい画像をアップロード",
-    "Drop or click to upload": "ドロップまたはクリックしてアップロード"
+    "Drop or click to upload": "ドロップまたはクリックしてアップロード",
+    "An audit of this site is already running.": "このサイトの監査はすでに実行中です。",
+    "The audit was interrupted.": "監査が中断されました。",
+    "The audit stopped on an unexpected error.": "予期しないエラーにより監査が停止しました。",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "この監査の見積もり費用($:cost)が、SEO APIの月間予算の残額($:left)を超えています。",
+    "The audit could not be started.": "監査を開始できませんでした。",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights から測定値が返されませんでした。",
+    "This domain points to a private network address, not a public website.": "このドメインは公開ウェブサイトではなく、プライベートネットワークのアドレスを指しています。",
+    ":url is not a public internet address.": ":url は公開インターネットアドレスではありません。",
+    "Redirected to :url, which is not a public internet address.": ":url にリダイレクトされましたが、公開インターネットアドレスではありません。"
 }

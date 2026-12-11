@@ -72,6 +72,9 @@ use App\Actions\Web\Website\UI\IndexWebsites;
 use App\Actions\Web\Website\UI\ShowRestrictedCountry;
 use App\Actions\Web\Website\UI\ShowWebsite;
 use App\Actions\Web\Website\UI\ShowWebsiteAnalyticsDashboard;
+use App\Actions\Web\Seo\ExportSeoTable;
+use App\Actions\Web\Website\UI\ShowWebsiteTraffic;
+use App\Actions\Web\WebsitePageView\UI\IndexWebsitePageViews;
 use App\Actions\Web\Website\UI\ShowLiveUsers;
 use App\Actions\Web\Website\UI\ShowWebsiteCookieConsentStats;
 use App\Actions\Web\Website\UI\ShowWebsiteSearchAnalytics;
@@ -217,6 +220,11 @@ Route::prefix('{website}/analytics')->name('analytics.')->group(function () {
     Route::get('', ShowWebsiteAnalyticsDashboard::class)->name('dashboard');
     Route::get('web-user-requests', IndexWebUserRequests::class)->name('web_user_requests.index');
     Route::get('visitors', IndexWebsiteVisitors::class)->name('visitors.index');
+    // Traffic, moved from the shop SEO dashboard (INI-717)
+    Route::get('traffic', ShowWebsiteTraffic::class)->name('traffic');
+    Route::get('traffic/webpages/{webpage}', [IndexWebsiteVisitors::class, 'inTrafficWebpage'])->name('traffic.webpage')->withoutScopedBindings();
+    Route::get('traffic/visitors/{websiteVisitor}', [IndexWebsitePageViews::class, 'inVisitor'])->name('traffic.visitor')->withoutScopedBindings();
+    Route::get('traffic/export/{table}', [ExportSeoTable::class, 'inTraffic'])->name('traffic.export');
     Route::get('live-users', ShowLiveUsers::class)->name('live_users');
     Route::get('search', ShowWebsiteSearchAnalytics::class)->name('search');
     Route::get('cookie-consent', ShowWebsiteCookieConsentStats::class)->name('cookie_consent');

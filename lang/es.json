@@ -38251,5 +38251,15 @@
     "What it costs to run this organisation, from the invoices its vendors send to the accounts payable mailbox and over Peppol: net of VAT, by invoice date, in :currency. Stock purchases are in the cost of goods and are left out.": "Lo que cuesta funcionar a esta organización, según las facturas que sus proveedores envían al buzón de cuentas por pagar y por Peppol: sin IVA, por fecha de factura, en :currency. Las compras de stock están en el coste de la mercancía y no se incluyen.",
     "Without a vendor: :count": "Sin proveedor: :count",
     "— means no invoices received for that month": "— significa que no se recibieron facturas ese mes",
-    "Currency not converted: :count": "Moneda no convertida: :count"
+    "Currency not converted: :count": "Moneda no convertida: :count",
+    "An audit of this site is already running.": "Ya hay una auditoría de este sitio en curso.",
+    "The audit was interrupted.": "La auditoría se interrumpió.",
+    "The audit stopped on an unexpected error.": "La auditoría se detuvo por un error inesperado.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "El coste estimado de esta auditoría ($:cost) supera lo que queda del presupuesto mensual de la API de SEO ($:left).",
+    "The audit could not be started.": "No se pudo iniciar la auditoría.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights no devolvió ninguna medición.",
+    "This domain points to a private network address, not a public website.": "Este dominio apunta a una dirección de red privada, no a un sitio web público.",
+    ":url is not a public internet address.": ":url no es una dirección pública de internet.",
+    "Redirected to :url, which is not a public internet address.": "Redirigido a :url, que no es una dirección pública de internet.",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URL de :domain que la gente abrió pero que no tienen página. Redirija las que tengan muchas visitas o backlinks a la página que se pretendía alcanzar. Las rutas que no se ven en :days días se eliminan."
 }

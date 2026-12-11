@@ -27904,5 +27904,15 @@
     "No purchase orders dispatched to invoice": "Keine versandten Bestellungen zur Rechnungsstellung",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count Bestellung ausgelassen, ihre Agentengebühr wurde auf ihren Container berechnet: :references|:count Bestellungen ausgelassen, ihre Agentengebühr wurde auf ihre Container berechnet: :references",
     "Commission in :currency": "Provision in :currency",
-    "No exchange rate to :currency available": "Kein Wechselkurs für :currency verfügbar"
+    "No exchange rate to :currency available": "Kein Wechselkurs für :currency verfügbar",
+    "An audit of this site is already running.": "Für diese Website läuft bereits ein Audit.",
+    "The audit was interrupted.": "Das Audit wurde unterbrochen.",
+    "The audit stopped on an unexpected error.": "Das Audit wurde wegen eines unerwarteten Fehlers abgebrochen.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Die geschätzten Kosten dieses Audits ($:cost) übersteigen den Rest des monatlichen SEO-API-Budgets ($:left).",
+    "The audit could not be started.": "Das Audit konnte nicht gestartet werden.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights hat keine Messwerte geliefert.",
+    "This domain points to a private network address, not a public website.": "Diese Domain verweist auf eine private Netzwerkadresse, nicht auf eine öffentliche Website.",
+    ":url is not a public internet address.": ":url ist keine öffentliche Internetadresse.",
+    "Redirected to :url, which is not a public internet address.": "Weitergeleitet zu :url, das keine öffentliche Internetadresse ist.",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URLs auf :domain, die aufgerufen wurden, aber keine Seite haben. Leiten Sie die mit vielen Aufrufen oder Backlinks auf die Seite weiter, die erreicht werden sollte. Pfade, die seit :days Tagen nicht mehr aufgerufen wurden, werden entfernt."
 }

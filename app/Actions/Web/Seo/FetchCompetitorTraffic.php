@@ -7,11 +7,9 @@
 
 namespace App\Actions\Web\Seo;
 
-use App\Enums\Web\Website\WebsiteStateEnum;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoException;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -24,7 +22,7 @@ class FetchCompetitorTraffic
 {
     use AsAction;
 
-    public string $commandSignature = 'seo:fetch_competitor_traffic';
+    public string $commandSignature = 'seo:fetch_competitor_traffic {--site= : SEO site id, internal or external}';
 
     public string $commandDescription = 'Fetch the monthly search traffic of our websites and their competitors from DataForSEO Labs';
 
@@ -37,25 +35,21 @@ class FetchCompetitorTraffic
     /**
      * @throws DataForSeoException
      */
-    public function handle(): int
+    public function handle(?SeoSite $site = null): int
     {
         $fetched = 0;
 
-        $markets = Shop::query()
-            ->whereHas('website', fn (Builder $query) => $query->where('state', WebsiteStateEnum::LIVE))
-            ->whereNotNull('country_id')
-            ->whereNotNull('language_id')
-            ->with(['website', 'country', 'language', 'seoCompetitors'])
-            ->get()
-            ->groupBy(fn (Shop $shop) => $shop->country->code.'|'.strtolower($shop->language->code));
+        $markets = ($site ? collect([$site->loadMissing('website', 'competitors')]) : SeoSite::onSchedule()->with('website', 'competitors')->get())
+            ->filter(fn (SeoSite $eachSite) => $eachSite->country_code && $eachSite->language_code)
+            ->groupBy(fn (SeoSite $eachSite) => $eachSite->country_code.'|'.strtolower($eachSite->language_code));
 
-        foreach ($markets as $shops) {
-            /** @var Collection<int, Shop> $shops */
-            $first   = $shops->first();
-            $domains = $shops->flatMap(fn (Shop $shop) => [$shop->website->domain, ...$shop->seoCompetitors->pluck('domain')->all()])->all();
+        foreach ($markets as $sites) {
+            /** @var Collection<int, SeoSite> $sites */
+            $first   = $sites->first();
+            $domains = $sites->flatMap(fn (SeoSite $eachSite) => [$eachSite->domain, ...$eachSite->competitors->pluck('domain')->all()])->all();
 
             try {
-                $fetched += FetchDomainTraffic::run($domains, $first->country->code, $first->language->code, $first->website);
+                $fetched += FetchDomainTraffic::run($domains, $first->country_code, $first->language_code, $first->website);
             } catch (ValidationException) {
                 continue;
             } catch (DataForSeoException $e) {
@@ -71,7 +65,7 @@ class FetchCompetitorTraffic
     public function asCommand(Command $command): int
     {
         try {
-            $command->line($this->handle().' domains fetched');
+            $command->line($this->handle($command->option('site') ? SeoSite::findOrFail($command->option('site')) : null).' domains fetched');
         } catch (DataForSeoException $e) {
             $command->error($e->getMessage());
 

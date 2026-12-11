@@ -203,6 +203,11 @@ const formatDuration = (totalSeconds: number) => {
             </Link>
         </template>
 
+        <template #cell(title)="{ item: webpage }: { item: WebpagePerformanceRow }">
+            <span v-if="webpage.title" class="block w-56 truncate" v-tooltip="webpage.title">{{ webpage.title }}</span>
+            <span v-else class="text-gray-400">-</span>
+        </template>
+
         <template #cell(visitors)="{ item: webpage }: { item: WebpagePerformanceRow }">
             <span class="tabular-nums">{{ locale.number(webpage.visitors) }}</span>
             <span v-if="change(webpage.visitors, webpage.previous.visitors, periods.traffic)" class="block text-xs tabular-nums" :class="change(webpage.visitors, webpage.previous.visitors, periods.traffic)!.class" v-tooltip="change(webpage.visitors, webpage.previous.visitors, periods.traffic)!.title">

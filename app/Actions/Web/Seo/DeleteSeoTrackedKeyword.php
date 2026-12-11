@@ -15,7 +15,7 @@ use Lorisleiva\Actions\ActionRequest;
 
 class DeleteSeoTrackedKeyword extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     public function handle(SeoTrackedKeyword $trackedKeyword, bool $everyCountry = false): void
     {
@@ -31,7 +31,7 @@ class DeleteSeoTrackedKeyword extends OrgAction
 
     public function asController(SeoTrackedKeyword $seoTrackedKeyword, ActionRequest $request): void
     {
-        $this->initialisationFromShop($seoTrackedKeyword->shop, $request);
+        $this->initialisationFromGroup(group(), $request);
 
         $this->handle($seoTrackedKeyword, (bool) ($this->validatedData['all_countries'] ?? false));
     }

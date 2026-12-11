@@ -20,6 +20,7 @@ use App\Actions\UI\Grp\Json\GetLayoutBadges;
 use App\Actions\UI\Grp\Json\GetLayoutOrganisationNavigation;
 use App\Actions\Helpers\WritingQuality\CheckWritingQuality;
 use App\Actions\Helpers\WritingQuality\PolishWriting;
+use App\Actions\Web\Seo\Json\GetSeoAuditEstimate;
 use App\Actions\Web\Seo\Json\GetSeoContentBrief;
 use App\Actions\Web\Crawl\UI\GetCrawlLinkGraph;
 use App\Actions\Web\Crawl\UI\GetCrawlUrlDetails;
@@ -219,6 +220,7 @@ Route::get('hosted-videos', GetHostedVideosForPicker::class)->name('hosted_video
 Route::get('video-upload-status', GetVideoUploadStatus::class)->name('video_upload_status');
 Route::get('seo-tracked-keyword/{seoTrackedKeyword:id}/history', GetSeoKeywordHistory::class)->name('seo_tracked_keyword.history');
 Route::get('seo-content-brief/{seoContentBrief:id}', GetSeoContentBrief::class)->name('seo_content_brief.show');
+Route::get('seo-site/{seoSite:id}/audit-estimate', GetSeoAuditEstimate::class)->name('seo_site.audit_estimate');
 Route::get('crawl/{crawl:id}/url-details', GetCrawlUrlDetails::class)->name('crawl.url_details');
 Route::get('crawl/{crawl:id}/link-graph', GetCrawlLinkGraph::class)->name('crawl.link_graph');
 Route::get('countries-address-data', GetAddressData::class)->name('countries_address_data');

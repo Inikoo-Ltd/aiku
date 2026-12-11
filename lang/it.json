@@ -14064,5 +14064,14 @@
     "Commission in :currency": "Commissione in :currency",
     "No exchange rate to :currency available": "Nessun tasso di cambio in :currency disponibile",
     "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Trascina un'immagine in un riquadro multimediale, oppure cliccala per posizionarla senza trascinare. Puoi anche rilasciare un file dal tuo computer direttamente su un riquadro multimediale",
-    "Upload a new image here": "Carica qui una nuova immagine"
+    "Upload a new image here": "Carica qui una nuova immagine",
+    "An audit of this site is already running.": "Un audit di questo sito è già in corso.",
+    "The audit was interrupted.": "L'audit è stato interrotto.",
+    "The audit stopped on an unexpected error.": "L'audit si è fermato per un errore imprevisto.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Il costo stimato di questo audit ($:cost) supera quanto resta del budget mensile dell'API SEO ($:left).",
+    "The audit could not be started.": "Non è stato possibile avviare l'audit.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights non ha restituito alcuna misurazione.",
+    "This domain points to a private network address, not a public website.": "Questo dominio punta a un indirizzo di rete privata, non a un sito web pubblico.",
+    ":url is not a public internet address.": ":url non è un indirizzo internet pubblico.",
+    "Redirected to :url, which is not a public internet address.": "Reindirizzato a :url, che non è un indirizzo internet pubblico."
 }

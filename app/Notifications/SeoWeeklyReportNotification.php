@@ -11,7 +11,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * The weekly SEO report by email, of one shop or of every website.
+ * The weekly SEO report by email, of one SEO site or of every website.
  */
 class SeoWeeklyReportNotification extends Notification
 {

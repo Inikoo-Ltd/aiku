@@ -10429,5 +10429,14 @@
     "Commission in :currency": "Комисиона в :currency",
     "No exchange rate to :currency available": "Няма наличен валутен курс към :currency",
     "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Плъзнете изображение в медийно поле или щракнете върху него, за да го поставите без плъзгане. Можете също да пуснете файл от компютъра си директно върху медийно поле",
-    "Upload a new image here": "Качете ново изображение тук"
+    "Upload a new image here": "Качете ново изображение тук",
+    "An audit of this site is already running.": "Вече се изпълнява одит на този сайт.",
+    "The audit was interrupted.": "Одитът беше прекъснат.",
+    "The audit stopped on an unexpected error.": "Одитът спря поради неочаквана грешка.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Очакваната цена на този одит ($:cost) надвишава остатъка от месечния бюджет за SEO API ($:left).",
+    "The audit could not be started.": "Одитът не можа да бъде стартиран.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights не върна никакви измервания.",
+    "This domain points to a private network address, not a public website.": "Този домейн сочи към адрес в частна мрежа, а не към публичен уебсайт.",
+    ":url is not a public internet address.": ":url не е публичен интернет адрес.",
+    "Redirected to :url, which is not a public internet address.": "Пренасочено към :url, което не е публичен интернет адрес."
 }

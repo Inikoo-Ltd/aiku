@@ -141,7 +141,11 @@ const retry = (brief: BriefRow) => {
     router.post(route(brief.retry_route.name, brief.retry_route.parameters), {}, {
         preserveScroll: true,
         only: [props.tab],
-        onStart: () => busyId.value = brief.id,
+        onStart: () => {
+            busyId.value = brief.id
+            openError.value = null
+        },
+        onError: (errors) => openError.value = Object.values(errors)[0] ?? null,
         onFinish: () => busyId.value = null,
     })
 }
@@ -233,13 +237,13 @@ const copy = async () => {
 
 <template>
     <div v-if="data" class="space-y-4 px-4 py-4">
-        <p v-if="!data.isConfigured" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-gray-700 ring-1 ring-gray-200">
+        <p v-if="!data.isConfigured" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-gray-700 shadow-sm ring-1 ring-gray-200">
             {{ ctrans("DataForSEO is not set up, so Google cannot be read for a brief. Add DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD to the environment.") }}
         </p>
 
         <form
             v-if="data.storeRoute"
-            class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 ring-1 ring-gray-200 md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
+            class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
             @submit.prevent="writeBrief">
             <label class="flex flex-col gap-1 text-sm">
                 <span class="font-medium text-gray-700">{{ ctrans("Keyword") }}</span>
@@ -266,11 +270,11 @@ const copy = async () => {
             </p>
         </form>
 
-        <p v-if="openError" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-red-700 ring-1 ring-gray-200">{{ openError }}</p>
+        <p v-if="openError" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-red-700 shadow-sm ring-1 ring-gray-200">{{ openError }}</p>
 
-        <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Content briefs')">
+        <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Content briefs')">
             <div class="border-b border-gray-100 px-5 py-3">
-                <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Content briefs") }}</h2>
+                <h2 class="text-sm font-semibold text-gray-900">{{ ctrans("Content briefs") }}</h2>
                 <p class="text-xs text-gray-500">{{ ctrans("Each brief is built from the pages Google ranks for the keyword on the day it is written: what they cover, how long they are and the questions Google shows. Lengths are measured, the rest is written by AI from those pages.") }}</p>
             </div>
 
@@ -371,7 +375,7 @@ const copy = async () => {
                     <div v-if="opened.our_page" class="md:col-span-2">
                         <dt class="text-xs font-medium text-gray-700">{{ ctrans("Our page for this search") }}</dt>
                         <dd class="mt-0.5 text-gray-800">
-                            <a :href="opened.our_page.url" target="_blank" rel="noopener noreferrer" class="text-[--app-accent-strong] underline-offset-2 hover:underline focus-visible:underline">{{ opened.our_page.url }}</a>
+                            <a :href="opened.our_page.url" target="_blank" rel="noopener noreferrer" class="text-[var(--app-accent-strong)] underline-offset-2 hover:underline focus-visible:underline">{{ opened.our_page.url }}</a>
                             <span v-if="opened.our_page.position !== null" class="ml-1 text-xs text-gray-500">{{ ctrans("position :position", { position: locale.number(opened.our_page.position) }) }}</span>
                         </dd>
                     </div>
@@ -435,7 +439,7 @@ const copy = async () => {
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
-                            <tr v-for="page in opened.pages" :key="page.position" :class="page.is_ours ? 'bg-[--app-accent-soft]' : ''">
+                            <tr v-for="page in opened.pages" :key="page.position" :class="page.is_ours ? 'bg-[var(--app-accent-soft)]' : ''">
                                 <td class="py-1.5 pr-3 tabular-nums text-gray-500">{{ page.position }}</td>
                                 <td class="max-w-md py-1.5 pr-3">
                                     <a :href="page.url" target="_blank" rel="noopener noreferrer nofollow" class="block truncate text-gray-900 underline-offset-2 hover:underline focus-visible:underline">{{ page.title ?? page.url }}</a>

@@ -10,7 +10,7 @@ namespace App\Actions\Web\Seo\UI;
 use App\Actions\OrgAction;
 use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
 use App\InertiaTable\InertiaTable;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\Web\SeoTrackedKeyword;
 use App\Services\QueryBuilder;
 use Closure;
@@ -31,7 +31,7 @@ class IndexSeoRankings extends OrgAction
      * and `other_countries` holds the rest, so a keyword tracked in many countries is one line that
      * opens into the others.
      */
-    public function handle(Shop $shop, ?string $prefix = null): LengthAwarePaginator
+    public function handle(SeoSite $site, ?string $prefix = null): LengthAwarePaginator
     {
         $device = SeoKeywordDeviceEnum::DESKTOP;
 
@@ -44,11 +44,11 @@ class IndexSeoRankings extends OrgAction
         });
 
         $keywords = QueryBuilder::for(SeoTrackedKeyword::class)
-            ->where('seo_tracked_keywords.shop_id', $shop->id)
+            ->where('seo_tracked_keywords.seo_site_id', $site->id)
             ->where('seo_tracked_keywords.is_active', true)
             ->where('seo_tracked_keywords.device', $device->value)
             ->leftJoin('seo_keywords', function ($join) {
-                $join->on('seo_keywords.shop_id', '=', 'seo_tracked_keywords.shop_id')
+                $join->on('seo_keywords.seo_site_id', '=', 'seo_tracked_keywords.seo_site_id')
                     ->on('seo_keywords.keyword', '=', 'seo_tracked_keywords.keyword')
                     ->on('seo_keywords.country_code', '=', 'seo_tracked_keywords.country_code')
                     ->on('seo_keywords.language_code', '=', 'seo_tracked_keywords.language_code');
@@ -70,13 +70,13 @@ class IndexSeoRankings extends OrgAction
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
 
-        $variants = $this->variantRows($shop, $device, $keywords->getCollection()->pluck('keyword')->all());
+        $variants = $this->variantRows($site, $device, $keywords->getCollection()->pluck('keyword')->all());
 
-        $this->attach($shop, $variants);
+        $this->attach($site, $variants);
 
         $variantsByKeyword = $variants->groupBy('keyword');
 
-        $this->attachTags($shop->id, $keywords->getCollection());
+        $this->attachTags($site->id, $keywords->getCollection());
 
         return $keywords->through(function (SeoTrackedKeyword $keyword) use ($variantsByKeyword) {
             $variants = $variantsByKeyword
@@ -105,15 +105,15 @@ class IndexSeoRankings extends OrgAction
      * @param  array<int, string>  $keywords
      * @return Collection<int, SeoTrackedKeyword>
      */
-    private function variantRows(Shop $shop, SeoKeywordDeviceEnum $device, array $keywords): Collection
+    private function variantRows(SeoSite $site, SeoKeywordDeviceEnum $device, array $keywords): Collection
     {
         return SeoTrackedKeyword::query()
-            ->where('seo_tracked_keywords.shop_id', $shop->id)
+            ->where('seo_tracked_keywords.seo_site_id', $site->id)
             ->where('seo_tracked_keywords.is_active', true)
             ->where('seo_tracked_keywords.device', $device->value)
             ->whereIn('seo_tracked_keywords.keyword', $keywords)
             ->leftJoin('seo_keywords', function ($join) {
-                $join->on('seo_keywords.shop_id', '=', 'seo_tracked_keywords.shop_id')
+                $join->on('seo_keywords.seo_site_id', '=', 'seo_tracked_keywords.seo_site_id')
                     ->on('seo_keywords.keyword', '=', 'seo_tracked_keywords.keyword')
                     ->on('seo_keywords.country_code', '=', 'seo_tracked_keywords.country_code')
                     ->on('seo_keywords.language_code', '=', 'seo_tracked_keywords.language_code');
@@ -152,7 +152,7 @@ class IndexSeoRankings extends OrgAction
     /**
      * One row per keyword and country on desktop, for the Excel export.
      */
-    public function variants(Shop $shop, ?string $prefix = null): LengthAwarePaginator
+    public function variants(SeoSite $site, ?string $prefix = null): LengthAwarePaginator
     {
         if ($prefix) {
             InertiaTable::updateQueryBuilderParameters($prefix);
@@ -163,11 +163,11 @@ class IndexSeoRankings extends OrgAction
         });
 
         $rankings = QueryBuilder::for(SeoTrackedKeyword::class)
-            ->where('seo_tracked_keywords.shop_id', $shop->id)
+            ->where('seo_tracked_keywords.seo_site_id', $site->id)
             ->where('seo_tracked_keywords.is_active', true)
             ->where('seo_tracked_keywords.device', SeoKeywordDeviceEnum::DESKTOP->value)
             ->leftJoin('seo_keywords', function ($join) {
-                $join->on('seo_keywords.shop_id', '=', 'seo_tracked_keywords.shop_id')
+                $join->on('seo_keywords.seo_site_id', '=', 'seo_tracked_keywords.seo_site_id')
                     ->on('seo_keywords.keyword', '=', 'seo_tracked_keywords.keyword')
                     ->on('seo_keywords.country_code', '=', 'seo_tracked_keywords.country_code')
                     ->on('seo_keywords.language_code', '=', 'seo_tracked_keywords.language_code');
@@ -188,8 +188,8 @@ class IndexSeoRankings extends OrgAction
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
 
-        $this->attach($shop, $rankings->getCollection());
-        $this->attachTags($shop->id, $rankings->getCollection());
+        $this->attach($site, $rankings->getCollection());
+        $this->attachTags($site->id, $rankings->getCollection());
 
         return $rankings;
     }
@@ -197,23 +197,23 @@ class IndexSeoRankings extends OrgAction
     /**
      * @param  Collection<int, SeoTrackedKeyword>  $rankings
      */
-    private function attach(Shop $shop, Collection $rankings): void
+    private function attach(SeoSite $site, Collection $rankings): void
     {
-        $this->attachSearchConsolePositions($shop, $rankings);
+        $this->attachSearchConsolePositions($site, $rankings);
         $this->attachCompetitorPositions($rankings);
         $this->attachWatchesAndAlerts($rankings);
     }
 
-    private function attachSearchConsolePositions(Shop $shop, Collection $rankings): void
+    private function attachSearchConsolePositions(SeoSite $site, Collection $rankings): void
     {
         $keywords = $rankings->pluck('keyword')->unique()->values()->all();
 
-        if (!$shop->website || $keywords === []) {
+        if (!$site->website || $keywords === []) {
             return;
         }
 
         $positions = DB::connection('aiku_no_sticky')->table('search_console_page_queries')
-            ->where('website_id', $shop->website->id)
+            ->where('website_id', $site->website->id)
             ->where('date', '>=', now()->subDays(self::SEARCH_CONSOLE_DAYS)->toDateString())
             ->whereIn(DB::raw('lower(query)'), $keywords)
             ->groupBy(DB::raw('lower(query)'))

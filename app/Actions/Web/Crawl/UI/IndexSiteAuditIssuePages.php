@@ -14,18 +14,14 @@ use App\Models\Tasks\StaffTask;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Enums\Web\Crawl\CrawlIssueTypeEnum;
 use App\Enums\Web\Crawl\CrawlStateEnum;
-use App\Enums\Web\Crawl\CrawlTypeEnum;
 use App\Http\Resources\Web\SiteAuditIssuePageResource;
 use App\InertiaTable\InertiaTable;
-use App\Models\Catalogue\Shop;
-use App\Models\SysAdmin\Organisation;
 use App\Models\Web\Crawl;
 use App\Models\Web\CrawlIssue;
-use App\Models\Web\Website;
+use App\Models\Web\SeoSite;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -39,6 +35,8 @@ class IndexSiteAuditIssuePages extends OrgAction
     private CrawlIssueTypeEnum $issueType;
 
     private ?Crawl $audit = null;
+
+    private SeoSite $site;
 
     public function handle(Crawl $audit, CrawlIssueTypeEnum $issueType, ?string $prefix = null): LengthAwarePaginator
     {
@@ -104,24 +102,21 @@ class IndexSiteAuditIssuePages extends OrgAction
     }
 
     /** @noinspection PhpUnusedParameterInspection */
-    public function asController(Organisation $organisation, Shop $shop, string $issueType, ActionRequest $request): LengthAwarePaginator
+    public function asController(SeoSite $seoSite, string $issueType, ActionRequest $request): LengthAwarePaginator
     {
-        abort_unless($shop->website, 404);
-
         $this->issueType = CrawlIssueTypeEnum::tryFrom($issueType) ?? abort(404);
-        $this->initialisationFromShop($shop, $request);
+        $this->site      = $seoSite;
+        $this->initialisationFromGroup(group(), $request);
 
-        $this->audit = $this->latestAudit($shop->website);
+        $this->audit = $this->latestAudit($seoSite);
         abort_unless($this->audit, 404);
 
         return $this->handle($this->audit, $this->issueType);
     }
 
-    public function latestAudit(Website $website): ?Crawl
+    public function latestAudit(SeoSite $site): ?Crawl
     {
-        return Crawl::where('website_id', $website->id)
-            ->where('type', CrawlTypeEnum::AUDIT)
-            ->where('is_full_audit', true)
+        return ShowSiteAudit::auditCrawls($site)
             ->where('state', CrawlStateEnum::FINISH)
             ->whereNotNull('health_score')
             ->latest('id')
@@ -135,7 +130,7 @@ class IndexSiteAuditIssuePages extends OrgAction
         return Inertia::render(
             'Org/Web/SiteAuditIssuePages',
             [
-                'breadcrumbs' => $this->getBreadcrumbs($request->route()->originalParameters()),
+                'breadcrumbs' => $this->getBreadcrumbs(),
                 'title'       => $title,
                 'pageHead'    => [
                     'icon'  => [
@@ -151,13 +146,14 @@ class IndexSiteAuditIssuePages extends OrgAction
                     ],
                 ],
                 'issueType'   => $this->issueType->value,
-                'askToFixRoute' => $this->canEdit ? [
+                // Only our own websites have webmasters to ask
+                'askToFixRoute' => $this->canEdit && $this->audit->website_id ? [
                     'name'       => 'grp.models.website.site_audit.ask_to_fix',
                     'parameters' => [$this->audit->website_id, $this->issueType->value],
                     'method'     => 'post',
                 ] : null,
-                'openTask'    => StaffTask::open()->where('data->kind', AskWebmastersToFixSiteAuditIssue::TASK_KIND)->where('data->website_id', $this->audit->website_id)->where('data->issue_type', $this->issueType->value)->value('id'),
-                'websiteSlug' => $this->audit->website->slug,
+                'openTask'    => $this->audit->website_id ? StaffTask::open()->where('data->kind', AskWebmastersToFixSiteAuditIssue::TASK_KIND)->where('data->website_id', $this->audit->website_id)->where('data->issue_type', $this->issueType->value)->value('id') : null,
+                'webpageParameters' => self::webpageParameters($this->site),
                 'severity'    => $this->issueType->severity()->value,
                 'description' => CrawlIssueTypeEnum::descriptions()[$this->issueType->value],
                 'data'        => SiteAuditIssuePageResource::collection($issuePages),
@@ -165,17 +161,29 @@ class IndexSiteAuditIssuePages extends OrgAction
         )->table($this->tableStructure());
     }
 
-    public function getBreadcrumbs(array $routeParameters): array
+    /**
+     * Organisation, shop and website of our own site, for the links to its webpages; none for an external site.
+     *
+     * @return array<int, string>|null
+     */
+    public static function webpageParameters(SeoSite $site): ?array
+    {
+        $website = $site->website;
+
+        return $website && $site->shop ? [$site->shop->organisation->slug, $site->shop->slug, $website->slug] : null;
+    }
+
+    public function getBreadcrumbs(): array
     {
         return array_merge(
-            ShowSiteAudit::make()->getBreadcrumbs(Arr::only($routeParameters, ['organisation', 'shop'])),
+            ShowSiteAudit::make()->getBreadcrumbs($this->site),
             [
                 [
                     'type'   => 'simple',
                     'simple' => [
                         'route' => [
-                            'name'       => 'grp.org.shops.show.seo.site_audit.issue',
-                            'parameters' => $routeParameters,
+                            'name'       => 'grp.seo.sites.site_audit.issue',
+                            'parameters' => [$this->site->id, $this->issueType->value],
                         ],
                         'label' => CrawlIssueTypeEnum::labels()[$this->issueType->value],
                     ],

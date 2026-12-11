@@ -72,7 +72,7 @@ test('pruning keeps the links of the latest full audit when limited crawls follo
     }
 
     $prune = new ReflectionMethod(AuditWebsite::class, 'pruneOldAudits');
-    $prune->invoke(AuditWebsite::make(), $this->website);
+    $prune->invoke(AuditWebsite::make(), $full);
 
     expect(DB::table('crawl_links')->where('crawl_id', $full->id)->count())->toBe(1);
 });
@@ -261,4 +261,116 @@ test('the site crawler refuses a website that is not live', function () {
         ->assertJsonValidationErrors('website');
 
     expect(Crawl::where('website_id', $this->website->id)->where('state', '!=', CrawlStateEnum::FINISH->value)->exists())->toBeFalse();
+});
+
+afterEach(function () {
+    App\Services\SiteAudit\PublicHost::resolveWith(null);
+});
+
+function externalSeoSiteForCrawler($shop, string $domain, App\Enums\Web\Seo\SeoSitePlanEnum $plan = App\Enums\Web\Seo\SeoSitePlanEnum::FREE): App\Models\Web\SeoSite
+{
+    return App\Models\Web\SeoSite::updateOrCreate(
+        ['group_id' => $shop->group_id, 'domain' => $domain, 'country_code' => 'GB'],
+        ['ownership' => App\Enums\Web\Seo\SeoSiteOwnershipEnum::EXTERNAL, 'status' => App\Enums\Web\Seo\SeoSiteStatusEnum::RESEARCH, 'plan' => $plan, 'language_code' => 'en']
+    );
+}
+
+test('a host resolving to a private, loopback or cloud metadata address is refused, and a public one is fetched', function () {
+    $addresses = [
+        'loopback.aw-test-ssrf.co.uk' => ['127.0.0.1'],
+        'private.aw-test-ssrf.co.uk'  => ['10.0.0.5'],
+        'metadata.aw-test-ssrf.co.uk' => ['169.254.169.254'],
+        'mixed.aw-test-ssrf.co.uk'    => ['93.184.215.14', '10.0.0.5'],
+        'v6.aw-test-ssrf.co.uk'       => ['fd00::1'],
+        'public.aw-test-ssrf.co.uk'   => ['93.184.215.14'],
+    ];
+    App\Services\SiteAudit\PublicHost::resolveWith(fn (string $host) => $addresses[$host] ?? []);
+
+    foreach (['loopback', 'private', 'metadata', 'mixed', 'v6'] as $name) {
+        expect(App\Services\SiteAudit\PublicHost::allows("https://$name.aw-test-ssrf.co.uk/x"))->toBeFalse();
+    }
+
+    expect(App\Services\SiteAudit\PublicHost::allows('http://127.0.0.1/'))->toBeFalse()
+        ->and(App\Services\SiteAudit\PublicHost::allows('http://[::1]:8080/'))->toBeFalse()
+        ->and(App\Services\SiteAudit\PublicHost::allows('https://public.aw-test-ssrf.co.uk/a'))->toBeTrue()
+        ->and(App\Services\SiteAudit\PublicHost::allows('https://unknown.aw-test-ssrf.co.uk/'))->toBeTrue();
+
+    try {
+        App\Actions\Web\Seo\StoreSeoSite::make()->action(group(), ['domain' => 'metadata.aw-test-ssrf.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'status' => 'research', 'plan' => 'free']);
+        $errors = [];
+    } catch (Illuminate\Validation\ValidationException $exception) {
+        $errors = $exception->errors();
+    }
+
+    expect($errors)->toHaveKey('domain')
+        ->and(App\Models\Web\SeoSite::where('domain', 'metadata.aw-test-ssrf.co.uk')->exists())->toBeFalse();
+});
+
+test('the base url of an external site does not follow a redirect to a private host', function () {
+    App\Services\SiteAudit\PublicHost::resolveWith(fn (string $host) => str_starts_with($host, 'internal.') ? ['10.0.0.5'] : ['93.184.215.14']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://aw-test-ssrf.co.uk/' => Http::response('', 301, ['Location' => 'https://internal.aw-test-ssrf.co.uk/']),
+        '*'                          => Http::response('', 200),
+    ]);
+
+    expect(AuditWebsite::finalBaseUrl('aw-test-ssrf.co.uk'))->toBe('https://aw-test-ssrf.co.uk')
+        ->and(AuditWebsite::finalBaseUrl('internal.aw-test-ssrf.co.uk'))->toBe('https://internal.aw-test-ssrf.co.uk');
+
+    Http::assertSentCount(1);
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'internal.'));
+});
+
+test('an external crawl does not fetch sitemaps, pages or links on a private host', function () {
+    Illuminate\Support\Sleep::fake();
+    App\Services\SiteAudit\PublicHost::resolveWith(fn (string $host) => in_array($host, ['169.254.169.254', 'internal.aw-test-ssrf.co.uk'], true) ? ['10.0.0.5'] : ['93.184.215.14']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://aw-test-ssrf.co.uk/robots.txt'  => Http::response("User-agent: *\nSitemap: http://169.254.169.254/latest/meta-data/"),
+        'https://aw-test-ssrf.co.uk/'            => Http::response('<html><head><title>Home</title></head><body><a href="https://internal.aw-test-ssrf.co.uk/admin">Admin</a><a href="https://partner.aw-test.co.uk/">Partner</a></body></html>', 200, ['Content-Type' => 'text/html']),
+        'https://partner.aw-test.co.uk/'         => Http::response('', 200),
+        '*'                                      => Http::response('', 200),
+    ]);
+
+    $site  = externalSeoSiteForCrawler($this->shop, 'aw-test-ssrf.co.uk');
+    $crawl = AuditWebsite::make()->handle(AuditWebsite::startForSeoSite($site, CrawlTriggerEnum::USER), 0, true);
+
+    $resources = DB::table('crawl_resources')->where('crawl_id', $crawl->id)->get()->keyBy('url');
+
+    expect($crawl->finish_reason)->toBe('completed')
+        ->and($resources['https://internal.aw-test-ssrf.co.uk/admin']->status_code)->toBeNull()
+        ->and($resources['https://internal.aw-test-ssrf.co.uk/admin']->fetch_error)->toContain('not a public internet address')
+        ->and($resources['https://partner.aw-test.co.uk/']->status_code)->toBe(200);
+
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), '169.254.169.254') || str_contains($request->url(), 'internal.'));
+});
+
+test('a paid external crawl stops at its page cap and a free one at the free cap', function () {
+    App\Services\SiteAudit\PublicHost::resolveWith(fn (string $host) => ['93.184.215.14']);
+    Http::fake(['*' => Http::response('', 200)]);
+
+    $paid = AuditWebsite::startForSeoSite(externalSeoSiteForCrawler($this->shop, 'aw-test-paid-cap.co.uk', App\Enums\Web\Seo\SeoSitePlanEnum::PAID), CrawlTriggerEnum::USER);
+    $free = AuditWebsite::startForSeoSite(externalSeoSiteForCrawler($this->shop, 'aw-test-free-cap.co.uk'), CrawlTriggerEnum::USER);
+
+    expect($paid->max_pages)->toBe(AuditWebsite::PAID_MAX_PAGES)
+        ->and($paid->is_full_audit)->toBeTrue()
+        ->and($free->max_pages)->toBe(AuditWebsite::FREE_MAX_PAGES);
+});
+
+test('the group SEO team can stop an external audit crawl and others cannot', function () {
+    $site  = externalSeoSiteForCrawler($this->shop, 'aw-test-stop.co.uk');
+    $crawl = Crawl::create(['seo_site_id' => $site->id, 'base_url' => 'https://aw-test-stop.co.uk', 'type' => CrawlTypeEnum::AUDIT, 'state' => CrawlStateEnum::RUNNING, 'trigger' => CrawlTriggerEnum::USER, 'depth' => 0, 'concurrency' => 1, 'is_full_audit' => true]);
+
+    $outsider = App\Actions\SysAdmin\Guest\StoreGuest::make()->action(
+        $this->shop->group,
+        array_merge(App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []])
+    )->getUser();
+
+    actingAs($outsider);
+    $this->patch(route('grp.models.crawl.stop', [$crawl->id]))->assertForbidden();
+    expect($crawl->refresh()->should_stop)->toBeFalsy();
+
+    actingAs($this->user);
+    $this->patch(route('grp.models.crawl.stop', [$crawl->id]))->assertRedirect();
+    expect($crawl->refresh()->should_stop)->toBeTrue();
 });

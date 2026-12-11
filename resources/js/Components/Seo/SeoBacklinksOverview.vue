@@ -6,9 +6,12 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import Chart from "primevue/chart"
+import { accentColor } from "@/Components/Seo/seoCharts"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
+import SeoKpi from "@/Components/Seo/Ui/SeoKpi.vue"
+import { youTag } from "@/Components/Seo/Ui/seoUi"
 
 type Summary = {
     date: string
@@ -37,23 +40,6 @@ const props = defineProps<{
 
 const locale = useLocaleStore()
 
-const change = (key: "rank" | "backlinks" | "referring_domains" | "broken_backlinks") => {
-    const latest = props.data?.latest?.[key]
-    const previous = props.data?.previous?.[key]
-
-    if (latest === null || latest === undefined || previous === null || previous === undefined || latest === previous) {
-        return null
-    }
-
-    const difference = latest - previous
-    const isGood = key === "broken_backlinks" ? difference < 0 : difference > 0
-
-    return {
-        text: `${difference > 0 ? "+" : ""}${locale.number(difference)}`,
-        class: isGood ? "text-green-700" : "text-red-700",
-    }
-}
-
 const metrics = computed(() => {
     const latest = props.data?.latest
 
@@ -62,14 +48,12 @@ const metrics = computed(() => {
     }
 
     return [
-        { key: "rank" as const, label: ctrans("Rank"), hint: ctrans("DataForSEO domain rank, 0 to 100. Not the Semrush Authority Score or Moz DA, so compare trends, not values"), value: latest.rank === null ? "-" : locale.number(latest.rank) },
-        { key: "referring_domains" as const, label: ctrans("Referring domains"), hint: ctrans("Domains linking to us, our own websites included"), value: locale.number(latest.referring_domains) },
-        { key: "backlinks" as const, label: ctrans("Backlinks"), hint: ctrans("Links to us, our own websites included"), value: locale.number(latest.backlinks) },
-        { key: "broken_backlinks" as const, label: ctrans("Broken backlinks"), hint: ctrans("Links pointing at a page of ours that does not answer"), value: locale.number(latest.broken_backlinks) },
+        { key: "rank" as const, label: ctrans("Rank"), hint: ctrans("DataForSEO domain rank, 0 to 100. Not the Semrush Authority Score or Moz DA, so compare trends, not values"), value: latest.rank === null ? "-" : locale.number(latest.rank), better: "up" as const },
+        { key: "referring_domains" as const, label: ctrans("Referring domains"), hint: ctrans("Domains linking to us, our own websites included"), value: locale.number(latest.referring_domains), better: "up" as const },
+        { key: "backlinks" as const, label: ctrans("Backlinks"), hint: ctrans("Links to us, our own websites included"), value: locale.number(latest.backlinks), better: "up" as const },
+        { key: "broken_backlinks" as const, label: ctrans("Broken backlinks"), hint: ctrans("Links pointing at a page of ours that does not answer"), value: locale.number(latest.broken_backlinks), better: "down" as const },
     ]
 })
-
-const accentColor = () => getComputedStyle(document.documentElement).getPropertyValue("--app-accent").trim() || "#4f46e5"
 
 const showTrend = computed(() => (props.data?.history.length ?? 0) > 1)
 
@@ -102,22 +86,24 @@ const trendOptions = {
 
 <template>
     <div class="pb-4">
-        <section v-if="!data?.latest" class="mx-4 mt-4 rounded-xl bg-white px-5 py-6 text-sm text-gray-600 ring-1 ring-gray-200">
+        <section v-if="!data?.latest" class="mx-4 mt-4 rounded-xl bg-white px-5 py-6 text-sm text-gray-600 shadow-sm ring-1 ring-gray-200">
             <p class="font-medium text-gray-900">{{ ctrans("No backlink data for :domain yet.", { domain }) }}</p>
-            <p class="mt-1">{{ ctrans("Backlinks are fetched from DataForSEO every Monday for our website and the competitors set in SEO > Competitors.") }}</p>
+            <p class="mt-1">{{ ctrans("Backlinks are fetched from DataForSEO every Monday for our websites, at each audit of an external site, and for the competitors set in the Competitors tab.") }}</p>
         </section>
 
         <template v-else>
-            <section :aria-label="ctrans('Our backlinks')" class="mx-4 mt-4 rounded-xl bg-white ring-1 ring-gray-200">
+            <section :aria-label="ctrans('Our backlinks')" class="mx-4 mt-4 rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
                 <div class="flex flex-wrap items-end gap-x-10 gap-y-4 px-5 py-4">
-                    <dl class="flex flex-wrap gap-x-8 gap-y-3">
-                        <div v-for="metric in metrics" :key="metric.key">
-                            <dt class="text-xs text-gray-500" v-tooltip="metric.hint">{{ metric.label }}</dt>
-                            <dd class="mt-0.5 flex items-baseline gap-x-1.5">
-                                <span class="text-2xl font-semibold tabular-nums tracking-tight text-gray-900">{{ metric.value }}</span>
-                                <span v-if="change(metric.key)" class="text-xs tabular-nums" :class="change(metric.key)!.class">{{ change(metric.key)!.text }}</span>
-                            </dd>
-                        </div>
+                    <dl class="grid flex-1 grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4 md:divide-x md:divide-gray-100 [&>*:not(:first-child)]:md:pl-6">
+                        <SeoKpi
+                            v-for="metric in metrics"
+                            :key="metric.key"
+                            :label="metric.label"
+                            :hint="metric.hint"
+                            :value="metric.value"
+                            :current="data.latest[metric.key]"
+                            :previous="data.previous?.[metric.key]"
+                            :better="metric.better" />
                     </dl>
 
                     <div class="ml-auto text-right text-xs text-gray-500">
@@ -132,15 +118,15 @@ const trendOptions = {
                 <dl class="grid grid-cols-1 border-t border-gray-100 sm:grid-cols-3">
                     <div class="px-5 py-3 sm:border-l sm:border-gray-100 sm:first:border-l-0">
                         <dt class="text-xs text-gray-500">{{ ctrans("New links, last :days days", { days: data.links.days }) }}</dt>
-                        <dd class="mt-0.5 text-lg font-medium tabular-nums text-gray-900">{{ locale.number(data.links.new) }}</dd>
+                        <dd class="mt-0.5 text-lg font-semibold tabular-nums text-green-700">+{{ locale.number(data.links.new) }}</dd>
                     </div>
                     <div class="px-5 py-3 sm:border-l sm:border-gray-100">
                         <dt class="text-xs text-gray-500">{{ ctrans("Lost links, last :days days", { days: data.links.days }) }}</dt>
-                        <dd class="mt-0.5 text-lg font-medium tabular-nums text-gray-900">{{ locale.number(data.links.lost) }}</dd>
+                        <dd class="mt-0.5 text-lg font-semibold tabular-nums" :class="data.links.lost ? 'text-red-700' : 'text-gray-900'">{{ data.links.lost ? "−" : "" }}{{ locale.number(data.links.lost) }}</dd>
                     </div>
                     <div class="px-5 py-3 sm:border-l sm:border-gray-100">
                         <dt class="text-xs text-gray-500" v-tooltip="ctrans('Links to a page of ours that does not answer. A redirect wins them back')">{{ ctrans("Broken links") }}</dt>
-                        <dd class="mt-0.5 text-lg font-medium tabular-nums text-gray-900">{{ locale.number(data.links.broken) }}</dd>
+                        <dd class="mt-0.5 text-lg font-semibold tabular-nums text-gray-900">{{ locale.number(data.links.broken) }}</dd>
                     </div>
                 </dl>
                 <p class="border-t border-gray-100 px-5 py-2 text-xs text-gray-500">
@@ -157,9 +143,9 @@ const trendOptions = {
                 </div>
             </section>
 
-            <section :aria-labelledby="'backlinks-competitors'" class="mx-4 mt-4 rounded-xl bg-white ring-1 ring-gray-200">
+            <section :aria-labelledby="'backlinks-competitors'" class="mx-4 mt-4 overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
                 <div class="border-b border-gray-100 px-5 py-3">
-                    <h2 id="backlinks-competitors" class="text-sm font-medium text-gray-900">{{ ctrans("Compared with competitors") }}</h2>
+                    <h2 id="backlinks-competitors" class="text-sm font-semibold text-gray-900">{{ ctrans("Compared with competitors") }}</h2>
                 </div>
                 <table class="w-full text-sm">
                     <thead>
@@ -172,9 +158,9 @@ const trendOptions = {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
-                        <tr class="bg-gray-50">
-                            <td class="px-5 py-2 font-medium text-gray-900">{{ domain }}</td>
-                            <td class="px-3 py-2 text-right tabular-nums">{{ data.latest.rank ?? "-" }}</td>
+                        <tr class="bg-[var(--app-accent-soft)]/40">
+                            <td class="px-5 py-2 font-semibold text-gray-900">{{ domain }}<span :class="youTag">{{ ctrans("You") }}</span></td>
+                            <td class="px-3 py-2"><div class="flex items-center justify-end gap-2"><span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${data.latest.rank ?? 0}%` }" /></span><span class="w-8 text-right font-semibold tabular-nums">{{ data.latest.rank ?? "-" }}</span></div></td>
                             <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(data.latest.referring_domains) }}</td>
                             <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(data.latest.backlinks) }}</td>
                             <td class="px-5 py-2 text-right tabular-nums">{{ locale.number(data.latest.broken_backlinks) }}</td>
@@ -185,7 +171,7 @@ const trendOptions = {
                                 <span v-if="competitor.label" class="text-xs text-gray-500">{{ competitor.label }}</span>
                             </td>
                             <template v-if="competitor.summary">
-                                <td class="px-3 py-2 text-right tabular-nums">{{ competitor.summary.rank ?? "-" }}</td>
+                                <td class="px-3 py-2"><div class="flex items-center justify-end gap-2"><span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-gray-400" :style="{ width: `${competitor.summary.rank ?? 0}%` }" /></span><span class="w-8 text-right tabular-nums">{{ competitor.summary.rank ?? "-" }}</span></div></td>
                                 <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(competitor.summary.referring_domains) }}</td>
                                 <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(competitor.summary.backlinks) }}</td>
                                 <td class="px-5 py-2 text-right tabular-nums">{{ locale.number(competitor.summary.broken_backlinks) }}</td>
@@ -193,7 +179,7 @@ const trendOptions = {
                             <td v-else colspan="4" class="px-5 py-2 text-right text-xs text-gray-500">{{ ctrans("Fetched on the next weekly run") }}</td>
                         </tr>
                         <tr v-if="!data.competitors.length">
-                            <td colspan="5" class="px-5 py-3 text-sm text-gray-600">{{ ctrans("No competitors yet. Add their domains in SEO > Competitors.") }}</td>
+                            <td colspan="5" class="px-5 py-3 text-sm text-gray-600">{{ ctrans("No competitors yet. Add their domains in the Competitors tab.") }}</td>
                         </tr>
                     </tbody>
                 </table>

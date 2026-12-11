@@ -58,8 +58,8 @@ class ShowCrawl extends OrgAction
         $segment  = is_string($request->query('segment')) && array_key_exists($request->query('segment'), GetCrawlTabRows::segments()) ? $request->query('segment') : null;
         $rows     = GetCrawlTabRows::make();
         $website  = $crawl->website;
-        $title    = $crawl->name ?: $website->domain;
-        $canEdit  = $website->shop && $this->canEditSeo($request->user(), $website->shop);
+        $title    = $crawl->name ?: $crawl->domain();
+        $canEdit  = $website ? $website->shop && $this->canEditSeo($request->user(), $website->shop) : $this->canViewGroupSeo($request->user());
 
         return Inertia::render(
             'Org/Web/Crawler/Crawl',
@@ -75,7 +75,7 @@ class ShowCrawl extends OrgAction
                     'meta'  => [
                         [
                             'key'   => 'website',
-                            'label' => $website->domain,
+                            'label' => $crawl->domain(),
                         ],
                     ],
                 ],
@@ -91,14 +91,16 @@ class ShowCrawl extends OrgAction
                 'columns'     => $rows->columns($this->crawlTab, $filter, $crawl),
                 'data'        => JsonResource::collection($rows->handle($crawl, $this->crawlTab, $filter, $segment)),
                 'routes'      => [
-                    'self'    => ['name' => 'grp.websites.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
+                    'self'    => ['name' => 'grp.seo.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
                     'details' => ['name' => 'grp.json.crawl.url_details', 'parameters' => ['crawl' => $crawl->id]],
-                    'export'  => ['name' => 'grp.websites.crawler.export', 'parameters' => ['crawl' => $crawl->id]],
-                    'report'  => ['name' => 'grp.websites.crawler.report', 'parameters' => ['crawl' => $crawl->id]],
-                    'compare'   => ['name' => 'grp.websites.crawler.compare', 'parameters' => ['crawl' => $crawl->id]],
-                    'structure' => ['name' => 'grp.websites.crawler.structure', 'parameters' => ['crawl' => $crawl->id]],
+                    'export'  => ['name' => 'grp.seo.crawler.export', 'parameters' => ['crawl' => $crawl->id]],
+                    'report'  => ['name' => 'grp.seo.crawler.report', 'parameters' => ['crawl' => $crawl->id]],
+                    'compare'   => ['name' => 'grp.seo.crawler.compare', 'parameters' => ['crawl' => $crawl->id]],
+                    'structure' => ['name' => 'grp.seo.crawler.structure', 'parameters' => ['crawl' => $crawl->id]],
                     'stop'    => $canEdit ? ['name' => 'grp.models.crawl.stop', 'parameters' => [$crawl->id], 'method' => 'patch'] : null,
-                    'index'   => ['name' => 'grp.websites.crawler.index', 'parameters' => ['website' => $website->slug]],
+                    'index'   => $website
+                        ? ['name' => 'grp.seo.crawler.index', 'parameters' => ['website' => $website->slug]]
+                        : ['name' => 'grp.seo.sites.show', 'parameters' => [$crawl->seo_site_id]],
                 ],
             ]
         )->table($rows->tableStructure($crawl, $this->crawlTab, $filter, $this->emptyText($crawl, $filter)));
@@ -118,7 +120,8 @@ class ShowCrawl extends OrgAction
         return [
             'id'             => $crawl->id,
             'name'           => $crawl->name,
-            'website'        => $crawl->website->domain,
+            'website'        => $crawl->domain(),
+            'is_external'    => $crawl->website_id === null,
             'state'          => $crawl->state->value,
             'is_running'     => $crawl->state !== CrawlStateEnum::FINISH,
             'should_stop'    => (bool) $crawl->should_stop,
@@ -147,8 +150,8 @@ class ShowCrawl extends OrgAction
             [
                 'type'   => 'simple',
                 'simple' => [
-                    'route' => ['name' => 'grp.websites.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
-                    'label' => $crawl->name ?: $crawl->website->domain.' #'.$crawl->id,
+                    'route' => ['name' => 'grp.seo.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
+                    'label' => $crawl->name ?: $crawl->domain().' #'.$crawl->id,
                 ],
             ],
         ];

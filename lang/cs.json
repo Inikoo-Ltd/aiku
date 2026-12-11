@@ -28102,5 +28102,15 @@
     "No purchase orders dispatched to invoice": "Žádné odeslané nákupní objednávky k fakturaci",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count objednávka vynechána, její poplatek agenta byl účtován na kontejneru: :references|:count objednávky vynechány, jejich poplatek agenta byl účtován na kontejnerech: :references|:count objednávek vynecháno, jejich poplatek agenta byl účtován na kontejnerech: :references",
     "Commission in :currency": "Provize v měně :currency",
-    "No exchange rate to :currency available": "Není k dispozici směnný kurz do měny :currency"
+    "No exchange rate to :currency available": "Není k dispozici směnný kurz do měny :currency",
+    "An audit of this site is already running.": "Audit tohoto webu již probíhá.",
+    "The audit was interrupted.": "Audit byl přerušen.",
+    "The audit stopped on an unexpected error.": "Audit se zastavil kvůli neočekávané chybě.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Odhadovaná cena tohoto auditu ($:cost) je vyšší než zbytek měsíčního rozpočtu SEO API ($:left).",
+    "The audit could not be started.": "Audit se nepodařilo spustit.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights nevrátil žádná měření.",
+    "This domain points to a private network address, not a public website.": "Tato doména směřuje na adresu v soukromé síti, ne na veřejný web.",
+    ":url is not a public internet address.": ":url není veřejná internetová adresa.",
+    "Redirected to :url, which is not a public internet address.": "Přesměrováno na :url, což není veřejná internetová adresa.",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URL adresy na :domain, které lidé otevřeli, ale nemají žádnou stránku. Přesměrujte ty s mnoha přístupy nebo zpětnými odkazy na stránku, na kterou se měly dostat. Cesty, které nebyly zobrazeny po dobu :days dnů, budou odstraněny."
 }

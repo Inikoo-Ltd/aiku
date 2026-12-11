@@ -9,7 +9,13 @@ import { route } from "ziggy-js"
 import Table from '@/Components/Table/Table.vue'
 import AddressLocation from "@/Components/Elements/Info/AddressLocation.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { library } from "@fortawesome/fontawesome-svg-core"
+import { faDesktopAlt } from "@far"
+import { faMobileAlt, faTabletAlt, faRobot } from "@fas"
+import { faChrome, faSafari, faFirefoxBrowser, faEdge, faOpera, faAndroid, faApple, faWindows, faLinux } from "@fortawesome/free-brands-svg-icons"
 import { ctrans } from "@/Composables/useTrans"
+
+library.add(faDesktopAlt, faMobileAlt, faTabletAlt, faRobot, faChrome, faSafari, faFirefoxBrowser, faEdge, faOpera, faAndroid, faApple, faWindows, faLinux)
 
 defineProps<{
     data: {}
@@ -19,7 +25,7 @@ defineProps<{
 const routeParams = route().params as Record<string, string>
 
 const pageViewsOfVisitorHref = (visitorId: number) => routeParams.shop
-    ? route("grp.org.shops.show.seo.page_views.visitor", [routeParams.organisation, routeParams.shop, visitorId])
+    ? route("grp.org.shops.show.web.analytics.traffic.visitor", [routeParams.organisation, routeParams.shop, routeParams.website, visitorId])
     : null
 
 const webUserHref = (webUser: { slug: string | null, customer_slug: string | null }) => routeParams.shop && webUser.slug && webUser.customer_slug

@@ -24246,5 +24246,15 @@
     "No purchase orders dispatched to invoice": "इन्भ्वाइस गर्नुपर्ने पठाइएका खरिद अर्डर छैनन्",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count अर्डर छुटेको छ, यसको एजेन्ट शुल्क यसको कन्टेनरमा लिइएको थियो: :references|:count अर्डर छुटेका छन्, तिनको एजेन्ट शुल्क तिनका कन्टेनरमा लिइएको थियो: :references",
     "Commission in :currency": ":currency मा कमिसन",
-    "No exchange rate to :currency available": ":currency को विनिमय दर उपलब्ध छैन"
+    "No exchange rate to :currency available": ":currency को विनिमय दर उपलब्ध छैन",
+    "An audit of this site is already running.": "यस साइटको अडिट पहिले नै चलिरहेको छ।",
+    "The audit was interrupted.": "अडिट बीचमै रोकियो।",
+    "The audit stopped on an unexpected error.": "अप्रत्याशित त्रुटिका कारण अडिट रोकियो।",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "यस अडिटको अनुमानित लागत ($:cost) मासिक SEO API बजेटमा बाँकी रकम ($:left) भन्दा बढी छ।",
+    "The audit could not be started.": "अडिट सुरु गर्न सकिएन।",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights ले कुनै मापन फर्काएन।",
+    "This domain points to a private network address, not a public website.": "यो डोमेनले सार्वजनिक वेबसाइट होइन, निजी नेटवर्क ठेगानातर्फ संकेत गर्छ।",
+    ":url is not a public internet address.": ":url सार्वजनिक इन्टरनेट ठेगाना होइन।",
+    "Redirected to :url, which is not a public internet address.": ":url मा रिडाइरेक्ट गरियो, जुन सार्वजनिक इन्टरनेट ठेगाना होइन।",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": ":domain मा मानिसहरूले खोलेका तर पृष्ठ नभएका URL हरू। धेरै हिट वा ब्याकलिङ्क भएकालाई तिनले पुग्नुपर्ने पृष्ठमा रिडाइरेक्ट गर्नुहोस्। :days दिनसम्म नदेखिएका पाथहरू हटाइन्छन्।"
 }

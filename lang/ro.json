@@ -37510,5 +37510,15 @@
     "Or paste a video link": "Sau lipiți un link video",
     "Or paste any of these:": "Sau lipiți oricare dintre acestea:",
     "This link cannot be played. Use a YouTube link or a link to an .mp4 file.": "Acest link nu poate fi redat. Folosiți un link YouTube sau un link către un fișier .mp4.",
-    "Vimeo videos are no longer used. Upload the video or choose one of ours instead.": "Videoclipurile Vimeo nu mai sunt folosite. Încărcați videoclipul sau alegeți unul dintre ale noastre."
+    "Vimeo videos are no longer used. Upload the video or choose one of ours instead.": "Videoclipurile Vimeo nu mai sunt folosite. Încărcați videoclipul sau alegeți unul dintre ale noastre.",
+    "An audit of this site is already running.": "Un audit al acestui site este deja în curs.",
+    "The audit was interrupted.": "Auditul a fost întrerupt.",
+    "The audit stopped on an unexpected error.": "Auditul s-a oprit din cauza unei erori neașteptate.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Costul estimat al acestui audit ($:cost) depășește ce a rămas din bugetul lunar al API-ului SEO ($:left).",
+    "The audit could not be started.": "Auditul nu a putut fi pornit.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights nu a returnat nicio măsurătoare.",
+    "This domain points to a private network address, not a public website.": "Acest domeniu indică o adresă de rețea privată, nu un site public.",
+    ":url is not a public internet address.": ":url nu este o adresă publică de internet.",
+    "Redirected to :url, which is not a public internet address.": "Redirecționat către :url, care nu este o adresă publică de internet.",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URL-uri de pe :domain pe care oamenii le-au deschis, dar care nu au pagină. Redirecționați-le pe cele cu multe accesări sau backlink-uri către pagina pe care voiau să o atingă. Căile care nu au mai fost văzute în ultimele zile (:days) sunt eliminate."
 }

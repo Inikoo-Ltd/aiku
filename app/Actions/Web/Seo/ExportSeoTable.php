@@ -16,12 +16,12 @@ use App\Actions\Web\Seo\UI\IndexSeoBacklinks;
 use App\Actions\Web\Seo\UI\IndexSeoRankings;
 use App\Actions\Web\Seo\UI\IndexSeoReferringDomains;
 use App\Actions\Web\Seo\UI\IndexSeoTrackedKeywords;
-use App\Actions\Web\Seo\UI\ShowSeoKeywords;
+use App\Actions\Web\Seo\UI\ShowSeoSiteKeywords;
 use App\Actions\Web\Webpage\UI\IndexWebpagesPerformance;
 use App\Actions\Web\WebsiteConversionEvent\UI\IndexWebsiteConversionCustomers;
 use App\Actions\Web\WebsiteNotFoundPath\UI\IndexWebsiteNotFoundPaths;
 use App\Enums\DateIntervals\DateIntervalEnum;
-use App\Enums\UI\Web\SeoDashboardTabsEnum;
+use App\Enums\UI\Web\WebsitePerformanceTablesEnum;
 use App\Enums\Web\Crawl\CrawlIssueTypeEnum;
 use App\Enums\Web\WebsiteConversionEvent\WebsiteConversionEventTypeEnum;
 use App\Enums\Web\WebsiteVisitor\WebsiteVisitorChannelEnum;
@@ -32,6 +32,7 @@ use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoDomainTraffic;
+use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -39,6 +40,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionRequest;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -86,18 +88,18 @@ class ExportSeoTable extends OrgAction
         abort_unless($website || in_array($table, ['research', 'rankings', 'tracked_keywords', 'ranking_history'], true), 404);
 
         return match ($table) {
-            'research'          => $this->research($shop, $request),
-            'rankings'          => $this->rankings($shop),
-            'tracked_keywords'  => $this->trackedKeywords($shop),
+            'research'          => $this->research($shop->seoSite, $request),
+            'rankings'          => $this->rankings($shop->seoSite),
+            'tracked_keywords'  => $this->trackedKeywords($shop->seoSite),
             'top_pages'         => $this->topPages($website, $request),
             'missing_pages'     => $this->missingPages($website),
-            'referring_domains' => $this->referringDomains($website),
-            'backlinks'         => $this->backlinks($website),
-            'keyword_gap'       => $this->keywordGap($shop, $request),
+            'referring_domains' => $this->referringDomains($shop->seoSite),
+            'backlinks'         => $this->backlinks($shop->seoSite),
+            'keyword_gap'       => $this->keywordGap($shop->seoSite, $request),
             'search_queries'    => $this->searchQueries($website, $request, false),
             'search_opportunities' => $this->searchQueries($website, $request, true),
-            'site_audit_issue_pages' => $this->siteAuditIssuePages($website, $request),
-            'ranking_history'   => $this->rankingHistory($shop, $request),
+            'site_audit_issue_pages' => $this->siteAuditIssuePages($shop->seoSite, $request),
+            'ranking_history'   => $this->rankingHistory($shop->seoSite, $request),
             'domain_traffic'    => $this->domainTraffic($shop, $request),
         };
     }
@@ -158,9 +160,11 @@ class ExportSeoTable extends OrgAction
         return count(preg_split('/\s+/u', trim($keyword), -1, PREG_SPLIT_NO_EMPTY));
     }
 
-    private function research(Shop $shop, ActionRequest $request): array
+    private function research(?SeoSite $site, ActionRequest $request): array
     {
-        $research = ShowSeoKeywords::make()->research($shop, ShowSeoKeywords::make()->researchQuery($shop, $request));
+        abort_unless((bool) $site, 404);
+
+        $research = ShowSeoSiteKeywords::make()->research($site, ShowSeoSiteKeywords::make()->researchQuery($site, $request));
         $intent   = $request->query('intent');
         $wordsMin = is_numeric($request->query('words_min')) ? (int) $request->query('words_min') : null;
         $wordsMax = is_numeric($request->query('words_max')) ? (int) $request->query('words_max') : null;
@@ -193,9 +197,11 @@ class ExportSeoTable extends OrgAction
         ];
     }
 
-    private function rankings(Shop $shop): array
+    private function rankings(?SeoSite $site): array
     {
-        $rows = $this->allRows('rankings', fn () => IndexSeoRankings::make()->variants($shop, 'rankings'));
+        abort_unless((bool) $site, 404);
+
+        $rows = $this->allRows('rankings', fn () => IndexSeoRankings::make()->variants($site, 'rankings'));
 
         return [
             ['Keyword', 'Country', 'Check', 'Position', 'Previous position', 'Last checked', 'Ranking page', 'Monthly searches', 'KD', 'Intent', 'Tags', 'Search Console position (28 days)', 'On the results page', 'In AI Overview', 'Alert', 'Competitors'],
@@ -220,9 +226,11 @@ class ExportSeoTable extends OrgAction
         ];
     }
 
-    private function trackedKeywords(Shop $shop): array
+    private function trackedKeywords(?SeoSite $site): array
     {
-        $rows = $this->allRows('tracked_keywords', fn () => IndexSeoTrackedKeywords::make()->markets($shop, 'tracked_keywords'));
+        abort_unless((bool) $site, 404);
+
+        $rows = $this->allRows('tracked_keywords', fn () => IndexSeoTrackedKeywords::make()->markets($site, 'tracked_keywords'));
 
         return [
             ['Keyword', 'Country', 'Language', 'Check', 'Active', 'Monthly searches', 'Tags', 'Target webpage', 'Added'],
@@ -283,7 +291,7 @@ class ExportSeoTable extends OrgAction
     {
         [$fromDate, $toDate] = $this->dates($request);
 
-        $prefix    = SeoDashboardTabsEnum::CONVERSIONS->value;
+        $prefix    = WebsitePerformanceTablesEnum::CONVERSIONS->value;
         $index     = IndexWebsiteConversionCustomers::make();
         $customers = $this->allRows($prefix, fn () => $index->handle($website, $fromDate, $toDate, $prefix));
 
@@ -477,13 +485,15 @@ class ExportSeoTable extends OrgAction
         ];
     }
 
-    private function referringDomains(Website $website): array
+    private function referringDomains(?SeoSite $site): array
     {
-        $domain   = StoreSerpResult::normaliseDomain($website->domain);
+        abort_unless((bool) $site, 404);
+
+        $domain   = $site->domain;
         $runs     = SeoBacklinkSummary::where('domain', $domain)->orderByDesc('date')->limit(2)->pluck('date');
         $newSince = $runs->count() === 2 ? Carbon::parse($runs->first())->startOfDay() : null;
 
-        $rows = $this->allRows('referring_domains', fn () => IndexSeoReferringDomains::make()->handle($website->shop, $domain, $newSince, 'referring_domains'));
+        $rows = $this->allRows('referring_domains', fn () => IndexSeoReferringDomains::make()->handle($site, $domain, $newSince, 'referring_domains'));
 
         return [
             ['Referring domain', 'Rank', 'Backlinks', 'Visits', 'Customers', 'Orders', 'Revenue', 'First seen', 'Our website', 'Lost'],
@@ -502,9 +512,11 @@ class ExportSeoTable extends OrgAction
         ];
     }
 
-    private function backlinks(Website $website): array
+    private function backlinks(?SeoSite $site): array
     {
-        $rows = $this->allRows('backlinks', fn () => IndexSeoBacklinks::make()->handle($website, 'backlinks'));
+        abort_unless($site?->hasPaidFeatures(), 404);
+
+        $rows = $this->allRows('backlinks', fn () => IndexSeoBacklinks::make()->handle($site, 'backlinks'));
 
         return [
             ['Linking page', 'Title', 'Linking domain', 'Domain rank', 'Our website', 'Anchor', 'Type', 'Dofollow', 'Our page', 'Our webpage', 'Broken', 'Status code', 'First seen', 'Last seen', 'Lost'],
@@ -532,7 +544,7 @@ class ExportSeoTable extends OrgAction
     {
         [$fromDate, $toDate] = $this->dates($request);
 
-        $prefix = $lowCtrOnly ? SeoDashboardTabsEnum::SEARCH_OPPORTUNITIES->value : SeoDashboardTabsEnum::SEARCH_QUERIES->value;
+        $prefix = $lowCtrOnly ? WebsitePerformanceTablesEnum::SEARCH_OPPORTUNITIES->value : WebsitePerformanceTablesEnum::SEARCH_QUERIES->value;
         $rows   = $this->allRows($prefix, fn () => IndexSearchConsoleQueries::make()->handle($website, $fromDate, $toDate, $prefix, $lowCtrOnly));
 
         return [
@@ -549,10 +561,12 @@ class ExportSeoTable extends OrgAction
         ];
     }
 
-    private function siteAuditIssuePages(Website $website, ActionRequest $request): array
+    private function siteAuditIssuePages(?SeoSite $site, ActionRequest $request): array
     {
+        abort_unless((bool) $site, 404);
+
         $issueType = CrawlIssueTypeEnum::tryFrom((string) $request->query('issue_type')) ?? abort(404);
-        $audit     = IndexSiteAuditIssuePages::make()->latestAudit($website) ?? abort(404);
+        $audit     = IndexSiteAuditIssuePages::make()->latestAudit($site) ?? abort(404);
 
         $rows = $this->allRows('', fn () => IndexSiteAuditIssuePages::make()->handle($audit, $issueType));
 
@@ -575,12 +589,14 @@ class ExportSeoTable extends OrgAction
      * The keyword gap is filtered on screen, not on the server, so the button sends the group, the
      * intent and the best position along with the domains.
      */
-    private function keywordGap(Shop $shop, ActionRequest $request): array
+    private function keywordGap(?SeoSite $site, ActionRequest $request): array
     {
         $domains = array_values(array_filter(array_map('trim', explode(',', (string) $request->query('gap_domains', '')))));
         abort_if($domains === [], 404);
 
-        $gap          = GetKeywordGap::run($shop, $domains);
+        abort_unless((bool) $site, 404);
+
+        $gap          = GetKeywordGap::run($site, $domains);
         $group        = (string) $request->query('group', 'missing');
         $intent       = $request->query('intent');
         $bestPosition = $request->query('best') ? (int) $request->query('best') : null;
@@ -607,13 +623,15 @@ class ExportSeoTable extends OrgAction
     /**
      * Each check of each tracked keyword in the period: one row per keyword, country, device and day.
      */
-    private function rankingHistory(Shop $shop, ActionRequest $request): array
+    private function rankingHistory(?SeoSite $site, ActionRequest $request): array
     {
+        abort_unless((bool) $site, 404);
+
         [$fromDate, $toDate] = $this->dates($request);
 
         $rows = DB::table('seo_keyword_rankings')
             ->join('seo_tracked_keywords', 'seo_tracked_keywords.id', '=', 'seo_keyword_rankings.tracked_keyword_id')
-            ->where('seo_tracked_keywords.shop_id', $shop->id)
+            ->where('seo_tracked_keywords.seo_site_id', $site->id)
             ->when($fromDate, fn ($query) => $query->where('seo_keyword_rankings.date', '>=', Carbon::parse($fromDate)->toDateString()))
             ->when($toDate, fn ($query) => $query->where('seo_keyword_rankings.date', '<=', Carbon::parse($toDate)->toDateString()))
             ->orderByDesc('seo_keyword_rankings.date')
@@ -650,7 +668,7 @@ class ExportSeoTable extends OrgAction
         [$fromDate, $toDate] = $this->dates($request);
 
         $ours    = StoreSerpResult::normaliseDomain($shop->website->domain);
-        $domains = collect([$ours, ...$shop->seoCompetitors()->pluck('domain')->all()])->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))->all();
+        $domains = collect([$ours, ...($shop->seoSite?->competitors()->pluck('domain')->all() ?? [])])->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))->all();
 
         $rows = SeoDomainTraffic::query()
             ->whereIn('domain', $domains)
@@ -677,10 +695,45 @@ class ExportSeoTable extends OrgAction
         ];
     }
 
-    /** @noinspection PhpUnusedParameterInspection */
-    public function asController(Organisation $organisation, Shop $shop, string $table, ActionRequest $request): BinaryFileResponse
+    /**
+     * An export from a tab of an SEO site (INI-711): our own sites export every table through their
+     * shop; an external site has no shop or website data, so only its keyword tables.
+     */
+    public function inSite(SeoSite $seoSite, string $table, ActionRequest $request): BinaryFileResponse
     {
         abort_unless(in_array($table, self::TABLES, true), 404);
+
+        $this->initialisationFromGroup(group(), $request);
+
+        if ($seoSite->shop) {
+            return $this->handle($seoSite->shop, $table, $request);
+        }
+
+        [$headings, $rows] = match ($table) {
+            'research'         => $this->research($seoSite, $request),
+            'tracked_keywords' => $this->trackedKeywords($seoSite),
+            'rankings'         => $this->rankings($seoSite),
+            'ranking_history'  => $this->rankingHistory($seoSite, $request),
+            'referring_domains' => $this->referringDomains($seoSite),
+            'backlinks'        => $this->backlinks($seoSite),
+            'site_audit_issue_pages' => $this->siteAuditIssuePages($seoSite, $request),
+            'keyword_gap'      => $this->keywordGap($seoSite, $request),
+            default            => abort(404),
+        };
+
+        return Excel::download(new SeoTableExport($headings, $rows), now()->format('Y-m-d').'-seo-'.str_replace('_', '-', $table).'-'.Str::slug($seoSite->domain).'.xlsx');
+    }
+
+    /**
+     * The Top pages and Performance tables of Website analytics > Traffic (INI-717, INI-719), with the
+     * website's permissions.
+     */
+    public const array TRAFFIC_TABLES = ['top_pages', 'conversions'];
+
+    /** @noinspection PhpUnusedParameterInspection */
+    public function inTraffic(Organisation $organisation, Shop $shop, Website $website, string $table, ActionRequest $request): BinaryFileResponse
+    {
+        abort_unless(in_array($table, self::TRAFFIC_TABLES, true) && $shop->website?->id === $website->id, 404);
 
         $this->initialisationFromShop($shop, $request);
 

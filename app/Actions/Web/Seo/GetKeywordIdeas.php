@@ -9,8 +9,8 @@
 namespace App\Actions\Web\Seo;
 
 use App\Enums\Web\Seo\SeoResearchScopeEnum;
-use App\Models\Catalogue\Shop;
 use App\Models\Web\SeoKeyword;
+use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\DataForSeoException;
 use App\Services\DataForSeo\DataForSeoLocations;
@@ -40,7 +40,7 @@ class GetKeywordIdeas
      * @return array{ideas: array<int, array>}
      * @throws ValidationException
      */
-    public function handle(Shop $shop, array $seedKeywords, ?string $url, string $countryCode, string $languageCode, ?SeoResearchScopeEnum $scope = null): array
+    public function handle(SeoSite $site, array $seedKeywords, ?string $url, string $countryCode, string $languageCode, ?SeoResearchScopeEnum $scope = null): array
     {
         $seedKeywords = array_values(array_unique(array_filter(array_map(fn ($keyword) => Str::lower(trim($keyword)), $seedKeywords))));
         $url          = $url ? trim($url) : null;
@@ -68,9 +68,9 @@ class GetKeywordIdeas
             $ideas = Cache::get($cacheKey);
 
             if ($ideas === null) {
-                $ideas = $this->fetchIdeas($client, $shop, $seedKeywords, $target, ...$this->location($client, $countryCode, $languageCode));
+                $ideas = $this->fetchIdeas($client, $site, $seedKeywords, $target, ...$this->location($client, $countryCode, $languageCode));
 
-                $this->store($shop, $ideas, $countryCode, $languageCode);
+                $this->store($site, $ideas, $countryCode, $languageCode);
 
                 Cache::put($cacheKey, $ideas, now()->addHours(self::CACHE_HOURS));
             }
@@ -163,7 +163,7 @@ class GetKeywordIdeas
      * @return array<int, array>
      * @throws DataForSeoException
      */
-    private function fetchIdeas(DataForSeoClient $client, Shop $shop, array $seedKeywords, ?array $target, int $locationCode, string $languageCode): array
+    private function fetchIdeas(DataForSeoClient $client, SeoSite $site, array $seedKeywords, ?array $target, int $locationCode, string $languageCode): array
     {
         $location = ['location_code' => $locationCode, 'language_code' => $languageCode];
         $items    = [];
@@ -176,7 +176,7 @@ class GetKeywordIdeas
                 'include_serp_info'    => true,
                 'limit'                => intdiv(self::MAX_IDEAS, count($seedKeywords)),
                 'order_by'             => ['keyword_info.search_volume,desc'],
-            ], $shop->website)) ?? [];
+            ], $site->website)) ?? [];
 
             if (Arr::get($suggestions, 'seed_keyword_data')) {
                 $items[] = [...$suggestions['seed_keyword_data'], 'keyword' => $seedKeyword];
@@ -186,7 +186,7 @@ class GetKeywordIdeas
         }
 
         if ($target) {
-            $rankedKeywords = Arr::get($client->live('dataforseo_labs/google/ranked_keywords/live', [...$location, ...$target, 'include_serp_info' => true, 'limit' => self::MAX_IDEAS, 'order_by' => ['keyword_data.keyword_info.search_volume,desc']], $shop->website), '0.items') ?? [];
+            $rankedKeywords = Arr::get($client->live('dataforseo_labs/google/ranked_keywords/live', [...$location, ...$target, 'include_serp_info' => true, 'limit' => self::MAX_IDEAS, 'order_by' => ['keyword_data.keyword_info.search_volume,desc']], $site->website), '0.items') ?? [];
 
             array_push($items, ...array_map(fn (array $item) => Arr::get($item, 'keyword_data', []), $rankedKeywords));
         }
@@ -233,14 +233,14 @@ class GetKeywordIdeas
         ];
     }
 
-    public function store(Shop $shop, array $ideas, string $countryCode, string $languageCode): void
+    public function store(SeoSite $site, array $ideas, string $countryCode, string $languageCode): void
     {
         $now = now();
 
         foreach (array_chunk($ideas, 500) as $chunk) {
             SeoKeyword::upsert(
                 array_map(fn (array $idea) => [
-                    'shop_id'              => $shop->id,
+                    'seo_site_id'          => $site->id,
                     'keyword'              => $idea['keyword'],
                     'country_code'         => $countryCode,
                     'language_code'        => $languageCode,
@@ -260,7 +260,7 @@ class GetKeywordIdeas
                     'created_at'           => $now,
                     'updated_at'           => $now,
                 ], $chunk),
-                ['shop_id', 'keyword', 'country_code', 'language_code'],
+                ['seo_site_id', 'keyword', 'country_code', 'language_code'],
                 ['avg_monthly_searches', 'monthly_searches', 'competition', 'competition_index', 'cpc', 'low_top_of_page_bid', 'high_top_of_page_bid', 'keyword_difficulty', 'intent', 'secondary_intents', 'intent_source', 'source', 'fetched_at', 'updated_at']
             );
         }

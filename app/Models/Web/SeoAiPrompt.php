@@ -7,17 +7,16 @@
 
 namespace App\Models\Web;
 
-use App\Models\Catalogue\Shop;
+use App\Models\Traits\InSeoSite;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A question a customer could ask an AI assistant, written by the team for one shop and sent to
+ * A question a customer could ask an AI assistant, written by the team for one SEO site and sent to
  * ChatGPT every week to see whether the answer names or cites us.
  *
  * @property int $id
- * @property int $shop_id
+ * @property int|null $seo_site_id
  * @property string $prompt
  * @property string $country_code
  * @property string $language_code
@@ -26,7 +25,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon|null $last_run_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read Shop $shop
  * @property-read \Illuminate\Database\Eloquent\Collection<int, SeoAiAnswer> $answers
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoAiPrompt newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoAiPrompt newQuery()
@@ -35,6 +33,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class SeoAiPrompt extends Model
 {
+    use InSeoSite;
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -44,11 +44,6 @@ class SeoAiPrompt extends Model
             'queued_at'   => 'datetime',
             'last_run_at' => 'date',
         ];
-    }
-
-    public function shop(): BelongsTo
-    {
-        return $this->belongsTo(Shop::class);
     }
 
     public function answers(): HasMany

@@ -237,6 +237,10 @@ Route::middleware(
         ->name("websites.")
         ->group(__DIR__."/websites.php");
 
+    Route::prefix("seo")
+        ->name("seo.")
+        ->group(__DIR__."/seo.php");
+
     Route::prefix("majordomo")
         ->name("majordomo.")
         ->group(__DIR__."/majordomo.php");

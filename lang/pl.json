@@ -37556,5 +37556,15 @@
     "Or paste a video link": "Lub wklej link do filmu",
     "Or paste any of these:": "Lub wklej dowolny z tych:",
     "This link cannot be played. Use a YouTube link or a link to an .mp4 file.": "Tego linku nie można odtworzyć. Użyj linku do YouTube lub linku do pliku .mp4.",
-    "Vimeo videos are no longer used. Upload the video or choose one of ours instead.": "Filmy z Vimeo nie są już używane. Zamiast tego prześlij film lub wybierz jeden z naszych."
+    "Vimeo videos are no longer used. Upload the video or choose one of ours instead.": "Filmy z Vimeo nie są już używane. Zamiast tego prześlij film lub wybierz jeden z naszych.",
+    "An audit of this site is already running.": "Audyt tej witryny jest już w toku.",
+    "The audit was interrupted.": "Audyt został przerwany.",
+    "The audit stopped on an unexpected error.": "Audyt zatrzymał się z powodu nieoczekiwanego błędu.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Szacowany koszt tego audytu ($:cost) przekracza pozostałą część miesięcznego budżetu SEO API ($:left).",
+    "The audit could not be started.": "Nie udało się uruchomić audytu.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights nie zwrócił żadnych pomiarów.",
+    "This domain points to a private network address, not a public website.": "Ta domena wskazuje na adres w sieci prywatnej, a nie na publiczną witrynę.",
+    ":url is not a public internet address.": ":url nie jest publicznym adresem internetowym.",
+    "Redirected to :url, which is not a public internet address.": "Przekierowano do :url, który nie jest publicznym adresem internetowym.",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "Adresy URL w domenie :domain, które ludzie otwierali, ale które nie mają strony. Przekieruj te z dużą liczbą wejść lub linków zwrotnych na stronę, do której miały prowadzić. Ścieżki niewidziane od :days dni są usuwane."
 }

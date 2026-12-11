@@ -7,7 +7,7 @@
 
 namespace App\Actions\Web\Seo;
 
-use App\Enums\Web\Website\WebsiteStateEnum;
+use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use App\Services\DataForSeo\DataForSeoException;
 use Illuminate\Console\Command;
@@ -22,7 +22,7 @@ class FetchCompetitorResearch
 {
     use AsAction;
 
-    public string $commandSignature = 'seo:fetch_domain_keywords {website? : Website slug}';
+    public string $commandSignature = 'seo:fetch_domain_keywords {website? : Website slug} {--site= : SEO site id, internal or external}';
 
     public string $commandDescription = 'Fetch the ranked keywords of our websites and their competitors that are older than four weeks';
 
@@ -35,29 +35,23 @@ class FetchCompetitorResearch
     /**
      * @throws DataForSeoException
      */
-    public function handle(?Website $website = null): int
+    public function handle(?SeoSite $site = null): int
     {
-        $websites = Website::query()
-            ->where('state', WebsiteStateEnum::LIVE)
-            ->when($website, fn ($query) => $query->where('id', $website->id))
-            ->with(['shop.country', 'shop.language', 'shop.seoCompetitors'])
-            ->get();
+        $sites = $site ? collect([$site->loadMissing('website', 'competitors')]) : SeoSite::onSchedule()->with('website', 'competitors')->get();
 
         $fetched = 0;
 
-        foreach ($websites as $liveWebsite) {
-            $shop = $liveWebsite->shop;
-
-            if (!$shop?->country || !$shop->language) {
+        foreach ($sites as $eachSite) {
+            if (!$eachSite->country_code || !$eachSite->language_code) {
                 continue;
             }
 
-            $domains = [$liveWebsite->domain, ...$shop->seoCompetitors->pluck('domain')->all()];
+            $domains = [$eachSite->domain, ...$eachSite->competitors->pluck('domain')->all()];
 
             foreach ($domains as $domain) {
                 try {
                     $before = now();
-                    $overview = FetchDomainKeywords::run($domain, $shop->country->code, $shop->language->code, $liveWebsite);
+                    $overview = FetchDomainKeywords::run($domain, $eachSite->country_code, $eachSite->language_code, $eachSite->website, limit: $eachSite->keywordLimit());
 
                     if ($overview?->updated_at?->gte($before)) {
                         $fetched++;
@@ -77,10 +71,14 @@ class FetchCompetitorResearch
 
     public function asCommand(Command $command): int
     {
-        $website = $command->argument('website') ? Website::where('slug', $command->argument('website'))->firstOrFail() : null;
+        $site = match (true) {
+            (bool) $command->option('site')      => SeoSite::findOrFail($command->option('site')),
+            (bool) $command->argument('website') => Website::where('slug', $command->argument('website'))->firstOrFail()->seoSite()->firstOrFail(),
+            default                              => null,
+        };
 
         try {
-            $command->line($this->handle($website).' domains fetched');
+            $command->line($this->handle($site).' domains fetched');
         } catch (DataForSeoException $e) {
             $command->error($e->getMessage());
 

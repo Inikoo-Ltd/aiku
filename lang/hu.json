@@ -10152,5 +10152,14 @@
     "Commission in :currency": "Jutalék :currency pénznemben",
     "No exchange rate to :currency available": "Nem áll rendelkezésre :currency árfolyam",
     "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Húzz egy képet egy médiamezőbe, vagy kattints rá, hogy húzás nélkül helyezd el. A számítógépedről is ráejthetsz egy fájlt közvetlenül egy médiamezőre",
-    "Upload a new image here": "Új kép feltöltése ide"
+    "Upload a new image here": "Új kép feltöltése ide",
+    "An audit of this site is already running.": "Ennek a webhelynek már fut egy auditja.",
+    "The audit was interrupted.": "Az audit megszakadt.",
+    "The audit stopped on an unexpected error.": "Az audit váratlan hiba miatt leállt.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Az audit becsült költsége ($:cost) meghaladja a havi SEO API-keret fennmaradó részét ($:left).",
+    "The audit could not be started.": "Az auditot nem sikerült elindítani.",
+    "PageSpeed Insights returned no measures.": "A PageSpeed Insights nem adott vissza mérési adatokat.",
+    "This domain points to a private network address, not a public website.": "Ez a domain magánhálózati címre mutat, nem nyilvános webhelyre.",
+    ":url is not a public internet address.": "A(z) :url nem nyilvános internetcím.",
+    "Redirected to :url, which is not a public internet address.": "Átirányítva ide: :url, amely nem nyilvános internetcím."
 }

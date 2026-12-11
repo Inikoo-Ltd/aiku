@@ -27831,5 +27831,15 @@
     "No purchase orders dispatched to invoice": "No purchase orders dispatched to invoice",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references",
     "Commission in :currency": "Commission in :currency",
-    "No exchange rate to :currency available": "No exchange rate to :currency available"
+    "No exchange rate to :currency available": "No exchange rate to :currency available",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.",
+    "An audit of this site is already running.": "An audit of this site is already running.",
+    "The audit was interrupted.": "The audit was interrupted.",
+    "The audit stopped on an unexpected error.": "The audit stopped on an unexpected error.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).",
+    "The audit could not be started.": "The audit could not be started.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights returned no measures.",
+    "This domain points to a private network address, not a public website.": "This domain points to a private network address, not a public website.",
+    ":url is not a public internet address.": ":url is not a public internet address.",
+    "Redirected to :url, which is not a public internet address.": "Redirected to :url, which is not a public internet address."
 }

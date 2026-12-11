@@ -8,7 +8,7 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 defineProps<{
     title: string
     pageHead: PageHeadingTypes
-    websiteSlug: string
+    webpageParameters: string[] | null
     data: object
 }>()
 </script>
@@ -17,5 +17,5 @@ defineProps<{
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
 
-    <TableSiteAuditPages :data="data" :websiteSlug="websiteSlug" />
+    <TableSiteAuditPages :data="data" :webpageParameters="webpageParameters" />
 </template>

@@ -38132,5 +38132,15 @@
     "Or paste a video link": "Ou cole um link de vídeo",
     "Or paste any of these:": "Ou cole qualquer um destes:",
     "This link cannot be played. Use a YouTube link or a link to an .mp4 file.": "Este link não pode ser reproduzido. Use um link do YouTube ou um link para um ficheiro .mp4.",
-    "Vimeo videos are no longer used. Upload the video or choose one of ours instead.": "Os vídeos do Vimeo já não são usados. Carregue o vídeo ou escolha um dos nossos em alternativa."
+    "Vimeo videos are no longer used. Upload the video or choose one of ours instead.": "Os vídeos do Vimeo já não são usados. Carregue o vídeo ou escolha um dos nossos em alternativa.",
+    "An audit of this site is already running.": "Já existe uma auditoria deste site em curso.",
+    "The audit was interrupted.": "A auditoria foi interrompida.",
+    "The audit stopped on an unexpected error.": "A auditoria parou devido a um erro inesperado.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "O custo estimado desta auditoria ($:cost) é superior ao que resta do orçamento mensal da API de SEO ($:left).",
+    "The audit could not be started.": "Não foi possível iniciar a auditoria.",
+    "PageSpeed Insights returned no measures.": "O PageSpeed Insights não devolveu nenhuma medição.",
+    "This domain points to a private network address, not a public website.": "Este domínio aponta para um endereço de rede privada, não para um site público.",
+    ":url is not a public internet address.": ":url não é um endereço público de internet.",
+    "Redirected to :url, which is not a public internet address.": "Redirecionado para :url, que não é um endereço público de internet.",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URLs em :domain que as pessoas abriram, mas que não têm página. Redirecione os que têm muitos acessos ou backlinks para a página a que deviam chegar. Os caminhos não vistos há :days dias são removidos."
 }

@@ -16,15 +16,16 @@ library.add(faFileExport)
 const props = defineProps<{
     table?: string
     routeName?: string
-    routeParameters?: string[]
+    routeParameters?: Array<string | number>
     tooltip?: string
     extra?: Record<string, string | number | null | undefined>
 }>()
 
 const href = computed(() => {
     const params = route().params as Record<string, string>
+    // A tab of an SEO site exports through the site (INI-711), Website analytics > Traffic through the website (INI-719)
     const base = props.table
-        ? route("grp.org.shops.show.seo.export", [params.organisation, params.shop, props.table])
+        ? (params.seoSite ? route("grp.seo.sites.export_table", [params.seoSite, props.table]) : route("grp.org.shops.show.web.analytics.traffic.export", [params.organisation, params.shop, params.website, props.table]))
         : route(props.routeName!, props.routeParameters)
 
     const query = new URLSearchParams(window.location.search)
@@ -46,7 +47,7 @@ const href = computed(() => {
 <template>
     <a
         :href="href"
-        class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]"
+        class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
         v-tooltip="tooltip ?? ctrans('Download this table as an Excel file, with the filters and the sort it has now (up to 20,000 rows)')">
         <FontAwesomeIcon :icon="faFileExport" fixed-width aria-hidden="true" />
         {{ ctrans("Excel") }}

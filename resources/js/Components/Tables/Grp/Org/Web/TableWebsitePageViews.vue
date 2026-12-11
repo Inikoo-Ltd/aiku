@@ -53,10 +53,10 @@ const countryFlagData = (pageView: PageViewRow) => {
 }
 
 const visitorsOfWebpageHref = (pageView: PageViewRow) => pageView.webpage_slug
-    ? route("grp.org.shops.show.seo.visitors.webpage", [routeParams.organisation, routeParams.shop, pageView.webpage_slug])
+    ? route("grp.org.shops.show.web.analytics.traffic.webpage", [routeParams.organisation, routeParams.shop, routeParams.website, pageView.webpage_slug])
     : null
 
-const pageViewsOfVisitorHref = (pageView: PageViewRow) => route("grp.org.shops.show.seo.page_views.visitor", [routeParams.organisation, routeParams.shop, pageView.website_visitor_id])
+const pageViewsOfVisitorHref = (pageView: PageViewRow) => route("grp.org.shops.show.web.analytics.traffic.visitor", [routeParams.organisation, routeParams.shop, routeParams.website, pageView.website_visitor_id])
 
 const formatDuration = (totalSeconds: number) => {
     const minutes = Math.floor(totalSeconds / 60)

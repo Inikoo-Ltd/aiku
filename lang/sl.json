@@ -805,5 +805,14 @@
     "No exchange rate to :currency available": "Tečaj za :currency ni na voljo",
     "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Povlecite sliko v medijsko polje ali kliknite nanjo, da jo postavite brez vlečenja. Datoteko z računalnika lahko spustite tudi neposredno na medijsko polje",
     "Upload a new image here": "Tukaj naložite novo sliko",
-    "Drop or click to upload": "Spustite ali kliknite za nalaganje"
+    "Drop or click to upload": "Spustite ali kliknite za nalaganje",
+    "An audit of this site is already running.": "Revizija tega spletnega mesta že poteka.",
+    "The audit was interrupted.": "Revizija je bila prekinjena.",
+    "The audit stopped on an unexpected error.": "Revizija se je ustavila zaradi nepričakovane napake.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Ocenjeni strošek te revizije ($:cost) presega preostanek mesečnega proračuna za SEO API ($:left).",
+    "The audit could not be started.": "Revizije ni bilo mogoče zagnati.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights ni vrnil nobenih meritev.",
+    "This domain points to a private network address, not a public website.": "Ta domena kaže na naslov v zasebnem omrežju, ne na javno spletno mesto.",
+    ":url is not a public internet address.": ":url ni javni internetni naslov.",
+    "Redirected to :url, which is not a public internet address.": "Preusmerjeno na :url, ki ni javni internetni naslov."
 }

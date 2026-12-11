@@ -23507,5 +23507,15 @@
     "No purchase orders dispatched to invoice": "चालान के लिए कोई भेजा गया खरीद ऑर्डर नहीं",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count ऑर्डर छोड़ा गया, उसका एजेंट शुल्क उसके कंटेनर पर लिया गया था: :references|:count ऑर्डर छोड़े गए, उनका एजेंट शुल्क उनके कंटेनरों पर लिया गया था: :references",
     "Commission in :currency": ":currency में कमीशन",
-    "No exchange rate to :currency available": ":currency की कोई विनिमय दर उपलब्ध नहीं"
+    "No exchange rate to :currency available": ":currency की कोई विनिमय दर उपलब्ध नहीं",
+    "An audit of this site is already running.": "इस साइट का ऑडिट पहले से चल रहा है।",
+    "The audit was interrupted.": "ऑडिट बीच में रुक गया।",
+    "The audit stopped on an unexpected error.": "अप्रत्याशित त्रुटि के कारण ऑडिट रुक गया।",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "इस ऑडिट की अनुमानित लागत ($:cost) मासिक SEO API बजट में बची राशि ($:left) से अधिक है।",
+    "The audit could not be started.": "ऑडिट शुरू नहीं किया जा सका।",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights ने कोई माप नहीं लौटाया।",
+    "This domain points to a private network address, not a public website.": "यह डोमेन किसी सार्वजनिक वेबसाइट की बजाय निजी नेटवर्क पते की ओर इशारा करता है।",
+    ":url is not a public internet address.": ":url सार्वजनिक इंटरनेट पता नहीं है।",
+    "Redirected to :url, which is not a public internet address.": ":url पर रीडायरेक्ट किया गया, जो सार्वजनिक इंटरनेट पता नहीं है।",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": ":domain पर वे URL जो लोगों ने खोले लेकिन जिनका कोई पेज नहीं। अधिक हिट या बैकलिंक वाले URL को उस पेज पर रीडायरेक्ट करें जहाँ उन्हें पहुँचना था। :days दिनों से न देखे गए पथ हटा दिए जाते हैं।"
 }

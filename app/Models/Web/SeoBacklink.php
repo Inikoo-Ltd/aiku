@@ -7,6 +7,7 @@
 
 namespace App\Models\Web;
 
+use App\Models\Traits\InSeoSite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * `website_not_found_paths.path` is, so broken links join the Missing pages list.
  *
  * @property int $id
+ * @property int|null $seo_site_id
  * @property int $website_id
  * @property string $source_url
  * @property string $source_url_hash
@@ -47,6 +49,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class SeoBacklink extends Model
 {
+    use InSeoSite;
+
     protected $guarded = [];
 
     protected function casts(): array

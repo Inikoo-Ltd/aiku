@@ -28036,5 +28036,15 @@
     "No purchase orders dispatched to invoice": "Aucune commande d'achat expédiée à facturer",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count commande exclue, ses frais d'agent ayant été facturés sur son conteneur : :references|:count commandes exclues, leurs frais d'agent ayant été facturés sur leurs conteneurs : :references",
     "Commission in :currency": "Commission en :currency",
-    "No exchange rate to :currency available": "Aucun taux de change vers :currency disponible"
+    "No exchange rate to :currency available": "Aucun taux de change vers :currency disponible",
+    "An audit of this site is already running.": "Un audit de ce site est déjà en cours.",
+    "The audit was interrupted.": "L'audit a été interrompu.",
+    "The audit stopped on an unexpected error.": "L'audit s'est arrêté sur une erreur inattendue.",
+    "The estimated cost of this audit ($:cost) is more than what is left of the monthly SEO API budget ($:left).": "Le coût estimé de cet audit ($:cost) dépasse ce qu'il reste du budget mensuel de l'API SEO ($:left).",
+    "The audit could not be started.": "L'audit n'a pas pu être lancé.",
+    "PageSpeed Insights returned no measures.": "PageSpeed Insights n'a renvoyé aucune mesure.",
+    "This domain points to a private network address, not a public website.": "Ce domaine pointe vers une adresse de réseau privé, pas vers un site web public.",
+    ":url is not a public internet address.": ":url n'est pas une adresse internet publique.",
+    "Redirected to :url, which is not a public internet address.": "Redirigé vers :url, qui n'est pas une adresse internet publique.",
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URL sur :domain que des personnes ont ouvertes mais qui n'ont pas de page. Redirigez celles qui reçoivent beaucoup de visites ou de backlinks vers la page qu'elles devaient atteindre. Les chemins non vus depuis :days jours sont supprimés."
 }

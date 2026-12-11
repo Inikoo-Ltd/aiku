@@ -26,7 +26,7 @@ const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes
     issueType: string
-    websiteSlug: string
+    webpageParameters: string[] | null
     severity: string
     description: string
     data: object
@@ -64,5 +64,5 @@ const askToFix = () => {
     <p class="mx-4 mb-4 mt-4 max-w-3xl text-sm text-gray-600">{{ description }}</p>
     <p v-if="askError" class="mx-4 mb-4 text-sm text-red-700">{{ askError }}</p>
 
-    <TableSiteAuditIssuePages :data="data" :issueType="issueType" :websiteSlug="websiteSlug" />
+    <TableSiteAuditIssuePages :data="data" :issueType="issueType" :webpageParameters="webpageParameters" />
 </template>

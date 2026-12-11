@@ -8,22 +8,22 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\OrgAction;
-use App\Models\Catalogue\Shop;
 use App\Models\Helpers\Country;
 use App\Models\Helpers\Language;
 use App\Models\Web\SeoAiPrompt;
+use App\Models\Web\SeoSite;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 
 class StoreSeoAiPrompt extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
-    public function handle(Shop $shop, array $modelData): SeoAiPrompt
+    public function handle(SeoSite $site, array $modelData): SeoAiPrompt
     {
         /** @var SeoAiPrompt $prompt */
-        $prompt = $shop->seoAiPrompts()->create($modelData);
+        $prompt = $site->aiPrompts()->create($modelData);
 
         return $prompt;
     }
@@ -52,7 +52,7 @@ class StoreSeoAiPrompt extends OrgAction
                 'min:10',
                 'max:500',
                 Rule::unique(SeoAiPrompt::class, 'prompt')->where(fn ($query) => $query
-                    ->where('shop_id', $this->shop->id)
+                    ->where('seo_site_id', $this->site->id)
                     ->where('country_code', $this->get('country_code'))
                     ->where('language_code', $this->get('language_code'))),
             ],
@@ -68,11 +68,12 @@ class StoreSeoAiPrompt extends OrgAction
         ];
     }
 
-    public function asController(Shop $shop, ActionRequest $request): SeoAiPrompt
+    public function asController(SeoSite $seoSite, ActionRequest $request): SeoAiPrompt
     {
-        $this->initialisationFromShop($shop, $request);
+        $this->site = $seoSite;
+        $this->initialisationFromGroup($seoSite->group, $request);
 
-        return $this->handle($shop, $this->validatedData);
+        return $this->handle($seoSite, $this->validatedData);
     }
 
     public function htmlResponse(): RedirectResponse

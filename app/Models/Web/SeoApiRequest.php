@@ -7,6 +7,7 @@
 
 namespace App\Models\Web;
 
+use App\Services\SeoApi\SeoApiContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $provider
  * @property string $endpoint
  * @property int|null $website_id
+ * @property int|null $seo_site_id
+ * @property int|null $seo_audit_id
  * @property bool $is_success
  * @property int $rows
  * @property int $duration_ms
@@ -32,6 +35,15 @@ class SeoApiRequest extends Model
     public const UPDATED_AT = null;
 
     protected $guarded = [];
+
+    protected static function booted(): void
+    {
+        // Tag the cost with the SEO site and audit being worked on (INI-685)
+        static::creating(function (self $request) {
+            $request->seo_site_id  ??= SeoApiContext::seoSiteId();
+            $request->seo_audit_id ??= SeoApiContext::seoAuditId();
+        });
+    }
 
     protected function casts(): array
     {
