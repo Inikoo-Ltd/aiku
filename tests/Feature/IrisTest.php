@@ -785,6 +785,14 @@ test('dropshipping docs are shown in czech, polish, slovak and hungarian', funct
     }
 });
 
+test('dropshipping doc videos play our own copies, never vimeo', function () {
+    $videos = collect(glob(resource_path('markdown/'.BlogPosts::DROPSHIPPING_DOCS.'/*.md')))
+        ->flatMap(fn (string $path) => BlogPosts::find(basename($path, '.md'), BlogPosts::DROPSHIPPING_DOCS)['videos']);
+
+    expect($videos)->not->toBeEmpty()
+        ->and($videos->reject(fn (string $video) => preg_match('#^https://v\.awreels\.com/v/[0-9a-f]{32}\.mp4$#', $video))->all())->toBe([]);
+});
+
 test('shopify docs explain that our products ship only from the aiku location and following our prices without changing yours', function () {
     $website = asDropshippingWebsite($this->website, 'dssk', 'en');
 

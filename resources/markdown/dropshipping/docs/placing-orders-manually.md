@@ -8,7 +8,7 @@ series: manual
 order: 4
 help_routes: retina.dropshipping.customer_sales_channels.client.show, retina.dropshipping.customer_sales_channels.basket.index, retina.dropshipping.customer_sales_channels.basket.show, retina.dropshipping.checkout.show, retina.dropshipping.customer_sales_channels.orders.index, retina.dropshipping.customer_sales_channels.orders.show, retina.dropshipping.order_upload_templates
 shops: awd, dssk, dse
-videos: 1126165361
+videos: https://v.awreels.com/v/efe14100c3a8837fd1b0b1ad777795b9.mp4
 ---
 
 <aside class="tldr">
