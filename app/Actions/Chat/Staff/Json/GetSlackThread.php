@@ -58,7 +58,7 @@ class GetSlackThread
 
         $isFirstPage = !$cursor && !request()->filled(GetSlackChannelMessages::CURSOR_NAME);
         $messages    = $isFirstPage ? $page->getCollection()->prepend($parent) : $page->getCollection();
-        $rows        = GetSlackChannelMessages::make()->rows($slackChannel, $messages);
+        $rows        = GetSlackChannelMessages::make()->rows($slackChannel, $messages, request()->user());
 
         return [
             'parent'      => $isFirstPage ? array_shift($rows) : null,

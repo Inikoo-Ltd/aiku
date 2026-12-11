@@ -94,7 +94,7 @@ class GetSlackChannelMessages
             ->orderByDesc('ts')
             ->cursorPaginate($perPage, self::COLUMNS, self::CURSOR_NAME, $cursor);
 
-        return $page->setCollection(collect($this->rows($slackChannel, $page->getCollection())));
+        return $page->setCollection(collect($this->rows($slackChannel, $page->getCollection(), request()->user())));
     }
 
     /**
@@ -107,10 +107,10 @@ class GetSlackChannelMessages
      */
     public function rows(SlackChannel $slackChannel, Collection $messages, ?User $viewer = null): array
     {
+        $formatter = FormatSlackMessages::make()->namingPrivateChannelsFor($viewer);
         $viewer ??= request()->user();
         $live          = $messages->filter(fn (SlackMessage $message) => $message->deleted_at === null);
         $reactionNames = $live->flatMap(fn (SlackMessage $message) => $message->reactions->pluck('name'))->unique()->values()->all();
-        $formatter     = FormatSlackMessages::make();
         $nodes         = $formatter->handle($live->values(), $reactionNames);
 
         $threads = $this->threadStats($slackChannel, $messages);

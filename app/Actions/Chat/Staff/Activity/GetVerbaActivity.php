@@ -315,7 +315,7 @@ class GetVerbaActivity
             ->with(['channel:id,name', 'user', 'slackUser:id,slack_id,user_id,name,real_name,display_name,is_bot', 'slackUser.user'])->get()->keyBy('id');
         $verba  = StaffMessage::whereIn('id', $rows->where('source', 'verba')->pluck('id'))
             ->with(['user', 'slackAuthor', 'conversation.participants:id,username,contact_name,nickname,image_id'])->get()->keyBy('id');
-        $nodes  = FormatSlackMessages::make()->handle($slack->values());
+        $nodes  = FormatSlackMessages::make()->namingPrivateChannelsFor($user)->handle($slack->values());
         $summaries = StaffCallRecording::whereIn('id', $rows->where('source', 'summary')->pluck('id'))
             ->with(['call.conversation.participants:id,username,contact_name,nickname,image_id', 'call.meeting'])->get()->keyBy('id');
 

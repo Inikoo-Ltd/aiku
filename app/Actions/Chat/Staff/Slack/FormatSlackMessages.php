@@ -8,9 +8,12 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers;
+use App\Actions\Chat\Staff\Team\SyncStaffTeamMembers;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
+use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
@@ -40,6 +43,8 @@ class FormatSlackMessages
     /** @var array<string, true> */
     private array $channelIds = [];
 
+    private bool $namesPrivateChannels = false;
+
     /** @var array<string, string> */
     private array $emojiInMessage = [];
 
@@ -53,6 +58,26 @@ class FormatSlackMessages
      * @var array<string, array{unicode: string}|array{url: string|null, name: string}|null>
      */
     public array $resolvedEmoji = [];
+
+    /**
+     * Engineers, lead engineers and QA (LE / SE / QA) read the real name of a linked private channel, everyone else reads
+     * "#private channel". They need it to debug: a report like "the link in this message says #private channel" or "this
+     * channel did not move" can only be traced when they can see which channel it is. The name is still never stored or
+     * broadcast: only call this for a response built for that one reader, never for text that is saved (search index, a
+     * copied V·Desk) or sent to a whole channel (SlackChannelMessageChanged), or every reader would get the name.
+     */
+    public function namingPrivateChannelsFor(?User $reader): static
+    {
+        $this->namesPrivateChannels = self::isDeveloper($reader);
+
+        return $this;
+    }
+
+    public static function isDeveloper(?User $reader): bool
+    {
+        return $reader !== null
+            && in_array($reader->id, SyncStaffTeamMembers::holderIdsFor($reader->group_id, SyncStaffAlertsFeedMembers::ENGINEER_CODES, null), true);
+    }
 
     /**
      * @param  iterable<SlackMessage>  $messages
@@ -79,7 +104,7 @@ class FormatSlackMessages
         $channels = $this->channelIds === [] ? collect() : SlackChannel::whereIn('slack_id', array_keys($this->channelIds))
             ->where('is_ignored', false)
             ->get(['slack_id', 'name', 'is_public']);
-        $channelNames   = $channels->where('is_public', true)->mapWithKeys(fn (SlackChannel $channel) => [$channel->slack_id => $channel->name])->all();
+        $channelNames   = $channels->filter(fn (SlackChannel $channel) => $channel->is_public || $this->namesPrivateChannels)->mapWithKeys(fn (SlackChannel $channel) => [$channel->slack_id => $channel->name])->all();
         $privateChannel = $channels->where('is_public', false)->mapWithKeys(fn (SlackChannel $channel) => [$channel->slack_id => true])->all();
 
         $this->fillNames($formatted, $userNames, $channelNames, $privateChannel);

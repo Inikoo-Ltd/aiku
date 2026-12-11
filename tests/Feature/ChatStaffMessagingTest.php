@@ -2296,6 +2296,12 @@ test('Slack mentions and channel references are named from slack_users and slack
         ->and(json_encode($formatted))->not->toContain('private-pay-talk')
         ->and($formatted[2][0]['children'][0])->toEqual(['type' => 'user', 'id' => "UNOBODY$s", 'name' => null, 'user_id' => null])
         ->and($plain(3))->toBe("@Annie see #warehouse-news@group@here\n");
+
+    $qa        = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'gp-qa', 'scopes' => []]]]))->getUser();
+    $forQa     = \App\Actions\Chat\Staff\Slack\FormatSlackMessages::make()->namingPrivateChannelsFor($qa)->handle($messages);
+    $forOthers = \App\Actions\Chat\Staff\Slack\FormatSlackMessages::make()->namingPrivateChannelsFor(null)->handle($messages);
+    expect(\App\Actions\Chat\Staff\Slack\FormatSlackMessages::plainText($forQa[2]))->toBe("@unknown wrote in #unknown and #unknown and #private-pay-talk and #moved-to-verba\n")
+        ->and(json_encode($forOthers))->not->toContain('private-pay-talk');
 });
 
 test('nothing written in Slack becomes markup or an unsafe link: script tags, javascript and data links, colours and broken markup, INI-432', function () {
