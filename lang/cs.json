@@ -27731,8 +27731,14 @@
     "Last DM": "Poslední soukromá zpráva",
     "Only for these shop types": "Pouze pro tyto typy obchodů",
     ":shipper is not used for :shop_type shops.": ":shipper se nepoužívá pro obchody typu :shop_type.",
-    "Mobile logo": "Mobilní logo",
-    "Logo height": "Výška loga",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Ořízněte těsně kolem loga: prázdné místo kolem něj ho zmenšuje.",
-    "Use PNG with a transparent background.": "Použijte PNG s průhledným pozadím."
+    ":count fewer units than ordered now": ":count kusů méně, než je nyní objednáno",
+    ":count more units than ordered now": ":count kusů více, než je nyní objednáno",
+    ":organisation answered. The line is cancelled.": ":organisation odpověděl(a). Řádek je zrušen.",
+    "No change yet": "Zatím beze změny",
+    "Supplier can not make it": "Dodavatel to nemůže vyrobit",
+    "Supplier confirmed this quantity": "Dodavatel potvrdil toto množství",
+    "Supplier short of stock": "Dodavatel nemá dostatek zásob",
+    "The agent already received :units units of this line, it can not order fewer": "Agent už z tohoto řádku přijal :units kusů, nelze objednat méně",
+    "To fill the container": "Pro naplnění kontejneru",
+    "Zero cancels this line": "Nula zruší tento řádek"
 }

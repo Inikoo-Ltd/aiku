@@ -2592,8 +2592,14 @@
     "Last DM": "Pēdējā tiešā ziņa",
     "Only for these shop types": "Tikai šiem veikalu veidiem",
     ":shipper is not used for :shop_type shops.": ":shipper netiek izmantots :shop_type veikaliem.",
-    "Mobile logo": "Mobilais logotips",
-    "Logo height": "Logotipa augstums",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Apgrieziet cieši ap logotipu: tukša vieta ap to liek tam izskatīties mazākam.",
-    "Use PNG with a transparent background.": "Izmantojiet PNG ar caurspīdīgu fonu."
+    ":count fewer units than ordered now": ":count vienības mazāk nekā tagad pasūtīts",
+    ":count more units than ordered now": ":count vienības vairāk nekā tagad pasūtīts",
+    ":organisation answered. The line is cancelled.": ":organisation atbildēja. Rinda ir atcelta.",
+    "No change yet": "Vēl nav izmaiņu",
+    "Supplier can not make it": "Piegādātājs to nevar izgatavot",
+    "Supplier confirmed this quantity": "Piegādātājs apstiprināja šo daudzumu",
+    "Supplier short of stock": "Piegādātājam trūkst krājumu",
+    "The agent already received :units units of this line, it can not order fewer": "Aģents jau saņēma :units vienības no šīs rindas, nevar pasūtīt mazāk",
+    "To fill the container": "Lai piepildītu konteineru",
+    "Zero cancels this line": "Nulle atceļ šo rindu"
 }

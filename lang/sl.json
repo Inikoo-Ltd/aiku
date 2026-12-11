@@ -403,8 +403,15 @@
     "Last DM": "Zadnje neposredno sporočilo",
     "Only for these shop types": "Samo za te vrste trgovin",
     ":shipper is not used for :shop_type shops.": ":shipper se ne uporablja za trgovine vrste :shop_type.",
-    "Mobile logo": "Mobilni logotip",
-    "Logo height": "Višina logotipa",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Obrežite tesno ob logotipu: prazen prostor okoli njega ga naredi manjšega.",
-    "Use PNG with a transparent background.": "Uporabite PNG s prosojnim ozadjem."
+    ":count fewer units than ordered now": ":count enot manj, kot je zdaj naročeno",
+    ":count more units than ordered now": ":count enot več, kot je zdaj naročeno",
+    ":organisation answered. The line is cancelled.": ":organisation je odgovoril. Postavka je preklicana.",
+    "No change yet": "Še brez spremembe",
+    "Note": "Opomba",
+    "Supplier can not make it": "Dobavitelj tega ne more izdelati",
+    "Supplier confirmed this quantity": "Dobavitelj je potrdil to količino",
+    "Supplier short of stock": "Dobavitelju primanjkuje zalog",
+    "The agent already received :units units of this line, it can not order fewer": "Agent je že prejel :units enot te postavke, ni mogoče naročiti manj",
+    "To fill the container": "Za polnjenje zabojnika",
+    "Zero cancels this line": "Nič prekliče to postavko"
 }

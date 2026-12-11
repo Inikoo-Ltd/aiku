@@ -23858,8 +23858,14 @@
     "Last DM": "अन्तिम प्रत्यक्ष सन्देश",
     "Only for these shop types": "यी पसल प्रकारहरूका लागि मात्र",
     ":shipper is not used for :shop_type shops.": ":shipper :shop_type पसलहरूका लागि प्रयोग गरिँदैन।",
-    "Mobile logo": "मोबाइल लोगो",
-    "Logo height": "लोगोको उचाइ",
-    "Crop close to the logo: empty space around it makes it look smaller.": "लोगोको नजिकबाट काट्नुहोस्: वरिपरिको खाली ठाउँले यसलाई सानो देखाउँछ।",
-    "Use PNG with a transparent background.": "पारदर्शी पृष्ठभूमि भएको PNG प्रयोग गर्नुहोस्।"
+    ":count fewer units than ordered now": "अहिले अर्डर गरिएभन्दा :count युनिट कम",
+    ":count more units than ordered now": "अहिले अर्डर गरिएभन्दा :count युनिट बढी",
+    ":organisation answered. The line is cancelled.": ":organisation ले जवाफ दियो। लाइन रद्द गरिएको छ।",
+    "No change yet": "अझै कुनै परिवर्तन छैन",
+    "Supplier can not make it": "आपूर्तिकर्ताले यो बनाउन सक्दैन",
+    "Supplier confirmed this quantity": "आपूर्तिकर्ताले यो मात्रा पुष्टि गर्यो",
+    "Supplier short of stock": "आपूर्तिकर्तासँग स्टक कम छ",
+    "The agent already received :units units of this line, it can not order fewer": "एजेन्टले यो लाइनको :units युनिट पहिले नै प्राप्त गरिसकेको छ, योभन्दा कम अर्डर गर्न सकिँदैन",
+    "To fill the container": "कन्टेनर भर्नका लागि",
+    "Zero cancels this line": "शून्यले यो लाइन रद्द गर्छ"
 }

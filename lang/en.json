@@ -27480,8 +27480,14 @@
     "Last DM": "Last DM",
     "Only for these shop types": "Only for these shop types",
     ":shipper is not used for :shop_type shops.": ":shipper is not used for :shop_type shops.",
-    "Mobile logo": "Mobile logo",
-    "Logo height": "Logo height",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Crop close to the logo: empty space around it makes it look smaller.",
-    "Use PNG with a transparent background.": "Use PNG with a transparent background."
+    ":count fewer units than ordered now": ":count fewer units than ordered now",
+    ":count more units than ordered now": ":count more units than ordered now",
+    ":organisation answered. The line is cancelled.": ":organisation answered. The line is cancelled.",
+    "No change yet": "No change yet",
+    "Supplier can not make it": "Supplier can not make it",
+    "Supplier confirmed this quantity": "Supplier confirmed this quantity",
+    "Supplier short of stock": "Supplier short of stock",
+    "The agent already received :units units of this line, it can not order fewer": "The agent already received :units units of this line, it can not order fewer",
+    "To fill the container": "To fill the container",
+    "Zero cancels this line": "Zero cancels this line"
 }

@@ -9762,8 +9762,14 @@
     "Last DM": "Utolsó közvetlen üzenet",
     "Only for these shop types": "Csak ezekhez a bolttípusokhoz",
     ":shipper is not used for :shop_type shops.": "A(z) :shipper nem használható :shop_type boltokhoz.",
-    "Mobile logo": "Mobil logó",
-    "Logo height": "Logó magassága",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Vágja körül szorosan a logót: a körülötte lévő üres hely kisebbnek mutatja.",
-    "Use PNG with a transparent background.": "Használjon átlátszó hátterű PNG-t."
+    ":count fewer units than ordered now": ":count egységgel kevesebb a most rendeltnél",
+    ":count more units than ordered now": ":count egységgel több a most rendeltnél",
+    ":organisation answered. The line is cancelled.": ":organisation válaszolt. A tétel törölve.",
+    "No change yet": "Még nincs változás",
+    "Supplier can not make it": "A beszállító nem tudja legyártani",
+    "Supplier confirmed this quantity": "A beszállító megerősítette ezt a mennyiséget",
+    "Supplier short of stock": "A beszállítónak kevés a készlete",
+    "The agent already received :units units of this line, it can not order fewer": "Az ügynök már átvett :units egységet ebből a tételből, ennél kevesebb nem rendelhető",
+    "To fill the container": "A konténer feltöltéséhez",
+    "Zero cancels this line": "A nulla törli ezt a tételt"
 }

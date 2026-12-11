@@ -2048,8 +2048,15 @@
     "Last DM": "最後のDM",
     "Only for these shop types": "これらのショップタイプのみ",
     ":shipper is not used for :shop_type shops.": ":shipper は :shop_type ショップでは使用されません。",
-    "Mobile logo": "モバイル用ロゴ",
-    "Logo height": "ロゴの高さ",
-    "Crop close to the logo: empty space around it makes it look smaller.": "ロゴの周りをぴったりトリミングしてください。周囲の余白があるとロゴが小さく見えます。",
-    "Use PNG with a transparent background.": "背景が透明なPNGを使用してください。"
+    ":count fewer units than ordered now": "現在の注文より :count 個少ない",
+    ":count more units than ordered now": "現在の注文より :count 個多い",
+    ":organisation answered. The line is cancelled.": ":organisation が回答しました。この行はキャンセルされました。",
+    "No change yet": "まだ変更なし",
+    "Note": "メモ",
+    "Supplier can not make it": "仕入先が製造できない",
+    "Supplier confirmed this quantity": "仕入先がこの数量を確認済み",
+    "Supplier short of stock": "仕入先の在庫不足",
+    "The agent already received :units units of this line, it can not order fewer": "エージェントはこの行の :units 個をすでに受け取っているため、これより少なく注文できません",
+    "To fill the container": "コンテナを満たすため",
+    "Zero cancels this line": "0 にするとこの行はキャンセルされます"
 }

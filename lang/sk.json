@@ -37849,8 +37849,12 @@
     "Zero-rated exports the customer's own courier took, and their proof of export": "Exporty s nulovou sadzbou, ktoré prevzal vlastný kuriér zákazníka, a ich doklad o vývoze",
     "Only for these shop types": "Len pre tieto typy obchodov",
     ":shipper is not used for :shop_type shops.": ":shipper sa nepoužíva pre obchody typu :shop_type.",
-    "Mobile logo": "Mobilné logo",
-    "Logo height": "Výška loga",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Orežte tesne okolo loga: prázdne miesto okolo neho ho zmenšuje.",
-    "Use PNG with a transparent background.": "Použite PNG s priehľadným pozadím."
+    ":organisation answered. The line is cancelled.": ":organisation odpovedal(a). Riadok je zrušený.",
+    "No change yet": "Zatiaľ bez zmeny",
+    "Supplier can not make it": "Dodávateľ to nevie vyrobiť",
+    "Supplier confirmed this quantity": "Dodávateľ potvrdil toto množstvo",
+    "Supplier short of stock": "Dodávateľ nemá dosť zásob",
+    "The agent already received :units units of this line, it can not order fewer": "Agent už z tohto riadku prijal :units kusov, nedá sa objednať menej",
+    "To fill the container": "Na naplnenie kontajnera",
+    "Zero cancels this line": "Nula zruší tento riadok"
 }

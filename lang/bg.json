@@ -10039,8 +10039,14 @@
     "Last DM": "Последно лично съобщение",
     "Only for these shop types": "Само за тези видове магазини",
     ":shipper is not used for :shop_type shops.": ":shipper не се използва за магазини от тип :shop_type.",
-    "Mobile logo": "Мобилно лого",
-    "Logo height": "Височина на логото",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Изрежете плътно около логото: празното пространство около него го прави да изглежда по-малко.",
-    "Use PNG with a transparent background.": "Използвайте PNG с прозрачен фон."
+    ":count fewer units than ordered now": ":count бройки по-малко от поръчаните сега",
+    ":count more units than ordered now": ":count бройки повече от поръчаните сега",
+    ":organisation answered. The line is cancelled.": ":organisation отговори. Редът е анулиран.",
+    "No change yet": "Все още няма промяна",
+    "Supplier can not make it": "Доставчикът не може да го произведе",
+    "Supplier confirmed this quantity": "Доставчикът потвърди това количество",
+    "Supplier short of stock": "Доставчикът няма достатъчно наличност",
+    "The agent already received :units units of this line, it can not order fewer": "Агентът вече е получил :units бройки от този ред, не може да се поръчат по-малко",
+    "To fill the container": "За да се напълни контейнерът",
+    "Zero cancels this line": "Нула анулира този ред"
 }

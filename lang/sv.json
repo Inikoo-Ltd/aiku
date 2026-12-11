@@ -10508,8 +10508,14 @@
     "Last DM": "Senaste direktmeddelande",
     "Only for these shop types": "Endast för dessa butikstyper",
     ":shipper is not used for :shop_type shops.": ":shipper används inte för :shop_type-butiker.",
-    "Mobile logo": "Mobillogotyp",
-    "Logo height": "Logotypens höjd",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Beskär tätt runt logotypen: tomt utrymme runt den får den att se mindre ut.",
-    "Use PNG with a transparent background.": "Använd PNG med transparent bakgrund."
+    ":count fewer units than ordered now": ":count enheter färre än beställt nu",
+    ":count more units than ordered now": ":count enheter fler än beställt nu",
+    ":organisation answered. The line is cancelled.": ":organisation svarade. Raden är annullerad.",
+    "No change yet": "Ingen ändring än",
+    "Supplier can not make it": "Leverantören kan inte tillverka den",
+    "Supplier confirmed this quantity": "Leverantören bekräftade denna kvantitet",
+    "Supplier short of stock": "Leverantören har ont om lager",
+    "The agent already received :units units of this line, it can not order fewer": "Agenten har redan tagit emot :units enheter av denna rad, det går inte att beställa färre",
+    "To fill the container": "För att fylla containern",
+    "Zero cancels this line": "Noll annullerar denna rad"
 }

@@ -37753,8 +37753,12 @@
     "Zero-rated exports the customer's own courier took, and their proof of export": "Exportações com taxa zero levadas pela estafeta do próprio cliente, e a sua prova de exportação",
     "Only for these shop types": "Apenas para estes tipos de loja",
     ":shipper is not used for :shop_type shops.": ":shipper não é usado para lojas :shop_type.",
-    "Mobile logo": "Logótipo para telemóvel",
-    "Logo height": "Altura do logótipo",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Recorte rente ao logótipo: o espaço vazio à volta faz com que pareça mais pequeno.",
-    "Use PNG with a transparent background.": "Use PNG com fundo transparente."
+    ":organisation answered. The line is cancelled.": ":organisation respondeu. A linha foi cancelada.",
+    "No change yet": "Ainda sem alterações",
+    "Supplier can not make it": "O fornecedor não consegue fabricar",
+    "Supplier confirmed this quantity": "O fornecedor confirmou esta quantidade",
+    "Supplier short of stock": "O fornecedor tem pouco stock",
+    "The agent already received :units units of this line, it can not order fewer": "O agente já recebeu :units unidades desta linha, não é possível encomendar menos",
+    "To fill the container": "Para encher o contentor",
+    "Zero cancels this line": "Zero cancela esta linha"
 }

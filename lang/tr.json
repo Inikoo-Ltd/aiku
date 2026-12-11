@@ -16990,8 +16990,14 @@
     "Last DM": "Son doğrudan mesaj",
     "Only for these shop types": "Yalnızca bu mağaza türleri için",
     ":shipper is not used for :shop_type shops.": ":shipper, :shop_type mağazaları için kullanılmaz.",
-    "Mobile logo": "Mobil logo",
-    "Logo height": "Logo yüksekliği",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Logoya yakın kırpın: etrafındaki boşluk logonun daha küçük görünmesine neden olur.",
-    "Use PNG with a transparent background.": "Şeffaf arka planlı PNG kullanın."
+    ":count fewer units than ordered now": "Şu an siparişten :count birim daha az",
+    ":count more units than ordered now": "Şu an siparişten :count birim daha fazla",
+    ":organisation answered. The line is cancelled.": ":organisation yanıtladı. Satır iptal edildi.",
+    "No change yet": "Henüz değişiklik yok",
+    "Supplier can not make it": "Tedarikçi bunu üretemiyor",
+    "Supplier confirmed this quantity": "Tedarikçi bu miktarı onayladı",
+    "Supplier short of stock": "Tedarikçinin stoku yetersiz",
+    "The agent already received :units units of this line, it can not order fewer": "Acente bu satırdan zaten :units birim teslim aldı, daha az sipariş verilemez",
+    "To fill the container": "Konteyneri doldurmak için",
+    "Zero cancels this line": "Sıfır bu satırı iptal eder"
 }

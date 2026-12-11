@@ -23119,8 +23119,14 @@
     "Last DM": "अंतिम सीधा संदेश",
     "Only for these shop types": "केवल इन दुकान प्रकारों के लिए",
     ":shipper is not used for :shop_type shops.": ":shipper का उपयोग :shop_type दुकानों के लिए नहीं किया जाता है।",
-    "Mobile logo": "मोबाइल लोगो",
-    "Logo height": "लोगो की ऊँचाई",
-    "Crop close to the logo: empty space around it makes it look smaller.": "लोगो के पास से क्रॉप करें: आसपास की खाली जगह से यह छोटा दिखता है।",
-    "Use PNG with a transparent background.": "पारदर्शी बैकग्राउंड वाला PNG इस्तेमाल करें।"
+    ":count fewer units than ordered now": "अभी ऑर्डर की गई मात्रा से :count यूनिट कम",
+    ":count more units than ordered now": "अभी ऑर्डर की गई मात्रा से :count यूनिट अधिक",
+    ":organisation answered. The line is cancelled.": ":organisation ने उत्तर दिया। लाइन रद्द कर दी गई है।",
+    "No change yet": "अभी कोई बदलाव नहीं",
+    "Supplier can not make it": "आपूर्तिकर्ता इसे नहीं बना सकता",
+    "Supplier confirmed this quantity": "आपूर्तिकर्ता ने इस मात्रा की पुष्टि की",
+    "Supplier short of stock": "आपूर्तिकर्ता के पास स्टॉक कम है",
+    "The agent already received :units units of this line, it can not order fewer": "एजेंट को इस लाइन की :units यूनिट पहले ही मिल चुकी हैं, इससे कम ऑर्डर नहीं किया जा सकता",
+    "To fill the container": "कंटेनर भरने के लिए",
+    "Zero cancels this line": "शून्य इस लाइन को रद्द करता है"
 }

@@ -37937,8 +37937,12 @@
     "Zero-rated exports the customer's own courier took, and their proof of export": "由客户自己的快递带走的零税率出口及其出口证明",
     "Only for these shop types": "仅限这些店铺类型",
     ":shipper is not used for :shop_type shops.": ":shipper 不用于 :shop_type 店铺。",
-    "Mobile logo": "手机端徽标",
-    "Logo height": "徽标高度",
-    "Crop close to the logo: empty space around it makes it look smaller.": "紧贴徽标裁剪：周围的空白会让它看起来更小。",
-    "Use PNG with a transparent background.": "请使用透明背景的 PNG。"
+    ":organisation answered. The line is cancelled.": ":organisation 已回复。该行已取消。",
+    "No change yet": "尚无变化",
+    "Supplier can not make it": "供应商无法生产",
+    "Supplier confirmed this quantity": "供应商已确认此数量",
+    "Supplier short of stock": "供应商库存不足",
+    "The agent already received :units units of this line, it can not order fewer": "代理已收到此行的 :units 件，不能订购更少",
+    "To fill the container": "为了装满集装箱",
+    "Zero cancels this line": "填 0 将取消此行"
 }

@@ -7707,8 +7707,14 @@
     "Last DM": "Останнє особисте повідомлення",
     "Only for these shop types": "Лише для цих типів магазинів",
     ":shipper is not used for :shop_type shops.": ":shipper не використовується для магазинів типу :shop_type.",
-    "Mobile logo": "Мобільний логотип",
-    "Logo height": "Висота логотипа",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Обріжте впритул до логотипа: порожнє місце навколо робить його меншим.",
-    "Use PNG with a transparent background.": "Використовуйте PNG із прозорим фоном."
+    ":count fewer units than ordered now": ":count од. менше, ніж замовлено зараз",
+    ":count more units than ordered now": ":count од. більше, ніж замовлено зараз",
+    ":organisation answered. The line is cancelled.": ":organisation відповіла. Рядок скасовано.",
+    "No change yet": "Ще без змін",
+    "Supplier can not make it": "Постачальник не може це виготовити",
+    "Supplier confirmed this quantity": "Постачальник підтвердив цю кількість",
+    "Supplier short of stock": "У постачальника бракує запасу",
+    "The agent already received :units units of this line, it can not order fewer": "Агент уже отримав :units од. цього рядка, не можна замовити менше",
+    "To fill the container": "Щоб заповнити контейнер",
+    "Zero cancels this line": "Нуль скасовує цей рядок"
 }

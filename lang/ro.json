@@ -37131,8 +37131,12 @@
     "Zero-rated exports the customer's own courier took, and their proof of export": "Exporturi cu cotă zero preluate de curierul propriu al clientului și dovada lor de export",
     "Only for these shop types": "Doar pentru aceste tipuri de magazin",
     ":shipper is not used for :shop_type shops.": ":shipper nu este folosit pentru magazinele :shop_type.",
-    "Mobile logo": "Logo pentru mobil",
-    "Logo height": "Înălțimea logo-ului",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Decupează aproape de logo: spațiul gol din jur îl face să pară mai mic.",
-    "Use PNG with a transparent background.": "Folosește PNG cu fundal transparent."
+    ":organisation answered. The line is cancelled.": ":organisation a răspuns. Linia este anulată.",
+    "No change yet": "Încă nicio modificare",
+    "Supplier can not make it": "Furnizorul nu îl poate produce",
+    "Supplier confirmed this quantity": "Furnizorul a confirmat această cantitate",
+    "Supplier short of stock": "Furnizorul nu are stoc suficient",
+    "The agent already received :units units of this line, it can not order fewer": "Agentul a primit deja :units unități din această linie, nu se poate comanda mai puțin",
+    "To fill the container": "Pentru a umple containerul",
+    "Zero cancels this line": "Zero anulează această linie"
 }

@@ -10494,8 +10494,14 @@
     "Last DM": "Laatste direct bericht",
     "Only for these shop types": "Alleen voor deze winkeltypes",
     ":shipper is not used for :shop_type shops.": ":shipper wordt niet gebruikt voor :shop_type-winkels.",
-    "Mobile logo": "Mobiel logo",
-    "Logo height": "Logohoogte",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Snijd dicht rond het logo bij: lege ruimte eromheen laat het kleiner lijken.",
-    "Use PNG with a transparent background.": "Gebruik PNG met een transparante achtergrond."
+    ":count fewer units than ordered now": ":count eenheden minder dan nu besteld",
+    ":count more units than ordered now": ":count eenheden meer dan nu besteld",
+    ":organisation answered. The line is cancelled.": ":organisation heeft geantwoord. De regel is geannuleerd.",
+    "No change yet": "Nog geen wijziging",
+    "Supplier can not make it": "Leverancier kan het niet maken",
+    "Supplier confirmed this quantity": "Leverancier heeft deze hoeveelheid bevestigd",
+    "Supplier short of stock": "Leverancier heeft te weinig voorraad",
+    "The agent already received :units units of this line, it can not order fewer": "De agent heeft al :units eenheden van deze regel ontvangen, er kan niet minder besteld worden",
+    "To fill the container": "Om de container te vullen",
+    "Zero cancels this line": "Nul annuleert deze regel"
 }

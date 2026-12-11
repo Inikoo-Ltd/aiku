@@ -9645,8 +9645,14 @@
     "Last DM": "Posljednja izravna poruka",
     "Only for these shop types": "Samo za ove vrste trgovina",
     ":shipper is not used for :shop_type shops.": ":shipper se ne koristi za trgovine vrste :shop_type.",
-    "Mobile logo": "Mobilni logo",
-    "Logo height": "Visina loga",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Obrežite tik uz logo: prazan prostor oko njega čini ga manjim.",
-    "Use PNG with a transparent background.": "Koristite PNG s prozirnom pozadinom."
+    ":count fewer units than ordered now": ":count komada manje nego što je sada naručeno",
+    ":count more units than ordered now": ":count komada više nego što je sada naručeno",
+    ":organisation answered. The line is cancelled.": ":organisation je odgovorio. Stavka je otkazana.",
+    "No change yet": "Još nema promjene",
+    "Supplier can not make it": "Dobavljač to ne može proizvesti",
+    "Supplier confirmed this quantity": "Dobavljač je potvrdio ovu količinu",
+    "Supplier short of stock": "Dobavljaču nedostaje zaliha",
+    "The agent already received :units units of this line, it can not order fewer": "Agent je već primio :units komada ove stavke, ne može se naručiti manje",
+    "To fill the container": "Za punjenje kontejnera",
+    "Zero cancels this line": "Nula otkazuje ovu stavku"
 }

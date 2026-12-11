@@ -27653,8 +27653,14 @@
     "Last DM": "Dernier message direct",
     "Only for these shop types": "Uniquement pour ces types de boutique",
     ":shipper is not used for :shop_type shops.": ":shipper n'est pas utilisé pour les boutiques :shop_type.",
-    "Mobile logo": "Logo mobile",
-    "Logo height": "Hauteur du logo",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Recadrez au plus près du logo : l'espace vide autour le fait paraître plus petit.",
-    "Use PNG with a transparent background.": "Utilisez un PNG avec un fond transparent."
+    ":count fewer units than ordered now": ":count unités de moins que la commande actuelle",
+    ":count more units than ordered now": ":count unités de plus que la commande actuelle",
+    ":organisation answered. The line is cancelled.": ":organisation a répondu. La ligne est annulée.",
+    "No change yet": "Pas encore de changement",
+    "Supplier can not make it": "Le fournisseur ne peut pas le fabriquer",
+    "Supplier confirmed this quantity": "Le fournisseur a confirmé cette quantité",
+    "Supplier short of stock": "Le fournisseur manque de stock",
+    "The agent already received :units units of this line, it can not order fewer": "L'agent a déjà reçu :units unités de cette ligne, impossible de commander moins",
+    "To fill the container": "Pour remplir le conteneur",
+    "Zero cancels this line": "Zéro annule cette ligne"
 }

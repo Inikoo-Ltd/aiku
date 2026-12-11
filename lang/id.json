@@ -24149,8 +24149,14 @@
     "Last DM": "DM terakhir",
     "Only for these shop types": "Hanya untuk jenis toko ini",
     ":shipper is not used for :shop_type shops.": ":shipper tidak digunakan untuk toko :shop_type.",
-    "Mobile logo": "Logo seluler",
-    "Logo height": "Tinggi logo",
-    "Crop close to the logo: empty space around it makes it look smaller.": "Potong rapat di sekitar logo: ruang kosong di sekitarnya membuatnya tampak lebih kecil.",
-    "Use PNG with a transparent background.": "Gunakan PNG dengan latar belakang transparan."
+    ":count fewer units than ordered now": ":count unit lebih sedikit dari pesanan sekarang",
+    ":count more units than ordered now": ":count unit lebih banyak dari pesanan sekarang",
+    ":organisation answered. The line is cancelled.": ":organisation menjawab. Baris ini dibatalkan.",
+    "No change yet": "Belum ada perubahan",
+    "Supplier can not make it": "Pemasok tidak bisa membuatnya",
+    "Supplier confirmed this quantity": "Pemasok mengonfirmasi jumlah ini",
+    "Supplier short of stock": "Stok pemasok kurang",
+    "The agent already received :units units of this line, it can not order fewer": "Agen sudah menerima :units unit dari baris ini, tidak bisa memesan lebih sedikit",
+    "To fill the container": "Untuk mengisi kontainer",
+    "Zero cancels this line": "Nol membatalkan baris ini"
 }
