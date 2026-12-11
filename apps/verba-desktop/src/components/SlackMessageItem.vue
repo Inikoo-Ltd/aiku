@@ -3,7 +3,9 @@ import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, ref } from "vue"
 import { openPreview, previewItemsOf, previewKindOf } from "../state/preview"
 import type { Avatar, SlackMessage } from "../api/types"
-import { firstProblemOf, pinOnSlack, reactOnSlack } from "../api/verba"
+import { editSlackMessage, firstProblemOf, loadOwnSlackText, pinOnSlack, reactOnSlack } from "../api/verba"
+import { markEveryoneMentions, notifiesEveryone } from "../state/slackMentions"
+import InlineMessageEditor from "./InlineMessageEditor.vue"
 import { faCommentDots, faCopy, faEllipsisV, faHistory, faPencil, faSmilePlus, faThumbtack, faTrashAlt, faUsers } from "../icons"
 import type { ReactionGroup } from "../state/reactionPeople"
 import ReactionHint from "./ReactionHint.vue"
@@ -69,6 +71,38 @@ const menuButton = ref<HTMLElement | null>(null)
 const pickerButton = ref<HTMLElement | null>(null)
 const menuPoint = ref<{ x: number, y: number } | null>(null)
 const problem = ref<string | null>(null)
+const editText = ref<string | null>(null)
+const isSavingEdit = ref(false)
+const editProblem = ref<string | null>(null)
+
+async function startEdit() {
+    isMenuOpen.value = false
+    problem.value = null
+    try {
+        editProblem.value = null
+        editText.value = await loadOwnSlackText(props.channelId, props.message.ts)
+    } catch (error) {
+        problem.value = firstProblemOf(error)
+    }
+}
+
+async function saveEdit(text: string) {
+    if (text === (editText.value ?? "").trim()) {
+        editText.value = null
+        return
+    }
+    isSavingEdit.value = true
+    editProblem.value = null
+    try {
+        replaceSlackMessage(props.channelId, await editSlackMessage(props.channelId, props.message.ts, markEveryoneMentions(text), notifiesEveryone(text)))
+        emit("updated", props.message)
+        editText.value = null
+    } catch (error) {
+        editProblem.value = firstProblemOf(error)
+    } finally {
+        isSavingEdit.value = false
+    }
+}
 
 async function run(action: () => Promise<SlackMessage | null | undefined>) {
     isMenuOpen.value = false
@@ -151,6 +185,7 @@ function onBodyClick(event: MouseEvent) {
                 <span v-if="message.is_pinned" class="tag pinned"><Icon :icon="faThumbtack" /> {{ t("Pinned") }}</span>
             </div>
             <p v-if="message.is_deleted" class="muted-text">{{ t("This message was deleted.") }}</p>
+            <InlineMessageEditor v-else-if="editText !== null" :text="editText" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="editText = null" />
             <div v-else-if="nodes" class="text nodes" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes" :my-id="verba.myId" :plain-mentions="isOneToOne" /></div>
             <div v-else-if="text" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="renderMrkdwn(text, { mentions, myId: verba.myId })" />
             <template v-for="file in message.files ?? []" :key="file.url">
@@ -187,7 +222,7 @@ function onBodyClick(event: MouseEvent) {
                 <button v-if="message.is_edited" type="button" @click="choose(() => emit('versions', message))"><Icon :icon="faHistory" /> {{ t("Edited versions") }}</button>
                 <template v-if="isMine">
                     <hr>
-                    <button type="button" @click="choose(() => emit('edit', message))"><Icon :icon="faPencil" /> {{ t("Edit") }}</button>
+                    <button type="button" @click="startEdit"><Icon :icon="faPencil" /> {{ t("Edit") }}</button>
                     <button type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> {{ t("Delete") }}</button>
                 </template>
             </div>

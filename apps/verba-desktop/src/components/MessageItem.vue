@@ -7,7 +7,7 @@ import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
-import { activeConversation, avatarUrlOf, coworkerById, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
+import { activeConversation, avatarUrlOf, replaceMessage, coworkerById, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba } from "../state/verba"
 import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
@@ -21,6 +21,8 @@ import VoicePlayer from "./VoicePlayer.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
 import { calls, startCallIn } from "../state/calls"
 import { copyImage } from "../state/copyImage"
+import { editStaffMessage } from "../api/verba"
+import InlineMessageEditor from "./InlineMessageEditor.vue"
 import { faDesktop, faPencil, faPhone, faPhoneSlash, faTrashAlt, faUsers, faVideo } from "../icons"
 import type { ReactionGroup } from "../state/reactionPeople"
 import ReactionHint from "./ReactionHint.vue"
@@ -60,6 +62,26 @@ const pickerButton = ref<HTMLElement | null>(null)
 const menuPoint = ref<{ x: number, y: number } | null>(null)
 const pickerPoint = ref<{ x: number, y: number } | null>(null)
 const problem = ref<string | null>(null)
+const isEditing = ref(false)
+const isSavingEdit = ref(false)
+const editProblem = ref<string | null>(null)
+
+async function saveEdit(text: string) {
+    if (text === (props.message.body ?? "").trim()) {
+        isEditing.value = false
+        return
+    }
+    isSavingEdit.value = true
+    editProblem.value = null
+    try {
+        replaceMessage(await editStaffMessage(props.message.id, text))
+        isEditing.value = false
+    } catch (error) {
+        editProblem.value = firstProblemOf(error)
+    } finally {
+        isSavingEdit.value = false
+    }
+}
 
 const translation = computed(() => {
     const translations = props.message.translations
@@ -380,6 +402,7 @@ function onBodyClick(event: MouseEvent) {
                 </span>
                 <button type="button" class="button call-back" :disabled="isCallingBack || !!calls.active" @click="callBack"><Icon :icon="callCard.callKind === 'video' ? faVideo : faPhone" /> {{ callCard.actionLabel }}</button>
             </div>
+            <InlineMessageEditor v-else-if="isEditing" :text="message.body ?? ''" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="isEditing = false" />
             <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
             <span v-if="message.is_edited" class="edited">{{ t("(edited)") }}</span>
             <button v-if="translation" type="button" class="translate-toggle" @click="showOriginal = !showOriginal">{{ showOriginal ? t("Show translation") : t("Show original") }}</button>
@@ -465,7 +488,7 @@ function onBodyClick(event: MouseEvent) {
                 <button v-if="shownText" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
                 <button v-if="copyableImage" type="button" @click="choose(copyShownImage)"><Icon :icon="faCopy" /> {{ t("Copy image") }}</button>
                 <button v-if="reactionGroups.length" type="button" @click="choose(() => (isReactionsOpen = true))"><Icon :icon="faUsers" /> {{ t("See who reacted") }}</button>
-                <button v-if="canEdit" type="button" @click="choose(() => emit('edit', message))"><Icon :icon="faPencil" /> {{ t("Edit message") }}</button>
+                <button v-if="canEdit" type="button" @click="choose(() => { editProblem = null; isEditing = true })"><Icon :icon="faPencil" /> {{ t("Edit message") }}</button>
                 <button v-if="canDelete" type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> {{ t("Delete message") }}</button>
                 <button v-if="!message.voice && !message.call" type="button" @click="choose(() => emit('forward', message))"><Icon :icon="faShare" /> {{ t("Forward…") }}</button>
                 <button v-if="translation" type="button" @click="choose(() => (showOriginal = !showOriginal))"><Icon :icon="faLanguage" /> {{ showOriginal ? t("Show translation") : t("Show original") }}</button>

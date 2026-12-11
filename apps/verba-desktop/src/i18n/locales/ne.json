@@ -1,4 +1,5 @@
 {
+    "Enter saves, Shift+Enter adds a new line, Esc cancels": "Enter ले सुरक्षित गर्छ, Shift+Enter ले नयाँ पङ्क्ति थप्छ, Esc ले रद्द गर्छ",
     "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "उनीहरू Slack मा यो च्यानलमा छन् तर aiku खाता जोडिएको छैन, त्यसैले उनीहरूको Slack नाम मात्र थाहा छ।",
     ":count apps": {
         "one": ":count एप",
