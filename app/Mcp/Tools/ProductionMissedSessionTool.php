@@ -184,11 +184,11 @@ class ProductionMissedSessionTool extends Tool
         $warnings = array_intersect(array_keys(self::WARNINGS), $errors->keys());
         if ($warnings && count($warnings) === count($errors->keys())) {
             return Response::error('Nothing was changed. Show the user these warnings in plain words: '
-                .collect($warnings)->map(fn (string $code) => "[{$code}] ".$errors->first($code))->implode(' ')
+                .collect($warnings)->map(fn (string $code) => "[{$code}] ".rtrim(str_replace(['. Save again to keep these times', ', or save again to keep these times', ', save again if this is right'], '', $errors->first($code)), '.').'.')->implode(' ')
                 .' Only if the user, having read them, says to go ahead, call again with the same arguments plus accept: ['.collect($warnings)->map(fn ($code) => "\"{$code}\"")->implode(', ').'].');
         }
 
-        return Response::error(implode(' ', $errors->all()).' Nothing was changed.');
+        return Response::error(collect($errors->all())->map(fn (string $message) => rtrim($message, '.').'.')->implode(' ').' Nothing was changed.');
     }
 
     public function schema(JsonSchema $schema): array

@@ -177,10 +177,10 @@ class AddMissedManufactureTaskSession extends OrgAction
         }
         $left = max(0, round((float) $task->quantity_required - (float) $task->quantity_made, 3));
         if ($left <= 0) {
-            $this->refuse('quantity_made', __(':step is already finished, raise the job quantity first', ['step' => $task->stepName()]));
+            $this->refuse('quantity_made', __(':step on :reference is already finished, raise the job quantity first', ['step' => $task->stepName(), 'reference' => $task->jobOrder->reference]));
         }
         if (!$task->isRecordedInKg() && $quantity > $left) {
-            $this->refuse('quantity_made', __('Only :left left on :step, raise the job quantity first', ['left' => $left, 'step' => $task->stepName()]));
+            $this->refuse('quantity_made', __('Only :left left on :step of :reference, raise the job quantity first', ['left' => $left, 'step' => $task->stepName(), 'reference' => $task->jobOrder->reference]));
         }
         $packSize = $task->packSize();
         if ($packSize && $quantity != floor($quantity) && abs($quantity - $left) > 0.001) {
