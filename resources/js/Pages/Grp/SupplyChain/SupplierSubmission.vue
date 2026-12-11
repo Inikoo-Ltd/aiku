@@ -105,6 +105,7 @@ const fieldLabels: Record<string, string> = {
 	mobile: ctrans("Mobile number"),
 	whatsapp: "WhatsApp",
 	wechat: "WeChat",
+	requested_change: ctrans("Change asked"),
 }
 
 const locale = useLocaleStore()
@@ -207,6 +208,10 @@ const save = () => form.post(route(props.decide.route.name, props.decide.route.p
 
 			<section class="space-y-3 rounded-lg border border-gray-200 bg-white p-4 text-sm">
 				<h2 class="text-xs font-semibold text-gray-600">{{ ctrans("Decision") }}</h2>
+				<p v-if="submission.type === 'terms_change'" class="text-xs text-gray-500">
+					{{ ctrans("Accepting changes nothing by itself: change the terms on the supplier's Terms & Agreement box, then tell the supplier here.") }}
+					<Link :href="submission.supplier.url" class="primaryLink whitespace-nowrap">{{ submission.supplier.code }}</Link>
+				</p>
 				<p v-if="submission.decided_at" class="text-xs text-gray-500">{{ ctrans("Last change :date by :user", { date: useFormatTime(submission.decided_at), user: submission.decided_by ?? "" }) }}</p>
 				<p v-if="submission.applied_at" class="text-xs text-green-700">{{ ctrans("Applied in aiku :date", { date: useFormatTime(submission.applied_at) }) }}</p>
 				<p v-if="submission.applied_to?.length" class="flex flex-wrap items-center gap-x-2 text-xs text-gray-600">

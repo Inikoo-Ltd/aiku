@@ -87,7 +87,7 @@ class UpdateSupplier extends OrgAction
         }
 
         $modelData         = $this->withNameFallingBackToContact($supplier, $modelData);
-        $modelData         = $this->pullSupplierJsonColumns($modelData);
+        $modelData         = $this->pullSupplierJsonColumns($modelData, clearsEmpty: true);
         $productsCurrency  = Arr::pull($modelData, 'products_currency');
         $productsCostRate  = null;
         if ($productsCurrency && Arr::has($modelData, 'currency_id') && (int) $modelData['currency_id'] !== $supplier->currency_id) {

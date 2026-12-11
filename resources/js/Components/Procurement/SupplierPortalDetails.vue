@@ -12,9 +12,9 @@ import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faPen, faFileAlt, faDownload } from "@fal"
+import { faPen, faFileAlt, faDownload, faHandshake, faEdit } from "@fal"
 
-library.add(faPen, faFileAlt, faDownload)
+library.add(faPen, faFileAlt, faDownload, faHandshake, faEdit)
 
 interface ComplianceDetail {
 	document: string | null
@@ -27,8 +27,21 @@ interface ComplianceDetail {
 	files: { name: string; ulid: string }[]
 }
 
+interface SupplierTerms {
+	currency: { code: string; name: string } | null
+	shipping_by: string | null
+	incoterm: string | null
+	port_of_import: string | null
+	production_time_days: number | null
+	deposit: string
+	payment_terms: string | null
+	note: string | null
+	supplier_agreement: { version: number; accepted_at: string; accepted_by: string } | null
+}
+
 interface Details {
 	currency: string | null
+	supplier_terms?: SupplierTerms
 	products: { id: number; code: string; name: string; price: number }[]
 	terms: { term: string; product: string | null; value_type: string; amount: number | null; currency: string | null; text: string | null; agreed_on: string | null; valid_to: string | null }[]
 	buyers: { organisations: string[]; name: string | null; email: string | null }[]
@@ -82,6 +95,25 @@ const selectState = (value: string | null) => {
 	router.get(location.pathname + "?" + qs.stringify(query, { skipNulls: true, encodeValuesOnly: true }), {}, { preserveState: true, preserveScroll: true, replace: true, only: [props.submissionsTab] })
 }
 
+const isRequestingTermsChange = ref(false)
+
+const termRows = computed(() => {
+	const terms = props.details.supplier_terms
+	if (!terms) {
+		return []
+	}
+
+	return [
+		{ key: "currency", label: ctrans("Currency"), value: terms.currency ? `${terms.currency.name} (${terms.currency.code})` : null },
+		{ key: "shipping_by", label: ctrans("Shipping by"), value: terms.shipping_by },
+		{ key: "incoterm", label: ctrans("Incoterm"), value: terms.incoterm && terms.port_of_import ? `${terms.incoterm} → ${terms.port_of_import}` : terms.incoterm },
+		{ key: "production_time", label: ctrans("Production time"), value: terms.production_time_days !== null ? ctrans(":days days", { days: terms.production_time_days }) : null },
+		{ key: "deposit", label: ctrans("Deposit"), value: terms.deposit },
+		{ key: "payment_terms", label: ctrans("Payment terms"), value: terms.payment_terms },
+		{ key: "note", label: ctrans("Anything else agreed"), value: terms.note },
+	]
+})
+
 const edit = (submission: EditedSubmission) => {
 	editing.value = submission
 	document.getElementById("grow-together")?.scrollIntoView({ behavior: "smooth" })
@@ -90,6 +122,39 @@ const edit = (submission: EditedSubmission) => {
 
 <template>
 	<div class="space-y-4">
+		<section v-if="section === 'agreement' && details.supplier_terms" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+			<div class="flex flex-wrap items-center gap-2">
+				<FontAwesomeIcon icon="fal fa-handshake" class="text-gray-400" fixed-width aria-hidden="true" />
+				<h2 class="flex-1 text-sm font-semibold text-gray-700">{{ ctrans("Terms & Agreement") }}</h2>
+				<Button v-if="!isRequestingTermsChange" type="tertiary" size="xs" :label="ctrans('Request a change')" @click="isRequestingTermsChange = true">
+					<template #icon><FontAwesomeIcon icon="fal fa-edit" fixed-width aria-hidden="true" /></template>
+				</Button>
+			</div>
+			<p class="mt-1 text-xs text-gray-500">{{ ctrans("What we agreed with you. Only our buyers can change it: ask for a change here.") }}</p>
+			<table class="mt-2 w-full text-sm">
+				<tbody class="divide-y divide-gray-100 text-gray-700">
+					<tr v-for="row in termRows" :key="row.key">
+						<td class="w-48 py-1.5 pr-3 align-top text-gray-500">{{ row.label }}</td>
+						<td class="whitespace-pre-line py-1.5 text-right" :class="row.value ? '' : 'italic text-gray-400'">{{ row.value ?? ctrans("Not set") }}</td>
+					</tr>
+					<tr>
+						<td class="w-48 py-1.5 pr-3 align-top text-gray-500">{{ ctrans("Supplier Agreement") }}</td>
+						<td class="py-1.5 text-right" :class="details.supplier_terms.supplier_agreement ? '' : 'italic text-gray-400'">
+							<template v-if="details.supplier_terms.supplier_agreement">
+								{{ ctrans("v:version signed on :date", { version: details.supplier_terms.supplier_agreement.version, date: useFormatTime(details.supplier_terms.supplier_agreement.accepted_at) }) }}
+								<div class="text-xs text-gray-400">{{ details.supplier_terms.supplier_agreement.accepted_by }}</div>
+							</template>
+							<template v-else>{{ ctrans("Not signed yet") }}</template>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<p v-if="sent === 'terms_change' && !isRequestingTermsChange" class="mt-3 rounded border border-green-200 bg-green-50 p-2 text-xs text-green-800">{{ ctrans("Thank you, we received your request. You can follow it in Grow together.") }}</p>
+			<div v-if="isRequestingTermsChange" class="mt-3 border-t border-gray-100 pt-3">
+				<SupplierPortalForms :forms="forms" :products="details.products" :currency="details.currency" :editing="null" locked-type="terms_change" @done="isRequestingTermsChange = false" />
+			</div>
+		</section>
+
 		<div v-if="section === 'agreement'" class="grid gap-4 md:grid-cols-2">
 			<section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
 				<h2 class="text-sm font-semibold text-gray-700">{{ ctrans("Agreed terms") }}</h2>

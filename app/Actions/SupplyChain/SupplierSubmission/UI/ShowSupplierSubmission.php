@@ -25,6 +25,7 @@ use App\Models\Helpers\Media;
 use App\Models\SupplyChain\SupplierSubmission;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -69,6 +70,7 @@ class ShowSupplierSubmission extends OrgAction
             SupplierSubmissionTypeEnum::PRICE_CHANGE => trim(($productCode ?? '').' → '.Arr::get($data, 'proposed_price', '')),
             SupplierSubmissionTypeEnum::CONTACT => trim(Arr::get($data, 'name', '').' · '.Arr::get($data, 'email', ''), ' ·'),
             SupplierSubmissionTypeEnum::MATERIAL_PLANNING => trim(($productCode ?? '').' · '.Arr::get($data, 'material', ''), ' ·'),
+            SupplierSubmissionTypeEnum::TERMS_CHANGE => Str::limit((string) Arr::get($data, 'requested_change', ''), 80),
         };
     }
 

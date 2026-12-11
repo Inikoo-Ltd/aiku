@@ -209,7 +209,7 @@ class CreateSupplier extends OrgAction
                         'label'       => __('Delivery Type'),
                         'value'       => null,
                         'mode'        => 'single',
-                        'options'     => StockDeliveryTypeEnum::selectOptions(),
+                        'options'     => StockDeliveryTypeEnum::supplierSelectOptions(),
                     ],
                 ],
             ],

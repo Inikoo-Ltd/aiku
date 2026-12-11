@@ -1308,3 +1308,152 @@ test('the portal lists proposals, what the supplier sent, the plan and complianc
     actingAs($this->adminGuest->getUser());
     $this->get(route('grp.supply-chain.suppliers.portal_preview', $supplier))->assertOk()->assertInertia($tables);
 });
+
+test('HELP-5237 buyers keep the terms with a supplier in one place, shipping by sea or to the agent, while stock deliveries keep their four types', function () {
+    [$supplier] = portalSupplier($this);
+    actingAs($this->adminGuest->getUser());
+
+    $this->patch(route('grp.models.supplier.update', $supplier->id), [
+        'delivery_type'              => 'sea',
+        'incoterm'                   => 'FOB',
+        'port_of_export'             => 'Mumbai',
+        'port_of_import'             => 'Felixstowe',
+        'production_waiting_time'    => 120,
+        'default_deposit_percentage' => 0,
+        'payment_terms'              => 'Balance before shipping',
+        'terms_note'                 => "Samples free of charge\nCartons marked with our codes",
+    ])->assertSessionHasNoErrors();
+
+    $this->get(route('grp.supply-chain.suppliers.show', $supplier->slug))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('showcase.terms.shipping_by', 'Sea freight')
+            ->where('showcase.terms.incoterm', 'FOB Mumbai')
+            ->where('showcase.terms.port_of_import', 'Felixstowe')
+            ->where('showcase.terms.production_time_days', 120)
+            ->where('showcase.terms.deposit', 'No deposit')
+            ->where('showcase.terms.deposit_is_default', false)
+            ->where('showcase.terms.payment_terms', 'Balance before shipping')
+            ->where('showcase.terms.note', "Samples free of charge\nCartons marked with our codes")
+            ->where('showcase.terms.edit_routes.terms.parameters.section', 'terms')
+            ->where('showcase.terms.edit_routes.settings.parameters.section', 'settings')
+            ->where('showcase.leadTimes.production_waiting_time', 120)
+            ->missing('showcase.contactCard.supplierInfo.delivery_type')
+            ->missing('showcase.contactCard.supplierInfo.incoterm')
+            ->missing('showcase.contactCard.supplierInfo.payment_terms')
+            ->etc());
+
+    $this->patch(route('grp.models.supplier.update', $supplier->id), ['terms_note' => str_repeat('a', 2001)])->assertSessionHasErrors('terms_note');
+    $this->patch(route('grp.models.supplier.update', $supplier->id), ['default_deposit_percentage' => 40, 'delivery_type' => 'to_agent'])->assertSessionHasNoErrors();
+
+    $terms = \App\Actions\SupplyChain\Supplier\GetSupplierTerms::run($supplier->fresh());
+    expect($terms['shipping_by'])->toBe('Delivery to agent')
+        ->and($terms['deposit'])->toBe('40%')
+        ->and($terms['supplier_agreement'])->toBeNull();
+
+    $blueprint = collect($this->get(route('grp.supply-chain.suppliers.edit', $supplier->slug))->viewData('page')['props']['formData']['blueprint'])->keyBy('key');
+    expect(array_keys($blueprint['terms']['fields']))->toBe(['currency_id', 'delivery_type', 'incoterm', 'port_of_export', 'port_of_import', 'payment_terms', 'default_deposit_percentage', 'terms_note'])
+        ->and(collect($blueprint['terms']['fields']['delivery_type']['options'])->pluck('value')->all())->toBe(['container', 'lcl', 'air', 'parcel', 'sea', 'to_agent'])
+        ->and($blueprint['settings']['fields'])->toHaveKey('production_waiting_time')
+        ->and(collect(\App\Enums\GoodsIn\StockDelivery\StockDeliveryTypeEnum::selectOptions())->pluck('value')->all())->toBe(['container', 'lcl', 'air', 'parcel']);
+
+    $this->patch(route('grp.org.procurement.settings.update', [$this->organisation->slug]), ['default_delivery_type' => 'sea'])->assertSessionHasErrors('default_delivery_type');
+});
+
+test('HELP-5237 the purchase order PDF prints the supplier terms and the Supplier Agreement it is subject to', function () {
+    [$supplier, $supplierProduct, $token] = portalSupplier($this);
+    $version                              = publishSupplierAgreement($this);
+    Auth::logout();
+    acceptSupplierAgreement($this, $token, $version)->assertSessionHasNoErrors();
+
+    actingAs($this->adminGuest->getUser());
+    $this->patch(route('grp.models.supplier.update', $supplier->id), [
+        'delivery_type'           => 'sea',
+        'incoterm'                => 'FOB',
+        'port_of_export'          => 'Mumbai',
+        'production_waiting_time' => 90,
+        'terms_note'              => 'Pallets wrapped',
+    ])->assertSessionHasNoErrors();
+
+    $orgSupplier   = $supplier->orgSuppliers()->where('organisation_id', $this->organisation->id)->firstOrFail();
+    $purchaseOrder = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
+    StorePurchaseOrderTransaction::make()->action($purchaseOrder, $supplierProduct->historicSupplierProduct, $this->orgStocks[0], PurchaseOrderTransaction::factory()->definition());
+
+    $pdf      = \App\Actions\Procurement\PurchaseOrder\PdfPurchaseOrder::make();
+    $viewData = (new ReflectionMethod($pdf, 'viewData'))->invoke($pdf, $purchaseOrder->fresh());
+    $html     = view('procurement.templates.pdf.purchase-order-content', $viewData)->render();
+
+    expect($viewData['supplierTerms']['supplier_agreement']['accepted_by'])->toBe('Made Wira')
+        ->and($html)->toContain('Terms &amp; agreement')
+        ->toContain('Sea freight')
+        ->toContain('FOB Mumbai')
+        ->toContain('90 days')
+        ->toContain('Pallets wrapped')
+        ->toContain(e(__('This PO is also subject to the Supplier Agreement (signed on: :date).', ['date' => now()->translatedFormat('j M Y')])))
+        ->and($pdf->handle($purchaseOrder->fresh()))->toStartWith('%PDF');
+});
+
+test('HELP-5237 the supplier reads its terms on the Agreement tab and asks for a change, which buyers review without anything changing by itself', function () {
+    [$supplier, , $token] = portalSupplier($this);
+    actingAs($this->adminGuest->getUser());
+    $this->patch(route('grp.models.supplier.update', $supplier->id), ['production_waiting_time' => 120, 'terms_note' => 'Samples free'])->assertSessionHasNoErrors();
+    Auth::logout();
+
+    $this->get(route('grp.supplier_share.show', $token))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('forms.submit.terms_change')
+            ->loadDeferredProps('details', fn ($reload) => $reload
+                ->where('details.supplier_terms.production_time_days', 120)
+                ->where('details.supplier_terms.note', 'Samples free')
+                ->missing('details.supplier_terms.edit_routes')));
+
+    $this->post(route('grp.supplier_share.submit', [$token, 'terms_change']), [])->assertSessionHasErrors('requested_change');
+    $this->post(route('grp.supplier_share.submit', [$token, 'terms_change']), ['requested_change' => 'Production time is now 90 days'])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('submitted', 'terms_change');
+
+    $submission = SupplierSubmission::where('supplier_id', $supplier->id)->where('type', SupplierSubmissionTypeEnum::TERMS_CHANGE)->sole();
+    expect($submission->state)->toBe(SupplierSubmissionStateEnum::RECEIVED)
+        ->and($submission->data)->toBe(['requested_change' => 'Production time is now 90 days'])
+        ->and(ShowSupplierSubmission::summary($submission))->toBe('Production time is now 90 days');
+
+    actingAs($this->adminGuest->getUser());
+    $this->get(route('grp.supply-chain.supplier_submissions.show', $submission->id))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('submission.type', 'terms_change')
+            ->where('submission.data.requested_change', 'Production time is now 90 days')
+            ->where('decide.applies', false));
+
+    $this->post(route('grp.models.supplier_submission.decide', $submission->id), ['state' => 'accepted', 'feedback' => 'Changed, thank you'])->assertSessionHasNoErrors();
+    expect($submission->fresh()->state)->toBe(SupplierSubmissionStateEnum::ACCEPTED)
+        ->and(\App\Actions\SupplyChain\Supplier\GetSupplierTerms::run($supplier->fresh())['production_time_days'])->toBe(120);
+});
+
+test('HELP-5237 a term emptied on the edit page is cleared, an emptied deposit goes back to the default, and the same holds for an agent', function () {
+    [$supplier] = portalSupplier($this);
+    actingAs($this->adminGuest->getUser());
+
+    $this->patch(route('grp.models.supplier.update', $supplier->id), [
+        'delivery_type'              => 'sea',
+        'incoterm'                   => 'FOB',
+        'payment_terms'              => 'Balance before shipping',
+        'default_deposit_percentage' => 40,
+        'terms_note'                 => 'Samples free',
+    ])->assertSessionHasNoErrors();
+
+    $this->patch(route('grp.models.supplier.update', $supplier->id), ['terms_note' => ''])->assertSessionHasNoErrors();
+    $this->patch(route('grp.models.supplier.update', $supplier->id), ['payment_terms' => null, 'default_deposit_percentage' => null, 'incoterm' => ''])->assertSessionHasNoErrors();
+
+    $terms = \App\Actions\SupplyChain\Supplier\GetSupplierTerms::run($supplier->fresh());
+    expect($terms['note'])->toBeNull()
+        ->and($terms['payment_terms'])->toBeNull()
+        ->and($terms['incoterm'])->toBeNull()
+        ->and($terms['shipping_by'])->toBe('Sea freight')
+        ->and($terms['deposit'])->toBe('30%')
+        ->and($terms['deposit_is_default'])->toBeTrue();
+
+    $agent = \App\Actions\SupplyChain\Agent\StoreAgent::make()->action($this->group, \App\Models\SupplyChain\Agent::factory()->definition());
+    $this->patch(route('grp.models.agent.update', $agent->id), ['payment_terms' => '30 days'])->assertSessionHasNoErrors();
+    expect($agent->fresh()->settings['payment_terms'])->toBe('30 days');
+    $this->patch(route('grp.models.agent.update', $agent->id), ['payment_terms' => ''])->assertSessionHasNoErrors();
+    expect(\Illuminate\Support\Arr::get($agent->fresh()->settings, 'payment_terms'))->toBeNull();
+});

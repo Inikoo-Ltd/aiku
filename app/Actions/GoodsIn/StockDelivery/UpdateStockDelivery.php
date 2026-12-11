@@ -135,7 +135,7 @@ class UpdateStockDelivery extends OrgAction
                 $this->strict ? 'alpha_dash:ascii' : 'string',
             ],
             'agent_reference'           => ['sometimes', 'nullable', 'string', 'max:255'],
-            'delivery_type'             => ['sometimes', $this->strict ? 'required' : 'nullable', Rule::enum(StockDeliveryTypeEnum::class)],
+            'delivery_type'             => ['sometimes', $this->strict ? 'required' : 'nullable', Rule::enum(StockDeliveryTypeEnum::class)->only(StockDeliveryTypeEnum::stockDeliveryCases())],
             'container_size'            => [
                 'sometimes',
                 Rule::requiredIf(fn () => $this->strict && $this->shipsInFullContainer()),

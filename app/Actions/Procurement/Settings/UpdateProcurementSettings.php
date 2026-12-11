@@ -115,7 +115,7 @@ class UpdateProcurementSettings extends OrgAction
             'whatsapp_message_template'        => ['sometimes', 'nullable', 'string', 'max:512'],
             'whatsapp_purchase_order_template' => ['sometimes', 'nullable', 'string', 'max:512'],
             'whatsapp_template_language'       => ['sometimes', 'nullable', 'string', 'max:16'],
-            'default_delivery_type'            => ['sometimes', 'nullable', Rule::enum(StockDeliveryTypeEnum::class)],
+            'default_delivery_type'            => ['sometimes', 'nullable', Rule::enum(StockDeliveryTypeEnum::class)->only(StockDeliveryTypeEnum::stockDeliveryCases())],
             'purchase_order_delivery_address'  => ['sometimes', 'nullable', 'string', 'max:1000'],
             'delivery_buyer_id'                => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where('group_id', $this->organisation->group_id)->where('status', true)],
             'costing_reminder_user_id'         => ['sometimes', 'nullable', 'integer', Rule::in(ReopenStockDeliveryCosting::assignableUsers($this->organisation)->modelKeys())],

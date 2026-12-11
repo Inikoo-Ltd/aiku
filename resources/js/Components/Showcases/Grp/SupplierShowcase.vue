@@ -25,6 +25,15 @@ import {
     faStopwatch,
     faEnvelope,
     faFileInvoiceDollar,
+    faFileInvoice,
+    faFileSignature,
+    faHandshake,
+    faPercent,
+    faPlane,
+    faShip,
+    faShippingFast,
+    faStickyNote,
+    faWarehouse,
     faGlobe,
     faHashtag,
     faMapMarkedAlt,
@@ -59,6 +68,15 @@ library.add(
     faStopwatch,
     faEnvelope,
     faFileInvoiceDollar,
+    faFileInvoice,
+    faFileSignature,
+    faHandshake,
+    faPercent,
+    faPlane,
+    faShip,
+    faShippingFast,
+    faStickyNote,
+    faWarehouse,
     faGlobe,
     faHashtag,
     faMapMarkedAlt,
@@ -82,8 +100,24 @@ type FactoryHoliday = {
     note?: string | null
 }
 
+type SupplierTerms = {
+    currency: { code: string; name: string } | null
+    shipping_by: string | null
+    shipping_by_icon: string | null
+    incoterm: string | null
+    port_of_import: string | null
+    production_time_days: number | null
+    deposit: string
+    deposit_is_default: boolean
+    payment_terms: string | null
+    note: string | null
+    supplier_agreement: { version: number; accepted_at: string; accepted_by: string } | null
+    edit_routes: { terms: RouteLink; settings: RouteLink } | null
+}
+
 const props = defineProps<{
     data: {
+        terms?: SupplierTerms
         leadTimes?: {
             delivery_time?: number | string | null
             production_waiting_time?: number | string | null
@@ -300,15 +334,6 @@ const details = computed<DetailRow[]>(() =>
             copyable: true
         },
         {
-            key: 'currency',
-            label: ctrans('Currency'),
-            icon: 'fal fa-money-bill-wave-alt',
-            value: contactCard.value?.currency?.name,
-            href: null,
-            external: false,
-            copyable: false
-        },
-        {
             key: 'created_at',
             label: ctrans('Created at'),
             icon: 'fal fa-calendar-plus',
@@ -331,34 +356,10 @@ const supplierInfo = computed(() => {
 
     return [
         {
-            key: 'delivery_type',
-            label: ctrans('Delivery type'),
-            icon: 'fal fa-truck-container',
-            value: info.delivery_type
-        },
-        {
             key: 'products_origin',
             label: ctrans('Products origin'),
             icon: 'fal fa-globe',
             value: info.products_origin
-        },
-        {
-            key: 'incoterm',
-            label: ctrans('Incoterm'),
-            icon: 'fal fa-file-invoice-dollar',
-            value: info.incoterm
-        },
-        {
-            key: 'ports',
-            label: ctrans('Ports'),
-            icon: 'fal fa-map-marked-alt',
-            value: info.port_of_export && info.port_of_import ? `${info.port_of_export} → ${info.port_of_import}` : info.port_of_export || info.port_of_import
-        },
-        {
-            key: 'payment_terms',
-            label: ctrans('Payment terms'),
-            icon: 'fal fa-file-invoice-dollar',
-            value: info.payment_terms
         },
         {
             key: 'minimum_order',
@@ -423,6 +424,69 @@ const leadTimeRows = computed(() => {
             icon: 'fal fa-hourglass-half',
             value: preOrderLeadTime,
             editRoute: times.edit_routes?.pre_orders
+        }
+    ]
+})
+
+const terms = computed(() => props.data?.terms)
+
+const termRows = computed(() => {
+    const value = terms.value
+
+    if (!value) {
+        return []
+    }
+
+    const incoterm = value.incoterm && value.port_of_import ? `${value.incoterm} → ${value.port_of_import}` : value.incoterm
+
+    return [
+        {
+            key: 'currency',
+            label: ctrans('Currency'),
+            icon: 'fal fa-money-bill-wave-alt',
+            value: value.currency ? `${value.currency.name} (${value.currency.code})` : null,
+            muted: false,
+            editRoute: value.edit_routes?.terms
+        },
+        {
+            key: 'shipping_by',
+            label: ctrans('Shipping by'),
+            icon: value.shipping_by_icon ?? 'fal fa-truck-container',
+            value: value.shipping_by,
+            muted: false,
+            editRoute: value.edit_routes?.terms
+        },
+        {
+            key: 'incoterm',
+            label: ctrans('Incoterm'),
+            icon: 'fal fa-file-invoice-dollar',
+            value: incoterm,
+            muted: false,
+            editRoute: value.edit_routes?.terms
+        },
+        {
+            key: 'production_time',
+            label: ctrans('Production time'),
+            icon: 'fal fa-industry',
+            value: formatDays(value.production_time_days),
+            muted: false,
+            editRoute: value.edit_routes?.settings
+        },
+        {
+            key: 'deposit',
+            label: ctrans('Deposit'),
+            icon: 'fal fa-percent',
+            value: value.deposit_is_default ? ctrans(':deposit (default)', { deposit: value.deposit }) : value.deposit,
+            muted: value.deposit_is_default,
+            editRoute: value.edit_routes?.terms
+        },
+        {
+            key: 'payment_terms',
+            label: ctrans('Payment terms'),
+            icon: 'fal fa-file-invoice',
+            value: value.payment_terms,
+            muted: false,
+            editRoute: value.edit_routes?.terms
         }
     ]
 })
@@ -641,6 +705,65 @@ const formatHoliday = (holiday: FactoryHoliday) => {
                                 <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
                                 <span class="sr-only">{{ ctrans('Edit') }} {{ ctrans('Factory holidays') }}</span>
                             </Link>
+                        </div>
+                    </dl>
+                </div>
+                <div v-if="terms" class="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-900/5">
+                    <div class="flex items-center gap-3 border-b border-gray-900/5 bg-gray-50/80 px-6 py-4">
+                        <FontAwesomeIcon icon="fal fa-handshake" class="text-gray-400" fixed-width aria-hidden="true" />
+                        <h2 class="flex-1 text-base font-semibold text-gray-900">{{ ctrans('Terms & Agreement') }}</h2>
+                        <Link v-if="terms.edit_routes" :href="route(terms.edit_routes.terms.name, terms.edit_routes.terms.parameters)">
+                            <Button type="tertiary" size="xs" :label="ctrans('Edit')" icon="fal fa-pencil" />
+                        </Link>
+                    </div>
+
+                    <dl class="divide-y divide-gray-900/5">
+                        <div v-for="row in termRows" :key="row.key" class="group flex items-center gap-x-4 px-6 py-3">
+                            <dt class="flex flex-1 items-center gap-x-4 text-sm text-gray-500">
+                                <FontAwesomeIcon :icon="row.icon" class="text-gray-400" fixed-width aria-hidden="true" />
+                                {{ row.label }}
+                            </dt>
+                            <dd class="text-right text-sm" :class="row.value ? (row.muted ? 'text-gray-500' : 'font-medium text-gray-900') : 'italic text-gray-400'">
+                                {{ row.value ?? ctrans('Not set') }}
+                            </dd>
+                            <Link
+                                v-if="row.editRoute"
+                                v-tooltip="ctrans('Edit')"
+                                :href="route(row.editRoute.name, row.editRoute.parameters)"
+                                class="flex-none text-gray-300 transition-colors hover:text-[var(--app-accent)] focus:text-[var(--app-accent)] group-hover:text-gray-400">
+                                <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
+                                <span class="sr-only">{{ ctrans('Edit') }} {{ row.label }}</span>
+                            </Link>
+                        </div>
+
+                        <div class="group flex items-start gap-x-4 px-6 py-3">
+                            <dt class="flex flex-none items-center gap-x-4 text-sm text-gray-500">
+                                <FontAwesomeIcon icon="fal fa-sticky-note" class="text-gray-400" fixed-width aria-hidden="true" />
+                                {{ ctrans('Anything else agreed') }}
+                            </dt>
+                            <dd class="min-w-0 flex-1 whitespace-pre-line text-right text-sm" :class="terms.note ? 'text-gray-900' : 'italic text-gray-400'">
+                                {{ terms.note ?? ctrans('Nothing else') }}
+                            </dd>
+                            <Link
+                                v-if="terms.edit_routes"
+                                v-tooltip="ctrans('Edit')"
+                                :href="route(terms.edit_routes.terms.name, terms.edit_routes.terms.parameters)"
+                                class="flex-none text-gray-300 transition-colors hover:text-[var(--app-accent)] focus:text-[var(--app-accent)] group-hover:text-gray-400">
+                                <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
+                                <span class="sr-only">{{ ctrans('Edit') }} {{ ctrans('Anything else agreed') }}</span>
+                            </Link>
+                        </div>
+
+                        <div class="flex items-center gap-x-4 px-6 py-3">
+                            <dt class="flex flex-1 items-center gap-x-4 text-sm text-gray-500">
+                                <FontAwesomeIcon icon="fal fa-file-signature" class="text-gray-400" fixed-width aria-hidden="true" />
+                                {{ ctrans('Supplier Agreement') }}
+                            </dt>
+                            <dd v-if="terms.supplier_agreement" class="text-right text-sm font-medium text-gray-900">
+                                {{ ctrans('v:version signed on :date', { version: terms.supplier_agreement.version, date: useFormatTime(terms.supplier_agreement.accepted_at) }) }}
+                                <div class="text-xs font-normal text-gray-500">{{ terms.supplier_agreement.accepted_by }}</div>
+                            </dd>
+                            <dd v-else class="text-sm italic text-gray-400">{{ ctrans('Not signed yet') }}</dd>
                         </div>
                     </dl>
                 </div>

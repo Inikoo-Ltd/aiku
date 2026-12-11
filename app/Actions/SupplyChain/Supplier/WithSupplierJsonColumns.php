@@ -45,6 +45,7 @@ trait WithSupplierJsonColumns
         'pre_order_lead_time',
         'pre_order_lead_time_unit',
         'pre_order_order_by_date',
+        'terms_note',
     ];
 
     /**
@@ -52,11 +53,11 @@ trait WithSupplierJsonColumns
      *
      * @return array<string, mixed>
      */
-    protected function pullSupplierJsonColumns(array $modelData): array
+    protected function pullSupplierJsonColumns(array $modelData, bool $clearsEmpty = false): array
     {
-        $modelData = $this->pullIntoJsonColumn($modelData, 'data', self::DATA_FIELDS);
+        $modelData = $this->pullIntoJsonColumn($modelData, 'data', self::DATA_FIELDS, $clearsEmpty);
 
-        return $this->pullIntoJsonColumn($modelData, 'settings', self::SETTINGS_FIELDS);
+        return $this->pullIntoJsonColumn($modelData, 'settings', self::SETTINGS_FIELDS, $clearsEmpty);
     }
 
     /**
@@ -94,6 +95,7 @@ trait WithSupplierJsonColumns
             'pre_order_lead_time'             => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000'],
             'pre_order_lead_time_unit'        => ['sometimes', 'nullable', 'string', 'in:days,weeks'],
             'pre_order_order_by_date'         => ['sometimes', 'nullable', 'date'],
+            'terms_note'                      => ['sometimes', 'nullable', 'string', 'max:2000'],
         ];
     }
 }

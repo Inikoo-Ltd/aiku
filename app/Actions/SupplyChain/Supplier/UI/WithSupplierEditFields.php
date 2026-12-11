@@ -110,10 +110,10 @@ trait WithSupplierEditFields
                 ]
             ],
             [
-                'key'    => 'settings',
-                'label'  => __('Setting default terms'),
-                'title'  => __('Setting default terms'),
-                'icon'   => 'fa-light fa-cog',
+                'key'    => 'terms',
+                'label'  => __('Terms & agreement'),
+                'title'  => __('Terms & agreement'),
+                'icon'   => 'fal fa-handshake',
                 'fields' => [
                     'currency_id' => [
                         'type'        => 'select',
@@ -126,33 +126,33 @@ trait WithSupplierEditFields
                         'mode'        => 'single',
                         'saveConfirmation' => $this->supplierCurrencyChangeConfirmation($supplier),
                     ],
-                    'default_product_country_origin' => [
-                        'type'        => 'select',
-                        'label'       => __("Products' country of origin"),
-                        'placeholder' => __('Select a country'),
-                        'value'       => Arr::get($supplier->settings, 'default_product_country_origin'),
-                        'options'     => GetCountriesOptions::run(),
-                        'mode'        => 'single'
-                    ],
                     'delivery_type' => [
                         'type'        => 'select',
-                        'label'       => __('Delivery type'),
-                        'placeholder' => __('Select a delivery type'),
-                        'options'     => StockDeliveryTypeEnum::selectOptions(),
+                        'label'       => __('Shipping by'),
+                        'placeholder' => __('Select how it ships'),
+                        'options'     => StockDeliveryTypeEnum::supplierSelectOptions(),
                         'value'       => Arr::get($supplier->data, 'delivery_type'),
                         'mode'        => 'single'
                     ],
-                    'delivery_time' => [
-                        'type'    => 'input',
-                        'label'   => __('Delivery time (days)'),
-                        'value'   => Arr::get($supplier->data, 'delivery_time'),
-                        'options' => ['inputType' => 'number']
+                    'incoterm' => [
+                        'type'        => 'input',
+                        'label'       => __('Incoterm'),
+                        'placeholder' => 'FOB',
+                        'value'       => Arr::get($supplier->data, 'incoterm'),
+                        'showIf'      => ['field' => 'delivery_type', 'values' => StockDeliveryTypeEnum::valuesSailingWithBillOfLading()],
                     ],
-                    'production_waiting_time' => [
-                        'type'    => 'input',
-                        'label'   => __('Production time (days)'),
-                        'value'   => Arr::get($supplier->data, 'production_waiting_time'),
-                        'options' => ['inputType' => 'number']
+                    'port_of_export' => [
+                        'type'        => 'input',
+                        'label'       => __('Port of export'),
+                        'placeholder' => 'Mumbai',
+                        'value'       => Arr::get($supplier->data, 'port_of_export'),
+                        'showIf'      => ['field' => 'delivery_type', 'values' => StockDeliveryTypeEnum::valuesSailingWithBillOfLading()],
+                    ],
+                    'port_of_import' => [
+                        'type'        => 'input',
+                        'label'       => __('Port of import'),
+                        'value'       => Arr::get($supplier->data, 'port_of_import'),
+                        'showIf'      => ['field' => 'delivery_type', 'values' => StockDeliveryTypeEnum::valuesSailingWithBillOfLading()],
                     ],
                     'payment_terms' => [
                         'type'  => 'input',
@@ -166,6 +166,40 @@ trait WithSupplierEditFields
                         'information' => __('Share of the price of the products this supplier usually asks for as a deposit on a purchase order. It fills in the deposit payment and the deposit the supplier requests from its portal, and can still be changed there. Leave it empty to use the default :percentage%, or set 0 when the supplier usually asks for no deposit.', ['percentage' => SyncPurchaseOrderDepositPaid::DEFAULT_DEPOSIT_PERCENTAGE]),
                         'value'       => Arr::get($supplier->settings, 'default_deposit_percentage'),
                         'options'     => ['inputType' => 'number'],
+                    ],
+                    'terms_note' => [
+                        'type'        => 'textarea',
+                        'label'       => __('Anything else agreed'),
+                        'information' => __('Printed on every purchase order to this supplier and shown on its supplier page, where only buyers can change it.'),
+                        'value'       => Arr::get($supplier->settings, 'terms_note'),
+                    ],
+                ]
+            ],
+            [
+                'key'    => 'settings',
+                'label'  => __('Setting default terms'),
+                'title'  => __('Setting default terms'),
+                'icon'   => 'fa-light fa-cog',
+                'fields' => [
+                    'default_product_country_origin' => [
+                        'type'        => 'select',
+                        'label'       => __("Products' country of origin"),
+                        'placeholder' => __('Select a country'),
+                        'value'       => Arr::get($supplier->settings, 'default_product_country_origin'),
+                        'options'     => GetCountriesOptions::run(),
+                        'mode'        => 'single'
+                    ],
+                    'delivery_time' => [
+                        'type'    => 'input',
+                        'label'   => __('Delivery time (days)'),
+                        'value'   => Arr::get($supplier->data, 'delivery_time'),
+                        'options' => ['inputType' => 'number']
+                    ],
+                    'production_waiting_time' => [
+                        'type'    => 'input',
+                        'label'   => __('Production time (days)'),
+                        'value'   => Arr::get($supplier->data, 'production_waiting_time'),
+                        'options' => ['inputType' => 'number']
                     ],
                     'minimum_order' => [
                         'type'        => 'input_number',

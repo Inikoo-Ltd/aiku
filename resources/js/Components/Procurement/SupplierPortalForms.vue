@@ -126,6 +126,7 @@ const blank = () => ({
 	mobile: "",
 	whatsapp: "",
 	wechat: "",
+	requested_change: "",
 	...companyNow.value,
 	draft: false,
 	files: [] as File[],
@@ -261,6 +262,7 @@ const fieldsFor: Record<string, string[]> = {
 	compliance_document: ["document_type", "supplier_product_id", "expires_on", "note", "files"],
 	price_change: ["supplier_product_id", "proposed_price", "moq", "effective_from", "effective_until", "reason"],
 	material_planning: ["supplier_product_id", "material", "reserve_by", "note", "files"],
+	terms_change: ["requested_change"],
 }
 
 const isoDate = (date: Date | null) => (date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : null)
@@ -458,6 +460,11 @@ const caption = "font-medium text-gray-700"
 				<label :class="[label, 'md:col-span-2']"><span :class="caption">{{ ctrans("Material") }} <span class="text-red-500">*</span></span><InputText v-model="form.material" :placeholder="ctrans('e.g. EUDR compliant mango wood, 4 m³')" /></label>
 				<label :class="label"><span :class="caption">{{ ctrans("Reserved until") }}</span><DatePicker v-model="form.reserve_by" dateFormat="dd M yy" :minDate="new Date()" showIcon showClear /></label>
 				<label :class="[label, 'md:col-span-2']"><span :class="caption">{{ ctrans("Note") }}</span><Textarea v-model="form.note" rows="3" autoResize /></label>
+			</template>
+
+			<template v-else-if="type === 'terms_change'">
+				<p class="text-xs text-gray-500 md:col-span-2">{{ ctrans("Tell us what you would like to change in the terms and why. Our buyers review it and change the terms if we agree.") }}</p>
+				<label :class="[label, 'md:col-span-2']"><span :class="caption">{{ ctrans("What to change") }} <span class="text-red-500">*</span></span><Textarea v-model="form.requested_change" rows="4" autoResize :placeholder="ctrans('e.g. Production time is now 90 days')" /></label>
 			</template>
 
 			<div v-if="fieldsFor[type].includes('files')" class="flex flex-col gap-1 text-sm md:col-span-2">

@@ -89,6 +89,33 @@
     @endforeach
 </table>
 
+@if($supplierTerms ?? null)
+    @php($termRows = array_filter([
+        __('Shipping by')          => $supplierTerms['shipping_by'],
+        __('Incoterm')             => empty($data['incoterm']) ? $supplierTerms['incoterm'] : null,
+        __('Production time')      => $supplierTerms['production_time_days'] !== null ? __(':days days', ['days' => $supplierTerms['production_time_days']]) : null,
+        __('Deposit')              => $supplierTerms['deposit'],
+        __('Payment terms')        => empty($data['payment_terms']) ? $supplierTerms['payment_terms'] : null,
+        __('Anything else agreed') => $supplierTerms['note'],
+    ], fn ($value) => $value !== null && $value !== ''))
+    <div class="terms">
+        <div class="label">{{ __('Terms & agreement') }}</div>
+        @if($termRows)
+            <table class="agreed-terms">
+                @foreach($termRows as $termLabel => $termValue)
+                    <tr>
+                        <td class="agreed-term">{{ $termLabel }}</td>
+                        <td>{!! nl2br(e($termValue)) !!}</td>
+                    </tr>
+                @endforeach
+            </table>
+        @endif
+        @if($supplierTerms['supplier_agreement'])
+            <div style="margin-top: 4px;">{{ __('This PO is also subject to the Supplier Agreement (signed on: :date).', ['date' => \Illuminate\Support\Carbon::parse($supplierTerms['supplier_agreement']['accepted_at'])->translatedFormat('j M Y')]) }}</div>
+        @endif
+    </div>
+@endif
+
 @if(($agreedTerms ?? collect())->isNotEmpty())
     <div class="terms">
         <div class="label">{{ __('Agreed terms') }}</div>

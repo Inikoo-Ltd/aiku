@@ -114,7 +114,7 @@ class StoreAgentStockDelivery extends OrgAction
             ],
             'reference'       => ['sometimes', 'nullable', 'string', 'max:64', 'alpha_dash:ascii'],
             'agent_reference' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'delivery_type'  => ['sometimes', 'nullable', Rule::enum(StockDeliveryTypeEnum::class)],
+            'delivery_type'  => ['sometimes', 'nullable', Rule::enum(StockDeliveryTypeEnum::class)->only(StockDeliveryTypeEnum::stockDeliveryCases())],
             'container_size' => ['sometimes', 'nullable', Rule::enum(OrgAgentOrderContainerEnum::class)],
         ];
     }
