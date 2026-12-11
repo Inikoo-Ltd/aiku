@@ -19,6 +19,7 @@
         "resizable": false,
         "maximizable": false,
         "decorations": false,
+        "dragDropEnabled": false,
         "shadow": true,
         "visible": false,
         "center": true

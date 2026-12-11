@@ -509,9 +509,15 @@ function onRemind(message: Message, when: "hour" | "tomorrow" | "choose") {
     }
 }
 
+const canDropFiles = computed(() => !!verba.active && chatView.value === "messages" && !writeBlockedReason.value)
+
+function onDragOver(event: DragEvent) {
+    isDragging.value = canDropFiles.value && !!event.dataTransfer?.types.includes("Files")
+}
+
 function onDrop(event: DragEvent) {
     isDragging.value = false
-    if (verba.active?.kind === "verba" && event.dataTransfer?.files.length) {
+    if (canDropFiles.value && event.dataTransfer?.files.length) {
         composer.value?.addFiles(event.dataTransfer.files)
     }
 }
@@ -539,7 +545,7 @@ defineExpose({ focusComposer })
         <p>{{ t("Pick a chat on the left, or press Ctrl+J to jump to one.") }}</p>
     </main>
     <div v-else class="chat-area">
-        <main class="chat" @dragover.prevent="isDragging = verba.active?.kind === 'verba'" @dragleave.self="isDragging = false" @drop.prevent="onDrop">
+        <main class="chat" @dragover.prevent="onDragOver" @dragleave.self="isDragging = false" @drop.prevent="onDrop">
             <header class="chat-head">
                 <button v-if="directPersonId" type="button" class="head-person" :title="t('Open :name\'s profile', { name: title })" @click="personId = directPersonId">
                     <PersonAvatar :name="title" :url="coworkerById(directPersonId)?.avatar?.original" :colour-id="directPersonId" :size="34" />
