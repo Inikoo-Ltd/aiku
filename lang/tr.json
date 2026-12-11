@@ -17221,5 +17221,17 @@
     "dispatch undone": "gönderim geri alındı",
     "goods :amount": "mal :amount",
     "shipping :amount": "kargo :amount",
-    "shipping not recorded": "kargo kaydedilmedi"
+    "shipping not recorded": "kargo kaydedilmedi",
+    "Add another time": "Başka bir saat ekle",
+    "Each overtime time must end after it starts on the same day: enter a time running past midnight on its own": "Her fazla mesai saati aynı gün içinde başladıktan sonra bitmelidir: gece yarısını geçen bir saati ayrı girin",
+    "Leave the times empty to keep each day's own times": "Her günün kendi saatlerini koruması için saatleri boş bırakın",
+    "Normal rate": "Normal ücret",
+    "Overtime at 1.5x": "1,5x fazla mesai",
+    "Overtime slots cannot overlap": "Fazla mesai saatleri çakışamaz",
+    "Overtime: 1.5 × Band 0": "Fazla mesai: 1,5 × Bant 0",
+    "Paid: each time at the rate you choose. Overtime approved with no times is paid at 1.5 × Band 0 on Saturday and Sunday and as normal hours on weekdays.": "Ücretli: her saat seçtiğiniz ücretten. Saat girilmeden onaylanan fazla mesai cumartesi ve pazar 1,5 × Bant 0 ile, hafta içi normal saat olarak ödenir.",
+    "Paid: weekend and weekday days are selected together, so Saturday and Sunday are paid at 1.5 × Band 0 and weekdays as normal hours. To choose the rate of each time, save weekend and weekday days separately.": "Ücretli: hafta sonu ve hafta içi günler birlikte seçildi, bu nedenle cumartesi ve pazar 1,5 × Bant 0 ile, hafta içi günler normal saat olarak ödenir. Her saatin ücretini seçmek için hafta sonu ve hafta içi günleri ayrı kaydedin.",
+    "Pay rate": "Ücret",
+    "The planned overtime must end after it starts": "Planlanan fazla mesai başladıktan sonra bitmelidir",
+    "Clocked hours (clocked breaks left out) are paid at the National Living Wage (band 0). The tablet hours are split into bands, and clocked time not on the tablet is band 0. Each band adds what it pays above the National Living Wage, for its hours. Tablet time beyond the clocked time is not paid. Hourly workers are paid their clocked hours at band 0, apart from machine maintenance (band 2) and development, which keep their own rate. Jobs left running after the end of the shift are not counted until their times are checked. Overtime at 1.5x (weekend overtime approved as paid, and overtime clocked in a time the manager set at 1.5 × Band 0 on any day) is paid at 1.5 × Band 0 instead, with no band or Guru bonus (its band split is shown under it, for information). Overtime approved as time off in lieu is not paid: it is shown under TOIL hours and added to the balance.": "Kaydedilen saatler (kaydedilen molalar hariç) National Living Wage (bant 0) üzerinden ödenir. Tablet saatleri bantlara ayrılır ve tablette olmayan kaydedilen süre bant 0 sayılır. Her bant, kendi saatleri için National Living Wage üzerinde ödediğini ekler. Kaydedilen süreyi aşan tablet süresi ödenmez. Saatlik çalışanlara kaydedilen saatleri bant 0 üzerinden ödenir; kendi ücretini koruyan makine bakımı (bant 2) ve geliştirme hariç. Vardiya bitiminden sonra çalışır bırakılan işler, süreleri kontrol edilene kadar sayılmaz. 1,5x fazla mesai (ücretli olarak onaylanan hafta sonu fazla mesaisi ve yöneticinin herhangi bir günde 1,5 × Bant 0 olarak belirlediği bir saatte kaydedilen fazla mesai) bunun yerine bant veya Guru bonusu olmadan 1,5 × Bant 0 ile ödenir (bant dağılımı bilgi amaçlı altında gösterilir). İzin olarak onaylanan fazla mesai ödenmez: izin saatleri altında gösterilir ve bakiyeye eklenir."
 }

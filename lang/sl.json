@@ -649,5 +649,17 @@
     "dispatch undone": "odprema razveljavljena",
     "goods :amount": "blago :amount",
     "shipping :amount": "dostava :amount",
-    "shipping not recorded": "dostava ni zabeležena"
+    "shipping not recorded": "dostava ni zabeležena",
+    "Add another time": "Dodaj še en čas",
+    "Each overtime time must end after it starts on the same day: enter a time running past midnight on its own": "Vsak čas nadurnega dela se mora končati po začetku istega dne: čas, ki sega čez polnoč, vnesite posebej",
+    "Leave the times empty to keep each day's own times": "Pustite čase prazne, da vsak dan obdrži svoje čase",
+    "Normal rate": "Običajna postavka",
+    "Overtime at 1.5x": "Nadure po 1,5x",
+    "Overtime slots cannot overlap": "Časi nadurnega dela se ne smejo prekrivati",
+    "Overtime: 1.5 × Band 0": "Nadure: 1,5 × Razred 0",
+    "Paid: each time at the rate you choose. Overtime approved with no times is paid at 1.5 × Band 0 on Saturday and Sunday and as normal hours on weekdays.": "Plačano: vsak čas po postavki, ki jo izberete. Nadure, odobrene brez časov, se ob sobotah in nedeljah plačajo po 1,5 × Razred 0, ob delavnikih pa kot običajne ure.",
+    "Paid: weekend and weekday days are selected together, so Saturday and Sunday are paid at 1.5 × Band 0 and weekdays as normal hours. To choose the rate of each time, save weekend and weekday days separately.": "Plačano: vikend in delovni dnevi so izbrani skupaj, zato se sobota in nedelja plačata po 1,5 × Razred 0, delovni dnevi pa kot običajne ure. Če želite izbrati postavko vsakega časa, shranite vikend in delovne dneve ločeno.",
+    "Pay rate": "Postavka",
+    "The planned overtime must end after it starts": "Načrtovane nadure se morajo končati po začetku",
+    "Clocked hours (clocked breaks left out) are paid at the National Living Wage (band 0). The tablet hours are split into bands, and clocked time not on the tablet is band 0. Each band adds what it pays above the National Living Wage, for its hours. Tablet time beyond the clocked time is not paid. Hourly workers are paid their clocked hours at band 0, apart from machine maintenance (band 2) and development, which keep their own rate. Jobs left running after the end of the shift are not counted until their times are checked. Overtime at 1.5x (weekend overtime approved as paid, and overtime clocked in a time the manager set at 1.5 × Band 0 on any day) is paid at 1.5 × Band 0 instead, with no band or Guru bonus (its band split is shown under it, for information). Overtime approved as time off in lieu is not paid: it is shown under TOIL hours and added to the balance.": "Evidentirane ure (brez evidentiranih odmorov) se plačajo po National Living Wage (razred 0). Ure s tablice se razdelijo v razrede, evidentirani čas, ki ni na tablici, pa je razred 0. Vsak razred za svoje ure doda, kar plača nad National Living Wage. Čas na tablici, ki presega evidentirani čas, se ne plača. Delavcem na uro se evidentirane ure plačajo v razredu 0, razen vzdrževanja strojev (razred 2) in razvoja, ki obdržita svojo postavko. Opravila, ki ostanejo zagnana po koncu izmene, se ne štejejo, dokler njihovi časi niso preverjeni. Nadure po 1,5x (vikend nadure, odobrene kot plačane, in nadure, evidentirane v času, ki ga je vodja na kateri koli dan nastavil na 1,5 × Razred 0) se namesto tega plačajo po 1,5 × Razred 0, brez bonusa razreda ali bonusa Guru (njihova razdelitev po razredih je za informacijo prikazana spodaj). Nadure, odobrene kot prosti čas, se ne plačajo: prikazane so pod urami prostega časa in prištete stanju."
 }

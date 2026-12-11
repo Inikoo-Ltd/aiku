@@ -10729,5 +10729,17 @@
     "dispatch undone": "verzending ongedaan gemaakt",
     "goods :amount": "goederen :amount",
     "shipping :amount": "transport :amount",
-    "shipping not recorded": "transport niet geregistreerd"
+    "shipping not recorded": "transport niet geregistreerd",
+    "Add another time": "Nog een tijd toevoegen",
+    "Each overtime time must end after it starts on the same day: enter a time running past midnight on its own": "Elke overuurtijd moet op dezelfde dag na het begin eindigen: voer een tijd die over middernacht loopt apart in",
+    "Leave the times empty to keep each day's own times": "Laat de tijden leeg om de eigen tijden van elke dag te behouden",
+    "Normal rate": "Normaal tarief",
+    "Overtime at 1.5x": "Overuren tegen 1,5x",
+    "Overtime slots cannot overlap": "Overuurtijden mogen niet overlappen",
+    "Overtime: 1.5 × Band 0": "Overuren: 1,5 × Band 0",
+    "Paid: each time at the rate you choose. Overtime approved with no times is paid at 1.5 × Band 0 on Saturday and Sunday and as normal hours on weekdays.": "Betaald: elke tijd tegen het tarief dat u kiest. Overuren die zonder tijden zijn goedgekeurd, worden op zaterdag en zondag betaald tegen 1,5 × Band 0 en op weekdagen als normale uren.",
+    "Paid: weekend and weekday days are selected together, so Saturday and Sunday are paid at 1.5 × Band 0 and weekdays as normal hours. To choose the rate of each time, save weekend and weekday days separately.": "Betaald: weekend- en weekdagen zijn samen geselecteerd, dus zaterdag en zondag worden betaald tegen 1,5 × Band 0 en weekdagen als normale uren. Sla weekend- en weekdagen apart op om het tarief van elke tijd te kiezen.",
+    "Pay rate": "Tarief",
+    "The planned overtime must end after it starts": "De geplande overuren moeten na het begin eindigen",
+    "Clocked hours (clocked breaks left out) are paid at the National Living Wage (band 0). The tablet hours are split into bands, and clocked time not on the tablet is band 0. Each band adds what it pays above the National Living Wage, for its hours. Tablet time beyond the clocked time is not paid. Hourly workers are paid their clocked hours at band 0, apart from machine maintenance (band 2) and development, which keep their own rate. Jobs left running after the end of the shift are not counted until their times are checked. Overtime at 1.5x (weekend overtime approved as paid, and overtime clocked in a time the manager set at 1.5 × Band 0 on any day) is paid at 1.5 × Band 0 instead, with no band or Guru bonus (its band split is shown under it, for information). Overtime approved as time off in lieu is not paid: it is shown under TOIL hours and added to the balance.": "Geklokte uren (zonder geklokte pauzes) worden betaald tegen het National Living Wage (band 0). De tableturen worden in banden verdeeld, en geklokte tijd die niet op de tablet staat, is band 0. Elke band voegt voor zijn uren toe wat hij boven het National Living Wage betaalt. Tablettijd boven de geklokte tijd wordt niet betaald. Uurloners krijgen hun geklokte uren betaald in band 0, behalve machineonderhoud (band 2) en ontwikkeling, die hun eigen tarief houden. Taken die na het einde van de dienst blijven lopen, tellen pas mee als hun tijden zijn gecontroleerd. Overuren tegen 1,5x (weekendoveruren goedgekeurd als betaald, en overuren geklokt in een tijd die de leidinggevende op een willekeurige dag op 1,5 × Band 0 heeft gezet) worden in plaats daarvan betaald tegen 1,5 × Band 0, zonder band- of Guru-bonus (de verdeling over banden staat ter informatie eronder). Overuren goedgekeurd als compensatieverlof worden niet betaald: ze staan onder de compensatie-uren en worden bij het saldo opgeteld."
 }
