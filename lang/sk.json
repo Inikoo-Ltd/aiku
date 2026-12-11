@@ -37832,5 +37832,19 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "Obchod WooCommerce predáva v mene :currency, ktorú nepoznáme",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Obchod WooCommerce predáva v mene :currency a výmenný kurz z :from na :currency nie je k dispozícii",
     "Ex-staff": "Bývalí zamestnanci",
-    "Last DM": "Posledná súkromná správa"
+    "Last DM": "Posledná súkromná správa",
+    "Exports": "Exporty",
+    "Every zero-rated export left with our own shipment": "Každý export s nulovou sadzbou odišiel s našou vlastnou zásielkou",
+    "Proof due by": "Doklad do",
+    "Exports without proof": "Exporty bez dokladu",
+    "These zero-rated orders left the UK without a shipment of ours. HMRC accepts the 0% only with a proof of export (customs export declaration with its MRN, a CMR or an air waybill) obtained within 3 months of the sale.": "Tieto objednávky s nulovou sadzbou opustili Spojené kráľovstvo bez našej zásielky. HMRC uzná 0 % len s dokladom o vývoze (colné vývozné vyhlásenie s jeho MRN, CMR alebo letecký nákladný list) získaným do 3 mesiacov od predaja.",
+    "Each file must be 50 MB or smaller": "Každý súbor môže mať najviac 50 MB",
+    "Add file": "Pridať súbor",
+    "Upload proof": "Nahrať doklad",
+    "Order :reference left the UK with the customer's own courier": "Objednávka :reference opustila Spojené kráľovstvo s vlastným kuriérom zákazníka",
+    ":customer, :country: zero-rated, so we need the proof of export (export declaration, CMR or air waybill) within 3 months.": ":customer, :country: nulová sadzba, preto potrebujeme doklad o vývoze (vývozné vyhlásenie, CMR alebo letecký nákladný list) do 3 mesiacov.",
+    "Open exports without proof": "Otvoriť exporty bez dokladu",
+    "A zero-rated order of my organisation left the UK with the customer's own courier, so we need its proof of export": "Objednávka mojej organizácie s nulovou sadzbou opustila Spojené kráľovstvo s vlastným kuriérom zákazníka, preto potrebujeme jej doklad o vývoze",
+    "Export proofs": "Doklady o vývoze",
+    "Zero-rated exports the customer's own courier took, and their proof of export": "Exporty s nulovou sadzbou, ktoré prevzal vlastný kuriér zákazníka, a ich doklad o vývoze"
 }

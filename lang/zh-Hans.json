@@ -37920,5 +37920,19 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "该 WooCommerce 商店以 :currency 销售，这是我们不认识的货币",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "该 WooCommerce 商店以 :currency 销售，且没有 :from 兑 :currency 的汇率",
     "Ex-staff": "前员工",
-    "Last DM": "最近私信"
+    "Last DM": "最近私信",
+    "Exports": "出口",
+    "Every zero-rated export left with our own shipment": "所有零税率出口均由我们自己的发货寄出",
+    "Proof due by": "证明截止日期",
+    "Exports without proof": "缺少证明的出口",
+    "These zero-rated orders left the UK without a shipment of ours. HMRC accepts the 0% only with a proof of export (customs export declaration with its MRN, a CMR or an air waybill) obtained within 3 months of the sale.": "这些零税率订单未经我们的发货离开了英国。HMRC 只有在销售后 3 个月内取得出口证明（附 MRN 的海关出口申报单、CMR 或空运提单）时才接受 0% 税率。",
+    "Each file must be 50 MB or smaller": "每个文件不得超过 50 MB",
+    "Add file": "添加文件",
+    "Upload proof": "上传证明",
+    "Order :reference left the UK with the customer's own courier": "订单 :reference 由客户自己的快递带离英国",
+    ":customer, :country: zero-rated, so we need the proof of export (export declaration, CMR or air waybill) within 3 months.": ":customer, :country: 零税率，因此我们需要在 3 个月内取得出口证明（出口申报单、CMR 或空运提单）。",
+    "Open exports without proof": "打开缺少证明的出口",
+    "A zero-rated order of my organisation left the UK with the customer's own courier, so we need its proof of export": "我所在组织的一笔零税率订单由客户自己的快递带离英国，因此我们需要其出口证明",
+    "Export proofs": "出口证明",
+    "Zero-rated exports the customer's own courier took, and their proof of export": "由客户自己的快递带走的零税率出口及其出口证明"
 }

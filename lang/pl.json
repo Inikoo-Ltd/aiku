@@ -37160,5 +37160,19 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "Sklep WooCommerce sprzedaje w :currency, walucie, której nie znamy",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Sklep WooCommerce sprzedaje w :currency, a kurs wymiany z :from na :currency jest niedostępny",
     "Ex-staff": "Byli pracownicy",
-    "Last DM": "Ostatnia wiadomość prywatna"
+    "Last DM": "Ostatnia wiadomość prywatna",
+    "Exports": "Eksporty",
+    "Every zero-rated export left with our own shipment": "Każdy eksport ze stawką zerową wyjechał z naszą własną przesyłką",
+    "Proof due by": "Dowód do",
+    "Exports without proof": "Eksporty bez dowodu",
+    "These zero-rated orders left the UK without a shipment of ours. HMRC accepts the 0% only with a proof of export (customs export declaration with its MRN, a CMR or an air waybill) obtained within 3 months of the sale.": "Te zamówienia ze stawką zerową opuściły Wielką Brytanię bez naszej przesyłki. HMRC akceptuje 0% tylko z dowodem wywozu (zgłoszenie wywozowe z numerem MRN, list CMR lub lotniczy list przewozowy) uzyskanym w ciągu 3 miesięcy od sprzedaży.",
+    "Each file must be 50 MB or smaller": "Każdy plik może mieć najwyżej 50 MB",
+    "Add file": "Dodaj plik",
+    "Upload proof": "Prześlij dowód",
+    "Order :reference left the UK with the customer's own courier": "Zamówienie :reference opuściło Wielką Brytanię z własnym kurierem klienta",
+    ":customer, :country: zero-rated, so we need the proof of export (export declaration, CMR or air waybill) within 3 months.": ":customer, :country: stawka zerowa, więc potrzebujemy dowodu wywozu (zgłoszenie wywozowe, CMR lub lotniczy list przewozowy) w ciągu 3 miesięcy.",
+    "Open exports without proof": "Otwórz eksporty bez dowodu",
+    "A zero-rated order of my organisation left the UK with the customer's own courier, so we need its proof of export": "Zamówienie mojej organizacji ze stawką zerową opuściło Wielką Brytanię z własnym kurierem klienta, więc potrzebujemy jego dowodu wywozu",
+    "Export proofs": "Dowody wywozu",
+    "Zero-rated exports the customer's own courier took, and their proof of export": "Eksporty ze stawką zerową, które zabrał własny kurier klienta, i ich dowód wywozu"
 }

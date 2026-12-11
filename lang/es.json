@@ -37815,5 +37815,19 @@
     "The WooCommerce store sells in :currency, a currency we do not know": "La tienda WooCommerce vende en :currency, una moneda que no conocemos",
     "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "La tienda WooCommerce vende en :currency y el tipo de cambio de :from a :currency no está disponible",
     "Ex-staff": "Ex empleados",
-    "Last DM": "Último mensaje directo"
+    "Last DM": "Último mensaje directo",
+    "Exports": "Exportaciones",
+    "Every zero-rated export left with our own shipment": "Todas las exportaciones con tipo cero salieron con un envío nuestro",
+    "Proof due by": "Prueba antes del",
+    "Exports without proof": "Exportaciones sin prueba",
+    "These zero-rated orders left the UK without a shipment of ours. HMRC accepts the 0% only with a proof of export (customs export declaration with its MRN, a CMR or an air waybill) obtained within 3 months of the sale.": "Estos pedidos con tipo cero salieron del Reino Unido sin un envío nuestro. HMRC solo acepta el 0 % con una prueba de exportación (declaración aduanera de exportación con su MRN, un CMR o una carta de porte aéreo) obtenida en los 3 meses siguientes a la venta.",
+    "Each file must be 50 MB or smaller": "Cada archivo debe ocupar 50 MB o menos",
+    "Add file": "Añadir archivo",
+    "Upload proof": "Subir prueba",
+    "Order :reference left the UK with the customer's own courier": "El pedido :reference salió del Reino Unido con el transportista del propio cliente",
+    ":customer, :country: zero-rated, so we need the proof of export (export declaration, CMR or air waybill) within 3 months.": ":customer, :country: tipo cero, así que necesitamos la prueba de exportación (declaración de exportación, CMR o carta de porte aéreo) en un plazo de 3 meses.",
+    "Open exports without proof": "Abrir exportaciones sin prueba",
+    "A zero-rated order of my organisation left the UK with the customer's own courier, so we need its proof of export": "Un pedido con tipo cero de mi organización salió del Reino Unido con el transportista del propio cliente, así que necesitamos su prueba de exportación",
+    "Export proofs": "Pruebas de exportación",
+    "Zero-rated exports the customer's own courier took, and their proof of export": "Exportaciones con tipo cero que se llevó el transportista del propio cliente, y su prueba de exportación"
 }
