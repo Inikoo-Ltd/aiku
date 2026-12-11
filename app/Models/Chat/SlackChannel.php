@@ -59,7 +59,22 @@ class SlackChannel extends Model implements Auditable
      */
     protected array $auditInclude = [
         'is_hidden_in_lists',
+        'verba_name',
     ];
+
+    /**
+     * A V·Desk renamed in Verba keeps that name whatever Slack's syncs and events send (HELP-5208): renaming in Verba never
+     * renames the channel in Slack, so Slack keeps its own name there.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (SlackChannel $channel) {
+            $verbaName = $channel->getAttributes()['verba_name'] ?? null;
+            if (is_string($verbaName) && $verbaName !== '') {
+                $channel->setAttribute('name', $verbaName);
+            }
+        });
+    }
 
     protected array $auditEvents = ['updated'];
 

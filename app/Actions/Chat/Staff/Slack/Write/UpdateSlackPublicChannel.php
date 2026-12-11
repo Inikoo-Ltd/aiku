@@ -11,6 +11,7 @@ namespace App\Actions\Chat\Staff\Slack\Write;
 use App\Actions\Chat\Staff\Slack\UpdateSlackChannelFromEvent;
 use App\Actions\Chat\Staff\Slack\UpdateSlackChannelMember;
 use App\Actions\Chat\Staff\Slack\SlackWorkspace;
+use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackUser;
 use App\Models\SysAdmin\User;
@@ -20,8 +21,9 @@ use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Join, leave, add people to, rename, set the topic or description of, and archive a public channel from aiku (INI-467),
- * each with the person's own token. Slack's answer is kept at once through the code the channel and member events use,
+ * Join, leave, add people to, set the topic or description of, and archive a public channel from aiku (INI-467), each with
+ * the person's own token. Renaming happens in aiku only: Verba admins and developers rename a V·Desk for everyone in aiku,
+ * and the channel keeps its own name in Slack (HELP-5208). Slack's answer is kept at once through the code the channel and member events use,
  * so Slack's echo changes nothing. Archiving stops new messages; the history stays readable.
  */
 class UpdateSlackPublicChannel
@@ -30,6 +32,8 @@ class UpdateSlackPublicChannel
     use WithSlackChannelWrite;
 
     public const array OPERATIONS = ['join', 'leave', 'invite', 'rename', 'topic', 'purpose', 'archive'];
+
+    public const array ADMIN_STAND_IN_OPERATIONS = ['topic', 'purpose'];
 
     /**
      * @return array<string, mixed>
@@ -51,7 +55,15 @@ class UpdateSlackPublicChannel
     public function handle(User $user, SlackChannel $slackChannel, array $attributes): SlackChannel
     {
         $this->ensureMayWrite($user, $slackChannel);
-        $client  = $this->clientFor($user, channel: $slackChannel);
+        if ($attributes['operation'] === 'rename') {
+            if (!self::managesDesks($user)) {
+                $this->refuse(__('Only Verba admins and engineers can rename a V·Desk'));
+            }
+            $slackChannel->update(['verba_name' => $attributes['name']]);
+
+            return $slackChannel->refresh();
+        }
+        $client  = $this->channelClientFor($user, $slackChannel, $attributes['operation']);
         $channel = ['channel' => $slackChannel->slack_id];
 
         switch ($attributes['operation']) {
@@ -77,10 +89,6 @@ class UpdateSlackPublicChannel
                     $this->refuse(__('Slack could not add: :names', ['names' => $this->names($refused)]));
                 }
                 break;
-            case 'rename':
-                $answer = $this->callChannel($client, 'conversations.rename', $channel + ['name' => $attributes['name']]);
-                UpdateSlackChannelFromEvent::make()->handle(['type' => 'channel_rename', 'channel' => ['id' => $slackChannel->slack_id, 'name' => Arr::get($answer, 'channel.name', $attributes['name'])]], null);
-                break;
             case 'topic':
                 $answer = $this->callChannel($client, 'conversations.setTopic', $channel + ['topic' => (string) $attributes['text']]);
                 $this->keepChannelData($slackChannel->refresh(), $answer, 'topic', (string) $attributes['text']);
@@ -96,6 +104,33 @@ class UpdateSlackPublicChannel
         }
 
         return $slackChannel->refresh();
+    }
+
+    public static function managesDesks(User $user): bool
+    {
+        return $user->authTo(GroupPermissionsEnum::VERBA_ADMIN->value) || \App\Actions\Chat\Staff\Slack\FormatSlackMessages::isDeveloper($user);
+    }
+
+    /**
+     * The person's own account, in the workspace where they are in this channel or else the channel's own. A Verba admin or
+     * developer with no account of their own there sets its topic and description through the Aiku bot (HELP-5208); joining,
+     * leaving, adding people and archiving stay with people's own accounts.
+     */
+    private function channelClientFor(User $user, SlackChannel $slackChannel, string $operation): SlackWriteClient
+    {
+        $workspace = SlackWorkspace::ofPersonIn($user, $slackChannel) ?? SlackWorkspace::forChannel($slackChannel);
+        $own       = $workspace ? SlackWriteClient::for($user, $workspace) : null;
+        if ($own) {
+            return $own;
+        }
+        if ($workspace && in_array($operation, self::ADMIN_STAND_IN_OPERATIONS, true) && self::managesDesks($user)) {
+            $standIn = SlackWriteClient::standInFor($user, $workspace);
+            if ($standIn) {
+                return $standIn;
+            }
+        }
+
+        return $this->clientFor($user, channel: $slackChannel);
     }
 
     /**

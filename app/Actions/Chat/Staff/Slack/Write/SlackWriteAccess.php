@@ -210,7 +210,7 @@ class SlackWriteAccess
         if (!app()->environment(self::WRITE_ENVIRONMENTS)) {
             return __('Writing to Slack is switched off on this machine');
         }
-        if (!$workspace->isMain() && !$workspace->personOf($user)) {
+        if (!$workspace->personOf($user) && (!$workspace->isMain() || SlackChannel::linkedSlackPerson($user))) {
             return __('You have no account in this Slack workspace, so only messages can be sent here');
         }
         $connection = SlackConnection::forWorkspace($workspace)->where('user_id', $user->id)->first();
