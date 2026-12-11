@@ -32,7 +32,8 @@ export async function downloadFile(url: string, fileName: string) {
         const bytes = await fileBytes(url)
         await invoke("save_download", new Uint8Array(bytes), { headers: { "x-save-path": encodeURIComponent(path) } })
         item.state = "saved"
-    } catch {
+    } catch (error) {
+        void invoke("report_problem", { message: `[save file] ${String((error as Error)?.message ?? error)}` }).catch(() => undefined)
         item.state = "failed"
     }
     setTimeout(() => dismissDownload(item.id), SHOWN_FOR_MS)

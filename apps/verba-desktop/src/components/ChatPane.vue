@@ -39,6 +39,7 @@ import SlackMessageItem from "./SlackMessageItem.vue"
 import TimeDialog from "./TimeDialog.vue"
 import VerbaLogo from "./VerbaLogo.vue"
 import { searchInChat } from "../state/ui"
+import { useDropZone } from "../state/dropZone"
 import { localeTag, phrase, t, tp } from "../i18n"
 
 const scroller = ref<HTMLElement | null>(null)
@@ -68,7 +69,6 @@ const callBlockedReason = computed(() => {
 })
 
 watch(() => verba.active, () => (chatView.value = "messages"))
-const isDragging = ref(false)
 const isLoadingOlder = ref(false)
 const forwarding = ref<Message | null>(null)
 const recording = ref<{ kind: "task" | "ticket" | "add", message: Message } | null>(null)
@@ -511,16 +511,7 @@ function onRemind(message: Message, when: "hour" | "tomorrow" | "choose") {
 
 const canDropFiles = computed(() => !!verba.active && chatView.value === "messages" && !writeBlockedReason.value)
 
-function onDragOver(event: DragEvent) {
-    isDragging.value = canDropFiles.value && !!event.dataTransfer?.types.includes("Files")
-}
-
-function onDrop(event: DragEvent) {
-    isDragging.value = false
-    if (canDropFiles.value && event.dataTransfer?.files.length) {
-        composer.value?.addFiles(event.dataTransfer.files)
-    }
-}
+const { isDragging, onDragOver, onDragLeave, onDrop, stopDragging } = useDropZone(canDropFiles, (files) => composer.value?.addFiles(files))
 
 function focusComposer(): boolean {
     if (chatView.value !== "messages" || !composer.value || writeBlockedReason.value) {
@@ -545,7 +536,7 @@ defineExpose({ focusComposer })
         <p>{{ t("Pick a chat on the left, or press Ctrl+J to jump to one.") }}</p>
     </main>
     <div v-else class="chat-area">
-        <main class="chat" @dragover.prevent="onDragOver" @dragleave.self="isDragging = false" @drop.prevent="onDrop">
+        <main class="chat" @dragover.prevent="onDragOver" @dragleave="onDragLeave" @drop.prevent="onDrop">
             <header class="chat-head">
                 <button v-if="directPersonId" type="button" class="head-person" :title="t('Open :name\'s profile', { name: title })" @click="personId = directPersonId">
                     <PersonAvatar :name="title" :url="coworkerById(directPersonId)?.avatar?.original" :colour-id="directPersonId" :size="34" />
@@ -687,6 +678,7 @@ defineExpose({ focusComposer })
             :mode="slackPanel.mode"
             :thread-ts="slackPanel.ts"
             :write-blocked-reason="writeBlockedReason"
+            @dragover="stopDragging"
             @close="slackPanel = null"
             @person="(userId) => (personId = userId)"
             @edit="(message) => (slackDialog = { mode: 'edit', message })"
