@@ -370,33 +370,7 @@ struct VerbaMessageRow: View {
                     .frame(width: 160, height: 160)
             }
         case .voice(let seconds):
-            HStack(spacing: 10) {
-                Image(systemName: "play.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(VerbaColor.accent, in: Circle())
-                HStack(spacing: 2) {
-                    ForEach(0..<26, id: \.self) { index in
-                        Capsule()
-                            .fill(index < 9 ? VerbaColor.accent : VerbaColor.lineStrong)
-                            .frame(width: 2.5, height: CGFloat([6, 12, 18, 10, 14, 8, 16, 20, 9][index % 9]))
-                    }
-                }
-                Text(verbatim: String(format: "%d:%02d", seconds / 60, seconds % 60))
-                    .font(.system(size: 12).monospacedDigit())
-                    .foregroundStyle(VerbaColor.muted)
-                Text(verbatim: "1x")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(VerbaColor.textSoft)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(VerbaColor.surface, in: Capsule())
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(VerbaColor.surfaceSoft, in: Capsule())
-            .accessibilityLabel("Voice message")
+            VerbaVoiceNoteView(message: message, seconds: seconds)
         case .file(let name, let kind, let size):
             fileCard(name: name, kind: kind, size: size)
         }
@@ -607,5 +581,97 @@ struct VerbaGifTile: View {
             }
             .accessibilityElement()
             .accessibilityLabel(Text(verbatim: "GIF: \(name)"))
+    }
+}
+
+struct VerbaVoiceNoteView: View {
+    let message: VerbaMessage
+    let seconds: Int
+    private let player = VerbaVoicePlayer.shared
+    private static let bars: [CGFloat] = [6, 12, 18, 10, 14, 8, 16, 20, 9]
+    private static let barCount = 26
+
+    private var isCurrent: Bool { player.isCurrent(message.id) }
+    private var isLoading: Bool { player.loadingID == message.id }
+    private var playedBars: Int { isCurrent ? Int((player.progress * Double(Self.barCount)).rounded()) : 0 }
+
+    private var timeLabel: String {
+        let shown = isCurrent ? Int((player.progress * Double(seconds)).rounded()) : seconds
+        return String(format: "%d:%02d", shown / 60, shown % 60)
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: toggle) {
+                Group {
+                    if isLoading {
+                        ProgressView().controlSize(.mini).tint(.white)
+                    } else {
+                        Image(systemName: isCurrent && player.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.white)
+                    }
+                }
+                .frame(width: 28, height: 28)
+                .background(VerbaColor.accent, in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(message.voiceURL == nil || isLoading)
+            .padding(.vertical, -8)
+            .padding(.leading, -8)
+            .accessibilityLabel(isCurrent && player.isPlaying ? "Pause voice message" : "Play voice message")
+            HStack(spacing: 2) {
+                ForEach(0..<Self.barCount, id: \.self) { index in
+                    Capsule()
+                        .fill(index < playedBars ? VerbaColor.accent : VerbaColor.lineStrong)
+                        .frame(width: 2.5, height: Self.bars[index % Self.bars.count])
+                }
+            }
+            .accessibilityHidden(true)
+            Text(verbatim: timeLabel)
+                .font(.system(size: 12).monospacedDigit())
+                .foregroundStyle(VerbaColor.muted)
+            if player.failedID == message.id {
+                Image(systemName: "exclamationmark.circle")
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.badge)
+                    .accessibilityLabel("The voice message could not be played.")
+            } else {
+                Button(action: player.cycleRate) {
+                    Text(verbatim: rateLabel)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(VerbaColor.textSoft)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(VerbaColor.surface, in: Capsule())
+                        .frame(minWidth: 44, minHeight: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -6)
+                .accessibilityLabel("Playback speed")
+                .accessibilityValue(Text(verbatim: rateLabel))
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(VerbaColor.surfaceSoft, in: Capsule())
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Voice message")
+    }
+
+    private var rateLabel: String {
+        player.rate == 1.5 ? "1.5x" : "\(Int(player.rate))x"
+    }
+
+    private func toggle() {
+        guard let url = message.voiceURL else { return }
+        Task {
+            if await player.toggle(message.id, url: url) {
+                VerbaStore.shared.markVoiceListened(message.id, authorID: message.authorID)
+            }
+        }
     }
 }

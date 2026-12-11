@@ -700,6 +700,27 @@ final class VerbaStore {
         post(VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, quote: quote, delivery: .sending), to: chatID, parentID: quote?.messageID, files: [])
     }
 
+    func sendVoice(_ voice: VerbaRecordedVoice, to chatID: String, quote: VerbaQuote?) {
+        guard let ulid = chat(chatID)?.ulid else { return }
+        let localID = takeLocalID()
+        messages[chatID, default: []].append(VerbaMessage(id: localID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", quote: quote, attachment: .voice(seconds: Int(voice.seconds.rounded())), delivery: .sending))
+        let api = api
+        Task {
+            do {
+                let sent = try await api.sendVoice(ulid: ulid, voice: voice, parentID: quote?.messageID)
+                replace(localID, in: chatID, with: sent)
+            } catch {
+                setDelivery(.failed, of: localID, in: chatID)
+                writeProblem = VerbaWriteProblem(text: error.localizedDescription)
+            }
+        }
+    }
+
+    func markVoiceListened(_ messageID: Int, authorID: Int) {
+        guard messageID > 0, authorID != Self.meID else { return }
+        run { try await $0.markVoiceListened(messageID: messageID) }
+    }
+
     func send(_ attachment: VerbaAttachment, to chatID: String) {
         post(VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", attachment: attachment, delivery: .sending), to: chatID, parentID: nil, files: [])
     }

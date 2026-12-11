@@ -55,7 +55,8 @@ struct VerbaChatView: View {
                         quickReplies: chat?.isDesk == true ? [] : VerbaQuickReplies.replies(to: lastMessageFromOthers()),
                         onQuickReply: { reply in
                             store.send(L10n.text(reply), to: chatID, quote: nil)
-                        }
+                        },
+                        onSendVoice: voiceAction
                     ) {
                         sendDraft()
                     }
@@ -642,6 +643,14 @@ struct VerbaChatView: View {
         let files = VerbaPickerItems.previewFiles(in: store.messages[chatID] ?? [])
         guard let index = files.firstIndex(where: { $0.id == messageID }) else { return }
         preview = VerbaPreviewStart(files: files, index: index)
+    }
+
+    private var voiceAction: ((VerbaRecordedVoice) -> Void)? {
+        guard let chat = store.chat(chatID), chat.ulid != nil, !chat.isSlack else { return nil }
+        return { voice in
+            store.sendVoice(voice, to: chatID, quote: replyingTo)
+            replyingTo = nil
+        }
     }
 
     private var polishAction: (() -> Void)? {

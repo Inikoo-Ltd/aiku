@@ -161,6 +161,7 @@ enum VerbaRemote {
             imageURL: imageURL(of: message)
         )
         mapped.fileURL = (message.attachments?.first ?? message.file)?.url
+        mapped.voiceURL = message.voice?.url
         mapped.approval = message.approval.map(approval)
         mapped.alert = message.alert.map(alert)
         return mapped

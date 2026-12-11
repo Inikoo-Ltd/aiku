@@ -206,6 +206,7 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var deliveredTo: [VerbaReceipt] = []
     var imageURL: String?
     var fileURL: String?
+    var voiceURL: String?
 }
 
 struct VerbaReceipt: Hashable, Sendable {

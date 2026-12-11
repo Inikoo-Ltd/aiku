@@ -146,6 +146,8 @@ struct VerbaAPIFile: Decodable, Hashable, Sendable {
 
 struct VerbaAPIVoice: Decodable, Hashable, Sendable {
     var duration: Double?
+    var url: String?
+    var status: String?
 }
 
 struct VerbaAPIMessage: Decodable, Hashable, Sendable {
@@ -693,6 +695,20 @@ struct VerbaAPI: Sendable {
         var endpoint = form.endpoint(path("conversations/\(ulid)/messages"))
         endpoint.timeout = 120
         return try await client.send(endpoint, as: VerbaAPIMessageEnvelope.self).data
+    }
+
+    func sendVoice(ulid: String, voice: VerbaRecordedVoice, parentID: Int?) async throws -> VerbaAPIMessage {
+        var form = MultipartForm()
+        form.add("parent_id", parentID.map(String.init))
+        form.add("voice_duration", String(format: "%.1f", voice.seconds))
+        form.add(files: [UploadFile(name: "voice-note.m4a", mimeType: "audio/mp4", data: voice.data)], as: "voice")
+        var endpoint = form.endpoint(path("conversations/\(ulid)/messages"))
+        endpoint.timeout = 120
+        return try await client.send(endpoint, as: VerbaAPIMessageEnvelope.self).data
+    }
+
+    func markVoiceListened(messageID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("messages/\(messageID)/voice/listened"), method: .post))
     }
 
     func markRead(ulid: String) async throws {

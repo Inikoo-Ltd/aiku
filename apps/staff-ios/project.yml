@@ -93,7 +93,7 @@ targets:
     info:
       path: Verba/Resources/Info.plist
       properties:
-        NSMicrophoneUsageDescription: Verba uses the microphone for calls.
+        NSMicrophoneUsageDescription: Verba uses the microphone for calls and voice notes.
         NSCameraUsageDescription: Verba uses the camera for video calls.
         UIBackgroundModes: [audio]
     settings:
