@@ -89,6 +89,10 @@ class StoreWhatsappMessageTemplate extends OrgAction
         $this->assertTagsAreKnown($validator, 'header_text', Arr::get($data, 'header_text', ''));
         $this->assertTagsAreKnown($validator, 'footer', Arr::get($data, 'footer', ''));
 
+        if ($bodyPlacementError = $this->bodyVariablePlacementError(Arr::get($data, 'body'))) {
+            $validator->errors()->add('body', $bodyPlacementError);
+        }
+
         if (count($this->tagsIn(Arr::get($data, 'header_text', ''))) > 1) {
             $validator->errors()->add('header_text', __('The header can hold at most one variable.'));
         }
@@ -145,6 +149,21 @@ class StoreWhatsappMessageTemplate extends OrgAction
         preg_match_all('/\{\{(\d+)\}\}/', (string) $text, $matches);
 
         return array_map('intval', $matches[1]);
+    }
+
+    protected function bodyVariablePlacementError(?string $body): ?string
+    {
+        $text = trim((string) $body);
+
+        if (preg_match('/^\[([^\[\]]+)\]/', $text, $match) && WhatsappTemplateTagEnum::tryFrom($match[1])) {
+            return __('The message cannot start with a variable. Put some text before it.');
+        }
+
+        if (preg_match('/\[([^\[\]]+)\]$/', $text, $match) && WhatsappTemplateTagEnum::tryFrom($match[1])) {
+            return __('The message cannot end with a variable. Put some text after it, even a full stop.');
+        }
+
+        return null;
     }
 
     /**
