@@ -15,6 +15,7 @@ import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
 import ProgressBar from "primevue/progressbar"
 import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
+import HostedVideoChooser from "@/Components/Video/HostedVideoChooser.vue"
 import Tag from "@/Components/Tag.vue"
 import { capitalize } from "lodash-es"
 import { resolveImageDropAction, type DraggedImage } from "@/Composables/useImageDropAction"
@@ -222,6 +223,11 @@ function saveVideo(payload: Record<string, string>, onSaved: () => void) {
             onFinish: () => (loadingSubmit.value = null),
         }
     )
+}
+
+function onHostedVideoChosen(url: string) {
+    selectedVideoToUpdate.value.url = url
+    onSubmitVideoUrl()
 }
 
 function onSubmitVideoUrl() {
@@ -870,6 +876,9 @@ function onDeleteFilesInList(categoryBox: any) {
                 <input ref="videoFileInput" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm"
                     class="hidden" @change="onUploadVideoFile" />
             </div>
+
+            <HostedVideoChooser choose-only :disabled="videoUploadProgress !== null || isVideoConverting || loadingSubmit === 'video'"
+                @chosen="onHostedVideoChosen" />
 
             <ProgressBar v-if="videoUploadProgress !== null" :value="videoUploadProgress" />
 
