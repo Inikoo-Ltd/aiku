@@ -283,7 +283,7 @@ class GetSlackChannelMessages
         return [
             'key'     => $user ? 'user-'.$user->id : ($message->slack_user_id ?? $this->stringOrNull($data['bot_id'] ?? null)),
             'user_id' => $user?->id,
-            'name'    => $user?->chatName() ?? $name,
+            'name'    => $isBot ? ($user?->chatName() ?? $name) : (SlackUser::shownName($user, $name) ?? $name),
             'avatar'  => $user?->image_id ? User::chatAvatarOf($user->imageSources(0, 48)) : null,
             'is_bot'  => $isBot,
         ];

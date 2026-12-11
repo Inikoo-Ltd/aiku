@@ -153,7 +153,8 @@ class ShowStaffSlackChannels extends OrgAction
         $memberIds = SlackChannelMember::whereIn('slack_channel_id', $channelIds)->get(['slack_channel_id', 'slack_user_id'])
             ->groupBy('slack_channel_id')
             ->map(fn ($members) => $members->pluck('slack_user_id')->unique()->all());
-        $peopleById = SlackUser::whereIn('slack_id', $memberIds->flatten()->unique()->values())->get(['slack_id', 'display_name', 'real_name', 'name'])->keyBy('slack_id')->toBase();
+        $peopleById = SlackUser::whereIn('slack_id', $memberIds->flatten()->unique()->values())->get(['slack_id', 'display_name', 'real_name', 'name', 'user_id', 'is_bot'])->keyBy('slack_id')->toBase();
+        $shownNames = SlackUser::shownNames($peopleById->values());
 
         $names = [];
         foreach ($channelIds as $channelId) {
@@ -161,7 +162,7 @@ class ShowStaffSlackChannels extends OrgAction
             $people  = $peopleById->only($members)->values();
             $others  = $people->whereNotIn('slack_id', $mine);
             $unknown = collect($members)->reject(fn (string $slackId) => $peopleById->has($slackId) || in_array($slackId, $mine, true));
-            $nameOf  = fn (SlackUser $person) => $person->display_name ?: $person->real_name ?: $person->name ?: $person->slack_id;
+            $nameOf  = fn (SlackUser $person) => $shownNames[$person->slack_id] ?? $person->slack_id;
 
             $names[$channelId] = match (true) {
                 $others->isNotEmpty()                                                     => $others->map($nameOf)->sort()->implode(', '),
@@ -455,8 +456,7 @@ class ShowStaffSlackChannels extends OrgAction
 
         return [
             ...$state,
-            'people'       => SlackUser::whereIn('slack_id', $members)->where('is_bot', false)->where('is_deleted', false)->get(['slack_id', 'display_name', 'real_name'])
-                ->map(fn (SlackUser $person) => ['id' => $person->slack_id, 'label' => $person->display_name ?: $person->real_name ?: $person->slack_id])
+            'people'       => self::labelled(SlackUser::whereIn('slack_id', $members)->where('is_bot', false)->where('is_deleted', false)->get(['slack_id', 'display_name', 'real_name', 'name', 'user_id', 'is_bot']))
                 ->sortBy('label')->values()->all(),
             'channels'     => [],
             'member_count' => $members->count(),
@@ -485,8 +485,9 @@ class ShowStaffSlackChannels extends OrgAction
         $teamId  = SendSlackMessage::privateWorkspaceFor($user, $slackChannel)?->slackTeamId();
         $outside = $user->isVerbaGuest() || !$teamId ? [] : SlackUser::whereNotIn('slack_id', $slackChannel->members()->select('slack_user_id'))->where('is_bot', false)->where('is_deleted', false)
             ->where('data->team_id', $teamId)
-            ->get(['slack_id', 'display_name', 'real_name'])
-            ->map(fn (SlackUser $person) => ['id' => $person->slack_id, 'label' => $person->display_name ?: $person->real_name ?: $person->slack_id, 'outside' => true])
+            ->get(['slack_id', 'display_name', 'real_name', 'name', 'user_id', 'is_bot'])
+            ->pipe(fn ($people) => self::labelled($people))
+            ->map(fn (array $person) => [...$person, 'outside' => true])
             ->sortBy('label')->values()->all();
 
         return [
@@ -553,8 +554,9 @@ class ShowStaffSlackChannels extends OrgAction
         $members = $slackChannel->members()->pluck('slack_user_id')->flip();
         $people  = SlackUser::where('is_bot', false)->where('is_deleted', false)
             ->when(SlackChannel::readsOnlyMemberChannels($user), fn ($query) => $query->whereIn('slack_id', $members->keys()))
-            ->get(['slack_id', 'display_name', 'real_name'])
-            ->map(fn (SlackUser $person) => ['id' => $person->slack_id, 'label' => $person->display_name ?: $person->real_name ?: $person->slack_id, 'member' => $members->has($person->slack_id)])
+            ->get(['slack_id', 'display_name', 'real_name', 'name', 'user_id', 'is_bot'])
+            ->pipe(fn ($people) => self::labelled($people))
+            ->map(fn (array $person) => [...$person, 'member' => $members->has($person['id'])])
             ->sortBy([['member', 'desc'], ['label', 'asc']])
             ->map(fn (array $person) => ['id' => $person['id'], 'label' => $person['label']])
             ->values()->all();
@@ -603,5 +605,16 @@ class ShowStaffSlackChannels extends OrgAction
                     'wallpaper'        => StaffChatWallpaper::forSlackChannel($viewer, $slackChannel->id),
                     'wallpaper_is_set' => (bool) Arr::get($viewer->settings, "chat_wallpaper_channels.$slackChannel->id"),
         ];
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, SlackUser>  $people
+     * @return \Illuminate\Support\Collection<int, array{id: string, label: string}>
+     */
+    private static function labelled(\Illuminate\Support\Collection $people): \Illuminate\Support\Collection
+    {
+        $names = SlackUser::shownNames($people);
+
+        return $people->map(fn (SlackUser $person) => ['id' => $person->slack_id, 'label' => $names[$person->slack_id] ?? $person->slack_id])->toBase();
     }
 }

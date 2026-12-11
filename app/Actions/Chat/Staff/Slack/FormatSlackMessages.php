@@ -99,8 +99,8 @@ class FormatSlackMessages
         }
 
         $slackUsers = $this->userIds === [] ? collect() : SlackUser::whereIn('slack_id', array_keys($this->userIds))
-            ->get(['slack_id', 'display_name', 'real_name', 'name', 'user_id']);
-        $userNames = $slackUsers->mapWithKeys(fn (SlackUser $slackUser) => [$slackUser->slack_id => $slackUser->display_name ?: $slackUser->real_name ?: $slackUser->name])->all();
+            ->get(['slack_id', 'display_name', 'real_name', 'name', 'user_id', 'is_bot']);
+        $userNames = SlackUser::shownNames($slackUsers);
         $this->aikuUserIds = $slackUsers->mapWithKeys(fn (SlackUser $slackUser) => [$slackUser->slack_id => $slackUser->user_id])->all();
         $channels = $this->channelIds === [] ? collect() : SlackChannel::whereIn('slack_id', array_keys($this->channelIds))
             ->where('is_ignored', false)
