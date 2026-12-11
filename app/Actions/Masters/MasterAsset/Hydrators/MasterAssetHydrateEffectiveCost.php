@@ -97,7 +97,7 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
         }
 
         if ($changes) {
-            $masterAsset->timestamps = isset($changes['effective_cost']);
+            $masterAsset->timestamps = array_key_exists('effective_cost', $changes);
             $masterAsset->updateQuietly($changes);
             $masterAsset->timestamps = true;
         }
@@ -422,7 +422,7 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
         $dryRun  = (bool) $command->option('dry_run');
         $count   = $changed = $flagged = $abovePrice = $leftOut = $disagree = 0;
         $movers  = [];
-        $query->with('tradeUnits.orgStocks')->orderBy('id')
+        $query->with(['tradeUnits.orgStocks', 'group.currency'])->orderBy('id')
             ->chunkById(250, function ($masterAssets) use (&$count, &$changed, &$flagged, &$abovePrice, &$leftOut, &$disagree, &$movers, $dryRun, $command) {
                 foreach ($masterAssets as $masterAsset) {
                     $count++;

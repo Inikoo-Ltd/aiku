@@ -6116,6 +6116,24 @@ describe('competitor prices, HELP-3605', function () {
             ->and($matched($similarSize))->toBeEmpty();
     });
 
+    test('the pricing list carries what others sell the same item for, per unit in group currency', function () {
+        $competitorProductId = DB::table('competitor_products')->insertGetId([
+            'competitor_id' => $this->competitor->id, 'code' => 'RIV-'.uniqid(), 'url' => 'https://rival.example.com/bowl',
+            'name' => 'Brass singing bowl 10cm', 'price' => 8, 'units' => 1, 'fetched_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('master_asset_competitor_products')->insert([
+            'master_shop_id' => $this->competitorMasterShop->id, 'master_asset_id' => $this->competitorMasterAsset->id,
+            'competitor_product_id' => $competitorProductId, 'is_same_item' => true, 'status' => 'confirmed',
+            'units_verified' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $sql    = (fn () => $this->competitorPricesSql())->call(new \App\Actions\Masters\MasterAsset\UI\IndexMasterProductsPricing());
+        $prices = json_decode(DB::table('master_assets')->where('id', $this->competitorMasterAsset->id)->selectSub($sql, 'prices')->value('prices'), true);
+
+        expect($prices)->toHaveCount(1)
+            ->and($prices[0])->toMatchArray(['competitor' => 'Rival', 'retail' => false, 'price' => 8, 'difference' => -20, 'url' => 'https://rival.example.com/bowl']);
+    });
+
     test('search competitors on one master product queues the automatic competitors once an hour, not the ones checked by hand', function () {
         \App\Actions\Masters\Competitor\StoreCompetitor::make()->action($this->competitorMasterShop, [
             'name'           => 'Marketplace',
