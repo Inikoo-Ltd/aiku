@@ -5,7 +5,7 @@ import { t, tp } from "../i18n"
 import { faPhone, faSearch, faTimes, faVideo } from "../icons"
 import { startCallIn } from "../state/calls"
 import { groupByOrganisation, onlinePeople, setOnlinePanelOpen } from "../state/onlinePeople"
-import { startChatWith, verba } from "../state/verba"
+import { startChatWith, verba, personName } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 
@@ -79,13 +79,13 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", closeOnOutside
             <section v-for="group in groups" :key="group.key" class="group">
                 <h3><span class="organisation">{{ group.name ?? t("No organisation") }}</span><span class="count">{{ group.people.length }}</span></h3>
                 <div v-for="person in group.people" :key="person.id" class="person">
-                    <button type="button" class="person-main" :title="t('Message :name', { name: person.name })" @click="messagePerson(person.id)">
-                        <span class="avatar"><PersonAvatar :name="person.name" :url="person.avatar?.original" :colour-id="person.id" :size="28" /><span class="presence" /></span>
-                        <span class="name">{{ person.name }}</span>
+                    <button type="button" class="person-main" :title="t('Message :name', { name: personName(person.id, person.name) })" @click="messagePerson(person.id)">
+                        <span class="avatar"><PersonAvatar :name="personName(person.id, person.name)" :url="person.avatar?.original" :colour-id="person.id" :size="28" /><span class="presence" /></span>
+                        <span class="name">{{ personName(person.id, person.name) }}</span>
                     </button>
                     <template v-if="canCall">
-                        <button type="button" class="tool" :title="t('Call :name', { name: person.name })" :aria-label="t('Call :name', { name: person.name })" @click="callPerson(person.id, 'voice')"><Icon :icon="faPhone" /></button>
-                        <button type="button" class="tool" :title="t('Video call :name', { name: person.name })" :aria-label="t('Video call :name', { name: person.name })" @click="callPerson(person.id, 'video')"><Icon :icon="faVideo" /></button>
+                        <button type="button" class="tool" :title="t('Call :name', { name: personName(person.id, person.name) })" :aria-label="t('Call :name', { name: personName(person.id, person.name) })" @click="callPerson(person.id, 'voice')"><Icon :icon="faPhone" /></button>
+                        <button type="button" class="tool" :title="t('Video call :name', { name: personName(person.id, person.name) })" :aria-label="t('Video call :name', { name: personName(person.id, person.name) })" @click="callPerson(person.id, 'video')"><Icon :icon="faVideo" /></button>
                     </template>
                 </div>
             </section>

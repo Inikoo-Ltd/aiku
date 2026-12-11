@@ -9,7 +9,7 @@ import { firstProblemOf, polishText, postSlackMessage, scheduleMessage, schedule
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
-import { activeConversation, announceTyping, avatarUrlOf, sendToActiveChat, verba } from "../state/verba"
+import { activeConversation, announceTyping, avatarUrlOf, sendToActiveChat, verba, personName } from "../state/verba"
 import PersonAvatar from "./PersonAvatar.vue"
 import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faPlaySolid, faStrikethrough, faTimes } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
@@ -219,22 +219,22 @@ const mentionChoices = computed<{ id: number | string, name: string, handle: str
     }
     if (!isVerba.value) {
         const everyone = EVERYONE_MENTIONS.filter((choice) => choice.name.startsWith(query.toLowerCase()))
-        return [...everyone, ...slackPeople.value].map((person) => ({ id: person.slack_id, name: person.name, handle: person.name, slackId: person.slack_id, userId: "user_id" in person ? (person.user_id as number | null | undefined) : null })).slice(0, 7)
+        return [...everyone, ...slackPeople.value].map((person) => ({ id: person.slack_id, name: personName("user_id" in person ? (person.user_id as number | null | undefined) : null, person.name), handle: person.name, slackId: person.slack_id, userId: "user_id" in person ? (person.user_id as number | null | undefined) : null })).slice(0, 7)
     }
     const conversation = activeConversation.value
     if (!conversation) {
         return []
     }
     const wanted = query.toLowerCase()
-    const matches = (name: string, handle: string) => !wanted || name.toLowerCase().includes(wanted) || handle.toLowerCase().includes(wanted)
+    const matches = (name: string, handle: string, userId?: number) => !wanted || name.toLowerCase().includes(wanted) || handle.toLowerCase().includes(wanted) || (!!userId && personName(userId, name).toLowerCase().includes(wanted))
     const inChat = conversation.participants
-        .filter((participant) => participant.id !== verba.myId && participant.handle && matches(participant.name, participant.handle))
-        .map((participant) => ({ id: participant.id, name: participant.name, handle: participant.handle! }))
+        .filter((participant) => participant.id !== verba.myId && participant.handle && matches(participant.name, participant.handle, participant.id))
+        .map((participant) => ({ id: participant.id, name: personName(participant.id, participant.name), handle: participant.handle! }))
     const inChatIds = new Set(conversation.participants.map((participant) => participant.id))
     const others = wanted
         ? verba.coworkers
-            .filter((coworker) => coworker.id !== verba.myId && !coworker.is_bot && coworker.handle && !inChatIds.has(coworker.id) && matches(coworker.name, coworker.handle))
-            .map((coworker) => ({ id: coworker.id, name: coworker.name, handle: coworker.handle!, detail: coworker.employer?.name ?? undefined }))
+            .filter((coworker) => coworker.id !== verba.myId && !coworker.is_bot && coworker.handle && !inChatIds.has(coworker.id) && matches(coworker.name, coworker.handle, coworker.id))
+            .map((coworker) => ({ id: coworker.id, name: personName(coworker.id, coworker.name), handle: coworker.handle!, detail: coworker.employer?.name ?? undefined }))
         : []
     return [...inChat, ...others].slice(0, 7)
 })
@@ -627,7 +627,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
         <p v-if="writeBlockedReason" class="blocked">{{ writeBlockedReason }}</p>
         <div v-else class="box" :class="{ recording: !!recorder }">
             <div v-if="verba.replyTo" class="reply-banner">
-                <span>{{ t("Replying to") }} <strong>{{ verba.replyTo.user_name }}</strong>: {{ plainTextOf(verba.replyTo.body).slice(0, 120) }}</span>
+                <span>{{ t("Replying to") }} <strong>{{ personName(verba.replyTo.user_id, verba.replyTo.user_name) }}</strong>: {{ plainTextOf(verba.replyTo.body).slice(0, 120) }}</span>
                 <button type="button" class="icon-button" :aria-label="t('Cancel reply')" @click="verba.replyTo = null"><Icon :icon="faTimes" /></button>
             </div>
             <div v-if="files.length" class="files">

@@ -6,7 +6,7 @@ import { t, tp, phrase } from "../i18n"
 import { faDesktop, faFileAlt, faLink, faPhone, faPlus, faVideo } from "../icons"
 import { joinMeetingByCode, rejoin, startCallIn } from "../state/calls"
 import { dayOf, timeOf } from "../state/messageText"
-import { avatarUrlOf, refreshActivityUnread, verba } from "../state/verba"
+import { avatarUrlOf, refreshActivityUnread, verba, personName } from "../state/verba"
 import { ui } from "../state/ui"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -168,7 +168,7 @@ onMounted(async () => {
                             <span class="summary-preview">{{ row.summary_preview }}</span>
                             <span class="summary-count">{{ row.action_items_count ? tp("1 action item", ":count action items", row.action_items_count) : t("No action items") }}</span>
                         </span>
-                        <span v-if="row.participants.length > 2" class="page-row-preview">{{ row.participants.map((person) => person.name).join(", ") }}</span>
+                        <span v-if="row.participants.length > 2" class="page-row-preview">{{ row.participants.map((person) => personName(person.id, person.name)).join(", ") }}</span>
                     </span>
                     <span class="page-row-actions">
                         <span class="summary-slot">

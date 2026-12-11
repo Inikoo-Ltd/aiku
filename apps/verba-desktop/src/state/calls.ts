@@ -7,6 +7,7 @@ import { declineCall, inviteToCall, joinCall, joinMeeting, leaveCall, pingCall, 
 import { firstProblemOf } from "../api/verba"
 import { devicePreferences, isWindowFocused, showPopup } from "../desktop/desktop"
 import { ringtone } from "./ringtone"
+import { namedPerson } from "./mrkdwn"
 import { closeCallWindow, closeRingWindow, discardPreparedCallWindow, forwardCallEvent, openCallWindow, openRingWindow, prepareCallWindow, ringWindow, windowRole } from "../desktop/callWindows"
 import { emitTo } from "@tauri-apps/api/event"
 import { Channel, invoke } from "@tauri-apps/api/core"
@@ -171,7 +172,7 @@ function personFrom(participant: Participant, isLocal: boolean): CallPerson {
     const microphone = participant.getTrackPublication(Track.Source.Microphone)
     return {
         identity: participant.identity,
-        name: participant.name || participant.identity,
+        name: namedPerson(participant.identity, participant.name || participant.identity),
         isLocal,
         isSpeaking: participant.isSpeaking,
         isMuted: !microphone || microphone.isMuted,
@@ -226,7 +227,7 @@ function onData(payload: Uint8Array, participant?: RemoteParticipant, _kind?: un
             const key = `${participant.identity}:${message.k}`
             const now = Date.now()
             const existing = active.marks.find((mark) => mark.key === key)
-            const mark = existing ?? { key, identity: participant.identity, name: participant.name || participant.identity, colour: markColour(participant.identity), sharer: String(message.s ?? ""), points: [], lastAt: now, endedAt: null }
+            const mark = existing ?? { key, identity: participant.identity, name: namedPerson(participant.identity, participant.name || participant.identity), colour: markColour(participant.identity), sharer: String(message.s ?? ""), points: [], lastAt: now, endedAt: null }
             mark.points.push(...points.slice(0, points.length - (points.length % 2)))
             mark.lastAt = now
             if (message.e === 1) {

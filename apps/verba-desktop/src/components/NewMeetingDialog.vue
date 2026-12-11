@@ -5,7 +5,7 @@ import { firstProblemOf } from "../api/verba"
 import { t, tp } from "../i18n"
 import { faCheck, faLink, faTimes, faVideo } from "../icons"
 import { joinMeetingByCode } from "../state/calls"
-import { isOnline, verba } from "../state/verba"
+import { isOnline, verba, personName } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 
@@ -111,9 +111,9 @@ onMounted(() => nameInput.value?.focus())
                 <span>{{ t("People to ring") }}</span>
                 <div class="people-box">
                     <span v-for="person in picked" :key="person!.id" class="picked">
-                        <PersonAvatar :name="person!.name" :url="person!.avatar?.original" :colour-id="person!.id" :size="18" :radius="5" />
-                        {{ person!.name }}
-                        <button type="button" :aria-label="t('Remove :name', { name: person!.name })" @click="remove(person!.id)"><Icon :icon="faTimes" /></button>
+                        <PersonAvatar :name="personName(person!.id, person!.name)" :url="person!.avatar?.original" :colour-id="person!.id" :size="18" :radius="5" />
+                        {{ personName(person!.id, person!.name) }}
+                        <button type="button" :aria-label="t('Remove :name', { name: personName(person!.id, person!.name) })" @click="remove(person!.id)"><Icon :icon="faTimes" /></button>
                     </span>
                     <input v-model="personQuery" :placeholder="picked.length ? t('Add someone else…') : t('Find a colleague…')" :aria-label="t('Find a colleague')" @keydown="onPersonKeydown">
                 </div>
@@ -122,9 +122,9 @@ onMounted(() => nameInput.value?.focus())
             <div v-if="candidates.length" class="suggestions">
                 <p class="label">{{ personQuery.trim() ? t("Matches") : t("Suggestions") }}</p>
                 <div v-for="person in candidates" :key="person.id" class="person">
-                    <PersonAvatar :name="person.name" :url="person.avatar?.original" :colour-id="person.id" :size="36" :radius="9" />
+                    <PersonAvatar :name="personName(person.id, person.name)" :url="person.avatar?.original" :colour-id="person.id" :size="36" :radius="9" />
                     <span class="person-text">
-                        <strong>{{ person.name }}</strong>
+                        <strong>{{ personName(person.id, person.name) }}</strong>
                         <span :class="{ active: isOnline(person.id) }">{{ presenceOf(person.id) }}</span>
                     </span>
                     <button type="button" class="button" @click="add(person.id)">{{ t("Add") }}</button>

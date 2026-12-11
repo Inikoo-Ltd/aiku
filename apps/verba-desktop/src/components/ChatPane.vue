@@ -5,7 +5,7 @@ import type { Message } from "../api/types"
 import { firstProblemOf, startConversation, type ChatPlace } from "../api/verba"
 import { inAnHour, describeDay, describeHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { dayOf, relativeAgo } from "../state/messageText"
-import { activeConversation, activeDesk, conversationTitle, deskTitle, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, toggleMute, toggleStar, verba, coworkerById } from "../state/verba"
+import { activeConversation, activeDesk, conversationTitle, deskTitle, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, toggleMute, toggleStar, verba, coworkerById, personName } from "../state/verba"
 import { faChartBarSolid, faCommentDotsSolid, faFolderSolid, faShieldSolid, faUsersSolid } from "../icons"
 import { faBell, faBellSlash, faChartBar, faExternalLink, faFolder, faSearch, faStarRegular, faStarSolid, faUsers } from "../icons"
 import Icon from "./Icon.vue"
@@ -396,7 +396,7 @@ const dayGroups = computed(() => {
 
 const typists = computed(() => {
     const target = verba.active
-    return target?.kind === "verba" ? (verba.typing[target.ulid] ?? []).map((typist) => typist.name) : []
+    return target?.kind === "verba" ? (verba.typing[target.ulid] ?? []).map((typist) => personName(typist.userId, typist.name)) : []
 })
 
 const isPinnedToNewest = ref(true)

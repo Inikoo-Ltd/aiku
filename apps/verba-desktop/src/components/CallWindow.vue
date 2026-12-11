@@ -60,7 +60,7 @@ import {
     stopScreenShare,
     type CallPerson,
 } from "../state/calls"
-import { avatarUrlOf, verba } from "../state/verba"
+import { avatarUrlOf, personName, verba } from "../state/verba"
 import { ringWindow, windowRole } from "../desktop/callWindows"
 import PersonAvatar from "./PersonAvatar.vue"
 import SignalBars from "./SignalBars.vue"
@@ -135,7 +135,7 @@ const title = computed(() => {
     const present = new Set(current.present_user_ids)
     const names = [
         ...(active.value?.people ?? []).filter((person) => !person.isLocal).map((person) => person.name),
-        ...current.invites.filter((invite) => invite.state === "ringing" && invite.user_id !== calls.myId && !present.has(invite.user_id)).map((invite) => invite.name),
+        ...current.invites.filter((invite) => invite.state === "ringing" && invite.user_id !== calls.myId && !present.has(invite.user_id)).map((invite) => personName(invite.user_id, invite.name)),
     ].filter((name, index, all) => name && all.indexOf(name) === index)
     return names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3}` : names.join(", ") || t("Call")
 })
@@ -144,7 +144,7 @@ const isCalling = computed(() => {
     const current = active.value
     return !!current && !current.isConnecting && !current.problem && current.people.filter((person) => !person.isLocal).length === 0 && current.call.started_by_user_id === calls.myId && !current.call.answered_at
 })
-const ringingNames = computed(() => (call.value?.invites ?? []).filter((invite) => invite.state === "ringing").map((invite) => invite.name))
+const ringingNames = computed(() => (call.value?.invites ?? []).filter((invite) => invite.state === "ringing").map((invite) => personName(invite.user_id, invite.name)))
 
 async function minimise() {
     if (!isOwnWindow) {
@@ -681,10 +681,10 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                         <h3 class="panel-heading">{{ t("Invited") }}</h3>
                         <ul class="people-list">
                             <li v-for="invite in waitingInvites" :key="invite.user_id" class="person-row">
-                                <PersonAvatar :name="invite.name" :url="avatarUrlOf(invite.user_id)" :colour-id="invite.user_id" :size="30" :radius="15" class="waiting-avatar" />
-                                <span class="person-name" :title="invite.name">{{ shortNameOf(invite.name) }}<small :class="{ ringing: invite.state === 'ringing' }">{{ invite.state === "ringing" ? t("Ringing…") : t("No answer") }}</small></span>
-                                <button v-if="invite.state === 'missed'" type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [invite.user_id])), t('Ringing :name.', { name: invite.name }))"><Icon :icon="faPhone" /> {{ t("Ring again") }}</button>
-                                <button type="button" class="person-action" :title="t('Message :name', { name: invite.name })" :aria-label="t('Message :name', { name: invite.name })" @click="messagePerson(invite.user_id)"><Icon :icon="faCommentDots" /></button>
+                                <PersonAvatar :name="personName(invite.user_id, invite.name)" :url="avatarUrlOf(invite.user_id)" :colour-id="invite.user_id" :size="30" :radius="15" class="waiting-avatar" />
+                                <span class="person-name" :title="personName(invite.user_id, invite.name)">{{ shortNameOf(personName(invite.user_id, invite.name)) }}<small :class="{ ringing: invite.state === 'ringing' }">{{ invite.state === "ringing" ? t("Ringing…") : t("No answer") }}</small></span>
+                                <button v-if="invite.state === 'missed'" type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [invite.user_id])), t('Ringing :name.', { name: personName(invite.user_id, invite.name) }))"><Icon :icon="faPhone" /> {{ t("Ring again") }}</button>
+                                <button type="button" class="person-action" :title="t('Message :name', { name: personName(invite.user_id, invite.name) })" :aria-label="t('Message :name', { name: personName(invite.user_id, invite.name) })" @click="messagePerson(invite.user_id)"><Icon :icon="faCommentDots" /></button>
                             </li>
                         </ul>
                     </template>
@@ -693,8 +693,8 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     <input v-model="inviteQuery" class="find-person" :placeholder="t('Find someone')" :aria-label="t('Add people')">
                     <ul v-if="inviteMatches.length" class="people-list">
                         <li v-for="coworker in inviteMatches" :key="coworker.id" class="person-row">
-                            <PersonAvatar :name="coworker.name" :url="avatarUrlOf(coworker.id)" :colour-id="coworker.id" :size="30" :radius="15" />
-                            <span class="person-name" :title="coworker.name">{{ shortNameOf(coworker.name) }}</span>
+                            <PersonAvatar :name="personName(coworker.id, coworker.name)" :url="avatarUrlOf(coworker.id)" :colour-id="coworker.id" :size="30" :radius="15" />
+                            <span class="person-name" :title="personName(coworker.id, coworker.name)">{{ shortNameOf(personName(coworker.id, coworker.name)) }}</span>
                             <button type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [coworker.id])), t('Ringing :name.', { name: coworker.name })); inviteQuery = ''"><Icon :icon="faPhone" /> {{ t("Ring") }}</button>
                         </li>
                     </ul>

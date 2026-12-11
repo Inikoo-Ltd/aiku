@@ -82,7 +82,7 @@ function slackNodeText(node: SlackNode): string {
         return codes.length && codes.every((code) => Number.isInteger(code) && code >= 0 && code <= 0x10ffff) ? String.fromCodePoint(...codes) : `:${node.name}:`
     }
     if (node.type === "user") {
-        return `@${node.user_name ?? node.name ?? node.label ?? "someone"}`
+        return `@${namePerson(node.user_id, node.user_name ?? node.name ?? node.label ?? "someone")}`
     }
     if (node.type === "channel") {
         return `#${node.channel_name ?? node.name ?? "channel"}`
@@ -91,6 +91,17 @@ function slackNodeText(node: SlackNode): string {
         return node.text || node.label || node.url || ""
     }
     return node.text ?? ""
+}
+
+let namePerson: (userId: number | null | undefined, name: string) => string = (_userId, name) => name
+
+export function namedPerson(userId: number | string | null | undefined, name: string): string {
+    const id = Number(userId)
+    return Number.isInteger(id) && id > 0 ? namePerson(id, name) : name
+}
+
+export function setPersonNamer(namer: (userId: number | null | undefined, name: string) => string) {
+    namePerson = namer
 }
 
 export function slackNodesText(nodes: unknown[] | null | undefined): string {
