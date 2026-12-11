@@ -1,8 +1,8 @@
 ---
 title: Práca s obrazovkou dielne
 summary: Sprievodca pre remeselníka - obrazovka Moje úlohy, zoznam úloh, ktorý sa sám aktualizuje, START a DONE, a čo stlačiť, keď ste vyrobili menej, než sa žiadalo, a ako si dať prestávku.
-date: 2026-11-03
-source_date: 2026-11-13
+date: 2026-12-11
+source_date: 2026-12-11
 tags: production, floor, artisan
 category: production
 series: Ordering from partners
@@ -128,11 +128,13 @@ Hodinoví remeselníci tlačidlá prestávky nemajú. Prestávku si berú odhlá
 
 **Pre vedúcich a manažérov.** Karta <b>Performance</b> má tabuľku <b>Breaks</b> (Prestávky): pre každého remeselníka a deň počet prestávok, plánované minúty, skutočne využité minúty a minúty nad plán. Zaškrtnite <b>Breaks over plan only</b> (Len prestávky nad plán) a stlačte <b>Apply</b> (Použiť), aby sa zobrazili len prestávky, ktoré sa predĺžili. Červený rámček hore vypisuje prestávky, ktoré práve prekračujú plán, a prestávky, ktoré zostali otvorené po skončení zmeny. Pri prestávke ponechanej otvorenej po zmene stlačte <b>Set end</b> (Nastaviť koniec), zadajte čas, kedy sa remeselník naozaj vrátil, a uložte; hodiny a mzda úloh, ktoré sa s prestávkou prekrývajú, sa prepočítajú a pôvodne zaznamenaný koniec sa zachová. Dochádzka sa tu nemení: opravuje sa v Human Resources. Povolenú toleranciu nastavuje výrobný manažér ozubeným kolieskom vedľa nadpisu <b>Breaks</b>.
 
+Ak remeselník na úlohe pracoval, ale vôbec ju nezaznamenal na tablete, vedúci ju doplní tlačidlom <b>Add missed session</b> (Pridať zabudnutú prácu): vyberie remeselníka, krok úlohy, začiatok a koniec a koľko kusov sa vyrobilo, a ak treba, pridá poznámku. Aiku ju uloží ako dokončenú úlohu s označením <b>Forgot to start</b> (Zabudol som začať), takže sa počíta do úlohy a platí sa rovnako ako úloha zaznamenaná na tablete, v rámci hodín, ktoré mal remeselník ten deň v dochádzke. Musí sa zmestiť do toho, čo na kroku ešte zostáva: ak je krok už hotový, najprv treba zvýšiť množstvo úlohy. Spoločnú zmes a dávku spojenú s inými riadkami takto pridať nemožno; zaznamenajte ich na tablete. Nikto si nemôže pridať prácu sám sebe.
+
 ## Zmena týždňa, ktorý už bol vyplatený
 
 Účtovník vypláca remeselníkov v utorok, takže mzdový týždeň (pondelok až nedeľa) sa dá opravovať do konca pondelka po ňom. Od utorka 00:00 je **Locked for payroll** (Zamknuté pre mzdy): napríklad týždeň od 26. októbra do 1. novembra sa dá meniť do 2. novembra do 23:59. Aktuálny týždeň sa dá meniť vždy.
 
-Zamknutie sa týka všetkého, čo mení hodiny, kusy alebo mzdu: **Edit times** (Upraviť časy), **Correct quantity** (Opraviť množstvo), **Void** (Zneplatniť), **Log reason** (Zaznamenať dôvod), **Keep as preparation** (Ponechať ako prípravu), **Set end** (Nastaviť koniec) pri prestávke, dátumy Guru a odpovede o nadčasoch a krátkych dňoch v **Daily hours** (Denné hodiny). V zamknutom týždni vedúci tieto tlačidlá už nevidia a karta **Performance** ukazuje pruh **Locked for payroll**.
+Zamknutie sa týka všetkého, čo mení hodiny, kusy alebo mzdu: **Edit times** (Upraviť časy), **Add missed session** (Pridať zabudnutú prácu), **Correct quantity** (Opraviť množstvo), **Void** (Zneplatniť), **Log reason** (Zaznamenať dôvod), **Keep as preparation** (Ponechať ako prípravu), **Set end** (Nastaviť koniec) pri prestávke, dátumy Guru a odpovede o nadčasoch a krátkych dňoch v **Daily hours** (Denné hodiny). V zamknutom týždni vedúci tieto tlačidlá už nevidia a karta **Performance** ukazuje pruh **Locked for payroll**.
 
 Zamknutý týždeň môžu naďalej meniť len účtovník a výrobný manažér. Aiku sa ich opýta na dôvod a potom zaznamená, kto čo zmenil, kedy, z čoho na čo a prečo. Rozdiel v mzde sa vyplatí alebo odpočíta v nasledujúcom mzdovom behu: stránka **Payroll** (Mzdy) a mzdové CSV ho ukazujú ako **Adjustments to earlier weeks** (Úpravy skorších týždňov) a pripočítajú k celku.
 
@@ -156,6 +158,7 @@ V pondelok karta **Performance** pripomína vedúcim a manažérom, že minulý 
 <li><b>Menej, než sa žiadalo:</b> <b>DONE</b> → <b>Pause</b>, <b>Close at … and move remaining …</b> alebo <b>Job finished</b>.</li>
 <li><b>Prestávka:</b> <b>Break:</b> <b>5m</b>, <b>20m</b> alebo <b>30m</b> → <b>Yes, start break</b>. Po návrate: <b>Finish break</b>.</li>
 <li><b>Prestávka ponechaná otvorená po zmene (vedúci):</b> <b>Factory</b> → <b>Artisans</b> → <b>Performance</b> → <b>Set end</b>.</li>
+<li><b>Práca nezaznamenaná na tablete (vedúci):</b> <b>Factory</b> → <b>Artisans</b> → <b>Performance</b> → <b>Add missed session</b>.</li>
 <li><b>Jedna dávka pre viac riadkov:</b> klepnite na riadok → <b>Combine … with other lines into one batch</b> → zaškrtnite riadky → <b>Combine</b>. Vrátenie späť: klepnite na spojený riadok → <b>Separate</b>.</li>
 </ul>
 </aside>

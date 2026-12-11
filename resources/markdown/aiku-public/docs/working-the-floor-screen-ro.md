@@ -1,8 +1,8 @@
 ---
 title: Lucrul cu ecranul de fabrică
 summary: Ghidul meșteșugarului - ecranul Sarcinile mele, lista de sarcini care se actualizează singură, START și DONE, ce apeși dacă ai făcut mai puțin decât ți s-a cerut, și cum iei o pauză.
-date: 2026-11-03
-source_date: 2026-11-13
+date: 2026-12-11
+source_date: 2026-12-11
 tags: production, floor, artisan
 category: production
 series: Ordering from partners
@@ -128,11 +128,13 @@ Artizanii plătiți la oră nu au butoane de pauză. Ei fac pauză pontând la i
 
 **Pentru supervizori și manageri.** Fila **Performance** are un tabel **Breaks** (pauze): pentru fiecare artizan și zi, numărul de pauze, minutele planificate, minutele luate de fapt și minutele peste plan. Bifează **Breaks over plan only** (doar pauzele peste plan) și apasă **Apply** (aplică) ca să vezi doar pauzele care au depășit. O casetă roșie sus listează pauzele care depășesc chiar acum și pauzele rămase deschise după terminarea turei. Pentru o pauză lăsată deschisă după tură, apasă **Set end** (setează sfârșitul), introdu ora la care s-a întors artizanul și salvează; orele și plata sarcinilor peste care trece pauza se recalculează, iar sfârșitul înregistrat prima dată se păstrează. Pontajele nu se schimbă acolo: se corectează în Human Resources. Managerul de producție stabilește toleranța cu rotița de lângă titlul **Breaks**.
 
+Dacă un artizan a lucrat la o sarcină fără să o înregistreze deloc pe tabletă, un supervizor o adaugă cu <b>Add missed session</b> (adaugă o sesiune ratată): alege artizanul, pasul sarcinii, ora de început și de sfârșit și câte bucăți s-au făcut, și scrie o notă dacă ajută. Aiku o salvează ca o sarcină terminată, marcată <b>Forgot to start</b> (am uitat să încep), așa că se numără la sarcină și se plătește ca una înregistrată pe tabletă, în limita orelor pontate de artizan în acea zi. Trebuie să încapă în ce a mai rămas la pas: dacă pasul e deja terminat, mai întâi trebuie mărită cantitatea sarcinii. Un mix comun și un lot combinat cu alte linii nu se pot adăuga așa; se înregistrează pe tabletă. Nimeni nu poate adăuga o sesiune pentru sine.
+
 ## Modificarea unei săptămâni deja plătite
 
 Contabilul îi plătește pe artizani marți, așa că o săptămână de plată (de luni până duminică) poate fi corectată până la sfârșitul zilei de luni de după ea. De marți de la 00:00 este **Locked for payroll** (blocată pentru salarizare): de exemplu, săptămâna de la 26 octombrie până la 1 noiembrie poate fi modificată până pe 2 noiembrie la 23:59. Săptămâna curentă poate fi modificată oricând.
 
-Blocarea acoperă tot ce modifică orele, unitățile sau plata: **Edit times** (Editați orele), **Correct quantity** (Corectează cantitatea), **Void** (Anulează), **Log reason** (Înregistrați motivul), **Keep as preparation** (Păstrați ca pregătire), **Set end** (Stabiliți sfârșitul) al unei pauze, datele Guru și răspunsurile despre orele suplimentare și zilele scurte din **Daily hours** (Ore zilnice). Într-o săptămână blocată supervizorii nu mai văd aceste butoane, iar fila **Performance** arată o bară **Locked for payroll**.
+Blocarea acoperă tot ce modifică orele, unitățile sau plata: **Edit times** (Editați orele), **Add missed session** (Adăugați o sesiune ratată), **Correct quantity** (Corectează cantitatea), **Void** (Anulează), **Log reason** (Înregistrați motivul), **Keep as preparation** (Păstrați ca pregătire), **Set end** (Stabiliți sfârșitul) al unei pauze, datele Guru și răspunsurile despre orele suplimentare și zilele scurte din **Daily hours** (Ore zilnice). Într-o săptămână blocată supervizorii nu mai văd aceste butoane, iar fila **Performance** arată o bară **Locked for payroll**.
 
 Doar contabilul și Managerul de producție mai pot modifica o săptămână blocată. Aiku le cere motivul, apoi înregistrează cine ce a modificat, când, din ce în ce și de ce. Diferența de plată se plătește sau se reține la următoarea rundă de salarizare: pagina **Payroll** (Salarizare) și CSV-ul de salarizare o arată ca **Adjustments to earlier weeks** (ajustări pentru săptămânile anterioare) și o adaugă la total.
 
@@ -156,6 +158,7 @@ Lunea, fila **Performance** le amintește supervizorilor și managerilor că să
 <li><b>Mai puțin decât cerut:</b> <b>DONE</b> → <b>Pause</b>, <b>Close at … and move remaining …</b> sau <b>Job finished</b>.</li>
 <li><b>Pauza:</b> <b>Break:</b> <b>5m</b>, <b>20m</b> sau <b>30m</b> → <b>Yes, start break</b>. La întoarcere: <b>Finish break</b>.</li>
 <li><b>Pauză lăsată deschisă după tură (supervizori):</b> <b>Factory</b> (Fabrică) → <b>Artisans</b> (Artizani) → <b>Performance</b> → <b>Set end</b>.</li>
+<li><b>Muncă neînregistrată pe tabletă (supervizori):</b> <b>Factory</b> (Fabrică) → <b>Artisans</b> (Artizani) → <b>Performance</b> → <b>Add missed session</b>.</li>
 <li><b>Un lot pentru mai multe linii:</b> apasă pe o linie → <b>Combine … with other lines into one batch</b> → bifează liniile → <b>Combine</b>. Pentru a anula: apasă pe rândul combinat → <b>Separate</b>.</li>
 </ul>
 </aside>

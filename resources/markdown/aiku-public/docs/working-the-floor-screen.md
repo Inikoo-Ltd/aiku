@@ -1,7 +1,7 @@
 ---
 title: Working the floor screen
 summary: The artisan's guide - the My tasks screen, the job list that updates on its own, START and DONE, what to press when you made fewer than asked, and taking a break.
-date: 2026-11-13
+date: 2026-12-11
 tags: production, floor, artisan
 category: production
 help_routes: grp.org.productions.show.floor
@@ -130,11 +130,13 @@ Hourly artisans have no break buttons. They take breaks by clocking out with the
 
 An amber box lists jobs paused or left running at the end of the shift that nobody has checked yet, for the dates chosen at the top. A job like this is not paid until its real times are set with **Edit times**. If the times cannot or need not be set, press **Seen** to take it off the list: Aiku records who pressed it and when, and the job stays unpaid. Jobs in a week locked for payroll only show to those who can still change that week.
 
+When an artisan worked on a job without recording it on the tablet at all, a supervisor adds it with **Add missed session**: pick the artisan, the job step, the start and end and how many were made, and add a note if it helps. Aiku saves it as a finished job, marked **Forgot to start**, so it counts for the job and is paid like a job recorded on the tablet, within the hours the artisan clocked that day. It must fit in what is left on the step: if the step is already finished, the job quantity has to be raised first. A shared mix and a batch combined with other lines cannot be added this way; record them on the tablet. Nobody can add a session for themselves.
+
 ## Changing a week already paid
 
 The accountant pays the artisans on Tuesday, so a pay week (Monday to Sunday) can be corrected until the end of the Monday after it. From Tuesday 00:00 it is **Locked for payroll**: for example, the week of 26 October to 1 November can be changed until 2 November at 23:59. The current week can always be changed.
 
-Locked covers everything that changes hours, units or pay: **Edit times**, **Correct quantity**, **Void**, **Log reason**, **Keep as preparation**, **Set end** of a break, the Guru dates, and the overtime and short-day answers on **Daily hours**. On a locked week supervisors no longer see these buttons, and the **Performance** tab shows a **Locked for payroll** bar.
+Locked covers everything that changes hours, units or pay: **Edit times**, **Add missed session**, **Correct quantity**, **Void**, **Log reason**, **Keep as preparation**, **Set end** of a break, the Guru dates, and the overtime and short-day answers on **Daily hours**. On a locked week supervisors no longer see these buttons, and the **Performance** tab shows a **Locked for payroll** bar.
 
 Only the accountant and the Production Manager can still change a locked week. Aiku asks them for the reason, then records who changed what, when, from what to what and why. The difference in pay is paid or deducted in the next pay run: the **Payroll** page and the payroll CSV show it as **Adjustments to earlier weeks** and add it to the total.
 
@@ -158,6 +160,7 @@ On Mondays the **Performance** tab reminds supervisors and managers that last we
 <li><b>Fewer than asked:</b> <b>DONE</b> → <b>Pause</b>, <b>Close at … and move remaining …</b> or <b>Job finished</b>.</li>
 <li><b>Taking a break:</b> <b>Break:</b> <b>5m</b>, <b>20m</b> or <b>30m</b> → <b>Yes, start break</b>. Back: <b>Finish break</b>.</li>
 <li><b>Break left open after the shift (supervisors):</b> <b>Factory</b> → <b>Artisans</b> → <b>Performance</b> → <b>Set end</b>.</li>
+<li><b>Work not recorded on the tablet (supervisors):</b> <b>Factory</b> → <b>Artisans</b> → <b>Performance</b> → <b>Add missed session</b>.</li>
 <li><b>One batch for several lines:</b> tap a line → <b>Combine … with other lines into one batch</b> → tick the lines → <b>Combine</b>. To undo: tap the combined row → <b>Separate</b>.</li>
 </ul>
 </aside>

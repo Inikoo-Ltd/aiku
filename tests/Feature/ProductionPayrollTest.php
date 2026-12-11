@@ -3070,6 +3070,90 @@ describe('production reward pay bands', function () {
                 ->where('development_time.artisans', fn ($artisans) => collect($artisans)->contains('id', $employee->id)));
     });
 
+    test('a supervisor adds a session the artisan did not record on the tablet, within what is left on the step (INI-738)', function () {
+        $monday = now()->addYears(7)->addWeeks(rand(1, 40))->startOfWeek();
+        $this->travelTo($monday->copy()->addDays(3)->setTime(20, 0));
+        $employee   = employeeOnDayShift($this->organisation);
+        $worker     = stepTestSecondOperator($this->group);
+        $supervisor = stepTestSecondOperator($this->group);
+        \Illuminate\Support\Facades\DB::table('user_has_models')->insert(['group_id' => $this->organisation->group_id, 'organisation_id' => $this->organisation->id, 'user_id' => $worker->id, 'model_type' => 'Employee', 'model_id' => $employee->id, 'status' => true]);
+        $date    = $monday->toDateString();
+        $tuesday = $monday->copy()->addDay()->toDateString();
+        clockedTimesheet($employee, $date, 480, 30);
+        clockedTimesheet($employee, $tuesday, 480, 30);
+
+        $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
+        $jobOrder = StoreJobOrder::make()->action($this->production, []);
+        $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $this->artefact->id, 'quantity' => 20]);
+        ConfirmJobOrder::make()->action($jobOrder);
+        $task = $item->tasks()->first();
+
+        $add = fn (string $from, string $to, float $made, array $extra = [], $editor = null, ?string $day = null) => \App\Actions\Production\ManufactureTaskSession\AddMissedManufactureTaskSession::make()->action($this->production, [
+            'employee_id'            => $employee->id,
+            'job_order_item_task_id' => $task->id,
+            'started_at'             => ($day ?? $date)." $from",
+            'ended_at'               => ($day ?? $date)." $to",
+            'quantity_made'          => $made,
+        ] + $extra, $editor ?? $supervisor);
+
+        $session = $add('09:00', '11:00', 15, ['note' => 'Forgot the tablet'])->refresh();
+        // 15 in 2 h is under the target, so band 0: 2 h x 12.71 = 25.42
+        expect($session->state)->toBe(ManufactureTaskSessionStateEnum::CLOSED)
+            ->and($session->user_id)->toBe($worker->id)
+            ->and($session->job_order_item_task_id)->toBe($task->id)
+            ->and((float) $session->quantity_made)->toBe(15.0)
+            ->and((float) $session->hours)->toBe(2.0)
+            ->and($session->band_code)->toBe('0')
+            ->and((float) $session->pay)->toBe(25.42)
+            ->and($session->time_edit_reason->value)->toBe('forgot_to_start')
+            ->and($session->time_edited_by)->toBe($supervisor->id)
+            ->and($session->time_edit_note)->toBe('Forgot the tablet')
+            ->and((float) $task->refresh()->quantity_made)->toBe(15.0)
+            ->and($task->state)->toBe(JobOrderItemTaskStateEnum::IN_PROGRESS);
+
+        // the same work recorded on the tablet the next day pays the same
+        $this->travelTo(\Illuminate\Support\Carbon::parse("$tuesday 09:00"));
+        $onTablet = StartManufactureTaskSession::make()->action($worker, $task);
+        $this->travelTo(\Illuminate\Support\Carbon::parse("$tuesday 11:00"));
+        expect(fn () => $add('06:00', '07:00', 1))->toThrow(ValidationException::class, 'Someone is working on this step on the tablet now');
+        $onTablet = CloseManufactureTaskSession::make()->action($onTablet, ['quantity_made' => 4])->refresh();
+        $this->travelTo($monday->copy()->addDays(3)->setTime(20, 0));
+        expect($onTablet->band_code)->toBe('0')
+            ->and((float) $onTablet->pay)->toBe(25.42);
+
+        expect(fn () => $add('12:00', '13:00', 2))->toThrow(ValidationException::class, 'Only 1 left on')
+            ->and(fn () => $add('10:00', '12:00', 1))->toThrow(ValidationException::class, 'This overlaps their')
+            ->and(fn () => $add('13:00', '12:00', 1))->toThrow(ValidationException::class, 'The end must be after the start')
+            ->and(fn () => $add('12:00', '13:00', 1, [], $worker))->toThrow(ValidationException::class, 'You cannot add a session for yourself')
+            // 2 h on the tablet already against 8 h clocked: 7 h more goes over it
+            ->and(fn () => $add('12:00', '19:00', 1))->toThrow(ValidationException::class, 'goes over it, and the time over it is not paid');
+
+        $add('12:00', '13:00', 1);
+        expect($task->refresh()->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+            ->and(fn () => $add('14:00', '15:00', 1))->toThrow(ValidationException::class, 'is already finished, raise the job quantity first');
+
+        // a week locked for payroll: only the accountant, with a reason, and recorded as an adjustment
+        $accountant = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id]);
+        $accountant->givePermissionTo(["accounting.{$this->production->organisation_id}.view", "accounting.{$this->production->organisation_id}.edit"]);
+        $item->update(['quantity' => 30]);
+        $task->setRequiredQuantity(30);
+        \App\Actions\Production\JobOrderItemTask\CalculateJobOrderItemTaskQuantities::run($task->refresh());
+        $lastWeek = $monday->copy()->subWeek()->toDateString();
+        expect(fn () => $add('09:00', '10:00', 3, ['not_paid_confirmed' => true], $supervisor, $lastWeek))->toThrow(ValidationException::class, 'locked for payroll')
+            ->and(fn () => $add('09:00', '10:00', 3, ['not_paid_confirmed' => true], $accountant, $lastWeek))->toThrow(ValidationException::class, 'Give the reason');
+        $late       = $add('09:00', '10:00', 3, ['not_paid_confirmed' => true, 'lock_reason' => 'Paper record handed in late'], $accountant, $lastWeek);
+        $adjustment = \App\Models\Production\ManufacturePayrollAdjustment::where('model_type', 'ManufactureTaskSession')->where('model_id', $late->id)->sole();
+        expect($adjustment->change)->toBe('missed_session')
+            ->and($adjustment->user_id)->toBe($worker->id)
+            ->and($adjustment->reason)->toBe('Paper record handed in late')
+            ->and($adjustment->after['band_code'])->toBe('0');
+
+        get(route('grp.org.productions.show.artisans.index', [$this->organisation->slug, $this->production->slug, 'from' => $date, 'to' => $date]))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('missed_session.route.name', 'grp.models.production.missed_session.store')
+                ->where('missed_session.artisans', fn ($artisans) => collect($artisans)->contains('id', $employee->id)));
+    });
+
 });
 
 describe('reward sheet import', function () {

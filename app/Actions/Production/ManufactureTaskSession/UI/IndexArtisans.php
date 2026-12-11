@@ -378,6 +378,7 @@ class IndexArtisans extends OrgAction
                 'daily_hours_warnings' => $this->dailyHoursWarnings($production, $from, $to),
                 'payroll_lock'         => $this->payrollLock($production, $from),
                 'development_time'     => $this->developmentTime($production, $from, $to, $request->user()),
+                'missed_session'       => $this->missedSession($production, $from, $to),
                 'payroll_changes'      => $this->payrollChanges($production, $from, $to, $request->user()),
                 'artisan_pay_type'    => $payType,
                 'artisan_pay_types'   => ArtisanPayTypeEnum::labels(),
@@ -667,6 +668,32 @@ class IndexArtisans extends OrgAction
                 ]))
                 ->sortByDesc('id')
                 ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * Work done on a job step but not recorded on the tablet, added by a supervisor (INI-738).
+     */
+    private function missedSession(Production $production, Carbon $from, Carbon $to): ?array
+    {
+        if (!($this->canEdit || $this->canChangeLockedWeek)) {
+            return null;
+        }
+
+        return [
+            'route'       => [
+                'name'       => 'grp.models.production.missed_session.store',
+                'parameters' => ['production' => $production->id],
+            ],
+            'steps_route' => [
+                'name'       => 'grp.json.production.missed_session_steps',
+                'parameters' => ['production' => $production->id],
+            ],
+            'artisans'    => Employee::whereIn('id', HydrateManufactureArtisanDays::rosterEmployeeIds($production, $from, $to))
+                ->orderBy('contact_name')
+                ->get(['id', 'contact_name'])
+                ->map(fn (Employee $employee) => ['id' => $employee->id, 'name' => $employee->contact_name])
                 ->all(),
         ];
     }

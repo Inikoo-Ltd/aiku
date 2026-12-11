@@ -1,8 +1,8 @@
 ---
 title: Trabajar la pantalla de planta
 summary: La guía del artesano - la pantalla Mis tareas, la lista de trabajos que se actualiza sola, START y DONE, qué pulsar cuando hiciste menos de lo pedido, y tomarte un descanso.
-date: 2026-11-03
-source_date: 2026-11-13
+date: 2026-12-11
+source_date: 2026-12-11
 tags: production, floor, artisan
 category: production
 series: Ordering from partners
@@ -128,11 +128,13 @@ Los artesanos que trabajan por horas no tienen botones de descanso. Hacen sus de
 
 **Para supervisores y responsables.** La pestaña **Performance** tiene una tabla **Breaks** (Descansos): por cada artesano y día, el número de descansos, los minutos previstos, los minutos realmente tomados y los minutos por encima de lo previsto. Marca **Breaks over plan only** (Solo descansos por encima de lo previsto) y pulsa **Apply** (Aplicar) para ver solo los descansos que se pasaron. Un recuadro rojo arriba lista los descansos que se están pasando ahora mismo y los que siguen abiertos después de terminar el turno. Para un descanso que quedó abierto tras el turno, pulsa **Set end** (Fijar fin), escribe la hora a la que el artesano volvió de verdad y guarda; las horas y el pago de los trabajos que el descanso solapa se calculan de nuevo, y se conserva el fin registrado primero. Los fichajes no se cambian ahí: se corrigen en Human Resources. El responsable de producción fija la tolerancia con el engranaje junto al título **Breaks**.
 
+Cuando un artesano trabajó en un trabajo sin registrarlo en la tablet, un supervisor lo añade con <b>Add missed session</b> (Añadir sesión olvidada): elige al artesano, el paso del trabajo, la hora de inicio y de fin y cuántas piezas se hicieron, y escribe una nota si ayuda. Aiku lo guarda como un trabajo terminado, marcado <b>Forgot to start</b> (Olvidó empezar), de modo que cuenta para el trabajo y se paga igual que un trabajo registrado en la tablet, dentro de las horas que el artesano fichó ese día. Tiene que caber en lo que queda del paso: si el paso ya está terminado, primero hay que subir la cantidad del trabajo. Una mezcla compartida y un lote combinado con otras líneas no se pueden añadir así; se registran en la tablet. Nadie puede añadirse una sesión a sí mismo.
+
 ## Cambiar una semana que ya se pagó
 
 El contable paga a los artesanos los martes, así que una semana de pago (de lunes a domingo) se puede corregir hasta el final del lunes siguiente. Desde el martes a las 00:00 queda **Locked for payroll** (Bloqueada para nómina): por ejemplo, la semana del 26 de octubre al 1 de noviembre se puede cambiar hasta el 2 de noviembre a las 23:59. La semana en curso siempre se puede cambiar.
 
-El bloqueo cubre todo lo que cambia horas, unidades o pago: **Edit times** (Editar horarios), **Correct quantity** (Corregir cantidad), **Void** (Anular), **Log reason** (Registrar motivo), **Keep as preparation** (Mantener como preparación), **Set end** (Fijar fin) de un descanso, las fechas de Guru y las respuestas sobre horas extra y jornadas cortas en **Daily hours** (Horas diarias). En una semana bloqueada los supervisores ya no ven estos botones, y la pestaña **Performance** muestra una barra **Locked for payroll**.
+El bloqueo cubre todo lo que cambia horas, unidades o pago: **Edit times** (Editar horarios), **Add missed session** (Añadir sesión olvidada), **Correct quantity** (Corregir cantidad), **Void** (Anular), **Log reason** (Registrar motivo), **Keep as preparation** (Mantener como preparación), **Set end** (Fijar fin) de un descanso, las fechas de Guru y las respuestas sobre horas extra y jornadas cortas en **Daily hours** (Horas diarias). En una semana bloqueada los supervisores ya no ven estos botones, y la pestaña **Performance** muestra una barra **Locked for payroll**.
 
 Solo el contable y el responsable de producción pueden seguir cambiando una semana bloqueada. Aiku les pide el motivo y después registra quién cambió qué, cuándo, de qué a qué y por qué. La diferencia de pago se paga o se descuenta en la siguiente ejecución de nómina: la página **Payroll** (Nómina) y el CSV de nómina la muestran como **Adjustments to earlier weeks** (Ajustes de semanas anteriores) y la suman al total.
 
@@ -156,6 +158,7 @@ Los lunes, la pestaña **Performance** recuerda a supervisores y responsables qu
 <li><b>Menos de lo pedido:</b> <b>DONE</b> → <b>Pause</b>, <b>Close at … and move remaining …</b> o <b>Job finished</b>.</li>
 <li><b>Tomarte un descanso:</b> <b>Break:</b> <b>5m</b>, <b>20m</b> o <b>30m</b> → <b>Yes, start break</b>. Al volver: <b>Finish break</b>.</li>
 <li><b>Descanso que quedó abierto tras el turno (supervisores):</b> <b>Factory</b> → <b>Artisans</b> → <b>Performance</b> → <b>Set end</b>.</li>
+<li><b>Trabajo que no se registró en la tablet (supervisores):</b> <b>Factory</b> → <b>Artisans</b> → <b>Performance</b> → <b>Add missed session</b>.</li>
 <li><b>Un lote para varias líneas:</b> toca una línea → <b>Combine … with other lines into one batch</b> → marca las líneas → <b>Combine</b>. Para deshacer: toca la fila combinada → <b>Separate</b>.</li>
 </ul>
 </aside>

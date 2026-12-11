@@ -142,6 +142,7 @@ use App\Actions\Production\Artefact\UI\IndexArtefacts;
 use App\Actions\Production\ArtefactFamily\UI\IndexArtefactFamilies;
 use App\Actions\Production\ManufactureTask\Json\GetManufactureTasks;
 use App\Actions\Production\ManufactureTaskSession\Json\GetManufactureTaskSessionMoveTargets;
+use App\Actions\Production\ManufactureTaskSession\Json\GetMissedManufactureTaskSessionSteps;
 use App\Actions\Production\RawMaterial\Json\GetRawMaterials;
 use App\Actions\Helpers\TimeZone\Json\IndexTimeZones;
 use App\Actions\Inventory\OrgStock\Json\FetchOrgStockLabelOptions;
@@ -359,6 +360,7 @@ Route::get('production/{production:id}/raw-materials', GetRawMaterials::class)->
 Route::get('production/{production:id}/material-org-stocks', GetProductionMaterialOrgStockOptions::class)->name('production.material_org_stocks.index');
 Route::get('production/job-order/{jobOrder:id}/trial-run-brief', GetTrialRunBrief::class)->name('production.job_order.trial_run_brief');
 Route::get('manufacture-task-session/{manufactureTaskSession:id}/move-targets', GetManufactureTaskSessionMoveTargets::class)->name('manufacture_task_session.move_targets');
+Route::get('production/{production:id}/missed-session-steps', GetMissedManufactureTaskSessionSteps::class)->name('production.missed_session_steps');
 Route::get('brands', GetBrands::class)->name('brands.index');
 
 Route::get('workshop/department/{department}/sub-departments', GetSubDepartmentsInWorkshop::class)->name('workshop.sub_departments.index');

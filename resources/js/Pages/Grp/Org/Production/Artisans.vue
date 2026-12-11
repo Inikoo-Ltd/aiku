@@ -199,6 +199,11 @@ type Props = {
         artisans: { id: number, name: string, on_tablet: boolean, until: string | null, switch_route: null | { name: string, parameters: object } }[]
         history: { id: number, artisan: string, changed_at: string, by: string | null, on: boolean, until: string | null }[]
     }
+    missed_session: null | {
+        route: { name: string, parameters: object }
+        steps_route: { name: string, parameters: object }
+        artisans: { id: number, name: string }[]
+    }
     activity: string | null
     preparation_reason: string | null
     preparation_reasons: { id: number, name: string, is_other: boolean }[]
@@ -783,6 +788,83 @@ function saveDevelopment() {
     }, developmentErrors)
 }
 
+type MissedStep = { id: number, label: string, unit: string | null, pack_size: number | null, quantity_left: number }
+const addingMissed = ref(false)
+const missedEmployeeId = ref<number | null>(null)
+const missedStepId = ref<number | null>(null)
+const missedStart = ref<Date | null>(null)
+const missedEnd = ref<Date | null>(null)
+const missedQuantity = ref<number | null>(null)
+const missedNote = ref("")
+const missedErrors = ref<Record<string, string>>({})
+const missedRateConfirmed = ref(false)
+const missedNotPaidConfirmed = ref(false)
+const missedConfirming = computed(() => missedRateConfirmed.value || missedNotPaidConfirmed.value)
+const missedSteps = ref<{ label: string, items: MissedStep[] }[]>([])
+const missedStepsLoading = ref(false)
+const missedStep = computed(() => missedSteps.value.flatMap((group) => group.items).find((step) => step.id === missedStepId.value) ?? null)
+watch([missedEmployeeId, missedStepId, missedStart, missedEnd, missedQuantity], () => {
+    missedRateConfirmed.value = false
+    missedNotPaidConfirmed.value = false
+})
+const canSaveMissed = computed(() => !!missedEmployeeId.value && !!missedStepId.value && !!missedStart.value && !!missedEnd.value && missedEnd.value > missedStart.value && !!missedQuantity.value && missedQuantity.value > 0)
+
+function loadMissedSteps() {
+    if (!props.missed_session) return
+    missedStepsLoading.value = true
+    axios.get(route(props.missed_session.steps_route.name, { ...props.missed_session.steps_route.parameters, employee_id: missedEmployeeId.value ?? undefined }))
+        .then((response) => {
+            missedSteps.value = response.data
+            if (missedStepId.value && !missedStep.value) missedStepId.value = null
+        })
+        .catch(() => missedErrors.value = { job_order_item_task_id: ctrans('The steps could not be loaded, close and try again') })
+        .finally(() => missedStepsLoading.value = false)
+}
+watch(missedEmployeeId, () => { if (addingMissed.value) loadMissedSteps() })
+
+function openMissed() {
+    addingMissed.value = true
+    missedEmployeeId.value = null
+    missedStepId.value = null
+    missedStart.value = null
+    missedEnd.value = null
+    missedQuantity.value = null
+    missedNote.value = ""
+    missedErrors.value = {}
+    missedRateConfirmed.value = false
+    missedNotPaidConfirmed.value = false
+    missedSteps.value = []
+    loadMissedSteps()
+}
+
+function saveMissed() {
+    if (!props.missed_session || !canSaveMissed.value) return
+    const data = {
+        employee_id: missedEmployeeId.value,
+        job_order_item_task_id: missedStepId.value,
+        started_at: missedStart.value?.toISOString(),
+        ended_at: missedEnd.value?.toISOString(),
+        quantity_made: missedQuantity.value,
+        note: missedNote.value.trim() || null,
+        impossible_rate_confirmed: missedRateConfirmed.value,
+        not_paid_confirmed: missedNotPaidConfirmed.value,
+    }
+    const lockedBefore = new Date(props.payroll_lock.locked_before + "T00:00:00")
+    withLockReason({ locked_for_payroll: missedStart.value! < lockedBefore }, (lock) => {
+        processing.value = true
+        router.post(route(props.missed_session!.route.name, props.missed_session!.route.parameters), { ...data, ...lock }, {
+            preserveScroll: true,
+            onSuccess: () => addingMissed.value = false,
+            onError: (errors) => {
+                missedErrors.value = errors
+                missedRateConfirmed.value ||= !!errors.impossible_rate
+                missedNotPaidConfirmed.value ||= !!errors.not_paid
+            },
+            onFinish: () => processing.value = false,
+        })
+    }, missedErrors)
+}
+
 const switchingDevelopment = ref(false)
 const developmentSwitchError = ref<string | null>(null)
 const developmentUntil = ref<Record<number, Date | null>>({})
@@ -974,6 +1056,9 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
             </Button>
             <Button v-if="canSwitchDevelopment" v-tooltip="ctrans('Choose which artisans can start Development on the tablet')" type="tertiary" :label="ctrans('Development on tablet')" @click="openDevelopmentSwitches">
                 <template #icon><FontAwesomeIcon :icon="['fal', 'cog']" fixed-width aria-hidden="true" /></template>
+            </Button>
+            <Button v-if="missed_session" type="tertiary" :label="ctrans('Add missed session')" @click="openMissed">
+                <template #icon><FontAwesomeIcon :icon="['fal', 'plus']" fixed-width aria-hidden="true" /></template>
             </Button>
             <Button v-if="development_time" v-tooltip="ctrans('Development work kept on paper instead of on the tablet, paid at the Development rate')" type="tertiary" :label="ctrans('Add development time')" @click="openDevelopment">
                 <template #icon><FontAwesomeIcon :icon="['fal', 'plus']" fixed-width aria-hidden="true" /></template>
@@ -1226,8 +1311,11 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                             </tr>
                             <tr v-if="session.time_edit">
                                 <td colspan="11" class="pl-12 pb-1 text-xs text-gray-500">
-                                    {{ ctrans('Times edited (:reason)', { reason: session.time_edit.reason ?? '' }) }}:
-                                    {{ ctrans('first recorded :from to :to', { from: clockTime(session.time_edit.original_started_at), to: clockTime(session.time_edit.original_ended_at) }) }}
+                                    <template v-if="session.time_edit.original_started_at">
+                                        {{ ctrans('Times edited (:reason)', { reason: session.time_edit.reason ?? '' }) }}:
+                                        {{ ctrans('first recorded :from to :to', { from: clockTime(session.time_edit.original_started_at), to: clockTime(session.time_edit.original_ended_at) }) }}
+                                    </template>
+                                    <template v-else>{{ ctrans('Added by a supervisor, not recorded on the tablet') }}</template>
                                     <template v-if="session.time_edit.note"> · {{ session.time_edit.note }}</template>
                                     — {{ session.time_edit.edited_by ?? ctrans('automatic') }}, {{ clockTime(session.time_edit.edited_at) }}
                                 </td>
@@ -1314,8 +1402,11 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                                 </tr>
                                 <tr v-if="session.time_edit">
                                     <td colspan="11" class="pl-12 pb-1 text-xs text-gray-500">
-                                        {{ ctrans('Times edited (:reason)', { reason: session.time_edit.reason ?? '' }) }}:
-                                        {{ ctrans('first recorded :from to :to', { from: clockTime(session.time_edit.original_started_at), to: clockTime(session.time_edit.original_ended_at) }) }}
+                                        <template v-if="session.time_edit.original_started_at">
+                                            {{ ctrans('Times edited (:reason)', { reason: session.time_edit.reason ?? '' }) }}:
+                                            {{ ctrans('first recorded :from to :to', { from: clockTime(session.time_edit.original_started_at), to: clockTime(session.time_edit.original_ended_at) }) }}
+                                        </template>
+                                        <template v-else>{{ ctrans('Added by a supervisor, not recorded on the tablet') }}</template>
                                         <template v-if="session.time_edit.note"> · {{ session.time_edit.note }}</template>
                                         — {{ session.time_edit.edited_by ?? ctrans('automatic') }}, {{ clockTime(session.time_edit.edited_at) }}
                                     </td>
@@ -1823,6 +1914,54 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                     </Button>
                     <Button type="primary" full :label="notPaidConfirmed ? ctrans('Save anyway') : ctrans('Add time')" :loading="processing" :disabled="!canSaveDevelopment" @click="saveDevelopment">
                         <template #icon><FontAwesomeIcon :icon="['fal', notPaidConfirmed ? 'exclamation-triangle' : 'check']" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                </div>
+            </div>
+        </Dialog>
+
+        <Dialog :visible="addingMissed" modal :closable="!processing" :header="ctrans('Add missed session')" :style="{ width: '34rem' }" @update:visible="(visible: boolean) => { if (!visible) addingMissed = false }">
+            <div v-if="missed_session" class="space-y-3 text-sm">
+                <div class="text-xs text-gray-500">{{ ctrans('Work on a job step that was not recorded on the tablet. It counts for the job and is paid like a session recorded on the tablet, within the hours the artisan clocked that day.') }}</div>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Artisan') }} <span class="text-red-500">*</span></label>
+                    <Select v-model="missedEmployeeId" :options="missed_session.artisans" optionLabel="name" optionValue="id" filter :placeholder="ctrans('Choose an artisan')" fluid :class="fieldFocusClass" />
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Job step') }} <span class="text-red-500">*</span></label>
+                    <Select v-model="missedStepId" :options="missedSteps" optionGroupLabel="label" optionGroupChildren="items" optionLabel="label" optionValue="id" filter :loading="missedStepsLoading" :placeholder="ctrans('Choose a step')" :emptyMessage="ctrans('No job step has anything left to make')" fluid :class="fieldFocusClass" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Start') }} <span class="text-red-500">*</span></label>
+                        <DatePicker v-model="missedStart" showTime hourFormat="24" dateFormat="d M yy" :maxDate="missedEnd ?? new Date()" fluid :class="fieldFocusClass" :aria-label="ctrans('Start')" />
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">{{ ctrans('End') }} <span class="text-red-500">*</span></label>
+                        <DatePicker v-model="missedEnd" showTime hourFormat="24" dateFormat="d M yy" :minDate="missedStart ?? undefined" :maxDate="new Date()" fluid :class="fieldFocusClass" :aria-label="ctrans('End')" />
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Made') }} <span class="text-red-500">*</span></label>
+                    <div class="flex items-center gap-3">
+                        <InputNumber v-model="missedQuantity" :min="0" :maxFractionDigits="missedStep?.pack_size ? 0 : 3" :suffix="missedStep?.unit ? ' ' + missedStep.unit : undefined" inputClass="w-32" :class="fieldFocusClass" :aria-label="ctrans('Made')" />
+                        <span v-if="missedStep" class="text-xs text-gray-500 tabular-nums">{{ ctrans(':left left on this step', { left: missedStep.quantity_left }) }}</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Note') }}</label>
+                    <InputText v-model="missedNote" maxlength="1000" fluid />
+                </div>
+                <div v-for="(message, field) in missedErrors" :key="field"
+                    class="rounded px-2 py-1"
+                    :class="field === 'impossible_rate' || field === 'not_paid' ? 'border border-amber-200 bg-amber-50 text-amber-800' : 'border border-red-200 bg-red-50 text-red-700'">
+                    {{ message }}
+                </div>
+                <div class="flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="addingMissed = false">
+                        <template #icon><FontAwesomeIcon :icon="['fal', 'times']" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button type="primary" full :label="missedConfirming ? ctrans('Save anyway') : ctrans('Add session')" :loading="processing" :disabled="!canSaveMissed" @click="saveMissed">
+                        <template #icon><FontAwesomeIcon :icon="['fal', missedConfirming ? 'exclamation-triangle' : 'check']" fixed-width aria-hidden="true" /></template>
                     </Button>
                 </div>
             </div>
