@@ -9745,5 +9745,14 @@
     "Hold orders until the shipping is paid": "Rendelések visszatartása a szállítás kifizetéséig",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Azokhoz a szállítási zónákhoz, amelyek szállítási díját még meg kell erősíteni. Be: a rendelés beküldve állapotban vár, amíg meg nem adja a vevővel egyeztetett szállítást és a vevő ki nem fizeti, ezután magától a raktárba kerül. Ki: a raktárba kerül, amint az árut kifizették, és a szállítást a számlázás előtt adja meg.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "megerősítendő szállítás, adjon árajánlatot a vevőnek, és adja meg a komissiózás előtt",
-    "waiting for the customer to pay the shipping": "várakozás arra, hogy a vevő kifizesse a szállítást"
+    "waiting for the customer to pay the shipping": "várakozás arra, hogy a vevő kifizesse a szállítást",
+    "The accounts payable mailbox is now connected.": "A szállítói számlák postafiókja most csatlakoztatva van.",
+    "The accounts payable mailbox is no longer connected.": "A szállítói számlák postafiókja már nincs csatlakoztatva.",
+    "Accounts payable mailbox": "Szállítói számlák postafiókja",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "A szállítók erre a postafiókra küldik azokat a számlákat, amelyeket ennek a szervezetnek ki kell fizetnie.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Azzal a címmel jelentkezz be, amelyre a szállítók a számláikat küldik, például a szervezet accounts@ címével, ne a saját fiókoddal. A kiválasztott fiók lesz a csatlakoztatott postafiók.",
+    "This organisation's accounts payable mailbox is now connected.": "A szervezet szállítói számláinak postafiókja most csatlakoztatva van.",
+    "Disconnect the accounts payable mailbox?": "Leválasztod a szállítói számlák postafiókját?",
+    "Too large to be read: enter it by hand.": "Túl nagy a beolvasáshoz: írd be a számlát kézzel.",
+    "Set aside: the PDF read is not an invoice": "Félretéve: a beolvasott PDF nem számla"
 }

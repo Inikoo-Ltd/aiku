@@ -37100,5 +37100,14 @@
     "Hold orders until the shipping is paid": "Reține comenzile până la plata expedierii",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Pentru zonele de livrare a căror expediere trebuie confirmată. Activat: comanda așteaptă ca trimisă până când introduceți expedierea convenită cu clientul și acesta o plătește, apoi ajunge singură în depozit. Dezactivat: ajunge în depozit când mărfurile sunt plătite, iar expedierea o introduceți înainte de facturare.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "expediere de confirmat, faceți o ofertă clientului și introduceți-o înainte de colectare",
-    "waiting for the customer to pay the shipping": "se așteaptă ca clientul să plătească expedierea"
+    "waiting for the customer to pay the shipping": "se așteaptă ca clientul să plătească expedierea",
+    "The accounts payable mailbox is now connected.": "Căsuța de e-mail pentru facturile furnizorilor este acum conectată.",
+    "The accounts payable mailbox is no longer connected.": "Căsuța de e-mail pentru facturile furnizorilor nu mai este conectată.",
+    "Accounts payable mailbox": "Căsuță de e-mail pentru facturile furnizorilor",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Furnizorii trimit la această căsuță de e-mail facturile pe care această organizație trebuie să le plătească.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Autentificați-vă cu adresa la care furnizorii își trimit facturile, de exemplu accounts@ a acestei organizații, nu cu contul dumneavoastră. Contul ales este căsuța de e-mail care se conectează.",
+    "This organisation's accounts payable mailbox is now connected.": "Căsuța de e-mail pentru facturile furnizorilor a acestei organizații este acum conectată.",
+    "Disconnect the accounts payable mailbox?": "Deconectați căsuța de e-mail pentru facturile furnizorilor?",
+    "Too large to be read: enter it by hand.": "Prea mare pentru a fi citit: introduceți factura manual.",
+    "Set aside: the PDF read is not an invoice": "Pus deoparte: PDF-ul citit nu este o factură"
 }

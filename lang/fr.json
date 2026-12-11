@@ -27636,5 +27636,14 @@
     "Hold orders until the shipping is paid": "Retenir les commandes jusqu'au paiement de la livraison",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Pour les zones de livraison dont la livraison est à confirmer. Activé : la commande attend à l'état soumis jusqu'à ce que vous saisissiez la livraison convenue avec le client et qu'il la paie, puis elle part seule à l'entrepôt. Désactivé : elle part à l'entrepôt dès que les articles sont payés et vous saisissez la livraison avant la facturation.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "livraison à confirmer, faites un devis au client et saisissez-la avant la préparation",
-    "waiting for the customer to pay the shipping": "en attente du paiement de la livraison par le client"
+    "waiting for the customer to pay the shipping": "en attente du paiement de la livraison par le client",
+    "The accounts payable mailbox is now connected.": "La boîte mail des factures fournisseurs est maintenant connectée.",
+    "The accounts payable mailbox is no longer connected.": "La boîte mail des factures fournisseurs n'est plus connectée.",
+    "Accounts payable mailbox": "Boîte mail des factures fournisseurs",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Les fournisseurs envoient à cette boîte mail les factures que cette organisation doit payer.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Connectez-vous avec l'adresse à laquelle les fournisseurs envoient leurs factures, par exemple accounts@ de cette organisation, et non avec votre propre compte. Le compte choisi est la boîte mail qui sera connectée.",
+    "This organisation's accounts payable mailbox is now connected.": "La boîte mail des factures fournisseurs de cette organisation est maintenant connectée.",
+    "Disconnect the accounts payable mailbox?": "Déconnecter la boîte mail des factures fournisseurs ?",
+    "Too large to be read: enter it by hand.": "Trop volumineux pour être lu : saisissez la facture à la main.",
+    "Set aside: the PDF read is not an invoice": "Mis de côté : le PDF lu n'est pas une facture"
 }

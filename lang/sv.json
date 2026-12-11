@@ -10491,5 +10491,14 @@
     "Hold orders until the shipping is paid": "Håll kvar beställningar tills frakten är betald",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "För leveranszoner vars frakt ska bekräftas. På: beställningen väntar som inlämnad tills du anger frakten som avtalats med kunden och kunden betalar den, sedan går den till lagret av sig själv. Av: den går till lagret när varorna är betalda och du anger frakten före faktureringen.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "frakt att bekräfta, ge kunden en offert och ange den före plockningen",
-    "waiting for the customer to pay the shipping": "väntar på att kunden betalar frakten"
+    "waiting for the customer to pay the shipping": "väntar på att kunden betalar frakten",
+    "The accounts payable mailbox is now connected.": "Leverantörsfakturabrevlådan är nu ansluten.",
+    "The accounts payable mailbox is no longer connected.": "Leverantörsfakturabrevlådan är inte längre ansluten.",
+    "Accounts payable mailbox": "Brevlåda för leverantörsfakturor",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Leverantörer skickar fakturorna som den här organisationen ska betala till den här brevlådan.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Logga in med adressen som leverantörer skickar sina fakturor till, till exempel accounts@ för den här organisationen, inte med ditt eget konto. Kontot du väljer är brevlådan som ansluts.",
+    "This organisation's accounts payable mailbox is now connected.": "Den här organisationens brevlåda för leverantörsfakturor är nu ansluten.",
+    "Disconnect the accounts payable mailbox?": "Koppla från brevlådan för leverantörsfakturor?",
+    "Too large to be read: enter it by hand.": "För stor för att läsas: ange fakturan manuellt.",
+    "Set aside: the PDF read is not an invoice": "Undanlagd: den lästa PDF-filen är ingen faktura"
 }

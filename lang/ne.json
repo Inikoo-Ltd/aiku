@@ -23841,5 +23841,14 @@
     "Hold orders until the shipping is paid": "ढुवानी भुक्तानी नभएसम्म अर्डर रोक्नुहोस्",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "ढुवानी पुष्टि हुन बाँकी रहेका डेलिभरी क्षेत्रहरूका लागि। अन: ग्राहकसँग सहमति भएको ढुवानी तपाईंले प्रविष्ट नगरेसम्म र ग्राहकले भुक्तानी नगरेसम्म अर्डर पेश गरिएको अवस्थामा पर्खन्छ, त्यसपछि आफैं गोदाममा जान्छ। अफ: सामानको भुक्तानी भएपछि गोदाममा जान्छ र तपाईंले इनभ्वाइस बनाउनुअघि ढुवानी प्रविष्ट गर्नुहुन्छ।",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "ढुवानी पुष्टि हुन बाँकी, ग्राहकलाई मूल्य दिनुहोस् र पिकिङअघि प्रविष्ट गर्नुहोस्",
-    "waiting for the customer to pay the shipping": "ग्राहकले ढुवानी भुक्तानी गर्ने प्रतीक्षामा"
+    "waiting for the customer to pay the shipping": "ग्राहकले ढुवानी भुक्तानी गर्ने प्रतीक्षामा",
+    "The accounts payable mailbox is now connected.": "भुक्तानी गर्नुपर्ने खाताको मेलबक्स अब जोडिएको छ।",
+    "The accounts payable mailbox is no longer connected.": "भुक्तानी गर्नुपर्ने खाताको मेलबक्स अब जोडिएको छैन।",
+    "Accounts payable mailbox": "भुक्तानी गर्नुपर्ने खाताको मेलबक्स",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "आपूर्तिकर्ताहरूले यस संस्थाले तिर्नुपर्ने बिलहरू यही मेलबक्समा पठाउँछन्।",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "आपूर्तिकर्ताहरूले बिल पठाउने ठेगानाबाट साइन इन गर्नुहोस्, उदाहरणका लागि यस संस्थाको accounts@, आफ्नै खाताबाट होइन। तपाईंले छान्नुभएको खाता नै जोडिने इनबक्स हो।",
+    "This organisation's accounts payable mailbox is now connected.": "यस संस्थाको भुक्तानी गर्नुपर्ने खाताको मेलबक्स अब जोडिएको छ।",
+    "Disconnect the accounts payable mailbox?": "भुक्तानी गर्नुपर्ने खाताको मेलबक्स विच्छेद गर्ने?",
+    "Too large to be read: enter it by hand.": "पढ्न धेरै ठूलो: यसलाई हातैले प्रविष्ट गर्नुहोस्।",
+    "Set aside: the PDF read is not an invoice": "अलग राखिएको: पढिएको PDF बिल होइन"
 }

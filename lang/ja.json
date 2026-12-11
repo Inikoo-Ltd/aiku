@@ -2031,5 +2031,14 @@
     "Hold orders until the shipping is paid": "送料が支払われるまで注文を保留",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "送料の確認が必要な配送ゾーン向けです。オン：顧客と合意した送料を入力し、顧客が支払うまで注文は提出済みのまま待機し、その後自動的に倉庫へ送られます。オフ：商品の支払いが済むと倉庫へ送られ、送料は請求書作成前に入力します。",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "送料確認待ち、顧客に見積もりを提示し、ピッキング前に入力してください",
-    "waiting for the customer to pay the shipping": "顧客の送料支払い待ち"
+    "waiting for the customer to pay the shipping": "顧客の送料支払い待ち",
+    "The accounts payable mailbox is now connected.": "買掛金用メールボックスが接続されました。",
+    "The accounts payable mailbox is no longer connected.": "買掛金用メールボックスの接続が解除されました。",
+    "Accounts payable mailbox": "買掛金用メールボックス",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "仕入先は、この組織が支払う請求書をこのメールボックスに送ります。",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "ご自身のアカウントではなく、仕入先が請求書を送るアドレス（例：この組織の accounts@）でサインインしてください。選んだアカウントが接続される受信トレイになります。",
+    "This organisation's accounts payable mailbox is now connected.": "この組織の買掛金用メールボックスが接続されました。",
+    "Disconnect the accounts payable mailbox?": "買掛金用メールボックスの接続を解除しますか？",
+    "Too large to be read: enter it by hand.": "大きすぎて読み取れません：手動で入力してください。",
+    "Set aside: the PDF read is not an invoice": "保留：読み取ったPDFは請求書ではありません"
 }

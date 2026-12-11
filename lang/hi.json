@@ -23102,5 +23102,14 @@
     "Hold orders until the shipping is paid": "शिपिंग का भुगतान होने तक ऑर्डर रोकें",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "उन डिलीवरी ज़ोन के लिए जिनकी शिपिंग की पुष्टि होनी है। चालू: ऑर्डर सबमिट किया गया स्थिति में तब तक रुका रहता है जब तक आप ग्राहक से तय शिपिंग दर्ज नहीं करते और ग्राहक उसका भुगतान नहीं करता, फिर वह अपने आप गोदाम में चला जाता है। बंद: सामान का भुगतान होते ही वह गोदाम में चला जाता है और आप चालान बनाने से पहले शिपिंग दर्ज करते हैं।",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "शिपिंग की पुष्टि होनी है, ग्राहक को कोटेशन दें और पिकिंग से पहले उसे दर्ज करें",
-    "waiting for the customer to pay the shipping": "ग्राहक द्वारा शिपिंग भुगतान की प्रतीक्षा"
+    "waiting for the customer to pay the shipping": "ग्राहक द्वारा शिपिंग भुगतान की प्रतीक्षा",
+    "The accounts payable mailbox is now connected.": "देय खातों का मेलबॉक्स अब कनेक्ट है।",
+    "The accounts payable mailbox is no longer connected.": "देय खातों का मेलबॉक्स अब कनेक्ट नहीं है।",
+    "Accounts payable mailbox": "देय खातों का मेलबॉक्स",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "आपूर्तिकर्ता इस मेलबॉक्स पर वे चालान भेजते हैं जिनका भुगतान इस संगठन को करना है।",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "उस पते से साइन इन करें जिस पर आपूर्तिकर्ता अपने चालान भेजते हैं, उदाहरण के लिए इस संगठन का accounts@, अपने खाते से नहीं। आप जो खाता चुनते हैं, वही इनबॉक्स कनेक्ट होता है।",
+    "This organisation's accounts payable mailbox is now connected.": "इस संगठन का देय खातों का मेलबॉक्स अब कनेक्ट है।",
+    "Disconnect the accounts payable mailbox?": "देय खातों का मेलबॉक्स डिस्कनेक्ट करें?",
+    "Too large to be read: enter it by hand.": "पढ़ने के लिए बहुत बड़ा: इसे हाथ से दर्ज करें।",
+    "Set aside: the PDF read is not an invoice": "अलग रखा गया: पढ़ा गया PDF चालान नहीं है"
 }

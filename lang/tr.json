@@ -16973,5 +16973,14 @@
     "Hold orders until the shipping is paid": "Kargo ödenene kadar siparişleri beklet",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Kargo ücretinin onaylanması gereken teslimat bölgeleri için. Açık: sipariş, müşteriyle anlaşılan kargoyu girip müşteri ödeyene kadar gönderildi durumunda bekler, ardından kendiliğinden depoya gider. Kapalı: ürünler ödendiğinde depoya gider ve kargoyu faturalamadan önce girersiniz.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "kargo onaylanacak, müşteriye teklif verin ve toplamadan önce girin",
-    "waiting for the customer to pay the shipping": "müşterinin kargoyu ödemesi bekleniyor"
+    "waiting for the customer to pay the shipping": "müşterinin kargoyu ödemesi bekleniyor",
+    "The accounts payable mailbox is now connected.": "Borç faturaları posta kutusu artık bağlı.",
+    "The accounts payable mailbox is no longer connected.": "Borç faturaları posta kutusu artık bağlı değil.",
+    "Accounts payable mailbox": "Borç faturaları posta kutusu",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Tedarikçiler, bu kuruluşun ödemesi gereken faturaları bu posta kutusuna gönderir.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Kendi hesabınızla değil, tedarikçilerin faturalarını gönderdiği adresle oturum açın, örneğin bu kuruluşun accounts@ adresi. Seçtiğiniz hesap, bağlanacak posta kutusudur.",
+    "This organisation's accounts payable mailbox is now connected.": "Bu kuruluşun borç faturaları posta kutusu artık bağlı.",
+    "Disconnect the accounts payable mailbox?": "Borç faturaları posta kutusunun bağlantısı kesilsin mi?",
+    "Too large to be read: enter it by hand.": "Okunamayacak kadar büyük: faturayı elle girin.",
+    "Set aside: the PDF read is not an invoice": "Kenara ayrıldı: okunan PDF bir fatura değil"
 }

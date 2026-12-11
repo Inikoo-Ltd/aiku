@@ -37818,5 +37818,14 @@
     "Hold orders until the shipping is paid": "Pozdržať objednávky, kým nebude doprava zaplatená",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Pre zóny doručenia, pri ktorých sa doprava ešte potvrdzuje. Zapnuté: objednávka čaká ako predložená, kým nezadáte dopravu dohodnutú so zákazníkom a ten ju nezaplatí, potom ide do skladu sama. Vypnuté: ide do skladu, keď je tovar zaplatený, a dopravu zadáte pred fakturáciou.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "doprava na potvrdenie, pošlite zákazníkovi cenovú ponuku a zadajte ju pred vychystávaním",
-    "waiting for the customer to pay the shipping": "čaká sa, kým zákazník zaplatí dopravu"
+    "waiting for the customer to pay the shipping": "čaká sa, kým zákazník zaplatí dopravu",
+    "The accounts payable mailbox is now connected.": "Poštová schránka pre záväzky je teraz pripojená.",
+    "The accounts payable mailbox is no longer connected.": "Poštová schránka pre záväzky už nie je pripojená.",
+    "Accounts payable mailbox": "Poštová schránka pre záväzky",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Dodávatelia posielajú do tejto schránky faktúry, ktoré má táto organizácia zaplatiť.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Prihláste sa adresou, na ktorú dodávatelia posielajú svoje faktúry, napríklad accounts@ tejto organizácie, nie vlastným účtom. Účet, ktorý vyberiete, je schránka, ktorá sa pripojí.",
+    "This organisation's accounts payable mailbox is now connected.": "Poštová schránka pre záväzky tejto organizácie je teraz pripojená.",
+    "Disconnect the accounts payable mailbox?": "Odpojiť poštovú schránku pre záväzky?",
+    "Too large to be read: enter it by hand.": "Príliš veľké na prečítanie: zadajte faktúru ručne.",
+    "Set aside: the PDF read is not an invoice": "Odložené: prečítané PDF nie je faktúra"
 }

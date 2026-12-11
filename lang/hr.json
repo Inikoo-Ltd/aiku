@@ -9628,5 +9628,14 @@
     "Hold orders until the shipping is paid": "Zadrži narudžbe dok se dostava ne plati",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Za zone dostave čija se dostava tek treba potvrditi. Uključeno: narudžba čeka kao predana dok ne unesete dostavu dogovorenu s kupcem i on je ne plati, zatim sama odlazi u skladište. Isključeno: odlazi u skladište kad je roba plaćena, a dostavu unosite prije fakturiranja.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "dostava za potvrdu, pošaljite ponudu kupcu i unesite je prije prikupljanja",
-    "waiting for the customer to pay the shipping": "čeka se da kupac plati dostavu"
+    "waiting for the customer to pay the shipping": "čeka se da kupac plati dostavu",
+    "The accounts payable mailbox is now connected.": "Poštanski sandučić za ulazne račune sada je povezan.",
+    "The accounts payable mailbox is no longer connected.": "Poštanski sandučić za ulazne račune više nije povezan.",
+    "Accounts payable mailbox": "Poštanski sandučić za ulazne račune",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Dobavljači šalju u ovaj sandučić račune koje ova organizacija treba platiti.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Prijavite se adresom na koju dobavljači šalju svoje račune, na primjer accounts@ ove organizacije, a ne vlastitim računom. Račun koji odaberete sandučić je koji se povezuje.",
+    "This organisation's accounts payable mailbox is now connected.": "Poštanski sandučić za ulazne račune ove organizacije sada je povezan.",
+    "Disconnect the accounts payable mailbox?": "Odspojiti poštanski sandučić za ulazne račune?",
+    "Too large to be read: enter it by hand.": "Prevelik za čitanje: unesite račun ručno.",
+    "Set aside: the PDF read is not an invoice": "Odloženo: pročitani PDF nije račun"
 }

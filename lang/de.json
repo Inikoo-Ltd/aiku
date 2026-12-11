@@ -27504,5 +27504,14 @@
     "Hold orders until the shipping is paid": "Bestellungen zurückhalten, bis der Versand bezahlt ist",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Für Lieferzonen, deren Versand noch zu bestätigen ist. An: Die Bestellung wartet als übermittelt, bis Sie den mit dem Kunden vereinbarten Versand eingeben und er ihn bezahlt, dann geht sie von selbst ins Lager. Aus: Sie geht ins Lager, sobald die Ware bezahlt ist, und Sie geben den Versand vor der Rechnungsstellung ein.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "Versand noch zu bestätigen, dem Kunden ein Angebot machen und ihn vor dem Kommissionieren eingeben",
-    "waiting for the customer to pay the shipping": "Warten, bis der Kunde den Versand bezahlt"
+    "waiting for the customer to pay the shipping": "Warten, bis der Kunde den Versand bezahlt",
+    "The accounts payable mailbox is now connected.": "Das Postfach für Kreditorenrechnungen ist jetzt verbunden.",
+    "The accounts payable mailbox is no longer connected.": "Das Postfach für Kreditorenrechnungen ist nicht mehr verbunden.",
+    "Accounts payable mailbox": "Postfach für Kreditorenrechnungen",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Lieferanten senden die Rechnungen, die diese Organisation bezahlen muss, an dieses Postfach.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Melden Sie sich mit der Adresse an, an die Lieferanten ihre Rechnungen senden, zum Beispiel accounts@ dieser Organisation, nicht mit Ihrem eigenen Konto. Das gewählte Konto ist das Postfach, das verbunden wird.",
+    "This organisation's accounts payable mailbox is now connected.": "Das Postfach für Kreditorenrechnungen dieser Organisation ist jetzt verbunden.",
+    "Disconnect the accounts payable mailbox?": "Postfach für Kreditorenrechnungen trennen?",
+    "Too large to be read: enter it by hand.": "Zu groß zum Auslesen: Bitte geben Sie die Rechnung manuell ein.",
+    "Set aside: the PDF read is not an invoice": "Zurückgestellt: Das gelesene PDF ist keine Rechnung"
 }

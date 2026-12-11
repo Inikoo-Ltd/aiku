@@ -10022,5 +10022,14 @@
     "Hold orders until the shipping is paid": "Задържане на поръчките до плащане на доставката",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "За зони на доставка, чиято цена на доставката трябва да се потвърди. Вкл.: поръчката чака като подадена, докато въведете договорената с клиента доставка и той я плати, след това отива в склада автоматично. Изкл.: отива в склада, когато стоките са платени, и въвеждате доставката преди фактурирането.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "доставка за потвърждение, дайте оферта на клиента и я въведете преди събирането",
-    "waiting for the customer to pay the shipping": "чака се клиентът да плати доставката"
+    "waiting for the customer to pay the shipping": "чака се клиентът да плати доставката",
+    "The accounts payable mailbox is now connected.": "Пощенската кутия за задължения към доставчици вече е свързана.",
+    "The accounts payable mailbox is no longer connected.": "Пощенската кутия за задължения към доставчици вече не е свързана.",
+    "Accounts payable mailbox": "Пощенска кутия за задължения към доставчици",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Доставчиците изпращат на тази пощенска кутия фактурите, които тази организация трябва да плати.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Влезте с адреса, на който доставчиците изпращат фактурите си, например accounts@ на тази организация, а не със собствения си акаунт. Избраният акаунт е пощенската кутия, която се свързва.",
+    "This organisation's accounts payable mailbox is now connected.": "Пощенската кутия за задължения към доставчици на тази организация вече е свързана.",
+    "Disconnect the accounts payable mailbox?": "Да се прекъсне ли връзката с пощенската кутия за задължения към доставчици?",
+    "Too large to be read: enter it by hand.": "Твърде голям за прочитане: въведете фактурата ръчно.",
+    "Set aside: the PDF read is not an invoice": "Оставено настрана: прочетеният PDF не е фактура"
 }

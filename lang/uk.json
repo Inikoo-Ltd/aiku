@@ -7690,5 +7690,14 @@
     "Hold orders until the shipping is paid": "Затримувати замовлення, доки доставку не оплачено",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Для зон доставки, вартість доставки яких ще треба підтвердити. Увімкнено: замовлення чекає як надіслане, доки ви не введете погоджену з клієнтом доставку і клієнт її не оплатить, потім воно саме йде на склад. Вимкнено: воно йде на склад, коли товари оплачено, а доставку ви вводите перед виставленням рахунку.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "доставка до підтвердження, надайте клієнту розрахунок і введіть її перед комплектуванням",
-    "waiting for the customer to pay the shipping": "очікуємо, поки клієнт оплатить доставку"
+    "waiting for the customer to pay the shipping": "очікуємо, поки клієнт оплатить доставку",
+    "The accounts payable mailbox is now connected.": "Поштову скриньку для рахунків постачальників підключено.",
+    "The accounts payable mailbox is no longer connected.": "Поштову скриньку для рахунків постачальників більше не підключено.",
+    "Accounts payable mailbox": "Поштова скринька для рахунків постачальників",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Постачальники надсилають на цю скриньку рахунки, які ця організація має оплатити.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Увійдіть з адресою, на яку постачальники надсилають свої рахунки, наприклад accounts@ цієї організації, а не з власним обліковим записом. Обраний обліковий запис — це скринька, яку буде підключено.",
+    "This organisation's accounts payable mailbox is now connected.": "Поштову скриньку для рахунків постачальників цієї організації підключено.",
+    "Disconnect the accounts payable mailbox?": "Відключити поштову скриньку для рахунків постачальників?",
+    "Too large to be read: enter it by hand.": "Завеликий для зчитування: введіть рахунок вручну.",
+    "Set aside: the PDF read is not an invoice": "Відкладено: зчитаний PDF не є рахунком"
 }

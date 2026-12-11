@@ -10477,5 +10477,14 @@
     "Hold orders until the shipping is paid": "Bestellingen vasthouden tot de verzending is betaald",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Voor bezorgzones waarvan de verzending nog bevestigd moet worden. Aan: de bestelling wacht als ingediend tot je de met de klant afgesproken verzending invoert en de klant die betaalt, daarna gaat ze vanzelf naar het magazijn. Uit: ze gaat naar het magazijn zodra de goederen zijn betaald en je voert de verzending in vóór het factureren.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "verzending nog te bevestigen, geef de klant een prijsopgave en voer die in vóór het picken",
-    "waiting for the customer to pay the shipping": "wachten tot de klant de verzending betaalt"
+    "waiting for the customer to pay the shipping": "wachten tot de klant de verzending betaalt",
+    "The accounts payable mailbox is now connected.": "De crediteurenmailbox is nu gekoppeld.",
+    "The accounts payable mailbox is no longer connected.": "De crediteurenmailbox is niet meer gekoppeld.",
+    "Accounts payable mailbox": "Crediteurenmailbox",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Leveranciers sturen de facturen die deze organisatie moet betalen naar deze mailbox.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Meld je aan met het adres waar leveranciers hun facturen naartoe sturen, bijvoorbeeld accounts@ van deze organisatie, niet met je eigen account. Het account dat je kiest, is de mailbox die wordt gekoppeld.",
+    "This organisation's accounts payable mailbox is now connected.": "De crediteurenmailbox van deze organisatie is nu gekoppeld.",
+    "Disconnect the accounts payable mailbox?": "Crediteurenmailbox ontkoppelen?",
+    "Too large to be read: enter it by hand.": "Te groot om te lezen: voer de factuur handmatig in.",
+    "Set aside: the PDF read is not an invoice": "Opzijgezet: de gelezen pdf is geen factuur"
 }

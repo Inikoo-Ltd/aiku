@@ -37801,5 +37801,14 @@
     "Hold orders until the shipping is paid": "Retener los pedidos hasta que se pague el envío",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Para las zonas de entrega cuyo envío está por confirmar. Activado: el pedido espera como realizado hasta que introduzcas el envío acordado con el cliente y este lo pague; después pasa al almacén por sí solo. Desactivado: pasa al almacén cuando se pagan los productos y introduces el envío antes de facturar.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "envío por confirmar, cotízalo al cliente e introdúcelo antes de la preparación",
-    "waiting for the customer to pay the shipping": "esperando a que el cliente pague el envío"
+    "waiting for the customer to pay the shipping": "esperando a que el cliente pague el envío",
+    "The accounts payable mailbox is now connected.": "El buzón de cuentas por pagar ya está conectado.",
+    "The accounts payable mailbox is no longer connected.": "El buzón de cuentas por pagar ya no está conectado.",
+    "Accounts payable mailbox": "Buzón de cuentas por pagar",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Los proveedores envían a este buzón las facturas que esta organización tiene que pagar.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Inicie sesión con la dirección a la que los proveedores envían sus facturas, por ejemplo accounts@ de esta organización, no con su propia cuenta. La cuenta que elija es el buzón que se conecta.",
+    "This organisation's accounts payable mailbox is now connected.": "El buzón de cuentas por pagar de esta organización ya está conectado.",
+    "Disconnect the accounts payable mailbox?": "¿Desconectar el buzón de cuentas por pagar?",
+    "Too large to be read: enter it by hand.": "Demasiado grande para leerse: introduzca la factura a mano.",
+    "Set aside: the PDF read is not an invoice": "Apartado: el PDF leído no es una factura"
 }

@@ -386,5 +386,14 @@
     "Hold orders until the shipping is paid": "Zadrži naročila, dokler dostava ni plačana",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Za območja dostave, katerih dostava še ni potrjena. Vklopljeno: naročilo čaka kot oddano, dokler ne vnesete dostave, dogovorjene s stranko, in je stranka ne plača, nato samo odide v skladišče. Izklopljeno: odide v skladišče, ko je blago plačano, dostavo pa vnesete pred izstavitvijo računa.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "dostava še ni potrjena, pošljite ponudbo stranki in jo vnesite pred pobiranjem",
-    "waiting for the customer to pay the shipping": "čakanje, da stranka plača dostavo"
+    "waiting for the customer to pay the shipping": "čakanje, da stranka plača dostavo",
+    "The accounts payable mailbox is now connected.": "Poštni predal za prejete račune je zdaj povezan.",
+    "The accounts payable mailbox is no longer connected.": "Poštni predal za prejete račune ni več povezan.",
+    "Accounts payable mailbox": "Poštni predal za prejete račune",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Dobavitelji v ta predal pošiljajo račune, ki jih mora ta organizacija plačati.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Prijavite se z naslovom, na katerega dobavitelji pošiljajo svoje račune, na primer accounts@ te organizacije, ne s svojim računom. Račun, ki ga izberete, je predal, ki se poveže.",
+    "This organisation's accounts payable mailbox is now connected.": "Poštni predal za prejete račune te organizacije je zdaj povezan.",
+    "Disconnect the accounts payable mailbox?": "Odklopiti poštni predal za prejete račune?",
+    "Too large to be read: enter it by hand.": "Prevelik za branje: račun vnesite ročno.",
+    "Set aside: the PDF read is not an invoice": "Odloženo: prebrani PDF ni račun"
 }

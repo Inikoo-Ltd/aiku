@@ -13663,5 +13663,14 @@
     "Hold orders until the shipping is paid": "Trattieni gli ordini finché la spedizione non è pagata",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Per le zone di consegna la cui spedizione è da confermare. Attivo: l'ordine resta in attesa come inviato finché non inserisci la spedizione concordata con il cliente e questi non la paga, poi passa al magazzino da solo. Disattivo: passa al magazzino quando la merce è pagata e inserisci la spedizione prima della fatturazione.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "spedizione da confermare, fai un preventivo al cliente e inseriscila prima del prelievo",
-    "waiting for the customer to pay the shipping": "in attesa che il cliente paghi la spedizione"
+    "waiting for the customer to pay the shipping": "in attesa che il cliente paghi la spedizione",
+    "The accounts payable mailbox is now connected.": "La casella delle fatture passive è ora collegata.",
+    "The accounts payable mailbox is no longer connected.": "La casella delle fatture passive non è più collegata.",
+    "Accounts payable mailbox": "Casella delle fatture passive",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "I fornitori inviano a questa casella le fatture che questa organizzazione deve pagare.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Acceda con l'indirizzo a cui i fornitori inviano le loro fatture, per esempio accounts@ di questa organizzazione, non con il Suo account. L'account scelto è la casella che viene collegata.",
+    "This organisation's accounts payable mailbox is now connected.": "La casella delle fatture passive di questa organizzazione è ora collegata.",
+    "Disconnect the accounts payable mailbox?": "Scollegare la casella delle fatture passive?",
+    "Too large to be read: enter it by hand.": "Troppo grande per essere letto: inserisca la fattura a mano.",
+    "Set aside: the PDF read is not an invoice": "Messo da parte: il PDF letto non è una fattura"
 }

@@ -37146,5 +37146,14 @@
     "Hold orders until the shipping is paid": "Wstrzymaj zamówienia do opłacenia dostawy",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Dla stref dostawy, w których koszt dostawy wymaga potwierdzenia. Włączone: zamówienie czeka jako złożone, aż wpiszesz koszt dostawy uzgodniony z klientem i klient go opłaci, potem samo trafia do magazynu. Wyłączone: trafia do magazynu po opłaceniu towaru, a koszt dostawy wpisujesz przed wystawieniem faktury.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "dostawa do potwierdzenia, przedstaw wycenę klientowi i wpisz ją przed kompletacją",
-    "waiting for the customer to pay the shipping": "oczekiwanie na opłacenie dostawy przez klienta"
+    "waiting for the customer to pay the shipping": "oczekiwanie na opłacenie dostawy przez klienta",
+    "The accounts payable mailbox is now connected.": "Skrzynka zobowiązań jest teraz połączona.",
+    "The accounts payable mailbox is no longer connected.": "Skrzynka zobowiązań nie jest już połączona.",
+    "Accounts payable mailbox": "Skrzynka zobowiązań",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Dostawcy wysyłają na tę skrzynkę faktury, które ta organizacja ma zapłacić.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Zaloguj się adresem, na który dostawcy wysyłają faktury, na przykład accounts@ tej organizacji, a nie własnym kontem. Wybrane konto to skrzynka, która zostanie połączona.",
+    "This organisation's accounts payable mailbox is now connected.": "Skrzynka zobowiązań tej organizacji jest teraz połączona.",
+    "Disconnect the accounts payable mailbox?": "Odłączyć skrzynkę zobowiązań?",
+    "Too large to be read: enter it by hand.": "Za duży do odczytania: wprowadź fakturę ręcznie.",
+    "Set aside: the PDF read is not an invoice": "Odłożono: odczytany PDF nie jest fakturą"
 }

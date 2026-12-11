@@ -24132,5 +24132,14 @@
     "Hold orders until the shipping is paid": "Tahan pesanan sampai ongkos kirim dibayar",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "Untuk zona pengiriman yang ongkos kirimnya masih harus dikonfirmasi. Aktif: pesanan menunggu dalam status diajukan sampai Anda memasukkan ongkos kirim yang disepakati dengan pelanggan dan pelanggan membayarnya, lalu pesanan masuk ke gudang dengan sendirinya. Nonaktif: pesanan masuk ke gudang saat barang dibayar dan Anda memasukkan ongkos kirim sebelum faktur dibuat.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "ongkos kirim menunggu konfirmasi, beri penawaran ke pelanggan dan masukkan sebelum picking",
-    "waiting for the customer to pay the shipping": "menunggu pelanggan membayar ongkos kirim"
+    "waiting for the customer to pay the shipping": "menunggu pelanggan membayar ongkos kirim",
+    "The accounts payable mailbox is now connected.": "Kotak surat utang usaha kini terhubung.",
+    "The accounts payable mailbox is no longer connected.": "Kotak surat utang usaha tidak lagi terhubung.",
+    "Accounts payable mailbox": "Kotak surat utang usaha",
+    "Suppliers send the invoices this organisation has to pay to this mailbox.": "Pemasok mengirim faktur yang harus dibayar organisasi ini ke kotak surat ini.",
+    "Sign in with the address suppliers send their invoices to, for example accounts@ of this organisation, not with your own account. The account you pick is the inbox that gets connected.": "Masuk dengan alamat tujuan pemasok mengirim faktur mereka, misalnya accounts@ organisasi ini, bukan dengan akun Anda sendiri. Akun yang Anda pilih adalah kotak masuk yang akan terhubung.",
+    "This organisation's accounts payable mailbox is now connected.": "Kotak surat utang usaha organisasi ini kini terhubung.",
+    "Disconnect the accounts payable mailbox?": "Putuskan kotak surat utang usaha?",
+    "Too large to be read: enter it by hand.": "Terlalu besar untuk dibaca: masukkan secara manual.",
+    "Set aside: the PDF read is not an invoice": "Disisihkan: PDF yang dibaca bukan faktur"
 }
