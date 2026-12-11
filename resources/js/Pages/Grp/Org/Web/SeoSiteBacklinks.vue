@@ -88,15 +88,15 @@ const fetchNow = () => {
     <SeoSiteWorkspace :site="site" :tabs="workspace" />
     <SeoSubNav :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
-    <p v-if="fetchError" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-red-700 ring-1 ring-gray-200">
+    <p v-if="fetchError" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-red-700 shadow-sm ring-1 ring-gray-200">
         {{ fetchError }}
     </p>
 
-    <p v-if="!isConfigured" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-700 ring-1 ring-gray-200">
+    <p v-if="!isConfigured" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-700 shadow-sm ring-1 ring-gray-200">
         {{ ctrans("DataForSEO is not set up, so no backlink is fetched. Add DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD to the environment.") }}
     </p>
 
-    <p v-if="isPaidOnly" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-600 ring-1 ring-gray-200">
+    <p v-if="isPaidOnly" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-600 shadow-sm ring-1 ring-gray-200">
         {{ currentTab === "gap" ? ctrans("The backlink gap is included in the Paid plan.") : ctrans("The list of every backlink is included in the Paid plan.") }}
     </p>
 

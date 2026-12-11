@@ -18,7 +18,7 @@ import SeoKpi from "@/Components/Seo/Ui/SeoKpi.vue"
 import SeoDelta from "@/Components/Seo/Ui/SeoDelta.vue"
 import SeoScoreGauge from "@/Components/Seo/Ui/SeoScoreGauge.vue"
 import SeoBarList from "@/Components/Seo/Ui/SeoBarList.vue"
-import { compact } from "@/Components/Seo/Ui/seoUi"
+import { compact, positionClass, youTag } from "@/Components/Seo/Ui/seoUi"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faFilePdf, faExclamationTriangle, faChevronRight } from "@fal"
@@ -383,7 +383,7 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                             </Column>
                             <Column field="position" :header="ctrans('Position')" sortable :pt="numericPt">
                                 <template #body="{ data: row }">
-                                    <span class="inline-block min-w-[2rem] rounded-md px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums" :class="row.position <= 3 ? 'bg-green-50 text-green-800' : row.position <= 10 ? 'bg-[--app-accent-soft] text-[--app-accent-deep]' : 'bg-gray-100 text-gray-700'">{{ row.position }}</span>
+                                    <span class="inline-block min-w-[2rem] rounded-md px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums" :class="positionClass(row.position)">{{ row.position }}</span>
                                 </template>
                             </Column>
                             <Column field="search_volume" :header="ctrans('Volume')" sortable :pt="numericPt">
@@ -413,7 +413,7 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                             <tr v-for="row in competitorRows" :key="row.domain" :class="row.ours ? 'bg-[--app-accent-soft]/60 font-semibold' : ''">
                                 <th scope="row" class="px-5 py-2 text-left font-[inherit] text-gray-900">
                                     {{ row.domain }}
-                                    <span v-if="row.ours" class="ml-1 rounded bg-[--app-accent] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[--app-accent-text]">{{ ctrans("You") }}</span>
+                                    <span v-if="row.ours" :class="youTag">{{ ctrans("You") }}</span>
                                 </th>
                                 <td v-for="key in ['keywords', 'estimated_traffic', 'top_10', 'referring_main_domains', 'ai_mentions']" :key="key" class="px-5 py-2 text-right tabular-nums">
                                     <div class="flex items-center justify-end gap-2">

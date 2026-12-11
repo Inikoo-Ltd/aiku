@@ -17,12 +17,13 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import SeoExportButton from "@/Components/Seo/SeoExportButton.vue"
 import SeoKpi from "@/Components/Seo/Ui/SeoKpi.vue"
+import SeoFavicon from "@/Components/Seo/Ui/SeoFavicon.vue"
 import { bandFor, bandOf } from "@/Components/Seo/Ui/seoUi"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faPencil, faPlay, faArrowRight, faSearch, faGlobe } from "@fal"
+import { faPencil, faPlay, faArrowRight, faSearch } from "@fal"
 
-library.add(faPencil, faPlay, faArrowRight, faSearch, faGlobe)
+library.add(faPencil, faPlay, faArrowRight, faSearch)
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { routeType } from "@/types/route"
@@ -239,8 +240,6 @@ const healthChange = (row: WebsiteRow) => {
 
 const health = (value: number) => bandOf(bandFor(value))
 
-// The site's own favicon, the globe when it has none (INI-731)
-const failedFavicons = ref<Record<number, boolean>>({})
 
 const totals = computed(() => {
     const websites = rows.value
@@ -321,8 +320,7 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                 <Column field="name" :header="ctrans('Website')" sortable>
                     <template #body="{ data: row }">
                         <div class="flex items-start gap-2.5">
-                            <img v-if="!failedFavicons[row.id]" :src="`https://${row.domain}/favicon.ico`" alt="" width="20" height="20" class="mt-0.5 size-5 shrink-0 rounded" loading="lazy" @error="failedFavicons[row.id] = true">
-                            <FontAwesomeIcon v-else icon="fal fa-globe" class="mt-0.5 size-5 shrink-0 text-gray-400" aria-hidden="true" />
+                            <SeoFavicon :domain="row.domain" class="mt-0.5" />
                             <div class="min-w-0">
                                 <Link :href="route(row.overview_route.name, row.overview_route.parameters)" class="font-semibold text-gray-900 hover:text-[--app-accent-strong] hover:underline">{{ row.domain }}</Link>
                                 <div class="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-gray-500">

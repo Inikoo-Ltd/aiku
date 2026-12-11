@@ -19,6 +19,7 @@ import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import SeoExportButton from "@/Components/Seo/SeoExportButton.vue"
 import { featureLabel } from "@/Components/Seo/serpFeatures"
 import { ctrans } from "@/Composables/useTrans"
+import { positionClass } from "@/Components/Seo/Ui/seoUi"
 import { useLocaleStore } from "@/Stores/locale"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faTimes } from "@fal"
@@ -231,7 +232,7 @@ const trendBars = (idea: KeywordIdea) => {
 
 <template>
     <div class="space-y-4 px-4 py-4">
-        <form class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 ring-1 ring-gray-200 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end" @submit.prevent="search">
+        <form class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end" @submit.prevent="search">
             <label class="flex flex-col gap-1 text-sm">
                 <span class="font-medium text-gray-700">{{ ctrans("Keywords") }}</span>
                 <InputText v-model="form.seed" class="h-10 w-full" :placeholder="ctrans('Up to 5, comma separated, for example: incense sticks, aroma oil')" />
@@ -259,7 +260,7 @@ const trendBars = (idea: KeywordIdea) => {
         </p>
 
         <template v-else>
-            <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Keyword data')">
+            <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Keyword data')">
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-gray-100 px-5 py-3">
                     <div>
                         <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Keyword ideas") }}</h2>
@@ -409,7 +410,7 @@ const trendBars = (idea: KeywordIdea) => {
                 </DataTable>
             </section>
 
-            <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Search Console queries')">
+            <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Search Console queries')">
                 <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-gray-100 px-5 py-3">
                     <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Your Search Console queries with these words") }}</h2>
                     <span class="text-xs text-gray-500">{{ ctrans("Last 90 days, impressions are not search volume") }}</span>
@@ -435,7 +436,7 @@ const trendBars = (idea: KeywordIdea) => {
                                 <td class="px-5 py-2 text-gray-900">{{ row.keyword }}</td>
                                 <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(row.impressions) }}</td>
                                 <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(row.clicks) }}</td>
-                                <td class="px-3 py-2 text-right tabular-nums">{{ row.position === null ? "-" : locale.number(row.position) }}</td>
+                                <td class="px-3 py-2 text-right"><span v-if="row.position !== null" class="inline-block min-w-[2rem] rounded-md px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums" :class="positionClass(row.position)">{{ locale.number(row.position) }}</span><span v-else class="text-gray-400">-</span></td>
                                 <td class="px-5 py-2 text-right">
                                     <span v-if="row.is_tracked" class="text-xs text-gray-500">{{ ctrans("Tracked") }}</span>
                                     <Button v-else-if="canEdit" type="tertiary" size="xs" :label="ctrans('Track')" :loading="trackingKeyword === row.keyword" @click="track(row.keyword)" />

@@ -53,7 +53,7 @@ const tabComponent = computed(() => ({
     <SeoSiteWorkspace :site="site" :tabs="workspace" />
     <SeoSubNav :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
-    <p v-if="currentTab === 'rankings' && rankings?.paid_only" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-600 ring-1 ring-gray-200">
+    <p v-if="currentTab === 'rankings' && rankings?.paid_only" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-600 shadow-sm ring-1 ring-gray-200">
         {{ ctrans("Rank tracking is included in the Paid plan.") }}
     </p>
 

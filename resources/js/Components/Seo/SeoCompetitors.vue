@@ -13,6 +13,13 @@ import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { routeType } from "@/types/route"
+import SeoFavicon from "@/Components/Seo/Ui/SeoFavicon.vue"
+import { youTag } from "@/Components/Seo/Ui/seoUi"
+import { library } from "@fortawesome/fontawesome-svg-core"
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { faPencil, faTrashAlt, faPlus } from "@fal"
+
+library.add(faPencil, faTrashAlt, faPlus)
 
 type Competitor = {
     id: number
@@ -53,6 +60,11 @@ const props = defineProps<{
 const isFull = computed(() => !!props.maxCompetitors && (props.data?.competitors.length ?? 0) >= props.maxCompetitors)
 
 const locale = useLocaleStore()
+
+// Bars scale on the biggest figure of the list, ours included (INI-731)
+const trafficMax = computed(() => Math.max(1, props.data?.ours?.search_traffic ?? 0, ...(props.data?.competitors ?? []).map((competitor) => competitor.search_traffic ?? 0)))
+const sharedMax = computed(() => Math.max(1, ...(props.data?.suggestions ?? []).map((suggestion) => suggestion.shared_keywords)))
+const ICON_BUTTON = "grid size-8 place-items-center rounded-md text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[--app-accent]"
 
 const form = useForm({ domain: "", label: "" })
 
@@ -116,12 +128,12 @@ const remove = (competitor: Competitor) => {
 
 <template>
     <div class="space-y-4 px-4 py-4">
-        <p v-if="canEdit && isFull" class="rounded-xl bg-white px-5 py-3 text-sm text-gray-600 ring-1 ring-gray-200">
+        <p v-if="canEdit && isFull" class="rounded-xl bg-white px-5 py-3 text-sm text-gray-600 shadow-sm ring-1 ring-gray-200">
             {{ ctrans("The site has :max competitors, the most it can have. Remove one to add another.", { max: maxCompetitors }) }}
         </p>
         <form
             v-else-if="canEdit"
-            class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 ring-1 ring-gray-200 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto] md:items-end"
+            class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto] md:items-end"
             @submit.prevent="addCompetitor">
             <label class="flex flex-col gap-1 text-sm">
                 <span class="font-medium text-gray-700">{{ ctrans("Domain") }}</span>
@@ -137,9 +149,9 @@ const remove = (competitor: Competitor) => {
             </p>
         </form>
 
-        <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Competitors')">
+        <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Competitors')">
             <div class="border-b border-gray-100 px-5 py-3">
-                <h2 class="text-sm font-medium text-gray-900">
+                <h2 class="text-sm font-semibold text-gray-900">
                     {{ ctrans("Competitors") }}
                     <span v-if="maxCompetitors" class="font-normal text-gray-500">{{ ctrans(":count of :max", { count: data?.competitors.length ?? 0, max: maxCompetitors }) }}</span>
                 </h2>
@@ -152,11 +164,14 @@ const remove = (competitor: Competitor) => {
             </p>
 
             <ul v-else class="divide-y divide-gray-100">
-                <li v-if="data.ours && data.traffic_month" class="flex items-center gap-4 bg-[--app-accent-soft] px-5 py-2.5 text-sm">
-                    <span class="font-medium text-gray-900">{{ data.ours.domain }}</span>
-                    <span class="text-gray-500">{{ ctrans("us") }}</span>
-                    <span class="ml-auto tabular-nums text-gray-700" v-tooltip="ctrans('Search traffic')">{{ data.ours.search_traffic === null ? "-" : ctrans(":visits visits", { visits: locale.number(Math.round(data.ours.search_traffic)) }) }}</span>
-                    <span v-if="canEdit" class="w-[4.5rem]" aria-hidden="true" />
+                <li v-if="data.ours && data.traffic_month" class="flex items-center gap-3 bg-[--app-accent-soft]/40 px-5 py-3 text-sm">
+                    <SeoFavicon :domain="data.ours.domain" />
+                    <span class="font-semibold text-gray-900">{{ data.ours.domain }}<span :class="youTag">{{ ctrans("You") }}</span></span>
+                    <span class="ml-auto flex items-center gap-2" v-tooltip="ctrans('Search traffic')">
+                        <span class="hidden h-1.5 w-28 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-[--app-accent]" :style="{ width: `${(data.ours.search_traffic ?? 0) / trafficMax * 100}%` }" /></span>
+                        <span class="min-w-[7rem] text-right font-semibold tabular-nums text-gray-900">{{ data.ours.search_traffic === null ? "-" : ctrans(":visits visits", { visits: locale.number(Math.round(data.ours.search_traffic)) }) }}</span>
+                    </span>
+                    <span v-if="canEdit" class="w-[4.25rem]" aria-hidden="true" />
                 </li>
                 <li v-for="competitor in data.competitors" :key="competitor.id" class="px-5 py-2.5 text-sm">
                     <form v-if="editing === competitor.id" class="grid grid-cols-1 gap-2 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,2fr)_auto_auto] md:items-center" @submit.prevent="save(competitor)">
@@ -167,23 +182,36 @@ const remove = (competitor: Competitor) => {
                         <Button type="tertiary" size="xs" :label="ctrans('Cancel')" @click="editing = null" />
                         <p v-if="Object.keys(editForm.errors).length" role="alert" class="text-sm text-red-600 md:col-span-5">{{ Object.values(editForm.errors)[0] }}</p>
                     </form>
-                    <div v-else class="flex items-center gap-4">
-                        <a :href="`https://${competitor.domain}`" target="_blank" rel="noopener noreferrer" class="text-gray-900 underline-offset-2 hover:underline focus-visible:underline">
-                            {{ competitor.domain }}
-                        </a>
-                        <span v-if="competitor.label" class="text-gray-500">{{ competitor.label }}</span>
-                        <span v-if="competitor.brand_terms?.length" class="text-xs text-gray-500" v-tooltip="ctrans('Brand terms: keywords holding them are left out of the non-brand traffic')">{{ competitor.brand_terms.join(", ") }}</span>
-                        <span v-if="data.traffic_month" class="ml-auto tabular-nums text-gray-700" v-tooltip="ctrans('Search traffic')">{{ competitor.search_traffic === null ? "-" : ctrans(":visits visits", { visits: locale.number(Math.round(competitor.search_traffic)) }) }}</span>
-                        <Button v-if="canEdit && competitor.update_route" :class="data.traffic_month ? '' : 'ml-auto'" type="tertiary" size="xs" :label="ctrans('Edit')" @click="edit(competitor)" />
-                        <Button v-if="canEdit" :class="data.traffic_month || competitor.update_route ? 'w-[4.5rem] justify-center' : 'ml-auto'" type="tertiary" size="xs" :label="ctrans('Remove')" @click="remove(competitor)" />
+                    <div v-else class="flex items-center gap-3">
+                        <SeoFavicon :domain="competitor.domain" />
+                        <div class="min-w-0">
+                            <a :href="`https://${competitor.domain}`" target="_blank" rel="noopener noreferrer" class="font-medium text-gray-900 underline-offset-2 hover:underline focus-visible:underline">{{ competitor.domain }}</a>
+                            <div v-if="competitor.label || competitor.brand_terms?.length" class="flex flex-wrap items-center gap-1 text-xs text-gray-500">
+                                <span v-if="competitor.label">{{ competitor.label }}</span>
+                                <span v-for="term in competitor.brand_terms ?? []" :key="term" class="rounded bg-gray-100 px-1.5 py-px text-[11px] text-gray-700" v-tooltip="ctrans('Brand terms: keywords holding them are left out of the non-brand traffic')">{{ term }}</span>
+                            </div>
+                        </div>
+                        <span v-if="data.traffic_month" class="ml-auto flex items-center gap-2" v-tooltip="ctrans('Search traffic')">
+                            <span v-if="competitor.search_traffic !== null" class="hidden h-1.5 w-28 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-gray-400" :style="{ width: `${competitor.search_traffic / trafficMax * 100}%` }" /></span>
+                            <span class="min-w-[7rem] text-right tabular-nums text-gray-700">{{ competitor.search_traffic === null ? "-" : ctrans(":visits visits", { visits: locale.number(Math.round(competitor.search_traffic)) }) }}</span>
+                        </span>
+                        <div v-if="canEdit" class="flex shrink-0 gap-1" :class="data.traffic_month ? '' : 'ml-auto'">
+                            <button v-if="competitor.update_route" type="button" :class="ICON_BUTTON" v-tooltip="ctrans('Edit')" :aria-label="ctrans('Edit :domain', { domain: competitor.domain })" @click="edit(competitor)">
+                                <FontAwesomeIcon icon="fal fa-pencil" aria-hidden="true" />
+                            </button>
+                            <span v-else class="size-8" aria-hidden="true" />
+                            <button type="button" :class="[ICON_BUTTON, 'hover:!text-red-700']" v-tooltip="ctrans('Remove')" :aria-label="ctrans('Remove :domain', { domain: competitor.domain })" @click="remove(competitor)">
+                                <FontAwesomeIcon icon="fal fa-trash-alt" aria-hidden="true" />
+                            </button>
+                        </div>
                     </div>
                 </li>
             </ul>
         </section>
 
-        <section v-if="data" class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Suggested competitors')">
+        <section v-if="data" class="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Suggested competitors')">
             <div class="border-b border-gray-100 px-5 py-3">
-                <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Suggested by Google results") }}</h2>
+                <h2 class="text-sm font-semibold text-gray-900">{{ ctrans("Suggested by Google results") }}</h2>
                 <p class="text-xs text-gray-500">{{ ctrans("Domains ranking for the most of our keywords, from DataForSEO, refreshed monthly. Marketplaces and video sites show up here too; add only the ones we compete with.") }}</p>
             </div>
 
@@ -206,14 +234,22 @@ const remove = (competitor: Competitor) => {
                 <tbody class="divide-y divide-gray-100">
                     <tr v-for="suggestion in data.suggestions" :key="suggestion.domain">
                         <td class="px-5 py-2">
-                            <a :href="`https://${suggestion.domain}`" target="_blank" rel="noopener noreferrer" class="text-gray-900 underline-offset-2 hover:underline focus-visible:underline">{{ suggestion.domain }}</a>
+                            <span class="flex items-center gap-2.5">
+                                <SeoFavicon :domain="suggestion.domain" />
+                                <a :href="`https://${suggestion.domain}`" target="_blank" rel="noopener noreferrer" class="text-gray-900 underline-offset-2 hover:underline focus-visible:underline">{{ suggestion.domain }}</a>
+                            </span>
                         </td>
-                        <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(suggestion.shared_keywords) }}</td>
+                        <td class="px-3 py-2">
+                            <div class="flex items-center justify-end gap-2">
+                                <span class="hidden h-1.5 w-24 overflow-hidden rounded-full bg-gray-100 md:block" aria-hidden="true"><span class="block h-full rounded-full bg-[--app-accent]" :style="{ width: `${suggestion.shared_keywords / sharedMax * 100}%` }" /></span>
+                                <span class="w-10 text-right tabular-nums">{{ locale.number(suggestion.shared_keywords) }}</span>
+                            </div>
+                        </td>
                         <td class="px-3 py-2 text-right tabular-nums">{{ suggestion.average_position === null ? "-" : locale.number(suggestion.average_position) }}</td>
                         <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(suggestion.organic_keywords) }}</td>
                         <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(suggestion.estimated_traffic) }}</td>
                         <td class="px-5 py-2 text-right">
-                            <Button v-if="canEdit && !isFull" type="tertiary" size="xs" :label="ctrans('Add')" :loading="addingDomain === suggestion.domain" @click="addSuggestion(suggestion.domain)" />
+                            <Button v-if="canEdit && !isFull" type="tertiary" size="xs" icon="fal fa-plus" :label="ctrans('Add')" :loading="addingDomain === suggestion.domain" @click="addSuggestion(suggestion.domain)" />
                         </td>
                     </tr>
                 </tbody>

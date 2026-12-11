@@ -165,13 +165,13 @@ const hasMissing = computed(() => props.data?.result?.some((row) => row.fetched_
             :max="data.max"
             :label="ctrans('Compare')" />
 
-        <p v-if="data.error" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-red-700 ring-1 ring-gray-200">{{ data.error }}</p>
+        <p v-if="data.error" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-red-700 shadow-sm ring-1 ring-gray-200">{{ data.error }}</p>
 
         <p v-if="!data.result" class="text-sm text-gray-600">
             {{ ctrans("Pick up to :max competitors to see them next to :domain. A domain not fetched in the last four weeks costs about 15 cents of DataForSEO credit, and its search traffic history about 12 cents for all the domains compared.", { max: data.max, domain: market?.domain ?? "" }) }}
         </p>
 
-        <section v-else class="overflow-x-auto rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Domain comparison')">
+        <section v-else class="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Domain comparison')">
             <table class="w-full text-sm">
                 <thead>
                     <tr class="border-b border-gray-200 text-left text-xs text-gray-500">
@@ -217,7 +217,7 @@ const hasMissing = computed(() => props.data?.result?.some((row) => row.fetched_
             </p>
         </section>
 
-        <section v-if="trafficChart" class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Organic search traffic per month')">
+        <section v-if="trafficChart" class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Organic search traffic per month')">
             <div class="border-b border-gray-100 px-5 py-3">
                 <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Organic search traffic per month") }}</h2>
                 <p class="text-xs text-gray-500">{{ ctrans("Estimated monthly visits from Google in :country over the last three years. A gap means DataForSEO did not see the domain that month.", { country: market?.country ?? "" }) }}</p>

@@ -25,3 +25,11 @@ export const bandFor = (score: number | null | undefined): Band | "none" => scor
 export const compact = (value: number | null | undefined, locale?: string) => value === null || value === undefined || Number.isNaN(value)
     ? "-"
     : new Intl.NumberFormat(locale, { notation: Math.abs(value) >= 10000 ? "compact" : "standard", maximumFractionDigits: Math.abs(value) >= 10000 ? 1 : Math.abs(value) >= 100 ? 0 : 2 }).format(value)
+
+/** Google position badge: top 3 green, top 10 accent, the rest grey */
+export const positionClass = (position: number | null | undefined) => position === null || position === undefined
+    ? "bg-gray-50 text-gray-500"
+    : position <= 3 ? "bg-green-50 text-green-800" : position <= 10 ? "bg-[--app-accent-soft] text-[--app-accent-deep]" : "bg-gray-100 text-gray-700"
+
+/** Small "You" tag marking our own domain in a comparison */
+export const youTag = "ml-1.5 rounded bg-[--app-accent] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[--app-accent-text]"
