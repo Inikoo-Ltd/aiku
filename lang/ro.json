@@ -37163,5 +37163,11 @@
     "First time made in Aiku: switch the product to development?": "Realizat prima dată în Aiku: treceți produsul la dezvoltare?",
     "First time made in Aiku: :steps. Switch to development?": "Realizat prima dată în Aiku: :steps. Treceți la dezvoltare?",
     "Switch to development": "Treceți la dezvoltare",
-    "Also pay the sessions of weeks not yet locked as development": "Plătește ca dezvoltare și sesiunile din săptămânile încă neblocate"
+    "Also pay the sessions of weeks not yet locked as development": "Plătește ca dezvoltare și sesiunile din săptămânile încă neblocate",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name nu poate fi trimis. Trimiteți imagini, videoclipuri, fișiere PDF, Word, Excel, CSV, PowerPoint, text sau ZIP.",
+    ":name is over 1 GB.": ":name depășește 1 GB.",
+    "The video did not finish uploading. Send it again.": "Videoclipul nu s-a încărcat complet. Trimiteți-l din nou.",
+    "Too many videos are still uploading. Send those first.": "Prea multe videoclipuri se încarcă încă. Trimiteți-le mai întâi pe acelea.",
+    "This piece of the video came out of order. Send the video again.": "Această parte a videoclipului a sosit în ordine greșită. Trimiteți videoclipul din nou.",
+    "A video can be up to :size.": "Un videoclip poate avea cel mult :size."
 }

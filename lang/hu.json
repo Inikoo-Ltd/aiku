@@ -9792,5 +9792,11 @@
     "Switch to development": "Átállítás fejlesztésre",
     "Also pay the sessions of weeks not yet locked as development": "A még le nem zárt hetek munkameneteit is fejlesztésként fizeti",
     "Band changed from :from to :to (:reason)": "Sáv módosítva: :from → :to (:reason)",
-    "Choose a band": "Válasszon sávot"
+    "Choose a band": "Válasszon sávot",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name nem küldhető el. Küldjön képeket, videókat, PDF, Word, Excel, CSV, PowerPoint, szöveges vagy ZIP fájlokat.",
+    ":name is over 1 GB.": ":name nagyobb 1 GB-nál.",
+    "The video did not finish uploading. Send it again.": "A videó feltöltése nem fejeződött be. Küldje el újra.",
+    "Too many videos are still uploading. Send those first.": "Túl sok videó feltöltése van még folyamatban. Először azokat küldje el.",
+    "This piece of the video came out of order. Send the video again.": "A videó ezen része rossz sorrendben érkezett. Küldje el újra a videót.",
+    "A video can be up to :size.": "Egy videó legfeljebb :size lehet."
 }

@@ -37209,5 +37209,11 @@
     "First time made in Aiku: switch the product to development?": "Wytwarzany po raz pierwszy w Aiku: przełączyć produkt na rozwój?",
     "First time made in Aiku: :steps. Switch to development?": "Wytwarzany po raz pierwszy w Aiku: :steps. Przełączyć na rozwój?",
     "Switch to development": "Przełącz na rozwój",
-    "Also pay the sessions of weeks not yet locked as development": "Opłać jako rozwój także sesje z jeszcze niezamkniętych tygodni"
+    "Also pay the sessions of weeks not yet locked as development": "Opłać jako rozwój także sesje z jeszcze niezamkniętych tygodni",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": "Nie można wysłać pliku :name. Wysyłaj obrazy, filmy oraz pliki PDF, Word, Excel, CSV, PowerPoint, tekstowe lub ZIP.",
+    ":name is over 1 GB.": "Plik :name ma ponad 1 GB.",
+    "The video did not finish uploading. Send it again.": "Film nie został wysłany do końca. Wyślij go ponownie.",
+    "Too many videos are still uploading. Send those first.": "Zbyt wiele filmów jest jeszcze wysyłanych. Najpierw wyślij je.",
+    "This piece of the video came out of order. Send the video again.": "Ta część filmu dotarła w złej kolejności. Wyślij film ponownie.",
+    "A video can be up to :size.": "Film może mieć maksymalnie :size."
 }

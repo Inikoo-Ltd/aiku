@@ -17018,5 +17018,11 @@
     "Switch to development": "Geliştirmeye al",
     "Also pay the sessions of weeks not yet locked as development": "Henüz kilitlenmemiş haftaların oturumlarını da geliştirme olarak öde",
     "Band changed from :from to :to (:reason)": "Bant :from yerine :to olarak değiştirildi (:reason)",
-    "Choose a band": "Bir bant seçin"
+    "Choose a band": "Bir bant seçin",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name gönderilemez. Resim, video, PDF, Word, Excel, CSV, PowerPoint, metin veya ZIP dosyaları gönderin.",
+    ":name is over 1 GB.": ":name 1 GB'ın üzerinde.",
+    "The video did not finish uploading. Send it again.": "Videonun yüklenmesi tamamlanmadı. Tekrar gönderin.",
+    "Too many videos are still uploading. Send those first.": "Hâlâ çok fazla video yükleniyor. Önce onları gönderin.",
+    "This piece of the video came out of order. Send the video again.": "Videonun bu parçası sırasız geldi. Videoyu tekrar gönderin.",
+    "A video can be up to :size.": "Bir video en fazla :size olabilir."
 }

@@ -27545,5 +27545,11 @@
     "Switch to development": "Auf Entwicklung umstellen",
     "Also pay the sessions of weeks not yet locked as development": "Auch die Sitzungen noch nicht gesperrter Wochen als Entwicklung bezahlen",
     "Band changed from :from to :to (:reason)": "Band von :from zu :to geändert (:reason)",
-    "Choose a band": "Band wählen"
+    "Choose a band": "Band wählen",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name kann nicht gesendet werden. Sende Bilder, Videos, PDF-, Word-, Excel-, CSV-, PowerPoint-, Text- oder ZIP-Dateien.",
+    ":name is over 1 GB.": ":name ist größer als 1 GB.",
+    "The video did not finish uploading. Send it again.": "Das Video wurde nicht vollständig hochgeladen. Sende es erneut.",
+    "Too many videos are still uploading. Send those first.": "Es werden noch zu viele Videos hochgeladen. Sende zuerst diese.",
+    "This piece of the video came out of order. Send the video again.": "Dieser Teil des Videos kam in falscher Reihenfolge an. Sende das Video erneut.",
+    "A video can be up to :size.": "Ein Video darf bis zu :size groß sein."
 }

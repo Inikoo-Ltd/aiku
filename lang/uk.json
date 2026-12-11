@@ -7737,5 +7737,11 @@
     "Switch to development": "Перевести в розробку",
     "Also pay the sessions of weeks not yet locked as development": "Оплатити як розробку також сесії ще не закритих тижнів",
     "Band changed from :from to :to (:reason)": "Рівень змінено з :from на :to (:reason)",
-    "Choose a band": "Виберіть рівень"
+    "Choose a band": "Виберіть рівень",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": "Файл :name не можна надіслати. Надсилайте зображення, відео, PDF, Word, Excel, CSV, PowerPoint, текстові або ZIP-файли.",
+    ":name is over 1 GB.": "Файл :name більший за 1 ГБ.",
+    "The video did not finish uploading. Send it again.": "Відео не завантажилося до кінця. Надішліть його ще раз.",
+    "Too many videos are still uploading. Send those first.": "Ще завантажується забагато відео. Спочатку надішліть їх.",
+    "This piece of the video came out of order. Send the video again.": "Ця частина відео надійшла не по порядку. Надішліть відео ще раз.",
+    "A video can be up to :size.": "Відео може бути не більше :size."
 }

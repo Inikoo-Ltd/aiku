@@ -27493,5 +27493,11 @@
     "Minimum stock": "Minimum stock",
     "Below minimum, not on order": "Below minimum, not on order",
     "Below minimum, on order": "Below minimum, on order",
-    "SKOs whose stock fell below the minimum set on them": "SKOs whose stock fell below the minimum set on them"
+    "SKOs whose stock fell below the minimum set on them": "SKOs whose stock fell below the minimum set on them",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.",
+    ":name is over 1 GB.": ":name is over 1 GB.",
+    "The video did not finish uploading. Send it again.": "The video did not finish uploading. Send it again.",
+    "Too many videos are still uploading. Send those first.": "Too many videos are still uploading. Send those first.",
+    "This piece of the video came out of order. Send the video again.": "This piece of the video came out of order. Send the video again.",
+    "A video can be up to :size.": "A video can be up to :size."
 }

@@ -435,5 +435,11 @@
     "Switch to development": "Preklopi na razvoj",
     "Also pay the sessions of weeks not yet locked as development": "Kot razvoj plačaj tudi seje še nezaklenjenih tednov",
     "Band changed from :from to :to (:reason)": "Razred spremenjen iz :from v :to (:reason)",
-    "Choose a band": "Izberite razred"
+    "Choose a band": "Izberite razred",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": "Datoteke :name ni mogoče poslati. Pošiljajte slike, videoposnetke, PDF, Word, Excel, CSV, PowerPoint, besedilne ali ZIP datoteke.",
+    ":name is over 1 GB.": "Datoteka :name je večja od 1 GB.",
+    "The video did not finish uploading. Send it again.": "Videoposnetek se ni do konca naložil. Pošljite ga znova.",
+    "Too many videos are still uploading. Send those first.": "Nalaga se še preveč videoposnetkov. Najprej pošljite te.",
+    "This piece of the video came out of order. Send the video again.": "Ta del videoposnetka je prispel v napačnem vrstnem redu. Pošljite videoposnetek znova.",
+    "A video can be up to :size.": "Videoposnetek je lahko velik največ :size."
 }

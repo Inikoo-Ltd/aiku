@@ -23147,5 +23147,11 @@
     "Switch to development": "विकास में बदलें",
     "Also pay the sessions of weeks not yet locked as development": "अभी लॉक न हुए सप्ताहों के सत्रों का भी विकास के रूप में भुगतान करें",
     "Band changed from :from to :to (:reason)": "बैंड :from से :to में बदला गया (:reason)",
-    "Choose a band": "बैंड चुनें"
+    "Choose a band": "बैंड चुनें",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name नहीं भेजी जा सकती। चित्र, वीडियो, PDF, Word, Excel, CSV, PowerPoint, टेक्स्ट या ZIP फ़ाइलें भेजें।",
+    ":name is over 1 GB.": ":name 1 GB से बड़ी है।",
+    "The video did not finish uploading. Send it again.": "वीडियो पूरी तरह अपलोड नहीं हुआ। इसे फिर से भेजें।",
+    "Too many videos are still uploading. Send those first.": "बहुत सारे वीडियो अभी भी अपलोड हो रहे हैं। पहले उन्हें भेजें।",
+    "This piece of the video came out of order. Send the video again.": "वीडियो का यह हिस्सा क्रम से बाहर आया। वीडियो फिर से भेजें।",
+    "A video can be up to :size.": "एक वीडियो अधिकतम :size का हो सकता है।"
 }

@@ -24177,5 +24177,11 @@
     "Switch to development": "Alihkan ke pengembangan",
     "Also pay the sessions of weeks not yet locked as development": "Bayar juga sesi dari minggu yang belum dikunci sebagai pengembangan",
     "Band changed from :from to :to (:reason)": "Band diubah dari :from ke :to (:reason)",
-    "Choose a band": "Pilih band"
+    "Choose a band": "Pilih band",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name tidak dapat dikirim. Kirim gambar, video, PDF, Word, Excel, CSV, PowerPoint, teks, atau file ZIP.",
+    ":name is over 1 GB.": ":name lebih dari 1 GB.",
+    "The video did not finish uploading. Send it again.": "Video belum selesai diunggah. Kirim lagi.",
+    "Too many videos are still uploading. Send those first.": "Terlalu banyak video yang masih diunggah. Kirim yang itu dulu.",
+    "This piece of the video came out of order. Send the video again.": "Bagian video ini datang tidak berurutan. Kirim ulang videonya.",
+    "A video can be up to :size.": "Video maksimal :size."
 }

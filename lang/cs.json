@@ -27755,5 +27755,11 @@
     "Switch to development": "Přepnout na vývoj",
     "Also pay the sessions of weeks not yet locked as development": "Zaplatit jako vývoj i relace z dosud neuzamčených týdnů",
     "Band changed from :from to :to (:reason)": "Pásmo změněno z :from na :to (:reason)",
-    "Choose a band": "Vyberte pásmo"
+    "Choose a band": "Vyberte pásmo",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": "Soubor :name nelze odeslat. Posílejte obrázky, videa, PDF, Word, Excel, CSV, PowerPoint, textové soubory nebo ZIP.",
+    ":name is over 1 GB.": "Soubor :name má více než 1 GB.",
+    "The video did not finish uploading. Send it again.": "Video se nedokončilo nahrávat. Pošlete ho znovu.",
+    "Too many videos are still uploading. Send those first.": "Stále se nahrává příliš mnoho videí. Nejprve pošlete ta.",
+    "This piece of the video came out of order. Send the video again.": "Tato část videa dorazila ve špatném pořadí. Pošlete video znovu.",
+    "A video can be up to :size.": "Video může mít nejvýše :size."
 }

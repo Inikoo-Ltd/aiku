@@ -9675,5 +9675,11 @@
     "Switch to development": "Prebaci u razvoj",
     "Also pay the sessions of weeks not yet locked as development": "Platiti kao razvoj i sesije još nezaključanih tjedana",
     "Band changed from :from to :to (:reason)": "Razred promijenjen iz :from u :to (:reason)",
-    "Choose a band": "Odaberite razred"
+    "Choose a band": "Odaberite razred",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": "Datoteku :name nije moguće poslati. Šaljite slike, videozapise, PDF, Word, Excel, CSV, PowerPoint, tekstualne ili ZIP datoteke.",
+    ":name is over 1 GB.": "Datoteka :name veća je od 1 GB.",
+    "The video did not finish uploading. Send it again.": "Videozapis nije do kraja učitan. Pošaljite ga ponovno.",
+    "Too many videos are still uploading. Send those first.": "Još se učitava previše videozapisa. Najprije pošaljite njih.",
+    "This piece of the video came out of order. Send the video again.": "Ovaj dio videozapisa stigao je pogrešnim redoslijedom. Pošaljite videozapis ponovno.",
+    "A video can be up to :size.": "Videozapis može imati najviše :size."
 }

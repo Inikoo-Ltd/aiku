@@ -2079,5 +2079,11 @@
     "Switch to development": "開発に切り替える",
     "Also pay the sessions of weeks not yet locked as development": "まだロックされていない週のセッションも開発として支払う",
     "Band changed from :from to :to (:reason)": "バンドを:fromから:toに変更（:reason）",
-    "Choose a band": "バンドを選択"
+    "Choose a band": "バンドを選択",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name は送信できません。画像、動画、PDF、Word、Excel、CSV、PowerPoint、テキスト、ZIP ファイルを送信してください。",
+    ":name is over 1 GB.": ":name は 1 GB を超えています。",
+    "The video did not finish uploading. Send it again.": "動画のアップロードが完了しませんでした。もう一度送信してください。",
+    "Too many videos are still uploading. Send those first.": "アップロード中の動画が多すぎます。先にそれらを送信してください。",
+    "This piece of the video came out of order. Send the video again.": "動画のこの部分が順番どおりに届きませんでした。動画をもう一度送信してください。",
+    "A video can be up to :size.": "動画は最大 :size までです。"
 }

@@ -10524,5 +10524,11 @@
     "Switch to development": "Naar ontwikkeling zetten",
     "Also pay the sessions of weeks not yet locked as development": "Ook de sessies van nog niet vergrendelde weken als ontwikkeling betalen",
     "Band changed from :from to :to (:reason)": "Schaal gewijzigd van :from naar :to (:reason)",
-    "Choose a band": "Kies een schaal"
+    "Choose a band": "Kies een schaal",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name kan niet worden verzonden. Verstuur afbeeldingen, video's of PDF-, Word-, Excel-, CSV-, PowerPoint-, tekst- of ZIP-bestanden.",
+    ":name is over 1 GB.": ":name is groter dan 1 GB.",
+    "The video did not finish uploading. Send it again.": "De video is niet volledig geüpload. Verstuur hem opnieuw.",
+    "Too many videos are still uploading. Send those first.": "Er worden nog te veel video's geüpload. Verstuur die eerst.",
+    "This piece of the video came out of order. Send the video again.": "Dit deel van de video kwam in de verkeerde volgorde binnen. Verstuur de video opnieuw.",
+    "A video can be up to :size.": "Een video mag maximaal :size zijn."
 }

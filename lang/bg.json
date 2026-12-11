@@ -10069,5 +10069,11 @@
     "Switch to development": "Превключване към разработка",
     "Also pay the sessions of weeks not yet locked as development": "Плащане като разработка и на сесиите от още незаключените седмици",
     "Band changed from :from to :to (:reason)": "Нивото е променено от :from на :to (:reason)",
-    "Choose a band": "Изберете ниво"
+    "Choose a band": "Изберете ниво",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name не може да бъде изпратен. Изпращайте снимки, видеоклипове, PDF, Word, Excel, CSV, PowerPoint, текстови или ZIP файлове.",
+    ":name is over 1 GB.": ":name е над 1 GB.",
+    "The video did not finish uploading. Send it again.": "Видеото не завърши качването. Изпратете го отново.",
+    "Too many videos are still uploading. Send those first.": "Твърде много видеоклипове все още се качват. Първо изпратете тях.",
+    "This piece of the video came out of order. Send the video again.": "Тази част от видеото пристигна в грешен ред. Изпратете видеото отново.",
+    "A video can be up to :size.": "Видеото може да бъде до :size."
 }
