@@ -1,4 +1,8 @@
 {
+    "Converting video": "正在转换视频",
+    "Uploaded. The video is being converted and will appear here in a few minutes. You can close this window, the video box shows when it is ready.": "已上传。视频正在转换，几分钟后将显示在这里。您可以关闭此窗口，视频准备好后会显示在视频框中。",
+    "The conversion is taking longer than usual. If the video does not appear, please upload it again.": "转换时间比平时长。如果视频没有出现，请重新上传。",
+    "The video is ready and saved.": "视频已准备好并已保存。",
     "Everyone seen in the last 90 days, one row per person. Open a person to see each computer.": "过去 90 天内出现过的所有人，每人一行。展开某人可查看其每台电脑。",
     "Everyone seen in the last 90 days, one row per person. Open a person to see each phone.": "过去 90 天内出现过的所有人，每人一行。展开某人可查看其每部手机。",
     "Close all": "全部收起",

@@ -1,4 +1,8 @@
 {
+    "Converting video": "Video wird konvertiert",
+    "Uploaded. The video is being converted and will appear here in a few minutes. You can close this window, the video box shows when it is ready.": "Hochgeladen. Das Video wird konvertiert und erscheint in wenigen Minuten hier. Sie können dieses Fenster schließen, das Videofeld zeigt es an, sobald es fertig ist.",
+    "The conversion is taking longer than usual. If the video does not appear, please upload it again.": "Die Konvertierung dauert länger als üblich. Wenn das Video nicht erscheint, laden Sie es bitte erneut hoch.",
+    "The video is ready and saved.": "Das Video ist fertig und gespeichert.",
     "Everyone seen in the last 90 days, one row per person. Open a person to see each computer.": "Alle, die in den letzten 90 Tagen gesehen wurden, eine Zeile pro Person. Öffnen Sie eine Person, um jeden Computer zu sehen.",
     "Everyone seen in the last 90 days, one row per person. Open a person to see each phone.": "Alle, die in den letzten 90 Tagen gesehen wurden, eine Zeile pro Person. Öffnen Sie eine Person, um jedes Telefon zu sehen.",
     "Close all": "Alle schließen",

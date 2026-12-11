@@ -1,4 +1,8 @@
 {
+    "Converting video": "Konvertuje sa video",
+    "Uploaded. The video is being converted and will appear here in a few minutes. You can close this window, the video box shows when it is ready.": "Nahrané. Video sa konvertuje a o niekoľko minút sa tu zobrazí. Toto okno môžete zavrieť, video sa zobrazí v poli videa, keď bude pripravené.",
+    "The conversion is taking longer than usual. If the video does not appear, please upload it again.": "Konverzia trvá dlhšie ako zvyčajne. Ak sa video nezobrazí, nahrajte ho znova.",
+    "The video is ready and saved.": "Video je pripravené a uložené.",
     "Everyone seen in the last 90 days, one row per person. Open a person to see each computer.": "Všetci, ktorí boli videní za posledných 90 dní, jeden riadok na osobu. Otvorte osobu a uvidíte každý počítač.",
     "Everyone seen in the last 90 days, one row per person. Open a person to see each phone.": "Všetci, ktorí boli videní za posledných 90 dní, jeden riadok na osobu. Otvorte osobu a uvidíte každý telefón.",
     "Close all": "Zavrieť všetko",
