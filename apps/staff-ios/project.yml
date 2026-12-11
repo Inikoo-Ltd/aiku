@@ -13,6 +13,9 @@ packages:
   Sentry:
     url: https://github.com/getsentry/sentry-cocoa
     from: 9.35.0
+  LiveKit:
+    url: https://github.com/livekit/client-sdk-swift
+    from: 2.21.0
 configFiles:
   Debug: Config/Debug.xcconfig
   Release: Config/Release.xcconfig
@@ -85,6 +88,14 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.aiku.hiru$(BUNDLE_ID_SUFFIX)
   Verba:
     templates: [StaffApp]
+    dependencies:
+      - package: LiveKit
+    info:
+      path: Verba/Resources/Info.plist
+      properties:
+        NSMicrophoneUsageDescription: Verba uses the microphone for calls.
+        NSCameraUsageDescription: Verba uses the camera for video calls.
+        UIBackgroundModes: [audio]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.aiku.verba$(BUNDLE_ID_SUFFIX)

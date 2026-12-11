@@ -89,15 +89,6 @@ struct VerbaMeMenu: View {
             VerbaSheetRow(systemImage: "moon", title: theme.mode == .dark ? "Light mode" : "Dark mode") {
                 theme.mode = theme.mode == .dark ? .light : .dark
             }
-            #if DEBUG
-            VerbaSheetRow(systemImage: "phone.arrow.down.left", title: "Preview an incoming call") {
-                tabs.showsMeMenu = false
-                Task {
-                    try? await Task.sleep(for: .seconds(1.2))
-                    VerbaCallCenter.shared.ring(from: 1, isVideo: true, place: "Returns team")
-                }
-            }
-            #endif
             VerbaSheetRow(systemImage: "gearshape", title: "Settings") {
                 tabs.showsMeMenu = false
                 router.open(VerbaRoute.settings)

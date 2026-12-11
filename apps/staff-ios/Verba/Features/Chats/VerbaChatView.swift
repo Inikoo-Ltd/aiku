@@ -188,12 +188,7 @@ struct VerbaChatView: View {
     }
 
     private func startCall(in chat: VerbaChat) {
-        let calls = VerbaCallCenter.shared
-        if let personID = chat.directPersonID {
-            calls.call(personID, isVideo: false)
-        } else {
-            calls.startMeeting(title: store.title(of: chat), ringing: chat.memberIDs.filter { $0 != store.me.id && store.person($0)?.isApp == false })
-        }
+        VerbaCallCenter.shared.start(in: chat, isVideo: false)
     }
 
     private func openThread(_ messageID: Int) {

@@ -346,6 +346,75 @@ struct VerbaAPICallPage: Decodable, Sendable {
     var data: [VerbaAPICallRow]?
 }
 
+struct VerbaAPICallGuest: Decodable, Hashable, Sendable {
+    let ulid: String
+    var name: String?
+}
+
+struct VerbaAPICallInvite: Decodable, Hashable, Sendable {
+    let userId: Int
+    var name: String?
+    var invitedByName: String?
+    var invitedById: Int?
+    var rungAt: String?
+    var state: String?
+}
+
+struct VerbaAPICall: Decodable, Hashable, Sendable {
+    let ulid: String
+    var conversationUlid: String?
+    var conversationType: String?
+    var conversationName: String?
+    var kind: String?
+    var isDirect: Bool?
+    var meetingUrl: String?
+    var meetingLocked: Bool?
+    var guestsWaiting: [VerbaAPICallGuest]?
+    var startedByUserId: Int?
+    var startedByName: String?
+    var elapsedSeconds: Int?
+    var answeredAt: String?
+    var endedAt: String?
+    var outcome: String?
+    var presentUserIds: [Int]?
+    var silencedUserIds: [Int]?
+    var invites: [VerbaAPICallInvite]?
+    var canRecord: Bool?
+    var recordingBy: String?
+
+    var isVideo: Bool { kind == "video" }
+    var isMeeting: Bool { conversationType == "meeting" }
+
+    static func decode(_ text: String) -> VerbaAPICall? {
+        guard let data = text.data(using: .utf8) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try? decoder.decode(VerbaAPICall.self, from: data)
+    }
+}
+
+struct VerbaAPICallJoin: Decodable, Sendable {
+    let call: VerbaAPICall
+    let token: String
+    let url: String
+}
+
+struct VerbaAPICallEnvelope: Decodable, Sendable {
+    let call: VerbaAPICall
+}
+
+struct VerbaAPILiveCalls: Decodable, Sendable {
+    var data: [VerbaAPICall]?
+    var pingSeconds: Int?
+    var ringSeconds: Int?
+}
+
+struct VerbaAPIMeeting: Decodable, Sendable {
+    let url: String
+    let code: String
+    var title: String?
+}
+
 struct VerbaUploadFile: Hashable, Sendable {
     let name: String
     let mimeType: String
@@ -430,6 +499,54 @@ struct VerbaAPI: Sendable {
             query.append(URLQueryItem(name: "filter[missed]", value: "1"))
         }
         return try await client.send(Endpoint(path: path("calls/items"), queryItems: query), as: VerbaAPICallPage.self).data ?? []
+    }
+
+    func liveCalls() async throws -> VerbaAPILiveCalls {
+        try await client.send(Endpoint(path: path("calls/live")), as: VerbaAPILiveCalls.self)
+    }
+
+    func startCall(ulid: String, isVideo: Bool) async throws -> VerbaAPICallJoin {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/calls"), method: .post, body: json(["kind": isVideo ? "video" : "voice"])), as: VerbaAPICallJoin.self)
+    }
+
+    func joinCall(_ callUlid: String) async throws -> VerbaAPICallJoin {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/join"), method: .post), as: VerbaAPICallJoin.self)
+    }
+
+    func createMeeting(title: String) async throws -> VerbaAPIMeeting {
+        try await client.send(Endpoint(path: path("meetings"), method: .post, body: json(["title": title])), as: VerbaAPIMeeting.self)
+    }
+
+    func joinMeeting(code: String) async throws -> VerbaAPICallJoin {
+        try await client.send(Endpoint(path: path("meetings/\(code)/join"), method: .post), as: VerbaAPICallJoin.self)
+    }
+
+    func declineCall(_ callUlid: String) async throws {
+        _ = try await client.send(Endpoint(path: path("calls/\(callUlid)/decline"), method: .post))
+    }
+
+    func leaveCall(_ callUlid: String, isRingTimeout: Bool) async throws {
+        _ = try await client.send(Endpoint(path: path("calls/\(callUlid)/leave"), method: .post, body: json(isRingTimeout ? ["reason": "ring_timeout"] : [:])))
+    }
+
+    func pingCall(_ callUlid: String) async throws {
+        _ = try await client.send(Endpoint(path: path("calls/\(callUlid)/ping"), method: .post))
+    }
+
+    func inviteToCall(_ callUlid: String, userIDs: [Int]) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/invite"), method: .post, body: json(["user_ids": userIDs])), as: VerbaAPICallEnvelope.self).call
+    }
+
+    func setCallRecording(_ callUlid: String, isOn: Bool) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/recording"), method: isOn ? .post : .delete), as: VerbaAPICallEnvelope.self).call
+    }
+
+    func lockMeeting(_ callUlid: String, isLocked: Bool) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/lock"), method: .post, body: json(["locked": isLocked])), as: VerbaAPICallEnvelope.self).call
+    }
+
+    func decideGuest(_ callUlid: String, guestUlid: String, decision: String) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/guests/\(guestUlid)"), method: .post, body: json(["decision": decision])), as: VerbaAPICallEnvelope.self).call
     }
 
     func markCallsSeen() async throws {

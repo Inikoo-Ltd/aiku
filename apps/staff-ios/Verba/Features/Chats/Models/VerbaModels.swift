@@ -234,6 +234,9 @@ struct VerbaCallEntry: Identifiable, Hashable, Sendable {
     var summary: String?
     var isSummaryPending = false
     var transcript: [VerbaTranscriptLine] = []
+    var callUlid: String?
+    var conversationUlid: String?
+    var otherPersonID: Int?
 }
 
 struct VerbaTranscriptLine: Hashable, Sendable {

@@ -2,9 +2,11 @@ import Foundation
 import Observation
 
 struct VerbaIncomingCall: Hashable, Sendable {
+    let ulid: String
     let callerID: Int
+    let callerName: String
     let isVideo: Bool
-    let place: String
+    let place: String?
 }
 
 enum VerbaCallLayout: Hashable, Sendable {
@@ -12,100 +14,170 @@ enum VerbaCallLayout: Hashable, Sendable {
     case focus
 }
 
-enum VerbaCallDataUse: String, CaseIterable, Hashable, Sendable {
-    case auto = "Auto"
-    case lowData = "Low data"
-    case audioOnly = "Audio only"
-}
-
 enum VerbaRingState: Hashable, Sendable {
     case ringing
     case noAnswer
 }
 
+enum VerbaCallPhase: Hashable, Sendable {
+    case connecting
+    case ringing
+    case live
+}
+
 struct VerbaCallChatLine: Identifiable, Hashable, Sendable {
     let id: Int
-    let authorID: Int
+    let authorName: String
+    let isMine: Bool
     let text: String
 }
 
-struct VerbaActiveCall: Sendable {
+struct VerbaActiveCall {
+    var ulid: String?
     var title: String
     var isVideo: Bool
-    var participantIDs: [Int]
-    var mutedIDs: Set<Int> = []
+    var isDirect: Bool
+    var isOutgoing: Bool
+    var phase: VerbaCallPhase = .connecting
+    var tiles: [VerbaCallTile] = []
     var ringing: [Int: VerbaRingState] = [:]
-    var guestWaiting: String?
-    var isRecording = false
+    var ringingNames: [Int: String] = [:]
+    var presentIDs: [Int] = []
+    var guestsWaiting: [VerbaAPICallGuest] = []
+    var meetingURL: String?
+    var isMeeting = false
+    var canRecord = false
+    var recordingBy: String?
     var isLocked = false
     var isMuted = false
     var isCameraOn = false
-    var isSharingScreen = false
-    var isBackgroundBlurred = false
+    var isSpeakerOn = false
     var layout: VerbaCallLayout = .focus
-    var dataUse: VerbaCallDataUse = .auto
     var chat: [VerbaCallChatLine] = []
-    var startedAt = Date.now
+    var chatError: String?
+    var connectedAt: Date?
 
-    var speakerID: Int? { participantIDs.first }
+    var isRecording: Bool { recordingBy != nil }
+    var others: [VerbaCallTile] { tiles.filter { !$0.isLocal } }
+    var me: VerbaCallTile? { tiles.first { $0.isLocal } }
+    var peopleCount: Int { max(tiles.count, 1) }
 }
 
 @MainActor
 @Observable
 final class VerbaCallCenter {
     static let shared = VerbaCallCenter()
-    static let ringSeconds: Double = 3
 
     var incoming: VerbaIncomingCall?
     var active: VerbaActiveCall?
     var isMinimised = false
-    private var nextChatID = 1
+    var notice: String?
+    @ObservationIgnored private var room: VerbaCallRoom?
+    @ObservationIgnored private var pingTask: Task<Void, Never>?
+    @ObservationIgnored private var ringTimeoutTask: Task<Void, Never>?
+    @ObservationIgnored private var incomingTimeoutTask: Task<Void, Never>?
+    @ObservationIgnored private var dismissed: [String: String] = [:]
+    @ObservationIgnored private var pingSeconds = 20
+    @ObservationIgnored private var ringSeconds = 30
+    @ObservationIgnored private var nextChatID = 1
     private let store = VerbaStore.shared
+    private let api = VerbaAPI()
 
     var isShowingCallScreen: Bool {
         incoming != nil || (active != nil && !isMinimised)
     }
 
-    func ring(from personID: Int, isVideo: Bool, place: String) {
-        guard active == nil else { return }
-        incoming = VerbaIncomingCall(callerID: personID, isVideo: isVideo, place: place)
-    }
-
-    func accept(withCamera: Bool) {
-        guard let call = incoming, let caller = store.person(call.callerID) else { return }
-        incoming = nil
-        start(title: caller.name, isVideo: call.isVideo, joined: [caller.id], rung: [], cameraOn: withCamera)
-    }
-
-    func decline() {
-        guard let call = incoming, let caller = store.person(call.callerID) else { return }
-        incoming = nil
-        logCall(title: caller.name, seed: caller.id, isVideo: call.isVideo, outcome: .missed)
-    }
-
-    func callBack(_ entry: VerbaCallEntry) {
-        if let person = store.people.first(where: { $0.name == entry.title && !$0.isApp }) {
-            call(person.id, isVideo: entry.isVideo)
-        } else {
-            startMeeting(title: entry.title, ringing: [])
-        }
+    var meetingLink: String? {
+        active?.meetingURL
     }
 
     func call(_ personID: Int, isVideo: Bool) {
-        guard let person = store.person(personID) else { return }
-        start(title: person.name, isVideo: isVideo, joined: [], rung: [personID], cameraOn: isVideo)
+        guard active == nil, let person = store.person(personID) else { return }
+        begin(title: person.name, isVideo: isVideo, isDirect: true)
+        Task {
+            guard let chatID = await store.directChat(with: personID), let ulid = store.chat(chatID)?.ulid else {
+                fail("Couldn't start the call")
+                return
+            }
+            await connect { try await $0.startCall(ulid: ulid, isVideo: isVideo) }
+        }
+    }
+
+    func start(in chat: VerbaChat, isVideo: Bool) {
+        if let personID = chat.directPersonID {
+            call(personID, isVideo: isVideo)
+            return
+        }
+        guard active == nil, let ulid = chat.ulid else { return }
+        begin(title: store.title(of: chat), isVideo: isVideo, isDirect: false)
+        Task { await connect { try await $0.startCall(ulid: ulid, isVideo: isVideo) } }
     }
 
     func startMeeting(title: String, ringing personIDs: [Int]) {
-        start(title: title, isVideo: true, joined: [], rung: personIDs, cameraOn: false)
+        guard active == nil else { return }
+        begin(title: title, isVideo: true, isDirect: false)
+        active?.isCameraOn = false
+        Task {
+            await connect { api in
+                let meeting = try await api.createMeeting(title: title)
+                return try await api.joinMeeting(code: meeting.code)
+            }
+            if !personIDs.isEmpty {
+                invite(personIDs)
+            }
+        }
     }
 
-    func joinSampleMeeting(title: String, people: [Int] = [1, 2]) {
-        start(title: title, isVideo: true, joined: people, rung: [], cameraOn: false)
-        active?.mutedIDs = Set(people.dropFirst().prefix(1))
-        active?.isRecording = true
-        active?.guestWaiting = "Tom"
-        active?.chat = [VerbaCallChatLine(id: 0, authorID: people.first ?? 1, text: "Sharing the price list now")]
+    func meetingLink(title: String) async -> String? {
+        try? await api.createMeeting(title: title).url
+    }
+
+    static func meetingCode(in link: String) -> String? {
+        let trimmed = link.trimmingCharacters(in: .whitespacesAndNewlines)
+        let afterMarker = trimmed.range(of: "/meet/").map { String(trimmed[$0.upperBound...]) } ?? trimmed
+        let code = afterMarker.split(whereSeparator: { $0 == "/" || $0 == "?" || $0 == "#" }).first.map(String.init) ?? ""
+        return code.count == 24 && code.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) ? code : nil
+    }
+
+    func joinMeeting(code: String) {
+        guard active == nil else { return }
+        begin(title: L10n.text("Meeting"), isVideo: true, isDirect: false)
+        active?.isCameraOn = false
+        Task { await connect { try await $0.joinMeeting(code: code) } }
+    }
+
+    func rejoin(_ entry: VerbaCallEntry) {
+        guard active == nil, let callUlid = entry.callUlid else { return }
+        begin(title: entry.title, isVideo: entry.isVideo, isDirect: entry.otherPersonID != nil)
+        active?.isOutgoing = false
+        Task { await connect { try await $0.joinCall(callUlid) } }
+    }
+
+    func callBack(_ entry: VerbaCallEntry) {
+        if let personID = entry.otherPersonID, store.person(personID) != nil {
+            call(personID, isVideo: entry.isVideo)
+        } else if let ulid = entry.conversationUlid, let chat = store.chats.first(where: { $0.ulid == ulid }) {
+            start(in: chat, isVideo: entry.isVideo)
+        }
+    }
+
+    func accept(withCamera: Bool) {
+        guard let call = incoming else { return }
+        incoming = nil
+        incomingTimeoutTask?.cancel()
+        begin(title: call.place ?? call.callerName, isVideo: call.isVideo, isDirect: call.place == nil)
+        active?.isOutgoing = false
+        active?.isCameraOn = withCamera
+        active?.isSpeakerOn = withCamera
+        Task { await connect { try await $0.joinCall(call.ulid) } }
+    }
+
+    func decline() {
+        guard let call = incoming else { return }
+        incoming = nil
+        incomingTimeoutTask?.cancel()
+        dismissed[call.ulid] = "declined"
+        Task { try? await api.declineCall(call.ulid) }
     }
 
     func minimise() {
@@ -117,91 +189,366 @@ final class VerbaCallCenter {
     }
 
     func hangUp() {
-        guard let call = active else { return }
-        active = nil
-        isMinimised = false
-        let minutes = max(1, Int(Date.now.timeIntervalSince(call.startedAt) / 60))
-        let seed = call.participantIDs.count == 1 ? call.participantIDs[0] : call.title.count
-        logCall(title: call.title, seed: seed, isVideo: call.isVideo, outcome: .answered(minutes: minutes), people: peopleLine(call.participantIDs))
+        leave(isRingTimeout: false)
     }
 
-    func toggleMute() { active?.isMuted.toggle() }
-    func toggleCamera() { active?.isCameraOn.toggle() }
-    func toggleScreenShare() { active?.isSharingScreen.toggle() }
-    func toggleRecording() { active?.isRecording.toggle() }
-    func toggleLock() { active?.isLocked.toggle() }
-    func toggleBackgroundBlur() { active?.isBackgroundBlurred.toggle() }
-    func setLayout(_ layout: VerbaCallLayout) { active?.layout = layout }
-    func setDataUse(_ dataUse: VerbaCallDataUse) { active?.dataUse = dataUse }
-
-    func admitGuest() {
-        active?.guestWaiting = nil
+    func toggleMute() {
+        guard var call = active else { return }
+        call.isMuted.toggle()
+        active = call
+        let isOn = !call.isMuted
+        Task { await room?.setMicrophone(isOn: isOn); refreshTiles() }
     }
 
-    func denyGuest() {
-        active?.guestWaiting = nil
+    func toggleCamera() {
+        guard var call = active else { return }
+        call.isCameraOn.toggle()
+        active = call
+        let isOn = call.isCameraOn
+        Task { await room?.setCamera(isOn: isOn); refreshTiles() }
+    }
+
+    func toggleSpeaker() {
+        guard var call = active else { return }
+        call.isSpeakerOn.toggle()
+        active = call
+        room?.setSpeaker(isOn: call.isSpeakerOn)
+    }
+
+    func toggleRecording() {
+        guard let call = active, let ulid = call.ulid, call.canRecord else { return }
+        let isOn = !call.isRecording
+        update(ulid) { try await $0.setCallRecording(ulid, isOn: isOn) }
+    }
+
+    func toggleLock() {
+        guard let call = active, let ulid = call.ulid, call.isMeeting else { return }
+        let isLocked = !call.isLocked
+        update(ulid) { try await $0.lockMeeting(ulid, isLocked: isLocked) }
+    }
+
+    func setLayout(_ layout: VerbaCallLayout) {
+        active?.layout = layout
+    }
+
+    func admitGuest(_ guest: VerbaAPICallGuest) {
+        decide(guest, decision: "admit")
+    }
+
+    func denyGuest(_ guest: VerbaAPICallGuest) {
+        decide(guest, decision: "deny")
     }
 
     func ringIntoCall(_ personID: Int) {
-        guard active != nil, active?.participantIDs.contains(personID) == false else { return }
+        guard active != nil, active?.ringing[personID] != .ringing else { return }
         active?.ringing[personID] = .ringing
-        answerLater([personID])
+        active?.ringingNames[personID] = store.person(personID)?.name
+        invite([personID])
     }
 
     func sendChat(_ text: String) {
-        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty, active != nil else { return }
-        active?.chat.append(VerbaCallChatLine(id: nextChatID, authorID: store.me.id, text: body))
-        nextChatID += 1
+        let body = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(VerbaCallRoom.maxChatLength))
+        guard !body.isEmpty, active?.isDirect == false, let room else { return }
+        active?.chatError = nil
+        Task {
+            guard await room.sendChat(body) else {
+                active?.chatError = L10n.text("The message was not sent. Try again.")
+                return
+            }
+            appendChat(name: store.me.name, isMine: true, text: body)
+        }
     }
 
-    var meetingLink: String {
-        let slug = (active?.title ?? "meeting").lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: "-")
-        return "https://aiku.io/vx/meet/\(slug)"
+    func refreshLive() async {
+        guard store.callsEnabled, store.identity != nil, let answer = try? await api.liveCalls() else { return }
+        pingSeconds = answer.pingSeconds ?? pingSeconds
+        ringSeconds = answer.ringSeconds ?? ringSeconds
+        for call in answer.data ?? [] {
+            apply(call)
+        }
     }
 
-    private func start(title: String, isVideo: Bool, joined: [Int], rung: [Int], cameraOn: Bool) {
+    func receive(_ event: LiveEvent) {
+        guard let call = VerbaAPICall.decode(event.data) else { return }
+        apply(call)
+    }
+
+    private func apply(_ call: VerbaAPICall) {
+        if active?.ulid == call.ulid {
+            follow(call)
+        }
+        if incoming?.ulid == call.ulid, !isRingingMe(call) {
+            incoming = nil
+            incomingTimeoutTask?.cancel()
+        } else if incoming == nil, active == nil, isRingingMe(call) {
+            ring(call)
+        }
+    }
+
+    private func isRingingMe(_ call: VerbaAPICall) -> Bool {
+        guard let me = store.identity?.myUserID, call.endedAt == nil else { return false }
+        let present = call.presentUserIds ?? []
+        if present.contains(me) || (call.silencedUserIds ?? []).contains(me) || dismissed[call.ulid] == "declined" {
+            return false
+        }
+        if let invite = call.invites?.first(where: { $0.userId == me }) {
+            return invite.state == "ringing" && dismissed[call.ulid] != (invite.rungAt ?? "")
+        }
+        guard call.conversationType == "dm", call.startedByUserId != me, dismissed[call.ulid] == nil else { return false }
+        return (call.elapsedSeconds ?? 0) < ringSeconds
+    }
+
+    private func ring(_ call: VerbaAPICall) {
+        guard let identity = store.identity else { return }
+        let me = identity.myUserID
+        let invite = call.invites?.first { $0.userId == me }
+        let callerUserID = invite?.invitedById ?? call.startedByUserId
+        let callerID = identity.local(callerUserID)
+        let callerName = store.person(callerID)?.name ?? invite?.invitedByName ?? call.startedByName ?? ""
+        let place = call.conversationType == "dm" ? nil : call.conversationName
+        incoming = VerbaIncomingCall(ulid: call.ulid, callerID: callerID, callerName: callerName, isVideo: call.isVideo, place: place)
+        let ulid = call.ulid
+        let marker = invite?.rungAt ?? "rung"
+        let seconds = max(5, ringSeconds - (invite == nil ? (call.elapsedSeconds ?? 0) : 0))
+        incomingTimeoutTask?.cancel()
+        incomingTimeoutTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled, let self, self.incoming?.ulid == ulid else { return }
+            self.incoming = nil
+            self.dismissed[ulid] = marker
+        }
+    }
+
+    private func follow(_ call: VerbaAPICall) {
+        guard var active, let identity = store.identity else { return }
+        let me = identity.myUserID
+        active.isVideo = active.isVideo || call.isVideo
+        active.isMeeting = call.isMeeting
+        active.isDirect = call.isDirect ?? active.isDirect
+        if active.isDirect {
+            active.chat = []
+        }
+        active.meetingURL = call.meetingUrl
+        active.isLocked = call.meetingLocked ?? false
+        active.guestsWaiting = call.guestsWaiting ?? []
+        active.canRecord = call.canRecord ?? false
+        active.recordingBy = call.recordingBy
+        active.presentIDs = (call.presentUserIds ?? []).filter { $0 != me }.map(identity.local)
+        if !call.isMeeting, let name = call.conversationName, !name.isEmpty, !active.isDirect {
+            active.title = name
+        }
+        var ringing: [Int: VerbaRingState] = [:]
+        var names: [Int: String] = [:]
+        for invite in call.invites ?? [] where !(call.presentUserIds ?? []).contains(invite.userId) {
+            let id = identity.local(invite.userId)
+            ringing[id] = invite.state == "ringing" ? .ringing : .noAnswer
+            names[id] = store.person(id)?.name ?? invite.name
+        }
+        active.ringing = ringing
+        active.ringingNames = names
+        if active.phase == .ringing, !active.presentIDs.isEmpty {
+            active.phase = .live
+            active.connectedAt = active.connectedAt ?? .now
+            ringTimeoutTask?.cancel()
+        }
+        self.active = active
+        if call.endedAt != nil {
+            finish(notice: endNotice(call.outcome, wasAnswered: call.answeredAt != nil))
+        }
+    }
+
+    private func endNotice(_ outcome: String?, wasAnswered: Bool) -> String {
+        if wasAnswered { return "Call ended" }
+        switch outcome {
+        case "declined": return "Call declined"
+        case "missed", "cancelled": return "No answer"
+        default: return "Call ended"
+        }
+    }
+
+    private func begin(title: String, isVideo: Bool, isDirect: Bool) {
         incoming = nil
         isMinimised = false
-        var call = VerbaActiveCall(title: title, isVideo: isVideo, participantIDs: joined)
-        call.isCameraOn = cameraOn
-        for id in rung {
-            call.ringing[id] = .ringing
-        }
+        notice = nil
+        var call = VerbaActiveCall(title: title, isVideo: isVideo, isDirect: isDirect, isOutgoing: true)
+        call.isCameraOn = isVideo
+        call.isSpeakerOn = isVideo
         active = call
-        answerLater(rung)
     }
 
-    private func answerLater(_ personIDs: [Int]) {
-        guard !personIDs.isEmpty else { return }
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Self.ringSeconds))
-            self?.settleRinging(personIDs)
+    private func connect(_ request: @escaping @Sendable (VerbaAPI) async throws -> VerbaAPICallJoin) async {
+        let join: VerbaAPICallJoin
+        do {
+            join = try await request(api)
+        } catch {
+            fail(failureText(error))
+            return
+        }
+        guard active != nil else {
+            try? await api.leaveCall(join.call.ulid, isRingTimeout: false)
+            return
+        }
+        active?.ulid = join.call.ulid
+        follow(join.call)
+        guard active != nil else { return }
+        let room = VerbaCallRoom(events: VerbaCallRoomEvents(
+            changed: { [weak self] in self?.roomChanged() },
+            disconnected: { [weak self] in self?.roomDisconnected() },
+            chat: { [weak self] identity, name, text in self?.receiveChat(identity: identity, name: name, text: text) }
+        ))
+        self.room = room
+        do {
+            try await room.connect(url: join.url, token: join.token)
+        } catch {
+            self.room = nil
+            try? await api.leaveCall(join.call.ulid, isRingTimeout: false)
+            fail("Couldn't connect the call")
+            return
+        }
+        guard let call = active else {
+            await room.disconnect()
+            return
+        }
+        room.setSpeaker(isOn: call.isSpeakerOn)
+        let isWaiting = call.isOutgoing && call.isDirect && !room.hasOthers && call.presentIDs.isEmpty
+        active?.phase = isWaiting ? .ringing : .live
+        active?.connectedAt = isWaiting ? nil : .now
+        refreshTiles()
+        startPinging(join.call.ulid)
+        if isWaiting {
+            startRingTimeout()
+        }
+        await room.setMicrophone(isOn: !call.isMuted)
+        if call.isCameraOn {
+            await room.setCamera(isOn: true)
+        }
+        refreshTiles()
+    }
+
+    private func serverMessage(_ error: Error) -> String? {
+        switch error as? APIError {
+        case .validation(let message, _, _), .rejected(let message, _), .tooManyAttempts(let message):
+            message.isEmpty ? nil : message
+        default:
+            nil
         }
     }
 
-    private func settleRinging(_ personIDs: [Int]) {
-        guard var call = active else { return }
-        for id in personIDs where call.ringing[id] == .ringing {
-            if store.person(id)?.isOnline == true {
-                call.ringing[id] = nil
-                call.participantIDs.append(id)
-            } else {
-                call.ringing[id] = .noAnswer
+    private func failureText(_ error: Error) -> String {
+        serverMessage(error) ?? "Couldn't start the call"
+    }
+
+    private func fail(_ text: String) {
+        active = nil
+        isMinimised = false
+        notice = text
+    }
+
+    private func roomChanged() {
+        guard active != nil else { return }
+        refreshTiles()
+        if active?.phase == .ringing, room?.hasOthers == true {
+            active?.phase = .live
+            active?.connectedAt = .now
+            ringTimeoutTask?.cancel()
+        }
+    }
+
+    private func roomDisconnected() {
+        guard active != nil, room != nil else { return }
+        leave(isRingTimeout: false)
+    }
+
+    private func refreshTiles() {
+        guard let room, active != nil else { return }
+        let identity = store.identity
+        active?.tiles = room.tiles { value in
+            guard let userID = Int(value) else { return nil }
+            return identity?.local(userID)
+        }
+    }
+
+    private func receiveChat(identity: String, name: String, text: String) {
+        guard active?.isDirect == false else { return }
+        appendChat(name: name, isMine: false, text: text)
+    }
+
+    private func appendChat(name: String, isMine: Bool, text: String) {
+        active?.chat.append(VerbaCallChatLine(id: nextChatID, authorName: name, isMine: isMine, text: text))
+        nextChatID += 1
+        if let count = active?.chat.count, count > 300 {
+            active?.chat.removeFirst(count - 300)
+        }
+    }
+
+    private func startPinging(_ ulid: String) {
+        pingTask?.cancel()
+        let seconds = pingSeconds
+        let api = api
+        pingTask = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(seconds))
+                guard !Task.isCancelled else { return }
+                try? await api.pingCall(ulid)
             }
         }
-        active = call
     }
 
-    private func peopleLine(_ ids: [Int]) -> String? {
-        let names = ids.compactMap { store.person($0)?.name }
-        return names.count > 1 ? names.joined(separator: ", ") : nil
+    private func startRingTimeout() {
+        ringTimeoutTask?.cancel()
+        let seconds = ringSeconds + 5
+        ringTimeoutTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled, let self, self.active?.phase == .ringing else { return }
+            self.leave(isRingTimeout: true)
+        }
     }
 
-    private func logCall(title: String, seed: Int, isVideo: Bool, outcome: VerbaCallOutcome, people: String? = nil) {
-        let initials = title.split(separator: " ").prefix(2).compactMap { $0.first.map(String.init) }.joined().uppercased()
-        let id = (store.calls.map(\.id).max() ?? 0) + 1
-        let time = Date.now.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-        store.calls.insert(VerbaCallEntry(id: id, title: title, initials: initials, colourSeed: seed, isVideo: isVideo, outcome: outcome, time: "Today \(time)", people: people), at: 0)
+    private func invite(_ personIDs: [Int]) {
+        guard let ulid = active?.ulid, let identity = store.identity else { return }
+        let userIDs = personIDs.map(identity.remote)
+        update(ulid) { try await $0.inviteToCall(ulid, userIDs: userIDs) }
+    }
+
+    private func decide(_ guest: VerbaAPICallGuest, decision: String) {
+        guard let ulid = active?.ulid else { return }
+        active?.guestsWaiting.removeAll { $0.ulid == guest.ulid }
+        update(ulid) { try await $0.decideGuest(ulid, guestUlid: guest.ulid, decision: decision) }
+    }
+
+    private func update(_ ulid: String, _ request: @escaping @Sendable (VerbaAPI) async throws -> VerbaAPICall) {
+        let api = api
+        Task {
+            do {
+                let call = try await request(api)
+                if active?.ulid == ulid {
+                    follow(call)
+                }
+            } catch {
+                notice = serverMessage(error) ?? "Couldn't update the call"
+            }
+        }
+    }
+
+    private func leave(isRingTimeout: Bool) {
+        guard let call = active else { return }
+        if let ulid = call.ulid {
+            Task { try? await api.leaveCall(ulid, isRingTimeout: isRingTimeout) }
+        }
+        finish(notice: isRingTimeout ? "No answer" : nil)
+    }
+
+    private func finish(notice: String?) {
+        pingTask?.cancel()
+        ringTimeoutTask?.cancel()
+        let room = room
+        self.room = nil
+        active = nil
+        isMinimised = false
+        self.notice = notice
+        Task {
+            await room?.disconnect()
+            await store.loadCalls()
+        }
     }
 }

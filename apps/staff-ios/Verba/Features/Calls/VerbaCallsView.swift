@@ -141,7 +141,7 @@ struct VerbaCallsView: View {
                     switch call.outcome {
                     case .live:
                         VerbaPrimaryButton(title: "Rejoin", isCompact: true) {
-                            calls.joinSampleMeeting(title: call.title, people: [2, 3, 4])
+                            calls.rejoin(call)
                         }
                     case .missed, .noAnswer:
                         VerbaSecondaryButton(title: "Call back", systemImage: "phone") {
