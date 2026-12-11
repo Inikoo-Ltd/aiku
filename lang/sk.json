@@ -10639,6 +10639,7 @@
     "Slack returned a kind of permission aiku cannot keep, so nothing was connected": "Slack vrátil typ oprávnenia, ktorý aiku nemôže uchovať, preto sa nič neprepojilo",
     "That Slack account belongs to another workspace, so nothing was connected": "Tento účet Slack patrí do iného pracovného priestoru, preto sa nič neprepojilo",
     "Slack signed you in as :signed_in, but your aiku user is linked to :linked, so nothing was connected. Sign out of Slack in this browser, sign in as :linked and try again": "Slack vás prihlásil ako :signed_in, ale váš používateľ aiku je prepojený s :linked, preto sa nič neprepojilo. Odhláste sa zo Slacku v tomto prehliadači, prihláste sa ako :linked a skúste to znova",
+    "another Slack account": "iný účet Slack",
     "The connection request was not valid or had expired. Nothing was connected; please try again": "Žiadosť o prepojenie nebola platná alebo vypršala. Nič sa neprepojilo; skúste to znova",
     "The texts you agreed to have changed. Nothing changed; please read them again and try once more": "Texty, s ktorými ste súhlasili, sa zmenili. Nič sa nezmenilo; prečítajte si ich znova a skúste to ešte raz",
     "You did not give permission in Slack, so nothing changed: your private conversations stay where they are": "V Slacku ste neudelili oprávnenie, preto sa nič nezmenilo: vaše súkromné konverzácie zostávajú tam, kde sú",

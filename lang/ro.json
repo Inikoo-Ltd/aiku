@@ -4911,6 +4911,7 @@
     "Slack returned a kind of permission aiku cannot keep, so nothing was connected": "Slack a returnat un tip de permisiune pe care aiku nu îl poate păstra, așa că nu a fost conectat nimic",
     "That Slack account belongs to another workspace, so nothing was connected": "Acel cont Slack aparține altui spațiu de lucru, așa că nu a fost conectat nimic",
     "Slack signed you in as :signed_in, but your aiku user is linked to :linked, so nothing was connected. Sign out of Slack in this browser, sign in as :linked and try again": "Slack v-a autentificat ca :signed_in, dar utilizatorul dumneavoastră aiku este asociat cu :linked, așa că nu a fost conectat nimic. Deconectați-vă din Slack în acest browser, autentificați-vă ca :linked și încercați din nou",
+    "another Slack account": "alt cont Slack",
     "The connection request was not valid or had expired. Nothing was connected; please try again": "Cererea de conectare nu era validă sau expirase. Nu a fost conectat nimic; vă rugăm să încercați din nou",
     "The texts you agreed to have changed. Nothing changed; please read them again and try once more": "Textele cu care ați fost de acord s-au schimbat. Nu s-a modificat nimic; vă rugăm să le citiți din nou și să încercați încă o dată",
     "You did not give permission in Slack, so nothing changed: your private conversations stay where they are": "Nu ați acordat permisiunea în Slack, așa că nu s-a schimbat nimic: conversațiile dumneavoastră private rămân unde sunt",

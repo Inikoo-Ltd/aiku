@@ -10833,6 +10833,7 @@
     "Slack returned a kind of permission aiku cannot keep, so nothing was connected": "Slack 返回了一种 aiku 无法保存的权限，因此未连接任何内容",
     "That Slack account belongs to another workspace, so nothing was connected": "该 Slack 账户属于另一个工作区，因此未连接任何内容",
     "Slack signed you in as :signed_in, but your aiku user is linked to :linked, so nothing was connected. Sign out of Slack in this browser, sign in as :linked and try again": "Slack 以 :signed_in 身份为您登录，但您的 aiku 用户关联的是 :linked，因此未连接任何内容。请在此浏览器中退出 Slack，以 :linked 身份登录后重试",
+    "another Slack account": "另一个 Slack 账户",
     "The connection request was not valid or had expired. Nothing was connected; please try again": "连接请求无效或已过期。未连接任何内容；请重试",
     "The texts you agreed to have changed. Nothing changed; please read them again and try once more": "您同意过的文本已有变化。未作任何更改；请重新阅读后再试一次",
     "You did not give permission in Slack, so nothing changed: your private conversations stay where they are": "您未在 Slack 中授权，因此没有任何变化：您的私密对话保持原样",

@@ -10632,6 +10632,7 @@
     "Slack returned a kind of permission aiku cannot keep, so nothing was connected": "Slack devolvió un tipo de permiso que aiku no puede conservar, así que no se ha conectado nada",
     "That Slack account belongs to another workspace, so nothing was connected": "Esa cuenta de Slack pertenece a otro espacio de trabajo, así que no se ha conectado nada",
     "Slack signed you in as :signed_in, but your aiku user is linked to :linked, so nothing was connected. Sign out of Slack in this browser, sign in as :linked and try again": "Slack le ha conectado como :signed_in, pero su usuario de aiku está vinculado a :linked, así que no se ha conectado nada. Cierre la sesión de Slack en este navegador, inicie sesión como :linked e inténtelo de nuevo",
+    "another Slack account": "otra cuenta de Slack",
     "The connection request was not valid or had expired. Nothing was connected; please try again": "La solicitud de conexión no era válida o había caducado. No se ha conectado nada; por favor, inténtelo de nuevo",
     "The texts you agreed to have changed. Nothing changed; please read them again and try once more": "Los textos que aceptó han cambiado. No ha cambiado nada; por favor, léalos de nuevo e inténtelo otra vez",
     "You did not give permission in Slack, so nothing changed: your private conversations stay where they are": "No dio permiso en Slack, así que no ha cambiado nada: sus conversaciones privadas se quedan donde están",
