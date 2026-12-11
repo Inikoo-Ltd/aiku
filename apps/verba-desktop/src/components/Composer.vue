@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { MENTION_MARK, markEveryoneMentions, notifiesEveryone } from "../state/slackMentions"
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { entryForCode, findEmoji, loadEmoji, preloadEmojiWhenIdle, withTone, type EmojiEntry } from "../state/emojiData"
 import { emojiPreferences, loadEmojiPreferences, rememberEmoji } from "../state/emojiPreferences"
 import { fileTypeOf } from "../state/fileTypes"
 import { openPreview, previewKindOf, type PreviewKind } from "../state/preview"
+import { replaceText } from "../state/textField"
 import { firstProblemOf, polishText, postSlackMessage, scheduleMessage, scheduleSlackMessage, searchSlackPeople } from "../api/verba"
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
@@ -81,6 +82,22 @@ watch(files, (current) => {
 }, { deep: true })
 
 onBeforeUnmount(() => localUrls.forEach((url) => URL.revokeObjectURL(url)))
+
+function fitToText() {
+    const element = textarea.value
+    if (!element) {
+        return
+    }
+    element.style.height = "auto"
+    element.style.height = `${element.scrollHeight}px`
+}
+
+watch(draft, () => void nextTick(fitToText))
+onMounted(() => {
+    fitToText()
+    window.addEventListener("resize", fitToText)
+})
+onBeforeUnmount(() => window.removeEventListener("resize", fitToText))
 const isSending = ref(false)
 const problem = ref<string | null>(null)
 const openPanel = ref<"emoji" | "gif" | "format" | "later" | null>(null)
@@ -133,11 +150,11 @@ function replaceBeforeCaret(length: number, text: string) {
     const element = textarea.value
     const caret = element?.selectionStart ?? draft.value.length
     const start = caret - length
+    if (element) {
+        replaceText(element, start, caret, text)
+        return
+    }
     draft.value = draft.value.slice(0, start) + text + draft.value.slice(caret)
-    void nextTick(() => {
-        element?.focus()
-        element?.setSelectionRange(start + text.length, start + text.length)
-    })
 }
 
 function chooseEmoji(entry: EmojiEntry) {
@@ -253,12 +270,11 @@ function insertAtCaret(text: string, selectInside = 0) {
     const element = textarea.value
     const start = element?.selectionStart ?? draft.value.length
     const end = element?.selectionEnd ?? draft.value.length
+    if (element) {
+        replaceText(element, start, end, text, start + text.length - selectInside)
+        return
+    }
     draft.value = draft.value.slice(0, start) + text + draft.value.slice(end)
-    void nextTick(() => {
-        element?.focus()
-        const caret = start + text.length - selectInside
-        element?.setSelectionRange(caret, caret)
-    })
 }
 
 function wrapSelection(before: string, after = before) {
@@ -266,12 +282,12 @@ function wrapSelection(before: string, after = before) {
     const start = element?.selectionStart ?? draft.value.length
     const end = element?.selectionEnd ?? draft.value.length
     const selected = draft.value.slice(start, end)
-    draft.value = draft.value.slice(0, start) + before + selected + after + draft.value.slice(end)
     openPanel.value = null
-    void nextTick(() => {
-        element?.focus()
-        element?.setSelectionRange(start + before.length, start + before.length + selected.length)
-    })
+    if (element) {
+        replaceText(element, start, end, before + selected + after, start + before.length, start + before.length + selected.length)
+        return
+    }
+    draft.value = draft.value.slice(0, start) + before + selected + after + draft.value.slice(end)
 }
 
 const FORMATTING_SHOWN = "verba.formatting-shown"
@@ -292,19 +308,22 @@ function listSelection(isNumbered: boolean) {
     const end = nextBreak === -1 ? draft.value.length : nextBreak
     const lines = draft.value.slice(start, end).split("\n").map((line, index) => `${isNumbered ? `${index + 1}.` : "•"} ${line.replace(/^(\d+\.|•|-)\s+/, "")}`)
     const replaced = lines.join("\n")
+    if (element) {
+        replaceText(element, start, end, replaced)
+        return
+    }
     draft.value = draft.value.slice(0, start) + replaced + draft.value.slice(end)
-    void nextTick(() => {
-        element?.focus()
-        element?.setSelectionRange(start + replaced.length, start + replaced.length)
-    })
 }
 
 function quoteSelection() {
     const element = textarea.value
     const start = draft.value.lastIndexOf("\n", (element?.selectionStart ?? 0) - 1) + 1
-    draft.value = `${draft.value.slice(0, start)}> ${draft.value.slice(start)}`
     openPanel.value = null
-    element?.focus()
+    if (element) {
+        replaceText(element, start, start, "> ")
+        return
+    }
+    draft.value = `${draft.value.slice(0, start)}> ${draft.value.slice(start)}`
 }
 
 function onInput() {
@@ -329,11 +348,11 @@ function toggleMention() {
         const added = insertedMention
         const stillThere = !!added && caret === added.at + added.text.length && draft.value.slice(added.at, caret) === added.text
         if (added && stillThere && mentionQuery.value === "") {
-            draft.value = draft.value.slice(0, added.at) + draft.value.slice(caret)
-            void nextTick(() => {
-                element?.focus()
-                element?.setSelectionRange(added.at, added.at)
-            })
+            if (element) {
+                replaceText(element, added.at, caret, "")
+            } else {
+                draft.value = draft.value.slice(0, added.at) + draft.value.slice(caret)
+            }
         }
         insertedMention = null
         mentionQuery.value = null
@@ -358,13 +377,13 @@ function chooseMention(handle: string, slackId?: string) {
     const element = textarea.value
     const caret = element?.selectionStart ?? draft.value.length
     const start = draft.value.slice(0, caret).lastIndexOf("@")
-    draft.value = `${draft.value.slice(0, start)}@${handle} ${draft.value.slice(caret)}`
     mentionQuery.value = null
-    void nextTick(() => {
-        element?.focus()
-        const position = start + handle.length + 2
-        element?.setSelectionRange(position, position)
-    })
+    if (element) {
+        replaceText(element, start, caret, `@${handle} `)
+        mentionQuery.value = null
+        return
+    }
+    draft.value = `${draft.value.slice(0, start)}@${handle} ${draft.value.slice(caret)}`
 }
 
 function addFiles(incoming: FileList | File[]) {
@@ -1010,7 +1029,8 @@ textarea {
     padding: 10px 14px 4px;
     min-height: 44px;
     color: var(--chat-text);
-    max-height: 200px;
+    max-height: 50vh;
+    overflow-y: auto;
     font-size: 15px;
     line-height: 1.46;
 }
