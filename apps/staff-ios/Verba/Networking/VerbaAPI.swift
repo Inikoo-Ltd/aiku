@@ -357,6 +357,40 @@ struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
     var purpose: String?
     var memberCount: Int?
     var write: VerbaAPISlackWrite?
+    var bookmarks: [VerbaAPISlackBookmark]?
+}
+
+struct VerbaAPISlackBookmark: Decodable, Hashable, Sendable {
+    let id: Int
+    var title: String?
+    var url: String?
+}
+
+struct VerbaAPISlackHit: Decodable, Hashable, Sendable {
+    struct Channel: Decodable, Hashable, Sendable {
+        let id: Int
+        var name: String?
+    }
+
+    struct Author: Decodable, Hashable, Sendable {
+        var name: String?
+        var isBot: Bool?
+    }
+
+    struct Segment: Decodable, Hashable, Sendable {
+        var text: String?
+    }
+
+    let id: Int
+    var ts: String?
+    var channel: Channel?
+    var author: Author?
+    var sentAt: String?
+    var segments: [Segment]?
+}
+
+struct VerbaAPISlackHits: Decodable, Sendable {
+    var data: [VerbaAPISlackHit]?
 }
 
 struct VerbaAPISlackThread: Decodable, Sendable {
@@ -986,6 +1020,19 @@ struct VerbaAPI: Sendable {
 
     func deleteSlack(channelID: Int, ts: String) async throws {
         _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .delete, body: json(["ts": ts])))
+    }
+
+    func markAllSlackRead() async throws {
+        _ = try await client.send(Endpoint(path: path("slack-read-all"), method: .post))
+    }
+
+    func sendTyping(ulid: String) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/typing"), method: .post))
+    }
+
+    func slackSearch(query: String, filters: [URLQueryItem]) async throws -> [VerbaAPISlackHit] {
+        let items = filters + [URLQueryItem(name: "q", value: query)]
+        return try await client.send(Endpoint(path: path("slack-search"), queryItems: items), as: VerbaAPISlackHits.self).data ?? []
     }
 
     func markSlackRead(channelID: Int, ts: String) async throws {

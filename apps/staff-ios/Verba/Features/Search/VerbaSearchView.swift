@@ -8,6 +8,10 @@ struct VerbaSearchView: View {
     @FocusState private var isFocused: Bool
     private let store = VerbaStore.shared
 
+    init(chatID: String? = nil) {
+        _filter = State(initialValue: VerbaSearchFilter(chatID: chatID))
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {

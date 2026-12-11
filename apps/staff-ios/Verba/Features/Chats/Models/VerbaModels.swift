@@ -66,7 +66,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var memberIDs: [Int] = []
     var memberCount: Int = 0
     var topic: String?
-    var bookmarks: [String] = []
+    var bookmarks: [VerbaBookmark] = []
     var isMember = true
     var isArchived = false
     var ulid: String?
@@ -251,6 +251,17 @@ struct VerbaCallEntry: Identifiable, Hashable, Sendable {
     var callUlid: String?
     var conversationUlid: String?
     var otherPersonID: Int?
+}
+
+struct VerbaBookmark: Identifiable, Hashable, Sendable {
+    let id: Int
+    let title: String
+    let url: URL?
+}
+
+struct VerbaTypist: Hashable, Sendable {
+    let name: String
+    let until: Date
 }
 
 struct VerbaEditedVersion: Hashable, Sendable {

@@ -17,6 +17,8 @@ final class VerbaStore {
     }
 
     var people: [VerbaPerson] = [VerbaPerson(id: meID, name: "", handle: "", isOnline: true)]
+    var typists: [String: [Int: VerbaTypist]] = [:]
+    private var lastTypingSent: [String: Date] = [:]
     var chats: [VerbaChat] = []
     var messages: [String: [VerbaMessage]] = [:]
     var threadReplies: [Int: [VerbaMessage]] = [:]
@@ -159,6 +161,7 @@ final class VerbaStore {
                 update(chatID) {
                     $0.topic = answer.channel?.topic ?? answer.channel?.purpose ?? $0.topic
                     $0.memberCount = answer.channel?.memberCount ?? $0.memberCount
+                    $0.bookmarks = (answer.channel?.bookmarks ?? []).map { VerbaBookmark(id: $0.id, title: $0.title ?? "", url: $0.url.flatMap(URL.init(string:))) }
                 }
                 for row in answer.data ?? [] {
                     if let ts = row.ts {
@@ -266,12 +269,42 @@ final class VerbaStore {
         if let ulid = filter.chatID.flatMap(chat)?.ulid { items.append(URLQueryItem(name: "conversation", value: ulid)) }
         if let days = filter.after.maxDaysAgo { items.append(URLQueryItem(name: "after", value: Self.isoDay(daysAgo: days))) }
         if let days = filter.before.minDaysAgo { items.append(URLQueryItem(name: "before", value: Self.isoDay(daysAgo: days - 1))) }
+        let deskChannelID = filter.chatID.flatMap(chat)?.slackChannelID
+        let searchesVerba = deskChannelID == nil
+        let searchesSlack = words.count >= 2 && !filter.isFromMe && filter.personID == nil && (filter.chatID == nil || deskChannelID != nil)
+        var slackItems: [URLQueryItem] = []
+        if let deskChannelID { slackItems.append(URLQueryItem(name: "channel", value: String(deskChannelID))) }
+        if filter.hasFile { slackItems.append(URLQueryItem(name: "has_file", value: "1")) }
+        if let days = filter.after.maxDaysAgo { slackItems.append(URLQueryItem(name: "from", value: Self.isoDay(daysAgo: days))) }
+        if let days = filter.before.minDaysAgo { slackItems.append(URLQueryItem(name: "to", value: Self.isoDay(daysAgo: days))) }
         isSearching = true
         defer { isSearching = false }
         do {
-            let hits = try await api.search(query: words.count >= 2 ? words : "", filters: items)
+            let api = api
+            async let verbaHits = searchesVerba ? api.search(query: words.count >= 2 ? words : "", filters: items) : []
+            async let slackHits = searchesSlack ? api.slackSearch(query: words, filters: slackItems) : []
             let map = ulidToChatID
-            searchResults = hits.compactMap { VerbaRemote.searchHit($0, identity: identity, ulidToChatID: map) }
+            var found = try await verbaHits.compactMap { VerbaRemote.searchHit($0, identity: identity, ulidToChatID: map) }
+            let deskHits = (try? await slackHits) ?? []
+            for hit in deskHits {
+                guard let channelID = hit.channel?.id else { continue }
+                let chatID = "slack-\(channelID)"
+                guard chat(chatID) != nil else { continue }
+                let authorID = Self.slackGuestID(for: hit.author?.name ?? "")
+                if person(authorID) == nil {
+                    let name = hit.author?.name ?? "Slack"
+                    people.append(VerbaPerson(id: authorID, name: name, handle: name.lowercased().replacingOccurrences(of: " ", with: "."), isOnline: false, isApp: hit.author?.isBot == true))
+                }
+                let sent = VerbaRemote.date(hit.sentAt)
+                found.append((chatID, VerbaMessage(
+                    id: hit.id,
+                    authorID: authorID,
+                    day: VerbaRemote.dayLabel(sent),
+                    time: VerbaRemote.time(sent),
+                    body: (hit.segments ?? []).compactMap(\.text).joined()
+                )))
+            }
+            searchResults = found
             searchProblem = nil
         } catch is CancellationError {
             return
@@ -457,6 +490,72 @@ final class VerbaStore {
         }
         update(chatID) { $0.isArchived = true }
         return nil
+    }
+
+    func markAllRead(_ chatIDs: [String]) {
+        var hasDesk = false
+        for chatID in chatIDs {
+            guard let chat = chat(chatID), chat.unread > 0 || chat.hasMention else { continue }
+            if chat.slackChannelID != nil {
+                hasDesk = true
+                update(chatID) {
+                    $0.unread = 0
+                    $0.hasMention = false
+                }
+            } else {
+                markRead(chatID)
+            }
+        }
+        if hasDesk {
+            run { try await $0.markAllSlackRead() }
+        }
+    }
+
+    func typingLine(in chatID: String) -> String? {
+        let now = Date()
+        let names = (typists[chatID] ?? [:]).values.filter { $0.until > now }.map(\.name).sorted()
+        switch names.count {
+        case 0: return nil
+        case 1: return L10n.format("%@ is typing…", names[0])
+        case 2: return L10n.format("%@ and %@ are typing…", names[0], names[1])
+        default: return L10n.text("Several people are typing…")
+        }
+    }
+
+    func noteTyping(_ payload: [String: Any]) {
+        guard let ulid = payload["conversation_ulid"] as? String, let chatID = ulidToChatID[ulid], let userID = payload["user_id"] as? Int, let identity else { return }
+        let personID = identity.local(userID)
+        guard personID != Self.meID else { return }
+        let name = (payload["user_name"] as? String) ?? person(personID)?.name ?? ""
+        typists[chatID, default: [:]][personID] = VerbaTypist(name: name, until: Date().addingTimeInterval(6))
+    }
+
+    func stopTyping(_ payload: [String: Any]) {
+        guard let ulid = payload["conversation_ulid"] as? String, let chatID = ulidToChatID[ulid], let identity else { return }
+        let userID = (payload["user_id"] as? Int) ?? ((payload["message"] as? [String: Any])?["user_id"] as? Int)
+        guard let userID else {
+            typists[chatID] = nil
+            return
+        }
+        typists[chatID]?[identity.local(userID)] = nil
+    }
+
+    func expireTypists() {
+        let now = Date()
+        for (chatID, list) in typists {
+            let alive = list.filter { $0.value.until > now }
+            if alive.count != list.count {
+                typists[chatID] = alive.isEmpty ? nil : alive
+            }
+        }
+    }
+
+    func sendTyping(in chatID: String) {
+        guard let chat = chat(chatID), let ulid = chat.ulid, chat.slackChannelID == nil else { return }
+        let now = Date()
+        if let last = lastTypingSent[chatID], now.timeIntervalSince(last) < 4 { return }
+        lastTypingSent[chatID] = now
+        run { try await $0.sendTyping(ulid: ulid) }
     }
 
     func markRead(_ chatID: String) {

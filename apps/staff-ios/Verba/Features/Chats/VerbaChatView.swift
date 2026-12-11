@@ -6,6 +6,7 @@ struct VerbaChatView: View {
     var isTabRoot = false
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
+    @Environment(\.openURL) private var openURL
     @Environment(VerbaTabs.self) private var tabs
     @State private var tab: VerbaChatTab = .messages
     @State private var draft = ""
@@ -34,6 +35,15 @@ struct VerbaChatView: View {
             switch tab {
             case .messages:
                 messageList(chat)
+                if let typing = store.typingLine(in: chatID) {
+                    Text(verbatim: typing)
+                        .font(.system(size: 12).italic())
+                        .foregroundStyle(VerbaColor.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 2)
+                        .accessibilityAddTraits(.updatesFrequently)
+                }
                 if chat?.kind == .alerts {
                     alertsFooter
                 } else {
@@ -113,6 +123,14 @@ struct VerbaChatView: View {
             await store.refresh()
             await store.loadMessages(chatID)
         }
+        .task(id: VerbaTypingKey(chatID: chatID, channels: store.liveChannels)) {
+            await listenForTyping()
+        }
+        .onChange(of: draft) { _, text in
+            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                store.sendTyping(in: chatID)
+            }
+        }
         .onDisappear {
             if tabs.visibleChatID == chatID {
                 tabs.visibleChatID = nil
@@ -141,7 +159,7 @@ struct VerbaChatView: View {
                 .frame(width: 34)
                 if chat.isDesk {
                     VerbaIconButton(systemName: "magnifyingglass", label: "Search in this V·Desk", tint: VerbaColor.muted) {
-                        router.open(VerbaRoute.search)
+                        router.open(VerbaRoute.searchIn(chatID: chatID))
                     }
                     .frame(width: 34)
                     VerbaIconButton(systemName: "pin", label: "Pinned messages", tint: VerbaColor.muted) {
@@ -168,7 +186,7 @@ struct VerbaChatView: View {
             }
             if chat?.isDesk != true {
                 VerbaIconButton(systemName: "magnifyingglass", label: "Search in chat", tint: VerbaColor.muted) {
-                    router.open(VerbaRoute.search)
+                    router.open(VerbaRoute.searchIn(chatID: chatID))
                 }
                 .frame(width: 34)
                 VerbaIconButton(systemName: chat?.isMuted == true ? "bell.slash" : "bell", label: "Notifications for this chat", tint: VerbaColor.muted) {
@@ -247,20 +265,53 @@ struct VerbaChatView: View {
         }
     }
 
-    private func bookmarks(_ names: [String]) -> some View {
+    private func listenForTyping() async {
+        let channels = store.liveChannels
+        guard !channels.isEmpty else { return }
+        let live = LiveUpdates.shared
+        let listeners = channels.map { channel in
+            Task { @MainActor in
+                for await event in live.events(on: channel) {
+                    if event.event == VerbaLiveEvent.typing {
+                        VerbaStore.shared.noteTyping(VerbaLiveEvent.payload(event))
+                    } else if event.event == VerbaLiveEvent.message {
+                        VerbaStore.shared.stopTyping(VerbaLiveEvent.payload(event))
+                    }
+                }
+            }
+        }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(2))
+            store.expireTypists()
+        }
+        listeners.forEach { $0.cancel() }
+    }
+
+    private func bookmarks(_ list: [VerbaBookmark]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ForEach(names, id: \.self) { name in
-                    Label {
-                        Text(verbatim: name)
-                    } icon: {
-                        Image(systemName: "bookmark")
+                ForEach(list) { bookmark in
+                    Button {
+                        if let url = bookmark.url {
+                            openURL(url)
+                        }
+                    } label: {
+                        Label {
+                            Text(verbatim: bookmark.title)
+                                .lineLimit(1)
+                        } icon: {
+                            Image(systemName: bookmark.url == nil ? "bookmark" : "link")
+                        }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(VerbaColor.textSoft)
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 32)
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
+                        .contentShape(Rectangle())
                     }
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(VerbaColor.textSoft)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 28)
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
+                    .buttonStyle(.plain)
+                    .disabled(bookmark.url == nil)
+                    .accessibilityHint(bookmark.url == nil ? "" : L10n.text("Opens the link"))
                 }
             }
             .padding(.horizontal, 14)
@@ -844,4 +895,9 @@ struct VerbaPreviewStart: Identifiable {
     let index: Int
 
     var id: Int { files[index].id }
+}
+
+private struct VerbaTypingKey: Equatable {
+    let chatID: String
+    let channels: [String]
 }
