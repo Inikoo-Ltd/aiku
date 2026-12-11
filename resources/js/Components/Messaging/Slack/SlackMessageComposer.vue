@@ -25,6 +25,8 @@ import type { SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessa
 import SendLaterButton from "@/Components/Messaging/SendLaterButton.vue"
 import ScheduledMessagesDialog from "@/Components/Messaging/ScheduledMessagesDialog.vue"
 import { errorOf, useScheduledMessages, wallClockLabel } from "@/Components/Messaging/scheduledMessages"
+import { SLACK_MESSAGE_COUNT_SHOWN_FROM, SLACK_MESSAGE_MAX_CHARACTERS, staffMessageCharacters } from "@/Components/Messaging/staffMessageLimit"
+import { useLocaleStore } from "@/Stores/locale"
 
 export interface SlackWriteState {
     allowed: boolean
@@ -103,6 +105,17 @@ const canAttach = computed(() => props.write.allowed && !props.write.reason && !
 const attachLabel = computed(() => props.write.stand_in ? ctrans("Connect your Slack to send files") : ctrans("Attach files"))
 const isUploading = computed(() => attached.value.some((item) => item.status === "uploading"))
 const hasFailed = computed(() => attached.value.some((item) => item.status === "failed"))
+const locale = useLocaleStore()
+const messageCharacters = computed(() => staffMessageCharacters(text.value))
+const isMessageTooLong = computed(() => messageCharacters.value > SLACK_MESSAGE_MAX_CHARACTERS)
+const showsMessageLength = computed(() => messageCharacters.value >= SLACK_MESSAGE_COUNT_SHOWN_FROM)
+const messageLengthText = computed(() => {
+    const replacements = { count: locale.number(messageCharacters.value), max: locale.number(SLACK_MESSAGE_MAX_CHARACTERS) }
+
+    return isMessageTooLong.value
+        ? ctrans("Too long to send: :count of :max characters. Shorten it or send it in parts.", replacements)
+        : ctrans(":count of :max characters. Longer messages cannot be sent.", replacements)
+})
 const readyFileIds = computed(() => attached.value.filter((item) => item.status === "done").map((item) => item.fileId as string))
 const maxBytes = computed(() => props.write.max_file_bytes ?? 95 * 1024 * 1024)
 const largestBytes = computed(() => Math.max(maxBytes.value, props.write.max_large_file_bytes ?? 0))
@@ -360,7 +373,7 @@ const polishAndSendOnShortcut = (event: KeyboardEvent) => {
 }
 
 const send = async (notifyEveryone = false) => {
-    if (sending.value || isUploading.value || hasFailed.value || (!text.value.trim() && !readyFileIds.value.length)) return
+    if (sending.value || isUploading.value || hasFailed.value || isMessageTooLong.value || (!text.value.trim() && !readyFileIds.value.length)) return
     const members = props.write.member_count ?? 0
     if (!notifyEveryone && mentionsEveryone(text.value) && (members === 0 || members > EVERYONE_CONFIRM_ABOVE)) {
         confirmingEveryone.value = true
@@ -415,7 +428,7 @@ const send = async (notifyEveryone = false) => {
 }
 
 const schedule = async (local: string, notifyEveryone = false) => {
-    if (scheduling.value || !text.value.trim() || attached.value.length) return
+    if (scheduling.value || !text.value.trim() || attached.value.length || isMessageTooLong.value) return
     confirmingEveryone.value = false
     scheduling.value = true
     error.value = null
@@ -531,7 +544,7 @@ const editLast = () => {
                         class="verba-send-later"
                         icon-only
                         ref="sendLater"
-                        :disabled="!text.trim() || attached.length > 0 || sending"
+                        :disabled="!text.trim() || attached.length > 0 || sending || isMessageTooLong"
                         :disabled-reason="attached.length ? ctrans('Files cannot be scheduled yet, only text.') : null"
                         :busy="scheduling"
                         :error="error"
@@ -560,6 +573,7 @@ const editLast = () => {
                     <p v-else-if="item.status === 'failed'" class="mt-0.5 text-red-600" role="alert">{{ item.error }}</p>
                 </li>
             </ul>
+            <p v-if="showsMessageLength" class="mt-1 text-xs" :class="isMessageTooLong ? 'text-red-600' : 'text-gray-500'" :role="isMessageTooLong ? 'alert' : 'status'">{{ messageLengthText }}</p>
             <p v-if="hasFailed" class="mt-1 text-xs text-gray-500">{{ ctrans("Retry or remove the files that failed, then send.") }}</p>
             <p v-if="pendingFiles" class="mt-1.5 text-xs text-gray-500">{{ ctrans("Sending :files to Slack…", { files: pendingFiles.names.join(", ") }) }}</p>
             <div class="verba-later flex items-center gap-x-3 pt-1.5">
@@ -572,7 +586,7 @@ const editLast = () => {
                 <SendLaterButton
                     v-if="!isVerbaPhone"
                     ref="sendLater"
-                    :disabled="!text.trim() || attached.length > 0 || sending"
+                    :disabled="!text.trim() || attached.length > 0 || sending || isMessageTooLong"
                     :disabled-reason="attached.length ? ctrans('Files cannot be scheduled yet, only text.') : null"
                     :busy="scheduling"
                     :error="error"

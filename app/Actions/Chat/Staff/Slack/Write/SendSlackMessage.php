@@ -37,7 +37,7 @@ class SendSlackMessage
     use AsAction;
     use WithSlackMessageWrite;
 
-    public const int MAX_LENGTH = 4000;
+    public const int MAX_LENGTH = 40000;
 
     public const int IDEMPOTENCY_SECONDS = 600;
 

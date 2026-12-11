@@ -274,7 +274,7 @@ test('refused before Slack is called: a channel that is hidden, archived, not pu
     ($this->send)($this->general, 'Hello', as: $this->reader)->assertUnprocessable()->assertJsonPath('message', 'Connect your Slack account to write here');
     ($this->send)($this->general, '   ')->assertUnprocessable();
     ($this->send)($this->general, str_repeat('a', SendSlackMessage::MAX_LENGTH + 1))->assertUnprocessable()->assertJsonPath('message', fn (string $message) => str_contains($message, 'too long'));
-    ($this->send)($this->general, str_repeat('&', 1500))->assertUnprocessable()->assertJsonPath('message', fn (string $message) => str_contains($message, 'too long'));
+    ($this->send)($this->general, str_repeat('&', 8001))->assertUnprocessable()->assertJsonPath('message', fn (string $message) => str_contains($message, 'too long'));
     ($this->send)($this->general, 'Hello', $foreign->ts)->assertUnprocessable()->assertJsonPath('message', 'This thread is no longer in Slack.');
     ($this->send)($this->general, 'Hello', '1700000000.999999')->assertUnprocessable();
 
@@ -283,6 +283,16 @@ test('refused before Slack is called: a channel that is hidden, archived, not pu
 
     expect(($this->posts)())->toHaveCount(0)
         ->and(SlackMessage::where('slack_channel_id', $this->general->id)->count())->toBe(0);
+});
+
+test('a message as long as Slack takes is sent, well past the old 4,000 characters, INI-736', function () {
+    ($this->slack)();
+
+    ($this->send)($this->general, str_repeat('a', 12000))->assertOk();
+    ($this->send)($this->general, str_repeat('a', SendSlackMessage::MAX_LENGTH), key: 'longest')->assertOk();
+
+    expect(($this->posts)())->toHaveCount(2)
+        ->and(SendSlackMessage::MAX_LENGTH)->toBe(40000);
 });
 
 test('a Slack error stores nothing, answers with a short sentence and lets the same key retry, INI-454', function () {
