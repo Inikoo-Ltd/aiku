@@ -437,7 +437,7 @@ class IndexStockDeliveryItems extends OrgAction
             ->column(key: 'description', label: __('Unit description'), canBeHidden: false)
             ->column(key: 'units_in', label: __('Units In'), canBeHidden: false)
             ->column(key: 'cost_items', label: $costLabel(__('Items')), canBeHidden: false)
-            ->column(key: 'cost_extra', label: $costLabel(__('Extra')), canBeHidden: false)
+            ->column(key: 'cost_extra', label: $costLabel($stockDelivery->wasCostedInAurora() ? __('Aurora landed costs') : __('Extra')), canBeHidden: false)
             ->column(key: 'cost_shipping', label: $costLabel(__('Shipping')), canBeHidden: false)
             ->column(key: 'cost_duties', label: $costLabel(__('Duties')), canBeHidden: false)
             ->column(key: 'cost_tax', label: $costLabel(__('Tax')), canBeHidden: false)

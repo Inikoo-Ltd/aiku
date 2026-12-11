@@ -3494,6 +3494,72 @@ describe('stock delivery costing checklist', function () {
             ->and($item->is_costed)->toBeTrue();
     });
 
+    test('a delivery costed in Aurora with no aiku checklist rows reads as costed in Aurora (HELP-5221)', function () {
+        $stockDelivery = StoreStockDelivery::make()->action($this->orgSupplier, [
+            'reference' => 'AURORA-COSTED-'.StockDelivery::count(),
+            'date'      => date('Y-m-d'),
+            'state'     => StockDeliveryStateEnum::PLACED,
+        ], strict: false);
+        $stockDelivery->updateQuietly(['source_id' => 'aurora-test:'.$stockDelivery->id, 'is_costed' => true]);
+
+        expect($stockDelivery->refresh()->wasCostedInAurora())->toBeTrue();
+
+        StoreStockDeliveryCost::make()->action($stockDelivery->refresh(), ['type' => StockDeliveryCostTypeEnum::DUTY->value, 'is_na' => true]);
+        expect($stockDelivery->refresh()->wasCostedInAurora())->toBeFalse();
+
+        $stockDelivery->costs()->delete();
+        $stockDelivery->updateQuietly(['source_id' => null]);
+        expect($stockDelivery->refresh()->wasCostedInAurora())->toBeFalse();
+        $stockDelivery->updateQuietly(['is_costed' => false]);
+    });
+
+    test('a partner delivery across a customs border needs its shipping and duty before it is costed (HELP-5221)', function () {
+        $sendingOrganisation = Organisation::where('id', '!=', $this->organisation->id)->orderBy('id')->firstOrFail();
+        $orgPartner          = OrgPartner::where('organisation_id', $this->organisation->id)->where('partner_id', $sendingOrganisation->id)->first()
+            ?? StoreOrgPartner::make()->action($this->organisation, $sendingOrganisation);
+        $receiving  = $orgPartner->organisation;
+        $sending    = $orgPartner->partner;
+        $countries        = [$receiving->country_id, $sending->country_id];
+        $receiving->updateQuietly(['country_id' => \App\Models\Helpers\Country::where('code', 'SK')->value('id')]);
+        $sending->updateQuietly(['country_id' => \App\Models\Helpers\Country::where('code', 'GB')->value('id')]);
+        \Illuminate\Support\Once::flush();
+
+        try {
+            $orgStock      = OrgStock::where('organisation_id', $orgPartner->organisation_id)->first();
+            $stockDelivery = StoreStockDelivery::make()->action($orgPartner, [
+                'reference' => 'PARTNER-CUSTOMS-'.StockDelivery::count(),
+                'date'      => date('Y-m-d'),
+                'state'     => StockDeliveryStateEnum::CHECKED,
+            ], strict: false);
+            $item = StoreStockDeliveryItem::make()->action($stockDelivery, null, $orgStock, [
+                'unit_quantity'        => 10,
+                'unit_quantity_placed' => 10,
+                'state'                => StockDeliveryItemStateEnum::PLACED,
+            ], strict: false);
+            UpdateStockDeliveryItem::make()->action($item, ['net_amount' => 200], strict: false);
+
+            UpdateStockDeliveryStateFromGoodsIn::run($stockDelivery->refresh());
+            $stockDelivery->refresh();
+
+            expect($stockDelivery->state)->toBe(StockDeliveryStateEnum::PLACED)
+                ->and($stockDelivery->needsPartnerLandedCosts())->toBeTrue()
+                ->and($stockDelivery->is_costed)->toBeFalse()
+                ->and($stockDelivery->costsMissing())->toBe([__('Shipping'), __('Duty')])
+                ->and(StockDelivery::whereKey($stockDelivery->id)->withCostsMissing()->exists())->toBeTrue();
+
+            StoreStockDeliveryCost::make()->action($stockDelivery, ['type' => StockDeliveryCostTypeEnum::SHIPPING->value, 'is_na' => true]);
+            StoreStockDeliveryCost::make()->action($stockDelivery, ['type' => StockDeliveryCostTypeEnum::DUTY->value, 'amount' => 30, 'received_at' => date('Y-m-d')]);
+
+            expect($stockDelivery->refresh()->is_costed)->toBeTrue()
+                ->and($stockDelivery->costsMissing())->toBe([])
+                ->and((float) $item->refresh()->cost_duties)->toBe(30.0);
+        } finally {
+            $receiving->updateQuietly(['country_id' => $countries[0]]);
+            $sending->updateQuietly(['country_id' => $countries[1]]);
+            \Illuminate\Support\Once::flush();
+        }
+    });
+
     test('a partner line marked not received by mistake can be checked after the delivery costed itself', function () {
         [$placedStock, $missingStock] = OrgStock::where('organisation_id', $this->orgPartner->organisation_id)->limit(2)->get();
         $stockDelivery = StoreStockDelivery::make()->action($this->orgPartner, [
