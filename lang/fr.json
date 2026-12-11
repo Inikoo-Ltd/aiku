@@ -1,4 +1,10 @@
 {
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Faites glisser une image vers un cadre média, ou cliquez dessus pour la placer sans la faire glisser. Vous pouvez aussi déposer un fichier de votre ordinateur directement sur un cadre média",
+    "Upload a new image here": "Téléverser une nouvelle image ici",
+    "Upload video": "Téléverser une vidéo",
+    "Save link": "Enregistrer le lien",
+    "The video could not be uploaded. Please try again.": "La vidéo n'a pas pu être téléversée. Veuillez réessayer.",
+    "The video could not be saved. Please try again.": "La vidéo n'a pas pu être enregistrée. Veuillez réessayer.",
     "Converting video": "Conversion de la vidéo",
     "Uploaded. The video is being converted and will appear here in a few minutes. You can close this window, the video box shows when it is ready.": "Téléversé. La vidéo est en cours de conversion et apparaîtra ici dans quelques minutes. Vous pouvez fermer cette fenêtre, le cadre vidéo l'affichera dès qu'elle sera prête.",
     "The conversion is taking longer than usual. If the video does not appear, please upload it again.": "La conversion prend plus de temps que d'habitude. Si la vidéo n'apparaît pas, veuillez la téléverser à nouveau.",
