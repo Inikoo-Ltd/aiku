@@ -1,5 +1,45 @@
 [
     {
+        "version": "0.2.21",
+        "date": "2026-12-11",
+        "title": "Your own categories",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Categories",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Sort your chats your way.",
+                        "text": "Make your own categories in Verbs, V·Desks and V·Ops, each with their own. Starred stays on top, then your categories, then everything else."
+                    },
+                    {
+                        "lead": "Move chats in a moment.",
+                        "text": "Right-click a chat and choose Move to category, or drag it onto a category. Right-click an empty part of the list to make a new one."
+                    },
+                    {
+                        "lead": "Rename, reorder, fold.",
+                        "text": "Each category heading folds away, shows its unread count when folded, and has its own menu to rename, move up or down, or delete it."
+                    },
+                    {
+                        "lead": "The same everywhere.",
+                        "text": "Your categories open at once, and follow you between this app and Verba on the web."
+                    }
+                ]
+            },
+            {
+                "heading": "Files",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Drop files to attach them.",
+                        "text": "Dragging files into a chat attaches them again, in Verbs and V·Desks."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.20",
         "date": "2026-12-11",
         "title": "Everyone by the name you know them by",
