@@ -205,6 +205,7 @@ class GetStaffAppsStatus
                 ->values()
                 ->all(),
             'list'             => $devices->take(self::SHOWN_DEVICES)->map(fn (StaffAppDevice $device) => [
+                'user_id'        => $device->user_id,
                 'user'           => $device->user?->contact_name ?: ($device->user?->username ?? '-'),
                 'device'         => $device->device_name,
                 'os'             => $device->os,
