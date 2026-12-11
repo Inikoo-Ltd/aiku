@@ -236,6 +236,8 @@ class ProcessAccountsPayableEmail
             if ($suggest) {
                 $current->update(['match_data' => [...$current->match_data, 'suggestion' => SuggestReceivedEInvoiceMatch::run($current)]]);
             }
+
+            ResolveReceivedEInvoice::run($current);
         });
 
         $receivedEInvoice->refresh();

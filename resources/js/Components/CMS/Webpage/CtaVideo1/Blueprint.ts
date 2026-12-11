@@ -1,5 +1,3 @@
-import { ctrans } from "@/Composables/useTrans"
-
 export default {
 	blueprint: [
 		{
@@ -32,7 +30,6 @@ export default {
 					key: ["video_setup"],
 					label: "Settings",
 					type: "video-settings",
-					information : ctrans('Please use embed url'),
 					useIn: ["desktop", "tablet", "mobile"],
 				},
 			],

@@ -8,12 +8,6 @@ struct VerbaPerson: Identifiable, Hashable, Sendable {
     var statusText: String?
     var isOnline: Bool
     var isApp = false
-    var organisationCode = "AW"
-    var organisationName = "Ancient Wisdom"
-    var officeCity: String?
-    var officeCountry: String?
-    var utcOffsetHours: Int?
-    var onLeaveUntil: String?
 
     var initials: String {
         let words = name.split(separator: " ").prefix(2)
@@ -72,12 +66,15 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var memberIDs: [Int] = []
     var memberCount: Int = 0
     var topic: String?
-    var bookmarks: [String] = []
+    var bookmarks: [VerbaBookmark] = []
     var isMember = true
     var isArchived = false
     var ulid: String?
     var canCall = false
     var slackChannelID: Int?
+    var pinnedCount = 0
+    var canInvite = false
+    var isOpenChannel = false
 
     var isSlack: Bool {
         slackChannelID != nil
@@ -150,21 +147,35 @@ struct VerbaPendingFile: Identifiable, Hashable, Sendable {
 }
 
 struct VerbaApproval: Hashable, Sendable {
-    let instruction: String
-    var isAnswered = false
+    enum Status: String, Sendable {
+        case pending
+        case approved
+        case declined
+        case expired
+    }
+
+    let ulid: String
+    var status: Status
+    let tool: String
+    let details: String?
 }
 
 struct VerbaAlertCard: Hashable, Sendable {
-    enum State: Hashable, Sendable {
-        case resolved(by: String)
-        case taken(by: String)
-        case backOn(times: Int)
-        case needsSomeone
+    enum Status: String, Sendable {
+        case open
+        case acknowledged
+        case resolved
     }
 
-    let state: State
-    let lastSeen: String
-    let text: String
+    let id: Int
+    var status: Status
+    var occurrences: Int
+    var lastSeenAt: Date?
+    var acknowledgedBy: String?
+    var acknowledgedAt: Date?
+    var resolvedBy: String?
+    var resolvedAt: Date?
+    var resolutionNote: String?
 }
 
 struct VerbaMessage: Identifiable, Hashable, Sendable {
@@ -190,6 +201,9 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var readBy: [VerbaReceipt] = []
     var deliveredTo: [VerbaReceipt] = []
     var imageURL: String?
+    var fileURL: String?
+    var voiceURL: String?
+    var isCallEntry = false
 }
 
 struct VerbaReceipt: Hashable, Sendable {
@@ -235,16 +249,27 @@ struct VerbaCallEntry: Identifiable, Hashable, Sendable {
     var people: String?
     var summary: String?
     var isSummaryPending = false
-    var transcript: [VerbaTranscriptLine] = []
+    var hasUnreadSummary = false
+    var actionItemsCount = 0
     var callUlid: String?
     var conversationUlid: String?
     var otherPersonID: Int?
 }
 
-struct VerbaTranscriptLine: Hashable, Sendable {
-    let speaker: String
-    let time: String
+struct VerbaBookmark: Identifiable, Hashable, Sendable {
+    let id: Int
+    let title: String
+    let url: URL?
+}
+
+struct VerbaTypist: Hashable, Sendable {
+    let name: String
+    let until: Date
+}
+
+struct VerbaEditedVersion: Hashable, Sendable {
     let text: String
+    let replacedAt: Date?
 }
 
 struct VerbaGif: Identifiable, Hashable, Sendable {

@@ -13,6 +13,7 @@ enum VerbaLiveEvent {
     static let slackMessage = "slack-message"
     static let slackRead = "slack-channel-read"
     static let call = "staff-call"
+    static let typing = "staff-typing"
 
     static let list: Set<String> = [message, messageDeleted, read, archived, members, slackMessage, slackRead]
     static let conversation: Set<String> = [message, messageUpdated, messageDeleted, reaction, translated, read, delivered, members]

@@ -137,7 +137,7 @@ struct VerbaThreadView: View {
             showsOriginal: showsOriginal.contains(message.id),
             onToggleOriginal: { toggleOriginal(message.id) },
             onReact: { emoji in react(emoji, on: message) },
-            onApprove: { store.answerApproval(of: message.id, in: chatID) },
+            onApprove: { approve in store.decideApproval(of: message.id, in: chatID, approve: approve) },
             onLongPress: { actionsMessage = message },
             onOpenProfile: { tabs.showProfile(message.authorID) },
             onAlertAction: { action in
@@ -148,7 +148,10 @@ struct VerbaThreadView: View {
                 }
             },
             onRetry: isParent ? nil : { store.retryReply(message.id, to: messageID, in: chatID) },
-            onDiscard: isParent ? nil : { store.discardUnsentReply(message.id, to: messageID) }
+            onDiscard: isParent ? nil : { store.discardUnsentReply(message.id, to: messageID) },
+            isWorking: store.workingCards.contains(message.id),
+            recordChips: store.recordChips(for: message.id, in: chatID),
+            recordCards: store.recordCards(for: message, in: chatID)
         )
     }
 

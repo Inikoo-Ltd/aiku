@@ -177,20 +177,27 @@ struct VerbaScheduledMessagesSheet: View {
 
 struct VerbaCreateTaskSheet: View {
     let message: VerbaMessage
+    let chatID: String
     let authorName: String
-    let onCreated: () -> Void
+    let onCreated: (String) -> Void
     let onClose: () -> Void
     @State private var subject: String
     @State private var details: String
-    @State private var priority: VerbaTaskPriority = .normal
+    @State private var priorities: [VerbaAPITaskOption] = []
+    @State private var departments: [VerbaAPITaskOption] = []
+    @State private var priority = "normal"
     @State private var due = Date.now
     @State private var assigneeID = VerbaStore.meID
-    @State private var department: String?
+    @State private var department: VerbaAPITaskOption?
     @State private var showsSubjectError = false
+    @State private var confirmsCopy = false
+    @State private var isSending = false
+    @State private var problem: String?
     private let store = VerbaStore.shared
 
-    init(message: VerbaMessage, authorName: String, onCreated: @escaping () -> Void, onClose: @escaping () -> Void) {
+    init(message: VerbaMessage, chatID: String, authorName: String, onCreated: @escaping (String) -> Void, onClose: @escaping () -> Void) {
         self.message = message
+        self.chatID = chatID
         self.authorName = authorName
         self.onCreated = onCreated
         self.onClose = onClose
@@ -236,12 +243,13 @@ struct VerbaCreateTaskSheet: View {
             HStack(alignment: .top, spacing: 10) {
                 field(title: "Priority") {
                     Menu {
-                        ForEach(VerbaTaskPriority.allCases, id: \.self) { option in
-                            Button(L10n.text(option.rawValue)) { priority = option }
+                        ForEach(priorities, id: \.value) { option in
+                            Button(option.label) { priority = option.value }
                         }
                     } label: {
-                        menuLabel(L10n.text(priority.rawValue))
+                        menuLabel(priorities.first { $0.value == priority }?.label ?? L10n.text("Normal"))
                     }
+                    .disabled(priorities.isEmpty)
                 }
                 field(title: "Due") {
                     DatePicker(L10n.text("Due"), selection: $due, in: Date.now..., displayedComponents: .date)
@@ -256,7 +264,7 @@ struct VerbaCreateTaskSheet: View {
                 field(title: "Who does it") {
                     Menu {
                         Button(L10n.text("Me")) { assigneeID = VerbaStore.meID }
-                        ForEach(store.coworkers) { person in
+                        ForEach(store.coworkers.filter { $0.id > 0 && $0.id != VerbaStore.meID && $0.id != VerbaStore.aikuID && !$0.isApp }) { person in
                             Button(person.name) { assigneeID = person.id }
                         }
                     } label: {
@@ -266,23 +274,41 @@ struct VerbaCreateTaskSheet: View {
                 field(title: "and include a department") {
                     Menu {
                         Button(L10n.text("None")) { department = nil }
-                        ForEach(VerbaSchedule.departments, id: \.self) { name in
-                            Button(L10n.text(name)) { department = name }
+                        ForEach(departments, id: \.value) { option in
+                            Button(option.label) { department = option }
                         }
                     } label: {
-                        menuLabel(department.map(L10n.text) ?? L10n.text("None"))
+                        menuLabel(department?.label ?? L10n.text("None"))
                     }
+                    .disabled(departments.isEmpty)
                 }
             }
             .padding(.top, 10)
+            VerbaCopyConsent(isConfirmed: $confirmsCopy, isTask: true)
+                .padding(.top, 10)
+            if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.badge)
+                    .padding(.top, 6)
+            }
             HStack(spacing: 10) {
                 Spacer()
                 VerbaSecondaryButton(title: "Cancel", action: onClose)
                 VerbaPrimaryButton(title: "Create a task", isCompact: true, action: create)
+                    .disabled(!confirmsCopy || isSending)
+                    .opacity(confirmsCopy && !isSending ? 1 : 0.5)
                     .accessibilityIdentifier("verba.task.create")
             }
             .padding(.top, 14)
         }
+        .task { await loadOptions() }
+    }
+
+    private func loadOptions() async {
+        guard let options = try? await store.taskOptions() else { return }
+        priorities = options.priorities ?? []
+        departments = options.departments ?? []
     }
 
     private func field<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -313,11 +339,34 @@ struct VerbaCreateTaskSheet: View {
     }
 
     private func create() {
-        guard !subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        let trimmed = subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
             showsSubjectError = true
             return
         }
-        onCreated()
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        let draft = VerbaTaskDraft(
+            subject: trimmed,
+            description: details,
+            priority: priority,
+            dueDay: formatter.string(from: due),
+            assigneeID: assigneeID,
+            department: department?.value
+        )
+        isSending = true
+        problem = nil
+        Task {
+            do {
+                let reference = try await store.createTask(draft, from: message.id, in: chatID)
+                isSending = false
+                onCreated(reference)
+            } catch {
+                isSending = false
+                problem = error.localizedDescription
+            }
+        }
     }
 }
 
@@ -346,10 +395,17 @@ struct VerbaRemindSheet: View {
 
 struct VerbaCopyConsent: View {
     @Binding var isConfirmed: Bool
+    var isTask = false
 
     var body: some View {
         Toggle(isOn: $isConfirmed) {
-            Text("I understand this message's words are copied into the ticket, where the ticket's people can read them.")
+            Group {
+                if isTask {
+                    Text("I understand this message's words are copied into the task, where everyone who can open the task can read them.")
+                } else {
+                    Text("I understand this message's words are copied into the ticket, where the ticket's people can read them.")
+                }
+            }
                 .font(.system(size: 13))
                 .foregroundStyle(VerbaColor.text)
         }

@@ -172,19 +172,11 @@ struct VerbaChatFilesView: View {
         downloadingID = item.id
         Task {
             defer { downloadingID = nil }
-            guard let data = await VerbaImageLoader.data(for: item.url) else {
+            guard let file = await VerbaSharedFile.download(item.url, named: item.fileName ?? item.title) else {
                 problem = L10n.text("The file could not be downloaded.")
                 return
             }
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-            do {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                let file = folder.appendingPathComponent(item.fileName ?? item.title)
-                try data.write(to: file, options: .completeFileProtection)
-                sharedFile = VerbaSharedFile(url: file)
-            } catch {
-                problem = error.localizedDescription
-            }
+            sharedFile = file
         }
     }
 
@@ -274,6 +266,20 @@ struct VerbaChatFilesView: View {
 struct VerbaSharedFile: Identifiable {
     let id = UUID()
     let url: URL
+
+    static func download(_ link: String, named name: String) async -> VerbaSharedFile? {
+        guard let data = await VerbaImageLoader.data(for: link) else { return nil }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let fileName = name.isEmpty ? (URL(string: link)?.lastPathComponent ?? "file") : name
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let file = folder.appendingPathComponent(fileName.replacingOccurrences(of: "/", with: "-"))
+            try data.write(to: file, options: .completeFileProtection)
+            return VerbaSharedFile(url: file)
+        } catch {
+            return nil
+        }
+    }
 }
 
 struct VerbaShareSheet: UIViewControllerRepresentable {
@@ -436,16 +442,31 @@ struct VerbaChatStatsView: View {
 }
 
 struct VerbaChatPeopleView: View {
+    let chatID: String
     let people: [VerbaPerson]
     let onOpen: (VerbaPerson) -> Void
+    let onLeft: () -> Void
+    @Environment(ToastCenter.self) private var toasts
+    @State private var showsAddPeople = false
+    @State private var confirmsLeave = false
+    @State private var isWorking = false
+    @State private var deskPeople: [VerbaPerson]?
+    private let store = VerbaStore.shared
+
+    private var chat: VerbaChat? { store.chat(chatID) }
+
+    private var shown: [VerbaPerson] { deskPeople ?? people }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text(L10n.format("%lld people · %lld online", people.count, people.filter(\.isOnline).count))
+                if let chat, chat.canInvite {
+                    controls(chat)
+                }
+                Text(L10n.format("%lld people · %lld online", shown.count, shown.filter(\.isOnline).count))
                     .font(.system(size: 12))
                     .foregroundStyle(VerbaColor.muted)
-                ForEach(people) { person in
+                ForEach(shown) { person in
                     Button {
                         onOpen(person)
                     } label: {
@@ -454,8 +475,81 @@ struct VerbaChatPeopleView: View {
                     .buttonStyle(.plain)
                     .disabled(person.isApp)
                 }
+                if let chat, chat.canInvite || chat.isOpenChannel, chat.kind != .team {
+                    VerbaSecondaryButton(title: "Leave", systemImage: "rectangle.portrait.and.arrow.right") {
+                        confirmsLeave = true
+                    }
+                    .disabled(isWorking)
+                    .padding(.top, 8)
+                }
             }
             .padding(16)
+        }
+        .task(id: chatID) {
+            if chat?.isSlack == true {
+                deskPeople = await store.slackMembers(chatID)
+            }
+        }
+        .verbaSheet(isPresented: $showsAddPeople) {
+            VerbaAddPeopleSheet(chatID: chatID) { showsAddPeople = false }
+        }
+        .aikuConfirm(
+            L10n.format("Leave %@?", chat.map(store.title(of:)) ?? ""),
+            isPresented: $confirmsLeave,
+            message: L10n.text("You stop getting its messages. Someone in it can add you again."),
+            confirmTitle: "Leave",
+            isDestructive: true,
+            onConfirm: leave
+        )
+    }
+
+    private func controls(_ chat: VerbaChat) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VerbaPrimaryButton(title: "Add people", isCompact: true) {
+                showsAddPeople = true
+            }
+            .disabled(isWorking)
+            Toggle(isOn: Binding(get: { chat.isOpenChannel }, set: { setAccess($0) })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Open to everyone")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(VerbaColor.text)
+                    Text(chat.isOpenChannel ? "Anyone in Verba can find and join it." : "Only the people added can see it.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.muted)
+                }
+            }
+            .tint(VerbaColor.primary)
+            .disabled(isWorking)
+        }
+        .padding(12)
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+        .padding(.bottom, 4)
+    }
+
+    private func setAccess(_ isOpen: Bool) {
+        isWorking = true
+        Task {
+            let problem = await store.setAccess(of: chatID, isOpen: isOpen)
+            isWorking = false
+            if let problem {
+                toasts.show(problem, tone: .danger)
+            } else {
+                toasts.show(L10n.text(isOpen ? "Anyone in Verba can join now" : "Only the people in it can see it now"))
+            }
+        }
+    }
+
+    private func leave() {
+        isWorking = true
+        Task {
+            let problem = await store.leaveConversation(chatID)
+            isWorking = false
+            if let problem {
+                toasts.show(problem, tone: .danger)
+            } else {
+                onLeft()
+            }
         }
     }
 
@@ -478,5 +572,96 @@ struct VerbaChatPeopleView: View {
         .padding(12)
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
         .contentShape(Rectangle())
+    }
+}
+
+struct VerbaAddPeopleSheet: View {
+    let chatID: String
+    let onClose: () -> Void
+    @Environment(ToastCenter.self) private var toasts
+    @State private var search = ""
+    @State private var picked: Set<Int> = []
+    @State private var isWorking = false
+    @State private var problem: String?
+    private let store = VerbaStore.shared
+
+    private var candidates: [VerbaPerson] {
+        let members = Set(store.chat(chatID)?.memberIDs ?? [])
+        let words = search.trimmingCharacters(in: .whitespaces).lowercased()
+        return store.people
+            .filter { $0.id > 0 && $0.id != VerbaStore.meID && $0.id != VerbaStore.aikuID && !$0.isApp && !members.contains($0.id) }
+            .filter { words.isEmpty || $0.name.lowercased().contains(words) || $0.handle.lowercased().contains(words) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    var body: some View {
+        VerbaSheet(title: "Add people") {
+            TextField(L10n.text("Find a person"), text: $search)
+                .font(.system(size: 15))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.badge)
+            }
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(candidates.prefix(60)) { person in
+                        Button {
+                            if picked.contains(person.id) {
+                                picked.remove(person.id)
+                            } else {
+                                picked.insert(person.id)
+                            }
+                        } label: {
+                            HStack(spacing: 10) {
+                                VerbaAvatar(person, size: 32, showsPresence: false)
+                                Text(verbatim: person.name)
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(VerbaColor.text)
+                                Spacer()
+                                Image(systemName: picked.contains(person.id) ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(picked.contains(person.id) ? VerbaColor.primary : VerbaColor.faint)
+                            }
+                            .frame(minHeight: 48)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(picked.contains(person.id) ? .isSelected : [])
+                    }
+                }
+            }
+            .frame(maxHeight: 360)
+            HStack {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+                VerbaPrimaryButton(title: picked.isEmpty ? L10n.text("Add") : L10n.format("Add %lld", picked.count), isCompact: true) {
+                    add()
+                }
+                .disabled(picked.isEmpty || isWorking)
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    private func add() {
+        isWorking = true
+        problem = nil
+        Task {
+            let answer = await store.addMembers(Array(picked), to: chatID)
+            isWorking = false
+            if let failure = answer.problem {
+                problem = failure
+                return
+            }
+            if let notice = answer.notice {
+                toasts.show(notice, tone: .info)
+            } else {
+                toasts.show(L10n.text("People added"))
+            }
+            onClose()
+        }
     }
 }

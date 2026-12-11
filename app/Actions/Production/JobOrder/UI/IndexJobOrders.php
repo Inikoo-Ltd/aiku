@@ -57,7 +57,15 @@ class IndexJobOrders extends OrgAction
     {
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(function ($query) use ($value) {
-                $query->whereStartWith('job_orders.reference', $value);
+                $query->whereStartWith('job_orders.reference', $value)
+                    ->orWhereExists(function ($query) use ($value) {
+                        $query->selectRaw('1')
+                            ->from('job_order_items')
+                            ->join('artefacts', 'artefacts.id', 'job_order_items.artefact_id')
+                            ->whereColumn('job_order_items.job_order_id', 'job_orders.id')
+                            ->whereNull('job_order_items.deleted_at')
+                            ->whereRaw('artefacts.code COLLATE "C" ILIKE ?', [addcslashes($value, '%_\\').'%']);
+                    });
             });
         });
 
@@ -84,12 +92,18 @@ class IndexJobOrders extends OrgAction
             ->leftJoin('employees', 'employees.id', 'job_orders.employee_id')
             ->select('job_orders.id', 'job_orders.slug', 'job_orders.reference', 'job_orders.state', 'job_orders.date', 'employees.contact_name as artisan')
             ->selectRaw("job_orders.data->'hold'->>'reason' as hold_reason")
+            ->selectRaw("(select string_agg(distinct artefacts.code, ', ') from job_order_items join artefacts on artefacts.id = job_order_items.artefact_id where job_order_items.job_order_id = job_orders.id and job_order_items.deleted_at is null) as products")
             ->selectRaw('count(job_order_item_tasks.id) as number_tasks')
             ->selectRaw("count(job_order_item_tasks.id) filter (where job_order_item_tasks.state = 'done') as number_tasks_done")
             ->groupBy('job_orders.id', 'employees.contact_name')
             ->defaultSort('-date')
             ->allowedSorts(['reference', 'date', 'state', 'artisan'])
-            ->allowedFilters([$globalSearch, AllowedFilter::exact('employee_id', 'job_orders.employee_id'), AllowedFilter::exact('state', 'job_orders.state')])
+            ->allowedFilters([
+                $globalSearch,
+                AllowedFilter::exact('employee_id', 'job_orders.employee_id'),
+                AllowedFilter::callback('artisan', fn ($query, $value) => $query->where('employees.slug', $value)),
+                AllowedFilter::exact('state', 'job_orders.state'),
+            ])
             ->withBetweenDates(['date', 'received_at'], $prefix)
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
@@ -147,6 +161,17 @@ class IndexJobOrders extends OrgAction
         ];
     }
 
+    /** @return array<string, string> */
+    private function artisanOptions(Production $production): array
+    {
+        return JobOrder::where('job_orders.production_id', $production->id)
+            ->join('employees', 'employees.id', 'job_orders.employee_id')
+            ->distinct()
+            ->orderBy('employees.contact_name')
+            ->pluck('employees.contact_name', 'employees.slug')
+            ->all();
+    }
+
     public function tableStructure(Production $production, $prefix = null): Closure
     {
         return function (InertiaTable $table) use ($production, $prefix) {
@@ -159,7 +184,8 @@ class IndexJobOrders extends OrgAction
                 $table->elementGroup(key: $key, label: $elementGroup['label'], elements: $elementGroup['elements']);
             }
             $table
-                ->withGlobalSearch()
+                ->withGlobalSearch(__('Reference or product code'))
+                ->selectFilter('artisan', $this->artisanOptions($production), __('For'))
                 ->betweenDates(['date', 'received_at'])
                 ->withEmptyState(
                     [
@@ -171,6 +197,7 @@ class IndexJobOrders extends OrgAction
                 ->column(key: 'reference', label: __('Reference'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'state', label: __('State'), canBeHidden: false, sortable: true)
                 ->column(key: 'artisan', label: __('For'), canBeHidden: false, sortable: true)
+                ->column(key: 'products', label: __('Products'), canBeHidden: false)
                 ->column(key: 'date', label: __('Date'), canBeHidden: false, sortable: true)
                 ->column(key: 'tasks', label: __('Tasks done'), canBeHidden: false)
                 ->defaultSort('-date');

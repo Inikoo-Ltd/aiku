@@ -29,7 +29,7 @@ struct VerbaChatListView: View {
                         router.open(VerbaRoute.search)
                     }
                     VerbaIconButton(systemName: "envelope.open", label: "Mark all as read") {
-                        store.chats(in: section).forEach { store.markRead($0.id) }
+                        store.markAllRead(store.chats(in: section).map(\.id))
                     }
                     if section != .ops {
                         if section == .desks {

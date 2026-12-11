@@ -66,7 +66,18 @@ export function useHostedVideoUpload() {
 			timer = setTimeout(check, CHECK_EVERY_MS)
 		})
 
-	const upload = async (file: File): Promise<string | null> => {
+	const errorFrom = (exception: any): string => {
+		const errors = exception?.response?.data?.errors
+
+		return errors?.extension?.[0] || errors?.size?.[0] || errors?.video_upload?.[0]
+			|| ctrans("The video could not be uploaded. Please try again.")
+	}
+
+	/**
+	 * Sends the file to the video storage and resolves with its upload key, for a model whose own update action
+	 * converts it and saves it (the catalogue Media tab).
+	 */
+	const sendToStorage = async (file: File): Promise<string | null> => {
 		error.value = null
 		progress.value = 0
 		try {
@@ -75,22 +86,36 @@ export function useHostedVideoUpload() {
 				size: file.size,
 			})
 			await putVideoFile(data.url, file, data.content_type, (percent) => (progress.value = percent))
-			progress.value = null
-			isConverting.value = true
-			await axios.post(route("grp.models.video_uploads.store"), { video_upload: data.key })
 
-			return await waitForConvertedVideo(data.key)
+			return data.key
 		} catch (exception: any) {
-			const errors = exception?.response?.data?.errors
-			error.value = errors?.extension?.[0] || errors?.size?.[0] || errors?.video_upload?.[0]
-				|| ctrans("The video could not be uploaded. Please try again.")
+			error.value = errorFrom(exception)
 
 			return null
 		} finally {
 			progress.value = null
+		}
+	}
+
+	const upload = async (file: File): Promise<string | null> => {
+		const key = await sendToStorage(file)
+		if (!key) {
+			return null
+		}
+
+		isConverting.value = true
+		try {
+			await axios.post(route("grp.models.video_uploads.store"), { video_upload: key })
+
+			return await waitForConvertedVideo(key)
+		} catch (exception: any) {
+			error.value = errorFrom(exception)
+
+			return null
+		} finally {
 			isConverting.value = false
 		}
 	}
 
-	return { upload, progress, isConverting, error }
+	return { upload, sendToStorage, progress, isConverting, error }
 }

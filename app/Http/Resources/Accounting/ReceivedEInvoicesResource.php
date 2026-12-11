@@ -47,6 +47,13 @@ class ReceivedEInvoicesResource extends JsonResource
             'supplier_name'            => $this->matched_supplier_name,
             'purchase_order_reference' => $this->purchase_order_reference,
             'stock_delivery_reference' => $this->stock_delivery_reference,
+            'supplier_vat_number'      => $this->supplier_vat_number,
+            'has_tax_id'               => $this->supplier_tax_id !== null,
+            'bank_payee_id'            => $this->bank_payee_id,
+            'vendor_name'              => $this->vendor_name,
+            'vendor_category'          => $this->vendor_category,
+            'duplicate_of_id'          => $this->duplicate_of_id,
+            'original_document_number' => $this->original_document_number,
             'xml_url'                  => $this->xml_sha256 ? route('grp.org.accounting.received_e_invoices.xml', $parameters) : null,
             'pdf_url'                  => $this->pdf_sha256 ? route('grp.org.accounting.received_e_invoices.pdf', $parameters) : null,
         ];

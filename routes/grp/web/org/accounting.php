@@ -73,6 +73,7 @@ Route::get('/cash', App\Actions\Accounting\BankBalance\UI\ShowCash::class)->name
 Route::get('/cash-flow', App\Actions\Accounting\BankBalance\UI\ShowCashFlow::class)->name('cash_flow.index');
 Route::get('/payouts', App\Actions\Accounting\BankTransaction\UI\ShowPayouts::class)->name('payouts.index');
 Route::get('/profit-and-loss', App\Actions\Accounting\ProfitAndLoss\UI\ShowProfitAndLoss::class)->name('profit_and_loss.index');
+Route::get('/running-costs', App\Actions\Accounting\RunningCosts\UI\ShowRunningCosts::class)->name('running_costs.index');
 Route::prefix('payables')->as('payables.')->group(function () {
     Route::get('/', App\Actions\Accounting\Payables\ShowPayablesDashboard::class)->name('index');
     foreach (array_keys(App\Actions\Accounting\Payables\IndexPayables::sections()) as $section) {

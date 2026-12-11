@@ -21,6 +21,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Chat/** | .ai/rules/chat.md |
 | app/Actions/Chat/ClaudeRoutine/** | .ai/rules/claude-routine.md |
 | app/Actions/Web/Website/Cloudflare/** | .ai/rules/cloudflare.md |
+| resources/js/Components/Video/** | .ai/rules/components-video.md |
 | config/mcp_sql_tiers.php | .ai/rules/config.md |
 | app/Actions/CRM/Customer/** | .ai/rules/crm.md |
 | app/Actions/Helpers/Dashboard/** | .ai/rules/dashboard.md |
