@@ -31,8 +31,19 @@ struct VerbaThreadView: View {
         .background(VerbaColor.surface)
         .verbaStatusBar(onDarkHeader: false)
         .onAppear {
-            if store.replies(to: messageID).isEmpty {
+            if store.replies(to: messageID).isEmpty && !isDeskThread {
                 isComposing = true
+            }
+        }
+        .task {
+            await store.loadThread(of: messageID, in: chatID)
+        }
+        .verbaLiveReload(on: deskLiveChannels, events: VerbaLiveEvent.desk, matching: { VerbaLiveEvent.isAbout(store.chat(chatID), $0) }) {
+            await store.loadThread(of: messageID, in: chatID)
+        }
+        .onChange(of: store.writeProblem) { _, problem in
+            if let problem {
+                toasts.show(problem.text, tone: .danger)
             }
         }
         .verbaSheet(item: $actionsMessage) { message in
@@ -135,13 +146,21 @@ struct VerbaThreadView: View {
                 case .resolve: store.resolveAlert(message.id, in: chatID)
                 case .reply: break
                 }
-            }
+            },
+            onRetry: isParent ? nil : { store.retryReply(message.id, to: messageID, in: chatID) },
+            onDiscard: isParent ? nil : { store.discardUnsentReply(message.id, to: messageID) }
         )
     }
 
     @ViewBuilder
     private func repliesDivider(_ count: Int) -> some View {
-        if count == 0 {
+        if let problem = store.threadProblems[messageID] {
+            Text(verbatim: problem)
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.badge)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+        } else if count == 0 {
             Text("No replies yet. Start the thread below.")
                 .font(.system(size: 13))
                 .foregroundStyle(VerbaColor.muted)
@@ -175,6 +194,7 @@ struct VerbaThreadView: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isComposing ? VerbaColor.accent : VerbaColor.lineStrong))
                 .accessibilityIdentifier("verba.thread.reply")
             HStack(spacing: 10) {
+                if isDeskThread {
                 Button {
                     alsoSendToChannel.toggle()
                 } label: {
@@ -191,6 +211,7 @@ struct VerbaThreadView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(alsoSendToChannel ? .isSelected : [])
+                }
                 Spacer(minLength: 0)
                 VerbaPrimaryButton(title: "Reply", isCompact: true) {
                     sendReply()
@@ -218,8 +239,16 @@ struct VerbaThreadView: View {
         if message.id == messageID {
             store.toggleReaction(emoji, on: message.id, in: chatID)
         } else {
-            store.toggleReplyReaction(emoji, on: message.id, parentID: messageID)
+            store.toggleReplyReaction(emoji, on: message.id, parentID: messageID, in: chatID)
         }
+    }
+
+    private var isDeskThread: Bool {
+        store.isDeskThread(messageID, in: chatID)
+    }
+
+    private var deskLiveChannels: [String] {
+        isDeskThread ? store.liveChannels : []
     }
 
     private func toggleOriginal(_ id: Int) {

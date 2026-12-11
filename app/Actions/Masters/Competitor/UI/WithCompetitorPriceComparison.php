@@ -67,6 +67,7 @@ trait WithCompetitorPriceComparison
             'difference' => "round(100 * ($packRatio * $ourUnits / $units - 1))",
             'currency'   => "CASE WHEN $local > 0 THEN $code ELSE '{$groupCurrency->code}' END",
             'same_pack'  => "CASE WHEN $samePack THEN $ourUnits END",
+            'theirs_in_group' => "round(competitor_products.price * ($rate) / $units, 4)",
         ];
     }
 }

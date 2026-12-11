@@ -15,8 +15,8 @@ const history = computed(() => [...(props.conversation.member_events ?? [])].rev
 const whatOf = (kind: StaffMemberEvent["kind"]) => ({
     created: ctrans("Created it"),
     invited: ctrans("Invited"),
-    joined: ctrans("Joined"),
-    left: ctrans("Left"),
+    joined: ctrans("Joined it"),
+    left: ctrans("Left it"),
     opened: ctrans("Made it open"),
     made_private: ctrans("Made it private"),
 })[kind]

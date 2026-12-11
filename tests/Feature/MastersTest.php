@@ -2133,6 +2133,8 @@ test('hydrate effective cost weights org costs by available stock', function () 
     $orgStock = $this->organisation->orgStocks()->first();
     $tradeUnit->orgStocks()->syncWithoutDetaching([$orgStock->id => ['quantity' => 1]]);
     $orgStock->updateQuietly([
+        'sku_value'                 => null,
+        'lpp_per_sku'               => null,
         'current_supplier_sku_cost' => 6,
         'packed_in'                 => 2,
         'quantity_available'        => 50,
@@ -2146,7 +2148,14 @@ test('hydrate effective cost weights org costs by available stock', function () 
     );
 
     expect((float) $masterAsset->refresh()->effective_cost)
-        ->toBe(round(6 / 2 * 2 * $exchange, 4));
+        ->toBe(round(6 / 2 * 2 * $exchange, 4))
+        ->and(data_get($masterAsset->data, 'effective_cost_breakdown.trade_units.0.organisations.0'))
+        ->toMatchArray(['source' => 'supplier', 'share' => 1, 'excluded' => null, 'fifo' => null, 'lpp' => null, 'supplier' => round(6 / 2 * 2 * $exchange, 4)])
+        ->and(data_get($masterAsset->data, 'effective_cost_breakdown.flagged'))->toBeFalse();
+
+    $showcaseCost = \App\Actions\Masters\MasterAsset\UI\GetMasterProductShowcase::run($masterAsset->refresh())['costBreakdown'];
+    expect($showcaseCost['breakdown'])->toBe($masterAsset->data['effective_cost_breakdown'])
+        ->and($showcaseCost['currency_code'])->toBe($this->organisation->group->currency->code);
 });
 
 test('effective cost of a trade unit made in-house counts only its makers, never what partners paid them', function () {
@@ -2165,6 +2174,71 @@ test('effective cost of a trade unit made in-house counts only its makers, never
         ->and($costing([$placeholder, $partner]))->toBe([$placeholder, $partner])
         ->and($costing([$dearer, $partner]))->toBe([$dearer, $partner])
         ->and($costing([$tooCheap, $partner]))->toBe([$tooCheap, $partner]);
+});
+
+test('effective cost takes each organisation\'s FIFO stock value first, then last purchase price, then supplier cost', function () {
+    $orgStock = fn (array $costs) => new \App\Models\Inventory\OrgStock($costs);
+
+    expect(MasterAssetHydrateEffectiveCost::skuCostWithSource($orgStock(['sku_value' => 0.28, 'lpp_per_sku' => 1.69, 'current_supplier_sku_cost' => 2])))->toBe(['fifo', 0.28])
+        ->and(MasterAssetHydrateEffectiveCost::skuCostWithSource($orgStock(['sku_value' => 0, 'lpp_per_sku' => 1.69, 'current_supplier_sku_cost' => 2])))->toBe(['lpp', 1.69])
+        ->and(MasterAssetHydrateEffectiveCost::skuCostWithSource($orgStock(['current_supplier_sku_cost' => 2])))->toBe(['supplier', 2.0])
+        ->and(MasterAssetHydrateEffectiveCost::skuCostWithSource($orgStock([])))->toBe([null, 0.0]);
+});
+
+test('effective cost leaves out only organisation values above the price, and flags organisations that disagree', function () {
+    $line     = fn (float $unitCost, float $quantity = 1) => ['unit_cost' => $unitCost, 'cost' => $unitCost * $quantity, 'excluded' => null];
+    $excluded = fn (array $result) => array_map(fn (array $line) => $line['excluded'], $result[0]);
+
+    // BLDB-01 on prod: three organisations cost a box of 255 as one unit
+    $result = MasterAssetHydrateEffectiveCost::leaveOutOutliers([$line(0.0249, 255), $line(7.59, 255), $line(6.20, 255), $line(9.28, 255)], 43.70);
+    expect($excluded($result))->toBe([null, 'above_price', 'above_price', 'above_price'])->and($result[1])->toBeTrue()->and($result[2])->toBeFalse();
+
+    // A little over the price is a real loss, not a mix-up: kept
+    $result = MasterAssetHydrateEffectiveCost::leaveOutOutliers([$line(5.0), $line(3.0)], 4.50);
+    expect($excluded($result))->toBe([null, null])->and($result[1])->toBeFalse();
+
+    // ACTC-13 on prod: two organisations about £2 an outer, two about £12: all kept, flagged
+    $result = MasterAssetHydrateEffectiveCost::leaveOutOutliers([$line(1.89, 6), $line(0.28, 6), $line(0.41, 6), $line(2.27, 6)], 36.60);
+    expect($excluded($result))->toBe([null, null, null, null])->and($result[1])->toBeTrue()->and($result[2])->toBeTrue();
+
+    // Organisations that agree: nothing left out, no flag; every organisation above the price is left to the above-price flag
+    expect(MasterAssetHydrateEffectiveCost::leaveOutOutliers([$line(3.3), $line(2.7), $line(3.0)], 19.80)[1])->toBeFalse()
+        ->and($excluded(MasterAssetHydrateEffectiveCost::leaveOutOutliers([$line(1741.65), $line(1750.01)], 43.70)))->toBe([null, null]);
+});
+
+test('ask to fix suggests whoever last changed the SKO packing, else the products department', function () {
+    createProduct($this->shop);
+    $orgStock = $this->organisation->orgStocks()->first();
+    DB::table('audits')->where('auditable_type', 'OrgStock')->where('auditable_id', $orgStock->id)->delete();
+
+    expect(\App\Actions\Masters\MasterAsset\Json\GetOrgStockPackingFixer::run($orgStock))
+        ->toMatchArray(['assignee' => null, 'reason' => null, 'department' => 'products']);
+
+    $audit = fn (\App\Models\SysAdmin\User $user, array $newValues) => DB::table('audits')->insert([
+        'group_id' => $orgStock->group_id, 'organisation_id' => $orgStock->organisation_id, 'tags' => '[]',
+        'auditable_type' => 'OrgStock', 'auditable_id' => $orgStock->id, 'user_type' => 'User', 'user_id' => $user->id,
+        'event' => 'updated', 'old_values' => '{}', 'new_values' => json_encode($newValues), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $audit($this->user, ['packed_in' => 6]);
+    $audit($this->user, ['name' => 'renamed']);
+
+    $fixer = \App\Actions\Masters\MasterAsset\Json\GetOrgStockPackingFixer::run($orgStock);
+    expect($fixer['assignee']['id'])->toBe($this->user->id)
+        ->and($fixer['reason'])->toStartWith('Last changed its packing');
+});
+
+test('cost breakdown figures link to where they come from, else to the SKO', function () {
+    createWarehouse();
+    createProduct($this->shop);
+    $orgStock = $this->organisation->orgStocks()->first();
+    $url      = fn (string $target) => \App\Actions\Masters\MasterAsset\Json\RedirectFromOrgStockCost::run($orgStock, $target)->getTargetUrl();
+
+    expect($url('sko'))->toEndWith('/inventory/stocks/all/'.$orgStock->slug)
+        ->and($url('fifo'))->toEndWith('/inventory/stocks/all/'.$orgStock->slug.'/stock-history?tab=fifo');
+
+    DB::table('stock_delivery_items')->where('org_stock_id', $orgStock->id)->delete();
+    DB::table('org_stock_movements')->where('org_stock_id', $orgStock->id)->where('type', 'purchase')->update(['parent_type' => null, 'parent_id' => null]);
+    expect($url('last_purchase'))->toBe($url('sko'));
 });
 
 test('effective cost hydrator is scheduled nightly and queued low-priority', function () {
@@ -6040,6 +6114,48 @@ describe('competitor prices, HELP-3605', function () {
             ->and($matched($sizes['250ml'])->first()->units_verified)->toBeTrue()
             ->and($matched($sizes['2.5L']))->toBeEmpty()
             ->and($matched($similarSize))->toBeEmpty();
+    });
+
+    test('the pricing list carries what others sell the same item for, per unit in group currency', function () {
+        $competitorProductId = DB::table('competitor_products')->insertGetId([
+            'competitor_id' => $this->competitor->id, 'code' => 'RIV-'.uniqid(), 'url' => 'https://rival.example.com/bowl',
+            'name' => 'Brass singing bowl 10cm', 'price' => 8, 'units' => 1, 'fetched_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('master_asset_competitor_products')->insert([
+            'master_shop_id' => $this->competitorMasterShop->id, 'master_asset_id' => $this->competitorMasterAsset->id,
+            'competitor_product_id' => $competitorProductId, 'is_same_item' => true, 'status' => 'confirmed',
+            'units_verified' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $sql    = (fn () => $this->competitorPricesSql())->call(new \App\Actions\Masters\MasterAsset\UI\IndexMasterProductsPricing());
+        $prices = json_decode(DB::table('master_assets')->where('id', $this->competitorMasterAsset->id)->selectSub($sql, 'prices')->value('prices'), true);
+
+        expect($prices)->toHaveCount(1)
+            ->and($prices[0])->toMatchArray(['competitor' => 'Rival', 'retail' => false, 'price' => 8, 'difference' => -20, 'url' => 'https://rival.example.com/bowl']);
+    });
+
+    test('search competitors on one master product queues the automatic competitors once an hour, not the ones checked by hand', function () {
+        \App\Actions\Masters\Competitor\StoreCompetitor::make()->action($this->competitorMasterShop, [
+            'name'           => 'Marketplace',
+            'website'        => 'https://market.example.com',
+            'sells_to'       => 'consumer',
+            'currency_id'    => group()->currency_id,
+            'prices_by_hand' => true,
+        ]);
+        \Illuminate\Support\Facades\Cache::forget('competitor-search:'.$this->competitorMasterAsset->id);
+        Queue::fake();
+
+        $first  = \App\Actions\Masters\Competitor\SearchCompetitorsForMasterAsset::run($this->competitorMasterAsset);
+        $second = \App\Actions\Masters\Competitor\SearchCompetitorsForMasterAsset::run($this->competitorMasterAsset);
+
+        expect($first)->toBe(['competitors' => 1, 'already_searching' => false])
+            ->and($second)->toBe(['competitors' => 1, 'already_searching' => true]);
+        Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, fn ($job) => $job->displayName() === \App\Actions\Masters\Competitor\ResearchCompetitorPrices::class);
+        Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, 1);
+
+        $actions = \App\Actions\Masters\MasterAsset\UI\GetMasterProductShowcase::make()->getCompetitorActions($this->competitorMasterAsset);
+        expect($actions['automatic_competitors'])->toBe(1)
+            ->and(collect($actions['competitors'])->pluck('name')->all())->toBe(['Marketplace', 'Rival']);
     });
 });
 

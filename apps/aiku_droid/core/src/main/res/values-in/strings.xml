@@ -2457,4 +2457,6 @@
     </plurals>
     <string name="filter_search">Cari</string>
     <string name="filter_no_match">Tidak ada yang cocok</string>
+    <string name="goodsout_extra_crm_sent">Terkirim ke layanan pelanggan. Balasan mereka masuk di Verba.</string>
+    <string name="goodsout_extra_open_in_verba">Buka di Verba</string>
 </resources>

@@ -9,6 +9,7 @@
 namespace App\Actions\Inventory\OrgStock;
 
 use App\Actions\Goods\TradeUnit\Hydrators\TradeUnitsHydrateOrgStocks;
+use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
 use App\Actions\Goods\TradeUnit\SetTradeUnitStatus;
 use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateCurrentSupplierSkuCost;
 use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydratePackedIn;
@@ -113,6 +114,56 @@ class SyncOrgStockTradeUnits
         }
 
         return $oldPackSize !== $newPackSize ? $oldPackSize / $newPackSize : null;
+    }
+
+    /**
+     * Converting keeps the money and divides the counts, so the value per unit stays where it was.
+     * When that value already prices the new pack while the packing said 1 (the shelf was counted
+     * in boxes), converting makes each SKO worth N boxes: BLDB-04 in SK went from €8.33 to €916.66
+     * a box on 27 Nov 2026 (HELP-5221). The other organisations holding the same trade unit tell
+     * which reading is right: refuse the conversion when it leaves the unit cost over 3× away from
+     * theirs while keeping the counts would bring it in line.
+     */
+    public static function conversionMisvalues(OrgStock $orgStock, array $tradeUnitsData): bool
+    {
+        if (!self::conversionRatio($orgStock, $tradeUnitsData)) {
+            return false;
+        }
+
+        $tradeUnitId = (int) array_key_first($tradeUnitsData);
+        $oldPackSize = (float) $orgStock->tradeUnits()->first()->pivot->quantity;
+        $newPackSize = (float) $tradeUnitsData[$tradeUnitId]['quantity'];
+        $skuCost     = self::skuCostInGroupCurrency($orgStock);
+
+        $otherUnitCosts = OrgStock::where('id', '!=', $orgStock->id)
+            ->whereHas('tradeUnits', fn ($query) => $query->where('trade_units.id', $tradeUnitId))
+            ->with(['tradeUnits', 'organisation.currency', 'organisation.group.currency'])
+            ->get()
+            ->filter(fn (OrgStock $other) => $other->tradeUnits->count() === 1)
+            ->map(fn (OrgStock $other) => ($cost = self::skuCostInGroupCurrency($other)) ? $cost / (float) $other->tradeUnits->first()->pivot->quantity : null)
+            ->filter();
+
+        if (!$skuCost || $otherUnitCosts->isEmpty()) {
+            return false;
+        }
+
+        $reference      = (float) $otherUnitCosts->median();
+        $isOff          = fn (float $unitCost) => $unitCost > $reference * 3 || $unitCost < $reference / 3;
+        $convertedUnit  = $skuCost / $oldPackSize;
+        $keptUnit       = $skuCost / $newPackSize;
+
+        return $isOff($convertedUnit) && !$isOff($keptUnit);
+    }
+
+    private static function skuCostInGroupCurrency(OrgStock $orgStock): ?float
+    {
+        $cost = collect([$orgStock->sku_value, $orgStock->lpp_per_sku, $orgStock->current_supplier_sku_cost])
+            ->map(fn ($value) => (float) $value)
+            ->first(fn (float $value) => $value > 0);
+
+        $rate = $cost ? GetCurrencyExchange::make()->cachedOrStored($orgStock->organisation->currency, $orgStock->organisation->group->currency) : null;
+
+        return $rate ? $cost * $rate : null;
     }
 
     /**

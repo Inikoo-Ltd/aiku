@@ -26,6 +26,9 @@ class AddStaffConversationMembers
 {
     use AsAction;
 
+    /** @var Collection<int, User> */
+    public Collection $notInvited;
+
     /**
      * @param  list<int>  $userIds
      */
@@ -37,10 +40,13 @@ class AddStaffConversationMembers
             ->where('is_bot', false)
             ->whereNotIn('id', $conversation->activeParticipants()->pluck('users.id'))
             ->get();
-        self::ensureInvitable($people);
+        [$invitable, $this->notInvited] = $people->partition(fn (User $user) => StaffConversation::isInvitable($user));
+        if ($invitable->isEmpty()) {
+            self::ensureInvitable($this->notInvited);
+        }
 
         $now = now()->format(StaffConversation::PRECISE_DATE_FORMAT);
-        foreach ($people as $person) {
+        foreach ($invitable as $person) {
             $conversation->addParticipants([$person->id]);
             $conversation->participants()->updateExistingPivot($person->id, ['last_read_at' => $now, 'created_at' => $now]);
             StaffConversationEvent::record($conversation, 'invited', $inviter, $person);
@@ -57,10 +63,18 @@ class AddStaffConversationMembers
     {
         $notOptedIn = $people->reject(fn (User $user) => StaffConversation::isInvitable($user));
         if ($notOptedIn->isNotEmpty()) {
-            throw ValidationException::withMessages(['user_ids' => __('Not in Verba yet, so they cannot be invited: :names. They can be once they bring their Slack to Verba (their profile, Slack section).', [
-                'names' => $notOptedIn->map(fn (User $user) => $user->chatName())->implode(', '),
-            ])]);
+            throw ValidationException::withMessages(['user_ids' => self::notInVerbaMessage($notOptedIn)]);
         }
+    }
+
+    /**
+     * @param  Collection<int, User>  $people
+     */
+    public static function notInVerbaMessage(Collection $people): string
+    {
+        return __('Not in Verba yet, so they cannot be invited: :names. They can be once they bring their Slack to Verba (their profile, Slack section).', [
+            'names' => $people->map(fn (User $user) => $user->chatName())->implode(', '),
+        ]);
     }
 
     public static function allows(StaffConversation $conversation, User $user): bool
@@ -90,6 +104,8 @@ class AddStaffConversationMembers
         $conversation = $this->handle($staffConversation, $request->user(), $request->validated('user_ids'));
         $conversation->load('participants');
 
-        return new StaffConversationResource($conversation);
+        return (new StaffConversationResource($conversation))->additional([
+            'not_invited' => $this->notInvited->isEmpty() ? null : self::notInVerbaMessage($this->notInvited),
+        ]);
     }
 }

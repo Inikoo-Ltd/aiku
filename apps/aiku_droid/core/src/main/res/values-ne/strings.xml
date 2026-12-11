@@ -2572,4 +2572,6 @@
     </plurals>
     <string name="filter_search">खोज्नुहोस्</string>
     <string name="filter_no_match">केही मिलेन</string>
+    <string name="goodsout_extra_crm_sent">ग्राहक सेवालाई पठाइयो। जवाफहरू Verba मा आउँछन्।</string>
+    <string name="goodsout_extra_open_in_verba">Verba मा खोल्नुहोस्</string>
 </resources>

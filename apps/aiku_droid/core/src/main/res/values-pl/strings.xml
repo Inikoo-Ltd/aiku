@@ -2802,4 +2802,6 @@
     </plurals>
     <string name="filter_search">Szukaj</string>
     <string name="filter_no_match">Brak wyników</string>
+    <string name="goodsout_extra_crm_sent">Wysłano do obsługi klienta. Odpowiedzi przyjdą w Verbie.</string>
+    <string name="goodsout_extra_open_in_verba">Otwórz w Verbie</string>
 </resources>

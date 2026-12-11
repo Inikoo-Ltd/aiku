@@ -15,7 +15,6 @@ class AppLinksTest {
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaRoute("ops")))
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaChatRoute(ulid = "01J", title = "Sarah")))
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaSettingsRoute))
-        assertEquals(AikuApp.Verba, RouteOwners.ownerOf(AskCrmRoute(context = "delivery_note", id = 7, reference = "AR24811")))
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaCallSummaryUlidRoute(callUlid = "01K", title = "Call")))
     }
 
@@ -39,6 +38,7 @@ class AppLinksTest {
         assertEquals(AikuApp.Pika, RouteOwners.ownerOf(MyWorkRoute))
         assertEquals(AikuApp.Pika, RouteOwners.ownerOf(DeliveryNoteToDoRoute(id = 3, reference = "AR24811")))
         assertEquals(AikuApp.Pika, RouteOwners.ownerOf(SyncQueueRoute))
+        assertEquals(AikuApp.Pika, RouteOwners.ownerOf(AskCrmRoute(context = "delivery_note", id = 7, reference = "AR24811")))
         assertFalse(RouteOwners.isShownIn(AikuApp.Verba, MyWorkRoute))
     }
 

@@ -392,6 +392,19 @@ test('stock location integrity monitor reports a location that no longer matches
     expect($label())->toContain('location 5, movements 7');
     expect(implode("\n", $alerts->getArrayCopy()))->toContain('Stock leaking from locations');
 
+    // INI-735: a gap the warehouse has an open task to count is not reported again until the task closes
+    $countTask = fn (string $subject) => \App\Actions\Tasks\StoreStaffTask::run($this->user, [
+        'subject' => $subject, 'department' => 'warehouse', 'model_type' => 'Location', 'model_id' => $location->id, 'notify' => false,
+    ]);
+    $otherSku = $countTask("Count {$orgStock->code}X in location $location->code");
+    expect($label())->toContain('location 5, movements 7');
+    $task = $countTask("Count {$orgStock->code} in location $location->code");
+    expect($label())->toBeNull();
+    $task->update(['status' => \App\Enums\Tasks\StaffTaskStatusEnum::DONE]);
+    expect($label())->toContain('location 5, movements 7');
+    $otherSku->delete();
+    $task->delete();
+
     $repair         = \App\Actions\Maintenance\Inventory\LocationOrgStock\RepairLocationOrgStockQuantityFromMovements::make();
     $movementsCount = $orgStock->orgStockMovements()->count();
     expect($repair->handle($slot->id, false))->toBeNull();

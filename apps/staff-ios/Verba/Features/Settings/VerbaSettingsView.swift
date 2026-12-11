@@ -554,9 +554,8 @@ private struct VerbaLanguageSettings: View {
 }
 
 private struct VerbaAboutSettings: View {
-    @Environment(ToastCenter.self) private var toasts
     @State private var showsWhatsNew = false
-    private let settings = VerbaSettings.shared
+    private let appVersions = AppVersionStore.shared
 
     var body: some View {
         HStack(spacing: 14) {
@@ -571,14 +570,16 @@ private struct VerbaAboutSettings: View {
                 Text(L10n.format("Version %@", Self.installedVersion)).font(.system(size: 13)).foregroundStyle(VerbaColor.muted)
             }
         }
-        if settings.showsUpdateCard {
+        if case .available(_, let latestVersionName, let updateURL) = appVersions.update {
             HStack(spacing: 10) {
-                Text(L10n.format("Verba %@ is ready to install.", VerbaReleases.available))
+                Text(updateURL == nil
+                    ? L10n.format("Verba %@ is available. Ask your supervisor to install it.", latestVersionName)
+                    : L10n.format("Verba %@ is ready to install.", latestVersionName))
                     .font(.system(size: 14))
                     .foregroundStyle(VerbaColor.text)
                 Spacer(minLength: 4)
-                VerbaPrimaryButton(title: "Restart to update", isCompact: true) {
-                    VerbaAppUpdate.restart(toasts: toasts)
+                if let updateURL {
+                    VerbaUpdateButton(updateURL: updateURL)
                 }
             }
             .padding(12)

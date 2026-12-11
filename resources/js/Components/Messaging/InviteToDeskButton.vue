@@ -21,6 +21,7 @@ const visible = ref(false)
 const people = ref<StaffCoworker[]>([])
 const suggestions = ref<StaffCoworker[]>([])
 const error = ref<string | null>(null)
+const notInvited = ref<string | null>(null)
 const isSaving = ref(false)
 
 const memberIds = computed(() => new Set(props.conversation.participants.map((participant) => participant.id)))
@@ -31,6 +32,7 @@ const isChangingAccess = ref(false)
 const open = () => {
     people.value = []
     error.value = null
+    notInvited.value = null
     isConfirmingOpen.value = false
     visible.value = true
 }
@@ -60,11 +62,14 @@ const submit = async () => {
     if (!people.value.length || isSaving.value) return
     isSaving.value = true
     error.value = null
+    notInvited.value = null
     try {
         const { data } = await axios.post(route("grp.chat.staff.conversations.members.store", { staffConversation: props.conversation.ulid }), { user_ids: people.value.map((person) => person.id) })
         props.conversation.participants = data.data.participants
         props.conversation.member_events = data.data.member_events
-        visible.value = false
+        people.value = []
+        notInvited.value = data.not_invited ?? null
+        visible.value = !!notInvited.value
     } catch (exception: any) {
         error.value = exception?.response?.data?.errors?.user_ids?.[0] ?? ctrans("Could not invite them. Try again.")
     } finally {
@@ -101,6 +106,7 @@ const submit = async () => {
                 <Button v-else-if="isConfirmingOpen" type="tertiary" size="xs" class="shrink-0" :label="ctrans('Yes, make it open')" :loading="isChangingAccess" @click="setAccess(true)" />
                 <Button v-else type="tertiary" size="xs" class="shrink-0" :label="ctrans('Make it open')" @click="isConfirmingOpen = true" />
             </div>
+            <p v-if="notInvited" class="text-xs text-amber-700" role="status">{{ notInvited }}</p>
             <p v-if="error" class="text-xs text-red-600" role="alert">{{ error }}</p>
         </div>
         <template #footer>

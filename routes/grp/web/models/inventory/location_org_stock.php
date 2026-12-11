@@ -19,6 +19,7 @@ use App\Actions\Inventory\OrgStock\UpdateOrgStockTradeUnits;
 use App\Actions\Inventory\OrgStockHasOrgSupplierProduct\AttachOrgSupplierProductToOrgStock;
 use App\Actions\Inventory\OrgStockHasOrgSupplierProduct\SetOrgStockPreferredSupplierProduct;
 use App\Actions\Inventory\OrgStockHasOrgSupplierProduct\StoreSupplierProductForOrgStock;
+use App\Actions\Inventory\OrgStock\RevalueOrgStock;
 use Illuminate\Support\Facades\Route;
 
 Route::name('org_stock.')->prefix('org-stock/{orgStock:id}')->group(function () {
@@ -28,6 +29,7 @@ Route::name('org_stock.')->prefix('org-stock/{orgStock:id}')->group(function () 
     Route::patch('supplier-product/{orgSupplierProduct:id}/set-preferred', SetOrgStockPreferredSupplierProduct::class)->name('supplier_product.set_preferred')->withoutScopedBindings();
     Route::patch('bulk_audit', BulkAuditLocationOrgStock::class)->name('bulk_audit');
     Route::patch('trade-units', UpdateOrgStockTradeUnits::class)->name('trade_units.update');
+    Route::post('revalue', RevalueOrgStock::class)->name('revalue');
 });
 
 Route::name('location_org_stock.')->prefix('location-org-stock/{locationOrgStock:id}')->group(function () {

@@ -1204,6 +1204,30 @@ test('a DM between two workspaces, or stored without its workspace, is written a
     expect(Http::recorded(fn (Request $request) => str_contains($request->url(), 'slack.com/api/'))->map(fn (array $pair) => $pair[0]->header('Authorization')[0])->unique()->values()->all())->toBe(['Bearer xoxp-mix-'.$this->s]);
 });
 
+test('a public channel shared between two workspaces is written and reacted to with the account the person has in it when they have none in its own workspace, so no stand-in and no reason, HELP-5208', function () {
+    Config::set('services.slack.team_id', 'T1');
+    Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-secret', 'name_suffix' => 'awa', 'name' => 'AW Advantage']]);
+    SlackConnection::where('user_id', $this->writer->id)->delete();
+    SlackUser::where('user_id', $this->writer->id)->update(['user_id' => null]);
+    $mine = SlackUser::create(['slack_id' => "USHAREDAWA{$this->s}", 'user_id' => $this->writer->id, 'email' => $this->writer->email, 'real_name' => 'Writer at AW', 'data' => ['team_id' => 'TAWA']])->slack_id;
+    $this->general->members()->create(['slack_user_id' => $mine]);
+    SlackConnection::create(['user_id' => $this->writer->id, 'slack_user_id' => $mine, 'team_id' => 'TAWA', 'token' => 'xoxp-shared-'.$this->s, 'scopes' => implode(',', SlackWriteAccess::USER_SCOPES), 'connected_at' => now()]);
+    ($this->slack)(function (Request $request) use ($mine) {
+        $ts = sprintf('%d.%06d', now()->timestamp, ++$this->nextTs);
+
+        return Http::response(['ok' => true, 'channel' => $request['channel'], 'ts' => $ts, 'message' => ['type' => 'message', 'user' => $mine, 'text' => $request['text'], 'ts' => $ts]]);
+    });
+    Http::fake(['slack.com/api/reactions.add' => Http::response(['ok' => true])]);
+
+    $state = \App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->writeState($this->writer, $this->general);
+    expect($state['reason'])->toBeNull()->and($state['stand_in'])->toBeFalse();
+    ($this->send)($this->general, 'Across the shared channel')->assertOk();
+    $ts = ($this->messages)($this->general)->last()->ts;
+    actingAs($this->writer)->postJson(route('grp.chat.staff.slack.reactions.toggle', ['slackChannel' => $this->general->id]), ['ts' => $ts, 'name' => 'eyes', 'add' => true])->assertOk();
+
+    expect(Http::recorded(fn (Request $request) => str_contains($request->url(), 'slack.com/api/'))->map(fn (array $pair) => $pair[0]->header('Authorization')[0])->unique()->values()->all())->toBe(['Bearer xoxp-shared-'.$this->s]);
+});
+
 test('a direct chat sends to Slack only when both people opted in, whatever the browser asks; it opens a missing Slack DM once, a connection to renew keeps it on Slack with the reason, a closed DM goes back to aiku, and an unreachable Slack leaves nothing in aiku, INI-635', function () {
     Event::fake([SlackChannelMessageChanged::class, BroadcastPersonalNotification::class, \App\Events\SlackDirectMessageChanged::class]);
     Config::set('services.slack.team_id', 'T1');

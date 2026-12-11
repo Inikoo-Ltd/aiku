@@ -55,6 +55,7 @@ class UpdateMobileVerbaSettings
             'chat_auto_translate'          => ['sometimes', 'boolean'],
             'desk_starred'                 => ['sometimes', 'nullable', 'array', 'max:200'],
             'desk_starred.*'               => ['string', 'regex:/^(slack-\d+|dm-[0-9A-Za-z]{26})$/'],
+            ...UpdateProfile::chatCategoryRules(),
             'chat_alert_sound'             => ['sometimes', Rule::in(UpdateProfile::ALERT_SOUNDS)],
             'colleague_alert_sound'        => ['sometimes', Rule::in(UpdateProfile::ALERT_SOUNDS)],
             'alert_preview_seconds'        => ['sometimes', 'integer', 'between:2,30'],

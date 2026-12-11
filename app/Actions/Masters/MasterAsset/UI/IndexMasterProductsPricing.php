@@ -8,6 +8,7 @@
 
 namespace App\Actions\Masters\MasterAsset\UI;
 
+use App\Actions\Masters\Competitor\UI\WithCompetitorPriceComparison;
 use App\Actions\Masters\MasterAsset\GetMasterAssetPriceOutlier;
 use App\Actions\Masters\MasterAsset\Json\GetMasterProductsPricingSales;
 use App\Actions\OrgAction;
@@ -38,6 +39,7 @@ class IndexMasterProductsPricing extends OrgAction
 {
     use AsObject;
     use WithMastersAuthorisation;
+    use WithCompetitorPriceComparison;
 
     public function handle(MasterShop|MasterProductCategory|MasterVariant $parent, $prefix = null): LengthAwarePaginator
     {
@@ -112,6 +114,7 @@ class IndexMasterProductsPricing extends OrgAction
                 'master_assets.units_review',
                 'master_assets.price_review',
                 'master_assets.effective_cost',
+                DB::raw("master_assets.data->'effective_cost_breakdown' as effective_cost_breakdown"),
                 'currencies.code as currency_code',
                 'master_asset_stats.number_current_assets as used_in',
                 'master_asset_stats.number_customers_who_favourited as favourites',
@@ -155,6 +158,7 @@ class IndexMasterProductsPricing extends OrgAction
                 'trade_units_label'
             )
             ->selectSub(GetMasterAssetPriceOutlier::familyUnitPriceMedianSql(), 'family_unit_price_median')
+            ->selectSub($this->competitorPricesSql(), 'competitor_prices')
             ->defaultSort($priceTipSort)
             ->allowedSorts([
                 'code',
@@ -238,7 +242,7 @@ class IndexMasterProductsPricing extends OrgAction
             }
 
             $table
-                ->column(key: 'effective_cost', label: __('Cost price'), tooltip: __('Effective cost of one outer. For each organisation that stocks it: last purchase price per SKO (or the current supplier cost, or the stock value, when there is none), divided by units per SKO and multiplied by the trade units in the outer. The organisations are then averaged, weighted by the outers each one has available, so the organisations holding the stock set the cost. With no stock anywhere it is a plain average. Converted to each currency at today\'s rate'), sortable: true, align: 'right', tooltipIcon: true)
+                ->column(key: 'effective_cost', label: __('Cost price'), tooltip: __('Effective cost of one outer. For each organisation that stocks it: stock value per SKO (FIFO, what the stock on hand cost landed), or the last purchase price, or the current supplier cost when there is none, divided by units per SKO and multiplied by the trade units in the outer. The organisations are then averaged, weighted by the outers each one has available; with no stock anywhere it is a plain average. A value above the price and more than 3 times the cheapest organisation is left out as a packing mix-up; organisations more than 3 times apart are flagged. Hover a cost to see each organisation\'s values and share. Converted to each currency at today\'s rate'), sortable: true, align: 'right', tooltipIcon: true)
                 ->column(key: 'price', label: __('Price'), sortable: true, align: 'right')
                 ->column(key: 'rrp', label: __('RRP').'/'.($masterShop->type == ShopTypeEnum::DROPSHIPPING ? __('Outer') : __('Unit')), sortable: true, align: 'right');
 
@@ -253,5 +257,29 @@ class IndexMasterProductsPricing extends OrgAction
                 ->column(key: 'price_tip', label: '', sortable: true, align: 'right')
                 ->defaultSort('-price_tip');
         };
+    }
+
+    /**
+     * What others sell the same item for (HELP-5221): every confirmed same-item competitor price of the row, per unit in
+     * group currency, with how far it is from ours, for the price range and its pop-up on the pricing list.
+     */
+    private function competitorPricesSql(): string
+    {
+        $sql = $this->competitorPriceSql(group());
+
+        return "select jsonb_agg(jsonb_build_object(
+                    'competitor', competitors.name,
+                    'competitor_slug', competitors.slug,
+                    'retail', competitors.sells_to = 'consumer',
+                    'price', {$sql['theirs_in_group']},
+                    'difference', {$sql['difference']},
+                    'url', competitor_products.url
+                ) order by {$sql['theirs_in_group']})
+                from master_asset_competitor_products
+                join competitor_products on competitor_products.id = master_asset_competitor_products.competitor_product_id
+                join competitors on competitors.id = competitor_products.competitor_id
+                where master_asset_competitor_products.master_asset_id = master_assets.id
+                  and master_asset_competitor_products.status = 'confirmed'
+                  and master_asset_competitor_products.is_same_item";
     }
 }

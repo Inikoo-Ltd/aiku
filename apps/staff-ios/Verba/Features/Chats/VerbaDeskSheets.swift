@@ -22,12 +22,16 @@ struct VerbaBrowseDesksSheet: View {
     @State private var name = ""
     @State private var topic = ""
     @State private var error: String?
+    @State private var personQuery = ""
+    @State private var personIDs: [Int] = []
+    @State private var isWorking = false
+    @State private var isLoadingDirectory = true
     private let store = VerbaStore.shared
 
     var body: some View {
         VerbaSheet(title: "V·Desks") {
             HStack(spacing: 16) {
-                ForEach([Mode.browse, .newPublic, .newPrivate], id: \.self) { option in
+                ForEach(store.canCreateDesks ? [Mode.browse, .newPublic, .newPrivate] : [Mode.browse], id: \.self) { option in
                     Button {
                         mode = option
                         error = nil
@@ -53,12 +57,19 @@ struct VerbaBrowseDesksSheet: View {
                 newDesk
             }
         }
-        .onAppear { mode = startsWith }
+        .onAppear { mode = store.canCreateDesks ? startsWith : .browse }
+        .task {
+            await store.loadDeskDirectory()
+            isLoadingDirectory = false
+        }
     }
 
     private var browse: some View {
         VStack(alignment: .leading, spacing: 8) {
             searchField
+            if let problem = store.deskDirectoryProblem {
+                Text(verbatim: problem).font(.system(size: 13)).foregroundStyle(VerbaColor.badge)
+            }
             ForEach(shownDesks) { desk in
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 1) {
@@ -67,18 +78,18 @@ struct VerbaBrowseDesksSheet: View {
                     }
                     Spacer(minLength: 6)
                     if desk.isMember {
-                        VerbaSecondaryButton(title: "Open") { onOpen(desk.id) }
+                        VerbaSecondaryButton(title: "Open") { onOpen(desk.chatID) }
                     } else {
-                        VerbaPrimaryButton(title: "Join", isCompact: true) {
-                            store.join(desk.id)
-                            toasts.show(L10n.format("You joined #%@", desk.title))
-                            onOpen(desk.id)
-                        }
+                        VerbaPrimaryButton(title: "Join", isCompact: true) { join(desk) }
+                            .disabled(isWorking)
                     }
                 }
                 .frame(minHeight: 48)
             }
-            if shownDesks.isEmpty {
+            if isLoadingDirectory && store.deskDirectory.isEmpty {
+                ProgressView().frame(maxWidth: .infinity).padding(.vertical, 12)
+            }
+            if shownDesks.isEmpty && !isLoadingDirectory {
                 Text("No V·Desks match.").font(.system(size: 14)).foregroundStyle(VerbaColor.muted).padding(.vertical, 12)
             }
             HStack {
@@ -121,32 +132,115 @@ struct VerbaBrowseDesksSheet: View {
             if let error {
                 Text(L10n.text(error)).font(.system(size: 13)).foregroundStyle(VerbaColor.badge)
             }
-            VerbaFieldLabel(title: "Topic (optional)")
-            TextField(L10n.text("What is this V·Desk for?"), text: $topic)
-                .font(.system(size: 15))
-                .padding(.horizontal, 12)
-                .frame(height: 42)
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            if mode == .newPrivate {
+                VerbaFieldLabel(title: "People")
+                peopleField
+                ForEach(personSuggestions) { person in
+                    Button {
+                        personIDs.append(person.id)
+                        personQuery = ""
+                    } label: {
+                        HStack(spacing: 10) {
+                            VerbaAvatar(person, size: 28, showsPresence: false)
+                            Text(verbatim: person.name).font(.system(size: 14)).foregroundStyle(VerbaColor.text)
+                            Spacer()
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else {
+                VerbaFieldLabel(title: "Description (optional)")
+                TextField(L10n.text("What is this V·Desk for?"), text: $topic)
+                    .font(.system(size: 15))
+                    .padding(.horizontal, 12)
+                    .frame(height: 42)
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            }
             HStack(spacing: 8) {
                 Spacer()
                 VerbaSecondaryButton(title: "Cancel") { dismiss() }
-                VerbaPrimaryButton(title: "Create", isCompact: true, action: create)
+                VerbaPrimaryButton(title: isWorking ? "Creating…" : "Create", isCompact: true, action: create)
+                    .disabled(isWorking)
             }
             .padding(.top, 6)
         }
     }
 
-    private var shownDesks: [VerbaChat] {
+    private var shownDesks: [VerbaDeskListing] {
         let trimmed = query.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "#", with: "")
-        return store.publicDesks.filter {
+        return store.deskDirectory.filter {
             trimmed.isEmpty || $0.title.localizedCaseInsensitiveContains(trimmed) || ($0.topic ?? "").localizedCaseInsensitiveContains(trimmed)
         }
     }
 
-    private func deskLine(_ desk: VerbaChat) -> String {
+    private var personSuggestions: [VerbaPerson] {
+        let needle = personQuery.trimmingCharacters(in: .whitespaces)
+        guard !needle.isEmpty else { return [] }
+        return store.coworkers
+            .filter { !personIDs.contains($0.id) && $0.name.localizedCaseInsensitiveContains(needle) }
+            .prefix(4)
+            .map { $0 }
+    }
+
+    private var peopleField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if !personIDs.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(personIDs, id: \.self) { id in
+                            if let person = store.person(id) {
+                                personChip(person)
+                            }
+                        }
+                    }
+                }
+            }
+            TextField(L10n.text("Add someone…"), text: $personQuery)
+                .autocorrectionDisabled()
+                .font(.system(size: 15))
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+        }
+    }
+
+    private func personChip(_ person: VerbaPerson) -> some View {
+        Button {
+            personIDs.removeAll { $0 == person.id }
+        } label: {
+            HStack(spacing: 4) {
+                Text(verbatim: person.name).font(.system(size: 13, weight: .semibold))
+                Image(systemName: "xmark").font(.system(size: 10, weight: .semibold))
+            }
+            .foregroundStyle(VerbaColor.text)
+            .padding(.horizontal, 8)
+            .frame(height: 30)
+            .background(VerbaColor.accentSoft, in: RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.format("Remove %@", person.name))
+    }
+
+    private func deskLine(_ desk: VerbaDeskListing) -> String {
         let members = L10n.format("%lld members", desk.memberCount)
-        guard let topic = desk.topic else { return members }
+        guard let topic = desk.topic, !topic.isEmpty else { return members }
         return "\(topic) · \(members)"
+    }
+
+    private func join(_ desk: VerbaDeskListing) {
+        isWorking = true
+        Task {
+            let problem = await store.joinDesk(slackChannelID: desk.slackChannelID)
+            isWorking = false
+            if let problem {
+                toasts.show(problem, tone: .danger)
+                return
+            }
+            toasts.show(L10n.format("You joined #%@", desk.title))
+            onOpen(desk.chatID)
+        }
     }
 
     private func create() {
@@ -154,13 +248,24 @@ struct VerbaBrowseDesksSheet: View {
             error = "Give the V·Desk a name."
             return
         }
-        guard !store.isDeskNameTaken(name) else {
-            error = "A V·Desk with this name already exists."
+        if mode == .newPrivate && personIDs.isEmpty {
+            error = "Add at least one other person."
             return
         }
-        guard let id = store.createDesk(name: name, topic: topic, isPrivate: mode == .newPrivate) else { return }
-        toasts.show(L10n.format("#%@ created", VerbaStore.deskName(name)))
-        onOpen(id)
+        error = nil
+        isWorking = true
+        Task {
+            let result = await store.createDesk(name: name, topic: topic, isPrivate: mode == .newPrivate, personIDs: personIDs)
+            isWorking = false
+            if let problem = result.problem {
+                error = problem
+                return
+            }
+            toasts.show(result.warning ?? L10n.format("#%@ created", VerbaStore.deskName(name)), tone: result.warning == nil ? .success : .warn)
+            if let chatID = result.chatID {
+                onOpen(chatID)
+            }
+        }
     }
 }
 
@@ -176,7 +281,9 @@ struct VerbaDeskOptionsSheet: View {
             VerbaSheetRow(systemImage: "text.bubble", title: "Change topic", action: onChangeTopic)
             VerbaSheetRow(systemImage: "pencil", title: "Rename", action: onRename)
             VerbaSheetDivider()
-            VerbaSheetRow(systemImage: "rectangle.portrait.and.arrow.right", title: "Leave", action: onLeave)
+            if chat.isMember {
+                VerbaSheetRow(systemImage: "rectangle.portrait.and.arrow.right", title: "Leave", action: onLeave)
+            }
             VerbaSheetRow(systemImage: "archivebox", title: "Archive", tint: Color(hex: 0xB4233F), action: onArchive)
         }
     }
@@ -188,6 +295,8 @@ struct VerbaTextEditSheet: View {
     let initial: String
     var allowsEmpty = false
     var isMultiline = false
+    var problem: String? = nil
+    var isSaving = false
     let onSave: (String) -> Void
     let onClose: () -> Void
     @State private var text = ""
@@ -205,13 +314,16 @@ struct VerbaTextEditSheet: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .frame(minHeight: 42)
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.accent, lineWidth: 1.5))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(problem == nil ? VerbaColor.accent : VerbaColor.badge, lineWidth: 1.5))
+            if let problem {
+                Text(verbatim: problem).font(.system(size: 13)).foregroundStyle(VerbaColor.badge)
+            }
             HStack(spacing: 8) {
                 Spacer()
                 VerbaSecondaryButton(title: "Cancel", action: onClose)
-                VerbaPrimaryButton(title: "Save", isCompact: true) { onSave(text) }
-                    .disabled(!canSave)
-                    .opacity(canSave ? 1 : 0.5)
+                VerbaPrimaryButton(title: isSaving ? "Saving…" : "Save", isCompact: true) { onSave(text) }
+                    .disabled(!canSave || isSaving)
+                    .opacity(canSave && !isSaving ? 1 : 0.5)
             }
             .padding(.top, 10)
         }

@@ -40,6 +40,7 @@ const props = defineProps<{
     ticketProjectId?: number | null
     ticketProjectMilestoneId?: number | null
     ticketId?: number | null
+    assignee?: Person | null
 }>()
 
 const emit = defineEmits<{
@@ -57,7 +58,7 @@ const emptyForm = () => ({
     subject: props.subject ?? "",
     description: props.description ?? "",
     department: (props.department ?? null) as string | null,
-    assignee_id: null as number | null,
+    assignee_id: (props.assignee?.id ?? null) as number | null,
     collaborator_ids: [] as number[],
     subtasks: [] as string[],
     priority: "normal",
@@ -88,7 +89,7 @@ const loadPeople = async () => {
     try {
         const params = props.modelType && props.modelId ? { model_type: props.modelType, model_id: props.modelId } : {}
         const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params })
-        people.value = data.data
+        people.value = props.assignee && !data.data.some((person: Person) => person.id === props.assignee?.id) ? [props.assignee, ...data.data] : data.data
     } finally {
         isLoadingPeople.value = false
     }

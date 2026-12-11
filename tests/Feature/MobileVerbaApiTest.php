@@ -279,6 +279,39 @@ test('the staff app shows and saves only the Verba choices, which follow the acc
     patchJson(route('grp.api.mobile.verba.settings.update'), ['desk_starred' => ['nope']], $this->headers)->assertUnprocessable();
 });
 
+test('chat categories are saved per person for Verbs, V·Desks and V·Ops, cleaned up, told to their other devices and read back by the apps and the web', function () {
+    \Illuminate\Support\Facades\Event::fake([\App\Events\StaffChatCategoriesChanged::class]);
+    Sanctum::actingAs($this->me, ['mobile']);
+    $ulid  = strtoupper(\Illuminate\Support\Str::ulid());
+    $other = strtoupper(\Illuminate\Support\Str::ulid());
+    $many  = collect(range(1, 31))->map(fn (int $n) => ['id' => "ops{$n}", 'section' => 'ops', 'name' => "Ops {$n}"])->all();
+
+    patchJson(route('grp.api.mobile.verba.settings.update'), [
+        'chat_categories' => [
+            ['id' => 'pic', 'section' => 'verbs', 'name' => '  PIC Ancient Wisdom  ', 'items' => ['dm-'.$ulid, 'dm-'.$ulid, 'dm-'.$other]],
+            ['id' => 'internal', 'section' => 'verbs', 'name' => 'Internal AW', 'items' => ['dm-'.$other]],
+            ['id' => 'clients', 'section' => 'desks', 'name' => 'AW Advantage clients', 'items' => ['slack-175', 'slack-173']],
+            ['id' => 'pic', 'section' => 'desks', 'name' => 'Same id again', 'items' => []],
+            ...$many,
+        ],
+    ], $this->headers)->assertOk();
+
+    $categories = collect(getJson(route('grp.api.mobile.verba.settings.show'), $this->headers)->assertOk()->json('data.categories'));
+    expect($categories->take(3)->all())->toBe([
+        ['id' => 'pic', 'section' => 'verbs', 'name' => 'PIC Ancient Wisdom', 'items' => ['dm-'.$ulid, 'dm-'.$other]],
+        ['id' => 'internal', 'section' => 'verbs', 'name' => 'Internal AW', 'items' => []],
+        ['id' => 'clients', 'section' => 'desks', 'name' => 'AW Advantage clients', 'items' => ['slack-175', 'slack-173']],
+    ])->and($categories->where('section', 'ops')->count())->toBe(\App\Actions\UI\Profile\UpdateProfile::CHAT_CATEGORIES_PER_SECTION)
+        ->and($categories->where('id', 'ops31')->isEmpty())->toBeTrue();
+    \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\StaffChatCategoriesChanged::class, fn ($event) => $event->user->is($this->me) && $event->broadcastAs() === 'my-chat-lists'
+        && collect($event->broadcastWith()['categories'])->pluck('id')->take(3)->all() === ['pic', 'internal', 'clients']);
+
+    patchJson(route('grp.api.mobile.verba.settings.update'), ['chat_categories' => [['id' => 'x', 'section' => 'calls', 'name' => 'Nope']]], $this->headers)->assertUnprocessable();
+    patchJson(route('grp.api.mobile.verba.settings.update'), ['chat_categories' => [['id' => 'x', 'section' => 'verbs', 'name' => 'Fine', 'items' => ['nope']]]], $this->headers)->assertUnprocessable();
+    patchJson(route('grp.api.mobile.verba.settings.update'), ['chat_categories' => []], $this->headers)->assertOk();
+    expect(getJson(route('grp.api.mobile.verba.settings.show'), $this->headers)->json('data.categories'))->toBe([]);
+});
+
 test('the desktop app reads and saves the alert sounds, preview time, more room and send on drop the web offers', function () {
     $this->me->update(['settings' => array_merge($this->me->settings ?? [], ['alert_sounds' => ['whatsapp' => 'gong', 'email' => 'tap']])]);
     Sanctum::actingAs($this->me, ['mobile']);

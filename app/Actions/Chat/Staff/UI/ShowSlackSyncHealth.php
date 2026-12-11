@@ -340,7 +340,7 @@ class ShowSlackSyncHealth extends OrgAction
                     'type'   => 'simple',
                     'simple' => [
                         'route' => ['name' => 'grp.devops.slack_sync'],
-                        'label' => __('Slack sync'),
+                        'label' => __('Slack sync health'),
                     ],
                 ],
             ]

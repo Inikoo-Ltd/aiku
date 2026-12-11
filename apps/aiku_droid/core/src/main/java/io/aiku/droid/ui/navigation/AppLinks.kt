@@ -25,7 +25,7 @@ object RouteOwners {
             else -> when (route) {
                 is VerbaRoute, is VerbaChatRoute, is VerbaSlackChatRoute, is VerbaProfileRoute, is VerbaMediaRoute,
                 is VerbaDeskDetailsRoute, VerbaSettingsRoute, VerbaSearchRoute, VerbaNewChatRoute, is VerbaCallRoute,
-                is VerbaCallSummaryRoute, is AskCrmRoute,
+                is VerbaCallSummaryRoute,
                 -> AikuApp.Verba
 
                 ClockingRoute, ClockScanQrRoute, TimesheetsRoute, is TimesheetDayRoute, LeaveRoute, ClockingAdjustmentsRoute,

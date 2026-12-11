@@ -2457,4 +2457,6 @@
     </plurals>
     <string name="filter_search">搜索</string>
     <string name="filter_no_match">没有匹配项</string>
+    <string name="goodsout_extra_crm_sent">已发送给客服。回复会在 Verba 中显示。</string>
+    <string name="goodsout_extra_open_in_verba">在 Verba 中打开</string>
 </resources>

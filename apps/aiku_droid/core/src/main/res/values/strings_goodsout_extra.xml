@@ -220,4 +220,6 @@
     <string name="goodsout_extra_sessions_search">Search sessions</string>
     <string name="goodsout_extra_sessions_filter_title">Filter picking sessions</string>
     <string name="goodsout_extra_sort_finished">Finished</string>
+    <string name="goodsout_extra_crm_sent">Sent to customer services. Their replies arrive in Verba.</string>
+    <string name="goodsout_extra_open_in_verba">Open in Verba</string>
 </resources>

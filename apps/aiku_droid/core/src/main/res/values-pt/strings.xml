@@ -2687,4 +2687,6 @@
     </plurals>
     <string name="filter_search">Pesquisar</string>
     <string name="filter_no_match">Nenhum resultado</string>
+    <string name="goodsout_extra_crm_sent">Enviado ao apoio ao cliente. As respostas chegam ao Verba.</string>
+    <string name="goodsout_extra_open_in_verba">Abrir no Verba</string>
 </resources>

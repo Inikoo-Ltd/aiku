@@ -69,6 +69,11 @@ class UpdateOrgStockTradeUnits extends OrgAction
                     ->map(fn ($locationOrgStock) => $locationOrgStock->location->code.': '
                         .(float) $locationOrgStock->quantity.' → '
                         .round($locationOrgStock->quantity * $conversionRatio, 3))
+                    ->push(__('Value per SKO: :before → :after :currency', [
+                        'before'   => round((float) $orgStock->sku_value, 4),
+                        'after'    => round((float) $orgStock->sku_value / $conversionRatio, 4),
+                        'currency' => $orgStock->organisation->currency->code,
+                    ]))
                     ->implode("\n");
             }
 
@@ -78,6 +83,15 @@ class UpdateOrgStockTradeUnits extends OrgAction
         if ($stockStrategy === 'convert' && !$conversionRatio) {
             throw ValidationException::withMessages([
                 'stock_strategy' => __('The stored counts cannot be converted arithmetically for this composition; keep them and recount instead.'),
+            ]);
+        }
+
+        if ($stockStrategy === 'convert' && SyncOrgStockTradeUnits::conversionMisvalues($orgStock, $tradeUnitsData)) {
+            throw ValidationException::withMessages([
+                'stock_strategy' => __(
+                    'Converting would value each :code SKO at :times times its current value, far from what the other organisations pay for the same item: the counts already look like they are in the new packing. Keep the counts instead.',
+                    ['code' => $orgStock->code, 'times' => round(1 / $conversionRatio, 2)]
+                ),
             ]);
         }
 
