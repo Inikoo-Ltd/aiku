@@ -80,6 +80,7 @@ class ShowOrgStock extends OrgAction
     public function htmlResponse(OrgStock $orgStock, ActionRequest $request): Response
     {
         $canDiscontinue = DiscontinueOrgStocks::canChangeStatus($request->user(), $this->organisation);
+        $canRevalue     = $request->user()->authTo("accounting.{$orgStock->organisation_id}.edit");
         $hasMaster     = $orgStock->stock;
         $subNavigation = $this->getOrgStockSubNavigation($orgStock, $request);
         $artefact      = GetOrgStockArtefact::run($orgStock, $request->user());
@@ -165,6 +166,13 @@ class ShowOrgStock extends OrgAction
                                 ]
                             ]
                         ],
+                        ...($canRevalue ? [[
+                            'type'  => 'button',
+                            'style' => 'edit',
+                            'key'   => 'revalue',
+                            'label' => __('Revalue'),
+                            'icon'  => ['fal', 'fa-balance-scale'],
+                        ]] : []),
                         ...($canDiscontinue ? [[
                             'type'  => 'button',
                             'style' => 'negative',
@@ -192,6 +200,18 @@ class ShowOrgStock extends OrgAction
                     'transfer'  => OrgStockMovementReasonEnum::withLabels(OrgStockMovementReasonEnum::transferReason()),
                 ],
                 'org_stock_id'  => $orgStock->id,
+                'revalue'       => $canRevalue ? [
+                    'route'         => [
+                        'name'       => 'grp.models.org_stock.revalue',
+                        'parameters' => ['orgStock' => $orgStock->id],
+                        'method'     => 'post',
+                    ],
+                    'code'          => $orgStock->code,
+                    'cost_per_sku'  => (float) $orgStock->sku_value,
+                    'quantity'      => (float) $orgStock->quantity_in_locations,
+                    'value'         => (float) $orgStock->value_in_locations,
+                    'currency_code' => $orgStock->organisation->currency->code,
+                ] : null,
                 'ephemeral_note' => UpdateOrgStockEphemeralNote::present($orgStock),
                 'ephemeral_note_route' => $this->canEdit ? [
                     'name'       => 'grp.org.warehouses.show.inventory.org_stocks.ephemeral_note',

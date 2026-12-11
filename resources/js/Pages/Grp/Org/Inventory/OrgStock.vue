@@ -21,7 +21,8 @@ import {
     faMoneyCheckEditAlt,
     faChartLine,
     faBoxAlt,
-    faChevronDown
+    faChevronDown,
+    faBalanceScale
 } from "@fal"
 import {
 faCloudRainbow,
@@ -64,6 +65,7 @@ import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import FractionDisplay from "@/Components/DataDisplay/FractionDisplay.vue"
 import SalesAnalysis from "@/Components/SalesAnalysis/SalesAnalysis.vue"
 import OrgStockFifo from "@/Components/Warehouse/Inventory/OrgStockFifo.vue"
+import OrgStockRevalueDialog, { type OrgStockRevalue } from "@/Components/Warehouse/Inventory/OrgStockRevalueDialog.vue"
 
 library.add(
     faInventory,
@@ -84,7 +86,8 @@ library.add(
     faShoppingCart,
     faShoppingBasket,
     faInventorySolid,
-    faBoxAlt
+    faBoxAlt,
+    faBalanceScale
 )
 
 
@@ -127,9 +130,11 @@ const props = defineProps<{
     discontinue_route: routeType
     ephemeral_note: { text: string, author: string | null, set_at: string | null, expires_at: string } | null
     ephemeral_note_route: routeType | null
+    revalue: OrgStockRevalue | null
 }>()
 
 const isDiscontinuePreviewOpen = ref(false)
+const isRevalueOpen = ref(false)
 
 let currentTab = ref(props.tabs.current)
 const deferredPropsOfTab: Record<string, string[]> = { showcase: ["sales_analysis_teaser"], sales_analysis: ["sales_analysis"] }
@@ -183,6 +188,10 @@ const component = computed(() => {
                     fixed-width
                 />
             </Link>
+        </template>
+
+        <template #button-revalue="{ action }">
+            <Button type="tertiary" :icon="action.icon" :label="action.label" @click="isRevalueOpen = true" />
         </template>
 
         <template #button-discontinue="{ action }">
@@ -266,6 +275,8 @@ const component = computed(() => {
         :discontinueRoute="discontinue_route"
         @onClose="isDiscontinuePreviewOpen = false"
     />
+
+    <OrgStockRevalueDialog v-if="revalue" v-model:visible="isRevalueOpen" :revalue />
 </template>
 <style scoped>
 /* Remove default breadcrumb styles */
