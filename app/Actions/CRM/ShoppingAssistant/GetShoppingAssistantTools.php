@@ -1763,6 +1763,7 @@ class GetShoppingAssistantTools
             'fact'       => $line,
             'open_order' => in_array($order->state, self::ORDER_OPEN_STATES, true),
             'team_told'  => (bool) ($outlook['team_told'] ?? false),
+            'line_answers' => $tracking->isNotEmpty() || ($outlook['estimate'] ?? false),
         ];
     }
 
@@ -1794,7 +1795,7 @@ class GetShoppingAssistantTools
      * dispatch date; a stuck order also gets one customer services task, whatever the customer
      * does next. The queue size and the pace never leave GetOrderDispatchOutlook.
      *
-     * @return array{sentence: string, busy: bool, team_told: bool, note: string}|null
+     * @return array{sentence: string, busy: bool, team_told: bool, estimate: bool, note: string}|null
      */
     private function dispatchOutlook(Order $order, string $locale, ?ShoppingAssistantConversation $conversation): ?array
     {
@@ -1833,6 +1834,7 @@ class GetShoppingAssistantTools
             'sentence'  => $sentence,
             'busy'      => $busy,
             'team_told' => $stuck && $outlook['kind'] !== 'waiting_decision',
+            'estimate'  => !$stuck,
             'note'      => $stuck
                 ? 'The order is stuck and the line under your reply says why, written by the system. Say it plainly and kindly in one or two sentences without repeating item names, and that our team has been told; then offer our team: answer_kind offer_person, offer_reason order_question. Never give a dispatch date.'
                 : 'The line under your reply gives an estimated dispatch day range, worked out from how our warehouse is running this week. Mention that an estimate is below, never write a date or a number of days yourself, and never call it a promise or a guarantee.',

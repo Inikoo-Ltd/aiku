@@ -105,9 +105,10 @@ class RunStaffTaskRowAction
     public static function refusal(PalletReturn $record, User $user): ?string
     {
         return match (true) {
-            in_array($record->state, [PalletReturnStateEnum::CANCEL, PalletReturnStateEnum::DISPATCHED], true) => __('Already :state', ['state' => strtolower(PalletReturnStateEnum::labels()[$record->state->value])]),
-            !$user->authTo("fulfilment-shop.$record->fulfilment_id.edit")                                     => __('You cannot cancel returns of this customer'),
-            default                                                                                            => null,
+            $record->state === PalletReturnStateEnum::CANCEL                => __('Already cancelled'),
+            $record->state === PalletReturnStateEnum::DISPATCHED            => __('Already dispatched'),
+            !$user->authTo("fulfilment-shop.$record->fulfilment_id.edit") => __('You cannot cancel returns of this customer'),
+            default                                                        => null,
         };
     }
 

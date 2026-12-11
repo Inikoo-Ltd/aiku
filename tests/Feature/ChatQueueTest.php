@@ -2088,14 +2088,17 @@ test('a customer whose question already waits with our team is not offered a per
 
     $added    = \App\Actions\CRM\ShoppingAssistant\AskShoppingAssistant::run($conversation->fresh(), 'Please make sure they do');
     $repeated = \App\Actions\CRM\ShoppingAssistant\AskShoppingAssistant::run($conversation->fresh(), 'Do you deliver to Jersey?');
+    $conversation->messages()->create(['role' => \App\Enums\CRM\ShoppingAssistant\ShoppingAssistantMessageRoleEnum::ASSISTANT, 'body' => 'Your order AR27430 is on hold.']);
+    $afterOrderCard = \App\Actions\CRM\ShoppingAssistant\AskShoppingAssistant::run($conversation->fresh(), 'Thats a poor response');
 
-    expect($added['reply'])->toStartWith('I have added this to your question for our team. Our team is back on Friday at ')
+    expect($afterOrderCard['reply'])->toBe('I have added this to your question for our team.')
+        ->and($added['reply'])->toStartWith('I have added this to your question for our team. Our team is back on Friday at ')
         ->and($added['reply'])->toEndWith(' and will reply in the chat on this website.')
         ->and($added['message']->hand_over_offer)->toBeNull()
         ->and($added['message']->flags)->toContain('added_to_hand_over')
         ->and($repeated['message']->hand_over_offer)->toBeNull()
         ->and($repeated['reply'])->toBe('I have added this to your question for our team.')
-        ->and($session->messages()->orderBy('id')->pluck('message_text')->all())->toBe(['Do you deliver to Jersey?', 'Please make sure they do'])
+        ->and($session->messages()->orderBy('id')->pluck('message_text')->all())->toBe(['Do you deliver to Jersey?', 'Please make sure they do', 'Thats a poor response'])
         ->and($conversation->handOvers()->count())->toBe(1);
 
     outOfHoursTestCleanUp($schedule, [$session]);

@@ -8,7 +8,7 @@ series: ebay
 order: 2
 help_routes: retina.dropshipping.customer_sales_channels.portfolios.index, retina.dropshipping.customer_sales_channels.show, retina.dropshipping.customer_sales_channels.edit, retina.dropshipping.customer_sales_channels.orders.index, retina.dropshipping.customer_sales_channels.orders.show
 shops: awd, dssk, dse
-videos: 1126172614, 1126173148
+videos: https://v.awreels.com/v/9ff078a04f621491bc26b21b16814fd5.mp4, https://v.awreels.com/v/b772e9b70617fc07a01dccbb84c570f3.mp4
 ---
 
 <aside class="tldr">
