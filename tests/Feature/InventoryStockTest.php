@@ -633,6 +633,35 @@ describe('packing change guard', function () {
             ->and((float) $orgStock->value_in_locations)->toBe(35.0);
     });
 
+    test('staff who edit the organisation accounting revalue an sko from its page, others are refused, HELP-5221', function () {
+        $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
+
+        $orgStock = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $orgStock->refresh()->unsetRelation('organisation');
+        $location = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+        StoreLocationOrgStock::make()->action($orgStock, $location, []);
+        \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::make()->action($orgStock, $location, [
+            'type'     => OrgStockMovementTypeEnum::PURCHASE->value,
+            'quantity' => 4,
+        ])->update(['cost_per_sku' => 75, 'org_amount' => 300, 'date' => now()->subDay()]);
+
+        $staff = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+        actingAs($staff);
+        \Pest\Laravel\post(route('grp.models.org_stock.revalue', $orgStock->id), ['cost_per_sku' => 4.65, 'note' => 'Last invoice cost per box'])->assertForbidden();
+
+        $staff->givePermissionTo("accounting.{$this->organisation->id}.edit");
+        actingAs($staff->refresh());
+        \Pest\Laravel\post(route('grp.models.org_stock.revalue', $orgStock->id), ['note' => 'no cost'])->assertSessionHasErrors('cost_per_sku');
+        \Pest\Laravel\post(route('grp.models.org_stock.revalue', $orgStock->id), ['cost_per_sku' => 4.65, 'note' => 'Last invoice cost per box'])->assertRedirect();
+
+        $revaluation = \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $orgStock->id)->where('reason', OrgStockMovementReasonEnum::REVALUATION)->first();
+
+        expect((float) $orgStock->refresh()->sku_value)->toBe(4.65)
+            ->and((float) $orgStock->value_in_locations)->toBe(18.6)
+            ->and($revaluation->user_id)->toBe($staff->id)
+            ->and($revaluation->note)->toBe('Last invoice cost per box');
+    });
+
     test('a packing change from the system converts the counts, a person can still keep them', function () {
         $stock     = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE]));
         $orgStock  = StoreOrgStock::make()->action($this->organisation, $stock);

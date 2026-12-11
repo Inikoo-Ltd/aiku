@@ -7,6 +7,7 @@
 
 namespace App\Actions\DevOps;
 
+use App\Enums\Tasks\StaffTaskStatusEnum;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Laravel\Nightwatch\Facades\Nightwatch;
@@ -59,7 +60,7 @@ class MonitorStockLocationIntegrity
      */
     protected function locationsNotMatchingTheirMovements(int $days): array
     {
-        $rows = $this->locationsOutOfStep($days);
+        $rows = $this->withoutOpenCountTask($this->locationsOutOfStep($days));
 
         if (!$rows) {
             return [];
@@ -81,7 +82,7 @@ class MonitorStockLocationIntegrity
     }
 
     /**
-     * @return array<int, object{location_org_stock_id: int, organisation: string, code: string, location: string, quantity: string, expected: string}>
+     * @return array<int, object{location_org_stock_id: int, location_id: int, organisation: string, code: string, location: string, quantity: string, expected: string}>
      */
     public function locationsOutOfStep(int $days, ?int $organisationId = null): array
     {
@@ -115,7 +116,7 @@ class MonitorStockLocationIntegrity
                 ), 0) as expected
                 from seeded
             )
-            select ledger.id as location_org_stock_id, o.slug as organisation, os.code, l.code as location, ledger.quantity, ledger.expected
+            select ledger.id as location_org_stock_id, ledger.location_id, o.slug as organisation, os.code, l.code as location, ledger.quantity, ledger.expected
             from ledger
             join org_stocks os on os.id = ledger.org_stock_id
             join organisations o on o.id = os.organisation_id
@@ -125,6 +126,32 @@ class MonitorStockLocationIntegrity
             SQL,
             [$days, $organisationId, $organisationId]
         );
+    }
+
+    /**
+     * INI-735: a gap the warehouse has already been asked to count (an open staff task on the location
+     * that names the SKU) would only repeat every day until the count, so it is left out. It is
+     * reported again once the task is closed and the location still does not match.
+     *
+     * @param array<int, object> $rows
+     * @return array<int, object>
+     */
+    protected function withoutOpenCountTask(array $rows): array
+    {
+        if (!$rows) {
+            return [];
+        }
+
+        $tasks = DB::connection('aiku_no_sticky')->table('staff_tasks')
+            ->where('model_type', 'Location')
+            ->whereIn('model_id', array_unique(array_column($rows, 'location_id')))
+            ->whereIn('status', [StaffTaskStatusEnum::TODO->value, StaffTaskStatusEnum::IN_PROGRESS->value])
+            ->get(['model_id', 'subject'])
+            ->groupBy('model_id');
+
+        return array_values(array_filter($rows, fn (object $row) => !$tasks->get($row->location_id)?->contains(
+            fn (object $task) => preg_match('/(?<![\\w-])'.preg_quote($row->code, '/').'(?![\\w-])/i', $task->subject) === 1
+        )));
     }
 
     /**

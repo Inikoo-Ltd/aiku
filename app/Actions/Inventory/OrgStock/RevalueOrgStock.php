@@ -19,7 +19,9 @@ use App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum;
 use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\OrgStockMovement;
 use Illuminate\Console\Command;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
+use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 use RuntimeException;
 
@@ -67,6 +69,38 @@ class RevalueOrgStock
         OrgStockHydrateValueInLocations::run($orgStock->refresh());
 
         return $movement->refresh();
+    }
+
+    /**
+     * Revaluing changes the money the organisation's books hold in stock, so it is an accounting
+     * decision: staff who edit that organisation's accounting set it from the SKO page (HELP-5221).
+     */
+    public function authorize(ActionRequest $request): bool
+    {
+        return $request->user()->authTo("accounting.{$request->route('orgStock')->organisation_id}.edit");
+    }
+
+    public function rules(): array
+    {
+        return [
+            'cost_per_sku' => ['required', 'numeric', 'gt:0'],
+            'note'         => ['required', 'string', 'max:255'],
+        ];
+    }
+
+    public function asController(OrgStock $orgStock, ActionRequest $request): OrgStockMovement
+    {
+        return $this->handle($orgStock, (float) $request->validated('cost_per_sku'), now(), $request->validated('note'), $request->user()->id);
+    }
+
+    public function htmlResponse(): RedirectResponse
+    {
+        return back();
+    }
+
+    public function jsonResponse(OrgStockMovement $movement): array
+    {
+        return ['id' => $movement->id, 'cost_per_sku' => (float) $movement->cost_per_sku];
     }
 
     public function getCommandSignature(): string
