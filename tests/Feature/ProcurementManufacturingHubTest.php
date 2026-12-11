@@ -3616,15 +3616,19 @@ describe('partner shopping list', function () {
         $labels(['levels' => ['sko']])->assertHasErrors(['No SKO barcode yet, please contact the buyer']);
         $labels(['levels' => ['carton', 'sko']])->assertOk()->assertSee(['No SKO barcode yet, please contact the buyer', '"pages":4']);
         $noticeLocales = [];
-        \Illuminate\Support\Facades\View::composer('procurement.templates.pdf.labels-missing-notice', function () use (&$noticeLocales) {
-            $noticeLocales[] = app()->getLocale();
+        $noticeReasons = [];
+        \Illuminate\Support\Facades\View::composer('procurement.templates.pdf.labels-missing-notice', function (Illuminate\View\View $view) use (&$noticeLocales, &$noticeReasons) {
+            $noticeLocales[]                         = app()->getLocale();
+            $noticeReasons[app()->getLocale()] = array_column($view->getData()['skipped'], 'skipped');
         });
         $agentOrganisation = $purchaseOrder->agent->organisation;
         $agentCountryId    = $agentOrganisation->country_id;
         $agentOrganisation->update(['country_id' => App\Models\Helpers\Country::where('code', 'NP')->value('id')]);
-        $pdf = $this->get(App\Actions\Procurement\PurchaseOrder\PdfPurchaseOrderLabels::make()->url($purchaseOrder, ['carton', 'sko']))->assertOk()->getContent();
+        $pdf = $this->withSession(['aiku_language' => 'sk'])->get(App\Actions\Procurement\PurchaseOrder\PdfPurchaseOrderLabels::make()->url($purchaseOrder, ['carton', 'sko']))->assertOk()->getContent();
         expect(preg_match_all('#/Type\s*/Page\b(?!s)#', $pdf))->toBe(4)
             ->and($noticeLocales)->toBe(['en', 'ne'])
+            ->and($noticeReasons)->toBe(['en' => ['No SKO barcode yet, please contact the buyer'], 'ne' => [__('No SKO barcode yet, please contact the buyer', locale: 'ne')]])
+            ->and($noticeReasons['ne'][0])->not->toBe('No SKO barcode yet, please contact the buyer')
             ->and(preg_match_all('#/Type\s*/Page\b(?!s)#', $this->get(App\Actions\Procurement\PurchaseOrder\PdfPurchaseOrderLabels::make()->url($purchaseOrder, ['sko']))->assertOk()->getContent()))->toBe(1);
         $agentOrganisation->update(['country_id' => $agentCountryId]);
 
