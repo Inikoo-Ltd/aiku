@@ -106,7 +106,14 @@ test('Slack search finds a message by a few of its words in every channel the pe
 
     $people = actingAs($this->viewer)->getJson(route('grp.chat.staff.slack.search.people'))->assertOk()->json();
     expect(collect($people)->firstWhere('slack_id', "UVIEW{$this->s}")['name'])->toBe($this->viewer->chatName())
-        ->and(collect($people)->firstWhere('slack_id', "UANN{$this->s}")['name'])->toBe('Ann Author');
+        ->and(collect($people)->firstWhere('slack_id', "UANN{$this->s}")['name'])->toBe('Ann Author')
+        ->and(collect($people)->firstWhere('slack_id', "UVIEW{$this->s}")['user_id'])->toBe($this->viewer->id);
+
+    SlackUser::create(['slack_id' => "UHANNA{$this->s}", 'real_name' => 'Hanna Bannister']);
+    $typed = actingAs($this->viewer)->getJson(route('grp.chat.staff.slack.search.people', ['q' => 'ANN']))->assertOk()->json();
+    expect(collect($typed)->pluck('slack_id')->all())->toBe(["UANN{$this->s}", "UHANNA{$this->s}"])
+        ->and($typed[0])->toBe(['slack_id' => "UANN{$this->s}", 'name' => 'Ann Author', 'user_id' => null]);
+    expect(actingAs($this->viewer)->getJson(route('grp.chat.staff.slack.search.people', ['q' => 'zzqx']))->assertOk()->json())->toBe([]);
 });
 
 test('Slack search filters by channel, person, date range and file, newest first, page by page, INI-442', function () {

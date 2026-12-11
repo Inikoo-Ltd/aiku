@@ -15,6 +15,7 @@ use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
 use App\Models\SysAdmin\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\ActionRequest;
@@ -253,12 +254,16 @@ class SearchSlackMessages
         return $slackUser->display_name ?: $slackUser->real_name ?: $slackUser->name;
     }
 
+    public const int PEOPLE_MATCHES = 20;
+
     /**
-     * The people the person filter offers: nobody for a user who may not read Slack here.
+     * The people the person filter offers, everyone A to Z: nobody for a user who may not read Slack here. With a query,
+     * the people it names (their name, Slack names, username or nickname), those it starts with first, at most
+     * PEOPLE_MATCHES: what @mentions suggest as someone types.
      *
-     * @return list<array{slack_id: string, name: string}>
+     * @return list<array{slack_id: string, name: string, user_id: int|null}>
      */
-    public function people(User $user): array
+    public function people(User $user, ?string $query = null): array
     {
         if (!SlackChannel::userMayReadPublicChannels($user)) {
             return [];
@@ -268,12 +273,48 @@ class SearchSlackMessages
         $userIds    = $slackUsers->where('is_bot', false)->pluck('user_id')->filter()->unique()->values()->all();
         $users      = $userIds === [] ? collect() : User::whereIn('id', $userIds)->get(['id', 'username', 'nickname', 'contact_name'])->keyBy('id');
 
-        return $slackUsers
-            ->map(fn (SlackUser $slackUser) => [
+        $people = $slackUsers->map(function (SlackUser $slackUser) use ($users) {
+            $linked = !$slackUser->is_bot && $slackUser->user_id ? $users->get($slackUser->user_id) : null;
+            $name   = $linked?->chatName() ?? $this->personName($slackUser) ?? $slackUser->slack_id;
+
+            return [
                 'slack_id' => $slackUser->slack_id,
-                'name'     => (!$slackUser->is_bot && $slackUser->user_id ? $users->get($slackUser->user_id)?->chatName() : null) ?? $this->personName($slackUser) ?? $slackUser->slack_id,
-            ])
-            ->sortBy(fn (array $person) => mb_strtolower($person['name']))
+                'name'     => $name,
+                'user_id'  => $linked?->id,
+                'words'    => array_values(array_filter(array_map(
+                    fn (?string $word) => $word === null || $word === '' ? null : mb_strtolower($word),
+                    [$name, $slackUser->display_name, $slackUser->real_name, $slackUser->name, $linked?->username, $linked?->nickname, $linked?->contact_name]
+                ))),
+            ];
+        });
+
+        $wanted = mb_strtolower(trim((string) $query));
+        if ($wanted === '') {
+            return $people->sortBy(fn (array $person) => mb_strtolower($person['name']))->map(fn (array $person) => Arr::except($person, ['words']))->values()->all();
+        }
+
+        $rankOf = function (array $person) use ($wanted): ?int {
+            $rank = null;
+            foreach ($person['words'] as $word) {
+                if (str_starts_with($word, $wanted)) {
+                    return 0;
+                }
+                if (preg_match('/[\s._-]'.preg_quote($wanted, '/').'/u', $word)) {
+                    $rank = 1;
+                } elseif ($rank === null && str_contains($word, $wanted)) {
+                    $rank = 2;
+                }
+            }
+
+            return $rank;
+        };
+
+        return $people
+            ->map(fn (array $person) => [...$person, 'rank' => $rankOf($person)])
+            ->filter(fn (array $person) => $person['rank'] !== null)
+            ->sortBy([['rank', 'asc'], fn (array $one, array $other) => strcmp(mb_strtolower($one['name']), mb_strtolower($other['name']))])
+            ->take(self::PEOPLE_MATCHES)
+            ->map(fn (array $person) => Arr::except($person, ['words', 'rank']))
             ->values()
             ->all();
     }
@@ -287,10 +328,12 @@ class SearchSlackMessages
     }
 
     /**
-     * @return list<array{slack_id: string, name: string}>
+     * @return list<array{slack_id: string, name: string, user_id: int|null}>
      */
     public function inPeople(ActionRequest $request): array
     {
-        return $this->people($request->user());
+        $query = $request->query('q');
+
+        return $this->people($request->user(), is_string($query) ? mb_substr($query, 0, 80) : null);
     }
 }
