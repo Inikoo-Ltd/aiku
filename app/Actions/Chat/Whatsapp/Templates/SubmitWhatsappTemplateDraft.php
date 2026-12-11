@@ -40,6 +40,7 @@ class SubmitWhatsappTemplateDraft extends StoreWhatsappMessageTemplate
         $modelData = [
             'name'          => $draft->name,
             'category'      => Arr::get($input, 'category') ?: $draft->category,
+            'outbox_code'   => Arr::get($input, 'outbox_code'),
             'language'      => Arr::get($input, 'language') ?: $draft->language,
             'header_format' => Arr::get($input, 'header_format', 'NONE'),
             'header_text'   => Arr::get($input, 'header_text'),
@@ -56,6 +57,12 @@ class SubmitWhatsappTemplateDraft extends StoreWhatsappMessageTemplate
 
         if ($bodyPlacementError = $this->bodyVariablePlacementError($modelData['body'])) {
             return ['ok' => false, 'message' => $bodyPlacementError];
+        }
+
+        foreach (['body', 'header_text'] as $field) {
+            if ($outboxTagError = $this->outboxTagError($modelData['outbox_code'], $modelData[$field])) {
+                return ['ok' => false, 'message' => $outboxTagError];
+            }
         }
 
         if (in_array($modelData['header_format'], ['IMAGE', 'VIDEO', 'DOCUMENT'], true)) {

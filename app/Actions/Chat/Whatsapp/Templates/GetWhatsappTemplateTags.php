@@ -7,6 +7,7 @@
 
 namespace App\Actions\Chat\Whatsapp\Templates;
 
+use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Enums\CRM\Livechat\WhatsappTemplateTagEnum;
 use App\Models\Catalogue\Shop;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -28,8 +29,12 @@ class GetWhatsappTemplateTags
     /**
      * @return array<int, array{name: string, value: string, example: string, group: string}>
      */
-    public function handle(?Shop $shop = null): array
+    public function handle(?Shop $shop = null, ?OutboxCodeEnum $outboxCode = null): array
     {
+        $available = $outboxCode
+            ? array_map(fn (WhatsappTemplateTagEnum $tag) => '['.$tag->value.']', WhatsappTemplateTagEnum::forOutbox($outboxCode))
+            : null;
+
         $overrides = $shop ? array_filter([
             WhatsappTemplateTagEnum::SHOP_NAME->value  => $shop->name,
             WhatsappTemplateTagEnum::SHOP_URL->value   => $this->shopUrl($shop),
@@ -37,7 +42,7 @@ class GetWhatsappTemplateTags
             WhatsappTemplateTagEnum::SHOP_PHONE->value => $shop->phone,
         ]) : [];
 
-        return array_map(
+        $tags = array_map(
             function (array $tag) use ($overrides) {
                 $name = trim($tag['value'], '[]');
 
@@ -49,6 +54,12 @@ class GetWhatsappTemplateTags
             },
             WhatsappTemplateTagEnum::tags()
         );
+
+        if ($available === null) {
+            return $tags;
+        }
+
+        return array_values(array_filter($tags, fn (array $tag) => in_array($tag['value'], $available, true)));
     }
 
     protected function shopUrl(Shop $shop): ?string

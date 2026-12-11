@@ -11,8 +11,11 @@ use App\Actions\Chat\Whatsapp\Templates\GetWhatsappTemplateBuilderInput;
 use App\Actions\Chat\Whatsapp\Templates\GetWhatsappTemplateLanguages;
 use App\Actions\Chat\Whatsapp\Templates\GetWhatsappTemplateTags;
 use App\Actions\Chat\Whatsapp\Concerns\WithWhatsappCredentials;
+use App\Actions\Comms\WhatsappOutbox\SeedShopWhatsappOutboxes;
 use App\Actions\OrgAction;
+use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Enums\CRM\Livechat\WhatsappMediaTypeEnum;
+use App\Enums\CRM\Livechat\WhatsappTemplateTagEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Chat\MetaMessageTemplate;
 use App\Models\SysAdmin\Organisation;
@@ -67,6 +70,7 @@ class CreateWhatsappMessageTemplate extends OrgAction
                 ] : null,
                 'sourceTemplateId' => $source?->id,
                 'mergeTags'     => GetWhatsappTemplateTags::run($shop),
+                'notificationOutboxes' => $this->notificationOutboxes($shop),
                 'mediaRules'    => WhatsappMediaTypeEnum::forFrontend(),
                 'businessName'  => $shop->name,
                 'submitRoute'   => $draft
@@ -89,6 +93,22 @@ class CreateWhatsappMessageTemplate extends OrgAction
                     ],
             ]
         );
+    }
+
+    /**
+     * @return array<int, array{value: string, label: string, tags: array<int, string>}>
+     */
+    protected function notificationOutboxes(Shop $shop): array
+    {
+        return collect(SeedShopWhatsappOutboxes::codes())
+            ->filter(fn (OutboxCodeEnum $code) => in_array($shop->type->value, $code->shopTypes(), true))
+            ->map(fn (OutboxCodeEnum $code) => [
+                'value' => $code->value,
+                'label' => __(SeedShopWhatsappOutboxes::name($code)),
+                'tags'  => array_map(fn (WhatsappTemplateTagEnum $tag) => '['.$tag->value.']', WhatsappTemplateTagEnum::forOutbox($code)),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

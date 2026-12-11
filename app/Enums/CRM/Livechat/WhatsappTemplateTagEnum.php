@@ -7,6 +7,7 @@
 
 namespace App\Enums\CRM\Livechat;
 
+use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Enums\EnumHelperTrait;
 
 /**
@@ -186,6 +187,51 @@ enum WhatsappTemplateTagEnum: string
             str_starts_with($this->value, 'Gold')     => __('Gold reward'),
             default                                   => __('Agent'),
         };
+    }
+
+    /**
+     * @return array<int, self>
+     */
+    public static function forOutbox(OutboxCodeEnum $outboxCode): array
+    {
+        $customerAndShop = array_values(array_filter(
+            self::cases(),
+            fn (self $tag) => str_starts_with($tag->value, 'Customer') || str_starts_with($tag->value, 'Shop')
+        ));
+
+        $invoice  = [self::INVOICE_NUMBER, self::INVOICE_TOTAL, self::INVOICE_DATE];
+        $products = [self::PRODUCT_NAMES, self::PRODUCT_NAMES_WITH_LINKS, self::PRODUCT_COUNT, self::PRODUCT_URL];
+        $tracking = [self::TRACKING_CARRIER, self::TRACKING_NUMBER, self::TRACKING_URL, self::TRACKING_PARCELS, self::TRACKING_PAGE_URL];
+
+        $notificationTags = match ($outboxCode) {
+            OutboxCodeEnum::ORDER_CONFIRMATION => [
+                self::ORDER_NUMBER, self::ORDER_TOTAL, self::ORDER_DATE, self::ORDER_STATE, self::ORDER_ITEMS_COUNT,
+                self::ORDER_TIME, self::ORDER_URL, self::ORDER_AMOUNT_DUE,
+            ],
+            OutboxCodeEnum::ORDER_DISPATCHED => [
+                self::ORDER_NUMBER, self::ORDER_TOTAL, self::ORDER_DATE, self::ORDER_STATE, self::ORDER_ITEMS_COUNT,
+                self::ORDER_URL, self::ORDER_DISPATCH_DATE,
+                ...$tracking,
+            ],
+            OutboxCodeEnum::ORDER_PAYMENT_REMINDER => [
+                self::ORDER_NUMBER, self::ORDER_TOTAL, self::ORDER_DATE, self::ORDER_URL,
+                self::ORDER_AMOUNT_DUE, self::ORDER_PAYMENT_DEADLINE,
+            ],
+            OutboxCodeEnum::OOS_IN_ORDER_NOTIFICATION => [self::ORDER_NUMBER, ...$products],
+            OutboxCodeEnum::OOS_NOTIFICATION => $products,
+            OutboxCodeEnum::PRE_ORDER_UPDATE => [
+                self::PRE_ORDER_UPDATE, self::PRE_ORDER_BALANCE_DUE_DATE, self::PRE_ORDER_DISPATCH_DATES,
+                self::ORDER_NUMBER, self::ORDER_TOTAL, self::ORDER_URL, self::ORDER_AMOUNT_DUE,
+                ...$products,
+            ],
+            OutboxCodeEnum::CREDIT_BALANCE_NOTIFICATION_FOR_CUSTOMER => [self::CREDIT_AMOUNT, self::CREDIT_REASON],
+            OutboxCodeEnum::CHAT_NOTIFICATION_TO_CUSTOMER => [self::CHAT_URL],
+            OutboxCodeEnum::REVIEW_REMINDER => [self::ORDER_NUMBER, self::ORDER_REVIEW_URL],
+            OutboxCodeEnum::GOLD_REWARD_REMINDER_1 => [self::GOLD_REWARD_DEADLINE, ...$invoice],
+            default => [],
+        };
+
+        return [...$customerAndShop, ...$notificationTags];
     }
 
     public static function fromToken(string $token): ?self
