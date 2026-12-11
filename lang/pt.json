@@ -38126,5 +38126,11 @@
     "Uploading :percent%": "A carregar :percent%",
     "Video link": "Link do vídeo",
     "Video source": "Origem do vídeo",
-    "Vimeo videos are no longer used. Upload the video instead.": "Os vídeos do Vimeo já não são usados. Carregue o vídeo em alternativa."
+    "Vimeo videos are no longer used. Upload the video instead.": "Os vídeos do Vimeo já não são usados. Carregue o vídeo em alternativa.",
+    "Or a YouTube URL": "Ou um URL do YouTube",
+    "Or a YouTube or Vimeo URL": "Ou um URL do YouTube ou do Vimeo",
+    "Or paste a video link": "Ou cole um link de vídeo",
+    "Or paste any of these:": "Ou cole qualquer um destes:",
+    "This link cannot be played. Use a YouTube link or a link to an .mp4 file.": "Este link não pode ser reproduzido. Use um link do YouTube ou um link para um ficheiro .mp4.",
+    "Vimeo videos are no longer used. Upload the video or choose one of ours instead.": "Os vídeos do Vimeo já não são usados. Carregue o vídeo ou escolha um dos nossos em alternativa."
 }

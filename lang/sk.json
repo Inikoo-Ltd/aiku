@@ -38222,5 +38222,11 @@
     "Uploading :percent%": "Nahráva sa :percent %",
     "Video link": "Odkaz na video",
     "Video source": "Zdroj videa",
-    "Vimeo videos are no longer used. Upload the video instead.": "Videá z Vimea sa už nepoužívajú. Namiesto toho video nahrajte."
+    "Vimeo videos are no longer used. Upload the video instead.": "Videá z Vimea sa už nepoužívajú. Namiesto toho video nahrajte.",
+    "Or a YouTube URL": "Alebo odkaz na YouTube",
+    "Or a YouTube or Vimeo URL": "Alebo odkaz na YouTube alebo Vimeo",
+    "Or paste a video link": "Alebo vložte odkaz na video",
+    "Or paste any of these:": "Alebo vložte niektorý z týchto:",
+    "This link cannot be played. Use a YouTube link or a link to an .mp4 file.": "Tento odkaz sa nedá prehrať. Použite odkaz na YouTube alebo odkaz na súbor .mp4.",
+    "Vimeo videos are no longer used. Upload the video or choose one of ours instead.": "Videá z Vimea sa už nepoužívajú. Namiesto toho video nahrajte alebo vyberte jedno z našich."
 }

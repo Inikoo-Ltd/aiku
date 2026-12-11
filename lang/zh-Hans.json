@@ -38310,5 +38310,11 @@
     "Uploading :percent%": "正在上传 :percent%",
     "Video link": "视频链接",
     "Video source": "视频来源",
-    "Vimeo videos are no longer used. Upload the video instead.": "已不再使用 Vimeo 视频。请改为上传视频。"
+    "Vimeo videos are no longer used. Upload the video instead.": "已不再使用 Vimeo 视频。请改为上传视频。",
+    "Or a YouTube URL": "或 YouTube 链接",
+    "Or a YouTube or Vimeo URL": "或 YouTube 或 Vimeo 链接",
+    "Or paste a video link": "或粘贴视频链接",
+    "Or paste any of these:": "或粘贴以下任意一种：",
+    "This link cannot be played. Use a YouTube link or a link to an .mp4 file.": "此链接无法播放。请使用 YouTube 链接或 .mp4 文件链接。",
+    "Vimeo videos are no longer used. Upload the video or choose one of ours instead.": "不再使用 Vimeo 视频。请上传视频或从我们的视频中选择。"
 }

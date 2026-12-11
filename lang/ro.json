@@ -37504,5 +37504,11 @@
     "Uploading :percent%": "Se încarcă :percent%",
     "Video link": "Link videoclip",
     "Video source": "Sursa videoclipului",
-    "Vimeo videos are no longer used. Upload the video instead.": "Videoclipurile Vimeo nu mai sunt folosite. Încărcați videoclipul în schimb."
+    "Vimeo videos are no longer used. Upload the video instead.": "Videoclipurile Vimeo nu mai sunt folosite. Încărcați videoclipul în schimb.",
+    "Or a YouTube URL": "Sau un URL YouTube",
+    "Or a YouTube or Vimeo URL": "Sau un URL YouTube sau Vimeo",
+    "Or paste a video link": "Sau lipiți un link video",
+    "Or paste any of these:": "Sau lipiți oricare dintre acestea:",
+    "This link cannot be played. Use a YouTube link or a link to an .mp4 file.": "Acest link nu poate fi redat. Folosiți un link YouTube sau un link către un fișier .mp4.",
+    "Vimeo videos are no longer used. Upload the video or choose one of ours instead.": "Videoclipurile Vimeo nu mai sunt folosite. Încărcați videoclipul sau alegeți unul dintre ale noastre."
 }
