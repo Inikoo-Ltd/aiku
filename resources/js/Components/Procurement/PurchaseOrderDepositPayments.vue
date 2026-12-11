@@ -42,6 +42,7 @@ export interface PurchaseOrderPaymentsData {
 	paid: number
 	left: number
 	default_deposit?: { percentage: number; amount: number } | null
+	deposit_not_required?: boolean
 	balance_awaits_qc?: boolean
 	paid_at: string | null
 	deposits: DepositPayment[]
@@ -97,7 +98,7 @@ const isFullyPaid = computed(() => props.payments.left <= 0)
 const defaultDeposit = computed(() => props.payments.default_deposit ?? null)
 const formatPercentage = (percentage: number) => `${Number(percentage.toFixed(2))}%`
 const isMarkedPaidWithoutDeposits = computed(() => !!props.payments.paid_at && !props.payments.deposits.length)
-const isNextPaymentBalance = computed(() => props.payments.deposits.length > 0)
+const isNextPaymentBalance = computed(() => props.payments.deposits.length > 0 || !!props.payments.deposit_not_required)
 const payButtonLabel = computed(() => {
 	if (isMarkedPaidWithoutDeposits.value) return ctrans("Record payment")
 	return isNextPaymentBalance.value ? ctrans("Pay balance") : ctrans("Pay deposit")
@@ -277,8 +278,14 @@ const undoPayment = () => {
 			<span class="tabular-nums text-gray-700">{{ money(payments.total) }}</span>
 		</div>
 		<div class="flex items-baseline justify-between gap-2">
-			<span class="text-gray-500">{{ ctrans("Paid") }}</span>
-			<span class="tabular-nums" :class="isFullyPaid ? 'text-green-600' : 'text-gray-700'">{{ money(payments.paid) }}</span>
+			<template v-if="payments.deposit_not_required">
+				<span class="text-gray-500">{{ ctrans("Deposit") }}</span>
+				<span class="text-green-700">{{ ctrans("No deposit required") }}</span>
+			</template>
+			<template v-else>
+				<span class="text-gray-500">{{ ctrans("Paid") }}</span>
+				<span class="tabular-nums" :class="isFullyPaid ? 'text-green-600' : 'text-gray-700'">{{ money(payments.paid) }}</span>
+			</template>
 		</div>
 		<div class="flex items-baseline justify-between gap-2 font-medium">
 			<span class="text-gray-600">{{ ctrans("Left to pay") }}</span>

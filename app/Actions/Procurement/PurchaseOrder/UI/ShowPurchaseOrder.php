@@ -1478,7 +1478,8 @@ class ShowPurchaseOrder extends OrgAction
             'total'         => $totalToPay,
             'paid'          => $paid,
             'left'          => max(0, round($totalToPay - $paid, 2)),
-            'default_deposit' => $paid > 0 || ($defaultDepositPercentage = SyncPurchaseOrderDepositPaid::defaultDepositPercentage($purchaseOrder)) === null ? null : [
+            'deposit_not_required' => $paid == 0 && GetPurchaseOrderStages::make()->depositMarkedNotRequired($purchaseOrder),
+            'default_deposit' => $paid > 0 || GetPurchaseOrderStages::make()->depositMarkedNotRequired($purchaseOrder) || ($defaultDepositPercentage = SyncPurchaseOrderDepositPaid::defaultDepositPercentage($purchaseOrder)) === null ? null : [
                 'percentage' => $defaultDepositPercentage,
                 'amount'     => SyncPurchaseOrderDepositPaid::defaultDeposit($purchaseOrder),
             ],

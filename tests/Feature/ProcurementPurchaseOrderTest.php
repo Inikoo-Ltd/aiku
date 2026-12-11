@@ -5461,3 +5461,31 @@ test('once production started, someone editing both the agent and the buyer sets
 
     actingAs($this->adminGuest->getUser());
 });
+
+test('an order straight to a supplier with no deposit says so in its money box and proposes the CHO date from the supplier production time (HELP-5235)', function () {
+    [$orgSupplier, , $orgSupplierProduct] = independentOrgSupplierFixture($this);
+    $supplier = $orgSupplier->supplier;
+    $supplier->update(['data' => [...($supplier->data ?? []), 'production_waiting_time' => '120']]);
+
+    $order = StorePurchaseOrder::make()->action($orgSupplier, []);
+    StorePurchaseOrderTransaction::make()->action($order, $orgSupplierProduct->supplierProduct->historicSupplierProduct, $this->orgStocks[0], [...PurchaseOrderTransaction::factory()->definition(), 'quantity_ordered' => 10]);
+    UpdatePurchaseOrderStateToSubmitted::make()->action($order->refresh());
+    $order = UpdatePurchaseOrderStateToConfirmed::make()->action($order->refresh());
+    $order->updateQuietly(['deposit_amount' => 0, 'deposit_paid_at' => null, 'proposed_ready_at' => null, 'sample_required' => false]);
+
+    $choMark = fn () => collect(collect(GetPurchaseOrderStages::make()->forUi($order->refresh(), ['approved_ready_at']))->flatMap(fn (array $stage) => $stage['marks']))->firstWhere('field', 'approved_ready_at');
+    $payments = fn () => $this->get(route('grp.org.procurement.purchase_orders.show', [$order->organisation->slug, $order->slug]))->assertOk()->viewData('page')['props']['payments'];
+
+    expect($payments())->deposit_not_required->toBeTrue()->default_deposit->toBeNull()
+        ->and($choMark())->suggested->toBe($order->confirmed_at->copy()->startOfDay()->addDays(120)->toDateString())
+        ->suggested_note->toContain('120');
+
+    $order->updateQuietly(['sample_required' => true, 'sample_approved_at' => null]);
+    expect($choMark()['suggested_note'])->not->toContain('production time');
+
+    $order->updateQuietly(['sample_approved_at' => $order->confirmed_at->copy()->addDays(10)]);
+    expect($choMark()['suggested'])->toBe($order->confirmed_at->copy()->addDays(10)->startOfDay()->addDays(120)->toDateString());
+
+    $order->updateQuietly(['deposit_amount' => 50, 'deposit_paid_at' => now()]);
+    expect($payments())->deposit_not_required->toBeFalse();
+});

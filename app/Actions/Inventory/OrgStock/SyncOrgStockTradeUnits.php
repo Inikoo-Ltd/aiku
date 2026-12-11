@@ -173,7 +173,9 @@ class SyncOrgStockTradeUnits
      * trustworthy as they were. System callers (supplier product upload, repairs) pass no
      * strategy: keeping their counts left the stock valued at the old pack price once someone
      * recounted it in the new unit (HELP-4868). Otherwise the numbers stay and stocked locations lose their
-     * audited status until someone counts the shelf again.
+     * audited status until someone counts the shelf again. A conversion that would leave the SKO valued far
+     * from the other organisations (conversionMisvalues) is refused when a person asked for it, and kept
+     * instead of converted for system callers, so no caller can multiply the value per SKO (HELP-5221).
      */
     public function handle(OrgStock $orgStock, array $tradeUnitsData, ?string $stockStrategy = null, ?int $userId = null): OrgStock
     {
@@ -185,6 +187,18 @@ class SyncOrgStockTradeUnits
         $conversionRatio = $reMeansStockedLocations && $stockStrategy !== 'keep'
             ? self::conversionRatio($orgStock, $tradeUnitsData)
             : null;
+
+        if ($conversionRatio && self::conversionMisvalues($orgStock, $tradeUnitsData)) {
+            if ($stockStrategy === 'convert') {
+                throw ValidationException::withMessages([
+                    'stock_strategy' => __(
+                        'Converting would value each :code SKO at :times times its current value, far from what the other organisations pay for the same item: the counts already look like they are in the new packing. Keep the counts instead.',
+                        ['code' => $orgStock->code, 'times' => round(1 / $conversionRatio, 2)]
+                    ),
+                ]);
+            }
+            $conversionRatio = null;
+        }
 
         DB::transaction(function () use ($orgStock, $tradeUnitsData, $reMeansStockedLocations, $stockedLocations, $conversionRatio, $userId) {
             $orgStock->tradeUnits()->sync($tradeUnitsData);
