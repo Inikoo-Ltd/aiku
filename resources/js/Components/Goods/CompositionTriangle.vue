@@ -68,7 +68,12 @@ const CENTER = { x: 150, y: 172 }
 
 // Eye follows the mouse anywhere on the page
 const svgEl = ref<SVGSVGElement>()
-const eyeClipId = 'eye-clip-' + Math.random().toString(36).slice(2, 8)
+const uid = Math.random().toString(36).slice(2, 8)
+const eyeClipId = 'eye-clip-' + uid
+const irisGradientId = 'eye-iris-' + uid
+const scleraGradientId = 'eye-sclera-' + uid
+const flameGradientId = 'eye-flame-' + uid
+const tearGradientId = 'eye-tear-' + uid
 const pupil = ref({ x: 0, y: 0 })
 const isBlinking = ref(false)
 const showRays = ref(false)
@@ -128,7 +133,9 @@ const scheduleBlink = () => {
 
 onMounted(() => {
     window.addEventListener("mousemove", onMouseMove, { passive: true })
-    scheduleBlink()
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        scheduleBlink()
+    }
     resetAttention()
 })
 onBeforeUnmount(() => {
@@ -173,6 +180,57 @@ const edges = computed(() => [
         unit: ctrans('SKO/Outer'),
     },
 ])
+
+const EYE_SHAPES = {
+    calm: {
+        upper: 'M -19 0 C -11 -11 9 -12 19 0',
+        lower: 'C 10 9.5 -10 9.5 -19 0',
+        corner: '19 0',
+        crease: 'M -11 -9.5 C -5 -12.5 6 -13 12 -9.5',
+        iris: ['#e2e8f0', '#94a3b8', '#64748b', '#334155'],
+        scleraFloor: '#f1f5f9',
+        upperStroke: '#64748b',
+        upperWidth: 1.5,
+        lowerStroke: '#cbd5e1',
+        lowerWidth: 1,
+        pupilRadius: 3.1,
+    },
+    crying: {
+        upper: 'M -19 1.5 C -12 -5 -5 -10 0 -10 C 5 -10 12 -5 19 1.5',
+        lower: 'C 10 10.5 -10 10.5 -19 1.5',
+        corner: '19 1.5',
+        crease: 'M -12 -7 C -8 -11 -4 -13.2 0 -13.2 C 4 -13.2 8 -11 12 -7',
+        iris: ['#e2e8f0', '#94a3b8', '#64748b', '#334155'],
+        scleraFloor: '#fecaca',
+        upperStroke: '#b91c1c',
+        upperWidth: 1.5,
+        lowerStroke: '#ef4444',
+        lowerWidth: 1.4,
+        pupilRadius: 3.6,
+    },
+    angry: {
+        upper: 'M -19 0 C -12 -4 12 -4 19 0',
+        lower: 'C 10 8 -10 8 -19 0',
+        corner: '19 0',
+        crease: null,
+        iris: ['#fde68a', '#f59e0b', '#d97706', '#92400e'],
+        scleraFloor: '#fef3c7',
+        upperStroke: '#b45309',
+        upperWidth: 2.4,
+        lowerStroke: '#f59e0b',
+        lowerWidth: 1,
+        pupilRadius: 2.1,
+    },
+}
+
+const eye = computed(() => {
+    const shape = EYE_SHAPES[props.mood ?? 'calm']
+    return {
+        ...shape,
+        outline: `${shape.upper} ${shape.lower} Z`,
+        lowerLine: `M ${shape.corner} ${shape.lower}`,
+    }
+})
 
 const midpoint = (edge: { from: { x: number; y: number }; to: { x: number; y: number } }) => ({
     x: (edge.from.x + edge.to.x) / 2,
@@ -231,57 +289,123 @@ const midpoint = (edge: { from: { x: number; y: number }; to: { x: number; y: nu
                 </text>
             </g>
 
-            <!-- The all-seeing eye -->
             <g :transform="`translate(${CENTER.x}, ${CENTER.y}) scale(1.3)`">
-                <!-- nirvana: nothing wrong anywhere, the triangle is at peace -->
-                <text v-if="nirvana" y="-28" text-anchor="middle" class="text-[26px]"
-                    style="filter: grayscale(1); opacity: 0.55">{{ nirvana }}</text>
-                <!-- anomalies: the family is on fire, full colour on purpose -->
-                <text v-if="mood === 'crying'" y="-28" text-anchor="middle" class="text-[26px]">🔥</text>
-                <!-- angry brows: rebels in the family -->
-                <g v-if="mood === 'angry'" stroke="#d97706" stroke-width="2" stroke-linecap="round">
-                    <line x1="-16" y1="-16" x2="-4" y2="-11" />
-                    <line x1="16" y1="-16" x2="4" y2="-11" />
-                </g>
-                <!-- sad brows + tears of blood: anomalies -->
-                <g v-if="mood === 'crying'">
-                    <g stroke="#dc2626" stroke-width="2" stroke-linecap="round">
-                        <line x1="-16" y1="-11" x2="-4" y2="-15" />
-                        <line x1="16" y1="-11" x2="4" y2="-15" />
+                <defs>
+                    <radialGradient :id="irisGradientId">
+                        <stop offset="0" :stop-color="eye.iris[0]" />
+                        <stop offset="0.5" :stop-color="eye.iris[1]" />
+                        <stop offset="0.85" :stop-color="eye.iris[2]" />
+                        <stop offset="1" :stop-color="eye.iris[3]" />
+                    </radialGradient>
+                    <linearGradient :id="scleraGradientId" gradientUnits="userSpaceOnUse" x1="0" y1="-10" x2="0" y2="9">
+                        <stop offset="0" stop-color="#e2e8f0" />
+                        <stop offset="0.4" stop-color="#ffffff" />
+                        <stop offset="1" :stop-color="eye.scleraFloor" />
+                    </linearGradient>
+                    <linearGradient :id="flameGradientId" gradientUnits="userSpaceOnUse" x1="0" y1="-45" x2="0" y2="-21">
+                        <stop offset="0" stop-color="#f59e0b" />
+                        <stop offset="0.55" stop-color="#ef4444" />
+                        <stop offset="1" stop-color="#dc2626" />
+                    </linearGradient>
+                    <linearGradient :id="tearGradientId" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="16">
+                        <stop offset="0" stop-color="#f87171" />
+                        <stop offset="1" stop-color="#b91c1c" />
+                    </linearGradient>
+                    <clipPath :id="eyeClipId">
+                        <path :d="eye.outline" />
+                    </clipPath>
+                </defs>
+
+                <g v-if="nirvana === '🙏'" class="eye-breathe">
+                    <g fill="none" stroke="#94a3b8" stroke-width="0.8" stroke-linecap="round">
+                        <path d="M 0 -45 L 0 -43.2" />
+                        <path d="M -5.6 -43.4 L -4.5 -41.9" />
+                        <path d="M 5.6 -43.4 L 4.5 -41.9" />
                     </g>
-                    <g fill="#dc2626">
-                        <path d="M -8 8 q -2 6 0 9 q 2 -3 0 -9 Z" />
-                        <path d="M 8 8 q -2 6 0 9 q 2 -3 0 -9 Z" />
-                        <circle cx="-8" cy="20" r="1.2" opacity="0.7" />
-                        <circle cx="8" cy="22" r="1.2" opacity="0.7" />
+                    <g v-for="side in [1, -1]" :key="side" :transform="`scale(${side}, 1)`">
+                        <path d="M -4.6 -29.5 L -9.6 -22.4 L -5.6 -21.2 L -1.6 -26.6 Z" fill="#64748b" />
+                        <path d="M -0.35 -42.6 C -2.6 -42 -3.9 -39 -4.4 -35.5 L -5.3 -30.2 C -5.5 -28.6 -4.6 -27.2 -3 -26.6 L -0.35 -25.8 Z" fill="#94a3b8" />
+                        <g fill="none" stroke="white" stroke-width="0.55" stroke-linecap="round" opacity="0.85">
+                            <path d="M -1.5 -41.4 L -1.9 -36.8" />
+                            <path d="M -2.8 -39.6 L -3.3 -35.4" />
+                        </g>
+                        <path d="M -0.35 -34.2 C -2.3 -33.6 -2.9 -30.6 -1.8 -29.2 L -0.35 -28.9 Z" fill="#64748b" />
                     </g>
                 </g>
-                <!-- rays: hidden unless the eye is having a moment -->
+
+                <g v-if="nirvana === '🧘'" class="eye-breathe">
+                    <circle cy="-40.5" r="4.7" fill="none" stroke="#94a3b8" stroke-width="0.6" opacity="0.6" />
+                    <circle cy="-40.5" r="3.1" fill="#94a3b8" />
+                    <path d="M -2.2 -36.5 L 2.2 -36.5 C 4 -36 4.6 -33 4.4 -28.5 L -4.4 -28.5 C -4.6 -33 -4 -36 -2.2 -36.5 Z" fill="#94a3b8" />
+                    <g fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round">
+                        <path d="M -3.4 -35 C -7.6 -32.5 -8.4 -29.5 -9.2 -26.4" />
+                        <path d="M 3.4 -35 C 7.6 -32.5 8.4 -29.5 9.2 -26.4" />
+                    </g>
+                    <path d="M -11 -24.8 C -7 -28.8 7 -28.8 11 -24.8 C 8 -21.3 -8 -21.3 -11 -24.8 Z" fill="#94a3b8" />
+                    <path d="M -5.5 -24.6 C -2 -23.2 2 -23.2 5.5 -24.6" fill="none" stroke="white" stroke-width="0.6" stroke-linecap="round" opacity="0.7" />
+                </g>
+
+                <g v-if="mood === 'crying'" class="eye-flame">
+                    <path d="M 0 -45 C 1.5 -39 8.5 -36 8.5 -29 C 8.5 -24.2 4.7 -21 0 -21 C -4.7 -21 -8.5 -24.2 -8.5 -29 C -8.5 -32.5 -6.5 -34.5 -5.5 -37 C -4 -35.5 -3.2 -34.5 -2.8 -33 C -2.5 -37.5 -1.5 -41.5 0 -45 Z"
+                        :fill="`url(#${flameGradientId})`" />
+                    <path d="M 0.5 -33 C 1.5 -30.5 4.2 -29.5 4.2 -26.5 C 4.2 -24 2.4 -22.5 0 -22.5 C -2.4 -22.5 -4.2 -24 -4.2 -26.5 C -4.2 -28.5 -3 -29.5 -2.2 -31 C -1.2 -30 -0.5 -30.5 0.5 -33 Z"
+                        fill="#fde68a" />
+                </g>
+
+                <g v-if="mood === 'angry'" fill="#d97706">
+                    <path v-for="side in [1, -1]" :key="side" :transform="`scale(${side}, 1)`"
+                        d="M -18.5 -15.5 Q -10 -13.5 -2.5 -8.6 L -3.2 -5.6 Q -11 -10.5 -18.5 -15.5 Z" />
+                </g>
+
+                <g v-if="mood === 'crying'" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round">
+                    <path d="M -18 -10.5 Q -11 -14.5 -4.5 -16.5" />
+                    <path d="M 18 -10.5 Q 11 -14.5 4.5 -16.5" />
+                </g>
+
                 <g stroke="#f59e0b" stroke-width="1.5" :opacity="showRays || hoveredEdge ? 0.7 : 0" class="transition-opacity duration-500">
                     <line v-for="ray in 8" :key="ray"
                         :x1="Math.cos((ray * Math.PI) / 4) * 22" :y1="Math.sin((ray * Math.PI) / 4) * 22"
                         :x2="Math.cos((ray * Math.PI) / 4) * 28" :y2="Math.sin((ray * Math.PI) / 4) * 28" />
                 </g>
-                <!-- eyelids -->
+
                 <g :transform="isBlinking || attention === 'asleep' ? 'scale(1, 0.08)' : 'scale(1, 1)'"
                     :class="attention === 'asleep' ? 'transition-transform duration-700' : 'transition-transform duration-100'">
-                    <clipPath :id="eyeClipId">
-                        <path d="M -18 0 Q 0 -14 18 0 Q 0 14 -18 0 Z" />
-                    </clipPath>
-                    <path d="M -18 0 Q 0 -14 18 0 Q 0 14 -18 0 Z" fill="white" />
+                    <path :d="eye.outline" :fill="`url(#${scleraGradientId})`" />
                     <g :clip-path="`url(#${eyeClipId})`">
                         <g :transform="`translate(${pupil.x * 0.6}, ${pupil.y * 0.35})`"
                             :class="attention === 'following' ? '' : 'transition-transform duration-1000'">
-                            <circle r="6.5" fill="#94a3b8" />
-                            <circle r="2.8" fill="#64748b" />
-                            <circle cx="-1.5" cy="-1.5" r="1" fill="white" />
+                            <circle r="7.2" :fill="`url(#${irisGradientId})`" />
+                            <g stroke="white" stroke-width="0.35" stroke-linecap="round" opacity="0.45">
+                                <line v-for="fibre in 12" :key="fibre"
+                                    :x1="Math.cos((fibre * Math.PI) / 6 + 0.2) * 3.9" :y1="Math.sin((fibre * Math.PI) / 6 + 0.2) * 3.9"
+                                    :x2="Math.cos((fibre * Math.PI) / 6 + 0.2) * 6.1" :y2="Math.sin((fibre * Math.PI) / 6 + 0.2) * 6.1" />
+                            </g>
+                            <circle r="6.8" fill="none" :stroke="eye.iris[3]" stroke-width="0.8" />
+                            <circle :r="eye.pupilRadius" fill="#0f172a" />
                         </g>
+                        <g :transform="`translate(${pupil.x * 0.35}, ${pupil.y * 0.2})`"
+                            :class="attention === 'following' ? '' : 'transition-transform duration-1000'" fill="white">
+                            <circle cx="-2.4" cy="-2.6" r="1.5" opacity="0.95" />
+                            <circle cx="2.7" cy="2.3" r="0.7" opacity="0.6" />
+                        </g>
+                        <path :d="eye.upper" fill="none" stroke="#0f172a" stroke-width="5" opacity="0.14" />
                     </g>
-                    <path d="M -18 0 Q 0 -14 18 0 Q 0 14 -18 0 Z" fill="none"
-                        :stroke="mood === 'crying' ? '#fca5a5' : mood === 'angry' ? '#fcd34d' : '#cbd5e1'" stroke-width="1.5" />
+                    <path v-if="eye.crease" :d="eye.crease" fill="none" stroke="#cbd5e1" stroke-width="0.8" stroke-linecap="round" />
+                    <path :d="eye.lowerLine" fill="none" :stroke="eye.lowerStroke" :stroke-width="eye.lowerWidth" stroke-linecap="round" />
+                    <path :d="eye.upper" fill="none" :stroke="eye.upperStroke" :stroke-width="eye.upperWidth" stroke-linecap="round" />
                 </g>
-                <!-- closed lid line when blinking or sleeping -->
-                <path v-if="isBlinking || attention === 'asleep'" d="M -18 0 Q 0 4 18 0" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+
+                <path v-if="isBlinking || attention === 'asleep'" d="M -19 0 Q 0 4.5 19 0" fill="none"
+                    :stroke="eye.upperStroke" stroke-width="1.5" stroke-linecap="round" />
+
+                <g v-if="mood === 'crying'">
+                    <path d="M -7 8 C -7.6 11 -7.4 13 -7 15" fill="none" stroke="#dc2626" stroke-width="1" stroke-linecap="round" opacity="0.55" />
+                    <circle cx="-7" cy="16.4" r="1.6" fill="#dc2626" />
+                    <g class="eye-tear">
+                        <path d="M 7 8 C 5.2 11.5 4.8 13.2 5 14 A 2 2 0 0 0 9 14 C 9.2 13.2 8.8 11.5 7 8 Z" :fill="`url(#${tearGradientId})`" />
+                        <circle cx="6.3" cy="13.6" r="0.5" fill="white" opacity="0.7" />
+                    </g>
+                </g>
             </g>
         </svg>
 
@@ -298,3 +422,49 @@ const midpoint = (edge: { from: { x: number; y: number }; to: { x: number; y: nu
         </div>
     </div>
 </template>
+
+<style scoped>
+.eye-breathe {
+    opacity: 0.7;
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: eye-breathe 5s ease-in-out infinite;
+}
+
+.eye-flame {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: eye-flicker 1.8s ease-in-out infinite;
+}
+
+.eye-tear {
+    transform-box: fill-box;
+    transform-origin: center top;
+    animation: eye-tear 4.5s ease-in infinite;
+}
+
+@keyframes eye-breathe {
+    0%, 100% { transform: scale(1); opacity: 0.6; }
+    50% { transform: scale(1.04); opacity: 0.85; }
+}
+
+@keyframes eye-flicker {
+    0%, 100% { transform: scale(1, 1) skewX(0deg); }
+    30% { transform: scale(0.96, 1.05) skewX(-2deg); }
+    65% { transform: scale(1.03, 0.97) skewX(2deg); }
+}
+
+@keyframes eye-tear {
+    0% { transform: translateY(-2px) scale(0.4); opacity: 0; }
+    20%, 55% { transform: translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateY(4.5px) scale(1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .eye-breathe,
+    .eye-flame,
+    .eye-tear {
+        animation: none;
+    }
+}
+</style>
