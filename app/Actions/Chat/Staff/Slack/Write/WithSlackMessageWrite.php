@@ -135,7 +135,7 @@ trait WithSlackMessageWrite
 
             return $client;
         }
-        $workspace = $channel ? SlackWorkspace::forChannel($channel) : SlackWorkspace::main();
+        $workspace = $channel ? (SlackWorkspace::ofPersonIn($user, $channel) ?? SlackWorkspace::forChannel($channel)) : SlackWorkspace::main();
         $client    = $workspace ? (SlackWriteClient::for($user, $workspace) ?? ($standInAllowed ? SlackWriteClient::standInFor($user, $workspace) : null)) : null;
         if (!$client) {
             $this->refuse(($workspace ? SlackWriteAccess::reasonUnavailable($user, $workspace) : null) ?? __('Connect your Slack account first'));

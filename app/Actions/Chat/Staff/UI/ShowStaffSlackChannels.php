@@ -537,7 +537,9 @@ class ShowStaffSlackChannels extends OrgAction
      */
     public function writeState(User $user, ?SlackChannel $slackChannel = null): array
     {
-        $workspace = $slackChannel ? \App\Actions\Chat\Staff\Slack\SlackWorkspace::forChannel($slackChannel) : \App\Actions\Chat\Staff\Slack\SlackWorkspace::main();
+        $workspace = $slackChannel
+            ? (\App\Actions\Chat\Staff\Slack\SlackWorkspace::ofPersonIn($user, $slackChannel) ?? \App\Actions\Chat\Staff\Slack\SlackWorkspace::forChannel($slackChannel))
+            : \App\Actions\Chat\Staff\Slack\SlackWorkspace::main();
         $allowed   = SlackWriteAccess::allows($user) && $workspace !== null;
         $reason    = $allowed ? SlackWriteAccess::reasonUnavailable($user, $workspace) : null;
         $standIn   = $reason && SlackWriteClient::standInFor($user, $workspace) !== null;
