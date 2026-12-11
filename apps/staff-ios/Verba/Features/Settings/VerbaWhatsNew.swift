@@ -1,13 +1,5 @@
 import SwiftUI
 
-enum VerbaAppUpdate {
-    @MainActor
-    static func restart(toasts: ToastCenter) {
-        VerbaSettings.shared.dismissedUpdateVersion = VerbaReleases.available
-        toasts.show(L10n.format("Verba %@ will be installed the next time you open the app.", VerbaReleases.available))
-    }
-}
-
 struct VerbaWhatsNewSheet: View {
     var note: VerbaReleaseNote = VerbaReleases.latest
     let onClose: () -> Void
@@ -84,29 +76,28 @@ struct VerbaWhatsNewSheet: View {
 }
 
 struct VerbaUpdateCard: View {
-    @Environment(ToastCenter.self) private var toasts
-    private let settings = VerbaSettings.shared
+    private let appVersions = AppVersionStore.shared
 
     var body: some View {
-        if settings.showsUpdateCard {
+        if case .available(_, let latestVersionName, let updateURL) = appVersions.banner {
             HStack(spacing: 12) {
                 Image(systemName: "arrow.down.circle.fill")
                     .font(.system(size: 26))
                     .foregroundStyle(VerbaColor.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.format("Verba %@ is ready", VerbaReleases.available))
+                    Text(L10n.format("Verba %@ is ready", latestVersionName))
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(VerbaColor.text)
-                    Text("Restart Verba to update. It takes a few seconds.")
+                    Text(updateURL == nil ? "Ask your supervisor to install it when convenient." : "Update when you have a moment.")
                         .font(.system(size: 13))
                         .foregroundStyle(VerbaColor.muted)
                 }
                 Spacer(minLength: 4)
-                VerbaPrimaryButton(title: "Restart", isCompact: true) {
-                    VerbaAppUpdate.restart(toasts: toasts)
+                if let updateURL {
+                    VerbaUpdateButton(updateURL: updateURL)
                 }
                 Button {
-                    settings.dismissedUpdateVersion = VerbaReleases.available
+                    appVersions.dismissBanner()
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 13, weight: .semibold))
@@ -123,6 +114,22 @@ struct VerbaUpdateCard: View {
             .padding(.horizontal, 12)
             .padding(.bottom, 8)
             .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+}
+
+struct VerbaUpdateButton: View {
+    let updateURL: URL
+    @Environment(\.openURL) private var openURL
+    @Environment(ToastCenter.self) private var toasts
+
+    var body: some View {
+        VerbaPrimaryButton(title: "Update", isCompact: true) {
+            openURL(updateURL) { accepted in
+                if !accepted {
+                    toasts.show("No app on this phone can open the update link.", tone: .danger)
+                }
+            }
         }
     }
 }
