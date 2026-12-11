@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Prevedi</string>
     <string name="verba_action_copy">Kopiraj tekst</string>
     <string name="verba_copied">Kopirano</string>
+    <string name="verba_action_edit">Uredi poruku</string>
+    <string name="verba_action_delete">Izbriši poruku</string>
+    <string name="verba_edit_save">Spremi</string>
+    <string name="verba_edit_saved">Poruka ažurirana</string>
+    <string name="verba_edit_failed">Nije spremljeno, pokušajte kasnije</string>
+    <string name="verba_delete_question">Izbrisati ovu poruku za sve?</string>
+    <string name="verba_delete_confirm">Izbriši</string>
+    <string name="verba_deleted">Poruka izbrisana</string>
+    <string name="verba_delete_failed">Nije izbrisano, pokušajte kasnije</string>
     <string name="verba_remove_attachment">Ukloni privitak</string>
     <string name="verba_forward_title">Proslijedi u</string>
     <string name="verba_forward_search">Pretraži razgovore</string>

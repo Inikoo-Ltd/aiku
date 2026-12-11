@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Traduceți</string>
     <string name="verba_action_copy">Copiați textul</string>
     <string name="verba_copied">Copiat</string>
+    <string name="verba_action_edit">Editează mesajul</string>
+    <string name="verba_action_delete">Șterge mesajul</string>
+    <string name="verba_edit_save">Salvează</string>
+    <string name="verba_edit_saved">Mesaj actualizat</string>
+    <string name="verba_edit_failed">Nesalvat, încercați mai târziu</string>
+    <string name="verba_delete_question">Ștergeți acest mesaj pentru toți?</string>
+    <string name="verba_delete_confirm">Șterge</string>
+    <string name="verba_deleted">Mesaj șters</string>
+    <string name="verba_delete_failed">Neșters, încercați mai târziu</string>
     <string name="verba_remove_attachment">Eliminați atașamentul</string>
     <string name="verba_forward_title">Redirecționați către</string>
     <string name="verba_forward_search">Căutați chaturi</string>

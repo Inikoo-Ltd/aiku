@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Preložiť</string>
     <string name="verba_action_copy">Kopírovať text</string>
     <string name="verba_copied">Skopírované</string>
+    <string name="verba_action_edit">Upraviť správu</string>
+    <string name="verba_action_delete">Odstrániť správu</string>
+    <string name="verba_edit_save">Uložiť</string>
+    <string name="verba_edit_saved">Správa upravená</string>
+    <string name="verba_edit_failed">Neuložené, skúste to neskôr</string>
+    <string name="verba_delete_question">Odstrániť túto správu pre všetkých?</string>
+    <string name="verba_delete_confirm">Odstrániť</string>
+    <string name="verba_deleted">Správa odstránená</string>
+    <string name="verba_delete_failed">Neodstránené, skúste to neskôr</string>
     <string name="verba_remove_attachment">Odstrániť prílohu</string>
     <string name="verba_forward_title">Preposlať do</string>
     <string name="verba_forward_search">Hľadať chaty</string>

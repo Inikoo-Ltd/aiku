@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Przetłumacz</string>
     <string name="verba_action_copy">Kopiuj tekst</string>
     <string name="verba_copied">Skopiowano</string>
+    <string name="verba_action_edit">Edytuj wiadomość</string>
+    <string name="verba_action_delete">Usuń wiadomość</string>
+    <string name="verba_edit_save">Zapisz</string>
+    <string name="verba_edit_saved">Wiadomość zaktualizowana</string>
+    <string name="verba_edit_failed">Nie zapisano, spróbuj później</string>
+    <string name="verba_delete_question">Usunąć tę wiadomość dla wszystkich?</string>
+    <string name="verba_delete_confirm">Usuń</string>
+    <string name="verba_deleted">Wiadomość usunięta</string>
+    <string name="verba_delete_failed">Nie usunięto, spróbuj później</string>
     <string name="verba_remove_attachment">Usuń załącznik</string>
     <string name="verba_forward_title">Przekaż do</string>
     <string name="verba_forward_search">Szukaj czatów</string>

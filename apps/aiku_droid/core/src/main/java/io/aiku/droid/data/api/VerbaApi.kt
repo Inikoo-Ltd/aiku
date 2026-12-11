@@ -207,6 +207,11 @@ suspend fun VerbaClient.typing(ulid: String): GoodsOutResult<Unit> = send("conve
 suspend fun VerbaClient.react(messageId: Long, emoji: String): GoodsOutResult<Unit> =
     send("messages/$messageId/reactions", buildJsonObject { put("emoji", emoji) })
 
+suspend fun VerbaClient.editMessage(messageId: Long, body: String): GoodsOutResult<VerbaMessage> =
+    patchAs<VerbaMessageEnvelope>("messages/$messageId", buildJsonObject { put("body", body) }).map { it.data }
+
+suspend fun VerbaClient.deleteMessage(messageId: Long): GoodsOutResult<Unit> = remove("messages/$messageId")
+
 suspend fun VerbaClient.forward(messageId: Long, conversationUlid: String): GoodsOutResult<Unit> =
     send("messages/$messageId/forward", buildJsonObject { put("conversation", conversationUlid) })
 

@@ -94,6 +94,15 @@
     <string name="verba_action_translate">翻译</string>
     <string name="verba_action_copy">复制文本</string>
     <string name="verba_copied">已复制</string>
+    <string name="verba_action_edit">编辑消息</string>
+    <string name="verba_action_delete">删除消息</string>
+    <string name="verba_edit_save">保存</string>
+    <string name="verba_edit_saved">消息已更新</string>
+    <string name="verba_edit_failed">未保存，请稍后重试</string>
+    <string name="verba_delete_question">要为所有人删除这条消息吗？</string>
+    <string name="verba_delete_confirm">删除</string>
+    <string name="verba_deleted">消息已删除</string>
+    <string name="verba_delete_failed">未删除，请稍后重试</string>
     <string name="verba_remove_attachment">移除附件</string>
     <string name="verba_forward_title">转发给</string>
     <string name="verba_forward_search">搜索聊天</string>

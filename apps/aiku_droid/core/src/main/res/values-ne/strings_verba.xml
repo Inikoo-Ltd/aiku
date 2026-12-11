@@ -94,6 +94,15 @@
     <string name="verba_action_translate">अनुवाद गर्नुहोस्</string>
     <string name="verba_action_copy">पाठ कपी गर्नुहोस्</string>
     <string name="verba_copied">कपी गरियो</string>
+    <string name="verba_action_edit">सन्देश सम्पादन गर्नुहोस्</string>
+    <string name="verba_action_delete">सन्देश मेटाउनुहोस्</string>
+    <string name="verba_edit_save">सेभ गर्नुहोस्</string>
+    <string name="verba_edit_saved">सन्देश अद्यावधिक भयो</string>
+    <string name="verba_edit_failed">सेभ भएन, पछि फेरि प्रयास गर्नुहोस्</string>
+    <string name="verba_delete_question">यो सन्देश सबैका लागि मेटाउने?</string>
+    <string name="verba_delete_confirm">मेटाउनुहोस्</string>
+    <string name="verba_deleted">सन्देश मेटाइयो</string>
+    <string name="verba_delete_failed">मेटिएन, पछि फेरि प्रयास गर्नुहोस्</string>
     <string name="verba_remove_attachment">संलग्नक हटाउनुहोस्</string>
     <string name="verba_forward_title">यहाँ फर्वार्ड गर्नुहोस्</string>
     <string name="verba_forward_search">च्याट खोज्नुहोस्</string>

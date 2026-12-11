@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Traduci</string>
     <string name="verba_action_copy">Copia testo</string>
     <string name="verba_copied">Copiato</string>
+    <string name="verba_action_edit">Modifica messaggio</string>
+    <string name="verba_action_delete">Elimina messaggio</string>
+    <string name="verba_edit_save">Salva</string>
+    <string name="verba_edit_saved">Messaggio aggiornato</string>
+    <string name="verba_edit_failed">Non salvato, riprova più tardi</string>
+    <string name="verba_delete_question">Eliminare questo messaggio per tutti?</string>
+    <string name="verba_delete_confirm">Elimina</string>
+    <string name="verba_deleted">Messaggio eliminato</string>
+    <string name="verba_delete_failed">Non eliminato, riprova più tardi</string>
     <string name="verba_remove_attachment">Rimuovi allegato</string>
     <string name="verba_forward_title">Inoltra a</string>
     <string name="verba_forward_search">Cerca chat</string>

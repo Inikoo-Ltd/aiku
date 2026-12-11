@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Översätt</string>
     <string name="verba_action_copy">Kopiera text</string>
     <string name="verba_copied">Kopierat</string>
+    <string name="verba_action_edit">Redigera meddelande</string>
+    <string name="verba_action_delete">Ta bort meddelande</string>
+    <string name="verba_edit_save">Spara</string>
+    <string name="verba_edit_saved">Meddelandet uppdaterat</string>
+    <string name="verba_edit_failed">Inte sparat, försök igen senare</string>
+    <string name="verba_delete_question">Ta bort det här meddelandet för alla?</string>
+    <string name="verba_delete_confirm">Ta bort</string>
+    <string name="verba_deleted">Meddelandet borttaget</string>
+    <string name="verba_delete_failed">Inte borttaget, försök igen senare</string>
     <string name="verba_remove_attachment">Ta bort bilaga</string>
     <string name="verba_forward_title">Vidarebefordra till</string>
     <string name="verba_forward_search">Sök chattar</string>

@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Çevir</string>
     <string name="verba_action_copy">Metni kopyala</string>
     <string name="verba_copied">Kopyalandı</string>
+    <string name="verba_action_edit">Mesajı düzenle</string>
+    <string name="verba_action_delete">Mesajı sil</string>
+    <string name="verba_edit_save">Kaydet</string>
+    <string name="verba_edit_saved">Mesaj güncellendi</string>
+    <string name="verba_edit_failed">Kaydedilmedi, daha sonra tekrar deneyin</string>
+    <string name="verba_delete_question">Bu mesaj herkes için silinsin mi?</string>
+    <string name="verba_delete_confirm">Sil</string>
+    <string name="verba_deleted">Mesaj silindi</string>
+    <string name="verba_delete_failed">Silinmedi, daha sonra tekrar deneyin</string>
     <string name="verba_remove_attachment">Eki kaldır</string>
     <string name="verba_forward_title">Şuraya ilet</string>
     <string name="verba_forward_search">Sohbetlerde ara</string>

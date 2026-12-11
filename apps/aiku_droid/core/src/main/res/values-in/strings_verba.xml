@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Terjemahkan</string>
     <string name="verba_action_copy">Salin teks</string>
     <string name="verba_copied">Disalin</string>
+    <string name="verba_action_edit">Edit pesan</string>
+    <string name="verba_action_delete">Hapus pesan</string>
+    <string name="verba_edit_save">Simpan</string>
+    <string name="verba_edit_saved">Pesan diperbarui</string>
+    <string name="verba_edit_failed">Tidak tersimpan, coba lagi nanti</string>
+    <string name="verba_delete_question">Hapus pesan ini untuk semua orang?</string>
+    <string name="verba_delete_confirm">Hapus</string>
+    <string name="verba_deleted">Pesan dihapus</string>
+    <string name="verba_delete_failed">Tidak terhapus, coba lagi nanti</string>
     <string name="verba_remove_attachment">Hapus lampiran</string>
     <string name="verba_forward_title">Teruskan ke</string>
     <string name="verba_forward_search">Cari obrolan</string>

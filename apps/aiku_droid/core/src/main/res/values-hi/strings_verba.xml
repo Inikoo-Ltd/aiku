@@ -94,6 +94,15 @@
     <string name="verba_action_translate">अनुवाद करें</string>
     <string name="verba_action_copy">टेक्स्ट कॉपी करें</string>
     <string name="verba_copied">कॉपी किया गया</string>
+    <string name="verba_action_edit">संदेश संपादित करें</string>
+    <string name="verba_action_delete">संदेश हटाएँ</string>
+    <string name="verba_edit_save">सहेजें</string>
+    <string name="verba_edit_saved">संदेश अपडेट हुआ</string>
+    <string name="verba_edit_failed">सहेजा नहीं गया, बाद में फिर कोशिश करें</string>
+    <string name="verba_delete_question">यह संदेश सभी के लिए हटाएँ?</string>
+    <string name="verba_delete_confirm">हटाएँ</string>
+    <string name="verba_deleted">संदेश हटाया गया</string>
+    <string name="verba_delete_failed">हटाया नहीं गया, बाद में फिर कोशिश करें</string>
     <string name="verba_remove_attachment">अटैचमेंट हटाएँ</string>
     <string name="verba_forward_title">इसे फ़ॉरवर्ड करें</string>
     <string name="verba_forward_search">चैट खोजें</string>

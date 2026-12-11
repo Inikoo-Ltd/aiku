@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Übersetzen</string>
     <string name="verba_action_copy">Text kopieren</string>
     <string name="verba_copied">Kopiert</string>
+    <string name="verba_action_edit">Nachricht bearbeiten</string>
+    <string name="verba_action_delete">Nachricht löschen</string>
+    <string name="verba_edit_save">Speichern</string>
+    <string name="verba_edit_saved">Nachricht aktualisiert</string>
+    <string name="verba_edit_failed">Nicht gespeichert, später erneut versuchen</string>
+    <string name="verba_delete_question">Diese Nachricht für alle löschen?</string>
+    <string name="verba_delete_confirm">Löschen</string>
+    <string name="verba_deleted">Nachricht gelöscht</string>
+    <string name="verba_delete_failed">Nicht gelöscht, später erneut versuchen</string>
     <string name="verba_remove_attachment">Anhang entfernen</string>
     <string name="verba_forward_title">Weiterleiten an</string>
     <string name="verba_forward_search">Chats durchsuchen</string>

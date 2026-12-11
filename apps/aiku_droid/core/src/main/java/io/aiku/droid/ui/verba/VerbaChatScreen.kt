@@ -126,6 +126,8 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     val other = conversation?.takeIf { it.isDirect }?.participants?.firstOrNull { it.id != myId }
     var actionsFor by remember { mutableStateOf<VerbaMessage?>(null) }
     var forwardFor by remember { mutableStateOf<VerbaMessage?>(null) }
+    var editFor by remember { mutableStateOf<VerbaMessage?>(null) }
+    var deleteFor by remember { mutableStateOf<VerbaMessage?>(null) }
     var isMenuOpen by remember { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
     var currentMatch by rememberSaveable { mutableIntStateOf(0) }
@@ -306,7 +308,24 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             onReply = { chat.startReply(message) },
             onForward = { forwardFor = message },
             onToggleTranslation = { chat.toggleTranslation(message.id) },
+            canEdit = VerbaMessageChanges.canEdit(message, myId, conversation),
+            canDelete = VerbaMessageChanges.canDelete(message, myId, conversation),
+            onEdit = { editFor = message },
+            onDelete = { deleteFor = message },
             onDismiss = { actionsFor = null },
+        )
+    }
+    editFor?.let { message ->
+        VerbaEditMessageSheet(
+            message = message,
+            onSave = { body, onDone -> chat.edit(message, body, onDone) },
+            onDismiss = { editFor = null },
+        )
+    }
+    deleteFor?.let { message ->
+        VerbaDeleteMessageDialog(
+            onDelete = { onDone -> chat.delete(message, onDone) },
+            onDismiss = { deleteFor = null },
         )
     }
     forwardFor?.let { message ->
@@ -1018,6 +1037,10 @@ fun VerbaMessageActionsSheet(
     onForward: () -> Unit,
     onToggleTranslation: () -> Unit,
     onDismiss: () -> Unit,
+    canEdit: Boolean = false,
+    canDelete: Boolean = false,
+    onEdit: () -> Unit = {},
+    onDelete: () -> Unit = {},
 ) {
     val colors = LocalAikuColors.current
     val clipboard = LocalClipboard.current
@@ -1069,6 +1092,12 @@ fun VerbaMessageActionsSheet(
                     }
                 },
             )
+        }
+        if (canEdit) {
+            VerbaSheetAction(icon = R.drawable.ic_ui_edit, label = stringResource(R.string.verba_action_edit), onClick = close(onEdit))
+        }
+        if (canDelete) {
+            VerbaSheetAction(icon = R.drawable.ic_ui_trash, label = stringResource(R.string.verba_action_delete), onClick = close(onDelete), tint = colors.danger)
         }
         Spacer(modifier = Modifier.padding(bottom = 8.dp))
         Text(text = "", color = colors.text)

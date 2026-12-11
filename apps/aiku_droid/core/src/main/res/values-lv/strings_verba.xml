@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Tulkot</string>
     <string name="verba_action_copy">Kopēt tekstu</string>
     <string name="verba_copied">Nokopēts</string>
+    <string name="verba_action_edit">Rediģēt ziņu</string>
+    <string name="verba_action_delete">Dzēst ziņu</string>
+    <string name="verba_edit_save">Saglabāt</string>
+    <string name="verba_edit_saved">Ziņa atjaunināta</string>
+    <string name="verba_edit_failed">Nav saglabāts, mēģiniet vēlāk</string>
+    <string name="verba_delete_question">Dzēst šo ziņu visiem?</string>
+    <string name="verba_delete_confirm">Dzēst</string>
+    <string name="verba_deleted">Ziņa izdzēsta</string>
+    <string name="verba_delete_failed">Nav izdzēsts, mēģiniet vēlāk</string>
     <string name="verba_remove_attachment">Noņemt pielikumu</string>
     <string name="verba_forward_title">Pārsūtīt uz</string>
     <string name="verba_forward_search">Meklēt čatus</string>

@@ -10,6 +10,8 @@ import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaOutgoing
 import io.aiku.droid.data.api.VerbaUpload
 import io.aiku.droid.data.api.conversations
+import io.aiku.droid.data.api.deleteMessage
+import io.aiku.droid.data.api.editMessage
 import io.aiku.droid.data.api.forward
 import io.aiku.droid.data.api.markRead
 import io.aiku.droid.data.api.messages
@@ -207,6 +209,38 @@ class VerbaChatViewModel(
         viewModelScope.launch { onDone(client.forward(message.id, conversationUlid) is GoodsOutResult.Loaded) }
     }
 
+    fun edit(message: VerbaMessage, body: String, onDone: (VerbaChangeOutcome) -> Unit) {
+        val text = body.trim()
+        if (text.isEmpty()) {
+            onDone(VerbaChangeOutcome.Refused(null))
+            return
+        }
+        viewModelScope.launch {
+            val result = client.editMessage(message.id, text)
+            if (result is GoodsOutResult.Loaded) {
+                replaceMessage(result.value)
+            }
+            if (result is GoodsOutResult.SessionExpired) {
+                mutableState.update { it.copy(isSessionExpired = true) }
+            }
+            onDone(changeOutcomeOf(result, field = "body"))
+        }
+    }
+
+    fun delete(message: VerbaMessage, onDone: (VerbaChangeOutcome) -> Unit) {
+        viewModelScope.launch {
+            val result = client.deleteMessage(message.id)
+            if (result is GoodsOutResult.Loaded) {
+                deletedIds += message.id
+                mutableState.update { state -> state.copy(messages = withoutMessage(state.messages, message.id), replyTo = state.replyTo?.takeUnless { it.id == message.id }) }
+            }
+            if (result is GoodsOutResult.SessionExpired) {
+                mutableState.update { it.copy(isSessionExpired = true) }
+            }
+            onDone(changeOutcomeOf(result, field = "message"))
+        }
+    }
+
     fun onLiveEvent(event: LiveEvent, myId: Long) {
         val payload = runCatching { VerbaJson.json.parseToJsonElement(event.data) as? JsonObject }.getOrNull() ?: return
         val conversationUlid = (payload["conversation_ulid"])?.jsonPrimitive?.content
@@ -275,6 +309,12 @@ class VerbaChatViewModel(
         fun merge(current: List<VerbaMessage>, incoming: List<VerbaMessage>): List<VerbaMessage> =
             (current.associateBy { it.id } + incoming.associateBy { it.id }).values.sortedBy { it.id }
 
+        fun changeOutcomeOf(result: GoodsOutResult<*>, field: String): VerbaChangeOutcome = when (result) {
+            is GoodsOutResult.Loaded -> VerbaChangeOutcome.Done
+            is GoodsOutResult.Invalid -> VerbaChangeOutcome.Refused(result.errors[field]?.firstOrNull() ?: result.message.ifBlank { null })
+            else -> VerbaChangeOutcome.Refused(null)
+        }
+
         fun withoutMessage(messages: List<VerbaMessage>, id: Long): List<VerbaMessage> =
             messages.filterNot { it.id == id }.map { if (it.replyTo?.id == id) it.copy(replyTo = null) else it }
 
@@ -282,4 +322,9 @@ class VerbaChatViewModel(
             reactions.mapValues { (_, people) -> kotlinx.serialization.json.JsonArray(people.map { kotlinx.serialization.json.JsonPrimitive(it) }) },
         )
     }
+}
+
+sealed interface VerbaChangeOutcome {
+    data object Done : VerbaChangeOutcome
+    data class Refused(val reason: String?) : VerbaChangeOutcome
 }

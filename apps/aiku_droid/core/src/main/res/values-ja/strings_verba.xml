@@ -94,6 +94,15 @@
     <string name="verba_action_translate">翻訳</string>
     <string name="verba_action_copy">テキストをコピー</string>
     <string name="verba_copied">コピーしました</string>
+    <string name="verba_action_edit">メッセージを編集</string>
+    <string name="verba_action_delete">メッセージを削除</string>
+    <string name="verba_edit_save">保存</string>
+    <string name="verba_edit_saved">メッセージを更新しました</string>
+    <string name="verba_edit_failed">保存できませんでした。後でもう一度お試しください</string>
+    <string name="verba_delete_question">このメッセージを全員に対して削除しますか？</string>
+    <string name="verba_delete_confirm">削除</string>
+    <string name="verba_deleted">メッセージを削除しました</string>
+    <string name="verba_delete_failed">削除できませんでした。後でもう一度お試しください</string>
     <string name="verba_remove_attachment">添付ファイルを削除</string>
     <string name="verba_forward_title">転送先</string>
     <string name="verba_forward_search">チャットを検索</string>
