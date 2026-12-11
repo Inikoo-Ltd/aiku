@@ -168,6 +168,13 @@ function startDrag(row: SidebarRow, event: DragEvent) {
     draggingRow.value = row
     event.dataTransfer.effectAllowed = "move"
     event.dataTransfer.setData("text/plain", row.title)
+    const source = event.currentTarget as HTMLElement
+    const picture = source.cloneNode(true) as HTMLElement
+    picture.classList.add("drag-picture")
+    picture.style.width = `${source.offsetWidth}px`
+    document.body.appendChild(picture)
+    event.dataTransfer.setDragImage(picture, 16, source.offsetHeight / 2)
+    setTimeout(() => picture.remove(), 0)
 }
 
 function endDrag() {

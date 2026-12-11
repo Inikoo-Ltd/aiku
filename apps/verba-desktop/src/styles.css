@@ -847,3 +847,19 @@ input[type="checkbox"]:disabled {
     opacity: 0.45;
     cursor: default;
 }
+
+.drag-picture {
+    position: fixed;
+    top: -200px;
+    left: -400px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--desk-accent);
+    color: var(--desk-accent-text);
+    font: inherit;
+    font-size: 14px;
+    pointer-events: none;
+}
