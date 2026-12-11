@@ -8,10 +8,13 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Actions\Chat\Staff\Alert\SyncStaffAlertsFeedMembers;
+use App\Actions\Chat\Staff\Team\SyncStaffTeamMembers;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackChannelMember;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
+use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
@@ -41,6 +44,8 @@ class FormatSlackMessages
     /** @var array<string, true> */
     private array $channelIds = [];
 
+    private bool $namesPrivateChannels = false;
+
     /** @var array<string, string> */
     private array $emojiInMessage = [];
 
@@ -54,6 +59,26 @@ class FormatSlackMessages
      * @var array<string, array{unicode: string}|array{url: string|null, name: string}|null>
      */
     public array $resolvedEmoji = [];
+
+    /**
+     * Engineers, lead engineers and QA (LE / SE / QA) read the real name of a linked private channel, everyone else reads
+     * "#private channel". They need it to debug: a report like "the link in this message says #private channel" or "this
+     * channel did not move" can only be traced when they can see which channel it is. The name is still never stored or
+     * broadcast: only call this for a response built for that one reader, never for text that is saved (search index, a
+     * copied V·Desk) or sent to a whole channel (SlackChannelMessageChanged), or every reader would get the name.
+     */
+    public function namingPrivateChannelsFor(?User $reader): static
+    {
+        $this->namesPrivateChannels = self::isDeveloper($reader);
+
+        return $this;
+    }
+
+    public static function isDeveloper(?User $reader): bool
+    {
+        return $reader !== null
+            && in_array($reader->id, SyncStaffTeamMembers::holderIdsFor($reader->group_id, SyncStaffAlertsFeedMembers::ENGINEER_CODES, null), true);
+    }
 
     /**
      * @param  iterable<SlackMessage>  $messages
@@ -77,12 +102,13 @@ class FormatSlackMessages
             ->get(['slack_id', 'display_name', 'real_name', 'name', 'user_id']);
         $userNames = $slackUsers->mapWithKeys(fn (SlackUser $slackUser) => [$slackUser->slack_id => $slackUser->display_name ?: $slackUser->real_name ?: $slackUser->name])->all();
         $this->aikuUserIds = $slackUsers->mapWithKeys(fn (SlackUser $slackUser) => [$slackUser->slack_id => $slackUser->user_id])->all();
-        $channelNames = $this->channelIds === [] ? [] : SlackChannel::kept()->whereIn('slack_id', array_keys($this->channelIds))
-            ->get(['slack_id', 'name', 'slack_team_id'])
-            ->mapWithKeys(fn (SlackChannel $channel) => [$channel->slack_id => $channel->name])
-            ->all();
+        $channels = $this->channelIds === [] ? collect() : SlackChannel::whereIn('slack_id', array_keys($this->channelIds))
+            ->where('is_ignored', false)
+            ->get(['slack_id', 'name', 'is_public']);
+        $channelNames   = $channels->filter(fn (SlackChannel $channel) => $channel->is_public || $this->namesPrivateChannels)->mapWithKeys(fn (SlackChannel $channel) => [$channel->slack_id => $channel->name])->all();
+        $privateChannel = $channels->where('is_public', false)->mapWithKeys(fn (SlackChannel $channel) => [$channel->slack_id => true])->all();
 
-        $this->fillNames($formatted, $userNames, $channelNames);
+        $this->fillNames($formatted, $userNames, $channelNames, $privateChannel);
         $this->markOutsiders($messages, $formatted);
 
         return $formatted;
@@ -147,7 +173,7 @@ class FormatSlackMessages
                 'pre'          => $node['text']."\n",
                 'br'           => "\n",
                 'user'         => '@'.($node['name'] ?? __('unknown')),
-                'channel'      => '#'.($node['name'] ?? __('unknown')),
+                'channel'      => '#'.($node['name'] ?? (($node['is_private'] ?? false) ? __('private channel') : __('unknown'))),
                 'group'        => $node['label'] ?? '@'.__('group'),
                 'broadcast'    => '@'.$node['range'],
                 'emoji'        => $node['unicode'] ?? ':'.$node['name'].':',
@@ -837,8 +863,9 @@ class FormatSlackMessages
      * @param  array<mixed>  $nodes
      * @param  array<string, string|null>  $userNames
      * @param  array<string, string|null>  $channelNames
+     * @param  array<string, true>  $privateChannel  private channels, marked but never named: the formatted text is shared by every reader
      */
-    private function fillNames(array &$nodes, array $userNames, array $channelNames): void
+    private function fillNames(array &$nodes, array $userNames, array $channelNames, array $privateChannel): void
     {
         foreach ($nodes as &$node) {
             if (!is_array($node)) {
@@ -849,8 +876,11 @@ class FormatSlackMessages
                 $node['user_id'] = $this->aikuUserIds[$node['id']] ?? null;
             } elseif (($node['type'] ?? null) === 'channel' && is_string($node['id'] ?? null)) {
                 $node['name'] = $channelNames[$node['id']] ?? null;
+                if (isset($privateChannel[$node['id']])) {
+                    $node['is_private'] = true;
+                }
             }
-            $this->fillNames($node, $userNames, $channelNames);
+            $this->fillNames($node, $userNames, $channelNames, $privateChannel);
         }
     }
 }
