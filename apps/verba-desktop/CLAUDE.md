@@ -87,7 +87,7 @@ Wherever a person is shown (a message author, a mention, a list, a call tile, a 
 2. Their own chat nickname.
 3. Their full name.
 
-aiku sends steps 2 and 3 as one name (`User::chatName()`, and `SlackUser::shownNames()` for Slack people linked to an aiku account). The app adds step 1: show every person through `personName(userId, name)` from `src/state/verba.ts`, never a bare `.name` or `.user_name`. Code that can't import the app state (Slack text in `mrkdwn.ts`, calls in `calls.ts`) uses `namedPerson` from `mrkdwn.ts`, which the app wires to the same rule. Match search and pickers on both the nickname and the name.
+aiku sends steps 2 and 3 as one name (`User::chatName()`, and `SlackUser::shownNames()` for Slack people, which falls back to their Slack name before the login username). The app adds step 1: show every person through `personName(userId, name)` from `src/state/verba.ts`, never a bare `.name` or `.user_name`. Code that can't import the app state (Slack text in `mrkdwn.ts`, calls in `calls.ts`) uses `namedPerson` from `mrkdwn.ts`, which the app wires to the same rule. Match search and pickers on both the nickname and the name.
 
 ## Conventions
 
