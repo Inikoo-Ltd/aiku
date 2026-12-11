@@ -242,6 +242,50 @@ class GetPurchaseOrderStages
     }
 
     /**
+     * The buyer marked No deposit needed (or set the deposit to none) and nothing was paid: the money box says so
+     * rather than showing a paid amount of zero (HELP-5235).
+     */
+    public function depositMarkedNotRequired(PurchaseOrder $purchaseOrder): bool
+    {
+        return $this->depositNotRequired($purchaseOrder) && !$this->depositChoicePending($purchaseOrder);
+    }
+
+    /**
+     * The date the Expected CHO date dialog opens on: the date the supplier proposed, else, on an order straight to a
+     * supplier, the production time set on the supplier counted from the day the terms were agreed (today while they are
+     * not) or from the sample approval when one is required, else the PO journey plan (HELP-5235).
+     *
+     * @return array{suggested: ?string, suggested_note: ?string}
+     */
+    private function suggestedHandOver(PurchaseOrder $purchaseOrder, array $expected): array
+    {
+        if ($purchaseOrder->proposed_ready_at) {
+            return ['suggested' => $purchaseOrder->proposed_ready_at, 'suggested_note' => __('The date the supplier proposed.')];
+        }
+
+        $waitsForSample = $purchaseOrder->sample_required && $purchaseOrder->sample_approved_at === null;
+        $supplier       = $purchaseOrder->supplier_id && !$purchaseOrder->isAgentOrder() && !$waitsForSample ? DB::table('suppliers')->where('id', $purchaseOrder->supplier_id)->first(['name', 'data']) : null;
+        $productionDays = $supplier ? (int) Arr::get(json_decode((string) $supplier->data, true) ?: [], 'production_waiting_time') : 0;
+        if ($productionDays > 0) {
+            $from           = Carbon::parse(collect([$purchaseOrder->confirmed_at, $purchaseOrder->sample_approved_at])->filter()->max() ?? now());
+            $fromSample     = $purchaseOrder->sample_approved_at !== null && $from->eq($purchaseOrder->sample_approved_at);
+
+            return [
+                'suggested'      => $from->copy()->startOfDay()->addDays($productionDays)->toDateString(),
+                'suggested_note' => match (true) {
+                    $fromSample => __(':days days production time set on :supplier, counted from the sample approval.', ['days' => $productionDays, 'supplier' => $supplier->name]),
+                    $purchaseOrder->confirmed_at !== null => __(':days days production time set on :supplier, counted from when the terms were agreed.', ['days' => $productionDays, 'supplier' => $supplier->name]),
+                    default => __(':days days production time set on :supplier, counted from today.', ['days' => $productionDays, 'supplier' => $supplier->name]),
+                },
+            ];
+        }
+
+        $planned = $expected[Stage::HANDED_OVER->value] ?? null;
+
+        return ['suggested' => $planned['date'] ?? null, 'suggested_note' => $planned['note'] ?? null];
+    }
+
+    /**
      * A submitted order straight to a supplier with no deposit set still waits for the terms to be agreed, so its
      * deposit stage is not shown as not required until someone marks No deposit needed.
      */
@@ -420,7 +464,7 @@ class GetPurchaseOrderStages
                     'blocked' => $purchaseOrder->{$field} === null ? $this->blockedReason($purchaseOrder, $stage, $stages) : null,
                     'skipped' => $this->skippedBy($purchaseOrder, $field, $stages),
                     'planned' => in_array($field, Stage::PLANNED_FIELDS),
-                    'suggested' => $field === 'approved_ready_at' ? ($purchaseOrder->proposed_ready_at ?? ($expected[Stage::HANDED_OVER->value]['date'] ?? null)) : null,
+                    ...($field === 'approved_ready_at' ? $this->suggestedHandOver($purchaseOrder, $expected) : ['suggested' => null]),
                 ])->values()->all(),
             'skips'       => collect(Stage::SKIPS)
                 ->filter(fn (Stage $skipStage, string $key) => $skipStage === $stage && in_array($key, $skippableKeys)
