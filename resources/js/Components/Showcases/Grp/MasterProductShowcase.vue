@@ -446,18 +446,18 @@ const isModalProductForSale = ref(false)
 					</div>
 					<div class="grid justify-end gap-x-2 gap-y-0.5 tabular-nums text-sm font-medium text-gray-700" :class="unitHint ? 'grid-cols-[auto_auto_auto]' : 'grid-cols-[auto_auto]'">
 					<template v-for="price in topPrices(prices)" :key="price.code">
-						<span v-if="!unitHint" class="self-center text-right text-xs font-normal text-gray-400" v-tooltip="costs ? ctrans('Margin vs effective cost') : ctrans('Retail margin vs price')">{{ blockMarginPct(price.code, price.value, costs, counterpart) ?? '' }}</span>
+						<span v-if="!unitHint" class="self-center text-right text-xs font-normal text-gray-400">{{ blockMarginPct(price.code, price.value, costs, counterpart) ?? '' }}</span>
 						<span class="text-right"><span v-if="unitHint" class="mr-1 text-xs font-normal text-gray-400">{{ perUnits && perUnits > 0 ? ctrans('unit') : ctrans('outer') }}</span>{{ formatBlockValue(price.code, price.value, perUnits) }}</span>
 						<template v-if="unitHint">
-							<span class="w-12 self-center border-l border-gray-200 pl-2 text-right text-xs font-normal text-gray-400" v-tooltip="costs ? ctrans('Margin vs effective cost') : ctrans('Retail margin vs price')">{{ blockMarginPct(price.code, price.value, costs, counterpart) ?? '' }}</span>
+							<span class="w-12 self-center border-l border-gray-200 pl-2 text-right text-xs font-normal text-gray-400">{{ blockMarginPct(price.code, price.value, costs, counterpart) ?? '' }}</span>
 							<span class="w-24 self-center text-right font-mono text-[13px] font-normal text-gray-700">{{ formatPerUnit(price.code, perUnitValue(price.value, perUnits, unitHint)) }}<span class="ml-0.5 font-sans text-xs text-gray-400">/{{ ctrans('u') }}</span></span>
 						</template>
 					</template>
 					<template v-for="price in independentMinorPrices(prices)" :key="price.code">
-						<span v-if="!unitHint" class="self-center text-right text-xs font-normal text-gray-400" v-tooltip="costs ? ctrans('Margin vs effective cost') : ctrans('Retail margin vs price')">{{ blockMarginPct(price.code, price.value, costs, counterpart) ?? '' }}</span>
+						<span v-if="!unitHint" class="self-center text-right text-xs font-normal text-gray-400">{{ blockMarginPct(price.code, price.value, costs, counterpart) ?? '' }}</span>
 						<span class="text-right text-green-600" v-tooltip="ctrans('Independent price')"><span v-if="unitHint" class="mr-1 text-xs font-normal text-gray-400">{{ perUnits && perUnits > 0 ? ctrans('unit') : ctrans('outer') }}</span>{{ formatBlockValue(price.code, price.value, perUnits) }}</span>
 						<template v-if="unitHint">
-							<span class="w-12 self-center border-l border-gray-200 pl-2 text-right text-xs font-normal text-gray-400" v-tooltip="costs ? ctrans('Margin vs effective cost') : ctrans('Retail margin vs price')">{{ blockMarginPct(price.code, price.value, costs, counterpart) ?? '' }}</span>
+							<span class="w-12 self-center border-l border-gray-200 pl-2 text-right text-xs font-normal text-gray-400">{{ blockMarginPct(price.code, price.value, costs, counterpart) ?? '' }}</span>
 							<span class="w-24 self-center text-right font-mono text-[13px] font-normal text-gray-700">{{ formatPerUnit(price.code, perUnitValue(price.value, perUnits, unitHint)) }}<span class="ml-0.5 font-sans text-xs text-gray-400">/{{ ctrans('u') }}</span></span>
 						</template>
 					</template>
