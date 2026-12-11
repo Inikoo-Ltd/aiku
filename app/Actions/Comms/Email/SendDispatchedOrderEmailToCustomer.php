@@ -9,6 +9,7 @@
 
 namespace App\Actions\Comms\Email;
 
+use Illuminate\Support\Arr;
 use App\Helpers\EmailTexts;
 use App\Actions\CRM\CustomerClaim\GetCustomerClaimForm;
 use App\Actions\Comms\Traits\WithOrderingCustomerNotification;
@@ -22,6 +23,7 @@ use App\Http\Resources\Dispatching\RetinaShipmentsResource;
 use App\Models\Comms\DispatchedEmail;
 use App\Models\Comms\Email;
 use App\Models\Ordering\Order;
+use App\Enums\Ordering\Order\OrderStateEnum;
 
 class SendDispatchedOrderEmailToCustomer extends OrgAction
 {
@@ -136,7 +138,7 @@ class SendDispatchedOrderEmailToCustomer extends OrgAction
                                         <td style="font-family: \'Helvetica Neue\',Helvetica,Arial,sans-serif; box-sizing: border-box; font-size: 14px; vertical-align: top; text-align: right; border-top: 1px solid #eee; margin: 0; padding: 8px 0;" valign="top" align="right">
                                             ' . ($shipments ? $this->generateTrackingHtml($shipments) : '<span class="fallback-text">'.__('No tracking information available').'</span>') . '
                                         </td>
-                                    </tr>'.$this->reportProblemRow($order, $orderUrl).'
+                                    </tr>'.$this->separateParcelRow($order).$this->reportProblemRow($order, $orderUrl).'
                                 </table>
                             </td>
                         </tr>
@@ -168,6 +170,29 @@ class SendDispatchedOrderEmailToCustomer extends OrgAction
         return $result;
     }
 
+
+    /**
+     * HELP-5173. Lines of this order shipped from the sister company's warehouse travel in their own parcel, on the
+     * linked order; the customer is told here instead of being told they were refunded.
+     */
+    public function separateParcelRow(Order $order): string
+    {
+        $parts = Order::whereIn('id', (array) Arr::get($order->data ?? [], 'split_order_ids', []))->where('state', '!=', OrderStateEnum::CANCELLED)->orderBy('id')->get();
+        if ($parts->isEmpty()) {
+            return '';
+        }
+
+        $links = $parts->map(fn (Order $part) => ($url = $part->shop->website ? $this->getOrderLink($part) : '')
+            ? '<a href="'.e($url).'" target="_blank" style="color: #3498DB; text-decoration: underline;">'.e($part->reference).'</a>'
+            : e($part->reference))->implode(', ');
+
+        return '
+                                    <tr>
+                                        <td colspan="2" style="font-family: \'Helvetica Neue\',Helvetica,Arial,sans-serif; font-size: 14px; border-top: 1px solid #eee; padding: 12px 0 0;">
+                                            '.__('Some items of this order are coming in a separate parcel, on order :reference.', ['reference' => $links]).'
+                                        </td>
+                                    </tr>';
+    }
 
     /**
      * Where the shop takes claims from customers, a link opening the claim form on the order in
