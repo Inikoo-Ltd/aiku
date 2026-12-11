@@ -77,6 +77,14 @@ data class AppIdentity(
     val launchActivity: Class<out Activity>,
 )
 
+private const val MAX_DEVICE_NAME_LENGTH = 100
+
+fun deviceNameFor(appCode: String, manufacturer: String = Build.MANUFACTURER.orEmpty(), model: String = Build.MODEL.orEmpty()): String {
+    val phone = listOf(manufacturer, model).filter { it.isNotBlank() }.joinToString(" ")
+    val app = appCode.replaceFirstChar { it.uppercase() }
+    return listOf(phone, app).filter { it.isNotBlank() }.joinToString(" · ").take(MAX_DEVICE_NAME_LENGTH)
+}
+
 interface AikuApplication {
     val coreContainer: CoreContainer
 }
@@ -162,10 +170,7 @@ open class CoreContainer(context: Context, val identity: AppIdentity) {
 
     val scans = ScanController(preferences = settings.scanPreferences, signals = DeviceScanSignals(context.applicationContext))
 
-    val deviceName: String = listOf(Build.MANUFACTURER, Build.MODEL)
-        .filter { it.isNotBlank() }
-        .joinToString(" ")
-        .take(MAX_DEVICE_NAME_LENGTH)
+    val deviceName: String = deviceNameFor(identity.code)
 
     protected val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -295,7 +300,6 @@ open class CoreContainer(context: Context, val identity: AppIdentity) {
         const val SESSION_KEY_ALIAS = "aiku_session_key"
         const val OFFLINE_PREFERENCES = "aiku_offline"
         const val OFFLINE_KEY_ALIAS = "aiku_offline_key"
-        const val MAX_DEVICE_NAME_LENGTH = 100
         const val LIVE_CLIENT_NAME = "aiku-droid"
     }
 }

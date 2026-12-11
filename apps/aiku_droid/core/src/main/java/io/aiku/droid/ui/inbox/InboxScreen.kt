@@ -154,6 +154,7 @@ private fun InboxContent(state: InboxUiState, actions: InboxActions) {
                 AppHeader(
                     title = stringResource(R.string.tab_inbox),
                     kicker = if (state.hasLoaded) pluralStringResource(R.plurals.inbox_unread, state.unreadCount, state.unreadCount) else null,
+                    showBack = false,
                     modifier = Modifier.onSizeChanged { headerHeight = it.height },
                 )
             },

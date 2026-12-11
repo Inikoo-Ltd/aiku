@@ -208,7 +208,7 @@ private fun HiruMainBar(active: MainTab?) {
 
     MainBarRow {
         BarTab(BarItem(MainTab.Home, R.string.tab_home, R.drawable.ic_ui_home), isActive = active == MainTab.Home, onClick = { navigator.openTab(MainTab.Home) })
-        BarTab(BarItem(MainTab.Clocking, R.string.module_clocking, R.drawable.ic_fa_user_clock), isActive = active == MainTab.Clocking, onClick = { navigator.openTab(MainTab.Clocking) })
+        BarTab(BarItem(MainTab.Clocking, R.string.menu_clocking, R.drawable.ic_fa_user_clock), isActive = active == MainTab.Clocking, onClick = { navigator.openTab(MainTab.Clocking) })
         BarTab(BarItem(MainTab.Inbox, R.string.tab_inbox, R.drawable.ic_ui_inbox, badges.inboxBadge), isActive = active == MainTab.Inbox, onClick = { navigator.openTab(MainTab.Inbox) })
         BarTab(BarItem(MainTab.Menu, R.string.tab_menu, R.drawable.ic_ui_menu), isActive = active == MainTab.Menu, onClick = { navigator.openTab(MainTab.Menu) })
     }
