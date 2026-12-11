@@ -515,10 +515,12 @@ describe('packing change guard', function () {
         expect((float) $boxCounted->tradeUnits()->first()->pivot->quantity)->toBe(1.0)
             ->and((float) $locationOrgStock->refresh()->quantity)->toBe(6.0);
 
-        \App\Actions\Inventory\OrgStock\UpdateOrgStockTradeUnits::make()->handle($boxCounted, array_merge($payload, ['stock_strategy' => 'keep']));
+        \App\Actions\Inventory\OrgStock\SyncOrgStockTradeUnits::run($boxCounted, [$tradeUnit->id => ['quantity' => 110]]);
 
         expect((float) $boxCounted->refresh()->tradeUnits->first()->pivot->quantity)->toBe(110.0)
-            ->and((float) $locationOrgStock->refresh()->quantity)->toBe(6.0);
+            ->and((float) $locationOrgStock->refresh()->quantity)->toBe(6.0)
+            ->and($locationOrgStock->audited_at)->toBeNull()
+            ->and(\App\Models\Inventory\OrgStockMovement::where('org_stock_id', $boxCounted->id)->where('reason', 'uom')->exists())->toBeFalse();
     });
 
     test('a packing change rescales the sko value by the change of the count', function (array $movements, float $expectedPerSku) {
@@ -1972,17 +1974,36 @@ test('an ephemeral note shows on the sko page with its author, hides itself afte
     $this->get($showRoute)->assertInertia(fn (AssertableInertia $page) => $page->where('ephemeral_note_route', null));
 });
 
+test('the count warning prices the counted difference at the value per sko the stock will use, HELP-5221', function () {
+    $shelf    = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+    $orgStock = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+    $slot     = StoreLocationOrgStock::make()->action($orgStock, $shelf, ['type' => LocationStockTypeEnum::STORING]);
+    StoreOrgStockMovement::make()->action($orgStock, $shelf, [
+        'type'     => OrgStockMovementTypeEnum::PURCHASE->value,
+        'quantity' => 20,
+    ])->update(['cost_per_sku' => 8.337, 'org_amount' => 166.74, 'date' => now()->subMinute()]);
+    UpdateLocationOrgStock::make()->action($slot, ['quantity' => 0.19]);
+    $orgStock->refresh()->updateQuietly(['sku_value' => 916.66]);
+
+    $warning = \App\Actions\Inventory\LocationOrgStock\AuditLocationOrgStock::make()->countWarningFor($slot->refresh(), 20);
+
+    expect($warning)->not->toBeNull()
+        ->and($warning['rules'])->toContain('value_change')
+        ->and(abs($warning['value_change']))->toBeGreaterThan(10000);
+});
+
 test('an implausible stock count is refused until the user confirms it, and the confirmation is kept on the audit movement', function () {
     $warehouse = createWarehouse();
     $shelf     = StoreLocation::make()->action($warehouse, Location::factory()->definition());
     $overflow  = StoreLocation::make()->action($warehouse, Location::factory()->definition());
-    $orgStock  = createOrgStocks($this->organisation, array_slice(createStocks($this->group), 0, 1))[0];
+    $orgStock  = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
     $slot      = StoreLocationOrgStock::make()->action($orgStock, $shelf, ['type' => LocationStockTypeEnum::STORING]);
     $other     = StoreLocationOrgStock::make()->action($orgStock, $overflow, ['type' => LocationStockTypeEnum::STORING]);
     StoreOrgStockMovement::make()->action($orgStock, $shelf, [
         'type'     => OrgStockMovementTypeEnum::PURCHASE->value,
         'quantity' => 10,
     ])->update(['cost_per_sku' => 285, 'org_amount' => 2850, 'date' => now()->subMinute()]);
+    \App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::run($orgStock->refresh());
     UpdateLocationOrgStock::make()->action($slot, ['quantity' => 1.7]);
     UpdateLocationOrgStock::make()->action($other, ['quantity' => 1]);
     $slot->refresh();

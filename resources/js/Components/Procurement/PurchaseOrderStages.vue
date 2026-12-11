@@ -37,6 +37,7 @@ interface Mark {
     skipped: string[]
     planned?: boolean
     suggested?: string | null
+    suggested_note?: string | null
     blocked?: string | null
 }
 
@@ -1154,6 +1155,7 @@ function save() {
             <label v-if="!isClearing" class="block space-y-1">
                 <span class="block text-xs text-gray-500">{{ ctrans("Date") }}</span>
                 <DatePicker v-model="date" dateFormat="yy-mm-dd" :maxDate="editing?.planned ? undefined : new Date()" showIcon showButtonBar class="w-full" />
+                <span v-if="!editing?.date && editing?.suggested_note" class="block text-xs text-gray-400">{{ editing.suggested_note }}</span>
                 <span v-if="errors.date" class="block text-xs text-red-600">{{ errors.date }}</span>
             </label>
 

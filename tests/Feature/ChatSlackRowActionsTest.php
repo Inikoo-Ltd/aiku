@@ -439,7 +439,54 @@ test('a channel name Slack would refuse is told before Slack, name_taken and a r
     expect(SlackChannel::whereIn('name', ['general', 'buying'])->where('group_id', $this->group->id)->where('created_at', '>', now()->subMinute())->exists())->toBeFalse();
 });
 
-test('joining, leaving, adding people, renaming, topic, description and archiving from aiku each reach Slack and are kept at once, INI-467', function () {
+test('Verba admins and developers rename a V·Desk in aiku only, kept through Slack syncs, and set its topic through the Aiku bot when their only Slack account is elsewhere; anyone else is refused, HELP-5208', function () {
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-main-'.$this->s);
+    Config::set('services.slack.other_workspaces', [['team_id' => 'TAWA', 'bot_token' => 'xoxb-awa', 'signing_secret' => 'awa-secret', 'name_suffix' => 'awa', 'name' => 'AW Advantage']]);
+    $renamed = 'awartisan-'.Str::lower($this->s);
+    Http::fake(['slack.com/api/conversations.setTopic' => Http::response(['ok' => true])]);
+    $slackName = $this->channel->name;
+    $awaOnly = function (string $tag) {
+        $user = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
+        SlackUser::create(['slack_id' => "UAWA{$tag}{$this->s}", 'user_id' => $user->id, 'email' => $user->email, 'real_name' => "AWA {$tag}", 'data' => ['team_id' => 'TAWA']]);
+        SlackConnection::create(['user_id' => $user->id, 'slack_user_id' => "UAWA{$tag}{$this->s}", 'team_id' => 'TAWA', 'token' => 'xoxp-awa-'.$tag, 'scopes' => implode(',', \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::USER_SCOPES), 'connected_at' => now()]);
+
+        return $user;
+    };
+    $admin = $awaOnly('ADMIN');
+    $admin->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::VERBA_ADMIN->value, $this->group));
+    $staff     = $awaOnly('STAFF');
+    $developer = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'gp-qa', 'scopes' => []]]]))->getUser();
+    SlackUser::create(['slack_id' => "UDEV{$this->s}", 'user_id' => $developer->id, 'email' => $developer->email, 'real_name' => 'Dev Person']);
+    $update = fn (User $user, array $body) => actingAs($user->fresh())->patchJson(($this->url)('grp.chat.staff.slack.channels.update'), $body);
+
+    $update($admin, ['operation' => 'rename', 'name' => $renamed])->assertOk();
+    expect($this->channel->refresh()->name)->toBe($renamed)
+        ->and($this->channel->verba_name)->toBe($renamed);
+    Http::assertNothingSent();
+
+    \App\Actions\Chat\Staff\Slack\UpdateSlackChannelFromEvent::make()->handle(['type' => 'channel_rename', 'channel' => ['id' => $this->channel->slack_id, 'name' => $slackName.'-in-slack']], null);
+    $this->channel->refresh()->update(['name' => $slackName, 'data' => ['name' => $slackName]]);
+    expect($this->channel->refresh()->name)->toBe($renamed);
+
+    $update($developer, ['operation' => 'rename', 'name' => $renamed.'-qa'])->assertOk();
+    expect($this->channel->refresh()->name)->toBe($renamed.'-qa');
+    Http::assertNothingSent();
+
+    $update($admin, ['operation' => 'topic', 'text' => 'Ancient Wisdom artisan orders'])->assertOk();
+    expect(Http::recorded()->map(fn (array $pair) => $pair[0]->header('Authorization')[0])->unique()->values()->all())->toBe(['Bearer xoxb-main-'.$this->s]);
+
+    $sent = Http::recorded()->count();
+    $update($staff, ['operation' => 'rename', 'name' => 'not-'.$renamed])->assertUnprocessable()
+        ->assertJsonPath('errors.slack.0', 'Only Verba admins and engineers can rename a V·Desk');
+    $update($staff, ['operation' => 'topic', 'text' => 'Nope'])->assertUnprocessable()
+        ->assertJsonPath('errors.slack.0', 'You have no account in this Slack workspace, so only messages can be sent here');
+    $update($admin, ['operation' => 'archive'])->assertUnprocessable()
+        ->assertJsonPath('errors.slack.0', 'You have no account in this Slack workspace, so only messages can be sent here');
+    expect(Http::recorded()->count())->toBe($sent)
+        ->and($this->channel->refresh()->name)->toBe($renamed.'-qa');
+});
+
+test('joining, leaving, adding people, topic, description and archiving from aiku each reach Slack and are kept at once, and renaming stays in aiku, INI-467', function () {
     $other   = "UOTHER{$this->s}";
     $renamed = 'renamed-'.Str::lower($this->s);
     Http::fake([
@@ -471,13 +518,15 @@ test('joining, leaving, adding people, renaming, topic, description and archivin
     $update(['operation' => 'purpose', 'text' => 'Warehouse rota'])->assertOk();
     $this->channel->refresh();
     expect($this->channel->getRawOriginal('name'))->toBe($renamed)
+        ->and($this->channel->verba_name)->toBe($renamed)
         ->and($this->channel->data['topic']['value'])->toBe('Rota this week')
         ->and($this->channel->data['purpose']['value'])->toBe('Warehouse rota');
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'conversations.rename'));
 
     $update(['operation' => 'archive'])->assertOk();
     expect($this->channel->refresh()->is_archived)->toBeTrue();
     $update(['operation' => 'topic', 'text' => 'After'])->assertForbidden();
-    Http::assertSentCount(8);
+    Http::assertSentCount(7);
 });
 
 test('Slack refusing a channel change is told in plain words, and private channels, DMs and the stand-in bot never reach these actions, INI-467', function () {
