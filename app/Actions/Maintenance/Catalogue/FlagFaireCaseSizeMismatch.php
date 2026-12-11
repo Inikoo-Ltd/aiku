@@ -27,7 +27,7 @@ class FlagFaireCaseSizeMismatch
 
     public const string BUCKET = 'faire_case_size';
 
-    public string $commandSignature = 'repair:flag_faire_case_size_mismatch {--dry-run} {--seeder-remodelled}';
+    public string $commandSignature = 'repair:flag_faire_case_size_mismatch {--dry-run} {--seeder-remodelled} {--seeder-composition}';
 
     public function handle(?Command $command = null, bool $dryRun = false): int
     {
@@ -109,6 +109,46 @@ class FlagFaireCaseSizeMismatch
         return $productIds->count();
     }
 
+    /**
+     * HELP-5250: a Faire copy sold in the same case size as its seeder but built from different trade units
+     * (Mass-24: case of 3 hammers holding 1 hammer) picks the wrong quantity. Usually the copy is the wrong one,
+     * but a person decides, so it is only sent to review.
+     */
+    public function flagCopiesDifferingFromSameSizeSeeder(?Command $command = null, bool $dryRun = false): int
+    {
+        $composition = fn (string $alias) => "(select string_agg(trade_unit_id || ':' || round(quantity, 4), ',' order by trade_unit_id) from model_has_trade_units where model_type = 'Product' and model_id = $alias.id)";
+
+        $productIds = DB::table('products as copy')
+            ->join('shops', 'shops.id', '=', 'copy.shop_id')
+            ->join('products as seeder', function ($join) {
+                $join->on('seeder.shop_id', '=', 'shops.seeder_shop_id')
+                    ->whereRaw('lower(seeder.code) = lower(copy.code)')
+                    ->whereNull('seeder.deleted_at');
+            })
+            ->where('shops.type', ShopTypeEnum::EXTERNAL->value)
+            ->whereNull('copy.units_review')
+            ->whereNull('copy.deleted_at')
+            ->where('copy.state', '!=', ProductStateEnum::DISCONTINUED->value)
+            ->whereColumn('seeder.units', 'copy.units')
+            ->whereRaw($composition('copy').' is not null')
+            ->whereRaw($composition('seeder').' is not null')
+            ->whereRaw($composition('copy').' <> '.$composition('seeder'))
+            ->distinct()
+            ->pluck('copy.id');
+
+        foreach (Product::whereIn('id', $productIds)->get() as $product) {
+            $command?->line($product->slug.' case of '.trimDecimalZeros($product->units).' picks differently from the seeder product');
+        }
+
+        if (!$dryRun) {
+            Product::whereIn('id', $productIds)->update(['units_review' => self::BUCKET]);
+        }
+
+        $command?->info($productIds->count().' products '.($dryRun ? 'would be ' : '').'flagged');
+
+        return $productIds->count();
+    }
+
     public function tradeUnitsStillCopiedFromSingleSeeder(Product $product): bool
     {
         $seederProduct = Product::whereRaw('lower(code) = lower(?)', [$product->code])
@@ -129,6 +169,12 @@ class FlagFaireCaseSizeMismatch
     public function asCommand(Command $command): int
     {
         Nightwatch::dontSample();
+        if ($command->option('seeder-composition')) {
+            $this->flagCopiesDifferingFromSameSizeSeeder($command, (bool) $command->option('dry-run'));
+
+            return 0;
+        }
+
         if ($command->option('seeder-remodelled')) {
             $this->flagCopiesOfRemodelledSeederProducts($command, (bool) $command->option('dry-run'));
 
